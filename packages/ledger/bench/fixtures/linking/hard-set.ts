@@ -22,6 +22,8 @@ export type DecoyKind =
   | "thread-topic"
   | "hedged-mention";
 
+export type FixtureSplit = "dev" | "test" | "holdout" | "showcase";
+
 export interface HardWorkItem {
   readonly anchors: {
     readonly pr?: string;
@@ -36,7 +38,7 @@ export interface HardWorkItem {
   readonly id: string;
   readonly lookalikeOf?: string;
   readonly orgId: string;
-  readonly split: "dev" | "test" | "showcase";
+  readonly split: FixtureSplit;
   readonly subjects: readonly string[];
 }
 
@@ -71,7 +73,7 @@ export interface HardShared {
   readonly items: readonly string[];
   readonly kind: SharedKind;
   readonly orgId: string;
-  readonly split: "dev" | "test" | "showcase";
+  readonly split: FixtureSplit;
   readonly subject: string;
 }
 

@@ -16,6 +16,7 @@ import {
   GATED_RUNS as logPath,
   runSpend,
 } from "./arena/jev";
+import { newRunId } from "./arena/run-id";
 import { comparisonArms } from "./paired-judge";
 import type { ArmConfig } from "./paired-results";
 import prior from "./results/jev-spend.json";
@@ -85,7 +86,7 @@ export const pairedSession = async <
   }
   try {
     const startedAt = stamp();
-    const runId = `${RUN}@${startedAt}`;
+    const runId = newRunId(RUN, startedAt);
     const frozenText = mode === "gate" ? readFileSync(path, "utf8") : undefined;
     const frozen =
       frozenText &&

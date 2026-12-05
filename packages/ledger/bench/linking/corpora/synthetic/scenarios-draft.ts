@@ -2,7 +2,7 @@ import { type FixtureEvent, orgId } from "../../../fixtures/fixture-event";
 import type { Corpus, CorpusItem, CorpusLink, CorpusRel } from "../../corpus";
 import { scenarioEvents } from "./scenarios-events";
 
-export type ScenarioSplit = "dev" | "test";
+export type ScenarioSplit = "dev" | "test" | "holdout";
 
 export const scenarioDraft = (
   split: ScenarioSplit,
