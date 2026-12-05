@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import {
   DESKTOP_CALLBACK_PATH,
   DESKTOP_OPEN_PATH,
+  DESKTOP_ORIGIN,
   DESKTOP_SCHEME,
   DESKTOP_SIGN_IN_PATH,
   LINK_START_PATH,
@@ -75,10 +76,16 @@ export const parseDeepLink = (
   return UNKNOWN;
 };
 
-const returnPath = (path: string | undefined) =>
-  path !== undefined && APP_PATH.test(path)
-    ? desktopWorkspaceHref(path)
+const returnPath = (path: string | undefined) => {
+  if (path === undefined || !APP_PATH.test(path)) {
+    return WORKSPACE_PATHS.home;
+  }
+  const url = new URL(desktopWorkspaceHref(path), DESKTOP_ORIGIN);
+  return `${url.protocol}//${url.host}` === DESKTOP_ORIGIN &&
+    APP_PATH.test(url.pathname)
+    ? `${url.pathname}${url.search}${url.hash}`
     : WORKSPACE_PATHS.home;
+};
 
 export const makeDesktopAuth = ({
   apiUrl,

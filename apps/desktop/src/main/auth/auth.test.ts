@@ -196,6 +196,10 @@ describe("desktop auth", () => {
       [undefined, "/w"],
       ["//evil.test/x", "/w"],
       ["https://evil.test/x", "/w"],
+      ["/\\evil.test/x", "/w"],
+      ["/x/..//evil.test/x", "/w"],
+      ["/x/../\\evil.test/x", "/w"],
+      ["/x/../%2F%2Fevil.test", "/%2F%2Fevil.test"],
     ] as const;
     for (const [index, [returnTo, expected]] of returns.entries()) {
       await auth.requestSignIn({ flow: "signIn", returnTo });
