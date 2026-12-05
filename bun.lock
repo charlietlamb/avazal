@@ -80,6 +80,7 @@
         "@avazal/ledger": "workspace:*",
         "@better-auth/oauth-provider": "catalog:",
         "@effect/platform": "catalog:",
+        "better-auth": "catalog:",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
       },
@@ -87,7 +88,6 @@
         "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
-        "better-auth": "catalog:",
         "drizzle-kit": "catalog:",
         "typescript": "catalog:",
       },
@@ -164,7 +164,7 @@
     },
     "apps/web": {
       "name": "@avazal/web",
-      "version": "0.0.18",
+      "version": "0.0.19",
       "dependencies": {
         "@avazal/harnesses": "workspace:*",
         "@avazal/ledger": "workspace:*",
