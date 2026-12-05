@@ -9,7 +9,7 @@ import {
   LinkJobHandler,
   NoJudgeLive,
 } from "../../src/links/jobs/link-job-handler";
-import { LinkJobs, ThreadTooLarge } from "../../src/links/jobs/link-jobs";
+import { LinkJobs } from "../../src/links/jobs/link-jobs";
 import { claimJobs } from "../../src/links/jobs/store/job-repository";
 import { LinkJobsLive } from "../../src/links/jobs/store/link-jobs-live";
 import { markDirty } from "../../src/links/jobs/store/mark-dirty";
@@ -20,8 +20,10 @@ import {
 import { OrganizationId } from "../../src/schema/ids";
 import { EventStoreLive } from "../../src/store/event-store-live";
 import type { LedgerTx } from "../../src/store/ledger-db";
+import { textArray } from "../../src/store/pg-array";
 import { DeadLetters, DeadLettersLive } from "../../src/sweeper/dead-letters";
 import { wake } from "../../src/sweeper/sweep-queue";
+import { deadLetter } from "../../src/sweeper/sweep-repository";
 import { makeSweepStore } from "../../src/sweeper/sweep-store";
 import { live, note } from "../support/notes";
 import {
@@ -256,6 +258,7 @@ it.live(jobsLayer)("link jobs", (test) => {
   test.effect("an expired lease is claimed again", () =>
     Effect.gen(function* () {
       const org = "org_jobs_expired";
+      yield* posted(org, ["linear:ENG-2"]);
       yield* execute(sql`
         insert into ledger.link_jobs (org_id, root, linker_version, due_at, state, attempts, lease_until, lease_token)
         values (${org}, 'linear:ENG-2', 'v1', now() - interval '5 minutes', 'leased', 1, now() - interval '1 minute', 'gone')`);
@@ -332,24 +335,76 @@ it.live(jobsLayer)("link jobs", (test) => {
   );
 
   test.effect(
-    "a walk past its bound fails as ThreadTooLarge and writes nothing",
+    "a thread past the cap is quarantined under its marked subject, never run, and repaired by a later mark",
     () =>
       Effect.gen(function* () {
         const org = "org_jobs_bound";
-        const subjects = yield* replyChain(org, "C7", 11);
-        const leaf = [subjects[10] ?? ""];
-        const over = yield* Effect.exit(markWithin(org, leaf, 10));
-        expect(over).toStrictEqual(
-          Exit.fail(
-            new ThreadTooLarge({
-              max: 10,
-              hint: "Mark fewer subjects at once; no job was written",
-            })
+        const subjects = yield* replyChain(org, "C7", 12);
+        const leaf = subjects[11] ?? "";
+        yield* Effect.orDie(markWithin(org, [leaf, subjects[10] ?? ""], 10));
+        const quarantined = {
+          state: "failed",
+          reason: "thread_too_large",
+          attempts: 0,
+        };
+        const held = [
+          { root: subjects[10], ...quarantined },
+          { root: leaf, ...quarantined },
+        ];
+        expect(yield* jobsOf(org)).toMatchObject(held);
+        yield* makeDue(org);
+        yield* runOnce;
+        expect(yield* jobsOf(org)).toMatchObject(held);
+        yield* Effect.orDie(markWithin(org, [leaf], 12));
+        expect(yield* jobsOf(org)).toMatchObject([
+          { root: subjects[0], state: "pending" },
+        ]);
+      })
+  );
+
+  test.effect(
+    "replies past the cap to an absent root are quarantined, not searched without bound",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_jobs_fan";
+        yield* seedSource(org, SOURCE);
+        const replies = Array.from(
+          { length: 11 },
+          (_, n) => `slack:C10/${String(n + 2).padStart(2, "0")}.000`
+        );
+        yield* append(
+          org,
+          live(
+            SOURCE,
+            replies.map((subject) =>
+              note(subject, {
+                subject,
+                refs: [{ to: "slack:C10/01.000", rel: "replies_to" }],
+              })
+            )
           )
         );
-        expect(yield* rootsOf(org)).toEqual([]);
-        yield* Effect.orDie(markWithin(org, leaf, 11));
-        expect(yield* rootsOf(org)).toEqual([subjects[0]]);
+        yield* Effect.orDie(markWithin(org, [replies[5] ?? ""], 10));
+        expect(yield* jobsOf(org)).toMatchObject([
+          { root: replies[5], state: "failed", reason: "thread_too_large" },
+        ]);
+        yield* Effect.orDie(markWithin(org, [replies[5] ?? ""], 12));
+        expect(yield* rootsOf(org)).toEqual([replies[0]]);
+      })
+  );
+
+  test.effect(
+    "a mark of more small threads than the cap is split, not failed",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_jobs_many";
+        const roots = Array.from(
+          { length: 25 },
+          (_, n) => `linear:ENG-${200 + n}`
+        );
+        yield* posted(org, roots);
+        yield* Effect.orDie(markWithin(org, roots, 10));
+        expect(yield* rootsOf(org)).toEqual(roots.toSorted());
       })
   );
 
@@ -420,6 +475,202 @@ it.live(jobsLayer)("link jobs", (test) => {
       yield* dirty(org, ["slack:C8/3.000"]);
       expect(yield* rootsOf(org)).toEqual(["slack:C8/1.000"]);
     })
+  );
+
+  test.effect("a root that gains a parent leaves one job", () =>
+    Effect.gen(function* () {
+      const org = "org_jobs_gains";
+      yield* thread(org);
+      yield* dirty(org, ["slack:C1/2.000"]);
+      yield* post(org, "slack:C1/0.500");
+      yield* post(org, "slack:C1/1.000", ["slack:C1/0.500"]);
+      yield* dirty(org, ["slack:C1/1.000"]);
+      expect(yield* rootsOf(org)).toEqual(["slack:C1/0.500"]);
+    })
+  );
+
+  test.effect("a hidden or erased root leaves one job for its replies", () =>
+    Effect.gen(function* () {
+      for (const [org, hide] of [
+        [
+          "org_jobs_root_hidden",
+          (at: string) => setSourceEnabled(at, HIDDEN, false),
+        ],
+        ["org_jobs_root_erased", eraseSource],
+      ] as const) {
+        yield* seedSource(org, SOURCE);
+        yield* seedSource(org, HIDDEN);
+        yield* post(org, "slack:C1/1.000", [], HIDDEN);
+        yield* post(org, "slack:C1/2.000", ["slack:C1/1.000"]);
+        yield* dirty(org, ["slack:C1/2.000"]);
+        yield* hide(org);
+        yield* dirty(org, ["slack:C1/2.000"]);
+        expect(yield* rootsOf(org)).toEqual(["slack:C1/2.000"]);
+      }
+    })
+  );
+
+  test.effect(
+    "a hidden or erased member of a reply cycle moves its root and leaves one job",
+    () =>
+      Effect.gen(function* () {
+        for (const [org, hide] of [
+          [
+            "org_jobs_cycle_hidden",
+            (at: string) => setSourceEnabled(at, HIDDEN, false),
+          ],
+          ["org_jobs_cycle_erased", eraseSource],
+        ] as const) {
+          yield* seedSource(org, SOURCE);
+          yield* seedSource(org, HIDDEN);
+          yield* post(org, "slack:C1/1.000", ["slack:C1/2.000"]);
+          yield* post(org, "slack:C1/2.000", ["slack:C1/3.000"]);
+          yield* post(org, "slack:C1/3.000", ["slack:C1/1.000"], HIDDEN);
+          yield* dirty(org, ["slack:C1/2.000"]);
+          expect(yield* rootsOf(org)).toEqual(["slack:C1/1.000"]);
+          yield* hide(org);
+          yield* dirty(org, ["slack:C1/1.000"]);
+          expect(yield* rootsOf(org)).toEqual(["slack:C1/2.000"]);
+        }
+      })
+  );
+
+  test.effect(
+    "a reply arriving between a mark's walk and its write leaves one job",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_jobs_interleaved";
+        const db = yield* LedgerDatabase;
+        yield* thread(org);
+        const inFlight = yield* Effect.fork(
+          Effect.promise(() =>
+            db.transaction(async (tx) => {
+              await tx.execute(
+                sql`select pg_advisory_xact_lock(hashtext(${`ledger.link_jobs:${org}`}))`
+              );
+              await tx.execute(sql`select pg_sleep(0.6)`);
+              await tx.execute(sql`
+                insert into ledger.link_jobs (org_id, root, linker_version, due_at)
+                values (${org}, 'slack:C1/1.000', 'v1', now())`);
+            })
+          )
+        );
+        yield* Effect.sleep("150 millis");
+        yield* post(org, "slack:C1/0.500");
+        yield* post(org, "slack:C1/1.000", ["slack:C1/0.500"]);
+        yield* Effect.orDie(markWithin(org, ["slack:C1/1.000"], 10_000));
+        yield* Fiber.join(inFlight);
+        expect(yield* rootsOf(org)).toEqual(["slack:C1/0.500"]);
+      })
+  );
+
+  test.effect(
+    "a smaller reply to an absent root takes the root and retires the old one",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_jobs_sibling_moved";
+        yield* seedSource(org, SOURCE);
+        yield* post(org, "slack:C1/3.000", ["slack:C1/1.000"]);
+        yield* dirty(org, ["slack:C1/3.000"]);
+        yield* post(org, "slack:C1/2.000", ["slack:C1/1.000"]);
+        yield* dirty(org, ["slack:C1/2.000"]);
+        expect(yield* rootsOf(org)).toEqual(["slack:C1/2.000"]);
+      })
+  );
+
+  test.effect(
+    "a leased job whose root moved is retired and its canonical root left pending",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_jobs_lease_moved";
+        yield* seedSource(org, SOURCE);
+        yield* post(org, "slack:C1/2.000", ["slack:C1/1.000"]);
+        yield* dirty(org, ["slack:C1/2.000"]);
+        yield* post(org, "slack:C1/1.000");
+        yield* makeDue(org);
+        yield* runOnce;
+        expect(yield* jobsOf(org)).toMatchObject([
+          { root: "slack:C1/1.000", state: "pending", attempts: 0 },
+        ]);
+      })
+  );
+
+  test.effect(
+    "a superseded or rejected reply edge moves the root, and the lease retires the old one",
+    () =>
+      Effect.gen(function* () {
+        const refs = (org: string, subject: string) =>
+          sql`(select ${subject} union all select id from ledger.events where org_id = ${org} and subject = ${subject})`;
+        const edge = (org: string) =>
+          sql`org_id = ${org} and rel = 'replies_to' and until_seq is null
+            and from_ref in ${refs(org, "slack:C1/2.000")} and to_ref in ${refs(org, "slack:C1/1.000")}`;
+        for (const [org, drop] of [
+          [
+            "org_jobs_superseded",
+            (at: string) =>
+              sql`update ledger.edges set until_seq = seq + 1 where ${edge(at)}`,
+          ],
+          [
+            "org_jobs_rejected",
+            (at: string) =>
+              sql`insert into ledger.edges (org_id, key, from_ref, to_ref, rel, rel_class, tier, confidence, origin, basis, event_id, seq)
+                select org_id, key || '\\x00'::bytea, from_ref, to_ref, rel, rel_class, 'rejected', 1, 'log', basis, event_id, seq
+                from ledger.edges where ${edge(at)}`,
+          ],
+        ] as const) {
+          yield* seedSource(org, SOURCE);
+          yield* post(org, "slack:C1/1.000", ["slack:C1/2.000"]);
+          yield* post(org, "slack:C1/2.000", ["slack:C1/1.000"]);
+          yield* dirty(org, ["slack:C1/2.000"]);
+          expect(yield* rootsOf(org)).toEqual(["slack:C1/1.000"]);
+          yield* execute(drop(org));
+          yield* dirty(org, ["slack:C1/2.000"]);
+          yield* makeDue(org);
+          yield* runOnce;
+          expect(yield* jobsOf(org)).toMatchObject([
+            { root: "slack:C1/2.000", state: "skipped", attempts: 1 },
+          ]);
+        }
+      })
+  );
+
+  test.effect(
+    "the sweeper takes rows in the order marks do, so the two never deadlock",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_jobs_sweep_order";
+        const db = yield* LedgerDatabase;
+        const roots = ["linear:ENG-301", "linear:ENG-302", "linear:ENG-303"];
+        yield* posted(org, roots);
+        yield* execute(sql`
+          insert into ledger.link_jobs (org_id, root, linker_version, due_at, state, attempts, lease_until)
+          select ${org}, r.root, 'v1', now(), 'leased', ${MAX_ATTEMPTS}, now() - interval '1 second'
+          from unnest(${textArray(roots)}) as r(root)
+          order by r.root desc`);
+        const holder = yield* Effect.fork(
+          Effect.promise(() =>
+            db.transaction(async (tx) => {
+              await tx.execute(sql`
+                select 1 from ledger.link_jobs
+                where org_id = ${org} and root = ${roots[1]} for update`);
+              await tx.execute(sql`select pg_sleep(0.6)`);
+            })
+          )
+        );
+        yield* Effect.sleep("150 millis");
+        const mark = yield* Effect.fork(
+          Effect.orDie(markWithin(org, roots, 10_000))
+        );
+        yield* Effect.sleep("150 millis");
+        yield* Effect.promise(() =>
+          deadLetter(db, "link_jobs", new Date(), MAX_ATTEMPTS)
+        );
+        yield* Fiber.join(mark);
+        yield* Fiber.join(holder);
+        expect(yield* jobsOf(org)).toMatchObject(
+          roots.map((root) => ({ root, state: "pending", attempts: 0 }))
+        );
+      })
   );
 
   test.effect("overlapping marks running at once never deadlock", () =>
