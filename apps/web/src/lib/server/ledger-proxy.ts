@@ -14,7 +14,9 @@ const issuer: Upstream = {
 const trustedOrigins = () =>
   process.env.AUTH_TRUSTED_ORIGINS?.split(",")
     .map((origin) => origin.trim())
-    .filter((origin) => origin.length > 0) ?? [SITE_ORIGIN];
+    .filter((origin) => origin.length > 0 && origin !== "null") ?? [
+    SITE_ORIGIN,
+  ];
 
 const api: Upstream = {
   ...issuer,

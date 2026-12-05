@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { isBuiltin } from "node:module";
 import { LedgerApi } from "@avazal/ledger/api/ledger-api";
 import type { HttpApi, HttpApiEndpoint, HttpApiGroup } from "@effect/platform";
 import { JSONSchema, Option, Schema } from "effect";
@@ -81,6 +82,33 @@ const served = (view: View) =>
     )
   );
 
+const ANY_IMPORT = /./;
+const SERVER_ONLY = /^(?:@effect\/platform|drizzle-orm|pg)(?:\/|-|$)|adapter/;
+
+const isServerOnly = (specifier: string) =>
+  isBuiltin(specifier) || SERVER_ONLY.test(specifier);
+
+const bundled = async (entrypoint: string) => {
+  const imports = new Set<string>();
+  const { success } = await Bun.build({
+    entrypoints: [entrypoint],
+    plugins: [
+      {
+        name: "imports",
+        setup: (build) => {
+          build.onResolve({ filter: ANY_IMPORT }, ({ path }) => {
+            imports.add(path);
+            return;
+          });
+        },
+      },
+    ],
+    target: "browser",
+    throw: false,
+  });
+  return { success, imports: [...imports] };
+};
+
 describe("server schemas", () => {
   test("describe every operation the ledger API serves, with its own types", () => {
     expect(SCHEMAS_MATCH_THE_SERVER).toBe(true);
@@ -101,12 +129,20 @@ describe("server schemas", () => {
     expect(JSONSchema.make(tight)).not.toEqual(JSONSchema.make(loose));
   });
 
-  test("bundle for the browser", async () => {
-    const { success } = await Bun.build({
-      entrypoints: [`${import.meta.dir}/server-schemas.ts`],
-      target: "browser",
-      throw: false,
-    });
+  test("bundle for the browser without server code", async () => {
+    const { success, imports } = await bundled(
+      `${import.meta.dir}/server-schemas.ts`
+    );
     expect(success).toBe(true);
+    expect(imports.filter(isServerOnly)).toEqual([]);
+  });
+
+  test("see the server code behind the ledger API itself", async () => {
+    const { imports } = await bundled(
+      Bun.resolveSync("@avazal/ledger/api/ledger-api", import.meta.dir)
+    );
+    expect(imports.filter(isServerOnly)).toContain("@effect/platform");
+    expect(isServerOnly("node:crypto")).toBe(true);
+    expect(isServerOnly("fs")).toBe(true);
   });
 });

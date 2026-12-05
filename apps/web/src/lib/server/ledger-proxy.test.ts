@@ -166,6 +166,9 @@ describe("ledgerApiProxyHandlers", () => {
         forwarded: true,
       });
       expect(await sent({ origin: SITE })).toEqual(REFUSED);
+      process.env.AUTH_TRUSTED_ORIGINS = "null, http://localhost:3005/";
+      expect(await sent({ origin: "null" })).toEqual(REFUSED);
+      expect(await sent({ origin: "http://localhost:3005" })).toEqual(REFUSED);
     } finally {
       if (previousOrigins === undefined) {
         delete process.env.AUTH_TRUSTED_ORIGINS;
@@ -176,7 +179,13 @@ describe("ledgerApiProxyHandlers", () => {
   });
 
   test("checks the origin of a cookie the ledger API would read as the session", async () => {
-    for (const authorization of ["Basic eDp5", "Bearer", "Bearer a b"]) {
+    for (const authorization of [
+      "Basic eDp5",
+      "Bearer",
+      "Bearer a b",
+      "Bearer\u00a0x",
+      "Bearer té",
+    ]) {
       expect(await sent({ origin: FOREIGN, authorization })).toEqual(REFUSED);
     }
   });
