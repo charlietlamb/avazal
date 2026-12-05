@@ -34,6 +34,7 @@ export const UpdateSource = Schema.Struct({
 const PersonRef = Schema.Struct({
   id: Schema.TemplateLiteral("per_", Schema.String),
   name: Schema.String,
+  image: Schema.optional(Text(2048)),
 });
 
 const WebhookConfig = Schema.Struct({
@@ -55,6 +56,9 @@ export const SourceView = Schema.Struct({
   webhook: WebhookConfig,
   enabled: Schema.Boolean,
   mapping: Schema.optional(Mapping),
+  lastEvent: Schema.optional(
+    Schema.Struct({ at: Schema.DateTimeUtc, title: Text(300) })
+  ),
 });
 
 export const SourceList = Schema.Struct({ items: Schema.Array(SourceView) });

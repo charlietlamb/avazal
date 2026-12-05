@@ -1,21 +1,17 @@
 import { randomBytes } from "node:crypto";
 import { HttpApiBuilder } from "@effect/platform";
-import { DateTime, Effect, Option, Redacted, Schema } from "effect";
-import { DOOR_PATH } from "../../intake/door-route";
+import { Effect, Option, Redacted, Schema } from "effect";
 import { MappingUnsupported, SourceNotFound } from "../../intake/intake-errors";
 import { SECRET_PREFIX } from "../../intake/schemes/signing-key";
 import { IntakeStore } from "../../intake/store/intake-store";
-import type { SourceRecord } from "../../intake/store/source-record";
 import { CredentialRefused } from "../../schema/api-errors";
-import { SourceId } from "../../schema/ids";
+import type { OrganizationId } from "../../schema/ids";
 import { SourceAdapters } from "../../sources/source-adapters";
 import { SourceKind } from "../../sources/source-kind";
 import { Caller } from "../caller";
 import { LedgerApi } from "../ledger-api";
-import { PublicOrigin } from "./public-origin";
+import { makeSourceViews } from "./sources-view";
 import { catalogOf } from "./wire-kinds";
-
-const SECRET_HINT_LENGTH = 4;
 
 const decodeKind = Schema.decodeUnknownSync(SourceKind);
 
@@ -32,35 +28,6 @@ export const sourceCaller = Effect.flatMap(Caller, (caller) =>
       )
     : Effect.succeed(caller)
 );
-
-const statusOf = (source: SourceRecord) => {
-  if (!source.enabled) {
-    return "disconnected" as const;
-  }
-  return source.received ? ("live" as const) : ("waiting" as const);
-};
-
-const viewOf = (origin: string) => (source: SourceRecord) => ({
-  id: SourceId.make(source.id),
-  kind: decodeKind(source.kind),
-  name: source.name,
-  status: statusOf(source),
-  owner: { id: `per_${source.createdBy}` as const, name: source.createdBy },
-  visibility: "workspace" as const,
-  createdAt: DateTime.unsafeMake(source.createdMicros / 1000),
-  webhook: {
-    url: `${origin}${DOOR_PATH.replace(":sourceId", source.id)}`,
-    secretHint: Option.fromNullable(source.secrets[0]).pipe(
-      Option.map(({ value }) =>
-        Redacted.value(value).slice(-SECRET_HINT_LENGTH)
-      ),
-      Option.getOrElse(() => "")
-    ),
-    fields: [],
-  },
-  enabled: source.enabled,
-  mapping: source.mapping,
-});
 
 const generateSecret = Effect.sync(
   () => `${SECRET_PREFIX}${randomBytes(24).toString("base64")}`
@@ -79,7 +46,7 @@ export const SourcesLive = HttpApiBuilder.group(
     Effect.gen(function* () {
       const store = yield* IntakeStore;
       const adapters = yield* SourceAdapters;
-      const toView = viewOf(yield* PublicOrigin);
+      const views = yield* makeSourceViews;
       const requireMappable = (kind: SourceKind) =>
         adapters[kind].mappable
           ? Effect.void
@@ -88,9 +55,11 @@ export const SourcesLive = HttpApiBuilder.group(
                 hint: "This kind of source has no mapping to set",
               })
             );
-      const view = (orgId: string, id: string) =>
-        Effect.flatMap(store.source(orgId, id), (source) =>
-          Effect.map(found(source), toView)
+      const view = (orgId: OrganizationId, id: string) =>
+        Effect.flatMap(store.source(orgId, id), (lookup) =>
+          Effect.flatMap(found(lookup), (source) =>
+            Effect.map(views(orgId, [source]), ([only]) => only)
+          )
         );
       return handlers
         .handle("create", ({ payload }) =>
@@ -119,7 +88,7 @@ export const SourcesLive = HttpApiBuilder.group(
           Effect.gen(function* () {
             const caller = yield* sourceCaller;
             const sources = yield* store.sources(caller.orgId);
-            return { items: sources.map(toView) };
+            return { items: yield* views(caller.orgId, sources) };
           })
         )
         .handle("catalog", () =>
