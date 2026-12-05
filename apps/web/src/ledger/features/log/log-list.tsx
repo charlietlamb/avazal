@@ -15,7 +15,11 @@ const ROW_HEIGHT = 34;
 const DAY_HEIGHT = 36;
 const DAY_GAP = 8;
 
-export function LogList() {
+export function LogList({
+  onClearFilters,
+}: {
+  readonly onClearFilters: () => void;
+}) {
   const { search } = useLogSearch();
   const {
     data: items,
@@ -63,7 +67,7 @@ export function LogList() {
   }, [openIndex, virtualizer]);
 
   if (items.length === 0) {
-    return <LogEmpty />;
+    return <LogEmpty onClearFilters={onClearFilters} />;
   }
 
   return (

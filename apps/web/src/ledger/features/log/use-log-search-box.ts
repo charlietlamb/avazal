@@ -32,5 +32,11 @@ export function useLogSearchBox() {
     }, WRITE_DELAY_MS);
   };
 
-  return { value: box.draft, onChange };
+  const clearFilters = () => {
+    clearTimeout(timer.current);
+    setBox({ draft: "", url: search.q, written: undefined });
+    update({ q: undefined, sources: undefined, people: undefined });
+  };
+
+  return { value: box.draft, onChange, clearFilters };
 }
