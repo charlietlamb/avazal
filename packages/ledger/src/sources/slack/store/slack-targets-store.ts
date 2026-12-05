@@ -1,5 +1,3 @@
-import { Keyring } from "@avazal/crypto/keys/keyring";
-import { ledgerScope } from "@avazal/crypto/scopes/scope";
 import { Clock, Context, Duration, Effect, Layer } from "effect";
 import { LedgerDatabase } from "../../../db/ledger-database";
 import type { StoreUnavailable } from "../../../schema/errors";
@@ -83,6 +81,7 @@ export class SlackTargetsStore extends Context.Tag(
     readonly saveProgress: (
       orgId: string,
       batchId: string,
+      expectedPages: number,
       progress: Progress
     ) => Effect.Effect<void, Failure>;
     readonly erased: (
@@ -99,16 +98,10 @@ export const SlackTargetsStoreLive = Layer.effect(
   SlackTargetsStore,
   Effect.gen(function* () {
     const db = yield* LedgerDatabase;
-    const keyring = yield* Keyring;
     return SlackTargetsStore.of({
       choose: (orgId, sourceId, channelId, chosen) =>
-        Effect.zipRight(
-          keyring
-            .create(ledgerScope(orgId, sourceId, channelId))
-            .pipe(Effect.orDie),
-          Effect.flatMap(now, (at) =>
-            chooseTarget(db, orgId, sourceId, channelId, chosen, at)
-          )
+        Effect.flatMap(now, (at) =>
+          chooseTarget(db, orgId, sourceId, channelId, chosen, at)
         ).pipe(Effect.withSpan("SlackTargetsStore.choose")),
 
       deselect: (orgId, sourceId, channelId) =>
@@ -180,9 +173,9 @@ export const SlackTargetsStoreLive = Layer.effect(
           Effect.withSpan("SlackTargetsStore.running")
         ),
 
-      saveProgress: (orgId, batchId, progress) =>
+      saveProgress: (orgId, batchId, expectedPages, progress) =>
         Effect.flatMap(now, (at) =>
-          saveProgress(db, orgId, batchId, progress, at)
+          saveProgress(db, orgId, batchId, expectedPages, progress, at)
         ).pipe(
           Effect.asVoid,
           Effect.withSpan("SlackTargetsStore.saveProgress")

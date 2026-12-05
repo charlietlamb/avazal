@@ -10,9 +10,6 @@ import { textArray } from "./pg-array";
 import type { PreparedEvent } from "./prepare-event";
 import { rowsOf } from "./store-call";
 
-const sourceGeneration = sql`x.generation = (
-  select s.generation from ledger.sources s where s.org_id = x.org_id and s.id = x.source_id)`;
-
 const targetGeneration = sql`x.generation = (
   select t.generation from ledger.source_targets t
   where t.org_id = x.org_id and t.source_id = x.source_id and t.target = x.key)`;
@@ -69,7 +66,7 @@ const erasedIds = async (
       select 1 from ledger.erasures x
       where x.org_id = ${orgId} and x.source_id = ${sourceId} and ${erasureCovers(
         { logicalId: sql`l.logical_id`, keyScope: sql`l.key_scope` },
-        { source: sourceGeneration, channel: targetGeneration }
+        targetGeneration
       )}
     )`);
   return new Set(
@@ -116,11 +113,16 @@ export const classify = async (
     if (refusal) {
       return rejected(refusal);
     }
+    if (item.delivery !== undefined && erased.has(item.logicalId)) {
+      return rejected("erased");
+    }
     const stored = known.get(item.logicalId)?.get(item.id);
     if (stored !== undefined) {
       const reopens =
-        item.expects === null &&
-        !current.has(item.logicalId) &&
+        item.expects !== undefined &&
+        item.expects === (current.get(item.logicalId) ?? null) &&
+        current.get(item.logicalId) !== item.id &&
+        !item.replayBlocked &&
         !batch.has(item.logicalId) &&
         !erased.has(item.logicalId);
       if (reopens) {
@@ -140,6 +142,7 @@ export const classify = async (
       };
     }
     if (
+      item.replayBlocked ||
       batch.has(item.logicalId) ||
       (mode === "live" && current.has(item.logicalId)) ||
       ((mode === "replay" || item.expects !== undefined) &&

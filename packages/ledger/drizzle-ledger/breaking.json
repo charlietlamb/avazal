@@ -1,4 +1,5 @@
 {
   "0006_link_pairs": "Drops and re-adds edges_range_check with a wider condition; applied before any ledger revision was deployed.",
-  "0007_intake": "Adds NOT NULL columns without defaults; applied before any ledger revision was deployed, so no old code writes these tables."
+  "0007_intake": "Adds NOT NULL columns without defaults; applied before any ledger revision was deployed, so no old code writes these tables.",
+  "0012_source_scoped_erasure": "Widens tombstone and wipe-job constraints without dropping any rows. Drain old Slack workers before enabling the new revision: their lease statements do not distinguish sources once identities can collide."
 }
