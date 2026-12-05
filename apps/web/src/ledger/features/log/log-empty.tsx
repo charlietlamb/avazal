@@ -5,6 +5,7 @@ import {
   BUTTON_BASE,
   BUTTON_VARIANT,
 } from "@/ledger/components/controls/button-styles";
+import { useLogSearch } from "@/ledger/features/log/use-log-search";
 import { sourcesOptions } from "@/ledger/queries/source-queries";
 
 const EMPTY =
@@ -12,8 +13,17 @@ const EMPTY =
 
 export function LogEmpty() {
   const { data: sources } = useQuery(sourcesOptions());
+  const { search } = useLogSearch();
   if (sources?.items.length !== 0) {
-    return <div className={EMPTY}>No events match these filters</div>;
+    const filtered =
+      Boolean(search.q) ||
+      Boolean(search.sources?.length) ||
+      Boolean(search.people?.length);
+    return (
+      <div className={EMPTY}>
+        {filtered ? "No events match these filters" : "No events yet"}
+      </div>
+    );
   }
   return (
     <div className={EMPTY}>

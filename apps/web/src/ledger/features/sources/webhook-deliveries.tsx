@@ -1,5 +1,4 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Button } from "@/ledger/components/controls/button";
 import { StatusDot } from "@/ledger/components/status/status-dot";
 import { DetailSection } from "@/ledger/features/sources/detail-section";
 import { WebhookDelivery } from "@/ledger/features/sources/webhook-delivery";
@@ -18,9 +17,6 @@ export function WebhookDeliveries({ sourceId }: { readonly sourceId: string }) {
           <div className="text-ink-body text-label/4.5">
             Waiting for the first delivery
           </div>
-          <Button className="ml-auto rounded-md" variant="outline">
-            Send test event
-          </Button>
         </div>
       ) : null}
     </DetailSection>
