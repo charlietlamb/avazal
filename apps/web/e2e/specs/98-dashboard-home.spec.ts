@@ -5,6 +5,9 @@ const LOADED = 60_000;
 
 const SIGN_IN_FAILED = /sign-in didn.t finish/i;
 
+const AUTH_MUTATION = /\/api\/auth\/(?:multi-session\/revoke|sign-out)(?:\?|$)/;
+const FOCUS_RING = /0px 0px 0px 2px inset/;
+
 const AVATAR = "[data-slot=filter-icon] > *";
 
 const dashboardHeading = (page: Page, name: string) =>
@@ -77,6 +80,114 @@ test.describe("signed in", () => {
     await expect(
       page.getByRole("button", { name: "Use test org" })
     ).toBeVisible({ timeout: LOADED });
+  });
+
+  test("failed sign-out is announced and can be retried from the narrow drawer", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    const log = dashboardHeading(page, "Log");
+    await expect(log).toBeVisible({ timeout: LOADED });
+
+    const release = Promise.withResolvers<void>();
+    let attempts = 0;
+    await page.route(AUTH_MUTATION, async (route) => {
+      attempts++;
+      if (attempts === 2) {
+        await release.promise;
+      }
+      await route.fulfill({ status: 503, json: { message: "Unavailable" } });
+    });
+
+    const toggle = page.getByRole("button", { name: "Toggle sidebar" });
+    const user = page.getByRole("button", { name: "Charlie Lamb" });
+    await toggle.click();
+    await user.click();
+    await page.getByRole("menuitem", { name: "Sign out" }).click();
+    const error = page
+      .getByRole("alert")
+      .filter({ hasText: "Couldn't sign out" });
+    const retry = error.getByRole("button", { name: "Retry" });
+    await expect(retry).toBeInViewport({ ratio: 1 });
+    await expect(log).toBeVisible();
+    await expect(page).toHaveURL((url) => url.pathname === "/");
+
+    await retry.click();
+    try {
+      await expect.poll(() => attempts).toBe(2);
+      await toggle.click();
+      await user.click();
+      await page
+        .getByRole("menuitem", { name: "Settings", exact: true })
+        .click();
+      await expect(page).toHaveURL(
+        (url) => url.pathname === "/settings/general"
+      );
+      await toggle.click();
+      await user.click();
+      await expect(
+        page.getByRole("menuitem", { name: "Sign out" })
+      ).toBeDisabled();
+      await page.getByRole("menuitem", { name: "Profile" }).click();
+      await expect(dashboardHeading(page, "Profile")).toBeVisible();
+    } finally {
+      release.resolve();
+    }
+
+    await expect(retry).toBeInViewport({ ratio: 1 });
+    expect(attempts).toBe(2);
+    await page.unroute(AUTH_MUTATION);
+    await retry.click();
+    await expect(
+      page.getByRole("button", { name: "Use test org" })
+    ).toBeVisible({ timeout: LOADED });
+  });
+
+  test("Settings in the user menu closes the narrow Settings drawer", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/settings/profile");
+    await expect(dashboardHeading(page, "Profile")).toBeVisible({
+      timeout: LOADED,
+    });
+    const settings = page.getByRole("navigation", { name: "Settings" });
+    for (const from of ["/settings/profile", "/settings/general"]) {
+      await expect(page).toHaveURL((url) => url.pathname === from);
+      await page.getByRole("button", { name: "Toggle sidebar" }).click();
+      await settings.getByRole("button", { name: "Charlie Lamb" }).click();
+      await page
+        .getByRole("menuitem", { name: "Settings", exact: true })
+        .click();
+      await expect(page).toHaveURL(
+        (url) => url.pathname === "/settings/general"
+      );
+      await expect(settings).toBeHidden();
+    }
+  });
+
+  test("the user-menu trigger has a visible keyboard focus ring", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const user = nav(page).getByRole("button", { name: "Charlie Lamb" });
+    await expect(user).toBeVisible({ timeout: LOADED });
+    for (let tab = 0; tab < 24; tab++) {
+      await page.keyboard.press("Tab");
+      if (
+        await user.evaluate((element) => element === document.activeElement)
+      ) {
+        break;
+      }
+    }
+    await expect(user).toBeFocused();
+    await expect(user).toHaveCSS("box-shadow", FOCUS_RING);
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("menuitem", { name: "Profile" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(user).toBeFocused();
+    await expect(user).toHaveCSS("box-shadow", FOCUS_RING);
   });
 
   test("the Chains person filter shows each member's avatar", async ({
