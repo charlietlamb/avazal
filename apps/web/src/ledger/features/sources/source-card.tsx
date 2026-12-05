@@ -30,11 +30,11 @@ export function SourceCard({ source }: { readonly source: Source }) {
             lastEvent ? "text-ink-muted" : "text-ink-faint"
           )}
         >
-          {lastEvent ? (lastEvent.brief ?? lastEvent.title) : "No events yet"}
+          {lastEvent?.title ?? "No events yet"}
         </div>
         {source.status === "disconnected" ? (
           <div className="relative">
-            <ReconnectButton />
+            <ReconnectButton sourceId={source.id} />
           </div>
         ) : null}
         {lastEvent && source.status !== "disconnected" ? (

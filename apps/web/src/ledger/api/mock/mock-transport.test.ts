@@ -19,7 +19,7 @@ describe("mock transport", () => {
   });
 
   test("filters the log by source kind in the server's shape", async () => {
-    const { items: sources } = await mockTransport("sources.list", {});
+    const { items: sources } = await mockServerTransport("sources.list", {});
     const slack = new Set(
       sources.filter((s) => s.kind === "slack").map((s) => s.id)
     );
@@ -87,30 +87,26 @@ describe("mock transport", () => {
   });
 
   test("creates a source that the list then includes", async () => {
-    const created = await mockTransport("sources.create", {
-      kind: "sentry",
-      name: "Sentry",
+    const created = await mockServerTransport("sources.create", {
+      kind: "github",
+      name: "GitHub",
     });
-    const { items } = await mockTransport("sources.list", {});
+    const { items } = await mockServerTransport("sources.list", {});
     expect(items.map((source) => source.id)).toContain(created.id);
   });
 
   test("create and rotate return the plaintext secret behind the hint", async () => {
-    const created = await mockTransport("sources.create", {
+    const created = await mockServerTransport("sources.create", {
       kind: "webhook",
       name: "Deploys",
     });
     expect(created.secret.startsWith("whsec_")).toBe(true);
-    expect(created.secret.endsWith(created.webhook?.secretHint ?? "")).toBe(
-      true
-    );
-    const rotated = await mockTransport("sources.rotateSecret", {
+    expect(created.secret.endsWith(created.webhook.secretHint)).toBe(true);
+    const rotated = await mockServerTransport("sources.rotateSecret", {
       id: created.id,
     });
     expect(rotated.secret).not.toBe(created.secret);
-    expect(rotated.secret.endsWith(rotated.webhook?.secretHint ?? "")).toBe(
-      true
-    );
+    expect(rotated.secret.endsWith(rotated.webhook.secretHint)).toBe(true);
   });
 
   test("serves members in the shape the ledger API returns", async () => {

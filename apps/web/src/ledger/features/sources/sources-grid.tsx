@@ -13,6 +13,10 @@ export function SourcesGrid() {
   const { data: sources } = useSuspenseQuery(sourcesOptions());
   const { data: catalog } = useSuspenseQuery(sourceCatalogOptions());
   const { search } = useSourcesSearch();
+  const connectedKinds = new Set(sources.items.map((source) => source.kind));
+  const available = catalog.items.filter(
+    (source) => source.kind !== "webhook" && !connectedKinds.has(source.kind)
+  );
   return (
     <>
       <GridSection title="Connected">
@@ -20,13 +24,13 @@ export function SourcesGrid() {
           <SourceCard key={source.id} source={source} />
         ))}
       </GridSection>
-      <GridSection className="mt-7" title="Available">
-        {catalog.items
-          .filter((source) => source.kind !== "webhook")
-          .map((source) => (
+      {available.length > 0 ? (
+        <GridSection className="mt-7" title="Available">
+          {available.map((source) => (
             <AvailableCard key={source.id} source={source} />
           ))}
-      </GridSection>
+        </GridSection>
+      ) : null}
     </>
   );
 }

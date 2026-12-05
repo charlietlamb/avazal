@@ -1,9 +1,9 @@
-import type { SourceSummary } from "@/ledger/api/contract/source";
+import type { CatalogEntry } from "@/ledger/api/contract/source";
 import { Button } from "@/ledger/components/controls/button";
 import { SourceTile } from "@/ledger/components/source-icon/source-tile";
 import { useCreateSource } from "@/ledger/features/sources/use-create-source";
 
-export function AvailableCard({ source }: { readonly source: SourceSummary }) {
+export function AvailableCard({ source }: { readonly source: CatalogEntry }) {
   const create = useCreateSource();
   return (
     <div className="flex items-center gap-2.5 rounded-lg py-3.5 pr-3.5 pl-4 shadow-[inset_0_0_0_1px_var(--color-border)]">
