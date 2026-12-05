@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { LedgerApi } from "@avazal/ledger/api/ledger-api";
 import type { HttpApi, HttpApiEndpoint, HttpApiGroup } from "@effect/platform";
-import { Option, Schema } from "effect";
+import { JSONSchema, Option, Schema } from "effect";
 import {
   type ServerSchemas,
   serverSchemas,
@@ -56,27 +56,30 @@ type Same<A, B> =
 
 const SCHEMAS_MATCH_THE_SERVER: Same<Described, Served> = true;
 
-const wire = (schema: Schema.Schema.Any | null) =>
-  schema === null ? null : String(Schema.encodedSchema(schema).ast);
+type View = (schema: Schema.Schema.Any) => unknown;
 
-const described = Object.fromEntries(
-  Object.entries(serverSchemas).map(([name, [payload, success]]) => [
-    name,
-    [wire(payload), wire(success)],
-  ])
-);
+const wire: View = (schema) => String(Schema.encodedSchema(schema).ast);
 
-const served = Object.fromEntries(
-  Object.values(LedgerApi.groups).flatMap((group) =>
-    Object.values(group.endpoints).map((endpoint) => [
-      `${group.identifier}.${endpoint.name}`,
-      [
-        wire(Option.getOrNull(endpoint.payloadSchema)),
-        wire(endpoint.successSchema),
-      ],
+const described = (view: View) =>
+  Object.fromEntries(
+    Object.entries(serverSchemas).map(([name, [payload, success]]) => [
+      name,
+      [payload && view(payload), view(success)],
     ])
-  )
-);
+  );
+
+const served = (view: View) =>
+  Object.fromEntries(
+    Object.values(LedgerApi.groups).flatMap((group) =>
+      Object.values(group.endpoints).map((endpoint) => [
+        `${group.identifier}.${endpoint.name}`,
+        [
+          Option.getOrNull(Option.map(endpoint.payloadSchema, view)),
+          view(endpoint.successSchema),
+        ],
+      ])
+    )
+  );
 
 describe("server schemas", () => {
   test("describe every operation the ledger API serves, with its own types", () => {
@@ -84,7 +87,18 @@ describe("server schemas", () => {
   });
 
   test("put the same payload and result on the wire as the ledger API", () => {
-    expect(described).toEqual(served);
+    expect(described(wire)).toEqual(served(wire));
+  });
+
+  test("hold every payload and result to the same limits as the ledger API", () => {
+    expect(described(JSONSchema.make)).toEqual(served(JSONSchema.make));
+  });
+
+  test("tell a tightened limit from the same wire shape", () => {
+    const loose = Schema.Struct({ name: Schema.String });
+    const tight = Schema.Struct({ name: Schema.NonEmptyString });
+    expect(wire(tight)).toBe(wire(loose));
+    expect(JSONSchema.make(tight)).not.toEqual(JSONSchema.make(loose));
   });
 
   test("bundle for the browser", async () => {
