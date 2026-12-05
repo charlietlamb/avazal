@@ -5,8 +5,10 @@ import { identifierBearing } from "../paired-context";
 import type { LinkDecision } from "./contract";
 import {
   type EventVerdict,
-  goldAsOf,
+  goldOfWorld,
+  healthyDecisions,
   MEASURES,
+  type RunRow,
   scoreEvent,
 } from "./event-score";
 import { arenaTier } from "./tiers";
@@ -25,8 +27,9 @@ if (!dir) {
 const RUN = /^[\w-]+\.(.+)-L1-dev-live-r(\d+)-/u;
 const ROUTE = { idBearing: "structure-full-exact", idFree: "listwise" };
 const { world, focals } = await arenaTier("L1", "dev");
+const focalIds = focals.map(({ id }) => id);
 
-type Rows = Map<string, readonly LinkDecision[]>;
+type Rows = ReturnType<typeof healthyDecisions>;
 const runs = new Map<string, Map<number, Rows>>();
 for (const file of readdirSync(dir)) {
   const match = RUN.exec(file);
@@ -34,39 +37,19 @@ for (const file of readdirSync(dir)) {
     continue;
   }
   const { rows } = JSON.parse(readFileSync(join(dir, file), "utf8")) as {
-    rows: { decisions: LinkDecision[]; id: string }[];
+    rows: RunRow[];
   };
   const byRepeat = runs.get(match[1]) ?? new Map<number, Rows>();
-  byRepeat.set(
-    Number(match[2]),
-    new Map(rows.map(({ id, decisions }) => [id, decisions]))
-  );
+  byRepeat.set(Number(match[2]), healthyDecisions(rows, focalIds));
   runs.set(match[1], byRepeat);
 }
 const repeats = [
   ...new Set([...runs.values()].flatMap((byRepeat) => [...byRepeat.keys()])),
 ].sort();
 
-const firstSeen = new Map<string, string>();
-for (const { subject, occurredAt } of world.inputs) {
-  const seen = firstSeen.get(subject);
-  if (!seen || Date.parse(occurredAt) < Date.parse(seen)) {
-    firstSeen.set(subject, occurredAt);
-  }
-}
-const sourced = world.truth.links.map(({ fromSubject, to, rel, workItem }) => ({
-  from: fromSubject,
-  to,
-  rel,
-  workItem,
-}));
-const goldBySubject = goldAsOf(sourced, (subject) => firstSeen.get(subject));
-const goldOf = (focal: LinkInput) => goldBySubject(focal.subject);
+const gold = goldOfWorld(world.inputs, world.truth.links);
+const goldOf = (focal: LinkInput) => gold.of(focal.subject);
 const focalSubjects = new Set(focals.map(({ subject }) => subject));
-const reattributed = sourced.filter(
-  ({ from, to, rel }) =>
-    !goldBySubject(from).some((link) => link.to === to && link.rel === rel)
-);
 
 const slices: Record<string, (focal: LinkInput) => boolean> = {
   all: () => true,
@@ -75,11 +58,14 @@ const slices: Record<string, (focal: LinkInput) => boolean> = {
   noGold: (focal) => goldOf(focal).length === 0,
 };
 
-type Policy = (focal: LinkInput, repeat: number) => readonly LinkDecision[];
+type Policy = (
+  focal: LinkInput,
+  repeat: number
+) => readonly LinkDecision[] | undefined;
 const arm =
   (name: string): Policy =>
   (focal, repeat) =>
-    runs.get(name)?.get(repeat)?.get(focal.id) ?? [];
+    runs.get(name)?.get(repeat)?.get(focal.id);
 const routed: Policy = (focal, repeat) =>
   arm(identifierBearing(focal) ? ROUTE.idBearing : ROUTE.idFree)(focal, repeat);
 
@@ -123,11 +109,17 @@ const report = {
   focals: focals.length,
   goldLinks: focals.reduce((sum, focal) => sum + goldOf(focal).length, 0),
   reattributed: {
-    links: reattributed.map(({ from, to, rel }) => `${from} -${rel}-> ${to}`),
-    offFocals: reattributed.filter(({ from }) => focalSubjects.has(from))
-      .length,
-    ontoFocals: reattributed.filter(({ to }) => focalSubjects.has(to)).length,
+    links: gold.moved.map(({ from, to, rel }) => `${from} -${rel}-> ${to}`),
+    offFocals: gold.moved.filter(({ to }) => focalSubjects.has(to)).length,
+    ontoFocals: gold.moved.filter(({ from }) => focalSubjects.has(from)).length,
   },
+  unscoredRows: [...runs].flatMap(([name, byRepeat]) =>
+    [...byRepeat]
+      .filter(([, rows]) => rows.size < focals.length)
+      .map(
+        ([repeat, rows]) => `${name} r${repeat}: ${focals.length - rows.size}`
+      )
+  ),
   repeats,
   policies: {
     ...Object.fromEntries(
