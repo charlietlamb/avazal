@@ -106,7 +106,7 @@ Eight invariants are requirements the build must prove, phase by phase, not prop
 ```mermaid
 flowchart LR
   subgraph In["Writers"]
-    W["POST /v1/events.write<br/>(MCP log)"]; H["POST /webhooks/in/&lt;source&gt;"]; SL["Avazal Ledger Slack app<br/>(chosen channels)"]
+    W["POST /ledger/v1/events.write"]; H["POST /webhooks/in/&lt;source&gt;"]; SL["Avazal Ledger Slack app<br/>(chosen channels)"]
   end
   subgraph Core["packages/ledger"]
     I[Intake] --> S[("Postgres: events, edges,<br/>link_log, work_*, identity_*")]
@@ -465,7 +465,7 @@ Each source's rows, including evidence quotes, are sealed under a `ledger:<orgId
 
 **Two doors.**
 
-- `POST /v1/events.write` takes up to 100 envelopes with a `ledger:write` key or token. It appends synchronously and returns one result per event (`created`, `duplicate` or `rejected` with a reason). MCP `log` calls it, so `log` really returns the stored event.
+- `POST /ledger/v1/events.write` takes up to 100 envelopes with a `ledger:write` key or token. It appends synchronously and returns one result per event (`created`, `duplicate` or `rejected` with a reason). If a later opt-in MCP action calls it, it returns the stored event, not a prediction.
 - `POST /webhooks/in/<sourceId>` takes raw JSON. It verifies the signature over the raw bytes before parsing, stores the delivery and answers `202` with a `deliveryId`. Mapping runs as a job, and the delivery row shows its outcome.
 
 **Sources.** A source (`src_…`) has a name, signing secrets, a scheme, an optional mapping and limits. Any `ledger:write` key may create one by naming it, as decided. Creation is limited atomically per org (50 sources, 10 a day per key), and run credentials cannot create sources.
@@ -567,31 +567,9 @@ Since the delete and every write serialise on those locks, either the write comm
 
 ## 10. Reads: the public contract
 
-**Four read tools, one write tool and one trigger tool, each a `POST /v1/<resource>.<verb>` operation with a scope and a risk annotation.**
+[Ledger API and MCP](api.md) owns the public contract: typed `POST /ledger/v1/<noun>.<verb>`, scopes, paging and consistency, and a read-only MCP for search, work lists, identity resolution, person timelines and citeable entity/evidence lookup. The MCP is an explicit allowlist of the RPC catalog. Entity resources reuse the same resolver and visibility. The dashboard and CLI retain granular reads and authorized management RPCs.
 
-| Tool | Operation | Scope | Risk | Returns |
-|---|---|---|---|---|
-| `people` | `people.find` | `ledger:read` | read | Up to 5 people, `exact` or `candidates` |
-| `timeline` | `timeline.get` | `ledger:read` | read | A person's work-item groups and ungrouped subjects, latest state each |
-| `work` | `work.get` | `ledger:read` | read | One work item from an event id, subject or work id: members, overlay members (each marked `auto`, with its score and `via_key`), events in time order (500 at most), links with tier, suggestions, `pendingJudgements` |
-| `search` | `events.search` | `ledger:read` | read | Matching events, newest first, every word must match, `older: "truncated"` when the time box hits |
-| `log` | `events.write` | `ledger:write` | write | Per-event results and stored events |
-| `triggers` | `triggers.list/create/update/delete` | `triggers:write` | write, delete | The trigger as saved |
-| — | `people.list`, `people.suggestions` | `ledger:read` | read | People with linked actors and tier; pending joins with evidence |
-| — | `people.decide`, `people.link`, `people.unlink`, `people.merge` | `people:link` | admin | The decision as a new assertion |
-| — | `links.decide` | `links:decide` | write | Confirm or reject a suggestion or an `auto` link |
-| — | `sources.*`, `deliveries.list` | `ledger:write` | write | Sources and recent deliveries |
-| — | `sources.slack.install`, `sources.slack.channels.list`, `sources.slack.channels.set` | `ledger:write`, plus the org's channel-choosing role | write | Channels with their state, depth and backfill progress (§8, Slack) |
-| — | `backfills.estimate`, `backfills.start`, `backfills.list`, `backfills.cancel`, `backfills.quarantine`, `backfills.reactivate`, `backfills.replay` | `ledger:write`, admins | write | Backfills with their window, state and progress, and a batch's replay or dry run ([backfill][backfill]) |
-| — | `sources.github.connect`, `sources.credentials.set` | `ledger:write`, admins | write | Bind a GitHub App installation, or seal a Linear API key, for a source's reader ([backfill][backfill]) |
-
-"What's Charlie working on today?" is `people`, then `timeline`. "Has that shipped?" is `work`. Tools return events and links with their tiers, never rankings of people. The tool previously planned as `chain` is renamed `work` before launch, while nothing depends on it.
-
-**Shape.** RPC-style `POST` with JSON, as in the Workspace API today ([`public-api-model.md`](../design/public-api-model.md)). Lists return `{ items, nextCursor }`, 25 by default and 100 at most. Errors carry a `hint` that names the fix. Versioning waits for the first breaking change.
-
-**Cursors.** A history cursor encodes `(last_at or occurred_at, id)` and an `asOfSeq` watermark from the first page, so a page set is one snapshot of event versions, links, membership and identity (§7.4). Timeline pages by `(last_at, group_id)`, so a work item never splits across pages: at 1M, 26 groups a page with no duplicates across pages †. The live log follows the tail loop in §7.4.
-
-**Small answers.** Events are concise by default, and `format: "detailed"` adds links with tier and confidence and a trimmed body. Responses stop near 8k tokens with a hint to narrow, as [Anthropic's guide to agent tools](https://www.anthropic.com/engineering/writing-tools-for-agents) advises.
+Implement the contract after the combined service lands. Preserve P8 reads and update caller types together. Intake/trigger RPCs and any explicitly enabled MCP actions remain gated by §8 and §11; backfill operations and permissions remain in [the backfill plan][backfill]. Mutation replay uses existing domain records where possible; decide on any new storage in implementation, not as part of this design.
 
 ## 11. Triggers
 
@@ -647,12 +625,12 @@ Today's trigger runtime is `packages/ambient` (102 source files) plus the run wa
 **One account system, two issuers, and no shared OAuth state. Each product has its own OAuth tables, one resource and its own keys.**
 
 - **Shared.** Users, sessions, organisations, members and linked accounts stay in today's tables. A new `@avazal/accounts` package builds the Better Auth core, and both servers use it. The workspace adds its connection plugins on top.
-- **OAuth isolation (the B1 fix).** The ledger's Better Auth instance maps the OAuth provider's models to its own tables through the plugin's `schema` option: `ledger.oauth_client`, `ledger.oauth_access_token`, `ledger.oauth_refresh_token` and `ledger.oauth_consent`, and its `verification` model, which with no sign-in holds only its authorization codes, to `ledger.verification`. The ledger issuer has exactly one valid audience, `https://ledger.avazal.com/mcp`, and requires `resource`. The Workspace issuer keeps its audience list unchanged: `API_ORIGIN` plus every `API_ORIGIN_ALIASES` origin (default `https://api.work.avazal.com`), each with `/mcp`, and the HTTP loopback origin in the local stack (`mcp-audiences.test.ts`). Exchange, refresh, use and revocation read only their own issuer's tables, so a workspace client, code or token is unknown to the ledger.
+- **OAuth isolation (the B1 fix).** The ledger's Better Auth instance maps the OAuth provider's models to its own tables through the plugin's `schema` option: `ledger.oauth_client`, `ledger.oauth_access_token`, `ledger.oauth_refresh_token` and `ledger.oauth_consent`, and its `verification` model, which with no sign-in holds only its authorization codes, to `ledger.verification`. The ledger issuer requires `resource` and has exactly one valid audience, moving from `https://ledger.avazal.com/mcp` to `https://api.avazal.com/ledger/mcp` under the [grant cutover rules](api.md#one-service-separate-products). The Workspace issuer keeps its legacy audiences: `API_ORIGIN` plus every `API_ORIGIN_ALIASES` origin (default `https://api.work.avazal.com`), each with `/mcp`, and the HTTP loopback origin in the local stack (`mcp-audiences.test.ts`). Add the namespaced Workspace resource only with path-specific audience checks. Exchange, refresh, use and revocation read only their own issuer's tables, so a workspace client, code or token is unknown to the ledger.
 - **Why.** Better Auth 1.6.33 doesn't persist the requested resource on opaque tokens, so alternatives mean patching it. Separate tables are configuration, proven in phase 0.
 - **Legacy tokens.** The workspace keeps today's tables, so existing tokens stay workspace-only. It tags each opaque token with a resource digest under the token hash, so `/v1` and `/mcp` refuse a foreign audience (PR 1.1). Today nothing checks a token's audience: the provider mints every token for the one `/mcp` resource (`mcp-provider.ts` `validAudiences`), and `/v1` and `/mcp` both accept it through `OAuthGrants.verify` (`agent-authentication.ts`). The resource tag from PR 1.1 is the first check that keeps tokens to their own audience.
 - **Same provider rules as the Workspace** ([`mcp-oauth.md`](../design/mcp-oauth.md)). Codes last 10 minutes and are single-use. Access tokens are opaque, last an hour, are stored as SHA-256 hashes and are checked on every call, so revoking one takes effect at once. Refresh tokens last 30 days and rotate, and reusing one revokes the family. Dynamic client registration is open and makes public clients only. PKCE is S256 and required. Redirect URIs match exactly, except that a loopback URI may change port. Consent is stored per client, person and organization. It starts at read-only within what the client asked for, and asking for more shows the screen again. Every call looks up the member, so someone who has left gets `401`. Clients revoke their own tokens at `/oauth2/revoke`, but Better Auth's client and consent management endpoints stay disabled. The ledger instance must disable them too, or its client and consent tables become writable. Agents only ever hold Avazal tokens, and provider tokens are never passed through. Client ID Metadata Documents wait for Better Auth 1.7, as a separate upgrade.
 - **One site, one sign-in.** `www.avazal.com` serves the dashboard and the Workspace (§14), and the browser has one session: the Workspace's, issued at `https://www.avazal.com/api/auth`. The Workspace owns that session, and the ledger is a read-only consumer. Its Better Auth instance disables every sign-in, sign-up and magic-link endpoint, resolves the Workspace's session cookie against the shared `session` table (same `BETTER_AUTH_SECRET`, same cookie name), and never refreshes a session, writes the cookie cache or sets a cookie. The dashboard keeps the session alive the way `/w` does: it reads it from the Workspace's `/api/auth/get-session` on load and on window focus, which refreshes it once `updateAge` has passed. The dashboard and `/w` share one cookie, and signing out ends both.
-- **How the dashboard reaches the ledger.** The browser never calls `ledger.avazal.com`. It calls `https://www.avazal.com/api/ledger/v1/<name>`, which `apps/web` proxies server-side to `https://ledger.avazal.com/v1/<name>` with the session cookie, as it proxies `/api/auth` and `/v1` to the Workspace server today. Unlike that proxy, which passes `Set-Cookie` through, every ledger proxy drops `Set-Cookie` from the response. The ledger API resolves the cookie to a session and an active organization and applies `visible(viewer)`. No CORS, no parent-domain cookie and no second sign-in.
+- **How the dashboard reaches the ledger.** The browser never calls `ledger.avazal.com`. It calls `https://www.avazal.com/api/ledger/v1/<name>`, which `apps/web` proxies server-side to the canonical Ledger RPC with the session cookie, as it proxies `/api/auth` and `/v1` to the Workspace server today. Unlike that proxy, which passes `Set-Cookie` through, every ledger proxy drops `Set-Cookie` from the response. The ledger API resolves the cookie to a session and an active organization and applies `visible(viewer)`. No CORS, no parent-domain cookie and no second sign-in.
 - **Issuers.** Two issuers, two paths, one host:
 
 | | Workspace (unchanged) | Ledger |
@@ -660,8 +638,8 @@ Today's trigger runtime is `packages/ambient` (102 source files) plus the run wa
 | Issuer | `https://www.avazal.com/api/auth` | `https://www.avazal.com/api/ledger/auth` (Better Auth `basePath` `/api/ledger/auth`, proxied by `apps/web` to the ledger API) |
 | Metadata (RFC 8414) | `/.well-known/oauth-authorization-server/api/auth` | `/.well-known/oauth-authorization-server/api/ledger/auth`, proxied to the ledger API by path |
 | Login and consent page | `/oauth` | `/oauth/ledger` |
-| Resource and MCP | `https://api.avazal.com/mcp` | `https://ledger.avazal.com/mcp` |
-| Protected-resource metadata | `https://api.avazal.com/.well-known/oauth-protected-resource`, which the live `/mcp` challenge advertises, plus `…/mcp` and every current alias under that prefix, all unchanged | `https://ledger.avazal.com/.well-known/oauth-protected-resource/mcp` |
+| Resource and MCP | Target `https://api.avazal.com/workspace/mcp`; legacy `https://api.avazal.com/mcp` kept | `https://api.avazal.com/ledger/mcp` (target) |
+| Protected-resource metadata | `/.well-known/oauth-protected-resource/workspace/mcp` for the target; existing root, `…/mcp` and host aliases unchanged | `https://api.avazal.com/.well-known/oauth-protected-resource/ledger/mcp` (target) |
 | Token prefixes | `avz_` keys, today's OAuth prefixes | `avl_at_`, `avl_rt_`, `avl_` keys |
 
   Every value is read from config, never from the forwarded host. Only `apps/web` routes `/api/ledger/*` and the ledger's `.well-known` path to the ledger; every other `/api/*`, `/.well-known/*`, `/mcp` and `/v1/*` path still goes to the Workspace server.
@@ -732,7 +710,7 @@ export const LedgerLive = Layer.mergeAll(IntakeLive, LinkerLive, TriggersLive, A
 | Queue | The backlog's queue port | SQS layer in production, in-memory in tests |
 | Visibility | `visible(viewer)` | One function (§2) |
 
-**One `HttpApi` produces REST, OpenAPI, MCP, the CLI and the docs.** The workspace already does this with `PublicApi` and `catalog.ts`. The generic part moves to `@avazal/agent-api`, and `LedgerApi` uses it. A round-trip test decodes every operation's examples through REST, the generated OpenAPI, the MCP tool schema and the CLI parser. We keep the MCP SDK transport, because `@effect/ai`'s `McpServer` would declare every tool twice.
+**One `HttpApi` produces REST, OpenAPI, MCP, the CLI and the docs.** The workspace already does this with `PublicApi` and `catalog.ts`. The generic part moves to `@avazal/agent-api`, and `LedgerApi` uses it. Round-trip tests cover RPC, the generated OpenAPI and CLI, plus MCP schemas for allowlisted operations. We keep the MCP SDK transport, because `@effect/ai`'s `McpServer` would declare every tool twice.
 
 **Handoffs are rows, and SQS only wakes them.**
 
@@ -756,7 +734,7 @@ Each stage claims rows with `update … set lease_until = now() + interval where
 
 ## 14. Separating the workspace from the ledger
 
-**Decided: B, on one site** (Charlie, 2026-12-04). The ledger is a new server with its own tables, MCP and docs. Its web UI is not a separate app: `apps/web` is the one web app on `www.avazal.com`, with the ledger dashboard at `/` and the Workspace under `/w`. The Workspace keeps its name, code, API host and provider settings, so no provider console moves. Ledger URLs end up in customers' tools, so they must be final on day one.
+**Decided: B, on one site** (Charlie, 2026-12-04). Ledger and Workspace share a service process but keep separate routes, tables, issuers and MCP catalogs; see the [target mounts and migration](api.md#one-service-separate-products). Its web UI is not a separate app: `apps/web` is the one web app on `www.avazal.com`, with the ledger dashboard at `/` and the Workspace under `/w`. The Workspace keeps its name, code, API host and provider settings, so no provider console moves. Ledger URLs end up in customers' tools, so they must be final on day one.
 
 B's cost: two Better Auth issuers on shared tables (phase 0), three app renames, five package extractions, and a route move inside `apps/web` (phase 1).
 
@@ -764,11 +742,11 @@ B's cost: two Better Auth issuers on shared tables (phase 0), three app renames,
 |---|---|
 | `www.avazal.com`, `avazal.com` | The one web app: website, ledger dashboard at `/`, Workspace at `/w`. The Workspace issuer at `/api/auth`, the ledger issuer at `/api/ledger/auth`, and the dashboard's same-origin `/api/ledger/v1` proxy (§12) |
 | `demo.avazal.com` | The same `apps/web` build with `VITE_DEMO_SITE=true` (Vercel project `avazal-demo`): the ledger dashboard on the mock transport with no sign-in and a Demo notice linking to `www`. Every other route redirects to the same path on `www` |
-| `api.avazal.com` | Workspace API, its narrow MCP, and `/webhooks/{slack,github,linear,google}/…`, unchanged |
-| `ledger.avazal.com` | Ledger API `/v1/<resource>.<verb>`, the public MCP at `/mcp`, raw intake at `/webhooks/in/<sourceId>`, and the ledger Slack app's `/webhooks/slack/{events,interactions}` and OAuth callback |
+| `api.avazal.com` | Workspace public API and MCP under `/workspace`, with existing Workspace routes and callbacks preserved; Ledger RPC at `/ledger/v1/<noun>.<verb>` and Ledger MCP at `/ledger/mcp` |
+| `ledger.avazal.com` | Existing Ledger intake/callback addresses and host-qualified compatibility during migration; not a second product API |
 | `docs.avazal.com` | Ledger docs (Mintlify) |
 
-**Two MCPs.** The ledger MCP on `ledger.avazal.com` is the public one, with the six tools in §10. The Workspace MCP stays on `api.avazal.com` and stays narrow: Workspace operations only (messages, Todo, and its own triggers until they move), and no ledger tools. Its 17 tools and their 40 KB list budget are in [`mcp-tools.md`](../design/mcp-tools.md). Neither server lists the other's tools.
+**Two MCPs.** The Ledger MCP uses the curated catalog in §10. The Workspace MCP stays on `api.avazal.com` and stays narrow: Workspace operations only (messages, Todo, and its own triggers until they move), and no ledger tools. Its 17 tools and their 40 KB list budget are in [`mcp-tools.md`](../design/mcp-tools.md). Neither server lists the other's tools.
 
 ### Routes on `www`
 
@@ -781,7 +759,7 @@ B's cost: two Better Auth issuers on shared tables (phase 0), three app renames,
 | `/` with `?error=…` | Unchanged: `SIGN_IN_RESULT_PATH` stays `/`, and the root route shows the sign-in error. Only mail search params redirect |
 | `/api/*`, `/v1/*`, `/mcp`, `/.well-known/*`, `/oauth`, `/desktop/*`, `/o/<id>`, `/share/<token>`, `/dev/*`, and the marketing pages | Unchanged. Every OAuth, Slack, GitHub, Google and Linear callback and webhook URL stays as registered |
 | `/api/ledger/auth/*`, `/.well-known/oauth-authorization-server/api/ledger/auth`, `/oauth/ledger` | New in 0.4: proxied to the ledger API, and the ledger's consent page as its own route (`oauth_.ledger.tsx`), so the flat `oauth.tsx` doesn't wrap it |
-| `/api/ledger/v1/*` | New in 8.2: the dashboard's data proxy to `ledger.avazal.com/v1` |
+| `/api/ledger/v1/*` | The dashboard data proxy introduced in 8.2; keeps its URL as the upstream migrates |
 
 From 1.6 the dashboard's settings paths are the only old Workspace paths that don't redirect. Four collide: the Workspace's settings index and its `members`, `profile` and `api-keys` pages, which move to `/w/settings/*`. The command menu's settings item, desktop saved tabs, `CONNECT_RESULT_PATH` and every Workspace link point at `/w/settings/*` from 1.5, so only old external links to those four open the dashboard's page of the same name. Links the servers send (invites, Slack messages, GitHub and Linear connect returns, notifications) are written with `/w` paths, so the redirect is only for links already out there.
 
@@ -1064,17 +1042,17 @@ The production apps are created in phase 10, once `ledger.avazal.com` serves the
 |---|---|---|
 | 5.1 | `packages/ledger/src/api/*` | `LedgerApi` groups with scope and risk annotations (§10), including `work`, `people.*` and `links.decide`. Thin handlers |
 | 5.2 | `apps/ledger-api` | HTTP server, `ledger.keys` auth (`avl_`, `avr_`), the MCP route through `agent-api`, discovery |
-| 5.3 | `apps/ledger-cli` (generated), `apps/docs` | CLI from the catalog. Mintlify reference from `/v1/openapi.json` |
+| 5.3 | `apps/ledger-cli` (generated), `apps/docs` | CLI from the catalog. Mintlify reference from Ledger OpenAPI |
 | 5.4 | Eval set | About 30 real questions with expected work items, scored on staging data |
 | 5.5 | `packages/ledger/src/api/*` (settings) | `members.*`, `invites.*`, `keys.*`, `apps.list`, settings and usage, which the web app already calls, or a decision to drop them from the app |
 
-**Tests.** Contract round-trip: every operation's examples decode through REST, OpenAPI, the MCP tool schema and the CLI. Each scope is refused at every operation it doesn't grant. Responses stay under 8k tokens. Every returned link carries its tier. The eval scores at least 90%.
+**Tests.** Contract round-trip: RPC examples decode through the HTTP, OpenAPI and CLI contracts, and allowlisted operations through their MCP schema. Each scope is refused at every operation it doesn't grant. Responses stay under 8k tokens. Every returned link carries its tier. The eval scores at least 90%.
 
 **Rules.** effect: contracts live in `@avazal/ledger/schema` and handlers stay thin, behaviour sits in services. code-standards: no hand-written interface duplicates a schema, and the CLI and docs are generated, never copied.
 
 **Exit gate.** The round-trip suite and the scope matrix pass, Claude Code connects to the staging MCP through OAuth, and the eval meets its bar.
 
-**Migration and rollback.** The only new table use is `ledger.keys`, which is additive. Every PR reverts cleanly because the API is not public yet. After launch, contract changes are additive only until a dated version exists.
+**Migration and rollback.** The only new table use is `ledger.keys`, which is additive. Every PR reverts cleanly because the API is not public yet. After launch, breaking changes require a compatibility migration or a new major version.
 
 **Charlie's manual steps.** None. The staging MCP runs on the App Runner default domain from phase 9.
 
@@ -1190,7 +1168,7 @@ No host is retired: the Workspace keeps `www/w` and `api.avazal.com`, so there i
 | Step | Action | Who | Proof | Rollback |
 |---|---|---|---|---|
 | 1 | Every launch gate below is green | Agent | Checklist with links | — |
-| 2 | Every dashboard board reads through `ledger` on `www`. `VITE_LEDGER_API_URL` and `LEDGER_API_ORIGIN` are already set there from phase 8 | Agent | No board shows the Sample data badge after one Workspace sign-in, ledger discovery and MCP OAuth on `www.avazal.com/api/ledger/auth` and `ledger.avazal.com/mcp`, `healthz/deep` | Unset `VITE_LEDGER_API_URL` and redeploy |
+| 2 | Every dashboard board reads through `ledger` on `www`. `VITE_LEDGER_API_URL` and `LEDGER_API_ORIGIN` are already set there from phase 8 | Agent | No board shows the Sample data badge after one Workspace sign-in, ledger discovery and MCP OAuth on `www.avazal.com/api/ledger/auth` and the configured Ledger MCP resource, `healthz/deep` | Unset `VITE_LEDGER_API_URL` and redeploy |
 | 3 | Create the production "Avazal Ledger" Slack app from `bun run --cwd apps/ledger-api slack:manifest https://ledger.avazal.com "Avazal Ledger"`, so its URLs are on `ledger.avazal.com`, turn on public distribution, and add its secrets to `avazal/ledger/*` (as in phase 4) | Charlie | Slack's URL check passes, and an install into the Avazal workspace records a chosen channel | Turn off distribution |
 | 3b | Create the production "Avazal Ledger" GitHub App as in phase 4, with its callback URL on `ledger.avazal.com`, add its app id, private key, client id and client secret to `avazal/ledger/*`, and install it for the Avazal repos ([backfill][backfill] §5.1) | Charlie | A 30-day backfill of the Avazal repo completes and its live merges dedupe | Uninstall the App; the source's live webhook is unaffected |
 | 4 | Make Mintlify ledger-first after inventorying inbound links. Workspace guides that are still needed go next to Scalar on `api.avazal.com`, old paths redirect | Agent | A link check over the inventory | Restore the guides |
@@ -1318,7 +1296,7 @@ No host is retired: the Workspace keeps `www/w` and `api.avazal.com`, so there i
 | The AI linking setting | Off and unavailable until typesafe.ai is listed and ZDR confirmed, then admin opt-in |
 | Identity auto-apply | Verified only |
 | Work close rule | Ticket done, else all `part_of` PRs merged or closed. `settled` follows pending judgements |
-| MCP tool rename | `chain` becomes `work` before launch |
+| MCP tools | Curated Ledger reads and entity resources in [the API contract](api.md#the-agent-contract) |
 | What happens when a fire's cause is retracted | When the support check fails (§4.5): for a fire whose dispatch outcome is `sent` or `unknown`, or that is claimed with no outcome yet (counted as `unknown`), write a `compensate` row and append `avazal.trigger.compensated` for a trigger or the UI to act on; a `not_sent` fire needs none. Nothing reverses an external effect automatically |
 | Linking gate bars (§5.3) | As proposed there |
 | Batching Jev | None: one candidate pair per call. Revisit only with per-shape calibration |
