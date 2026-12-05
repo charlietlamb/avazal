@@ -25,7 +25,7 @@ export function DashboardMain({ children }: { readonly children: ReactNode }) {
     >
       <PanelFrame className="min-w-0 flex-col [--pane-edge:var(--color-border)]">
         {signOut?.showRecovery ? (
-          <Toast className="absolute inset-x-3 bottom-3 z-10 max-w-[calc(100%-1.5rem)]">
+          <Toast className="absolute inset-x-3 bottom-3 z-20 max-w-[calc(100%-1.5rem)]">
             <Toast.Body variant="alert">
               <Toast.Icon render={<ToastAlertIcon />} tone="destructive" />
               <Toast.Lines
