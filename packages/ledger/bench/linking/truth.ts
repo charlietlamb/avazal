@@ -19,7 +19,7 @@ export interface Truth {
   readonly items: ReadonlyMap<string, CorpusItem>;
   readonly itemsOf: (subject: string) => ReadonlySet<string>;
   readonly links: readonly LabelledLink[];
-  readonly neutral?: (from: string, to: string, rel: string) => boolean;
+  readonly neutral?: (from: string, to: string, rel?: string) => boolean;
   readonly sameItem: (a: string, b: string) => boolean;
   readonly sameShared: (a: string, b: string) => boolean;
   readonly shared: ReadonlyMap<string, HardShared>;
@@ -45,9 +45,13 @@ const impliedRel = (cls: string): CorpusRel => {
 export const edgeKey = (source: string, rel: string, target: string) =>
   `${source}\n${rel}\n${target}`;
 
+const mergeKey = (org: string, subject: string, sha: unknown) =>
+  `${org}\n${subject}\n${sha}`;
+
 const labelled = (
   link: CorpusLink,
-  byKey: ReadonlyMap<string, LinkInput>
+  byKey: ReadonlyMap<string, LinkInput>,
+  ships: (deploy: LinkInput, link: CorpusLink) => boolean
 ): LabelledLink => {
   const input = byKey.get(link.from);
   const source = input ? threadRootOf(input) : link.from;
@@ -55,11 +59,12 @@ const labelled = (
     link.rel === "touches"
       ? "touches"
       : `${kindName(source)}→${kindName(link.to)}`;
+  const rel = link.rel ?? impliedRel(cls);
   return {
     ...link,
     cls,
     fromSubject: input?.subject ?? link.from,
-    rel: link.rel ?? impliedRel(cls),
+    rel: input && ships(input, link) ? "ships" : rel,
     source,
   };
 };
@@ -93,7 +98,23 @@ export const truthOf = (
       }
     }
   }
-  const links = set.links.map((link) => labelled(link, byKey));
+  const merges = new Set(
+    [...byKey.values()].flatMap(({ organizationId, subject, data }) =>
+      data?.mergeCommitSha
+        ? [mergeKey(organizationId, subject, data.mergeCommitSha)]
+        : []
+    )
+  );
+  const links = set.links.map((link) =>
+    labelled(
+      link,
+      byKey,
+      ({ organizationId, type, data }, { to, workItem }) =>
+        items.get(workItem)?.split === "dev" &&
+        type.includes("deploy") &&
+        merges.has(mergeKey(organizationId, to, data?.sha))
+    )
+  );
   const gold = new Set(
     links.map((link) => edgeKey(link.source, link.rel, link.to))
   );

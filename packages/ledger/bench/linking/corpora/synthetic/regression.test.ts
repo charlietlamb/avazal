@@ -100,9 +100,10 @@ for (const set of [dev, heldOut]) {
 
   test(`${set.name} deploy gold is shared, after its merge and before a same-area merge`, () => {
     const bySubject = Map.groupBy(inputs, ({ subject }) => subject);
-    const touches = truth.links.filter(({ rel }) => rel === "touches");
+    const touches = truth.links.filter(({ cls }) => cls === "touches");
     expect(touches.length).toBeGreaterThan(0);
-    for (const { source, to } of touches) {
+    for (const { source, to, rel } of touches) {
+      expect(rel).toBe(set === dev ? "ships" : "touches");
       const deploy = bySubject.get(source)?.[0];
       const deployAt = deploy?.occurredAt ?? "";
       const pull = bySubject.get(to) ?? [];

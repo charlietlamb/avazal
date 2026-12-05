@@ -41,6 +41,9 @@ const byKey = (
 export const WORK_GOLD =
   "work gold = distinct work items of the focal's exact gold edges; fixture memberships without an exact edge are not counted";
 
+export const ALTERNATES =
+  "acceptable alternates v2 = neutral, neither a pick nor a miss: at exact level by target and relation, at work level by target alone; v1 left work picks of an alternate target scored";
+
 export const sliceLabels = (
   familyOf: (focal: LinkInput) => string,
   focal: LinkInput
@@ -69,17 +72,18 @@ export const scoreRow = (
     [...itemsOf(target)][0] ??
     target;
   const accepted = (pick: LinkDecision) =>
-    neutral?.(focal.subject, pick.target, pick.relation) === true;
+    neutral?.(
+      focal.subject,
+      pick.target,
+      pick.level === "exact" ? pick.relation : undefined
+    ) === true;
   const judge = (
     picks: readonly LinkDecision[],
     keyOf: (pick: LinkDecision) => string,
-    golden: ReadonlySet<string>,
-    forgive = true
+    golden: ReadonlySet<string>
   ): LevelJudged => {
     const keys = byKey(
-      picks.filter(
-        (pick) => golden.has(keyOf(pick)) || !(forgive && accepted(pick))
-      ),
+      picks.filter((pick) => golden.has(keyOf(pick)) || !accepted(pick)),
       keyOf
     );
     return {
@@ -91,7 +95,7 @@ export const scoreRow = (
   const exact = live(decisions, "exact");
   return {
     exact: judge(exact, edgeOf, goldEdges),
-    work: judge(live(decisions, "work"), itemOf, goldItems, false),
+    work: judge(live(decisions, "work"), itemOf, goldItems),
     workFromExact: judge(exact, itemOf, goldItems),
   };
 };
@@ -141,6 +145,7 @@ export const scoreArena = (
   const costUsd = calls.reduce((sum, call) => sum + call.costUsd, 0);
   return {
     workGold: WORK_GOLD,
+    alternates: ALTERNATES,
     focals: rows.length,
     scored: scored.length,
     failed: rows.length - scored.length,
