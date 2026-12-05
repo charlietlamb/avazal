@@ -1,9 +1,6 @@
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import type { Passkey } from "@/ledger/api/contract/auth";
+import { useSettingsSave } from "@/ledger/features/settings/save/use-settings-save";
 import {
   addPasskeyMutation,
   deletePasskeyMutation,
@@ -19,13 +16,22 @@ export interface Passkeys {
 
 export function usePasskeys(): Passkeys {
   const { data } = useSuspenseQuery(passkeysOptions());
-  const queryClient = useQueryClient();
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: passkeysOptions().queryKey });
-  const add = useMutation({ ...addPasskeyMutation(), onSuccess: refresh });
-  const remove = useMutation({
-    ...deletePasskeyMutation(),
-    onSuccess: refresh,
+  const queryKey = passkeysOptions().queryKey;
+  const add = useSettingsSave({
+    mutation: addPasskeyMutation(),
+    refresh: [queryKey],
+    saved: "Passkey added",
+    failed: "Couldn’t add passkey",
+  });
+  const remove = useSettingsSave({
+    mutation: deletePasskeyMutation(),
+    cache: {
+      queryKey,
+      apply: (passkeys, id) => passkeys.filter((passkey) => passkey.id !== id),
+    },
+    refresh: [queryKey],
+    saved: "Passkey removed",
+    failed: "Couldn’t remove passkey",
   });
 
   return {

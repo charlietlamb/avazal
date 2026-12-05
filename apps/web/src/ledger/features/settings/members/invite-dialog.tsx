@@ -16,11 +16,13 @@ export function InviteDialog() {
   const { invite } = useInviteMutations();
   const form = useLedgerForm({
     defaultValues: { email: "", role: DEFAULT_ROLE },
-    onSubmit: async ({ value, formApi }) => {
-      await invite.mutateAsync(value);
-      formApi.reset();
-      setOpen(false);
-    },
+    onSubmit: ({ value, formApi }) =>
+      invite.mutate(value, {
+        onSuccess: () => {
+          formApi.reset();
+          setOpen(false);
+        },
+      }),
   });
 
   return (

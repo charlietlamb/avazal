@@ -3,38 +3,38 @@ import { useAccount } from "@/ledger/api/account-context";
 import { Button } from "@/ledger/components/controls/button";
 import { WorkspaceIcon } from "@/ledger/components/workspace-icon/workspace-icon";
 import { joinLabel } from "@/ledger/features/settings/general/join-label";
-import { useUpdateWorkspace } from "@/ledger/features/settings/general/use-update-workspace";
+import { useWorkspaceSaves } from "@/ledger/features/settings/general/use-workspace-saves";
 import { Settings } from "@/ledger/features/settings/layout/settings";
+import {
+  autosaveText,
+  QUIETLY,
+} from "@/ledger/features/settings/save/autosave-listeners";
 import { useLedgerForm } from "@/ledger/hooks/form/use-ledger-form";
 import { workspaceOptions } from "@/ledger/queries/settings-queries";
 
 export function GeneralForm() {
   const account = useAccount();
   const { data: workspace } = useSuspenseQuery(workspaceOptions(account));
-  const update = useUpdateWorkspace(workspace);
+  const saves = useWorkspaceSaves({
+    name: (name) => form.setFieldValue("name", name, QUIETLY),
+    joinByDomain: (enabled) =>
+      form.setFieldValue("joinByDomain", enabled, QUIETLY),
+  });
   const form = useLedgerForm({
     defaultValues: {
       name: workspace.name,
       joinByDomain: workspace.join.enabled,
     },
-    onSubmit: ({ value }) => update.mutateAsync(value),
   });
-  const submitOnChange = { onChange: () => form.handleSubmit() };
   const { canManage, domain } = workspace.join;
 
   return (
     <Settings>
-      <form
-        className="contents"
-        onSubmit={(event) => {
-          event.preventDefault();
-          form.handleSubmit();
-        }}
-      >
+      <form className="contents" onSubmit={(event) => event.preventDefault()}>
         <Settings.Section title="Workspace">
           <Settings.Row label="Name">
             <form.AppField
-              listeners={{ onBlur: () => form.handleSubmit() }}
+              listeners={autosaveText(workspace.name, saves.rename.mutate)}
               name="name"
             >
               {(field) => (
@@ -52,7 +52,12 @@ export function GeneralForm() {
         </Settings.Section>
         <Settings.Section title="Joining">
           <Settings.Row label={joinLabel(workspace.join)}>
-            <form.AppField listeners={submitOnChange} name="joinByDomain">
+            <form.AppField
+              listeners={{
+                onChange: ({ value }) => saves.joinByDomain.mutate(value),
+              }}
+              name="joinByDomain"
+            >
               {(field) => (
                 <field.SwitchField
                   aria-label="Join by domain"

@@ -1,7 +1,6 @@
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 import type { AccountPort } from "@/ledger/api/contract/account";
 import type { PendingInput } from "@/ledger/api/contract/pending-operations";
-import type { WorkspaceView } from "@/ledger/api/contract/workspace";
 import { ledger, sample } from "@/ledger/api/ledger";
 import {
   composeSession,
@@ -73,23 +72,16 @@ export const usageOptions = () =>
     queryFn: () => sample("usage.get", {}),
   });
 
-export const updateWorkspaceMutation = (
-  account: AccountPort,
-  workspace: WorkspaceView
-) =>
+export const renameWorkspaceMutation = (account: AccountPort) =>
   mutationOptions({
-    mutationKey: [...settingsKeys.workspace, "update"],
-    mutationFn: async (input: {
-      readonly joinByDomain: boolean;
-      readonly name: string;
-    }) => {
-      if (input.name !== workspace.name) {
-        await account.renameWorkspace(input.name);
-      }
-      if (input.joinByDomain !== workspace.join.enabled) {
-        await account.setJoinByDomain(input.joinByDomain);
-      }
-    },
+    mutationKey: [...settingsKeys.workspace, "rename"],
+    mutationFn: account.renameWorkspace,
+  });
+
+export const joinByDomainMutation = (account: AccountPort) =>
+  mutationOptions({
+    mutationKey: [...settingsKeys.workspace, "join"],
+    mutationFn: account.setJoinByDomain,
   });
 
 export const updateMemberMutation = (account: AccountPort) =>
