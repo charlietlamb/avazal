@@ -2,6 +2,8 @@ import { cn } from "@avazal/ui/lib/utils";
 import type { PersonRef } from "@/ledger/api/contract/person";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
 
+const MAX_SHOWN = 3;
+
 export function PersonStack({
   people,
   className,
@@ -9,6 +11,7 @@ export function PersonStack({
   readonly people: readonly PersonRef[];
   readonly className?: string;
 }) {
+  const hidden = people.slice(MAX_SHOWN);
   return (
     <div
       className={cn(
@@ -16,9 +19,17 @@ export function PersonStack({
         className
       )}
     >
-      {people.map((person) => (
+      {people.slice(0, MAX_SHOWN).map((person) => (
         <PersonAvatar key={person.id} person={person} />
       ))}
+      {hidden.length > 0 ? (
+        <span
+          className="flex size-5 shrink-0 items-center justify-center rounded-sm bg-chip font-medium text-[9px]/3 text-ink-secondary"
+          title={hidden.map((person) => person.name).join(", ")}
+        >
+          {`+${hidden.length}`}
+        </span>
+      ) : null}
     </div>
   );
 }

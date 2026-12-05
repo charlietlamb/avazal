@@ -4,63 +4,34 @@ import type {
   ChainSummary,
   RefBasis,
 } from "@/ledger/api/contract/chain";
-import type { EventData, EventView } from "@/ledger/api/contract/event";
 import type { PersonRef } from "@/ledger/api/contract/person";
 import type { ServerOutput } from "@/ledger/api/contract/server-operations";
 import { SOURCE_KINDS, type SourceKind } from "@/ledger/api/contract/source";
+import { linkedPerson } from "@/ledger/features/log/event-person";
+import { toEventView } from "@/ledger/queries/to-event-view";
 
 type Members = ServerOutput<"members.list">;
 type WorkSummary = ServerOutput<"work.list">["items"][number];
 type Work = ServerOutput<"work.get">;
-type WorkEvent = Work["events"][number];
 type WorkLink = Work["links"][number];
 
-const peopleOf = (ids: readonly string[], members: Members): PersonRef[] =>
-  [...new Set(ids)].flatMap((id) => {
-    const member = members.items.find((candidate) => candidate.personId === id);
-    return member
-      ? [
-          {
-            id: member.personId as PersonRef["id"],
-            name: member.name,
-            ...(member.image ? { image: member.image } : {}),
-          },
-        ]
-      : [];
-  });
+const peopleById = (members: Members): ReadonlyMap<string, PersonRef> =>
+  new Map(
+    members.items.map((member) => [
+      member.personId,
+      {
+        id: member.personId as PersonRef["id"],
+        name: member.name,
+        ...(member.image ? { image: member.image } : {}),
+      },
+    ])
+  );
 
 const isSourceKind = (kind: string): kind is SourceKind =>
   (SOURCE_KINDS as readonly string[]).includes(kind);
 
 const basisOf = (tier: WorkLink["tier"]): RefBasis =>
   tier === "verified" || tier === "asserted" ? tier : "derived";
-
-const isPlain = (
-  entry: [string, unknown]
-): entry is [string, string | number | boolean] =>
-  ["string", "number", "boolean"].includes(typeof entry[1]);
-
-const plainData = (data: WorkEvent["data"]): EventData | undefined =>
-  data && Object.fromEntries(Object.entries(data).filter(isPlain));
-
-const eventViewOf = (event: WorkEvent, members: Members): EventView => ({
-  id: event.id as EventView["id"],
-  seq: event.seq,
-  organizationId: event.organizationId,
-  sourceId: event.sourceId,
-  type: event.type,
-  subject: event.subject,
-  title: event.title,
-  occurredAt: event.occurredAt,
-  receivedAt: event.receivedAt,
-  timeSource: event.timeSource === "occurred" ? "provided" : "received",
-  actor: event.actor,
-  person: peopleOf(event.person ? [event.person] : [], members).at(0),
-  refs: event.refs.map(({ rel, to }) => ({ rel, to })),
-  text: event.text,
-  url: event.url,
-  data: plainData(event.data),
-});
 
 const refOf = (link: WorkLink): ChainRef => ({
   from: link.from,
@@ -72,20 +43,24 @@ const refOf = (link: WorkLink): ChainRef => ({
 export const composeChainSummary = (
   work: WorkSummary,
   members: Members
-): ChainSummary => ({
-  id: work.item.id,
-  key: work.key,
-  title: work.title,
-  state: work.board,
-  sources: work.kinds.filter(isSourceKind),
-  people: peopleOf(work.people, members),
-  lastEventAt: work.item.lastAt,
-});
+): ChainSummary => {
+  const people = peopleById(members);
+  return {
+    id: work.item.id,
+    key: work.key,
+    title: work.title,
+    state: work.board,
+    sources: work.kinds.filter(isSourceKind),
+    people: [...new Set(work.people)].flatMap((id) => people.get(id) ?? []),
+    lastEventAt: work.item.lastAt,
+  };
+};
 
 export const composeChain = (work: Work, members: Members): Chain => {
+  const people = peopleById(members);
   const items = work.events
     .toSorted((a, b) => a.occurredAt.localeCompare(b.occurredAt))
-    .map((event) => eventViewOf(event, members));
+    .map((event) => toEventView(event, people));
   return {
     id: work.item.id,
     key: work.key,
@@ -94,10 +69,14 @@ export const composeChain = (work: Work, members: Members): Chain => {
     sources: [
       ...new Set(items.map((event) => event.type.split(".")[0] ?? "")),
     ].filter(isSourceKind),
-    people: peopleOf(
-      items.flatMap((event) => event.person?.id ?? []),
-      members
-    ),
+    people: [
+      ...new Map(
+        items.flatMap((event) => {
+          const person = linkedPerson(event);
+          return person ? [[person.id, person] as const] : [];
+        })
+      ).values(),
+    ],
     lastEventAt: work.item.lastAt,
     items,
     refs: work.links.map(refOf),

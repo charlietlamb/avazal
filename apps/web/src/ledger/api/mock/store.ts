@@ -1,5 +1,6 @@
 import type { EventView } from "@/ledger/api/contract/event";
 import type { Identities } from "@/ledger/api/contract/person";
+import type { Delivery } from "@/ledger/api/contract/source";
 import { readFixture } from "@/ledger/api/mock/fixture";
 import {
   seedAuthUser,
@@ -10,6 +11,7 @@ import { seedBulkEvents } from "@/ledger/api/mock/seed/bulk-events";
 import { seedChains } from "@/ledger/api/mock/seed/chains";
 import { buildEvent } from "@/ledger/api/mock/seed/event-builder";
 import { seedEventSpecs } from "@/ledger/api/mock/seed/events";
+import { withExtreme } from "@/ledger/api/mock/seed/extreme";
 import { seedPeople } from "@/ledger/api/mock/seed/people";
 import { SOURCE_CATALOG, seedSources } from "@/ledger/api/mock/seed/sources";
 import {
@@ -59,10 +61,11 @@ const seedIdentities = (): Identities => {
   };
 };
 
-export const createStore = () => ({
+const seedStore = () => ({
   events: seedEvents(),
   people: seedPeople(),
   sources: seedSources(),
+  deliveries: [] as Delivery[],
   catalog: SOURCE_CATALOG,
   chains: seedChains(),
   triggers: seedTriggers(),
@@ -83,4 +86,7 @@ export const createStore = () => ({
   },
 });
 
-export type MockStore = ReturnType<typeof createStore>;
+export type MockStore = ReturnType<typeof seedStore>;
+
+export const createStore = (): MockStore =>
+  readFixture().extreme ? withExtreme(seedStore()) : seedStore();

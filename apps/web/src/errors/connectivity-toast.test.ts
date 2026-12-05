@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { FailureToast } from "@avazal/ui/components/toast/show-failure-toast";
+import type { ToastOptions } from "@avazal/ui/components/toast/show-toast";
 import {
   CONNECTIVITY_TOAST_ID,
   makeConnectivityToast,
@@ -10,7 +10,7 @@ import type { ConnectivityStatus } from "@/lib/network/connectivity";
 const harness = () => {
   let status: ConnectivityStatus = "online";
   const listeners = new Set<() => void>();
-  const shown: FailureToast[] = [];
+  const shown: ToastOptions[] = [];
   const dismissed: string[] = [];
   const rechecks = { count: 0 };
   const toast = makeConnectivityToast(

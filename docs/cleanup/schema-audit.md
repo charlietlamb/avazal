@@ -1,10 +1,10 @@
 # Database schema audit
 
-Every table in the Workspace (core) and Ledger databases, as of the expand step (core migration 0145, Ledger 0019). Better Auth tables are listed but were not changed. "Used by" counts production files that import the table through Drizzle, plus files that reach it through raw SQL; tests, dev seeds and e2e are excluded. Counts are word matches, so generic names such as `member`, `session` or `usage` overcount; every kept table was checked to have at least one production reader. Production row counts were not measured: agents have no production database access.
+Every table in the Workspace (core) and Ledger databases, as of the expand step (core migration 0145, Ledger 0021). Better Auth tables are listed but were not changed. "Used by" counts production files that import the table through Drizzle, plus files that reach it through raw SQL; tests, dev seeds and e2e are excluded. Counts are word matches, so generic names such as `member`, `session` or `usage` overcount; every kept table was checked to have at least one production reader. Production row counts were not measured: agents have no production database access.
 
 Verdicts: 126 keep, 19 drop-column, 3 merge, 3 drop. PostgreSQL enums: none (status columns are text with CHECK constraints). Indexes: no redundant ordinary indexes; the two apparent overlaps are partial indexes with different predicates. Two indexes go with their columns (`linear_delivery_pending_idx`, `mail_messages_from_lookup_idx`).
 
-Rollout: the expand step (0145) adds `connect_intent` and the `mail_accounts` sync fields, backfills them, relaxes NOT NULL on columns the new code stops writing, and drops the two unused indexes; Ledger 0019 drops `slack_home_users`, which no deployed revision touches. The contract step (0146) drops the merged and unused tables and columns once the expand revision is healthy.
+Rollout: the expand step (0145) adds `connect_intent` and the `mail_accounts` sync fields, backfills them, relaxes NOT NULL on columns the new code stops writing, and drops the two unused indexes; Ledger 0021 drops `slack_home_users`, which no deployed revision touches. The contract step (0146) drops the merged and unused tables and columns once the expand revision is healthy.
 
 ## Deferred
 

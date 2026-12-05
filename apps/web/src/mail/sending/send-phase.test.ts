@@ -124,7 +124,6 @@ describe("sendToastView", () => {
       progress: { remainingMs: 3000, totalMs: 5000 },
       retryAt: null,
       sendNow: false,
-      spinning: true,
       title: "Sending to Ada Lovelace…",
       tone: "busy",
       undoable: true,

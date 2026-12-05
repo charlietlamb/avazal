@@ -3,6 +3,7 @@ import {
   type ChatPreferencesPatch,
   DEFAULT_CHAT_PREFERENCES,
 } from "@avazal/schema/chat/messages/saved";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import {
   type QueryClient,
   useMutation,
@@ -13,7 +14,6 @@ import { useMemo } from "react";
 import { chatKeys } from "@/chat/data/chat-keys";
 import { useSavedBackend } from "@/chat/saved/saved-backend";
 import { preferencesQuery } from "@/chat/saved/saved-queries";
-import { showChatFailure } from "@/components/chat/feedback/chat-toasts";
 import { optimisticMutation } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
@@ -45,7 +45,10 @@ export function useChatPreferences() {
     meta: INLINE_ERRORS,
     onError: (error, patch, snapshot) => {
       optimistic.onError(error, patch, snapshot);
-      showChatFailure("chat-preferences", "Couldn't save your preferences");
+      toast.error({
+        id: "chat-preferences",
+        title: "Couldn't save your preferences",
+      });
     },
   });
   const preferences = useMemo(

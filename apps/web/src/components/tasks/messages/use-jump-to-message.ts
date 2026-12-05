@@ -2,14 +2,13 @@ import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import type { TaskRef } from "@avazal/schema/tasks/tasks";
-import { panelToasts } from "@avazal/ui/lib/notifications/panel-toasts";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import { messagesQuery, repliesQuery } from "@/chat/data/chat-queries";
 import { validateChatSearch } from "@/chat/search/chat-search";
 import type { ChatSearchInput } from "@/chat/view/chat-view";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
-import { showTodoToast } from "@/components/tasks/todo-toast";
 import { importLinkedMessage } from "@/tasks/links/linked-import";
 import { linkedMessage } from "@/tasks/links/linked-message";
 
@@ -58,7 +57,7 @@ export function useJumpToMessage(allowSlackFallback = true) {
     strict: false,
   });
   const unavailable = (ref: TaskRef) =>
-    showTodoToast({
+    toast.info({
       ...(allowSlackFallback
         ? {
             action: {
@@ -119,14 +118,14 @@ export function useJumpToMessage(allowSlackFallback = true) {
       (await located()) ??
       ((await importLinkedMessage(conversation, linked)) ? located() : null);
     const pending = setTimeout(
-      () => showTodoToast({ id: "todo:message", title: "Opening message…" }),
+      () => toast.loading({ id: "todo:message", title: "Opening message…" }),
       PENDING_MS
     );
     reachable()
       .then((anchor) => {
         clearTimeout(pending);
         if (anchor !== null) {
-          panelToasts.dismiss("todo:message");
+          toast.dismiss("todo:message");
           open(
             {
               conversation: conversation.id,

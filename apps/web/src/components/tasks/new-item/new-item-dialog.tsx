@@ -1,6 +1,7 @@
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { Switch } from "@avazal/ui/components/inputs/switch";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useShortcut } from "@avazal/ui/hooks/keyboard/use-shortcut";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import {
@@ -18,7 +19,6 @@ import { ItemPills } from "@/components/tasks/new-item/item-pills";
 import { ListCrumb } from "@/components/tasks/new-item/list-crumb";
 import { useCreateItem } from "@/components/tasks/new-item/use-create-item";
 import { TasksContext, useTasks } from "@/components/tasks/tasks-context";
-import { showTodoToast } from "@/components/tasks/todo-toast";
 import { useTasksTab } from "@/components/tasks/use-tasks-tab";
 import {
   draftValues,
@@ -81,7 +81,7 @@ function NewItemForm({
   const moreLabel = useId();
   const pending = create.isPending;
   const again = () => {
-    showTodoToast({ id: "todo:created", title: `Created “${draft.title}”` });
+    toast.success({ id: "todo:created", title: `Created “${draft.title}”` });
     setDraft((current) => ({ ...EMPTY_DRAFT, values: current.values }));
     title.current?.focus();
   };

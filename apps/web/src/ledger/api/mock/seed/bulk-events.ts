@@ -75,7 +75,7 @@ const TEMPLATES: readonly Template[] = [
     type: pick([
       "github.pull_request.opened",
       "github.pull_request.merged",
-      "github.pull_request.approved",
+      "github.review.approved",
     ]),
     actor: `github:user:${login}`,
     person,
@@ -83,7 +83,7 @@ const TEMPLATES: readonly Template[] = [
     title,
     url: `https://github.com/avazal/avazal/pull/${number}`,
     refs: [ticketRef(key, "fixes")],
-    data: { repository: "avazal/avazal", number, key },
+    data: { repo: "avazal/avazal", number, key },
   }),
   ({ person: [person, , login], title, key, pick }) => ({
     sourceId: "src_linear",

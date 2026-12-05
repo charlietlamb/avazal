@@ -4,6 +4,7 @@ import type {
   SourceStatus,
 } from "@/ledger/api/contract/source";
 import { StatusDot } from "@/ledger/components/status/status-dot";
+import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { clockTime } from "@/ledger/lib/format-time";
 
 const DELIVERY_DOT: Readonly<Record<DeliveryStatus, SourceStatus>> = {
@@ -26,9 +27,9 @@ export function WebhookDelivery({ delivery }: { readonly delivery: Delivery }) {
         {DELIVERY_LABEL[delivery.status]}
       </div>
       {delivery.error ? (
-        <div className="min-w-0 truncate text-ink-muted text-label/4.5">
+        <TruncatedText className="text-ink-muted text-label/4.5">
           {delivery.error}
-        </div>
+        </TruncatedText>
       ) : null}
       <div className="ml-auto font-mono text-ink-faint text-xs/4">
         {clockTime(delivery.receivedAt)}

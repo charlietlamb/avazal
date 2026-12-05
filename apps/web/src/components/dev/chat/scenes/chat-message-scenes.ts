@@ -1,5 +1,6 @@
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import type { ChatData } from "@/chat/data/chat-data";
 import type { MessageActions } from "@/chat/messages/message-mutations";
 import {
@@ -7,7 +8,6 @@ import {
   type MessageOverlay,
   type MessageUi,
 } from "@/chat/messages/message-ui-store";
-import { showChatNotice } from "@/components/chat/feedback/chat-toasts";
 import { pending } from "@/components/dev/settle";
 
 const CHAT_MESSAGE_SCENES = [
@@ -90,9 +90,9 @@ const noop = () => undefined;
 
 export const PREVIEW_ACTIONS: MessageActions = {
   copyLink: (message) =>
-    showChatNotice(`dev-link:${message.id}`, "Link copied"),
+    toast.success({ id: `dev-link:${message.id}`, title: "Link copied" }),
   copyText: (message) =>
-    showChatNotice(`dev-text:${message.id}`, "Text copied"),
+    toast.success({ id: `dev-text:${message.id}`, title: "Text copied" }),
   edit: () => Promise.resolve(),
   forward: () => Promise.resolve(),
   markRead: () => Promise.resolve(true),

@@ -88,5 +88,10 @@ export const sourceHandlers = {
     store.sources = store.sources.filter((candidate) => candidate.id !== id);
     return { id };
   },
-  "deliveries.list": () => ({ items: [], nextCursor: null }),
+  "deliveries.list": (store, { sourceId }) => ({
+    items: store.deliveries.filter(
+      (delivery) => delivery.sourceId === sourceId
+    ),
+    nextCursor: null,
+  }),
 } satisfies Partial<HandlersOf<DashboardOperations>>;

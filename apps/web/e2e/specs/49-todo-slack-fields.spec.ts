@@ -8,6 +8,7 @@ import {
 
 const ADD_FIELD = '[data-design="todo-add-field"]';
 const FORM = '[data-design="field-form"]';
+const TOAST = '[data-design="toast"]';
 const DESKTOP_ONLY = "Slack fields change only in the desktop app";
 const CHANGE_TYPE = /^Change type/;
 const LOCKED_IN_BROWSER = [
@@ -107,7 +108,9 @@ for (const theme of ["light", "dark"]) {
         await expect(dialog).toContainText("Edits sync both ways");
         await capture(page, info, `04.2-sync-confirm-${theme}`);
         await dialog.getByRole("button", { name: "Sync to Slack" }).click();
-        const progress = page.locator('[data-design="todo-progress"]');
+        const progress = page
+          .locator(TOAST)
+          .filter({ hasText: "Copying Summary" });
         await expect(progress).toContainText("Copying Summary to Slack");
         await expect(progress).toContainText("2 of 4");
         await capture(page, info, `04.3-copying-${theme}`);

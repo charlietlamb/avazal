@@ -1,4 +1,5 @@
 import type { EventView } from "@/ledger/api/contract/event";
+import { shortSha } from "@/ledger/features/chains/chain-facts";
 import { capitalize } from "@/ledger/lib/capitalize";
 
 export interface EventField {
@@ -27,10 +28,16 @@ const refField = (event: EventView) => {
 };
 
 const BUILDERS: readonly ((event: EventView) => EventField | undefined)[] = [
-  (event) => field("Repository", "text", data(event, "repository")),
-  (event) => field("Branch", "flow", data(event, "head"), data(event, "base")),
+  (event) => field("Repository", "text", data(event, "repo")),
+  (event) =>
+    field("Branch", "flow", data(event, "headRef"), data(event, "base")),
   refField,
-  (event) => field("Commit", "mono", data(event, "commit")),
+  (event) =>
+    field(
+      "Commit",
+      "mono",
+      shortSha(event.data?.mergeCommitSha ?? event.data?.commit)
+    ),
   (event) => field("Project", "text", data(event, "project")),
   (event) => field("Target", "text", data(event, "target")),
   (event) => field("Channel", "text", data(event, "channel")),

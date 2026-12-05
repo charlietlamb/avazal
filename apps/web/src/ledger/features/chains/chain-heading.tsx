@@ -10,7 +10,7 @@ export function ChainHeading({ chain }: { readonly chain: Chain }) {
           {chain.key}
         </div>
       </div>
-      <h2 className="mt-2.5 font-semibold text-heading/7.5 text-ink tracking-heading">
+      <h2 className="wrap-anywhere mt-2.5 min-w-0 font-semibold text-heading/7.5 text-ink tracking-heading">
         {chain.title}
       </h2>
     </>

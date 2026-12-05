@@ -48,7 +48,7 @@ export function PersonAvatar({
         className
       )}
     >
-      {person.name.charAt(0)}
+      {[...person.name][0]}
     </span>
   );
 }

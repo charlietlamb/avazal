@@ -2,6 +2,7 @@ import type { ScheduledMessage } from "@avazal/schema/chat/api/write";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
 import type { DraftKey, DraftsPage } from "@avazal/schema/chat/messages/saved";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useSlackSession } from "@/chat/channels/use-slack-actions";
@@ -15,7 +16,6 @@ import { conversationWithId } from "@/chat/directory/chat-directory";
 import { useSavedBackend } from "@/chat/saved/saved-backend";
 import { draftsQuery, sentQuery } from "@/chat/saved/saved-queries";
 import { patchChatSearch } from "@/chat/search/chat-search-patches";
-import { showChatNotice } from "@/components/chat/feedback/chat-toasts";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { optimisticMutation } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
@@ -55,7 +55,7 @@ export function useSavedLists(
       (current ?? []).filter((entry) => entry.id !== item.id)
     );
   const failed = (title: string) => () =>
-    showChatNotice(`chat-saved-${title}`, title);
+    toast.success({ id: `chat-saved-${title}`, title });
 
   const removeDraft = useMutation(
     optimisticMutation<DraftKey>(queryClient, {

@@ -1,13 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import type { Chain } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
-import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
-import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
-import {
-  eventActorName,
-  eventSource,
-} from "@/ledger/features/chains/chain-event-actor";
+import { ChainActor } from "@/ledger/features/chains/chain-actor";
+import { eventActorName } from "@/ledger/features/chains/chain-event-actor";
 import { chainEventPhrase } from "@/ledger/features/chains/chain-event-phrase";
+import { ChainEventTime } from "@/ledger/features/chains/chain-event-time";
 import { ChainPhrase } from "@/ledger/features/chains/chain-phrase";
 
 export function ChainEventLine({
@@ -17,22 +14,27 @@ export function ChainEventLine({
   readonly event: EventView;
   readonly chain: Chain;
 }) {
-  const link = chain.refs.find((ref) => ref.from === event.id);
+  const name = eventActorName(event);
+  const segments = chainEventPhrase(event, chain);
   return (
-    <Link
-      className="flex h-6 shrink-0 items-center gap-1.75 self-start rounded-[5px] outline-none"
-      search={{ open: event.id }}
-      title={link ? `Linked ${link.basis} by ${link.rel}` : undefined}
-      to="/"
-    >
-      <SourceIcon kind={eventSource(event)} size={14} />
-      <div className="ml-0.75 size-4.5 shrink-0">
-        {event.person && <PersonAvatar person={event.person} size={18} />}
-      </div>
-      <div className="font-medium text-ink text-sm/5">
-        {eventActorName(event)}
-      </div>
-      <ChainPhrase segments={chainEventPhrase(event, chain)} />
-    </Link>
+    <li>
+      <Link
+        className="-mx-2 flex h-9 items-center gap-3 rounded-md px-2 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4"
+        search={{ open: event.id }}
+        to="/"
+      >
+        <ChainActor event={event} />
+        <span
+          className="min-w-0 grow basis-0 truncate text-sm/5"
+          title={[name, ...segments.map(({ text }) => text)].join(" ")}
+        >
+          <span className="inline-block max-w-40 truncate align-bottom font-medium text-ink max-sm:max-w-24">
+            {name}
+          </span>
+          <ChainPhrase segments={segments} />
+        </span>
+        <ChainEventTime at={event.occurredAt} />
+      </Link>
+    </li>
   );
 }

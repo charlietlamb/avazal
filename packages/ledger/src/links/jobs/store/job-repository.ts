@@ -170,3 +170,24 @@ export const finishJob = (
       lease_until = null, lease_token = null
     where org_id = ${job.orgId} and root = ${job.root}
       and linker_version = ${job.linkerVersion} and lease_token = ${token}`);
+
+const ofJob = (job: LinkJob, token: string) =>
+  sql`org_id = ${job.orgId} and root = ${job.root} and linker_version = ${job.linkerVersion} and lease_token = ${token}`;
+
+export const lockLeased = async (tx: LedgerTx, job: LinkJob, token: string) => {
+  const { rows } = await tx.execute(
+    sql`select 1 from ledger.link_jobs where ${ofJob(job, token)} for update`
+  );
+  return rows.length > 0;
+};
+
+export const settleJob = (
+  tx: LedgerTx,
+  job: LinkJob,
+  token: string,
+  doneSeq: number
+) =>
+  tx.execute(sql`
+    update ledger.link_jobs
+    set state = 'done', reason = null, done_seq = ${doneSeq}, lease_until = null, lease_token = null
+    where ${ofJob(job, token)}`);

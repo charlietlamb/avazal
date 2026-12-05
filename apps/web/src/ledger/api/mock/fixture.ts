@@ -1,6 +1,7 @@
 export interface MockFixture {
   readonly bulk?: boolean;
   readonly events?: readonly string[];
+  readonly extreme?: boolean;
   readonly suggestions?: readonly string[];
 }
 

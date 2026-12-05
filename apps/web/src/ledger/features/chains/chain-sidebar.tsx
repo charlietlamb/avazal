@@ -2,6 +2,7 @@ import type { Chain } from "@/ledger/api/contract/chain";
 import { mergeGlyph } from "@/ledger/components/icon/glyphs/chain-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 import { MonoText } from "@/ledger/components/mono-text/mono-text";
+import { Panel } from "@/ledger/components/panel/panel";
 import { PersonStack } from "@/ledger/components/person-avatar/person-stack";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { chainFacts } from "@/ledger/features/chains/chain-facts";
@@ -12,7 +13,7 @@ import { factStamp } from "@/ledger/features/chains/chain-time";
 export function ChainSidebar({ chain }: { readonly chain: Chain }) {
   const { pullRequest, commit, started, shipped } = chainFacts(chain);
   return (
-    <aside className="flex w-75 shrink-0 flex-col px-6 py-7 shadow-[inset_0.5px_0_0_var(--color-border-subtle)]">
+    <Panel.Aside>
       <ChainProperty label="Ticket">
         <div className="flex items-center gap-1.75">
           <SourceIcon kind="linear" size={14} />
@@ -45,6 +46,6 @@ export function ChainSidebar({ chain }: { readonly chain: Chain }) {
           <ChainPropertyValue>{factStamp(shipped)}</ChainPropertyValue>
         </ChainProperty>
       )}
-    </aside>
+    </Panel.Aside>
   );
 }

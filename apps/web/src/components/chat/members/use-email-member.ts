@@ -2,9 +2,9 @@ import {
   formatAddress,
   type ParsedAddress,
 } from "@avazal/schema/mail/sending/recipient";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { showChatFailure } from "@/components/chat/feedback/chat-toasts";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { createComposeDraft } from "@/mail/api/compose-api";
 import { EMPTY_COMPOSE } from "@/mail/compose/compose-saver";
@@ -27,9 +27,11 @@ export function useEmailMember() {
       });
     },
     onError: (_error, address) =>
-      showChatFailure("email-member", "Couldn't start an email", "", () =>
-        email.mutate(address)
-      ),
+      toast.error({
+        id: "email-member",
+        title: "Couldn't start an email",
+        action: { label: "Retry", run: () => email.mutate(address) },
+      }),
   });
   return email;
 }
