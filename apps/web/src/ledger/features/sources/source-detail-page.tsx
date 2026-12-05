@@ -14,7 +14,7 @@ export function SourceDetailPage() {
   return (
     <Panel>
       <SourceDetailHeader name={source.name} />
-      <div className="flex min-h-0 grow basis-0">
+      <div className="flex min-h-0 grow basis-0 max-sm:flex-col max-sm:overflow-y-auto">
         <SourceOverview source={source} />
         <SourceProperties source={source} />
       </div>
