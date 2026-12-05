@@ -23,14 +23,6 @@ export const activeGithubApp = (orgId: string) => sql`exists (
   select 1 from ledger.github_installs where org_id = ${orgId} and state in ('active', 'paused')
 )`;
 
-const manual = (orgId: string) => sql`
-  select 1 from ledger.sources where org_id = ${orgId} and kind = 'github' and retired_at is null limit 1`;
-
-export const hasManualGithub = (db: LedgerDb, org: string) =>
-  storeCall(() => db.execute(manual(org))).pipe(
-    Effect.map(({ rows }) => rows.length > 0)
-  );
-
 export const canReverifyGithub = (db: LedgerDb, orgId: string, id: string) =>
   storeCall(() =>
     db.execute(sql`
@@ -114,9 +106,6 @@ export const bindGithub = (
         (previous.org_id !== org || previous.account_id !== grant.githubOwnerId)
       ) {
         return "conflict" as const;
-      }
-      if ((await tx.execute(manual(org))).rows.length > 0) {
-        return "manual" as const;
       }
 
       const source =

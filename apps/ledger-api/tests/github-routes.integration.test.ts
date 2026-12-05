@@ -287,9 +287,6 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
             false
           );
           expect(
-            (yield* send("/v1/github/start", json({}), org.cookie)).status
-          ).toBe(409);
-          expect(
             (yield* legacyPatch({ retire: true }, other.cookie)).status
           ).toBe(404);
           expect((yield* legacyPatch({ retire: true })).body.retired).toBe(

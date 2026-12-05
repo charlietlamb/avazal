@@ -1,19 +1,17 @@
 import { plural } from "@avazal/ui/lib/text/plural";
 import { isActiveInstallation } from "@/ledger/api/contract/github";
 import { GITHUB_SETUP_BLOCKED } from "@/ledger/features/sources/github-setup-blocked";
-import type { GitHubSetupValue } from "@/ledger/features/sources/use-github-setup";
+import type { GitHubSetup } from "@/ledger/features/sources/use-github-setup";
 
-export const githubSetupMessage = ({ state, meta }: GitHubSetupValue) => {
-  if (state.block === "checking" || state.block === "failed") {
-    return GITHUB_SETUP_BLOCKED[state.block];
+export const githubSetupMessage = ({ block, connections }: GitHubSetup) => {
+  if (block === "checking" || block === "failed") {
+    return GITHUB_SETUP_BLOCKED[block];
   }
-  if (meta.connections.some(isActiveInstallation)) {
-    return plural(meta.connections.length, "installation");
+  if (connections.some(isActiveInstallation)) {
+    return plural(connections.length, "installation");
   }
-  if (meta.connections.length > 0) {
+  if (connections.length > 0) {
     return "No active GitHub installations";
   }
-  return state.block
-    ? GITHUB_SETUP_BLOCKED[state.block]
-    : "No GitHub installations";
+  return block ? GITHUB_SETUP_BLOCKED[block] : "No GitHub installations";
 };

@@ -46,7 +46,7 @@ export const githubStatusOptions = () =>
         : false,
   });
 
-export async function startGitHub(installationId?: string) {
+async function startGitHub(installationId?: string) {
   const response = await postGitHub(
     "start",
     installationId ? { installationId } : {}
