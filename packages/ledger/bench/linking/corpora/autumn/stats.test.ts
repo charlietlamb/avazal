@@ -310,6 +310,24 @@ describe("stats file", () => {
     ).toContain(referencedAndShort);
   }, 300_000);
 
+  test("Opus's 403 / 603 / 1,002: rounding proves a lower bound of 4 shared messages, never an upper bound under 5", () => {
+    const corpus = exportOf(
+      [...SPINE, ...zeroReply(1002 - SPINE_MESSAGES)],
+      (i) => ({
+        reference: i < 403,
+        size: i >= 399 ? "short" : (["medium", "long"] as const)[i % 2],
+      })
+    );
+    expect(corpus.rows).toHaveLength(1002);
+    const { stats, zeroRuledOut } = attacked(corpus);
+    expect([
+      stats.withReference,
+      stats.lengthChars["1-20"],
+      stats.messages,
+    ]).toEqual([405, 605, 1000]);
+    expect(zeroRuledOut).toContain("01234/0/0");
+  }, 300_000);
+
   test("Opus's probe: two threads with exactly 5 replies and five with 6 leave no per-thread count in the file", () => {
     const corpus = exportOf([
       ...SPINE,
