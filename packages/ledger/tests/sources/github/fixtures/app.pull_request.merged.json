@@ -1,0 +1,54 @@
+{
+  "action": "closed",
+  "number": 1371,
+  "pull_request": {
+    "id": 5666818422,
+    "number": 1371,
+    "title": "Drop sources.retired_at (contract step after Remove source)",
+    "html_url": "https://github.com/charlietlamb/avazal/pull/1371",
+    "state": "closed",
+    "body": "Contract step of the expand/contract pair started in #1366.\n\n- Migration `0015_drop_retired_at` drops the `sources_manual_github_retirement` check and the `sources.retired_at` column; listed in `breaking.json` because the Ledger migrator rejects non-additive migrations otherwise.",
+    "draft": false,
+    "merged": true,
+    "created_at": "2026-12-05T19:20:46Z",
+    "updated_at": "2026-12-05T19:22:55Z",
+    "closed_at": "2026-12-05T19:22:55Z",
+    "merged_at": "2026-12-05T19:22:55Z",
+    "merge_commit_sha": "1480b5a32b7b637ca1687ba45778c4f76ab9717e",
+    "user": {
+      "login": "usehoplite[bot]",
+      "id": 288093033,
+      "type": "Bot",
+      "avatar_url": "https://avatars.githubusercontent.com/in/3873669?v=4"
+    },
+    "labels": [],
+    "requested_reviewers": [],
+    "head": {
+      "ref": "hoplite/lampsakos-82ec737c--drop-retired-at",
+      "sha": "1ff9843d476422a7739a93ddf17d0bcf8fe5b609"
+    },
+    "base": {
+      "ref": "main",
+      "sha": "67b25090da17494f192543c8dd41862cd84a8cb1"
+    },
+    "commits": 1,
+    "changed_files": 6,
+    "additions": 4509,
+    "deletions": 9
+  },
+  "repository": {
+    "id": 1073741825,
+    "name": "avazal",
+    "full_name": "charlietlamb/avazal",
+    "private": true
+  },
+  "sender": {
+    "login": "usehoplite[bot]",
+    "id": 288093033,
+    "type": "Bot",
+    "avatar_url": "https://avatars.githubusercontent.com/in/3873669?v=4"
+  },
+  "installation": {
+    "id": 98765432
+  }
+}

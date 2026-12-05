@@ -34,7 +34,7 @@ export const chainOptions = (id: string) =>
     queryKey: chainKeys.detail(id),
     queryFn: async () => {
       const [work, members] = await Promise.all([
-        ledger("work.get", { ref: refOf(id) }),
+        ledger("work.get", { ref: refOf(id), format: "detailed" }),
         ledger("members.list", {}),
       ]);
       return composeChain(work, members);

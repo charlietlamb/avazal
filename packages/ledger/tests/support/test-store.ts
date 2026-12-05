@@ -130,8 +130,11 @@ export const workList = viaStore(WorkListQuery, (store, q) =>
   store.workList(q)
 );
 
-export const work = (org: string, ref: string) =>
-  viaStore(WorkQuery, (store, q) => store.work(q))(org, { ref });
+export const work = (
+  org: string,
+  ref: string,
+  format?: typeof WorkQuery.Encoded.format
+) => viaStore(WorkQuery, (store, q) => store.work(q))(org, { ref, format });
 
 export const createdIds = (
   items: ReadonlyArray<{ _tag: string; event?: { id: string } }>

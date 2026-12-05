@@ -1,5 +1,6 @@
 import { Effect, Option, Schema } from "effect";
 import { WorkNotFound } from "../schema/errors";
+import type { Format } from "../schema/ledger-event";
 import { WorkView } from "../schema/work-get";
 import { openEvents } from "./event-reader";
 import type { LedgerDb } from "./ledger-db";
@@ -22,36 +23,37 @@ const notFound = (ref: string) =>
     hint: "Pass an event id, subject or work id this organization can see",
   });
 
-export const makeWork = (db: LedgerDb) => (scope: WorkScope, ref: string) =>
-  Effect.gen(function* () {
-    const item = yield* Effect.flatMap(findWork(db, scope, ref), (found) =>
-      Option.match(found, {
-        onNone: () => Effect.fail(notFound(ref)),
-        onSome: Effect.succeed,
-      })
-    );
-    const headline = yield* headlineOf(scope.orgId, item);
-    const members = yield* workMembers(db, scope, item.id);
-    const subjects = [...new Set(members.map((member) => member.subject))];
-    const [events, links, pending] = yield* Effect.all(
-      [
-        workEvents(db, scope, subjects),
-        workLinks(db, scope, subjects),
-        pendingJudgements(db, scope, subjects),
-      ],
-      { concurrency: "unbounded" }
-    );
-    const opened = yield* openEvents(events.rows, "concise");
-    const view = yield* decodeView({
-      asOfSeq: scope.asOfSeq,
-      item: itemOf(item),
-      ...headline,
-      members,
-      events: [],
-      eventCount: events.total,
-      links: links.filter((link) => link.tier !== "inferred"),
-      suggestions: links.filter((link) => link.tier === "inferred"),
-      pendingJudgements: pending,
-    }).pipe(Effect.orDie);
-    return { ...view, events: opened.map(({ event }) => event) };
-  });
+export const makeWork =
+  (db: LedgerDb) => (scope: WorkScope, ref: string, format: Format) =>
+    Effect.gen(function* () {
+      const item = yield* Effect.flatMap(findWork(db, scope, ref), (found) =>
+        Option.match(found, {
+          onNone: () => Effect.fail(notFound(ref)),
+          onSome: Effect.succeed,
+        })
+      );
+      const headline = yield* headlineOf(scope.orgId, item);
+      const members = yield* workMembers(db, scope, item.id);
+      const subjects = [...new Set(members.map((member) => member.subject))];
+      const [events, links, pending] = yield* Effect.all(
+        [
+          workEvents(db, scope, subjects),
+          workLinks(db, scope, subjects),
+          pendingJudgements(db, scope, subjects),
+        ],
+        { concurrency: "unbounded" }
+      );
+      const opened = yield* openEvents(events.rows, format);
+      const view = yield* decodeView({
+        asOfSeq: scope.asOfSeq,
+        item: itemOf(item),
+        ...headline,
+        members,
+        events: [],
+        eventCount: events.total,
+        links: links.filter((link) => link.tier !== "inferred"),
+        suggestions: links.filter((link) => link.tier === "inferred"),
+        pendingJudgements: pending,
+      }).pipe(Effect.orDie);
+      return { ...view, events: opened.map(({ event }) => event) };
+    });

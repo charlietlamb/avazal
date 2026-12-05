@@ -1,5 +1,6 @@
 import type { Chain } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
+import { shortSha } from "@/ledger/features/chains/chain-facts";
 
 export type PhraseTone = "muted" | "ink" | "mono";
 
@@ -19,6 +20,8 @@ const mono = (text: unknown): PhraseSegment => ({
 });
 const prefixed = (prefix: string, value: unknown) =>
   value === undefined ? undefined : `${prefix}${value}`;
+const onto = (word: string, value: unknown) =>
+  value === undefined ? [] : [muted(word), mono(value)];
 
 const pullRequest = (event: EventView) =>
   ink(prefixed("#", event.data?.number));
@@ -34,6 +37,10 @@ const slackVerb = (event: EventView) =>
 
 type Phrase = (event: EventView, chain?: Chain) => PhraseSegment[];
 
+const onPullRequest =
+  (verb: string): Phrase =>
+  (event) => [muted(verb), pullRequest(event)];
+
 const PHRASES: Readonly<Record<string, Phrase>> = {
   "linear.issue.created": () => [muted("created the ticket")],
   "linear.issue.moved": (event) => [
@@ -47,23 +54,21 @@ const PHRASES: Readonly<Record<string, Phrase>> = {
     pullRequest(event),
     ...sessionSuffix(chain),
   ],
-  "github.pull_request.approved": () => [muted("approved")],
-  "github.pull_request.reviewed": (event) => [
-    muted("reviewed"),
+  "github.pull_request.merged": (event) => [
+    muted("merged"),
     pullRequest(event),
+    ...onto("into", event.data?.base),
   ],
-  "github.pull_request.changes_requested": (event) => [
-    muted("requested changes on"),
-    pullRequest(event),
+  "github.review.approved": onPullRequest("approved"),
+  "github.review.commented": onPullRequest("reviewed"),
+  "github.review.changes_requested": onPullRequest("requested changes on"),
+  "github.comment.created": onPullRequest("commented on"),
+  "github.commit.pushed": (event) => [
+    muted("pushed"),
+    mono(shortSha(event.data?.sha)),
+    ...onto("to", event.data?.branch),
+    muted(`· ${event.title}`),
   ],
-  "github.pull_request.commented": (event) => [
-    muted("commented on"),
-    pullRequest(event),
-  ],
-  "github.pull_request.merged": (event) =>
-    event.data?.base === undefined
-      ? [muted("merged")]
-      : [muted("merged into"), mono(event.data.base)],
   "slack.message.posted": (event) => [
     muted(slackVerb(event)),
     ink(prefixed("# ", event.data?.channel)),
