@@ -162,7 +162,7 @@ const snapshot = Effect.gen(function* () {
   const db = yield* Database;
   return yield* Effect.promise(async () => {
     const result = await db.execute<Record<string, unknown>>(sql`
-      SELECT a.status, a.status_reason, a.token_failures, s.cursor,
+      SELECT a.status, a.status_reason, a.token_failures, a.sync_cursor AS cursor,
         (SELECT count(*)::int FROM mail_threads) AS threads,
         (SELECT count(*)::int FROM mail_messages) AS messages,
         (SELECT count(*)::int FROM mail_message_bodies) AS bodies,
