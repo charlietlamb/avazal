@@ -51,14 +51,26 @@ const CHECKS: readonly (readonly [string, RegExp])[] = [
     ),
   ],
   [
+    "secret",
+    /(?:passw|passphrase|pwd|secret|token|credential|creds|api[ _-]?key|apikey|auth|private key)[\s\S]*?(?:["'`“”‘’=]|:\S|[A-Za-z]+\d|\d+[A-Za-z])/iu,
+  ],
+  ["handle", /@(?!\[|here\b|channel\b|everyone\b)\S/iu],
+  ["number", /(?![0-9])\p{Nd}/u],
+  [
     "hex",
     /(?<![\w-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,}(?![\w-])|[0-9a-fA-F]{32,}/u,
   ],
 ];
 const DOMAIN =
   /(?<![\w@.-])(?:[a-z0-9-]+\.)+(?:com|io|co|net|org|app|dev|ai|xyz|us|uk|de|fr|ca|au|me|ly|gg|tech|cloud|so)(?![\w-])(\/\S*)?/giu;
-const DIGIT_RUN = /\d(?:[ \t().+/-]{0,3}\d)*/gu;
-const DIGIT = /\d/gu;
+const DIGIT_RUN = /\p{Nd}(?:[ \t().+/-]{0,3}\p{Nd})*/gu;
+const DIGIT = /\p{Nd}/gu;
+const COLON_RUN = /(?<![\w:])[0-9a-f:]{3,}(?![\w:])/giu;
+const HEX_DIGIT = /[0-9a-f]/iu;
+const COLON = /:/gu;
+const MIN_COLONS = 3;
+const BACKSLASH_ESCAPE = /\\u([0-9a-f]{4})|\\(.)/gisu;
+const REDACTED = /\[redacted\]/giu;
 const TOKEN = /[A-Za-z0-9_+=-]{16,}/gu;
 const LETTER = /[A-Za-z]/u;
 const NUMERAL = /\d/u;
@@ -128,16 +140,32 @@ const channelMatchers = (channels: readonly (string | null)[]) =>
     if (name === null || name.trim().length < 2 || ours(name)) {
       return [];
     }
-    const parts = name.split(CHANNEL_SEPARATORS).filter((part) => part !== "");
-    return [
-      ...new Set([
-        name,
-        ...[" ", "-", "_", "."].map((joint) => parts.join(joint)),
-      ]),
-    ]
-      .filter((form) => form.length >= 2)
-      .map((form) => bounded(form, "iu"));
-  });
+      const parts = name
+        .split(CHANNEL_SEPARATORS)
+        .filter((part) => part !== "")
+        .map((part) => part.replace(SPECIAL, "\\$&"));
+      return [
+        new RegExp(
+          `(?<![\\p{L}\\p{N}])${parts.join("[^\\p{L}\\p{N}]*")}(?![\\p{L}\\p{N}])`,
+          "iu"
+        ),
+      ];
+    });
+
+const unescaped = (text: string) =>
+  text
+    .normalize("NFKC")
+    .replace(BACKSLASH_ESCAPE, (_, code: string | undefined, char: string) =>
+      code === undefined ? char : String.fromCharCode(Number.parseInt(code, 16))
+    )
+    .normalize("NFKC");
+
+const ipv6 = (text: string) =>
+  [...text.matchAll(COLON_RUN)].some(
+    ([run]) =>
+      HEX_DIGIT.test(run) &&
+      (run.includes("::") || (run.match(COLON)?.length ?? 0) >= MIN_COLONS)
+  );
 
 const longDigits = (text: string) =>
   [...text.matchAll(DIGIT_RUN)].some(
@@ -161,20 +189,24 @@ export const makeReleaseCheck = ({ channels, people, places }: Sensitive) => {
     ["place", placeMatchers(places)],
     ["channel-name", channelMatchers(channels)],
   ];
-  return (text: string): string[] => {
-    const masked = text.replace(SAFE, " ");
-    return [
-      ...CHECKS.flatMap(([category, pattern]) =>
-        pattern.test(masked) ? [category] : []
-      ),
-      ...(unmaskedDomain(masked) ? ["domain"] : []),
-      ...(longDigits(masked) ? ["number"] : []),
-      ...(keyLike(masked) ? ["secret"] : []),
-      ...named.flatMap(([category, patterns]) =>
-        patterns.some((pattern) => pattern.test(masked)) ? [category] : []
-      ),
+    const checkOne = (text: string): string[] => {
+      const masked = text.replace(SAFE, " ").replace(REDACTED, " ");
+      return [
+        ...CHECKS.flatMap(([category, pattern]) =>
+          pattern.test(masked) ? [category] : []
+        ),
+        ...(unmaskedDomain(masked) ? ["domain"] : []),
+        ...(longDigits(masked) ? ["number"] : []),
+        ...(ipv6(masked) ? ["ip"] : []),
+        ...(keyLike(masked) ? ["secret"] : []),
+        ...named.flatMap(([category, patterns]) =>
+          patterns.some((pattern) => pattern.test(masked)) ? [category] : []
+        ),
+      ];
+    };
+    return (text: string): string[] => [
+      ...new Set([...checkOne(text), ...checkOne(unescaped(text))]),
     ];
-  };
 };
 
 export const releasable = (

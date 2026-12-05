@@ -66,7 +66,7 @@ const JWT = /\beyJ[\w-]{5,}\.[\w-]{5,}\.[\w-]{5,}/gu;
 const UUID =
   /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/giu;
 const QUOTED =
-  "\"[^\"\\n]*\"|“[^”\\n]*”|`[^`\\n]*`|'(?:[^'\\n]|'(?=\\p{L}))*'|‘(?:[^’\\n]|’(?=\\p{L}))*’|[\"“`'‘][^\\n]*";
+  "\"[^\"]{0,400}\"|“[^”]{0,400}”|`[^`]{0,400}`|'(?:[^']|'(?=\\p{L})){0,400}'|‘(?:[^’]|’(?=\\p{L})){0,400}’|[\"“`'‘][^\\n]*";
 const CLAUSE = "[^\\n]*?(?=[.,;!?](?:\\s|$)|\\n|$)";
 const ASSIGNED_SECRET = new RegExp(
   `\\b(${SECRET_CUES})(\\s*[:=]\\s*|\\s+is\\s+)(?!\\[redacted\\])(?:${QUOTED}|\\S${CLAUSE})`,
@@ -87,6 +87,16 @@ const KEY_LIKE = /[A-Za-z0-9_+=-]{16,}/gu;
 const LETTER = /[A-Za-z]/u;
 const PSEUDONYM_TOKEN = /^(?:person|channel|org|repo|ws|sha)-[0-9a-f]{8,12}$/u;
 const IP = /(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?![\d.])/gu;
+const IPV6 =
+  /(?<![\w:])(?:(?:[0-9a-f]{1,4}:){3,7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}:){1,7}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?)(?![\w:])/giu;
+const ESCAPE = /\\(u[0-9a-fA-F]{4}|["'\\/bfnrt])/gu;
+const ESCAPED: Readonly<Record<string, string>> = {
+  b: "",
+  f: "",
+  n: "\n",
+  r: "",
+  t: "\t",
+};
 const LONG_HEX = /\b[0-9a-f]{32,}\b/giu;
 const STRIPE_ID =
   /\b(?:cus|sub|pi|ch|in|acct|price|prod|evt|pm|seti|si|py|re|txn|ii|il|cs|po|tr)_(?=[A-Za-z]*\d)[A-Za-z0-9]{8,}\b/gu;
@@ -99,12 +109,22 @@ const REPO_REF = /(?<![\w./-])([A-Za-z0-9][\w.-]*)\/([\w.-]+)#(\d+)\b/gu;
 const PSEUDONYMOUS_OWNER = /^org-[0-9a-f]{8}$/u;
 const SHORT_SHA =
   /(?<![\w-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,31}(?![\w-])/gu;
-const NUMBER = /\+?\d(?:[ \t().+/-]{0,3}\d)*/gu;
-const DIGIT = /\d/gu;
+const NUMBER = /\+?\p{Nd}(?:[ \t().+/-]{0,3}\p{Nd})*/gu;
+const DIGIT = /\p{Nd}/gu;
 const HANDLE = /@(?!person-|channel-)(\p{L}[\p{L}\p{N}._-]{1,30})/gu;
 const GREETED =
   /(?<=\b(?:[Hh]i|[Hh]ey|[Hh]ello|[Tt]hanks|[Tt]hx|[Tt]y|cc|CC|[Pp]ing)\s+)(\p{Lu}\p{Ll}+)(?![\p{L}\p{N}])/gu;
 const HAS_DIGIT = /\d/u;
+
+const normalised = (text: string) =>
+  text
+    .normalize("NFKC")
+    .replace(ESCAPE, (_, code: string) =>
+      code.length > 1
+        ? String.fromCharCode(Number.parseInt(code.slice(1), 16))
+        : (ESCAPED[code] ?? code)
+    )
+    .normalize("NFKC");
 
 const isKeyLike = (token: string) =>
   HAS_DIGIT.test(token) && LETTER.test(token) && !PSEUDONYM_TOKEN.test(token);
@@ -291,6 +311,7 @@ export const makeScrubber = ({
     ),
     free("number", (text, hit) =>
       text
+        .replace(IPV6, () => hit("[ip]"))
         .replace(IP, () => hit("[ip]"))
         .replace(NUMBER, (match) =>
           (match.match(DIGIT)?.length ?? 0) >= MIN_NUMBER_DIGITS
@@ -360,7 +381,7 @@ export const makeScrubber = ({
         counts[step.category] = (counts[step.category] ?? 0) + redacted;
       }
       return next;
-    }, text);
+    }, normalised(text));
 
   return {
     channelOf,
