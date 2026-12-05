@@ -7,12 +7,14 @@ import type {
 } from "../schema/errors";
 import type { EventQuery } from "../schema/events-get";
 import type { SearchQuery, SearchResult } from "../schema/events-search";
+import type { TailResult } from "../schema/events-tail";
 import type { WriteItem } from "../schema/events-write";
 import type { OrganizationId } from "../schema/ids";
 import type { Format, LedgerEvent } from "../schema/ledger-event";
 import type { TimelineQuery, TimelineResult } from "../schema/timeline-get";
 import type { WorkQuery, WorkView } from "../schema/work-get";
 import type { AppendRequest } from "./append-request";
+import type { LogFilter } from "./log-filters";
 import type { Viewer } from "./viewer";
 
 export class EventStore extends Context.Tag("@avazal/ledger/EventStore")<
@@ -38,6 +40,12 @@ export class EventStore extends Context.Tag("@avazal/ledger/EventStore")<
     readonly search: (
       query: SearchQuery
     ) => Effect.Effect<SearchResult, StoreUnavailable | CursorRejected, Viewer>;
+    readonly tailAfter: (
+      afterSeq: number,
+      limit: number,
+      format: Format,
+      filter: LogFilter
+    ) => Effect.Effect<TailResult, StoreUnavailable, Viewer>;
     readonly tail: (
       afterSeq: number,
       format: Format

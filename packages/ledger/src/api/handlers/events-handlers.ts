@@ -21,6 +21,21 @@ export const EventsLive = HttpApiBuilder.group(
             )
           )
         )
+        .handle("tail", ({ payload }) =>
+          asViewer(
+            pageWithin(payload.limit, (limit) =>
+              Effect.map(
+                store.tailAfter(
+                  payload.afterSeq,
+                  limit,
+                  payload.format,
+                  payload
+                ),
+                (page) => ({ ...page, items: page.items.map(trimmed) })
+              )
+            )
+          )
+        )
         .handle("get", ({ payload }) =>
           asViewer(Effect.map(store.event(payload), trimmedOne))
         )

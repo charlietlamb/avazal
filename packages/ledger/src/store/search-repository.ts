@@ -1,6 +1,6 @@
 import type { SearchQuery as SearchTerms } from "@avazal/search/search/query";
 import { and, type SQL, sql } from "drizzle-orm";
-import { Effect, Option, Schema } from "effect";
+import { DateTime, Effect, Option, Schema } from "effect";
 import type { SearchQuery } from "../schema/events-search";
 import type { Position } from "./cursor";
 import {
@@ -12,6 +12,7 @@ import {
   olderThan,
 } from "./event-columns";
 import type { LedgerDb } from "./ledger-db";
+import { logFilters } from "./log-filters";
 import { boxedCall, rowsOf, select, selectOne } from "./store-call";
 import { visible } from "./visible";
 
@@ -36,7 +37,7 @@ const HeadRow = Schema.Union(
   Schema.Struct({ ...Bounds, id: Schema.Null })
 );
 
-const filters = ({ query }: Scope) =>
+const filters = ({ query, asOfSeq }: Scope) =>
   and(
     sql`true`,
     query.type === undefined ? undefined : sql`e.type = ${query.type}`,
@@ -45,7 +46,18 @@ const filters = ({ query }: Scope) =>
       : sql`e.type like ${`${query.typePrefix.replaceAll("_", "\\_")}%`}`,
     query.subject === undefined ? undefined : sql`e.subject = ${query.subject}`,
     query.actor === undefined ? undefined : sql`e.actor = ${query.actor}`,
-    query.source === undefined ? undefined : sql`e.source_id = ${query.source}`
+    query.source === undefined ? undefined : sql`e.source_id = ${query.source}`,
+    logFilters(query, asOfSeq)
+  ) ?? sql`true`;
+
+const window = ({ query }: Scope) =>
+  and(
+    query.from === undefined
+      ? undefined
+      : sql`e.occurred_at >= ${DateTime.formatIso(query.from)}::timestamptz`,
+    query.to === undefined
+      ? undefined
+      : sql`e.occurred_at < ${DateTime.formatIso(query.to)}::timestamptz`
   ) ?? sql`true`;
 
 const below = (position: Position | undefined) =>
@@ -69,7 +81,7 @@ export const headScan = (
     sql`
     with head as (
       select * from ledger.events e
-      where e.org_id = ${scope.orgId} and ${below(from)}
+      where e.org_id = ${scope.orgId} and ${below(from)} and ${window(scope)}
       order by ${newestFirst} limit ${HEAD_ROWS}
     ), bounds as (
       select ${microsOf(sql`e.occurred_at`)} as boundary_micros, e.id as boundary_id, (select count(*) from head)::int as scanned
@@ -125,13 +137,13 @@ export const exactTailQuery = (
 ) => sql`
   select ${eventColumns(scope.orgId, scope.asOfSeq)} from ledger.events e
   where e.org_id = ${scope.orgId} and ${olderThan(from)}
-    and ${since(sinceMicros)}
+    and ${since(sinceMicros)} and ${window(scope)}
     and ${kept(scope)}
   order by ${newestFirst} limit ${limit}`;
 
-export const hasOlder = (db: LedgerDb, orgId: string, beforeMicros: number) =>
+export const hasOlder = (db: LedgerDb, scope: Scope, beforeMicros: number) =>
   selectOne(
     db,
     Schema.Struct({ found: Schema.Boolean }),
-    sql`select exists (select 1 from ledger.events where org_id = ${orgId} and occurred_at < ${atMicros(beforeMicros)}) as found`
+    sql`select exists (select 1 from ledger.events e where e.org_id = ${scope.orgId} and e.occurred_at < ${atMicros(beforeMicros)} and ${window(scope)}) as found`
   ).pipe(Effect.map((row) => Option.isSome(row) && row.value.found));

@@ -2,6 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { Either, Schema } from "effect";
 import { relationClass } from "../../src/links/model/seed-model";
 import { EventInput } from "../../src/schema/envelope";
+import { SearchQuery } from "../../src/schema/events-search";
+import { TailQuery } from "../../src/schema/events-tail";
 import { EventsWriteRequest } from "../../src/schema/events-write";
 import { IdentityAssertion } from "../../src/schema/identity";
 import { LinkAssertion, LinkEvidence } from "../../src/schema/link";
@@ -160,5 +162,48 @@ describe("link bounds", () => {
     expect(relationClass("ships")).toBe("shared");
     expect(relationClass("mentions")).toBe("context");
     expect(relationClass("blocks")).toBe("context");
+  });
+});
+
+describe("log read bounds", () => {
+  const search = decodes(SearchQuery);
+  const tail = decodes(TailQuery);
+  const PEOPLE = Array.from({ length: 20 }, (_, n) => `per_${n}`);
+
+  test("search needs no query and takes a time range", () => {
+    expect(search({})).toBe(true);
+    expect(search({ query: "" })).toBe(false);
+    expect(
+      search({ from: "2026-01-01T00:00:00Z", to: "2026-02-01T00:00:00Z" })
+    ).toBe(true);
+    expect(search({ from: "yesterday" })).toBe(false);
+  });
+
+  test("person is capped at 20 people and sourceKind to wire kinds", () => {
+    expect(search({ person: PEOPLE })).toBe(true);
+    expect(search({ person: [...PEOPLE, "per_20"] })).toBe(false);
+    expect(search({ person: ["charlie"] })).toBe(false);
+    expect(search({ sourceKind: ["webhook", "github", "slack"] })).toBe(true);
+    expect(search({ sourceKind: ["generic"] })).toBe(false);
+  });
+
+  test("tail needs afterSeq and shares the filters and page limit", () => {
+    expect(tail({})).toBe(false);
+    expect(tail({ afterSeq: 0 })).toBe(true);
+    expect(tail({ afterSeq: -1 })).toBe(false);
+    expect(tail({ afterSeq: 0, limit: 100 })).toBe(true);
+    expect(tail({ afterSeq: 0, limit: 101 })).toBe(false);
+    expect(tail({ afterSeq: 0, person: PEOPLE, sourceKind: ["slack"] })).toBe(
+      true
+    );
+    expect(tail({ afterSeq: 0, person: [...PEOPLE, "per_20"] })).toBe(false);
+  });
+
+  test("tail defaults to the concise format", () => {
+    expect(Schema.decodeUnknownSync(TailQuery)({ afterSeq: 3 })).toEqual({
+      afterSeq: 3,
+      limit: 25,
+      format: "concise",
+    });
   });
 });

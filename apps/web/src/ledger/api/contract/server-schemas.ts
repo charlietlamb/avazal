@@ -12,6 +12,7 @@ import {
 } from "@avazal/ledger/api/sources/sources-schema";
 import { EventQuery } from "@avazal/ledger/schema/events-get";
 import { SearchQuery, SearchResult } from "@avazal/ledger/schema/events-search";
+import { TailQuery, TailResult } from "@avazal/ledger/schema/events-tail";
 import {
   ApiKey,
   CreatedKey,
@@ -54,6 +55,7 @@ export const serverSchemas = {
   "deliveries.list": [DeliveriesQuery, Page(DeliveryView)],
   "events.get": [EventQuery, Hinted(LedgerEvent)],
   "events.search": [SearchQuery, Hinted(SearchResult)],
+  "events.tail": [TailQuery, Hinted(TailResult)],
   "keys.create": [KeyCreate, CreatedKey],
   "keys.list": [null, Keys],
   "keys.revoke": [KeyRef, ApiKey],

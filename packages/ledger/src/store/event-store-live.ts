@@ -1,5 +1,6 @@
 import { Listener } from "@avazal/db-client/listener";
 import { isBlankQuery, parseSearchQuery } from "@avazal/search/search/query";
+import { sql } from "drizzle-orm";
 import { Config, Effect, Layer, Stream } from "effect";
 import { LedgerDatabase } from "../db/ledger-database";
 import { makeAppend } from "./append";
@@ -10,6 +11,7 @@ import { makeSearch } from "./search";
 import { searchMatch } from "./search-keys";
 import { makeStoreMethods } from "./store-methods";
 import { makeTail } from "./tail";
+import { readTailAfter } from "./tail-read";
 import { makeTimeline } from "./timeline";
 import { Viewer, type ViewerShape } from "./viewer";
 import { readWatermark } from "./watermark";
@@ -87,12 +89,11 @@ export const makeEventStore = (searchBoxMs: number) =>
         search: (query) =>
           asViewer("search", (viewer) =>
             Effect.gen(function* () {
-              const terms = parseSearchQuery(query.query);
-              if (isBlankQuery(terms)) {
-                return { items: [], nextCursor: null };
-              }
+              const terms = parseSearchQuery(query.query ?? "");
               const resume = yield* resumeOf(viewer, query);
-              const matches = yield* searchMatch(viewer.orgId, terms);
+              const matches = isBlankQuery(terms)
+                ? sql`true`
+                : yield* searchMatch(viewer.orgId, terms);
               const { orgId } = viewer;
               const { asOfSeq } = resume;
               const found = yield* search(
@@ -102,9 +103,15 @@ export const makeEventStore = (searchBoxMs: number) =>
               return {
                 items: found.items.map(({ event }) => event),
                 nextCursor: signed(viewer, query, found.next),
+                asOfSeq,
                 ...(found.truncated ? { older: "truncated" as const } : {}),
               };
             })
+          ),
+
+        tailAfter: (afterSeq, limit, format, filter) =>
+          asViewer("tailAfter", ({ orgId }) =>
+            readTailAfter({ db, orgId, limit, format, filter }, afterSeq)
           ),
 
         tail: (afterSeq, format) =>
