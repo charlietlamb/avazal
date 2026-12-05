@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 const SPACES = /\s+/u;
 const list = (words: string) => new Set(words.trim().split(SPACES));
 
@@ -45,12 +47,19 @@ export const LINK_HOSTS = list("github.com www.github.com linear.app");
 
 export const FILE_ENDINGS = list(`
 ts tsx js jsx mjs cjs json jsonc mdx yml yaml toml lockb txt sql css scss html htm
-env csv tsv svg png jpg jpeg gif webp pdf java cpp hpp exs vue svelte proto graphql
+env csv tsv svg png jpg jpeg gif webp pdf cpp hpp exs vue svelte proto graphql
 gql gz tgz dmg exe ipynb sqlite wasm ttf woff woff2 ini cfg patch diff
 `);
 
+export const DELEGATED_TLDS = new Set(
+  readFileSync(new URL("iana-tlds.txt", import.meta.url), "utf8")
+    .toLowerCase()
+    .split("\n")
+    .filter((line) => line !== "" && !line.startsWith("#"))
+);
+
 export const SECRET_WORDS =
-  "pass(?:w\\p{L}*|codes?|phrases?)|pwds?|pw|otps?|totp|2fa|mfa|pins?|secrets?|tokens?|credentials?|creds|(?:api|ssh|access|secret|signing|deploy|master|encryption|license|private)[ _-]?keys?|apikeys?|auth(?!or)\\p{L}*|log[ -]?ins?|sign[ -]?ins?|(?:recovery|seed|backup)[ _-]?(?:phrases?|codes?|words?|keys?)|mnemonics?|(?:db|login|user|admin|root|wifi|ssh|sudo|account|vpn)[ _-]?pass(?:es)?";
+  "pass(?:w\\p{L}*|codes?|phrases?)|pass[\\s_./-]+w(?:or)?ds?|p\\s*[/.]\\s*w|pw(?:ds?)?|psw(?:ds?)?|pwords?|otps?|totp|2fa|mfa|pins?|cvv|cvc|iban|ssn|secrets?|tokens?|credentials?|creds?|cookies?|session[ _-]?(?:ids?|keys?|tokens?)|sessionids?|(?:api|ssh|access|secret|signing|deploy|master|encryption|license|private)[ _-]?keys?|apikeys?|\\p{L}{0,3}auth(?!or)\\p{L}*|log(?:s|ged|ging)?[ -]?(?:in|on)s?|sign(?:s|ed|ing)?[ -]?(?:in|on)s?|(?:recovery|seed|backup)[ _-]?(?:phrases?|codes?|words?|keys?)|mnemonics?|(?:db|login|user|admin|root|wifi|ssh|sudo|account|vpn)[ _-]?pass(?:es)?|mot[ -]de[ -]passe|contrase[ñn]as?|kennw[oö]rt\\p{L}*|senhas?|wachtwoord\\p{L}*|l[öo]senord|adgangskode|salasana|has[łl]o|parol[ae]|парол\\p{L}*|clave";
 
 export const SENSITIVE_NAMES =
   "password|passwd|pwd|passphrase|secret|token|key|credentials?|creds|auth|otp|session|cookie|signature";

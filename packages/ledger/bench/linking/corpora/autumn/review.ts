@@ -18,6 +18,8 @@ const DIGITS = /\d(?:[ \t().+/:-]{0,2}\d){3,}/gu;
 const QUOTED =
   /"[^"\n]{1,120}"|“[^”\n]{1,120}”|`[^`\n]{1,120}`|'[^'\n]{2,120}'(?!\p{L})/gu;
 const CUE = new RegExp(SECRET_WORD.source, "giu");
+const ASSIGNED_PLACE =
+  /(?<![\p{L}\p{N}])(?:staging|stage|prod(?:uction)?|dev|test|qa|uat|sandbox|demo|admin|root|vpn|wi-?fi|db|database|server|host|account|user(?:name)?|guest|ssh|sftp|ftp|smtp|router|door|alarm|gate|locker|safe)\s*(?:\bis\b|\bwas\b|=|:)\s*\S+(?:\s+\S+){0,4}/giu;
 const WORD = /\S+/gu;
 
 const nearCues = (text: string) => {
@@ -54,6 +56,10 @@ export const residualCandidates = (
   return {
     "words within reach of a secret word, any case": tally(
       nearCues,
+      () => true
+    ),
+    "environment or account words followed by is, = or :": tally(
+      all(ASSIGNED_PLACE),
       () => true
     ),
     "words mixing letters and digits": tally(all(MIXED), () => true),

@@ -10,6 +10,7 @@ import {
   type ExportRow,
   isSlackTs,
   rootOf,
+  withoutOrphans,
 } from "./row";
 
 const AUTUMN_ORG = "org_autumn";
@@ -53,15 +54,16 @@ const splitOf = (
 };
 
 const rowsOf = (content: string) =>
-  content
-    .split("\n")
-    .flatMap((line) => (line === "" ? [] : Option.toArray(decodeLine(line))))
-    .filter(
-      (row) =>
-        isSlackTs(row.ts) &&
-        (row.thread_ts === null || isSlackTs(row.thread_ts))
-    )
-    .toSorted((a, b) => Number(a.ts) - Number(b.ts));
+  withoutOrphans(
+    content
+      .split("\n")
+      .flatMap((line) => (line === "" ? [] : Option.toArray(decodeLine(line))))
+      .filter(
+        (row) =>
+          isSlackTs(row.ts) &&
+          (row.thread_ts === null || isSlackTs(row.thread_ts))
+      )
+  ).toSorted((a, b) => Number(a.ts) - Number(b.ts));
 
 const threadsOf = (rows: readonly ExportRow[]): Thread[] =>
   [...Map.groupBy(rows, (row) => `${row.channel}-${rootOf(row)}`)].map(

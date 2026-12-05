@@ -1,9 +1,7 @@
 import { randomBytes } from "node:crypto";
 import {
-  chmodSync,
   closeSync,
   constants,
-  fchmodSync,
   fstatSync,
   fsyncSync,
   lstatSync,
@@ -24,6 +22,7 @@ export class UnsafePrivatePath extends Error {}
 const PRIVATE_ROOT = ".private";
 const DIR_MODE = 0o700;
 const FILE_MODE = 0o600;
+const GROUP_AND_OTHERS = 0o100;
 const TEMP = /^\..+\.tmp$/u;
 const TEMP_BYTES = 6;
 const SIGNAL_EXIT = { SIGINT: 130, SIGTERM: 143 } as const;
@@ -43,14 +42,16 @@ const statOf = (path: string) => {
   }
 };
 
+const ownerOnly = (stat: Stats) => stat.mode % GROUP_AND_OTHERS === 0;
+
 const safeFile = (stat: Stats) =>
-  stat.isFile() && ownedByMe(stat) && stat.nlink === 1;
+  stat.isFile() && ownedByMe(stat) && stat.nlink === 1 && ownerOnly(stat);
 
 const refuseTarget = (path: string) => {
   const stat = statOf(path);
   if (stat !== undefined && !safeFile(stat)) {
     throw new UnsafePrivatePath(
-      `${path} is a symlink, not a regular file, hard-linked, or not owned by you`
+      `${path} is a symlink, not a regular file, hard-linked, not owned by you, or readable by others`
     );
   }
   return stat !== undefined;
@@ -79,11 +80,10 @@ export const ensurePrivateDir = (dir: string) => {
     if (!stat.isDirectory()) {
       throw new UnsafePrivatePath(`${path} is a symlink or not a directory`);
     }
-    if (inside) {
-      if (!ownedByMe(stat)) {
-        throw new UnsafePrivatePath(`${path} is not owned by you`);
-      }
-      chmodSync(path, DIR_MODE);
+    if (inside && !(ownedByMe(stat) && ownerOnly(stat))) {
+      throw new UnsafePrivatePath(
+        `${path} is not owned by you or is open to others; it must be 0700`
+      );
     }
   }
   if (realpathSync(dir) !== resolve(dir)) {
@@ -91,9 +91,10 @@ export const ensurePrivateDir = (dir: string) => {
   }
   for (const name of readdirSync(dir).filter((entry) => TEMP.test(entry))) {
     const path = join(dir, name);
-    if (refuseTarget(path)) {
-      rmSync(path);
+    if (lstatSync(path).isDirectory()) {
+      throw new UnsafePrivatePath(`${path} is a directory`);
     }
+    rmSync(path);
   }
   return dir;
 };
@@ -112,7 +113,6 @@ export const readPrivate = (dir: string, name: string) => {
     if (!safeFile(fstatSync(fd))) {
       throw new UnsafePrivatePath(`${path} changed while opening`);
     }
-    fchmodSync(fd, FILE_MODE);
     return readFileSync(fd, "utf8");
   } finally {
     closeSync(fd);

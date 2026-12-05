@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import {
+  chmodSync,
   existsSync,
   linkSync,
   mkdirSync,
@@ -15,7 +16,6 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { toExternalId } from "@avazal/schema/chat/ids";
-import type { Inline, RichText } from "@avazal/schema/chat/messages/rich-text";
 import { Schema } from "effect";
 import { EventInput } from "../../../../src/event";
 import { refuseLiveJudge, runOutputs } from "../../corpora";
@@ -29,17 +29,27 @@ import { readOnlyUrl } from "./connection";
 import { corpusOf } from "./corpus";
 import { retime } from "./retime";
 import { residualCandidates } from "./review";
-import { type ExportRow, encodeLine } from "./row";
-import { type SourceMessage, toRows } from "./rows";
+import { toRows } from "./rows";
 import { makeScrubber, type Person } from "./scrub";
-import { summarize } from "./stats";
 import type { Channel } from "./terms";
 import {
-  makeReleaseCheck,
-  releasable,
-  type Sensitive,
-  verifyExport,
-} from "./verify";
+  CHANNELS,
+  COMPANIES,
+  clean,
+  expectGone,
+  jsonl,
+  message,
+  PEOPLE,
+  releaseCheck,
+  row,
+  scrubbed,
+  scrubber,
+  secretDropped,
+  section,
+  sensitive,
+  text,
+} from "./test-fixtures";
+import { makeReleaseCheck, releasable, verifyExport } from "./verify";
 
 const PSEUDONYM = /^person-[0-9a-f]{8}$/u;
 const CHANNEL = /^channel-[0-9a-f]{8}$/u;
@@ -49,95 +59,6 @@ const KEPT_GITHUB =
 const KEPT_LINEAR = /https:\/\/linear\.app\/ws-[0-9a-f]{8}\/issue\/ENG-12 /u;
 const DAY = 24 * 60 * 60;
 const ASSIGNMENT = /[=:]/u;
-
-const PEOPLE: readonly Person[] = [
-  { id: "U01DANA0001", kind: "person", names: ["Dana Whitfield", "dana"] },
-  { id: "U01ROB00002", kind: "person", names: ["Rob Ortiz", null] },
-  { id: "U01TOM00003", kind: "person", names: ["Tom Reyes", "Tom | Autumn"] },
-  { id: "U01WILL0004", kind: "person", names: ["Will Park", null] },
-  { id: "U01JO000005", kind: "person", names: ["Jo", null] },
-  { id: "B01GITHUB06", kind: "bot", names: ["GitHub", "github"] },
-  { id: "B01LINEAR07", kind: "app", names: ["Linear", null] },
-];
-const COMPANIES = ["Autumn", "Acme Inc", "globex.io", "Avazal Inc", null];
-const CHANNELS = [
-  { id: "C01ENG00001", name: "eng", shared: false },
-  { id: "C01CUST0002", name: "cust-initech", shared: false },
-  { id: "C01BILL0003", name: "billing-alerts", shared: false },
-];
-
-const sensitive: Sensitive = {
-  channels: CHANNELS.map(({ name }) => name),
-  people: PEOPLE.filter(({ kind }) => kind === "person").flatMap(
-    ({ names }) => names
-  ),
-  places: COMPANIES,
-  stamps: new Set(["1733356800.000100"]),
-};
-const releaseCheck = makeReleaseCheck(sensitive);
-
-const scrubber = (salt = "fixture-salt", people = PEOPLE) =>
-  makeScrubber({ salt, people, companies: COMPANIES, channels: CHANNELS });
-
-const clean = (text: string) => {
-  const out = scrubber().scrub(text);
-  expect(releaseCheck(out)).toEqual([]);
-  return out;
-};
-
-const scrubbed = (text: string, leaked: readonly string[]) => {
-  const out = scrubber().scrub(text);
-  for (const each of leaked) {
-    expect(out).not.toContain(each);
-  }
-  return out;
-};
-
-const secretDropped = (text: string, leaked: readonly string[]) => {
-  expect(releaseCheck(text)).toContain("secret-context");
-  const out = scrubbed(text, leaked);
-  expect(releaseCheck(out)).toContain("secret-context");
-  return out;
-};
-
-const expectGone = (text: string, leaked: readonly string[]) => {
-  const out = clean(text);
-  for (const each of leaked) {
-    expect(out).not.toContain(each);
-  }
-  return out;
-};
-
-const section = (...inlines: Inline[]): RichText => ({
-  blocks: [{ _tag: "Section", inlines }],
-});
-const text = (value: string) => section({ _tag: "Text", text: value });
-
-const message = (
-  externalId: string,
-  content: RichText,
-  overrides: Partial<SourceMessage> = {}
-): SourceMessage => ({
-  conversationId: "conv-eng",
-  externalId,
-  threadRootId: null,
-  authorExternalId: "U01DANA0001",
-  appExternalId: null,
-  content,
-  ...overrides,
-});
-
-const row = (value: string, overrides: Partial<ExportRow> = {}): ExportRow => ({
-  ts: "1600000000.000001",
-  thread_ts: null,
-  channel: scrubber().channelOf("C01ENG00001"),
-  author: scrubber().pseudonymOf("U01DANA0001"),
-  text: value,
-  ...overrides,
-});
-
-const jsonl = (rows: readonly ExportRow[]) =>
-  rows.map((each) => `${encodeLine(each)}\n`).join("");
 
 describe("pseudonyms", () => {
   test("are stable per salt and differ across salts", () => {
@@ -459,9 +380,10 @@ describe("Fable probes, fourth round", () => {
       expect(releaseCheck(`reach ${probe} now`)).not.toEqual([]);
       expectGone(`reach ${probe} now`, [leaked]);
     }
-    expect(clean("edit scrub.ts and package.json")).toBe(
-      "edit scrub.ts and package.json"
+    expect(clean("edit src/scrub.ts and ./package.json")).toBe(
+      "edit src/scrub.ts and ./package.json"
     );
+    expect(clean("edit scrub.ts")).toBe("edit [domain]");
   });
 
   test("name variants in both layers", () => {
@@ -629,7 +551,6 @@ describe("scrub", () => {
     expect(out).not.toContain("useautumn");
     expect(out).not.toContain("dana");
     expect(out).toContain("on github and Linear");
-    expect(summarize([row(out)]).idRate).toBe(1);
   });
 
   test("display names split on separators, and decrypted workspace names win over the exempt list", () => {
@@ -869,16 +790,6 @@ describe("rows", () => {
       verifyExport(jsonl(retime(rows, scrubbing.timeOffsetSeconds)), sensitive)
     ).toEqual({});
   });
-
-  test("summary is keyed by pseudonymous channel ids", () => {
-    const summary = summarize(rows);
-    expect(summary.messages).toBe(2);
-    expect(summary.perChannel).toEqual({
-      [scrubbing.channelOf("C01ENG00001")]: 2,
-    });
-    expect(summary.threadDepth).toEqual({ "1": 1 });
-    expect(summary.idRate).toBe(0.5);
-  });
 });
 
 describe("review", () => {
@@ -977,7 +888,7 @@ describe("private files", () => {
       UnsafePrivatePath
     );
     const dir = join(root, ".private");
-    mkdirSync(dir);
+    mkdirSync(dir, { mode: 0o700 });
     writeFileSync(join(root, "elsewhere"), "");
     symlinkSync(join(root, "elsewhere"), join(dir, "messages.jsonl"));
     expect(() => writePrivate(dir, "messages.jsonl", "x")).toThrow(
@@ -998,7 +909,7 @@ describe("private files", () => {
     expect(existsSync(join(nested, "target", "deeper"))).toBe(false);
   });
 
-  test("appends never touch a hard-linked file and rewrite owner-only", () => {
+  test("appends never touch a hard-linked file and refuse files or directories open to others", () => {
     const root = fresh();
     const dir = join(root, ".private");
     mkdirSync(dir, { mode: 0o700 });
@@ -1009,10 +920,26 @@ describe("private files", () => {
     );
     expect(() => readPrivate(dir, "cache.jsonl")).toThrow(UnsafePrivatePath);
     expect(readFileSync(join(root, "victim"), "utf8")).toBe("keep\n");
-    writeFileSync(join(dir, "log.jsonl"), "a\n", { mode: 0o644 });
+    writeFileSync(join(dir, "log.jsonl"), "a\n", { mode: 0o600 });
     appendPrivate(dir, "log.jsonl", "b\n");
     expect(readFileSync(join(dir, "log.jsonl"), "utf8")).toBe("a\nb\n");
     expect(statSync(join(dir, "log.jsonl")).mode % 0o1000).toBe(0o600);
+    writeFileSync(join(dir, "open.jsonl"), "a\n", { mode: 0o644 });
+    chmodSync(join(dir, "open.jsonl"), 0o644);
+    expect(() => appendPrivate(dir, "open.jsonl", "b\n")).toThrow(
+      UnsafePrivatePath
+    );
+    expect(() => readPrivate(dir, "open.jsonl")).toThrow(UnsafePrivatePath);
+    expect(() => writePrivate(dir, "open.jsonl", "c\n")).toThrow(
+      UnsafePrivatePath
+    );
+    expect(readFileSync(join(dir, "open.jsonl"), "utf8")).toBe("a\n");
+    expect(statSync(join(dir, "open.jsonl")).mode % 0o1000).toBe(0o644);
+    const shared = join(dir, "shared");
+    mkdirSync(shared);
+    chmodSync(shared, 0o755);
+    expect(() => writePrivate(shared, "a", "x")).toThrow(UnsafePrivatePath);
+    expect(statSync(shared).mode % 0o1000).toBe(0o755);
   });
 });
 

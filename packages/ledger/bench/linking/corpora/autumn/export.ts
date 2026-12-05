@@ -21,9 +21,8 @@ import {
   writePrivate,
 } from "../../private-files";
 import { ReadOnlyDatabase } from "./connection";
-import { retime } from "./retime";
+import { type ChannelKind, release } from "./release";
 import { contentHash, encodeLine } from "./row";
-import { toRows } from "./rows";
 import { makeScrubber } from "./scrub";
 import {
   ExportRefused,
@@ -31,8 +30,7 @@ import {
   readSlack,
   refuseWritableSession,
 } from "./source";
-import { summarize } from "./stats";
-import { releasable, verifyExport } from "./verify";
+import { verifyExport } from "./verify";
 
 const OUT = `${import.meta.dir}/.private`;
 const SALT = /^[0-9a-f]{64}$/u;
@@ -70,6 +68,13 @@ const { values } = parseArgs({
     "list-channels": { type: "boolean" },
   },
 });
+
+const channelKind = (kind: string, shared: string): ChannelKind => {
+  if (shared !== "none") {
+    return "shared";
+  }
+  return kind === "private" ? "private" : "public";
+};
 
 const Live = CryptoDecryptOnlyLive.pipe(Layer.provideMerge(ReadOnlyDatabase));
 
@@ -149,11 +154,19 @@ const exportWindow = (window: typeof Export.Type) =>
         ])
       ),
     };
-    const scrubbed = toRows(slack.messages, channelOf, scrubber);
-    const { kept: rows, dropped } = releasable(
-      retime(scrubbed, scrubber.timeOffsetSeconds),
-      sensitive
+    const kindOf = new Map(
+      slack.conversations.map(({ externalId, kind, shared }) => [
+        scrubber.channelOf(externalId),
+        channelKind(kind, shared),
+      ])
     );
+    const { rows, droppedByReleaseCheck, skipped, slices } = release({
+      channelOf,
+      kindOf,
+      messages: slack.messages,
+      scrubber,
+      sensitive,
+    });
     const jsonl = rows.map((row) => `${encodeLine(row)}\n`).join("");
     let leaks: Record<string, number> = {};
     const written = yield* safely(() =>
@@ -176,10 +189,10 @@ const exportWindow = (window: typeof Export.Type) =>
         (window.until.getTime() - window.since.getTime()) / DAY_MS
       ),
       channels: window.channels.length,
-      skipped: slack.messages.length - scrubbed.length,
-      droppedByReleaseCheck: dropped,
+      skipped,
+      droppedByReleaseCheck,
+      slices,
       redactions: scrubber.redactions(),
-      ...summarize(rows),
     };
     yield* safely(() =>
       writePrivate(OUT, SUMMARY, `${JSON.stringify(summary, null, 2)}\n`, {

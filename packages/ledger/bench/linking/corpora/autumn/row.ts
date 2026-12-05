@@ -22,3 +22,12 @@ export const encodeLine = Schema.encodeSync(ExportLine);
 export const decodeLine = Schema.decodeUnknownOption(ExportLine);
 
 export const rootOf = (row: ExportRow) => row.thread_ts ?? row.ts;
+
+export const threadKey = (row: ExportRow) => `${row.channel} ${rootOf(row)}`;
+
+export const withoutOrphans = <R extends ExportRow>(rows: readonly R[]) => {
+  const roots = new Set(
+    rows.filter((row) => row.thread_ts === null).map(threadKey)
+  );
+  return rows.filter((row) => roots.has(threadKey(row)));
+};

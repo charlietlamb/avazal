@@ -14,6 +14,7 @@ import {
 import {
   BROADCASTS,
   COMMON_WORDS,
+  DELEGATED_TLDS,
   FILE_ENDINGS,
   LINK_HOSTS,
   SECRET_CUES,
@@ -80,8 +81,10 @@ const AFTER_CUE = 8;
 const LONG_LETTERS = /(?<![\p{L}\p{N}])\p{L}{21,}(?![\p{L}\p{N}])/gu;
 const RUN = /[A-Za-z0-9+=]{16,}/gu;
 const MIN_ENTROPY = 0.86;
-const MAC = /(?<![\w:-])(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}(?![\w:-])/giu;
-const DOT = "(?:\\s*[([{]\\s*dot\\s*[)\\]}]\\s*|\\s+dot\\s+)";
+const MAC =
+  /(?<![\w:-])(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}(?![\w:-])|(?<![\w.])[0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}(?![\w.])/giu;
+const DOT =
+  "(?:\\s*[([{]\\s*(?:dot|\\.)\\s*[)\\]}]\\s*|\\s+dot\\s+|\\s+\\.\\s+)";
 const SPELLED_DOMAIN = new RegExp(
   `[\\p{L}\\p{N}-]+(?:${DOT}[\\p{L}\\p{N}-]+)+`,
   "giu"
@@ -112,7 +115,10 @@ const MAX_QUOTE_PASSES = 8;
 const KEY_LIKE = /[A-Za-z0-9_+=/-]{16,}/gu;
 const LETTER = /[A-Za-z]/u;
 const PSEUDONYM_TOKEN = /^(?:person|channel|org|repo|ws|sha)-[0-9a-f]{8,12}$/u;
-const IP = /(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?![\d.])/gu;
+const IP =
+  /(?<![\d.])\d{1,3}(?:\s*\.\s*\d{1,3}){3}(?![\d.])|(?<![\d.])(?:10|127|169|172|192)\.\d{1,3}\.\d{1,3}(?![\d.])/gu;
+const SHORT_SLACK_ID =
+  /(?<![A-Za-z0-9])[A-Z](?=[A-Z0-9]*\d)[A-Z0-9]{6,7}(?![A-Za-z0-9])/gu;
 const IPV6 =
   /(?<![\w:])(?:(?:[0-9a-f]{1,4}:){3,7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}:){1,7}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?)(?![\w:])/giu;
 const ESCAPE = /\\(u[0-9a-fA-F]{4}|["'\\/bfnrt])/gu;
@@ -128,7 +134,7 @@ const STRIPE_ID =
   /\b(?:cus|sub|pi|ch|in|acct|price|prod|evt|pm|seti|si|py|re|txn|ii|il|cs|po|tr)_(?=[A-Za-z]*\d)[A-Za-z0-9]{8,}\b/gu;
 const EMAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/gu;
 const BARE_DOMAIN =
-  /(?<![\w@.-])(?:\/\/)?(?:[\p{L}\p{N}_-]+\.)+(\p{L}{2,24})(?![\p{L}\p{N}_-])(\/[^\s<>()[\]"'|]*)?/giu;
+  /(?<![\w@.-])(?:\/\/)?(?:[\p{L}\p{N}_-]+\.)+(\p{L}[\p{L}\p{N}-]{1,62})(?![\p{L}\p{N}_-])(\/[^\s<>()[\]"'|]*)?/giu;
 const REPO_REF = /(?<![\w./-])([A-Za-z0-9][\w.-]*)\/([\w.-]+)#(\d+)\b/gu;
 const PSEUDONYMOUS_OWNER = /^org-[0-9a-f]{8}$/u;
 const SHORT_SHA =
@@ -139,6 +145,17 @@ const HANDLE = /@(?!person-|channel-)(\p{L}[\p{L}\p{N}._-]{1,30})/gu;
 const GREETED =
   /(?<=\b(?:[Hh]i|[Hh]ey|[Hh]ello|[Tt]hanks|[Tt]hx|[Tt]y|cc|CC|[Pp]ing)\s+)(\p{Lu}\p{Ll}+)(?![\p{L}\p{N}])/gu;
 const HAS_DIGIT = /\d/u;
+const PATH_END = /[/\\]$/u;
+const HIDDEN =
+  /[\p{Cf}\u115F\u1160\u2800\u3164\uFFA0]|\u034F|[\uFE00-\uFE0F]/gu;
+const ASCII_OF: Readonly<Record<string, string>> = {
+  ...Object.fromEntries([..."·•․‧∙⋅⸱⸳。・｡･܁܂٫꘎"].map((char) => [char, "."])),
+  ...Object.fromEntries([..."։∶꞉︓"].map((char) => [char, ":"])),
+  ...Object.fromEntries([..."⁄∕⧸"].map((char) => [char, "/"])),
+  ...Object.fromEntries([..."‐‑‒–⁃−"].map((char) => [char, "-"])),
+  "꞊": "=",
+};
+const LOOKALIKE = new RegExp(`[${Object.keys(ASCII_OF).join("")}]`, "gu");
 
 const normalised = (text: string) =>
   text
@@ -148,7 +165,14 @@ const normalised = (text: string) =>
         ? String.fromCharCode(Number.parseInt(code.slice(1), 16))
         : (ESCAPED[code] ?? code)
     )
-    .normalize("NFKC");
+    .normalize("NFKC")
+    .replace(HIDDEN, "")
+    .replace(LOOKALIKE, (char) => ASCII_OF[char] ?? char);
+
+const isFileName = (before: string, ending: string) =>
+  PATH_END.test(before) &&
+  FILE_ENDINGS.has(ending) &&
+  !DELEGATED_TLDS.has(ending);
 
 const entropy = (run: string) => {
   const counts = new Map<string, number>();
@@ -379,9 +403,16 @@ export const makeScrubber = ({
     free("domain", (text, hit) =>
       text.replace(
         BARE_DOMAIN,
-        (match, ending: string, path: string | undefined) =>
+        (
+          match,
+          ending: string,
+          path: string | undefined,
+          at: number,
+          whole: string
+        ) =>
           LINK_HOSTS.has(match.toLowerCase()) ||
-          (path === undefined && FILE_ENDINGS.has(ending.toLowerCase()))
+          (path === undefined &&
+            isFileName(whole.slice(0, at), ending.toLowerCase()))
             ? match
             : hit("[domain]")
       )
@@ -411,6 +442,7 @@ export const makeScrubber = ({
               : "[slack-id]"
           )
         )
+        .replace(SHORT_SLACK_ID, () => hit("[slack-id]"))
     ),
     free("number", (text, hit) =>
       text
