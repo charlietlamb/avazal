@@ -9,7 +9,8 @@
   },
   "sender": {
     "login": "grace",
-    "type": "User"
+    "type": "User",
+    "avatar_url": "https://example.com/grace.png"
   },
   "pull_request": {
     "number": 12,

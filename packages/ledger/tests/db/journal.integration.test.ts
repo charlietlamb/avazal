@@ -19,6 +19,7 @@ import { migrationsFolder, migrationsTable } from "../../src/db/migrations";
 import { TestLedger } from "../support/test-ledger";
 
 const TABLES = [
+  "account",
   "batches",
   "current_versions",
   "data_keys",

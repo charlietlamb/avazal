@@ -41,12 +41,23 @@ test("an unlinked GitHub user shows their GitHub avatar and login", () => {
   expect(html).not.toContain(source.name);
 });
 
-test("an unlinked GitHub bot shows its GitHub avatar and login", () => {
-  const html = row(pushed("github:bot:cubic-dev-ai[bot]"));
+test("an unlinked GitHub bot shows the avatar GitHub sent with the event", () => {
+  const html = row({
+    ...pushed("github:bot:cubic-dev-ai[bot]"),
+    data: {
+      actorImage: "https://avatars.githubusercontent.com/in/1082092?v=4",
+    },
+  });
   expect(html).toContain(
-    'src="https://github.com/cubic-dev-ai%5Bbot%5D.png?size=64"'
+    'src="https://avatars.githubusercontent.com/in/1082092?v=4"'
   );
   expect(html).toContain(">cubic-dev-ai[bot]<");
+});
+
+test("an unlinked GitHub bot without a stored avatar shows its initial", () => {
+  const html = row(pushed("github:bot:cubic-dev-ai[bot]"));
+  expect(html).not.toContain("<img");
+  expect(html).toContain(">c<");
 });
 
 test("a linked person wins over the GitHub account", () => {

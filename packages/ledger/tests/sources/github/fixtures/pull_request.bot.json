@@ -9,7 +9,8 @@
   },
   "sender": {
     "login": "dependabot[bot]",
-    "type": "Bot"
+    "type": "Bot",
+    "avatar_url": "https://avatars.githubusercontent.com/in/29110?v=4"
   },
   "pull_request": {
     "number": 12,

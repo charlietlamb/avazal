@@ -294,4 +294,16 @@ describe("github adapter", () => {
       "github:bot:dependabot[bot]"
     );
   });
+  test("the sender's GitHub avatar rides on the event, and only from GitHub's avatar host", () => {
+    const bot = only("pull_request", botPull).event.data as {
+      actorImage?: string;
+    };
+    expect(bot.actorImage).toBe(
+      "https://avatars.githubusercontent.com/in/29110?v=4"
+    );
+    const human = only("pull_request", merged).event.data as {
+      actorImage?: string;
+    };
+    expect(human.actorImage).toBeUndefined();
+  });
 });

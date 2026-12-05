@@ -6,6 +6,7 @@ import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { describeEvent } from "@/ledger/features/log/describe-event";
 import { eventPerson } from "@/ledger/features/log/event-person";
 import { LogActorAvatar } from "@/ledger/features/log/log-actor-avatar";
+import { useLogChainFocus } from "@/ledger/features/log/log-chain-focus";
 import { LogRef } from "@/ledger/features/log/log-ref";
 import { LogSummary } from "@/ledger/features/log/log-summary";
 import { clockTime } from "@/ledger/lib/format-time";
@@ -24,14 +25,21 @@ export const LogRow = memo(function LogRow({
   const summary = describeEvent(event);
   const person = eventPerson(event);
   const actor = person?.name.split(" ")[0] ?? source.name;
+  const chainFocus = useLogChainFocus();
+  const chainId = event.chain?.id;
+  const faded =
+    chainFocus?.focused !== undefined && chainFocus.focused !== chainId;
   return (
     <button
       aria-expanded={selected}
       className={cn(
         "flex h-8.5 w-full shrink-0 cursor-default items-center rounded-[7px] px-2 text-left outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4 max-sm:h-auto max-sm:min-h-8.5 max-sm:items-start max-sm:py-2",
-        selected && "bg-selected hover:bg-selected"
+        selected && "bg-selected hover:bg-selected",
+        faded && "opacity-35"
       )}
       onClick={() => onOpen(selected ? undefined : event.id)}
+      onMouseEnter={() => chainFocus?.focus(chainId)}
+      onMouseLeave={() => chainFocus?.focus(undefined)}
       type="button"
     >
       <div

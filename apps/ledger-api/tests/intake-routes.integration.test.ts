@@ -206,7 +206,7 @@ it.live(Harness, 120_000)("intake routes", (it) => {
   );
 
   it.effect(
-    "retires a manual GitHub webhook without hiding mapped commits or accepting more work",
+    "removes a manual GitHub webhook with its deliveries, events and in-flight work",
     () =>
       Effect.gen(function* () {
         const { send, keyOf, cookie, userId } =
@@ -226,10 +226,7 @@ it.live(Harness, 120_000)("intake routes", (it) => {
         expect(created.status).toBe(201);
         const path = `/webhooks/in/${created.body.id}`;
         const body = JSON.stringify(push);
-        const delivery = (
-          signature: string,
-          id = "manual-before-retirement"
-        ) => ({
+        const delivery = (signature: string, id = "manual-before-removal") => ({
           method: "POST",
           headers: {
             "content-type": "application/json",
@@ -252,55 +249,52 @@ it.live(Harness, 120_000)("intake routes", (it) => {
           (item) => item?.state === "done"
         );
         expect(mapped.eventIds).toHaveLength(push.commits.length);
-        const patch = { id: created.body.id, retire: true };
-        expect((yield* reader("sources.update", patch)).status).toBe(403);
+        const ref = { id: created.body.id };
+        expect((yield* reader("sources.remove", ref)).status).toBe(403);
         const foreign = yield* signedIn("foreign-github@ledger.test");
         const foreignWriter = yield* foreign.keyOf(["ledger:write"]);
-        expect((yield* foreignWriter("sources.update", patch)).status).toBe(
-          404
-        );
+        expect((yield* foreignWriter("sources.remove", ref)).status).toBe(404);
         const db = yield* LedgerDatabase;
         yield* Effect.promise(() =>
           db.execute(sql`insert into ledger.deliveries (
-            org_id, id, source_id, key_scope, generation, received_at, state, lease_token, lease_until
-          ) select org_id, 'leased_before_retirement', source_id, key_scope, generation, now(),
-            'leased', 'in-flight', now() + interval '1 hour'
-          from ledger.deliveries where id = ${accepted.body.deliveryId}`)
+          org_id, id, source_id, key_scope, generation, received_at, state, lease_token, lease_until
+        ) select org_id, 'leased_before_removal', source_id, key_scope, generation, now(),
+          'leased', 'in-flight', now() + interval '1 hour'
+        from ledger.deliveries where id = ${accepted.body.deliveryId}`)
         );
-        const retired = yield* send("/v1/sources.update", json(patch), cookie);
-        expect(retired.status).toBe(200);
-        expect(retired.body).toMatchObject({ enabled: false, retired: true });
-        const reopened = yield* send(
-          "/v1/sources.update",
-          json({ id: created.body.id, enabled: true }),
-          cookie
-        );
-        expect([reopened.status, reopened.body._tag]).toEqual([
-          409,
-          "GithubManualRetired",
-        ]);
-        const dropped = yield* send(
-          path,
-          delivery(signature, "manual-after-retirement")
-        );
-        expect(dropped.body).toEqual({});
-        const deliveries = yield* writer("deliveries.list", {
-          sourceId: created.body.id,
-        });
-        expect(deliveries.body.items).toHaveLength(2);
-        expect(deliveries.body.items).toContainEqual(
-          expect.objectContaining({
-            state: "failed",
-            reason: "stale_generation",
-          })
-        );
-        expect(deliveries.body.items).toContainEqual(
-          expect.objectContaining({ state: "done", eventIds: mapped.eventIds })
-        );
-        const history = yield* writer("events.search", {});
+        const removed = yield* send("/v1/sources.remove", json(ref), cookie);
+        expect([removed.status, removed.body]).toEqual([200, ref]);
+        expect((yield* writer("sources.get", ref)).status).toBe(404);
+        expect((yield* writer("sources.list", {})).body.items).toEqual([]);
         expect(
-          history.body.items.map(({ id }: { id: string }) => id).sort()
-        ).toEqual([...mapped.eventIds].sort());
+          (yield* writer("deliveries.list", { sourceId: created.body.id }))
+            .status
+        ).toBe(404);
+        expect((yield* writer("events.search", {})).body.items).toEqual([]);
+        const eventIds = sql.join(
+          mapped.eventIds.map((id: string) => sql`${id}`),
+          sql`, `
+        );
+        const left = yield* Effect.promise(() =>
+          db.execute(sql`select
+            (select count(*) from ledger.events where source_id = ${created.body.id})
+            + (select count(*) from ledger.deliveries where source_id = ${created.body.id})
+            + (select count(*) from ledger.dedupe where source_id = ${created.body.id})
+            + (select count(*) from ledger.batches where source_id = ${created.body.id})
+            + (select count(*) from ledger.current_versions where event_id in (${eventIds}))
+            + (select count(*) from ledger.match_queue where event_id in (${eventIds}))
+            + (select count(*) from ledger.sources where id = ${created.body.id})
+            + (select count(*) from ledger.data_keys where scope like ${`%:${created.body.id}%`} and wrapped_key is not null) as rows`)
+        );
+        expect(Number(left.rows[0]?.rows)).toBe(0);
+        const late = yield* send(
+          path,
+          delivery(signature, "manual-after-removal")
+        );
+        expect(late.status).toBe(404);
+        expect(
+          (yield* send("/v1/sources.remove", json(ref), cookie)).status
+        ).toBe(404);
       })
   );
 

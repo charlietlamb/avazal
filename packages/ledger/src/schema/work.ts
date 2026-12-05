@@ -20,6 +20,15 @@ export const WorkHeadline = Schema.Struct({
 });
 export type WorkHeadline = typeof WorkHeadline.Type;
 
+export const EventWork = Schema.Struct({
+  subject: SubjectKey,
+  id: WorkId,
+  ...WorkHeadline.fields,
+});
+export type EventWork = typeof EventWork.Type;
+
+export const EventWorks = Schema.Array(EventWork).pipe(Schema.maxItems(100));
+
 export const WorkState = Schema.Literal("open", "closed", "merged");
 export type WorkState = typeof WorkState.Type;
 

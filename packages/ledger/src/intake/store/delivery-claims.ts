@@ -115,6 +115,14 @@ export const recordOutputs = async (
   outputs.length === 0
     ? Promise.resolve()
     : db.transaction(async (tx) => {
+        const { rows: held } = await tx.execute(sql`
+          select 1 from ledger.sources s
+          join ledger.deliveries d on d.org_id = s.org_id and d.source_id = s.id
+          where d.org_id = ${orgId} and d.id = ${deliveryId}
+          for share of s`);
+        if (held.length === 0) {
+          return;
+        }
         const slots = textArray(outputs.map((output) => output.slot));
         const logical = textArray(outputs.map((output) => output.logicalId));
         const events = textArray(outputs.map((output) => output.eventId));

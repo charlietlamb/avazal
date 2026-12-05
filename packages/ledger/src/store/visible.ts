@@ -25,7 +25,7 @@ export const appliedIdentity = (asOfSeq: number): SQL =>
 
 const sourceVisible = sql`exists (
   select 1 from ledger.sources s
-  where s.org_id = e.org_id and s.id = e.source_id and (s.enabled or s.retired_at is not null)
+  where s.org_id = e.org_id and s.id = e.source_id and s.enabled
 )`;
 
 const currentAt = (asOfSeq: number) => sql`exists (

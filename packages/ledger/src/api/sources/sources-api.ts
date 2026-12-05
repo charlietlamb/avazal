@@ -1,9 +1,9 @@
 import { HttpApiGroup } from "@effect/platform";
 import {
   GithubAppActive,
-  GithubManualRetired,
   MappingUnsupported,
   SourceNotFound,
+  SourceNotRemovable,
   SourceQuotaReached,
 } from "../../intake/intake-errors";
 import { CredentialRefused } from "../../schema/api-errors";
@@ -85,14 +85,24 @@ export class SourcesApi extends HttpApiGroup.make("sources")
     managing(
       "update",
       "Update a source",
-      "Renames a source, turns it on or off, or changes its mapping. Permanently retires a manual GitHub webhook without hiding its history."
+      "Renames a source, turns it on or off, or changes its mapping."
     )
       .setPayload(UpdateSource)
       .addSuccess(SourceView)
       .addError(SourceNotFound)
       .addError(MappingUnsupported)
       .addError(GithubAppActive)
-      .addError(GithubManualRetired)
+  )
+  .add(
+    managing(
+      "remove",
+      "Remove a source",
+      "Deletes a webhook or manual GitHub source with its signing secret, queued deliveries and every event it recorded, and destroys its keys. This can't be undone. Slack sources are removed by uninstalling the app, and the GitHub App by disconnecting it."
+    )
+      .setPayload(SourceRef)
+      .addSuccess(SourceRef)
+      .addError(SourceNotFound)
+      .addError(SourceNotRemovable)
   )
   .add(
     managing(

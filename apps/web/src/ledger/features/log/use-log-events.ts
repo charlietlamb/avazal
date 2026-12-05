@@ -7,8 +7,11 @@ import type { EventView } from "@/ledger/api/contract/event";
 import type { Source, SourceSummary } from "@/ledger/api/contract/source";
 import { showsSampleData } from "@/ledger/api/ledger";
 import { sourceOfEvent } from "@/ledger/features/log/event-source";
-import { groupEvents } from "@/ledger/features/log/group-events";
-import { useLogRequest } from "@/ledger/features/log/use-log-search";
+import { groupByChain, groupEvents } from "@/ledger/features/log/group-events";
+import {
+  useLogRequest,
+  useLogSearch,
+} from "@/ledger/features/log/use-log-search";
 import { logEventsOptions, logTailOptions } from "@/ledger/queries/log-queries";
 import type { LogPages } from "@/ledger/queries/merge-log-tail";
 import { sourcesOptions } from "@/ledger/queries/source-queries";
@@ -18,6 +21,9 @@ export type LogLiveState = "live" | "paused" | "offline";
 const selectItems = (data: LogPages) =>
   groupEvents(data.pages.flatMap((page) => page.items));
 
+const selectChainItems = (data: LogPages) =>
+  groupByChain(data.pages.flatMap((page) => page.items));
+
 const selectAsOfSeq = (data: LogPages) => data.pages[0]?.asOfSeq;
 
 const selectSourceMap = (data: { readonly items: readonly Source[] }) =>
@@ -26,9 +32,10 @@ const selectSourceMap = (data: { readonly items: readonly Source[] }) =>
   );
 
 export function useLogItems() {
+  const { search } = useLogSearch();
   return useSuspenseInfiniteQuery({
     ...logEventsOptions(useLogRequest()),
-    select: selectItems,
+    select: search.view === "chains" ? selectChainItems : selectItems,
   });
 }
 

@@ -1,9 +1,9 @@
 import { useVirtualizer, type Virtualizer } from "@tanstack/react-virtual";
 import { useEffect, useRef } from "react";
-import { itemKey } from "@/ledger/features/log/group-events";
-import { LogDayHeader } from "@/ledger/features/log/log-day-header";
+import { itemKey, type LogItem } from "@/ledger/features/log/group-events";
+import { LogChainFocusProvider } from "@/ledger/features/log/log-chain-focus";
 import { LogEmpty } from "@/ledger/features/log/log-empty";
-import { LogRow } from "@/ledger/features/log/log-row";
+import { LogListItem } from "@/ledger/features/log/log-list-item";
 import { useLogItems, useSourceOf } from "@/ledger/features/log/use-log-events";
 import {
   useLogSearch,
@@ -14,6 +14,18 @@ const PREFETCH_DISTANCE = 30;
 const ROW_HEIGHT = 34;
 const DAY_HEIGHT = 36;
 const DAY_GAP = 8;
+const FIRST_CHAIN_HEIGHT = 40;
+const CHAIN_HEIGHT = 52;
+
+const sizeOf = (item: LogItem | undefined, first: boolean) => {
+  if (item?.kind === "day") {
+    return first ? DAY_HEIGHT : DAY_HEIGHT + DAY_GAP;
+  }
+  if (item?.kind === "chain") {
+    return first ? FIRST_CHAIN_HEIGHT : CHAIN_HEIGHT;
+  }
+  return ROW_HEIGHT;
+};
 
 export function LogList({
   onClearFilters,
@@ -47,12 +59,7 @@ export function LogList({
     count: items.length,
     getScrollElement: () => scrollRef.current,
     getItemKey: (index) => itemKey(items[index] as (typeof items)[number]),
-    estimateSize: (index) => {
-      if (items[index]?.kind !== "day") {
-        return ROW_HEIGHT;
-      }
-      return index === 0 ? DAY_HEIGHT : DAY_HEIGHT + DAY_GAP;
-    },
+    estimateSize: (index) => sizeOf(items[index], index === 0),
     overscan: 12,
     onChange: loadMore,
   });
@@ -70,7 +77,7 @@ export function LogList({
     return <LogEmpty onClearFilters={onClearFilters} />;
   }
 
-  return (
+  const list = (
     <div
       className="min-h-0 grow basis-0 overflow-y-auto px-6 pt-1 [scrollbar-width:none]"
       ref={scrollRef}
@@ -92,22 +99,23 @@ export function LogList({
               ref={virtualizer.measureElement}
               style={{ transform: `translateY(${virtual.start}px)` }}
             >
-              {item.kind === "day" ? (
-                <div className={virtual.index === 0 ? undefined : "pt-2"}>
-                  <LogDayHeader label={item.label} />
-                </div>
-              ) : (
-                <LogRow
-                  event={item.event}
-                  onOpen={onOpen}
-                  selected={item.event.id === search.open}
-                  source={sourceOf(item.event)}
-                />
-              )}
+              <LogListItem
+                first={virtual.index === 0}
+                item={item}
+                onOpen={onOpen}
+                openId={search.open}
+                sourceOf={sourceOf}
+              />
             </div>
           );
         })}
       </div>
     </div>
+  );
+
+  return search.view === "chains" ? (
+    list
+  ) : (
+    <LogChainFocusProvider>{list}</LogChainFocusProvider>
   );
 }

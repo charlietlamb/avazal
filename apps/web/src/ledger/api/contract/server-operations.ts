@@ -32,6 +32,7 @@ export type DashboardOperations = Pick<
   | "sources.create"
   | "sources.get"
   | "sources.list"
+  | "sources.remove"
   | "sources.rotateSecret"
   | "sources.update"
   | "work.get"

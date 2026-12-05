@@ -11,7 +11,7 @@ import type { Mapping } from "../../sources/generic/mapping";
 import type { DoorResult, NewDelivery, StoredPayload } from "../delivery";
 import type {
   GithubAppActive,
-  GithubManualRetired,
+  SourceNotRemovable,
   SourceQuotaReached,
 } from "../intake-errors";
 import type { ClaimedRow, Finished, Output } from "./delivery-claims";
@@ -54,10 +54,11 @@ export class IntakeStore extends Context.Tag("@avazal/ledger/IntakeStore")<
       orgId: string,
       sourceId: string,
       patch: SourcePatch
-    ) => Effect.Effect<
-      boolean,
-      StoreUnavailable | GithubAppActive | GithubManualRetired
-    >;
+    ) => Effect.Effect<boolean, StoreUnavailable | GithubAppActive>;
+    readonly removeSource: (
+      orgId: string,
+      sourceId: string
+    ) => Effect.Effect<boolean, StoreUnavailable | SourceNotRemovable>;
     readonly rotateSecret: (
       orgId: string,
       sourceId: string,

@@ -11,6 +11,7 @@ test.skip(
 test.setTimeout(120_000);
 
 const manualSourcePath = /sources\/src_fixture/;
+const sourcesPath = /\/sources\/?$/;
 
 const connect = (page: Page) =>
   page.getByRole("button", { name: "Connect GitHub", exact: true });
@@ -62,39 +63,67 @@ test("connects GitHub from Add source alongside manual webhooks, then disconnect
   ).toBeVisible();
 });
 
-test("lets a workspace member retire a manual webhook from its detail page", async ({
+test("lets a workspace member remove a manual webhook from its detail page", async ({
   page,
-}, testInfo) => {
+}) => {
   await useGitHubSourcesFixture(page, { manualWebhook: true, member: true });
   await page.goto("/sources");
-  const retire = page.getByRole("button", {
-    name: "Retire webhook",
-    exact: true,
+  const actions = page.getByRole("button", {
+    name: "Engineering events actions",
   });
-  await expect(retire).toBeVisible();
+  await expect(actions).toBeVisible();
   await expect(connect(page)).toHaveCount(0);
 
   await page.getByRole("link", { name: "Engineering events" }).click();
   await expect(page).toHaveURL(manualSourcePath);
-  const headerRetire = page
-    .locator("header")
-    .filter({ has: retire })
-    .getByRole("button", { name: "Retire webhook", exact: true });
-  await expect(headerRetire).toBeVisible();
-  await page.screenshot({
-    path: testInfo.outputPath("manual-webhook-detail.png"),
-  });
-  await headerRetire.click();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Retire webhook" })
-    .click();
-  await expect(page.getByText("Retired", { exact: true })).toBeVisible();
-  await expect(retire).toHaveCount(0);
   await expect(
-    page.getByRole("button", { name: "Send test event" })
+    page.getByRole("heading", { name: "Engineering events", level: 1 })
+  ).toBeVisible();
+  await actions.click();
+  await page.getByRole("menuitem", { name: "Remove source" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Remove Engineering events?")).toBeVisible();
+  await dialog.getByRole("button", { name: "Remove source" }).click();
+  await expect(page).toHaveURL(sourcesPath);
+  await expect(
+    page.getByRole("link", { name: "Engineering events" })
   ).toHaveCount(0);
 });
+
+for (const mobile of [false, true]) {
+  const device = mobile ? "mobile" : "desktop";
+  test(`captures the ${device} Remove source menu and confirmation`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize(
+      mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 }
+    );
+    await useGitHubSourcesFixture(page, { manualWebhook: true });
+    await page.goto("/sources");
+    await page
+      .getByRole("button", { name: "Engineering events actions" })
+      .click();
+    const item = page.getByRole("menuitem", { name: "Remove source" });
+    await expect(item).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const menu = testInfo.outputPath(`remove-source-menu-${device}.png`);
+    await page.screenshot({ path: menu, animations: "disabled" });
+    await testInfo.attach(`remove-source-menu-${device}`, {
+      path: menu,
+      contentType: "image/png",
+    });
+    await item.click();
+    await expect(
+      page.getByRole("dialog").getByText("Remove Engineering events?")
+    ).toBeVisible();
+    const confirm = testInfo.outputPath(`remove-source-confirm-${device}.png`);
+    await page.screenshot({ path: confirm, animations: "disabled" });
+    await testInfo.attach(`remove-source-confirm-${device}`, {
+      path: confirm,
+      contentType: "image/png",
+    });
+  });
+}
 
 test("shows paused state to members without admin actions, and reports approval without claiming success", async ({
   page,

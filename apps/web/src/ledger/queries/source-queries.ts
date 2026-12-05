@@ -17,14 +17,6 @@ export const sourceKeys = {
   deliveries: (id: string) => [...sourceKeys.all, "deliveries", id] as const,
 };
 
-export async function retireGithubWebhook(id: string) {
-  const updated = await ledger("sources.update", { id, retire: true });
-  if (!updated.retired) {
-    throw new Error("GitHub webhook retirement is not available.");
-  }
-  return updated;
-}
-
 export const sourcesOptions = () =>
   queryOptions({
     queryKey: sourceKeys.list(),
@@ -79,6 +71,12 @@ export const rotateSecretMutation = () =>
   mutationOptions({
     mutationKey: [...sourceKeys.all, "rotate"],
     mutationFn: (id: string) => ledger("sources.rotateSecret", { id }),
+  });
+
+export const removeSourceMutation = () =>
+  mutationOptions({
+    mutationKey: [...sourceKeys.all, "remove"],
+    mutationFn: (id: string) => ledger("sources.remove", { id }),
   });
 
 export const reconnectSourceMutation = () =>

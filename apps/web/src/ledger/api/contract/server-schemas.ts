@@ -75,6 +75,7 @@ export const serverSchemas = {
   "sources.create": [CreateSource, SourceWithSecret],
   "sources.get": [SourceRef, SourceView],
   "sources.list": [null, SourceList],
+  "sources.remove": [SourceRef, SourceRef],
   "sources.rotateSecret": [SourceRef, SourceWithSecret],
   "sources.update": [UpdateSource, SourceView],
   "timeline.get": [TimelineQuery, Hinted(TimelineResult)],

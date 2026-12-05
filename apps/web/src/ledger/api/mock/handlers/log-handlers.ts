@@ -62,6 +62,28 @@ const wireEvent = ({ person, refs, ...event }: EventView) => ({
   })),
 });
 
+const worksOf = (store: MockStore, events: readonly EventView[]) =>
+  [...new Map(events.map((event) => [event.subject, event])).values()].flatMap(
+    (event) => {
+      const chain = store.chains.find(({ key }) =>
+        [event.subject, ...event.refs.map((ref) => ref.to)].includes(
+          `linear:${key}`
+        )
+      );
+      return chain
+        ? [
+            {
+              subject: event.subject,
+              id: chain.id,
+              key: chain.key,
+              title: chain.title,
+              board: chain.state,
+            },
+          ]
+        : [];
+    }
+  );
+
 const latestSeq = (store: MockStore) =>
   store.events.reduce((latest, event) => Math.max(latest, event.seq), 0);
 
@@ -84,6 +106,7 @@ export const logHandlers: LogHandlers = {
       items: page.items.map(wireEvent),
       nextCursor: page.nextCursor,
       asOfSeq: latestSeq(store),
+      works: worksOf(store, page.items),
     };
   },
   "events.tail": (store, { afterSeq, limit, ...filters }) => {
@@ -95,6 +118,7 @@ export const logHandlers: LogHandlers = {
     return {
       items: items.map(wireEvent),
       nextSeq: items.at(-1)?.seq ?? afterSeq,
+      ...(items.length > 0 ? { works: worksOf(store, items) } : {}),
     };
   },
 };
