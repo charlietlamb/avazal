@@ -2,7 +2,11 @@ import { Effect, Schema } from "effect";
 import type { LinkInput } from "../../../src/links/link-input";
 import { asOfView } from "../arena/as-of-view";
 import type { LinkDecision } from "../arena/contract";
-import { type EventVerdict, goldAsOf, scoreEvent } from "../arena/event-score";
+import {
+  type EventVerdict,
+  goldOfWorld,
+  scoreEvent,
+} from "../arena/event-score";
 import { arenaTier, TIERS } from "../arena/tiers";
 import { percentile } from "../cost";
 import { type Bucket, bucketOf } from "./buckets";
@@ -45,22 +49,7 @@ const strataOfFocal = (focal: LinkInput) => {
 };
 const goldOf = (focal: LinkInput) =>
   world.truth.links.filter(({ fromSubject }) => fromSubject === focal.subject);
-const firstSeen = new Map<string, string>();
-for (const { subject, occurredAt } of world.inputs) {
-  const seen = firstSeen.get(subject);
-  if (!seen || Date.parse(occurredAt) < Date.parse(seen)) {
-    firstSeen.set(subject, occurredAt);
-  }
-}
-const asOfGoldOf = goldAsOf(
-  world.truth.links.map(({ fromSubject, to, rel, workItem }) => ({
-    from: fromSubject,
-    to,
-    rel,
-    workItem,
-  })),
-  (subject) => firstSeen.get(subject)
-);
+const asOfGold = goldOfWorld(world.inputs, world.truth.links);
 const visibility = new Map(
   focals.map((focal) => {
     const subjects = new Set(
@@ -91,7 +80,7 @@ const judge = (
     stratum: strataOfFocal(focal),
     goldClass: goldClassOf(gold),
     verdict,
-    asOf: scoreEvent(asOfGoldOf(focal.subject), decisions, world.truth.itemsOf)
+    asOf: scoreEvent(asOfGold.of(focal.subject), decisions, world.truth.itemsOf)
       .d1,
     live: decisions.filter(({ abstain }) => !abstain),
     ...(verdict.d1
