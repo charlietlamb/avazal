@@ -4,6 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { use } from "react";
 import {
   profileGlyph,
+  settingsGlyph,
   signOutGlyph,
 } from "@/ledger/components/icon/glyphs/nav-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
@@ -24,10 +25,26 @@ export function SidebarUser() {
           {session.person.name}
         </span>
       </Menu.Trigger>
-      <Menu.Popup align="start" className="w-56 p-1" side="top">
+      <Menu.Popup align="start" className="w-60 p-1" side="top">
+        <div className="flex items-center gap-2.5 px-2 py-2">
+          <PersonAvatar person={session.person} size={32} />
+          <div className="flex min-w-0 flex-col">
+            <span className="truncate font-semibold text-ink text-label/4.5">
+              {session.person.name}
+            </span>
+            <span className="truncate text-2xs/3.5 text-ink-faint">
+              {session.workspace.name}
+            </span>
+          </div>
+        </div>
+        <DropdownMenuSeparator />
         <Menu.Item onClick={() => navigate({ to: "/settings/profile" })}>
           <Icon className="text-icon" glyph={profileGlyph} size={14} />
           Profile
+        </Menu.Item>
+        <Menu.Item onClick={() => navigate({ to: "/settings/general" })}>
+          <Icon className="text-icon" glyph={settingsGlyph} size={14} />
+          Settings
         </Menu.Item>
         {signOut ? (
           <>
