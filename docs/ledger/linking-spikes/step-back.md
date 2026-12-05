@@ -1,6 +1,6 @@
 # Linking step-back: what is going wrong
 
-Status: provisional. Dev data only (L1/dev, 93 focals, and spike 1's 150-focal synthetic context set). Nothing here read, scored or loaded the confirm split, holdout or L4. Scoring base: arena `d230ee69` on `hoplite/ledger-linking` (#1275, both auditors passed). Branch: `hoplite/linking-step-back`.
+Status: provisional. Dev data only (L1/dev, 93 focals, and spike 1's 150-focal synthetic context set). Nothing here read, scored or loaded the confirm split, holdout or L4. Scoring base: arena `d230ee69` on `hoplite/ledger-linking` (#1275, both auditors passed); rescored unchanged after merging `f91e419e` (#1277). Branch: `hoplite/linking-step-back`.
 
 ## Summary
 

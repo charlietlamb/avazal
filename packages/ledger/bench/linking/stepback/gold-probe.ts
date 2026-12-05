@@ -1,6 +1,6 @@
 import { arenaTier } from "../arena/tiers";
 
-const { world, focals } = arenaTier("L1", "dev");
+const { world, focals } = await arenaTier("L1", "dev");
 const needle = process.argv[2] ?? "";
 for (const link of world.truth.links.filter(
   ({ to, fromSubject, from }) =>

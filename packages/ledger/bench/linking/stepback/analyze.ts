@@ -26,7 +26,7 @@ const LEVELS = ["exact", "work"] as const;
 const TARGETS = [0.95, 0.97, 0.99] as const;
 const RUN = /^stepback\.(.+)-L1-dev-live-r(\d)-/u;
 
-const arena = arenaTier("L1", "dev");
+const arena = await arenaTier("L1", "dev");
 const focalById = new Map(arena.focals.map((focal) => [focal.id, focal]));
 const views = {
   raw: arena.world,

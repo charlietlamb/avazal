@@ -19,7 +19,7 @@ const stored = JSON.parse(readFileSync(join(DIR, file), "utf8")) as {
   rows: { id: string; decisions: LinkDecision[]; failure?: string }[];
 };
 
-const { world, focals, familyOf } = arenaTier("L1", "dev");
+const { world, focals, familyOf } = await arenaTier("L1", "dev");
 const { itemsOf, links } = world.truth;
 const byId = new Map(focals.map((focal) => [focal.id, focal]));
 const bySubject = new Map(world.inputs.map((input) => [input.subject, input]));

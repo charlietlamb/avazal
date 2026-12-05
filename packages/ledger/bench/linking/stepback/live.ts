@@ -68,7 +68,9 @@ const workFromExact = (
 
 const oracle = Effect.gen(function* () {
   const jev = yield* LinkJudge;
-  const { world, focals, familyOf } = arenaTier("L1", "dev");
+  const { world, focals, familyOf } = yield* Effect.promise(() =>
+    arenaTier("L1", "dev")
+  );
   const { links, itemsOf } = world.truth;
   const approach = listwise((focalSubject) => {
     const items = new Set(
