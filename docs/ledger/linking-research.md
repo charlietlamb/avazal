@@ -226,6 +226,26 @@ The bench thread's draft [#1271](https://github.com/charlietlamb/avazal/pull/127
 
 Still unmeasured: the generic Nouls and relation Choice against the per-pair judge, the raw-history judge arm, contextual summaries and HyDE.
 
+### Conversation context on synthetic Slack
+
+Arena L3 on the synthetic dev split: 393 Slack messages across six conversation families (thread spread, subject pivot, multi-day follow-up, ID-free, release, chatter), `jev-1.14.0`, one run per arm, 2026-12-05. It ran on the pre-4b linker, whose judge sees up to 4 candidates in one call, not the pairwise shape of §6.6 ([evidence branch](https://github.com/charlietlamb/avazal/tree/622b62e8e8320ac9dec471616d1d0b7573ffa6c4/packages/ledger/bench/linking/approaches/ctx)). A message counts as right when every link it writes lands in its gold work item and every required gold item is linked; a message with no gold is right only when it writes nothing.
+
+| Arm | Messages right | Gold-linked messages right | False links on chatter |
+|---|---|---|---|
+| Baseline | 298/393 (75.8%) | 142/224 | 13/169 |
+| Conversation on the card and in retrieval | 340/393 (86.5%) | 175/224 | 4/169 |
+| Plus replies that follow the thread, plus release contents | 373/393 (94.9%) | 208/224 | 4/169 |
+
+What 4b.2 and 5b take from it:
+
+- **The event card carries the conversation.** The thread before the message, the last 10 messages in its channel and the author's last 3 messages elsewhere, within 14 days. Each is a bounded read per job, which the job handler needs anyway (4b.4).
+- **The `words` signal queries with the conversation, not the lone message.** Lexical retrieval over the thread's text, fused with the other lists, is what put the right PR on the shortlist for short replies and ID-free follow-ups. Most of the gain is here and on the card.
+- **A reply with no topic of its own is about the thread's latest topic.** "should be soon", "ping me when it lands" or "checking now" are judged as the most recent topic raised earlier in the thread, and a reply that raises its own topic is judged on that topic. This is wording for the `same-conversation` Noul, not a rule.
+- **Releases reach their contents through `ships`.** A message linked to a deploy reaches what it shipped through the work deriver, so nothing fans out at link time. A release PR whose body lists PRs gives only cues, which put the listed PRs on the shortlist. Replies in a release thread are labelled as linking to the release, with its contents also accepted (Charlie, 2026-12-05); the announcement must link the contents and may link the release.
+- **Did not help:** judging a message's PR and ticket candidates in one call, an instruction to abstain when two candidates fit equally, prose cards instead of field cards (equal), and adding the participants' earlier topics in the channel (+2 messages, within noise). Those earlier topics' ticket keys still missed the judge when the prior score cut them from the top of the shortlist, so a key named earlier in the conversation should stay on the shortlist whatever its score.
+
+Limits: synthetic dev only, one run per arm, and a listwise judge. Strict exact-link scores are near zero because the arms link the ticket alongside the right PR. A separate spike on the arena's L1 dev data ([#1286](https://github.com/charlietlamb/avazal/pull/1286), open) found no context variant worth adopting, so these are hypotheses for 4b.2's design, not evidence for it. Rerun both on 4b.5's eval in the pairwise shape before 5b relies on either.
+
 ### Cost model
 
 These are estimates from #1240's measured per-call tokens and TypeSafe's price, not measurements of this shape.
