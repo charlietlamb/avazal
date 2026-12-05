@@ -1,12 +1,13 @@
-import { HttpApi, HttpApiEndpoint, HttpApiGroup } from "@effect/platform";
+import { HttpApiGroup } from "@effect/platform";
 import {
   MappingUnsupported,
   SourceNotFound,
   SourceQuotaReached,
 } from "../../intake/intake-errors";
-import { CursorRejected, StoreUnavailable } from "../../schema/errors";
+import { CredentialRefused } from "../../schema/api-errors";
+import { CursorRejected } from "../../schema/errors";
 import { Page } from "../../schema/page";
-import { CallerAuth, Forbidden } from "../caller";
+import { operation } from "../operation";
 import {
   CreateSource,
   DeliveriesQuery,
@@ -19,55 +20,100 @@ import {
   UpdateSource,
 } from "./sources-schema";
 
-class SourcesGroup extends HttpApiGroup.make("sources")
+const reading = <const A extends string>(
+  action: A,
+  summary: string,
+  description: string
+) =>
+  operation("sources", action, {
+    summary,
+    description,
+    scope: "ledger:read",
+    risk: "read",
+  });
+
+const managing = <const A extends string>(
+  action: A,
+  summary: string,
+  description: string
+) =>
+  operation("sources", action, {
+    summary,
+    description,
+    scope: "ledger:write",
+    risk: "inApp",
+    askFirst: true,
+  });
+
+export class SourcesApi extends HttpApiGroup.make("sources")
   .add(
-    HttpApiEndpoint.post("create", "/v1/sources.create")
+    managing(
+      "create",
+      "Create a source",
+      "A webhook source with its own signing secret. The secret is shown once."
+    )
       .setPayload(CreateSource)
       .addSuccess(SourceWithSecret, { status: 201 })
       .addError(SourceQuotaReached)
       .addError(SourceNotFound)
       .addError(MappingUnsupported)
   )
-  .add(HttpApiEndpoint.post("list", "/v1/sources.list").addSuccess(SourceList))
   .add(
-    HttpApiEndpoint.post("catalog", "/v1/sources.catalog").addSuccess(
-      SourceCatalog
-    )
+    reading(
+      "list",
+      "List sources",
+      "Every source in this organization."
+    ).addSuccess(SourceList)
   )
   .add(
-    HttpApiEndpoint.post("get", "/v1/sources.get")
+    reading(
+      "catalog",
+      "List source kinds",
+      "The kinds of source this ledger can record."
+    ).addSuccess(SourceCatalog)
+  )
+  .add(
+    reading("get", "Get a source", "One source by id.")
       .setPayload(SourceRef)
       .addSuccess(SourceView)
       .addError(SourceNotFound)
   )
   .add(
-    HttpApiEndpoint.post("update", "/v1/sources.update")
+    managing(
+      "update",
+      "Update a source",
+      "Renames a source, turns it on or off, or changes its mapping."
+    )
       .setPayload(UpdateSource)
       .addSuccess(SourceView)
       .addError(SourceNotFound)
       .addError(MappingUnsupported)
   )
   .add(
-    HttpApiEndpoint.post("rotateSecret", "/v1/sources.rotateSecret")
+    managing(
+      "rotateSecret",
+      "Rotate a source's secret",
+      "A new signing secret, shown once. The old one keeps working for 24 hours."
+    )
       .setPayload(SourceRef)
       .addSuccess(SourceWithSecret)
       .addError(SourceNotFound)
   )
-  .addError(Forbidden)
-  .addError(StoreUnavailable) {}
+  .addError(CredentialRefused) {}
 
-class DeliveriesGroup extends HttpApiGroup.make("deliveries")
+export class DeliveriesApi extends HttpApiGroup.make("deliveries")
   .add(
-    HttpApiEndpoint.post("list", "/v1/deliveries.list")
+    operation("deliveries", "list", {
+      summary: "List deliveries",
+      description:
+        "A source's deliveries, newest first, with what each became.",
+      scope: "ledger:read",
+      risk: "read",
+      paginated: true,
+    })
       .setPayload(DeliveriesQuery)
       .addSuccess(Page(DeliveryView))
       .addError(SourceNotFound)
       .addError(CursorRejected)
   )
-  .addError(Forbidden)
-  .addError(StoreUnavailable) {}
-
-export class SourcesApi extends HttpApi.make("ledger-sources")
-  .add(SourcesGroup)
-  .add(DeliveriesGroup)
-  .middleware(CallerAuth) {}
+  .addError(CredentialRefused) {}

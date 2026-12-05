@@ -6,11 +6,12 @@ import { MappingUnsupported, SourceNotFound } from "../../intake/intake-errors";
 import { SECRET_PREFIX } from "../../intake/schemes/signing-key";
 import { IntakeStore } from "../../intake/store/intake-store";
 import type { SourceRecord } from "../../intake/store/source-record";
+import { CredentialRefused } from "../../schema/api-errors";
 import { SourceId } from "../../schema/ids";
 import { SourceAdapters, SourceKind } from "../../sources/source-adapters";
-import { reader, writer } from "../caller";
+import { Caller } from "../caller";
+import { LedgerApi } from "../ledger-api";
 import { PublicOrigin } from "./public-origin";
-import { SourcesApi } from "./sources-api";
 import { catalogOf } from "./wire-kinds";
 
 const SECRET_HINT_LENGTH = 4;
@@ -20,6 +21,16 @@ const decodeKind = Schema.decodeUnknownSync(SourceKind);
 export const notFound = new SourceNotFound({
   hint: "List your sources with sources.list",
 });
+
+export const sourceCaller = Effect.flatMap(Caller, (caller) =>
+  caller.credential === "run"
+    ? Effect.fail(
+        new CredentialRefused({
+          hint: "Agent runs can't see or manage sources. Use an avl_ key, or sign in.",
+        })
+      )
+    : Effect.succeed(caller)
+);
 
 const statusOf = (source: SourceRecord) => {
   if (!source.enabled) {
@@ -61,7 +72,7 @@ const found = <A>(lookup: Option.Option<A>) =>
   });
 
 export const SourcesLive = HttpApiBuilder.group(
-  SourcesApi,
+  LedgerApi,
   "sources",
   (handlers) =>
     Effect.gen(function* () {
@@ -83,7 +94,7 @@ export const SourcesLive = HttpApiBuilder.group(
       return handlers
         .handle("create", ({ payload }) =>
           Effect.gen(function* () {
-            const caller = yield* writer;
+            const caller = yield* sourceCaller;
             if (payload.mapping !== undefined) {
               yield* requireMappable(payload.kind);
             }
@@ -105,20 +116,22 @@ export const SourcesLive = HttpApiBuilder.group(
         )
         .handle("list", () =>
           Effect.gen(function* () {
-            const caller = yield* reader;
+            const caller = yield* sourceCaller;
             const sources = yield* store.sources(caller.orgId);
             return { items: sources.map(toView) };
           })
         )
         .handle("catalog", () =>
-          Effect.map(reader, () => ({ items: catalogOf(adapters) }))
+          Effect.as(sourceCaller, { items: catalogOf(adapters) })
         )
         .handle("get", ({ payload }) =>
-          Effect.flatMap(reader, (caller) => view(caller.orgId, payload.id))
+          Effect.flatMap(sourceCaller, (caller) =>
+            view(caller.orgId, payload.id)
+          )
         )
         .handle("update", ({ payload: { id, ...patch } }) =>
           Effect.gen(function* () {
-            const caller = yield* writer;
+            const caller = yield* sourceCaller;
             const current = yield* found(yield* store.source(caller.orgId, id));
             if (patch.mapping !== undefined) {
               yield* requireMappable(decodeKind(current.kind));
@@ -131,7 +144,7 @@ export const SourcesLive = HttpApiBuilder.group(
         )
         .handle("rotateSecret", ({ payload }) =>
           Effect.gen(function* () {
-            const caller = yield* writer;
+            const caller = yield* sourceCaller;
             const secret = yield* generateSecret;
             const rotated = yield* store.rotateSecret(
               caller.orgId,

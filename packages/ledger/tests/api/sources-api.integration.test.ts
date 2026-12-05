@@ -381,7 +381,7 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
         expect([run.status, read.status, anonymous.status]).toEqual([
           403, 403, 401,
         ]);
-        expect(run.body).toMatchObject({ _tag: "Forbidden" });
+        expect(run.body).toMatchObject({ _tag: "CredentialRefused" });
         const listed = yield* api("sources.list", { org });
         expect(listed.body).toEqual({ items: [] });
         const readList = yield* api("sources.list", {

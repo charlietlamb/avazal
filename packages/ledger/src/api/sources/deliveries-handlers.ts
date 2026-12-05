@@ -4,9 +4,8 @@ import type { DeliveryState } from "../../intake/delivery";
 import { IntakeStore } from "../../intake/store/intake-store";
 import { CursorRejected } from "../../schema/errors";
 import { Position } from "../../store/cursor";
-import { reader } from "../caller";
-import { SourcesApi } from "./sources-api";
-import { notFound } from "./sources-handlers";
+import { LedgerApi } from "../ledger-api";
+import { notFound, sourceCaller } from "./sources-handlers";
 
 const PositionJson = Schema.parseJson(Position);
 
@@ -33,14 +32,14 @@ const statusOf = (state: DeliveryState) =>
     : ("accepted" as const);
 
 export const DeliveriesLive = HttpApiBuilder.group(
-  SourcesApi,
+  LedgerApi,
   "deliveries",
   (handlers) =>
     Effect.gen(function* () {
       const store = yield* IntakeStore;
       return handlers.handle("list", ({ payload }) =>
         Effect.gen(function* () {
-          const caller = yield* reader;
+          const caller = yield* sourceCaller;
           const after = yield* openCursor(payload.cursor);
           const page = yield* store.deliveries(caller.orgId, payload.sourceId, {
             after,

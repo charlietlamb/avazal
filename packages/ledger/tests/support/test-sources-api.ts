@@ -1,34 +1,60 @@
 import {
+  HttpApi,
   HttpApiBuilder,
+  HttpRouter,
   HttpServer,
   HttpServerRequest,
 } from "@effect/platform";
 import { Effect, Layer, Schema } from "effect";
-import {
-  CallerAuth,
-  CallerShape,
-  type Credential,
-  Unauthorized,
-} from "../../src/api/caller";
+import { Credential } from "../../src/api/caller";
+import { operationName, operationNamed } from "../../src/api/catalog";
+import { LedgerAuthentication } from "../../src/api/ledger-authentication";
 import { DeliveriesLive } from "../../src/api/sources/deliveries-handlers";
 import { PublicOrigin } from "../../src/api/sources/public-origin";
-import { SourcesApi } from "../../src/api/sources/sources-api";
+import { DeliveriesApi, SourcesApi } from "../../src/api/sources/sources-api";
 import { SourcesLive } from "../../src/api/sources/sources-handlers";
 import { IntakeStore } from "../../src/intake/store/intake-store";
-import type { LedgerScope } from "../../src/schema/oauth-scopes";
+import { KeyRequired, ScopeRequired } from "../../src/schema/api-errors";
+import { OrganizationId } from "../../src/schema/ids";
+import { LedgerScope } from "../../src/schema/oauth-scopes";
+import { personOf } from "../../src/schema/person-of";
 import { SourceAdapters } from "../../src/sources/source-adapters";
 
-const CallerHeader = Schema.parseJson(CallerShape);
+class SourcesOnly extends HttpApi.make("ledger")
+  .add(SourcesApi)
+  .add(DeliveriesApi) {}
+
+const CallerHeader = Schema.parseJson(
+  Schema.Struct({
+    credential: Credential,
+    orgId: OrganizationId,
+    principal: Schema.String,
+    scopes: Schema.Array(LedgerScope),
+  })
+);
 
 const HEADER = "x-test-caller";
 
-const CallerAuthTest = Layer.succeed(
-  CallerAuth,
-  Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
-    Schema.decodeUnknown(CallerHeader)(request.headers[HEADER]).pipe(
-      Effect.mapError(() => new Unauthorized({ hint: "No caller" }))
-    )
-  )
+const AuthenticationTest = Layer.succeed(
+  LedgerAuthentication,
+  Effect.gen(function* () {
+    const request = yield* HttpServerRequest.HttpServerRequest;
+    const { route } = yield* HttpRouter.RouteContext;
+    const caller = yield* Schema.decodeUnknown(CallerHeader)(
+      request.headers[HEADER]
+    ).pipe(Effect.mapError(() => new KeyRequired({ hint: "No caller" })));
+    const { scope } = yield* Effect.orDie(
+      operationNamed(operationName(route.path))
+    );
+    if (scope !== null && !caller.scopes.includes(scope)) {
+      return yield* new ScopeRequired({ scope, hint: `Needs ${scope}` });
+    }
+    return {
+      ...caller,
+      person: personOf(caller.principal),
+      role: "admin" as const,
+    };
+  })
 );
 
 export const TEST_ORIGIN = "https://ledger.test";
@@ -46,10 +72,10 @@ export const sourcesApi = Effect.gen(function* () {
   const clock = yield* Effect.clock;
   const { handler } = HttpApiBuilder.toWebHandler(
     Layer.mergeAll(
-      HttpApiBuilder.api(SourcesApi).pipe(
+      HttpApiBuilder.api(SourcesOnly).pipe(
         Layer.provide(SourcesLive),
         Layer.provide(DeliveriesLive),
-        Layer.provide(CallerAuthTest),
+        Layer.provide(AuthenticationTest),
         Layer.provide(Layer.succeed(IntakeStore, store)),
         Layer.provide(Layer.succeed(SourceAdapters, adapters)),
         Layer.provide(Layer.succeed(PublicOrigin, TEST_ORIGIN))
@@ -73,9 +99,7 @@ export const sourcesApi = Effect.gen(function* () {
                     credential: caller.credential ?? "key",
                     orgId: caller.org,
                     principal: caller.principal ?? "key_test",
-                    person: "per_test",
-                    role: "admin",
-                    scopes: caller.scopes ?? ["ledger:write"],
+                    scopes: caller.scopes ?? ["ledger:read", "ledger:write"],
                   }),
                 }),
           },
