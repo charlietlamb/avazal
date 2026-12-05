@@ -1,4 +1,4 @@
-import { matchesQuery } from "@avazal/search/search/query";
+import { isBlankQuery, matchesQuery } from "@avazal/search/search/query";
 import { normalise } from "@avazal/search/search/text";
 import { Effect, Option } from "effect";
 import type { Position, Resume } from "./cursor";
@@ -26,12 +26,14 @@ export interface Found {
 
 const recheck = (rows: readonly EventRow[], scope: Scope) =>
   Effect.map(openEvents(rows, scope.query.format), (opened) =>
-    opened.filter(({ body }) =>
-      matchesQuery(
-        [body.title, body.text ?? ""].flatMap(normalise),
-        scope.terms
-      )
-    )
+    isBlankQuery(scope.terms)
+      ? opened
+      : opened.filter(({ body }) =>
+          matchesQuery(
+            [body.title, body.text ?? ""].flatMap(normalise),
+            scope.terms
+          )
+        )
   );
 
 const takeChecked = (rows: readonly EventRow[], scope: Scope, need: number) =>
@@ -114,7 +116,7 @@ export const makeSearch = (db: LedgerDb, boxMs: number) => {
       if (taken.next !== undefined) {
         return found(scope.asOfSeq, taken.items, taken.next, { windowDays });
       }
-      const more = yield* hasOlder(db, scope.orgId, since);
+      const more = yield* hasOlder(db, scope, since);
       return found(
         scope.asOfSeq,
         taken.items,

@@ -10,9 +10,9 @@ import {
   Stream,
 } from "effect";
 import type { Format } from "../schema/ledger-event";
-import { openEvents } from "./event-reader";
 import type { LedgerDb } from "./ledger-db";
-import { TAIL_PAGE, tailPage } from "./tail-repository";
+import { readTailPage } from "./tail-read";
+import { TAIL_PAGE } from "./tail-repository";
 import { readWatermark, TAIL_CHANNEL } from "./watermark";
 
 const DRAIN_EVERY = Duration.seconds(30);
@@ -34,20 +34,17 @@ export const makeTail =
         });
         const cursor = yield* Ref.make(from);
 
+        const read = { db, orgId, limit: TAIL_PAGE, format, filter: {} };
+
         const pagesUpTo = (watermark: number) => (after: number) =>
           after >= watermark
             ? Effect.succeedNone
             : Effect.gen(function* () {
-                const page = yield* tailPage(db, orgId, after, watermark);
-                const next =
-                  page.length === TAIL_PAGE
-                    ? (page.at(-1)?.seq ?? watermark)
-                    : watermark;
-                const opened = yield* openEvents(page, format);
-                yield* Ref.set(cursor, next);
+                const page = yield* readTailPage(read, after, watermark);
+                yield* Ref.set(cursor, page.next);
                 return Option.some([
-                  Chunk.fromIterable(opened.map(({ event }) => event)),
-                  next,
+                  Chunk.fromIterable(page.events),
+                  page.next,
                 ] as const);
               });
 

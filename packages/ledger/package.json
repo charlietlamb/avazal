@@ -37,6 +37,7 @@
     "./schema/errors": "./src/schema/errors.ts",
     "./schema/events-get": "./src/schema/events-get.ts",
     "./schema/events-search": "./src/schema/events-search.ts",
+    "./schema/events-tail": "./src/schema/events-tail.ts",
     "./schema/events-write": "./src/schema/events-write.ts",
     "./schema/identity": "./src/schema/identity.ts",
     "./schema/ids": "./src/schema/ids.ts",

@@ -1,15 +1,23 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
+import { sql } from "drizzle-orm";
 import { Effect } from "effect";
 import type { TimelineGroup } from "../../src/schema/timeline-get";
 import { assignActor, moveMember, openWork, workId } from "../support/graph";
 import { live, minutesAgo, note, replay } from "../support/notes";
 import {
   append,
+  createdIds,
+  rows,
+  search,
   seedSource,
   storeLayer,
+  tailAfter,
   timeline,
 } from "../support/test-store";
+
+const idsOf = (page: { items: ReadonlyArray<{ id: string }> }) =>
+  page.items.map((item) => item.id);
 
 const ORG = "org_snapshot";
 const SOURCE = "src_snapshot";
@@ -83,6 +91,41 @@ it.live(storeLayer())("event store snapshots", (test) => {
         expect(now.items.map((group) => group.latest.title)).toContain(
           "note 3 rewritten"
         );
+      })
+  );
+
+  test.effect(
+    "a log page pins its seq and tailAfter finds what was appended after it",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_snapshot_log";
+        yield* seedSource(org, SOURCE);
+        yield* append(
+          org,
+          live(
+            SOURCE,
+            [1, 2, 3].map((n) => written(n))
+          )
+        );
+        const first = yield* search(org, { limit: 2 });
+        const [watermark] = yield* rows<{ seq: number }>(
+          sql`select seq::int as seq from ledger.watermarks where org_id = ${org}`
+        );
+        expect(first.asOfSeq).toBe(watermark?.seq ?? -1);
+
+        const [added] = createdIds(
+          yield* append(org, live(SOURCE, [written(9, "added later")]))
+        );
+        const second = yield* search(org, {
+          limit: 2,
+          cursor: first.nextCursor ?? "",
+        });
+        expect(second.asOfSeq).toBe(first.asOfSeq);
+        expect(idsOf(second)).not.toContain(added);
+
+        const caught = yield* tailAfter(org, { afterSeq: first.asOfSeq ?? 0 });
+        expect(idsOf(caught)).toEqual([added ?? ""]);
+        expect(caught.nextSeq).toBeGreaterThan(first.asOfSeq ?? 0);
       })
   );
 });

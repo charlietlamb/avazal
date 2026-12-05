@@ -7,7 +7,7 @@ import {
   quarantineBatch,
   reactivateBatch,
 } from "../../src/intake/versions/batch-change";
-import { tailPage } from "../../src/store/tail-repository";
+import { TAIL_PAGE, tailPage } from "../../src/store/tail-repository";
 import { visible } from "../../src/store/visible";
 import { live, note, replay } from "../support/notes";
 import {
@@ -543,7 +543,7 @@ it.live(storeLayer())("versions on append and reads", (test) => {
         expect(logged).toHaveLength(1);
         expect(logged[0]?.seq).toBeLessThanOrEqual(after);
         const tail = yield* withDb((db) =>
-          Effect.orDie(tailPage(db, org, pinned, after))
+          Effect.orDie(tailPage(db, org, pinned, after, TAIL_PAGE, {}))
         );
         expect(tail.map(({ type }) => type)).toEqual([
           "avazal.batch.quarantined",

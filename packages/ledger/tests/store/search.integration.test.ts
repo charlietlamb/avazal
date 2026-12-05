@@ -221,6 +221,15 @@ it.live(storeLayer(1))("event store search under a forced time box", (test) => {
         }
         expect(cursor).toBeNull();
         expect(all).toEqual(exact);
+
+        const floor = { from: minutesAgo(FRESH + 10 + 700.5) };
+        const bounded = yield* allPages(exact.length, (resume) =>
+          Effect.map(
+            search(ORG, { query: "common", limit: 20, ...floor, ...resume }),
+            (page) => ({ ids: ids(page), nextCursor: page.nextCursor })
+          )
+        );
+        expect(bounded).toEqual(exact.slice(0, HEAD_MATCHES + 701));
       })
   );
 
@@ -231,7 +240,7 @@ it.live(storeLayer(1))("event store search under a forced time box", (test) => {
         query: "common",
         typePrefix: "pr.",
       });
-      const terms = parseSearchQuery(query.query);
+      const terms = parseSearchQuery(query.query ?? "");
       const plan = yield* rows<{ "QUERY PLAN": string }>(
         sql`explain ${exactTailQuery(
           {
