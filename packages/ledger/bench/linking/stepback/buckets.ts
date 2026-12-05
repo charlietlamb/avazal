@@ -56,7 +56,7 @@ const verdictOf = new Map(
 
 const missBucket = (c: Case, miss: Miss): Bucket => {
   const verdict = verdictOf.get(`${c.focal}\n${miss.to}`);
-  if (verdict === "unreachable" || !miss.visible) {
+  if (!miss.visible) {
     return "f-scorer-artifact";
   }
   if (miss.emittedRelation && miss.emittedRelation !== miss.rel) {
