@@ -345,12 +345,19 @@ const fileResponse = async (root: string, pathname: string, csp: string) => {
   });
 };
 
+export const devTarget = (devUrl: string, requestUrl: string) => {
+  const { pathname, search } = new URL(requestUrl);
+  const target = new URL(devUrl);
+  target.pathname = pathname;
+  target.search = search;
+  return target.href;
+};
+
 const devResponse = async (devUrl: string, request: Request, csp: string) => {
-  const url = new URL(request.url);
-  const response = await net.fetch(
-    new URL(url.pathname + url.search, devUrl).href,
-    { bypassCustomProtocolHandlers: true, headers: request.headers }
-  );
+  const response = await net.fetch(devTarget(devUrl, request.url), {
+    bypassCustomProtocolHandlers: true,
+    headers: request.headers,
+  });
   const type = response.headers.get("content-type") ?? "";
   return type.includes("text/html")
     ? htmlResponse(await response.text(), csp)
