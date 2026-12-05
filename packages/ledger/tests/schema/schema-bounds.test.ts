@@ -5,6 +5,7 @@ import { EventInput } from "../../src/schema/envelope";
 import { EventsWriteRequest } from "../../src/schema/events-write";
 import { IdentityAssertion } from "../../src/schema/identity";
 import { LinkAssertion, LinkEvidence } from "../../src/schema/link";
+import { WorkListQuery, WorkSummary } from "../../src/schema/work-list";
 
 const decodes =
   <A, I>(schema: Schema.Schema<A, I>) =>
@@ -92,6 +93,59 @@ describe("envelope bounds", () => {
     expect(write({ events: Array.from({ length: 101 }, () => envelope) })).toBe(
       false
     );
+  });
+});
+
+describe("work list bounds", () => {
+  const query = decodes(WorkListQuery);
+  const summary = decodes(WorkSummary);
+  const item = {
+    id: `wrk_${"a".repeat(26)}`,
+    state: "open",
+    openedAt: "2026-12-01T00:00:00Z",
+    lastAt: "2026-12-02T00:00:00Z",
+  };
+  const row = { item, key: "ENG-1", title: "Fix it", board: "todo" };
+
+  test("defaults the limit and accepts each filter", () => {
+    expect(Schema.decodeUnknownSync(WorkListQuery)({}).limit).toBe(25);
+    expect(
+      query({
+        board: "deploy_failed",
+        person: "per_alex",
+        from: "2026-12-01T00:00:00Z",
+        to: "2026-12-02T00:00:00Z",
+        limit: 100,
+      })
+    ).toBe(true);
+  });
+
+  test("rejects an unknown board state and an out-of-range limit", () => {
+    expect(query({ board: "blocked" })).toBe(false);
+    expect(query({ limit: 0 })).toBe(false);
+    expect(query({ limit: 101 })).toBe(false);
+  });
+
+  test("bounds the headline, kinds and people of a summary", () => {
+    expect(summary({ ...row, kinds: [], people: [] })).toBe(true);
+    expect(
+      summary({ ...row, key: "k".repeat(301), kinds: [], people: [] })
+    ).toBe(false);
+    expect(summary({ ...row, title: "", kinds: [], people: [] })).toBe(false);
+    expect(
+      summary({
+        ...row,
+        kinds: Array.from({ length: 9 }, (_, n) => `kind${n}`),
+        people: [],
+      })
+    ).toBe(false);
+    expect(
+      summary({
+        ...row,
+        kinds: [],
+        people: Array.from({ length: 9 }, (_, n) => `per_${n}`),
+      })
+    ).toBe(false);
   });
 });
 

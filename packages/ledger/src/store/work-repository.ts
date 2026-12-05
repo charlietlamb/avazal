@@ -1,7 +1,7 @@
 import { type SQL, sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { MAX_WORK_EVENTS } from "../schema/work-get";
-import { EventRow, eventColumns, Instant, Nullable } from "./event-columns";
+import { EventRow, eventColumns, Nullable } from "./event-columns";
 import type { LedgerDb } from "./ledger-db";
 import { textArray } from "./pg-array";
 import { select, selectOne } from "./store-call";
@@ -13,6 +13,9 @@ import {
   visibleRef,
   visibleSubject,
 } from "./visible";
+import { headlineColumns, headlineJoin } from "./work-headline-repository";
+import { populated } from "./work-populated";
+import { WorkRow } from "./work-row";
 
 export interface WorkScope {
   readonly asOfSeq: number;
@@ -21,15 +24,6 @@ export interface WorkScope {
 
 const Text = Schema.String;
 const Confidence = Nullable(Schema.Number);
-
-const WorkRow = Schema.Struct({
-  id: Text,
-  state: Text,
-  anchor: Nullable(Text),
-  merged_into: Nullable(Text),
-  opened_at: Instant,
-  last_at: Instant,
-});
 
 const MemberRow = Schema.Struct({
   subject: Text,
@@ -87,13 +81,12 @@ export const findWork = (db: LedgerDb, scope: WorkScope, ref: string) =>
     db,
     WorkRow,
     sql`
-    select w.id, w.state, ${visibleAnchor(scope.orgId, scope.asOfSeq, sql`w.anchor`)} as anchor, w.merged_into, w.opened_at, w.last_at
+    select w.id, w.state, ${visibleAnchor(scope.orgId, scope.asOfSeq, sql`w.anchor`)} as anchor, w.merged_into, w.opened_at, w.last_at,
+      ${headlineColumns}
     from ledger.work_items w
+    ${headlineJoin(scope.orgId, scope.asOfSeq)}
     where w.org_id = ${scope.orgId} and w.id in (${workOfRef(scope, ref)})
-      and exists (
-        select 1 from ledger.work_members m
-        where m.org_id = w.org_id and m.work_id = w.id and ${liveAt("m", scope.asOfSeq)}
-          and ${visibleSubject(scope.orgId, scope.asOfSeq, sql`m.subject`)})`
+      and ${populated(scope.orgId, scope.asOfSeq)}`
   );
 
 export const workMembers = (db: LedgerDb, scope: WorkScope, workId: string) =>

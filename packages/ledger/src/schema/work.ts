@@ -2,6 +2,23 @@ import { Schema } from "effect";
 import { SubjectKey } from "./envelope";
 import { WorkId } from "./ids";
 import { Confidence, LinkKey } from "./link";
+import { Text } from "./text";
+
+export const BoardState = Schema.Literal(
+  "todo",
+  "in_progress",
+  "in_review",
+  "deploy_failed",
+  "shipped"
+);
+export type BoardState = typeof BoardState.Type;
+
+export const WorkHeadline = Schema.Struct({
+  key: Text(300),
+  title: Text(300),
+  board: BoardState,
+});
+export type WorkHeadline = typeof WorkHeadline.Type;
 
 export const WorkState = Schema.Literal("open", "closed", "merged");
 export type WorkState = typeof WorkState.Type;

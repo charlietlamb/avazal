@@ -9,8 +9,9 @@ import {
   Nullable,
 } from "./event-columns";
 import type { LedgerDb } from "./ledger-db";
+import { personActors } from "./person-actors";
 import { select } from "./store-call";
-import { appliedIdentity, liveAt, visible, visibleAnchor } from "./visible";
+import { liveAt, visible, visibleAnchor } from "./visible";
 
 export interface TimelineScope {
   readonly actor?: string;
@@ -38,8 +39,7 @@ export type GroupRow = typeof GroupRow.Type;
 const actors = (scope: TimelineScope): SQL =>
   scope.person === undefined
     ? sql`select ${scope.actor ?? ""}::text as actor`
-    : sql`select i.actor from ledger.identities i
-        where i.org_id = ${scope.orgId} and i.person_id = ${scope.person} and ${appliedIdentity(scope.asOfSeq)}`;
+    : personActors(scope.orgId, scope.person, scope.asOfSeq);
 
 const inWindow = ({ from, to }: TimelineScope) =>
   sql`${from === undefined ? sql`true` : sql`e.occurred_at >= ${from.toISOString()}::timestamptz`}

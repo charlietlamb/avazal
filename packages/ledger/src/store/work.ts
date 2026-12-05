@@ -3,6 +3,7 @@ import { WorkNotFound } from "../schema/errors";
 import { WorkView } from "../schema/work-get";
 import { openEvents } from "./event-reader";
 import type { LedgerDb } from "./ledger-db";
+import { headlineOf } from "./work-headline";
 import {
   findWork,
   pendingJudgements,
@@ -11,6 +12,7 @@ import {
   workLinks,
   workMembers,
 } from "./work-repository";
+import { itemOf } from "./work-row";
 
 const decodeView = Schema.decodeUnknown(WorkView);
 
@@ -28,6 +30,7 @@ export const makeWork = (db: LedgerDb) => (scope: WorkScope, ref: string) =>
         onSome: Effect.succeed,
       })
     );
+    const headline = yield* headlineOf(scope.orgId, item);
     const members = yield* workMembers(db, scope, item.id);
     const subjects = [...new Set(members.map((member) => member.subject))];
     const [events, links, pending] = yield* Effect.all(
@@ -41,14 +44,8 @@ export const makeWork = (db: LedgerDb) => (scope: WorkScope, ref: string) =>
     const opened = yield* openEvents(events.rows, "concise");
     const view = yield* decodeView({
       asOfSeq: scope.asOfSeq,
-      item: {
-        id: item.id,
-        state: item.state,
-        anchor: item.anchor,
-        mergedInto: item.merged_into,
-        openedAt: item.opened_at.toISOString(),
-        lastAt: item.last_at.toISOString(),
-      },
+      item: itemOf(item),
+      ...headline,
       members,
       events: [],
       eventCount: events.total,

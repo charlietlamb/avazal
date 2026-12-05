@@ -12,6 +12,7 @@ import type { OrganizationId } from "../schema/ids";
 import type { Format, LedgerEvent } from "../schema/ledger-event";
 import type { TimelineQuery, TimelineResult } from "../schema/timeline-get";
 import type { WorkQuery, WorkView } from "../schema/work-get";
+import type { WorkListQuery, WorkListResult } from "../schema/work-list";
 import type { AppendRequest } from "./append-request";
 import type { Viewer } from "./viewer";
 
@@ -35,6 +36,13 @@ export class EventStore extends Context.Tag("@avazal/ledger/EventStore")<
     readonly work: (
       query: WorkQuery
     ) => Effect.Effect<WorkView, StoreUnavailable | WorkNotFound, Viewer>;
+    readonly workList: (
+      query: WorkListQuery
+    ) => Effect.Effect<
+      WorkListResult,
+      StoreUnavailable | CursorRejected,
+      Viewer
+    >;
     readonly search: (
       query: SearchQuery
     ) => Effect.Effect<SearchResult, StoreUnavailable | CursorRejected, Viewer>;

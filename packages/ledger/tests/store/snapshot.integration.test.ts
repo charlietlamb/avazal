@@ -9,6 +9,7 @@ import {
   seedSource,
   storeLayer,
   timeline,
+  workList,
 } from "../support/test-store";
 
 const ORG = "org_snapshot";
@@ -83,6 +84,46 @@ it.live(storeLayer())("event store snapshots", (test) => {
         expect(now.items.map((group) => group.latest.title)).toContain(
           "note 3 rewritten"
         );
+      })
+  );
+
+  test.effect(
+    "work list pages stay stable while new work opens between pages",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_snapshot_work_list";
+        yield* seedSource(org, SOURCE);
+        yield* append(
+          org,
+          live(
+            SOURCE,
+            [1, 2, 3].map((n) => written(n))
+          )
+        );
+        for (const [letter, subject] of [
+          ["a", "note:1"],
+          ["b", "note:2"],
+          ["c", "note:3"],
+        ] as const) {
+          yield* openWork(org, workId(letter), [subject]);
+        }
+        const whole = yield* workList(org, { limit: 100 });
+        const first = yield* workList(org, { limit: 1 });
+        yield* append(org, live(SOURCE, [written(4)]));
+        yield* openWork(org, workId("d"), ["note:4"]);
+        const pages = [...first.items];
+        let cursor = first.nextCursor;
+        while (cursor !== null) {
+          const next = yield* workList(org, { limit: 1, cursor });
+          pages.push(...next.items);
+          cursor = next.nextCursor;
+        }
+        expect(whole.items).toHaveLength(3);
+        expect(pages.map(({ item }) => item.id)).toEqual(
+          whole.items.map(({ item }) => item.id)
+        );
+        const now = yield* workList(org, { limit: 100 });
+        expect(now.items).toHaveLength(4);
       })
   );
 });

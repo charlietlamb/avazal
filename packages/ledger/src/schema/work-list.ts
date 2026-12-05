@@ -1,0 +1,26 @@
+import { Schema } from "effect";
+import { PersonId } from "./ids";
+import { Cursor, Page, PageLimit } from "./page";
+import { Text } from "./text";
+import { BoardState, WorkHeadline, WorkItem } from "./work";
+
+export const WorkListQuery = Schema.Struct({
+  board: Schema.optional(BoardState),
+  person: Schema.optional(PersonId),
+  from: Schema.optional(Schema.DateTimeUtc),
+  to: Schema.optional(Schema.DateTimeUtc),
+  limit: PageLimit,
+  cursor: Schema.optional(Cursor),
+});
+export type WorkListQuery = typeof WorkListQuery.Type;
+
+export const WorkSummary = Schema.Struct({
+  item: WorkItem,
+  ...WorkHeadline.fields,
+  kinds: Schema.Array(Text(100)).pipe(Schema.maxItems(8)),
+  people: Schema.Array(PersonId).pipe(Schema.maxItems(8)),
+});
+export type WorkSummary = typeof WorkSummary.Type;
+
+export const WorkListResult = Page(WorkSummary);
+export type WorkListResult = typeof WorkListResult.Type;

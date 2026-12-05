@@ -14,6 +14,7 @@ import { makeTimeline } from "./timeline";
 import { Viewer, type ViewerShape } from "./viewer";
 import { readWatermark } from "./watermark";
 import { makeWork } from "./work";
+import { makeWorkList } from "./work-list";
 
 const SEARCH_BOX_MS = 80;
 
@@ -29,6 +30,7 @@ export const makeEventStore = (searchBoxMs: number) =>
       const timeline = makeTimeline(db);
       const event = makeEvent(db);
       const work = makeWork(db);
+      const workList = makeWorkList(db);
       const search = makeSearch(db, searchBoxMs);
       const tail = makeTail(db, yield* Listener);
 
@@ -82,6 +84,27 @@ export const makeEventStore = (searchBoxMs: number) =>
             Effect.flatMap(readWatermark(db, viewer.orgId), (asOfSeq) =>
               work({ orgId: viewer.orgId, asOfSeq }, query.ref)
             )
+          ),
+
+        workList: (query) =>
+          asViewer("workList", (viewer) =>
+            Effect.gen(function* () {
+              const resume = yield* resumeOf(viewer, query);
+              const page = yield* workList(
+                viewer.orgId,
+                resume.asOfSeq,
+                query,
+                resume.position
+              );
+              return {
+                items: page.items,
+                nextCursor: signed(
+                  viewer,
+                  query,
+                  page.next && { asOfSeq: resume.asOfSeq, position: page.next }
+                ),
+              };
+            })
           ),
 
         search: (query) =>
