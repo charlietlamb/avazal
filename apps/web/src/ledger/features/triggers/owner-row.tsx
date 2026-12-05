@@ -1,12 +1,14 @@
 import type { PersonRef } from "@/ledger/api/contract/person";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
-import { PropertyRow } from "@/ledger/features/triggers/property-row";
+import { SidebarProperty } from "@/ledger/features/triggers/sidebar-property";
 
 export function OwnerRow({ owner }: { readonly owner: PersonRef }) {
   return (
-    <PropertyRow label="Owner">
-      <PersonAvatar person={owner} size={18} />
+    <SidebarProperty
+      icon={<PersonAvatar person={owner} size={16} />}
+      label="Owner"
+    >
       {owner.name.split(" ")[0]}
-    </PropertyRow>
+    </SidebarProperty>
   );
 }

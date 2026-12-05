@@ -87,7 +87,7 @@ function Sidebar({
         groupResizeBehavior="preserve-pixel-size"
         id={SIDEBAR_PANEL}
         maxSize={SIDEBAR_MAX_WIDTH}
-        minSize={SIDEBAR_MIN_WIDTH}
+        minSize={Math.min(SIDEBAR_MIN_WIDTH, defaultWidth)}
         onResize={({ inPixels }) => {
           if (inPixels > 0) {
             setWidth(inPixels)

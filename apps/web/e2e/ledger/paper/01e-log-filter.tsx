@@ -166,11 +166,12 @@ export default function Board() {
             <div className="w-13 shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
               10:51
             </div>
-            <div className="w-7 shrink-0 flex items-center">
+            <div className="shrink-0 flex items-center">
               <svg width="14" height="14" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: '0' }}>
                 <path d="m12 1.608 12 20.784H0Z" fill="var(--color-ink)" />
               </svg>
             </div>
+            <div className="shrink-0 w-px h-3.5 mx-2 bg-line-strong" />
             <div className="min-w-0 flex items-center grow basis-[0%] overflow-clip gap-1.5">
               <div className="shrink-0 size-4.5" />
               <div className="whitespace-pre font-['Inter',system-ui,sans-serif] font-[500] text-ink text-label/4.5">
@@ -207,7 +208,7 @@ export default function Board() {
             <div className="w-13 shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
               10:48
             </div>
-            <div className="w-7 shrink-0 flex items-center">
+            <div className="shrink-0 flex items-center">
               <svg width="14" height="14" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: '0' }}>
                 <path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313z" fill="#E01E5A" />
                 <path d="M8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312z" fill="#36C5F0" />
@@ -215,6 +216,7 @@ export default function Board() {
                 <path d="M15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z" fill="#ECB22E" />
               </svg>
             </div>
+            <div className="shrink-0 w-px h-3.5 mx-2 bg-line-strong" />
             <div className="min-w-0 flex items-center grow basis-[0%] overflow-clip gap-1.5">
               <div className="flex items-center justify-center shrink-0 rounded-[5px] bg-avatar-rose size-4.5">
                 <div className="font-['Inter',system-ui,sans-serif] font-[600] text-avatar-ink text-[9px]/3">
@@ -250,11 +252,12 @@ export default function Board() {
               <div className="w-13 shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
                 10:42
               </div>
-              <div className="w-7 shrink-0 flex items-center">
+              <div className="shrink-0 flex items-center">
                 <svg width="14" height="14" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: '0' }}>
                   <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.930 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" fill="var(--color-ink)" />
                 </svg>
               </div>
+              <div className="shrink-0 w-px h-3.5 mx-2 bg-line-strong" />
               <div className="min-w-0 flex items-center grow basis-[0%] overflow-clip gap-1.5">
                 <div className="flex items-center justify-center shrink-0 rounded-[5px] bg-avatar-teal size-4.5">
                   <div className="font-['Inter',system-ui,sans-serif] font-[600] text-avatar-ink text-[9px]/3">
@@ -293,11 +296,12 @@ export default function Board() {
             <div className="w-13 shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
               10:37
             </div>
-            <div className="w-7 shrink-0 flex items-center">
+            <div className="shrink-0 flex items-center">
               <svg width="14" height="14" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: '0' }}>
                 <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.930 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" fill="var(--color-ink)" />
               </svg>
             </div>
+            <div className="shrink-0 w-px h-3.5 mx-2 bg-line-strong" />
             <div className="min-w-0 flex items-center grow basis-[0%] overflow-clip gap-1.5">
               <div className="flex items-center justify-center shrink-0 rounded-[5px] bg-avatar-cobalt size-4.5">
                 <div className="font-['Inter',system-ui,sans-serif] font-[600] text-avatar-ink text-[9px]/3">
@@ -335,11 +339,12 @@ export default function Board() {
             <div className="w-13 shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
               10:20
             </div>
-            <div className="w-7 shrink-0 flex items-center">
+            <div className="shrink-0 flex items-center">
               <svg width="14" height="14" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: '0' }}>
                 <path d="M2.886 4.18A11.982 11.982 0 0 1 11.99 0C18.624 0 24 5.376 24 12.009c0 3.64-1.62 6.903-4.18 9.105L2.887 4.18ZM1.817 5.626l16.556 16.556c-.524.33-1.075.62-1.65.866L.951 7.277c.247-.575.537-1.126.866-1.65ZM.322 9.163l14.515 14.515c-.71.172-1.443.282-2.195.322L0 11.358a12 12 0 0 1 .322-2.195Zm-.17 4.862 9.823 9.824a12.02 12.02 0 0 1-9.824-9.824Z" fill="var(--color-ink)" />
               </svg>
             </div>
+            <div className="shrink-0 w-px h-3.5 mx-2 bg-line-strong" />
             <div className="min-w-0 flex items-center grow basis-[0%] overflow-clip gap-1.5">
               <div className="flex items-center justify-center shrink-0 rounded-[5px] bg-avatar-gold size-4.5">
                 <div className="font-['Inter',system-ui,sans-serif] font-[600] text-avatar-ink text-[9px]/3">
@@ -383,6 +388,7 @@ export default function Board() {
             <div className="items-center flex shrink-0 w-7">
               <div className="shrink-0 rounded-[3px] bg-size-[100%_100%] bg-position-[50%] bg-no-repeat size-3.5" style={{ backgroundImage: 'url(https://app.paper.design/file-assets/01M8Z6DZS7FB74MRE855AEDH5M/2RSQZ5PB11Y9QP15B6CFA8JPPQ.png)' }} />
             </div>
+            <div className="shrink-0 w-px h-3.5 mx-2 bg-line-strong" />
             <div className="min-w-0 flex items-center grow basis-[0%] overflow-clip gap-1.5">
               <div className="shrink-0 size-4.5" />
               <div className="whitespace-pre font-['Inter',system-ui,sans-serif] font-[500] text-ink text-label/4.5">
@@ -410,11 +416,12 @@ export default function Board() {
             <div className="w-13 shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
               09:58
             </div>
-            <div className="w-7 shrink-0 flex items-center">
+            <div className="shrink-0 flex items-center">
               <svg width="14" height="14" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: '0' }}>
                 <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.930 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" fill="var(--color-ink)" />
               </svg>
             </div>
+            <div className="shrink-0 w-px h-3.5 mx-2 bg-line-strong" />
             <div className="min-w-0 flex items-center grow basis-[0%] overflow-clip gap-1.5">
               <div className="flex items-center justify-center shrink-0 rounded-[5px] bg-avatar-teal size-4.5">
                 <div className="font-['Inter',system-ui,sans-serif] font-[600] text-avatar-ink text-[9px]/3">
@@ -452,7 +459,7 @@ export default function Board() {
             <div className="w-13 shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
               09:44
             </div>
-            <div className="w-7 shrink-0 flex items-center">
+            <div className="shrink-0 flex items-center">
               <svg width="14" height="14" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: '0' }}>
                 <path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313z" fill="#E01E5A" />
                 <path d="M8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312z" fill="#36C5F0" />
@@ -460,6 +467,7 @@ export default function Board() {
                 <path d="M15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z" fill="#ECB22E" />
               </svg>
             </div>
+            <div className="shrink-0 w-px h-3.5 mx-2 bg-line-strong" />
             <div className="min-w-0 flex items-center grow basis-[0%] overflow-clip gap-1.5">
               <div className="flex items-center justify-center shrink-0 rounded-[5px] bg-avatar-cobalt size-4.5">
                 <div className="font-['Inter',system-ui,sans-serif] font-[600] text-avatar-ink text-[9px]/3">
@@ -487,11 +495,12 @@ export default function Board() {
             <div className="w-13 shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
               09:31
             </div>
-            <div className="w-7 shrink-0 flex items-center">
+            <div className="shrink-0 flex items-center">
               <svg width="14" height="14" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: '0' }}>
                 <path d="m12 1.608 12 20.784H0Z" fill="var(--color-ink)" />
               </svg>
             </div>
+            <div className="shrink-0 w-px h-3.5 mx-2 bg-line-strong" />
             <div className="min-w-0 flex items-center grow basis-[0%] overflow-clip gap-1.5">
               <div className="shrink-0 size-4.5" />
               <div className="whitespace-pre font-['Inter',system-ui,sans-serif] font-[500] text-ink text-label/4.5">
@@ -531,6 +540,7 @@ export default function Board() {
             <div className="items-center flex shrink-0 w-7">
               <div className="shrink-0 rounded-[3px] bg-size-[100%_100%] bg-position-[50%] bg-no-repeat size-3.5" style={{ backgroundImage: 'url(https://app.paper.design/file-assets/01M8Z6DZS7FB74MRE855AEDH5M/2RSQZ5PB11Y9QP15B6CFA8JPPQ.png)' }} />
             </div>
+            <div className="shrink-0 w-px h-3.5 mx-2 bg-line-strong" />
             <div className="min-w-0 flex items-center grow basis-[0%] overflow-clip gap-1.5">
               <div className="shrink-0 size-4.5" />
               <div className="whitespace-pre font-['Inter',system-ui,sans-serif] font-[500] text-ink text-label/4.5">
@@ -563,11 +573,12 @@ export default function Board() {
             <div className="w-13 shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
               17:22
             </div>
-            <div className="w-7 shrink-0 flex items-center">
+            <div className="shrink-0 flex items-center">
               <svg width="14" height="14" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: '0' }}>
                 <path d="M2.886 4.18A11.982 11.982 0 0 1 11.99 0C18.624 0 24 5.376 24 12.009c0 3.64-1.62 6.903-4.18 9.105L2.887 4.18ZM1.817 5.626l16.556 16.556c-.524.33-1.075.62-1.65.866L.951 7.277c.247-.575.537-1.126.866-1.65ZM.322 9.163l14.515 14.515c-.71.172-1.443.282-2.195.322L0 11.358a12 12 0 0 1 .322-2.195Zm-.17 4.862 9.823 9.824a12.02 12.02 0 0 1-9.824-9.824Z" fill="var(--color-ink)" />
               </svg>
             </div>
+            <div className="shrink-0 w-px h-3.5 mx-2 bg-line-strong" />
             <div className="min-w-0 flex items-center grow basis-[0%] overflow-clip gap-1.5">
               <div className="flex items-center justify-center shrink-0 rounded-[5px] bg-avatar-teal size-4.5">
                 <div className="font-['Inter',system-ui,sans-serif] font-[600] text-avatar-ink text-[9px]/3">
@@ -599,7 +610,7 @@ export default function Board() {
             <div className="w-13 shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
               16:58
             </div>
-            <div className="w-7 shrink-0 flex items-center">
+            <div className="shrink-0 flex items-center">
               <svg width="14" height="14" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: '0' }}>
                 <path d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313z" fill="#E01E5A" />
                 <path d="M8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312z" fill="#36C5F0" />
@@ -607,6 +618,7 @@ export default function Board() {
                 <path d="M15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z" fill="#ECB22E" />
               </svg>
             </div>
+            <div className="shrink-0 w-px h-3.5 mx-2 bg-line-strong" />
             <div className="min-w-0 flex items-center grow basis-[0%] overflow-clip gap-1.5">
               <div className="flex items-center justify-center shrink-0 rounded-[5px] bg-avatar-gold size-4.5">
                 <div className="font-['Inter',system-ui,sans-serif] font-[600] text-avatar-ink text-[9px]/3">
@@ -641,11 +653,12 @@ export default function Board() {
             <div className="w-13 shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
               16:40
             </div>
-            <div className="w-7 shrink-0 flex items-center">
+            <div className="shrink-0 flex items-center">
               <svg width="14" height="14" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: '0' }}>
                 <path d="M2.886 4.18A11.982 11.982 0 0 1 11.99 0C18.624 0 24 5.376 24 12.009c0 3.64-1.62 6.903-4.18 9.105L2.887 4.18ZM1.817 5.626l16.556 16.556c-.524.33-1.075.62-1.65.866L.951 7.277c.247-.575.537-1.126.866-1.65ZM.322 9.163l14.515 14.515c-.71.172-1.443.282-2.195.322L0 11.358a12 12 0 0 1 .322-2.195Zm-.17 4.862 9.823 9.824a12.02 12.02 0 0 1-9.824-9.824Z" fill="var(--color-ink)" />
               </svg>
             </div>
+            <div className="shrink-0 w-px h-3.5 mx-2 bg-line-strong" />
             <div className="min-w-0 flex items-center grow basis-[0%] overflow-clip gap-1.5">
               <div className="flex items-center justify-center shrink-0 rounded-[5px] bg-avatar-gold size-4.5">
                 <div className="font-['Inter',system-ui,sans-serif] font-[600] text-avatar-ink text-[9px]/3">
@@ -677,11 +690,12 @@ export default function Board() {
             <div className="w-13 shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
               15:12
             </div>
-            <div className="w-7 shrink-0 flex items-center">
+            <div className="shrink-0 flex items-center">
               <svg width="14" height="14" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: '0' }}>
                 <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.930 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" fill="var(--color-ink)" />
               </svg>
             </div>
+            <div className="shrink-0 w-px h-3.5 mx-2 bg-line-strong" />
             <div className="min-w-0 flex items-center grow basis-[0%] overflow-clip gap-1.5">
               <div className="flex items-center justify-center shrink-0 rounded-[5px] bg-avatar-cobalt size-4.5">
                 <div className="font-['Inter',system-ui,sans-serif] font-[600] text-avatar-ink text-[9px]/3">
@@ -722,6 +736,7 @@ export default function Board() {
             <div className="items-center flex shrink-0 w-7">
               <div className="shrink-0 rounded-[3px] bg-size-[100%_100%] bg-position-[50%] bg-no-repeat size-3.5" style={{ backgroundImage: 'url(https://app.paper.design/file-assets/01M8Z6DZS7FB74MRE855AEDH5M/2RSQZ5PB11Y9QP15B6CFA8JPPQ.png)' }} />
             </div>
+            <div className="shrink-0 w-px h-3.5 mx-2 bg-line-strong" />
             <div className="min-w-0 flex items-center grow basis-[0%] overflow-clip gap-1.5">
               <div className="shrink-0 size-4.5" />
               <div className="whitespace-pre font-['Inter',system-ui,sans-serif] font-[500] text-ink text-label/4.5">

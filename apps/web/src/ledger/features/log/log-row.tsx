@@ -27,7 +27,7 @@ export const LogRow = memo(function LogRow({
       aria-expanded={selected}
       className={cn(
         "flex h-8.5 w-full shrink-0 cursor-default items-center rounded-[7px] px-2 text-left outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4 max-sm:h-auto max-sm:min-h-8.5 max-sm:items-start max-sm:py-2",
-        selected && "bg-alpha-4"
+        selected && "bg-selected hover:bg-selected"
       )}
       onClick={() => onOpen(selected ? undefined : event.id)}
       type="button"

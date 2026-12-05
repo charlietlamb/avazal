@@ -4,7 +4,7 @@ import { SidebarProvider } from "@avazal/ui/components/ui/sidebar/sidebar-provid
 import type { ReactNode } from "react";
 import { DashboardMain } from "@/ledger/components/shell/dashboard-main";
 
-const SIDEBAR_WIDTH = 240;
+const SIDEBAR_WIDTH = 232;
 
 export function DashboardFrame({
   children,

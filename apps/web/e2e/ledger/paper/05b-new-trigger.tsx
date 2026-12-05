@@ -280,21 +280,19 @@ export default function Board() {
               </div>
             </div>
           </div>
-          <div className="flex flex-col w-75 shrink-0 py-7 px-6 [box-shadow:var(--color-border-subtle)_0.5px_0px_0px_inset]">
+          <div className="flex flex-col w-75 shrink-0 pt-9 px-6">
             <div className="flex flex-col">
-              <div className="flex items-center h-8 shrink-0">
-                <div className="w-24 shrink-0 font-['Inter',system-ui,sans-serif] [color:var(--color-ink-faint)] text-label/4.5">
-                  Owner
+              <div className="h-7 content-center shrink-0 font-['Inter',system-ui,sans-serif] font-[500] [color:var(--color-ink-faint)] text-xs/4">
+                Properties
+              </div>
+              <div className="flex items-center h-8 shrink-0 gap-2.5">
+                <div className="flex items-center justify-center shrink-0 rounded-xs bg-avatar-teal size-4">
+                  <div className="font-['Inter',system-ui,sans-serif] font-[600] text-avatar-ink text-[9px]/3">
+                    C
+                  </div>
                 </div>
-                <div className="flex items-center gap-1.75">
-                  <div className="flex items-center justify-center rounded-[5px] shrink-0 bg-avatar-teal size-4.5">
-                    <div className="font-['Inter',system-ui,sans-serif] font-[600] text-avatar-ink text-[9px]/3">
-                      C
-                    </div>
-                  </div>
-                  <div className="font-['Inter',system-ui,sans-serif] text-ink text-label/4.5">
-                    Charlie
-                  </div>
+                <div className="font-['Inter',system-ui,sans-serif] text-ink text-label/4.5">
+                  Charlie
                 </div>
               </div>
             </div>

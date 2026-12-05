@@ -19,7 +19,7 @@ export function DashboardMain({ children }: { readonly children: ReactNode }) {
       minSize={MAIN_MIN_WIDTH}
       style={VISIBLE}
     >
-      <PanelFrame className="min-w-0 flex-col [--pane-edge:var(--color-border)]">
+      <PanelFrame className="min-w-0 flex-col border-0 [--pane-edge:var(--color-border)] after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] after:border-(--pane-edge) after:border-thin">
         {children}
       </PanelFrame>
     </ResizablePanel>

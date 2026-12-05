@@ -3,19 +3,30 @@ import type {
   PhraseTone,
 } from "@/ledger/features/chains/chain-event-phrase";
 
-const TONE: Readonly<Record<PhraseTone, string>> = {
-  muted: "text-ink-muted text-sm/5",
-  ink: "text-ink text-sm/5",
-  mono: "font-mono text-ink text-label/5",
+type PhraseSize = "sm" | "label";
+
+const TONE: Readonly<Record<PhraseSize, Record<PhraseTone, string>>> = {
+  sm: {
+    muted: "text-ink-muted text-sm/5",
+    ink: "text-ink text-sm/5",
+    mono: "font-mono text-ink text-label/5",
+  },
+  label: {
+    muted: "text-ink-muted text-label/4.5",
+    ink: "text-ink text-label/4.5",
+    mono: "font-mono text-ink text-xs/4",
+  },
 };
 
 export function ChainPhrase({
   segments,
+  size = "sm",
 }: {
   readonly segments: readonly PhraseSegment[];
+  readonly size?: PhraseSize;
 }) {
   return segments.map((segment) => (
-    <div className={TONE[segment.tone]} key={segment.text}>
+    <div className={TONE[size][segment.tone]} key={segment.text}>
       {segment.text}
     </div>
   ));

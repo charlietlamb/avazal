@@ -329,51 +329,54 @@ export default function Board() {
               </div>
             </div>
           </div>
-          <div className="flex flex-col w-75 shrink-0 py-7 px-6 [box-shadow:var(--color-border-subtle)_0.5px_0px_0px_inset]">
+          <div className="flex flex-col w-75 shrink-0 pt-9 px-6">
             <div className="flex flex-col">
-              <div className="flex items-center h-8 shrink-0">
-                <div className="w-24 shrink-0 font-['Inter',system-ui,sans-serif] [color:var(--color-ink-faint)] text-label/4.5">
-                  Status
-                </div>
-                <div className="flex items-center gap-1.75">
+              <div className="h-7 content-center shrink-0 font-['Inter',system-ui,sans-serif] font-[500] [color:var(--color-ink-faint)] text-xs/4">
+                Properties
+              </div>
+              <div className="flex items-center h-8 shrink-0 gap-2.5">
+                <div className="flex items-center justify-center shrink-0 size-4">
                   <div className="rounded-[3px] shrink-0 bg-destructive size-1.5" />
-                  <div className="font-['Inter',system-ui,sans-serif] text-ink text-label/4.5">
-                    Failing
-                  </div>
+                </div>
+                <div className="font-['Inter',system-ui,sans-serif] text-ink text-label/4.5">
+                  Failing
                 </div>
               </div>
-              <div className="flex items-center h-8 shrink-0">
-                <div className="w-24 shrink-0 font-['Inter',system-ui,sans-serif] [color:var(--color-ink-faint)] text-label/4.5">
-                  Owner
+              <div className="flex items-center h-8 shrink-0 gap-2.5">
+                <div className="flex items-center justify-center shrink-0 rounded-xs bg-avatar-teal size-4">
+                  <div className="font-['Inter',system-ui,sans-serif] font-[600] text-avatar-ink text-[9px]/3">
+                    C
+                  </div>
                 </div>
-                <div className="flex items-center gap-1.75">
-                  <div className="flex items-center justify-center rounded-[5px] shrink-0 bg-avatar-teal size-4.5">
-                    <div className="font-['Inter',system-ui,sans-serif] font-[600] text-avatar-ink text-[9px]/3">
-                      C
-                    </div>
-                  </div>
-                  <div className="font-['Inter',system-ui,sans-serif] text-ink text-label/4.5">
-                    Charlie
-                  </div>
+                <div className="font-['Inter',system-ui,sans-serif] text-ink text-label/4.5">
+                  Charlie
                 </div>
               </div>
-              <div className="flex items-center h-8 shrink-0">
-                <div className="w-24 shrink-0 font-['Inter',system-ui,sans-serif] [color:var(--color-ink-faint)] text-label/4.5">
-                  Repository
+              <div className="flex items-center h-8 shrink-0 gap-2.5">
+                <div className="flex items-center justify-center shrink-0 size-4">
+                  <svg width="14" height="14" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: 0 }}>
+                    <path d="M4 13.2V3.6a1.4 1.4 0 0 1 1.4-1.4H12v8.6H5.4A1.4 1.4 0 0 0 4 12.2a1.4 1.4 0 0 0 1.4 1.4H12" fill="none" stroke="var(--color-icon)" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
                 </div>
                 <div className="font-['Inter',system-ui,sans-serif] text-ink text-label/4.5">
                   avazal/avazal
                 </div>
               </div>
-              <div className="flex items-center h-8 shrink-0">
-                <div className="w-24 shrink-0 font-['Inter',system-ui,sans-serif] [color:var(--color-ink-faint)] text-label/4.5">
+              <div className="flex items-center h-8 shrink-0 gap-2.5">
+                <div className="flex items-center justify-center shrink-0 size-4">
+                  <svg width="14" height="14" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: 0 }}>
+                    <rect x="2.2" y="3.2" width="11.6" height="10.6" rx="2" fill="none" stroke="var(--color-icon)" strokeWidth="1.4" />
+                    <path d="M2.2 6.6h11.6M5.4 1.8v2.6M10.6 1.8v2.6" fill="none" stroke="var(--color-icon)" strokeWidth="1.4" strokeLinecap="round" />
+                  </svg>
+                </div>
+                <div className="font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
                   Created
                 </div>
                 <div className="font-['Inter',system-ui,sans-serif] text-ink text-label/4.5">
                   28 Nov
                 </div>
               </div>
-              <div className="flex items-center justify-between h-8 shrink-0">
+              <div className="flex items-center justify-between h-8 mt-3 shrink-0">
                 <div className="font-['Inter',system-ui,sans-serif] text-ink-body text-label/4.5">
                   On
                 </div>
