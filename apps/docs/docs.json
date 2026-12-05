@@ -93,10 +93,6 @@
       "destination": "https://api.avazal.com/v1/docs"
     },
     {
-      "source": "/api-reference/openapi.json",
-      "destination": "https://api.avazal.com/v1/openapi.json"
-    },
-    {
       "source": "/authentication",
       "destination": "https://www.avazal.com/auth.md#use-the-credential"
     },
