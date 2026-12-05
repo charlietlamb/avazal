@@ -7,6 +7,7 @@ import { makeAppend } from "./append";
 import { filterOf, makeCursors, type Resume } from "./cursor";
 import { makeEvent } from "./event-get";
 import { EventStore } from "./event-store";
+import { makeEventWorks } from "./event-works";
 import { makeSearch } from "./search";
 import { searchMatch } from "./search-keys";
 import { makeStoreMethods } from "./store-methods";
@@ -35,6 +36,7 @@ export const makeEventStore = (searchBoxMs: number) =>
       const workList = makeWorkList(db);
       const search = makeSearch(db, searchBoxMs);
       const tail = makeTail(db, yield* Listener);
+      const eventWorks = makeEventWorks(db);
 
       const resumeOf = (viewer: ViewerShape, query: { cursor?: string }) =>
         query.cursor === undefined
@@ -126,10 +128,12 @@ export const makeEventStore = (searchBoxMs: number) =>
                 { orgId, asOfSeq, matches, query, terms },
                 resume
               );
+              const items = found.items.map(({ event }) => event);
               return {
-                items: found.items.map(({ event }) => event),
+                items,
                 nextCursor: signed(viewer, query, found.next),
                 asOfSeq,
+                works: yield* eventWorks({ orgId, asOfSeq }, items),
                 ...(found.truncated ? { older: "truncated" as const } : {}),
               };
             })
@@ -137,7 +141,20 @@ export const makeEventStore = (searchBoxMs: number) =>
 
         tailAfter: (afterSeq, limit, format, filter) =>
           asViewer("tailAfter", ({ orgId }) =>
-            readTailAfter({ db, orgId, limit, format, filter }, afterSeq)
+            Effect.gen(function* () {
+              const page = yield* readTailAfter(
+                { db, orgId, limit, format, filter },
+                afterSeq
+              );
+              if (page.items.length === 0) {
+                return page;
+              }
+              const asOfSeq = yield* readWatermark(db, orgId);
+              return {
+                ...page,
+                works: yield* eventWorks({ orgId, asOfSeq }, page.items),
+              };
+            })
           ),
 
         tail: (afterSeq, format) =>

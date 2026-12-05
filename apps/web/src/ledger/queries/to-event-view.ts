@@ -1,4 +1,5 @@
 import type {
+  EventChain,
   EventData,
   EventId,
   EventView,
@@ -11,7 +12,8 @@ const isPrimitive = (value: unknown) =>
 
 export const toEventView = (
   event: WireEvent,
-  people: ReadonlyMap<string, PersonRef>
+  people: ReadonlyMap<string, PersonRef>,
+  chains: ReadonlyMap<string, EventChain> = new Map()
 ): EventView => ({
   id: event.id as EventId,
   seq: event.seq,
@@ -25,6 +27,7 @@ export const toEventView = (
   timeSource: event.timeSource === "occurred" ? "provided" : "received",
   actor: event.actor,
   person: event.person === undefined ? undefined : people.get(event.person),
+  chain: chains.get(event.subject),
   refs: event.refs.map(({ rel, to }) => ({ rel, to })),
   text: event.text,
   url: event.url,

@@ -1,3 +1,4 @@
+import type { ChainState } from "@/ledger/api/contract/chain";
 import type { PersonRef } from "@/ledger/api/contract/person";
 
 export type EventId = `evt_${string}`;
@@ -29,6 +30,14 @@ export interface LedgerEvent {
   readonly url?: string;
 }
 
+export interface EventChain {
+  readonly id: string;
+  readonly key: string;
+  readonly state: ChainState;
+  readonly title: string;
+}
+
 export interface EventView extends LedgerEvent {
+  readonly chain?: EventChain;
   readonly person?: PersonRef;
 }

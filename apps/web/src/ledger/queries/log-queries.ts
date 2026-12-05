@@ -6,6 +6,7 @@ import {
 import type { EventView } from "@/ledger/api/contract/event";
 import type { LogFilters, LogPage } from "@/ledger/api/contract/log";
 import { ledger } from "@/ledger/api/ledger";
+import { chainsBySubject } from "@/ledger/queries/event-chains";
 import { peopleById } from "@/ledger/queries/log-people";
 import { type LogPages, mergeLogTail } from "@/ledger/queries/merge-log-tail";
 import { toEventView } from "@/ledger/queries/to-event-view";
@@ -34,8 +35,9 @@ export const logEventsOptions = (filters: LogFilters) =>
         }),
         peopleById(client),
       ]);
+      const chains = chainsBySubject(page.works);
       return {
-        items: page.items.map((event) => toEventView(event, people)),
+        items: page.items.map((event) => toEventView(event, people, chains)),
         nextCursor: page.nextCursor,
         asOfSeq: page.asOfSeq,
       };
@@ -64,11 +66,14 @@ export const logTailOptions = (
               }),
               peopleById(client),
             ]);
+            const chains = chainsBySubject(tail.works);
             client.setQueryData<LogPages>(logKeys.search(filters), (data) =>
               mergeLogTail(
                 data,
                 {
-                  items: tail.items.map((event) => toEventView(event, people)),
+                  items: tail.items.map((event) =>
+                    toEventView(event, people, chains)
+                  ),
                   nextSeq: tail.nextSeq,
                 },
                 filters

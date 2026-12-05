@@ -1,19 +1,49 @@
+import { cn } from "@avazal/ui/lib/utils";
 import type { EventView } from "@/ledger/api/contract/event";
 import { refLinkGlyph } from "@/ledger/components/icon/glyphs/log-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
+import { useLogChainFocus } from "@/ledger/features/log/log-chain-focus";
+
+function LogRefLabel({
+  focused = false,
+  label,
+}: {
+  readonly focused?: boolean;
+  readonly label: string;
+}) {
+  return (
+    <>
+      <Icon className="text-icon" glyph={refLinkGlyph} size={12} />
+      <div
+        className={cn(
+          "font-medium text-xs/4",
+          focused ? "text-ink" : "text-ink-muted"
+        )}
+      >
+        {label}
+      </div>
+    </>
+  );
+}
+
+function LogRefContent({ event }: { readonly event: EventView }) {
+  const chainFocus = useLogChainFocus();
+  if (chainFocus && event.chain) {
+    return (
+      <LogRefLabel
+        focused={chainFocus.focused === event.chain.id}
+        label={event.chain.key}
+      />
+    );
+  }
+  const ref = event.refs[0];
+  return ref ? <LogRefLabel label={ref.to.split(":").at(-1) ?? ""} /> : null;
+}
 
 export function LogRef({ event }: { readonly event: EventView }) {
-  const ref = event.refs[0];
   return (
     <div className="flex w-37.5 shrink-0 items-center justify-end gap-1.5 max-sm:h-4.5 max-sm:w-auto max-sm:pl-2">
-      {ref ? (
-        <>
-          <Icon className="text-icon" glyph={refLinkGlyph} size={12} />
-          <div className="font-medium text-ink-muted text-xs/4">
-            {ref.to.split(":").at(-1)}
-          </div>
-        </>
-      ) : null}
+      <LogRefContent event={event} />
     </div>
   );
 }
