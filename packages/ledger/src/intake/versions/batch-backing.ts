@@ -1,15 +1,25 @@
 import { type SQL, sql } from "drizzle-orm";
+import { batchControlType } from "./batch-control";
 
-const quarantined = sql`exists (
-  select 1 from ledger.events q
-  where q.org_id = d.org_id and q.source_id = d.source_id and q.subject = 'batch:' || d.batch_id
-    and q.type = 'avazal.batch.quarantined'
-    and not exists (
-      select 1 from ledger.events r
-      where r.org_id = q.org_id and r.source_id = q.source_id and r.subject = q.subject
-        and r.type like 'avazal.batch.%' and r.seq > q.seq
-    )
-)`;
+const controls = sql`(${batchControlType("quarantined")}, ${batchControlType("reactivated")})`;
+
+export const batchQuarantined = (org: SQL, source: SQL, batch: SQL) => sql`
+  exists (
+    select 1 from ledger.events q
+    where q.org_id = ${org} and q.source_id = ${source} and q.subject = 'batch:' || ${batch}
+      and q.type = ${batchControlType("quarantined")}
+      and not exists (
+        select 1 from ledger.events r
+        where r.org_id = q.org_id and r.source_id = q.source_id and r.subject = q.subject
+          and r.type in ${controls} and r.seq > q.seq
+      )
+  )`;
+
+const quarantined = batchQuarantined(
+  sql`d.org_id`,
+  sql`d.source_id`,
+  sql`d.batch_id`
+);
 
 const backing = (version: SQL, delivery: SQL) => sql`
   select 1 from ledger.version_backing b

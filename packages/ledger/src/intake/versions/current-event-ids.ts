@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { Schema } from "effect";
-import type { LedgerTx } from "../../store/ledger-db";
+import type { LedgerDb, LedgerTx } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { rowsOf } from "../../store/store-call";
 
@@ -10,7 +10,7 @@ const Current = Schema.Struct({
 });
 
 export const currentEventIds = async (
-  tx: LedgerTx,
+  tx: LedgerDb | LedgerTx,
   orgId: string,
   logicalIds: readonly string[]
 ) => {

@@ -38,7 +38,7 @@ it.live(storeLayer())("event store snapshots", (test) => {
       Effect.gen(function* () {
         yield* seedSource(ORG, SOURCE);
         yield* assignActor(ORG, ACTOR, PERSON);
-        yield* append(
+        const seeded = yield* append(
           ORG,
           live(
             SOURCE,
@@ -51,7 +51,16 @@ it.live(storeLayer())("event store snapshots", (test) => {
         const first = yield* timeline(ORG, { person: PERSON, limit: 1 });
         const pages = [...first.items];
 
-        yield* append(ORG, replay(SOURCE, [written(3, "note 3 rewritten")]));
+        const third = seeded[2];
+        yield* append(
+          ORG,
+          replay(SOURCE, [
+            {
+              ...written(3, "note 3 rewritten"),
+              expects: third && "event" in third ? third.event.id : null,
+            },
+          ])
+        );
         yield* openWork(ORG, workId("b"), ["note:5"]);
         yield* moveMember(ORG, "note:4", workId("b"));
         yield* assignActor(ORG, ACTOR, "per_sam");

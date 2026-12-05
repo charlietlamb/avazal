@@ -1,4 +1,5 @@
 import { events } from "../db/tables/events";
+import { backDeliveries } from "../intake/versions/back-deliveries";
 import { holdConflicts } from "../intake/versions/hold-conflicts";
 import { swapVersions } from "../intake/versions/swap-versions";
 import {
@@ -31,7 +32,7 @@ const insertFresh = async (
   const appended = await tx
     .insert(events)
     .values(
-      fresh.map(({ refs, refTier, basis, expects, deliveryId, ...event }) => ({
+      fresh.map(({ refs, refTier, basis, expects, delivery, ...event }) => ({
         ...event,
         orgId,
         sourceId,
@@ -62,16 +63,28 @@ export const writeEvents = async (
   items: readonly PreparedEvent[]
 ) => {
   const outcomes = await classify(tx, orgId, sourceId, mode, items);
+  await backDeliveries(
+    tx,
+    orgId,
+    items.flatMap(({ delivery, id }, index) =>
+      delivery !== undefined && outcomes[index]?._tag !== "rejected"
+        ? [{ deliveryId: delivery.id, eventId: id }]
+        : []
+    )
+  );
   await holdConflicts(
     tx,
     orgId,
-    items.flatMap(({ deliveryId, logicalId }, index) =>
-      deliveryId !== undefined &&
-      mode === "live" &&
-      outcomes[index]?._tag === "rejected"
-        ? [{ deliveryId, logicalId }]
-        : []
-    )
+    sourceId,
+    items.flatMap(({ delivery, logicalId }, index) => {
+      const outcome = outcomes[index];
+      return delivery !== undefined &&
+        mode === "live" &&
+        outcome?._tag === "rejected" &&
+        outcome.reason === "conflict"
+        ? [{ deliveryId: delivery.id, leaseToken: delivery.token, logicalId }]
+        : [];
+    })
   );
   const fresh = items.filter((_, index) => outcomes[index]?._tag === "created");
   if (fresh.length === 0) {

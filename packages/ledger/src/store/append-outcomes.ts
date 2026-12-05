@@ -123,7 +123,7 @@ export const classify = async (
     if (
       batch.has(item.logicalId) ||
       (mode === "live" && current.has(item.logicalId)) ||
-      (item.expects !== undefined &&
+      ((mode === "replay" || item.expects !== undefined) &&
         (current.get(item.logicalId) ?? null) !== item.expects)
     ) {
       return rejected("conflict");

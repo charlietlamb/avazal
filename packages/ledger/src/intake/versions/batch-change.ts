@@ -9,11 +9,21 @@ import { prepareEvent } from "../../store/prepare-event";
 import { searchKeys } from "../../store/search-keys";
 import { rowsOf, selectOne, storeCall } from "../../store/store-call";
 import { seqWrite } from "../../store/watermark";
-import { backedByActive, backedByBatch } from "./batch-backing";
+import {
+  backedByActive,
+  backedByBatch,
+  batchQuarantined,
+} from "./batch-backing";
+import { batchControlType } from "./batch-control";
 import { type Swap, swapVersions } from "./swap-versions";
 
 class BatchNotFound extends Schema.TaggedError<BatchNotFound>()(
   "BatchNotFound",
+  { batchId: Text(96) }
+) {}
+
+class BatchNotQuarantined extends Schema.TaggedError<BatchNotQuarantined>()(
+  "BatchNotQuarantined",
   { batchId: Text(96) }
 ) {}
 
@@ -63,7 +73,7 @@ const restorable = async (tx: LedgerTx, orgId: string, batchId: string) => {
 const batchItem = (
   sourceId: string,
   batchId: string,
-  action: string,
+  action: "quarantined" | "reactivated",
   at: number
 ) =>
   Schema.decodeUnknown(AppendItem)({
@@ -71,7 +81,7 @@ const batchItem = (
     refTier: "asserted",
     basis: "batch",
     event: {
-      type: `avazal.batch.${action}`,
+      type: batchControlType(action),
       subject: `batch:${batchId}`,
       title: `Batch ${batchId} ${action}`,
       refs: [],
@@ -88,8 +98,9 @@ const changeBatch = (
   Effect.gen(function* () {
     const batch = yield* selectOne(
       db,
-      Schema.Struct({ sourceId: Schema.String }),
-      sql`select source_id as "sourceId" from ledger.batches where org_id = ${orgId} and id = ${batchId}`
+      Schema.Struct({ sourceId: Schema.String, quarantined: Schema.Boolean }),
+      sql`select b.source_id as "sourceId", ${batchQuarantined(sql`b.org_id`, sql`b.source_id`, sql`b.id`)} as quarantined
+        from ledger.batches b where b.org_id = ${orgId} and b.id = ${batchId}`
     ).pipe(
       Effect.flatMap(
         Option.match({
@@ -98,6 +109,9 @@ const changeBatch = (
         })
       )
     );
+    if (action === "reactivated" && !batch.quarantined) {
+      return yield* new BatchNotQuarantined({ batchId });
+    }
     const at = yield* Clock.currentTimeMillis;
     const item = yield* batchItem(batch.sourceId, batchId, action, at);
     const keys = yield* searchKeys(orgId);
@@ -118,6 +132,9 @@ const changeBatch = (
           "live",
           [event]
         );
+        if (written.result.outcomes[0]?._tag === "rejected") {
+          throw new Error(`Batch ${batchId} ${action} event was rejected`);
+        }
         const swaps = await plan(tx);
         const swapped =
           swaps.length > 0 ? await swapVersions(tx, orgId, swaps) : 0;

@@ -69,7 +69,12 @@ it.live(storeLayer())("event store append", (test) => {
         const [next] = yield* append(
           ORG,
           replay(SOURCE, [
-            note("r", { logicalId, refs, title: "fixed mapping" }),
+            note("r", {
+              logicalId,
+              refs,
+              title: "fixed mapping",
+              expects: old && "event" in old ? old.event.id : null,
+            }),
           ])
         );
         expect(old?._tag).toBe("created");
@@ -168,13 +173,14 @@ it.live(storeLayer())("event store append", (test) => {
     {
       name: "a superseded version",
       org: "org_append_superseded",
-      hide: (org: string) =>
+      hide: (org: string, expects: string | null) =>
         append(
           org,
           replay("src_target", [
             note("target", {
               logicalId: "src_target:t",
               title: "next version",
+              expects,
             }),
           ])
         ),
@@ -196,7 +202,7 @@ it.live(storeLayer())("event store append", (test) => {
               ])
             )
           );
-          yield* hide(org);
+          yield* hide(org, target ?? null);
           const [item] = yield* append(
             org,
             live(SOURCE, [

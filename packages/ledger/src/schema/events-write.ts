@@ -6,7 +6,8 @@ export const RejectReason = Schema.Literal(
   "conflict",
   "future",
   "source_disabled",
-  "erased"
+  "erased",
+  "reserved"
 );
 export type RejectReason = typeof RejectReason.Type;
 

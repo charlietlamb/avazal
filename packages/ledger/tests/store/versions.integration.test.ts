@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
-import { Effect } from "effect";
+import { Effect, Exit } from "effect";
 import { LedgerDatabase } from "../../src/db/ledger-database";
 import {
   quarantineBatch,
@@ -36,19 +36,11 @@ const seedDelivery = (
   org: string,
   id: string,
   batchId: string | null,
-  state = "done",
-  logicalIds: readonly string[] = []
+  state = "done"
 ) =>
-  Effect.gen(function* () {
-    yield* execute(
-      sql`insert into ledger.deliveries (org_id, id, source_id, batch_id, key_scope, state, received_at) values (${org}, ${id}, ${SOURCE}, ${batchId}, 'scope', ${state}, now())`
-    );
-    yield* Effect.forEach(logicalIds, (logicalId, slot) =>
-      execute(
-        sql`insert into ledger.delivery_events (org_id, delivery_id, slot, logical_id) values (${org}, ${id}, ${`slot${slot}`}, ${logicalId})`
-      )
-    );
-  });
+  execute(
+    sql`insert into ledger.deliveries (org_id, id, source_id, batch_id, key_scope, state, lease_token, lease_until, received_at) values (${org}, ${id}, ${SOURCE}, ${batchId}, 'scope', ${state}, ${state === "leased" ? "lease" : null}, ${state === "leased" ? new Date(Date.now() + 600_000) : null}, now())`
+  );
 
 const back = (org: string, eventId: string, deliveryId: string) =>
   execute(
@@ -197,9 +189,7 @@ it.live(storeLayer())("versions on append and reads", (test) => {
         yield* seedDelivery(org, "del_bad_shared", "bat_bad");
         yield* seedDelivery(org, "del_bad_contested", "bat_bad");
         yield* seedDelivery(org, "del_bad_only", "bat_bad");
-        yield* seedDelivery(org, "del_live_contested", null, "leased", [
-          contested,
-        ]);
+        yield* seedDelivery(org, "del_live_contested", null, "leased");
 
         const [liveShared] = yield* append(
           org,
@@ -512,9 +502,7 @@ it.live(storeLayer())("versions on append and reads", (test) => {
         yield* seedSource(org, SOURCE);
         yield* seedBatch(org, "bat_r");
         yield* seedDelivery(org, "del_r_bad", "bat_r");
-        yield* seedDelivery(org, "del_r_live", null, "leased", [
-          `${SOURCE}:held`,
-        ]);
+        yield* seedDelivery(org, "del_r_live", null, "leased");
         const held = `${SOURCE}:held`;
         const restored = `${SOURCE}:restored`;
         const bad = yield* append(
@@ -552,6 +540,133 @@ it.live(storeLayer())("versions on append and reads", (test) => {
           promoted ? idOf(promoted) : "",
         ]);
         expect(yield* openVersions(org)).toEqual([]);
+      })
+  );
+
+  test.effect(
+    "a stale replay cannot replace a newer version, and a replay without an expected version is refused",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_versions_stale";
+        yield* seedSource(org, SOURCE);
+        const logicalId = `${SOURCE}:stale`;
+        const [base] = yield* append(
+          org,
+          live(SOURCE, [note("s", { logicalId, title: "base" })])
+        );
+        const expects = base ? idOf(base) : null;
+        const [newer] = yield* append(
+          org,
+          replay(SOURCE, [note("s", { logicalId, title: "newer", expects })])
+        );
+        const stale = yield* append(
+          org,
+          replay(SOURCE, [note("s", { logicalId, title: "stale", expects })])
+        );
+        expect(stale).toEqual([{ _tag: "rejected", reason: "conflict" }]);
+        expect(yield* visibleNow(org)).toEqual([newer ? idOf(newer) : ""]);
+
+        const unguarded = note("s", { logicalId, title: "unguarded" });
+        const refused = yield* Effect.exit(
+          append(org, {
+            sourceId: SOURCE,
+            mode: "replay",
+            items: [unguarded] as never,
+          })
+        );
+        expect(Exit.isFailure(refused)).toBe(true);
+        expect(yield* visibleNow(org)).toEqual([newer ? idOf(newer) : ""]);
+      })
+  );
+
+  test.effect(
+    "a source event typed as a batch control is refused, and reactivating a batch that is not quarantined fails",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_versions_control";
+        yield* seedSource(org, SOURCE);
+        yield* seedBatch(org, "bat_forged");
+        yield* seedDelivery(org, "del_forged", "bat_forged");
+        const [kept] = yield* append(
+          org,
+          replay(SOURCE, [note("f", { logicalId: `${SOURCE}:forged` })])
+        );
+        yield* back(org, kept ? idOf(kept) : "", "del_forged");
+        const forged = yield* append(
+          org,
+          live(SOURCE, [
+            note("forge", {
+              type: "avazal.batch.quarantined",
+              subject: "batch:bat_forged",
+            }),
+          ])
+        );
+        expect(forged).toEqual([{ _tag: "rejected", reason: "reserved" }]);
+        const refused = yield* Effect.exit(
+          withDb((db) => reactivateBatch(db, org, "bat_forged"))
+        );
+        expect(Exit.isFailure(refused)).toBe(true);
+        yield* quarantine(org, "bat_forged");
+        expect(yield* visibleNow(org)).toEqual([]);
+        yield* reactivate(org, "bat_forged");
+        expect(yield* visibleNow(org)).toEqual([kept ? idOf(kept) : ""]);
+      })
+  );
+
+  test.effect(
+    "a stale lease token cannot hold a delivery, and only the lease holder's conflict is held",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_versions_stale_lease";
+        yield* seedSource(org, SOURCE);
+        yield* seedBatch(org, "bat_l");
+        yield* seedDelivery(org, "del_l_bad", "bat_l");
+        yield* seedDelivery(org, "del_l_claimed", null, "leased");
+        yield* seedDelivery(org, "del_l_done", null);
+        const logicalId = `${SOURCE}:leased`;
+        const [bad] = yield* append(
+          org,
+          replay(SOURCE, [note("l", { logicalId })])
+        );
+        yield* back(org, bad ? idOf(bad) : "", "del_l_bad");
+        const stale = yield* append(
+          org,
+          live(SOURCE, [
+            note("l", {
+              logicalId,
+              title: "stale",
+              deliveryId: "del_l_claimed",
+              leaseToken: "old-worker",
+            }),
+          ])
+        );
+        const finished = yield* append(
+          org,
+          live(SOURCE, [
+            note("l", {
+              logicalId,
+              title: "finished",
+              deliveryId: "del_l_done",
+            }),
+          ])
+        );
+        expect(tagsOf([...stale, ...finished])).toEqual([
+          "rejected",
+          "rejected",
+        ]);
+        expect(yield* deliveryState(org, "del_l_claimed")).toBe("leased");
+        expect(yield* deliveryState(org, "del_l_done")).toBe("done");
+        yield* append(
+          org,
+          live(SOURCE, [
+            note("l", {
+              logicalId,
+              title: "current",
+              deliveryId: "del_l_claimed",
+            }),
+          ])
+        );
+        expect(yield* deliveryState(org, "del_l_claimed")).toBe("held");
       })
   );
 

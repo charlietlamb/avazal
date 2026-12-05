@@ -3,7 +3,7 @@ import { ledgerScope } from "@avazal/crypto/scopes/scope";
 import { DateTime, Effect, Schema } from "effect";
 import { EventInput } from "../schema/envelope";
 import { type RelationClass, relationClass } from "../schema/relation";
-import type { AppendItem, RefTier } from "./append-request";
+import type { AppendItem, DeliveryLease, RefTier } from "./append-request";
 import { sealBody } from "./event-body";
 import { eventIdOf, linkKey, logicalIdOf, versionHash } from "./event-version";
 
@@ -20,7 +20,7 @@ export interface PreparedEvent {
   readonly actor: string | null;
   readonly basis: string;
   readonly body: Uint8Array;
-  readonly deliveryId: string | undefined;
+  readonly delivery: DeliveryLease | undefined;
   readonly expects: string | null | undefined;
   readonly id: string;
   readonly keyScope: string;
@@ -70,7 +70,7 @@ export const prepareEvent = (
       id,
       logicalId,
       versionHash: version,
-      deliveryId: item.deliveryId,
+      delivery: item.delivery,
       expects: item.expects,
       keyScope,
       type: item.event.type,
