@@ -4,7 +4,7 @@ import { exhausted, reclaimable } from "../../db/lease-sql";
 import { OrganizationId, SourceId } from "../../schema/ids";
 import { Mapping } from "../../sources/generic/mapping";
 import { Instant } from "../../store/event-columns";
-import type { LedgerDb } from "../../store/ledger-db";
+import type { LedgerDb, LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { rowsOf } from "../../store/store-call";
 import type { DeliveryReason } from "../delivery";
@@ -33,7 +33,7 @@ export interface Lease {
 const currentGeneration = sql`d.generation is not distinct from coalesce(
   (select t.generation from ledger.source_targets t
     where t.org_id = d.org_id and t.source_id = d.source_id
-      and d.key_scope = 'ledger:' || d.org_id || ':' || d.source_id || ':' || t.target),
+      and split_part(d.key_scope, ':', 4) = t.target),
   (select s.generation from ledger.sources s where s.org_id = d.org_id and s.id = d.source_id))`;
 
 export const claimDeliveries = async (
@@ -66,8 +66,8 @@ export interface Finished {
 }
 
 export const finishDelivery = (
-  db: LedgerDb,
-  row: ClaimedRow,
+  db: LedgerReader,
+  row: { readonly org_id: string; readonly id: string },
   token: string,
   finished: Finished
 ) =>
@@ -98,32 +98,3 @@ export const readSlots = async (db: LedgerDb, orgId: string, id: string) => {
     ).map((row) => [row.slot, row.logical_id])
   );
 };
-
-export interface Output {
-  readonly eventId: string;
-  readonly logicalId: string;
-  readonly slot: string;
-}
-
-export const recordOutputs = async (
-  db: LedgerDb,
-  orgId: string,
-  deliveryId: string,
-  outputs: readonly Output[],
-  at: Date
-) =>
-  outputs.length === 0
-    ? Promise.resolve()
-    : db.transaction(async (tx) => {
-        const slots = textArray(outputs.map((output) => output.slot));
-        const logical = textArray(outputs.map((output) => output.logicalId));
-        const events = textArray(outputs.map((output) => output.eventId));
-        await tx.execute(sql`
-          insert into ledger.delivery_events (org_id, delivery_id, slot, logical_id)
-          select ${orgId}, ${deliveryId}, s, l from unnest(${slots}, ${logical}) as o(s, l)
-          on conflict do nothing`);
-        await tx.execute(sql`
-          insert into ledger.match_queue (org_id, event_id, due_at)
-          select distinct ${orgId}, e, ${at}::timestamptz from unnest(${events}) as o(e)
-          on conflict do nothing`);
-      });

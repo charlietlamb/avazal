@@ -11,21 +11,26 @@ import { LedgerDatabase } from "../../../db/ledger-database";
 import { IntakeLimits } from "../../../intake/intake-limits";
 import type { StoreUnavailable } from "../../../schema/errors";
 import {
-  carryingDeliveries,
-  claimWipeJobs,
-  clearScope,
-  coveredEvents,
   eraseMessage,
   eraseSource,
   eraseUninstalled,
-  finishWipe,
-  replaceBody,
-  replacePayload,
-  scopesOf,
   shredChannel,
+} from "./purge-repository";
+import {
+  type CarryingDelivery,
+  carryingDeliveries,
+  clearScope,
+  coveredEvents,
+  replaceBody,
+  rewriteDelivery,
+  scopesOf,
+} from "./wipe-content-repository";
+import {
+  claimWipeJobs,
+  finishWipe,
   type WipeJob,
   whileUninstalled,
-} from "./purge-repository";
+} from "./wipe-job-repository";
 
 type Rows<A> = Effect.Effect<readonly A[], StoreUnavailable>;
 type Done = Effect.Effect<void, StoreUnavailable>;
@@ -66,9 +71,7 @@ export class SlackPurgeStore extends Context.Tag(
       body: Effect.Effect<A, StoreUnavailable>
     ) => Effect.Effect<Option.Option<A>, StoreUnavailable>;
     readonly coveredEvents: (
-      orgId: string,
-      sourceId: string,
-      key: string
+      job: WipeJob
     ) => Rows<{ readonly id: string; readonly key_scope: string }>;
     readonly replaceBody: (
       orgId: string,
@@ -76,26 +79,14 @@ export class SlackPurgeStore extends Context.Tag(
       body: Uint8Array
     ) => Done;
     readonly carryingDeliveries: (
-      orgId: string,
-      sourceId: string,
-      key: string
-    ) => Rows<{
-      readonly id: string;
-      readonly key_scope: string;
-      readonly message_keys: readonly string[];
-      readonly payload: Uint8Array | null;
-    }>;
-    readonly replacePayload: (
-      orgId: string,
+      job: WipeJob
+    ) => Rows<{ readonly id: string }>;
+    readonly rewriteDelivery: (
+      job: WipeJob,
       deliveryId: string,
-      payload: Uint8Array | null,
-      messageKeys: readonly string[]
+      rewrite: (delivery: CarryingDelivery) => Effect.Effect<Uint8Array | null>
     ) => Done;
-    readonly scopesOf: (
-      orgId: string,
-      sourceId: string,
-      channelId: string | undefined
-    ) => Rows<string>;
+    readonly scopesOf: (job: WipeJob) => Rows<string>;
     readonly clearScope: (orgId: string, keyScope: string) => Done;
   }
 >() {}
@@ -158,24 +149,19 @@ export const SlackPurgeStoreLive = Layer.effect(
           Effect.withSpan("SlackPurgeStore.whileUninstalled")
         ),
 
-      coveredEvents: (orgId, sourceId, key) =>
-        coveredEvents(db, orgId, sourceId, key),
+      coveredEvents: (job) => coveredEvents(db, job),
 
       replaceBody: (orgId, eventId, body) =>
-        Effect.asVoid(replaceBody(db, orgId, eventId, body)),
+        replaceBody(db, orgId, eventId, body),
 
-      carryingDeliveries: (orgId, sourceId, key) =>
-        carryingDeliveries(db, orgId, sourceId, key),
+      carryingDeliveries: (job) => carryingDeliveries(db, job),
 
-      replacePayload: (orgId, deliveryId, payload, messageKeys) =>
-        Effect.asVoid(
-          replacePayload(db, orgId, deliveryId, payload, messageKeys)
+      rewriteDelivery: (job, deliveryId, rewrite) =>
+        rewriteDelivery(db, job, deliveryId, rewrite).pipe(
+          Effect.withSpan("SlackPurgeStore.rewriteDelivery")
         ),
 
-      scopesOf: (orgId, sourceId, channelId) =>
-        Effect.map(scopesOf(db, orgId, sourceId, channelId), (rows) =>
-          rows.map((row) => row.key_scope)
-        ),
+      scopesOf: (job) => scopesOf(db, job),
 
       clearScope: (orgId, keyScope) =>
         Effect.asVoid(clearScope(db, orgId, keyScope)),

@@ -1,10 +1,13 @@
-import { Clock, Effect, Schema } from "effect";
+import { KeyDestroyed } from "@avazal/crypto/errors";
+import { Clock, Effect, Option, Schema } from "effect";
+import type { MappedDelivery } from "../intake/store/delivery-output";
 import { isBatchControl } from "../intake/versions/batch-control";
 import type { RejectReason, WriteItem } from "../schema/events-write";
 import { LedgerEvent } from "../schema/ledger-event";
 import type { Outcome, Stored } from "./append-outcomes";
 import { type Appended, appendEvents } from "./append-repository";
 import type { AppendItem, AppendRequest } from "./append-request";
+import { channelGeneration } from "./channel-key-scope";
 import type { LedgerDb } from "./ledger-db";
 import { isFuture, type PreparedEvent, prepareEvent } from "./prepare-event";
 import { searchKeys } from "./search-keys";
@@ -79,19 +82,66 @@ const writeItemOf = (
 };
 
 export const makeAppend =
-  (db: LedgerDb) => (orgId: string, request: AppendRequest) =>
+  (db: LedgerDb) =>
+  (orgId: string, request: AppendRequest, delivery?: MappedDelivery) =>
     Effect.gen(function* () {
       const receivedAt = new Date(yield* Clock.currentTimeMillis);
       const keys = yield* searchKeys(orgId);
       const refusals = request.items.map((item) => refusalOf(item, receivedAt));
       const prepared = yield* Effect.forEach(request.items, (item, index) =>
-        refusals[index] === undefined
-          ? prepareEvent(orgId, request.sourceId, item, receivedAt, keys)
-          : Effect.succeed(undefined)
+        Effect.gen(function* () {
+          if (refusals[index] !== undefined) {
+            return;
+          }
+          const generation =
+            item.target === undefined
+              ? undefined
+              : Option.getOrUndefined(
+                  yield* channelGeneration(
+                    db,
+                    orgId,
+                    request.sourceId,
+                    item.target
+                  )
+                );
+          return yield* prepareEvent(
+            orgId,
+            request.sourceId,
+            item,
+            receivedAt,
+            keys,
+            generation
+          );
+        }).pipe(
+          Effect.catchSomeDefect((defect) =>
+            defect instanceof KeyDestroyed
+              ? Option.some(
+                  Effect.sync(() => {
+                    refusals[index] = "erased";
+                    return;
+                  })
+                )
+              : Option.none()
+          )
+        )
       );
       const timely = prepared.filter((event) => event !== undefined);
       const appended = yield* storeCall(() =>
-        appendEvents(db, orgId, request.sourceId, request.mode, timely)
+        appendEvents(
+          db,
+          orgId,
+          request.sourceId,
+          request.mode,
+          timely,
+          receivedAt,
+          delivery && {
+            ...delivery,
+            reason: refusals.find((reason) => reason !== undefined),
+            slots: delivery.slots.filter(
+              (_, index) => prepared[index] !== undefined
+            ),
+          }
+        )
       );
       const outcomes = appended.outcomes.values();
       return yield* Effect.forEach(request.items, (item, index) => {
