@@ -10,10 +10,10 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
+import { API_PREFIXES, apiRewrites } from "./scripts/api-rewrites";
 import { compilerCache } from "./scripts/compiler-cache";
 import { crawlerRewrites } from "./scripts/crawler-rewrite";
 import { previewAuth } from "./scripts/preview-auth";
-import { LEDGER_PATH } from "./src/oauth/ledger-auth-path";
 
 const desktop = process.env.AVAZAL_TARGET === "desktop";
 const port = Number(process.env.PORT ?? 3005);
@@ -25,20 +25,7 @@ const TEST_FILE = /\.test\.tsx?$/;
 
 const demoSite = process.env.VITE_DEMO_SITE === "true";
 const apiOrigin = process.env.AUTH_SERVER_URL ?? "";
-const API_PREFIXES = ["/v1", "/api"];
 const proxiesApi = !(desktop || demoSite) && apiOrigin.startsWith("https://");
-const apiRewrites = proxiesApi
-  ? {
-      ...Object.fromEntries(
-        API_PREFIXES.map((prefix) => [
-          `${prefix}/**`,
-          { proxy: { to: `${new URL(prefix, apiOrigin).href}/**` } },
-        ])
-      ),
-      [`${LEDGER_PATH}/**`]: { proxy: false as const },
-    }
-  : {};
-const ledgerRoute = { src: `^${LEDGER_PATH}/` };
 
 const SERVER_ROOTS = [...API_PREFIXES, "/mcp", "/.well-known"];
 const toSite = (path: string) => ({
@@ -98,13 +85,16 @@ export default defineConfig(({ command }) => ({
     tanstackStart(desktop ? { spa: { enabled: true } } : {}),
     nitro({
       compressPublicAssets: !desktop,
-      routeRules: demoSite ? demoRules : apiRewrites,
+      ...(demoSite ? { routeRules: demoRules } : {}),
       ...(proxiesApi
         ? {
             vercel: {
               config: {
                 version: 3,
-                routes: [ledgerRoute, ...crawlerRewrites(apiOrigin)],
+                routes: [
+                  ...apiRewrites(apiOrigin),
+                  ...crawlerRewrites(apiOrigin),
+                ],
               },
             },
           }
