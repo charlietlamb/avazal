@@ -20,11 +20,14 @@ import type {
 import { stripReferences } from "../avazal/strip";
 import { type DeployRun, loadDeploys } from "./deploys";
 import { type GoldEdge, type Label, verdictOf } from "./label";
+import { requireOpen } from "./held";
+import { loadReviews, type ReviewComment } from "./reviews";
 import { type Stratum, type V2Split, windowOf } from "./spec";
 
 export interface Trail {
   readonly commits: readonly SnapshotCommit[];
   readonly deploys: readonly DeployRun[];
+  readonly reviews: readonly ReviewComment[];
   readonly id: string;
   readonly pr: SnapshotPullRequest;
 }
@@ -51,6 +54,7 @@ const mentionedPulls = (text: string) => [
 ];
 
 export const trailsOf = (split: V2Split): Trail[] => {
+  requireOpen(split);
   const { pullRequests } = loadSnapshot();
   const owner = new Map<string, number>();
   for (const { number, commits } of pullRequests) {
@@ -59,6 +63,10 @@ export const trailsOf = (split: V2Split): Trail[] => {
     }
   }
   const deploys = Map.groupBy(loadDeploys(), ({ head_sha }) => head_sha);
+  const reviews = Map.groupBy(
+    loadReviews().filter(({ created_at }) => windowOf(created_at) === split),
+    ({ pr }) => pr
+  );
   return pullRequests.flatMap((pr) => {
     const commits = pr.commits.filter(
       ({ sha }) => owner.get(sha) === pr.number
@@ -72,7 +80,15 @@ export const trailsOf = (split: V2Split): Trail[] => {
       ...shipped.map(({ created_at }) => created_at),
     ];
     return times.every((time) => windowOf(time) === split)
-      ? [{ id: trailId(pr.number), pr, commits, deploys: shipped }]
+      ? [
+          {
+            id: trailId(pr.number),
+            pr,
+            commits,
+            deploys: shipped,
+            reviews: reviews.get(pr.number) ?? [],
+          },
+        ]
       : [];
   });
 };
@@ -103,6 +119,29 @@ const commentEvent = (pr: SnapshotPullRequest, index: number) => {
   );
 };
 
+const reviewEvent = (pr: SnapshotPullRequest, review: ReviewComment) =>
+  org(
+    fixtureEvent(
+      0,
+      "github",
+      `pr-${pr.number}-review-${review.id}`,
+      at(review.created_at),
+      {
+        type: "github.pull_request.commented",
+        subject: `${prSubject(pr.number)}/review-comments/${review.id}`,
+        actor: githubActor(review.author),
+        title:
+          `Review on #${pr.number}${review.path ? ` ${review.path}` : ""}: ${pr.title}`.slice(
+            0,
+            300
+          ),
+        text: review.body.slice(0, TEXT_LIMIT),
+        url: `https://github.com/${REPO}/pull/${pr.number}#discussion_r${review.id}`,
+        data: { number: pr.number, repo: REPO },
+      }
+    )
+  );
+
 const deployEvent = (run: DeployRun) =>
   org(
     fixtureEvent(0, "github", `deploy-${run.id}`, at(run.created_at), {
@@ -128,6 +167,24 @@ export const githubSplit = (split: V2Split) => {
     trails.map(({ pr }) => [prSubject(pr.number), at(pr.createdAt)])
   );
   const byNumber = new Map(trails.map(({ pr }) => [pr.number, pr]));
+  const stackedOn = new Map(
+    trails.map(({ pr }) => [pr.headRef, prSubject(pr.number)])
+  );
+  const created = loadSnapshot()
+    .pullRequests.map(({ number, createdAt }) => ({
+      number,
+      time: at(createdAt),
+    }))
+    .toSorted((a, b) => a.time - b.time);
+  const hindsight = (text: string, time: number) => {
+    const latest = Math.max(
+      0,
+      ...created.filter((pr) => pr.time < time).map(({ number }) => number)
+    );
+    return mentionedPulls(text).some(
+      (subject) => Number(subject.slice(pullPrefix.length)) > latest
+    );
+  };
   const events: FixtureEvent[] = [];
   const labels: Label[] = [];
 
@@ -147,7 +204,7 @@ export const githubSplit = (split: V2Split) => {
         !own.some(({ to }) => to === subject)
     );
     const visible = (subject: string) => (opened.get(subject) ?? time) < time;
-    if (!mentioned.every(visible)) {
+    if (!mentioned.every(visible) || hindsight(text, time)) {
       return;
     }
     const links = [
@@ -189,13 +246,23 @@ export const githubSplit = (split: V2Split) => {
     const earlier = commits.filter(
       ({ authoredDate }) => at(authoredDate) <= openedAt
     );
+    const base = stackedOn.get(pr.baseRef);
+    const shownText = `${shown.title}\n${shown.body}`;
     label(
       `pr-${pr.number}-opened`,
       openedAt,
-      idBearing(`${shown.title}\n${shown.body}`) ? "pr-id" : "pr-free",
+      idBearing(shownText) ? "pr-id" : "pr-free",
       trail.id,
-      earlier.map(({ sha }) => ({ to: commitSubject(sha), rel: "contains" })),
-      text,
+      [
+        ...earlier.map(({ sha }) => ({
+          to: commitSubject(sha),
+          rel: "contains" as const,
+        })),
+        ...(base && base !== self && (opened.get(base) ?? openedAt) < openedAt
+          ? [{ to: base, rel: "refs" as const }]
+          : []),
+      ],
+      shownText,
       self
     );
     for (const commit of commits) {
@@ -212,7 +279,7 @@ export const githubSplit = (split: V2Split) => {
     }
     pr.comments.forEach((comment, index) => {
       const event = commentEvent(pr, index);
-      if (event) {
+      if (event && !hindsight(comment.body, at(comment.createdAt))) {
         events.push(event);
         label(
           event.input.idempotencyKey,
@@ -225,6 +292,21 @@ export const githubSplit = (split: V2Split) => {
         );
       }
     });
+    for (const review of trail.reviews.filter(
+      ({ body, created_at }) => !hindsight(body, at(created_at))
+    )) {
+      const event = reviewEvent(pr, review);
+      events.push(event);
+      label(
+        event.input.idempotencyKey,
+        at(review.created_at),
+        "comment-review",
+        trail.id,
+        [{ to: self, rel: "child_of" }],
+        review.body,
+        self
+      );
+    }
     for (const run of deploys) {
       events.push(deployEvent(run));
       const shipped =
