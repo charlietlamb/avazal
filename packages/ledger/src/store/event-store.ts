@@ -1,4 +1,5 @@
 import { Context, type Effect, type Stream } from "effect";
+import type { MappedDelivery } from "../intake/store/delivery-output";
 import type {
   CursorRejected,
   EventNotFound,
@@ -23,7 +24,8 @@ export class EventStore extends Context.Tag("@avazal/ledger/EventStore")<
   {
     readonly append: (
       orgId: OrganizationId,
-      request: AppendRequest
+      request: AppendRequest,
+      delivery?: MappedDelivery
     ) => Effect.Effect<readonly WriteItem[], StoreUnavailable>;
     readonly timeline: (
       query: TimelineQuery

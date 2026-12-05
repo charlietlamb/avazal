@@ -96,7 +96,8 @@ const identity = (
 ) =>
   sql`insert into ledger.identities (org_id, actor, person_id, tier, confidence, applied, seq, until_seq) values ('org_1', 'slack:U1', ${person}, 'confirmed', 1, ${applied}, ${seq}, ${until})`;
 
-const shredChannel = sql`with target as (select generation from ledger.source_targets where org_id = 'org_1' and source_id = 'src_1' and target = 'C9'), erased as (insert into ledger.erasures (org_id, scope, key, generation, source_id, erased_at) select 'org_1', 'channel', 'C9', generation, 'src_1', now() from target returning generation) insert into ledger.wipe_jobs (org_id, scope, key, generation, created_at) select 'org_1', 'channel', 'C9', generation, now() from erased`;
+const shredChannel = (legacy = false) =>
+  sql`with target as (select generation from ledger.source_targets where org_id = 'org_1' and source_id = 'src_1' and target = 'C9'), erased as (insert into ledger.erasures (org_id, scope, key, generation, source_id, erased_at) select 'org_1', 'channel', 'C9', generation, 'src_1', now() from target returning generation) insert into ledger.wipe_jobs (org_id, scope, key, generation, created_at${legacy ? sql`` : sql`, source_id`}) select 'org_1', 'channel', 'C9', generation, now()${legacy ? sql`` : sql`, 'src_1'`} from erased`;
 
 const EVENT = `evt_${"a".repeat(26)}`;
 const FABRICATED = `evt_${"b".repeat(26)}`;
@@ -115,21 +116,22 @@ const journal: { entries: { idx: number; tag: string }[] } = JSON.parse(
 const JOURNAL_SIZE = journal.entries.length;
 const upToVerification = journal.entries.filter((entry) => entry.idx <= 3);
 
-const throughVerification = Effect.promise(async () => {
-  const folder = await mkdtemp(join(tmpdir(), "ledger-0003-"));
-  await mkdir(join(folder, "meta"));
-  await writeFile(
-    join(folder, "meta/_journal.json"),
-    JSON.stringify({ ...journal, entries: upToVerification })
-  );
-  for (const { tag } of upToVerification) {
-    await copyFile(
-      join(migrationsFolder, `${tag}.sql`),
-      join(folder, `${tag}.sql`)
+const through = (entries: typeof journal.entries) =>
+  Effect.promise(async () => {
+    const folder = await mkdtemp(join(tmpdir(), "ledger-journal-"));
+    await mkdir(join(folder, "meta"));
+    await writeFile(
+      join(folder, "meta/_journal.json"),
+      JSON.stringify({ ...journal, entries })
     );
-  }
-  return folder;
-});
+    for (const { tag } of entries) {
+      await copyFile(
+        join(migrationsFolder, `${tag}.sql`),
+        join(folder, `${tag}.sql`)
+      );
+    }
+    return folder;
+  });
 
 const migrateFrom = (folder: string) =>
   Effect.flatMap(LedgerDatabase, (db) =>
@@ -192,7 +194,7 @@ it.layer(TestLedger)("ledger journal", (test) => {
     Effect.gen(function* () {
       expect(
         yield* refusal(
-          sql`insert into ledger.wipe_jobs (org_id, scope, key, generation, created_at) values ('org_1', 'message', 'C1:1.0', 1, now())`
+          sql`insert into ledger.wipe_jobs (org_id, source_id, scope, key, generation, created_at) values ('org_1', 'src_1', 'message', 'C1:1.0', 1, now())`
         )
       ).toBe("23503");
     })
@@ -206,12 +208,12 @@ it.layer(TestLedger)("ledger journal", (test) => {
       yield* execute(
         sql`insert into ledger.source_targets (org_id, source_id, target, state, chosen_by, chosen_at) values ('org_1', 'src_1', 'C9', 'recording', 'per_a', now())`
       );
-      yield* execute(shredChannel);
+      yield* execute(shredChannel());
       yield* execute(
         sql`update ledger.source_targets set generation = generation + 1, state = 'recording' where org_id = 'org_1' and target = 'C9'`
       );
-      yield* execute(shredChannel);
-      expect(yield* refusal(shredChannel)).toBe("23505");
+      yield* execute(shredChannel());
+      expect(yield* refusal(shredChannel())).toBe("23505");
       const jobs = yield* rows<{ generation: number }>(
         sql`select generation from ledger.wipe_jobs where org_id = 'org_1' and key = 'C9' order by generation`
       );
@@ -350,7 +352,7 @@ it.layer(TestLedger)("ledger journal", (test) => {
     Effect.gen(function* () {
       yield* execute(sql`drop schema ledger cascade`);
       yield* execute(sql`drop table drizzle.__ledger_migrations`);
-      yield* migrateFrom(yield* throughVerification);
+      yield* migrateFrom(yield* through(upToVerification));
       expect(yield* journalSize).toBe(upToVerification.length);
       expect(yield* evidenceTriggers).toEqual([]);
       yield* execute(linkWithEvidence([{ eventId: FABRICATED }]));
@@ -365,5 +367,52 @@ it.layer(TestLedger)("ledger journal", (test) => {
       );
       expect(kept).toEqual([{ count: 1 }]);
     })
+  );
+
+  test.effect(
+    "backfills wipe job sources and requeues residual message wipes",
+    () =>
+      Effect.gen(function* () {
+        yield* execute(sql`drop schema ledger cascade`);
+        yield* execute(sql`drop table drizzle.__ledger_migrations`);
+        yield* migrateFrom(
+          yield* through(journal.entries.filter(({ idx }) => idx <= 11))
+        );
+        yield* execute(sql`insert into ledger.sources (org_id, id, kind, name, created_by, granted_at, created_at)
+        values ('org_1', 'src_1', 'slack', 'Slack', 'test', now(), now()),
+          ('org_1', 'src_2', 'slack', 'Slack', 'test', now(), now())`);
+        yield* execute(sql`insert into ledger.source_targets (org_id, source_id, target, state, chosen_by, chosen_at)
+        values ('org_1', 'src_1', 'C9', 'recording', 'per_a', now())`);
+        yield* execute(shredChannel(true));
+        yield* execute(sql`with erased as (
+        insert into ledger.erasures (org_id, source_id, scope, key, generation, erased_at)
+        values ('org_1', 'src_1', 'message', 'C9:1.0', 1, now()),
+          ('org_1', 'src_1', 'message', 'C9:2.0', 1, now())
+        returning org_id, scope, key, generation
+      ) insert into ledger.wipe_jobs (org_id, scope, key, generation, created_at, done_at, state)
+        select org_id, scope, key, generation, now(), now(), 'done' from erased`);
+        yield* execute(sql`insert into ledger.deliveries (org_id, id, source_id, key_scope, payload, message_keys, received_at)
+        values ('org_1', 'fixture_1', 'src_1', 'ledger:org_1:src_1:C9', decode('00', 'hex'), array['C9:1.0'], now()),
+          ('org_1', 'fixture_2', 'src_2', 'ledger:org_1:src_2:C9', decode('00', 'hex'), array['C9:2.0'], now())`);
+        yield* migrateLedger;
+        expect(
+          yield* rows<{ key: string; state: string; done: boolean }>(
+            sql`select key, state, done_at is not null as done from ledger.wipe_jobs where org_id = 'org_1' and scope = 'message' order by key`
+          )
+        ).toEqual([
+          { key: "C9:1.0", state: "pending", done: false },
+          { key: "C9:2.0", state: "done", done: true },
+        ]);
+        yield* execute(sql`with erased as (
+        insert into ledger.erasures (org_id, scope, key, generation, source_id, erased_at)
+        values ('org_1', 'channel', 'C9', 1, 'src_2', now()) returning org_id, source_id, scope, key, generation
+      ) insert into ledger.wipe_jobs (org_id, source_id, scope, key, generation, created_at)
+        select org_id, source_id, scope, key, generation, now() from erased`);
+        expect(
+          yield* rows<{ source_id: string }>(
+            sql`select source_id from ledger.wipe_jobs where org_id = 'org_1' and key = 'C9' order by source_id`
+          )
+        ).toEqual([{ source_id: "src_1" }, { source_id: "src_2" }]);
+      })
   );
 });
