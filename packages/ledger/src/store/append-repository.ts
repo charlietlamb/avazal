@@ -61,7 +61,7 @@ const swapVersions = async (
   return Math.max(...logged.map(({ seq }) => seq));
 };
 
-const insertFresh = async (
+export const insertFresh = async (
   tx: LedgerTx,
   orgId: string,
   sourceId: string,

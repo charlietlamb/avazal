@@ -25,7 +25,7 @@ const sha256 = (...parts: readonly unknown[]) =>
 
 export const versionHash = (event: unknown): Buffer => sha256(event);
 
-const hashedId = (prefix: string, ...parts: readonly unknown[]) =>
+export const hashedId = (prefix: string, ...parts: readonly unknown[]) =>
   `${prefix}_${BigInt(`0x${sha256(...parts).toString("hex")}`)
     .toString(36)
     .padStart(HASHED_ID_LENGTH, "0")
