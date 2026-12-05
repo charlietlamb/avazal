@@ -1,6 +1,8 @@
 # Blind labelling guide v2 for v2 chat and tickets
 
-Guide version: `v2`. Frozen: `manifest.json` records this file's SHA-256 under `guides`, and a test fails when the file changes. A change to any rule or example is a new file and a new version, never an edit here.
+Change note, 2026-12-05: edited once before any label was made under v2 (closed filler list, thread targets against rule 7, thread roots you have not read, reaction-only replies, both label files replaced); the earlier text had SHA-256 `1be83aee4066dde017cd291126941370764bdacc51a58c81bdaf35bdec47d25c`.
+
+Guide version: `v2`. Frozen: `manifest.json` records this file's SHA-256 under `guides`, and a test fails when the file changes. Once a label has been made under this guide, a change to any rule or example is a new file and a new version, never an edit here.
 
 This version replaces guide v1 (`BLIND.md`) for every label made from now on. It differs from v1 only in the section [Replies](#replies). Labels made under v1 are not edited or reinterpreted: each focal is relabelled blind under this guide, by both families, from its current packet.
 
@@ -36,8 +38,9 @@ A target is linkable only if its event has already appeared: a PR from its `gith
 A reply is an event with `replyTo`. These rules apply to replies only and replace v1's sentence about short replies.
 
 1. **`replyTo` is context, not a label.** The thread tells you where to look. Being in a thread never gives a reply a link by itself. A reply is linked only through what the reply itself says.
-2. **Thread targets.** The thread's targets, as of the reply, are the PRs and tickets that the root or an earlier reply in the same thread is about by its own content, and that are linkable under the as-of rule. Work that is live elsewhere in the channel but not in this thread is not a thread target.
-3. **Classify the reply by its whole text.** Lowercase it, then remove emoji shortcodes (`:+1:`), emoji, punctuation, and the filler words `lol`, `haha`, `ty`, `thanks`, `thx`, `now`, `so much`, `for me`. What remains decides the class:
+2. **Thread targets.** The thread's targets, as of the reply, are the PRs and tickets that are linkable under the as-of rule and that either the root is about, or an earlier reply in the same thread names or describes in its own words. Work them out from the text of the root and of the earlier replies you have read, never from the labels you recorded for them (rule 7). An earlier reply that is an acknowledgement or a bare status adds no target. Work that is live elsewhere in the channel but not in this thread is not a thread target.
+   - **A root you have not read.** A thread can start before the first packet of your stream, so its root is in no packet you have opened. Do not guess the root from `replyTo` and do not look for it. The thread targets are then only what the earlier replies you have read name or describe. If that leaves none, a bare status reply, and a content reply that speaks about the thread's work without identifying it, is `ask`, with `why` starting `root unseen`. An acknowledgement is still `none`.
+3. **Classify the reply by its whole text.** Lowercase it, then remove emoji shortcodes (`:+1:`), emoji, punctuation, and the filler words on the closed filler list below. What remains decides the class:
    - **Acknowledgement**: nothing remains, or what remains is exactly one of the phrases in the closed acknowledgement list below.
    - **Bare status**: what remains is exactly one of the phrases in the closed status list below.
    - **Content**: anything else.
@@ -46,8 +49,16 @@ A reply is an event with `replyTo`. These rules apply to replies only and replac
    - exactly one thread target: `link` to it with `discusses`;
    - two or more thread targets: `ask`, with the candidates named in `why`;
    - no thread target: `none`.
-6. **Content** is labelled on its own words, read with the thread as context, exactly as a root message would be. A reply that says or asks something specific about the thread's work ("can you share a screenshot?", "that broke login again") links it; when the thread has several targets and the words do not pick one, the verdict is `ask`. A reply that changes subject is labelled on the new subject, and the thread's targets do not carry over. A reply that names an ID links that ID's target.
-7. **No carry-over between replies.** Each reply is classified alone. An earlier reply's label does not decide a later one.
+6. **Content** is labelled on its own words, read with the thread as context, exactly as a root message would be. Take the first of these that applies:
+   - **It names an ID**: `link` to that ID's target, plus anything else it is also about.
+   - **Reaction only**: it only praises, thanks, jokes, agrees or expresses relief, and says or asks nothing specific about any work ("great work", "legend", "so good", "love that"). The verdict is `none`, whatever the thread is about, exactly as for an acknowledgement. Specific means it names a part, a behaviour, a result or a next step of the work: "the new sidebar looks great" is specific, "great work" is not.
+   - **It changes subject**: label it on the new subject; the thread's targets do not carry over.
+   - **It says or asks something specific about the thread's work** ("can you share a screenshot?", "that broke login again"): `link` to the thread target with `discusses`; when the thread has several targets and the words do not pick one, the verdict is `ask`.
+7. **No carry-over of labels between replies.** Each reply is classified alone. The label you gave an earlier reply (`link`, `none` or `ask`) never decides a later one. Earlier replies matter only through rule 2: their own words can add a thread target, their labels cannot.
+
+### Closed filler list
+
+`lol`, `haha`, `ty`, `thanks`, `thx`, `now`, `so much`, `for me`.
 
 ### Closed acknowledgement list
 
@@ -57,7 +68,7 @@ A reply is an event with `replyTo`. These rules apply to replies only and replac
 
 `merged`, `done`, `fixed`, `pushed`, `pushed a fix`, `pushed it`, `deployed`, `shipped`, `landed`, `released`, `reverted`, `rolled back`, `approved`, `lgtm`, `ship it`, `works`, `looks right`, `looks good`, `looks better`, `better`, `still broken`, `still failing`, `not fixed`.
 
-Both lists are closed. A phrase on neither list is content and falls under rule 6, however short it is. Do not extend a list by analogy; a phrase that seems to belong is still content until a new guide version adds it.
+All three lists are closed. Only the words on the filler list are removed before classifying; any other word stays, however empty it seems. A phrase on neither the acknowledgement nor the status list is content and falls under rule 6, however short it is. Do not extend a list by analogy; a word or phrase that seems to belong is not on it until a new guide version adds it.
 
 ### Worked examples
 
@@ -88,6 +99,13 @@ Each line gives the reply text, the thread targets as of the reply, and the labe
 | `that broke login again` | one PR | content | `link`, `discusses` that PR |
 | `unrelated but is standup moved today` | one PR | content, new subject | `none` |
 | `merged #61` | any | content, names an ID | `link`, `discusses` PR 61 |
+| `great work` | one PR | content, reaction only | `none` |
+| `legend` | one PR | content, reaction only | `none` |
+| `the new sidebar looks great` | one PR | content, specific | `link`, `discusses` that PR |
+| `merged` | root about one PR; an earlier reply says "same fix is in #61" | bare status, two thread targets | `ask` |
+| `merged` | root about one PR; an earlier reply `done` that you labelled `link` | bare status, one thread target (the earlier label adds nothing) | `link`, `discusses` that PR |
+| `merged` | root not in any packet read; no earlier reply names work | bare status, root unseen | `ask`, `why` starts `root unseen` |
+| `thanks!` | root not in any packet read | acknowledgement (nothing remains) | `none` |
 
 ## Relations
 
@@ -116,4 +134,4 @@ A JSON array, one entry per packet, in packet order:
 
 ## Process
 
-Both families relabel independently from digest-bound packets. Disagreements stay disputed until adjudicated from the two labels on one packet. No label is chosen, changed or adjudicated by looking at a linker's output or score.
+Both families relabel independently from digest-bound packets, every focal and not only the replies, and each family's new file replaces its v1 file. A reply counts as relabelled only when labels with `"guide": "v2"` from two families sit on one current packet; a v1 label on a reply never counts toward agreement or adjudication. Disagreements stay disputed until adjudicated from the two labels on one packet. No label is chosen, changed or adjudicated by looking at a linker's output or score.
