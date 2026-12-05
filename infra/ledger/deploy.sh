@@ -38,7 +38,12 @@ migrate_ledger() {
   [ -z "${GITHUB_ACTIONS:-}" ] || echo "::add-mask::$url"
   applied="$(applied_ledger_migrations "$url")" || return 1
   [[ "$applied" =~ ^[0-9]+$ ]] || { log "unexpected ledger migration count: $applied"; return 1; }
-  refused="$(non_additive_migrations "$applied")" || return 1
+  refused=""
+  if [ "$applied" = 0 ]; then
+    log "fresh ledger schema; applying every migration"
+  else
+    refused="$(non_additive_migrations "$applied")" || return 1
+  fi
   if [ -n "$refused" ]; then
     log "refusing non-additive ledger migrations; the previous revision must keep working on this schema if the deploy rolls back:"
     echo "$refused" >&2

@@ -9,7 +9,11 @@ export PATH="$tmp:$PATH" AWS_REGION=us-east-2 STATE="$tmp/service.json" ORIGINAL
 export SKIP_BUILD=1 API_ORIGIN=https://new.example LEDGER_MIGRATIONS="$tmp/migrations"
 
 cp -R "$(dirname "${BASH_SOURCE[0]}")/../../packages/ledger/drizzle-ledger" "$LEDGER_MIGRATIONS"
-jq '.entries += [{idx: 7, version: "7", when: 0, tag: "0007_fixture", breakpoints: true}]' \
+cp "$LEDGER_MIGRATIONS/breaking.json" "$tmp/breaking.json"
+LATEST="$(jq '.entries | length' "$LEDGER_MIGRATIONS/meta/_journal.json")"
+FIXTURE="$(printf '%04d' "$LATEST")_fixture"
+export APPLIED="$LATEST"
+jq --arg tag "$FIXTURE" --argjson idx "$LATEST" '.entries += [{idx: $idx, version: "7", when: 0, tag: $tag, breakpoints: true}]' \
   "$LEDGER_MIGRATIONS/meta/_journal.json" >"$tmp/journal"
 mv "$tmp/journal" "$LEDGER_MIGRATIONS/meta/_journal.json"
 
@@ -83,8 +87,8 @@ GIT
 cat >"$tmp/psql" <<'PSQL'
 #!/usr/bin/env bash
 case "$*" in
-  *to_regclass*) echo f ;;
-  *count*) echo 7 ;;
+  *to_regclass*) if [ "$APPLIED" = 0 ]; then echo t; else echo f; fi ;;
+  *count*) echo "$APPLIED" ;;
   *) exit 97 ;;
 esac
 PSQL
@@ -107,7 +111,7 @@ deploy() {
 }
 
 with_migration() {
-  printf '%s\n' "$1" >"$LEDGER_MIGRATIONS/0007_fixture.sql"
+  printf '%s\n' "$1" >"$LEDGER_MIGRATIONS/$FIXTURE.sql"
 }
 
 assert_migrated_and_restored() {
@@ -154,12 +158,22 @@ CREATE FUNCTION "ledger"."f"() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN DELE
 SQL
 
 with_migration 'DROP TABLE "ledger"."edges";'
-echo '{"0007_fixture": "fixture"}' >"$LEDGER_MIGRATIONS/breaking.json"
+jq --arg tag "$FIXTURE" '.[$tag] = "fixture"' "$tmp/breaking.json" >"$LEDGER_MIGRATIONS/breaking.json"
 deploy
 assert_migrated_and_restored 'A migration accepted in breaking.json'
+
 echo '{}' >"$LEDGER_MIGRATIONS/breaking.json"
+APPLIED=0 deploy
+[[ $output == *'fresh ledger schema'* ]] || fail_test 'A fresh database was not migrated through every migration'
+assert_migrated_and_restored 'A fresh bootstrap through every migration, with nothing accepted'
 
 with_migration 'ALTER TABLE "ledger"."edges" ADD COLUMN "note" text;'
+APPLIED=7 deploy
+[[ $output == *'0007_intake'* && $output == *'refusing non-additive'* ]] || fail_test 'A database before 0007 did not refuse its NOT NULL columns once unaccepted'
+cp "$tmp/breaking.json" "$LEDGER_MIGRATIONS/breaking.json"
+APPLIED=7 deploy
+assert_migrated_and_restored 'A database before 0007, with 0007 accepted'
+
 deploy
 jq -e '.SourceConfiguration.ImageRepository.ImageConfiguration.StartCommand == "bun new.js"
   and .SourceConfiguration.ImageRepository.ImageConfiguration.RuntimeEnvironmentVariables.API_ORIGIN == "https://new.example"
