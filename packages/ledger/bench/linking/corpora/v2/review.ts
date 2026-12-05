@@ -19,7 +19,7 @@ const Decision = Schema.Struct({
   by: Schema.String,
 });
 
-const labelsDir = (split: V2Split) =>
+export const labelsDir = (split: V2Split) =>
   new URL(
     split === "dev" ? "labels/" : `held/${split}/labels/`,
     import.meta.url
