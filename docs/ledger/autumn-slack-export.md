@@ -128,9 +128,10 @@ The printed summary is the same as `summary.json`. Errors print only ids, counts
   - Raw `<@U…>` markup and bare Slack user ids are pseudonymised. Other channel, team and group ids become `[slack-id]`, `#[channel]` or `@[group]`.
   - People who aren't in Slack are redacted when they appear as an `@handle` or after a greeting ("Hi Priya", "thanks Sam").
 - **Companies.** Workspace and Slack Connect org names, their core words ("Acme" from "Acme Inc") and domains become `[company]`, except Autumn and Avazal. For customer channels (Slack Connect, or names starting `cust-`, `ext-`, `shared-` and similar), the channel name and its customer part are redacted too. The chosen channels appear only as `channel-xxxxxxxx`.
-- **Channels.** Every chosen channel's name is replaced in any casing and with any of the separators `-`, `_`, `.` or a space (`billing-alerts`, `Billing Alerts`, `BILLING_ALERTS`). Raw Slack ids are replaced wherever they appear, including after `/` or `_`.
+- **Normalisation first.** Before anything else, text is Unicode-normalised (NFKC, so full-width letters and digits become plain ones) and backslash escapes are decoded (`\"`, `\n`, `\u0077`), so escaped JSON and pasted config are scrubbed like plain text. A quoted value after a secret name or word is removed whole even when it spans lines.
+- **Channels.** Every chosen channel's name is replaced in any casing, with any run of separators between its parts or none (`billing-alerts`, `Billing Alerts`, `BILLING__ALERTS`, `billing / alerts`, `billingalerts`). Raw Slack ids are replaced wherever they appear, including after `/` or `_`.
 - **Contact details and secrets.** These are all replaced:
-  - Emails, IP addresses, and any run of 7 or more digits, with or without spaces, dots, dashes, slashes or brackets (phone, account and card numbers, and raw Slack timestamps in text).
+  - Emails, IPv4 and IPv6 addresses, and any run of 7 or more digits in any script, with or without spaces, dots, dashes, slashes or brackets (phone, account and card numbers, and raw Slack timestamps in text).
   - Slack, GitHub, OpenAI, AWS and Stripe keys (`sk_live_…`), JWTs, UUIDs, private keys, and `Basic` or `Bearer` credentials.
   - The value of any assignment whose name contains `password`, `passwd`, `pwd`, `passphrase`, `secret`, `token`, `key`, `credential`, `creds`, `auth`, `otp`, `session`, `cookie` or `signature`, in any casing and with any prefix: `DB_PASSWORD=…`, `AWS_SECRET_ACCESS_KEY=…`, `"apiToken": "…"`, `secret_key: …`, `Authorization: …`. The value is removed through the end of the clause, or the whole quoted string.
   - After a secret word in prose ("the passphrase is …"): the value through the end of the clause, and every quoted or code-formatted string within 40 characters of the word, including apostrophes inside the quote.
@@ -140,10 +141,12 @@ The printed summary is the same as `summary.json`. Errors print only ids, counts
 
 ## Release check
 
-An independent release check (`verify.ts`) runs on every message. It shares no code or word lists with the scrubber, and it is deliberately blunter, so false positives are expected. It takes the decrypted channel, workspace, org and member names directly, not the scrubber's rules, and flags any of these:
+An independent release check (`verify.ts`) runs on every message. It shares no code or word lists with the scrubber, and it is deliberately blunter, so false positives are expected. It takes the decrypted channel, workspace, org and member names directly, not the scrubber's rules. Each message is checked as written and again after the check's own separate NFKC and backslash-escape decoding. It flags any of these:
 
-- A run of 7 or more digits, or an IP address.
-- Any chosen channel's name, with any separator, or the workspace or Slack Connect org's name or domain, in any casing.
+- A run of 7 or more digits, any digit outside 0–9, or an IPv4 or IPv6 address.
+- **Fail-closed credential context:** a secret word (`password`, `secret`, `token`, `credential`, `api key`, `auth`, `private key` and similar) followed within 80 characters by a quote, `=`, `:` directly before a value, or a letter-and-digit token of 6 or more characters, after removing `[redacted]` placeholders. This doesn't try to recognise the format, so it drops some harmless messages (`the "token" tab is gone`) on purpose, and counts them.
+- **Fail-closed handles:** any `@` other than a pseudonym, `@[group]`, `@here`, `@channel` or `@everyone`.
+- Any chosen channel's name, with any separators or none between its parts, or the workspace or Slack Connect org's name or domain, in any casing.
 - A member's full name in any casing, a name word capitalised or in capitals, or a name word of 5 or more letters in any casing.
 - An email, any `scheme://` URL other than a pseudonymous GitHub or Linear link, URL userinfo (`user:pass@host`), or a bare domain.
 - A Slack id or `<@…>` markup, a hex string, a secret-shaped prefix, or any 16-plus-character token mixing letters and digits.

@@ -80,6 +80,14 @@ const clean = (text: string) => {
   return out;
 };
 
+const scrubbed = (text: string, leaked: readonly string[]) => {
+  const out = scrubber().scrub(text);
+  for (const each of leaked) {
+    expect(out).not.toContain(each);
+  }
+  return out;
+};
+
 const expectGone = (text: string, leaked: readonly string[]) => {
   const out = clean(text);
   for (const each of leaked) {
@@ -190,10 +198,89 @@ describe("Fable probes", () => {
   }
 
   test("JSON, YAML and quoted secret assignments", () => {
-    expectGone(
+    const out = scrubbed(
       '{"db_password": "two words", "apiToken":"x9"}\nsecret_key: plain value',
       ["two", "words", "x9", "plain"]
     );
+    expect(releaseCheck(out)).toContain("secret-context");
+  });
+});
+
+describe("Sol probes, third round", () => {
+  test("credentials in JSON with escaped quotes", () => {
+    const probe = String.raw`{\"password\": \"hunter two tail\", \"user\": \"x\"}`;
+    expect(releaseCheck(probe)).toContain("secret-context");
+    scrubbed(probe, ["hunter", "tail"]);
+    scrubbed(String.raw`{"db_pass\u0077ord": "uni tail"}`, ["uni", "tail"]);
+  });
+
+  test("multi-line quoted credentials", () => {
+    const probe = 'the password is "first line\nsecond tail" ok';
+    expect(releaseCheck(probe)).toContain("secret-context");
+    expectGone(probe, ["first", "second", "tail"]);
+    expectGone("token: `abc\ndef tail`", ["abc", "def", "tail"]);
+  });
+
+  test("channel names with mixed or repeated separators", () => {
+    for (const probe of [
+      "billing--alerts",
+      "billing_-_alerts",
+      "BILLING . ALERTS",
+      "billing/alerts",
+      "billingalerts",
+      "#billing__alerts",
+    ]) {
+      expect(releaseCheck(`see ${probe} now`)).toContain("channel-name");
+      expectGone(`see ${probe} now`, ["illing", "ILLING"]);
+    }
+  });
+
+  test("phone numbers in full-width or other-script digits", () => {
+    for (const probe of ["Call ４１５５５５０１２３", "Call ٤١٥٥٥٥٠١٢٣"]) {
+      expect(releaseCheck(probe)).toContain("number");
+      expectGone(probe, ["４１５", "٤١٥", "415"]);
+    }
+  });
+
+  test("IPv6 addresses", () => {
+    for (const probe of [
+      "2001:0db8:85a3:0000:0000:8a2e:0370:7334",
+      "2001:db8::8a2e:370:7334",
+      "fe80::1ff:fe23:4567:890a",
+    ]) {
+      expect(releaseCheck(`host ${probe} down`)).toContain("ip");
+      expectGone(`host ${probe} down`, ["2001", "fe80", "7334", "890a"]);
+    }
+    expect(clean("meet at 10:30, deploy at 12:30:45")).toContain("12:30:45");
+  });
+});
+
+describe("release check fails closed", () => {
+  test("credential-shaped text it cannot classify", () => {
+    for (const probe of [
+      "the token is “correct horse battery”",
+      "passphrase was rotated, now x9y8z7w6",
+      "api key -> 'blue fish'",
+      "auth=whatever",
+      "secret:abc",
+    ]) {
+      expect(releaseCheck(probe)).toContain("secret-context");
+    }
+  });
+
+  test("contact-shaped handles", () => {
+    expect(releaseCheck("ask @dwhit about it")).toContain("handle");
+    expect(releaseCheck("@here and @channel and @[group]")).toEqual([]);
+  });
+
+  test("ordinary prose about tokens and authors stays", () => {
+    for (const probe of [
+      "the token refresh bug is back",
+      "don't rotate the secret yet",
+      "the author fixed it",
+    ]) {
+      expect(releaseCheck(probe)).toEqual([]);
+    }
   });
 });
 
@@ -467,6 +554,7 @@ describe("release check", () => {
       email: 1,
       url: 1,
       domain: 1,
+      handle: 1,
       author: 1,
       channel: 1,
       ts: 1,
