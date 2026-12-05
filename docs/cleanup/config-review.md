@@ -12,7 +12,7 @@
 | `docker-compose.yml`, `docker/localstack/` | Keep Postgres and LocalStack: `db:up` starts both, and the E2E harness reuses them when available. Postgres holds app state; LocalStack supplies SQS, KMS and S3. Compose mounts `create-keys.sh`, `create-resources.py` and `resources.json`; the isolated harness also uses the resource manifest. |
 | `patches/effect@3.22.3.patch` | Keep. The manifest and lockfile pin and apply it, and the server Docker build copies it. The installed ESM/CJS files have the patched fast path; the unpatched pinned package does not. |
 | `infra/` | Keep. Provisioning and deploy shell, health/alarms/backup and queue redrive tools, migrations, secret attachment code, Slack app manifests, and Axiom monitor config still have a live target or documented operational use. Nothing was applied or deployed. |
-| GitHub workflows | Keep `deploy-server.yml:deploy` (Workspace API/App Runner), `deploy-web.yml:deploy` (Workspace web/Vercel) and `desktop-release.yml:release` (Electron). No orphan job targets a removed app. |
+| GitHub workflows | Keep `deploy-server.yml:deploy` (Workspace API/App Runner), `deploy-web.yml:deploy` (web on Vercel: `avazal` and `avazal-demo`) and `desktop-release.yml:release` (Electron). No orphan job targets a removed app. |
 
 ## Environment variables
 

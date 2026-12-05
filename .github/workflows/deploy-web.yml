@@ -18,6 +18,7 @@ env:
 jobs:
   deploy:
     strategy:
+      fail-fast: false
       matrix:
         project: [avazal, avazal-demo]
     runs-on: ubuntu-24.04
@@ -64,11 +65,12 @@ jobs:
         if: steps.version.outputs.deploy == 'true'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_PROJECT: ${{ matrix.project }}
           NODE_OPTIONS: --max-old-space-size=6144
         run: |
           test -n "$VERCEL_TOKEN" || { echo "::error::Add the VERCEL_TOKEN repository secret"; exit 1; }
           vercel() { npx --yes "$VERCEL_CLI" "$@" --token="$VERCEL_TOKEN" --scope="$VERCEL_SCOPE"; }
-          vercel link --yes --project="${{ matrix.project }}"
+          vercel link --yes --project="$VERCEL_PROJECT"
           vercel pull --yes --environment=production
           vercel build --prod
           vercel deploy --prebuilt --prod

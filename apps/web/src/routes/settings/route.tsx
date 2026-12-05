@@ -3,7 +3,7 @@ import { DashboardGate } from "@/components/dashboard/dashboard-gate";
 import { DashboardFrame } from "@/ledger/components/shell/dashboard-frame";
 import { SettingsSidebar } from "@/ledger/components/shell/settings-sidebar";
 import { sessionOptions } from "@/ledger/queries/settings-queries";
-import { dashboardSession } from "@/lib/site/demo-site";
+import { dashboardSession } from "@/lib/auth/dashboard-session";
 import { queryClient } from "@/query-client";
 
 export const Route = createFileRoute("/settings")({

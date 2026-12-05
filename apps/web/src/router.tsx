@@ -3,6 +3,7 @@ import { createMemoryHistory, createRouter } from "@tanstack/react-router";
 import { parseChatSearch } from "@/chat/search/parse-chat-search";
 import { RouteError } from "@/components/errors/route-error";
 import { warmSession } from "@/lib/auth/get-session";
+import { demoSite } from "@/lib/site/demo-site";
 import { registerPaneRouters } from "@/panes/pane-routers";
 import { syncMainThreads } from "@/panes/pane-store";
 import { queryClient } from "@/query-client";
@@ -20,7 +21,9 @@ const createPaneRouter = (href: string) =>
   });
 
 export function getRouter() {
-  warmSession();
+  if (!demoSite) {
+    warmSession();
+  }
   let initialLoad = true;
   const router = createRouter({
     routeTree,
