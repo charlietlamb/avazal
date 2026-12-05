@@ -1,5 +1,5 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAccount } from "@/ledger/api/account-context";
+import { useSettingsSave } from "@/ledger/features/settings/save/use-settings-save";
 import {
   cancelInvitationMutation,
   inviteMemberMutation,
@@ -8,13 +8,23 @@ import {
 
 export function useInviteMutations() {
   const account = useAccount();
-  const queryClient = useQueryClient();
-  const onSuccess = () =>
-    queryClient.invalidateQueries({
-      queryKey: invitesOptions(account).queryKey,
-    });
+  const queryKey = invitesOptions(account).queryKey;
   return {
-    cancel: useMutation({ ...cancelInvitationMutation(account), onSuccess }),
-    invite: useMutation({ ...inviteMemberMutation(account), onSuccess }),
+    cancel: useSettingsSave({
+      mutation: cancelInvitationMutation(account),
+      cache: {
+        queryKey,
+        apply: (invites, id) => invites.filter((invite) => invite.id !== id),
+      },
+      refresh: [queryKey],
+      saved: "Invite revoked",
+      failed: "Couldn’t revoke invite",
+    }),
+    invite: useSettingsSave({
+      mutation: inviteMemberMutation(account),
+      refresh: [queryKey],
+      saved: ({ email }) => `Invite sent to ${email}`,
+      failed: "Couldn’t send invite",
+    }),
   };
 }
