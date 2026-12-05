@@ -1,4 +1,5 @@
 import { Clock, Effect, Schema } from "effect";
+import type { MappedDelivery } from "../intake/store/delivery-output";
 import { isBatchControl } from "../intake/versions/batch-control";
 import type { RejectReason, WriteItem } from "../schema/events-write";
 import { LedgerEvent } from "../schema/ledger-event";
@@ -79,7 +80,8 @@ const writeItemOf = (
 };
 
 export const makeAppend =
-  (db: LedgerDb) => (orgId: string, request: AppendRequest) =>
+  (db: LedgerDb) =>
+  (orgId: string, request: AppendRequest, delivery?: MappedDelivery) =>
     Effect.gen(function* () {
       const receivedAt = new Date(yield* Clock.currentTimeMillis);
       const keys = yield* searchKeys(orgId);
@@ -91,7 +93,21 @@ export const makeAppend =
       );
       const timely = prepared.filter((event) => event !== undefined);
       const appended = yield* storeCall(() =>
-        appendEvents(db, orgId, request.sourceId, request.mode, timely)
+        appendEvents(
+          db,
+          orgId,
+          request.sourceId,
+          request.mode,
+          timely,
+          receivedAt,
+          delivery && {
+            ...delivery,
+            reason: refusals.find((reason) => reason !== undefined),
+            slots: delivery.slots.filter(
+              (_, index) => prepared[index] !== undefined
+            ),
+          }
+        )
       );
       const outcomes = appended.outcomes.values();
       return yield* Effect.forEach(request.items, (item, index) => {

@@ -68,7 +68,9 @@ export const MapJobLive = Layer.effect(
                   }),
           })
         ),
-        Effect.flatMap((finished) => store.finish(claimed, finished)),
+        Effect.flatMap((finished) =>
+          finished === undefined ? Effect.void : store.finish(claimed, finished)
+        ),
         Effect.catchTag("RateLimited", (limited) =>
           store.defer(claimed, Duration.seconds(limited.retryAfterSeconds))
         ),

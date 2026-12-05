@@ -34,13 +34,13 @@ const currentAt = (asOfSeq: number) => sql`exists (
     and ${liveAt("v", asOfSeq)}
 )`;
 
-const receivedBefore = sql`e.received_at <= x.erased_at`;
+const beforeErasure = sql`case when x.seq is null then e.received_at <= x.erased_at else e.seq < x.seq end`;
 
 const notErased = sql`not exists (
   select 1 from ledger.erasures x
   where x.org_id = e.org_id and x.source_id = e.source_id and ${erasureCovers(
     { logicalId: sql`e.logical_id`, keyScope: sql`e.key_scope` },
-    { source: receivedBefore, channel: receivedBefore }
+    { source: beforeErasure, channel: beforeErasure }
   )}
 )`;
 

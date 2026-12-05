@@ -42,6 +42,7 @@ export interface PreparedEvent {
   readonly receivedAt: Date;
   readonly refs: readonly PreparedRef[];
   readonly refTier: RefTier;
+  readonly replayBlocked?: boolean;
   readonly searchTerms: number[];
   readonly subject: string;
   readonly timeSource: "occurred" | "received";

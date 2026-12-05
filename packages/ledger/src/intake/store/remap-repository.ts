@@ -24,10 +24,12 @@ const replay = async (tx: LedgerTx, remap: Remap) => {
   const { orgId, sourceId, batchId, at } = remap;
   await tx.execute(sql`
     insert into ledger.batches (org_id, id, source_id, kind, mapping_version, mapping, created_at)
-    values (${orgId}, ${batchId}, ${sourceId}, 'replay', ${remap.mapping?.version ?? UNMAPPED}, ${jsonbOf(remap.mapping)}, ${at})`);
+    select ${orgId}, ${batchId}, ${sourceId}, 'replay', ${remap.mapping?.version ?? UNMAPPED}, ${jsonbOf(remap.mapping)},
+      greatest(${at}::timestamptz, max(created_at) + interval '1 microsecond')
+    from ledger.batches where org_id = ${orgId} and source_id = ${sourceId} and kind = 'replay' `);
   await tx.execute(sql`
-    insert into ledger.deliveries (org_id, id, source_id, batch_id, replay_of, key_scope, generation, payload, received_at)
-    select org_id, 'dlv_' || substr(md5(${batchId} || id), 1, 26), source_id, ${batchId}, id, key_scope, generation, payload, received_at
+    insert into ledger.deliveries (org_id, id, source_id, batch_id, replay_of, key_scope, generation, payload, received_at, message_keys)
+    select org_id, 'dlv_' || substr(md5(${batchId} || id), 1, 26), source_id, ${batchId}, id, key_scope, generation, payload, received_at, message_keys
     from ledger.deliveries
     where org_id = ${orgId} and source_id = ${sourceId} and replay_of is null and payload is not null`);
   await tx.execute(sql`select pg_notify(${DELIVERY_CHANNEL}, ${orgId})`);
