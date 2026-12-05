@@ -107,6 +107,12 @@ export const mcpSmoke = (
       expect(JSON.parse(result.content[0]?.text)).toEqual(
         result.structuredContent
       );
+      const direct = yield* send(
+        "/v1/entities.get",
+        json({ ref }, { authorization: `Bearer ${access}` })
+      );
+      expect(direct.status).toBe(200);
+      expect(direct.body).toEqual(result.structuredContent);
       const read = yield* mcp("resources/read", { uri: entityUri });
       expect(read.body.result.contents).toEqual([
         {

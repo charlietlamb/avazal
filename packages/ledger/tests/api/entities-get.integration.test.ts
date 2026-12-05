@@ -1,199 +1,21 @@
 import { expect } from "bun:test";
-import type { Keyring } from "@avazal/crypto/keys/keyring";
-import type { Cipher } from "@avazal/crypto/sealing/cipher";
 import { it } from "@avazal/testing/effect-test";
-import {
-  HttpApi,
-  HttpApiBuilder,
-  HttpServer,
-  HttpServerRequest,
-} from "@effect/platform";
 import { sql } from "drizzle-orm";
-import { Effect, Layer, Schema } from "effect";
-import { CallerShape, type Credential } from "../../src/api/caller";
-import { EntitiesApi } from "../../src/api/groups/entities-api";
-import { EntitiesLive } from "../../src/api/handlers/entities-handlers";
-import { LedgerAuthentication } from "../../src/api/ledger-authentication";
-import type { LedgerDatabase } from "../../src/db/ledger-database";
-import { KeyRequired } from "../../src/schema/api-errors";
-import { type EntityQuery, EntityView } from "../../src/schema/entities-get";
-import { assignActor, moveMember, openWork, workId } from "../support/graph";
-import { live, note } from "../support/notes";
-import { assertLinks, linkLayer } from "../support/test-links";
+import { Effect } from "effect";
 import {
-  append,
-  atNextSeq,
-  seedSource,
-  setSourceEnabled,
-} from "../support/test-store";
-
-class EntitiesOnly extends HttpApi.make("ledger").add(EntitiesApi) {}
-
-const callerHeader = Schema.decodeUnknown(Schema.parseJson(CallerShape));
-const authentication = Layer.succeed(
-  LedgerAuthentication,
-  Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
-    callerHeader(request.headers["x-test-caller"]).pipe(
-      Effect.mapError(() => new KeyRequired({ hint: "No caller" }))
-    )
-  )
-);
-
-const entitiesApi = Effect.gen(function* () {
-  const services = yield* Effect.context<LedgerDatabase | Cipher | Keyring>();
-  const { handler } = yield* Effect.acquireRelease(
-    Effect.sync(() =>
-      HttpApiBuilder.toWebHandler(
-        Layer.mergeAll(
-          HttpApiBuilder.api(EntitiesOnly).pipe(
-            Layer.provide(EntitiesLive),
-            Layer.provide(Layer.succeedContext(services)),
-            Layer.provide(authentication)
-          ),
-          HttpServer.layerContext
-        )
-      )
-    ),
-    ({ dispose }) => Effect.promise(dispose)
-  );
-  return (
-    orgId: string,
-    ref: (typeof EntityQuery.Encoded)["ref"],
-    {
-      format,
-      credential = "key",
-    }: {
-      format?: (typeof EntityQuery.Encoded)["format"];
-      credential?: Credential;
-    } = {}
-  ) =>
-    Effect.promise(async () => {
-      const response = await handler(
-        new Request("http://ledger.test/v1/entities.get", {
-          method: "POST",
-          body: JSON.stringify({ ref, format }),
-          headers: {
-            "content-type": "application/json",
-            "x-test-caller": JSON.stringify({
-              orgId,
-              credential,
-              principal: "key_test",
-              person: "per_key_test",
-              role: "member",
-              scopes: ["ledger:read"],
-            }),
-          },
-        })
-      );
-      const body: unknown = await response.json();
-      return { status: response.status, body };
-    });
-});
-
-const decodeView = Schema.decodeUnknownSync(Schema.encodedSchema(EntityView), {
-  onExcessProperty: "error",
-});
-const opened = (result: { status: number; body: unknown }) => {
-  expect(result.status).toBe(200);
-  return decodeView(result.body);
-};
-const notFound = expect.objectContaining({
-  status: 404,
-  body: expect.objectContaining({ _tag: "EntityNotFound" }),
-});
-
-const SOURCE = "src_entity_read";
-const SECONDARY = "src_entity_secondary";
-
-const write = (org: string, source: string, item: ReturnType<typeof note>) =>
-  Effect.gen(function* () {
-    yield* seedSource(org, source);
-    const [result] = yield* append(org, live(source, [item]));
-    if (result?._tag === "created") {
-      return { kind: "event" as const, id: result.event.id };
-    }
-    return yield* Effect.die(
-      new Error("Expected the fixture to append an event")
-    );
-  });
+  entitiesApi,
+  notFound,
+  opened,
+  SECONDARY,
+  SOURCE,
+  write,
+} from "../support/entities-api";
+import { assignActor, moveMember, openWork, workId } from "../support/graph";
+import { note } from "../support/notes";
+import { assertLinks, linkLayer } from "../support/test-links";
+import { atNextSeq, setSourceEnabled } from "../support/test-store";
 
 it.live(linkLayer)("entities.get", (test) => {
-  test.effect(
-    "quotes only visible evidence and flags a receipt that becomes hidden",
-    () =>
-      Effect.gen(function* () {
-        const org = "org_entity_evidence";
-        const get = yield* entitiesApi;
-        const from = yield* write(
-          org,
-          SOURCE,
-          note(1, { title: "Public receipt" })
-        );
-        const to = yield* write(org, SOURCE, note(2));
-        const hidden = yield* write(
-          org,
-          SECONDARY,
-          note(3, { title: "Secret receipt" })
-        );
-        const evidence = [from, hidden].map(({ id }) => ({
-          eventId: id,
-          field: "title" as const,
-          span: { start: 0, end: 6 },
-        }));
-        yield* assertLinks(org, [{ from: from.id, to: to.id, evidence }]);
-
-        const [link] = opened(yield* get(org, from)).links;
-        if (link === undefined) {
-          return yield* Effect.die(new Error("Expected a visible link"));
-        }
-        const { ref } = link;
-        const concise = opened(yield* get(org, ref));
-        expect(concise.entity).toMatchObject({
-          ref,
-          from,
-          to,
-          tier: "extracted",
-          evidence: [from.id, hidden.id],
-        });
-        expect(concise.links).toEqual([]);
-        const citations = concise.evidence.map(({ ref: event, quote }) => ({
-          event,
-          quote,
-        }));
-        expect(citations).toEqual([
-          { event: from, quote: undefined },
-          { event: hidden, quote: undefined },
-        ]);
-
-        const detailed = () =>
-          Effect.map(get(org, ref, { format: "detailed" }), opened);
-        expect((yield* detailed()).evidence).toMatchObject([
-          { ref: from, forLink: ref, field: "title", quote: "Public" },
-          { ref: hidden, forLink: ref, field: "title", quote: "Secret" },
-        ]);
-
-        yield* setSourceEnabled(org, SECONDARY, false);
-        const redacted = yield* detailed();
-        expect(redacted.entity).toMatchObject({
-          evidence: [from.id],
-          evidenceUnavailable: true,
-        });
-        expect(redacted.evidence).toMatchObject([
-          { ref: from, forLink: ref, quote: "Public" },
-        ]);
-        const nested = opened(yield* get(org, from, { format: "detailed" }));
-        expect(nested.links).toMatchObject([
-          { ref, evidence: [from.id], evidenceUnavailable: true },
-        ]);
-        for (const view of [redacted, nested]) {
-          const json = JSON.stringify(view);
-          expect(json).not.toContain(hidden.id);
-          expect(json).not.toContain("Secret");
-        }
-        expect(yield* get("org_entity_foreign", ref)).toEqual(notFound);
-      }).pipe(Effect.scoped)
-  );
-
   test.effect(
     "omits links with unseen or hidden endpoints even when the link ref is known",
     () =>
@@ -324,7 +146,11 @@ it.live(linkLayer)("entities.get", (test) => {
         const event = yield* write(
           org,
           SOURCE,
-          note(1, { actor, subject: subject.id })
+          note(1, {
+            actor,
+            subject: subject.id,
+            occurredAt: "2026-11-01T00:00:00Z",
+          })
         );
         const person = { kind: "person" as const, id: "per_alex" };
         const work = { kind: "work" as const, id: workId("a") };
@@ -344,6 +170,37 @@ it.live(linkLayer)("entities.get", (test) => {
           });
           expect(yield* get("org_entity_foreign", ref)).toEqual(notFound);
         }
+        const deploy = "github:acme/app/deployments/1";
+        const autoOnly = yield* write(
+          org,
+          SOURCE,
+          note(2, {
+            subject: deploy,
+            title: "Deployment succeeded",
+            type: "github.deployment.succeeded",
+            occurredAt: "2026-11-02T00:00:00Z",
+          })
+        );
+        yield* atNextSeq(org, (seq) => [
+          sql`insert into ledger.work_members (org_id, subject, work_id, kind, seq)
+            values (${org}, ${deploy}, ${work.id}, 'auto', ${seq})`,
+        ]);
+        yield* assertLinks(org, [
+          {
+            from: deploy,
+            to: subject.id,
+            rel: "about",
+            tier: "auto",
+            evidence: [{ eventId: autoOnly.id }],
+          },
+        ]);
+        const withOverlay = opened(yield* get(org, work));
+        expect(withOverlay.entity.title).toBe("note 1");
+        expect(withOverlay.links).toMatchObject([{ tier: "auto" }]);
+        expect(withOverlay.evidence).toMatchObject([
+          { ref: event },
+          { ref: autoOnly, forLink: { kind: "link" } },
+        ]);
         const run = { credential: "run" as const };
         expect(opened(yield* get(org, event, run)).entity).toMatchObject({
           ref: event,

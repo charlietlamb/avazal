@@ -23,10 +23,15 @@ import { receipts } from "./receipt-repository";
 const isWorkId = Schema.is(WorkId);
 const isSubject = Schema.is(SubjectRef.fields.id);
 
-const memberOf = (scope: WorkScope, workId: WorkId, subject: SQL) =>
+const memberOf = (
+  scope: WorkScope,
+  workId: WorkId,
+  subject: SQL,
+  membership: SQL = sql`true`
+) =>
   sql`exists (select 1 from ledger.work_members m
     where m.org_id = ${scope.orgId} and m.work_id = ${workId} and m.subject = ${subject}
-      and ${visibleWorkMember(scope)})`;
+      and ${membership} and ${visibleWorkMember(scope)})`;
 
 const workEndpoint = (scope: WorkScope, workId: WorkId, ref: SQL) =>
   sql`${memberOf(scope, workId, ref)} or exists (select 1 from ledger.events e
@@ -54,7 +59,7 @@ export const resolveWork = (
       db,
       scope,
       mergedInto === undefined
-        ? memberOf(scope, ref.id, sql`e.subject`)
+        ? memberOf(scope, ref.id, sql`e.subject`, sql`m.kind <> 'auto'`)
         : sql`e.subject = ${anchor}`,
       RELATED_LIMIT + 1
     );

@@ -13,6 +13,8 @@ import type { LedgerDb, LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { select } from "../../store/store-call";
 import { visible } from "../../store/visible";
+import { winningAssertion } from "../current-view";
+import { LogRow } from "../log-row";
 
 interface Scope {
   readonly asOfSeq: number;
@@ -20,12 +22,12 @@ interface Scope {
 }
 
 const Cited = Schema.Struct({ evidence: Schema.Array(LinkEvidence) });
+const LogEvidence = Schema.Struct({
+  ...LogRow.pick("linkerVersion", "op", "seq", "tier").fields,
+  ...Cited.fields,
+});
 
-export const citedOf = (
-  db: LedgerReader,
-  { orgId, asOfSeq }: Scope,
-  link: LinkRef
-) =>
+const citedOf = (db: LedgerReader, { orgId, asOfSeq }: Scope, link: LinkRef) =>
   select(
     db,
     Cited,
@@ -34,6 +36,18 @@ export const citedOf = (
         and op = 'assert' and seq <= ${asOfSeq}
       order by seq desc limit 1`
   ).pipe(Effect.map((rows) => rows[0]?.evidence ?? []));
+
+export const citedForEdge = (
+  db: LedgerReader,
+  { orgId, asOfSeq }: Scope,
+  key: string
+) =>
+  select(
+    db,
+    LogEvidence,
+    sql`select seq, op, tier, linker_version as "linkerVersion", evidence from ledger.link_log
+      where org_id = ${orgId} and key = ${Buffer.from(key, "hex")} and seq <= ${asOfSeq}`
+  ).pipe(Effect.map((rows) => winningAssertion(rows)?.evidence ?? []));
 
 const readable = (db: LedgerDb, { orgId, asOfSeq }: Scope, ids: string[]) =>
   select(

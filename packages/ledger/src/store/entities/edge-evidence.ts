@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { Effect } from "effect";
-import { citedOf, quoteOf } from "../../links/store/evidence-repository";
+import { citedForEdge, quoteOf } from "../../links/store/evidence-repository";
 import type { Format } from "../../schema/ledger-event";
 import type { LinkEvidence } from "../../schema/link";
 import type { LedgerReader } from "../ledger-db";
@@ -20,7 +20,7 @@ export const edgeWithEvidence = (
     const ref = { kind: "link" as const, id: edge.key };
     const cited: readonly LinkEvidence[] =
       edge.event_id === undefined
-        ? yield* citedOf(db, scope, edge)
+        ? yield* citedForEdge(db, scope, edge.key)
         : [{ eventId: edge.event_id }];
     const opened =
       cited.length === 0
