@@ -102,36 +102,11 @@ export const arrowRightGlyph: Glyph = {
   ),
 };
 
-export const copyGlyph: Glyph = {
-  body: (
-    <>
-      <rect height="8" rx="1.8" strokeWidth="1.4" width="8" x="5.5" y="5.5" />
-      <path
-        d="M10.5 3.6V3.8A1.3 1.3 0 0 0 9.2 2.5H3.8A1.3 1.3 0 0 0 2.5 3.8v5.4a1.3 1.3 0 0 0 1.3 1.3h.2"
-        strokeLinecap="round"
-        strokeWidth="1.4"
-      />
-    </>
-  ),
-};
-
 export const mailGlyph: Glyph = {
   body: (
     <>
       <rect height="9" rx="1.8" strokeWidth="1.5" width="12" x="2" y="3.5" />
       <path d="m2.8 4.6 5.2 4 5.2-4" strokeLinejoin="round" strokeWidth="1.5" />
-    </>
-  ),
-};
-
-export const copyUrlGlyph: Glyph = {
-  body: (
-    <>
-      <rect height="8" rx="1.8" strokeWidth="1.4" width="8" x="5.5" y="5.5" />
-      <path
-        d="M10.5 3.5v-.3A1.7 1.7 0 0 0 8.8 1.5H4.2a1.7 1.7 0 0 0-1.7 1.7v4.6c0 .94.76 1.7 1.7 1.7h.3"
-        strokeWidth="1.4"
-      />
     </>
   ),
 };
