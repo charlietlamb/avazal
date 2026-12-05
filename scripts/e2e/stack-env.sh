@@ -52,13 +52,9 @@ stack_env() {
 }
 
 stack_ledger_env() {
-  export LEDGER_API_ORIGIN="http://${LEDGER_HOST:-127.0.0.1}:$LEDGER_PORT"
-  export LEDGER_CURSOR_KEY=e2e-ledger-cursor-key
-}
-
-start_ledger_api() {
-  (exec env ${OFFLINE_ENV[@]+"${OFFLINE_ENV[@]}"} PORT="$LEDGER_PORT" API_ORIGIN="$LEDGER_API_ORIGIN" \
-    bun run "$STACK_ROOT/apps/ledger-api/src/main.ts" </dev/null >"$1/ledger-api.log" 2>&1) &
+  export LEDGER_API_ORIGIN="http://ledger.localhost:$SERVER_PORT"
+  export LEDGER_DATABASE_URL="$DATABASE_URL" LEDGER_CURSOR_KEY=e2e-ledger-cursor-key
+  export LEDGER_BETTER_AUTH_URL="$BETTER_AUTH_URL" LEDGER_AUTH_TRUSTED_ORIGINS="$AUTH_TRUSTED_ORIGINS"
 }
 
 wait_ledger_api() {

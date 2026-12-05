@@ -21,7 +21,7 @@
 | Linear | — | Nothing. `source-kind.ts:3` lists `generic | github | slack`, and plan phase 11.6 puts a Linear preset on `generic` after launch. `generic` verifies only Standard Webhooks (`generic-adapter.ts:103`), so it cannot verify Linear's `Linear-Signature` |
 | Linker key resolution | `links/extract/resolve.ts:50-68`, `:83`; `link-event.ts:50-51` | A `keyspace`- or `repo`-scoped key (such as `ENG-12` or `#42`) resolves only to a subject whose `firstSeen` is at or before the event's `occurredAt`. An `exact`-scoped pattern resolves an unseen subject only when it expands to exactly one subject, as a full URL does (`:64-67`); `repo-ref` expands to two, so it needs the subject seen. `firstSeen` is a lookup port with no implementation yet. An unresolved key writes nothing |
 | Link jobs | `links/jobs/store/mark-dirty.ts:65` | `markDirty` queues judge jobs per thread root (#1309). Nothing calls it yet (#1309 body), and it never re-runs extraction. The tail runner that calls `extract` is 4b.2, which isn't built |
-| Migration guard | `infra/migrations.sh:89-114`, `infra/ledger/deploy.sh:45-50` | Once any ledger migration is applied in an environment, only `CREATE …` and `ALTER TABLE … ADD` pass, unless `drizzle-ledger/breaking.json` lists the tag |
+| Migration guard | `infra/migrations.sh:89-114`, `migrate_ledger` in `infra/deploy-server.sh` | Once any ledger migration is applied in an environment, only `CREATE …` and `ALTER TABLE … ADD` pass, unless `drizzle-ledger/breaking.json` lists the tag |
 
 ## 2. The design in one paragraph
 
@@ -113,7 +113,7 @@ A crash resumes from the stored cursor. A page that was stored and then refetche
 **Migration (expand-only, plan phase 9.1).** The move is in two migrations:
 
 - Migration *n* (`CREATE TABLE ledger.backfills`) ships with the code switch. It is purely additive, so it passes `infra/migrations.sh:89-114`. No rows are copied (`INSERT … SELECT` is not on the allowlist). The switch lands before any real org connects, so a staging Slack backfill still running at the switch is restarted by choosing its channel again.
-- `slack_backfills` stays, unused, until a later cleanup PR drops it, once no revision that reads it can be live. That drop is listed in `breaking.json` with the reason "unused since migration *n*; no live revision reads it". The guard applies per environment as soon as that environment has any applied ledger migration (`infra/ledger/deploy.sh:41-50`), so staging may already enforce it; both migrations are written as if it does.
+- `slack_backfills` stays, unused, until a later cleanup PR drops it, once no revision that reads it can be live. That drop is listed in `breaking.json` with the reason "unused since migration *n*; no live revision reads it". The guard applies per environment as soon as that environment has any applied ledger migration (`migrate_ledger` in `infra/deploy-server.sh`), so staging may already enforce it; both migrations are written as if it does.
 
 ## 4. Window and keys: why backfill never fights live intake
 

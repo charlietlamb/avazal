@@ -4,6 +4,10 @@ set -euo pipefail
 REGION="${AWS_REGION:-us-east-2}"
 APP="${APP:-avazal-server}"
 SECRETS_PREFIX="${SECRETS_PREFIX:-avazal/server/core}"
+LEDGER_SECRETS_PREFIX="${LEDGER_SECRETS_PREFIX:-avazal/ledger}"
+LEDGER_MIGRATOR_PARAMETER="${LEDGER_MIGRATOR_PARAMETER:-/avazal/ledger-migrator/DATABASE_URL}"
+LEDGER_KEYS_ROLE="${LEDGER_KEYS_ROLE:-avazal-ledger-keys}"
+LEDGER_DOMAIN="${LEDGER_DOMAIN:-ledger.avazal.com}"
 DATA_KEY_ALIAS="${DATA_KEY_ALIAS:-alias/avazal-data}"
 API_URL="${API_URL:-https://api.avazal.com}"
 PLATFORM="${PLATFORM:-linux/amd64}"
@@ -13,6 +17,8 @@ SKIP_MIGRATE="${SKIP_MIGRATE:-0}"
 ROLLBACK_ON_FAILURE="${ROLLBACK_ON_FAILURE:-1}"
 KEEP_IMAGES="${KEEP_IMAGES:-10}"
 LOG_RETENTION_DAYS="${LOG_RETENTION_DAYS:-30}"
+INSTANCE_CPU="${INSTANCE_CPU:-1024}"
+INSTANCE_MEMORY="${INSTANCE_MEMORY:-2048}"
 HEALTH_CHECK='{"Protocol":"HTTP","Path":"/healthz","Interval":5,"Timeout":5,"HealthyThreshold":1,"UnhealthyThreshold":6}'
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORKER_STOPPED_ON=""
@@ -26,6 +32,8 @@ try {
 } finally {
   await client.end();
 }'
+LEDGER_MIGRATOR="${MIGRATOR/process.env.MIGRATIONS_FOLDER/process.env.MIGRATIONS_FOLDER, migrationsSchema: \"drizzle\", migrationsTable: \"__ledger_migrations\"}"
+LEDGER_MIGRATIONS="${LEDGER_MIGRATIONS:-$ROOT/packages/ledger/drizzle-ledger}"
 
 source "$ROOT/infra/migrations.sh"
 
@@ -119,6 +127,43 @@ migrate_to() {
   fi
 }
 
+ledger_journal() {
+  MIGRATIONS_DIR="$LEDGER_MIGRATIONS" JOURNAL="$LEDGER_MIGRATIONS/meta/_journal.json" \
+    BREAKING_ACCEPTED="$LEDGER_MIGRATIONS/breaking.json" "$@"
+}
+
+applied_ledger_migrations() {
+  if [ "$(psql "$1" -XAtc "select to_regclass('drizzle.__ledger_migrations') is null")" = t ]; then
+    echo 0
+    return
+  fi
+  psql "$1" -XAtc 'select count(*) from drizzle.__ledger_migrations'
+}
+
+migrate_ledger() {
+  local url applied refused
+  url="$(aws_ ssm get-parameter --name "$LEDGER_MIGRATOR_PARAMETER" --with-decryption \
+    --query Parameter.Value --output text)" || return 1
+  [ -z "${GITHUB_ACTIONS:-}" ] || echo "::add-mask::$url"
+  applied="$(applied_ledger_migrations "$url")" || return 1
+  [[ "$applied" =~ ^[0-9]+$ ]] || { log "unexpected ledger migration count: $applied"; return 1; }
+  refused=""
+  if [ "$applied" = 0 ]; then
+    log "fresh ledger schema; applying every migration"
+  else
+    refused="$(ledger_journal non_additive_migrations "$applied")" || return 1
+  fi
+  if [ -n "$refused" ]; then
+    log "refusing non-additive ledger migrations; the previous revision must keep working on this schema if the deploy rolls back:"
+    echo "$refused" >&2
+    log "ship only CREATE and ALTER TABLE ... ADD statements, or list each tag in packages/ledger/drizzle-ledger/breaking.json with the reason"
+    return 1
+  fi
+  (cd "$ROOT" && bun install --frozen-lockfile --ignore-scripts >/dev/null)
+  (cd "$ROOT/packages/db" && DATABASE_URL="$url" MIGRATIONS_FOLDER="$LEDGER_MIGRATIONS" bun -e "$LEDGER_MIGRATOR") || return 1
+  (cd "$ROOT" && DATABASE_URL="$url" bun run --cwd packages/ledger db:reproject)
+}
+
 pending_data_loss() {
   local from="${1:-$(applied_migrations)}" to="${2:-$(migration_count)}"
   jq -r --argjson from "$from" --argjson to "$to" --slurpfile loss "$MIGRATIONS_DIR/data-loss.json" \
@@ -160,11 +205,18 @@ current_image() {
     --query Service.SourceConfiguration.ImageRepository.ImageIdentifier --output text
 }
 
-server_secrets() {
-  aws_ ssm get-parameters-by-path --path "/${SECRETS_PREFIX}/" \
+parameter_secrets() {
+  local path="$1" key="$2"
+  aws_ ssm get-parameters-by-path --path "/${path}/" \
     --query 'Parameters[].{name: Name, arn: ARN}' --output json \
-    | jq -c --arg prefix "/${SECRETS_PREFIX}/" 'map({key: (.name | ltrimstr($prefix)), value: .arn}) | from_entries' \
-    || { log "could not list /${SECRETS_PREFIX} parameters; keeping the service's secret references"; echo '{}'; }
+    | jq -c --arg prefix "/${path}/" --arg key "$key" \
+      'map({key: (.name | ltrimstr($prefix) | if startswith($key) then . else $key + . end), value: .arn}) | from_entries' \
+    || { log "could not list /${path} parameters; keeping the service's secret references"; echo '{}'; }
+}
+
+server_secrets() {
+  jq -cs 'add | del(.LEDGER_BETTER_AUTH_SECRET)' \
+    <(parameter_secrets "$SECRETS_PREFIX" "") <(parameter_secrets "$LEDGER_SECRETS_PREFIX" LEDGER_)
 }
 
 start_command() {
@@ -173,24 +225,27 @@ start_command() {
 }
 
 with_image() {
-  jq --arg image "$1" --arg key "$2" --argjson secrets "$3" --arg start "$4" '
+  jq --arg image "$1" --arg key "$2" --argjson secrets "$3" --arg start "$4" --arg ledger_role "$5" '
     .ImageRepository.ImageIdentifier = $image
     | .ImageRepository.ImageConfiguration.RuntimeEnvironmentSecrets =
         ($secrets + (.ImageRepository.ImageConfiguration.RuntimeEnvironmentSecrets // {}))
     | .ImageRepository.ImageConfiguration.RuntimeEnvironmentVariables.DATA_KMS_KEY_ID = $key
+    | .ImageRepository.ImageConfiguration.RuntimeEnvironmentVariables.LEDGER_DATA_KMS_ROLE_ARN = $ledger_role
     | .ImageRepository.ImageConfiguration.RuntimeEnvironmentVariables.WORKER_ENABLED = "true"
     | if $start == "" then . else .ImageRepository.ImageConfiguration.StartCommand = $start end
     | del(.CodeRepository)'
 }
 
 update_service() {
-  local arn="$1" image="$2" data_key="$3" start source
+  local arn="$1" image="$2" data_key="$3" ledger_role="$4" start source instance
   start="$(start_command "${image##*:}")" || start=""
   [ -n "$start" ] || log "no CMD in $DOCKERFILE at ${image##*:}; keeping the service's start command"
   source="$(aws_ apprunner describe-service --service-arn "$arn" --query Service.SourceConfiguration --output json \
-    | with_image "$image" "$data_key" "$(server_secrets)" "$start")"
+    | with_image "$image" "$data_key" "$(server_secrets)" "$start" "$ledger_role")"
+  instance="$(aws_ apprunner describe-service --service-arn "$arn" --query Service.InstanceConfiguration --output json \
+    | jq -c --arg cpu "$INSTANCE_CPU" --arg memory "$INSTANCE_MEMORY" '.Cpu = $cpu | .Memory = $memory')"
   aws_ apprunner update-service --service-arn "$arn" --source-configuration "$source" \
-    --health-check-configuration "$HEALTH_CHECK" --query OperationId --output text
+    --health-check-configuration "$HEALTH_CHECK" --instance-configuration "$instance" --query OperationId --output text
 }
 
 ensure_log_retention() {
@@ -266,24 +321,37 @@ wait_for_operation() {
   return 1
 }
 
-healthy_at() {
-  local tag="$1" body
+healthy_on() {
+  local url="$1" tag="$2" body
   for _ in $(seq 1 20); do
-    if body="$(curl --fail --silent --show-error --max-time 15 "$API_URL/healthz/deep")" \
+    if body="$(curl --fail --silent --show-error --max-time 15 "$url/healthz/deep")" \
       && echo "$body" | jq --exit-status --arg tag "$tag" '.ok == true and .revision == $tag' >/dev/null; then
-      log "healthy: $body"
+      log "healthy on $url: $body"
       return 0
     fi
     sleep 15
   done
-  log "not healthy at $tag: ${body:-no response}"
+  log "not healthy on $url at $tag: ${body:-no response}"
   return 1
 }
 
+healthy_at() {
+  local arn="$1" tag="$2" linked
+  healthy_on "$API_URL" "$tag" || return 1
+  linked="$(aws_ apprunner describe-custom-domains --service-arn "$arn" \
+    --query "CustomDomains[?DomainName=='$LEDGER_DOMAIN' && Status=='active'] | length(@)" --output text)" \
+    || { log "could not read the custom domains of $APP"; return 1; }
+  if [ "$linked" = 1 ]; then
+    healthy_on "https://$LEDGER_DOMAIN" "$tag"
+  else
+    log "$LEDGER_DOMAIN is not linked to $APP; skipping its health check"
+  fi
+}
+
 roll_back() {
-  local arn="$1" previous="$2" data_key="$3" operation
+  local arn="$1" previous="$2" data_key="$3" ledger_role="$4" operation
   log "rolling back to $previous"
-  operation="$(update_service "$arn" "$previous" "$data_key")"
+  operation="$(update_service "$arn" "$previous" "$data_key" "$ledger_role")"
   if wait_for_operation "$arn" "$operation"; then
     WORKER_STOPPED_ON=""
   else
@@ -292,7 +360,7 @@ roll_back() {
 }
 
 main() {
-  local account registry tag image arn previous data_key operation applied before total
+  local account registry tag image arn previous data_key ledger_role operation applied before total
   trap restore_worker EXIT
   trap 'exit 130' INT TERM
   account="$(aws_ sts get-caller-identity --query Account --output text)"
@@ -303,6 +371,7 @@ main() {
   [ -n "$arn" ] && [ "$arn" != "None" ] || fail "App Runner service $APP not found"
   previous="$(current_image "$arn")"
   data_key="$(aws_ kms describe-key --key-id "$DATA_KEY_ALIAS" --query KeyMetadata.Arn --output text)"
+  ledger_role="arn:aws:iam::${account}:role/${LEDGER_KEYS_ROLE}"
   if [ "$SKIP_MIGRATE" = 1 ]; then
     log "migrations skipped"
   else
@@ -320,16 +389,20 @@ main() {
     build_and_push "$registry" "$image" "$tag"
   fi
 
+  if [ "$SKIP_MIGRATE" != 1 ]; then
+    migrate_ledger || fail "ledger migrations failed; $tag is not deployed"
+  fi
+
   if [ "$SKIP_MIGRATE" != 1 ] && [ "$applied" != "$total" ]; then
     (cd "$ROOT" && bun install --frozen-lockfile --ignore-scripts >/dev/null)
     quiesce_worker "$arn" "$applied" "$before"
     migrate_to "$before" || fail "migrations failed; $tag is not deployed"
   fi
 
-  operation="$(update_service "$arn" "$image" "$data_key")"
+  operation="$(update_service "$arn" "$image" "$data_key" "$ledger_role")"
   [ -n "$operation" ] && [ "$operation" != None ] || fail "App Runner started no update for $tag"
   log "update operation $operation"
-  if wait_for_operation "$arn" "$operation" && healthy_at "$tag"; then
+  if wait_for_operation "$arn" "$operation" && healthy_at "$arn" "$tag"; then
     WORKER_STOPPED_ON=""
     log "deployed $tag"
     prune_images "$tag ${previous##*:}"
@@ -342,7 +415,7 @@ main() {
   fi
 
   if [ "$ROLLBACK_ON_FAILURE" = 1 ] && [ "$previous" != "$image" ]; then
-    roll_back "$arn" "$previous" "$data_key"
+    roll_back "$arn" "$previous" "$data_key" "$ledger_role"
   fi
   fail "deploy of $tag failed"
 }

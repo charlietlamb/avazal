@@ -7,6 +7,7 @@ ALARM_EMAIL="${ALARM_EMAIL:-charlie@avazal.com}"
 TOPIC="${TOPIC:-${APP}-alarms}"
 UPTIME_CHECK="${UPTIME_CHECK:-1}"
 UPTIME_HOST="${UPTIME_HOST:-api.avazal.com}"
+LEDGER_UPTIME_HOST="${LEDGER_UPTIME_HOST:-ledger.avazal.com}"
 UPTIME_PATH="${UPTIME_PATH:-/healthz/deep}"
 UPTIME_REGION=us-east-1
 UPTIME_CHECKERS='["us-east-1", "us-west-2", "eu-west-1"]'
@@ -136,21 +137,21 @@ ensure_queue_alarms() {
 }
 
 ensure_uptime_check() {
-  local id
-  id="$(aws route53 list-health-checks --query "HealthChecks[?HealthCheckConfig.FullyQualifiedDomainName=='$UPTIME_HOST' \
+  local host="$1" name="$2" id
+  id="$(aws route53 list-health-checks --query "HealthChecks[?HealthCheckConfig.FullyQualifiedDomainName=='$host' \
     && HealthCheckConfig.ResourcePath=='$UPTIME_PATH'].Id | [0]" --output text)"
   if [ -z "$id" ] || [ "$id" = None ]; then
-    id="$(change "$UPTIME_REGION" route53 create-health-check --caller-reference "${APP}-uptime-$(date +%s)" \
-      --health-check-config "$(jq -cn --arg host "$UPTIME_HOST" --arg path "$UPTIME_PATH" --argjson regions "$UPTIME_CHECKERS" '{
+    id="$(change "$UPTIME_REGION" route53 create-health-check --caller-reference "${name}-$(date +%s)" \
+      --health-check-config "$(jq -cn --arg host "$host" --arg path "$UPTIME_PATH" --argjson regions "$UPTIME_CHECKERS" '{
         Type: "HTTPS", FullyQualifiedDomainName: $host, ResourcePath: $path, Port: 443,
         RequestInterval: 30, FailureThreshold: 3, EnableSNI: true, Regions: $regions}')" \
       --query HealthCheck.Id --output text)"
     change "$UPTIME_REGION" route53 change-tags-for-resource --resource-type healthcheck --resource-id "$id" \
-      --add-tags "Key=Name,Value=${APP}-uptime" >/dev/null
+      --add-tags "Key=Name,Value=${name}" >/dev/null
     log "route 53 health check $id"
   fi
-  alarm "$UPTIME_REGION" "$(ensure_topic "$UPTIME_REGION")" "${APP}-uptime" \
-    "Server down: https://${UPTIME_HOST}${UPTIME_PATH} failing from Route 53 checkers for 3 minutes" \
+  alarm "$UPTIME_REGION" "$(ensure_topic "$UPTIME_REGION")" "$name" \
+    "Server down: https://${host}${UPTIME_PATH} failing from Route 53 checkers for 3 minutes" \
     --namespace AWS/Route53 --dimensions "Name=HealthCheckId,Value=$id" \
     --metric-name HealthCheckStatus --statistic Minimum --period 60 --evaluation-periods 3 \
     --threshold 1 --comparison-operator LessThanThreshold --treat-missing-data breaching
@@ -164,7 +165,8 @@ main() {
   ensure_crash_alarm "$topic" "$service"
   ensure_queue_alarms "$topic"
   if [ "$UPTIME_CHECK" = 1 ]; then
-    ensure_uptime_check
+    ensure_uptime_check "$UPTIME_HOST" "${APP}-uptime"
+    ensure_uptime_check "$LEDGER_UPTIME_HOST" "${APP}-ledger-uptime"
   else
     log "UPTIME_CHECK=0: no alarm fires when the server is down"
   fi
