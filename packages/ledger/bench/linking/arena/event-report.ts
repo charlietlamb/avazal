@@ -10,6 +10,7 @@ import {
   MEASURES,
   type RunRow,
   scoreEvent,
+  unscoredRows,
 } from "./event-score";
 import { arenaTier } from "./tiers";
 
@@ -113,12 +114,11 @@ const report = {
     offFocals: gold.moved.filter(({ to }) => focalSubjects.has(to)).length,
     ontoFocals: gold.moved.filter(({ from }) => focalSubjects.has(from)).length,
   },
-  unscoredRows: [...runs].flatMap(([name, byRepeat]) =>
-    [...byRepeat]
-      .filter(([, rows]) => rows.size < focals.length)
-      .map(
-        ([repeat, rows]) => `${name} r${repeat}: ${focals.length - rows.size}`
-      )
+  unscoredRows: unscoredRows(
+    runs,
+    [...new Set([...runs.keys(), ...Object.values(ROUTE)])],
+    repeats,
+    focals.length
   ),
   repeats,
   policies: {

@@ -5,6 +5,7 @@ import {
   goldOfWorld,
   healthyDecisions,
   scoreEvent,
+  unscoredRows,
 } from "./event-score";
 import { arenaTier } from "./tiers";
 
@@ -148,6 +149,14 @@ test("containment flips with direction and an unmapped relation is rejected", ()
   expect(() => moved("merged_as")).toThrow("no link-back relation");
 });
 
+test("relation names inherited from Object.prototype and production-only relations are rejected", () => {
+  for (const rel of ["constructor", "toString", "__proto__", "ships"]) {
+    expect(() =>
+      goldAsOf([{ from: "commit", to: "pr", rel, workItem: "w1" }], firstSeen)
+    ).toThrow("no link-back relation");
+  }
+});
+
 test("L1 dev moves exactly the two Slack links whose PRs open later", async () => {
   const { world } = await arenaTier("L1", "dev");
   const { moved } = goldOfWorld(world.inputs, world.truth.links);
@@ -192,6 +201,31 @@ test("a failed row or call is an error, never an abstention", () => {
   );
   expect([...healthy.keys()]).toEqual(["c"]);
   expect(scoreEvent([], healthy.get("c"), itemsOf).d1).toBe(true);
+});
+
+test("a repeat with no run file and a run with dropped rows are both reported", () => {
+  const full = new Map([
+    ["a", []],
+    ["b", []],
+  ]);
+  const runs = new Map([
+    [
+      "baseline",
+      new Map([
+        [1, full],
+        [2, new Map([["a", []]])],
+      ]),
+    ],
+    ["listwise", new Map([[1, full]])],
+  ]);
+  expect(
+    unscoredRows(runs, ["baseline", "listwise", "absent"], [1, 2], 2)
+  ).toEqual([
+    "baseline r2: 1",
+    "listwise r2: no run file",
+    "absent r1: no run file",
+    "absent r2: no run file",
+  ]);
 });
 
 test("an all-failed run scores zero, even on no-gold events", () => {

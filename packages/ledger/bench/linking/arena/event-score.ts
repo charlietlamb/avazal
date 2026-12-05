@@ -13,18 +13,18 @@ export interface SourcedLink extends GoldLink {
 export const MEASURES = ["legacy", "d1", "exactOnly"] as const;
 export type EventVerdict = Record<(typeof MEASURES)[number], boolean>;
 
-const LINK_BACK_REL: Readonly<Record<string, string>> = {
-  child_of: "contains",
-  contains: "child_of",
-  discusses: "refs",
-  fixes: "refs",
-  implements: "refs",
-  refs: "refs",
-  touches: "touches",
-};
+const LINK_BACK_REL: ReadonlyMap<string, string> = new Map([
+  ["child_of", "contains"],
+  ["contains", "child_of"],
+  ["discusses", "refs"],
+  ["fixes", "refs"],
+  ["implements", "refs"],
+  ["refs", "refs"],
+  ["touches", "touches"],
+]);
 
 const linkBackRel = (rel: string) => {
-  const back = LINK_BACK_REL[rel];
+  const back = LINK_BACK_REL.get(rel);
   if (!back) {
     throw new Error(`no link-back relation for a re-attributed "${rel}" link`);
   }
@@ -108,6 +108,24 @@ export const healthyDecisions = (
       .map(({ id, decisions }) => [id, decisions])
   );
 };
+
+export const unscoredRows = (
+  runs: ReadonlyMap<string, ReadonlyMap<number, ReadonlyMap<string, unknown>>>,
+  arms: readonly string[],
+  repeats: readonly number[],
+  focalCount: number
+) =>
+  arms.flatMap((name) =>
+    repeats.flatMap((repeat) => {
+      const rows = runs.get(name)?.get(repeat);
+      if (!rows) {
+        return [`${name} r${repeat}: no run file`];
+      }
+      return rows.size < focalCount
+        ? [`${name} r${repeat}: ${focalCount - rows.size}`]
+        : [];
+    })
+  );
 
 const edge = (target: string, relation: string) => `${target}\n${relation}`;
 
