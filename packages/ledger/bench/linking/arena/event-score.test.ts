@@ -158,11 +158,16 @@ test("relation names inherited from Object.prototype and production-only relatio
   }
 });
 
-test("L1 dev moves exactly the two Slack links whose PRs open later", async () => {
+test("L1 dev gold already holds the two late-PR links on the PRs, so none moves", async () => {
   const { world } = await arenaTier("L1", "dev");
   const { moved } = goldOfWorld(world.inputs, world.truth.links);
-  expect(world.truth.links).toHaveLength(48);
-  expect(moved.map(({ from, rel, to }) => [from, rel, to])).toEqual([
+  expect(world.truth.links).toHaveLength(53);
+  expect(moved).toEqual([]);
+  expect(
+    world.truth.links
+      .filter(({ to }) => to.startsWith("slack:"))
+      .map(({ fromSubject, rel, to }) => [fromSubject, rel, to])
+  ).toEqual([
     [
       "github:scenario-7102/field-map/pull/48",
       "refs",
