@@ -1,16 +1,19 @@
 # Linking program: where we are, what is wrong, and how we get to 95%
 
-Status: draft for Charlie's review, 2026-12-05. Docs only: no production code, no Jev or paid calls, and the confirm seal untouched. Every number below is either **measured** from committed run files (stored runs on `hoplite/linking-step-back--results` @ `49a99f4b`, the arena on `hoplite/ledger-linking` @ `f91e419e`) or marked **estimate**. The independent difficulties audit (thread `thr_89813bd92d20441cabd2c3cccb040026`, swarm evidence `sc_e3a469658f801976ba7b6033b85237c2bab823466d9044b6375686f965859c24`, `sc_8df083020f5f4a15534b2240a6e0c8d9f1954d9dae2890db4b7e905d4d8f2444`) is cited as "the audit".
+Status: draft for Charlie's review, 2026-12-05. No production code changes, no Jev or paid calls, and the confirm seal untouched. Every number below is either **measured** or marked **estimate**. Measured numbers come from the committed per-event scorer (`bench/linking/arena/event-score.ts`, `event-report.ts`) run over the stored runs on `hoplite/linking-step-back--results` @ `49a99f4b`. The independent difficulties audit (thread `thr_89813bd92d20441cabd2c3cccb040026`, swarm evidence `sc_e3a469658f801976ba7b6033b85237c2bab823466d9044b6375686f965859c24`, `sc_8df083020f5f4a15534b2240a6e0c8d9f1954d9dae2890db4b7e905d4d8f2444`) is cited as "the audit". The two audits of this doc's first draft are `sc_d46c07179ef7a40b8729e658b2c278889ca0c070062db93e9880347d8534e05b` (Opus) and `sc_f84482c756eb357222ca14f6977bbe22fc30f35c9e8943162287a2d7cb5f60e5` (Sol).
 
 ## The short answer
 
-- **Target (Charlie, 2026-12-05):** at least 95% of all events that flow in end up with entirely correct link decisions, including events that correctly get no link. This is measured on a realistic timeline replay with the real event mix, with a lower 95% bound, broken down per event type and ID-bearing vs ID-free.
-- **Today:** on the only benchmark every arm has run (L1/dev, 93 synthetic events), the baseline gets **72% of events right** (95% CI 62–81). Counting only exact PR/ticket links, it gets 69%. The best combination of existing arms gets 76% (CI 66–85). Nobody has measured the real event mix yet.
-- **Reachable?** At work-item level on the real mix, **probably yes**, but not provably today. Most real events are structural (commits, PR comments, deploys, ID-bearing PRs), and on 96% of L1 events at least one existing arm already got the decision right. The gap is choosing well, not finding candidates.
+- **Target (Charlie, 2026-12-05):** at least 95% of all events that flow in end up with entirely correct link decisions, including events that correctly get no link. This is measured on a realistic timeline replay with a lower 95% bound. **Every event type must also reach point ≥ 95% with a lower bound ≥ 0.90** (Charlie: "Add the floor").
+- **Today:** on the only benchmark every arm has run (L1/dev, 93 synthetic events), the baseline gets **69% of events right under the written rule (D1)** (95% CI 58–78). The best routing of existing arms gets 73%, but that route was picked on the same set, so 73 is in-sample. The older, looser "legacy" measure gives 72 and 76. No one has measured real events yet.
+- **Reachable?** Plausibly, at work-item level, but nothing today shows it. A hindsight selector that sees the gold and picks the best of 12 arms per event reaches 95% (D1) on L1. That is an **upper bound** for choosing among today's arms on this set, not a floor and not a forecast for real events. It does not rule out candidate problems on real data.
 - **Where it may not reach 95%:**
-  - ID-free Slack messages are at 56% today (CI 34–78). Their honest ceiling is likely 90–95%, set by how often two careful people agree.
-  - Strict exact-PR choice among sibling PRs reaches only 73% even when the judge is handed the right work item, so the system must fall back to the work item there.
-- **How long:** about 4–6 weeks of wall-clock time with 4–5 parallel threads. The first two weeks build a benchmark that can carry the claim. Until then, no number we have can show 95%.
+  - ID-free Slack-style messages are at 41% under D1 today (CI 22–66; 56% under legacy). Their ceiling is likely 85–95%, set by how often two careful people agree.
+  - Exact-PR choice among sibling PRs reaches only 73% even when the judge is handed the right work item, so the system must fall back to the work item there.
+  - Deploys may not have enough real events to pass the floor at all (D2).
+- **Data:** Avazal has no Slack or Linear. Real chat comes from a public developer chat whose threads discuss the same repo's PRs (recommended: the Lean community Zulip with `mathlib4`, D2.1). Tickets come from public Apache Jira joined to GitHub PRs. GitHub events come from Avazal's own history, plus Autumn's later.
+- **Spend:** paid labelling is capped at **$20–30** (Charlie). Most gold comes free from GitHub, Jira and Zulip structure. One cheap model labels only the ID-free strata, a second model checks a sample, and a human adjudicates only disagreements.
+- **How long:** about 4–6 weeks of wall-clock time with 4–5 parallel threads. The first two weeks build a benchmark that can carry the claim.
 
 ---
 
@@ -22,6 +25,7 @@ Status: draft for Charlie's review, 2026-12-05. Docs only: no production code, n
 |---|---|---|
 | Arena: as-of shortlist, approach contract, baseline, capped Jev runner, receipts | `packages/ledger/bench/linking/arena/*` | Merged into `hoplite/ledger-linking` (#1275, `d230ee69`) |
 | Bench tiers: conversation-rich L3, split-first Avazal L4, sealed confirm with a single-opening claim protocol | `bench/linking/arena/tiers.ts`, `corpora/*`, `confirm/*` | Merged (#1277, `f91e419e`) after several audit rounds; both auditors passed `d0ecf360` (`sc_195c0a66f6ff96ed54f940c53fb0426b4c546dcd4c010fe6ec3d0e65855f54cf`, `sc_7155f1d66e386e11fa7adc251ce7ae6be72f7142d3171c3d884ae7d7b361e559`) |
+| Per-event scorer (legacy, D1, exact-only), with tests and a report over stored runs | `bench/linking/arena/event-score.ts`, `event-report.ts` | This PR |
 | Five spikes: retrieval, judge shapes, context, structure, agentic | `bench/linking/approaches/*`, `docs/ledger/linking-spikes/*` | Open PRs (#1276, #1283, #1287 and others), not merged |
 | Step-back: one scoreboard over all arms, error buckets, oracle, recommended design | #1293, `docs/ledger/linking-spikes/step-back.md` | Open. Opus passed `b06a214d` (`sc_86ab824447ec402659118e761173664f7f8b46bcd3136f6f1f36f28f518aa2b9`) |
 | Dev gold adjudication | #1292 | Open. At `d250c985` it **failed both auditors** (relation-blind "acceptable" forgiveness; a twin rule that credits visibly closed decoys). Opus passed the revised head `5ef1e6ac` (`sc_23d029dcaae1aa97b074ddca4638cd514f13bbf24028ca97e2d34fecefedae9c`) |
@@ -31,29 +35,49 @@ Status: draft for Charlie's review, 2026-12-05. Docs only: no production code, n
 
 ### A2. Today's numbers, honestly
 
-L1/dev: 93 focal events, 48 gold exact links (40 ID-free, 8 ID-bearing), 44 gold work items. The mean of three live repeats on the fixture gold, with zero failed rows and zero failed calls. Per-event accuracy is computed by `stepback/program-ablate.ts` (scratch, from stored runs, $0). "Lenient" credits a work-level pick in the right work item. "Strict" needs the exact edge set.
+L1/dev has 93 focal events, 48 gold exact links (40 ID-free, 8 ID-bearing) and 44 gold work items. The numbers are three live repeats on the fixture gold, with zero failed rows and zero failed calls.
 
-| Arm | Exact P/R | Work P/R | Per-event lenient / strict | Slack ID-free events (21) | No-gold events (51) |
+**Three per-event measures, defined in D1 and implemented in `event-score.ts`:**
+- **D1** is the headline from now on. An exact link must be a gold edge. A work-level link must land in a gold work item with that item's gold relation. Every gold link must be covered by one of those. Any extra link outside the gold items is an error.
+- **Legacy** is the measure behind the first draft's 72/76. Any link, exact or work-level, gets credit when it lands in a gold work item with a gold relation. So an exact pick of the wrong sibling PR counts as right.
+- **Exact-only** needs exactly the gold edge set and no work-level links at all.
+
+| Arm | D1 (headline) | Legacy | Exact-only | Slack ID-free (21), D1 / legacy | No-gold (51) |
 |---|---|---|---|---|---|
-| baseline (semantic+manifest+judgeall) | 65/67 | 70/70 | **72 / 69** | 56 | 76 |
-| listwise (pick one or none) | 65/58 | 70/59 | 71 / 68 | 71 | 81 |
-| judge-pairwise | 59/74 | 65/79 | 70 / 66 | 51 | 70 |
-| retrieval-dense@5 | 40/72 | 51/81 | 56 / 47 | 65 | 54 |
-| structure-full-exact | 56/62 | 56/75 | 63 / 57 | 67 | 59 |
-| agentic-cascade | 48/47 | 68/67 | 48 / 61 | 32 | 78 |
-| context-plain | 46/8 | 44/14 | 52 / 53 | 29 | 92 |
-| **route: structure for ID-bearing, listwise for ID-free** (stored runs) | 69/71 | 74/73 | **76 / 73** | 71 | 80 |
-| any arm right (oracle selector, loose upper bound) | 87 exact recall | 95 work recall | **96 / 93** | — | — |
+| baseline (semantic+manifest+judgeall) | **69.2** | 72.4 | 69.2 | 41.3 / 55.6 | 76.5 |
+| listwise (pick one or none) | 68.1 | 71.3 | 68.1 | 57.1 / 71.4 | 81.0 |
+| structure-flat | 69.5 | 71.7 | 41.6 | 63.5 / 73.0 | 75.8 |
+| judge-pairwise | 66.7 | 69.9 | 38.4 | 36.5 / 50.8 | 69.9 |
+| structure-full-exact | 62.0 | 63.4 | 32.3 | 61.9 / 66.7 | 58.8 |
+| listwise-companion | 60.2 | 63.1 | 60.2 | 42.9 / 55.6 | 98.0 |
+| context-plain | 52.3 | 52.3 | 52.3 | 28.6 / 28.6 | 92.2 |
+| retrieval-dense@5 | 47.3 | 56.3 | 47.3 | 46.0 / 65.1 | 54.2 |
+| agentic-cascade | 46.2 | 48.0 | 46.2 | 23.8 / 31.7 | 78.4 |
+| **route: structure-full-exact for ID-bearing, listwise for ID-free** (in-sample) | **73.1** | 76.3 | 66.7 | 57.1 / 71.4 | 80.4 |
+| any arm right per event (hindsight, gold-aware upper bound) | 95.0 | 96.1 | 84.9 | 84.1 / 88.9 | 100 |
 
-Confidence intervals are two-sided 95% Clopper–Pearson:
-- baseline per-event: 67/93 → 62–81
+All cells are percentages of events: the mean over three repeats. `event-report.ts` also prints the per-repeat counts, for example baseline D1 64/65/64 and route D1 68/67/69 of 93.
+- **Legacy cross-check:** both auditors' replays reproduce the legacy columns for baseline, route and any-arm.
+- **Agentic rows:** they are lower here than in Opus's replay. The committed scorer also checks the relation of work-level links, and agentic emits the right target with the wrong relation about 12 times per run.
+
+**Intervals** are two-sided 95% Clopper–Pearson on one representative repeat, since repeats agree within ±1 event:
+- baseline D1: 64/93 → 58–78
+- route D1: 68/93 → 63–82
+- baseline legacy: 67/93 → 62–81
+- Slack ID-free baseline D1: 9/21 → 22–66
 - baseline exact precision: 32/50 → 49–77
 - baseline exact recall: 32/48 → 52–80
-- Slack ID-free per-event: 12/21 → 34–78
 
-Repeat spread is ±2 points. **Every interval is far wider than the gaps between arms.** No arm can be shown better than the baseline on this set except by large margins.
+The three repeats are not pooled into 279 independent trials. Repeats share events, so pooling would overstate certainty. **Every interval is far wider than the gaps between arms.** No arm can be shown better than the baseline on this set except by large margins.
 
-The "adjudicated" 86/69 and 90/59 are **not** results. The audit re-derived them step by step. Raw 65/67 becomes 63/75 after dropping 6 gold links, then 63/68 after adding 4 required ones. It reaches 85/68 only by deleting 39 "acceptable" picks from the precision denominator, 27 of them wrong `implements` edges, and then 86/69 by the twin rule. The twin rule's premise is false: the abandoned PR's close is visible at all four regression Slack focals (`sc_8df083020f5f4a15534b2240a6e0c8d9f1954d9dae2890db4b7e905d4d8f2444`, `sc_ec4287b01c0503d0cbc53f05e4758d5502b51611d0b08e029b489e3d642df274`).
+The route and the any-arm row were both chosen after seeing L1/dev results:
+- The route's 73 is in-sample, and the gain over baseline (+4) is inside the noise.
+- The any-arm row picks, for each event, any arm that happened to be right, using the gold. It says how much the existing arms disagree in useful ways, not what a real selector can reach.
+
+The "adjudicated" 86/69 and 90/59 are **not** results. The audit re-derived them step by step:
+- Raw 65/67 becomes 63/75 after dropping 6 gold links, then 63/68 after adding 4 required ones.
+- It reaches 85/68 only by deleting 39 "acceptable" picks from the precision denominator, 27 of them wrong `implements` edges.
+- It reaches 86/69 by the twin rule. The rule's premise is false: the abandoned PR's close is visible at all four regression Slack focals (`sc_8df083020f5f4a15534b2240a6e0c8d9f1954d9dae2890db4b7e905d4d8f2444`, `sc_ec4287b01c0503d0cbc53f05e4758d5502b51611d0b08e029b489e3d642df274`).
 
 Older large-n numbers (#1240, confirm split, frozen config):
 - PR→ticket two-key: 419/419, lower bound 0.993.
@@ -103,100 +127,141 @@ The benchmark adds errors of its own:
 
 | Bottleneck | Evidence | Cost today | Fix (Part D) |
 |---|---|---|---|
-| **Benchmark too small to decide anything** | 93 events, 48 links. Per-event CI is ±10 points, while the arms differ by 1–5 | Every "improvement" is noise. No arm reaches a 95% lower bound at any coverage | Benchmark v2, sized below (D2) |
-| **Labels written by the bench author, then edited after seeing results** | #1292 failed both auditors at `d250c985`. The 40% gold-error share | Inflated numbers (86/69), lost trust, re-audits | Two independent labelers plus human adjudication, and a written scorer spec frozen before results (D2, D3) |
-| **Scorer churn** | Same-work credit (#1240, corrected), "acceptable" forgiveness and twin rewriting (#1292), relation rewriting (step-back overlay) | Four scoring regimes in two weeks. Numbers aren't comparable across PRs | One scorer spec, versioned. Changes need both auditors and a full rescore (D3) |
-| **Audit and seal process cost** | #1277 went through several FAIL/PASS rounds on the claim protocol before passing; #1292 failed both auditors, then needed a revision. Confirm files committed in #1240 | Days of audit cycles; one held-out split spent | Seal by time window on real data, committed hash, open once (D2). Audits focus on the scorer spec and gold, which are where the damage was |
-| **Real data for the hard class** | Avazal GitHub snapshot: 1,211 PRs, 3,079 commits, 588 PR comments, 1,102 cross-refs, but 12 issues and **no Slack, Linear, deploy or review events** | ID-free Slack, the hardest class, has no real data | Avazal's own Slack and Linear (decided), human-labelled, after Charlie confirms access (D2.0) |
-| **Spend custody** | Arena caps: $1.50 per approach, $10 incremental. #1240 used $5.19 of a $25 cap; one earlier run's spend unknown | Jev itself is cheap. Labeling with two frontier models is not within the caps | Per-stage caps (D6). Labeling spend flagged for approval |
+| **Benchmark too small to decide anything** | 93 events, 48 links. Per-event CI is ±10 points, while the arms differ by 1–5 | Every "improvement" is noise. No arm reaches a 95% lower bound at any coverage | Benchmark v2, sized below (D1, D2) |
+| **Labels written by the bench author, then edited after seeing results** | #1292 failed both auditors at `d250c985`. The 40% gold-error share | Inflated numbers (86/69), lost trust, re-audits | Structural gold where it exists, independent model labels plus human adjudication elsewhere, and a frozen scorer (D2, D3) |
+| **Scorer churn, and a written rule the scorer didn't follow** | Same-work credit (#1240, corrected), "acceptable" forgiveness and twin rewriting (#1292), relation rewriting (step-back overlay). The first draft of this doc wrote D1 but scored legacy (`sc_d46c07179ef7a40b8729e658b2c278889ca0c070062db93e9880347d8534e05b`, `sc_f84482c756eb357222ca14f6977bbe22fc30f35c9e8943162287a2d7cb5f60e5`) | Numbers aren't comparable across PRs | One committed scorer with named measures and tests. Changes need both auditors and a full rescore (D3) |
+| **Audit and seal process cost** | #1277 went through several FAIL/PASS rounds on the claim protocol before passing; #1292 failed both auditors, then needed a revision. Confirm files committed in #1240 | Days of audit cycles; one held-out split spent | Seal by time window on real data, committed hash, labels held outside experimenter threads, open once (D2) |
+| **Real data for the hard classes** | Avazal GitHub snapshot: 1,211 PRs, 3,079 commits, 588 PR comments, 1,102 cross-refs, but 12 issues. **Avazal has no Slack or Linear** | ID-free chat and tickets have no in-house real data | Public chat and ticket sources joined to their GitHub repos (D2.1) |
+| **Spend custody** | Arena caps: $1.50 per approach, $10 incremental. #1240 used $5.19 of a $25 cap; one earlier run's spend unknown | Labelling is capped at $20–30 total | Structural gold first; model labels only where no structure exists (D2.3) |
 | **Production wiring gap** | Arena approaches live in `bench/`. Production 4b.1 (#1288) is merged to `main`, but 4b.2 (scoring, shortlist) and 5b (judge) aren't started | Bench wins don't reach users. The production linker at `d31a54f` concatenates threads | Each stage's winner ports behind the existing ports (`LinkJudge`, scored rules), with a bench-vs-prod parity test (D6.3) |
 
 ## Part D. How we get to 95%
 
 ### D1. Target definition (fixed before any result)
 
-**Headline metric: per-event accuracy (lenient).**
-- **Unit:** every event in a timeline replay, linked at its own as-of time with only what was visible then. This covers Slack messages and replies, PRs, commits and pushes, reviews and PR comments, deploys, tickets and ticket status changes.
+**Headline metric: per-event accuracy under D1.**
+- **Unit:** every event in a timeline replay, linked at its own as-of time with only what was visible then. Events are chat messages and replies, PRs, commits and pushes, reviews and PR comments, deploys, tickets and ticket status changes.
 - **Emitted links:** every non-abstained link the system would write: `extracted`, `inferred` at or above its rule's `show` bar, and `auto`. `mentions` and `replies_to` are structural context and are checked by the deterministic tests, not by this metric.
-- **When an event is correct:** every emitted link has the right relation and a target that is the gold target, or a work item that contains it (for a work-level link). No gold link is missed.
+- **When an event is correct (D1), all three must hold:**
+  1. Every exact link is a gold edge, with the right target and relation.
+  2. Every work-level link points into a gold work item, with a relation that item has in gold.
+  3. Every gold link is covered, either by its exact edge or by a work-level link to its work item with its relation.
+
+  Any extra link that fails 1 or 2 makes the event wrong. A redundant work-level link to a gold item next to the right exact link is allowed. An exact pick of a sibling PR is wrong under D1, even though the sibling is in the gold item.
 - **Events with no gold:** correct only when nothing is emitted. Suggestions below `show` don't count.
-- **Abstention:** allowed. On an event with gold, abstaining is a miss. Labelers may mark an event `ask` (a careful human with the as-of view can't decide). On such an event, abstaining is correct and any link is wrong.
+- **Abstention:** allowed. On an event with gold, abstaining is a miss. Labellers may mark an event `ask` (a careful human with the as-of view can't decide). On such an event, abstaining is correct and any link is wrong.
 
-The claim and how it is reported:
-- **Claim:** headline per-event accuracy is at least 95%, with a one-sided 95% lower bound of at least 0.95. Threads are correlated, so the bound uses a cluster bootstrap by thread/PR alongside Clopper–Pearson, and the lower of the two is reported.
-- **Reported alongside, not gated:**
-  - **Strict per-event accuracy:** the exact edge set must match, with no work-level credit.
-  - **Per-link precision and recall:** at work and exact level, per relation class.
-  - **Human-agreement ceiling:** labeler agreement before adjudication, per stratum.
-- **Breakdowns:** per event type × ID-bearing/ID-free. Each must show its point estimate and bound.
+**Reported alongside, not gated:**
+- **Legacy** (any link credited by its work item) for comparison with older numbers.
+- **Exact-only:** the exact gold edge set, with no work-level links.
+- **Per-link precision and recall:** at work and exact level, per relation class.
+- **Human-agreement ceiling:** labeller agreement before adjudication, per stratum.
 
-**Guardrail (proposal for Charlie).** Commits are about half of real GitHub events and are nearly all structural. A 95% headline could therefore hide a 60% Slack class. Proposal: each event-type stratum must also reach point ≥ 95% and lower bound ≥ 0.90. When a stratum misses, the headline is reported with that stratum named, and its links stay suggestions.
+**The claim:**
+- **Headline:** the one-sided 95% lower bound of the weighted per-event accuracy is at least 0.95.
+- **Weights:** stratum accuracies are combined with weights fixed in stage 0 before any v2 result, so stratum top-ups can't move the headline. Proposed weights, from Avazal's GitHub mix plus an assumed chat and ticket share: commit 35, PR 15, comment/review 10, deploy 5, chat ID-bearing 5, chat ID-free 20, ticket 10. Charlie may change them until stage 0 freezes them.
+- **Bound:** a stratified cluster bootstrap by thread, topic or PR, alongside Clopper–Pearson. The lower of the two is reported.
+- **Per-type floor (decided):** every gated event type must reach point ≥ 95% and lower bound ≥ 0.90 on the same evidence. A type that misses the floor, or lacks the events to test it, is named in the claim. Its links stay suggestions, never `auto`.
 
-**Benchmark size needed** (one-sided 95% Clopper–Pearson, computed with `cp.py`). "Expected" assumes the true rate is observed exactly. "Planning" adds 80% power.
+**Gated strata** (8): commit, PR ID-bearing, PR ID-free, comment/review, deploy, ticket, chat ID-bearing, chat ID-free.
 
-| True rate | Bound ≥ 0.95: expected / planning n | Bound ≥ 0.90: expected / planning n |
-|---|---|---|
-| 99% | 93 / 130 | 29 / 50 |
-| 98% | 124 / 260 | 46 / 70 |
-| 97.5% | 208 / 390 | 46 / 80 |
-| 97% | 311 / 630 | 46 / 90 |
+**Sample size.** Exact one-sided Clopper–Pearson, 80% power, from `cp.py` and `floor.py` (scratch; they move into `bench/linking/gates.ts` in stage 0).
 
-Planning assumes the true per-event rate is 97.5% and the design effect for thread correlation is about 2:
-- **Headline:** 390 × 2 ≈ **800 events** per split, rounded up to **1,200**.
-- **Each stratum:** ≥ 80 × 1.5 ≈ **130 events**.
-- **Per-link class P/R** (secondary): 260 links per relation class at 98%. Rare classes (`follow_up_of`, `touches`, revert) get synthetic L2 support and are reported with their wider bounds, not gated.
+| True rate | Headline bound ≥ 0.95 (n) | Floor: point ≥ 95% and bound ≥ 0.90 (n) | Floor power at n = 130 effective |
+|---|---|---|---|
+| 99% | 130 | 50 | 1.00 |
+| 98% | 260 | 70 | 0.98 |
+| 97.5% | 390 | 80 | 0.95 |
+| 97% | 630 | 90 | 0.90 |
+| 96% | — | 140 | 0.73 |
 
-The step-back doc's 181 at 98% used a stricter rounding of expected errors. The planning column here supersedes it, because without power a true 98% system fails the bound about half the time.
+These n are **independent** events. Chat replies in one topic and commits in one PR are correlated, so:
+- **Design effect:** planning assumes about 1.5 per stratum, with at most 3 events per thread or topic and 5 per PR.
+- **Per stratum:** 200 events per split per gated stratum, about 130 effective. That gives 90% floor power at a true 97% and 73% at 96%.
+- **Headline:** 8 strata × 200 = 1,600 events per split, more than the 390 × 1.5 the headline needs.
+
+This is power under the stated independence and design-effect assumptions, not proof. The real design effect is measured on dev v2, and the sizes are raised before test and confirm are cut if it is higher.
 
 ### D2. Benchmark v2
 
-| Split | Window | Events | Use |
-|---|---|---|---|
-| dev | Real history up to T1, plus synthetic L2–L3 for rare families | ~1,200 natural-mix plus stratum top-ups to ≥ 130 each | Iterate freely |
-| test | T1–T2, later in time, same sources | ~1,200 plus top-ups | Read only at stage gates (D5) |
-| confirm (sealed) | T2–T3, the latest window, built and hashed now, opened once | ~1,200 plus top-ups | Final claim, frozen config |
+#### D2.1 Sources (Avazal has no Slack or Linear)
 
-**Sources, by event type:**
+Researched 2026-12-05. Nothing has been downloaded.
 
-| Event type | Real source | Labels |
+| Source | Licence | Size | Gold links | Match to our events | Use |
+|---|---|---|---|---|---|
+| **Lean community Zulip** (`mathlib4`, `PR reviews` streams), [public archive](https://leanprover-community.github.io/archive/), joined to `leanprover-community/mathlib4` on GitHub | Web-public archive with no stated licence. mathlib4 code is Apache-2.0 | `mathlib4` 6,722 topics, `PR reviews` 2,786 topics (archive index). About two-thirds of PR-review topic titles cite a PR number (14 of the first 15) | **Free topic-level silver gold:** the PR number in the topic title. ID-bearing messages that cite `#N` are free. ID-free messages inside a PR topic get "continues the topic's PR?" from the model labeller | **Closest real match:** a team chatting about its own repo's PRs, in threads, with ID-free continuations and topic drift. Differences: open-source, a maths domain, and topic titles that would leak the ID, so the as-of view must hide the title | **Primary for chat (both strata)** |
+| rust-lang Zulip (`t-compiler` and others), public archive via [`rust-lang/zulip_archive`](https://github.com/rust-lang/zulip_archive), joined to `rust-lang/rust` | Web-public with no stated licence | Not measured (archive site moved) | Same as above | Same shape, more software-like vocabulary | Backup chat source |
+| Software Slack chats, disentangled ([Chatterjee et al., MSR '20](https://doi.org/10.1145/3379597.3387493), [repo](https://github.com/preethac/Software-related-Slack-Chats-with-Disentangled-Conversations)) | No licence file; collected with channel admins' permission | 38,955 conversations, 437,893 messages (python, clojure, elm) | None: Q&A help channels with no repo of their own | Q&A help, not a team's work | Hard negatives (no-gold chat) only |
+| DISCO Discord chats ([Subash et al., MSR '22](https://doi.org/10.1145/3524842.3528018), [Zenodo](https://zenodo.org/records/5909202)) | Zenodo "Other (Open)" | 28,712 conversations, 1.5M messages (Python, Go, Clojure, Racket) | None | Q&A | Hard negatives only |
+| Gitter live chat ([Shi et al., FSE '21](https://arxiv.org/abs/2107.05823), [repo](https://github.com/LiveChat2021/LiveChat), MIT; ISPY 750 labelled dialogs) and GitterCom ([Parra et al., MSR '20](https://par.nsf.gov/servlets/purl/10220039), 10,000 messages with purpose labels) | MIT (LiveChat repo); GitterCom not checked | 173K dialogs from 8 communities; 10K messages | Issue–solution pairs and message purposes, not code links. Rooms map to GitHub repos, so `#N`/URL messages give ID-bearing gold | Mostly user Q&A | Not used, unless Zulip falls through |
+| **Public Jira Dataset** ([Montgomery et al., MSR '22](https://doi.org/10.1145/3524842.3528486), [Zenodo v7](https://zenodo.org/records/15719919)), joined to `apache/*` GitHub PRs | **CC BY 4.0**, anonymised | 16 Jiras, 2.7M issues, 9M comments, 1M issue links (5.8 GB) | **Free structural gold:** Apache PR titles carry the Jira key (`KAFKA-1234: …`), so ticket↔PR is deterministic. Masking the key gives an ID-free PR→ticket probe | Real tickets, status changes and comments, and PRs that implement them | **Primary for tickets** and PR→ticket |
+| SEOSS 33 ([Rath & Mäder 2019](https://doi.org/10.1016/j.dib.2019.104005)) | **CC BY-NC-ND 4.0** | 33 projects, issues, commits, trace links | Heuristic trace links | Good | **Excluded:** non-commercial licence |
+| Issue–commit link recovery sets: [Hybrid-Linker](https://github.com/MalihehIzadi/hybrid-linker) (ICSME '21, [data CC BY 4.0](https://zenodo.org/records/5067833), 12 projects), [EALink](https://github.com/KDEGroup/EALink) (ASE '23, 6 projects), [one-to-many benchmark](https://doi.org/10.5281/zenodo.14988703) (2025) | CC BY 4.0 / unstated / Zenodo | 12 / 6 / 4-language projects | Issue IDs in commit messages, removed for the task | Commit→ticket only, with artificially masked IDs | Optional cross-check for the commit→ticket ID-free probe, not gated |
+| **Avazal GitHub** (`charlietlamb/avazal`) | Own data | 1,211 PRs, 3,079 commits, 588 comments, 1,102 cross-refs, Actions deploy runs | Free: sha, branch, `#N`, URLs, closing keywords, merge and deploy shas | Exactly our product's GitHub events | **Primary for commit, PR, comment/review, deploy** |
+| **Autumn GitHub** (`useautumn/autumn`, private, connected as a Hoplite project) | Autumn's data, with its consent | Not measured (the repo is private to this token) | Same structural cues as Avazal | A second real company. Adds org diversity to the GitHub strata | Added in stage 1 after a read-only size check |
+| Autumn Slack | Needs an export from Charlie with Autumn's consent | Unknown | Labelled like Zulip | Slack to-do lists, which may not resemble discussion | Optional held-out "company Slack" sanity stratum. Not primary, not gated |
+
+**Recommendation:** the Lean community Zulip is the primary source for ID-free chat, with the rust-lang Zulip as backup. Synthetic L3 only supplements rare families (topic switches, `ask`), is reported separately and is never pooled into the real headline.
+
+**Before any pull (stage 1):**
+- Confirm the Zulip archives' terms allow internal evaluation use.
+- Store only pointers and hashes in the repo, never raw message text.
+- Get Autumn's consent before touching its data.
+
+#### D2.2 Splits
+
+Each source is replayed as its own timeline and cut into three time windows: dev (oldest), test, and confirm (latest, built and hashed in stage 1, opened once at stage 5). Within one org, windows can't be org-disjoint, so separation is defined per source:
+- **No thread or topic, PR, issue or work item spans two splits.** Events whose thread or PR crosses a boundary are dropped, and there is a two-week buffer between windows.
+- **No gold target in a later split is visible in an earlier one,** except as history that the as-of view already shows.
+- **Machine checks:** every gold target is visible at its event's as-of time, plus the separation rules above. The five-word shingle check stays for synthetic data only, since real people repeat phrases.
+- **Top-ups:** events added to a stratum to reach 200 count only for that stratum's floor. The headline uses the frozen weights (D1), so top-ups can't move it.
+- **Confirm custody:** from stage 1, confirm labels are produced by a labelling thread that runs no experiments. They are stored sealed, with only the hash committed. Experimenter threads never read raw confirm labels or confirm events, and only the claim protocol from #1277 opens them.
+
+#### D2.3 Labels within $20–30
+
+| Stratum (per split) | Gold source | Paid labels |
 |---|---|---|
-| PR, PR→PR (`refs`, `follow_up_of`, revert, "stacked on") | `charlietlamb/avazal` (1,211 PRs; 390 cite `#N` or a URL) | Cheap: structural cues give candidates. Both labelers confirm the relation |
-| commit/push | 3,079 commits on PR branches | Almost all structural (sha/branch). Sampled at the natural rate |
-| PR comment / review | 588 comments (reviews must be added to the snapshot query) | Cheap |
-| deploy | GitHub Actions runs of `deploy-server.yml` / `deploy-web.yml` (to add to the snapshot) | Ships edges from the sha. ID-free deploy notes are synthetic L2 |
-| Slack message / reply | **Avazal's own Slack workspace only** (decided 2026-12-05: Avazal-org data, never another customer's), a redacted export of named channels for the dated windows | Human-labelled (the hardest class). Synthetic L3 supplements rare families only |
-| ticket / status change | **Avazal's own Linear** (GitHub has only 12 issues) | Human-labelled. Synthetic supplements rare families |
+| commit, PR ID-bearing, comment/review, deploy (Avazal, later Autumn) | Deterministic: sha, branch, `#N`, URLs, closing keywords, merge and deploy shas, `Refs`, revert, "Duplicate of" | None. A 5% sample is spot-checked by the cheap model for parser bugs |
+| ticket (Apache Jira + GitHub) | Deterministic Jira key ↔ PR | None, apart from the same 5% spot check |
+| chat ID-bearing (Zulip) | `#N` or URL in the message | None, apart from the same 5% spot check |
+| **chat ID-free** (Zulip) | Topic PR as silver gold. The cheap model decides continues / off-topic / `ask` / other target | **200 × 3 splits** |
+| **PR ID-free** (Avazal follow-ups without IDs; Apache PRs with the key masked) | Masked key or adjudicated cross-ref as silver gold. The model confirms | **200 × 3 splits** |
 
-**Dependency D2.0 (Charlie confirms before any data is pulled):**
-- the channel and project list
-- the date windows
-- the redaction rules
-- who labels and adjudicates
-- whether Avazal text may go to the two third-party labeling models
+Spend, estimated at about $0.005–0.01 per event for a cheap model with a 4–6k-token as-of view, and about $0.04 for a stronger model:
+- **Cheap model (one model family, never Jev):** about 1,200 ID-free events, about $6–12.
+- **Second-model check:** a stronger model from another family on a 20% random sample (about 240 events), about $8–10.
+- **Spot checks of structural gold:** about $2.
+- **Re-runs and contingency:** the rest, up to the $30 cap.
+- **Human adjudication:** only disagreements, that is cheap model vs silver gold, plus cheap model vs second model on the sample. Expect 15–25% of the 1,200, about 200–300 events and 4–6 hours. Charlie or a named delegate does it.
 
-Until then, stage 1 builds the GitHub part and the tooling only.
+**What it buys:** 8 strata × 200 events per split. That is about 130 effective events per stratum: 90% floor power at a true 97%, and the headline needs only about 590.
 
-**Labeling protocol:**
-1. **Unit and guide.** The unit is (event, as-of view). A written labeling guide is committed before labeling. It holds the relation definitions from the link model, the work-level vs exact rule, `none`, and `ask`. It includes worked examples for twins, ticket-vs-PR, companion PRs, follow-ups and reverts.
-2. **Two independent labelers from different model families.** For example Claude Opus and GPT; never Jev, which is the system under test. Each sees only the event and its as-of view, never a linker output.
-3. **Human adjudication.** Charlie or a named delegate adjudicates every disagreement, plus a 10% random sample of agreements to measure labeler error.
-4. **The ceiling.** Per-event agreement before adjudication (with Cohen's κ per stratum) is published as the human-agreement ceiling. The 95% claim is stated on adjudicated gold, with the ceiling beside it.
-5. **Ambiguous events.** An event where both labelers and the adjudicator disagree on the exact target, but agree on the work item, is labelled at work level. Strict accuracy excludes it from its numerator and denominator and says so.
+**Strata that stay under-powered or at risk:**
+- **Deploy:** only Avazal's and Autumn's own Actions runs exist. If either window has fewer than 200 deploys, the stratum is reported with its wider bound and named in the claim. It can't pass the floor without the events.
+- **PR ID-free:** natural ID-free PR→PR and PR→ticket links are rare. The Apache masked-key probe fills the count, but it is semi-synthetic and labelled as such.
+- **Chat ID-free:** two labels (one model plus adjudication) on 80% of events, and three on the 20% sample. Label noise there is measured on the sample, not removed. If agreement is below 95%, the floor may be unreachable by construction (D7).
+- **Rare relation classes** (`follow_up_of`, revert, `touches`) are reported per link with wide bounds and not gated.
+
+**Labelling protocol:**
+1. **Guide.** The unit is (event, as-of view). A written labelling guide is committed before labelling. It holds the relation definitions from the link model, the D1 work-level vs exact rule, `none`, and `ask`, with worked examples for twins, ticket-vs-PR, companion PRs, follow-ups and reverts.
+2. **Blind.** Labellers see only the event and its as-of view, never a linker output. The Zulip topic title is hidden whenever it carries the ID.
+3. **Adjudicate.** Disagreements go to the human. The human's decisions on the 20% sample measure the cheap model's error, and that is published as the agreement ceiling per stratum.
+4. **Ambiguous events.** An event whose exact target the adjudicator can't settle, but whose work item is clear, is labelled at work level.
 
 **Rules:**
-- **Gold and scorer changes after results are seen** need a written reason, both auditors' PASS, and a full rescore of every leaderboard row. The same applies to the scorer itself.
-- **Fixtures are checked by machine:** every gold target is visible at the event's as-of time, and no split shares an org, thread, PR or five-word shingle with another.
+- **Gold and scorer changes after results are seen** need a written reason, both auditors' PASS, and a full rescore of every leaderboard row.
 - **Reproducibility:** every run commits its per-row run file, its receipt (git head, corpus hash, scorer version, model id, spend) and its seed. The results branch pattern from #1293 becomes the rule.
 
 ### D3. Scorer spec
 
-Written and frozen as `bench/linking/arena/SCORER.md` plus `arena/event-score.ts` before any v2 result. It covers:
+`bench/linking/arena/event-score.ts` (committed in this PR, with tests) is the per-event scorer. Stage 0 freezes it with `arena/SCORER.md` before any v2 result and adds:
 - **Relation canonicalisation:** aliases and inverses per the link model, so `fixes` becomes `implements`. There is no relation forgiveness.
 - **Levels:** work-level credit only through gold membership as of the event, never through a "twin" or "acceptable" list.
-- **Abstention and `ask`:** as defined in D1.
+- **`ask` and weights:** `ask` events as in D1, and the frozen stratum weights.
 - **As-of visibility:** a gold target invisible at as-of is a fixture error and fails the build.
-- **Strict and lenient per-event**, and per-link P/R per class.
-- **Bounds:** Clopper–Pearson plus a cluster bootstrap by thread/PR.
+- **Per-link P/R** per class.
+- **Bounds:** Clopper–Pearson plus the stratified cluster bootstrap.
 
 **Error attribution built into the harness.** Every wrong event gets exactly one stage, assigned in pipeline order by `arena/attribute.ts`:
 1. **extraction:** a deterministic cue was missed.
@@ -223,44 +288,46 @@ The design adds the step-back §6 recommendations one at a time. Every "expected
 
 | # | Component | Literature / practice | Moves which bucket | Evidence | Expected effect |
 |---|---|---|---|---|---|
-| 1 | **Structural first:** keys, URLs, `Refs`, `Duplicate of`, `This reverts`, "Follow-up to", merge/deploy shas, thread keys written as links and candidates before any model | Explicit conventions (plan §5.1) | candidate (refs 0/12), extraction | Structure arms 100% recall on adjudicated ID-bearing links. 4 of baseline's 7 retrieval misses are these cues | Removes ~4 link errors per run on L1. Natural mix: the bulk of commit/PR events correct at ≥ 99% |
-| 2 | **One decision per message, thread as context**, plus a "continues the thread's work?" Noul | Cognition "share context, not merged inputs" ([post](https://cognition.ai/blog/dont-build-multi-agents)); linking-research §1 | judge FP on off-topic replies, topic switches | Thread-as-source: 15/15 off-topic and 15/15 switches wrong. Message-alone: 0/30 continuations | On synthetic L3 Slack, up to 30 of 150 events flip to correct (estimate). Largest single lever for Slack |
+| 1 | **Structural first:** keys, URLs, `Refs`, `Duplicate of`, `This reverts`, "Follow-up to", merge/deploy shas, thread keys written as links and candidates before any model | Explicit conventions (plan §5.1) | candidate (refs 0/12), extraction | Structure arms 100% recall on adjudicated ID-bearing links. 4 of baseline's 7 retrieval misses are these cues | Removes ~4 link errors per run on L1. Structural strata near 99% |
+| 2 | **One decision per message, thread as context**, plus a "continues the thread's work?" Noul | Cognition "share context, not merged inputs" ([post](https://cognition.ai/blog/dont-build-multi-agents)); linking-research §1 | judge FP on off-topic replies, topic switches | Thread-as-source: 15/15 off-topic and 15/15 switches wrong. Message-alone: 0/30 continuations | Up to 30 of 150 synthetic L3 events flip to correct (estimate). Largest single lever for chat |
 | 3 | **Hybrid retrieval:** lexical ∪ dense@5 ∪ graph, grouped by work item | BLINK bi-encoder retrieval ([Wu et al. 2020](https://arxiv.org/abs/1911.03814)); contextual retrieval ([Anthropic](https://www.anthropic.com/news/contextual-retrieval)) | candidate | dense@5 covers 46/48 gold targets; the baseline misses 9 per run | Shortlist recall to ≥ 95%. Never accepted without a judge |
-| 4 | **Listwise work-item pick** with a companion "any fits?" Noul instead of a `none` option, shuffled order | Selection beats pairwise for LLM entity matching ([Wang et al. 2024](https://arxiv.org/abs/2405.16884)); listwise reranking ([RankGPT, Sun et al. 2023](https://arxiv.org/abs/2304.09542)); generative EL ([GENRE](https://arxiv.org/abs/2010.00904)); TypeSafe companion Noul | judge FP (decoys) | Judge-yes FPs 11–13 → 3 per run. Companion alone too conservative (15% recall) without step 2 | Removes ~2–3 no-link FPs per run |
+| 4 | **Listwise work-item pick** with a companion "any fits?" Noul instead of a `none` option, shuffled order | Selection beats pairwise for LLM entity matching ([Wang et al. 2024](https://arxiv.org/abs/2405.16884)); listwise reranking ([RankGPT, Sun et al. 2023](https://arxiv.org/abs/2304.09542)); generative EL ([GENRE](https://arxiv.org/abs/2010.00904)); TypeSafe companion Noul | judge FP (decoys) | Judge-yes FPs 11–13 → 3 per run. Companion alone too conservative without step 2 (98% no-gold, 60% D1) | Removes ~2–3 no-link FPs per run |
 | 5 | **Judge required for every ID-free link** (no feature-only accept) | — | policy | 3 FPs per run (baseline), 27 (dense@5) | Removes them |
-| 6 | **Exact pick only on a margin;** otherwise the link stays at work level | Selective prediction ([Geifman & El-Yaniv 2017](https://arxiv.org/abs/1705.08500)) | sibling | Oracle: work 100/80 vs exact sibling 73% | Lenient per-event is unaffected. Strict precision ≥ 95% at reduced exact coverage (est. 40–60% of ID-free links) |
+| 6 | **Exact pick only on a margin;** otherwise the link stays at work level | Selective prediction ([Geifman & El-Yaniv 2017](https://arxiv.org/abs/1705.08500)) | sibling | Oracle: work 100/80 vs exact sibling 73%. Under D1 a work-level link to the right item is correct, and a wrong sibling is not | Turns sibling errors into D1-correct events. Exact-only drops, and is reported |
 | 7 | **Relation classifier:** the link model's Choice, only where the pick isn't structural | ReFinED-style typed linking ([Ayoola et al. 2022](https://arxiv.org/abs/2207.04108)) | relation | Already near zero in judge arms; agentic's 12 per run were vocabulary | Hold at ~0 |
 | 8 | **Calibrated abstention:** Platt or isotonic per rule fitted on dev, bars by conformal risk control on a calibration slice of dev | [Conformal risk control](https://arxiv.org/abs/2208.02814); [Learn then Test](https://arxiv.org/abs/2110.01052); TypeSafe confidence docs | threshold/abstain | #1240: Platt cut ECE 0.21 → 0.04 but didn't separate classes. Pairwise confidence ranks well: 67% adjudicated coverage at ≥ 95% in-sample precision | Turns ranking into guaranteed precision. Converts errors to abstentions, which count as misses only where gold exists |
-| 9 | **Learned combiner:** a small logistic/GBM over structural cues, retrieval ranks, judge answers, thread inheritance and per-arm votes | Ensemble/stacking. Self-consistency only on varied inputs ([Wang et al. 2022](https://arxiv.org/abs/2203.11171)) | selection | Any-arm oracle selector: 96% per-event lenient vs 76% best route. The headroom is in selection | Est. half of the 20-point gap closes on L1 (in-sample; must be re-measured on v2 test) |
+| 9 | **Learned combiner:** a small logistic/GBM over structural cues, retrieval ranks, judge answers, thread inheritance and per-arm votes | Ensemble/stacking. Self-consistency only on varied inputs ([Wang et al. 2022](https://arxiv.org/abs/2203.11171)) | selection | The hindsight any-arm bound (95 D1) is far above every single arm (≤ 70), so the arms' errors are partly complementary. How much a real, gold-blind selector recovers is unknown | Unknown until measured on v2 dev. Not counted in the waterfall beyond +2–3 |
 | 10 | **Feedback few-shot:** confirmed/rejected decisions from the same org as in-context examples | Peeters et al.: smaller models need demonstrations ([2023](https://arxiv.org/abs/2310.11244)) | judge pick, sibling | Untested | Unknown; tried last |
 | 11 | **Ask, don't guess:** underspecified references produce no link (and, in product, a prompt to the author) | — | `ask` events | 2 per run on L1 are unreachable for any model | Correct under the `ask` gold |
 
 Evaluation practice comes from [Hamel Husain's evals FAQ](https://hamel.dev/blog/posts/evals-faq/) (error analysis before tuning) and [OpenAI evaluation best practices](https://platform.openai.com/docs/guides/evaluation-best-practices) (validate graders against human labels).
 
 **Where the ceiling sits (estimate):**
-- **Natural-mix per-event lenient:** 96–98%. The structural majority is near 100%, and the 96% any-arm oracle on L1, which is Slack- and decoy-heavy, is a floor for that mix.
-- **ID-free Slack:** bounded by human agreement, which we have not measured. The step-back's careful-human estimate is 83–96% depending on gold quality.
-- **Strict exact for ID-free:** 85–90% recall at best (the sibling 73% oracle), so strict exact is a reported number, not the target.
+- **Structural strata** (commit, PR ID-bearing, comment/review, deploy, ticket, chat ID-bearing): near 99% once component #1 lands. This rests on the structure arms' 97–100% ID-bearing recall, not on the oracle.
+- **Chat ID-free:** bounded by labeller agreement, which we have not measured. The step-back's careful-human estimate is 83–96% depending on gold quality. This stratum decides whether the floor holds.
+- **The any-arm 95%** is a hindsight, gold-aware bound on L1. It does not set or bound the real-event ceiling, and it does not show that candidates are sufficient on real data.
+- **Exact-only for ID-free:** 85–90% recall at best (the sibling 73% oracle), so exact-only is a reported number, not the target.
 
-**Waterfall** (estimate, L1-style mix, per-event lenient):
+**Waterfall** (estimate, L1-style mix, per-event D1):
 
-| Step | Per-event |
+| Step | Per-event D1 |
 |---|---|
-| Today | 72 |
-| Gold v2 fixes the broken and disputed labels | +8–11 → ~82 |
-| Structural refs/dup/revert (#1) | +3 → ~85 |
-| Hybrid shortlist and judge-required (#3, #5) | +3–4 → ~88 |
-| Message unit and continues? (#2) | +2–3 → ~91 |
-| Listwise with companion and margin fallback (#4, #6) | +2 → ~93 |
-| Calibrated abstention and combiner (#8, #9) | +2–3 → ~95–96 |
+| Today | 69 |
+| Gold v2 fixes the broken and disputed labels | +8–10 → ~78 |
+| Structural refs/dup/revert (#1) | +3 → ~81 |
+| Hybrid shortlist and judge-required (#3, #5) | +3–4 → ~84.5 |
+| Message unit and continues? (#2) | +2–3 → ~87 |
+| Listwise with companion, and work-level fallback on a margin (#4, #6) | +3–4 → ~90.5 |
+| Calibrated abstention and combiner (#8, #9) | +2–3 → ~93 |
 
-On the natural mix the start is higher (structural events dominate), so each step is worth less in total and more in the Slack stratum.
+On this estimate L1-style data lands at about 93, short of 95. The weighted real headline should start higher because structural strata dominate it. The chat ID-free floor is the open question, and the plan reports it whichever way it falls.
 
 ### D5. Iteration discipline
 
 - **One change per experiment,** named, with a hypothesis, a predicted direction and its error bucket in the leaderboard row before it runs.
 - **Three repeats per arm.** Report the mean and the range.
-- **Accept a change only on a paired test on dev v2:** McNemar on per-event correctness, plus a paired bootstrap of the headline. Require p < 0.05 and no stratum dropping by more than its CI.
+- **Accept a change only on a paired test on dev v2:** McNemar on per-event D1 correctness, plus a paired cluster bootstrap of the headline. Require p < 0.05 and no stratum dropping by more than its CI.
+- **No in-sample claims.** Routes, bars and combiners are fitted on dev and read on test, never reported from dev as results.
 - **Ablate each accepted component** at the next stage gate.
 - **Leaderboard:** `bench/linking/results/leaderboard.jsonl`, append-only, with run file, receipt, scorer version and the diff against the leader.
 - **Test** is read only at stage gates, at most once per stage, with the config frozen in a committed file first.
@@ -270,17 +337,16 @@ On the natural mix the start is higher (structural events dominate), so each ste
 
 | Stage | Work | Owner thread (disjoint files) | Exit gate | Expected (est.) | Jev | Other spend | Wall-clock |
 |---|---|---|---|---|---|---|---|
-| **0. Spec and harness** | Scorer spec, per-event scorer, stage attribution, auto report. Port the audit classifier. Rescore all stored L1 runs | Bench-A: `arena/SCORER.md`, `arena/event-score.ts`, `arena/attribute.ts`, `arena/report.ts` | Both auditors PASS the spec. Stored runs reproduce 72/69 per-event and 65/67 links | — | $0 | $0 | 2–3 days |
-| **1. Benchmark v2** | Extend the snapshot (reviews, Actions deploys, commits as events). Timeline replay tier L5. Labeling guide. Two-model labeling. Adjudication UI/CLI. Splits and seal | Bench-B: `corpora/avazal/*`, `arena/tiers.ts` (L5 only). Label-C: `corpora/labels/*` | Machine checks pass (visibility, disjointness). Agreement ceiling published. Confirm hash committed | Baseline measured on v2 dev, first honest natural-mix number | ~$0.50 | **Labeling ~$150–300 (two frontier models × ~3,600 events), above existing caps: needs Charlie's approval.** Human adjudication ~5–8 h | 1–2 weeks (Slack depends on authorization) |
-| **2. Structure and shortlist** | Components #1, #3, #5 | Sys-D: `approaches/program/structure/*`, `approaches/program/shortlist/*` | McNemar-significant gain on dev v2. Shortlist recall ≥ 95% per stratum. Test read #1 | Natural mix ~92–94 (est.) | ≤ $2 | — | 3–4 days, parallel with stage 3 |
-| **3. Message unit and listwise** | Components #2, #4, #6, #7 | Sys-E: `approaches/program/judge/*` | Paired gain. Slack stratum ≥ 90 dev | Slack ID-free 85–90 (est.) | ≤ $3 | — | 1 week |
-| **4. Calibration and combiner** | Components #8, #9, then #10 | Sys-F: `approaches/program/combine/*`, `approaches/program/calibrate/*` | Headline dev ≥ 96 with every stratum ≥ 95 point. Test read #2 lower bound ≥ 0.95 | 95–96 | ≤ $3 | — | 1 week |
-| **5. Confirm** | Freeze the config, open the seal once | Bench-A | Lower bound ≥ 0.95 headline, strata reported | — | ≤ $1 | — | 1 day |
+| **0. Spec and harness** | Freeze `event-score.ts` with `SCORER.md`, stratum weights and bounds. Stage attribution and auto report. Port the audit classifier | Bench-A: `arena/SCORER.md`, `arena/event-score.ts`, `arena/attribute.ts`, `arena/report.ts`, `gates.ts` | Both auditors PASS the spec. `event-report.ts` reproduces baseline D1 64/65/64, legacy 67/68/67 and exact-only 64/65/64 of 93, and 65/67 links | — | $0 | $0 | 2–3 days |
+| **1. Benchmark v2** | Avazal snapshot extended with reviews, Actions deploys and commits as events. Autumn GitHub after a size check. Zulip and Apache Jira+GitHub loaders (pointers and hashes only). Timeline replay tier L5. Labelling guide, labelling and adjudication CLI. Splits, confirm sealed by a labelling-only thread | Bench-B: `corpora/avazal/*`, `corpora/public/*`, `arena/tiers.ts` (L5 only). Label-C: `corpora/labels/*` | Machine checks pass (visibility, separation). Agreement ceiling and design effect published. Confirm hash committed | Baseline measured on v2 dev: the first real number | ~$0.50 | **Labelling $20–30 (cap)**. Human adjudication ~4–6 h | 1–2 weeks |
+| **2. Structure and shortlist** | Components #1, #3, #5 | Sys-D: `approaches/program/structure/*`, `approaches/program/shortlist/*` | McNemar-significant gain on dev v2. Shortlist recall ≥ 95% per stratum. Test read #1 | Structural strata ≥ 97 (est.) | ≤ $2 | — | 3–4 days, parallel with stage 3 |
+| **3. Message unit and listwise** | Components #2, #4, #6, #7 | Sys-E: `approaches/program/judge/*` | Paired gain. Chat ID-free ≥ 90 on dev | Chat ID-free 85–90 (est.) | ≤ $3 | — | 1 week |
+| **4. Calibration and combiner** | Components #8, #9, then #10 | Sys-F: `approaches/program/combine/*`, `approaches/program/calibrate/*` | Headline dev ≥ 96, every stratum ≥ 95 point. Test read #2: headline bound ≥ 0.95, strata bounds ≥ 0.90 | 95–96 headline if chat ID-free reaches ~90 | ≤ $3 | — | 1 week |
+| **5. Confirm** | Freeze the config, open the seal once | Bench-A | Headline bound ≥ 0.95, every gated stratum point ≥ 95 and bound ≥ 0.90 | — | ≤ $1 | — | 1 day |
 
 Notes on the ramp:
 - **Total Jev** is about $10 over the program, within the existing $10 incremental cap. Raising the cap to $15 would leave headroom for repeats.
-- **Paid labeling** and human adjudication time are the only items above existing caps. **They need Charlie's approval.**
-- **Sending Avazal Slack/Linear text to third-party labeling models** needs the same authorization as the export.
+- **Paid labelling** is capped at $20–30 (Charlie, 2026-12-05). A labelling run that would exceed the cap stops, and the remaining events are labelled at the next stage or the stratum is reported as under-powered.
 
 **Parallel threads:**
 - Weeks 1–2: Bench-A and Bench-B/Label-C in parallel, while Sys-D starts on L1/L3 against the stage-0 scorer.
@@ -299,19 +365,30 @@ Notes on the ramp:
 
 | Risk | Likelihood | What we'd do |
 |---|---|---|
-| **The human-agreement ceiling for ID-free Slack is below 95%** | Medium | Report the headline with the Slack stratum named. Slack ID-free links stay suggestions (`inferred`), never `auto`. The product asks the author for `ask` events. The claim becomes "95% overall, Slack ID-free at X% against a Y% human ceiling", which is the honest one |
-| **D2.0 (Avazal Slack/Linear access) slips, or the windows are too quiet** | Medium | Stage 1 ships the GitHub part first. If the real Slack strata stay under 130 events, they are reported with their wider bounds and synthetic L3 is shown separately, never pooled into the real headline |
-| **Strict exact on sibling PRs stays ~75–85%** | High | Fall back to the work item (component #6). Strict per-event is reported, not gated |
-| **Labelers agree on the wrong answer** (shared model bias) | Low–medium | Different model families. A 10% human audit of agreements. Errors found there widen the reported ceiling |
+| **The agreement ceiling for ID-free chat is below 95%** | Medium | The floor fails for that stratum by construction. Report it with the ceiling beside it, and keep its links as suggestions (`inferred`), never `auto`. The product asks the author on `ask` events |
+| **Zulip doesn't transfer to customer Slack** (open-source, maths, topic-titled threads) | Medium | Hide titles in the as-of view. Run the rust-lang Zulip as a second chat source, and Autumn Slack as an unscored sanity check if consent arrives. Report per source |
+| **Archive terms forbid use** | Low–medium | Switch to the backup Zulip. Never commit raw text |
+| **Deploy or PR ID-free strata can't reach 200 per split** | High for deploy | Named in the claim with their wider bounds. They can't pass the floor without the events |
+| **$20–30 doesn't cover the ID-free strata** | Medium | Label dev first, measure the real cost per event, then size test and confirm to what is left. Report any shortfall |
+| **Strict exact on sibling PRs stays ~75–85%** | High | Fall back to the work item (component #6), which D1 credits. Exact-only is reported, not gated |
+| **One model family's bias in labels** | Medium | A second family on the 20% sample, and a human on every disagreement. The measured error is published |
 | **The combiner overfits dev** | Medium | Fit on dev, bars on a calibration slice, test read only at gates. Paired tests |
-| **The natural mix flatters** (commits) | High | Per-stratum floors (D1 guardrail). Strata always shown |
+| **The weights flatter the headline** (commits) | High | Weights frozen in stage 0 before results, and per-type floors. Strata always shown |
 | **Jev model change** mid-program | Low | Scores are versioned by model id. A change means a new calibration and a rerun of the leaderboard leader |
 | **Spend or audit cycles stall the program** | Medium | Audits target the spec, gold and run files, which is where #1292 went wrong. Code reviews stay normal |
 
 ## Reproduce the numbers in this doc
 
-The stored runs are on `hoplite/linking-step-back--results` @ `49a99f4b`, and the arena is from `hoplite/linking-step-back`. Run with `LEDGER_OPEN_CONFIRM` unset and no Jev:
+The stored runs are on `hoplite/linking-step-back--results` @ `49a99f4b`. Run with `LEDGER_OPEN_CONFIRM` unset and no Jev. The report refuses to start if `LEDGER_OPEN_CONFIRM` is set, and it reads only the L1/dev tier.
 
-- **Scoreboard and per-event table:** `bun bench/linking/stepback/program-ablate.ts out.json`, scratch, to be committed with stage 0 as `arena/event-score.ts`. It reproduces the baseline at 65.1/67.4 exact, matching `summary.json`.
-- **Sample sizes:** the Clopper–Pearson inversion via the regularised incomplete beta, from `cp.py`, which moves into `bench/linking/gates.ts` in stage 0.
-- **Audit numbers:** swarm evidence `sc_e3a469658f801976ba7b6033b85237c2bab823466d9044b6375686f965859c24` and `sc_8df083020f5f4a15534b2240a6e0c8d9f1954d9dae2890db4b7e905d4d8f2444`.
+```sh
+git fetch origin hoplite/linking-step-back--results
+git worktree add /tmp/stepback-results 49a99f4b
+cd packages/ledger
+bun test bench/linking/arena/event-score.test.ts
+bun bench/linking/arena/event-report.ts /tmp/stepback-results/packages/ledger/bench/linking/results/arena/stepback
+```
+
+- **Per-event table (A2):** `event-report.ts` prints per-repeat counts and percentages for every arm, the route and the any-arm bound, under all three measures.
+- **Sample sizes:** exact Clopper–Pearson inversion via the regularised incomplete beta (`cp.py`, `floor.py`, scratch), moving into `bench/linking/gates.ts` in stage 0.
+- **Audit numbers:** swarm evidence `sc_e3a469658f801976ba7b6033b85237c2bab823466d9044b6375686f965859c24`, `sc_8df083020f5f4a15534b2240a6e0c8d9f1954d9dae2890db4b7e905d4d8f2444`, `sc_d46c07179ef7a40b8729e658b2c278889ca0c070062db93e9880347d8534e05b` and `sc_f84482c756eb357222ca14f6977bbe22fc30f35c9e8943162287a2d7cb5f60e5`.
