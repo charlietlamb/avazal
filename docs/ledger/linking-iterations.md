@@ -2,123 +2,133 @@
 
 Owner: linker-loop thread. Approach code: `packages/ledger/bench/linking/approaches/trail/`. Evaluation tools (gold-aware, outside `approaches/` so the isolation test holds): `bench/linking/trail-dev/`. Every experiment is one row in `trail-dev/iterations.jsonl`.
 
-Metric: per-event D1 from `arena/event-score.ts` (#1295 @ `19ec3299`), per stratum with n and a two-sided 95% Wilson interval, plus D1 under `goldAsOf` re-attribution. Only dev splits are read. `LEDGER_OPEN_CONFIRM` stays unset. **Every number here is one repeat on dev, in-sample**: dev is where the approach was designed and tuned, so these are optimistic until a gated test run.
+**95% is not demonstrated, and nothing here is held-out evidence.** Every number is one repeat on dev, in-sample: dev is where the approach was designed, so these are optimistic until a gated test run. Only dev splits are read and `LEDGER_OPEN_CONFIRM` stays unset.
 
-The report rejects a run file outright if any row failed, a focal is missing or duplicated, the file is malformed, or no `completed` spend receipt matches the file's SHA-256. Cost is the spend ledger's figure for that run, not summed row charges.
+Metric: per-event D1 from `arena/event-score.ts`, per stratum with n and a two-sided 95% Wilson interval. Benchmark v2 is scored by its own report (`corpora/v2/report.ts` on #1299), which prints the do-nothing floor beside every number. The L tiers are scored by `trail-dev/report.ts`. Both reject a run file outright if a row failed, a focal is missing, duplicated or unexpected, `failedCalls` is not a non-negative integer, the file is malformed, or no `completed` spend receipt matches the file's SHA-256. Cost is the spend ledger's figure, not summed row charges.
 
-Run files and receipts are pinned on `hoplite/linking-trail--results` @ `b47691a1`. Reproduce a row:
+Run files and receipts are pinned on `hoplite/linking-trail--results` @ `c1ef1d00` (this loop) and `b47691a1` (E1–E3). Reproduce a row:
 
 ```sh
 git fetch origin hoplite/linking-trail--results
 git checkout origin/hoplite/linking-trail--results -- packages/ledger/bench/linking/results/arena
 cd packages/ledger
-bun bench/linking/trail-dev/report.ts L3 bench/linking/results/arena/trail/trail.judged-L3-dev-live-r1-2026-12-05T01-16-51-458Z-357f1a11-9da3-4651-80dd-ded9a046f0ae.json
-# a new run (needs TYPESAFE_API_KEY):
-bun bench/linking/arena/run.ts --approach trail --variant judged --tier L3 --split dev
+# L tiers, on this branch
+bun bench/linking/trail-dev/report.ts L3 bench/linking/results/arena/trail/trail.judged-L3-dev-live-r1-2026-12-05T03-24-25-602Z-96c79099-3e7b-4e43-933b-fc81cf1ec00e.json
+# v2.2-dev, on #1299 @ 93db9da6 with this branch's approaches/trail copied in
+bun bench/linking/corpora/v2/report.ts bench/linking/results/arena/trail/trail.judged-V2-dev-live-r1-2026-12-05T03-20-49-926Z-05198e1e-0cfa-4a98-888e-d4d0db4457a6.json
+# a new run (judged variants need TYPESAFE_API_KEY)
+bun bench/linking/arena/run.ts --approach trail --variant cues --tier V2 --split dev --dry
 ```
 
-## Current best
+## Variants
 
-Config `trail/judged` (E3), one repeat each, dev, in-sample. Spend is the ledger figure per run.
+| Variant | What it does | Status |
+|---|---|---|
+| `cues` | Deterministic joins and relation rules only, no judge, $0 | Accepted code path |
+| `judged` | `cues`, then one Jev listwise pick for chat, sessions and PRs with no firm cue (bar 0.5) | Accepted code path |
+| `threaded` | `judged` with thread-root inheritance and a 14-day channel window | Experiment |
+| `dev-fit` | `threaded` plus four rules chosen by reading dev misses: ticket judge at bar 0.9, a bare chat `#N` accepted when only one PR has that number, a PR with a structural edge skips the judge, and PR titles in the judge input | **Dev-fitted experiment. Does not count.** The rules are frozen in this commit; they need a split not used to choose them, more than one repeat, and an ablation on judgement-only gold before they count |
 
-| Tier (dev) | n | D1 | 95% CI | Baseline D1 | Spend | p95 latency |
+## Benchmark v2.2-dev (primary, provisional)
+
+#1299 @ `93db9da6` (v2.2-dev; `8b128126` adds only a base merge and the same `failedCalls` check). Commit rows are push rows with the delivering push's time and ref, PR-opened rows carry opening-time title, body and base, and `contains` gold covers only commits pushed by opening. 316 gold focals; the 57 disputed labels are reported apart. Chat and tickets are synthetic. The benchmark is still under audit, so every number is provisional. Same-linker before/after, one repeat each:
+
+| Stratum | n | do-nothing floor | `cues` @ 8425909c | `cues` (this head) | `judged` | `dev-fit` (experiment) |
 |---|---|---|---|---|---|---|
-| L1 | 93 | **82.8** | 73.9–89.1 | 68.8 | $0.0001 | 37 ms |
-| L3 | 699 | **88.4** | 85.8–90.6 | 43.3 | $0.024 | 142 ms |
-| L2 | 747 | **69.2** | 65.8–72.4 | 18.2 | $0.017 | 273 ms |
+| commit | 40 | 65.0 | 97.5 (87.1–99.6) | 100 (91.2–100) | 100 (91.2–100) | 100 (91.2–100) |
+| PR ID-bearing | 40 | 5.0 | 60.0 (44.6–73.7) | 90.0 (76.9–96.0) | 87.5 (73.9–94.5) | 90.0 (76.9–96.0) |
+| PR ID-free | 40 | 5.0 | 97.5 (87.1–99.6) | 97.5 (87.1–99.6) | 87.5 (73.9–94.5) | 97.5 (87.1–99.6) |
+| comment/review | 40 | 0 | 100 (91.2–100) | 100 (91.2–100) | 100 (91.2–100) | 100 (91.2–100) |
+| deploy | 40 | 0 | 97.5 (87.1–99.6) | 100 (91.2–100) | 100 (91.2–100) | 100 (91.2–100) |
+| ticket (synthetic) | 36 | 69.4 | 69.4 (53.1–82.0) | 69.4 (53.1–82.0) | 69.4 (53.1–82.0) | 77.8 (61.9–88.3) |
+| chat ID-bearing (synthetic) | 40 | 0 | 57.5 (42.2–71.5) | 57.5 (42.2–71.5) | 87.5 (73.9–94.5) | 92.5 (80.1–97.4) |
+| chat ID-free (synthetic) | 40 | 55.0 | 55.0 (39.8–69.3) | 55.0 (39.8–69.3) | 82.5 (68.1–91.3) | 75.0 (59.8–85.8) |
+| **overall** | 316 | 24.4 | 79.4 (74.6–83.5) | 83.9 (79.4–87.5) | 89.6 (85.7–92.5) | 91.8 (88.2–94.3) |
+| structural joins (5 strata) | 200 | 15.0 | 181 | 195 | 190 | 195 |
+| judgement headline (ticket, chat) | 116 | 40.5 | 70 (51.3–68.8) | 70 (51.3–68.8) | 93 (72.0–86.4) | 95 (73.9–87.8) |
+| judgement-only gold class | 29 | 0 | 0 | 0 | 12 (41.4, 25.5–59.3) | 16 (55.2, 37.5–71.6) |
+| Ledger spend / p95 | | | $0 / 0.7 s | $0 / 0.7 s | $0.011 / 0.7 s | $0.009 / 0.7 s |
 
-Pending gold (both PRs are still with the auditors; not claimed until they merge):
+By gold class (`cues` → `judged`): no-link 77/77 → 76/77, structural-only 188/206 → 193/206, mixed 0/4 → 2/4, judgement-only 0/29 → 12/29.
 
-| Tier | Gold | n | D1 | 95% CI |
-|---|---|---|---|---|
-| L1 | #1298 @ `8477065f` (follow-up refs kept, regression twins adjudicated) | 93 | 94.6 | 88.0–97.7 |
-| L2 | `goldAsOf` re-attribution, #1295 @ `19ec3299` | 747 | 74.0 | 70.8–77.0 |
+Reading it:
 
-Under `goldAsOf`, L2 commits go to 100% (their gold moves to the later PR) and PRs drop to 0%: a PR now owns the links back to its earlier commits and sessions, which `trail` does not emit yet. The L1 rescore overlays #1298's `truth.ts`, `paired-suite.ts` and `dev-adjudication.ts` on this branch's scorer.
+- **The +14 from 8425909c to this head is all joins at $0** (pr-id 24 → 36, commit and deploy +1). They come from documented rules, not dev misses: a PR opened onto another open PR's head branch `refs` it; a ticket key `implements` only from a PR title or after a closing word and `refs` from a bare body mention; deploy and commit text references are `refs`, or `touches` when a deploy names several PRs; a squash-merge commit titled `… (#N)` `implements` PR N; and a deploy that ships a PR still keeps text references to other PRs. Judgement did not move.
+- **Without the judge, ticket and chat ID-free sit exactly on their do-nothing floors.** The judge clears the floor on chat (chat ID-free 55.0 → 82.5) but not on tickets (69.4, the floor). Judgement-only gold is 12/29 judged. That is where the remaining work is, and it is all synthetic text: only 33 of 316 dev focals depend on judgement.
+- `judged` loses 4 PR ID-free and 1 PR ID-bearing focals versus `cues`: the PR judge adds an `implements` to a PR whose gold has none. `dev-fit` avoids that by skipping the judge when a PR already has a structural edge, which is one of the rules that cannot count yet.
+- Remaining joins: 4 PR ID-bearing misses and 1 PR ID-free.
 
-Per stratum (D1 % / n / Wilson lower bound):
+### What the structural join reads
 
-| Stratum | L1 | L3 | L2 |
-|---|---|---|---|
-| commit | — | — | 66.3 / 383 / 61.4 |
-| PR ID-bearing | 33.3 / 6 / 9.7 | 95.5 / 154 / 90.9 | 97.9 / 48 / 89.1 |
-| PR ID-free | 75.6 / 41 / 60.7 | 0 / 5 / 0 | 94.5 / 55 / 85.1 |
-| deploy | 100 / 4 / 51.0 | — | 72.7 / 22 / 51.8 |
-| ticket | 100 / 17 / 81.6 | 100 / 147 / 97.5 | 100 / 6 / 61.0 |
-| chat ID-bearing | 100 / 4 / 51.0 | 100 / 18 / 82.4 | 51.0 / 49 / 37.5 |
-| chat ID-free | 90.5 / 21 / 71.1 | 81.6 / 375 / 77.4 | 66.5 / 158 / 58.8 |
-| agent session | — | — | 46.2 / 26 / 28.8 |
+The joins use only fields present on the event at its own time, from the production extractor (`src/links/structural.ts`, `src/links/branches.ts`): a commit push's `data.branch` (the ref at push time) and `data.sha`; a PR-opened event's `data.headRef` and `data.baseRef`; a PR-merged event's `data.mergeCommitSha`; a deploy's `data.sha`; and a comment's subject path. A commit is `child_of` the one live PR whose head branch matches its push ref, in the same repo, within 7 days. A PR `contains` a commit only through that edge, so only commits pushed before the focal's time on the PR's opening head ref count. It never reads a final PR commit list, membership after a force-push, or an edited title or body: trail sees only the as-of rows the arena gives it. Whether those rows are themselves point-in-time is the benchmark's job: v2.1 rebuilt them from final PR state, v2.2 does not.
 
-Not at target on any tier. The benchmark that decides the claim is v2; these tiers are for development.
+### v2.1-dev (withdrawn as gate evidence, kept for comparison)
 
-## Benchmark v2 (primary, provisional)
+#1299 @ `58fd1084`. Its commit rows were rebuilt from the PR's later commit list and head ref and backdated, so it is reported both ways. `cues` at this head: 79.7% (74.9–83.8) with those rows, 56.2% (50.7–61.6) without (pr-id 72.5 → 0, pr-free 92.5 → 0, commit 97.5 → 77.5; other strata unchanged). The PR strata on v2.1 were never evidence. The earlier "chat-id 35 → 52.5, chat-free 40 → 57.5" claim compared against the fake-judge baseline (a different approach); those strata did not change with the structural commit.
 
-v2.1-dev, #1299 @ `58fd1084`: 315 focals. Chat and ticket labels are blind-checked (Sonnet on all, Sol on a 20% sample), the 48 disputed labels are gated until Charlie adjudicates, and the benchmark is still under audit, so every v2 number is provisional. Cues only (E4), no judge, $0, one repeat, in-sample:
+## L tiers (development only)
 
-| Stratum | n | D1 | 95% CI | Fake-judge baseline |
-|---|---|---|---|---|
-| commit | 40 | 97.5 | 87.1–99.6 | 80 |
-| PR ID-bearing | 40 | 67.5 | 52.0–79.9 | 2.5 |
-| PR ID-free | 40 | 92.5 | 80.1–97.4 | 0 |
-| comment/review | 40 | 97.5 | 87.1–99.6 | 0 |
-| deploy | 40 | 100 | 91.2–100 | 0 |
-| ticket | 35 | 74.3 | 57.9–85.8 | 74.3 |
-| chat ID-bearing | 40 | 52.5 | 37.5–67.1 | 35 |
-| chat ID-free | 40 | 57.5 | 42.2–71.5 | 40 |
-| **overall** | 315 | **80.0** | 75.2–84.0 | 28.3 |
+`cues`, same linker before and after, $0 dry:
 
-The judge has not run on v2 yet. Remaining structural misses are gold questions (below), not missing joins: PR ID-bearing misses are PRs titled with a plan key (`SC-6: …`) that emit `implements` to the same-keyed ticket, and stacked PRs whose `refs` to their base PR is gold in some cases and absent in others.
+| Tier | n | `cues` @ 8425909c | `cues` (this head) | `judged` (this head) | Ledger spend | p95 |
+|---|---|---|---|---|---|---|
+| L1 | 93 | 57.0 | 57.0 | 79.6 (70.3–86.5) | $0.0014 | 126 ms |
+| L2 | 747 | 22.2 (as-of 45.5) | 22.2 (as-of 45.5) | 29.3 (26.2–32.7), as-of 46.9 | $0.017 | 282 ms |
+| L3 | 699 | 72.2 | 65.5 | 85.0 (82.1–87.4) | $0.023 | 151 ms |
+
+- **L1:** the four deploy rows are gold `touches` and the linker emits `ships`, which production and the docs use; the auditors kept the label for now, so L1 reads 57.0 base. The pending #1298 adjudication raised E3's L1 to 94.6, but that was measured at `6a83c75a`, before every variant emitted `ships`; at most 90.3 now.
+- **L2:** gold has only `discusses`, `implements` and `touches`. It predates structural relations, so every correct `child_of` (185 commits, gold `implements`), `contains` (79 PRs) and `ships` (22 deploys) counts as wrong. With structural decisions stripped, analysis only, the same run scores 36.8. L2 cannot measure a linker that emits joins; it needs its gold rebuilt under v2's rules, or retirement.
+- **L3 −6.7:** 47 PRs whose body says "Implements the change described in VSP-104" without the key in the title. L3 gold says `implements`; v2.2's rule (a) says a bare body mention `refs`. The two benchmarks disagree and I followed v2.2's documented rule. Not fitted either way.
+
+The E3 numbers (L1 82.8, L3 88.4, L2 69.2; pending gold 94.6 and 74.0) were measured at `6a83c75a`, before structural edges. They are stale and kept only in the experiment log.
+
+## Spend
+
+Spend ledger totals for every trail run in this loop: $0.140 (this branch $0.083, the v2.1 scratch tree $0.038, the v2.2 scratch tree $0.019). Including other slugs in the same ledgers, $0.187. The cap is $1.50 per slug, $15 for this thread and $30 in total.
 
 ## Design
 
-1. **Cues (free).** The production extractor's proposals (`runsOf`: closing words, branch keys, SHAs, session payloads, URLs, keys) are mapped to bench relations by source kind. Added: exact title lines in deploy or release notes, and `Revert`/`Back out`/`Roll back` matched to the earlier PR by weighted Jaccard. A bare `#N` in chat is ambiguous (several repos, lockers), so it only pins a candidate for the judge.
-2. **Relations by source kind.** Structural joins keep the resolver's relation at exact level: a comment is `child_of` its PR, a PR `contains` the commits whose `child_of` points at it, a deploy `ships` the PR whose merge SHA it built and links nothing else. Otherwise: chat `discusses`, or `touches` when it names several items. Session: `discusses`. Deploy without a SHA match: `touches`. Commit: `implements`. PR: `implements` to a ticket, `refs` to a PR (`touches` for a list). Ticket: `refs`.
-3. **Level.** Links from chat and sessions are work-level, so a message about a ticket's work item is right whichever member gold names. GitHub-sourced links stay exact. D1 credits work-level coverage by the gold item and relation (the program's component #6); exact-only is reported beside D1.
-4. **Semantic stage** (only when no firm cue exists, for chat, sessions and PRs). The unit is the message plus its thread so far and up to three recent channel roots. Candidates are work items from the as-of view (PR plus ticket cards). A bge-small embedding shortlist keeps 6, with the thread root's cue targets pinned. One Jev listwise call picks one candidate or none, with a plain-text domain document. A pick needs p > p(none) and p ≥ 0.5.
+1. **Cues (free).** The production extractor's proposals (`runsOf`: closing words, branch keys, SHAs, session payloads, URLs, keys) plus exact title lines in deploy or release notes, `Revert`/`Back out`/`Roll back` matched to the earlier PR by weighted Jaccard, and the stacked-PR base join. A bare `#N` in chat is ambiguous (several repos, lockers), so it only pins a candidate for the judge.
+2. **Relations.** Structural joins keep the resolver's relation at exact level: a comment is `child_of` its PR, a commit is `child_of` the PR open on its push ref, a PR `contains` those commits, a deploy `ships` the PR whose merge SHA it built, and a stacked PR `refs` its base PR. Text references: chat `discusses`, or `touches` when it names several items; session `discusses`; a PR `implements` a ticket named in its title or after a closing word and otherwise `refs` it; PR to PR `refs`, or `touches` for a release-note list; a deploy `refs` one PR it names and `touches` several; a commit `refs`, except a squash title `(#N)`, which `implements` PR N; a ticket `refs`.
+3. **Level.** Links from chat and sessions are work-level; GitHub-sourced links stay exact.
+4. **Semantic stage** (only when no firm cue exists, for chat, sessions and PRs). The unit is the message plus its thread so far and up to three recent channel roots. A bge-small embedding shortlist keeps 6 work items from the as-of view, with the thread root's cue targets pinned. One Jev listwise call picks one or none, with a generic domain document. A pick needs p > p(none) and p ≥ 0.5.
 
 ## Research note
 
 Sources fetched and checked 2026-12-05.
 
-- **Retrieve, then rerank; recall bounds accuracy.** BLINK ([arXiv 1911.03814](https://arxiv.org/abs/1911.03814)) retrieves with a bi-encoder and reranks with a cross-encoder. A reranker cannot recover what retrieval missed, so shortlist recall is measured on its own (the `shortlist-miss` bucket).
-- **Closed candidate lists and kind constraints.** GENRE ([arXiv 2010.00904](https://arxiv.org/abs/2010.00904)) generates names over an open space; picking from a closed list is safer for us. ReFinED ([arXiv 2207.04108](https://arxiv.org/abs/2207.04108)) uses entity types to shrink candidates: a PR links to tickets, a deploy to PRs.
-- **"None" is a first-class answer.** Linking in email and chat needs an explicit NIL decision ([JASIST](https://dl.acm.org/doi/abs/10.5555/3204593.3204603)). The judge always has a `none` option.
-- **Domain knowledge in the input.** Ditto ([arXiv 2004.00584](https://arxiv.org/abs/2004.00584)) injects domain knowledge and highlights key spans; Peeters et al. ([arXiv 2310.11244](https://arxiv.org/abs/2310.11244)) find no single best prompt and that demonstrations matter. Hence the domain document, and prompt tuning on dev only. Their work is pairwise; listwise is our extension.
-- **Non-textual signals carry thin text.** Hybrid-Linker ([doi](https://doi.org/10.1109/icsme52107.2021.00030)) combines metadata and text classifiers (F 88.9%, +31 over FRLink, +41 over DeepLink). DeepLink ([doi](https://doi.org/10.1016/j.jss.2019.110406)) finds only 42% of issues linked, so precision on no-link events matters.
-- **Conversation structure.** Kummerfeld et al. ([P19-1374](https://aclanthology.org/P19-1374/)) use reply structure, time gap and same author; Chatterjee et al. ([doi](https://doi.org/10.1145/3379597.3387493)) disentangle Slack. The thread is context, not the source text.
-- **Hybrid retrieval.** Anthropic Contextual Retrieval ([post](https://www.anthropic.com/news/contextual-retrieval)): failures 5.7% → 2.9% with contextual BM25, 1.9% with reranking. Cursor ([post](https://cursor.com/blog/semsearch)): semantic plus grep beat grep alone.
-- **Keep it simple and single-call.** Anthropic, Building effective agents ([post](https://www.anthropic.com/engineering/building-effective-agents)); Cognition, Don't build multi-agents ([post](https://cognition.com/blog/dont-build-multi-agents)): one judge sees the whole candidate set.
+- **Retrieve, then rerank; recall bounds accuracy.** BLINK ([arXiv 1911.03814](https://arxiv.org/abs/1911.03814)). A reranker cannot recover what retrieval missed, so shortlist recall is measured on its own.
+- **Closed candidate lists and kind constraints.** GENRE ([arXiv 2010.00904](https://arxiv.org/abs/2010.00904)); ReFinED ([arXiv 2207.04108](https://arxiv.org/abs/2207.04108)).
+- **"None" is a first-class answer** ([JASIST](https://dl.acm.org/doi/abs/10.5555/3204593.3204603)).
+- **Domain knowledge in the input.** Ditto ([arXiv 2004.00584](https://arxiv.org/abs/2004.00584)); Peeters et al. ([arXiv 2310.11244](https://arxiv.org/abs/2310.11244)).
+- **Non-textual signals carry thin text.** Hybrid-Linker ([doi](https://doi.org/10.1109/icsme52107.2021.00030)); DeepLink ([doi](https://doi.org/10.1016/j.jss.2019.110406)).
+- **Conversation structure.** Kummerfeld et al. ([P19-1374](https://aclanthology.org/P19-1374/)); Chatterjee et al. ([doi](https://doi.org/10.1145/3379597.3387493)).
+- **Hybrid retrieval.** Anthropic Contextual Retrieval ([post](https://www.anthropic.com/news/contextual-retrieval)); Cursor ([post](https://cursor.com/blog/semsearch)).
+- **Keep it simple and single-call.** Anthropic ([post](https://www.anthropic.com/engineering/building-effective-agents)); Cognition ([post](https://cognition.com/blog/dont-build-multi-agents)).
 - **Evaluate by error analysis, fit thresholds on held-out data.** Hamel Husain ([FAQ](https://hamel.dev/blog/posts/evals-faq/)), OpenAI ([guide](https://developers.openai.com/api/docs/guides/evaluation-best-practices)), conformal risk control ([arXiv 2208.02814](https://arxiv.org/abs/2208.02814)).
 
 ## Experiments
 
-Error buckets for wrong events: `fp-nolink` (gold empty, something emitted), `invisible-gold` (a gold target is not visible at the event's time), `shortlist-miss`, `abstained` (gold target shortlisted, nothing emitted), `wrong-item`, `wrong-relation`, `wrong-sibling`, `partial-miss`.
+All rows: one repeat, dev, in-sample, base gold unless marked. E0–E3 were measured at `6a83c75a` and are superseded.
 
-All rows: one repeat, dev, in-sample, base gold unless marked.
-
-| ID | Change | Hypothesis | L1 D1 | L3 D1 | L2 D1 | Verdict |
+| ID | Change | L1 | L3 | L2 | v2 | Verdict |
 |---|---|---|---|---|---|---|
-| E0 | baseline | reference | 68.8 | 43.3 | 18.2 | — |
-| E1 | cues only, no judge (at `6a83c75a`) | structure fixes ID-bearing strata for free | 59.1 | 70.5 | — | component (L3 PR-ID 0 → 95.5 at $0) |
-| E1b | cues only, current code: a release-note title line that matches both a PR and its same-titled ticket now resolves to the PR | title ties were silently dropping every bundle line | 61.3 | 72.2 | — | component (L3 PR-ID 95.5 → 100, PR ID-free 0 → 100, at $0) |
-| E2 | + judged semantic stage | listwise over work items fixes ID-free chat | 79.6 | — | — | best (L1 chat ID-free 38 → 90.5) |
-| E3 | chat `#N` pinned not accepted; revert Jaccard | bare numbers are ambiguous | **82.8** | **88.4** | **69.2** | best |
-| E3′ | rescore of E3 on pending gold (#1298 for L1, `goldAsOf` for L2) | — | 94.6 | — | 74.0 | pending gold |
-| E4 | cues only + structural relations (`child_of`, `contains`, `ships`), deploy links only what it ships | structure closes v2's zero strata at $0 | 57.0 | 72.2 | — | best on v2 (80.0, provisional); L1 −4.3 is the deploy `touches`/`ships` gold conflict |
-
-The E1b title fix is in the code but has not yet been measured with the judge; the next judged run (E5) includes it, so E5's delta over E3 mixes both changes on PR strata. E3 also ran with a domain document that quoted dev-scenario phrases; after the audit it is generic, and E5 measures that change too.
-
-### E3 error analysis
-
-- **L1 (16 wrong).** `fp-nolink` 10: four are follow-up PRs ("Follow-up to <URL>") whose `refs` gold is dropped by `paired-suite.ts` in the regression orgs, and three are twin regression PRs with identical titles and different gold. Both are gold issues, sent to the coordinator, not fitted. `abstained` 5: four regression PRs whose titles don't name the ticket's symptom ("Instrument checkout authorization failures" → "Preserve cart after a declined payment"), and "Can someone take the one I was just talking about?" (underspecified). `invisible-gold` 1 (`pull/48`).
-- **L3 (81 wrong).** `abstained` 29 and `fp-nolink` 17 are mostly thread replies: some short acknowledgements are gold-linked ("ok cool, thanks"), others are not ("thanks, I'll watch the dashboards"). `wrong-item` 15 and `shortlist-miss` 15: ID-free release messages that list several items ("going out tonight: a; b; c") get one link, not three.
-- **L2 (230 wrong).** `invisible-gold` 165: commits pushed and sessions finished before their PR existed, standups naming tickets created later. This is not an impossibility bound: of 183 dev events whose gold names a not-yet-visible target, 18 (12 sessions, 6 chat) still score D1 through a visible sibling at work level. The coordinator's ruling is to score as-of (`goldAsOf`); see the pending-gold table. `fp-nolink` 34.
+| E0 | baseline | 68.8 | 43.3 | 18.2 | — | — |
+| E1 | cues only, no judge | 59.1 | 70.5 | — | — | component |
+| E1b | release-note title ties resolve to the PR | 61.3 | 72.2 | — | — | component |
+| E2 | + judged semantic stage | 79.6 | — | — | — | superseded |
+| E3 | chat `#N` pinned not accepted; revert Jaccard | 82.8 | 88.4 | 69.2 | — | superseded (pre-structural) |
+| E3′ | E3 on pending gold (#1298 L1, `goldAsOf` L2) | 94.6 | — | 74.0 | — | superseded |
+| E4 | cues + `child_of`, `contains`, `ships` (8425909c) | 57.0 | 72.2 | 22.2 | v2.1 80.0 / 57.5 without rebuilt rows; v2.2 79.4 | joins; rerun-only for L1 (file rewritten by a formatter after its receipt) |
+| E5 | cues + documented relation rules and the stacked-PR join | 57.0 | 65.5 | 22.2 | v2.2 83.9 | joins only; L3 −6.7 is the body-mention gold conflict |
+| E5j | E5 + judge | 79.6 | 85.0 | 29.3 | v2.2 89.6 | current `judged` |
+| E5x | `dev-fit` | — | — | — | v2.2 91.8 | experiment, does not count |
 
 ## Gold issues sent to the coordinator
 
-1. L1 follow-up PRs: `pr→pr` gold is dropped for the regression orgs, so a correct `refs` to the primary PR scores wrong (4 events). Already gold in #1292.
-2. L1 regression twins (`51003`/`51004` and the same pattern in each regression org): identical titles, different gold. Adjudicated in #1298.
-3. L2: about 165 dev events whose gold target is not visible at the event's time. Ruled: score as-of; `goldAsOf` in #1295 @ `19ec3299`.
-4. L1 deploys: gold is `touches` to the PR; v2 and the production resolver use `ships`. The linker emits `ships` (4 events).
-5. v2 PRs titled with a plan key (`SC-6: …`) opened after the same-keyed ticket: gold has no `implements` and credits the ticket to a different PR with the same key. Not fitted.
-6. v2 stacked PRs: `refs` to the base PR is gold for some (`pull/12` → `pull/11`) and absent for others with the same shape (`pull/3`, base `feat/gmail-sync-mail-1`). Not fitted.
+1. L1 follow-up PRs: `pr→pr` gold dropped for the regression orgs. Already gold in #1292.
+2. L1 regression twins: identical titles, different gold. Adjudicated in #1298.
+3. L2: about 165 dev events whose gold target is not visible at the event's time. Ruled: score as-of.
+4. L1 deploys: gold `touches`, production `ships` (4 events). Label kept for now; the linker emits `ships`.
+5. L2 gold has no structural relations, so it scores every correct join as wrong (see L tiers).
+6. A ticket key in a PR body: L3 gold says `implements`, v2.2 rule (a) says `refs` (47 L3 PRs, 44 L2 PRs). The linker follows v2.2.

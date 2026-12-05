@@ -1,7 +1,12 @@
 import type { OrgRun } from "../../../../src/links/extract";
+import { repoOf } from "../../../../src/links/joins";
 import type { LinkRel } from "../../../../src/links/link";
 import type { LinkInput } from "../../../../src/links/link-input";
-import type { OrgIndex, SubjectInfo } from "../../../../src/links/org-index";
+import {
+  branchSlot,
+  type OrgIndex,
+  type SubjectInfo,
+} from "../../../../src/links/org-index";
 import { isAnchor, subjectKind } from "../../../../src/links/subject-kind";
 import { tokens } from "../../../../src/links/text-tokens";
 
@@ -127,11 +132,37 @@ const reverted = (index: OrgIndex, focal: LinkInput): Cue[] => {
     : [];
 };
 
+const stacked = (index: OrgIndex, focal: LinkInput): Cue[] => {
+  const base = focal.data?.baseRef;
+  const repo = repoOf(focal.subject);
+  if (
+    !(subjectKind(focal.subject) === "pr" && typeof base === "string" && repo)
+  ) {
+    return [];
+  }
+  const at = Date.parse(focal.occurredAt);
+  const open = [
+    ...(index.branchOwners.get(branchSlot(repo, base)) ?? []),
+  ].filter((owner) => {
+    const info = index.subjects.get(owner);
+    return (
+      owner !== focal.subject &&
+      info?.kind === "pr" &&
+      info.first <= at &&
+      (info.terminalAt === undefined || info.terminalAt >= at)
+    );
+  });
+  return open.length === 1 && open[0]
+    ? [{ target: open[0], method: "stacked-base", relation: "refs" }]
+    : [];
+};
+
 export const cuesOf = (run: OrgRun, focal: LinkInput): Cue[] => {
   const { index } = run.state;
   const found = [
     ...extracted(run, focal),
     ...inbound(run, focal),
+    ...stacked(index, focal),
     ...titled(index, focal),
     ...reverted(index, focal),
   ];

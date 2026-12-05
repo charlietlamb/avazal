@@ -29,9 +29,7 @@ const relationOf = (
     case "session":
       return "discusses";
     case "deploy":
-      return "touches";
-    case "commit":
-      return "implements";
+      return many ? "touches" : "refs";
     case "pr":
       return fromPull(target, many);
     default:

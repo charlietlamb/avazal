@@ -12,7 +12,7 @@ class RunRejected extends Schema.TaggedError<RunRejected>()("RunRejected", {
 const Row = Schema.Struct({
   id: Schema.String,
   decisions: Schema.Array(LinkDecision),
-  failedCalls: Schema.Number,
+  failedCalls: Schema.Int.pipe(Schema.nonNegative()),
   ms: Schema.Number,
   failure: Schema.optional(Schema.Unknown),
 });
@@ -80,10 +80,12 @@ export const loadRun = (file: string, expected: Expected) =>
       return yield* reject(`${failed.length} failed rows`);
     }
     const byId = new Map(run.rows.map((row) => [row.id, row.decisions]));
+    const focals = new Set(expected.focalIds);
     const missing = expected.focalIds.filter((id) => !byId.has(id));
-    if (missing.length || byId.size !== run.rows.length) {
+    const unexpected = [...byId.keys()].filter((id) => !focals.has(id));
+    if (missing.length || unexpected.length || byId.size !== run.rows.length) {
       return yield* reject(
-        `${missing.length} focals missing, ${run.rows.length - byId.size} duplicate rows`
+        `${missing.length} focals missing, ${unexpected.length} unexpected, ${run.rows.length - byId.size} duplicate rows`
       );
     }
     const sha = createHash("sha256").update(text).digest("hex");

@@ -7,7 +7,13 @@ import { arenaTier, TIERS } from "../arena/tiers";
 import { percentile } from "../cost";
 import { type Bucket, bucketOf } from "./buckets";
 import { loadRun } from "./run-file";
-import { STRATA, type Stratum, stratumOf } from "./strata";
+import {
+  GOLD_CLASSES,
+  type GoldClass,
+  goldClassOf,
+  STRATA,
+  stratumOf,
+} from "./strata";
 import { wilson } from "./wilson";
 
 if (process.env.LEDGER_OPEN_CONFIRM) {
@@ -22,12 +28,18 @@ interface Judged {
   readonly asOf: boolean;
 
   readonly bucket?: Bucket;
+  readonly goldClass: GoldClass;
   readonly live: readonly LinkDecision[];
-  readonly stratum: Stratum;
+  readonly stratum: string;
   readonly verdict: EventVerdict;
 }
 
-const { world, focals } = await arenaTier(tier, "dev");
+const { world, focals, familyOf } = await arenaTier(tier, "dev");
+const known = new Set<string>(STRATA);
+const strataOfFocal = (focal: LinkInput) => {
+  const family = familyOf(focal);
+  return known.has(family) ? family : stratumOf(focal);
+};
 const goldOf = (focal: LinkInput) =>
   world.truth.links.filter(({ fromSubject }) => fromSubject === focal.subject);
 const firstSeen = new Map<string, string>();
@@ -73,7 +85,8 @@ const judge = (
   const visible = visibleOf(focal);
   const verdict = scoreEvent(gold, decisions, world.truth.itemsOf);
   return {
-    stratum: stratumOf(focal),
+    stratum: strataOfFocal(focal),
+    goldClass: goldClassOf(gold),
     verdict,
     asOf: scoreEvent(asOfGoldOf(focal.subject), decisions, world.truth.itemsOf)
       .d1,
@@ -111,13 +124,21 @@ const d1Of = (
   };
 };
 
-const strataOf = (judged: readonly Judged[], hit?: (each: Judged) => boolean) =>
+const cellsOf = (
+  judged: readonly Judged[],
+  keys: readonly string[],
+  keyOf: (each: Judged) => string,
+  hit?: (each: Judged) => boolean
+) =>
   Object.fromEntries(
-    STRATA.flatMap((stratum) => {
-      const cell = judged.filter((each) => each.stratum === stratum);
-      return cell.length ? [[stratum, d1Of(cell, hit)]] : [];
+    [...new Set([...keys, ...judged.map(keyOf)])].flatMap((key) => {
+      const cell = judged.filter((each) => keyOf(each) === key);
+      return cell.length ? [[key, d1Of(cell, hit)]] : [];
     })
   );
+
+const strataOf = (judged: readonly Judged[], hit?: (each: Judged) => boolean) =>
+  cellsOf(judged, STRATA, ({ stratum }) => stratum, hit);
 
 const reportOf = (file: string) =>
   Effect.gen(function* () {
@@ -151,6 +172,7 @@ const reportOf = (file: string) =>
       p95Ms: percentile(run.ms, 0.95),
       strata: strataOf(judged),
       strataAsOf: strataOf(judged, ({ asOf }) => asOf),
+      goldClasses: cellsOf(judged, GOLD_CLASSES, ({ goldClass }) => goldClass),
       buckets: Object.fromEntries(
         count(judged.flatMap(({ bucket }) => (bucket ? [bucket] : [])))
       ),

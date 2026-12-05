@@ -60,7 +60,16 @@ test("failed, missing, unreceipted and malformed runs are rejected, not scored a
     "1 failed rows"
   );
   expect(reason(written([row("a")]))).toBe(
-    "1 focals missing, 0 duplicate rows"
+    "1 focals missing, 0 unexpected, 0 duplicate rows"
+  );
+  expect(reason(written([row("a"), row("b"), row("z")]))).toBe(
+    "0 focals missing, 1 unexpected, 0 duplicate rows"
+  );
+  expect(reason(written([row("a"), row("b", { failedCalls: -1 })]))).toBe(
+    "malformed run file"
+  );
+  expect(reason(written([row("a"), row("b", { failedCalls: 0.5 })]))).toBe(
+    "malformed run file"
   );
   expect(reason(written([row("a"), row("b")], { status: "incomplete" }))).toBe(
     "no completed receipt matches this file's hash"

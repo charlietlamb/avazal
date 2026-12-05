@@ -16,10 +16,21 @@ export interface Verdict {
 
 const keyOf = (i: number) => `c${i}`;
 
-const ask = (kind: "message" | "pr"): string =>
-  kind === "pr"
-    ? "Which candidate ticket does this pull request implement? Pick exactly one, or none if no candidate is the ticket this pull request does."
-    : "Which candidate piece of work is the latest message about? Pick exactly one, or none if the message is not about any candidate (small talk, logistics, a different topic, or too vague to tell).";
+export type Kind = "message" | "pr" | "ticket";
+
+const ASK: Record<Kind, string> = {
+  pr: "Which candidate ticket does this pull request implement? Pick exactly one, or none if no candidate is the ticket this pull request does.",
+  ticket:
+    "Which earlier candidate pull request is this ticket a follow-up to, reporting a problem with or asking to change? Pick exactly one, or none if the ticket is new work not tied to any candidate.",
+  message:
+    "Which candidate piece of work is the latest message about? Pick exactly one, or none if the message is not about any candidate (small talk, logistics, a different topic, or too vague to tell).",
+};
+
+const SOURCE: Record<Kind, string> = {
+  pr: "pullRequest",
+  ticket: "ticket",
+  message: "latestMessage",
+};
 
 const criteriaOf = (ranked: readonly Ranked[]) => ({
   ...Object.fromEntries(
@@ -31,11 +42,7 @@ const criteriaOf = (ranked: readonly Ranked[]) => ({
   [NONE]: "It is not about any single candidate.",
 });
 
-const stateOf = (
-  unit: Unit,
-  ranked: readonly Ranked[],
-  source: "pullRequest" | "latestMessage"
-) => ({
+const stateOf = (unit: Unit, ranked: readonly Ranked[], source: string) => ({
   domain: DOMAIN,
   ...(unit.context.length
     ? { earlierConversation: unit.context.join("\n") }
@@ -60,22 +67,19 @@ const verdictOf = (
 
 export const judge = (
   jev: JevClient,
-  kind: "message" | "pr",
+  kind: Kind,
   unit: Unit,
   ranked: readonly Ranked[]
 ) =>
   jev
-    .decide(
-      stateOf(unit, ranked, kind === "pr" ? "pullRequest" : "latestMessage"),
-      [
-        {
-          name: QUESTION,
-          type: "choice",
-          instructions: `${ask(kind)} Use the domain notes. ${EVIDENCE}`,
-          criteria: criteriaOf(ranked),
-        },
-      ]
-    )
+    .decide(stateOf(unit, ranked, SOURCE[kind]), [
+      {
+        name: QUESTION,
+        type: "choice",
+        instructions: `${ASK[kind]} Use the domain notes. ${EVIDENCE}`,
+        criteria: criteriaOf(ranked),
+      },
+    ])
     .pipe(Effect.map(({ answers }) => verdictOf(answers, QUESTION, ranked)));
 
 export const judgeParts = (

@@ -40,3 +40,24 @@ export const stratumOf = (focal: LinkInput): Stratum => {
   }
   return "ticket";
 };
+
+const STRUCTURAL = new Set(["child_of", "contains", "ships"]);
+
+export const GOLD_CLASSES = [
+  "no-link",
+  "structural-only",
+  "mixed",
+  "judgement-only",
+] as const;
+export type GoldClass = (typeof GOLD_CLASSES)[number];
+
+export const goldClassOf = (gold: readonly { rel: string }[]): GoldClass => {
+  const structural = gold.filter(({ rel }) => STRUCTURAL.has(rel)).length;
+  if (gold.length === 0) {
+    return "no-link";
+  }
+  if (structural === gold.length) {
+    return "structural-only";
+  }
+  return structural ? "mixed" : "judgement-only";
+};

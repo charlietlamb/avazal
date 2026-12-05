@@ -16,14 +16,21 @@ export interface Unit {
 
 const channelOf = (subject: string) =>
   subject.slice(0, subject.lastIndexOf("/"));
-const textOf = (input: LinkInput) => (input.text ?? input.title ?? "").trim();
-const lineOf = (input: LinkInput, focalAt: number) =>
-  `[${Math.round((focalAt - Date.parse(input.occurredAt)) / 60_000)} min earlier, ${input.actor ?? "unknown"}] ${textOf(input)}`;
+const textOf = (input: LinkInput, titled: boolean) =>
+  !titled || input.subject.startsWith("slack:")
+    ? (input.text ?? input.title ?? "").trim()
+    : [input.title, input.text]
+        .filter((part): part is string => Boolean(part?.trim()))
+        .join("\n")
+        .trim();
+const lineOf = (input: LinkInput, focalAt: number, titled: boolean) =>
+  `[${Math.round((focalAt - Date.parse(input.occurredAt)) / 60_000)} min earlier, ${input.actor ?? "unknown"}] ${textOf(input, titled)}`;
 
 export const unitOf = (
   focal: LinkInput,
   view: AsOfView,
-  channelDays: number
+  channelDays: number,
+  titled = false
 ): Unit => {
   const root = threadRootOf(focal);
   const at = Date.parse(focal.occurredAt);
@@ -51,8 +58,8 @@ export const unitOf = (
   return {
     root,
     reply: root !== focal.subject,
-    focal: textOf(focal),
+    focal: textOf(focal, titled),
     channelRoots: channel.map(({ subject }) => subject),
-    context: [...channel, ...thread].map((input) => lineOf(input, at)),
+    context: [...channel, ...thread].map((input) => lineOf(input, at, titled)),
   };
 };

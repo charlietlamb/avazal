@@ -1,0 +1,123 @@
+import { expect, test } from "bun:test";
+import { runsOf } from "../../../../src/links/linker-runs";
+import { inputsOf } from "../../../../tests/links/inputs";
+import { cuesOf } from "./cues";
+import { cuesSplit } from "./split";
+
+const org = "org_a";
+const sha = "b".repeat(40);
+
+const events = inputsOf([
+  {
+    organizationId: org,
+    type: "github.pull_request.opened",
+    subject: "github:alpha/api/pull/1",
+    data: { headRef: "feat-one" },
+    minute: 0,
+  },
+  {
+    organizationId: org,
+    type: "github.pull_request.opened",
+    subject: "github:alpha/api/pull/2",
+    data: { headRef: "feat-two" },
+    minute: 1,
+  },
+  {
+    organizationId: org,
+    type: "github.pull_request.merged",
+    subject: "github:alpha/api/pull/1",
+    data: { mergeCommitSha: sha },
+    minute: 2,
+  },
+  {
+    organizationId: org,
+    type: "github.deployment.succeeded",
+    subject: "github:alpha/api/deployments/9",
+    data: { sha },
+    text: "Follow-up to https://github.com/alpha/api/pull/2",
+    minute: 3,
+  },
+]);
+
+const splitOf = (drafts: Parameters<typeof inputsOf>[0], at: number) => {
+  const inputs = inputsOf(drafts);
+  const run = runsOf(inputs, { members: [] }).get(org);
+  const focal = inputs[at];
+  if (!(run && focal)) {
+    throw new Error("fixture did not build");
+  }
+  const { structural, links } = cuesSplit(run, focal);
+  return [...structural, ...links].map(({ relation, target }) => [
+    relation,
+    target,
+  ]);
+};
+
+const opened = (number: number, minute: number, data = {}) => ({
+  organizationId: org,
+  type: "github.pull_request.opened",
+  subject: `github:alpha/api/pull/${number}`,
+  data: { headRef: `feat-${number}`, baseRef: "main", ...data },
+  minute,
+});
+
+test("a deploy ships the PR it built and refs a PR its text names", () => {
+  const run = runsOf(events, { members: [] }).get(org);
+  const deploy = events[3];
+  if (!(run && deploy)) {
+    throw new Error("fixture did not build");
+  }
+  expect(cuesOf(run, deploy).map(({ target }) => target)).toContain(
+    "github:alpha/api/pull/2"
+  );
+  const { structural, links } = cuesSplit(run, deploy);
+  expect(structural.map(({ relation, target }) => [relation, target])).toEqual([
+    ["ships", "github:alpha/api/pull/1"],
+  ]);
+  expect(links.map(({ relation, target }) => [relation, target])).toEqual([
+    ["refs", "github:alpha/api/pull/2"],
+  ]);
+});
+
+test("a PR opened onto another open PR's head branch refs that PR", () => {
+  expect(
+    splitOf([opened(1, 0), opened(2, 1, { baseRef: "feat-1" })], 1)
+  ).toEqual([["refs", "github:alpha/api/pull/1"]]);
+});
+
+test("a squash-merge commit implements the PR in its title suffix and refs any other", () => {
+  const commit = {
+    organizationId: org,
+    type: "github.commit.pushed",
+    subject: `github:alpha/api/commit/${sha}`,
+    data: { sha, branch: "main" },
+    title: "Retry webhooks, see #41 (#42)",
+    minute: 2,
+  };
+  expect(splitOf([opened(41, 0), opened(42, 1), commit], 2)).toEqual([
+    ["refs", "github:alpha/api/pull/41"],
+    ["implements", "github:alpha/api/pull/42"],
+  ]);
+});
+
+test("a ticket key implements only from a PR title and refs from its body", () => {
+  const ticket = {
+    organizationId: org,
+    type: "linear.issue.created",
+    subject: "linear:SC-3",
+    data: { identifier: "SC-3" },
+    minute: 0,
+  };
+  expect(
+    splitOf([ticket, { ...opened(1, 1), title: "SC-3: sync calendar" }], 1)
+  ).toEqual([["implements", "linear:SC-3"]]);
+  expect(
+    splitOf(
+      [
+        ticket,
+        { ...opened(1, 1), title: "Calendar sync", text: "Part of SC-3" },
+      ],
+      1
+    )
+  ).toEqual([["refs", "linear:SC-3"]]);
+});

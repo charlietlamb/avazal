@@ -1,4 +1,5 @@
 import type { LinkRel } from "../../../../src/links/link";
+import { subjectKind } from "../../../../src/links/subject-kind";
 import type { LinkDecision } from "../../arena/contract";
 import { shapeOf } from "./relation";
 
@@ -9,12 +10,20 @@ export interface Pick {
   readonly target: string;
 }
 
+const LISTED = "cue:title-line";
+
+const manyOf = (source: string, picks: readonly Pick[]) =>
+  (subjectKind(source) === "pr"
+    ? picks.filter(({ evidence }) => evidence.includes(LISTED))
+    : picks
+  ).length > 1;
+
 export const linksOf = (
   source: string,
   picks: readonly Pick[]
 ): LinkDecision[] =>
   picks.map(({ target, confidence, evidence, relation }) => ({
-    ...shapeOf(source, target, picks.length > 1),
+    ...shapeOf(source, target, manyOf(source, picks)),
     ...(relation ? { relation, level: "exact" as const } : {}),
     target,
     confidence,

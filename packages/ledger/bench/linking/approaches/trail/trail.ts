@@ -11,24 +11,24 @@ import type {
   LinkApproach,
   LinkDecision,
 } from "../../arena/contract";
-import { type Cue, cuesOf } from "./cues";
+import { cuesOf } from "./cues";
 import { itemsOf } from "./items";
-import { judge, judgeParts, type Verdict } from "./judge";
+import { judge, judgeParts, type Kind, type Verdict } from "./judge";
 import { linksOf, type Pick, traced } from "./links";
 import { partsOf } from "./parts";
 import { type Ranked, shortlist } from "./shortlist";
+import { cuesSplit } from "./split";
 import { type Unit, unitOf } from "./unit";
 
 export interface TrailConfig {
   readonly bar: number;
   readonly channelDays: number;
+  readonly devFit?: { readonly ticketBar: number };
   readonly inherit: boolean;
   readonly judged: boolean;
   readonly keep: number;
   readonly partKeep: number;
 }
-
-type Kind = "message" | "pr";
 
 interface Context {
   readonly config: TrailConfig;
@@ -37,39 +37,15 @@ interface Context {
   readonly view: AsOfView;
 }
 
-const judgedKind = (focal: LinkInput): Kind | undefined => {
+const judgedKind = (
+  focal: LinkInput,
+  { devFit }: TrailConfig
+): Kind | undefined => {
   const kind = subjectKind(focal.subject);
-  if (kind === "pr") {
-    return "pr";
+  if (kind === "pr" || (kind === "ticket" && devFit)) {
+    return kind;
   }
   return kind === "message" || kind === "session" ? "message" : undefined;
-};
-
-const SOFT = /\/pr-number$/u;
-
-const cuesSplit = (run: OrgRun, focal: LinkInput) => {
-  const found = cuesOf(run, focal);
-  const chat = subjectKind(focal.subject) === "message";
-  const soft = found.filter(({ method }) => chat && SOFT.test(method));
-  const firm = found.filter((cue) => !soft.includes(cue));
-  const picked = (cues: readonly Cue[]) =>
-    linksOf(
-      focal.subject,
-      cues.map(({ target, method, relation }) => ({
-        target,
-        confidence: 1,
-        evidence: [`cue:${method}`],
-        ...(relation ? { relation } : {}),
-      }))
-    );
-  const structural = firm.filter(({ relation }) => relation);
-  const shipsOnly =
-    subjectKind(focal.subject) === "deploy" && structural.length > 0;
-  return {
-    soft: new Set(soft.map(({ target }) => target)),
-    structural: picked(structural),
-    links: shipsOnly ? [] : picked(firm.filter(({ relation }) => !relation)),
-  };
 };
 
 const inputOf = (view: AsOfView, subject: string) =>
@@ -81,7 +57,7 @@ const cueTargets = (run: OrgRun, view: AsOfView, subjects: readonly string[]) =>
     return input ? cuesOf(run, input).map(({ target }) => target) : [];
   });
 
-const pickOf = ({ bar }: TrailConfig, verdict: Verdict): Pick | undefined => {
+const pickOf = (bar: number, verdict: Verdict): Pick | undefined => {
   const best = verdict.scores.reduce((top, row) => (row.p > top.p ? row : top));
   return best.p > verdict.none && best.p >= bar
     ? {
@@ -130,7 +106,9 @@ const listed = (
       return [];
     }
     const verdicts = yield* judgeParts(jev, unit, parts, ranked);
-    const picks = verdicts.flatMap((verdict) => pickOf(config, verdict) ?? []);
+    const picks = verdicts.flatMap(
+      (verdict) => pickOf(config.bar, verdict) ?? []
+    );
     return [
       ...traceOf(ranked),
       ...linksOf(focal.subject, [
@@ -163,7 +141,9 @@ const single = (
     if (!(config.judged && ranked.length)) {
       return traceOf(ranked);
     }
-    const pick = pickOf(config, yield* judge(jev, kind, unit, ranked));
+    const bar =
+      kind === "ticket" && config.devFit ? config.devFit.ticketBar : config.bar;
+    const pick = pickOf(bar, yield* judge(jev, kind, unit, ranked));
     return [...traceOf(ranked), ...linksOf(focal.subject, pick ? [pick] : [])];
   });
 
@@ -178,10 +158,13 @@ type Decided = Effect.Effect<
 
 const decideIn = (context: Context, focal: LinkInput): Decided =>
   Effect.gen(function* () {
-    const { structural, links, soft } = cuesSplit(context.run, focal);
+    const fit = Boolean(context.config.devFit);
+    const { structural, links, soft } = cuesSplit(context.run, focal, fit);
+    const settled =
+      fit && subjectKind(focal.subject) === "pr" && structural.length > 0;
     return [
       ...structural,
-      ...(yield* decideLinks(context, focal, links, soft)),
+      ...(settled ? links : yield* decideLinks(context, focal, links, soft)),
     ];
   });
 
@@ -192,11 +175,16 @@ const decideLinks = (
   soft: ReadonlySet<string>
 ): Decided =>
   Effect.gen(function* () {
-    const kind = judgedKind(focal);
+    const kind = judgedKind(focal, context.config);
     if (links.length || !kind) {
       return links;
     }
-    const unit = unitOf(focal, context.view, context.config.channelDays);
+    const unit = unitOf(
+      focal,
+      context.view,
+      context.config.channelDays,
+      Boolean(context.config.devFit)
+    );
     const root = unit.reply ? inputOf(context.view, unit.root) : undefined;
     if (context.config.inherit && context.config.judged && root) {
       const above = live(yield* decideIn(context, root));
