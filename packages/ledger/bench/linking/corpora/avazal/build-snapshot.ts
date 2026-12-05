@@ -1,5 +1,6 @@
 import { Glob } from "bun";
 import { Schema } from "effect";
+import { createRedactor } from "../redact";
 import {
   IssuePage,
   PullRequestPage,
@@ -7,7 +8,6 @@ import {
   type RawIssue,
   type RawPullRequest,
 } from "./raw-schema";
-import { createRedactor } from "./redact";
 import type { Snapshot, SnapshotCrossRef } from "./snapshot-schema";
 
 const BODY_LIMIT = 2500;

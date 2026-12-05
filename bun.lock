@@ -664,8 +664,13 @@
         "effect": "catalog:",
       },
       "devDependencies": {
+        "@avazal/chat": "workspace:*",
+        "@avazal/crypto": "workspace:*",
+        "@avazal/db": "workspace:*",
+        "@avazal/schema": "workspace:*",
         "@huggingface/transformers": "3",
         "@types/bun": "catalog:",
+        "drizzle-orm": "catalog:",
         "typescript": "catalog:",
       },
     },

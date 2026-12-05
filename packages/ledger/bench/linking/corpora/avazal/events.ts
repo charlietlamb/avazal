@@ -2,6 +2,7 @@ import {
   type FixtureEvent,
   fixtureEvent,
 } from "../../../fixtures/fixture-event";
+import type { SlackPlace } from "../slack-message";
 import type {
   SnapshotCommit,
   SnapshotIssue,
@@ -9,10 +10,14 @@ import type {
 } from "./snapshot-schema";
 
 export const AVAZAL_ORG = "org_avazal";
+export const AVAZAL_SLACK: SlackPlace = {
+  orgId: AVAZAL_ORG,
+  team: "TAVZ",
+  channelId: "CENG",
+  channel: "eng",
+};
 const REPO = "charlietlamb/avazal";
 const TITLE_LIMIT = 300;
-const SLACK_TEAM = "TAVZ";
-const SLACK_CHANNEL = "CENG";
 
 export const prSubject = (number: number) => `github:${REPO}/pull/${number}`;
 const issueSubject = (number: number) => `github:${REPO}/issues/${number}`;
@@ -121,28 +126,3 @@ export const issueEvent = ({
 
 export const slackTs = (createdAt: string, sequence: number) =>
   `${Math.floor(at(createdAt) / 1000)}.${String(sequence).padStart(6, "0")}`;
-
-export const slackMessage = (
-  kind: "posted" | "replied",
-  login: string | null,
-  ts: string,
-  occurredAt: number,
-  text: string,
-  threadTs?: string
-) =>
-  org(
-    fixtureEvent(0, "slack", `slack-${ts}`, occurredAt, {
-      type: `slack.message.${kind}`,
-      subject: `slack:${SLACK_TEAM}/${SLACK_CHANNEL}/${ts}`,
-      actor: `slack:user:${SLACK_TEAM}:${login ?? "ghost"}`,
-      title: `#eng · ${kind === "posted" ? "message" : "reply"}`,
-      text,
-      data: {
-        channel: "eng",
-        channelId: SLACK_CHANNEL,
-        ts,
-        displayName: login ?? "ghost",
-        ...(threadTs ? { threadTs } : {}),
-      },
-    })
-  );

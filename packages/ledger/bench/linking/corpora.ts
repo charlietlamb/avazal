@@ -11,6 +11,7 @@ const loaders: Readonly<Record<string, () => Promise<Corpus>>> = {
       name: "confirm",
     }),
   avazal: async () => (await import("./corpora/avazal/corpus")).avazalCorpus(),
+  autumn: async () => (await import("./corpora/autumn/corpus")).autumnCorpus(),
 };
 
 export const corpusNamed = (name: string) => {
