@@ -1,11 +1,7 @@
 import { createHash } from "node:crypto";
-import { Clock, Effect, Either, Option, Redacted, Schema } from "effect";
+import { Effect, Option, type Redacted, Schema } from "effect";
 import { LedgerDatabase } from "../../../db/ledger-database";
-import {
-  DeliveryTooLarge,
-  SignatureRejected,
-} from "../../../intake/intake-errors";
-import { IntakeLimits } from "../../../intake/intake-limits";
+import { makeDeliveryGuard } from "../../../intake/delivery-guard";
 import { DOOR_CHARGE, IntakeRate } from "../../../intake/intake-rate";
 import { github } from "../../../intake/schemes/github";
 import type { RawDelivery } from "../../../intake/schemes/scheme";
@@ -65,37 +61,16 @@ const noticeOf = (event: string, data: typeof Payload.Type) => {
   }
 };
 
-const verify = (
-  raw: RawDelivery,
-  deliveryBytes: number,
-  secret: Redacted.Redacted<string>,
-  now: number
-) =>
-  Effect.gen(function* () {
-    if (raw.body.byteLength > deliveryBytes) {
-      return yield* new DeliveryTooLarge({ limitBytes: deliveryBytes });
-    }
-    const result = github(raw, [Redacted.value(secret)], now);
-    if (Either.isLeft(result)) {
-      return yield* new SignatureRejected({ reason: result.left });
-    }
-    return result.right.deliveryKey;
-  });
-
 export const makeGithubDoor = (secret: Redacted.Redacted<string>) =>
   Effect.gen(function* () {
     const db = yield* LedgerDatabase;
     const intake = yield* IntakeStore;
     const rate = yield* IntakeRate;
-    const { deliveryBytes } = yield* IntakeLimits;
+    const guard = yield* makeDeliveryGuard;
     return (raw: RawDelivery) =>
       Effect.gen(function* () {
-        const deliveryKey = yield* verify(
-          raw,
-          deliveryBytes,
-          secret,
-          yield* Clock.currentTimeMillis
-        );
+        yield* guard.sized(raw);
+        const deliveryKey = yield* guard.signed(raw, github, [secret]);
         const body = decoder.decode(raw.body);
         const data = decode(body);
         const event = raw.headers["x-github-event"] ?? "";

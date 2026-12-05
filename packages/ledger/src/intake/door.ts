@@ -1,26 +1,16 @@
-import {
-  Clock,
-  Context,
-  DateTime,
-  Effect,
-  Either,
-  Layer,
-  Option,
-  Redacted,
-  Schema,
-} from "effect";
+import { Context, DateTime, Effect, Layer, Option, Schema } from "effect";
 import type { StoreUnavailable } from "../schema/errors";
 import { SourceId } from "../schema/ids";
 import { SourceAdapters } from "../sources/source-adapters";
 import { SourceKind } from "../sources/source-kind";
 import type { DoorResult } from "./delivery";
+import { makeDeliveryGuard } from "./delivery-guard";
 import {
-  DeliveryTooLarge,
+  type DeliveryTooLarge,
   type RateLimited,
-  SignatureRejected,
+  type SignatureRejected,
   SourceNotFound,
 } from "./intake-errors";
-import { IntakeLimits } from "./intake-limits";
 import { DOOR_CHARGE, IntakeRate } from "./intake-rate";
 import type { RawDelivery } from "./schemes/scheme";
 import { activeSecrets } from "./schemes/signing-secrets";
@@ -73,33 +63,28 @@ export const DoorLive = Layer.effect(
     const store = yield* IntakeStore;
     const adapters = yield* SourceAdapters;
     const rate = yield* IntakeRate;
-    const { deliveryBytes } = yield* IntakeLimits;
+    const guard = yield* makeDeliveryGuard;
 
     return Door.of({
       receive: (sourceId, delivery) =>
         Effect.gen(function* () {
-          if (delivery.body.byteLength > deliveryBytes) {
-            return yield* new DeliveryTooLarge({ limitBytes: deliveryBytes });
-          }
+          yield* guard.sized(delivery);
           const orgId = yield* found(store.locate(sourceId));
           const source = yield* found(store.source(orgId, sourceId));
           if (!isKind(source.kind)) {
             return yield* notFound;
           }
           const adapter = adapters[source.kind];
-          const now = yield* Clock.currentTimeMillis;
-          const secrets = activeSecrets(
-            source.secrets,
-            DateTime.unsafeMake(now)
-          ).map((secret) => Redacted.value(secret.value));
-          const verified = adapter.scheme(delivery, secrets, now);
-          if (Either.isLeft(verified)) {
-            return yield* new SignatureRejected({ reason: verified.left });
-          }
+          const secrets = activeSecrets(source.secrets, yield* DateTime.now);
+          const deliveryKey = yield* guard.signed(
+            delivery,
+            adapter.scheme,
+            secrets.map(({ value }) => value)
+          );
           yield* rate.take(orgId, DOOR_CHARGE);
           return yield* store.store(orgId, {
             sourceId: SourceId.make(sourceId),
-            deliveryKey: verified.right.deliveryKey,
+            deliveryKey,
             payload: {
               headers: keptHeaders(delivery, adapter.keptHeaders),
               body: decoder.decode(delivery.body),

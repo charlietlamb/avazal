@@ -1,11 +1,7 @@
 import { sql } from "drizzle-orm";
 import { Schema } from "effect";
 import { OrganizationId, SourceId } from "../../../schema/ids";
-import type {
-  LedgerDb,
-  LedgerReader,
-  LedgerTx,
-} from "../../../store/ledger-db";
+import type { LedgerDb, LedgerTx } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
 import { selectOne, storeCall } from "../../../store/store-call";
 
@@ -19,14 +15,6 @@ export const lockGithubInstallation = (tx: LedgerTx, id: string) =>
 export const githubRevision = (installationId: ReturnType<typeof sql>) =>
   sql`(select coalesce(max(revision), 0)::text
     from ledger.github_install_notices where installation_id = ${installationId})`;
-
-const Revision = Schema.Struct({ revision: Schema.String });
-export const readGithubRevision = (db: LedgerReader, installationId: string) =>
-  selectOne(
-    db,
-    Revision,
-    sql`select ${githubRevision(sql`${installationId}`)} as revision`
-  );
 
 export const githubTarget = (
   db: LedgerDb,
