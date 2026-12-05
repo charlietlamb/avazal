@@ -108,55 +108,41 @@ const eraseSource = (org: string) =>
     insert into ledger.erasures (org_id, scope, key, generation, source_id, erased_at)
     values (${org}, 'source', ${HIDDEN}, 1, ${HIDDEN}, now())`);
 
+const post = (
+  org: string,
+  subject: string,
+  parent?: string,
+  source = SOURCE
+) =>
+  append(
+    org,
+    live(source, [
+      note(subject, {
+        subject,
+        refs: parent ? [{ to: parent, rel: "replies_to" }] : [],
+      }),
+    ])
+  );
+
 const staleReply = (org: string) =>
   Effect.gen(function* () {
     yield* seedSource(org, SOURCE);
     yield* seedSource(org, HIDDEN);
-    yield* append(
-      org,
-      live(SOURCE, [note("root", { subject: "slack:C1/1.000" })])
-    );
-    yield* append(
-      org,
-      live(SOURCE, [note("other", { subject: "slack:C1/2.000" })])
-    );
-    yield* append(
-      org,
-      live(HIDDEN, [
-        note("stale", {
-          subject: "slack:C1/3.000",
-          refs: [{ to: "slack:C1/2.000", rel: "replies_to" }],
-        }),
-      ])
-    );
-    yield* append(
-      org,
-      live(SOURCE, [
-        note("reply", {
-          subject: "slack:C1/3.000",
-          refs: [{ to: "slack:C1/1.000", rel: "replies_to" }],
-        }),
-      ])
-    );
+    yield* post(org, "slack:C1/1.000");
+    yield* post(org, "slack:C1/2.000");
+    yield* post(org, "slack:C1/3.000", "slack:C1/2.000", HIDDEN);
+    yield* post(org, "slack:C1/3.000", "slack:C1/1.000");
   });
 
 const thread = (org: string) =>
   Effect.gen(function* () {
     yield* seedSource(org, SOURCE);
-    yield* append(
-      org,
-      live(SOURCE, [note("root", { subject: "slack:C1/1.000" })])
-    );
-    yield* append(
-      org,
-      live(SOURCE, [
-        note("reply", {
-          subject: "slack:C1/2.000",
-          refs: [{ to: "slack:C1/1.000", rel: "replies_to" }],
-        }),
-      ])
-    );
+    yield* post(org, "slack:C1/1.000");
+    yield* post(org, "slack:C1/2.000", "slack:C1/1.000");
   });
+
+const rootsOf = (org: string) =>
+  Effect.map(jobsOf(org), (found) => found.map(({ root }) => root));
 
 it.live(jobsLayer)("link jobs", (test) => {
   test.effect("a reply marks its root, and each mark moves due_at later", () =>
@@ -254,7 +240,7 @@ it.live(jobsLayer)("link jobs", (test) => {
         yield* staleReply(org);
         yield* hide;
         yield* dirty(org, ["slack:C1/3.000", "slack:C1/1.000"]);
-        expect((yield* jobsOf(org)).map(({ root }) => root)).toEqual([
+        expect(yield* rootsOf(org)).toEqual([
           "slack:C1/1.000",
         ]);
       }
@@ -265,19 +251,72 @@ it.live(jobsLayer)("link jobs", (test) => {
     Effect.gen(function* () {
       const org = "org_jobs_chain";
       yield* thread(org);
-      yield* append(
-        org,
-        live(SOURCE, [
-          note("nested", {
-            subject: "slack:C1/3.000",
-            refs: [{ to: "slack:C1/2.000", rel: "replies_to" }],
-          }),
-        ])
-      );
+      yield* post(org, "slack:C1/3.000", "slack:C1/2.000");
       yield* dirty(org, ["slack:C1/3.000", "slack:C1/2.000"]);
-      expect((yield* jobsOf(org)).map(({ root }) => root)).toEqual([
-        "slack:C1/1.000",
-      ]);
+      expect(yield* rootsOf(org)).toEqual(["slack:C1/1.000"]);
+    })
+  );
+
+  test.effect("a thread of any depth has one root", () =>
+    Effect.gen(function* () {
+      const org = "org_jobs_deep";
+      const subjects = Array.from(
+        { length: 11 },
+        (_, n) => `slack:C2/${String(n + 1).padStart(2, "0")}.000`
+      );
+      yield* seedSource(org, SOURCE);
+      for (const [n, subject] of subjects.entries()) {
+        yield* post(org, subject, subjects[n - 1]);
+      }
+      yield* dirty(org, [subjects[10] ?? "", subjects[5] ?? ""]);
+      expect(yield* rootsOf(org)).toEqual([subjects[0]]);
+    })
+  );
+
+  test.effect("a reply cycle has one root, whichever member is marked", () =>
+    Effect.gen(function* () {
+      const org = "org_jobs_cycle";
+      yield* seedSource(org, SOURCE);
+      yield* post(org, "slack:C3/1.000", "slack:C3/2.000");
+      yield* post(org, "slack:C3/2.000", "slack:C3/1.000");
+      yield* post(org, "slack:C3/3.000", "slack:C3/2.000");
+      yield* dirty(org, ["slack:C3/2.000"]);
+      yield* dirty(org, ["slack:C3/3.000", "slack:C3/1.000"]);
+      expect(yield* rootsOf(org)).toEqual(["slack:C3/1.000"]);
+    })
+  );
+
+  test.effect("a root is never a subject with no visible event", () =>
+    Effect.gen(function* () {
+      const org = "org_jobs_hidden_parent";
+      yield* seedSource(org, SOURCE);
+      yield* seedSource(org, HIDDEN);
+      yield* post(org, "slack:C4/1.000", undefined, HIDDEN);
+      yield* post(org, "slack:C4/2.000", "slack:C4/1.000");
+      yield* setSourceEnabled(org, HIDDEN, false);
+      yield* dirty(org, ["slack:C4/2.000"]);
+      expect(yield* rootsOf(org)).toEqual(["slack:C4/2.000"]);
+    })
+  );
+
+  test.effect("overlapping marks running at once all land", () =>
+    Effect.gen(function* () {
+      const org = "org_jobs_concurrent";
+      const db = yield* LedgerDatabase;
+      const roots = Array.from(
+        { length: 40 },
+        (_, n) => `linear:ENG-${100 + n}`
+      );
+      const mark = (subjects: readonly string[]) =>
+        Effect.promise(() =>
+          markDirty(db, org, "v1", subjects, new Date(Date.now() + 60_000))
+        );
+      for (let round = 0; round < 20; round += 1) {
+        yield* Effect.all([mark(roots), mark(roots.toReversed())], {
+          concurrency: "unbounded",
+        });
+      }
+      expect(yield* rootsOf(org)).toHaveLength(roots.length);
     })
   );
 
