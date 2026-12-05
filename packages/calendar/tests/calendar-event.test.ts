@@ -40,7 +40,6 @@ describe("changeOf", () => {
         status: "confirmed",
         summary: "Sync with Ben",
         description: "  Agenda: pilot scope  ",
-        updated: "2026-04-01T12:00:00.000Z",
         recurringEventId: "series",
         hangoutLink: "https://meet.google.com/abc-defg-hij",
         organizer: { email: "ben@example.com" },
@@ -59,7 +58,6 @@ describe("changeOf", () => {
       _tag: "Upsert",
       event: {
         googleId: "e2",
-        etag: '"3"',
         status: "confirmed",
         title: "Sync with Ben",
         description: "Agenda: pilot scope",
@@ -75,7 +73,6 @@ describe("changeOf", () => {
         organizer: "ben@example.com",
         recurringEventId: "series",
         meetingLink: "https://meet.google.com/abc-defg-hij",
-        remoteUpdatedAt: new Date("2026-04-01T12:00:00.000Z"),
         attendees: [
           {
             email: "ben@example.com",

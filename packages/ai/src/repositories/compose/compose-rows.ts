@@ -175,7 +175,6 @@ export const insertComposeDraft = (
           ...cells,
           organizationId: owner.organizationId,
           userId: owner.userId,
-          createdAt: draft.now,
           updatedAt: draft.now,
         })
         .returning(draftColumns)

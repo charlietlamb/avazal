@@ -1,5 +1,5 @@
 import { Database } from "@avazal/db/client";
-import { gmailSyncRow, googleSyncState, mailAccount } from "@avazal/db/schema";
+import { mailAccount } from "@avazal/db/schema";
 import {
   type MailAccountId,
   toMailAccountId,
@@ -29,20 +29,16 @@ export const makeSyncState = Effect.gen(function* () {
 
   const accountsWhere = (where: ReturnType<typeof and>) =>
     Effect.promise(() =>
-      db
-        .select({ id: mailAccount.id })
-        .from(mailAccount)
-        .innerJoin(googleSyncState, gmailSyncRow(mailAccount.id))
-        .where(where)
+      db.select({ id: mailAccount.id }).from(mailAccount).where(where)
     ).pipe(Effect.map(accountIds));
 
   const updateState = (
     accountId: MailAccountId,
-    values: PgUpdateSetSource<typeof googleSyncState>,
+    values: PgUpdateSetSource<typeof mailAccount>,
     name: string
   ) =>
     Effect.promise(() =>
-      db.update(googleSyncState).set(values).where(gmailSyncRow(accountId))
+      db.update(mailAccount).set(values).where(eq(mailAccount.id, accountId))
     ).pipe(
       Effect.asVoid,
       Effect.withSpan(`MailStore.${name}`),
@@ -57,11 +53,10 @@ export const makeSyncState = Effect.gen(function* () {
             organizationId: mailAccount.organizationId,
             status: mailAccount.status,
             statusReason: mailAccount.statusReason,
-            cursor: googleSyncState.cursor,
-            backfillCompletedAt: googleSyncState.backfillCompletedAt,
+            cursor: mailAccount.syncCursor,
+            backfillCompletedAt: mailAccount.backfillCompletedAt,
           })
           .from(mailAccount)
-          .innerJoin(googleSyncState, gmailSyncRow(mailAccount.id))
           .where(eq(mailAccount.id, accountId))
       ).pipe(
         Effect.map(([row]) =>
@@ -79,12 +74,14 @@ export const makeSyncState = Effect.gen(function* () {
         Effect.withSpan("MailStore.load"),
         Effect.annotateLogs({ accountId })
       ),
-    initCursor: (accountId, cursor, now) =>
+    initCursor: (accountId, cursor) =>
       Effect.promise(() =>
         db
-          .update(googleSyncState)
-          .set({ cursor: encodeCursor(cursor), updatedAt: now })
-          .where(and(gmailSyncRow(accountId), isNull(googleSyncState.cursor)))
+          .update(mailAccount)
+          .set({ syncCursor: encodeCursor(cursor) })
+          .where(
+            and(eq(mailAccount.id, accountId), isNull(mailAccount.syncCursor))
+          )
       ).pipe(
         Effect.asVoid,
         Effect.withSpan("MailStore.initCursor"),
@@ -97,26 +94,21 @@ export const makeSyncState = Effect.gen(function* () {
           backfillPageToken: progress.pageToken,
           ...(progress.completed
             ? {
-                backfillCompletedAt: sql`coalesce(${googleSyncState.backfillCompletedAt}, ${now})`,
+                backfillCompletedAt: sql`coalesce(${mailAccount.backfillCompletedAt}, ${now})`,
               }
             : {}),
           backfillProgressAt: now,
-          updatedAt: now,
         },
         "setBackfill"
       ),
-    setWatchExpiry: (accountId, expiresAt, now) =>
-      updateState(
-        accountId,
-        { watchExpiresAt: expiresAt, updatedAt: now },
-        "setWatchExpiry"
-      ),
+    setWatchExpiry: (accountId, expiresAt) =>
+      updateState(accountId, { watchExpiresAt: expiresAt }, "setWatchExpiry"),
     backfillPageToken: (accountId) =>
       Effect.promise(() =>
         db
-          .select({ token: googleSyncState.backfillPageToken })
-          .from(googleSyncState)
-          .where(gmailSyncRow(accountId))
+          .select({ token: mailAccount.backfillPageToken })
+          .from(mailAccount)
+          .where(eq(mailAccount.id, accountId))
       ).pipe(
         Effect.map(([row]) => row?.token ?? null),
         Effect.withSpan("MailStore.backfillPageToken"),
@@ -127,8 +119,8 @@ export const makeSyncState = Effect.gen(function* () {
         and(
           inArray(mailAccount.status, [...SYNCING_STATUSES]),
           or(
-            isNull(googleSyncState.watchExpiresAt),
-            lt(googleSyncState.watchExpiresAt, before)
+            isNull(mailAccount.watchExpiresAt),
+            lt(mailAccount.watchExpiresAt, before)
           )
         )
       ).pipe(Effect.withSpan("MailStore.watchesDueBefore")),
@@ -136,16 +128,16 @@ export const makeSyncState = Effect.gen(function* () {
       accountsWhere(
         and(
           inArray(mailAccount.status, [...SYNCING_STATUSES]),
-          isNotNull(googleSyncState.cursor)
+          isNotNull(mailAccount.syncCursor)
         )
       ).pipe(Effect.withSpan("MailStore.syncableAccounts")),
     stalledBackfills: (idleSince) =>
       accountsWhere(
         and(
           inArray(mailAccount.status, [...BACKFILLING_STATUSES]),
-          isNull(googleSyncState.backfillCompletedAt),
+          isNull(mailAccount.backfillCompletedAt),
           lt(
-            sql`COALESCE(${googleSyncState.backfillProgressAt}, ${mailAccount.updatedAt})`,
+            sql`COALESCE(${mailAccount.backfillProgressAt}, ${mailAccount.updatedAt})`,
             idleSince
           )
         )

@@ -53,7 +53,6 @@ const ownedContact = (owner: Member, slug: string) =>
         id: `cnt_${slug}`,
         organizationId: owner.organizationId,
         userId: owner.userId,
-        createdAt: EPOCH,
         updatedAt: EPOCH,
       })
     )

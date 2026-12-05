@@ -46,7 +46,6 @@ export const writeStatus = (
           .set({
             status: cells.status,
             statusTag: write.status._tag,
-            updatedAt: write.now,
             ...("editedBody" in cells ? { editedBody: cells.editedBody } : {}),
             ...(write.messageId === undefined
               ? {}
@@ -78,8 +77,7 @@ export const saveDraftEdit = (
   db: Db,
   sealed: SealedTablesShape,
   draft: Pick<DraftRef, "accountId" | "id">,
-  edit: DraftEdit,
-  now: Date
+  edit: DraftEdit
 ) =>
   Effect.gen(function* () {
     const cells = yield* sealOne(sealed, MailDrafts, {
@@ -99,7 +97,6 @@ export const saveDraftEdit = (
           ...("attachments" in cells ? { attachments: cells.attachments } : {}),
           ...("recipients" in cells ? { recipients: cells.recipients } : {}),
           regenerationFailedAt: null,
-          updatedAt: now,
         })
         .where(
           and(

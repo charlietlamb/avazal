@@ -1,16 +1,9 @@
 import { orgScope } from "@avazal/crypto/scopes/scope";
 import { sealedTable } from "@avazal/crypto/sealing/sealed-table";
-import {
-  contact,
-  contactEmail,
-  contactInteraction,
-  peopleProfile,
-} from "@avazal/db/schema";
+import { contact, contactEmail, contactInteraction } from "@avazal/db/schema";
 import { Schema } from "effect";
 
 const OptionalText = Schema.NullOr(Schema.String);
-
-const emailTag = (address: string) => `email:${address}`;
 
 const addressLookup = {
   addressLookup: {
@@ -43,21 +36,4 @@ export const ContactInteractions = sealedTable(contactInteraction, {
   rowId: ["organizationId", "userId", "sourceId", "kind", "addressLookup"],
   cells: { address: Schema.String, displayName: OptionalText },
   lookups: addressLookup,
-});
-
-export const PeopleProfiles = sealedTable(peopleProfile, {
-  scope: ["organizationId", orgScope],
-  rowId: ["accountId", "resourceName"],
-  cells: {
-    emails: Schema.Array(Schema.String),
-    name: OptionalText,
-    photoUrl: OptionalText,
-    company: OptionalText,
-    title: OptionalText,
-  },
-  search: {
-    from: ["emails"],
-    text: () => [],
-    tags: (cells) => cells.emails.map(emailTag),
-  },
 });

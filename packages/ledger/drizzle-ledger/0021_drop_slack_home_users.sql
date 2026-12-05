@@ -1,0 +1,1 @@
+DROP TABLE "ledger"."slack_home_users" CASCADE;

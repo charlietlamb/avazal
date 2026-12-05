@@ -135,7 +135,6 @@ export const DraftReplyLive = Layer.effect(
           messageId: decision.messageId,
           status: statusOf(outcome),
           proposedSlots: Option.getOrNull(proposed),
-          model: outcome.model,
           requestedAt:
             job.requestedAt === undefined
               ? undefined

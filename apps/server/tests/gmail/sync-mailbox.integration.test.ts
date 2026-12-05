@@ -34,7 +34,7 @@ const syncStateVersion = (accountId: string) =>
   Effect.flatMap(Database, (db) =>
     Effect.promise(() =>
       db.execute<{ version: string }>(
-        sql`select xmin::text as version from google_sync_states where account_id = ${accountId}`
+        sql`select xmin::text as version from mail_accounts where id = ${accountId}`
       )
     )
   ).pipe(Effect.map(({ rows }) => rows.map((row) => row.version)));

@@ -47,7 +47,6 @@ const TABLES = [
   "oauth_refresh_token",
   "slack_backfills",
   "slack_channels",
-  "slack_home_users",
   "slack_installs",
   "slack_oauth_states",
   "source_targets",

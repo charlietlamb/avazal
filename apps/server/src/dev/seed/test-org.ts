@@ -130,7 +130,7 @@ const connectSandbox = (owner: Session, now: Date) =>
       return yield* Effect.dieMessage("test sandbox mailbox already exists");
     }
     yield* accounts.applySignal(accountId, { _tag: "BackfillStarted" }, now);
-    yield* store.initCursor(accountId, SANDBOX_CURSOR, now);
+    yield* store.initCursor(accountId, SANDBOX_CURSOR);
     yield* store.setBackfill(
       accountId,
       { pageToken: null, completed: true },
@@ -138,8 +138,7 @@ const connectSandbox = (owner: Session, now: Date) =>
     );
     yield* store.setWatchExpiry(
       accountId,
-      new Date(now.getTime() + Duration.toMillis(WATCH_LIFETIME)),
-      now
+      new Date(now.getTime() + Duration.toMillis(WATCH_LIFETIME))
     );
     yield* accounts.applySignal(accountId, { _tag: "BackfillCompleted" }, now);
     const account = yield* store.load(accountId);

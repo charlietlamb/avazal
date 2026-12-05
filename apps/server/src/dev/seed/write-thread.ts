@@ -40,8 +40,6 @@ interface WrittenMessage {
   readonly providerMessageId: string;
 }
 
-const SEED_MODEL = "seed";
-
 const CLASSIFIED: Record<
   Triage,
   Pick<Classification, "tab" | "source" | "fromPerson" | "needsReply">
@@ -146,7 +144,6 @@ const writeDraft = (
       ...ref,
       messageId: answered.messageId,
       status,
-      model: SEED_MODEL,
       requestedAt: undefined,
       now: answered.at,
     });
@@ -182,7 +179,6 @@ const classify = (
           messageId: written.messageId,
           ...CLASSIFIED[thread.triage],
         }),
-        model: thread.triage === "automated" ? null : SEED_MODEL,
         now: mailbox.now,
       })
     );

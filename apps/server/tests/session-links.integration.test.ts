@@ -7,7 +7,7 @@ import { foldAll } from "@avazal/schema/agents/runs/fold";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { emptyTranscript } from "@avazal/schema/agents/runs/transcript";
 import { it } from "@avazal/testing/effect-test";
-import { Clock, ConfigProvider, Effect, Option } from "effect";
+import { ConfigProvider, Effect, Option } from "effect";
 import { apiClient, apiWithoutWorker } from "./api-client";
 import { signUpAsOwner } from "./worker/worker-harness";
 
@@ -46,14 +46,11 @@ it.live(apiWithoutWorker(), 60_000)("session links", (it) => {
         const store = yield* RunStore;
         const { owner } = yield* signUpAsOwner("linked-routine");
         const installationId = 707_001;
-        const boundAt = new Date(yield* Clock.currentTimeMillis);
         yield* Effect.promise(() =>
           db.insert(githubInstallation).values({
             id: String(installationId),
             organizationId: owner.organizationId,
-            githubOwnerId: "707",
             repositoryIds: ["77"],
-            boundAt,
           })
         );
         const runId = AgentRunId.make("arun_linkedroutine000001");

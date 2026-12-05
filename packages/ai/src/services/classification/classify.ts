@@ -172,7 +172,6 @@ export const ClassifierLive = Layer.effect(
           accountId: job.accountId,
           organizationId: loaded.organizationId,
           classification: outcome.classification,
-          model: outcome.model,
           now: yield* DateTime.nowAsDate,
         });
         yield* Effect.logInfo("message classified").pipe(
@@ -239,7 +238,6 @@ export const ClassifierLive = Layer.effect(
             fromPerson: null,
             needsReply: null,
           }),
-          model: null,
           now: yield* DateTime.nowAsDate,
         });
         yield* recordAmbient(job, loaded, yield* candidatesFor(job, loaded), {

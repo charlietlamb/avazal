@@ -97,8 +97,7 @@ export interface MailStoreShape {
   ) => Effect.Effect<readonly StoredMailEvent[] | undefined>;
   readonly initCursor: (
     accountId: MailAccountId,
-    cursor: SyncCursor,
-    now: Date
+    cursor: SyncCursor
   ) => Effect.Effect<void>;
   readonly knownAddresses: (
     accountId: MailAccountId,
@@ -159,8 +158,7 @@ export interface MailStoreShape {
   ) => Effect.Effect<void>;
   readonly setWatchExpiry: (
     accountId: MailAccountId,
-    expiresAt: Date,
-    now: Date
+    expiresAt: Date
   ) => Effect.Effect<void>;
   readonly staleBodies: (
     viewer: Session,

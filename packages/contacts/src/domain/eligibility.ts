@@ -22,30 +22,16 @@ export interface Candidate {
   readonly wroteTo: boolean;
 }
 
-export type Eligibility =
-  | { readonly _tag: "Ineligible" }
-  | { readonly _tag: "Eligible"; readonly internal: boolean };
-
-const INELIGIBLE: Eligibility = { _tag: "Ineligible" };
-
 const isAutomated = (address: string) =>
   AUTOMATED_LOCAL.test(normalizeAddress(address).split("@")[0] ?? "");
 
-export const eligibility = (candidate: Candidate): Eligibility => {
+export const eligible = (candidate: Candidate) => {
   const address = normalizeAddress(candidate.address);
   const owners = candidate.ownerAddresses.map(normalizeAddress);
-  if (
+  return !(
     owners.includes(address) ||
     isAutomated(address) ||
     candidate.bulk ||
     !(candidate.wroteTo || candidate.met)
-  ) {
-    return INELIGIBLE;
-  }
-  const domain = domainOf(address);
-  return {
-    _tag: "Eligible",
-    internal:
-      isWorkDomain(domain) && owners.some((o) => domainOf(o) === domain),
-  };
+  );
 };

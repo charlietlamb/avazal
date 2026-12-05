@@ -145,7 +145,6 @@ const writeCursor = async (
 };
 
 const UPDATED_COLUMNS = [
-  "etag",
   "timeKind",
   "startsAt",
   "endsAt",
@@ -162,7 +161,6 @@ const UPDATED_COLUMNS = [
   "recurringEventId",
   "meetingLink",
   "description",
-  "remoteUpdatedAt",
 ] as const;
 
 export const CalendarEventsLive = Layer.effect(
@@ -256,7 +254,6 @@ export const CalendarEventsLive = Layer.effect(
               accountId: calendar.accountId,
               calendarId: calendar.id,
               googleId: event.googleId,
-              etag: event.etag,
               ...storedEventTimeColumns(event.time),
               kind: event.kind,
               availability: event.availability,
@@ -268,7 +265,6 @@ export const CalendarEventsLive = Layer.effect(
               recurringEventId: event.recurringEventId,
               meetingLink: event.meetingLink,
               description: event.description,
-              remoteUpdatedAt: event.remoteUpdatedAt,
             }))
           );
           const cursorSuperseded = yield* Effect.promise(() =>

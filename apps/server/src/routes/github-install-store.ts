@@ -2,8 +2,8 @@ import { GITHUB_CONNECT_PROVIDER_ID } from "@avazal/auth/connections/github-prov
 import type { Database } from "@avazal/db/client";
 import {
   account,
+  connectIntent,
   githubInstallation,
-  githubInstallIntent,
   member,
   session,
 } from "@avazal/db/schema";
@@ -28,11 +28,12 @@ interface Grant {
 const query = tracedQuery("GitHubInstallation");
 const pending = (actor: Actor, state: string, now: Date) =>
   and(
-    eq(githubInstallIntent.id, state),
-    eq(githubInstallIntent.organizationId, actor.organizationId),
-    eq(githubInstallIntent.userId, actor.userId),
-    eq(githubInstallIntent.sessionId, actor.sessionId),
-    gt(githubInstallIntent.expiresAt, now)
+    eq(connectIntent.id, state),
+    eq(connectIntent.provider, "github"),
+    eq(connectIntent.organizationId, actor.organizationId),
+    eq(connectIntent.userId, actor.userId),
+    eq(connectIntent.sessionId, actor.sessionId),
+    gt(connectIntent.expiresAt, now)
   );
 
 const linked = (userId: string) =>
@@ -61,37 +62,37 @@ export const githubInstallStore = (db: typeof Database.Service) => ({
   begin: (actor: Actor, expiresAt: Date) =>
     query("begin")(async () => {
       const [intent] = await db
-        .insert(githubInstallIntent)
-        .values({ ...actor, expiresAt })
+        .insert(connectIntent)
+        .values({ ...actor, provider: "github", expiresAt })
         .returning();
       return intent?.id;
     }),
   prepare: (actor: Actor, state: string, now: Date, githubAccountId: string) =>
     query("prepare")(async () => {
       const [intent] = await db
-        .update(githubInstallIntent)
-        .set({ githubAccountId })
+        .update(connectIntent)
+        .set({ accountId: githubAccountId })
         .where(
           and(
             pending(actor, state, now),
             or(
-              isNull(githubInstallIntent.githubAccountId),
-              eq(githubInstallIntent.githubAccountId, githubAccountId)
+              isNull(connectIntent.accountId),
+              eq(connectIntent.accountId, githubAccountId)
             )
           )
         )
-        .returning({ id: githubInstallIntent.id });
+        .returning({ id: connectIntent.id });
       return intent !== undefined;
     }),
   ready: (actor: Actor, state: string, now: Date, githubAccountId: string) =>
     query("ready")(async () => {
       const [intent] = await db
-        .select({ id: githubInstallIntent.id })
-        .from(githubInstallIntent)
+        .select({ id: connectIntent.id })
+        .from(connectIntent)
         .where(
           and(
             pending(actor, state, now),
-            eq(githubInstallIntent.githubAccountId, githubAccountId)
+            eq(connectIntent.accountId, githubAccountId)
           )
         );
       return intent !== undefined;
@@ -140,14 +141,14 @@ export const githubInstallStore = (db: typeof Database.Service) => ({
           return "forbidden";
         }
         const [consumed] = await tx
-          .delete(githubInstallIntent)
+          .delete(connectIntent)
           .where(
             and(
               pending(actor, state, now),
-              eq(githubInstallIntent.githubAccountId, githubAccountId)
+              eq(connectIntent.accountId, githubAccountId)
             )
           )
-          .returning({ id: githubInstallIntent.id });
+          .returning({ id: connectIntent.id });
         if (!consumed) {
           return "forbidden";
         }
@@ -156,12 +157,11 @@ export const githubInstallStore = (db: typeof Database.Service) => ({
           .values({
             id: installationId,
             organizationId: actor.organizationId,
-            boundAt: now,
             ...grant,
           })
           .onConflictDoUpdate({
             target: githubInstallation.id,
-            set: { ...grant, boundAt: now },
+            set: grant,
             setWhere: eq(
               githubInstallation.organizationId,
               actor.organizationId

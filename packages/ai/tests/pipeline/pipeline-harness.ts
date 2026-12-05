@@ -205,8 +205,7 @@ export const connectAccount = (slug: string) =>
     const mailbox = (yield* MailProvider).mailbox(accountId, "realtime");
     yield* (yield* MailStore).initCursor(
       accountId,
-      (yield* Effect.orDie(mailbox.profile())).cursor,
-      new Date(0)
+      (yield* Effect.orDie(mailbox.profile())).cursor
     );
     return { accountId, organizationId, userId };
   });

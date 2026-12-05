@@ -45,7 +45,6 @@ export const todoField = pgTable(
     sync: jsonb("sync").$type<FieldSync>(),
     createdByUserId: text("created_by_user_id").notNull(),
     createdAt: instant("created_at").notNull(),
-    updatedAt: instant("updated_at").notNull(),
   },
   (table) => [
     unique("todo_field_tenant_unique").on(table.id, table.organizationId),
@@ -73,8 +72,6 @@ export const todoFieldValue = pgTable(
     workItemId: uuid("work_item_id").$type<WorkItemId>().notNull(),
     organizationId: organizationId(),
     value: sealed("value").notNull(),
-    updatedByUserId: text("updated_by_user_id").notNull(),
-    updatedAt: instant("updated_at").notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.fieldId, table.workItemId] }),

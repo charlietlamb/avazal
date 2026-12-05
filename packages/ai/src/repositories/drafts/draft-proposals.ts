@@ -85,7 +85,7 @@ export const markTaken = (
         await lockAccount(tx, write.draft.accountId);
         const updated = await tx
           .update(mailDraft)
-          .set({ proposedSlots: cells.proposedSlots, updatedAt: write.now })
+          .set({ proposedSlots: cells.proposedSlots })
           .where(and(eq(mailDraft.id, write.draft.id), isReady))
           .returning({ id: mailDraft.id });
         if (updated.length === 0) {

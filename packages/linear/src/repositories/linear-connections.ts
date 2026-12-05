@@ -223,7 +223,6 @@ export const LinearConnectionsLive = Layer.effect(
           name: workspace.name,
           urlKey: workspace.urlKey,
           connectedBy: userId,
-          connectedAt: new Date(yield* Clock.currentTimeMillis),
         }).pipe(Effect.tapError(() => provider.revoke(tokens.accessToken)));
         return workspace;
       }),

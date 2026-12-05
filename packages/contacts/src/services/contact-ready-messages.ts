@@ -10,21 +10,16 @@ export class ContactJobHandler extends Context.Tag(
 )<
   ContactJobHandler,
   {
-    readonly handle: (job: ProjectionJob) => Effect.Effect<void, Transient>;
+    readonly handle: (job: ContactJob) => Effect.Effect<void, Transient>;
   }
 >() {}
-
-type ProjectionJob = Exclude<
-  ContactJob,
-  { readonly _tag: "ForgetPeople" | "SyncPeople" }
->;
 
 export const ContactReadyMessages = Layer.effectContext(
   Effect.gen(function* () {
     const ready = yield* ReadyMessages;
     const jobs = yield* ContactJobs;
     const projection = yield* ContactProjection;
-    const handle = (job: ProjectionJob) =>
+    const handle = (job: ContactJob) =>
       Match.valueTags(job, {
         ProjectContacts: ({ accountId, messageIds, priority }) =>
           projection
@@ -39,7 +34,7 @@ export const ContactReadyMessages = Layer.effectContext(
         ProjectMeetings: ({ accountId }) =>
           projection.recordMeetings(accountId),
       }).pipe(Effect.withSpan("ContactJobHandler.handle"));
-    const dispatch = (job: ProjectionJob) =>
+    const dispatch = (job: ContactJob) =>
       jobs
         .enqueue(job)
         .pipe(

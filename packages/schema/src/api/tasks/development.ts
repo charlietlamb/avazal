@@ -6,7 +6,6 @@ import { WorkItemPath, WorkItemScope } from "../../tasks/work";
 import {
   WorkDevelopment,
   WorkDevelopmentDetail,
-  WorkDevelopmentSuggestion,
 } from "../../tasks/work-development";
 import { Authentication } from "../authentication";
 
@@ -58,27 +57,6 @@ export class WorkDevelopmentApi extends HttpApiGroup.make("workDevelopment")
           ),
         })
       )
-  )
-  .add(
-    HttpApiEndpoint.post("suggest", "/v1/work/items/:id/development/suggestion")
-      .setPath(WorkItemPath)
-      .setPayload(WorkItemScope)
-      .addSuccess(Schema.NullOr(WorkDevelopmentSuggestion))
-  )
-  .add(
-    HttpApiEndpoint.put(
-      "decideSuggestion",
-      "/v1/work/items/:id/development/suggestion"
-    )
-      .setPath(WorkItemPath)
-      .setPayload(
-        Schema.Struct({
-          ...WorkItemScope.fields,
-          id: Schema.UUID,
-          accept: Schema.Boolean,
-        })
-      )
-      .addSuccess(Schema.NullOr(WorkDevelopment))
   )
   .addError(HttpApiError.NotFound)
   .addError(HttpApiError.BadRequest)

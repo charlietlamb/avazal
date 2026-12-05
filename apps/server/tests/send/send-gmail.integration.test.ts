@@ -136,7 +136,6 @@ it.live(Harness, 90_000)("HTTP send against gmail-fake", (it) => {
           claimedAt: settled?.claimedAt,
           settledAt: settled?.settledAt,
           providerMessageId: settled?.providerMessageId,
-          providerThreadId: settled?.providerThreadId,
         }).toEqual({
           status: "sent",
           attempts: 1,
@@ -144,7 +143,6 @@ it.live(Harness, 90_000)("HTTP send against gmail-fake", (it) => {
           claimedAt: null,
           settledAt: DELIVERED_AT,
           providerMessageId: message?.id,
-          providerThreadId: message?.threadId,
         });
         expect(rawHeaders(message?.raw ?? "")).toEqual([
           "From: Owner <owner@example.com>",

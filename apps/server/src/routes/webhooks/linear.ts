@@ -80,7 +80,7 @@ export const LinearWebhooksApiLive = HttpApiBuilder.group(
             try: () =>
               db
                 .insert(linearDelivery)
-                .values({ ...delivery, receivedAt: new Date(now) })
+                .values({ id: delivery.id })
                 .onConflictDoNothing({ target: linearDelivery.id })
                 .returning({ id: linearDelivery.id }),
             catch: () => new HttpApiError.ServiceUnavailable(),

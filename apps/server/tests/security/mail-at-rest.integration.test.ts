@@ -1,10 +1,8 @@
 import { expect } from "bun:test";
-import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { account, mailAccount, mailMessage } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
 import { MailStore } from "@avazal/mail/repositories/mail-store";
-import { MailMessages } from "@avazal/mail/repositories/sealing/sealed-tables";
 import { AttachmentStore } from "@avazal/mail/services/attachments/attachment-store";
 import {
   ForwardAttachments,
@@ -288,20 +286,7 @@ it.live(ApiHarness, 180_000)("mail at rest", (it) => {
           `/v1/mail/events/list?accountId=${accountId}&after=0`
         );
 
-        const fromSender = yield* (yield* SealedTables).lookup(
-          MailMessages,
-          "fromLookup",
-          accountId,
-          SENDER.toUpperCase()
-        );
         const byRfc822 = yield* store.messageByRfc822Id(accountId, RFC822_ID);
-        const bySender = yield* Effect.promise(() =>
-          db
-            .select({ id: mailMessage.id })
-            .from(mailMessage)
-            .where(and(eq(mailMessage.accountId, accountId), fromSender))
-        );
-
         const scans = yield* Effect.forEach(yield* mailTables, leaksIn);
         const objects = yield* bucketObjects;
         const eventLog = yield* events(accountId);
@@ -392,7 +377,6 @@ it.live(ApiHarness, 180_000)("mail at rest", (it) => {
         ).toEqual([[failedSend.body.outboxId, { _tag: "ReconnectRequired" }]]);
 
         expect(String(Option.getOrNull(byRfc822))).toBe(messageId);
-        expect(bySender.map(({ id }) => id)).toEqual([messageId]);
 
         expect(
           eventLog.filter((event) =>

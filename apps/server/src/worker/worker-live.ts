@@ -18,7 +18,6 @@ import { CanvasChanges } from "@avazal/chat-sync/services/surfaces/canvas-change
 import { IdentityWakes } from "@avazal/chat-sync/services/surfaces/identity-wakes";
 import { ContactJob, contactGroupOf } from "@avazal/contacts/domain/jobs";
 import { ContactJobHandler } from "@avazal/contacts/services/contact-ready-messages";
-import { PeopleCleanup } from "@avazal/contacts/services/people-cleanup";
 import { JobQueue, Outcome } from "@avazal/jobs";
 import { groupOf, MailJob } from "@avazal/mail/domain/jobs";
 import { Outbox } from "@avazal/mail/services/outbox/outbox";
@@ -106,7 +105,6 @@ export const MailWorkerLive = Layer.scopedDiscard(
     const outbox = yield* Outbox;
     const contacts = yield* ContactJobHandler;
     const calendarSync = yield* CalendarSync;
-    const peopleCleanup = yield* PeopleCleanup;
     const proposalChecks = yield* ProposalChecks;
     const chatSync = yield* ChatSync;
     const keys = yield* KeyLifecycle;
@@ -180,7 +178,6 @@ export const MailWorkerLive = Layer.scopedDiscard(
               attemptEach([
                 mailSync.sweepStale(),
                 calendarSync.sweepStale(),
-                peopleCleanup.sweep(),
                 outbox.sweep(),
               ])
             ),
@@ -196,8 +193,6 @@ export const MailWorkerLive = Layer.scopedDiscard(
           ProjectContacts: contacts.handle,
           BackfillContacts: contacts.handle,
           ProjectMeetings: contacts.handle,
-          SyncPeople: () => Effect.void,
-          ForgetPeople: ({ accountId }) => peopleCleanup.forget(accountId),
           ChatIngest: (ingest) =>
             chatSync
               .handle(ingest)

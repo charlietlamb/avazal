@@ -1,6 +1,6 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
-import { gmailSyncRow, googleSyncState, mailMessage } from "@avazal/db/schema";
+import { mailAccount, mailMessage } from "@avazal/db/schema";
 import {
   MAIL_EVENT_THREADS,
   type MailAccountId,
@@ -110,9 +110,9 @@ export const makeApplyChanges = Effect.gen(function* () {
         await lockAccount(tx, account.accountId);
         const [state] = batch.cursor
           ? await tx
-              .select({ cursor: googleSyncState.cursor })
-              .from(googleSyncState)
-              .where(gmailSyncRow(account.accountId))
+              .select({ cursor: mailAccount.syncCursor })
+              .from(mailAccount)
+              .where(eq(mailAccount.id, account.accountId))
               .for("update")
           : [];
         const headers = await withLocalIntent(
@@ -154,9 +154,9 @@ export const makeApplyChanges = Effect.gen(function* () {
         );
         if (batch.cursor && cursorAdvances(state?.cursor, batch.cursor)) {
           await tx
-            .update(googleSyncState)
-            .set({ cursor: encodeCursor(batch.cursor), updatedAt: now })
-            .where(gmailSyncRow(account.accountId));
+            .update(mailAccount)
+            .set({ syncCursor: encodeCursor(batch.cursor) })
+            .where(eq(mailAccount.id, account.accountId));
         }
         return upserted.map(({ id, providerMessageId }) => ({
           id,

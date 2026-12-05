@@ -30,15 +30,12 @@ export const mailDraft = pgTable(
     recipients: sealed("recipients"),
     proposedSlots: sealed("proposed_slots"),
     acceptance: sealed("acceptance"),
-    model: text("model").notNull(),
     generatedAt: instant("generated_at").notNull(),
     regenerationFailedAt: instant("regeneration_failed_at"),
     outboxId: text("outbox_id").references(() => mailOutbox.id, {
       onDelete: "set null",
     }),
     sendEdited: boolean("send_edited").notNull().default(false),
-    createdAt: instant("created_at").notNull(),
-    updatedAt: instant("updated_at").notNull(),
   },
   (table) => [
     uniqueIndex("mail_drafts_thread_idx").on(table.threadId),
@@ -87,7 +84,6 @@ export const mailComposeDraft = pgTable(
     outboxId: text("outbox_id").references(() => mailOutbox.id, {
       onDelete: "set null",
     }),
-    createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),
   },
   (table) => [

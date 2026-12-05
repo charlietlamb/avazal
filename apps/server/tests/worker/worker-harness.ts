@@ -15,12 +15,7 @@ import { ContactJobsLive } from "@avazal/contacts/services/contact-jobs";
 import { ContactReadyMessages } from "@avazal/contacts/services/contact-ready-messages";
 import { Database } from "@avazal/db/client";
 import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
-import {
-  gmailSyncRow,
-  googleSyncState,
-  mailAccount,
-  user,
-} from "@avazal/db/schema";
+import { mailAccount, user } from "@avazal/db/schema";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import { TestDocumentContentStore } from "@avazal/documents/testing/testing";
 import { EmailLive } from "@avazal/email";
@@ -408,12 +403,11 @@ export const accountState = (accountId: MailAccountId) =>
       const [row] = await db
         .select({
           status: mailAccount.status,
-          cursor: googleSyncState.cursor,
-          backfillCompletedAt: googleSyncState.backfillCompletedAt,
-          watchExpiresAt: googleSyncState.watchExpiresAt,
+          cursor: mailAccount.syncCursor,
+          backfillCompletedAt: mailAccount.backfillCompletedAt,
+          watchExpiresAt: mailAccount.watchExpiresAt,
         })
         .from(mailAccount)
-        .innerJoin(googleSyncState, gmailSyncRow(mailAccount.id))
         .where(eq(mailAccount.id, accountId));
       return row;
     })

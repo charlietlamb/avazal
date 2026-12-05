@@ -109,7 +109,6 @@ const summary = (rows: Effect.Effect.Success<ReturnType<typeof contactsOf>>) =>
   rows.map((row) => ({
     name: row.name,
     company: row.company,
-    internal: row.internal,
     threadCount: row.threadCount,
     typicalReplyHours: row.typicalReplyHours,
     lastEmailedAt: row.lastEmailedAt,
@@ -128,7 +127,6 @@ it.live(Harness, 60_000)("ContactProjection", (it) => {
         {
           name: "Maya Chen",
           company: "Fund",
-          internal: false,
           threadCount: 3,
           typicalReplyHours: 2,
           lastEmailedAt: new Date(NOW.getTime() - 17 * 3_600_000),
@@ -136,7 +134,6 @@ it.live(Harness, 60_000)("ContactProjection", (it) => {
         {
           name: "Sam",
           company: "Acme",
-          internal: true,
           threadCount: 1,
           typicalReplyHours: null,
           lastEmailedAt: new Date(NOW.getTime() - 100 * 3_600_000),

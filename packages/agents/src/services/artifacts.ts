@@ -62,14 +62,6 @@ const RECENT_LIMIT = 500;
 const bytesOf = (data: string) =>
   Encoding.decodeBase64(data).pipe(Effect.orDie);
 
-const threadOf = (source: RunRow["source"]) =>
-  source._tag === "ChatThread"
-    ? {
-        conversationId: source.conversationId,
-        threadRootId: source.threadRootId,
-      }
-    : { conversationId: null, threadRootId: null };
-
 export const ArtifactsLive = Layer.effect(
   Artifacts,
   Effect.gen(function* () {
@@ -103,7 +95,6 @@ export const ArtifactsLive = Layer.effect(
         runId: run.id,
         ownerId: run.requesterUserId as UserId,
         visibility: "private",
-        ...threadOf(run.source),
         kind: input.kind,
         title: input.title,
         items,

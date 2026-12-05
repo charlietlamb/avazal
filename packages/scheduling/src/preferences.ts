@@ -3,7 +3,7 @@ import {
   SchedulingPreferences,
   TimeZone,
 } from "@avazal/schema/calendar/scheduling";
-import { Clock, Context, Effect, Layer, Option, Schema } from "effect";
+import { Context, Effect, Layer, Option, Schema } from "effect";
 import {
   defaultPreferences,
   fallbackTimeZone,
@@ -102,12 +102,7 @@ export const PreferencesLive = Layer.effect(
           Effect.annotateLogs({ userId })
         ),
       update: (userId, preferences) =>
-        Clock.currentTimeMillis.pipe(
-          Effect.flatMap((now) =>
-            Effect.promise(() =>
-              writePreferences(db, userId, preferences, new Date(now))
-            )
-          ),
+        Effect.promise(() => writePreferences(db, userId, preferences)).pipe(
           Effect.as(preferences),
           Effect.withSpan("Preferences.update"),
           Effect.annotateLogs({ userId })

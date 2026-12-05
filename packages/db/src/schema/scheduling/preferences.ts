@@ -1,4 +1,3 @@
-import { instant } from "@avazal/accounts/tables/columns";
 import { user } from "@avazal/accounts/tables/users";
 import type { WeeklyRange } from "@avazal/schema/calendar/scheduling";
 import { integer, jsonb, pgTable, text } from "drizzle-orm/pg-core";
@@ -17,6 +16,4 @@ export const schedulingPreferences = pgTable("scheduling_preferences", {
   meetingMinutes: integer("meeting_minutes").notNull(),
   bufferMinutes: integer("buffer_minutes").notNull(),
   minimumNoticeMinutes: integer("minimum_notice_minutes").notNull(),
-  createdAt: instant("created_at").notNull(),
-  updatedAt: instant("updated_at").notNull(),
 });

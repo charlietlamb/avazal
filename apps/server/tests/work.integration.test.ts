@@ -28,7 +28,6 @@ import {
   workCompletionStore,
 } from "../src/routes/work-completion-store";
 import { workDevelopmentStore } from "../src/routes/work-development-store";
-import { workDevelopmentSuggestionStore } from "../src/routes/work-development-suggestion-store";
 import { workDocumentsStore } from "../src/routes/work-documents-store";
 import { workItemsStore } from "../src/routes/work-items-store";
 import { githubInbox } from "../src/worker/github-inbox";
@@ -291,9 +290,7 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
             db.insert(githubInstallation).values({
               id: installationId,
               organizationId,
-              githubOwnerId: "555",
               repositoryIds: [repositoryId],
-              boundAt,
             })
           );
           const pull = {
@@ -316,7 +313,6 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
               installationId,
               repositoryId,
               conversationId,
-              linkedByUserId: userId,
               observedAt: new Date(boundAt.getTime() - 250),
             },
             {
@@ -644,7 +640,7 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
         const { owner } = yield* signUpAsOwner("work-development");
         const { owner: other } = yield* signUpAsOwner("work-development-other");
         const db = yield* Database;
-        const { organizationId, userId } = owner;
+        const { organizationId } = owner;
         const [task] = yield* workItemsStore(db).attach(
           {
             organizationId,
@@ -662,7 +658,6 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
         const target = {
           organizationId,
           workItemId: task.work.id,
-          linkedByUserId: userId,
           observedAt,
           conversationId: toConversationId("chcv_work_development"),
           installationId: "100099",
@@ -672,9 +667,7 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
           db.insert(githubInstallation).values({
             id: target.installationId,
             organizationId,
-            githubOwnerId: "555",
             repositoryIds: ["77"],
-            boundAt: observedAt,
           })
         );
         const link = {
@@ -751,67 +744,6 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
         expect(yield* store.unlink(organizationId, target.workItemId, 1)).toBe(
           false
         );
-        const suggestions = workDevelopmentSuggestionStore(db);
-        const scope = {
-          organizationId,
-          workItemId: target.workItemId,
-          generation: 2,
-        };
-        const proposal = {
-          ...scope,
-          pullId: "91",
-          repositoryId: "77",
-          suggestedByUserId: userId,
-          artifact: {
-            repository: "acme/app",
-            pull: {
-              id: "91",
-              number: 9,
-              url: "https://github.com/acme/app/pull/9",
-              base: "main",
-              head: "dev",
-              headRepositoryId: "77",
-              headSha: "head",
-              state: "open" as const,
-              mergeSha: null,
-              mergedAt: null,
-            },
-          },
-        };
-        const suggested = yield* suggestions.save(proposal);
-        if (!suggested) {
-          return yield* Effect.dieMessage("Missing development suggestion");
-        }
-        yield* suggestions.reject(scope, other.userId, suggested.id);
-        expect((yield* suggestions.list(scope))[0]?.rejected).toBe(false);
-        yield* suggestions.reject(scope, userId, suggested.id);
-        expect((yield* suggestions.list(scope))[0]?.rejected).toBe(true);
-        expect(yield* suggestions.save(proposal)).toBeUndefined();
-        const collaborator = { ...proposal, suggestedByUserId: other.userId };
-        expect(yield* suggestions.save(collaborator)).toMatchObject({
-          pullId: proposal.pullId,
-          suggestedByUserId: other.userId,
-          rejected: false,
-        });
-        expect(yield* suggestions.save(collaborator)).toBeUndefined();
-        const retargeted = {
-          ...proposal,
-          artifact: {
-            ...proposal.artifact,
-            pull: { ...proposal.artifact.pull, base: "release" },
-          },
-        };
-        expect(yield* suggestions.save(retargeted)).toMatchObject({
-          artifact: { pull: { id: proposal.pullId, base: "release" } },
-          rejected: false,
-        });
-        expect(yield* suggestions.save(retargeted)).toBeUndefined();
-        expect(
-          yield* store.link(target, link, null, {
-            revision: 2,
-            suggestionId: suggested.id,
-          })
-        ).toBeNull();
         expect((yield* store.link(target, link, null))?.version).toBe(3);
         yield* reconcile.publish(
           observed,
@@ -903,7 +835,7 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
         Effect.gen(function* () {
           const { owner } = yield* signUpAsOwner("work-delete-race");
           const db = yield* Database;
-          const { organizationId, userId } = owner;
+          const { organizationId } = owner;
           const [task] = yield* workItemsStore(db).attach(
             {
               organizationId,
@@ -925,9 +857,7 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
             db.insert(githubInstallation).values({
               id: installationId,
               organizationId,
-              githubOwnerId: "555",
               repositoryIds: [repositoryId],
-              boundAt: observedAt,
             })
           );
           const developments = workDevelopmentStore(db);
@@ -938,7 +868,6 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
               installationId,
               repositoryId,
               conversationId: toConversationId("chcv_work_delete"),
-              linkedByUserId: userId,
               observedAt,
             },
             {

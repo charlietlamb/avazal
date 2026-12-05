@@ -1,12 +1,7 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
-import {
-  googleSyncState,
-  mailAccount,
-  mailMessage,
-  mailThread,
-} from "@avazal/db/schema";
+import { mailAccount, mailMessage, mailThread } from "@avazal/db/schema";
 import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import { MailAccountId, MailMessageId } from "@avazal/schema/mail/events";
@@ -157,11 +152,6 @@ it.layer(Harness)("derived thread facts", (it) => {
             email: "owner@example.com",
             status: "Live",
             createdAt: EPOCH,
-            updatedAt: EPOCH,
-          });
-          await db.insert(googleSyncState).values({
-            accountId,
-            organizationId: viewer.organizationId,
             updatedAt: EPOCH,
           });
         });

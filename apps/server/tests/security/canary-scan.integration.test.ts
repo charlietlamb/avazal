@@ -270,7 +270,6 @@ it.live(ApiHarness, 300_000)("canary scan", (it) => {
           accountId,
           id: draftId,
           messageId: stored?.id ?? "",
-          model: "scripted",
           now: new Date(),
           organizationId: stored?.organizationId ?? "",
           requestedAt: undefined,

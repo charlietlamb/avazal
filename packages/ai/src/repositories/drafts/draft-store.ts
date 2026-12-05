@@ -66,8 +66,7 @@ export interface DraftStoreShape {
   readonly releaseOutbox: (ref: DraftOutboxRef) => Effect.Effect<void>;
   readonly saveEdit: (
     draft: Pick<StoredDraft, "accountId" | "id">,
-    edit: DraftEdit,
-    now: Date
+    edit: DraftEdit
   ) => Effect.Effect<boolean>;
   readonly settings: (owner: SettingsOwner) => Effect.Effect<AiSettings>;
   readonly writeAcceptance: (write: AcceptanceWrite) => Effect.Effect<void>;
@@ -143,8 +142,8 @@ export const DraftStoreLive = Layer.effect(
           Effect.withSpan("DraftStore.writeStatus"),
           Effect.annotateLogs({ draftId: write.draft.id })
         ),
-      saveEdit: (draft, edit, now) =>
-        saveDraftEdit(db, sealed, draft, edit, now).pipe(
+      saveEdit: (draft, edit) =>
+        saveDraftEdit(db, sealed, draft, edit).pipe(
           Effect.withSpan("DraftStore.saveEdit"),
           Effect.annotateLogs({ draftId: draft.id })
         ),

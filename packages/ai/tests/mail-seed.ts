@@ -1,9 +1,5 @@
 import { Database } from "@avazal/db/client";
-import {
-  googleSyncState,
-  mailAccount,
-  mailClassification,
-} from "@avazal/db/schema";
+import { mailAccount, mailClassification } from "@avazal/db/schema";
 import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { MailStore } from "@avazal/mail/repositories/mail-store";
 import { mailEventsOf } from "@avazal/mail/testing/mailboxes/fake-gmail-account";
@@ -29,9 +25,6 @@ export const seedAccount = (slug: string) =>
         createdAt: EPOCH,
         updatedAt: EPOCH,
       });
-      await db
-        .insert(googleSyncState)
-        .values({ accountId, organizationId, updatedAt: EPOCH });
     });
     return { accountId, organizationId, userId };
   });
@@ -109,9 +102,6 @@ export const classificationOf = (messageId: string) =>
         .select({
           tab: mailClassification.tab,
           source: mailClassification.source,
-          fromPerson: mailClassification.fromPerson,
-          needsReply: mailClassification.needsReply,
-          model: mailClassification.model,
         })
         .from(mailClassification)
         .where(eq(mailClassification.messageId, messageId))

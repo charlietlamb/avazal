@@ -25,7 +25,6 @@ export const mailMessage = pgTable(
     toAddress: sealed("to_address").notNull(),
     ccAddress: sealed("cc_address").notNull(),
     headers: sealed("headers").notNull(),
-    fromLookup: lookup("from_lookup").notNull(),
     rfc822Lookup: lookup("rfc822_lookup"),
     searchTerms: searchTerms(),
     autoSubmitted: boolean("auto_submitted").notNull().default(false),
@@ -69,10 +68,6 @@ export const mailMessage = pgTable(
     index("mail_messages_rfc822_lookup_idx").on(
       table.accountId,
       table.rfc822Lookup
-    ),
-    index("mail_messages_from_lookup_idx").on(
-      table.accountId,
-      table.fromLookup
     ),
     index("mail_messages_search_terms_idx").using("gin", table.searchTerms),
     index("mail_messages_needs_body_idx")

@@ -1,6 +1,6 @@
 import { instant, oneOf } from "@avazal/accounts/tables/columns";
 import { ClassificationSource, Tab } from "@avazal/schema/mail/ai";
-import { pgTable, real, text } from "drizzle-orm/pg-core";
+import { pgTable, text } from "drizzle-orm/pg-core";
 import { organizationId, sameTenant } from "../columns";
 import { mailMessage } from "./messages";
 
@@ -11,9 +11,6 @@ export const mailClassification = pgTable(
     organizationId: organizationId(),
     tab: text("tab").$type<typeof Tab.Type>().notNull(),
     source: text("source").$type<typeof ClassificationSource.Type>().notNull(),
-    fromPerson: real("from_person"),
-    needsReply: real("needs_reply"),
-    model: text("model"),
   },
   (table) => [
     sameTenant(

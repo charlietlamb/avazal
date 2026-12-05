@@ -7,10 +7,7 @@ import {
   mailThread,
 } from "@avazal/db/schema";
 import { SendFailure } from "@avazal/schema/mail/sending/outbox";
-import {
-  parseAddress,
-  parseAddressList,
-} from "@avazal/schema/mail/sending/recipient";
+import { parseAddressList } from "@avazal/schema/mail/sending/recipient";
 import { Schema } from "effect";
 import { OutgoingEmail } from "../../domain/mime/outgoing";
 
@@ -25,8 +22,6 @@ export const StoredFile = Schema.Struct({
   filename: Schema.String,
   size: Schema.Number,
 });
-
-const senderEmail = (fromAddress: string) => parseAddress(fromAddress).email;
 
 export const addressTag = (email: string) => `addr:${email.toLowerCase()}`;
 
@@ -70,10 +65,6 @@ export const MailMessages = sealedTable(mailMessage, {
       ].map(addressTag),
   },
   lookups: {
-    fromLookup: {
-      from: "fromAddress",
-      value: (cells) => senderEmail(cells.fromAddress),
-    },
     rfc822Lookup: {
       from: "headers",
       value: (cells) => rfc822Id(cells.headers),

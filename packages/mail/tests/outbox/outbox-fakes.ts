@@ -87,7 +87,6 @@ const memoryRepository = (
         claimedAt: null,
         lastError: null,
         providerMessageId: null,
-        providerThreadId: null,
         settledAt: null,
         createdAt: entry.now,
         updatedAt: entry.now,
