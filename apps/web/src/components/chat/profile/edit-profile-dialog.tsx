@@ -3,6 +3,7 @@ import type { TimeZoneSetting } from "@avazal/schema/desktop/slack/slack-persona
 import { Button } from "@avazal/ui/components/buttons/button";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { Input } from "@avazal/ui/components/inputs/input";
 import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { cn } from "@avazal/ui/lib/utils";
@@ -10,7 +11,7 @@ import { useStore } from "@tanstack/react-form";
 import { useState } from "react";
 import { failureReason } from "@/chat/composer/sending/send-failure";
 import { ChatDialog } from "@/components/chat/chat-dialog";
-import { FIELD, FIELD_LABEL } from "@/components/chat/field-styles";
+import { FIELD_LABEL } from "@/components/chat/field-styles";
 import { MemberPhoto } from "@/components/chat/profile/photo/member-photo";
 import { PhotoDialog } from "@/components/chat/profile/photo/photo-dialog";
 import {
@@ -128,18 +129,16 @@ export function EditProfileDialog({
                   <label className={FIELD_LABEL} htmlFor={`profile-${key}`}>
                     {label}
                   </label>
-                  <input
+                  <Input
                     aria-invalid={field.state.meta.errors.length > 0}
                     autoFocus={key === "name"}
-                    className={cn(
-                      FIELD,
-                      "h-8 px-2.5 text-ink text-label outline-none"
-                    )}
+                    className="h-8 px-2.5 text-ink text-label outline-none"
                     id={`profile-${key}`}
                     onBlur={field.handleBlur}
                     onChange={(event) => field.handleChange(event.target.value)}
                     placeholder={key === "pronouns" ? "they/them" : undefined}
                     value={field.state.value}
+                    variant="inset"
                   />
                   {key === "displayName" ? (
                     <span className="text-ink-faint text-xs">

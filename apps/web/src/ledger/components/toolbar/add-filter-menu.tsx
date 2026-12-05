@@ -1,13 +1,15 @@
 import {
+  DropdownMenu,
+  DropdownMenuContent,
   DropdownMenuSub,
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
+  DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { Button } from "@/ledger/components/controls/button";
 import { plusGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
-import { Menu } from "@/ledger/components/menu/menu";
-import { MENU_ROW } from "@/ledger/components/menu/menu-row";
+
 import { FilterOptions } from "@/ledger/components/toolbar/filter-options";
 import {
   FILTER_POPUP,
@@ -20,8 +22,8 @@ export function AddFilterMenu({
   readonly filters: readonly ToolbarFilter[];
 }) {
   return (
-    <Menu>
-      <Menu.Trigger
+    <DropdownMenu>
+      <DropdownMenuTrigger
         render={
           <Button
             className="px-2 text-xs/4 data-popup-open:bg-alpha-4 data-popup-open:text-ink"
@@ -32,10 +34,10 @@ export function AddFilterMenu({
           </Button>
         }
       />
-      <Menu.Popup align="start" className="w-55 p-1">
+      <DropdownMenuContent align="start" className="w-55 p-1" look="compact">
         {filters.map((filter) => (
           <DropdownMenuSub key={filter.label}>
-            <DropdownMenuSubTrigger className={MENU_ROW}>
+            <DropdownMenuSubTrigger density="compact">
               <Icon className="text-icon" glyph={filter.glyph} size={14} />
               <span className="grow">{filter.label}</span>
               {filter.values.length > 0 ? (
@@ -49,7 +51,7 @@ export function AddFilterMenu({
             </DropdownMenuSubContent>
           </DropdownMenuSub>
         ))}
-      </Menu.Popup>
-    </Menu>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

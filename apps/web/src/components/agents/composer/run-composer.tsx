@@ -3,6 +3,7 @@ import type { RunState } from "@avazal/harnesses/schema/run-state";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import { Button } from "@avazal/ui/components/buttons/button";
+import { Textarea } from "@avazal/ui/components/inputs/textarea";
 import { Kbd } from "@avazal/ui/components/kbd";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { COMPOSER_CARD } from "@avazal/ui/lib/styles/composer-card-styles";
@@ -13,7 +14,6 @@ import type { Array as Arr } from "effect";
 import { composerPlaceholder, DELIVERY_LABEL } from "@/agents/run-format";
 import { useRunActions } from "@/agents/use-run-actions";
 import { DeliveryMenu } from "@/components/agents/composer/delivery-menu";
-import { PROMPT_INPUT } from "@/components/agents/composer/prompt-card";
 
 export function RunComposer({
   onStop,
@@ -49,9 +49,9 @@ export function RunComposer({
       <div className={COMPOSER_CARD}>
         <form.Field name="text">
           {(field) => (
-            <textarea
+            <Textarea
               aria-label="Message the agent"
-              className={cn(PROMPT_INPUT, "max-h-40 min-h-11 px-4 pt-3")}
+              className="max-h-40 min-h-11 px-4 pt-3 text-ink text-label leading-5"
               onChange={(event) => field.handleChange(event.target.value)}
               onKeyDown={(event) => {
                 if (
@@ -66,6 +66,7 @@ export function RunComposer({
               placeholder={composerPlaceholder(name, state, options)}
               rows={1}
               value={field.state.value}
+              variant="composer"
             />
           )}
         </form.Field>

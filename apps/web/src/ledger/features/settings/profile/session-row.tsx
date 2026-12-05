@@ -1,8 +1,13 @@
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import type { AuthSession } from "@/ledger/api/contract/auth";
 import { IconButton } from "@/ledger/components/controls/icon-button";
 import { moreGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
-import { Menu } from "@/ledger/components/menu/menu";
 import { formatAgo } from "@/ledger/features/settings/format-ago";
 import { Settings } from "@/ledger/features/settings/layout/settings";
 import { describeSession } from "@/ledger/features/settings/profile/describe-session";
@@ -40,18 +45,21 @@ export function SessionRow({
           <span className="w-22 shrink-0 text-right text-ink-muted text-label/4.5">
             {formatAgo(session.updatedAt)}
           </span>
-          <Menu>
-            <Menu.Trigger
+          <DropdownMenu>
+            <DropdownMenuTrigger
               render={
                 <IconButton aria-label={`${label} actions`} glyph={moreGlyph} />
               }
             />
-            <Menu.Popup>
-              <Menu.Item onClick={() => onRevoke(session.token)}>
+            <DropdownMenuContent look="compact">
+              <DropdownMenuItem
+                density="compact"
+                onClick={() => onRevoke(session.token)}
+              >
                 Sign out
-              </Menu.Item>
-            </Menu.Popup>
-          </Menu>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </>
       )}
     </Settings.Item>

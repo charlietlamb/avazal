@@ -1,10 +1,11 @@
+import { Input } from "@avazal/ui/components/inputs/input";
 import { List } from "@avazal/ui/components/list/list";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { PlusIcon } from "@/components/chat/channels/channel-icons";
 import { SearchIcon } from "@/components/chat/chat-icons";
-import { FIELD, FIELD_INPUT } from "@/components/chat/field-styles";
+import { FIELD } from "@/components/chat/field-styles";
 
 export function DetailsSearch({
   label,
@@ -19,12 +20,13 @@ export function DetailsSearch({
     <div className="pb-2">
       <div className={cn(FIELD, "flex h-8 items-center gap-2 px-2.5")}>
         <SearchIcon className="size-3.25 shrink-0 text-ink-faint" />
-        <input
+        <Input
           aria-label={label}
-          className={FIELD_INPUT}
+          className="leading-4"
           onChange={(event) => onChange(event.target.value)}
           placeholder={label}
           value={value}
+          variant="inline"
         />
       </div>
     </div>
