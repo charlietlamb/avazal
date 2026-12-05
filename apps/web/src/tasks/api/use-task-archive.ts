@@ -1,8 +1,8 @@
 import type { Task, TaskSource } from "@avazal/schema/tasks/tasks";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
-import { showTodoToast } from "@/components/tasks/todo-toast";
 import { optimisticMutation } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { type TaskSourceKey, tasksKey } from "@/tasks/api/tasks-queries";
@@ -59,7 +59,7 @@ export function useTaskArchive(key: TaskSourceKey) {
               archived,
             })
             .catch((error: unknown) =>
-              showTodoToast({
+              toast.error({
                 id: `${toastId(id)}:slack`,
                 title: slackMissed(archived, error),
               })
@@ -72,7 +72,7 @@ export function useTaskArchive(key: TaskSourceKey) {
       scope: () => [queryKey],
       settle: () => Promise.resolve(),
       failed: ({ archived, id }) =>
-        showTodoToast({
+        toast.error({
           id: toastId(id),
           title: archived
             ? "Couldn't archive the item"
@@ -89,9 +89,9 @@ export function useTaskArchive(key: TaskSourceKey) {
     const set = (value: boolean) =>
       mutation.mutate({ archived: value, id: work.id, itemId: task.id });
     set(archived);
-    showTodoToast({
+    toast.success({
+      action: { label: "Undo", run: () => set(!archived), shortcut: "undo" },
       id: toastId(work.id),
-      onUndo: () => set(!archived),
       title: archived ? "Archived" : "Restored",
     });
   };

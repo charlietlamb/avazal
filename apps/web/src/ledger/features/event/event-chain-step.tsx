@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import type { Chain } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
+import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { eventActorName } from "@/ledger/features/chains/chain-event-actor";
 import { chainEventPhrase } from "@/ledger/features/chains/chain-event-phrase";
 import { timelineStamp } from "@/ledger/features/chains/chain-time";
@@ -45,19 +46,19 @@ export function EventChainStep({
       ) : (
         <div className="size-4 shrink-0" />
       )}
-      <div
+      <TruncatedText
         className={cn(
-          "shrink-0 font-medium",
+          "max-w-40 shrink-0 font-medium",
           current ? "text-ink" : "text-ink-body"
         )}
       >
         {eventActorName(item)}
-      </div>
-      <div className="min-w-0 grow basis-0 truncate text-ink-muted">
+      </TruncatedText>
+      <TruncatedText className="grow basis-0 text-ink-muted">
         {chainEventPhrase(item, chain)
           .map((segment) => segment.text)
           .join(" ")}
-      </div>
+      </TruncatedText>
       <div
         className={cn(
           "shrink-0 font-mono text-xs/4",

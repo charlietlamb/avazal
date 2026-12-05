@@ -1,8 +1,7 @@
 import {
-  type FailureToast,
-  showFailureToast,
-} from "@avazal/ui/components/toast/show-failure-toast";
-import { panelToasts } from "@avazal/ui/lib/notifications/panel-toasts";
+  type ToastOptions,
+  toast,
+} from "@avazal/ui/components/toast/show-toast";
 import type { ErrorToast } from "@/errors/error-copy";
 import type {
   Connectivity,
@@ -13,7 +12,7 @@ export const CONNECTIVITY_TOAST_ID = "connectivity";
 
 type Outage = Extract<ConnectivityStatus, "unreachable" | "offline">;
 
-const OUTAGE_COPY: Record<Outage, Omit<FailureToast, "id">> = {
+const OUTAGE_COPY: Record<Outage, Omit<ToastOptions, "id">> = {
   unreachable: {
     title: "Can't reach Avazal",
     detail: "Reconnecting automatically.",
@@ -26,12 +25,12 @@ const OUTAGE_COPY: Record<Outage, Omit<FailureToast, "id">> = {
 
 interface ToastSurface {
   readonly dismiss: (id: string) => void;
-  readonly show: (toast: FailureToast) => void;
+  readonly show: (options: ToastOptions) => void;
 }
 
 const SURFACE: ToastSurface = {
-  dismiss: panelToasts.dismiss,
-  show: showFailureToast,
+  dismiss: toast.dismiss,
+  show: toast.error,
 };
 
 export const makeConnectivityToast = (

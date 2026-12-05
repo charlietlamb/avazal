@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import type { EventChain } from "@/ledger/api/contract/event";
 import { refLinkGlyph } from "@/ledger/components/icon/glyphs/log-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
+import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { ChainStateDot } from "@/ledger/features/chains/chain-state-dot";
 import { STATE_LABEL } from "@/ledger/features/chains/chain-states";
 
@@ -41,14 +42,18 @@ export function LogChainHeader({
   }
   return (
     <Link
-      className={cn(HEADER, spacing, "outline-none")}
+      className={cn(
+        HEADER,
+        spacing,
+        "rounded-[7px] outline-none focus-visible:bg-alpha-4"
+      )}
       params={{ chainId: chain.id }}
       to="/chains/$chainId"
     >
       <Icon className="text-icon" glyph={refLinkGlyph} size={14} />
-      <div className="min-w-0 truncate font-medium text-ink text-sm/5">
-        {chain.key} {chain.title}
-      </div>
+      <TruncatedText className="font-medium text-ink text-sm/5">
+        {`${chain.key} ${chain.title}`}
+      </TruncatedText>
       <div className="flex h-5 shrink-0 items-center gap-1.5 rounded-md bg-chip px-1.5">
         <ChainStateDot state={chain.state} />
         <div className="font-medium text-ink-secondary text-xs/4">

@@ -10,7 +10,7 @@ export function ChainRowSources({
   readonly sources: readonly SourceKind[];
 }) {
   return (
-    <div className="flex min-w-0 grow basis-0 items-center gap-1.5">
+    <div className="flex min-w-0 grow basis-0 items-center gap-1.5 overflow-clip max-lg:hidden">
       {sources.map((kind, index) => (
         <Fragment key={kind}>
           {index > 0 && <div className="h-px w-3 shrink-0 bg-line-strong" />}

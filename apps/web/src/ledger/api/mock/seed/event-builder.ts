@@ -1,4 +1,5 @@
 import type {
+  EventChain,
   EventData,
   EventId,
   EventRef,
@@ -11,6 +12,7 @@ const ORGANIZATION_ID = "org_autumn";
 export interface EventSpec {
   readonly actor?: string;
   readonly at: string;
+  readonly chain?: EventChain;
   readonly data?: EventData;
   readonly id: EventId;
   readonly person?: PersonRef;
@@ -40,6 +42,7 @@ export const buildEvent = (spec: EventSpec, seq: number): EventView => ({
   text: spec.text,
   url: spec.url,
   data: spec.data,
+  chain: spec.chain,
 });
 
 export const ticketRef = (key: string, rel = "about"): EventRef => ({

@@ -59,7 +59,7 @@ function PanelSonner({ theme }: { readonly theme: string | undefined }) {
   useEffect(panelToasterMounted, []);
   return (
     <Sonner
-      className="toaster group"
+      className="toaster group max-[600px]:w-auto!"
       dir="ltr"
       expand={false}
       gap={8}
@@ -72,8 +72,9 @@ function PanelSonner({ theme }: { readonly theme: string | undefined }) {
       toastOptions={{
         unstyled: true,
         classNames: {
+          content: "min-w-0 grow",
           toast:
-            "group/toast flex w-full data-[expanded=false]:data-[front=false]:[--y:translateY(calc(var(--toasts-before)*-4px))]!",
+            "group/toast flex w-full max-[600px]:w-full! data-[expanded=false]:data-[front=false]:[--y:translateY(calc(var(--toasts-before)*-4px))]!",
         },
       }}
       visibleToasts={3}

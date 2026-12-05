@@ -5,7 +5,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
-import { showFailureToast } from "@avazal/ui/components/toast/show-failure-toast";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { ImageIcon } from "@phosphor-icons/react";
 import { type RefObject, useRef } from "react";
 import {
@@ -19,7 +19,7 @@ const PROBLEM = "new-tab-background";
 const upload = (file: File) =>
   uploadNewTabBackground(file).then((problem) => {
     if (problem !== null) {
-      showFailureToast({ id: PROBLEM, title: problem });
+      toast.error({ id: PROBLEM, title: problem });
     }
   });
 

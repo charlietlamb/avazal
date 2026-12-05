@@ -8,9 +8,9 @@ import type {
   TaskSource,
 } from "@avazal/schema/tasks/tasks";
 import { ClaimHeld } from "@avazal/schema/tasks/todo-fields";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
-import { showTodoToast } from "@/components/tasks/todo-toast";
 import { snapshotOf } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { apiErrorBody } from "@/lib/network/api";
@@ -210,9 +210,8 @@ export function useTaskMutations(key: TaskSourceKey) {
           value: vars.value,
         }),
       (id, title, _error, vars) =>
-        showTodoToast({
+        toast.error({
           action: { label: "Retry", run: () => setValue.mutate(vars) },
-          duration: Number.POSITIVE_INFINITY,
           id,
           title,
         })
@@ -232,11 +231,10 @@ export function useTaskMutations(key: TaskSourceKey) {
       (id, title, error, vars) => {
         const held = claimHeld(error);
         const rejected = handoffRejected(error);
-        showTodoToast({
+        toast.error({
           ...(held === null && rejected === null
             ? { action: { label: "Retry", run: () => pick.mutate(vars) } }
             : {}),
-          duration: Number.POSITIVE_INFINITY,
           id,
           title:
             held === null

@@ -63,13 +63,13 @@ const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
     }),
     "github.pull_request.opened": pullRequest("opened", "pr-open"),
     "github.pull_request.merged": pullRequest("merged", "pr-merged"),
-    "github.pull_request.approved": pullRequest("approved", "pr-merged"),
-    "github.pull_request.reviewed": pullRequest("reviewed", "pr-merged"),
-    "github.pull_request.commented": pullRequest("commented on", "pr-open"),
-    "github.pull_request.changes_requested": pullRequest(
+    "github.review.approved": pullRequest("approved", "pr-merged"),
+    "github.review.commented": pullRequest("reviewed", "pr-merged"),
+    "github.review.changes_requested": pullRequest(
       "requested changes on",
       "pr-open"
     ),
+    "github.comment.created": pullRequest("commented on", "pr-open"),
     "linear.issue.created": (event) => ({
       verb: "created",
       parts: [chip(eventTitle(event))],

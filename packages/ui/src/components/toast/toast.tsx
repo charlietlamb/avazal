@@ -7,6 +7,7 @@ import { ToastLines } from "@avazal/ui/components/toast/toast-lines";
 import { ToastRoot } from "@avazal/ui/components/toast/toast-root";
 import { ToastText } from "@avazal/ui/components/toast/toast-text";
 import { ToastTitle } from "@avazal/ui/components/toast/toast-title";
+import { ToastVariantIcon } from "@avazal/ui/components/toast/toast-variant-icon";
 
 export const Toast = Object.assign(ToastRoot, {
   Action: ToastAction,
@@ -17,4 +18,5 @@ export const Toast = Object.assign(ToastRoot, {
   Lines: ToastLines,
   Text: ToastText,
   Title: ToastTitle,
+  VariantIcon: ToastVariantIcon,
 });

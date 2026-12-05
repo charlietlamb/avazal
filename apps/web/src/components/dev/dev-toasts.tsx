@@ -1,39 +1,44 @@
-import { CheckIcon } from "@avazal/ui/components/icons/menu-icons";
-import { showActionToast } from "@avazal/ui/components/toast/show-action-toast";
-import {
-  showChatFailure,
-  showChatNotice,
-  showChatReminder,
-} from "@/components/chat/feedback/chat-toasts";
+import { toast } from "@avazal/ui/components/toast/show-toast";
+import { ToastBellIcon } from "@avazal/ui/components/toast/toast-icons";
+import { STICKY } from "@avazal/ui/lib/notifications/toast-durations";
 
-const UNDO_MS = 6000;
 const noop = () => undefined;
 
 export const showDevToasts = () => {
-  showChatNotice("dev-toast:copied", "Link copied");
-  showChatNotice(
-    "dev-toast:reminder-set",
-    "Reminder set",
-    "Tomorrow at 9:00 AM"
-  );
-  showActionToast({
+  toast.success({ id: "dev-toast:copied", title: "Link copied" });
+  toast.success({
+    detail: "Tomorrow at 9:00 AM",
+    id: "dev-toast:reminder-set",
+    title: "Reminder set",
+  });
+  toast.success({
+    action: { label: "Undo", run: noop, shortcut: "undo" },
     detail: "#design-reviews",
-    duration: UNDO_MS,
-    icon: <CheckIcon />,
     id: "dev-toast:left",
-    onUndo: noop,
     title: "Left",
   });
-  showChatReminder(
-    "dev-toast:due",
-    "Maya Chen",
-    "can you book the venue in with Sarah?",
-    noop
-  );
-  showChatFailure(
-    "dev-toast:failed",
-    "Couldn't add reaction",
-    "Slack is unreachable",
-    noop
-  );
+  toast.info({
+    action: { label: "Open", run: noop, shortcut: "enter" },
+    detail: "can you book the venue in with Sarah?",
+    duration: STICKY,
+    icon: <ToastBellIcon />,
+    id: "dev-toast:due",
+    title: "Maya Chen",
+  });
+  toast.info({
+    detail: "Waiting for an organization owner to approve",
+    id: "dev-toast:info",
+    title: "GitHub setup pending",
+  });
+  toast.loading({
+    detail: "3 of 12",
+    id: "dev-toast:loading",
+    title: "Copying Status to Slack",
+  });
+  toast.error({
+    action: { label: "Retry", run: noop },
+    detail: "Slack is unreachable",
+    id: "dev-toast:failed",
+    title: "Couldn't add reaction",
+  });
 };

@@ -8,6 +8,7 @@ import {
   expandGlyph,
 } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
+import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { EventActions } from "@/ledger/features/event/event-actions";
 import { EventChain } from "@/ledger/features/event/event-chain";
 import { EventFields } from "@/ledger/features/event/event-fields";
@@ -24,9 +25,9 @@ export function LogEventPane({ eventId }: { readonly eventId: string }) {
     <aside aria-label="Event" className="flex h-full w-full flex-col bg-panel">
       <header className="flex h-13 shrink-0 items-center gap-2 pr-3 pl-5 shadow-[inset_0_-0.5px_0_var(--color-border-subtle)]">
         <SourceIcon kind={source.kind} size={14} />
-        <div className="truncate font-medium text-ink text-label/4.5">
+        <TruncatedText className="font-medium text-ink text-label/4.5">
           {eventKind(event)}
-        </div>
+        </TruncatedText>
         <div className="grow basis-0" />
         <IconButton
           aria-label="Previous event"

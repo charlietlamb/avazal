@@ -1,6 +1,6 @@
 import type { ChatProviderId } from "@avazal/schema/chat/ids";
 import type { Capability } from "@avazal/schema/providers/capability";
-import { showFailureToast } from "@avazal/ui/components/toast/show-failure-toast";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { connectChat } from "@/chat/connect/connect-chat";
 import { type AppError, toAppError } from "@/errors/app-error";
 import { makeConnectivityToast } from "@/errors/connectivity-toast";
@@ -85,7 +85,7 @@ export const presentToast = (shown: ErrorToast, retry?: () => void) => {
     console.error(`${shown.title} (${shown.details})`);
   }
   const run = errorActionRun(shown.action, retry);
-  showFailureToast({
+  toast.error({
     id: shown.id,
     title: shown.title,
     detail: shown.description ?? undefined,

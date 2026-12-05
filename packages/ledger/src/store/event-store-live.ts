@@ -86,7 +86,7 @@ export const makeEventStore = (searchBoxMs: number) =>
         work: (query) =>
           asViewer("work", (viewer) =>
             Effect.flatMap(readWatermark(db, viewer.orgId), (asOfSeq) =>
-              work({ orgId: viewer.orgId, asOfSeq }, query.ref)
+              work({ orgId: viewer.orgId, asOfSeq }, query.ref, query.format)
             )
           ),
 

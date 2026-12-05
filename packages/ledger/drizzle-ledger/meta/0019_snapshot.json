@@ -1,5 +1,5 @@
 {
-  "id": "e959f98e-9e76-4a8b-80d2-a3c74d995749",
+  "id": "3cfde39c-d075-4071-917c-f43e7372293f",
   "prevId": "f762cb71-62b8-4a68-a524-c820a6c1644d",
   "version": "7",
   "dialect": "postgresql",
@@ -2404,6 +2404,32 @@
       },
       "isRLSEnabled": false
     },
+    "ledger.link_marks": {
+      "name": "link_marks",
+      "schema": "ledger",
+      "columns": {
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "seq": {
+          "name": "seq",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "ledger.match_queue": {
       "name": "match_queue",
       "schema": "ledger",
@@ -3582,6 +3608,69 @@
             "org_id",
             "source_id",
             "channel_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "ledger.slack_home_users": {
+      "name": "slack_home_users",
+      "schema": "ledger",
+      "columns": {
+        "org_id": {
+          "name": "org_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source_id": {
+          "name": "source_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "slack_user_id": {
+          "name": "slack_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "opened_at": {
+          "name": "opened_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "slack_home_users_source_fk": {
+          "name": "slack_home_users_source_fk",
+          "tableFrom": "slack_home_users",
+          "tableTo": "sources",
+          "schemaTo": "ledger",
+          "columnsFrom": [
+            "org_id",
+            "source_id"
+          ],
+          "columnsTo": [
+            "org_id",
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "slack_home_users_org_id_source_id_slack_user_id_pk": {
+          "name": "slack_home_users_org_id_source_id_slack_user_id_pk",
+          "columns": [
+            "org_id",
+            "source_id",
+            "slack_user_id"
           ]
         }
       },

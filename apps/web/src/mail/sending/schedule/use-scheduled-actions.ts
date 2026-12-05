@@ -1,20 +1,14 @@
 import type { ScheduledSend } from "@avazal/schema/mail/api/outbox";
 import type { OutboxId } from "@avazal/schema/mail/sending/outbox";
-import {
-  dismissThen,
-  panelToasts,
-} from "@avazal/ui/lib/notifications/panel-toasts";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { SendToast } from "@/components/mail/sending/send-toast";
 import { replaceById } from "@/lib/replace-by-id";
 import { cancelSend, rescheduleSend, sendNow } from "@/mail/api/outbox-api";
 import { refreshMail, SCHEDULED_KEY } from "@/mail/data/mail-queries";
 import { useReopenDraft } from "@/mail/drafts/use-reopen-draft";
 import { sendTracker } from "@/mail/sending/send-tracker";
 import { useMailNavigate } from "@/mail/state/mail-navigation";
-import { noticeView } from "@/mail/toasts/send-toast-view";
-
-const CANCELLED_NOTICE = "scheduled-cancelled";
+import { SEND_ACTION_LABELS } from "@/mail/toasts/send-toast-view";
 
 const replaced =
   (updated: ScheduledSend) => (sends: readonly ScheduledSend[] | undefined) =>
@@ -64,21 +58,14 @@ export function useScheduledActions(
       sendTracker.undone(outboxId);
       closeSendView();
       refreshMail(queryClient);
-      const view = noticeView("Send cancelled", "openDraft");
-      panelToasts.show(
-        {
-          id: CANCELLED_NOTICE,
-          render: () => (
-            <SendToast
-              onAction={dismissThen(CANCELLED_NOTICE, () => reopen(restored))}
-              onUndo={() => undefined}
-              view={view}
-            />
-          ),
-          undo: null,
+      toast.success({
+        action: {
+          label: SEND_ACTION_LABELS.openDraft,
+          run: () => reopen(restored),
         },
-        view.duration
-      );
+        id: "scheduled-cancelled",
+        title: "Send cancelled",
+      });
     },
   });
 

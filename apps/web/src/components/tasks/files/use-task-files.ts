@@ -1,5 +1,6 @@
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { Task, TaskField } from "@avazal/schema/tasks/tasks";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   attachmentStore,
@@ -9,7 +10,6 @@ import {
 import { useComposerUploads } from "@/chat/composer/attachments/use-composer-uploads";
 import { rejectionOf } from "@/chat/surfaces/surface-errors";
 import { useTasks } from "@/components/tasks/tasks-context";
-import { showTodoToast } from "@/components/tasks/todo-toast";
 
 const NO_FILES_FIELD = "This list has no field that can hold files";
 
@@ -91,7 +91,7 @@ export function useTaskFiles(task: Task) {
         return;
       }
       if (field === undefined) {
-        showTodoToast({ id: "todo:files", title: NO_FILES_FIELD });
+        toast.info({ id: "todo:files", title: NO_FILES_FIELD });
         return;
       }
       uploads.attach(files);

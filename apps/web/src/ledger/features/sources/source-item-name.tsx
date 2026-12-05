@@ -23,10 +23,13 @@ export function SourceItemName({
     <Link
       {...item.link}
       className={cn("outline-none before:absolute before:inset-0", className)}
+      title={item.name}
     >
       {content}
     </Link>
   ) : (
-    <div className={className}>{content}</div>
+    <div className={className} title={item.name}>
+      {content}
+    </div>
   );
 }

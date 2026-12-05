@@ -1,5 +1,6 @@
 import type { Source } from "@/ledger/api/contract/source";
 import { DetailRow } from "@/ledger/components/detail-row/detail-row";
+import { Panel } from "@/ledger/components/panel/panel";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
 import { StatusDot } from "@/ledger/components/status/status-dot";
 import { STATUS_LABEL } from "@/ledger/components/status/status-label";
@@ -13,7 +14,7 @@ const VALUE = "text-ink text-label/4.5";
 
 export function SourceProperties({ source }: { readonly source: Source }) {
   return (
-    <aside className="flex w-75 shrink-0 flex-col px-6 py-7 shadow-[inset_0.5px_0_0_var(--color-border-subtle)]">
+    <Panel.Aside>
       <DetailRow className="h-8" label="Status" labelClassName="w-24">
         <div className="flex items-center gap-1.75">
           <StatusDot status={source.status} />
@@ -32,6 +33,6 @@ export function SourceProperties({ source }: { readonly source: Source }) {
       <DetailRow className="h-8" label="Created" labelClassName="w-24">
         <div className={VALUE}>{dayAndTime(source.createdAt)}</div>
       </DetailRow>
-    </aside>
+    </Panel.Aside>
   );
 }

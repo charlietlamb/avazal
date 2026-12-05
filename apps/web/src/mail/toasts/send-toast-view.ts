@@ -13,7 +13,6 @@ export interface SendToastView {
   } | null;
   readonly retryAt: Date | null;
   readonly sendNow: boolean;
-  readonly spinning: boolean;
   readonly title: string;
   readonly tone: "busy" | "done" | "scheduled" | "problem";
   readonly undoable: boolean;
@@ -31,7 +30,6 @@ const busy = (title: string, key: string): SendToastView => ({
   progress: null,
   retryAt: null,
   sendNow: false,
-  spinning: true,
   title,
   tone: "busy",
   undoable: false,
@@ -61,7 +59,6 @@ export const sendToastView = (
         action: "scheduled",
         duration: SCHEDULED_TOAST_MS,
         sendNow: true,
-        spinning: false,
         tone: "scheduled",
       };
     case "Undoable": {
@@ -96,7 +93,6 @@ export const sendToastView = (
         ...busy(`Sent to ${recipient}`, "sent"),
         action: send.origin.kind === "reply" ? "view" : null,
         duration: SETTLED_TOAST_MS,
-        spinning: false,
         tone: "done",
       };
     case "Failed":
@@ -104,13 +100,11 @@ export const sendToastView = (
         ? {
             ...busy("Not sent. Reconnect Gmail", "reconnect"),
             action: "reconnect",
-            spinning: false,
             tone: "problem",
           }
         : {
             ...busy(`Couldn't send to ${recipient}`, "failed"),
             action: "openDraft",
-            spinning: false,
             tone: "problem",
           };
     default:
@@ -124,14 +118,3 @@ export const SEND_ACTION_LABELS: Record<SendToastAction, string> = {
   openDraft: "Open draft",
   scheduled: "View",
 };
-
-export const noticeView = (
-  title: string,
-  action: SendToastAction | null
-): SendToastView => ({
-  ...busy(title, "notice"),
-  action,
-  duration: SETTLED_TOAST_MS,
-  spinning: false,
-  tone: "done",
-});

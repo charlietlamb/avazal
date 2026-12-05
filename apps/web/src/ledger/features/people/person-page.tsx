@@ -15,18 +15,18 @@ export function PersonPage() {
   return (
     <Panel>
       <PersonHeader name={person.name} />
-      <div className="flex min-h-0 grow basis-0">
-        <div className="flex min-w-0 grow basis-0 flex-col px-14 pt-9">
+      <Panel.Split>
+        <Panel.Main>
           <div className="flex items-center gap-3.5">
             <PersonAvatar person={person} size={40} />
-            <h2 className="font-semibold text-heading/7.5 text-ink tracking-[-0.02em]">
+            <h2 className="wrap-anywhere min-w-0 font-semibold text-heading/7.5 text-ink tracking-[-0.02em]">
               {person.name}
             </h2>
           </div>
           <PersonActivity personId={personId} />
-        </div>
+        </Panel.Main>
         <PersonAccounts personId={personId} />
-      </div>
+      </Panel.Split>
     </Panel>
   );
 }

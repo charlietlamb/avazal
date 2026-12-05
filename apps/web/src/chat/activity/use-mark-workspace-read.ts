@@ -1,5 +1,6 @@
 import type { ReadAllResponse } from "@avazal/schema/chat/api/realtime";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ActivityStop } from "@/chat/activity/activity-stops";
 import { useReadStop } from "@/chat/activity/use-read-stop";
@@ -9,10 +10,6 @@ import type { SlackSession } from "@/chat/channels/use-slack-mutation";
 import { chatKeys } from "@/chat/data/chat-keys";
 import { invalidateChat } from "@/chat/data/invalidate-chat";
 import { mirrorThreadRead } from "@/chat/messages/mirror-thread-read";
-import {
-  showChatFailure,
-  showChatNotice,
-} from "@/components/chat/feedback/chat-toasts";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { MISSING_INLINE } from "@/errors/error-policy";
 import { ApiError } from "@/lib/network/api";
@@ -52,26 +49,27 @@ export function useMarkWorkspaceRead(unread: readonly ActivityStop[]) {
         ) ||
         workspace !== workspaceId
       ) {
-        showChatFailure(READ_NOTICE, "Couldn’t mark all as read");
+        toast.error({ id: READ_NOTICE, title: "Couldn’t mark all as read" });
         return;
       }
       for (const stop of loaded) {
         read(stop);
       }
-      showChatNotice(
-        READ_NOTICE,
-        loaded.length === 0
-          ? "No loaded unread items in this filter"
-          : "Marking only loaded items in this filter as read"
-      );
+      toast.success({
+        id: READ_NOTICE,
+        title:
+          loaded.length === 0
+            ? "No loaded unread items in this filter"
+            : "Marking only loaded items in this filter as read",
+      });
     },
     onSuccess: ({ conversationsFailed, threads }, { workspace }) => {
       if (conversationsFailed) {
-        showChatFailure(
-          READ_NOTICE,
-          "Some conversations are still unread",
-          "Slack couldn’t mark them as read. Try again."
-        );
+        toast.error({
+          id: READ_NOTICE,
+          title: "Some conversations are still unread",
+          detail: "Slack couldn’t mark them as read. Try again.",
+        });
       }
       if (session !== null && session.workspaceId === workspace) {
         mirrorThreads(session, threads).catch(() => undefined);

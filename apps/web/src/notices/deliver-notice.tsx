@@ -6,14 +6,15 @@ import {
   noticePlaceIn,
   rememberShown,
 } from "@avazal/schema/chat/notices/notice";
-import { panelToasts } from "@avazal/ui/lib/notifications/panel-toasts";
+import { toast } from "@avazal/ui/components/toast/show-toast";
+import { ToastBellIcon } from "@avazal/ui/components/toast/toast-icons";
+import { STICKY } from "@avazal/ui/lib/notifications/toast-durations";
 import { Schema } from "effect";
 import {
   chatNotifier,
   closeBrowserNotice,
   showBrowserNotice,
 } from "@/chat/notify";
-import { showChatReminder } from "@/components/chat/feedback/chat-toasts";
 import { desktop } from "@/lib/desktop/desktop";
 import { windowAttended } from "@/lib/desktop/window-attention";
 import { storedSchema } from "@/lib/storage/stored-schema";
@@ -27,11 +28,18 @@ const shownStore = storedSchema(
 );
 
 export const showInApp = (notice: Notice, open: () => void) =>
-  showChatReminder(notice.id, notice.title, notice.body, open);
+  toast.info({
+    action: { label: "Open", run: open, shortcut: "enter" },
+    detail: notice.body,
+    duration: STICKY,
+    icon: <ToastBellIcon />,
+    id: notice.id,
+    title: notice.title,
+  });
 
 export const retractNotice = (id: string) => {
   closeBrowserNotice(id);
-  panelToasts.dismiss(id);
+  toast.dismiss(id);
 };
 
 export const receiveInApp = (notice: Notice, open: NoticeOpener) => {

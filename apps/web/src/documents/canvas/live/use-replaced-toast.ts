@@ -1,15 +1,12 @@
 import type { Document } from "@avazal/schema/documents/documents";
 import type { DocumentOperation } from "@avazal/schema/documents/sync";
-import { showActionToast } from "@avazal/ui/components/toast/show-action-toast";
-import { CheckIcon } from "@phosphor-icons/react";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useEffectEvent } from "react";
 import { memberName } from "@/chat/directory/chat-directory";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { restoreDocument } from "@/documents/api/documents-api";
 import { documentQuery } from "@/documents/api/documents-queries";
-
-const UNDOABLE_MS = 6000;
 
 export function useReplacedToast({
   document,
@@ -28,31 +25,29 @@ export function useReplacedToast({
     operation?.state === "verified" ? operation.replacedRevisionId : undefined;
   const show = useEffectEvent((revisionId: NonNullable<typeof replaced>) => {
     const who = editor === undefined ? "Someone" : memberName(members, editor);
-    showActionToast({
-      action: "Restore",
+    const restore = () => {
+      const head = document.node.revisionId;
+      if (head === null) {
+        return;
+      }
+      restoreDocument({
+        id: document.node.id,
+        revisionId,
+        expectedRevisionId: head,
+        expectedGeneration: document.draft?.generation ?? 0,
+      }).then(
+        (result) => {
+          client.setQueryData(documentQuery(result.node.id).queryKey, result);
+          onRestored(result);
+        },
+        () => undefined
+      );
+    };
+    toast.info({
+      action: { label: "Restore", run: restore, shortcut: "undo" },
+      detail: `${who} edited it in Slack`,
       id: `canvas-replaced:${revisionId}`,
       title: "Your paragraph was replaced",
-      detail: `${who} edited it in Slack`,
-      icon: <CheckIcon />,
-      duration: UNDOABLE_MS,
-      onUndo: () => {
-        const head = document.node.revisionId;
-        if (head === null) {
-          return;
-        }
-        restoreDocument({
-          id: document.node.id,
-          revisionId,
-          expectedRevisionId: head,
-          expectedGeneration: document.draft?.generation ?? 0,
-        }).then(
-          (result) => {
-            client.setQueryData(documentQuery(result.node.id).queryKey, result);
-            onRestored(result);
-          },
-          () => undefined
-        );
-      },
     });
   });
   useEffect(() => {

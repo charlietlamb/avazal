@@ -1,5 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
+import { toast } from "@avazal/ui/components/toast/show-toast";
+import { STICKY } from "@avazal/ui/lib/notifications/toast-durations";
 import { useQueryClient } from "@tanstack/react-query";
 import { useChannelActions } from "@/chat/channels/use-channel-actions";
 import {
@@ -11,11 +13,6 @@ import {
   conversationMembersQuery,
   peopleDirectoryQuery,
 } from "@/chat/directory/directory-queries";
-import {
-  showChatFailure,
-  showChatNotice,
-  showChatOffer,
-} from "@/components/chat/feedback/chat-toasts";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 const IGNORE = () => undefined;
@@ -43,21 +40,28 @@ export function useAbsentAgents(conversation: Conversation) {
       return;
     }
     const notice = absentNotice(absent, conversation.name ?? "channel");
-    showChatOffer(id, notice.title, notice.detail, {
-      label: "Add them",
-      act: () =>
-        invite({
-          conversationId: conversation.id,
-          memberIds: absent.map((member) => member.externalId),
-        }).then(
-          () => showChatNotice(id, notice.added, notice.again),
-          (error: unknown) =>
-            showChatFailure(
-              id,
-              `Couldn't add them to #${conversation.name ?? "channel"}`,
-              error instanceof Error ? error.message : ""
-            )
-        ),
+    toast.info({
+      id,
+      title: notice.title,
+      detail: notice.detail,
+      duration: STICKY,
+      action: {
+        label: "Add them",
+        run: () =>
+          invite({
+            conversationId: conversation.id,
+            memberIds: absent.map((member) => member.externalId),
+          }).then(
+            () =>
+              toast.success({ id, title: notice.added, detail: notice.again }),
+            (error: unknown) =>
+              toast.error({
+                id,
+                title: `Couldn't add them to #${conversation.name ?? "channel"}`,
+                detail: error instanceof Error ? error.message : "",
+              })
+          ),
+      },
     });
   };
 

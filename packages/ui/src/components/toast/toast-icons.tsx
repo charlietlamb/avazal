@@ -42,6 +42,21 @@ export function ToastAlertIcon(props: IconProps) {
   );
 }
 
+export function ToastInfoIcon(props: IconProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      height="15"
+      viewBox="0 0 16 16"
+      width="15"
+      {...props}
+    >
+      <circle cx="8" cy="8" r="5.75" {...GLYPH} />
+      <path d="M8 7.5V11M8 5.2h.01" {...GLYPH} />
+    </svg>
+  );
+}
+
 export function ToastCloseIcon(props: IconProps) {
   return (
     <svg

@@ -5,6 +5,7 @@ import {
   plainText,
   type RichText,
 } from "@avazal/schema/chat/messages/rich-text";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useComposerAgent } from "@/agents/composer/use-composer-agent";
 import { useSteer } from "@/agents/composer/use-steer";
@@ -28,7 +29,6 @@ import { conversationTitle, isDirect } from "@/chat/directory/chat-directory";
 import { useTypingSignal } from "@/chat/realtime/use-realtime";
 import { useSurfaceCommand } from "@/chat/surfaces/use-surface-command";
 import type { ConversationComposerValue } from "@/components/chat/composer/variants/conversation-composer-context";
-import { showChatFailure } from "@/components/chat/feedback/chat-toasts";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { slackFailureLine } from "@/lib/desktop/ask-slack";
 
@@ -38,11 +38,11 @@ const STEER_PLACEHOLDER = "Steer the run…";
 const refusedSlashCommand = (content: RichText) => {
   const command = slashCommandOf(content);
   if (command !== null) {
-    showChatFailure(
-      "slash-command",
-      "Slash commands aren't supported in Avazal yet",
-      `Open Slack to run ${command}. Start with a space to send it as text.`
-    );
+    toast.error({
+      id: "slash-command",
+      title: "Slash commands aren't supported in Avazal yet",
+      detail: `Open Slack to run ${command}. Start with a space to send it as text.`,
+    });
   }
   return command !== null;
 };
@@ -123,11 +123,11 @@ export function useConversationComposerSetup({
       const command = slashCommandOf(submission.content);
       if (command !== null && runCommand !== null) {
         runCommand(submission.content).catch((error: unknown) => {
-          showChatFailure(
-            "slash-command",
-            `Couldn't run ${command}`,
-            slackFailureLine(error) ?? ""
-          );
+          toast.error({
+            id: "slash-command",
+            title: `Couldn't run ${command}`,
+            detail: slackFailureLine(error) ?? "",
+          });
           restore.current(submission.content);
         });
         return "sent";

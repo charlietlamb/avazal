@@ -1,6 +1,7 @@
 import { cn } from "@avazal/ui/lib/utils";
 import { SourceTile } from "@/ledger/components/source-icon/source-tile";
 import { StatusLabel } from "@/ledger/components/status/status-label";
+import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import type { SourceItem } from "@/ledger/features/sources/source-item";
 import { SourceItemName } from "@/ledger/features/sources/source-item-name";
 import { clockTime } from "@/ledger/lib/format-time";
@@ -15,14 +16,14 @@ export function SourceRow({ item }: { readonly item: SourceItem }) {
         className="min-w-0 flex-1 truncate font-medium text-ink text-label/4.5 lg:w-45 lg:flex-none"
         item={item}
       />
-      <div
+      <TruncatedText
         className={cn(
-          "hidden min-w-0 grow basis-0 truncate text-label/4.5 lg:block",
+          "hidden grow basis-0 pr-2 text-label/4.5 lg:block",
           item.lastEvent ? "text-ink-muted" : "text-ink-faint"
         )}
       >
         {item.lastEvent?.title ?? "No events yet"}
-      </div>
+      </TruncatedText>
       <div className="hidden w-18 shrink-0 font-mono text-ink-faint text-xs/4 lg:block">
         {item.lastEvent ? clockTime(item.lastEvent.at) : null}
       </div>

@@ -1,5 +1,6 @@
 import type { Chain } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
+import { shortSha } from "@/ledger/features/chains/chain-facts";
 
 export type PhraseTone = "muted" | "ink" | "mono";
 
@@ -10,15 +11,20 @@ export interface PhraseSegment {
 
 const muted = (text: string): PhraseSegment => ({ text, tone: "muted" });
 const ink = (text: unknown): PhraseSegment => ({
-  text: String(text),
+  text: String(text ?? ""),
   tone: "ink",
 });
 const mono = (text: unknown): PhraseSegment => ({
-  text: String(text),
+  text: String(text ?? ""),
   tone: "mono",
 });
+const prefixed = (prefix: string, value: unknown) =>
+  value === undefined ? undefined : `${prefix}${value}`;
+const onto = (word: string, value: unknown) =>
+  value === undefined ? [] : [muted(word), mono(value)];
 
-const pullRequest = (event: EventView) => ink(`#${event.data?.number}`);
+const pullRequest = (event: EventView) =>
+  ink(prefixed("#", event.data?.number));
 
 const startedInSession = (chain?: Chain) =>
   chain?.items.some((event) => event.type.startsWith("capy.session")) ?? false;
@@ -30,6 +36,10 @@ const slackVerb = (event: EventView) =>
   event.text?.includes("?") ? "asked about it in" : "posted in";
 
 type Phrase = (event: EventView, chain?: Chain) => PhraseSegment[];
+
+const onPullRequest =
+  (verb: string): Phrase =>
+  (event) => [muted(verb), pullRequest(event)];
 
 const PHRASES: Readonly<Record<string, Phrase>> = {
   "linear.issue.created": () => [muted("created the ticket")],
@@ -44,26 +54,24 @@ const PHRASES: Readonly<Record<string, Phrase>> = {
     pullRequest(event),
     ...sessionSuffix(chain),
   ],
-  "github.pull_request.approved": () => [muted("approved")],
-  "github.pull_request.reviewed": (event) => [
-    muted("reviewed"),
-    pullRequest(event),
-  ],
-  "github.pull_request.changes_requested": (event) => [
-    muted("requested changes on"),
-    pullRequest(event),
-  ],
-  "github.pull_request.commented": (event) => [
-    muted("commented on"),
-    pullRequest(event),
-  ],
   "github.pull_request.merged": (event) => [
-    muted("merged into"),
-    mono(event.data?.base),
+    muted("merged"),
+    pullRequest(event),
+    ...onto("into", event.data?.base),
+  ],
+  "github.review.approved": onPullRequest("approved"),
+  "github.review.commented": onPullRequest("reviewed"),
+  "github.review.changes_requested": onPullRequest("requested changes on"),
+  "github.comment.created": onPullRequest("commented on"),
+  "github.commit.pushed": (event) => [
+    muted("pushed"),
+    mono(shortSha(event.data?.sha)),
+    ...onto("to", event.data?.branch),
+    muted(`· ${event.title}`),
   ],
   "slack.message.posted": (event) => [
     muted(slackVerb(event)),
-    ink(`# ${event.data?.channel}`),
+    ink(prefixed("# ", event.data?.channel)),
   ],
   "vercel.deployment.succeeded": (event) => [
     muted("deployed"),
@@ -83,4 +91,6 @@ export const chainEventPhrase = (
   event: EventView,
   chain?: Chain
 ): PhraseSegment[] =>
-  PHRASES[event.type]?.(event, chain) ?? [muted(event.title)];
+  (PHRASES[event.type]?.(event, chain) ?? [muted(event.title)]).filter(
+    (segment) => segment.text !== ""
+  );

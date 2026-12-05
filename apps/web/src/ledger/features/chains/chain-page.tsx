@@ -13,13 +13,13 @@ export function ChainPage({ chainId }: { readonly chainId: string }) {
       <PanelCrumbHeader parent="Chains" to="/chains">
         {chain.key}
       </PanelCrumbHeader>
-      <div className="flex min-h-0 grow basis-0">
-        <div className="flex min-w-0 grow basis-0 flex-col overflow-y-auto px-14 pt-9">
+      <Panel.Split>
+        <Panel.Main>
           <ChainHeading chain={chain} />
           <ChainTimeline chain={chain} />
-        </div>
+        </Panel.Main>
         <ChainSidebar chain={chain} />
-      </div>
+      </Panel.Split>
     </Panel>
   );
 }

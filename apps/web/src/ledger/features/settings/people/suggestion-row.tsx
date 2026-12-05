@@ -4,6 +4,7 @@ import { arrowRightGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
+import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { useDismissSuggestion } from "@/ledger/features/people/use-dismiss-suggestion";
 import { useLinkAccount } from "@/ledger/features/people/use-link-account";
 import { Settings } from "@/ledger/features/settings/layout/settings";
@@ -21,14 +22,14 @@ export function SuggestionRow({
       <div className="flex w-5 shrink-0 items-center justify-center">
         <SourceIcon kind={suggestion.account.kind} size={14} />
       </div>
-      <span className="w-37.5 shrink-0 text-ink-body text-label/4.5">
+      <TruncatedText className="w-37.5 shrink text-ink-body text-label/4.5">
         {suggestion.account.handle}
-      </span>
+      </TruncatedText>
       <Icon className="text-icon" glyph={arrowRightGlyph} size={14} />
       <PersonAvatar className="ml-1.5" person={suggestion.person} />
-      <span className="grow basis-0 font-medium text-ink text-label/4.5">
+      <TruncatedText className="grow basis-0 font-medium text-ink text-label/4.5">
         {suggestion.person.name}
-      </span>
+      </TruncatedText>
       <Button
         className="px-2"
         onClick={() => dismiss.mutate(suggestion.id)}

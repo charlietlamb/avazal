@@ -529,17 +529,12 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
               json({ installationId: INSTALLATION }),
               org.cookie
             );
-          const choose = (
-            repo: number,
-            selected: boolean,
-            cookie = org.cookie
-          ) =>
+          const save = (chosen: readonly number[], cookie = org.cookie) =>
             send(
-              "/v1/sources.github.repos.set",
+              "/v1/sources.github.repos.save",
               json({
                 installationId: INSTALLATION,
-                repo: String(repo),
-                selected,
+                repos: chosen.map(String),
               }),
               cookie
             );
@@ -552,17 +547,16 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
             },
             { id: String(ADDED_REPO), name: "infra", selected: false },
           ]);
-          expect((yield* choose(REPO, true, member.cookie)).status).toBe(403);
-          expect((yield* choose(999, true)).status).toBe(404);
-          expect((yield* choose(REPO, true)).status).toBe(204);
-          expect((yield* choose(ADDED_REPO, true)).status).toBe(204);
-          expect((yield* choose(ADDED_REPO, false)).status).toBe(204);
+          expect((yield* save([REPO], member.cookie)).status).toBe(403);
+          expect((yield* save([REPO, 999])).status).toBe(404);
+          expect((yield* save([REPO, ADDED_REPO])).status).toBe(204);
+          expect((yield* save([REPO])).status).toBe(204);
           expect(
             (yield* repos()).body.items.map(
               (item: { readonly selected: boolean }) => item.selected
             )
           ).toEqual([true, false]);
-          expect((yield* choose(ADDED_REPO, true)).status).toBe(204);
+          expect((yield* save([REPO, ADDED_REPO])).status).toBe(204);
           expect(yield* status()).toMatchObject([
             { installationId: INSTALLATION, repositories: 2, status: "live" },
           ]);
@@ -627,7 +621,7 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           expect((yield* repos()).body.scope).toEqual(quiet);
           expect((yield* created(104, "created-104")).status).toBe(202);
           expect(yield* status()).toMatchObject([{ repositories: 3 }]);
-          expect((yield* choose(103, false)).status).toBe(204);
+          expect((yield* save([REPO, ADDED_REPO])).status).toBe(204);
 
           const staleRefresh = yield* authorize((yield* reverify()).body.url);
           expect(

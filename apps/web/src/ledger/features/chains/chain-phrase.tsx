@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import type {
   PhraseSegment,
   PhraseTone,
@@ -25,9 +26,10 @@ export function ChainPhrase({
   readonly segments: readonly PhraseSegment[];
   readonly size?: PhraseSize;
 }) {
-  return segments.map((segment) => (
-    <div className={TONE[size][segment.tone]} key={segment.text}>
-      {segment.text}
-    </div>
+  return segments.map((segment, index) => (
+    <Fragment key={`${index}:${segment.text}`}>
+      {" "}
+      <span className={TONE[size][segment.tone]}>{segment.text}</span>
+    </Fragment>
   ));
 }

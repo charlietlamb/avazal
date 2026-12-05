@@ -1,5 +1,4 @@
-import { showFailureToast } from "@avazal/ui/components/toast/show-failure-toast";
-import { showSuccessToast } from "@avazal/ui/components/toast/show-success-toast";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import type { SourcesSearch } from "@/ledger/features/sources/sources-search";
 
 type SetupProvider = "github" | "slack" | "linear";
@@ -42,24 +41,27 @@ const TITLES: Readonly<
 
 const SETUP_TOAST = "source-setup";
 
-const SUCCESSES: ReadonlySet<string> = new Set(["connected", "updated"]);
+const VARIANTS: Readonly<Record<string, "success" | "info">> = {
+  connected: "success",
+  updated: "success",
+  approval: "info",
+  cancelled: "info",
+};
 
 export const showSetupToasts = (search: SourcesSearch) => {
   for (const provider of SETUP_PROVIDERS) {
     const outcome = search[provider];
     if (outcome !== undefined) {
-      const toast = { id: SETUP_TOAST, title: TITLES[provider][outcome] };
-      if (SUCCESSES.has(outcome)) {
-        showSuccessToast(toast);
-      } else {
-        showFailureToast(toast);
-      }
+      toast[VARIANTS[outcome] ?? "error"]({
+        id: SETUP_TOAST,
+        title: TITLES[provider][outcome],
+      });
     }
   }
 };
 
 export const showGitHubStatusFailure = (retry: () => void) =>
-  showFailureToast({
+  toast.error({
     action: { label: "Retry", run: retry },
     id: "github-status",
     title: "Couldn’t check GitHub",

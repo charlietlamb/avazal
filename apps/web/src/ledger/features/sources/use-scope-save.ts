@@ -1,5 +1,4 @@
-import { showFailureToast } from "@avazal/ui/components/toast/show-failure-toast";
-import { showSuccessToast } from "@avazal/ui/components/toast/show-success-toast";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { plural } from "@avazal/ui/lib/text/plural";
 import {
   type MutationKey,
@@ -30,7 +29,7 @@ export function useScopeSave({
       await Promise.all(
         refresh.map((queryKey) => queryClient.invalidateQueries({ queryKey }))
       );
-      showSuccessToast({
+      toast.success({
         id,
         title:
           ids.length === 0
@@ -39,6 +38,6 @@ export function useScopeSave({
       });
       onSaved();
     },
-    onError: () => showFailureToast({ id, title: "Couldn’t save. Try again." }),
+    onError: () => toast.error({ id, title: "Couldn’t save. Try again." }),
   });
 }

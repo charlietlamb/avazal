@@ -1,35 +1,12 @@
-import { Toast } from "@avazal/ui/components/toast/toast";
-import {
-  ToastBellIcon,
-  ToastCloseIcon,
-} from "@avazal/ui/components/toast/toast-icons";
-import {
-  dismissThen,
-  panelToasts,
-} from "@avazal/ui/lib/notifications/panel-toasts";
-
-const NOTICE_PERMISSION_TOAST = "notice-permission";
+import { toast } from "@avazal/ui/components/toast/show-toast";
+import { ToastBellIcon } from "@avazal/ui/components/toast/toast-icons";
+import { STICKY } from "@avazal/ui/lib/notifications/toast-durations";
 
 export const showNoticePermission = (turnOn: () => void) =>
-  panelToasts.show(
-    {
-      id: NOTICE_PERMISSION_TOAST,
-      undo: null,
-      render: () => (
-        <Toast.Body>
-          <Toast.Icon render={<ToastBellIcon />} tone="ink" />
-          <Toast.Lines title="Turn on notifications" />
-          <Toast.Action onClick={dismissThen(NOTICE_PERMISSION_TOAST, turnOn)}>
-            Turn on
-          </Toast.Action>
-          <Toast.Dismiss
-            aria-label="Not now"
-            onClick={() => panelToasts.dismiss(NOTICE_PERMISSION_TOAST)}
-          >
-            <ToastCloseIcon />
-          </Toast.Dismiss>
-        </Toast.Body>
-      ),
-    },
-    Number.POSITIVE_INFINITY
-  );
+  toast.info({
+    action: { label: "Turn on", run: turnOn },
+    duration: STICKY,
+    icon: <ToastBellIcon />,
+    id: "notice-permission",
+    title: "Turn on notifications",
+  });

@@ -1,7 +1,7 @@
 import type { TaskField } from "@avazal/schema/tasks/tasks";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
-import { showTodoToast } from "@/components/tasks/todo-toast";
 import { optimisticMutation } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { replaceById } from "@/lib/replace-by-id";
@@ -52,7 +52,7 @@ export function useFieldMutations(key: TaskSourceKey) {
   });
   const undo = (field: TaskField) =>
     remove.mutateAsync(field).catch(() =>
-      showTodoToast({
+      toast.error({
         id: `todo:field:${field.id}`,
         title: `Couldn't remove ${field.name}`,
       })
@@ -63,9 +63,9 @@ export function useFieldMutations(key: TaskSourceKey) {
     onSuccess: (field: TaskField) => {
       revealField(field.id);
       cache.patchFields((fields) => [...fields, field]);
-      showTodoToast({
+      toast.success({
+        action: { label: "Undo", run: () => undo(field), shortcut: "undo" },
         id: `todo:field:${field.id}`,
-        onUndo: () => undo(field),
         title: `Added ${field.name}`,
       });
     },
@@ -73,7 +73,7 @@ export function useFieldMutations(key: TaskSourceKey) {
   });
   const save = useQuietMutation(
     fieldSaveMutation(queryClient, key, writes.save, ({ field }) =>
-      showTodoToast({
+      toast.error({
         id: `todo:field:${field.id}`,
         title: `Couldn't save ${field.name}`,
       })

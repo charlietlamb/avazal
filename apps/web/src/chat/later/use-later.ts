@@ -7,6 +7,7 @@ import type {
   LaterState,
 } from "@avazal/schema/chat/messages/saved";
 import { SetSaved } from "@avazal/schema/desktop/slack/slack-personal-requests";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSlackSession } from "@/chat/channels/use-slack-actions";
 import { chatKeys } from "@/chat/data/chat-keys";
@@ -23,7 +24,6 @@ import { type LaterRequest, slackSavedChanges } from "@/chat/later/later-slack";
 import { messageKeyOf } from "@/chat/messages/message-key";
 import { useSavedBackend } from "@/chat/saved/saved-backend";
 import { laterQuery } from "@/chat/saved/saved-queries";
-import { showChatFailure } from "@/components/chat/feedback/chat-toasts";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { optimisticMutation } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
@@ -131,11 +131,11 @@ export function useLater(workspaceId: ChatWorkspaceId | null) {
     meta: INLINE_ERRORS,
     onError: (error, request, snapshot) => {
       optimistic.onError(error, request, snapshot);
-      showChatFailure(
-        "chat-later",
-        "Couldn't update Later",
-        error instanceof Error ? error.message : ""
-      );
+      toast.error({
+        id: "chat-later",
+        title: "Couldn't update Later",
+        detail: error instanceof Error ? error.message : "",
+      });
     },
     onSuccess: (item) => {
       if (item !== null) {

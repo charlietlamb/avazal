@@ -1,7 +1,7 @@
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { replayHeldEdit } from "@/components/shared/pending-edit";
-import { showTodoToast } from "@/components/tasks/todo-toast";
 import { type TaskSourceKey, tasksKey } from "@/tasks/api/tasks-queries";
 
 export function useHeldEdit(key: TaskSourceKey) {
@@ -17,9 +17,8 @@ export function useHeldEdit(key: TaskSourceKey) {
           }
         },
         () =>
-          showTodoToast({
+          toast.error({
             action: { label: "Retry", run: replay },
-            duration: Number.POSITIVE_INFINITY,
             id: `held-edit:${fileId}`,
             title: "Couldn't save your change in Slack",
           })

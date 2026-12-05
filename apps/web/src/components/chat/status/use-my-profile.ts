@@ -1,13 +1,11 @@
 import type { MemberProfile } from "@avazal/schema/chat/api/read";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { failureReason } from "@/chat/composer/sending/send-failure";
 import { chatKeys } from "@/chat/data/chat-keys";
 import { useDirectoryBackend } from "@/chat/directory/directory-backend";
 import { profileQuery } from "@/chat/directory/directory-queries";
-import {
-  type ChatFailureReport,
-  showChatFailure,
-} from "@/components/chat/feedback/chat-toasts";
+import type { ChatFailureReport } from "@/components/chat/feedback/chat-toasts";
 import {
   useChatDirectory,
   useServiceName,
@@ -51,11 +49,11 @@ export const useMeMutation = <Input>(
     },
     onError: (error) => {
       if (report === "toast") {
-        showChatFailure(
-          `me:${failure}`,
-          failure,
-          failureReason(error, service)
-        );
+        toast.error({
+          id: `me:${failure}`,
+          title: failure,
+          detail: failureReason(error, service),
+        });
       }
     },
   });
