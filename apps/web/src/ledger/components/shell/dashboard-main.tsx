@@ -24,7 +24,6 @@ export function DashboardMain({ children }: { readonly children: ReactNode }) {
       style={VISIBLE}
     >
       <PanelFrame className="min-w-0 flex-col [--pane-edge:var(--color-border)]">
-        {children}
         {signOut?.showRecovery ? (
           <Toast className="absolute inset-x-3 bottom-3 z-10 max-w-[calc(100%-1.5rem)]">
             <Toast.Body variant="alert">
@@ -34,6 +33,7 @@ export function DashboardMain({ children }: { readonly children: ReactNode }) {
               />
               <Toast.Action
                 aria-disabled={signOut.isPending}
+                className="focus-visible:outline-hidden focus-visible:ring-foreground"
                 onClick={signOut.run}
               >
                 Retry
@@ -41,6 +41,7 @@ export function DashboardMain({ children }: { readonly children: ReactNode }) {
             </Toast.Body>
           </Toast>
         ) : null}
+        {children}
       </PanelFrame>
     </ResizablePanel>
   );
