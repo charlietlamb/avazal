@@ -61,9 +61,9 @@ Each moved link keeps its work item, so the 7102 item has gold again and the dis
 
 **Why at world-build time.** The arena scorer (`arena/score.ts`) has no as-of rule, and #1295's D1 scorer has one (`goldAsOf`). With the edge reversed in the world, both read the same gold, and #1295's rule finds nothing left to move: 0 of the 53 links have a target that first appears after its source, which `dev-gold.test.ts` asserts. The result does not depend on which of #1295 and #1298 merges first.
 
-**The relation.** The entry states `refs` explicitly. #1295's scorer takes it from its link-back table, where a moved `discusses` becomes `refs`, but that table is not in this branch's base, so it cannot be imported here. Both of these links are `discusses` in the fixture, so the two agree.
+**The relation.** The entry states `refs` explicitly. #1295's scorer takes it from its link-back table, where a moved `discusses` becomes `refs`, but that table was not in this branch's base when the entry was written, so the entry does not import it. Both of these links are `discusses` in the fixture, so the two agree.
 
-**#1295's pinning test.** `event-score.test.ts` in #1295 expects 48 links with 2 moved. It is written against the pre-adjudication fixture gold. On the adjudicated world the same call sees 53 links and moves 0. Whichever of #1295 and #1298 lands second updates those expected values.
+**#1295's pinning test.** `event-score.test.ts` in #1295 expects 48 links with 2 moved. It was written against the pre-adjudication fixture gold. On the adjudicated world the same call sees 53 links and moves 0. #1295 landed first, so this branch merges it and updates the test: it now pins 53 links, an empty moved list and the two `refs` links on the PRs.
 
 ### Deploys: `ships` for the PR whose merge SHA the deploy carries
 
@@ -199,12 +199,12 @@ Exact level falls for every arm that picked on a deploy or on a re-attributed PR
 
 ### #1295's stored report
 
-#1295's `event-report.ts` was run over the same 36 files twice at $0: on #1295's own head (`01a71280`) and with its two scorer files copied onto this branch's world. Neither copy is committed here.
+#1295's `event-report.ts` was run over the same 36 files twice at $0: on #1295's own head (`01a71280`) and with its two scorer files copied onto this branch's world. After #1295 landed and was merged into this branch, the report was regenerated from the merged tree with no copied files and is byte-identical to the second run (SHA-256 `cea0c3e4…`).
 
 - The report **does change** once this branch's gold is under it: 48 gold links become 53, the two re-attributed links disappear from its `reattributed` block (2 → 0, as the world now carries them), and focals with no gold go 51 → 46. Its D1 `all` column becomes the Round 3 column of the D1 table above, for all thirteen policies.
 - The deploy rule's widening to L2 and the full dev corpus changes **nothing** in it. The report built on this branch is byte-identical to the one built on the previous head `d4acd23c`, because the report reads L1 only and L1's gold is the same 53 links.
 - #1295's as-of rule has no link-back relation for `ships` and would throw if a `ships` link had to move. None does: on L1, L2, L3 and the full dev corpus the moved links are `refs` and `touches` only, since a deploy always follows the merge it carries.
 
-So #1295's pinned report and its `48 links, 2 moved` test hold only on the pre-adjudication gold. Once this gold lands the test's expected values become 53 links and 0 moved, and the stored report's SHA-256 changes from `ed2ae612…` to `cea0c3e4…`. #1295 is not edited here: whichever of #1295 and #1298 lands second updates both.
+So #1295's pinned report and its `48 links, 2 moved` test hold only on the pre-adjudication gold. Once this gold lands the test's expected values become 53 links and 0 moved, and the stored report's SHA-256 changes from `ed2ae612…` to `cea0c3e4…`. #1295 landed first, so this branch carries the update: the test pins 53 and 0, and the numbers `linking-program.md` quotes from the report are the `cea0c3e4…` ones.
 
 These are dev label corrections. They say nothing about whether any linker got better or worse: the runs are the same stored decisions, scored against corrected labels.
