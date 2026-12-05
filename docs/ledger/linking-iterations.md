@@ -49,12 +49,30 @@ Per stratum (D1 % / n / Wilson lower bound):
 | chat ID-free | 90.5 / 21 / 71.1 | 81.6 / 375 / 77.4 | 66.5 / 158 / 58.8 |
 | agent session | — | — | 46.2 / 26 / 28.8 |
 
-Not at target on any tier. The benchmark that decides the claim is v2 (coming from the benchmark thread); these tiers are for development.
+Not at target on any tier. The benchmark that decides the claim is v2; these tiers are for development.
+
+## Benchmark v2 (primary, provisional)
+
+v2.1-dev, #1299 @ `58fd1084`: 315 focals. Chat and ticket labels are blind-checked (Sonnet on all, Sol on a 20% sample), the 48 disputed labels are gated until Charlie adjudicates, and the benchmark is still under audit, so every v2 number is provisional. Cues only (E4), no judge, $0, one repeat, in-sample:
+
+| Stratum | n | D1 | 95% CI | Fake-judge baseline |
+|---|---|---|---|---|
+| commit | 40 | 97.5 | 87.1–99.6 | 80 |
+| PR ID-bearing | 40 | 67.5 | 52.0–79.9 | 2.5 |
+| PR ID-free | 40 | 92.5 | 80.1–97.4 | 0 |
+| comment/review | 40 | 97.5 | 87.1–99.6 | 0 |
+| deploy | 40 | 100 | 91.2–100 | 0 |
+| ticket | 35 | 74.3 | 57.9–85.8 | 74.3 |
+| chat ID-bearing | 40 | 52.5 | 37.5–67.1 | 35 |
+| chat ID-free | 40 | 57.5 | 42.2–71.5 | 40 |
+| **overall** | 315 | **80.0** | 75.2–84.0 | 28.3 |
+
+The judge has not run on v2 yet. Remaining structural misses are gold questions (below), not missing joins: PR ID-bearing misses are PRs titled with a plan key (`SC-6: …`) that emit `implements` to the same-keyed ticket, and stacked PRs whose `refs` to their base PR is gold in some cases and absent in others.
 
 ## Design
 
 1. **Cues (free).** The production extractor's proposals (`runsOf`: closing words, branch keys, SHAs, session payloads, URLs, keys) are mapped to bench relations by source kind. Added: exact title lines in deploy or release notes, and `Revert`/`Back out`/`Roll back` matched to the earlier PR by weighted Jaccard. A bare `#N` in chat is ambiguous (several repos, lockers), so it only pins a candidate for the judge.
-2. **Relations by source kind.** Chat: `discusses`, or `touches` when it names several items. Session: `discusses`. Deploy: `touches`. Commit: `implements`. PR: `implements` to a ticket, `refs` to a PR (`touches` for a list). Ticket: `refs`.
+2. **Relations by source kind.** Structural joins keep the resolver's relation at exact level: a comment is `child_of` its PR, a PR `contains` the commits whose `child_of` points at it, a deploy `ships` the PR whose merge SHA it built and links nothing else. Otherwise: chat `discusses`, or `touches` when it names several items. Session: `discusses`. Deploy without a SHA match: `touches`. Commit: `implements`. PR: `implements` to a ticket, `refs` to a PR (`touches` for a list). Ticket: `refs`.
 3. **Level.** Links from chat and sessions are work-level, so a message about a ticket's work item is right whichever member gold names. GitHub-sourced links stay exact. D1 credits work-level coverage by the gold item and relation (the program's component #6); exact-only is reported beside D1.
 4. **Semantic stage** (only when no firm cue exists, for chat, sessions and PRs). The unit is the message plus its thread so far and up to three recent channel roots. Candidates are work items from the as-of view (PR plus ticket cards). A bge-small embedding shortlist keeps 6, with the thread root's cue targets pinned. One Jev listwise call picks one candidate or none, with a plain-text domain document. A pick needs p > p(none) and p ≥ 0.5.
 
@@ -86,8 +104,9 @@ All rows: one repeat, dev, in-sample, base gold unless marked.
 | E2 | + judged semantic stage | listwise over work items fixes ID-free chat | 79.6 | — | — | best (L1 chat ID-free 38 → 90.5) |
 | E3 | chat `#N` pinned not accepted; revert Jaccard | bare numbers are ambiguous | **82.8** | **88.4** | **69.2** | best |
 | E3′ | rescore of E3 on pending gold (#1298 for L1, `goldAsOf` for L2) | — | 94.6 | — | 74.0 | pending gold |
+| E4 | cues only + structural relations (`child_of`, `contains`, `ships`), deploy links only what it ships | structure closes v2's zero strata at $0 | 57.0 | 72.2 | — | best on v2 (80.0, provisional); L1 −4.3 is the deploy `touches`/`ships` gold conflict |
 
-The E1b title fix is in the code but has not yet been measured with the judge; the next judged run (E4) includes it, so E4's delta over E3 mixes both changes on PR strata. E3 also ran with a domain document that quoted dev-scenario phrases; after the audit it is generic, and E4 measures that change too.
+The E1b title fix is in the code but has not yet been measured with the judge; the next judged run (E5) includes it, so E5's delta over E3 mixes both changes on PR strata. E3 also ran with a domain document that quoted dev-scenario phrases; after the audit it is generic, and E5 measures that change too.
 
 ### E3 error analysis
 
@@ -100,3 +119,6 @@ The E1b title fix is in the code but has not yet been measured with the judge; t
 1. L1 follow-up PRs: `pr→pr` gold is dropped for the regression orgs, so a correct `refs` to the primary PR scores wrong (4 events). Already gold in #1292.
 2. L1 regression twins (`51003`/`51004` and the same pattern in each regression org): identical titles, different gold. Adjudicated in #1298.
 3. L2: about 165 dev events whose gold target is not visible at the event's time. Ruled: score as-of; `goldAsOf` in #1295 @ `19ec3299`.
+4. L1 deploys: gold is `touches` to the PR; v2 and the production resolver use `ships`. The linker emits `ships` (4 events).
+5. v2 PRs titled with a plan key (`SC-6: …`) opened after the same-keyed ticket: gold has no `implements` and credits the ticket to a different PR with the same key. Not fitted.
+6. v2 stacked PRs: `refs` to the base PR is gold for some (`pull/12` → `pull/11`) and absent for others with the same shape (`pull/3`, base `feat/gmail-sync-mail-1`). Not fitted.

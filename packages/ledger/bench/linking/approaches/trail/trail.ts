@@ -11,7 +11,7 @@ import type {
   LinkApproach,
   LinkDecision,
 } from "../../arena/contract";
-import { cuesOf } from "./cues";
+import { type Cue, cuesOf } from "./cues";
 import { itemsOf } from "./items";
 import { judge, judgeParts, type Verdict } from "./judge";
 import { linksOf, type Pick, traced } from "./links";
@@ -52,16 +52,23 @@ const cuesSplit = (run: OrgRun, focal: LinkInput) => {
   const chat = subjectKind(focal.subject) === "message";
   const soft = found.filter(({ method }) => chat && SOFT.test(method));
   const firm = found.filter((cue) => !soft.includes(cue));
-  return {
-    soft: new Set(soft.map(({ target }) => target)),
-    links: linksOf(
+  const picked = (cues: readonly Cue[]) =>
+    linksOf(
       focal.subject,
-      firm.map(({ target, method }) => ({
+      cues.map(({ target, method, relation }) => ({
         target,
         confidence: 1,
         evidence: [`cue:${method}`],
+        ...(relation ? { relation } : {}),
       }))
-    ),
+    );
+  const structural = firm.filter(({ relation }) => relation);
+  const shipsOnly =
+    subjectKind(focal.subject) === "deploy" && structural.length > 0;
+  return {
+    soft: new Set(soft.map(({ target }) => target)),
+    structural: picked(structural),
+    links: shipsOnly ? [] : picked(firm.filter(({ relation }) => !relation)),
   };
 };
 
@@ -163,16 +170,28 @@ const single = (
 const live = (decisions: readonly LinkDecision[]) =>
   decisions.filter(({ abstain }) => !abstain);
 
-const decideIn = (
-  context: Context,
-  focal: LinkInput
-): Effect.Effect<
+type Decided = Effect.Effect<
   readonly LinkDecision[],
   JudgeError | EmbedError,
   LinkEmbedder
-> =>
+>;
+
+const decideIn = (context: Context, focal: LinkInput): Decided =>
   Effect.gen(function* () {
-    const { links, soft } = cuesSplit(context.run, focal);
+    const { structural, links, soft } = cuesSplit(context.run, focal);
+    return [
+      ...structural,
+      ...(yield* decideLinks(context, focal, links, soft)),
+    ];
+  });
+
+const decideLinks = (
+  context: Context,
+  focal: LinkInput,
+  links: readonly LinkDecision[],
+  soft: ReadonlySet<string>
+): Decided =>
+  Effect.gen(function* () {
     const kind = judgedKind(focal);
     if (links.length || !kind) {
       return links;

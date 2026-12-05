@@ -1,4 +1,5 @@
 import type { OrgRun } from "../../../../src/links/extract";
+import type { LinkRel } from "../../../../src/links/link";
 import type { LinkInput } from "../../../../src/links/link-input";
 import type { OrgIndex, SubjectInfo } from "../../../../src/links/org-index";
 import { isAnchor, subjectKind } from "../../../../src/links/subject-kind";
@@ -6,10 +7,13 @@ import { tokens } from "../../../../src/links/text-tokens";
 
 export interface Cue {
   readonly method: string;
+  readonly relation?: LinkRel;
   readonly target: string;
 }
 
 const IGNORED = new Set(["reply_to", "same_person", "from", "merged_as"]);
+const STRUCTURAL = new Set<LinkRel>(["child_of", "ships", "contains"]);
+const INVERSE: Partial<Record<LinkRel, LinkRel>> = { child_of: "contains" };
 const BULLET = /^\s*(?:[-*•]|\d+[.)])?\s*(?:#\d+\s*)?/u;
 const REVERT =
   /^\s*(?:revert(?:s|ing)?|back(?:ing)? out|roll(?:ing)? back|undo)\b[\s:"']*/iu;
@@ -33,9 +37,31 @@ const extracted = (run: OrgRun, focal: LinkInput): Cue[] =>
     !IGNORED.has(proposal.rel) &&
     run.state.index.subjects.has(proposal.to) &&
     isAnchor(subjectKind(proposal.to))
-      ? [{ target: proposal.to, method: `${proposal.rel}/${proposal.method}` }]
+      ? [
+          {
+            target: proposal.to,
+            method: `${proposal.rel}/${proposal.method}`,
+            ...(STRUCTURAL.has(proposal.rel) ? { relation: proposal.rel } : {}),
+          },
+        ]
       : []
   );
+
+const inbound = (run: OrgRun, focal: LinkInput): Cue[] =>
+  run.produced.flatMap(({ proposal }) => {
+    const relation = INVERSE[proposal.rel];
+    return proposal.to === focal.subject &&
+      relation &&
+      proposal.fromSubject !== focal.subject
+      ? [
+          {
+            target: proposal.fromSubject,
+            method: `${proposal.rel}/${proposal.method}/inverse`,
+            relation,
+          },
+        ]
+      : [];
+  });
 
 const narrowed = (
   matches: readonly SubjectInfo[],
@@ -105,8 +131,13 @@ export const cuesOf = (run: OrgRun, focal: LinkInput): Cue[] => {
   const { index } = run.state;
   const found = [
     ...extracted(run, focal),
+    ...inbound(run, focal),
     ...titled(index, focal),
     ...reverted(index, focal),
   ];
-  return [...new Map(found.map((cue) => [cue.target, cue])).values()];
+  const structuralLast = [
+    ...found.filter(({ relation }) => !relation),
+    ...found.filter(({ relation }) => relation),
+  ];
+  return [...new Map(structuralLast.map((cue) => [cue.target, cue])).values()];
 };
