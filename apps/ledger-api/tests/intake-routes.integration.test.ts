@@ -254,6 +254,11 @@ it.live(Harness, 120_000)("intake routes", (it) => {
         expect(mapped.eventIds).toHaveLength(push.commits.length);
         const patch = { id: created.body.id, retire: true };
         expect((yield* reader("sources.update", patch)).status).toBe(403);
+        const foreign = yield* signedIn("foreign-github@ledger.test");
+        const foreignWriter = yield* foreign.keyOf(["ledger:write"]);
+        expect((yield* foreignWriter("sources.update", patch)).status).toBe(
+          404
+        );
         const db = yield* LedgerDatabase;
         yield* Effect.promise(() =>
           db.execute(sql`insert into ledger.deliveries (
