@@ -1,10 +1,7 @@
+import { Input } from "@avazal/ui/components/inputs/input";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentProps } from "react";
-import {
-  FIELD,
-  FIELD_INPUT,
-  FIELD_LABEL,
-} from "@/components/chat/field-styles";
+import { FIELD, FIELD_LABEL } from "@/components/chat/field-styles";
 
 export function ChatTextField({
   boxClassName,
@@ -13,7 +10,7 @@ export function ChatTextField({
   label,
   onValue,
   ...input
-}: Omit<ComponentProps<"input">, "id" | "onChange"> & {
+}: Omit<ComponentProps<"input">, "id" | "onChange" | "size"> & {
   readonly boxClassName: string;
   readonly id: string;
   readonly label: string;
@@ -25,10 +22,11 @@ export function ChatTextField({
         {label}
       </label>
       <div className={cn(FIELD, "flex items-center", boxClassName)}>
-        <input
-          className={cn(FIELD_INPUT, className)}
+        <Input
+          className={cn("leading-4", className)}
           id={id}
           onChange={(event) => onValue(event.target.value)}
+          variant="inline"
           {...input}
         />
       </div>

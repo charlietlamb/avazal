@@ -3,6 +3,7 @@ import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants"
 import { PILL_VARIANT } from "@avazal/ui/lib/pill"
 import { MENU_ITEM, MENU_LABEL } from "@avazal/ui/lib/popup"
+import { FOCUS_RING_INSET } from "@avazal/ui/lib/keyboard/focus"
 import { cn } from "@avazal/ui/lib/utils"
 import { CaretDownIcon, CheckIcon } from "@phosphor-icons/react"
 
@@ -24,6 +25,11 @@ const TRIGGER_BASE =
 type TriggerSize = "sm" | "default" | "lg"
 
 const TRIGGER_VARIANTS = {
+  compact: () =>
+    cn(
+      "flex h-7 w-28 shrink-0 cursor-default items-center gap-1.5 rounded-control pr-2 pl-2.5 text-ink-secondary text-label/4.5 outline-none [&>svg]:size-3 [&>svg]:text-icon",
+      FOCUS_RING_INSET
+    ),
   default: (size: TriggerSize) =>
     cn(buttonVariants({ size, variant: "outline" }), TRIGGER_BASE),
   ghost: (size: TriggerSize) =>
@@ -70,15 +76,17 @@ function SelectTrigger({
 function SelectItem({
   className,
   children,
+  variant = "default",
   ...props
-}: SelectPrimitive.Item.Props) {
+}: SelectPrimitive.Item.Props & { variant?: "compact" | "default" }) {
   return (
     <SelectPrimitive.Item
       data-slot="select-item"
       className={cn(
         MENU_ITEM,
-        "pr-8",
-        "*:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
+        variant === "compact"
+          ? "h-7 rounded-md data-selected:bg-transparent data-selected:data-highlighted:bg-menu-selected"
+          : "pr-8 *:[span]:last:flex *:[span]:last:items-center *:[span]:last:gap-2",
         className
       )}
       {...props}
@@ -86,6 +94,7 @@ function SelectItem({
       <SelectPrimitive.ItemText className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden whitespace-nowrap">
         {children}
       </SelectPrimitive.ItemText>
+      {variant === "default" && (
       <SelectPrimitive.ItemIndicator
         render={
           <span className="pointer-events-none absolute right-2 flex items-center justify-center" />
@@ -93,6 +102,7 @@ function SelectItem({
       >
         <CheckIcon className="pointer-events-none" />
       </SelectPrimitive.ItemIndicator>
+      )}
     </SelectPrimitive.Item>
   )
 }

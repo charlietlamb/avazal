@@ -1,5 +1,6 @@
 import type { Usergroup } from "@avazal/schema/chat/chat";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
+import { Input } from "@avazal/ui/components/inputs/input";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useId } from "react";
 import { ChatDialog } from "@/components/chat/chat-dialog";
@@ -10,7 +11,7 @@ import {
 } from "@/components/chat/directory/groups/group-command";
 import { useGroupWrite } from "@/components/chat/directory/groups/use-group-write";
 import { OperationFailure } from "@/components/chat/feedback/operation-failure";
-import { FIELD, FIELD_LABEL } from "@/components/chat/field-styles";
+import { FIELD_LABEL } from "@/components/chat/field-styles";
 
 export function GroupDialog({
   group,
@@ -53,14 +54,14 @@ export function GroupDialog({
         </label>
         <form.Field name="name">
           {(field) => (
-            <input
+            <Input
               autoFocus
-              className={FIELD}
               disabled={save.isPending}
               id="group-name"
               maxLength={80}
               onChange={(event) => field.handleChange(event.target.value)}
               value={field.state.value}
+              variant="inset"
             />
           )}
         </form.Field>
@@ -69,15 +70,15 @@ export function GroupDialog({
         </label>
         <form.Field name="handle">
           {(field) => (
-            <input
+            <Input
               aria-describedby={handleHint}
-              className={FIELD}
               disabled={save.isPending}
               id="group-handle"
               maxLength={80}
               onChange={(event) => field.handleChange(event.target.value)}
               placeholder="engineering"
               value={field.state.value}
+              variant="inset"
             />
           )}
         </form.Field>
@@ -89,13 +90,13 @@ export function GroupDialog({
         </label>
         <form.Field name="description">
           {(field) => (
-            <input
-              className={FIELD}
+            <Input
               disabled={save.isPending}
               id="group-description"
               maxLength={500}
               onChange={(event) => field.handleChange(event.target.value)}
               value={field.state.value}
+              variant="inset"
             />
           )}
         </form.Field>

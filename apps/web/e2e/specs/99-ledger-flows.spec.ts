@@ -94,12 +94,35 @@ test("creates a trigger and sees its run history", async ({ page }) => {
 
 test("creates an API key", async ({ page }) => {
   await page.goto("/settings/api-keys");
-  await page.getByRole("button", { name: "Create key" }).click();
-  await page.getByLabel("Name").pressSequentially("Release bot");
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Create key" })
-    .click();
+  const create = page.getByRole("button", { name: "Create key" });
+  await create.focus();
+  await page.keyboard.press("Enter");
+
+  const dialog = page.getByRole("dialog", { name: "Create key" });
+  const name = dialog.getByRole("textbox", { name: "Name" });
+  await expect(name).toBeFocused();
+  await page.keyboard.type("Release bot");
+  await page.keyboard.press("Tab");
+
+  const expiry = dialog.getByRole("combobox", { name: "Expires" });
+  await expect(expiry).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("listbox")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("listbox")).toBeHidden();
+  await expect(expiry).toBeFocused();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  await expect(expiry).toHaveText("Never");
+
+  await page.keyboard.press("Tab");
+  const events = dialog.getByRole("radiogroup", { name: "Events access" });
+  await expect(events.getByRole("radio", { name: "Read" })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(events.getByRole("radio", { name: "Write" })).toBeChecked();
+
+  await dialog.getByRole("button", { name: "Create key" }).click();
   await expect(page.getByText("Key created")).toBeVisible();
   await page.getByRole("button", { name: "Done" }).click();
   await expect(page.getByText("Release bot")).toBeVisible();

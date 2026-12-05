@@ -1,5 +1,4 @@
 import type { AccessArea, AccessLevel } from "@/ledger/api/contract/access";
-import type { SegmentedOption } from "@/ledger/components/controls/segmented";
 import type { Glyph } from "@/ledger/components/icon/glyph";
 import {
   generalGlyph,
@@ -21,11 +20,11 @@ export const ACCESS_ROWS: readonly {
   { area: "settings", label: "Settings", glyph: generalGlyph },
 ];
 
-export const ACCESS_LEVEL_OPTIONS: readonly SegmentedOption<AccessLevel>[] = [
+export const ACCESS_LEVEL_OPTIONS = [
   { value: "none", label: "None" },
   { value: "read", label: "Read" },
   { value: "write", label: "Write" },
-];
+] as const satisfies readonly { label: string; value: AccessLevel }[];
 
 export const EXPIRY_OPTIONS = [
   { value: "30", label: "30 days" },

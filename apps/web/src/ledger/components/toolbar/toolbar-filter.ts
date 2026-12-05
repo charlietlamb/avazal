@@ -18,7 +18,7 @@ export interface ToolbarFilter {
 }
 
 export const FILTER_POPUP =
-  "flex w-55 flex-col rounded-lg font-display shadow-[inset_0_0_0_0.5px_var(--color-edge),0_16px_40px_#00000073]";
+  "flex w-55 flex-col rounded-lg font-display shadow-dropdown-filter";
 
 export const filterSummary = (filter: ToolbarFilter) =>
   filter.values
