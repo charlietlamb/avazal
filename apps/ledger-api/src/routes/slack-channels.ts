@@ -36,8 +36,8 @@ const SetBody = Schema.Struct({
 });
 
 const refusals = Effect.catchTags({
-  ParseError: () => Effect.succeed(refusal(400, { error: "bad_request" })),
-  RequestError: () => Effect.succeed(refusal(400, { error: "bad_request" })),
+  ParseError: badRequest,
+  RequestError: badRequest,
   ChooseForbidden: (error: ChooseForbidden) =>
     Effect.succeed(refusal(403, error)),
   NotChoosable: (error: NotChoosable) => Effect.succeed(refusal(422, error)),
