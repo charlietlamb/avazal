@@ -10,7 +10,11 @@ import {
   ledgerGithubOAuthConfig,
 } from "@avazal/config/github-ledger-oauth";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
-import { doorRefusals, refusal } from "@avazal/ledger/intake/door-route";
+import {
+  badRequest,
+  doorRefusals,
+  refusal,
+} from "@avazal/ledger/intake/door-route";
 import {
   bindGithub,
   canReverifyGithub,
@@ -325,8 +329,7 @@ export const githubBrowserRoutes = (
           );
         }).pipe(
           Effect.catchTags({
-            ParseError: () =>
-              Effect.succeed(refusal(400, { error: "bad_request" })),
+            ParseError: badRequest,
             RequestError: doorRefusals.RequestError,
             StoreUnavailable: doorRefusals.StoreUnavailable,
           })

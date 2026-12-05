@@ -11,7 +11,7 @@ import type {
 import type { EntityRef } from "../../schema/entity-ref";
 import type { StoreUnavailable } from "../../schema/errors";
 import type { Format } from "../../schema/ledger-event";
-import { SourceKind } from "../../sources/source-kind";
+import { decodeSourceKind } from "../../sources/source-kind";
 import type { LedgerReader } from "../ledger-db";
 import { selectOne } from "../store-call";
 import type { ViewerShape } from "../viewer";
@@ -28,8 +28,6 @@ import {
 } from "./entity-shape";
 import { type Receipt, receipts } from "./receipt-repository";
 import { resolveWork } from "./resolve-work";
-
-const decodeKind = Schema.decodeUnknownSync(SourceKind);
 
 const around = (event: Receipt) =>
   sql`g.from_ref in (${event.id}, ${event.subject}) or g.to_ref in (${event.id}, ${event.subject})`;
@@ -134,7 +132,7 @@ export const resolveEntity = (
     return {
       entity: {
         ...displayOf(orgId, ref, source.name),
-        sourceKind: decodeKind(source.kind),
+        sourceKind: decodeSourceKind(source.kind),
         status: sourceStatus(source),
         ...(last === undefined ? {} : { lastEvent: eventRef(last.id) }),
       },

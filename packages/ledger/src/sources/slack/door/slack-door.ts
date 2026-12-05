@@ -1,20 +1,11 @@
-import {
-  Clock,
-  Context,
-  Effect,
-  Either,
-  Layer,
-  Option,
-  Redacted,
-  Schema,
-} from "effect";
+import { Context, Effect, Either, Layer, Option, Schema } from "effect";
 import type { DoorResult } from "../../../intake/delivery";
-import {
+import { makeDeliveryGuard } from "../../../intake/delivery-guard";
+import type {
   DeliveryTooLarge,
-  type RateLimited,
+  RateLimited,
   SignatureRejected,
 } from "../../../intake/intake-errors";
-import { IntakeLimits } from "../../../intake/intake-limits";
 import { IntakeRate } from "../../../intake/intake-rate";
 import type { RawDelivery } from "../../../intake/schemes/scheme";
 import { IntakeStore } from "../../../intake/store/intake-store";
@@ -77,23 +68,13 @@ export const SlackDoorLive = Layer.effect(
     const lifecycle = yield* SlackLifecycle;
     const store = yield* IntakeStore;
     const rate = yield* IntakeRate;
-    const { deliveryBytes } = yield* IntakeLimits;
+    const guard = yield* makeDeliveryGuard;
 
     const verify = (delivery: RawDelivery) =>
-      Effect.gen(function* () {
-        if (delivery.body.byteLength > deliveryBytes) {
-          return yield* new DeliveryTooLarge({ limitBytes: deliveryBytes });
-        }
-        const now = yield* Clock.currentTimeMillis;
-        const verified = slackV0(
-          delivery,
-          app.signingSecrets.map((secret) => Redacted.value(secret)),
-          now
-        );
-        if (Either.isLeft(verified)) {
-          return yield* new SignatureRejected({ reason: verified.left });
-        }
-      });
+      Effect.zipRight(
+        guard.sized(delivery),
+        guard.signed(delivery, slackV0, app.signingSecrets)
+      );
 
     const runControl = (
       route: InstallRoute,

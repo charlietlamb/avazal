@@ -1,14 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { hashedId } from "../../../store/event-version";
 import type { LedgerDb, LedgerTx } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
 import { select, storeCall } from "../../../store/store-call";
 import type { GithubInstallActor } from "./github-flow";
 import {
+  githubRevision,
   lockGithubInstallation,
-  readGithubRevision,
   stopGithubTargets,
 } from "./github-ingress-store";
 
@@ -91,8 +91,12 @@ export const bindGithub = (
       const org = actor.orgId;
       await lockGithubInstallation(tx, id);
       await lockGithubSources(tx, org);
-      const current = await Effect.runPromise(readGithubRevision(tx, id));
-      if (Option.getOrUndefined(current)?.revision !== verifiedRevision) {
+      const {
+        rows: [current],
+      } = await tx.execute<{ revision: string }>(
+        sql`select ${githubRevision(sql`${id}`)} as revision`
+      );
+      if (current?.revision !== verifiedRevision) {
         return "failed" as const;
       }
       const {

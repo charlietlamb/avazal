@@ -13,8 +13,11 @@ const Params = Schema.Struct({ sourceId: Schema.String });
 export const refusal = (status: number, body: object, headers = {}) =>
   HttpServerResponse.unsafeJson(body, { status, headers });
 
+export const badRequest = () =>
+  Effect.succeed(refusal(400, { error: "bad_request" }));
+
 export const doorRefusals = {
-  RequestError: () => Effect.succeed(refusal(400, { error: "bad_request" })),
+  RequestError: badRequest,
   SignatureRejected: (error: { readonly reason: string }) =>
     Effect.succeed(refusal(401, error)),
   DeliveryTooLarge: (error: { readonly limitBytes: number }) =>
