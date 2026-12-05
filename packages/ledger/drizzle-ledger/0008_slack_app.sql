@@ -24,7 +24,6 @@ CREATE TABLE "ledger"."slack_installs" (
 	"installed_by" text NOT NULL,
 	"installed_at" timestamp with time zone NOT NULL,
 	"disabled_at" timestamp with time zone,
-	"shredded_at" timestamp with time zone,
 	CONSTRAINT "slack_installs_org_id_source_id_pk" PRIMARY KEY("org_id","source_id"),
 	CONSTRAINT "slack_installs_workspace_key" UNIQUE("workspace_key")
 );

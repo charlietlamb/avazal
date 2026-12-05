@@ -49,12 +49,11 @@ export const InstallRow = Schema.Struct({
   scopes: Schema.Array(Schema.String),
   bot_token: Schema.NullOr(Schema.Uint8ArrayFromSelf),
   disabled_at: Schema.NullOr(Stamp),
-  shredded_at: Schema.NullOr(Stamp),
   members_may_choose: Schema.Boolean,
 });
 export type InstallRow = typeof InstallRow.Type;
 
-const columns = sql`org_id, source_id, workspace_key, api_app_id, team_id, enterprise_id, is_enterprise_install, bot_user_id, scopes, bot_token, disabled_at, shredded_at, members_may_choose`;
+const columns = sql`org_id, source_id, workspace_key, api_app_id, team_id, enterprise_id, is_enterprise_install, bot_user_id, scopes, bot_token, disabled_at, members_may_choose`;
 
 export const readInstall = (db: LedgerDb, orgId: string, sourceId: string) =>
   selectOne(
@@ -94,6 +93,12 @@ export const upsertInstall = (
       await tx.execute(
         sql`select 1 from ledger.sources where org_id = ${orgId} and id = ${sourceId} for update`
       );
+      const { rows: erased } = await tx.execute(
+        sql`select 1 from ledger.erasures where org_id = ${orgId} and scope = 'source' and key = ${sourceId}`
+      );
+      if (erased.length > 0) {
+        return false;
+      }
       const botToken = await seal();
       await tx.execute(sql`
         insert into ledger.slack_installs (org_id, source_id, workspace_key, api_app_id, team_id, enterprise_id, is_enterprise_install, bot_user_id, scopes, bot_token, installed_by, installed_at)
@@ -102,10 +107,11 @@ export const upsertInstall = (
           api_app_id = excluded.api_app_id, team_id = excluded.team_id, enterprise_id = excluded.enterprise_id,
           is_enterprise_install = excluded.is_enterprise_install, bot_user_id = excluded.bot_user_id,
           scopes = excluded.scopes, bot_token = excluded.bot_token, installed_by = excluded.installed_by,
-          installed_at = excluded.installed_at, disabled_at = null, shredded_at = null`);
+          installed_at = excluded.installed_at, disabled_at = null`);
       await tx.execute(
         sql`update ledger.sources set enabled = true, granted_at = ${at} where org_id = ${orgId} and id = ${sourceId}`
       );
+      return true;
     })
   );
 
@@ -120,7 +126,7 @@ export const dueShreds = (db: LedgerDb, cutoff: Date) =>
     db,
     DueShred,
     sql`select org_id, source_id, disabled_at from ledger.slack_installs
-      where disabled_at is not null and disabled_at <= ${cutoff} and shredded_at is null`
+      where disabled_at is not null and disabled_at <= ${cutoff}`
   );
 
 export const disableInstall = (

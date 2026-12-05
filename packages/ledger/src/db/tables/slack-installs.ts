@@ -21,7 +21,6 @@ export const slackInstalls = ledger.table(
     installedBy: text("installed_by").notNull(),
     installedAt: instant("installed_at").notNull(),
     disabledAt: instant("disabled_at"),
-    shreddedAt: instant("shredded_at"),
     membersMayChoose: boolean("members_may_choose").notNull().default(false),
   },
   (table) => [
