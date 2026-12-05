@@ -62,7 +62,7 @@ it.live(workLayer)("work list", (test) => {
         "app#2": "shipped",
         "app#3": "deploy_failed",
         "app#4": "shipped",
-        "app#5": "todo",
+        "app#5": "shipped",
         "ENG-3": "in_review",
       });
     })

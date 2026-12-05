@@ -11,6 +11,7 @@ import {
 import type { LedgerDb } from "./ledger-db";
 import { personActors } from "./person-actors";
 import { select } from "./store-call";
+import { inWindow } from "./time-window";
 import { liveAt, visible, visibleAnchor } from "./visible";
 
 export interface TimelineScope {
@@ -41,10 +42,6 @@ const actors = (scope: TimelineScope): SQL =>
     ? sql`select ${scope.actor ?? ""}::text as actor`
     : personActors(scope.orgId, scope.person, scope.asOfSeq);
 
-const inWindow = ({ from, to }: TimelineScope) =>
-  sql`${from === undefined ? sql`true` : sql`e.occurred_at >= ${from.toISOString()}::timestamptz`}
-    and ${to === undefined ? sql`true` : sql`e.occurred_at < ${to.toISOString()}::timestamptz`}`;
-
 const after = (position: Position | undefined) =>
   position === undefined
     ? sql`true`
@@ -66,7 +63,7 @@ export const timelineGroups = (
       from ledger.events e
       left join ledger.work_members m
         on m.org_id = e.org_id and m.subject = e.subject and m.kind = 'part_of' and ${liveAt("m", asOfSeq)}
-      where e.actor in (${actors(scope)}) and ${inWindow(scope)} and ${visible(orgId, asOfSeq)}
+      where e.actor in (${actors(scope)}) and ${inWindow(sql`e.occurred_at`, scope)} and ${visible(orgId, asOfSeq)}
     ), latest as (
       select distinct on (e.group_id) e.* from mine e
       order by e.group_id, e.occurred_at desc, e.id desc

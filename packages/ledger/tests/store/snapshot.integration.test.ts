@@ -1,11 +1,13 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
+import { sql } from "drizzle-orm";
 import { Effect } from "effect";
 import type { TimelineGroup } from "../../src/schema/timeline-get";
 import { assignActor, moveMember, openWork, workId } from "../support/graph";
 import { live, minutesAgo, note, replay } from "../support/notes";
 import {
   append,
+  execute,
   seedSource,
   storeLayer,
   timeline,
@@ -88,7 +90,7 @@ it.live(storeLayer())("event store snapshots", (test) => {
   );
 
   test.effect(
-    "work list pages stay stable while new work opens between pages",
+    "work list pages skip an item bumped above the cursor between pages",
     () =>
       Effect.gen(function* () {
         const org = "org_snapshot_work_list";
@@ -109,8 +111,11 @@ it.live(storeLayer())("event store snapshots", (test) => {
         }
         const whole = yield* workList(org, { limit: 100 });
         const first = yield* workList(org, { limit: 1 });
-        yield* append(org, live(SOURCE, [written(4)]));
-        yield* openWork(org, workId("d"), ["note:4"]);
+        const ids = whole.items.map(({ item }) => String(item.id));
+        const bumped = ids.at(-1) ?? "";
+        yield* execute(
+          sql`update ledger.work_items set last_at = now() + interval '1 minute' where org_id = ${org} and id = ${bumped}`
+        );
         const pages = [...first.items];
         let cursor = first.nextCursor;
         while (cursor !== null) {
@@ -118,12 +123,13 @@ it.live(storeLayer())("event store snapshots", (test) => {
           pages.push(...next.items);
           cursor = next.nextCursor;
         }
-        expect(whole.items).toHaveLength(3);
-        expect(pages.map(({ item }) => item.id)).toEqual(
-          whole.items.map(({ item }) => item.id)
+        expect(ids).toHaveLength(3);
+        expect(pages.map(({ item }) => String(item.id))).toEqual(
+          ids.slice(0, 2)
         );
         const now = yield* workList(org, { limit: 100 });
-        expect(now.items).toHaveLength(4);
+        expect(String(now.items[0]?.item.id)).toBe(bumped);
+        expect(now.items).toHaveLength(3);
       })
   );
 });

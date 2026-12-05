@@ -1,36 +1,40 @@
 import { DateTime, Effect, Schema } from "effect";
-import type { StoreUnavailable } from "../schema/errors";
-import type { WorkListQuery } from "../schema/work-list";
-import { WorkSummary } from "../schema/work-list";
+import type { WorkHeadline } from "../schema/work";
+import { type WorkListQuery, WorkSummary } from "../schema/work-list";
 import type { Position } from "./cursor";
 import type { LedgerDb } from "./ledger-db";
 import { headlineOf } from "./work-headline";
 import { type ListRow, workListRows } from "./work-list-repository";
+import { memberSummaries } from "./work-member-summary-repository";
 import { itemOf } from "./work-row";
 
 const SCAN_ROWS = 100;
 const MAX_SCANS = 5;
 
-type Needs = Effect.Effect.Context<ReturnType<typeof headlineOf>>;
-
 const decodeSummary = Schema.decodeUnknown(WorkSummary);
 
-const summaryOf = (orgId: string, row: ListRow) =>
-  Effect.gen(function* () {
-    const headline = yield* headlineOf(orgId, row);
-    const summary = yield* decodeSummary({
-      item: itemOf(row),
-      ...headline,
-      kinds: row.kinds,
-      people: row.people,
-    }).pipe(Effect.orDie);
-    return { summary, position: { micros: row.last_micros, id: row.id } };
-  });
-
-interface Found {
-  readonly items: readonly WorkSummary[];
-  readonly next: Position | undefined;
+interface Candidate {
+  readonly headline: WorkHeadline;
+  readonly position: Position;
+  readonly row: ListRow;
 }
+
+interface Scan {
+  readonly done: boolean;
+  readonly kept: readonly Candidate[];
+  readonly position: Position | undefined;
+  readonly scans: number;
+}
+
+const candidateOf = (orgId: string, row: ListRow) =>
+  Effect.map(
+    headlineOf(orgId, row),
+    (headline): Candidate => ({
+      row,
+      headline,
+      position: { micros: row.last_micros, id: row.id },
+    })
+  );
 
 export const makeWorkList =
   (db: LedgerDb) =>
@@ -39,45 +43,62 @@ export const makeWorkList =
     asOfSeq: number,
     q: WorkListQuery,
     start: Position | undefined
-  ) => {
-    const scope = {
-      orgId,
-      asOfSeq,
-      person: q.person,
-      from: q.from && DateTime.toDateUtc(q.from),
-      to: q.to && DateTime.toDateUtc(q.to),
-    };
-    const size = q.board === undefined ? q.limit + 1 : SCAN_ROWS;
-    const scan = (
-      position: Position | undefined,
-      kept: readonly { summary: WorkSummary; position: Position }[],
-      scans: number
-    ): Effect.Effect<Found, StoreUnavailable, Needs> =>
-      Effect.gen(function* () {
-        const rows = yield* workListRows(db, scope, position, size);
-        const built = yield* Effect.forEach(rows, (row) =>
-          summaryOf(orgId, row)
-        );
-        const all = [
-          ...kept,
-          ...built.filter(
-            ({ summary }) => q.board === undefined || summary.board === q.board
-          ),
-        ];
-        const last = built.at(-1);
-        if (all.length > q.limit) {
-          return {
-            items: all.slice(0, q.limit).map(({ summary }) => summary),
-            next: all[q.limit - 1]?.position,
-          };
-        }
-        if (last === undefined || rows.length < size || scans >= MAX_SCANS) {
-          return {
-            items: all.map(({ summary }) => summary),
-            next: rows.length < size ? undefined : last?.position,
-          };
-        }
-        return yield* scan(last.position, all, scans + 1);
-      });
-    return scan(start, [], 1);
-  };
+  ) =>
+    Effect.gen(function* () {
+      const scope = {
+        orgId,
+        asOfSeq,
+        person: q.person,
+        from: q.from && DateTime.toDateUtc(q.from),
+        to: q.to && DateTime.toDateUtc(q.to),
+      };
+      const size = q.board === undefined ? q.limit + 1 : SCAN_ROWS;
+      const step = (scan: Scan) =>
+        Effect.gen(function* () {
+          const rows = yield* workListRows(db, scope, scan.position, size);
+          const built = yield* Effect.forEach(rows, (row) =>
+            candidateOf(orgId, row)
+          );
+          const kept = [
+            ...scan.kept,
+            ...built.filter(
+              ({ headline }) =>
+                q.board === undefined || headline.board === q.board
+            ),
+          ];
+          const last = built.at(-1)?.position;
+          const scans = scan.scans + 1;
+          if (kept.length > q.limit) {
+            return {
+              kept: kept.slice(0, q.limit),
+              position: kept[q.limit - 1]?.position,
+              scans,
+              done: true,
+            };
+          }
+          if (rows.length < size) {
+            return { kept, position: undefined, scans, done: true };
+          }
+          return { kept, position: last, scans, done: scans >= MAX_SCANS };
+        });
+      const found = yield* Effect.iterate(
+        { kept: [], position: start, scans: 0, done: false } as Scan,
+        { while: (scan) => !scan.done, body: step }
+      );
+      const summaries = new Map(
+        (yield* memberSummaries(
+          db,
+          scope,
+          found.kept.map(({ row }) => row.id)
+        )).map((summary) => [summary.id, summary])
+      );
+      const items = yield* Effect.forEach(found.kept, ({ row, headline }) =>
+        decodeSummary({
+          item: itemOf(row),
+          ...headline,
+          kinds: summaries.get(row.id)?.kinds ?? [],
+          people: summaries.get(row.id)?.people ?? [],
+        }).pipe(Effect.orDie)
+      );
+      return { items, next: found.position };
+    });

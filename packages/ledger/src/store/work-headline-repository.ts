@@ -1,6 +1,6 @@
 import { type SQL, sql } from "drizzle-orm";
 import { Schema } from "effect";
-import { typedLifecycle } from "../work/lifecycle-state";
+import { STATED_TYPE_PREFIX, typedLifecycle } from "../work/lifecycle-state";
 import { Nullable } from "./event-columns";
 import { textArray } from "./pg-array";
 import { liveAt, visible } from "./visible";
@@ -19,28 +19,34 @@ const OPEN_CHANGE = [
   "github.pull_request.reopened",
 ];
 
+export const definesState = (type: string) =>
+  typedLifecycle.includes(type) || type.startsWith(STATED_TYPE_PREFIX);
+
+const definesStateSql = sql`(e.type = any(${textArray(typedLifecycle)}) or starts_with(e.type, ${STATED_TYPE_PREFIX}))`;
+
 export const HeadlineRow = Schema.Struct({
   head_id: Nullable(Schema.String),
+  head_type: Nullable(Schema.String),
   head_body: Nullable(Schema.Uint8ArrayFromSelf),
   deploy_type: Nullable(Schema.String),
   open_change: Schema.Boolean,
 });
 export type HeadlineRow = typeof HeadlineRow.Type;
 
-export const headlineColumns = sql`head.head_id, head.head_body, deploy.deploy_type, change.open_change`;
+export const headlineColumns = sql`head.head_id, head.head_type, head.head_body, deploy.deploy_type, change.open_change`;
 
 export const headlineJoin = (orgId: string, asOfSeq: number): SQL => sql`
   left join lateral (
-    select e.id as head_id, e.body as head_body from ledger.events e
+    select e.id as head_id, e.type as head_type, e.body as head_body from ledger.events e
     where e.subject = w.anchor and ${visible(orgId, asOfSeq)}
-    order by e.occurred_at desc, e.id desc limit 1
+    order by ${definesStateSql} desc, e.occurred_at desc, e.seq desc limit 1
   ) head on true
   left join lateral (
     select e.type as deploy_type from ledger.work_members m
     join ledger.events e on e.org_id = m.org_id and e.subject = m.subject
-    where m.org_id = w.org_id and m.work_id = w.id and ${liveAt("m", asOfSeq)}
+    where m.org_id = w.org_id and m.work_id = w.id and m.kind in ('part_of', 'touches') and ${liveAt("m", asOfSeq)}
       and e.type = any(${textArray(TERMINAL_DEPLOYMENT)}) and ${visible(orgId, asOfSeq)}
-    order by e.occurred_at desc, e.id desc limit 1
+    order by e.occurred_at desc, e.seq desc limit 1
   ) deploy on true
   cross join lateral (
     select exists (
