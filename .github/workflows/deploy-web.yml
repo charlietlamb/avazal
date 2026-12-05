@@ -67,10 +67,17 @@ jobs:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_PROJECT: ${{ matrix.project }}
           NODE_OPTIONS: --max-old-space-size=6144
+          NITRO_PRESET: vercel
         run: |
           test -n "$VERCEL_TOKEN" || { echo "::error::Add the VERCEL_TOKEN repository secret"; exit 1; }
           vercel() { npx --yes "$VERCEL_CLI" "$@" --token="$VERCEL_TOKEN" --scope="$VERCEL_SCOPE"; }
           vercel link --yes --project="$VERCEL_PROJECT"
           vercel pull --yes --environment=production
           vercel build --prod
+          output=.vercel/output
+          if ! test -s "$output/functions/__server.func/index.mjs" ||
+             ! jq -e 'any(.routes[]; .src == "/(.*)" and .dest == "/__server")' "$output/config.json" >/dev/null; then
+            echo "::error::Vercel build output is missing the web SSR function or catch-all route"
+            exit 1
+          fi
           vercel deploy --prebuilt --prod
