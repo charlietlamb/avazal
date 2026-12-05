@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { signInWithTestOrg } from "../support";
 
 const LOADED = 60_000;
@@ -15,6 +15,18 @@ const dashboardHeading = (page: Page, name: string) =>
   page.getByRole("heading", { level: 1, name, exact: true });
 
 const nav = (page: Page) => page.getByRole("navigation", { name: "Dashboard" });
+
+const tabTo = async (page: Page, target: Locator) => {
+  for (let tab = 0; tab < 24; tab++) {
+    await page.keyboard.press("Tab");
+    if (
+      await target.evaluate((element) => element === document.activeElement)
+    ) {
+      break;
+    }
+  }
+  await expect(target).toBeFocused();
+};
 
 test.describe("signed out", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
@@ -115,12 +127,17 @@ test.describe("signed in", () => {
     await expect(log).toBeVisible();
     await expect(page).toHaveURL((url) => url.pathname === "/");
 
-    await retry.press("Enter");
+    await page.emulateMedia({ forcedColors: "active" });
+    await expect(retry).toHaveCSS("outline-style", "none");
+    await tabTo(page, retry);
+    await expect(retry).toHaveCSS("outline-style", "solid");
+    await expect(retry).toHaveCSS("outline-width", "2px");
+    await page.keyboard.press("Enter");
     await expect.poll(() => attempts).toBe(2);
     await expect(retry).toBeFocused();
     await expect(recovery).toContainText("Couldn't sign out");
     try {
-      await retry.press("Enter");
+      await page.keyboard.press("Enter");
       await expect.poll(() => attempts).toBe(3);
       await expect(recovery).toContainText("Signing out…");
       await expect(retry).toBeFocused();
@@ -183,15 +200,7 @@ test.describe("signed in", () => {
     await page.goto("/");
     const user = nav(page).getByRole("button", { name: "Charlie Lamb" });
     await expect(user).toBeVisible({ timeout: LOADED });
-    for (let tab = 0; tab < 24; tab++) {
-      await page.keyboard.press("Tab");
-      if (
-        await user.evaluate((element) => element === document.activeElement)
-      ) {
-        break;
-      }
-    }
-    await expect(user).toBeFocused();
+    await tabTo(page, user);
     await expect(user).toHaveCSS("box-shadow", FOCUS_RING);
     await page.keyboard.press("Enter");
     await expect(page.getByRole("menuitem", { name: "Profile" })).toBeVisible();
