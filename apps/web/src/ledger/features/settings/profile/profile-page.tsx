@@ -9,7 +9,7 @@ export function ProfilePage() {
   return (
     <Panel>
       <Panel.Header>
-        <Panel.Title live>Profile</Panel.Title>
+        <Panel.Title>Profile</Panel.Title>
       </Panel.Header>
       <Settings>
         <DetailsSection />
