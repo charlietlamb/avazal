@@ -16,7 +16,7 @@ const RunFile = Schema.Struct({
       costUsd: Schema.Number,
       ms: Schema.Number,
       failure: Schema.optional(Schema.String),
-      failedCalls: Schema.optional(Schema.Number),
+      failedCalls: Schema.optional(Schema.NonNegativeInt),
     })
   ),
 });
