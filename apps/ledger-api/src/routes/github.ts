@@ -13,6 +13,7 @@ import {
 } from "@effect/platform";
 import { Effect, Option, Schema } from "effect";
 import { Callers } from "../auth/callers";
+import { LedgerAuth } from "../auth/ledger-auth";
 import {
   githubBrowserRoutes,
   githubSetupConfig,
@@ -30,6 +31,7 @@ const manageGithub = {
 
 export const makeGithubRoutes = Effect.gen(function* () {
   const callers = yield* Callers;
+  const auth = yield* LedgerAuth;
   const db = yield* LedgerDatabase;
   const config = Option.all({
     setup: yield* githubSetupConfig.pipe(
@@ -86,7 +88,7 @@ export const makeGithubRoutes = Effect.gen(function* () {
   );
 
   const installed = Option.isSome(config)
-    ? githubBrowserRoutes(config.value.setup).pipe(
+    ? githubBrowserRoutes(config.value.setup, auth).pipe(
         HttpRouter.provideService(LedgerDatabase, db)
       )
     : HttpRouter.empty;

@@ -315,9 +315,11 @@ describe("ledgerApiProxyHandlers", () => {
 });
 
 describe("GitHub setup navigation", () => {
-  for (const endpoint of ["setup", "callback"]) {
-    test(`forwards ${endpoint} without following the redirect or dropping cookies`, async () => {
-      const path = `/api/ledger/github/${endpoint}?state=ledger_fixture`;
+  for (const path of [
+    "/api/ledger/github/setup?state=ledger_fixture",
+    "/api/ledger/auth/oauth2/callback/github-ledger?state=fixture&code=fixture",
+  ]) {
+    test(`forwards ${path} without following the redirect or dropping cookies`, async () => {
       const upstream = new Response(null, {
         status: 303,
         headers: {

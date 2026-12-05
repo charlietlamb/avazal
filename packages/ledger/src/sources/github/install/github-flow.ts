@@ -39,8 +39,7 @@ export const advanceGithubState = (
   db: LedgerDb,
   actor: GithubInstallActor,
   state: string,
-  installationId: string,
-  verifier: string
+  installationId: string
 ) => {
   const next = `ledger_${randomBytes(32).toString("base64url")}`;
   return selectOne(
@@ -48,7 +47,7 @@ export const advanceGithubState = (
     Schema.Struct({ state_hash: Schema.String }),
     sql`
     update ledger.github_install_intents
-    set state_hash = ${hash(next)}, installation_id = ${installationId}, verifier = ${verifier}
+    set state_hash = ${hash(next)}, installation_id = ${installationId}
     where state_hash = ${hash(state)} and installation_id is null and ${owned(actor)}
     returning state_hash`
   ).pipe(Effect.map((row) => Option.map(row, () => next)));
@@ -64,12 +63,11 @@ export const consumeGithubState = (
     db,
     Schema.Struct({
       installation_id: Schema.NullOr(Schema.String),
-      verifier: Schema.NullOr(Schema.String),
       revision: Schema.String,
     }),
     sql`
     delete from ledger.github_install_intents as intent
     where state_hash = ${hash(state)} and
       (installation_id is null) = ${step === "setup"} and ${owned(actor)}
-    returning installation_id, verifier, ${githubRevision(sql`intent.installation_id`)} as revision`
+    returning installation_id, ${githubRevision(sql`intent.installation_id`)} as revision`
   );

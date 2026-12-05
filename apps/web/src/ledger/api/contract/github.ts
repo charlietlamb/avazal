@@ -37,4 +37,10 @@ export const GitHubStatus = Schema.Struct({
   connections: Schema.Array(GitHubConnection),
 });
 
-export const GitHubStart = Schema.Struct({ url: GitHubUrl });
+const SetupPath = Schema.String.pipe(
+  Schema.startsWith("/api/ledger/github/setup?")
+);
+
+export const GitHubStart = Schema.Struct({
+  url: Schema.Union(GitHubUrl, SetupPath),
+});
