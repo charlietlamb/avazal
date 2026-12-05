@@ -356,6 +356,7 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
   test.effect("the last visible event shows once a source has one", () =>
     Effect.gen(function* () {
       const api = yield* sourcesApi;
+      const drain = Effect.flatMap(MapJob, (job) => job.runOnce);
       const org = { org: `org_api_last_${RUN}` };
       const quiet = yield* api("sources.create", org, {
         name: "Quiet",
@@ -374,12 +375,13 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
         service: "api",
         sha: "aaa",
       });
+      yield* drain;
       yield* TestClock.adjust("1 minute");
       yield* receive(busyId, secretOf(busy.body), "msg_second", {
         service: "api",
         sha: "bbb",
       });
-      yield* Effect.flatMap(MapJob, (job) => job.runOnce);
+      yield* drain;
       const listed = yield* api("sources.list", org);
       const fetched = yield* api("sources.get", org, { id: busyId });
       const byName = Object.fromEntries(
