@@ -5,8 +5,8 @@ import { LinkStoreLive } from "../../src/links/store/link-store-live";
 import { OrganizationId } from "../../src/schema/ids";
 import { EventStoreLive } from "../../src/store/event-store-live";
 import { workIdOf } from "../../src/work/ids";
-import { WorkDeriver } from "../../src/work/work-deriver";
 import { WorkDeriverLive } from "../../src/work/store/work-deriver-live";
+import { WorkDeriver } from "../../src/work/work-deriver";
 import { assertLinks } from "../support/test-links";
 import { append, rows, seedSource, withStore } from "../support/test-store";
 
@@ -30,13 +30,14 @@ let counter = 0;
 export const stamp = (
   org: string,
   subject: string,
-  data: Record<string, unknown> = {}
+  data: Record<string, unknown> = {},
+  source = SOURCE
 ) =>
   Effect.gen(function* () {
-    yield* seedSource(org, SOURCE);
+    yield* seedSource(org, source);
     counter += 1;
     return yield* append(org, {
-      sourceId: SOURCE,
+      sourceId: source,
       mode: "live",
       items: [
         {

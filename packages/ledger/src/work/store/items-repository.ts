@@ -5,8 +5,8 @@ import { WorkState } from "../../schema/work";
 import { Instant, Nullable } from "../../store/event-columns";
 import type { LedgerTx } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
-import { txRows } from "./tx-rows";
 import type { ItemRow } from "../types";
+import { txRows } from "./tx-rows";
 
 const ItemRecord = Schema.Struct({
   id: Schema.String,

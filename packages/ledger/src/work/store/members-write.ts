@@ -5,8 +5,8 @@ import { MemberKind } from "../../schema/work";
 import { Nullable } from "../../store/event-columns";
 import type { LedgerTx } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
-import { txRows } from "./tx-rows";
 import type { MemberRow } from "../types";
+import { txRows } from "./tx-rows";
 
 const Held = Schema.Struct({
   subject: Schema.String,

@@ -1,15 +1,15 @@
 import type { LinkModel } from "../../links/model/link-model";
 import type { LedgerTx } from "../../store/ledger-db";
+import { componentsOf } from "../components";
+import { workIdOf } from "../ids";
+import { planWork } from "../plan";
 import { anchorsOf, statesOf } from "./anchors";
 import { attachMembers } from "./attachments";
 import { closure } from "./closure";
-import { componentsOf } from "../components";
 import { dirtySubjects } from "./dirty";
 import { emitLifecycle } from "./emit";
-import { workIdOf } from "../ids";
 import { readItems, writeItems } from "./items-repository";
 import { reconcileMembers } from "./members-write";
-import { planWork } from "../plan";
 import { settleClosed } from "./settle";
 import { type Run, takeSeq } from "./tx-rows";
 

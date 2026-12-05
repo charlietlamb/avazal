@@ -1,7 +1,7 @@
-import type { Anchor } from "./store/anchors";
 import { isFinished } from "./close-rule";
 import type { Component } from "./components";
 import { workIdOf } from "./ids";
+import type { Anchor } from "./store/anchors";
 import type { ItemRow, Lifecycle, MemberRow, Plan } from "./types";
 
 export interface PlanInput {

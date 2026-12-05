@@ -1,8 +1,8 @@
 import type { LedgerTx } from "../../store/ledger-db";
+import type { MemberRow } from "../types";
 import { AUTO, edgesAround, type LinkEdge, SHARED } from "./bridges";
 import { partOfOf } from "./members-read";
 import { reconcileMembers } from "./members-write";
-import type { MemberRow } from "../types";
 
 const MEMBER_KINDS = ["touches", "auto"] as const;
 

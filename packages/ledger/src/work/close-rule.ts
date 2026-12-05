@@ -1,5 +1,5 @@
-import type { Anchor } from "./store/anchors";
 import type { Component } from "./components";
+import type { Anchor } from "./store/anchors";
 
 const TICKET_ROLE = "ticket";
 const CHANGE_ROLE = "change";

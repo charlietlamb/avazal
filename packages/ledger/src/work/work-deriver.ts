@@ -9,5 +9,7 @@ export class WorkDeriver extends Context.Tag("@avazal/ledger/WorkDeriver")<
       orgId: OrganizationId,
       after: number
     ) => Effect.Effect<number, StoreUnavailable>;
+    readonly catchUp: Effect.Effect<void, StoreUnavailable>;
+    readonly run: Effect.Effect<never>;
   }
 >() {}

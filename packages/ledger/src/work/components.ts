@@ -1,6 +1,6 @@
+import { workIdOf } from "./ids";
 import type { Anchor } from "./store/anchors";
 import type { LinkEdge } from "./store/bridges";
-import { workIdOf } from "./ids";
 
 export interface Component {
   readonly anchors: readonly Anchor[];

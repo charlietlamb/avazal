@@ -24,6 +24,7 @@
     "./intake/door-route": "./src/intake/door-route.ts",
     "./intake/intake-errors": "./src/intake/intake-errors.ts",
     "./intake/intake-live": "./src/intake/intake-live.ts",
+    "./links/model/link-model-live": "./src/links/model/link-model-live.ts",
     "./links/store/link-store": "./src/links/store/link-store.ts",
     "./links/store/link-store-live": "./src/links/store/link-store-live.ts",
     "./schema/api-errors": "./src/schema/api-errors.ts",
@@ -67,7 +68,8 @@
     "./store/store-call": "./src/store/store-call.ts",
     "./store/usage/usage-store-live": "./src/store/usage/usage-store-live.ts",
     "./store/viewer": "./src/store/viewer.ts",
-    "./store/watermark": "./src/store/watermark.ts"
+    "./store/watermark": "./src/store/watermark.ts",
+    "./work/store/work-deriver-live": "./src/work/store/work-deriver-live.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
