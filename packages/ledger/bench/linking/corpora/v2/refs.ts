@@ -42,12 +42,43 @@ export const loadGraph = () => lines(GraphCommit, "commits.jsonl");
 const ZERO = /^0+$/u;
 const at = (iso: string) => Date.parse(iso);
 
+const nextIn = (events: readonly RefEvent[], tip: string | undefined) => {
+  const produced = new Set(events.map(({ after }) => after));
+  const follows = events.findIndex(({ before }) => before === tip);
+  const starts = events.findIndex(({ before }) => !produced.has(before));
+  return Math.max(0, follows === -1 ? starts : follows);
+};
+
+const chained = (events: readonly RefEvent[]) => {
+  const rest = [...events];
+  const out: RefEvent[] = [];
+  while (rest.length > 0) {
+    out.push(...rest.splice(nextIn(rest, out.at(-1)?.after), 1));
+  }
+  return out;
+};
+
+export const inOrder = (events: readonly RefEvent[]) =>
+  [
+    ...Map.groupBy(
+      events.toSorted(
+        (a, b) =>
+          at(a.at) - at(b.at) ||
+          a.ref.localeCompare(b.ref) ||
+          a.after.localeCompare(b.after) ||
+          a.before.localeCompare(b.before) ||
+          a.type.localeCompare(b.type)
+      ),
+      (event) => `${at(event.at)}\n${event.ref}`
+    ).values(),
+  ].flatMap(chained);
+
 export const refModel = (
   events: readonly RefEvent[],
   graph: readonly GraphCommit[]
 ) => {
   const commits = new Map(graph.map((commit) => [commit.sha, commit]));
-  const ordered = events.toSorted((a, b) => at(a.at) - at(b.at));
+  const ordered = inOrder(events);
   const ancestry = new Map<string, ReadonlySet<string>>();
   const ancestors = (tip: string | undefined): ReadonlySet<string> => {
     if (!tip || ZERO.test(tip)) {

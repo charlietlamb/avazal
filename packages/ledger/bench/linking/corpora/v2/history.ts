@@ -9,6 +9,9 @@ export const PrHistory = Schema.Struct({
     Schema.Struct({ at: Schema.String, from: Schema.String })
   ),
   openingBase: Schema.optional(Schema.String),
+  gaps: Schema.optional(
+    Schema.Array(Schema.Struct({ from: Schema.String, to: Schema.String }))
+  ),
   body: Schema.optional(Schema.NullOr(Schema.String)),
   comments: Schema.Array(
     Schema.Struct({
@@ -26,6 +29,11 @@ export const titleAt = (
   current: string,
   time: number
 ) => renames.find(({ at }) => time < Date.parse(at))?.from ?? current;
+
+export const closedBetween = (gaps: PrHistory["gaps"], time: number) =>
+  (gaps ?? []).some(
+    ({ from, to }) => Date.parse(from) < time && time < Date.parse(to)
+  );
 
 export const loadHistory = (): ReadonlyMap<number, PrHistory> =>
   new Map(

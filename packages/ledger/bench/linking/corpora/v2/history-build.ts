@@ -105,6 +105,23 @@ const out = loadSnapshot().pullRequests.map((snapshot) => {
     .toSorted((a, b) => a.at.localeCompare(b.at));
   const body = original(pr.createdAt, pr.body, pr.userContentEdits);
   const openingBody = body === null ? null : trim(body, BODY_LIMIT);
+  const lifecycle = pr.timelineItems.nodes
+    .flatMap(({ __typename, createdAt }) =>
+      createdAt !== undefined &&
+      (__typename === "ClosedEvent" || __typename === "ReopenedEvent")
+        ? [{ reopened: __typename === "ReopenedEvent", at: createdAt }]
+        : []
+    )
+    .toSorted(
+      (a, b) =>
+        a.at.localeCompare(b.at) || Number(a.reopened) - Number(b.reopened)
+    );
+  const gaps = lifecycle.flatMap(({ reopened, at }, index) => {
+    const closed = lifecycle[index - 1];
+    return reopened && closed && !closed.reopened
+      ? [{ from: closed.at, to: at }]
+      : [];
+  });
   const rebased = pr.timelineItems.nodes
     .filter(
       ({ __typename, createdAt }) =>
@@ -118,6 +135,7 @@ const out = loadSnapshot().pullRequests.map((snapshot) => {
     number,
     renames,
     ...(rebased === undefined ? {} : { openingBase: rebased }),
+    ...(gaps.length === 0 ? {} : { gaps }),
     ...(openingBody === snapshot.body ? {} : { body: openingBody }),
     comments: pr.comments.nodes.flatMap((comment) => {
       if (

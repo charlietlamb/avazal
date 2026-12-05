@@ -14,7 +14,7 @@ import {
 } from "../avazal/events";
 import { loadSnapshot } from "../avazal/snapshot";
 import type { SnapshotPullRequest } from "../avazal/snapshot-schema";
-import { stripReferences } from "../avazal/strip";
+import { type StripTarget, stripReferences } from "../avazal/strip";
 import {
   type CompletedRun,
   completedDeploys,
@@ -83,15 +83,15 @@ const historyOf = (
 
 export const trailsOf = (
   split: V2Split,
-  pullRequests: readonly SnapshotPullRequest[] = loadSnapshot().pullRequests
+  pullRequests: readonly SnapshotPullRequest[] = loadSnapshot().pullRequests,
+  histories: ReadonlyMap<number, PrHistory> = loadHistory()
 ): Trail[] => {
   requireOpen(split);
-  const histories = loadHistory();
   const members = memberships(
-    pullRequests.map((pr) => ({
-      ...pr,
-      openingBase: historyOf(histories, pr.number).openingBase ?? pr.baseRef,
-    })),
+    pullRequests.map((pr) => {
+      const { openingBase, gaps } = historyOf(histories, pr.number);
+      return { ...pr, gaps, openingBase: openingBase ?? pr.baseRef };
+    }),
     refModel(loadRefEvents(), loadGraph())
   );
   const deploys = Map.groupBy(completedDeploys(), ({ head_sha }) => head_sha);
@@ -242,18 +242,37 @@ const deployEvent = (run: CompletedRun) =>
     })
   );
 
+const targetAt = (
+  { pr, history, commits }: Trail,
+  time: number
+): StripTarget[] =>
+  at(pr.createdAt) < time
+    ? [
+        {
+          number: pr.number,
+          headRef: pr.headRef,
+          title: titleAt(history, pr.title, time),
+          commits: commits.filter(({ pushedAt }) => at(pushedAt) < time),
+        },
+      ]
+    : [];
+
 const asOpened = (
   { pr: final, history }: Trail,
-  byNumber: ReadonlyMap<number, Trail["pr"]>
+  byNumber: ReadonlyMap<number, Trail>
 ) => {
+  const openedAt = at(final.createdAt);
   const pr = {
     ...final,
-    title: titleAt(history, final.title, at(final.createdAt)),
+    title: titleAt(history, final.title, openedAt),
     body: history.body === undefined ? final.body : (history.body ?? ""),
     baseRef: history.openingBase ?? final.baseRef,
   };
   const targets = mentionedPulls(`${pr.title}\n${pr.body}`).flatMap(
-    (subject) => byNumber.get(Number(subject.slice(pullPrefix.length))) ?? []
+    (subject) => {
+      const target = byNumber.get(Number(subject.slice(pullPrefix.length)));
+      return target ? targetAt(target, openedAt) : [];
+    }
   );
   const stripped =
     targets.length > 0 &&
@@ -348,8 +367,20 @@ const discussion = (
     })),
 ];
 
+export const lifecycleEvents = (
+  trail: Trail,
+  byNumber: ReadonlyMap<number, Trail>
+) => {
+  const { pr, shown } = asOpened(trail, byNumber);
+  return {
+    pr,
+    shown,
+    events: pullRequestEvents(shown, []).map(withoutLaterState),
+  };
+};
+
 interface TrailContext {
-  readonly byNumber: ReadonlyMap<number, Trail["pr"]>;
+  readonly byNumber: ReadonlyMap<number, Trail>;
   readonly dropped: {
     deploys: number;
     openingContains: number;
@@ -392,11 +423,8 @@ const addTrail = (trail: Trail, context: TrailContext) => {
   const { pr: final, history, commits, deploys } = trail;
   const self = prSubject(final.number);
   const openedAt = at(final.createdAt);
-  const { pr, shown } = asOpened(trail, byNumber);
-  events.push(
-    ...pullRequestEvents(shown, []).map(withoutLaterState),
-    ...commits.map(commitEvent)
-  );
+  const { pr, shown, events: lifecycle } = lifecycleEvents(trail, byNumber);
+  events.push(...lifecycle, ...commits.map(commitEvent));
   const shownText = `${shown.title}\n${shown.body}`;
   const opening = openingEdges(trail, self, openedAt, context);
   if (history.body !== null && opening) {
@@ -417,7 +445,7 @@ const addTrail = (trail: Trail, context: TrailContext) => {
       time,
       "commit",
       trail.id,
-      openedAt < time ? [{ to: self, rel: "child_of" }] : [],
+      commit.whileOpen ? [{ to: self, rel: "child_of" }] : [],
       commit.message.split("\n")[0] ?? "",
       self
     );
@@ -452,14 +480,15 @@ const addTrail = (trail: Trail, context: TrailContext) => {
 
 export const githubSplit = (
   split: V2Split,
-  pullRequests: readonly SnapshotPullRequest[] = loadSnapshot().pullRequests
+  pullRequests: readonly SnapshotPullRequest[] = loadSnapshot().pullRequests,
+  histories: ReadonlyMap<number, PrHistory> = loadHistory()
 ) => {
-  const trails = trailsOf(split, pullRequests);
+  const trails = trailsOf(split, pullRequests, histories);
   const known = new Set(pullRequests.map(({ number }) => prSubject(number)));
   const opened = new Map(
     trails.map(({ pr }) => [prSubject(pr.number), at(pr.createdAt)])
   );
-  const byNumber = new Map(trails.map(({ pr }) => [pr.number, pr]));
+  const byNumber = new Map(trails.map((trail) => [trail.pr.number, trail]));
   const pushed = new Set(
     trails.flatMap(({ commits }) => commits.map(({ sha }) => sha))
   );

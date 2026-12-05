@@ -1,13 +1,19 @@
 import { describe, expect, test } from "bun:test";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { prSubject } from "../avazal/events";
 import { loadSnapshot } from "../avazal/snapshot";
 import { asOfStreams } from "./blind-packets";
 import { v2Corpus } from "./corpus";
 import { loadDeploys } from "./deploys";
-import { githubSplit, trailsOf } from "./github";
-import { MANIFEST, manifest } from "./manifest";
-import { loadGraph, loadRefEvents, refModel } from "./refs";
+import { githubSplit, lifecycleEvents, type Trail, trailsOf } from "./github";
+import { heldPresent, MANIFEST, sha256, verifyHeld } from "./held";
+import { loadHistory, type PrHistory } from "./history";
+import { committedManifest, heldManifest } from "./manifest";
+import { memberships } from "./membership";
+import { inOrder, loadGraph, loadRefEvents, refModel } from "./refs";
 import { automated, automatedCap, RELEASE, releaseLabels } from "./release";
 import { scoreRun } from "./score";
 import { STRATA } from "./spec";
@@ -21,6 +27,72 @@ const byKey = new Map(
 );
 const labelOf = (focal: string) =>
   dev.labels.find((label) => label.focal === focal);
+
+const LATER = "2027-01-01T00:00:00Z";
+const emptyHistory = (number: number): PrHistory => ({
+  number,
+  renames: [],
+  comments: [],
+});
+
+const rewrittenAfter = (trail: Trail, time: number): Trail => {
+  const { pr, history, commits } = trail;
+  const later = (iso: string | null) => iso !== null && Date.parse(iso) > time;
+  const rewritten = {
+    ...pr,
+    title: `rewritten title of ${pr.number}`,
+    body: "rewritten body",
+    baseRef: "rewritten-base",
+    mergedAt: later(pr.mergedAt) ? LATER : pr.mergedAt,
+    closedAt: later(pr.closedAt) ? LATER : pr.closedAt,
+    mergeCommit: later(pr.mergedAt) ? "f".repeat(40) : pr.mergeCommit,
+    state: "rewritten",
+    comments: pr.comments.filter(({ createdAt }) => !later(createdAt)),
+    commits: [],
+    files: ["rewritten"],
+    closing: [],
+    crossRefs: [],
+  };
+  if (later(pr.createdAt)) {
+    return {
+      ...trail,
+      pr: { ...rewritten, headRef: `rewritten/head-${pr.number}` },
+      history: { ...emptyHistory(pr.number), body: "rewritten body" },
+      commits: [],
+      deploys: [],
+      reviews: [],
+    };
+  }
+  const next = history.renames.findIndex(({ at }) => time < Date.parse(at));
+  return {
+    ...trail,
+    pr: rewritten,
+    history: {
+      ...history,
+      renames:
+        next === -1
+          ? [...history.renames, { at: LATER, from: pr.title }]
+          : history.renames.map((rename, index) =>
+              index > next ? { ...rename, from: "rewritten title" } : rename
+            ),
+      openingBase: history.openingBase ?? pr.baseRef,
+      body: history.body === undefined ? pr.body : history.body,
+    },
+    commits: [
+      ...commits.filter(({ pushedAt }) => !later(pushedAt)),
+      {
+        sha: "e".repeat(40),
+        message: "rewritten",
+        authorName: "rewritten",
+        pushedAt: LATER,
+        ref: pr.headRef,
+        whileOpen: true,
+      },
+    ],
+    deploys: [],
+    reviews: [],
+  };
+};
 
 const row = (id: string, extra: object = {}) => ({
   id,
@@ -192,9 +264,28 @@ describe("as-of events", () => {
     }
   });
 
-  test("no event or gold edge changes when PR state captured after opening is scrambled", () => {
-    const scrambled = loadSnapshot().pullRequests.map((pr) => ({
+  test("no event or gold edge changes when every PR is renamed, re-based, edited and rewritten after the corpus ends", () => {
+    const snapshot = loadSnapshot().pullRequests;
+    const histories = loadHistory();
+    const later = new Map(
+      snapshot.map((pr) => {
+        const own = histories.get(pr.number) ?? emptyHistory(pr.number);
+        return [
+          pr.number,
+          {
+            ...own,
+            renames: [...own.renames, { at: LATER, from: pr.title }],
+            openingBase: own.openingBase ?? pr.baseRef,
+            body: own.body === undefined ? pr.body : own.body,
+          },
+        ] as const;
+      })
+    );
+    const scrambled = snapshot.map((pr) => ({
       ...pr,
+      title: `scrambled title of ${pr.number}`,
+      body: "scrambled body",
+      baseRef: "scrambled-base",
       commits: [],
       files: ["scrambled"],
       closing: [],
@@ -203,10 +294,165 @@ describe("as-of events", () => {
     }));
     const strip = ({ events, labels }: ReturnType<typeof githubSplit>) =>
       JSON.stringify({ events, labels });
-    expect(strip(githubSplit("dev", scrambled))).toBe(
+    expect(strip(githubSplit("dev", scrambled, later))).toBe(
       strip(githubSplit("dev"))
     );
   }, 60_000);
+
+  test("an opened row is byte-identical when everything any PR did after that opening is rewritten", () => {
+    const byNumber = new Map(trails.map((trail) => [trail.pr.number, trail]));
+    const opened = (trail: Trail, all: ReadonlyMap<number, Trail>) =>
+      JSON.stringify(
+        lifecycleEvents(trail, all).events.find(
+          ({ input }) => input.type === "github.pull_request.opened"
+        )
+      );
+    let stripped = 0;
+    for (const trail of trails) {
+      const time = Date.parse(trail.pr.createdAt);
+      const rewritten = new Map(
+        trails.map((other) => [other.pr.number, rewrittenAfter(other, time)])
+      );
+      const { pr, shown } = lifecycleEvents(trail, byNumber);
+      stripped += Number(shown !== pr);
+      expect(opened(rewrittenAfter(trail, time), rewritten)).toBe(
+        opened(trail, byNumber)
+      );
+    }
+    expect(stripped).toBeGreaterThan(0);
+  }, 60_000);
+
+  test("an opening is not rewritten around a PR that did not exist yet", () => {
+    const [first, second] = trails.toSorted(
+      (a, b) => Date.parse(a.pr.createdAt) - Date.parse(b.pr.createdAt)
+    );
+    if (!(first && second)) {
+      throw new Error("dev has fewer than two trails");
+    }
+    const mentioning: Trail = {
+      ...first,
+      history: { ...first.history, body: `Follow-up to #${second.pr.number}` },
+    };
+    const { pr, shown } = lifecycleEvents(
+      mentioning,
+      new Map([
+        [first.pr.number, mentioning],
+        [second.pr.number, second],
+      ])
+    );
+    expect(shown).toBe(pr);
+  });
+
+  test("a commit pushed while its PR sat closed before a reopen is not child_of it, and that PR is no stacked base then", () => {
+    const sha = (letter: string) => letter.repeat(40);
+    const day = (n: number, hour = 0) =>
+      `2026-01-0${n}T${String(hour).padStart(2, "0")}:00:00Z`;
+    const commit = (letter: string, parent?: string) => ({
+      sha: sha(letter),
+      parents: parent ? [sha(parent)] : [],
+      authorName: "a",
+      authoredDate: day(1),
+      subject: letter,
+    });
+    const push = (ref: string, before: string, after: string, at: string) => ({
+      type: "push" as const,
+      ref,
+      before: sha(before),
+      after: sha(after),
+      at,
+    });
+    const model = refModel(
+      [
+        push("main", "0", "a", day(1)),
+        push("feat", "0", "b", day(1, 1)),
+        push("feat", "b", "c", day(3)),
+        push("feat", "c", "d", day(5)),
+        push("early", "0", "e", day(3, 1)),
+        push("late", "0", "f", day(5, 1)),
+      ],
+      [
+        commit("a"),
+        commit("b", "a"),
+        commit("c", "b"),
+        commit("d", "c"),
+        commit("e", "c"),
+        commit("f", "d"),
+      ]
+    );
+    const pr = (
+      number: number,
+      headRef: string,
+      openingBase: string,
+      createdAt: string
+    ) => ({
+      number,
+      headRef,
+      openingBase,
+      createdAt,
+      mergedAt: null,
+      closedAt: day(6),
+    });
+    const build = (gaps: readonly { from: string; to: string }[]) =>
+      memberships(
+        [
+          { ...pr(1, "feat", "main", day(2)), gaps },
+          pr(2, "early", "feat", day(3, 6)),
+          pr(3, "late", "feat", day(5, 6)),
+        ],
+        model
+      );
+    const whileOpen = (members: ReturnType<typeof build>) =>
+      Object.fromEntries(
+        (members.get(1)?.commits ?? []).map((pushed) => [
+          pushed.sha[0],
+          pushed.whileOpen,
+        ])
+      );
+    const reopened = build([{ from: day(2, 12), to: day(4) }]);
+    expect(whileOpen(reopened)).toEqual({ b: false, c: false, d: true });
+    expect(reopened.get(2)?.base).toBeUndefined();
+    expect(reopened.get(3)?.base).toBe(1);
+    const never = build([]);
+    expect(whileOpen(never)).toEqual({ b: false, c: true, d: true });
+    expect(never.get(2)?.base).toBe(1);
+  });
+
+  test("ref events in the same second replay in one order however they arrive", () => {
+    const sha = (letter: string) => letter.repeat(40);
+    const at = "2026-01-01T00:00:00Z";
+    const push = (ref: string, before: string, after: string) => ({
+      type: "push" as const,
+      ref,
+      before: sha(before),
+      after: sha(after),
+      at,
+    });
+    const events = [
+      push("main", "b", "c"),
+      push("zeta", "0", "c"),
+      push("main", "0", "a"),
+      push("alpha", "0", "c"),
+      push("main", "a", "b"),
+    ];
+    const chain = (list: typeof events) =>
+      inOrder(list)
+        .filter(({ ref }) => ref === "main")
+        .map(({ after }) => after[0]);
+    expect(chain(events)).toEqual(["a", "b", "c"]);
+    expect(inOrder(events.toReversed())).toEqual(inOrder(events));
+    const graph = ["a", "b", "c"].map((letter, index, all) => ({
+      sha: sha(letter),
+      parents: index === 0 ? [] : [sha(all[index - 1] ?? "")],
+      authorName: "a",
+      authoredDate: at,
+      subject: letter,
+    }));
+    for (const list of [events, events.toReversed()]) {
+      const model = refModel(list, graph);
+      expect(model.tipAt("main", Date.parse(at))).toBe(sha("c"));
+      expect(model.delivered.get(sha("c"))?.ref).toBe("alpha");
+    }
+  });
 
   test("a PR opened row carries no later state", () => {
     for (const { pr, history: own } of trails) {
@@ -286,6 +532,44 @@ test("held splits are gated: confirm refuses to build without the holder's opt-i
   expect(prSubject(1)).toContain("/pull/1");
 });
 
-test("the committed manifest matches the inputs and released gold the builders produce", () => {
-  expect(manifest()).toEqual(JSON.parse(readFileSync(MANIFEST, "utf8")));
-}, 120_000);
+describe("manifest", () => {
+  const committed = JSON.parse(readFileSync(MANIFEST, "utf8"));
+
+  test("the raw and dev sections match what the builders produce from committed inputs", () => {
+    expect(committedManifest()).toEqual({
+      raw: committed.raw,
+      dev: committed.dev,
+    });
+  }, 120_000);
+
+  test.skipIf(!heldPresent("test"))(
+    "the test section rebuilds from exactly the held inputs the manifest declares",
+    () => {
+      expect(heldManifest()).toEqual({
+        held: committed.held,
+        test: committed.test,
+      });
+    },
+    120_000
+  );
+
+  test("a held split refuses to build when a declared input is missing, altered or undeclared", () => {
+    const declared: Record<string, string> = committed.held.test;
+    const names = Object.keys(declared);
+    expect(names.length).toBeGreaterThan(0);
+    const dir = pathToFileURL(`${mkdtempSync(join(tmpdir(), "v2-held-"))}/`);
+    for (const name of names) {
+      expect(() => verifyHeld("test", dir, declared)).toThrow(
+        `missing ${name} (sha256 ${declared[name]})`
+      );
+    }
+    writeFileSync(new URL("batch-0.json", dir), "{}");
+    expect(() =>
+      verifyHeld("test", dir, { "batch-0.json": sha256("other") })
+    ).toThrow("manifest declares");
+    expect(() => verifyHeld("test", dir, {})).toThrow("is not declared");
+    expect(() =>
+      verifyHeld("test", dir, { "batch-0.json": sha256("{}") })
+    ).not.toThrow();
+  });
+});

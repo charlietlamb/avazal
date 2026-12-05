@@ -1,13 +1,11 @@
-import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { v2Corpus } from "./corpus";
+import { heldDir, heldInputs, MANIFEST, sha256 } from "./held";
 import type { Label } from "./label";
 import { automated, releaseLabels, ruleOf } from "./release";
 import { STRATA, type V2Split } from "./spec";
 
 const RAW = new URL("raw/", import.meta.url);
-const sha256 = (value: string) =>
-  createHash("sha256").update(value).digest("hex");
 
 const labelDigest = (labels: readonly Label[]) =>
   sha256(
@@ -71,15 +69,24 @@ export const splitManifest = (split: Exclude<V2Split, "confirm">) => {
   };
 };
 
-export const manifest = () => ({
+export const committedManifest = () => ({
   raw: rawInputs(),
   dev: splitManifest("dev"),
-  test: splitManifest("test"),
-  confirm: { sealed: true },
 });
 
-export const MANIFEST = new URL("manifest.json", import.meta.url);
+export const heldManifest = () => ({
+  held: { test: heldInputs(heldDir("test")) },
+  test: splitManifest("test"),
+});
+
+const write = (value: object) =>
+  writeFileSync(MANIFEST, `${JSON.stringify(value, null, 2)}\n`);
 
 if (import.meta.main) {
-  writeFileSync(MANIFEST, `${JSON.stringify(manifest(), null, 1)}\n`);
+  write({
+    ...JSON.parse(readFileSync(MANIFEST, "utf8")),
+    held: { test: heldInputs(heldDir("test")) },
+  });
+  const { held, test } = heldManifest();
+  write({ ...committedManifest(), held, test, confirm: { sealed: true } });
 }

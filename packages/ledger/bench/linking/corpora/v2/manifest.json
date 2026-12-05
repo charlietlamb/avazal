@@ -99,6 +99,14 @@
       }
     }
   },
+  "held": {
+    "test": {
+      "batch-0.json": "84a5503bab70c273fda592761726a438c8a9d43860a3f305ac295690a0e311ab",
+      "batch-1.json": "226e1ffa0c4ebbd53776f0906b75ab1d62def054008c6ace8c8e98c8d70e1b1e",
+      "batch-2.json": "58eec8c9ee0d98d846d7edfd088ca2a5f0cd097df0d056e0bfebb175ba5d9ded",
+      "batch-3.json": "114b7bf325ea932b9c10afff70bc6cf2ff16a8436ebddf1b9278a1100cb811ab"
+    }
+  },
   "test": {
     "rule": {
       "clusterCap": 1,

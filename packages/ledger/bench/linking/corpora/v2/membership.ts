@@ -1,4 +1,5 @@
 import type { SnapshotPullRequest } from "../avazal/snapshot-schema";
+import { closedBetween, type PrHistory } from "./history";
 import type { RefModel } from "./refs";
 
 export interface PushedCommit {
@@ -7,6 +8,7 @@ export interface PushedCommit {
   readonly pushedAt: string;
   readonly ref: string;
   readonly sha: string;
+  readonly whileOpen: boolean;
 }
 
 export interface Membership {
@@ -18,11 +20,13 @@ export interface Membership {
 export type MemberPr = Pick<
   SnapshotPullRequest,
   "closedAt" | "createdAt" | "headRef" | "mergedAt" | "number"
-> & { readonly openingBase: string };
+> & { readonly gaps?: PrHistory["gaps"]; readonly openingBase: string };
 
 const at = (iso: string) => Date.parse(iso);
 const endOf = ({ mergedAt, closedAt }: MemberPr) =>
   at(mergedAt ?? closedAt ?? "9999-12-31T00:00:00Z");
+const openAt = (pr: MemberPr, time: number) =>
+  at(pr.createdAt) < time && time <= endOf(pr) && !closedBetween(pr.gaps, time);
 
 export const memberships = (
   prs: readonly MemberPr[],
@@ -35,20 +39,22 @@ export const memberships = (
   const holderOf = (ref: string, time: number) =>
     byHead.get(ref)?.find((pr) => time <= endOf(pr));
   const openOn = (ref: string, time: number) =>
-    byHead.get(ref)?.find((pr) => at(pr.createdAt) < time && time <= endOf(pr));
+    byHead.get(ref)?.find((pr) => openAt(pr, time));
   const owned = Map.groupBy(
     [...model.delivered].flatMap(([sha, delivery]) => {
       const holder = holderOf(delivery.ref, at(delivery.at));
-      return holder ? [{ sha, delivery, holder: holder.number }] : [];
+      return holder ? [{ sha, delivery, holder }] : [];
     }),
-    ({ holder }) => holder
+    ({ holder }) => holder.number
   );
   const pushed = ({
     sha,
     delivery,
+    holder,
   }: {
     readonly sha: string;
     readonly delivery: { readonly at: string; readonly ref: string };
+    readonly holder: MemberPr;
   }): PushedCommit => {
     const commit = model.commits.get(sha);
     return {
@@ -57,6 +63,7 @@ export const memberships = (
       authorName: commit?.authorName ?? "",
       pushedAt: delivery.at,
       ref: delivery.ref,
+      whileOpen: openAt(holder, at(delivery.at)),
     };
   };
   return new Map(
