@@ -1,6 +1,5 @@
+import { CopyButton } from "@avazal/ui/components/buttons/copy-button";
 import { cn } from "@avazal/ui/lib/utils";
-import { IconButton } from "@/ledger/components/controls/icon-button";
-import { copyGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 
 export function CopyBox({
   value,
@@ -21,13 +20,7 @@ export function CopyBox({
       <span className="grow basis-0 truncate font-mono text-ink-body text-xs/4">
         {value}
       </span>
-      <IconButton
-        aria-label={`Copy ${label}`}
-        className="size-6 rounded-sm"
-        glyph={copyGlyph}
-        onClick={() => navigator.clipboard.writeText(value)}
-        size={14}
-      />
+      <CopyButton label={`Copy ${label}`} size="inline" value={value} />
     </div>
   );
 }
