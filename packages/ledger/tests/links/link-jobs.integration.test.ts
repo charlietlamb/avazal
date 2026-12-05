@@ -108,12 +108,7 @@ const eraseSource = (org: string) =>
     insert into ledger.erasures (org_id, scope, key, generation, source_id, erased_at)
     values (${org}, 'source', ${HIDDEN}, 1, ${HIDDEN}, now())`);
 
-const post = (
-  org: string,
-  subject: string,
-  parent?: string,
-  source = SOURCE
-) =>
+const post = (org: string, subject: string, parent?: string, source = SOURCE) =>
   append(
     org,
     live(source, [
@@ -240,9 +235,7 @@ it.live(jobsLayer)("link jobs", (test) => {
         yield* staleReply(org);
         yield* hide;
         yield* dirty(org, ["slack:C1/3.000", "slack:C1/1.000"]);
-        expect(yield* rootsOf(org)).toEqual([
-          "slack:C1/1.000",
-        ]);
+        expect(yield* rootsOf(org)).toEqual(["slack:C1/1.000"]);
       }
     })
   );
