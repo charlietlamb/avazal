@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useAccount } from "@/ledger/api/account-context";
 import type { Member } from "@/ledger/api/contract/workspace";
 import { IconButton } from "@/ledger/components/controls/icon-button";
 import { moreGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
@@ -12,14 +13,14 @@ import {
 export function MemberRoleControls({ member }: { readonly member: Member }) {
   const queryClient = useQueryClient();
   const update = useMutation({
-    ...updateMemberMutation(),
+    ...updateMemberMutation(useAccount()),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: membersOptions().queryKey }),
   });
   const form = useLedgerForm({
     defaultValues: { role: member.role },
     onSubmit: ({ value }) =>
-      update.mutateAsync({ id: member.personId, role: value.role }),
+      update.mutateAsync({ personId: member.personId, role: value.role }),
   });
 
   return (

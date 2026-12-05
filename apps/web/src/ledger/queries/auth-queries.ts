@@ -1,5 +1,5 @@
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
-import type { PendingInput } from "@/ledger/api/contract/pending-operations";
+import type { AccountPort } from "@/ledger/api/contract/account";
 import { sample } from "@/ledger/api/ledger";
 
 const authKeys = {
@@ -8,16 +8,16 @@ const authKeys = {
   passkeys: ["ledger", "auth", "passkeys"] as const,
 };
 
-export const authSessionOptions = () =>
+export const authSessionOptions = (account: AccountPort) =>
   queryOptions({
     queryKey: authKeys.session,
-    queryFn: () => sample("auth.getSession", {}),
+    queryFn: () => account.currentSession(),
   });
 
-export const sessionsOptions = () =>
+export const sessionsOptions = (account: AccountPort) =>
   queryOptions({
     queryKey: authKeys.sessions,
-    queryFn: () => sample("auth.listSessions", {}),
+    queryFn: () => account.sessions(),
   });
 
 export const passkeysOptions = () =>
@@ -26,11 +26,10 @@ export const passkeysOptions = () =>
     queryFn: () => sample("auth.passkey.listUserPasskeys", {}),
   });
 
-export const updateUserMutation = () =>
+export const updateUserMutation = (account: AccountPort) =>
   mutationOptions({
     mutationKey: [...authKeys.session, "update"],
-    mutationFn: (input: PendingInput<"auth.updateUser">) =>
-      sample("auth.updateUser", input),
+    mutationFn: account.renameUser,
   });
 
 export const addPasskeyMutation = () =>
@@ -45,14 +44,14 @@ export const deletePasskeyMutation = () =>
     mutationFn: (id: string) => sample("auth.passkey.deletePasskey", { id }),
   });
 
-export const revokeSessionMutation = () =>
+export const revokeSessionMutation = (account: AccountPort) =>
   mutationOptions({
     mutationKey: [...authKeys.sessions, "revoke"],
-    mutationFn: (token: string) => sample("auth.revokeSession", { token }),
+    mutationFn: account.revokeSession,
   });
 
-export const revokeOtherSessionsMutation = () =>
+export const revokeOtherSessionsMutation = (account: AccountPort) =>
   mutationOptions({
     mutationKey: [...authKeys.sessions, "revoke-others"],
-    mutationFn: () => sample("auth.revokeOtherSessions", {}),
+    mutationFn: account.revokeOtherSessions,
   });
