@@ -13,24 +13,24 @@ All chat and tickets are synthetic (written by a model), and are labelled synthe
 | v2.0-dev | dev | 319 | 2,639 | $0 |
 | v2.1-dev | dev | 315 | 2,639 | $0 |
 | v2.2-dev | dev | 316 + 57 | 2,973 | $0 |
-| v2.3-dev | dev | 200 + 140 | 3,263 | $0 |
+| v2.3-dev | dev | 313 + 54 | 3,263 | $0 |
 
 v2.0 to v2.2 are withdrawn. v2.0 and v2.1 had leaky blind packets, credited failed rows and rebuilt GitHub rows from final PR state. v2.2 still took commit membership from the final PR commit list and stamped deploy outcomes at run creation, and its blind labels were not bound to the packet they judged. No v2.0 to v2.2 number counts.
 
-**v2.3-dev has no judgement gold.** All 900 earlier blind labels lack a packet digest, so none count (see [Label quality](#label-quality)). Every ticket, chat-id and chat-free focal is disputed until two model families relabel it on digest-bound packets. The 200 gold focals are the five structural strata.
+v2.3-dev judgement gold comes only from the digest-bound relabel: Claude Sonnet 5.5 and GPT-6.2 Sol each labelled all 473 blind focals (431 chat and ticket, 42 PR openings) on the same packets (see [Label quality](#label-quality)).
 
 | Stratum | Labels | Gold | Disputed | Independent trails with gold | of which human-authored | Released gold |
 |---|---|---|---|---|---|---|
 | commit | 1,246 | 1,246 | 0 | 453 | 229 | 40 |
-| pr-id | 81 | 73 | 8 | 73 | 73 | 40 |
-| pr-free | 370 | 357 | 13 | 357 | 357 | 40 |
+| pr-id | 81 | 80 | 1 | 80 | 80 | 40 |
+| pr-free | 370 | 370 | 0 | 370 | 370 | 40 |
 | comment-review | 457 | 457 | 0 | 114 | 15 | 40 |
 | deploy | 240 | 240 | 0 | 222 | 79 | 40 |
-| ticket (synthetic) | 39 | 0 | 39 | 0 | 0 | 0 |
-| chat-id (synthetic) | 77 | 0 | 77 | 0 | 0 | 0 |
-| chat-free (synthetic) | 315 | 0 | 315 | 0 | 0 | 0 |
+| ticket (synthetic) | 39 | 33 | 6 | 33 | 33 | 33 |
+| chat-id (synthetic) | 77 | 70 | 7 | 59 | 59 | 40 |
+| chat-free (synthetic) | 315 | 259 | 56 | 133 | 133 | 40 |
 
-A focal's gold class says what it takes to get it right. An edge is a **join** when its relation is `contains`, `child_of` or `ships`, when the focal's own text names the target (a `#N`, PR URL or ticket key the production resolver reads), or when it is a PR's `refs` to the PR whose head branch is its base branch. Every other edge is **judgement**. The 200 released gold focals are 27 `no-link` and 173 `structural-only`; none is `mixed` or `judgement-only`.
+A focal's gold class says what it takes to get it right. An edge is a **join** when its relation is `contains`, `child_of` or `ships`, when the focal's own text names the target (a `#N`, PR URL or ticket key the production resolver reads), or when it is a PR's `refs` to the PR whose head branch is its base branch. Every other edge is **judgement**. The 313 released gold focals are 69 `no-link`, 209 `structural-only`, 4 `mixed` and 31 `judgement-only`.
 
 ## What the gate is
 
@@ -91,7 +91,7 @@ Every label records `source`, `confidence`, `status` (`gold`, `disputed` or `inv
 - **Labels are bound to model and packet.** Every blind label records `model`, `family` (checked against the model id: `claude-*` anthropic, `gpt-*` openai, `gemini-*` google) and `packet`, the SHA-256 of the exact packet bytes. Each packet carries the previous packet's digest, so a digest covers everything the labeller had read in that stream. Review rebuilds every listed packet set from the current corpus; a label whose digest is not current is stale and does not count. This replaces the manual superseded list.
 - **Gold needs two families on one packet.** A label that needs blind confirmation is gold only when agreeing labels from at least two different families exist on the same current digest. Any bound label that disagrees marks it disputed.
 - **Adjudication cannot bypass this.** A decision in `labels/adjudication.json` (`{ focal, verdict, links, by, resolves }`) must cite the two label records it resolves (`{ model, packet }` each); both must exist for that focal, come from different families and sit on a current digest. Every target must be visible as of the focal, and the verdict must match the links. A failing decision throws.
-- **State in v2.3-dev.** The 450 Claude Sonnet 5.5 and 450 GPT-6.2 Sol labels made for v2.2 have no packet digest and cannot be bound after the fact, so they are kept as `labels/leaky/unbound-*.json` and not read. Their agreement record (Sonnet vs Sol 388/431, 90.0%, exact verdict, targets and relations) describes v2.2 packets only. Relabelling on digest-bound packets restores judgement gold.
+- **State in v2.3-dev.** The 450 Claude Sonnet 5.5 and 450 GPT-6.2 Sol labels made for v2.2 have no packet digest and cannot be bound after the fact, so they are kept as `labels/leaky/unbound-*.json` and not read. Dev was relabelled from scratch on the current packet sets (5 chat streams, 2 PR streams): `labels/blind-claude-sonnet-5-5.json` (Anthropic) and `labels/blind-gpt-6.2-sol.json` (OpenAI), 473 labels each, every one carrying its packet digest. Each labeller saw only its own stream, in order, with no generator labels or other family's labels. Exact agreement between the families (verdict, targets and relations): 386/431 chat and ticket (89.6%) and 41/42 PR openings; verdict only 442/473. The 70 disputed labels are in `labels/queue.json`; none is adjudicated yet.
 
 Tests (`review.test.ts`): two labels from one family are not gold; two families on a stale digest, or on different digests, are not gold; changing one event changes that packet's digest and every later one in its stream; an adjudication citing fewer than two records, one family, or a stale digest throws; a valid adjudication becomes gold; a label whose family does not match its model is rejected.
 
@@ -181,7 +181,11 @@ The arena `baseline` with the fake judge (`--dry`, no spend) on v2.3-dev, D1 wit
 
 | Scope | n | D1 | Wilson 95% | Do-nothing floor |
 |---|---|---|---|---|
-| judgement headline | 0 | none (no judgement gold) | | |
+| judgement headline (synthetic) | 113 | 46.0% (52) | 37.1–55.2 | 37.2% |
+| judgement, weighted balanced | 113 | 28.8% | | 0% |
+| ticket (synthetic) | 33 | 66.7% (22) | 49.6–80.3 | 66.7% |
+| chat-id (synthetic) | 40 | 32.5% (13) | 20.1–48.0 | 0% |
+| chat-free (synthetic) | 40 | 42.5% (17) | 28.5–57.8 | 50.0% |
 | structural joins (all gold) | 200 | 13.5% (27) | 9.4–18.9 | 13.5% |
 | commit | 40 | 67.5% | 52.0–79.9 | 67.5% |
 | pr-id | 40 | 0% | 0–8.8 | 0% |
@@ -189,6 +193,8 @@ The arena `baseline` with the fake judge (`--dry`, no spend) on v2.3-dev, D1 wit
 | comment-review | 40 | 0% | 0–8.8 | 0% |
 | deploy | 40 | 0% | 0–8.8 | 0% |
 
-Disputed families, reported apart: ticket 26/39 (floor 66.7%), chat-id 14/40 (floor 0%), chat-free 15/40 (floor 57.5%), pr-id 0/8, pr-free 0/13.
+All 313 gold focals: 79 (25.2%), floor 22.0%. Disputed families, reported apart: ticket 4/6 (floor 66.7%), chat-id 3/7 (floor 0%), chat-free 7/40 (floor 47.5%), pr-id 0/1.
 
-The baseline emits no `contains`, `child_of` or `ships` edges, so it scores exactly the floor on every structural stratum. The v2.2 figures (86/316, 58/116, 28/200) came from a different corpus with unbound judgement labels and are superseded. To reproduce v2.3-dev, run the commands under [Run it](#run-it) with `--approach baseline --dry`.
+The baseline clears its floor only on chat-id. It does no better than doing nothing on ticket, scores below the floor on chat-free, and on the structural strata matches the floor exactly.
+
+The baseline emits no `contains`, `child_of` or `ships` edges, which is why it scores exactly the floor on every structural stratum. The v2.2 figures (86/316, 58/116, 28/200) came from a different corpus with unbound judgement labels and are superseded. To reproduce v2.3-dev, run the commands under [Run it](#run-it) with `--approach baseline --dry`.

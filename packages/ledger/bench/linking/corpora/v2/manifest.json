@@ -29,23 +29,23 @@
       },
       "pr-id": {
         "focals": 81,
-        "gold": 73,
-        "disputed": 8,
+        "gold": 80,
+        "disputed": 1,
         "trails": 81,
-        "goldTrails": 73,
-        "humanGoldTrails": 73,
+        "goldTrails": 80,
+        "humanGoldTrails": 80,
         "released": 40,
-        "releasedGold": "e1bf6419ae98bdb0512555b19a38bc150d7477a81697573375f18f52618bdd4f"
+        "releasedGold": "d652dbdb15bb7e7d9dfb5b2859f0c796e23fcb87665eeb4221e19ececb1a206f"
       },
       "pr-free": {
         "focals": 370,
-        "gold": 357,
-        "disputed": 13,
+        "gold": 370,
+        "disputed": 0,
         "trails": 370,
-        "goldTrails": 357,
-        "humanGoldTrails": 357,
+        "goldTrails": 370,
+        "humanGoldTrails": 370,
         "released": 40,
-        "releasedGold": "52e8ed4b3b791d022e9979265682f038b6103eab4608745ef93f6396ab84fd7c"
+        "releasedGold": "68a59b09c7104c0062e35f2f1d8ec39fbdfe93650aca91e19794ffef626d0165"
       },
       "comment-review": {
         "focals": 457,
@@ -69,33 +69,33 @@
       },
       "ticket": {
         "focals": 39,
-        "gold": 0,
-        "disputed": 39,
+        "gold": 33,
+        "disputed": 6,
         "trails": 39,
-        "goldTrails": 0,
-        "humanGoldTrails": 0,
-        "released": 0,
-        "releasedGold": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        "goldTrails": 33,
+        "humanGoldTrails": 33,
+        "released": 33,
+        "releasedGold": "b2478608ddfd091549a043d66c328a82dc0863dc3566f8efcca41512177c2cfe"
       },
       "chat-id": {
         "focals": 77,
-        "gold": 0,
-        "disputed": 77,
+        "gold": 70,
+        "disputed": 7,
         "trails": 64,
-        "goldTrails": 0,
-        "humanGoldTrails": 0,
-        "released": 0,
-        "releasedGold": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        "goldTrails": 59,
+        "humanGoldTrails": 59,
+        "released": 40,
+        "releasedGold": "3319601879ce2143bbea5d116a63e7f69578d7f312682a9c42d7263eee5047b3"
       },
       "chat-free": {
         "focals": 315,
-        "gold": 0,
-        "disputed": 315,
+        "gold": 259,
+        "disputed": 56,
         "trails": 145,
-        "goldTrails": 0,
-        "humanGoldTrails": 0,
-        "released": 0,
-        "releasedGold": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        "goldTrails": 133,
+        "humanGoldTrails": 133,
+        "released": 40,
+        "releasedGold": "4b6e6bd0466b58361d1c8cb2b7e0b69b04bc4d31e906d92b165fdf0c47c3498f"
       }
     }
   },
