@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { Schema } from "effect";
+import { exhausted, reclaimable } from "../../db/lease-sql";
 import { OrganizationId, SourceId } from "../../schema/ids";
 import { Mapping } from "../../sources/generic/mapping";
 import { Instant } from "../../store/event-columns";
@@ -43,14 +44,13 @@ export const claimDeliveries = async (
   await db.execute(sql`
     update ledger.deliveries
     set state = 'failed', reason = 'attempts', lease_until = null, lease_token = null
-    where state = 'leased' and lease_until < ${lease.now} and attempts >= ${lease.maxAttempts}`);
+    where ${exhausted(lease.now, lease.maxAttempts)}`);
   const { rows } = await db.execute(sql`
     update ledger.deliveries d
     set state = 'leased', lease_until = ${lease.until}, lease_token = ${lease.token}, attempts = d.attempts + 1
     where (d.org_id, d.id) in (
       select org_id, id from ledger.deliveries
-      where (state = 'pending' or (state = 'leased' and lease_until < ${lease.now}))
-        and attempts < ${lease.maxAttempts}
+      where ${reclaimable(lease.now, lease.maxAttempts)}
       order by received_at limit ${limit}
       for update skip locked
     )
@@ -109,7 +109,8 @@ export const recordOutputs = (
   db: LedgerDb,
   orgId: string,
   deliveryId: string,
-  outputs: readonly Output[]
+  outputs: readonly Output[],
+  at: Date
 ) =>
   outputs.length === 0
     ? Promise.resolve()
@@ -124,5 +125,9 @@ export const recordOutputs = (
         await tx.execute(sql`
           insert into ledger.version_backing (org_id, event_id, delivery_id)
           select distinct ${orgId}, e, ${deliveryId} from unnest(${events}) as o(e)
+          on conflict do nothing`);
+        await tx.execute(sql`
+          insert into ledger.match_queue (org_id, event_id, due_at)
+          select distinct ${orgId}, e, ${at}::timestamptz from unnest(${events}) as o(e)
           on conflict do nothing`);
       });

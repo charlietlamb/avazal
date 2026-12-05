@@ -192,7 +192,7 @@ it.live(Harness, 120_000)("ledger api", (it) => {
         const { body } = yield* call(send, "links.list", { event }, session);
         expect(body.items.map((link: { rel: string }) => link.rel)).toEqual([
           "about",
-          "fixes",
+          "implements",
         ]);
         for (const link of body.items) {
           expect(link.tier).toBe("extracted");

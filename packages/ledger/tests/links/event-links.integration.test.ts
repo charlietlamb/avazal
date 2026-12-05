@@ -88,7 +88,7 @@ it.live(linkLayer)("event links", (test) => {
       );
       const items = yield* linksOf(org, id ?? "");
       expect(items).toMatchObject([
-        { to: ticket(1), rel: "fixes", tier: "asserted", evidence: [] },
+        { to: ticket(1), rel: "implements", tier: "asserted", evidence: [] },
       ]);
     })
   );

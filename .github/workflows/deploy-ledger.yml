@@ -1,0 +1,58 @@
+name: Deploy ledger
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "package.json"
+      - "bun.lock"
+      - "bunfig.toml"
+      - "tsconfig.json"
+      - "patches/**"
+      - ".dockerignore"
+      - "apps/ledger-api/**"
+      - "packages/accounts/**"
+      - "packages/agent-api/**"
+      - "packages/config/**"
+      - "packages/crypto/**"
+      - "packages/db-client/**"
+      - "packages/ledger/**"
+      - "packages/search/**"
+      - "!**/tests/**"
+      - "!**/test/**"
+      - "!**/e2e/**"
+      - "!**/bench/**"
+      - "!**/evals/**"
+      - "!**/*.test.ts"
+      - "!**/*.md"
+      - "!**/scripts/**"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-ledger
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || vars.LEDGER_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: us-east-2
+
+      - name: Build, migrate ledger.*, roll App Runner and check health
+        env:
+          API_ORIGIN: ${{ vars.LEDGER_API_ORIGIN }}
+        run: bash infra/ledger/deploy.sh
