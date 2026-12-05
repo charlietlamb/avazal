@@ -93,11 +93,7 @@ describe("ledgerApiProxyHandlers", () => {
     }
   });
 
-  const sent = async (headers: Record<string, string>) => {
-    const request = search();
-    for (const [name, value] of Object.entries(headers)) {
-      request.headers.set(name, value);
-    }
+  const outcome = async (request: Request) => {
     const { response, call } = await proxied(
       proxyToLedgerApi,
       request,
@@ -106,10 +102,109 @@ describe("ledgerApiProxyHandlers", () => {
     return { status: response.status, forwarded: call !== undefined };
   };
 
+  const sent = (headers: Record<string, string>, request = search()) => {
+    for (const [name, value] of Object.entries(headers)) {
+      request.headers.set(name, value);
+    }
+    return outcome(request);
+  };
+
+  const streamed = (chunks: Iterable<Uint8Array>, declared?: number) => {
+    const source = chunks[Symbol.iterator]();
+    const body = new ReadableStream<Uint8Array>({
+      pull: (controller) => {
+        const next = source.next();
+        if (next.done) {
+          controller.close();
+        } else {
+          controller.enqueue(next.value);
+        }
+      },
+    });
+    return outcome(
+      new Request(`${SITE}/api/ledger/v1/events.search`, {
+        method: "POST",
+        body,
+        headers: {
+          cookie: SESSION,
+          ...(declared === undefined
+            ? {}
+            : { "content-length": String(declared) }),
+        },
+      })
+    );
+  };
+
+  const REFUSED = { status: 403, forwarded: false };
+  const TOO_LARGE = { status: 413, forwarded: false };
+  const FOREIGN = "https://evil.example";
+
   test("forwards a same-origin write", async () => {
     expect(
       await sent({ origin: SITE, "sec-fetch-site": "same-origin" })
     ).toEqual({ status: 200, forwarded: true });
+  });
+
+  test("refuses the site's own host on another scheme or port", async () => {
+    expect(await sent({ origin: "http://www.avazal.com" })).toEqual(REFUSED);
+    expect(await sent({ origin: `${SITE}:8443` })).toEqual(REFUSED);
+  });
+
+  test("refuses a foreign origin that names itself as the Host", async () => {
+    expect(await sent({ host: "evil.example", origin: FOREIGN })).toEqual(
+      REFUSED
+    );
+  });
+
+  test("trusts the origins the session's issuer trusts", async () => {
+    const previousOrigins = process.env.AUTH_TRUSTED_ORIGINS;
+    process.env.AUTH_TRUSTED_ORIGINS =
+      "http://127.0.0.1:3005, http://localhost:3005";
+    try {
+      expect(await sent({ origin: "http://localhost:3005" })).toEqual({
+        status: 200,
+        forwarded: true,
+      });
+      expect(await sent({ origin: SITE })).toEqual(REFUSED);
+    } finally {
+      if (previousOrigins === undefined) {
+        delete process.env.AUTH_TRUSTED_ORIGINS;
+      } else {
+        process.env.AUTH_TRUSTED_ORIGINS = previousOrigins;
+      }
+    }
+  });
+
+  test("checks the origin of a cookie the ledger API would read as the session", async () => {
+    for (const authorization of ["Basic eDp5", "Bearer", "Bearer a b"]) {
+      expect(await sent({ origin: FOREIGN, authorization })).toEqual(REFUSED);
+    }
+  });
+
+  test("forwards a bearer token without a cookie, whatever its origin", async () => {
+    const request = search();
+    request.headers.delete("cookie");
+    expect(
+      await sent({ origin: FOREIGN, authorization: "Bearer avl_t" }, request)
+    ).toEqual({ status: 200, forwarded: true });
+  });
+
+  test("stops reading a body with no declared length at the size cap", async () => {
+    const endless = function* () {
+      for (;;) {
+        yield new Uint8Array(65_536);
+      }
+    };
+    expect(await streamed(endless())).toEqual(TOO_LARGE);
+  });
+
+  test("refuses a body longer than the length it declares", async () => {
+    expect(
+      await streamed(
+        Array.from({ length: 17 }, () => new Uint8Array(65_536)),
+        16
+      )
+    ).toEqual(TOO_LARGE);
   });
 
   test("refuses a write from a foreign origin", async () => {

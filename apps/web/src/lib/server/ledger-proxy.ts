@@ -1,3 +1,5 @@
+import { bearerToken } from "@avazal/ledger/api/bearer-token";
+import { SITE_ORIGIN } from "@avazal/schema/public/endpoints";
 import { LEDGER_AUTH_PATH, LEDGER_PATH } from "@/oauth/ledger-auth-path";
 import { forward, type Upstream } from "./proxy";
 
@@ -5,15 +7,24 @@ const MAX_BODY_BYTES = 1_048_576;
 
 const issuer: Upstream = {
   authBasePath: LEDGER_AUTH_PATH,
-  maxBodyBytes: MAX_BODY_BYTES,
-  ownSiteWritesOnly: true,
   setting: "LEDGER_API_ORIGIN",
   url: () => process.env.LEDGER_API_ORIGIN ?? "",
 };
 
+const trustedOrigins = () =>
+  process.env.AUTH_TRUSTED_ORIGINS?.split(",")
+    .map((origin) => origin.trim())
+    .filter((origin) => origin.length > 0) ?? [SITE_ORIGIN];
+
 const api: Upstream = {
   ...issuer,
+  maxBodyBytes: MAX_BODY_BYTES,
   path: (pathname) => pathname.slice(LEDGER_PATH.length),
+  sessionWrites: {
+    trustedOrigins,
+    usesSession: (headers) =>
+      headers.has("cookie") && bearerToken(headers) === undefined,
+  },
 };
 
 const withoutCookies = (response: Response) => {

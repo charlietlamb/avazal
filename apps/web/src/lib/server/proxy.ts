@@ -7,11 +7,16 @@ const METHODS_WITHOUT_BODY = new Set(["GET", "HEAD"]);
 
 const FORGEABLE_SITES = new Set(["cross-site", "same-site"]);
 
+export interface SessionWrites {
+  readonly trustedOrigins: () => readonly string[];
+  readonly usesSession: (headers: Headers) => boolean;
+}
+
 export interface Upstream {
   readonly authBasePath: string;
   readonly maxBodyBytes?: number;
-  readonly ownSiteWritesOnly?: boolean;
   readonly path?: (pathname: string) => string;
+  readonly sessionWrites?: SessionWrites;
   readonly setting: string;
   readonly url: () => string;
 }
@@ -34,29 +39,42 @@ export const apiProxyHandlers = {
   DELETE: proxyToServer,
 };
 
-const hostOf = (origin: string) =>
-  URL.canParse(origin) ? new URL(origin).host : null;
+const hasBody = (request: Request) =>
+  !METHODS_WITHOUT_BODY.has(request.method.toUpperCase());
 
-const isForgedWrite = (request: Request, host: string) => {
+const isForgedWrite = (
+  request: Request,
+  { trustedOrigins, usesSession }: SessionWrites
+) => {
   const { headers } = request;
-  if (
-    METHODS_WITHOUT_BODY.has(request.method.toUpperCase()) ||
-    !headers.has("cookie") ||
-    headers.has("authorization")
-  ) {
+  if (!(hasBody(request) && usesSession(headers))) {
     return false;
   }
   const origin = headers.get("origin");
   return (
-    (origin !== null && hostOf(origin) !== host) ||
+    (origin !== null && !trustedOrigins().includes(origin)) ||
     FORGEABLE_SITES.has(headers.get("sec-fetch-site") ?? "")
   );
 };
 
-const exceeds = (bytes: number, limit: number | undefined) =>
-  limit !== undefined && bytes > limit;
-
-const tooLarge = () => new Response("Request body too large", { status: 413 });
+const bodyWithin = async (request: Request, limit: number | undefined) => {
+  if (limit === undefined) {
+    return request.arrayBuffer();
+  }
+  if (Number(request.headers.get("content-length")) > limit) {
+    return null;
+  }
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for await (const chunk of request.body ?? []) {
+    size += chunk.byteLength;
+    if (size > limit) {
+      return null;
+    }
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+};
 
 export async function forward(upstream: Upstream, request: Request) {
   const baseUrl = upstream.url();
@@ -68,16 +86,17 @@ export async function forward(upstream: Upstream, request: Request) {
 
   const incoming = new URL(request.url);
   const host = request.headers.get("host") ?? incoming.host;
-  if (upstream.ownSiteWritesOnly && isForgedWrite(request, host)) {
+  if (
+    upstream.sessionWrites &&
+    isForgedWrite(request, upstream.sessionWrites)
+  ) {
     return new Response("Cross-site request refused", { status: 403 });
   }
-  if (
-    exceeds(
-      Number(request.headers.get("content-length")),
-      upstream.maxBodyBytes
-    )
-  ) {
-    return tooLarge();
+  const body = hasBody(request)
+    ? await bodyWithin(request, upstream.maxBodyBytes)
+    : undefined;
+  if (body === null) {
+    return new Response("Request body too large", { status: 413 });
   }
 
   const pathname = upstream.path?.(incoming.pathname) ?? incoming.pathname;
@@ -89,12 +108,6 @@ export async function forward(upstream: Upstream, request: Request) {
   headers.delete("content-length");
   headers.delete("transfer-encoding");
 
-  const body = METHODS_WITHOUT_BODY.has(request.method.toUpperCase())
-    ? undefined
-    : await request.arrayBuffer();
-  if (exceeds(body?.byteLength ?? 0, upstream.maxBodyBytes)) {
-    return tooLarge();
-  }
   const authorizeNavigation =
     incoming.pathname === `${upstream.authBasePath}/oauth2/authorize` &&
     request.headers.get("sec-fetch-mode") !== "cors";

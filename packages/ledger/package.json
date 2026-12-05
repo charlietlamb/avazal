@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./api/bearer-token": "./src/api/bearer-token.ts",
     "./api/budget": "./src/api/budget.ts",
     "./api/caller": "./src/api/caller.ts",
     "./api/catalog": "./src/api/catalog.ts",

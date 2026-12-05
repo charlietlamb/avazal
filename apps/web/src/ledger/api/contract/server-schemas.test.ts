@@ -1,16 +1,18 @@
 import { describe, expect, test } from "bun:test";
-import { publicOperations } from "@avazal/ledger/api/catalog";
-import type { LedgerApi } from "@avazal/ledger/api/ledger-api";
+import { LedgerApi } from "@avazal/ledger/api/ledger-api";
 import type { HttpApi, HttpApiEndpoint, HttpApiGroup } from "@effect/platform";
-import type { Schema } from "effect";
-import type { ServerSchemas } from "@/ledger/api/contract/server-schemas";
+import { Option, Schema } from "effect";
+import {
+  type ServerSchemas,
+  serverSchemas,
+} from "@/ledger/api/contract/server-schemas";
 
 type Received<Payload> = Payload extends Schema.Schema.Any
   ? Schema.Schema.Type<Payload>
   : never;
 
 type Described = {
-  [Name in keyof ServerSchemas]: [
+  -readonly [Name in keyof ServerSchemas]: [
     Received<ServerSchemas[Name][0]>,
     Schema.Schema.Type<ServerSchemas[Name][1]>,
   ];
@@ -54,43 +56,43 @@ type Same<A, B> =
 
 const SCHEMAS_MATCH_THE_SERVER: Same<Described, Served> = true;
 
-const DESCRIBED: Readonly<Record<keyof ServerSchemas, true>> = {
-  "apps.list": true,
-  "deliveries.list": true,
-  "events.get": true,
-  "events.search": true,
-  "keys.create": true,
-  "keys.list": true,
-  "keys.revoke": true,
-  "links.decide": true,
-  "links.list": true,
-  "members.list": true,
-  "people.decide": true,
-  "people.find": true,
-  "people.link": true,
-  "people.list": true,
-  "people.merge": true,
-  "people.suggestions": true,
-  "people.unlink": true,
-  "settings.get": true,
-  "sources.catalog": true,
-  "sources.create": true,
-  "sources.get": true,
-  "sources.list": true,
-  "sources.rotateSecret": true,
-  "sources.update": true,
-  "timeline.get": true,
-  "usage.get": true,
-  "work.get": true,
-};
+const wire = (schema: Schema.Schema.Any | null) =>
+  schema === null ? null : String(Schema.encodedSchema(schema).ast);
+
+const described = Object.fromEntries(
+  Object.entries(serverSchemas).map(([name, [payload, success]]) => [
+    name,
+    [wire(payload), wire(success)],
+  ])
+);
+
+const served = Object.fromEntries(
+  Object.values(LedgerApi.groups).flatMap((group) =>
+    Object.values(group.endpoints).map((endpoint) => [
+      `${group.identifier}.${endpoint.name}`,
+      [
+        wire(Option.getOrNull(endpoint.payloadSchema)),
+        wire(endpoint.successSchema),
+      ],
+    ])
+  )
+);
 
 describe("server schemas", () => {
-  test("describe every operation the ledger API serves, with its own schemas", () => {
+  test("describe every operation the ledger API serves, with its own types", () => {
     expect(SCHEMAS_MATCH_THE_SERVER).toBe(true);
-    expect(Object.keys(DESCRIBED).toSorted()).toEqual(
-      publicOperations()
-        .map(({ path }) => path.slice(path.lastIndexOf("/") + 1))
-        .toSorted()
-    );
+  });
+
+  test("put the same payload and result on the wire as the ledger API", () => {
+    expect(described).toEqual(served);
+  });
+
+  test("bundle for the browser", async () => {
+    const { success } = await Bun.build({
+      entrypoints: [`${import.meta.dir}/server-schemas.ts`],
+      target: "browser",
+      throw: false,
+    });
+    expect(success).toBe(true);
   });
 });

@@ -1,4 +1,5 @@
 import { session } from "@avazal/accounts/tables/sessions";
+import { bearerToken } from "@avazal/ledger/api/bearer-token";
 import {
   type CallerShape,
   type Credential,
@@ -17,8 +18,6 @@ import { Context, Effect, Layer, Option, Schema } from "effect";
 import { AuthDatabase } from "./auth-database";
 import { LedgerAuth } from "./ledger-auth";
 import { LedgerGrants } from "./ledger-grants";
-
-const BEARER = /^Bearer\s+(\S+)$/i;
 
 interface Claim {
   readonly credential: Credential;
@@ -102,7 +101,7 @@ export const CallersLive = Layer.effect(
     return Callers.of({
       resolve: (headers) =>
         Effect.gen(function* () {
-          const token = BEARER.exec(headers.get("authorization") ?? "")?.[1];
+          const token = bearerToken(headers);
           const claim = yield* (
             token === undefined ? fromSession(headers) : fromToken(token)
           ).pipe(

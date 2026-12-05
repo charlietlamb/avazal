@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { showsSampleData } from "@/ledger/api/ledger";
 import { SearchBox } from "@/ledger/components/controls/search-box";
 import { Panel } from "@/ledger/components/panel/panel";
 import { Settings } from "@/ledger/features/settings/layout/settings";
@@ -38,14 +39,14 @@ export function MembersPage() {
             placeholder="Search members"
             value={query}
           />
-          <InviteDialog />
+          {showsSampleData && <InviteDialog />}
         </Settings.Toolbar>
         <Settings.Section title="Members">
           {visibleMembers.map((member) => (
             <MemberRow key={member.personId} member={member} />
           ))}
         </Settings.Section>
-        {visibleInvites.length > 0 && (
+        {showsSampleData && visibleInvites.length > 0 && (
           <Settings.Section title="Invited">
             {visibleInvites.map((invite) => (
               <InviteRow invite={invite} key={invite.id} />

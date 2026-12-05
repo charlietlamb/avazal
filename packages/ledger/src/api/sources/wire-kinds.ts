@@ -1,5 +1,5 @@
 import { Array as Arr, Schema } from "effect";
-import { SourceKind } from "../../sources/source-adapters";
+import { SourceKind } from "../../sources/source-kind";
 
 type WireOf<Kind extends string> = Kind extends "generic" ? "webhook" : Kind;
 type KindOf<Wire extends string> = Wire extends "webhook" ? "generic" : Wire;
