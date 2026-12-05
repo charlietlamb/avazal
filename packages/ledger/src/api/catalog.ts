@@ -11,5 +11,4 @@ export const {
   operationName,
   operationNamed,
   publicOperations,
-  requiredScopes,
 } = makeCatalog(LedgerApi, { base: API_PATH, scope: scopeOf });

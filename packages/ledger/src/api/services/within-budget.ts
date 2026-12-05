@@ -1,16 +1,29 @@
 import { Effect } from "effect";
 import type { LedgerEvent } from "../../schema/ledger-event";
-import { fits, TRIMMED_TEXT } from "../budget";
+import { fits, ITEM_BUDGET, TRIMMED_TEXT, tokensOf } from "../budget";
 
 type Hinted<A> = A & { readonly hint?: string };
 
 const PAGE_CUT =
   "This page was cut to stay under the response budget; narrow the query or pass nextCursor for more.";
 
-export const trimmed = (event: LedgerEvent): LedgerEvent =>
-  event.text === undefined || event.text.length <= TRIMMED_TEXT
-    ? event
-    : { ...event, text: event.text.slice(0, TRIMMED_TEXT) };
+const DATA_OMITTED =
+  "Its data is too large for one response and is omitted; the source system holds the full record.";
+
+const withoutData = ({ data: _, ...event }: LedgerEvent): LedgerEvent => event;
+
+export const trimmed = (event: LedgerEvent): LedgerEvent => {
+  const short =
+    event.text === undefined || event.text.length <= TRIMMED_TEXT
+      ? event
+      : { ...event, text: event.text.slice(0, TRIMMED_TEXT) };
+  return tokensOf(short) <= ITEM_BUDGET ? short : withoutData(short);
+};
+
+export const trimmedOne = (event: LedgerEvent): Hinted<LedgerEvent> => {
+  const short = trimmed(event);
+  return short.data === event.data ? short : { ...short, hint: DATA_OMITTED };
+};
 
 export const pageWithin = <P extends object, E, R>(
   limit: number,

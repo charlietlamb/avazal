@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import { EventStore } from "../../store/event-store";
 import { LedgerApi } from "../ledger-api";
 import { asViewer } from "../services/viewer-of";
-import { pageWithin, trimmed } from "../services/within-budget";
+import { pageWithin, trimmed, trimmedOne } from "../services/within-budget";
 
 export const EventsLive = HttpApiBuilder.group(
   LedgerApi,
@@ -22,7 +22,7 @@ export const EventsLive = HttpApiBuilder.group(
           )
         )
         .handle("get", ({ payload }) =>
-          asViewer(Effect.map(store.event(payload), trimmed))
+          asViewer(Effect.map(store.event(payload), trimmedOne))
         )
     )
 );
@@ -35,7 +35,13 @@ export const TimelineLive = HttpApiBuilder.group(
       handlers.handle("get", ({ payload }) =>
         asViewer(
           pageWithin(payload.limit, (limit) =>
-            store.timeline({ ...payload, limit })
+            Effect.map(store.timeline({ ...payload, limit }), (page) => ({
+              ...page,
+              items: page.items.map((group) => ({
+                ...group,
+                latest: trimmed(group.latest),
+              })),
+            }))
           )
         )
       )

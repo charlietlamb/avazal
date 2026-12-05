@@ -14,6 +14,7 @@ import {
 } from "../schema/api-errors";
 import { StoreUnavailable } from "../schema/errors";
 import type { LedgerScope } from "../schema/oauth-scopes";
+import { LedgerAuthentication } from "./ledger-authentication";
 
 export const API_PATH = "/v1";
 export const OPENAPI_PATH = `${API_PATH}/openapi.json`;
@@ -63,6 +64,7 @@ export const operation = <const R extends string, const A extends string>(
     .addError(KeyRequired)
     .addError(ScopeRequired)
     .addError(PersonRequired)
-    .addError(StoreUnavailable);
+    .addError(StoreUnavailable)
+    .middleware(LedgerAuthentication);
   return docs.paginated ? endpoint.annotate(Paginated, true) : endpoint;
 };

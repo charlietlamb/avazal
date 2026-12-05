@@ -11,7 +11,6 @@ import {
 import { PeopleApi } from "./groups/people-api";
 import { TimelineApi } from "./groups/timeline-api";
 import { WorkApi } from "./groups/work-api";
-import { LedgerAuthentication } from "./ledger-authentication";
 
 export const LEDGER_API_DESCRIPTION =
   "The Avazal ledger: every event from your tools, linked into work items, with each link's tier and evidence. Operations are `POST /v1/<resource>.<verb>` with a JSON body. Authenticate with an `avl_` API key as `Authorization: Bearer avl_…`, an OAuth token from the MCP flow, or the Avazal web session. Lists return `{ items, nextCursor }`; errors carry a `hint` that names the fix.";
@@ -27,6 +26,5 @@ export class LedgerApi extends HttpApi.make("ledger")
   .add(KeysApi)
   .add(AppsApi)
   .add(UsageApi)
-  .middleware(LedgerAuthentication)
   .annotate(OpenApi.Title, "Avazal Ledger API")
   .annotate(OpenApi.Description, LEDGER_API_DESCRIPTION) {}

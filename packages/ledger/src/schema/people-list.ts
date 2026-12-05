@@ -51,6 +51,8 @@ export const PeopleMerge = Schema.Struct(mergePair).pipe(
   )
 );
 
+export type PeopleMerge = typeof PeopleMerge.Type;
+
 export const IdentityDecided = Schema.Struct({
   actor: ActorKey,
   personId: PersonId,
@@ -59,5 +61,5 @@ export const IdentityDecided = Schema.Struct({
 
 export const PeopleMerged = Schema.Struct({
   ...mergePair,
-  moved: Schema.Array(IdentityDecided).pipe(Schema.maxItems(100)),
+  moved: Schema.NonNegativeInt,
 });

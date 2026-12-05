@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 
 export const TOKEN_BUDGET = 8000;
+export const ITEM_BUDGET = TOKEN_BUDGET / 2;
 const CHARS_PER_TOKEN = 4;
 export const TRIMMED_TEXT = 2000;
 

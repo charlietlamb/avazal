@@ -1,10 +1,6 @@
 import { session } from "@avazal/accounts/tables/sessions";
 import { type Credential, heldScopes } from "@avazal/ledger/api/caller";
-import {
-  operationName,
-  operationNamed,
-  requiredScopes,
-} from "@avazal/ledger/api/catalog";
+import { operationName, operationNamed } from "@avazal/ledger/api/catalog";
 import { Directory } from "@avazal/ledger/api/directory";
 import { LedgerAuthentication } from "@avazal/ledger/api/ledger-authentication";
 import {
@@ -17,7 +13,7 @@ import { LedgerScope } from "@avazal/ledger/schema/oauth-scopes";
 import { personOf } from "@avazal/ledger/schema/person-of";
 import { KeyStore } from "@avazal/ledger/store/keys/key-store";
 import { storeCall } from "@avazal/ledger/store/store-call";
-import { HttpServerRequest } from "@effect/platform";
+import { HttpRouter, HttpServerRequest } from "@effect/platform";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Option, Schema } from "effect";
 import { AuthDatabase } from "./auth-database";
@@ -25,7 +21,6 @@ import { LedgerAuth } from "./ledger-auth";
 import { LedgerGrants } from "./ledger-grants";
 
 const BEARER = /^Bearer\s+(\S+)$/i;
-const ORIGIN = "http://ledger.internal";
 
 interface Claim {
   readonly credential: Credential;
@@ -99,6 +94,8 @@ export const LedgerAuthenticationLive = Layer.effect(
 
     return Effect.gen(function* () {
       const request = yield* HttpServerRequest.HttpServerRequest;
+      const { route } = yield* HttpRouter.RouteContext;
+      const operation = operationNamed(operationName(route.path));
       const token = BEARER.exec(request.headers.authorization ?? "")?.[1];
       const claim = yield* (
         token === undefined
@@ -117,17 +114,12 @@ export const LedgerAuthenticationLive = Layer.effect(
         claim.granted === "held"
           ? held
           : held.filter((scope) => claim.granted.includes(scope));
-      const pathname = new URL(request.url, ORIGIN).pathname;
-      const operation = operationNamed(operationName(pathname));
-      if (
-        claim.credential !== "session" &&
-        Option.exists(operation, ({ personOnly }) => personOnly)
-      ) {
+      const { personOnly, scope } = yield* Effect.orDie(operation);
+      if (claim.credential !== "session" && personOnly) {
         return yield* new PersonRequired({
           hint: "Only a signed-in person can call this, from the Avazal web app. Keys and agents can't.",
         });
       }
-      const scope = requiredScopes().get(pathname) ?? null;
       if (scope !== null && !scopes.includes(scope)) {
         return yield* new ScopeRequired({
           scope,

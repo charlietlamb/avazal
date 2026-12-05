@@ -1,4 +1,5 @@
-import { probeKeyProvider } from "@avazal/crypto/keys/key-probe";
+import { probeKeyScope } from "@avazal/crypto/keys/key-probe";
+import { ledgerScope } from "@avazal/crypto/scopes/scope";
 import { makeDeepHealthReport } from "@avazal/db-client/deep-health";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
 import { HttpServerResponse } from "@effect/platform";
@@ -11,7 +12,7 @@ export const makeDeepHealth = Effect.gen(function* () {
     database: Effect.tryPromise(() => db.execute(sql`select 1`)).pipe(
       Effect.as(true)
     ),
-    kms: probeKeyProvider,
+    kms: probeKeyScope(ledgerScope("healthz", "probe")),
   });
   return Effect.flatMap(report, (body) =>
     HttpServerResponse.json(body, { status: body.ok ? 200 : 503 })

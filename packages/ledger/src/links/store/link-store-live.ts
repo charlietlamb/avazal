@@ -7,7 +7,7 @@ import { readWatermark } from "../../store/watermark";
 import { readEventLinks } from "./event-links-repository";
 import { readEvidence } from "./evidence-repository";
 import { readIdentities } from "./identities-repository";
-import { appendIdentities } from "./identity-repository";
+import { appendIdentities, mergeIdentities } from "./identity-repository";
 import { appendLinks } from "./link-repository";
 import { LinkStore, MAX_LINK_BATCH } from "./link-store";
 import { findPeople } from "./people-repository";
@@ -41,6 +41,12 @@ export const LinkStoreLive = Layer.effect(
           "identify",
           orgId
         )(storeCall(() => appendIdentities(db, orgId, assertions))),
+
+      merge: (orgId, pair, decision) =>
+        forOrg(
+          "merge",
+          orgId
+        )(storeCall(() => mergeIdentities(db, orgId, pair, decision))),
 
       evidence: (link) =>
         asViewer("evidence", (viewer) =>

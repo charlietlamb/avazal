@@ -26,11 +26,11 @@ export class EventsApi extends HttpApiGroup.make("events")
     operation("events", "get", {
       summary: "Get an event",
       description:
-        'One event by id, with its links and their tiers. Use `format: "detailed"` for its trimmed text, URL and data.',
+        'One event by id, with its links and their tiers. Use `format: "detailed"` for its trimmed text, URL and data; data too large for one response is omitted with a hint.',
       scope: "ledger:read",
       risk: "read",
     })
       .setPayload(EventQuery)
-      .addSuccess(LedgerEvent)
+      .addSuccess(Hinted(LedgerEvent))
       .addError(EventNotFound)
   ) {}

@@ -88,7 +88,7 @@ export class PeopleApi extends HttpApiGroup.make("people")
     admin(
       "merge",
       "Merge people",
-      "Move every actor key joined to one person onto another: each join to `from` is rejected and confirmed on `into`."
+      "Move every applied actor key of one person onto another in one step: each applied join to `from` is rejected and confirmed on `into`. Unapplied suggestions stay. Returns how many keys moved."
     )
       .setPayload(PeopleMerge)
       .addSuccess(PeopleMerged)

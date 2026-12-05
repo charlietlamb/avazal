@@ -5,7 +5,11 @@ import { member } from "@avazal/accounts/tables/members";
 import { organization } from "@avazal/accounts/tables/organizations";
 import { session } from "@avazal/accounts/tables/sessions";
 import { user } from "@avazal/accounts/tables/users";
-import { CryptoMemoryKmsLive } from "@avazal/crypto/layers";
+import { KeyUnavailable } from "@avazal/crypto/errors";
+import { KeyProvider } from "@avazal/crypto/keys/key-provider";
+import { MemoryKeyProviderLive } from "@avazal/crypto/keys/memory-key-provider";
+import { cryptoWithProvider } from "@avazal/crypto/layers";
+import { isLedgerScope, type KeyScope } from "@avazal/crypto/scopes/scope";
 import { DatabaseActivityLive } from "@avazal/db-client/database-activity";
 import { DatabaseConfig } from "@avazal/db-client/database-config";
 import { TestDatabaseConfig } from "@avazal/testing/test-database-config";
@@ -63,9 +67,31 @@ const RuntimeRole = Layer.effect(
   })
 );
 
+const ungranted = (scope: KeyScope) =>
+  Effect.fail(
+    new KeyUnavailable({
+      reason: `${scope} is outside the ledger grant`,
+      cause: null,
+    })
+  );
+
+const LedgerGrantOnly = Layer.effect(
+  KeyProvider,
+  Effect.map(KeyProvider, (memory) =>
+    KeyProvider.of({
+      generate: (scope) =>
+        isLedgerScope(scope) ? memory.generate(scope) : ungranted(scope),
+      unwrap: (scope, masterKeyId, wrapped) =>
+        isLedgerScope(scope)
+          ? memory.unwrap(scope, masterKeyId, wrapped)
+          : ungranted(scope),
+    })
+  )
+).pipe(Layer.provide(MemoryKeyProviderLive));
+
 export const Harness = ledgerApiLayer(
   Layer.merge(RuntimeRole, DatabaseActivityLive),
-  CryptoMemoryKmsLive
+  cryptoWithProvider(LedgerGrantOnly)
 ).pipe(
   Layer.provideMerge(Layer.scope),
   Layer.provideMerge(AuthTables),

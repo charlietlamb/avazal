@@ -15,7 +15,11 @@ import type {
 } from "../../schema/link";
 import type { EventLink } from "../../schema/links-list";
 import type { PeopleQuery, PeopleResult } from "../../schema/people-find";
-import type { IdentityJoin, IdentityQuery } from "../../schema/people-list";
+import type {
+  IdentityJoin,
+  IdentityQuery,
+  PeopleMerge,
+} from "../../schema/people-list";
 import type { Viewer } from "../../store/viewer";
 
 export const MAX_LINK_BATCH = 500;
@@ -34,6 +38,11 @@ export class LinkStore extends Context.Tag("@avazal/ledger/LinkStore")<
       orgId: OrganizationId,
       assertions: readonly IdentityAssertion[]
     ) => Effect.Effect<readonly LogWritten[], StoreUnavailable>;
+    readonly merge: (
+      orgId: OrganizationId,
+      pair: PeopleMerge,
+      decision: Pick<IdentityAssertion, "method" | "decidedBy">
+    ) => Effect.Effect<number, StoreUnavailable>;
     readonly evidence: (
       link: LinkRef
     ) => Effect.Effect<readonly EvidenceQuote[], StoreUnavailable, Viewer>;

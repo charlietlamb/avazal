@@ -5,7 +5,8 @@ import { publicOperations } from "@avazal/ledger/api/catalog";
 import { OPENAPI_PATH } from "@avazal/ledger/api/operation";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
 import { LinkStore } from "@avazal/ledger/links/store/link-store";
-import { OrganizationId } from "@avazal/ledger/schema/ids";
+import { IdentityAssertion } from "@avazal/ledger/schema/identity";
+import { OrganizationId, PersonId } from "@avazal/ledger/schema/ids";
 import { LinkAssertion } from "@avazal/ledger/schema/link";
 import { personOf } from "@avazal/ledger/schema/person-of";
 import { AppendRequest } from "@avazal/ledger/store/append-request";
@@ -30,6 +31,7 @@ const TICKET = "ticket:ENG-1";
 const LONG_TEXT = "the login page times out on mobile ".repeat(90);
 const NOTES = 30;
 const WORK = `wrk_${"a".repeat(26)}`;
+const APPLIED_JOINS = 120;
 
 const openWork = (orgId: string, subject: string) =>
   Effect.flatMap(LedgerDatabase, (db) =>
@@ -62,6 +64,36 @@ const call = (
     auth.cookie
   );
 
+const appendEvents = (
+  { orgId, userId }: { readonly orgId: string; readonly userId: string },
+  events: readonly object[]
+) =>
+  Effect.gen(function* () {
+    const request = yield* Effect.orDie(
+      Schema.decodeUnknown(AppendRequest)({
+        sourceId: SOURCE,
+        mode: "live",
+        items: events.map((event) => ({
+          refTier: "asserted",
+          basis: "writer",
+          event,
+        })),
+      })
+    );
+    const org = OrganizationId.make(orgId);
+    const written = yield* Effect.flatMap(EventStore, (store) =>
+      store.append(org, request)
+    ).pipe(
+      Effect.provideService(Viewer, { orgId: org, principal: userId }),
+      Effect.orDie
+    );
+    return (
+      written.flatMap((item) =>
+        item._tag === "rejected" ? [] : [item.event.id]
+      )[0] ?? ""
+    );
+  });
+
 const seed = (orgId: string, userId: string) =>
   Effect.gen(function* () {
     const admin = yield* Admin;
@@ -70,34 +102,17 @@ const seed = (orgId: string, userId: string) =>
         sql`insert into ledger.sources (org_id, id, kind, name, created_by, granted_at, created_at) values (${orgId}, ${SOURCE}, 'generic', ${SOURCE}, 'test', now(), now())`
       )
     );
-    const request = yield* Effect.orDie(
-      Schema.decodeUnknown(AppendRequest)({
-        sourceId: SOURCE,
-        mode: "live",
-        items: Array.from({ length: NOTES }, (_, n) => ({
-          refTier: "asserted",
-          basis: "writer",
-          event: {
-            type: "note.added",
-            subject: n === 0 ? PR : `note:${n}`,
-            title: `Fix the login bug ${n}`,
-            text: LONG_TEXT,
-            refs: [],
-          },
-        })),
-      })
+    const id = yield* appendEvents(
+      { orgId, userId },
+      Array.from({ length: NOTES }, (_, n) => ({
+        type: "note.added",
+        subject: n === 0 ? PR : `note:${n}`,
+        title: `Fix the login bug ${n}`,
+        text: LONG_TEXT,
+        refs: [],
+      }))
     );
-    const store = yield* EventStore;
     const org = OrganizationId.make(orgId);
-    const written = yield* store
-      .append(org, request)
-      .pipe(
-        Effect.provideService(Viewer, { orgId: org, principal: userId }),
-        Effect.orDie
-      );
-    const id = written.flatMap((item) =>
-      item._tag === "rejected" ? [] : [item.event.id]
-    )[0];
     const links = yield* Effect.forEach(
       [
         { to: TICKET, rel: "fixes", confidence: 0.9 },
@@ -120,7 +135,7 @@ const seed = (orgId: string, userId: string) =>
       links_.assert(org, links)
     ).pipe(Effect.orDie);
     yield* openWork(orgId, PR);
-    return id ?? "";
+    return id;
   });
 
 const signedIn = (email: string) =>
@@ -296,6 +311,158 @@ it.live(Harness, 120_000)("ledger api", (it) => {
         }
       }
     })
+  );
+
+  it.effect(
+    "refuses every non-exact spelling of a scoped or person-only path",
+    () =>
+      Effect.gen(function* () {
+        const { send, session, keyOf } = yield* signedIn("paths@ledger.test");
+        const key = yield* keyOf(["triggers:write"]);
+        const guarded = publicOperations().filter(
+          (operation) => operation.scope !== null || operation.personOnly
+        );
+        const variants = (path: string) => {
+          const name = path.slice("/v1/".length);
+          return [
+            `${path}/`,
+            `/v1//${name}`,
+            `/v1/${name[0]?.toUpperCase()}${name.slice(1)}`,
+            `/V1/${name}`,
+            `/v1/${name.replace(".", "%2E")}`,
+            `/v1/${name.replace(".", "%2e")}`,
+          ];
+        };
+        for (const operation of guarded) {
+          for (const auth of [{ key: key.secret }, session]) {
+            for (const path of variants(operation.path)) {
+              const response = yield* send(
+                path,
+                json(
+                  {},
+                  "key" in auth ? { authorization: `Bearer ${auth.key}` } : {}
+                ),
+                "cookie" in auth ? auth.cookie : undefined
+              );
+              expect([path, response.status]).toEqual([path, 404]);
+            }
+          }
+          const exact = yield* send(
+            operation.path,
+            json({}, { authorization: `Bearer ${key.secret}` })
+          );
+          expect([operation.name, exact.status]).toEqual([operation.name, 403]);
+        }
+      })
+  );
+
+  it.effect(
+    "merges every applied join in one step, leaves suggestions and refuses a self-merge",
+    () =>
+      Effect.gen(function* () {
+        const { send, session } = yield* signedIn("merge@ledger.test");
+        const admin = yield* Admin;
+        const from = PersonId.make("per_merge_from");
+        const into = PersonId.make("per_merge_into");
+        const joins = yield* Effect.orDie(
+          Schema.decodeUnknown(Schema.Array(IdentityAssertion))([
+            ...Array.from({ length: APPLIED_JOINS }, (_, n) => ({
+              actor: `github:login:merge-${n}`,
+              personId: from,
+              op: "assert",
+              tier: "verified",
+              confidence: 1,
+              method: "rule",
+            })),
+            {
+              actor: "slack:user:suggested",
+              personId: from,
+              op: "assert",
+              tier: "inferred",
+              confidence: 0.6,
+              method: "rule",
+            },
+          ])
+        );
+        yield* Effect.flatMap(LinkStore, (store) =>
+          store.identify(OrganizationId.make(session.orgId), joins)
+        ).pipe(Effect.orDie);
+        const self = yield* call(
+          send,
+          "people.merge",
+          { from, into: from },
+          session
+        );
+        expect(self.status).toBe(400);
+        const merged = yield* call(
+          send,
+          "people.merge",
+          { from, into },
+          session
+        );
+        expect([merged.status, merged.body.moved]).toEqual([
+          200,
+          APPLIED_JOINS,
+        ]);
+        const { rows } = yield* Effect.promise(() =>
+          admin.execute(
+            sql`select person_id as "personId", tier, applied, count(*)::int as count from ledger.identities where org_id = ${session.orgId} and until_seq is null group by 1, 2, 3 order by 1, 2`
+          )
+        );
+        expect(rows).toEqual([
+          { personId: from, tier: "inferred", applied: false, count: 1 },
+          {
+            personId: from,
+            tier: "rejected",
+            applied: false,
+            count: APPLIED_JOINS,
+          },
+          {
+            personId: into,
+            tier: "confirmed",
+            applied: true,
+            count: APPLIED_JOINS,
+          },
+        ]);
+      })
+  );
+
+  it.effect(
+    "keeps an event with oversized data under the response budget",
+    () =>
+      Effect.gen(function* () {
+        const { send, session } = yield* signedIn("oversized@ledger.test");
+        const id = yield* appendEvents(session, [
+          {
+            type: "note.added",
+            subject: "note:oversized",
+            title: "Oversized payload",
+            text: LONG_TEXT,
+            data: { blob: "x".repeat(60_000) },
+            refs: [],
+          },
+        ]);
+        const got = yield* call(
+          send,
+          "events.get",
+          { id, format: "detailed" },
+          session
+        );
+        expect(got.status).toBe(200);
+        expect(got.body.data).toBeUndefined();
+        expect(typeof got.body.hint).toBe("string");
+        expect(tokensOf(got.body)).toBeLessThanOrEqual(TOKEN_BUDGET);
+        const page = yield* call(
+          send,
+          "events.search",
+          { query: "oversized", limit: 1, format: "detailed" },
+          session
+        );
+        expect(page.body.items.map((item: { id: string }) => item.id)).toEqual([
+          id,
+        ]);
+        expect(tokensOf(page.body)).toBeLessThanOrEqual(TOKEN_BUDGET);
+      })
   );
 
   it.effect("refuses a key more scopes than its creator holds", () =>
