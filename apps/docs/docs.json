@@ -2,11 +2,11 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
   "name": "Avazal",
-  "description": "Avazal is a shared workspace for mail, Slack, calendar, contacts and documents. Agents reach all of it through one API and MCP server.",
+  "description": "Build with the Avazal Ledger API and connect agents to the Ledger MCP server.",
   "colors": {
-    "primary": "#2F6BFF",
-    "light": "#5B8CFF",
-    "dark": "#2F6BFF"
+    "primary": "#1200FF",
+    "light": "#8F89FF",
+    "dark": "#1200FF"
   },
   "background": {
     "color": {
@@ -28,7 +28,6 @@
     "href": "https://www.avazal.com"
   },
   "api": {
-    "openapi": "api-reference/openapi.json",
     "playground": {
       "display": "interactive"
     },
@@ -44,56 +43,24 @@
         "groups": [
           {
             "group": "Get started",
-            "pages": [
-              "introduction",
-              "quickstart",
-              "cli",
-              "authentication",
-              "security"
-            ]
+            "pages": ["introduction", "ledger-quickstart", "security"]
           },
           {
             "group": "MCP",
-            "pages": ["connect", "mcp-tools"]
-          },
-          {
-            "group": "Guides",
-            "pages": [
-              "guides/messages",
-              "guides/tasks",
-              "guides/documents",
-              "guides/events",
-              "guides/people",
-              "guides/identities",
-              "guides/automations"
-            ]
-          },
-          {
-            "group": "Concepts",
-            "pages": [
-              "concepts/ids",
-              "concepts/pagination",
-              "concepts/links",
-              "concepts/errors"
-            ]
+            "pages": ["ledger-mcp"]
           }
         ]
       },
       {
-        "tab": "API reference",
-        "icon": "code",
-        "openapi": "api-reference/openapi.json",
+        "tab": "API Reference",
+        "icon": "book-open-check",
+        "openapi": "ledger-reference/openapi.json",
         "groups": [
           {
             "group": "Get started",
-            "pages": ["api-reference/overview"]
+            "pages": ["ledger-reference/overview"]
           }
         ]
-      },
-      {
-        "tab": "Ledger API",
-        "icon": "book-open-check",
-        "openapi": "ledger-reference/openapi.json"
       }
     ]
   },
@@ -101,7 +68,7 @@
     "primary": {
       "type": "button",
       "label": "Sign in",
-      "href": "https://www.avazal.com/login"
+      "href": "https://www.avazal.com/"
     },
     "links": [
       {
@@ -119,5 +86,167 @@
     "metatags": {
       "canonical": "https://docs.avazal.com"
     }
-  }
+  },
+  "redirects": [
+    {
+      "source": "/api-reference/overview",
+      "destination": "https://api.avazal.com/v1/docs"
+    },
+    {
+      "source": "/api-reference/openapi.json",
+      "destination": "https://api.avazal.com/v1/openapi.json"
+    },
+    {
+      "source": "/authentication",
+      "destination": "https://www.avazal.com/auth.md#use-the-credential"
+    },
+    {
+      "source": "/connect",
+      "destination": "https://www.avazal.com/auth.md#register-approve-and-exchange"
+    },
+    {
+      "source": "/quickstart",
+      "destination": "https://api.avazal.com/v1/docs#tag/me"
+    },
+    {
+      "source": "/mcp-tools",
+      "destination": "https://api.avazal.com/v1/docs"
+    },
+    {
+      "source": "/cli",
+      "destination": "https://www.avazal.com/download"
+    },
+    {
+      "source": "/guides/:slug*",
+      "destination": "https://api.avazal.com/v1/docs"
+    },
+    {
+      "source": "/concepts/:slug*",
+      "destination": "https://api.avazal.com/v1/docs"
+    },
+    {
+      "source": "/api-reference/me/:slug*",
+      "destination": "https://api.avazal.com/v1/docs#tag/me"
+    },
+    {
+      "source": "/api-reference/accounts/:slug*",
+      "destination": "https://api.avazal.com/v1/docs#tag/accounts"
+    },
+    {
+      "source": "/api-reference/settings/read-my-settings",
+      "destination": "https://api.avazal.com/v1/docs#tag/settings"
+    },
+    {
+      "source": "/api-reference/settings/change-my-settings",
+      "destination": "https://api.avazal.com/v1/docs#tag/settings"
+    },
+    {
+      "source": "/api-reference/search/:slug*",
+      "destination": "https://api.avazal.com/v1/docs#tag/search"
+    },
+    {
+      "source": "/api-reference/inbox/:slug*",
+      "destination": "https://api.avazal.com/v1/docs#tag/inbox"
+    },
+    {
+      "source": "/api-reference/conversations/:slug*",
+      "destination": "https://api.avazal.com/v1/docs#tag/conversations"
+    },
+    {
+      "source": "/api-reference/messages/:slug*",
+      "destination": "https://api.avazal.com/v1/docs#tag/messages"
+    },
+    {
+      "source": "/api-reference/reactions/:slug*",
+      "destination": "https://api.avazal.com/v1/docs#tag/reactions"
+    },
+    {
+      "source": "/api-reference/emoji/:slug*",
+      "destination": "https://api.avazal.com/v1/docs#tag/emoji"
+    },
+    {
+      "source": "/api-reference/files/:slug*",
+      "destination": "https://api.avazal.com/v1/docs#tag/files"
+    },
+    {
+      "source": "/api-reference/people/read-a-person",
+      "destination": "https://api.avazal.com/v1/docs#tag/people"
+    },
+    {
+      "source": "/api-reference/people/pin-hide-or-rename-a-contact",
+      "destination": "https://api.avazal.com/v1/docs#tag/people"
+    },
+    {
+      "source": "/api-reference/lists/:slug*",
+      "destination": "https://api.avazal.com/v1/docs#tag/lists"
+    },
+    {
+      "source": "/api-reference/tasks/:slug*",
+      "destination": "https://api.avazal.com/v1/docs#tag/tasks"
+    },
+    {
+      "source": "/api-reference/comments/:slug*",
+      "destination": "https://api.avazal.com/v1/docs#tag/comments"
+    },
+    {
+      "source": "/api-reference/links/list-links",
+      "destination": "https://api.avazal.com/v1/docs#tag/links"
+    },
+    {
+      "source": "/api-reference/links/create-a-link",
+      "destination": "https://api.avazal.com/v1/docs#tag/links"
+    },
+    {
+      "source": "/api-reference/links/change-a-bookmark",
+      "destination": "https://api.avazal.com/v1/docs#tag/links"
+    },
+    {
+      "source": "/api-reference/links/delete-a-link",
+      "destination": "https://api.avazal.com/v1/docs#tag/links"
+    },
+    {
+      "source": "/api-reference/shares/:slug*",
+      "destination": "https://api.avazal.com/v1/docs#tag/shares"
+    },
+    {
+      "source": "/api-reference/documents/:slug*",
+      "destination": "https://api.avazal.com/v1/docs#tag/documents"
+    },
+    {
+      "source": "/api-reference/events/list-calendar-events-and-huddles",
+      "destination": "https://api.avazal.com/v1/docs#tag/events"
+    },
+    {
+      "source": "/api-reference/events/read-an-event-or-booked-meeting",
+      "destination": "https://api.avazal.com/v1/docs#tag/events"
+    },
+    {
+      "source": "/api-reference/events/accept-decline-or-tentatively-accept-an-invite",
+      "destination": "https://api.avazal.com/v1/docs#tag/events"
+    },
+    {
+      "source": "/api-reference/events/book-a-meeting-someone-accepted",
+      "destination": "https://api.avazal.com/v1/docs#tag/events"
+    },
+    {
+      "source": "/api-reference/events/find-free-times-for-a-meeting",
+      "destination": "https://api.avazal.com/v1/docs#tag/events"
+    },
+    {
+      "source": "/api-reference/notifications/:slug*",
+      "destination": "https://api.avazal.com/v1/docs#tag/notifications"
+    },
+    {
+      "source": "/api-reference/triggers/:slug*",
+      "destination": "https://api.avazal.com/v1/docs#tag/triggers"
+    },
+    {
+      "source": "/api-reference/runs/:slug*",
+      "destination": "https://api.avazal.com/v1/docs#tag/runs"
+    },
+    {
+      "source": "/api-reference/asks/:slug*",
+      "destination": "https://api.avazal.com/v1/docs#tag/asks"
+    }
+  ]
 }

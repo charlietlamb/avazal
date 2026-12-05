@@ -1,28 +1,15 @@
 ---
 title: Security
-description: How Avazal protects your data and what agent keys can reach.
+description: Control access to your Avazal Ledger and report security issues.
 icon: shield-check
 ---
 
-import { traceHeader } from "/snippets/facts.mdx";
+## API keys and connected clients
 
-## Encryption at rest
+Use the minimum scopes an integration needs. Store API keys outside source control and never paste them into prompts or support messages. If a key is exposed, revoke it under **Settings → API keys**. To remove an OAuth client's access, disconnect it under **Connected apps**.
 
-- **Your content is sealed before it is stored.** Chat messages, email, calendar entries, contacts, AI output and names are encrypted with AES-256-GCM by the server before they reach the database, queues or file storage. Someone with a copy of the database or a backup can't read them.
-- **A key per workspace, mailbox and organization.** Each connected Slack workspace, each mailbox and each organization has its own data key. Data keys are wrapped by a master key in AWS KMS that never leaves KMS.
-- **Search without plaintext.** Search runs on keyed hashes of words stored beside the sealed content, so the index doesn't hold readable text either.
-- **Disconnecting deletes the key.** Disconnecting a mailbox or Slack workspace, or deleting an organization, destroys its data key, which makes its data unreadable everywhere at once, including in backups.
-- **In transit.** Everything is served over TLS.
-
-The server can read your content while it works, because syncing Slack and mail and drafting with AI need it. Avazal is not end-to-end encrypted.
-
-## API keys and agents
-
-- **Keys are hashed.** Avazal stores a hash of each API key, never the key, and shows it to you once.
-- **An agent never exceeds its member.** Every request checks the key, the member's current membership and role, and the key's scopes. A key stops working when it is revoked or expires, or when its member leaves the organization.
-- **Outward actions are marked.** Every operation declares whether it only reads, changes something in Avazal, or reaches people outside it. Agents in a run must ask before any outward action. See [Risk](/authentication#risk).
-- **Local MCP stays local.** The desktop app's MCP server only accepts connections from programs on your computer, and refuses requests from web pages.
+API and MCP requests respect your organization, the credential's scopes, and the caller's visibility into the Ledger. A credential does not grant access to private events that the caller cannot see.
 
 ## Reporting a problem
 
-Email [hello@avazal.com](mailto:hello@avazal.com) with what you found. Include the <code>{traceHeader}</code> header from any response involved.
+Email [hello@avazal.com](mailto:hello@avazal.com) with what you found. Do not include credentials or private event content.

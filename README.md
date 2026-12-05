@@ -31,7 +31,7 @@ bun dev
 
 ## Developer docs
 
-The API and MCP docs live in `apps/docs` and are served at https://docs.avazal.com. `bun run docs:generate` rebuilds the parts that come from code (the API reference, tool catalogue, scope, risk and id tables, and MCP config snippets), and `bun run test` fails when they are stale. Preview them with `bun run --cwd apps/docs preview`. A running server also serves its own live reference at `/v1/docs`.
+The Ledger API and MCP docs live in `apps/docs` and are served at https://docs.avazal.com. Run `bun run docs:generate` to regenerate the OpenAPI reference, `bun run --cwd apps/docs test` to check that it matches the code, and `bun run --cwd apps/docs preview` to preview the site. The Ledger API also serves its own live reference at https://ledger.avazal.com/v1/docs.
 
 ## Packages
 
