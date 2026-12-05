@@ -1,13 +1,13 @@
 import { createHash } from "node:crypto";
-import { DateTime, Effect, Option, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { standardWebhooks } from "../../intake/schemes/standard-webhooks";
 import {
   MAX_OUTPUTS,
   type MappedEvent,
   MappedEvents,
   MappingFailed,
+  received,
   type SourceAdapterShape,
-  type StoredDelivery,
 } from "../source-adapter";
 import { read, readText, render, type Scope } from "./json-path";
 import type { Mapping } from "./mapping";
@@ -18,20 +18,6 @@ const failed = (reason: string) => new MappingFailed({ reason });
 
 const contentSlot = (item: unknown) =>
   `content:${createHash("sha256").update(JSON.stringify(item)).digest("hex")}`;
-
-const unmapped = (delivery: StoredDelivery) => ({
-  slot: "root",
-  refTier: "asserted" as const,
-  event: {
-    type: "generic.received",
-    subject: `delivery:${delivery.deliveryId}`,
-    title: "Received an unmapped delivery",
-    occurredAt: DateTime.formatIso(delivery.receivedAt),
-    ...(typeof delivery.body === "object" && delivery.body !== null
-      ? { data: delivery.body }
-      : {}),
-  },
-});
 
 const optional = <A>(key: string, value: Option.Option<A>) =>
   Option.match(value, {
@@ -117,7 +103,7 @@ export const genericAdapter: SourceAdapterShape = {
   scheme: standardWebhooks,
   map: (delivery, { mapping }) =>
     (mapping === undefined
-      ? Effect.succeed([unmapped(delivery)])
+      ? Effect.succeed([received("generic", delivery, delivery.body)])
       : mapped(mapping, delivery.body)
     ).pipe(
       Effect.flatMap((outputs) =>

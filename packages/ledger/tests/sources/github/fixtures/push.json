@@ -1,0 +1,25 @@
+{
+  "ref": "refs/heads/main",
+  "installation": { "id": 9 },
+  "repository": { "id": 77, "full_name": "acme/shop" },
+  "sender": { "login": "ada", "type": "User" },
+  "commits": [
+    {
+      "id": "bbb2222",
+      "message": "Fix checkout totals (#12)\n\nRound once at the end.",
+      "url": "https://github.com/acme/shop/commit/bbb2222",
+      "timestamp": "2026-12-02T10:00:00Z",
+      "author": { "name": "Ada", "username": "ada" },
+      "added": [],
+      "modified": ["checkout/totals.ts"],
+      "removed": []
+    },
+    {
+      "id": "ccc3333",
+      "message": "Add totals test",
+      "timestamp": "2026-12-02T10:01:00Z",
+      "author": { "name": "Ada" },
+      "added": ["checkout/totals.test.ts"]
+    }
+  ]
+}

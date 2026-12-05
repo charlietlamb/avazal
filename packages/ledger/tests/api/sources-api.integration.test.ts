@@ -151,7 +151,10 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
         scopes: ["ledger:read"],
       });
       expect(catalog.body).toEqual({
-        items: [{ id: "cat_webhook", kind: "webhook", name: "Webhook" }],
+        items: [
+          { id: "cat_webhook", kind: "webhook", name: "Webhook" },
+          { id: "cat_github", kind: "github", name: "GitHub" },
+        ],
       });
     })
   );
@@ -267,6 +270,7 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
       Effect.provideServiceEffect(
         SourceAdapters,
         Effect.map(SourceAdapters, (adapters) => ({
+          ...adapters,
           generic: { ...adapters.generic, mappable: false },
         }))
       )
