@@ -77,6 +77,26 @@ test.describe("signed in", () => {
     ).toBeVisible({ timeout: LOADED });
   });
 
+  test("the Chains person filter shows each member's avatar", async ({
+    page,
+  }) => {
+    await page.goto("/chains");
+    const person = page.getByRole("button", { name: "Person Anyone" });
+    await person.click({ timeout: LOADED });
+    const options = page.getByRole("menuitemradio");
+    await expect(options.first()).toHaveText("Anyone");
+    await expect(options.first().locator("> *")).toHaveCount(0);
+    const charlie = options.filter({ hasText: "Charlie Lamb" });
+    await expect(charlie.locator("> :first-child")).toHaveCSS("width", "16px");
+    await charlie.click();
+    await expect(page).toHaveURL((url) => url.searchParams.has("person"));
+    const chip = page.getByRole("button", { name: "Person Charlie Lamb" });
+    await expect(chip.locator("span > :first-child")).toHaveCSS(
+      "width",
+      "16px"
+    );
+  });
+
   test("the sidebar reaches every dashboard page and the Workspace", async ({
     page,
   }) => {
