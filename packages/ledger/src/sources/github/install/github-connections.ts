@@ -24,7 +24,7 @@ export const activeGithubApp = (orgId: string) => sql`exists (
 )`;
 
 const manual = (orgId: string) => sql`
-  select 1 from ledger.sources where org_id = ${orgId} and kind = 'github' and enabled limit 1`;
+  select 1 from ledger.sources where org_id = ${orgId} and kind = 'github' and retired_at is null limit 1`;
 
 export const hasManualGithub = (db: LedgerDb, org: string) =>
   storeCall(() => db.execute(manual(org))).pipe(

@@ -13,7 +13,7 @@ export function SourceDetailPage() {
   const { data: source } = useSuspenseQuery(sourceOptions(sourceId));
   return (
     <Panel>
-      <SourceDetailHeader name={source.name} />
+      <SourceDetailHeader source={source} />
       <div className="flex min-h-0 grow basis-0">
         <SourceOverview source={source} />
         <SourceProperties source={source} />

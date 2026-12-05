@@ -10,6 +10,8 @@ test.skip(
 );
 test.setTimeout(120_000);
 
+const manualSourcePath = /sources\/src_fixture/;
+
 const connect = (page: Page) =>
   page.getByRole("button", { name: "Connect GitHub", exact: true });
 const appSection = (page: Page) =>
@@ -24,7 +26,7 @@ test("walks from manual webhook to app setup, then disconnects without removing 
   await page.goto("/sources");
   await expect(connect(page)).toBeDisabled();
   await expect(
-    appSection(page).getByText("Disable enabled manual GitHub webhooks", {
+    appSection(page).getByText("Retire manual GitHub webhooks", {
       exact: false,
     })
   ).toBeVisible();
@@ -38,11 +40,11 @@ test("walks from manual webhook to app setup, then disconnects without removing 
   await expect(connect(page)).toBeDisabled();
 
   await page
-    .getByRole("button", { name: "Disable webhook", exact: true })
+    .getByRole("button", { name: "Retire webhook", exact: true })
     .click();
   await page
     .getByRole("dialog")
-    .getByRole("button", { name: "Disable webhook" })
+    .getByRole("button", { name: "Retire webhook" })
     .click();
   await expect(connect(page)).toBeEnabled();
   await connect(page).click();
@@ -82,7 +84,7 @@ test("walks from manual webhook to app setup, then disconnects without removing 
   ]);
   await expect(
     page.getByRole("button", { name: "Reconnect", exact: true })
-  ).toBeVisible();
+  ).toHaveCount(0);
   await page.getByRole("button", { name: "Add source" }).click();
   await expect(
     page.getByRole("button", { name: "GitHub webhook", exact: true })
@@ -93,6 +95,40 @@ test("walks from manual webhook to app setup, then disconnects without removing 
   await expect(
     appSection(page).getByText("3 repositories · Waiting for events")
   ).toBeVisible();
+});
+
+test("lets a workspace member retire a manual webhook from its detail page", async ({
+  page,
+}, testInfo) => {
+  await useGitHubSourcesFixture(page, { manualWebhook: true, member: true });
+  await page.goto("/sources");
+  const retire = page.getByRole("button", {
+    name: "Retire webhook",
+    exact: true,
+  });
+  await expect(retire).toBeVisible();
+  await expect(connect(page)).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Engineering events" }).click();
+  await expect(page).toHaveURL(manualSourcePath);
+  const headerRetire = page
+    .locator("header")
+    .filter({ has: retire })
+    .getByRole("button", { name: "Retire webhook", exact: true });
+  await expect(headerRetire).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath("manual-webhook-detail.png"),
+  });
+  await headerRetire.click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Retire webhook" })
+    .click();
+  await expect(page.getByText("Retired", { exact: true })).toBeVisible();
+  await expect(retire).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Send test event" })
+  ).toHaveCount(0);
 });
 
 test("shows paused state to members without admin actions, and reports approval without claiming success", async ({

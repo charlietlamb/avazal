@@ -2,6 +2,7 @@ import {
   githubAppConfig,
   verifyGithubInstallation,
 } from "@avazal/config/github-app";
+import { hasGithubInstallationAuthority } from "@avazal/config/github-installation-authority";
 import {
   exchangeGithubLedgerCode,
   githubLedgerAuthorizationUrl,
@@ -170,6 +171,11 @@ export const githubBrowserRoutes = ({ app, oauth }: Config) => {
       );
       if (grant.githubOwnerType === "Enterprise") {
         return finish("failed");
+      }
+      if (
+        !(yield* hasGithubInstallationAuthority(grant, token, app.apiOrigin))
+      ) {
+        return finish("owner");
       }
       const current = yield* actor;
       if (

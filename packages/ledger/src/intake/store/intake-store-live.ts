@@ -12,7 +12,11 @@ import { SourceId } from "../../schema/ids";
 import { hashedId } from "../../store/event-version";
 import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
-import { GithubAppActive, SourceQuotaReached } from "../intake-errors";
+import {
+  GithubAppActive,
+  GithubManualRetired,
+  SourceQuotaReached,
+} from "../intake-errors";
 import { IntakeLimits } from "../intake-limits";
 import { currentEventIds } from "../versions/current-event-ids";
 import {
@@ -129,9 +133,15 @@ export const IntakeStoreLive = Layer.effect(
             const updated = yield* storeCall(() =>
               updateSourceReplaying(db, { at, batchId, orgId, sourceId, patch })
             );
-            return updated === "github_app_active"
-              ? yield* githubAppActive
-              : updated;
+            if (updated === "github_app_active") {
+              return yield* githubAppActive;
+            }
+            if (updated === "github_manual_retired") {
+              return yield* new GithubManualRetired({
+                hint: "A retired manual GitHub webhook cannot be re-enabled.",
+              });
+            }
+            return updated;
           })
         ),
 

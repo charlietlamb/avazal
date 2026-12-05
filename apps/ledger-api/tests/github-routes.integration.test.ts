@@ -13,6 +13,8 @@ const KEY = generateKeyPairSync("rsa", { modulusLength: 2048 })
   .toString();
 const SECRET = "fixture-github-webhook-secret";
 const INSTALLATION = "123456";
+const ALL_REPOSITORIES = "123457";
+const PERSONAL = "123458";
 const OWNER = 67_890;
 const REPO = 101;
 const ADDED_REPO = 102;
@@ -31,10 +33,7 @@ const fake = async (request: Request) => {
   switch (pathname) {
     case "/login/oauth/access_token": {
       const code = new URLSearchParams(await request.text()).get("code");
-      return Response.json({
-        access_token:
-          code === "updated-scope" ? "updated-token" : "fixture-user-token",
-      });
+      return Response.json({ access_token: code });
     }
     case "/app/installations/654321":
       return Response.json({
@@ -44,23 +43,59 @@ const fake = async (request: Request) => {
         suspended_at: null,
       });
     case `/app/installations/${INSTALLATION}`:
+    case `/app/installations/${ALL_REPOSITORIES}`:
+    case `/app/installations/${PERSONAL}`:
       return Response.json({
         app_id: 42,
-        account: { id: OWNER, login: "example", type: "Organization" },
-        repository_selection: "selected",
+        account: {
+          id: OWNER,
+          login: "example",
+          type: pathname.endsWith(PERSONAL) ? "User" : "Organization",
+        },
+        repository_selection: pathname.endsWith(ALL_REPOSITORIES)
+          ? "all"
+          : "selected",
         suspended_at: null,
       });
+    case "/user":
+      return Response.json({
+        id:
+          request.headers.get("authorization") === "Bearer fixture-code"
+            ? OWNER
+            : OWNER + 1,
+      });
+    case "/user/memberships/orgs/example": {
+      const token = request.headers.get("authorization");
+      if (token === "Bearer members-forbidden") {
+        return new Response(null, { status: 403 });
+      }
+      return Response.json({
+        role: token === "Bearer repo-reader" ? "member" : "admin",
+        state: token === "Bearer pending-owner" ? "pending" : "active",
+        organization: {
+          id: token === "Bearer other-owner" ? OWNER + 1 : OWNER,
+        },
+      });
+    }
     case "/user/installations/654321/repositories":
+    case `/user/installations/${PERSONAL}/repositories`:
+    case `/user/installations/${ALL_REPOSITORIES}/repositories`:
     case `/user/installations/${INSTALLATION}/repositories`: {
       const token = request.headers.get("authorization");
       if (
-        token !== "Bearer updated-token" &&
-        token !== "Bearer fixture-user-token"
+        ![
+          "Bearer updated-scope",
+          "Bearer fixture-code",
+          "Bearer repo-reader",
+          "Bearer pending-owner",
+          "Bearer members-forbidden",
+          "Bearer other-owner",
+        ].some((fixture) => fixture === token)
       ) {
         return new Response(null, { status: 403 });
       }
       const repositories = (
-        token === "Bearer updated-token" ? [REPO, ADDED_REPO] : [REPO]
+        token === "Bearer updated-scope" ? [REPO, ADDED_REPO] : [REPO]
       ).map((id) => ({ id }));
       return Response.json({ total_count: repositories.length, repositories });
     }
@@ -158,11 +193,18 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
               send("/v1/github/status", json({}), cookie),
               ({ body }) => body.connections
             );
-          const finish = (id = INSTALLATION, cookie = org.cookie) =>
+          const finish = (
+            id = INSTALLATION,
+            cookie = org.cookie,
+            code = "fixture-code"
+          ) =>
             Effect.gen(function* () {
               const state = yield* start(cookie);
               return yield* navigate(
-                callback(nextState(yield* navigate(setup(state, id), cookie))),
+                callback(
+                  nextState(yield* navigate(setup(state, id), cookie)),
+                  `code=${code}`
+                ),
                 cookie
               );
             });
@@ -176,6 +218,31 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           expect(
             (yield* send("/v1/github/start", json({}), member.cookie)).status
           ).toBe(403);
+
+          const legacy = yield* send(
+            "/v1/sources.create",
+            json({ name: "Legacy GitHub", kind: "github" }),
+            org.cookie
+          );
+          expect(legacy.status).toBe(201);
+          const legacyPatch = (patch: object, cookie = org.cookie) =>
+            send(
+              "/v1/sources.update",
+              json({ id: legacy.body.id, ...patch }),
+              cookie
+            );
+          expect((yield* legacyPatch({ enabled: false })).body.enabled).toBe(
+            false
+          );
+          expect(
+            (yield* send("/v1/github/start", json({}), org.cookie)).status
+          ).toBe(409);
+          expect(
+            (yield* legacyPatch({ retire: true }, other.cookie)).status
+          ).toBe(404);
+          expect((yield* legacyPatch({ retire: true })).body.retired).toBe(
+            true
+          );
 
           const awaiting = yield* start();
           expect(
@@ -214,7 +281,25 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           );
           expect(yield* finish("999999")).toEndWith("?github=failed");
           expect(yield* finish("654321")).toEndWith("?github=failed");
+          for (const [installation, code] of [
+            [INSTALLATION, "repo-reader"],
+            [ALL_REPOSITORIES, "repo-reader"],
+            [INSTALLATION, "pending-owner"],
+            [INSTALLATION, "members-forbidden"],
+            [INSTALLATION, "other-owner"],
+            [PERSONAL, "repo-reader"],
+          ]) {
+            expect(yield* finish(installation, org.cookie, code)).toEndWith(
+              "?github=owner"
+            );
+          }
           expect(yield* status()).toEqual([]);
+          expect(yield* finish(PERSONAL, other.cookie)).toEndWith(
+            "?github=connected"
+          );
+          expect(yield* status(other.cookie)).toMatchObject([
+            { installationId: PERSONAL, repositories: 1, status: "waiting" },
+          ]);
           expect(yield* navigate(callback(step))).toEndWith(
             "?github=connected"
           );
@@ -222,7 +307,9 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           expect(yield* finish(INSTALLATION, other.cookie)).toEndWith(
             "?github=conflict"
           );
-          expect(yield* status(other.cookie)).toEqual([]);
+          expect(yield* status(other.cookie)).toMatchObject([
+            { installationId: PERSONAL, repositories: 1, status: "waiting" },
+          ]);
           expect(yield* finish()).toEndWith("?github=connected");
           expect(yield* status()).toMatchObject([
             {
@@ -231,6 +318,17 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
               manageUrl: `https://github.com/organizations/example/settings/installations/${INSTALLATION}`,
             },
           ]);
+
+          const overlapping = yield* send(
+            "/v1/sources.create",
+            json({ name: "Overlapping GitHub", kind: "github" }),
+            org.cookie
+          );
+          expect([overlapping.status, overlapping.body._tag]).toEqual([
+            409,
+            "GithubAppActive",
+          ]);
+          expect((yield* legacyPatch({ enabled: true })).status).toBe(409);
 
           const deliver = (
             repo = REPO,
@@ -293,6 +391,17 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           expect(yield* deliveries()).toHaveLength(1);
           expect((yield* reverify(member.cookie)).status).toBe(403);
           expect((yield* reverify(other.cookie)).status).toBe(404);
+          expect(
+            yield* navigate(
+              callback(
+                nextState((yield* reverify()).body.url),
+                "code=repo-reader"
+              )
+            )
+          ).toEndWith("?github=owner");
+          expect(yield* status()).toMatchObject([
+            { repositories: 0, status: "paused" },
+          ]);
           const refreshed = yield* reverify();
           expect(refreshed.status).toBe(200);
           const authorization = new URL(refreshed.body.url);

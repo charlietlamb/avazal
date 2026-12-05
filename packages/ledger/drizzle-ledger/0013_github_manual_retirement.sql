@@ -1,0 +1,2 @@
+ALTER TABLE "ledger"."sources" ADD COLUMN "retired_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "ledger"."sources" ADD CONSTRAINT "sources_manual_github_retirement" CHECK ("ledger"."sources"."retired_at" is null or ("ledger"."sources"."kind" = 'github' and not "ledger"."sources"."enabled"));

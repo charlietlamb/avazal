@@ -9,8 +9,9 @@ const MESSAGES = {
     "GitHub setup is waiting for an organization owner to approve the installation.",
   cancelled: "GitHub setup was cancelled.",
   failed: "GitHub setup couldn’t be verified. Try connecting again.",
-  manual:
-    "Disable enabled manual GitHub webhooks before connecting the GitHub App.",
+  manual: "Retire manual GitHub webhooks before connecting the GitHub App.",
+  owner:
+    "Ask the GitHub account owner or a GitHub organization owner to connect this installation.",
   conflict: "This GitHub installation is already linked to another workspace.",
 } satisfies Record<NonNullable<SourcesSearch["github"]>, string>;
 

@@ -58,7 +58,7 @@ const RECEIVED = sql`exists(select 1 from ledger.deliveries d
 
 export const publicSource = sql`kind = any(${textArray(SourceKind.literals)})`;
 
-const SOURCE_COLUMNS = sql`ledger.sources.id, kind, name, enabled, mapping, created_by,
+const SOURCE_COLUMNS = sql`ledger.sources.id, kind, name, enabled, retired_at is not null as retired, mapping, created_by,
   ${microsOf(sql`created_at`)} as created_micros, ${RECEIVED} as received`;
 
 export const readSourceSummary = (

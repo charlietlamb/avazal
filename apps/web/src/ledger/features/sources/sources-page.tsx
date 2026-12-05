@@ -24,8 +24,8 @@ export function SourcesPage() {
   const connections = github.data?.connections ?? [];
   const activeInstallation = connections.some(isActiveInstallation);
   const manualBlocked = github.data === undefined || activeInstallation;
-  const enabledWebhook = sources.items.some(
-    (source) => source.kind === "github" && source.enabled
+  const unretiredWebhook = sources.items.some(
+    (source) => source.kind === "github" && !source.retired
   );
   const connect = manager && github.data?.configured;
   let githubMessage = "No GitHub installations";
@@ -35,9 +35,8 @@ export function SourcesPage() {
     githubMessage = "Couldn’t check GitHub App status.";
   } else if (!github.data?.configured) {
     githubMessage = "GitHub App setup isn’t available.";
-  } else if (enabledWebhook) {
-    githubMessage =
-      "Disable enabled manual GitHub webhooks before connecting the app.";
+  } else if (unretiredWebhook) {
+    githubMessage = "Retire manual GitHub webhooks before connecting the app.";
   } else if (connections.length > 0) {
     githubMessage = activeInstallation
       ? plural(connections.length, "installation")
@@ -46,7 +45,6 @@ export function SourcesPage() {
     githubMessage = "A workspace admin can connect GitHub.";
   }
   const actions = {
-    canDisableGitHub: manager && !showsSampleData,
     manualBlocked,
   };
 
@@ -57,7 +55,7 @@ export function SourcesPage() {
       </Panel.Header>
       <SourcesToolbar>
         {connect ? (
-          <GitHubConnectButton blocked={enabledWebhook || github.isError} />
+          <GitHubConnectButton blocked={unretiredWebhook || github.isError} />
         ) : null}
       </SourcesToolbar>
       <div className="flex min-h-0 grow basis-0 flex-col overflow-y-auto px-3 pt-3 sm:px-6">
@@ -66,7 +64,7 @@ export function SourcesPage() {
           <GitHubAppSection
             canReverify={
               github.data?.configured === true &&
-              !enabledWebhook &&
+              !unretiredWebhook &&
               !github.isError
             }
             connections={connections}

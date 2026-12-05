@@ -42,3 +42,9 @@ export class GithubAppActive extends Schema.TaggedError<GithubAppActive>()(
   { hint: Schema.String },
   HttpApiSchema.annotations({ status: 409 })
 ) {}
+
+export class GithubManualRetired extends Schema.TaggedError<GithubManualRetired>()(
+  "GithubManualRetired",
+  { hint: Schema.String },
+  HttpApiSchema.annotations({ status: 409 })
+) {}

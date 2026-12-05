@@ -79,12 +79,23 @@ export async function useGitHubSourcesFixture(
   await page.route(`${API}/sources.list`, (route) =>
     route.fulfill({ json: { items: webhook ? [webhook] : [] } })
   );
+  await page.route(`${API}/sources.get`, (route) =>
+    webhook ? route.fulfill({ json: webhook }) : route.fulfill({ status: 404 })
+  );
+  await page.route(`${API}/deliveries.list`, (route) =>
+    route.fulfill({ json: { items: [] } })
+  );
   await page.route(`${API}/sources.update`, async (route) => {
-    if (!webhook || route.request().postDataJSON().enabled !== false) {
+    if (!webhook || route.request().postDataJSON().retire !== true) {
       await route.fulfill({ status: 400, json: {} });
       return;
     }
-    webhook = { ...webhook, status: "disconnected", enabled: false };
+    webhook = {
+      ...webhook,
+      status: "disconnected",
+      enabled: false,
+      retired: true,
+    };
     await route.fulfill({ json: webhook });
   });
   if (member) {

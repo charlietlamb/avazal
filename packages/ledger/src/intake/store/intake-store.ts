@@ -9,7 +9,11 @@ import type { StoreUnavailable } from "../../schema/errors";
 import type { OrganizationId, SourceId } from "../../schema/ids";
 import type { Mapping } from "../../sources/generic/mapping";
 import type { DoorResult, NewDelivery, StoredPayload } from "../delivery";
-import type { GithubAppActive, SourceQuotaReached } from "../intake-errors";
+import type {
+  GithubAppActive,
+  GithubManualRetired,
+  SourceQuotaReached,
+} from "../intake-errors";
 import type { ClaimedRow, Finished, Output } from "./delivery-claims";
 import type { DeliveryPage, DeliveryQuery } from "./delivery-listing";
 import type { LastEvent } from "./last-events";
@@ -50,7 +54,10 @@ export class IntakeStore extends Context.Tag("@avazal/ledger/IntakeStore")<
       orgId: string,
       sourceId: string,
       patch: SourcePatch
-    ) => Effect.Effect<boolean, StoreUnavailable | GithubAppActive>;
+    ) => Effect.Effect<
+      boolean,
+      StoreUnavailable | GithubAppActive | GithubManualRetired
+    >;
     readonly rotateSecret: (
       orgId: string,
       sourceId: string,

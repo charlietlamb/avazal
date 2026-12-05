@@ -6,6 +6,7 @@ import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Duration, Effect, Schedule } from "effect";
+import { Admin } from "./support/auth-tables";
 import {
   API,
   client,
@@ -79,7 +80,7 @@ const signedIn = (email: string) =>
           return withKey(send, created.body.secret);
         }
       );
-    return { send, keyOf };
+    return { send, keyOf, ...session };
   });
 
 const settled = <A>(poll: Effect.Effect<A>, done: (value: A) => boolean) =>
@@ -205,10 +206,18 @@ it.live(Harness, 120_000)("intake routes", (it) => {
   );
 
   it.effect(
-    "a github source takes a signed push through the door and maps a commit per pushed sha",
+    "retires a manual GitHub webhook without hiding mapped commits or accepting more work",
     () =>
       Effect.gen(function* () {
-        const { send, keyOf } = yield* signedIn("github@ledger.test");
+        const { send, keyOf, cookie, userId } =
+          yield* signedIn("github@ledger.test");
+        const reader = yield* keyOf(["ledger:read"]);
+        const admin = yield* Admin;
+        yield* Effect.promise(() =>
+          admin.execute(
+            sql`update public.member set role = 'member' where user_id = ${userId}`
+          )
+        );
         const writer = yield* keyOf(["ledger:read", "ledger:write"]);
         const created = yield* writer("sources.create", {
           name: "acme/shop",
@@ -217,24 +226,23 @@ it.live(Harness, 120_000)("intake routes", (it) => {
         expect(created.status).toBe(201);
         const path = `/webhooks/in/${created.body.id}`;
         const body = JSON.stringify(push);
-        const delivery = (signature: string) => ({
+        const delivery = (
+          signature: string,
+          id = "manual-before-retirement"
+        ) => ({
           method: "POST",
           headers: {
             "content-type": "application/json",
             "x-github-event": "push",
-            "x-github-delivery": "5f0c9f0e-6a64-4a7f-9d2b-0b8f2f7a1c01",
+            "x-github-delivery": id,
             "x-hub-signature-256": signature,
           },
           body,
         });
         const forged = yield* send(path, delivery("sha256=00"));
         expect(forged.status).toBe(401);
-        const accepted = yield* send(
-          path,
-          delivery(
-            `sha256=${createHmac("sha256", created.body.secret).update(body).digest("hex")}`
-          )
-        );
+        const signature = `sha256=${createHmac("sha256", created.body.secret).update(body).digest("hex")}`;
+        const accepted = yield* send(path, delivery(signature));
         expect(accepted.status).toBe(202);
         const mapped = yield* settled(
           Effect.map(
@@ -244,6 +252,50 @@ it.live(Harness, 120_000)("intake routes", (it) => {
           (item) => item?.state === "done"
         );
         expect(mapped.eventIds).toHaveLength(push.commits.length);
+        const patch = { id: created.body.id, retire: true };
+        expect((yield* reader("sources.update", patch)).status).toBe(403);
+        const db = yield* LedgerDatabase;
+        yield* Effect.promise(() =>
+          db.execute(sql`insert into ledger.deliveries (
+            org_id, id, source_id, key_scope, generation, received_at, state, lease_token, lease_until
+          ) select org_id, 'leased_before_retirement', source_id, key_scope, generation, now(),
+            'leased', 'in-flight', now() + interval '1 hour'
+          from ledger.deliveries where id = ${accepted.body.deliveryId}`)
+        );
+        const retired = yield* send("/v1/sources.update", json(patch), cookie);
+        expect(retired.status).toBe(200);
+        expect(retired.body).toMatchObject({ enabled: false, retired: true });
+        const reopened = yield* send(
+          "/v1/sources.update",
+          json({ id: created.body.id, enabled: true }),
+          cookie
+        );
+        expect([reopened.status, reopened.body._tag]).toEqual([
+          409,
+          "GithubManualRetired",
+        ]);
+        const dropped = yield* send(
+          path,
+          delivery(signature, "manual-after-retirement")
+        );
+        expect(dropped.body).toEqual({});
+        const deliveries = yield* writer("deliveries.list", {
+          sourceId: created.body.id,
+        });
+        expect(deliveries.body.items).toHaveLength(2);
+        expect(deliveries.body.items).toContainEqual(
+          expect.objectContaining({
+            state: "failed",
+            reason: "stale_generation",
+          })
+        );
+        expect(deliveries.body.items).toContainEqual(
+          expect.objectContaining({ state: "done", eventIds: mapped.eventIds })
+        );
+        const history = yield* writer("events.search", {});
+        expect(
+          history.body.items.map(({ id }: { id: string }) => id).sort()
+        ).toEqual([...mapped.eventIds].sort());
       })
   );
 
