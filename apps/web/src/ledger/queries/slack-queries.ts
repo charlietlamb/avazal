@@ -11,7 +11,7 @@ const slackKey = ["ledger", "slack"] as const;
 
 async function postSlack(
   path: string,
-  body: Record<string, string | boolean | undefined>,
+  body: Record<string, string | readonly string[] | undefined>,
   signal?: AbortSignal
 ) {
   const response = await fetch(`/api/ledger/v1/${path}`, {
@@ -54,20 +54,10 @@ export const slackChannelsOptions = (sourceId: string) =>
       showsSampleData ? { items: [] } : listChannels(sourceId, signal),
   });
 
-export interface SlackChannelChoice {
-  readonly channel: string;
-  readonly name: string;
-  readonly selected: boolean;
-}
-
-export const setSlackChannelMutation = (sourceId: string) =>
+export const saveSlackChannelsMutation = (sourceId: string) =>
   mutationOptions({
-    mutationKey: [...slackKey, "channels", sourceId, "set"],
-    mutationFn: async ({ channel, selected }: SlackChannelChoice) => {
-      await postSlack("sources.slack.channels.set", {
-        sourceId,
-        channel,
-        selected,
-      });
+    mutationKey: [...slackKey, "channels", sourceId, "save"],
+    mutationFn: async (channels: readonly string[]) => {
+      await postSlack("sources.slack.channels.save", { sourceId, channels });
     },
   });

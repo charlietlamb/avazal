@@ -6,15 +6,44 @@ import { linear } from "../../../intake/schemes/linear";
 import type { RawDelivery } from "../../../intake/schemes/scheme";
 import { IntakeStore } from "../../../intake/store/intake-store";
 import { LINEAR_MAPPERS } from "../linear-mappers";
-import { linearBinding, revokeLinear } from "./linear-connections";
+import { revokeLinear } from "./linear-connections";
+import { linearTarget, type TeamScope } from "./linear-teams";
 
+const Loose = <A, I>(schema: Schema.Schema<A, I>) =>
+  Schema.optional(Schema.NullOr(schema));
+const Keyed = Schema.Struct({
+  teamId: Loose(Schema.String),
+  identifier: Loose(Schema.String),
+});
 const Payload = Schema.parseJson(
   Schema.Struct({
     type: Schema.String,
     action: Schema.String,
     organizationId: Schema.String,
+    data: Loose(
+      Schema.Struct({
+        ...Keyed.fields,
+        teamIds: Loose(Schema.Array(Schema.String)),
+        team: Loose(Schema.Struct({ key: Schema.String })),
+        issue: Loose(Keyed),
+      })
+    ),
   })
 );
+
+const keyOf = (identifier: string | null | undefined) =>
+  identifier?.split("-")[0];
+
+const scopeOf = (data: (typeof Payload.Type)["data"]): TeamScope => ({
+  teamIds: [data?.teamId, data?.issue?.teamId, ...(data?.teamIds ?? [])].filter(
+    (id): id is string => typeof id === "string"
+  ),
+  keys: [
+    keyOf(data?.identifier),
+    keyOf(data?.issue?.identifier),
+    data?.team?.key,
+  ].filter((key): key is string => typeof key === "string"),
+});
 const decode = Schema.decodeUnknownOption(Payload);
 const decoder = new TextDecoder();
 
@@ -34,6 +63,7 @@ export const makeLinearDoor = (secret: Redacted.Redacted<string>) =>
           return;
         }
         const { type, action, organizationId } = data.value;
+        const scope = scopeOf(data.value.data);
         if (type === "OAuthApp" && action === "revoked") {
           yield* revokeLinear(db, organizationId);
           return;
@@ -41,14 +71,15 @@ export const makeLinearDoor = (secret: Redacted.Redacted<string>) =>
         if (!LINEAR_MAPPERS.has(type)) {
           return;
         }
-        const binding = yield* linearBinding(db, organizationId);
+        const binding = yield* linearTarget(db, organizationId, scope);
         if (Option.isNone(binding)) {
           return;
         }
-        const { org_id, source_id } = binding.value;
+        const { org_id, source_id, team_id } = binding.value;
         yield* rate.take(org_id, DOOR_CHARGE);
         return yield* intake.store(org_id, {
           sourceId: source_id,
+          target: team_id,
           deliveryKey,
           payload: {
             body,

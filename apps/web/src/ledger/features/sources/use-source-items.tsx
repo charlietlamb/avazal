@@ -4,7 +4,10 @@ import {
   type GitHubConnection,
   isActiveInstallation,
 } from "@/ledger/api/contract/github";
-import type { LinearConnection } from "@/ledger/api/contract/linear";
+import {
+  isActiveLinear,
+  type LinearConnection,
+} from "@/ledger/api/contract/linear";
 import type { Source } from "@/ledger/api/contract/source";
 import {
   GITHUB_STATUS,
@@ -42,6 +45,12 @@ const linearItem = (connection: LinearConnection): SourceItem => ({
   detail: "Linear",
   id: `linear:${connection.organizationId}`,
   kind: "linear",
+  link: isActiveLinear(connection)
+    ? {
+        to: "/sources/linear/$organizationId",
+        params: { organizationId: connection.organizationId },
+      }
+    : undefined,
   name: connection.name,
   status: LINEAR_STATUS[connection.status].status,
   statusLabel: LINEAR_STATUS[connection.status].label,

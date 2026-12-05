@@ -95,7 +95,9 @@ const callbackRoute = Effect.gen(function* () {
       orgId: caller.value.orgId,
       userId: caller.value.principal,
     });
-    return land(`/sources/${encodeURIComponent(installed.sourceId)}`);
+    return land(
+      `/sources?${new URLSearchParams({ slack: "connected", source: installed.sourceId })}`
+    );
   }).pipe(
     Effect.catchTag("WorkspaceClaimed", () =>
       Effect.succeed(finish("conflict"))

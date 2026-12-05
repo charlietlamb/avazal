@@ -36,6 +36,7 @@ const TABLES = [
   "identity_log",
   "keys",
   "linear_installs",
+  "linear_teams",
   "link_jobs",
   "link_log",
   "match_queue",

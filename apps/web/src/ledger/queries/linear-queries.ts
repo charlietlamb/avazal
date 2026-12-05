@@ -1,6 +1,6 @@
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 import { Schema } from "effect";
-import { LinearStatus } from "@/ledger/api/contract/linear";
+import { LinearStatus, LinearTeamPage } from "@/ledger/api/contract/linear";
 import { showsSampleData } from "@/ledger/api/ledger";
 
 const linearKey = ["ledger", "linear"] as const;
@@ -8,11 +8,15 @@ const linearKey = ["ledger", "linear"] as const;
 export const LINEAR_CONNECT_PATH = "/api/ledger/linear/connect";
 
 async function postLinear(
-  action: "status" | "disconnect",
-  body: Record<string, string> = {},
+  action:
+    | "linear/status"
+    | "linear/disconnect"
+    | "sources.linear.teams.list"
+    | "sources.linear.teams.save",
+  body: Record<string, string | readonly string[]> = {},
   signal?: AbortSignal
 ) {
-  const response = await fetch(`/api/ledger/v1/linear/${action}`, {
+  const response = await fetch(`/api/ledger/v1/${action}`, {
     method: "POST",
     credentials: "same-origin",
     headers: { "content-type": "application/json" },
@@ -32,7 +36,7 @@ export const linearStatusOptions = () =>
       if (showsSampleData) {
         return { configured: false, connections: [] };
       }
-      const response = await postLinear("status", {}, signal);
+      const response = await postLinear("linear/status", {}, signal);
       return Schema.decodeUnknownSync(LinearStatus)(await response.json());
     },
     retry: false,
@@ -42,6 +46,30 @@ export const linearStatusOptions = () =>
 export const disconnectLinearMutation = () =>
   mutationOptions({
     mutationFn: async (organizationId: string) => {
-      await postLinear("disconnect", { organizationId });
+      await postLinear("linear/disconnect", { organizationId });
+    },
+  });
+
+export const linearTeamsOptions = (organizationId: string) =>
+  queryOptions({
+    queryKey: [...linearKey, "teams", organizationId],
+    queryFn: async ({ signal }) => {
+      const response = await postLinear(
+        "sources.linear.teams.list",
+        { organizationId },
+        signal
+      );
+      return Schema.decodeUnknownSync(LinearTeamPage)(await response.json());
+    },
+  });
+
+export const saveLinearTeamsMutation = (organizationId: string) =>
+  mutationOptions({
+    mutationKey: [...linearKey, "teams", organizationId, "save"],
+    mutationFn: async (teamIds: readonly string[]) => {
+      await postLinear("sources.linear.teams.save", {
+        organizationId,
+        teamIds,
+      });
     },
   });

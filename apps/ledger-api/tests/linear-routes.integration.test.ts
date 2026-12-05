@@ -13,6 +13,8 @@ import { client, Harness, json, workspaceSession } from "./support/harness";
 const SECRET = "fixture-linear-webhook-secret";
 const ORGANIZATION = "6f1c3a52-8f6e-4c43-9e1e-2b8c1f0d4a11";
 const VIEWER = "1b0f4a6e-2d6c-4e1a-8f7a-5c2e9d3b7a01";
+const ENG = "team-eng";
+const OPS = "team-ops";
 const CALLBACK = "/api/ledger/auth/oauth2/callback/linear-ledger";
 const SETUP = "/api/ledger/linear/setup";
 
@@ -27,6 +29,12 @@ const fake = async (request: Request) => {
       data: {
         viewer: { id: VIEWER, name: "Ada" },
         organization: { id: ORGANIZATION, name: "Acme", urlKey: "acme" },
+        teams: {
+          nodes: [
+            { id: ENG, key: "ENG", name: "Engineering", issueCount: 142 },
+            { id: OPS, key: "OPS", name: "Operations", issueCount: 9 },
+          ],
+        },
       },
     });
   }
@@ -76,6 +84,7 @@ const issueCreated = {
     createdAt: "2026-12-05T10:00:00.000Z",
     updatedAt: "2026-12-05T10:00:00.000Z",
     state: { name: "Todo", type: "unstarted" },
+    teamId: ENG,
     team: { key: "ENG" },
   },
 };
@@ -154,7 +163,9 @@ it.live(Harness, 120_000)("Ledger Linear connector", (test) => {
           expect(
             (yield* navigate(`${setup.pathname}${setup.search}`, org.cookie))
               .location
-          ).toBe("https://www.avazal.com/sources?linear=connected");
+          ).toBe(
+            `https://www.avazal.com/sources?linear=connected&organization=${ORGANIZATION}`
+          );
 
           expect(yield* status()).toEqual({
             configured: true,
@@ -164,6 +175,30 @@ it.live(Harness, 120_000)("Ledger Linear connector", (test) => {
                 name: "Acme",
                 urlKey: "acme",
                 status: "waiting",
+              },
+            ],
+          });
+          const teams = (cookie = org.cookie) =>
+            send(
+              "/v1/sources.linear.teams.list",
+              json({ organizationId: ORGANIZATION }),
+              cookie
+            );
+          expect((yield* teams()).body).toEqual({
+            items: [
+              {
+                id: ENG,
+                key: "ENG",
+                name: "Engineering",
+                issueCount: 142,
+                selected: false,
+              },
+              {
+                id: OPS,
+                key: "OPS",
+                name: "Operations",
+                issueCount: 9,
+                selected: false,
               },
             ],
           });
@@ -192,6 +227,49 @@ it.live(Harness, 120_000)("Ledger Linear connector", (test) => {
               signed("forged", issueCreated, "wrong")
             )).status
           ).toBe(401);
+          const deliveries = () =>
+            Effect.map(
+              Effect.promise(() =>
+                db.execute(
+                  sql`select id from ledger.deliveries where org_id = ${org.orgId}`
+                )
+              ),
+              ({ rows }) => rows
+            );
+          expect(
+            (yield* send("/linear/events", signed("unpicked", issueCreated)))
+              .status
+          ).toBe(202);
+          expect(yield* deliveries()).toHaveLength(0);
+          const choose = (teamIds: string[], cookie = org.cookie) =>
+            send(
+              "/v1/sources.linear.teams.save",
+              json({ organizationId: ORGANIZATION, teamIds }),
+              cookie
+            );
+          expect((yield* choose([ENG], member.cookie)).status).toBe(403);
+          expect((yield* choose([OPS])).status).toBe(204);
+          expect((yield* choose([ENG, "team-unknown"])).status).toBe(204);
+          expect(
+            (yield* teams()).body.items.map(
+              (team: { selected: boolean }) => team.selected
+            )
+          ).toEqual([true, false]);
+          expect(
+            (yield* send(
+              "/linear/events",
+              signed("other-team", {
+                ...issueCreated,
+                data: {
+                  ...issueCreated.data,
+                  identifier: "OPS-3",
+                  teamId: OPS,
+                  team: { key: "OPS" },
+                },
+              })
+            )).status
+          ).toBe(202);
+          expect(yield* deliveries()).toHaveLength(0);
           expect(
             (yield* send("/linear/events", signed("first", issueCreated)))
               .status
@@ -240,12 +318,7 @@ it.live(Harness, 120_000)("Ledger Linear connector", (test) => {
               })
             )).status
           ).toBe(202);
-          const { rows: deliveries } = yield* Effect.promise(() =>
-            db.execute(
-              sql`select id from ledger.deliveries where org_id = ${org.orgId}`
-            )
-          );
-          expect(deliveries).toHaveLength(1);
+          expect(yield* deliveries()).toHaveLength(1);
         })
       )
   );
