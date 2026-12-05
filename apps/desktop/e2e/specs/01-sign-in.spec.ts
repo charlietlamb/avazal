@@ -6,7 +6,7 @@ import {
   signInDesktop,
 } from "../desktop";
 
-const APP_URL = /^app:\/\/avazal\//;
+const WORKSPACE_HOME = "app://avazal/w";
 
 let desktop: Desktop;
 
@@ -20,8 +20,10 @@ test.afterEach(async () => {
 
 test("the window is hardened and served from the app protocol", async () => {
   const { window } = desktop;
-  await expect(window.locator("h1")).toBeVisible();
-  expect(window.url()).toMatch(APP_URL);
+  await expect(window).toHaveURL(WORKSPACE_HOME);
+  await expect(
+    window.getByRole("button", { name: "Sign in with Google" })
+  ).toBeVisible();
   expect(
     await window.evaluate(() =>
       document.documentElement.hasAttribute("data-desktop")
@@ -33,6 +35,15 @@ test("the window is hardened and served from the app protocol", async () => {
       process: typeof (window as { process?: unknown }).process,
     }))
   ).toEqual({ require: "undefined", process: "undefined" });
+});
+
+test("the app root redirects to Workspace", async () => {
+  const { window } = desktop;
+  await window.goto("app://avazal/");
+  await expect(window).toHaveURL(WORKSPACE_HOME);
+  await expect(
+    window.getByRole("button", { name: "Sign in with Google" })
+  ).toBeVisible();
 });
 
 test("signs in through the browser handoff and streams live mail", async ({
@@ -94,5 +105,5 @@ test("an open link reopens a closed window at its path", async () => {
         windows: BrowserWindow.getAllWindows().length,
       }))
     )
-    .toEqual({ loaded: ["app://avazal/settings"], windows: 1 });
+    .toEqual({ loaded: ["app://avazal/w/settings"], windows: 1 });
 });
