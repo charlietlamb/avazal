@@ -11,23 +11,40 @@ const SIGN_IN = (
   />
 );
 
+type Session = SessionResult["session"];
+
+interface LiveSession {
+  readonly data: unknown;
+  readonly isPending: boolean;
+}
+
+export const dashboardView = (session: Session, live: LiveSession) => {
+  if (session === "signedOut") {
+    return "signedOut";
+  }
+  const confirmed =
+    Boolean(live.data) ||
+    (live.isPending && (session === "signedIn" || session === "waitlisted"));
+  if (!confirmed) {
+    return "signedOut";
+  }
+  return session === "waitlisted" ? "waitlisted" : "dashboard";
+};
+
 export function DashboardGate({
   children,
   session,
   signedOut = SIGN_IN,
 }: {
   readonly children: ReactNode;
-  readonly session: SessionResult["session"];
+  readonly session: Session;
   readonly signedOut?: ReactNode;
 }) {
-  const live = authClient.useSession();
-  const confirmed =
-    Boolean(live.data) ||
-    (live.isPending && (session === "signedIn" || session === "waitlisted"));
-  if (!confirmed) {
+  const view = dashboardView(session, authClient.useSession());
+  if (view === "signedOut") {
     return signedOut;
   }
-  if (session === "waitlisted") {
+  if (view === "waitlisted") {
     return <Waitlist />;
   }
   return children;

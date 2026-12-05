@@ -126,7 +126,7 @@ const settingsNavigation = ([id, title]: (typeof SETTINGS)[number]) => {
   return {
     name: `settings → ${id}`,
     setup: (page) => open(page, from, "main h1"),
-    act: (page) => settingsLink(page, `/settings/${id}`),
+    act: (page) => settingsLink(page, `/w/settings/${id}`),
     target: { selector: "main h1", text: title },
   } satisfies Interaction;
 };

@@ -3,6 +3,8 @@ import { signInWithTestOrg } from "../support";
 
 const LOADED = 60_000;
 
+const SIGN_IN_FAILED = /sign-in didn.t finish/i;
+
 const dashboardHeading = (page: Page, name: string) =>
   page.getByRole("heading", { level: 1, name, exact: true });
 
@@ -41,6 +43,22 @@ test.describe("signed in", () => {
       timeout: LOADED,
     });
     await expect(page).toHaveURL((url) => url.pathname === "/");
+  });
+
+  test("a sign-in error on / is shown and cleared even with a live session", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(dashboardHeading(page, "Log")).toBeVisible({
+      timeout: LOADED,
+    });
+    await page.goto("/?error=state_mismatch");
+    await expect(page.getByText(SIGN_IN_FAILED)).toBeVisible({
+      timeout: LOADED,
+    });
+    await expect(page).toHaveURL(
+      (url) => !url.searchParams.has("error") && url.pathname === "/"
+    );
   });
 
   test("the sidebar reaches every dashboard page and the Workspace", async ({
