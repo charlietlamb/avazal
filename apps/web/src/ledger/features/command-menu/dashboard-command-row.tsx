@@ -21,9 +21,8 @@ export function DashboardCommandRow({
   return (
     <CommandItem
       className={PALETTE_ITEM}
-      keywords={[command.label, command.hint ?? ""]}
       onSelect={onSelect}
-      value={command.key}
+      value={`${command.label} ${command.hint ?? ""} ${command.key}`}
     >
       <Icon className={PALETTE_ICON} glyph={command.glyph} size={15} />
       <span

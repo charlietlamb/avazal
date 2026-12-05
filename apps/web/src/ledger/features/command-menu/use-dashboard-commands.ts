@@ -25,7 +25,7 @@ export interface DashboardCommand {
   readonly run: () => unknown;
 }
 
-export interface DashboardCommandGroup {
+interface DashboardCommandGroup {
   readonly heading: string;
   readonly items: readonly DashboardCommand[];
 }

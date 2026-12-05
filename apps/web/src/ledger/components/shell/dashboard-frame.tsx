@@ -26,10 +26,9 @@ export function DashboardFrame({
       defaultWidth={SIDEBAR_WIDTH}
       onLayoutChanged={onLayoutChanged}
     >
-      <DashboardCommandMenu>
-        <Sidebar>{nav}</Sidebar>
-        <DashboardMain>{children}</DashboardMain>
-      </DashboardCommandMenu>
+      <Sidebar>{nav}</Sidebar>
+      <DashboardMain>{children}</DashboardMain>
+      <DashboardCommandMenu />
     </SidebarProvider>
   );
 }

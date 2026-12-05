@@ -1,29 +1,25 @@
 import { CommandDialog } from "@avazal/ui/components/ui/dialog/command-dialog";
 import { PALETTE_DIALOG } from "@avazal/ui/lib/popup";
-import { type ReactNode, useCallback, useState } from "react";
 import { DashboardCommandList } from "@/ledger/features/command-menu/dashboard-command-list";
-import { DashboardMenuContext } from "@/ledger/features/command-menu/dashboard-menu-context";
+import {
+  setDashboardMenuOpen,
+  useDashboardMenuOpen,
+} from "@/ledger/features/command-menu/dashboard-menu-store";
 import { useDashboardMenuKey } from "@/ledger/features/command-menu/use-dashboard-menu-key";
 
-export function DashboardCommandMenu({
-  children,
-}: {
-  readonly children: ReactNode;
-}) {
-  const [open, setOpen] = useState(false);
-  useDashboardMenuKey(useCallback(() => setOpen((shown) => !shown), []));
+const close = () => setDashboardMenuOpen(false);
+
+export function DashboardCommandMenu() {
+  useDashboardMenuKey();
   return (
-    <DashboardMenuContext value={setOpen}>
-      {children}
-      <CommandDialog
-        className={PALETTE_DIALOG}
-        description="Jump to a page or chain, or search events"
-        onOpenChange={setOpen}
-        open={open}
-        title="Command menu"
-      >
-        <DashboardCommandList onClose={() => setOpen(false)} />
-      </CommandDialog>
-    </DashboardMenuContext>
+    <CommandDialog
+      className={PALETTE_DIALOG}
+      description="Jump to a page or chain, or search events"
+      onOpenChange={setDashboardMenuOpen}
+      open={useDashboardMenuOpen()}
+      title="Command menu"
+    >
+      <DashboardCommandList onClose={close} />
+    </CommandDialog>
   );
 }
