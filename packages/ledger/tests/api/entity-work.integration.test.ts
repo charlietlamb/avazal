@@ -1,0 +1,118 @@
+import { expect } from "bun:test";
+import { it } from "@avazal/testing/effect-test";
+import { sql } from "drizzle-orm";
+import { Effect } from "effect";
+import {
+  entitiesApi,
+  notFound,
+  opened,
+  SECONDARY,
+  SOURCE,
+  write,
+} from "../support/entities-api";
+import { moveMember, openWork, workId } from "../support/graph";
+import { note } from "../support/notes";
+import { assertLinks, linkLayer } from "../support/test-links";
+import { atNextSeq, setSourceEnabled } from "../support/test-store";
+
+it.live(linkLayer)("entities.get work", (test) => {
+  test.effect(
+    "preserves a merged work reference while its old anchor is visible",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_entity_merged_work";
+        const get = yield* entitiesApi;
+        const anchor = { kind: "subject" as const, id: "ticket:ENG-8" };
+        const destination = "pr:acme/app:8";
+        const old = { kind: "work" as const, id: workId("b") };
+        const target = { kind: "work" as const, id: workId("a") };
+        const receipt = yield* write(
+          org,
+          SECONDARY,
+          note(1, { subject: anchor.id })
+        );
+        yield* write(org, SOURCE, note(2, { subject: destination }));
+        yield* openWork(org, old.id, [anchor.id]);
+        yield* openWork(org, target.id, [destination]);
+        yield* moveMember(org, anchor.id, target.id);
+        yield* atNextSeq(org, () => [
+          sql`update ledger.work_items set state = 'merged', merged_into = ${target.id}
+          where org_id = ${org} and id = ${old.id}`,
+        ]);
+
+        const merged = opened(yield* get(org, old));
+        expect(merged.entity).toMatchObject({
+          ref: old,
+          anchor,
+          mergedInto: target.id,
+        });
+        expect(merged.evidence).toMatchObject([{ ref: receipt }]);
+        yield* setSourceEnabled(org, SECONDARY, false);
+        expect(yield* get(org, old)).toEqual(notFound);
+        expect(opened(yield* get(org, target)).entity.ref).toEqual(target);
+      }).pipe(Effect.scoped)
+  );
+
+  test.effect(
+    "does not elevate evidence reached only through an auto member",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_entity_work_overlay";
+        const get = yield* entitiesApi;
+        const subject = { kind: "subject" as const, id: "ticket:ENG-1" };
+        const event = yield* write(
+          org,
+          SOURCE,
+          note(1, { subject: subject.id, occurredAt: "2026-11-01T00:00:00Z" })
+        );
+        const work = { kind: "work" as const, id: workId("a") };
+        yield* openWork(org, work.id, [subject.id]);
+        const deploy = "github:acme/app/deployments/1";
+        const autoOnly = yield* write(
+          org,
+          SOURCE,
+          note(2, {
+            subject: deploy,
+            title: "Deployment succeeded",
+            type: "github.deployment.succeeded",
+            occurredAt: "2026-11-02T00:00:00Z",
+          })
+        );
+        yield* atNextSeq(org, (seq) => [
+          sql`insert into ledger.work_members (org_id, subject, work_id, kind, seq)
+            values (${org}, ${deploy}, ${work.id}, 'auto', ${seq})`,
+        ]);
+        const unrelated = yield* write(org, SOURCE, note(3));
+        yield* assertLinks(org, [
+          {
+            from: deploy,
+            to: subject.id,
+            rel: "about",
+            tier: "auto",
+            evidence: [{ eventId: autoOnly.id }],
+          },
+          {
+            from: autoOnly.id,
+            to: unrelated.id,
+            rel: "ships",
+            tier: "confirmed",
+            decidedBy: "per_alex",
+            evidence: [{ eventId: autoOnly.id }],
+          },
+        ]);
+        const withOverlay = opened(yield* get(org, work));
+        expect(withOverlay.entity.title).toBe("note 1");
+        expect(withOverlay.links.map(({ tier }) => tier)).toEqual(["auto"]);
+        expect(opened(yield* get(org, autoOnly)).links).toContainEqual(
+          expect.objectContaining({ tier: "confirmed", to: unrelated })
+        );
+        expect(withOverlay.evidence).toEqual([
+          expect.objectContaining({ ref: event }),
+          expect.objectContaining({
+            ref: autoOnly,
+            forLink: withOverlay.links[0]?.ref,
+          }),
+        ]);
+      }).pipe(Effect.scoped)
+  );
+});

@@ -23,19 +23,14 @@ import { receipts } from "./receipt-repository";
 const isWorkId = Schema.is(WorkId);
 const isSubject = Schema.is(SubjectRef.fields.id);
 
-const memberOf = (
-  scope: WorkScope,
-  workId: WorkId,
-  subject: SQL,
-  membership: SQL = sql`true`
-) =>
+const trustedMemberOf = (scope: WorkScope, workId: WorkId, subject: SQL) =>
   sql`exists (select 1 from ledger.work_members m
     where m.org_id = ${scope.orgId} and m.work_id = ${workId} and m.subject = ${subject}
-      and ${membership} and ${visibleWorkMember(scope)})`;
+      and m.kind <> 'auto' and ${visibleWorkMember(scope)})`;
 
 const workEndpoint = (scope: WorkScope, workId: WorkId, ref: SQL) =>
-  sql`${memberOf(scope, workId, ref)} or exists (select 1 from ledger.events e
-    where e.id = ${ref} and ${visible(scope.orgId, scope.asOfSeq)} and ${memberOf(scope, workId, sql`e.subject`)})`;
+  sql`${trustedMemberOf(scope, workId, ref)} or exists (select 1 from ledger.events e
+    where e.id = ${ref} and ${visible(scope.orgId, scope.asOfSeq)} and ${trustedMemberOf(scope, workId, sql`e.subject`)})`;
 
 export const resolveWork = (
   db: LedgerReader,
@@ -59,7 +54,7 @@ export const resolveWork = (
       db,
       scope,
       mergedInto === undefined
-        ? memberOf(scope, ref.id, sql`e.subject`, sql`m.kind <> 'auto'`)
+        ? trustedMemberOf(scope, ref.id, sql`e.subject`)
         : sql`e.subject = ${anchor}`,
       RELATED_LIMIT + 1
     );
