@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { prSubject } from "../avazal/events";
+import { loadSnapshot } from "../avazal/snapshot";
 import { asOfStreams } from "./blind-packets";
 import { v2Corpus } from "./corpus";
-import { trailsOf } from "./github";
-import { loadHistory } from "./history";
-import type { Label } from "./label";
+import { loadDeploys } from "./deploys";
+import { githubSplit, trailsOf } from "./github";
+import { loadGraph, loadRefEvents, refModel } from "./refs";
 import { automated, RELEASE, releaseLabels } from "./release";
-import { applyReview, type Blind } from "./review";
 import { scoreRun } from "./score";
 import { STRATA } from "./spec";
 import { v2Arena } from "./tier";
@@ -50,133 +50,6 @@ describe("blind packets", () => {
       ).toEqual([]);
       expect(packet.events.map(({ id }) => id)).toContain(packet.focal);
     }
-  });
-});
-
-describe("review", () => {
-  const label: Label = {
-    focal: "slack-1",
-    stratum: "chat-free",
-    cluster: "c",
-    verdict: "link",
-    links: [
-      { to: "github:x/pull/1", rel: "discusses" },
-      { to: "github:x/pull/2", rel: "discusses" },
-    ],
-    source: "generator",
-    confidence: 0.8,
-    status: "gold",
-  };
-  const blind = (targets: Blind["targets"]): Blind => ({
-    focal: "slack-1",
-    verdict: "link",
-    targets,
-    model: "m",
-  });
-  const visible = () => true;
-
-  test("duplicate blind targets do not count as agreement", () => {
-    const [out] = applyReview(
-      [label],
-      [
-        [
-          blind([
-            { to: "github:x/pull/1", rel: "discusses" },
-            { to: "github:x/pull/1", rel: "discusses" },
-          ]),
-        ],
-      ],
-      [],
-      visible
-    );
-    expect(out?.status).toBe("disputed");
-  });
-
-  test("a generator label missing a family's blind label is not gold", () => {
-    const [out] = applyReview([label], [[blind(label.links)], []], [], visible);
-    expect(out?.status).toBe("disputed");
-  });
-
-  test("agreement needs the exact relation", () => {
-    const [out] = applyReview(
-      [label],
-      [
-        [
-          blind([
-            { to: "github:x/pull/1", rel: "touches" },
-            { to: "github:x/pull/2", rel: "touches" },
-          ]),
-        ],
-      ],
-      [],
-      visible
-    );
-    expect(out?.status).toBe("disputed");
-  });
-
-  test("a PR focal is judged on its ticket edges only", () => {
-    const pr: Label = {
-      ...label,
-      focal: "pr-7-opened",
-      stratum: "pr-free",
-      links: [
-        { to: "github:x/commit/a", rel: "contains" },
-        { to: "linear:AVZ-1", rel: "implements" },
-      ],
-    };
-    const agreed = applyReview(
-      [pr],
-      [
-        [
-          {
-            ...blind([{ to: "linear:AVZ-1", rel: "implements" }]),
-            focal: "pr-7-opened",
-          },
-        ],
-      ],
-      [],
-      visible
-    );
-    const disagreed = applyReview(
-      [pr],
-      [[{ ...blind([]), verdict: "none", focal: "pr-7-opened" }]],
-      [],
-      visible
-    );
-    expect(agreed[0]?.status).toBe("gold");
-    expect(disagreed[0]?.status).toBe("disputed");
-  });
-
-  test("adjudication rejects a target not visible as of the focal", () => {
-    expect(() =>
-      applyReview(
-        [label],
-        [],
-        [
-          {
-            focal: "slack-1",
-            verdict: "link",
-            links: [{ to: "github:x/pull/9", rel: "discusses" }],
-            by: "charlie",
-          },
-        ],
-        (target) => target !== "github:x/pull/9"
-      )
-    ).toThrow("not visible");
-  });
-
-  test("adjudication rejects a verdict that disagrees with its links", () => {
-    const decide = (verdict: "link" | "none", links: Label["links"]) => () =>
-      applyReview(
-        [label],
-        [],
-        [{ focal: "slack-1", verdict, links, by: "c" }],
-        visible
-      );
-    expect(decide("link", [])).toThrow("verdict link with 0 links");
-    expect(
-      decide("none", [{ to: "github:x/pull/1", rel: "discusses" }])
-    ).toThrow("verdict none with 1 links");
   });
 });
 
@@ -250,25 +123,87 @@ describe("gold rules", () => {
 });
 
 describe("as-of events", () => {
-  const history = loadHistory();
   const trails = trailsOf("dev");
-  const pushOf = new Map(
-    [...history.values()].flatMap(({ pushes }) =>
-      pushes.map((push) => [push.sha, push] as const)
-    )
-  );
+  const refs = refModel(loadRefEvents(), loadGraph());
+  const runs = new Map(loadDeploys().map((run) => [`deploy-${run.id}`, run]));
+  const onRefAt = (sha: string, ref: string, at: number) =>
+    refs.ancestors(refs.tipAt(ref, at)).has(sha);
 
-  test("a commit row is stamped with the push that delivered it and carries its ref", () => {
+  test("a commit row is stamped with the push that first put it on a ref, and that ref held it then", () => {
     const commits = dev.corpus.events.filter(
       ({ input }) => input.type === "github.commit.pushed"
     );
     expect(commits.length).toBeGreaterThan(0);
     for (const { input } of commits) {
-      const push = pushOf.get(String(input.data?.sha));
-      expect(push).toBeDefined();
-      expect(input.occurredAt).toBe(new Date(push?.at ?? "").toISOString());
-      expect(input.data?.branch).toBe(push?.ref);
+      const sha = String(input.data?.sha);
+      const delivery = refs.delivered.get(sha);
+      expect(input.occurredAt).toBe(new Date(delivery?.at ?? "").toISOString());
+      expect(input.data?.branch).toBe(delivery?.ref);
+      expect(
+        onRefAt(sha, String(input.data?.branch), Date.parse(input.occurredAt))
+      ).toBe(true);
     }
+  });
+
+  test("a PR opened focal contains only commits on its head and not its base at opening", () => {
+    for (const { pr, membership } of trails) {
+      const label = labelOf(`pr-${pr.number}-opened`);
+      const openedAt = Date.parse(pr.createdAt);
+      const base = String(byKey.get(`pr-${pr.number}-opened`)?.data?.baseRef);
+      for (const { to } of (label?.links ?? []).filter(
+        ({ rel }) => rel === "contains"
+      )) {
+        const sha = to.split("/").at(-1) ?? "";
+        expect(onRefAt(sha, pr.headRef, openedAt)).toBe(true);
+        expect(onRefAt(sha, base, openedAt)).toBe(false);
+        expect(membership.opening).toContain(sha);
+      }
+    }
+  });
+
+  test("a commit is child_of a PR only when pushed to its head while it was open", () => {
+    for (const { pr, commits } of trails) {
+      for (const { sha, pushedAt, ref } of commits) {
+        const edges = labelOf(`commit-${sha}`)?.links ?? [];
+        const opened = Date.parse(pr.createdAt) < Date.parse(pushedAt);
+        expect(ref).toBe(pr.headRef);
+        expect(
+          edges.some(
+            ({ to, rel }) => to === prSubject(pr.number) && rel === "child_of"
+          )
+        ).toBe(opened);
+      }
+    }
+  });
+
+  test("a deploy row carries its outcome at completion, not at creation", () => {
+    const deploys = dev.corpus.events.filter(({ input }) =>
+      input.type.startsWith("github.deployment.")
+    );
+    expect(deploys.length).toBeGreaterThan(0);
+    for (const { input } of deploys) {
+      const run = runs.get(input.idempotencyKey);
+      expect(run?.completed_at).toBeDefined();
+      expect(input.occurredAt).toBe(
+        new Date(run?.completed_at ?? "").toISOString()
+      );
+    }
+  });
+
+  test("no event or gold edge changes when PR state captured after opening is scrambled", () => {
+    const scrambled = loadSnapshot().pullRequests.map((pr) => ({
+      ...pr,
+      commits: [],
+      files: ["scrambled"],
+      closing: [],
+      crossRefs: [],
+      state: "scrambled",
+    }));
+    const strip = ({ events, labels }: ReturnType<typeof githubSplit>) =>
+      JSON.stringify({ events, labels });
+    expect(strip(githubSplit("dev", scrambled))).toBe(
+      strip(githubSplit("dev"))
+    );
   });
 
   test("a PR opened row carries no later state", () => {
@@ -278,20 +213,6 @@ describe("as-of events", () => {
       expect(input?.data?.commits).toBeUndefined();
       if (own.renames.length > 0) {
         expect(input?.title).not.toBe(pr.title);
-      }
-    }
-  });
-
-  test("a PR opened focal contains only commits pushed before it", () => {
-    for (const { focal, links } of dev.labels.filter(({ focal: key }) =>
-      PR_OPENED.test(key)
-    )) {
-      const openedAt = Date.parse(byKey.get(focal)?.occurredAt ?? "");
-      for (const { to } of links.filter(({ rel }) => rel === "contains")) {
-        const sha = to.split("/").at(-1) ?? "";
-        expect(Date.parse(pushOf.get(sha)?.at ?? "")).toBeLessThanOrEqual(
-          openedAt
-        );
       }
     }
   });

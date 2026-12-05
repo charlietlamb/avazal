@@ -27,12 +27,12 @@ const packet = ({ pr, commits, deploys }: Trail) => ({
   mergedAt: pr.mergedAt,
   closedAt: pr.closedAt,
   files: pr.files.slice(0, 10),
-  commits: commits.slice(0, 8).map(({ authoredDate, message }) => ({
-    at: authoredDate,
+  commits: commits.slice(0, 8).map(({ pushedAt, message }) => ({
+    at: pushedAt,
     message: message.split("\n")[0],
   })),
-  deploys: deploys.map(({ created_at, workflow, conclusion }) => ({
-    at: created_at,
+  deploys: deploys.map(({ completed_at, workflow, conclusion }) => ({
+    at: completed_at,
     workflow,
     conclusion,
   })),
