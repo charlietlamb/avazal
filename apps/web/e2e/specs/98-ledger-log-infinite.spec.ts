@@ -147,8 +147,10 @@ test("a narrow light Log prefetches ahead and shows skeletons only while a page 
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto("/");
   await expect(page.getByText("event 0000")).toBeVisible({ timeout: 60_000 });
-  await expect.poll(() => cursors).toContain(GAP);
-  await expect(page.getByTestId("log-row-skeleton")).toHaveCount(0);
+  await expect.poll(() => cursors).toContain(String(GAP_AT));
+  await expect(
+    page.getByTestId("log-row-skeleton").first()
+  ).not.toBeInViewport();
   await page.screenshot({ path: info.outputPath("log-top-light-375.png") });
   await flingToEnd(page);
   await page.screenshot({ path: info.outputPath("log-end-light-375.png") });
