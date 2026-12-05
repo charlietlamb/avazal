@@ -1,0 +1,6745 @@
+{
+  "approach": "baseline",
+  "version": "frozen-confirm@jev-1.14.0",
+  "tier": "V2",
+  "split": "dev",
+  "mode": "dry",
+  "repeat": 1,
+  "score": {
+    "workGold": "work gold = distinct work items of the focal's exact gold edges; fixture memberships without an exact edge are not counted",
+    "focals": 373,
+    "scored": 373,
+    "failed": 0,
+    "failedCalls": 0,
+    "jevCalls": 250,
+    "cachedCalls": 0,
+    "costUsd": 0,
+    "costPer1kEvents": 0,
+    "p95Ms": 681,
+    "slices": {
+      "all": {
+        "focals": 373,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 252,
+          "precision": 0.2937,
+          "recall": 0.167,
+          "gold": 443,
+          "negativeControls": 95,
+          "abstainAccuracy": 0.7158,
+          "ece": 0.5418,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 342,
+          "negativeControls": 95,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 230,
+          "precision": 0.5,
+          "recall": 0.3363,
+          "gold": 342,
+          "negativeControls": 95,
+          "abstainAccuracy": 0.7158,
+          "ece": 0.3346,
+          "boundBar": null
+        }
+      },
+      "chat-free|id-free": {
+        "focals": 40,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 39,
+          "precision": 0.359,
+          "recall": 0.7778,
+          "gold": 18,
+          "negativeControls": 22,
+          "abstainAccuracy": 0.5,
+          "ece": 0.4054,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 18,
+          "negativeControls": 22,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 35,
+          "precision": 0.4,
+          "recall": 0.7778,
+          "gold": 18,
+          "negativeControls": 22,
+          "abstainAccuracy": 0.5,
+          "ece": 0.3714,
+          "boundBar": null
+        }
+      },
+      "chat-id|id-bearing": {
+        "focals": 40,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 65,
+          "precision": 0.5538,
+          "recall": 0.8,
+          "gold": 45,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0.3092,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 44,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 57,
+          "precision": 0.6842,
+          "recall": 0.8864,
+          "gold": 44,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0.1755,
+          "boundBar": null
+        }
+      },
+      "comment-review|id-bearing": {
+        "focals": 5,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 9,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 9,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 9,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0,
+          "boundBar": null
+        }
+      },
+      "comment-review|id-free": {
+        "focals": 35,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 36,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 35,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 35,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0,
+          "boundBar": null
+        }
+      },
+      "commit|id-free": {
+        "focals": 40,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 15,
+          "negativeControls": 26,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 14,
+          "negativeControls": 26,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 14,
+          "negativeControls": 26,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        }
+      },
+      "deploy|id-free": {
+        "focals": 40,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 24,
+          "precision": 0,
+          "recall": 0,
+          "gold": 41,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0.9368,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 41,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 24,
+          "precision": 1,
+          "recall": 0.5854,
+          "gold": 41,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0.0632,
+          "boundBar": null
+        }
+      },
+      "disputed:chat-free|id-free": {
+        "focals": 40,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 53,
+          "precision": 0.1698,
+          "recall": 0.2308,
+          "gold": 39,
+          "negativeControls": 17,
+          "abstainAccuracy": 0.1765,
+          "ece": 0.5853,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 39,
+          "negativeControls": 17,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 47,
+          "precision": 0.3404,
+          "recall": 0.4103,
+          "gold": 39,
+          "negativeControls": 17,
+          "abstainAccuracy": 0.1765,
+          "ece": 0.3973,
+          "boundBar": null
+        }
+      },
+      "disputed:chat-id|id-bearing": {
+        "focals": 8,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 16,
+          "precision": 0.625,
+          "recall": 0.8333,
+          "gold": 12,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0.2445,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 12,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 12,
+          "precision": 0.8333,
+          "recall": 0.8333,
+          "gold": 12,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0.1352,
+          "boundBar": null
+        }
+      },
+      "disputed:pr-free|id-free": {
+        "focals": 3,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 3,
+          "precision": 0.6667,
+          "recall": 0.4,
+          "gold": 5,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0.3033,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 3,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 3,
+          "precision": 0.6667,
+          "recall": 0.6667,
+          "gold": 3,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0.3033,
+          "boundBar": null
+        }
+      },
+      "disputed:pr-id|id-bearing": {
+        "focals": 3,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 2,
+          "precision": 0,
+          "recall": 0,
+          "gold": 12,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0.8954,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 11,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 2,
+          "precision": 0.5,
+          "recall": 0.0909,
+          "gold": 11,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0.437,
+          "boundBar": null
+        }
+      },
+      "disputed:ticket|id-free": {
+        "focals": 3,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 2,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 2,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 2,
+          "negativeControls": 1,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        }
+      },
+      "id-bearing": {
+        "focals": 94,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 101,
+          "precision": 0.4752,
+          "recall": 0.2424,
+          "gold": 198,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0.3992,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 140,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 89,
+          "precision": 0.6517,
+          "recall": 0.4143,
+          "gold": 140,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0.2237,
+          "boundBar": null
+        }
+      },
+      "id-free": {
+        "focals": 279,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 151,
+          "precision": 0.1722,
+          "recall": 0.1061,
+          "gold": 245,
+          "negativeControls": 95,
+          "abstainAccuracy": 0.7158,
+          "ece": 0.6372,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 202,
+          "negativeControls": 95,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 141,
+          "precision": 0.4043,
+          "recall": 0.2822,
+          "gold": 202,
+          "negativeControls": 95,
+          "abstainAccuracy": 0.7158,
+          "ece": 0.4046,
+          "boundBar": null
+        }
+      },
+      "pr-free|id-free": {
+        "focals": 40,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 30,
+          "precision": 0.0333,
+          "recall": 0.013,
+          "gold": 77,
+          "negativeControls": 2,
+          "abstainAccuracy": 1,
+          "ece": 0.8016,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 38,
+          "negativeControls": 2,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 30,
+          "precision": 0.0333,
+          "recall": 0.0263,
+          "gold": 38,
+          "negativeControls": 2,
+          "abstainAccuracy": 1,
+          "ece": 0.8016,
+          "boundBar": null
+        }
+      },
+      "pr-id|id-bearing": {
+        "focals": 38,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 18,
+          "precision": 0.1111,
+          "recall": 0.0167,
+          "gold": 120,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0.8066,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 64,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 18,
+          "precision": 0.4444,
+          "recall": 0.125,
+          "gold": 64,
+          "negativeControls": 0,
+          "abstainAccuracy": null,
+          "ece": 0.4732,
+          "boundBar": null
+        }
+      },
+      "pr-id|id-free": {
+        "focals": 2,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 2,
+          "precision": 0,
+          "recall": null,
+          "gold": 0,
+          "negativeControls": 2,
+          "abstainAccuracy": 0,
+          "ece": 0.97,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": null,
+          "gold": 0,
+          "negativeControls": 2,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 2,
+          "precision": 0,
+          "recall": null,
+          "gold": 0,
+          "negativeControls": 2,
+          "abstainAccuracy": 0,
+          "ece": 0.97,
+          "boundBar": null
+        }
+      },
+      "ticket|id-free": {
+        "focals": 36,
+        "failed": 0,
+        "exact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 12,
+          "negativeControls": 25,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "work": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 12,
+          "negativeControls": 25,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        },
+        "workFromExact": {
+          "failed": 0,
+          "picks": 0,
+          "precision": null,
+          "recall": 0,
+          "gold": 12,
+          "negativeControls": 25,
+          "abstainAccuracy": 1,
+          "ece": 0,
+          "boundBar": null
+        }
+      }
+    }
+  },
+  "rows": [
+    {
+      "focal": "github:charlietlamb/avazal/pull/1/review-comments/4308731894",
+      "id": "evt_00000000000000000000000008",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 83
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/3",
+      "id": "evt_0000000000000000000000000b",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 110
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/1/review-comments/4308781065",
+      "id": "evt_0000000000000000000000000f",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 7
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/1/review-comments/4308781569",
+      "id": "evt_0000000000000000000000000h",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 6
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/1/review-comments/4308781706",
+      "id": "evt_0000000000000000000000000i",
+      "family": "comment-review",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 6
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/2/review-comments/4308805794",
+      "id": "evt_0000000000000000000000000y",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 8
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/2/review-comments/4308805964",
+      "id": "evt_0000000000000000000000000z",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 9
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/2/review-comments/4308806432",
+      "id": "evt_00000000000000000000000011",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 8
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/2/review-comments/4308806541",
+      "id": "evt_00000000000000000000000012",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 8
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/2/review-comments/4308806827",
+      "id": "evt_00000000000000000000000014",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 8
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/3/review-comments/4308948590",
+      "id": "evt_0000000000000000000000001b",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 50
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/3/review-comments/4308948814",
+      "id": "evt_0000000000000000000000001e",
+      "family": "comment-review",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 11
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/3/review-comments/4308948881",
+      "id": "evt_0000000000000000000000001f",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 10
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/4/review-comments/4308953849",
+      "id": "evt_0000000000000000000000001k",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 10
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/4/review-comments/4308954035",
+      "id": "evt_0000000000000000000000001m",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 10
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/4/review-comments/4308954089",
+      "id": "evt_0000000000000000000000001n",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 11
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/5/review-comments/4309092634",
+      "id": "evt_00000000000000000000000024",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 71
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/6",
+      "id": "evt_00000000000000000000000025",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 68
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/6/comments/0",
+      "id": "evt_00000000000000000000000026",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 15
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/6/review-comments/4309145806",
+      "id": "evt_0000000000000000000000002b",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 15
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/8",
+      "id": "evt_0000000000000000000000002h",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 117
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/8/review-comments/4309186060",
+      "id": "evt_0000000000000000000000002i",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 18
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/5/review-comments/4309189000",
+      "id": "evt_0000000000000000000000002q",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 19
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/6/review-comments/4309201307",
+      "id": "evt_00000000000000000000000033",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 18
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/6/review-comments/4309201385",
+      "id": "evt_00000000000000000000000034",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 19
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/6/review-comments/4309201492",
+      "id": "evt_00000000000000000000000035",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 21
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/7/review-comments/4309233361",
+      "id": "evt_0000000000000000000000003a",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 20
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/7/review-comments/4309233446",
+      "id": "evt_0000000000000000000000003b",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 23
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/7/review-comments/4309233533",
+      "id": "evt_0000000000000000000000003c",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 21
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/7/review-comments/4309233914",
+      "id": "evt_0000000000000000000000003h",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 21
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/7/review-comments/4309234269",
+      "id": "evt_0000000000000000000000003n",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 21
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/8/review-comments/4309252275",
+      "id": "evt_0000000000000000000000003q",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 21
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/8/review-comments/4309252335",
+      "id": "evt_0000000000000000000000003r",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 21
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/8/review-comments/4309252398",
+      "id": "evt_0000000000000000000000003s",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 22
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/ebaddebfc983354e373660e2520f16524adea7a0",
+      "id": "evt_00000000000000000000000046",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 21
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/9",
+      "id": "evt_00000000000000000000000049",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 78
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/9/review-comments/4309287346",
+      "id": "evt_0000000000000000000000004g",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 60
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/12",
+      "id": "evt_0000000000000000000000005x",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 141
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/05b4d4671ff31b3bf323996a51988bf3f266a9a6",
+      "id": "evt_0000000000000000000000006b",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 49
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/14",
+      "id": "evt_0000000000000000000000006m",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 175
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/17",
+      "id": "evt_00000000000000000000000075",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 206
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/39289254267",
+      "id": "evt_0000000000000000000000007g",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 154
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/21",
+      "id": "evt_0000000000000000000000007x",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 136
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/39307766733",
+      "id": "evt_0000000000000000000000007z",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 49
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/39322899071",
+      "id": "evt_00000000000000000000000087",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 145
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/39352834991",
+      "id": "evt_0000000000000000000000008j",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 110
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/25/review-comments/4320780338",
+      "id": "evt_0000000000000000000000008o",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 101
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/39361128047",
+      "id": "evt_00000000000000000000000096",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 111
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/39366130257",
+      "id": "evt_0000000000000000000000009s",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 111
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/8a596a01d2fed5013b3772ab60c4aaa41d5242d0",
+      "id": "evt_000000000000000000000000a1",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 54
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/28",
+      "id": "evt_000000000000000000000000ad",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 109
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/5ffdd3341c6a76f090f9af9a3e7920067a70d305",
+      "id": "evt_000000000000000000000000aj",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 66
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/29",
+      "id": "evt_000000000000000000000000ap",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 120
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/31",
+      "id": "evt_000000000000000000000000ax",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 117
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/39385052706",
+      "id": "evt_000000000000000000000000bb",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 168
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/35",
+      "id": "evt_000000000000000000000000bo",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 110
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1792497900.000001",
+      "id": "evt_000000000000000000000000c5",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 285
+    },
+    {
+      "focal": "linear:SC-3",
+      "id": "evt_000000000000000000000000c8",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 100
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1792500060.000004",
+      "id": "evt_000000000000000000000000c9",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/5",
+          "relation": "discusses",
+          "confidence": 0.6337106918238994,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:SC-3",
+          "relation": "discusses",
+          "confidence": 0.9992300069793458,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 99
+    },
+    {
+      "focal": "linear:SC-13",
+      "id": "evt_000000000000000000000000cg",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 104
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1792506120.000009",
+      "id": "evt_000000000000000000000000ch",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:SC-13",
+          "relation": "discusses",
+          "confidence": 0.999989418078781,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 85
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1792507680.000010",
+      "id": "evt_000000000000000000000000ci",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 76
+    },
+    {
+      "focal": "linear:SC-6",
+      "id": "evt_000000000000000000000000ck",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 93
+    },
+    {
+      "focal": "linear:SC-7",
+      "id": "evt_000000000000000000000000cr",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 210
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1792513920.000014",
+      "id": "evt_000000000000000000000000cs",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/31",
+          "relation": "discusses",
+          "confidence": 0.558918918918919,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:SC-7",
+          "relation": "discusses",
+          "confidence": 0.9990635989508849,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 88
+    },
+    {
+      "focal": "linear:AVZ-104",
+      "id": "evt_000000000000000000000000cx",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 214
+    },
+    {
+      "focal": "slack:TAVZ/CBUG/1792515720.000017",
+      "id": "evt_000000000000000000000000cy",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/19",
+          "relation": "discusses",
+          "confidence": 0.5176119402985074,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-104",
+          "relation": "discusses",
+          "confidence": 0.999361309699501,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 88
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/39504447549",
+      "id": "evt_000000000000000000000000du",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 476
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/51",
+      "id": "evt_000000000000000000000000e3",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 191
+    },
+    {
+      "focal": "slack:TAVZ/CGEN/1792572900.000021",
+      "id": "evt_000000000000000000000000e5",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 138
+    },
+    {
+      "focal": "linear:SC-11",
+      "id": "evt_000000000000000000000000e7",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 108
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/53",
+      "id": "evt_000000000000000000000000eb",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 123
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/55",
+      "id": "evt_000000000000000000000000ek",
+      "family": "disputed:pr-id",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 183
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/57",
+      "id": "evt_000000000000000000000000ey",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:SC-3",
+          "relation": "touches",
+          "confidence": 0.929795918367347,
+          "evidence": ["stage:judged", "two-key:pass"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:SC-6",
+          "relation": "touches",
+          "confidence": 0.9045962732919256,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 212
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/58",
+      "id": "evt_000000000000000000000000ez",
+      "family": "pr-id",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:SC-11",
+          "relation": "implements",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 151
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/60",
+      "id": "evt_000000000000000000000000gl",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:SC-3",
+          "relation": "implements",
+          "confidence": 0.8644897959183674,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 219
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/abb2ce2668ebe903c8dcc2fdbf6f65f8133656cb",
+      "id": "evt_000000000000000000000000go",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 103
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/62",
+      "id": "evt_000000000000000000000000h2",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 248
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1792584000.000032",
+      "id": "evt_000000000000000000000000h3",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/62",
+          "relation": "discusses",
+          "confidence": 0.9705516057682126,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 123
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1792584120.000033",
+      "id": "evt_000000000000000000000000h9",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/61",
+          "relation": "discusses",
+          "confidence": 0.9431089707601807,
+          "evidence": ["stage:accept", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:SC-3",
+          "relation": "discusses",
+          "confidence": 0.5733333333333334,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 119
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1792585560.000036",
+      "id": "evt_000000000000000000000000i3",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/62",
+          "relation": "discusses",
+          "confidence": 0.9660032598560708,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 151
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1792587180.000041",
+      "id": "evt_000000000000000000000000ij",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/63",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 232
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1792587300.000042",
+      "id": "evt_000000000000000000000000il",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/64",
+          "relation": "discusses",
+          "confidence": 0.9979997637896578,
+          "evidence": ["stage:accept", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:SC-6",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 194
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1792587960.000047",
+      "id": "evt_000000000000000000000000iy",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/63",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 165
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1792588020.000048",
+      "id": "evt_000000000000000000000000iz",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/63",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 156
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1792588260.000051",
+      "id": "evt_000000000000000000000000ja",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/64",
+          "relation": "discusses",
+          "confidence": 0.8728220858895707,
+          "evidence": ["stage:judged", "two-key:pass"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:SC-6",
+          "relation": "discusses",
+          "confidence": 0.5368944099378882,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 158
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/65",
+      "id": "evt_000000000000000000000000jb",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 204
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1792588320.000052",
+      "id": "evt_000000000000000000000000jc",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/65",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:SC-11",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 128
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1792588500.000053",
+      "id": "evt_000000000000000000000000jf",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/64",
+          "relation": "discusses",
+          "confidence": 0.8664705882352941,
+          "evidence": ["stage:judged", "two-key:pass"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:SC-6",
+          "relation": "discusses",
+          "confidence": 0.5368944099378882,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 140
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/65/review-comments/4337310156",
+      "id": "evt_000000000000000000000000jl",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 158
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/67",
+      "id": "evt_000000000000000000000000k0",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:SC-3",
+          "relation": "implements",
+          "confidence": 0.9571070660436595,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 274
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1792589460.000060",
+      "id": "evt_000000000000000000000000k1",
+      "family": "disputed:chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/67",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:SC-3",
+          "relation": "discusses",
+          "confidence": 0.646896551724138,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 135
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1792589700.000063",
+      "id": "evt_000000000000000000000000kf",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/67",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:SC-3",
+          "relation": "discusses",
+          "confidence": 0.5542857142857144,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 145
+    },
+    {
+      "focal": "slack:TAVZ/CGEN/1792589760.000064",
+      "id": "evt_000000000000000000000000kg",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/42",
+          "relation": "discusses",
+          "confidence": 0.5269565217391305,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 149
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/68",
+      "id": "evt_000000000000000000000000kj",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 178
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1792590180.000066",
+      "id": "evt_000000000000000000000000km",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/67",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 159
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/69",
+      "id": "evt_000000000000000000000000kz",
+      "family": "pr-id",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:SC-11",
+          "relation": "implements",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 190
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1792590540.000068",
+      "id": "evt_000000000000000000000000l8",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/66",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 150
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1792591020.000070",
+      "id": "evt_000000000000000000000000ld",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/66",
+          "relation": "discusses",
+          "confidence": 0.9497701149425288,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 175
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1792591320.000071",
+      "id": "evt_000000000000000000000000lh",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 146
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/71",
+      "id": "evt_000000000000000000000000m0",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:SC-3",
+          "relation": "implements",
+          "confidence": 0.9555043556225226,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 286
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/d453e937054cb4d70ee51158a1d540a0c0fcaa32",
+      "id": "evt_000000000000000000000000mk",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 159
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1792594020.000079",
+      "id": "evt_000000000000000000000000mo",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/66",
+          "relation": "discusses",
+          "confidence": 0.8222222222222224,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:SC-6",
+          "relation": "discusses",
+          "confidence": 0.5022222222222222,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 154
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/70/comments/0",
+      "id": "evt_000000000000000000000000mx",
+      "family": "comment-review",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 167
+    },
+    {
+      "focal": "slack:TAVZ/CGEN/1792596600.000081",
+      "id": "evt_000000000000000000000000n7",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 220
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/73",
+      "id": "evt_000000000000000000000000nl",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 218
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/39632519476",
+      "id": "evt_000000000000000000000000nn",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 154
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/74",
+      "id": "evt_000000000000000000000000np",
+      "family": "disputed:pr-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:SC-11",
+          "relation": "implements",
+          "confidence": 0.9584366340009943,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 200
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/74/review-comments/4339172361",
+      "id": "evt_000000000000000000000000nr",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 154
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/4f1604af2d856121684ee0bc31ac23c742b50059",
+      "id": "evt_000000000000000000000000ny",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 142
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/d7cc4f119c22fe65df2510bdf659a8786b2cf17a",
+      "id": "evt_000000000000000000000000o5",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 142
+    },
+    {
+      "focal": "linear:AVZ-101",
+      "id": "evt_000000000000000000000000o9",
+      "family": "disputed:ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 156
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/40eb964c452931933f10f3835a2eb49009adc5da",
+      "id": "evt_000000000000000000000000oc",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 176
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/6bc79bca20c5b8a5340381f87a15f4d67d684b1a",
+      "id": "evt_000000000000000000000000od",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 146
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1792605900.000089",
+      "id": "evt_000000000000000000000000on",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:SC-7",
+          "relation": "discusses",
+          "confidence": 0.552,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 269
+    },
+    {
+      "focal": "linear:AVZ-102",
+      "id": "evt_000000000000000000000000p4",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 340
+    },
+    {
+      "focal": "slack:TAVZ/CBUG/1792661460.000092",
+      "id": "evt_000000000000000000000000p5",
+      "family": "disputed:chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/67",
+          "relation": "discusses",
+          "confidence": 0.6412738853503186,
+          "evidence": ["stage:judged", "two-key:pass"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-102",
+          "relation": "discusses",
+          "confidence": 0.9967419591787999,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 186
+    },
+    {
+      "focal": "linear:AVZ-105",
+      "id": "evt_000000000000000000000000p7",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 194
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1792664100.000095",
+      "id": "evt_000000000000000000000000p9",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/29",
+          "relation": "discusses",
+          "confidence": 0.6218181818181819,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 188
+    },
+    {
+      "focal": "slack:TAVZ/CGEN/1792665840.000097",
+      "id": "evt_000000000000000000000000pb",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/65",
+          "relation": "discusses",
+          "confidence": 0.5549425287356322,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 184
+    },
+    {
+      "focal": "linear:AVZ-103",
+      "id": "evt_000000000000000000000000pc",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 187
+    },
+    {
+      "focal": "slack:TAVZ/CGEN/1792670400.000099",
+      "id": "evt_000000000000000000000000pe",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 195
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/39809795029",
+      "id": "evt_000000000000000000000000q5",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/81",
+          "relation": "touches",
+          "confidence": 0.8770967741935484,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 200
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/39820208240",
+      "id": "evt_000000000000000000000000qf",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/84",
+          "relation": "touches",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 199
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/39959890642",
+      "id": "evt_000000000000000000000000qt",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 323
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/39963055049",
+      "id": "evt_000000000000000000000000qx",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/89",
+          "relation": "touches",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 208
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/39968802733",
+      "id": "evt_000000000000000000000000r9",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 225
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/40085258739",
+      "id": "evt_000000000000000000000000rd",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/93",
+          "relation": "touches",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 181
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/21cbceb3e6d93a1f696f121b0033c137b4e96caf",
+      "id": "evt_000000000000000000000000rr",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 273
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/41345636768",
+      "id": "evt_000000000000000000000000sw",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/96",
+          "relation": "touches",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 330
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/20ba68b34ec16df6aa86ff7783e4a83f401d8eef",
+      "id": "evt_000000000000000000000000sx",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 186
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/41345709201",
+      "id": "evt_000000000000000000000000sz",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/97",
+          "relation": "touches",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 183
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/100",
+      "id": "evt_000000000000000000000000t5",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 245
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/41345785522",
+      "id": "evt_000000000000000000000000t7",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/100",
+          "relation": "touches",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 178
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/101",
+      "id": "evt_000000000000000000000000t9",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 238
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/103",
+      "id": "evt_000000000000000000000000th",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 236
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/41351515266",
+      "id": "evt_000000000000000000000000tz",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/104",
+          "relation": "touches",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 234
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/106",
+      "id": "evt_000000000000000000000000u9",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 265
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/6cc8b2fe1a23633ab348dbf709a77bcb314e9d28",
+      "id": "evt_000000000000000000000000uc",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 188
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/108",
+      "id": "evt_000000000000000000000000ug",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-105",
+          "relation": "implements",
+          "confidence": 0.9450505050505051,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 271
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/41441200257",
+      "id": "evt_000000000000000000000000um",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/109",
+          "relation": "touches",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 234
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/41467923216",
+      "id": "evt_000000000000000000000000vb",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/79",
+          "relation": "touches",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/112",
+          "relation": "touches",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 325
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/117",
+      "id": "evt_000000000000000000000000w3",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-105",
+          "relation": "implements",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 400
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/41508672176",
+      "id": "evt_000000000000000000000000wu",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/117",
+          "relation": "touches",
+          "confidence": 0.8770967741935484,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 271
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/119",
+      "id": "evt_000000000000000000000000ww",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 251
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/41516748853",
+      "id": "evt_000000000000000000000000wy",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/119",
+          "relation": "touches",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 199
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/120",
+      "id": "evt_000000000000000000000000x0",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 232
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/0acfda59c2ad2f664b11ec5da54ce09b0f729278",
+      "id": "evt_000000000000000000000000x7",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 240
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/588b0cedbd813979f221c2dd4e05a2e94e300e44",
+      "id": "evt_000000000000000000000000x8",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 199
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/41549171171",
+      "id": "evt_000000000000000000000000xb",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 199
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/db8e1f2badf3e7db212ffc02514916e3f2434ad7",
+      "id": "evt_000000000000000000000000xw",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 375
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/127",
+      "id": "evt_000000000000000000000000xx",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 259
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/130",
+      "id": "evt_000000000000000000000000yi",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 372
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/29b340efd4adb69d7063591eed8d3693553ec3e9",
+      "id": "evt_000000000000000000000000ys",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 295
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/41654180064",
+      "id": "evt_000000000000000000000000zb",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/134",
+          "relation": "touches",
+          "confidence": 0.9605882352941177,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 312
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/876f087651014d4ef16e920aa409df9dc9c99238",
+      "id": "evt_000000000000000000000000zn",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 220
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/135",
+      "id": "evt_000000000000000000000000zv",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:SC-3",
+          "relation": "implements",
+          "confidence": 0.9347762040168566,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 276
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/41700583288",
+      "id": "evt_00000000000000000000000100",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/133",
+          "relation": "touches",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 233
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/74730deb312465eacdf64d745353513e1a25c49f",
+      "id": "evt_0000000000000000000000010a",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 279
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/9af490cde79f034fd74cbd08a1286f525f259735",
+      "id": "evt_0000000000000000000000010b",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 218
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/146",
+      "id": "evt_00000000000000000000000118",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-105",
+          "relation": "implements",
+          "confidence": 0.8480808080808081,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 539
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/143/comments/1",
+      "id": "evt_00000000000000000000000119",
+      "family": "comment-review",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 219
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/147/comments/0",
+      "id": "evt_0000000000000000000000011f",
+      "family": "comment-review",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 261
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/148",
+      "id": "evt_0000000000000000000000011i",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-102",
+          "relation": "implements",
+          "confidence": 0.8989473684210527,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 274
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/6407cc4a374c33004dac53dc081a268fb6468193",
+      "id": "evt_0000000000000000000000011w",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 298
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/69984b0d9b1e60bf3278f8db08f3297b464343a0",
+      "id": "evt_0000000000000000000000011x",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 217
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/153",
+      "id": "evt_00000000000000000000000127",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-104",
+          "relation": "implements",
+          "confidence": 0.8628571428571429,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 400
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/db60110e81b8bcf14ef2e45015fd9d5a4f3a19de",
+      "id": "evt_0000000000000000000000012k",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 279
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/157",
+      "id": "evt_0000000000000000000000012q",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 367
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/158",
+      "id": "evt_0000000000000000000000012w",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 324
+    },
+    {
+      "focal": "slack:TAVZ/CBUG/1793876640.001003",
+      "id": "evt_00000000000000000000000131",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/147",
+          "relation": "discusses",
+          "confidence": 0.6277551020408164,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-102",
+          "relation": "discusses",
+          "confidence": 0.511578947368421,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 298
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/42019226445",
+      "id": "evt_00000000000000000000000135",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/159",
+          "relation": "touches",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 247
+    },
+    {
+      "focal": "linear:AVZ-106",
+      "id": "evt_00000000000000000000000136",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 247
+    },
+    {
+      "focal": "linear:AVZ-107",
+      "id": "evt_0000000000000000000000013e",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 355
+    },
+    {
+      "focal": "linear:AVZ-108",
+      "id": "evt_0000000000000000000000013k",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 291
+    },
+    {
+      "focal": "linear:AVZ-109",
+      "id": "evt_0000000000000000000000013m",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 282
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1793895180.001015",
+      "id": "evt_0000000000000000000000013n",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/149",
+          "relation": "discusses",
+          "confidence": 0.7880519480519481,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-109",
+          "relation": "discusses",
+          "confidence": 0.9988320322649888,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 255
+    },
+    {
+      "focal": "linear:AVZ-110",
+      "id": "evt_0000000000000000000000013q",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 265
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/170",
+      "id": "evt_0000000000000000000000014q",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:SC-11",
+          "relation": "implements",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 845
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1793955900.001022",
+      "id": "evt_0000000000000000000000014t",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/166",
+          "relation": "discusses",
+          "confidence": 0.6800000000000002,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-106",
+          "relation": "discusses",
+          "confidence": 0.7440000000000002,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 272
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/42197503155",
+      "id": "evt_0000000000000000000000014x",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/169",
+          "relation": "touches",
+          "confidence": 0.7735443037974683,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 404
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1793959500.001025",
+      "id": "evt_0000000000000000000000015a",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 390
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1793960950.001026",
+      "id": "evt_0000000000000000000000015g",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/174",
+          "relation": "discusses",
+          "confidence": 0.9416001599181145,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 369
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1793961000.001027",
+      "id": "evt_0000000000000000000000015h",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/174",
+          "relation": "discusses",
+          "confidence": 0.9397246445863604,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 326
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/175",
+      "id": "evt_0000000000000000000000015l",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-106",
+          "relation": "implements",
+          "confidence": 0.9682489453598904,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 455
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/176",
+      "id": "evt_0000000000000000000000015o",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-108",
+          "relation": "implements",
+          "confidence": 0.9997153064893981,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 391
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1793962380.001037",
+      "id": "evt_00000000000000000000000163",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/178",
+          "relation": "discusses",
+          "confidence": 0.9450161643252903,
+          "evidence": ["stage:accept", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-109",
+          "relation": "discusses",
+          "confidence": 0.9986320846108147,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 489
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1793962680.001038",
+      "id": "evt_00000000000000000000000164",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/177",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 382
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1793963280.001041",
+      "id": "evt_00000000000000000000000169",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/177",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 367
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/42208528906",
+      "id": "evt_0000000000000000000000016c",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/177",
+          "relation": "touches",
+          "confidence": 0.93,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 332
+    },
+    {
+      "focal": "slack:TAVZ/CBUG/1793963640.001045",
+      "id": "evt_0000000000000000000000016h",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-102",
+          "relation": "discusses",
+          "confidence": 0.6400000000000002,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 343
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/179",
+      "id": "evt_0000000000000000000000016n",
+      "family": "disputed:pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-107",
+          "relation": "implements",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 380
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1793964240.001050",
+      "id": "evt_0000000000000000000000016o",
+      "family": "disputed:chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/179",
+          "relation": "discusses",
+          "confidence": 0.9737478241919001,
+          "evidence": ["stage:accept", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-107",
+          "relation": "discusses",
+          "confidence": 0.9997139911706401,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 308
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/42210310559",
+      "id": "evt_0000000000000000000000016u",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/180",
+          "relation": "touches",
+          "confidence": 0.9100000000000001,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 410
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1793964420.001052",
+      "id": "evt_0000000000000000000000016x",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/180",
+          "relation": "discusses",
+          "confidence": 0.9847471587463792,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 436
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1793964540.001054",
+      "id": "evt_00000000000000000000000171",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/181",
+          "relation": "discusses",
+          "confidence": 0.9760803318499385,
+          "evidence": ["stage:accept", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-110",
+          "relation": "discusses",
+          "confidence": 0.9862829496736545,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 457
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1793964780.001056",
+      "id": "evt_00000000000000000000000176",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/181",
+          "relation": "discusses",
+          "confidence": 0.7929411764705883,
+          "evidence": ["stage:judged", "two-key:pass"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-110",
+          "relation": "discusses",
+          "confidence": 0.7929411764705883,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 406
+    },
+    {
+      "focal": "slack:TAVZ/CGEN/1793968800.001062",
+      "id": "evt_0000000000000000000000017p",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 514
+    },
+    {
+      "focal": "linear:AVZ-111",
+      "id": "evt_0000000000000000000000017s",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 325
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1793970360.001064",
+      "id": "evt_0000000000000000000000017t",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-111",
+          "relation": "touches",
+          "confidence": 0.9154716981132075,
+          "evidence": ["stage:judged", "two-key:pass"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-109",
+          "relation": "touches",
+          "confidence": 0.9095652173913044,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 347
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1793972880.001067",
+      "id": "evt_00000000000000000000000181",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/179",
+          "relation": "discusses",
+          "confidence": 0.9737724707328231,
+          "evidence": ["stage:accept", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-107",
+          "relation": "discusses",
+          "confidence": 0.9998535445048904,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 334
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1793973000.001068",
+      "id": "evt_00000000000000000000000182",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 309
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1793974200.001069",
+      "id": "evt_00000000000000000000000186",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/177",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 367
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/7e7c81aa916ed2762bf7573e1056a1a382a82c0f",
+      "id": "evt_0000000000000000000000018a",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 334
+    },
+    {
+      "focal": "linear:AVZ-112",
+      "id": "evt_0000000000000000000000018d",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 329
+    },
+    {
+      "focal": "linear:AVZ-113",
+      "id": "evt_0000000000000000000000018i",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 381
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1793982000.001077",
+      "id": "evt_0000000000000000000000018u",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/175",
+          "relation": "discusses",
+          "confidence": 0.7600000000000002,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 434
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1793982480.001079",
+      "id": "evt_0000000000000000000000018y",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 396
+    },
+    {
+      "focal": "linear:AVZ-114",
+      "id": "evt_00000000000000000000000193",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 343
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1793986200.001083",
+      "id": "evt_00000000000000000000000197",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/181",
+          "relation": "discusses",
+          "confidence": 0.6593548387096775,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-113",
+          "relation": "discusses",
+          "confidence": 0.6249462365591398,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 403
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1793986380.001084",
+      "id": "evt_00000000000000000000000198",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/181",
+          "relation": "discusses",
+          "confidence": 0.6440816326530612,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-113",
+          "relation": "discusses",
+          "confidence": 0.5951020408163266,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 331
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/193",
+      "id": "evt_0000000000000000000000019d",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-110",
+          "relation": "implements",
+          "confidence": 0.55,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 368
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/195",
+      "id": "evt_0000000000000000000000019k",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-106",
+          "relation": "implements",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 419
+    },
+    {
+      "focal": "slack:TAVZ/CBUG/1794047400.001088",
+      "id": "evt_0000000000000000000000019p",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/181",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-110",
+          "relation": "discusses",
+          "confidence": 0.757241379310345,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 368
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1794051600.001091",
+      "id": "evt_0000000000000000000000019s",
+      "family": "disputed:chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/179",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-107",
+          "relation": "discusses",
+          "confidence": 0.598139534883721,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 332
+    },
+    {
+      "focal": "linear:AVZ-115",
+      "id": "evt_0000000000000000000000019v",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 367
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/42433620816",
+      "id": "evt_000000000000000000000001a4",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/196",
+          "relation": "touches",
+          "confidence": 0.8653086419753085,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 406
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/207",
+      "id": "evt_000000000000000000000001bg",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-111",
+          "relation": "implements",
+          "confidence": 0.9003773584905662,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 754
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/b3d9a123f98957baaa28e60095713e338024bee0",
+      "id": "evt_000000000000000000000001bj",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 317
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/208",
+      "id": "evt_000000000000000000000001bk",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-111",
+          "relation": "implements",
+          "confidence": 0.8550943396226417,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 380
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/209",
+      "id": "evt_000000000000000000000001bo",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-106",
+          "relation": "implements",
+          "confidence": 0.5764161849710984,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 362
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/213",
+      "id": "evt_000000000000000000000001c0",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-113",
+          "relation": "implements",
+          "confidence": 0.5603252032520326,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 439
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/55f05a2c265a499c918cf321b42d881b0c52ccca",
+      "id": "evt_000000000000000000000001c2",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 311
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/43056427340",
+      "id": "evt_000000000000000000000001cd",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/216",
+          "relation": "touches",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 351
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/99c1fc8bbb8a5cc0ce948bb953403607394dbfc5",
+      "id": "evt_000000000000000000000001ce",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 306
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/43113117546",
+      "id": "evt_000000000000000000000001ei",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 824
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/230",
+      "id": "evt_000000000000000000000001eo",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-108",
+          "relation": "implements",
+          "confidence": 0.8577777777777776,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 391
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/43143740799",
+      "id": "evt_000000000000000000000001fi",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 524
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/b31c65cd99fd2248963eff48393fcdd0bd26746b",
+      "id": "evt_000000000000000000000001fk",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 323
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/236",
+      "id": "evt_000000000000000000000001fl",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 401
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/3408682ad50e1ab43773b81a970b279efe79fc01",
+      "id": "evt_000000000000000000000001ft",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 329
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/240",
+      "id": "evt_000000000000000000000001gf",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-105",
+          "relation": "implements",
+          "confidence": 0.5894949494949495,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 474
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/248",
+      "id": "evt_000000000000000000000001hi",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-108",
+          "relation": "implements",
+          "confidence": 0.8340740740740742,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 695
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/259",
+      "id": "evt_000000000000000000000001ix",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-107",
+          "relation": "implements",
+          "confidence": 0.7744262295081967,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 824
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/43588657078",
+      "id": "evt_000000000000000000000001jq",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 642
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/43593409364",
+      "id": "evt_000000000000000000000001k6",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 461
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1794663600.002001",
+      "id": "evt_000000000000000000000001kk",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/257",
+          "relation": "discusses",
+          "confidence": 0.6800000000000002,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 493
+    },
+    {
+      "focal": "linear:AVZ-116",
+      "id": "evt_000000000000000000000001kl",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 371
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1794665220.002002",
+      "id": "evt_000000000000000000000001km",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/260",
+          "relation": "discusses",
+          "confidence": 0.5733333333333334,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-116",
+          "relation": "discusses",
+          "confidence": 0.9975372383167707,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 390
+    },
+    {
+      "focal": "linear:AVZ-117",
+      "id": "evt_000000000000000000000001ks",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 412
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1794670020.002008",
+      "id": "evt_000000000000000000000001kt",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/172",
+          "relation": "discusses",
+          "confidence": 0.534308943089431,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-117",
+          "relation": "discusses",
+          "confidence": 0.9996228190826124,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 378
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1794674700.002011",
+      "id": "evt_000000000000000000000001kw",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/266",
+          "relation": "discusses",
+          "confidence": 0.7296551724137931,
+          "evidence": ["stage:judged", "two-key:pass"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-117",
+          "relation": "discusses",
+          "confidence": 0.5641379310344828,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 431
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1794675120.002012",
+      "id": "evt_000000000000000000000001kx",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/266",
+          "relation": "discusses",
+          "confidence": 0.5476923076923077,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 425
+    },
+    {
+      "focal": "linear:AVZ-118",
+      "id": "evt_000000000000000000000001ky",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 388
+    },
+    {
+      "focal": "slack:TAVZ/CGEN/1794681240.002015",
+      "id": "evt_000000000000000000000001l1",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:SC-13",
+          "relation": "discusses",
+          "confidence": 0.7400000000000001,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 410
+    },
+    {
+      "focal": "linear:AVZ-119",
+      "id": "evt_000000000000000000000001l2",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 378
+    },
+    {
+      "focal": "slack:TAVZ/CGEN/1794681660.002016",
+      "id": "evt_000000000000000000000001l3",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/118",
+          "relation": "discusses",
+          "confidence": 0.672967032967033,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-119",
+          "relation": "discusses",
+          "confidence": 0.991765986175412,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 382
+    },
+    {
+      "focal": "slack:TAVZ/CGEN/1794734400.002018",
+      "id": "evt_000000000000000000000001lg",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 525
+    },
+    {
+      "focal": "linear:AVZ-120",
+      "id": "evt_000000000000000000000001lk",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 413
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1794738660.002022",
+      "id": "evt_000000000000000000000001ll",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-120",
+          "relation": "discusses",
+          "confidence": 0.9970301283548366,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 369
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/277",
+      "id": "evt_000000000000000000000001m1",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-116",
+          "relation": "implements",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 528
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1794748440.002027",
+      "id": "evt_000000000000000000000001m6",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/278",
+          "relation": "discusses",
+          "confidence": 0.6527118644067798,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 424
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1794748560.002028",
+      "id": "evt_000000000000000000000001m8",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/278",
+          "relation": "discusses",
+          "confidence": 0.6354545454545455,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 382
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1794753240.002032",
+      "id": "evt_000000000000000000000001me",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/279",
+          "relation": "discusses",
+          "confidence": 0.9962190969326888,
+          "evidence": ["stage:accept", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-118",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 446
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/280",
+      "id": "evt_000000000000000000000001mj",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-116",
+          "relation": "implements",
+          "confidence": 0.9777397041089982,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 435
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1794755400.002038",
+      "id": "evt_000000000000000000000001mp",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/279",
+          "relation": "discusses",
+          "confidence": 0.9942508859390715,
+          "evidence": ["stage:accept", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-118",
+          "relation": "discusses",
+          "confidence": 0.6635294117647059,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 396
+    },
+    {
+      "focal": "slack:TAVZ/CBUG/1794756780.002040",
+      "id": "evt_000000000000000000000001mr",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/198",
+          "relation": "discusses",
+          "confidence": 0.8303614457831325,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 374
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/281",
+      "id": "evt_000000000000000000000001n3",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-109",
+          "relation": "implements",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 470
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1794761640.002049",
+      "id": "evt_000000000000000000000001n4",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/281",
+          "relation": "discusses",
+          "confidence": 0.9691467260519434,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 407
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1794762960.002052",
+      "id": "evt_000000000000000000000001nc",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/282",
+          "relation": "discusses",
+          "confidence": 0.9920666333769634,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 471
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1794763140.002054",
+      "id": "evt_000000000000000000000001nf",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/271",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 411
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/751200622546b864f73f5edeccf06f17e343f8f2",
+      "id": "evt_000000000000000000000001ng",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 368
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1794763320.002055",
+      "id": "evt_000000000000000000000001nj",
+      "family": "disputed:chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/283",
+          "relation": "discusses",
+          "confidence": 0.9914096136991667,
+          "evidence": ["stage:accept", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-120",
+          "relation": "discusses",
+          "confidence": 0.7784615384615385,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 441
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1794763440.002056",
+      "id": "evt_000000000000000000000001nm",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-120",
+          "relation": "discusses",
+          "confidence": 0.9946792630089248,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 410
+    },
+    {
+      "focal": "slack:TAVZ/CBUG/1794763560.002058",
+      "id": "evt_000000000000000000000001no",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/282",
+          "relation": "discusses",
+          "confidence": 0.9341176470588235,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-118",
+          "relation": "discusses",
+          "confidence": 0.5105882352941177,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 421
+    },
+    {
+      "focal": "linear:AVZ-121",
+      "id": "evt_000000000000000000000001np",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 383
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1794764580.002063",
+      "id": "evt_000000000000000000000001o2",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/285",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-108",
+          "relation": "discusses",
+          "confidence": 0.5733333333333334,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 486
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/286",
+      "id": "evt_000000000000000000000001o7",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 439
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/43745121576",
+      "id": "evt_000000000000000000000001o9",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/286",
+          "relation": "touches",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 403
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1794766200.002067",
+      "id": "evt_000000000000000000000001oa",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 385
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/d89215671d1410a70b103a67e60d2983cc2091ec",
+      "id": "evt_000000000000000000000001ob",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 395
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/287",
+      "id": "evt_000000000000000000000001oc",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-105",
+          "relation": "implements",
+          "confidence": 0.8319191919191921,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 427
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/293",
+      "id": "evt_000000000000000000000001p4",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-103",
+          "relation": "implements",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 689
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/300",
+      "id": "evt_000000000000000000000001py",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-113",
+          "relation": "implements",
+          "confidence": 0.5765853658536585,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 694
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1794819900.002072",
+      "id": "evt_000000000000000000000001q0",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/276",
+          "relation": "discusses",
+          "confidence": 0.5900000000000001,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 436
+    },
+    {
+      "focal": "linear:AVZ-122",
+      "id": "evt_000000000000000000000001q1",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 422
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1794820560.002073",
+      "id": "evt_000000000000000000000001q2",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/276",
+          "relation": "discusses",
+          "confidence": 0.56,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-122",
+          "relation": "discusses",
+          "confidence": 0.9998103940788633,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 437
+    },
+    {
+      "focal": "slack:TAVZ/CBUG/1794823080.002076",
+      "id": "evt_000000000000000000000001q5",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 440
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/301",
+      "id": "evt_000000000000000000000001q7",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-117",
+          "relation": "implements",
+          "confidence": 0.9200000000000003,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 466
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1794825000.002077",
+      "id": "evt_000000000000000000000001qd",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/112",
+          "relation": "discusses",
+          "confidence": 0.8400000000000002,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-122",
+          "relation": "discusses",
+          "confidence": 0.6400000000000002,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 467
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1794825120.002078",
+      "id": "evt_000000000000000000000001qh",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/262",
+          "relation": "discusses",
+          "confidence": 0.6988235294117648,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 453
+    },
+    {
+      "focal": "linear:AVZ-123",
+      "id": "evt_000000000000000000000001qm",
+      "family": "disputed:ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 422
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/310",
+      "id": "evt_000000000000000000000001rh",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-105",
+          "relation": "implements",
+          "confidence": 0.9288888888888889,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 683
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1794832200.002085",
+      "id": "evt_000000000000000000000001s5",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/282",
+          "relation": "discusses",
+          "confidence": 0.8650000000000001,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-118",
+          "relation": "discusses",
+          "confidence": 0.7400000000000001,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 622
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/317",
+      "id": "evt_000000000000000000000001sb",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-116",
+          "relation": "implements",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 505
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1794836400.002089",
+      "id": "evt_000000000000000000000001ss",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/175",
+          "relation": "discusses",
+          "confidence": 0.7469767441860468,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 544
+    },
+    {
+      "focal": "linear:AVZ-124",
+      "id": "evt_000000000000000000000001sz",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 512
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1794837060.002090",
+      "id": "evt_000000000000000000000001t0",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/140",
+          "relation": "discusses",
+          "confidence": 0.6360784313725489,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-124",
+          "relation": "discusses",
+          "confidence": 0.9997997054705793,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 479
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/d3bb24fe1825979de40edd79c7c1229acea1f8b9",
+      "id": "evt_000000000000000000000001t1",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 420
+    },
+    {
+      "focal": "linear:AVZ-125",
+      "id": "evt_000000000000000000000001tc",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 681
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1794840060.002092",
+      "id": "evt_000000000000000000000001td",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-125",
+          "relation": "discusses",
+          "confidence": 0.9396728287008475,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 555
+    },
+    {
+      "focal": "slack:TAVZ/CBUG/1794841800.002093",
+      "id": "evt_000000000000000000000001te",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/279",
+          "relation": "discusses",
+          "confidence": 0.9634693877551022,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 436
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1794843600.002095",
+      "id": "evt_000000000000000000000001tg",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/283",
+          "relation": "discusses",
+          "confidence": 0.9577032622864243,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 462
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1794846600.002097",
+      "id": "evt_000000000000000000000001tm",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/313",
+          "relation": "discusses",
+          "confidence": 0.5791304347826087,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-122",
+          "relation": "discusses",
+          "confidence": 0.6304761904761905,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 497
+    },
+    {
+      "focal": "slack:TAVZ/CGEN/1794848400.002098",
+      "id": "evt_000000000000000000000001tn",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 443
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/336",
+      "id": "evt_000000000000000000000001uk",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-112",
+          "relation": "implements",
+          "confidence": 0.8460150375939851,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 673
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/338",
+      "id": "evt_000000000000000000000001us",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-124",
+          "relation": "implements",
+          "confidence": 0.5490909090909092,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 523
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/347",
+      "id": "evt_000000000000000000000001vp",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-107",
+          "relation": "implements",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 751
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/44077111210",
+      "id": "evt_000000000000000000000001vv",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 479
+    },
+    {
+      "focal": "linear:AVZ-126",
+      "id": "evt_000000000000000000000001w0",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 491
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1794922200.003006",
+      "id": "evt_000000000000000000000001wm",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/212",
+          "relation": "discusses",
+          "confidence": 0.7611267605633804,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-104",
+          "relation": "discusses",
+          "confidence": 0.6709859154929578,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 689
+    },
+    {
+      "focal": "linear:AVZ-127",
+      "id": "evt_000000000000000000000001wt",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 561
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1794925320.003009",
+      "id": "evt_000000000000000000000001wu",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-127",
+          "relation": "discusses",
+          "confidence": 0.996058188482718,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 472
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1794931320.003013",
+      "id": "evt_000000000000000000000001xg",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/324",
+          "relation": "discusses",
+          "confidence": 0.5490909090909092,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 657
+    },
+    {
+      "focal": "linear:AVZ-128",
+      "id": "evt_000000000000000000000001xw",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 670
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1794933060.003014",
+      "id": "evt_000000000000000000000001xx",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/324",
+          "relation": "discusses",
+          "confidence": 0.5227586206896553,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-128",
+          "relation": "discusses",
+          "confidence": 0.9997349399723485,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 474
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1794933900.003015",
+      "id": "evt_000000000000000000000001xz",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/263",
+          "relation": "discusses",
+          "confidence": 0.5377777777777778,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-128",
+          "relation": "discusses",
+          "confidence": 0.999685337544961,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 458
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1794936240.003017",
+      "id": "evt_000000000000000000000001y1",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/259",
+          "relation": "discusses",
+          "confidence": 0.5244036697247707,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 480
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1794936360.003018",
+      "id": "evt_000000000000000000000001y2",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/339",
+          "relation": "discusses",
+          "confidence": 0.5153623188405797,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 465
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/d65c8ed357ae536172c9a2a4332b574e93e60c06",
+      "id": "evt_000000000000000000000001yd",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 630
+    },
+    {
+      "focal": "linear:AVZ-129",
+      "id": "evt_000000000000000000000001yj",
+      "family": "disputed:ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 566
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/8e20986f8565a82e96de22e19debe886a97f68e2",
+      "id": "evt_000000000000000000000001yk",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 432
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/44151833317",
+      "id": "evt_000000000000000000000001yx",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/371",
+          "relation": "touches",
+          "confidence": 0.8899999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 537
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/48f18681fc2dab3f42068959fb2611848790aaf6",
+      "id": "evt_000000000000000000000001zc",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 723
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/383",
+      "id": "evt_000000000000000000000001zj",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-101",
+          "relation": "implements",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 638
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/386",
+      "id": "evt_000000000000000000000001zn",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-101",
+          "relation": "implements",
+          "confidence": 0.8958139534883722,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 610
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/393",
+      "id": "evt_0000000000000000000000020e",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-124",
+          "relation": "implements",
+          "confidence": 0.8763636363636365,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 681
+    },
+    {
+      "focal": "github:charlietlamb/avazal/deployments/44177953404",
+      "id": "evt_0000000000000000000000020g",
+      "family": "deploy",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/393",
+          "relation": "touches",
+          "confidence": 0.8500000000000001,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 498
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1794992100.003020",
+      "id": "evt_0000000000000000000000020l",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/265",
+          "relation": "discusses",
+          "confidence": 0.8400000000000002,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-128",
+          "relation": "discusses",
+          "confidence": 0.5437037037037038,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 573
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1794992520.003021",
+      "id": "evt_0000000000000000000000020m",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/265",
+          "relation": "discusses",
+          "confidence": 0.7485714285714287,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-128",
+          "relation": "discusses",
+          "confidence": 0.52,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 517
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1794994260.003023",
+      "id": "evt_0000000000000000000000020o",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 535
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1794996900.003026",
+      "id": "evt_00000000000000000000000211",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/263",
+          "relation": "discusses",
+          "confidence": 0.6014035087719298,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-128",
+          "relation": "discusses",
+          "confidence": 0.9998169214305535,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 626
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1794998400.003027",
+      "id": "evt_00000000000000000000000218",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/266",
+          "relation": "discusses",
+          "confidence": 0.5636363636363637,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-126",
+          "relation": "discusses",
+          "confidence": 0.9998513932751577,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 598
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/400",
+      "id": "evt_0000000000000000000000021b",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-116",
+          "relation": "implements",
+          "confidence": 0.7696,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 592
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/79cdf102bf7595ca368c180dd6091f5fea28e2a7",
+      "id": "evt_0000000000000000000000021p",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 677
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/404",
+      "id": "evt_0000000000000000000000021r",
+      "family": "disputed:pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-126",
+          "relation": "implements",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 603
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1795000860.003028",
+      "id": "evt_0000000000000000000000021t",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/404",
+          "relation": "discusses",
+          "confidence": 0.9459941020996092,
+          "evidence": ["stage:accept", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-126",
+          "relation": "discusses",
+          "confidence": 0.6622222222222223,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 529
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1795001160.003030",
+      "id": "evt_0000000000000000000000021z",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/405",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-127",
+          "relation": "discusses",
+          "confidence": 0.863529411764706,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 561
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1795001340.003031",
+      "id": "evt_00000000000000000000000220",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/405",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-127",
+          "relation": "discusses",
+          "confidence": 0.7692517006802722,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 552
+    },
+    {
+      "focal": "slack:TAVZ/CBUG/1795002720.003038",
+      "id": "evt_00000000000000000000000227",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/396",
+          "relation": "discusses",
+          "confidence": 0.536,
+          "evidence": ["stage:judged", "two-key:pass"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-102",
+          "relation": "discusses",
+          "confidence": 0.511578947368421,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 601
+    },
+    {
+      "focal": "slack:TAVZ/CBUG/1795003080.003039",
+      "id": "evt_00000000000000000000000228",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 576
+    },
+    {
+      "focal": "linear:AVZ-130",
+      "id": "evt_0000000000000000000000022b",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 573
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1795004100.003042",
+      "id": "evt_0000000000000000000000022c",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/405",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-130",
+          "relation": "discusses",
+          "confidence": 0.7548936170212767,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 534
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/406",
+      "id": "evt_0000000000000000000000022f",
+      "family": "disputed:pr-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-121",
+          "relation": "implements",
+          "confidence": 0.8323809523809526,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 599
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1795006680.003044",
+      "id": "evt_0000000000000000000000022i",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/406",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-126",
+          "relation": "discusses",
+          "confidence": 0.6121212121212123,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 547
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1795007040.003047",
+      "id": "evt_0000000000000000000000022l",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/310",
+          "relation": "discusses",
+          "confidence": 0.5303225806451614,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 560
+    },
+    {
+      "focal": "slack:TAVZ/CBUG/1795007340.003050",
+      "id": "evt_0000000000000000000000022o",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/403",
+          "relation": "discusses",
+          "confidence": 0.7733333333333334,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 574
+    },
+    {
+      "focal": "slack:TAVZ/CBUG/1795007460.003052",
+      "id": "evt_0000000000000000000000022s",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/403",
+          "relation": "discusses",
+          "confidence": 0.6266666666666667,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 628
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/408",
+      "id": "evt_0000000000000000000000022v",
+      "family": "disputed:pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-121",
+          "relation": "implements",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 604
+    },
+    {
+      "focal": "linear:AVZ-131",
+      "id": "evt_0000000000000000000000022x",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 540
+    },
+    {
+      "focal": "slack:TAVZ/CBUG/1795007940.003057",
+      "id": "evt_00000000000000000000000238",
+      "family": "disputed:chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/409",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-131",
+          "relation": "discusses",
+          "confidence": 0.9992803183437166,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 613
+    },
+    {
+      "focal": "slack:TAVZ/CBUG/1795008060.003058",
+      "id": "evt_00000000000000000000000239",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/409",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-131",
+          "relation": "discusses",
+          "confidence": 0.9990255109828281,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 608
+    },
+    {
+      "focal": "slack:TAVZ/CBUG/1795008240.003059",
+      "id": "evt_0000000000000000000000023g",
+      "family": "disputed:chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/409",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-131",
+          "relation": "discusses",
+          "confidence": 0.9989522497275939,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 622
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1795008300.003060",
+      "id": "evt_0000000000000000000000023i",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/410",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-130",
+          "relation": "discusses",
+          "confidence": 0.9421276595744681,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 561
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1795008360.003061",
+      "id": "evt_0000000000000000000000023j",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/411",
+          "relation": "touches",
+          "confidence": 0.9812991961851008,
+          "evidence": ["stage:accept", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-128",
+          "relation": "touches",
+          "confidence": 0.9999323422274035,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 566
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1795008840.003068",
+      "id": "evt_0000000000000000000000023u",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/408",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-126",
+          "relation": "discusses",
+          "confidence": 0.5565354330708662,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 662
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1795010760.003073",
+      "id": "evt_00000000000000000000000243",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 633
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1795015200.003077",
+      "id": "evt_0000000000000000000000024f",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/380",
+          "relation": "discusses",
+          "confidence": 0.5873684210526317,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 740
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/419",
+      "id": "evt_0000000000000000000000024t",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 698
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1795019640.003080",
+      "id": "evt_0000000000000000000000024y",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/270",
+          "relation": "discusses",
+          "confidence": 0.8157575757575759,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 565
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/60140fb6e643a3993740fffa5b586170de3acaad",
+      "id": "evt_00000000000000000000000255",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 705
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/117d2325694a09bc70987cdfae4a49b86f37560b",
+      "id": "evt_0000000000000000000000025k",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 666
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/426",
+      "id": "evt_0000000000000000000000025l",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-128",
+          "relation": "implements",
+          "confidence": 0.8836363636363638,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 603
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/426/comments/0",
+      "id": "evt_0000000000000000000000025m",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 565
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/430",
+      "id": "evt_00000000000000000000000261",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-123",
+          "relation": "implements",
+          "confidence": 0.9542857142857143,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 707
+    },
+    {
+      "focal": "linear:AVZ-132",
+      "id": "evt_0000000000000000000000026i",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 726
+    },
+    {
+      "focal": "slack:TAVZ/CGEN/1795079400.003082",
+      "id": "evt_0000000000000000000000026j",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/270",
+          "relation": "discusses",
+          "confidence": 0.6581818181818182,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-114",
+          "relation": "discusses",
+          "confidence": 0.6218181818181819,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 591
+    },
+    {
+      "focal": "linear:AVZ-133",
+      "id": "evt_0000000000000000000000026l",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 599
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1795080060.003084",
+      "id": "evt_0000000000000000000000026m",
+      "family": "disputed:chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/264",
+          "relation": "discusses",
+          "confidence": 0.8183783783783786,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-133",
+          "relation": "discusses",
+          "confidence": 0.999938109993545,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 565
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1795080600.003085",
+      "id": "evt_0000000000000000000000026n",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/408",
+          "relation": "discusses",
+          "confidence": 0.6861538461538461,
+          "evidence": ["stage:judged", "two-key:fail"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-133",
+          "relation": "discusses",
+          "confidence": 0.9999508313665713,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 604
+    },
+    {
+      "focal": "linear:AVZ-134",
+      "id": "evt_0000000000000000000000026o",
+      "family": "ticket",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 551
+    },
+    {
+      "focal": "slack:TAVZ/CPRD/1795082580.003086",
+      "id": "evt_0000000000000000000000026p",
+      "family": "disputed:chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/409",
+          "relation": "discusses",
+          "confidence": 0.5733333333333334,
+          "evidence": ["stage:judged", "two-key:pass"]
+        },
+        {
+          "level": "exact",
+          "target": "linear:AVZ-134",
+          "relation": "discusses",
+          "confidence": 0.9840830933876643,
+          "evidence": ["stage:accept", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 562
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/434",
+      "id": "evt_0000000000000000000000026r",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-106",
+          "relation": "implements",
+          "confidence": 0.7983815028901735,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 642
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/436/comments/0",
+      "id": "evt_0000000000000000000000026z",
+      "family": "comment-review",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 646
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1795084800.003088",
+      "id": "evt_00000000000000000000000277",
+      "family": "chat-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/407",
+          "relation": "discusses",
+          "confidence": 0.9452631578947369,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 653
+    },
+    {
+      "focal": "slack:TAVZ/CENG/1795086000.003091",
+      "id": "evt_0000000000000000000000027a",
+      "family": "chat-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "github:charlietlamb/avazal/pull/409",
+          "relation": "discusses",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 2,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 627
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/438",
+      "id": "evt_0000000000000000000000027d",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-130",
+          "relation": "implements",
+          "confidence": 0.7974468085106383,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 582
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/439",
+      "id": "evt_0000000000000000000000027j",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-112",
+          "relation": "implements",
+          "confidence": 0.8580451127819548,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 648
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/ca6f4635f01d3c64c8dabc802efb605fbaaf859a",
+      "id": "evt_0000000000000000000000027v",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 680
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/447",
+      "id": "evt_00000000000000000000000296",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-113",
+          "relation": "implements",
+          "confidence": 0.8725203252032522,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 865
+    },
+    {
+      "focal": "github:charlietlamb/avazal/commit/464cebf951392a2a5e07d4da5b43d9e5582d3b6b",
+      "id": "evt_0000000000000000000000029h",
+      "family": "commit",
+      "idBearing": false,
+      "decisions": [],
+      "jevCalls": 0,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 618
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/449",
+      "id": "evt_0000000000000000000000029i",
+      "family": "pr-free",
+      "idBearing": false,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-125",
+          "relation": "implements",
+          "confidence": 0.9623529411764706,
+          "evidence": ["stage:judged", "two-key:fail"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 712
+    },
+    {
+      "focal": "github:charlietlamb/avazal/pull/450",
+      "id": "evt_0000000000000000000000029n",
+      "family": "pr-id",
+      "idBearing": true,
+      "decisions": [
+        {
+          "level": "exact",
+          "target": "linear:AVZ-113",
+          "relation": "implements",
+          "confidence": 0.9699999999999999,
+          "evidence": ["stage:judged", "two-key:pass"]
+        }
+      ],
+      "jevCalls": 1,
+      "failedCalls": 0,
+      "costUsd": 0,
+      "ms": 622
+    }
+  ]
+}

@@ -1,0 +1,334 @@
+[
+  {
+    "focal": "slack-1792497900.000001",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Scheduling plan is not yet ticketed"
+  },
+  {
+    "focal": "slack-1793964240.001050",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/179",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the Show tabs switch PR"
+  },
+  {
+    "focal": "slack-1793964540.001054",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/181",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Acknowledges the titlebar fix in its request thread"
+  },
+  {
+    "focal": "slack-1793964780.001056",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/181",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/179",
+        "rel": "touches"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Gives separate statuses for updater and tabs switch"
+  },
+  {
+    "focal": "slack-1793966700.001060",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Lunch announcement unrelated to tracked work"
+  },
+  {
+    "focal": "slack-1793971200.001065",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/179",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Requests testing of the tabs toggle PR"
+  },
+  {
+    "focal": "slack-1793971800.001066",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/179",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms dashboard layout with tabs hidden"
+  },
+  {
+    "focal": "slack-1793972880.001067",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/179",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms merge in the tabs toggle thread"
+  },
+  {
+    "focal": "slack-1793974200.001069",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/177",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks for documentation of the guarded transition tables"
+  },
+  {
+    "focal": "slack-1793986200.001083",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/175",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/174",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/176",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/178",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/177",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/179",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/180",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/181",
+        "rel": "touches"
+      },
+      {
+        "to": "linear:AVZ-111",
+        "rel": "touches"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Recaps eight shipped changes and outstanding GIF issue"
+  },
+  {
+    "focal": "slack-1793986380.001084",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/175",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/174",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/176",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/178",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/177",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/179",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/180",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/181",
+        "rel": "touches"
+      },
+      {
+        "to": "linear:AVZ-111",
+        "rel": "touches"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Celebrates the thread's multi-work end-of-day recap"
+  },
+  {
+    "focal": "slack-1794051600.001091",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/179",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names tabs toggle PR when discussing its default"
+  },
+  {
+    "focal": "slack-1794051900.001092",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/179",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Decides against changing the tabs toggle default"
+  },
+  {
+    "focal": "slack-1794663600.002001",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New agent mode work lacks a visible target"
+  },
+  {
+    "focal": "slack-1794674700.002011",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/266",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Reports placement mismatch for the pane drop indicator"
+  },
+  {
+    "focal": "slack-1794675120.002012",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/266",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Diagnoses the drop preview placement mismatch"
+  },
+  {
+    "focal": "slack-1794931320.003013",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New Sentry rendering request lacks tracked work"
+  },
+  {
+    "focal": "linear-AVZ-129-created",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/298",
+        "rel": "refs"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Requests an overlay after its deliberate removal"
+  },
+  {
+    "focal": "slack-1794992100.003020",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-126",
+        "rel": "touches"
+      },
+      {
+        "to": "linear:AVZ-127",
+        "rel": "touches"
+      },
+      {
+        "to": "linear:AVZ-128",
+        "rel": "touches"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "To-do lists radius, Gmail sync, and Sentry tickets"
+  },
+  {
+    "focal": "slack-1794992520.003021",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-127",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Claims the Gmail label delta work"
+  },
+  {
+    "focal": "slack-1794996900.003026",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-128",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Points to the Sentry card design"
+  },
+  {
+    "focal": "pr-179-opened",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-107",
+        "rel": "implements"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Adds an Appearance switch that removes the tab row"
+  },
+  {
+    "focal": "pr-404-opened",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-126",
+        "rel": "implements"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Matches the macOS corner as panes move or zoom"
+  }
+]

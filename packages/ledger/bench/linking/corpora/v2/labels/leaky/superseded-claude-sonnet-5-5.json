@@ -1,0 +1,316 @@
+[
+  {
+    "focal": "slack-1792497900.000001",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "plan announced, no ticket yet"
+  },
+  {
+    "focal": "slack-1793964240.001050",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/179",
+        "rel": "discusses"
+      }
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "names #179"
+  },
+  {
+    "focal": "slack-1793964540.001054",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/181",
+        "rel": "discusses"
+      }
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "thank god, update button thread"
+  },
+  {
+    "focal": "slack-1793964780.001056",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/181",
+        "rel": "discusses"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/179",
+        "rel": "discusses"
+      }
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "update button and tabs switch answer"
+  },
+  {
+    "focal": "slack-1793966700.001060",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "social chatter about food"
+  },
+  {
+    "focal": "slack-1793971200.001065",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/179",
+        "rel": "discusses"
+      }
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "tabs toggle PR awaiting testing"
+  },
+  {
+    "focal": "slack-1793971800.001066",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/179",
+        "rel": "discusses"
+      }
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "feedback on tabs toggle PR"
+  },
+  {
+    "focal": "slack-1793972880.001067",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/179",
+        "rel": "discusses"
+      }
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "merged reply in tabs thread"
+  },
+  {
+    "focal": "slack-1793974200.001069",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/177",
+        "rel": "discusses"
+      }
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "reply in PR 177 thread"
+  },
+  {
+    "focal": "slack-1793986200.001083",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/175",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/174",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/176",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/178",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/177",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/179",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/180",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/181",
+        "rel": "touches"
+      }
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "eod recap naming eight shipped pieces"
+  },
+  {
+    "focal": "slack-1793986380.001084",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/175",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/174",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/176",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/178",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/177",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/179",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/180",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/181",
+        "rel": "touches"
+      }
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "reply to eod recap"
+  },
+  {
+    "focal": "slack-1794051600.001091",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/179",
+        "rel": "discusses"
+      }
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "names #179 tabs default"
+  },
+  {
+    "focal": "slack-1794051900.001092",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/179",
+        "rel": "discusses"
+      }
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "reply in #179 default thread"
+  },
+  {
+    "focal": "slack-1794663600.002001",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "writing up work, no ticket yet"
+  },
+  {
+    "focal": "slack-1794674700.002011",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new drop position bug, no item"
+  },
+  {
+    "focal": "slack-1794675120.002012",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "reply in untracked drop bug thread"
+  },
+  {
+    "focal": "slack-1794931320.003013",
+    "verdict": "none",
+    "targets": [],
+    "model": "claude-sonnet-5-5",
+    "why": "new rendering idea, no item"
+  },
+  {
+    "focal": "linear-AVZ-129-created",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/298",
+        "rel": "refs"
+      }
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "asks for overlay PR 298 removed"
+  },
+  {
+    "focal": "slack-1794992100.003020",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-126",
+        "rel": "touches"
+      },
+      {
+        "to": "linear:AVZ-127",
+        "rel": "touches"
+      },
+      {
+        "to": "linear:AVZ-128",
+        "rel": "touches"
+      }
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "to-do naming corners, gmail, sentry tickets"
+  },
+  {
+    "focal": "slack-1794992520.003021",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-127",
+        "rel": "discusses"
+      }
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "reply claims the gmail todo item"
+  },
+  {
+    "focal": "slack-1794996900.003026",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-128",
+        "rel": "discusses"
+      }
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "reply in sentry alert card thread"
+  },
+  {
+    "focal": "pr-179-opened",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-107",
+        "rel": "implements"
+      }
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "Show tabs switch"
+  },
+  {
+    "focal": "pr-404-opened",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-126",
+        "rel": "implements"
+      }
+    ],
+    "model": "claude-sonnet-5-5",
+    "why": "bottom-right pane corner radius"
+  }
+]
