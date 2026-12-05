@@ -7,6 +7,10 @@ import { confirmWork } from "./confirm-work";
 import { devDomains } from "./dev-domains";
 import { devSlack } from "./dev-slack";
 import { devWork } from "./dev-work";
+import { sealedDomainsA } from "./sealed-domains-a";
+import { sealedDomainsB } from "./sealed-domains-b";
+import { sealedSlack } from "./sealed-slack";
+import { sealedWork } from "./sealed-work";
 import { testDomainsA } from "./test-domains-a";
 import { testDomainsB } from "./test-domains-b";
 import { testSlack } from "./test-slack";
@@ -22,7 +26,7 @@ export interface SplitConfig {
   readonly templates: Templates;
 }
 
-export type SyntheticSplit = "dev" | "test" | "confirm";
+export type SyntheticSplit = "dev" | "test" | "confirm" | "sealed";
 
 export const splitLabel = (split: SyntheticSplit): CorpusSplit =>
   split === "dev" ? "dev" : "test";
@@ -69,6 +73,21 @@ export const SPLITS: Record<SyntheticSplit, SplitConfig> = {
     stride: 3,
     take: 5,
     templates: parseTemplates(confirmSlack, confirmWork),
+  },
+  sealed: {
+    domains: [...sealedDomainsA, ...sealedDomainsB],
+    names: [
+      "harrow-street",
+      "aldermoor-io",
+      "brightwater-ops",
+      "quarry-lane",
+      "nettlefield",
+    ],
+    primaries: 1500,
+    start: ORG_BASE + 40,
+    stride: 3,
+    take: 5,
+    templates: parseTemplates(sealedSlack, sealedWork),
   },
 };
 

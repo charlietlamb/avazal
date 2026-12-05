@@ -82,7 +82,7 @@ const variant = variantNamed(variantName);
 const judge =
   judgeName === "jev"
     ? diskCachedJudge(
-        `${cacheDir}/${corpusName === "confirm" ? "synthetic" : corpusName}.jsonl`
+        `${cacheDir}/${corpusName === "confirm-spent" ? "synthetic" : corpusName}.jsonl`
       ).pipe(
         Layer.provide(
           budgetedJudge({
