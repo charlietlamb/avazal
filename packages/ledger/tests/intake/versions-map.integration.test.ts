@@ -151,6 +151,113 @@ it.live(intakeLayer)("versions through the map job", (test) => {
   );
 
   test.effect(
+    "an older corrective remap cannot replace a newer correction even if it runs last",
+    () =>
+      Effect.gen(function* () {
+        const org = `org_vmap_order_${RUN}`;
+        const source = yield* genericSource(org, { mapping });
+        yield* receive(source, "aaa", "msg_order");
+        yield* drain;
+        const older = yield* remap(org, source, {
+          version: "v2",
+          title: "Old {$.sha}",
+        });
+        yield* execute(
+          sql`update ledger.deliveries set state = 'leased', lease_until = 'infinity' where org_id = ${org} and batch_id = ${older}`
+        );
+        const newer = yield* remap(org, source, {
+          version: "v3",
+          title: "New {$.sha}",
+        });
+        yield* drain;
+        const newest = yield* currents(org);
+        const [corrected] = yield* rows<{ event_ids: string[] }>(
+          sql`select event_ids from ledger.deliveries where org_id = ${org} and batch_id = ${newer}`
+        );
+        expect(newest.map(({ event_id }) => event_id)).toEqual(
+          corrected?.event_ids
+        );
+        yield* execute(
+          sql`update ledger.deliveries set state = 'pending', lease_until = null where org_id = ${org} and batch_id = ${older}`
+        );
+        yield* drain;
+        expect(yield* currents(org)).toEqual(newest);
+        expect(
+          yield* rows(
+            sql`select reason from ledger.deliveries where org_id = ${org} and batch_id = ${older}`
+          )
+        ).toEqual([{ reason: "conflict" }]);
+      })
+  );
+
+  test.effect(
+    "corrective replay cannot replace a current version backed by a different delivery",
+    () =>
+      Effect.gen(function* () {
+        const org = `org_vmap_origin_${RUN}`;
+        const source = yield* genericSource(org, { mapping });
+        yield* receive(source, "winner", "msg_winner");
+        yield* drain;
+        yield* receive(source, "loser", "msg_loser");
+        yield* drain;
+        const batch = yield* remap(org, source, {
+          version: "v2",
+          title: "Corrected {$.sha}",
+        });
+        yield* drain;
+        const results = yield* rows<{
+          reason: string | null;
+          event_ids: string[];
+          receive_reason: string | null;
+        }>(sql`
+          select d.reason, d.event_ids, original.reason as receive_reason
+          from ledger.deliveries d join ledger.deliveries original on original.org_id = d.org_id and original.id = d.replay_of
+          where d.org_id = ${org} and d.batch_id = ${batch}
+          order by original.reason nulls first`);
+        const [winner, loser] = results;
+        expect(winner?.reason).toBeNull();
+        expect(loser).toEqual({
+          reason: "conflict",
+          event_ids: [],
+          receive_reason: "conflict",
+        });
+        expect((yield* currents(org)).map(({ event_id }) => event_id)).toEqual(
+          winner?.event_ids
+        );
+      })
+  );
+
+  test.effect("duplicate output slots fail without writing events", () =>
+    Effect.gen(function* () {
+      const org = `org_vmap_duplicate_slots_${RUN}`;
+      const source = yield* genericSource(org, { mapping });
+      const now = yield* nowMillis;
+      const door = yield* Door;
+      yield* door.receive(
+        source,
+        signed(
+          {
+            service: "api",
+            items: [
+              { id: "same", sha: "one" },
+              { id: "same", sha: "two" },
+            ],
+          },
+          "msg_duplicate_slots",
+          now
+        )
+      );
+      yield* drain;
+      expect(yield* currents(org)).toEqual([]);
+      expect(
+        yield* rows(
+          sql`select state, reason from ledger.deliveries where org_id = ${org}`
+        )
+      ).toEqual([{ state: "failed", reason: "mapping" }]);
+    })
+  );
+
+  test.effect(
     "a corrected mapping that changes an explicit event key leaves neither the wrong-key nor the old version current",
     () =>
       Effect.gen(function* () {

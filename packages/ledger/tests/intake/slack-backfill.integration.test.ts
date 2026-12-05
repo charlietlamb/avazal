@@ -1,11 +1,14 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
-import { Effect, Fiber, Option, TestClock, TestContext } from "effect";
+import { Effect, Fiber, Layer, Option, TestClock, TestContext } from "effect";
 import { LedgerDatabase } from "../../src/db/ledger-database";
 import { IntakeStore } from "../../src/intake/store/intake-store";
 import { SourceId } from "../../src/schema/ids";
-import { BackfillRunner } from "../../src/sources/slack/backfill/backfill-runner";
+import {
+  BackfillRunner,
+  BackfillRunnerLive,
+} from "../../src/sources/slack/backfill/backfill-runner";
 import { WipeJobs } from "../../src/sources/slack/purge/wipe-jobs";
 import { SlackPurgeStore } from "../../src/sources/slack/store/slack-purge-store";
 import { SlackTargets } from "../../src/sources/slack/targets/slack-targets";
@@ -77,6 +80,7 @@ const step = Effect.gen(function* () {
     minutes += 1;
     yield* settle;
   }
+  yield* Fiber.join(fiber);
   return minutes;
 });
 
@@ -107,9 +111,10 @@ const backfillRow = (org: string) =>
     state: string;
     pages: number;
     history_cursor: string | null;
+    history_done: boolean;
     reply_cursor: string | null;
   }>(
-    sql`select state, pages, history_cursor, reply_cursor from ledger.slack_backfills where org_id = ${org}`
+    sql`select state, pages, history_cursor, history_done, reply_cursor from ledger.slack_backfills where org_id = ${org}`
   ).pipe(Effect.map((found) => found[0]));
 
 const logical = (org: string, suffix: string) =>
@@ -253,6 +258,97 @@ it.live(slackLayer)("slack backfill", (test) => {
   );
 
   test.effect(
+    "Dropped history and replies pages leave their checkpoints intact for the next sweep",
+    () =>
+      Effect.gen(function* () {
+        const { org, workspace, targets, at } = yield* start("dropped", "CBF8");
+        const root = slackTs(at, 1);
+        const parent = post(root, "thread root", { reply_count: 2 });
+        const reply = (offset: number) =>
+          post(slackTs(at, offset), `reply ${offset}`, { thread_ts: root });
+        fake.handlers.set(
+          "conversations.history",
+          paged({ first: { messages: [parent] } })
+        );
+        fake.handlers.set(
+          "conversations.replies",
+          paged({
+            first: { messages: [parent, reply(2)], next: "r2" },
+            r2: { messages: [reply(3)] },
+          })
+        );
+        yield* targets.choose(org, workspace.sourceId, ADMIN, {
+          channel: "CBF8",
+          backfillDays: 7,
+        });
+
+        const intake = yield* IntakeStore;
+        let eraseRaces = 0;
+        let dropReply = true;
+        const recover = step.pipe(
+          Effect.provide(
+            BackfillRunnerLive.pipe(
+              Layer.provide(
+                Layer.succeed(IntakeStore, {
+                  ...intake,
+                  store: (orgId, delivery) => {
+                    if (
+                      delivery.deliveryKey.endsWith(":history:first") &&
+                      eraseRaces < 6
+                    ) {
+                      eraseRaces += 1;
+                      return Effect.succeed({
+                        _tag: "dropped",
+                        reason: "erased",
+                      });
+                    }
+                    if (delivery.deliveryKey.endsWith(":r2") && dropReply) {
+                      dropReply = false;
+                      return Effect.succeed({
+                        _tag: "dropped",
+                        reason: "unchosen",
+                      });
+                    }
+                    return intake.store(orgId, delivery);
+                  },
+                })
+              )
+            )
+          )
+        );
+
+        yield* recover;
+        expect(eraseRaces).toBe(6);
+        expect(yield* backfillRow(org)).toEqual({
+          state: "running",
+          pages: 0,
+          history_cursor: null,
+          history_done: false,
+          reply_cursor: null,
+        });
+        yield* recover;
+        yield* recover;
+        yield* recover;
+        expect(yield* backfillRow(org)).toMatchObject({
+          state: "running",
+          pages: 2,
+          reply_cursor: "r2",
+        });
+        yield* recover;
+        expect(yield* backfillRow(org)).toMatchObject({
+          state: "done",
+          pages: 3,
+        });
+        expect(yield* deliveryRows(org)).toHaveLength(3);
+        expect(
+          callsOf("conversations.replies").map((call) =>
+            call.params.get("cursor")
+          )
+        ).toEqual([null, "r2", "r2"]);
+      }).pipe(Effect.provide(TestContext.TestContext))
+  );
+
+  test.effect(
     "A backfill page fetched after a delete is stored without the erased message",
     () =>
       Effect.gen(function* () {
@@ -261,13 +357,15 @@ it.live(slackLayer)("slack backfill", (test) => {
           "CBF3"
         );
         const erased = slackTs(at, 1);
+        const erasedPost = post(erased, "walrus secret", { reply_count: null });
         const live = slackTs(at, 2);
         const purge = yield* SlackPurgeStore;
         fake.handlers.set(
           "conversations.history",
           paged({
-            first: {
-              messages: [post(live, "keeper"), post(erased, "walrus secret")],
+            first: { messages: [erasedPost], next: "h2" },
+            h2: {
+              messages: [post(live, "keeper"), erasedPost],
             },
           })
         );
@@ -281,6 +379,13 @@ it.live(slackLayer)("slack backfill", (test) => {
           "CBF3",
           `CBF3:${erased}`
         );
+        yield* step;
+        expect(yield* backfillRow(org)).toMatchObject({
+          state: "running",
+          pages: 1,
+          history_cursor: "h2",
+        });
+        expect(yield* deliveryRows(org)).toHaveLength(0);
         yield* step;
         yield* drain;
         const stored = yield* rows<{ message_keys: string[] }>(
