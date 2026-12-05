@@ -37,9 +37,10 @@ export function GitHubScopePreview() {
         Open
       </Button>
       <GitHubScopeDialog
+        confirmLabel="Start recording"
         connection={CONNECTION}
         manager
-        onClose={() => setOpen(false)}
+        onOpenChange={setOpen}
         open={open}
       />
     </div>

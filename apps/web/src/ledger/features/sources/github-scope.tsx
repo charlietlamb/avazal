@@ -1,10 +1,6 @@
+import type { GithubScope } from "@avazal/ledger/schema/github-scope";
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
-import { useSuspenseQuery } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
-import type {
-  GitHubConnection,
-  GitHubRepo,
-} from "@/ledger/api/contract/github";
+import { useState } from "react";
 import { GitHubActivity } from "@/ledger/features/sources/github-activity";
 import {
   enabledFamilies,
@@ -12,41 +8,30 @@ import {
 } from "@/ledger/features/sources/github-families";
 import { GitHubRecordNew } from "@/ledger/features/sources/github-record-new";
 import type { ScopeItem } from "@/ledger/features/sources/scope-item";
-import { ScopePicker } from "@/ledger/features/sources/scope-picker";
-import { useGitHubRepoSave } from "@/ledger/features/sources/use-github-repo-save";
+import { ScopeList } from "@/ledger/features/sources/scope-list";
 import { useGitHubScopeSave } from "@/ledger/features/sources/use-github-scope-save";
-import { relativeDayLabel } from "@/ledger/lib/format-time";
-import { githubReposOptions } from "@/ledger/queries/github-queries";
 
 type ScopeTab = "repositories" | "activity";
 
-const itemOf = (repo: GitHubRepo): ScopeItem => ({
-  id: repo.id,
-  name: repo.name,
-  selected: repo.selected,
-  ...(repo.pushedAt === undefined
-    ? {}
-    : { meta: `Pushed ${relativeDayLabel(repo.pushedAt)}` }),
-});
-
 export function GitHubScope({
-  connection,
+  installationId,
+  scope,
+  items,
+  chosen,
   manager,
-  action,
+  onToggle,
 }: {
-  readonly connection: GitHubConnection;
+  readonly installationId: string;
+  readonly scope: GithubScope;
+  readonly items: readonly ScopeItem[];
+  readonly chosen: ReadonlySet<string>;
   readonly manager: boolean;
-  readonly action?: ReactNode;
+  readonly onToggle: (item: ScopeItem, selected: boolean) => void;
 }) {
   const [tab, setTab] = useState<ScopeTab>("repositories");
-  const { data } = useSuspenseQuery(
-    githubReposOptions(connection.installationId)
-  );
-  const repoSave = useGitHubRepoSave(connection.installationId);
-  const scopeSave = useGitHubScopeSave(connection.installationId);
-  const picked = data.items.filter((repo) => repo.selected).length;
+  const scopeSave = useGitHubScopeSave(installationId);
   return (
-    <div className="flex min-h-0 flex-col">
+    <>
       <Tabs className="w-full shrink-0" size="md" variant="segmented">
         <Tabs.Tab
           active={tab === "repositories"}
@@ -54,7 +39,7 @@ export function GitHubScope({
           onClick={() => setTab("repositories")}
         >
           Repositories
-          <Tabs.Count>{picked}</Tabs.Count>
+          <Tabs.Count>{chosen.size}</Tabs.Count>
         </Tabs.Tab>
         <Tabs.Tab
           active={tab === "activity"}
@@ -63,42 +48,36 @@ export function GitHubScope({
         >
           Activity
           <Tabs.Count>
-            {enabledFamilies(data.scope)} of {FAMILIES.length}
+            {enabledFamilies(scope)} of {FAMILIES.length}
           </Tabs.Count>
         </Tabs.Tab>
       </Tabs>
       {tab === "repositories" ? (
         <>
-          <div className="mt-3">
-            <GitHubRecordNew
-              checked={data.scope.recordNew}
-              disabled={!manager}
-              onCheckedChange={(recordNew) =>
-                scopeSave.mutate({ ...data.scope, recordNew })
-              }
-            />
-          </div>
-          <ScopePicker
-            action={action}
-            className="mt-1"
+          <GitHubRecordNew
+            checked={scope.recordNew}
             disabled={!manager}
-            items={data.items.map(itemOf)}
-            label="Repositories"
-            noun="repositories"
-            onToggle={(item, selected) =>
-              repoSave.mutate({ repo: item.id, name: item.name, selected })
+            onCheckedChange={(recordNew) =>
+              scopeSave.mutate({ ...scope, recordNew })
             }
+          />
+          <ScopeList
+            chosen={chosen}
+            disabled={!manager}
+            items={items}
+            noun="repositories"
+            onToggle={onToggle}
           />
         </>
       ) : (
-        <div className="mt-3">
+        <div className="flex h-73 shrink-0 flex-col overflow-y-auto">
           <GitHubActivity
             disabled={!manager}
-            onChange={(scope) => scopeSave.mutate(scope)}
-            scope={data.scope}
+            onChange={(next) => scopeSave.mutate(next)}
+            scope={scope}
           />
         </div>
       )}
-    </div>
+    </>
   );
 }
