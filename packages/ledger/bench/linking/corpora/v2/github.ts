@@ -13,12 +13,9 @@ import {
   REPO,
 } from "../avazal/events";
 import { loadSnapshot } from "../avazal/snapshot";
-import type {
-  SnapshotCommit,
-  SnapshotPullRequest,
-} from "../avazal/snapshot-schema";
+import type { SnapshotPullRequest } from "../avazal/snapshot-schema";
 import { stripReferences } from "../avazal/strip";
-import { type DeployRun, loadDeploys } from "./deploys";
+import { type CompletedRun, completedDeploys } from "./deploys";
 import { requireOpen } from "./held";
 import {
   loadEditedReviews,
@@ -27,21 +24,25 @@ import {
   titleAt,
 } from "./history";
 import { type GoldEdge, type Label, verdictOf } from "./label";
+import { type Membership, memberships, type PushedCommit } from "./membership";
+import { loadGraph, loadRefEvents, refModel } from "./refs";
 import { loadReviews, type ReviewComment } from "./reviews";
 import { type Stratum, type V2Split, windowOf } from "./spec";
 
-interface PushedCommit extends SnapshotCommit {
-  readonly pushedAt: string;
-  readonly ref: string;
-}
-
 export interface Trail {
   readonly commits: readonly PushedCommit[];
-  readonly deploys: readonly DeployRun[];
+  readonly deploys: readonly CompletedRun[];
   readonly history: PrHistory;
   readonly id: string;
+  readonly membership: Membership;
   readonly pr: SnapshotPullRequest;
   readonly reviews: readonly ReviewComment[];
+}
+
+export interface Dropped {
+  readonly deploys: number;
+  readonly openingContains: number;
+  readonly openings: number;
 }
 
 const TEXT_LIMIT = 2000;
@@ -65,16 +66,31 @@ const mentionedPulls = (text: string) => [
   ),
 ];
 
-export const trailsOf = (split: V2Split): Trail[] => {
-  requireOpen(split);
-  const { pullRequests } = loadSnapshot();
-  const owner = new Map<string, number>();
-  for (const { number, commits } of pullRequests) {
-    for (const { sha } of commits) {
-      owner.set(sha, Math.min(owner.get(sha) ?? number, number));
-    }
+const historyOf = (
+  histories: ReadonlyMap<number, PrHistory>,
+  number: number
+) => {
+  const history = histories.get(number);
+  if (!history) {
+    throw new Error(`v2: no as-of history for PR ${number}`);
   }
-  const deploys = Map.groupBy(loadDeploys(), ({ head_sha }) => head_sha);
+  return history;
+};
+
+export const trailsOf = (
+  split: V2Split,
+  pullRequests: readonly SnapshotPullRequest[] = loadSnapshot().pullRequests
+): Trail[] => {
+  requireOpen(split);
+  const histories = loadHistory();
+  const members = memberships(
+    pullRequests.map((pr) => ({
+      ...pr,
+      openingBase: historyOf(histories, pr.number).openingBase ?? pr.baseRef,
+    })),
+    refModel(loadRefEvents(), loadGraph())
+  );
+  const deploys = Map.groupBy(completedDeploys(), ({ head_sha }) => head_sha);
   const edited = loadEditedReviews();
   const reviews = Map.groupBy(
     loadReviews().filter(
@@ -82,26 +98,19 @@ export const trailsOf = (split: V2Split): Trail[] => {
     ),
     ({ pr }) => pr
   );
-  const histories = loadHistory();
   return pullRequests.flatMap((pr) => {
-    const history = histories.get(pr.number);
-    if (!history) {
-      throw new Error(`v2: no as-of history for PR ${pr.number}`);
+    const history = historyOf(histories, pr.number);
+    const membership = members.get(pr.number);
+    if (!membership) {
+      return [];
     }
-    const pushed = new Map(history.pushes.map((push) => [push.sha, push]));
-    const commits = pr.commits.flatMap((commit) => {
-      const push = pushed.get(commit.sha);
-      return owner.get(commit.sha) === pr.number && push
-        ? [{ ...commit, pushedAt: push.at, ref: push.ref }]
-        : [];
-    });
     const shipped = pr.mergeCommit ? (deploys.get(pr.mergeCommit) ?? []) : [];
     const times = [
       pr.createdAt,
       pr.mergedAt ?? pr.closedAt ?? pr.createdAt,
-      ...commits.map(({ pushedAt }) => pushedAt),
+      ...membership.commits.map(({ pushedAt }) => pushedAt),
       ...pr.comments.map(({ createdAt }) => createdAt),
-      ...shipped.map(({ created_at }) => created_at),
+      ...shipped.map(({ completed_at }) => completed_at),
     ];
     return times.every((time) => windowOf(time) === split)
       ? [
@@ -109,7 +118,8 @@ export const trailsOf = (split: V2Split): Trail[] => {
             id: trailId(pr.number),
             pr,
             history,
-            commits,
+            membership,
+            commits: membership.commits,
             deploys: shipped,
             reviews: reviews.get(pr.number) ?? [],
           },
@@ -166,7 +176,7 @@ const commitEvent = (commit: PushedCommit) =>
     fixtureEvent(0, "github", `commit-${commit.sha}`, at(commit.pushedAt), {
       type: "github.commit.pushed",
       subject: commitSubject(commit.sha),
-      actor: `git:author:${commit.authorLogin ?? commit.authorName.replace(/\s+/gu, "-")}`,
+      actor: `git:author:${commit.authorName.replace(/\s+/gu, "-")}`,
       title: (commit.message.split("\n")[0] ?? "").slice(0, 300),
       url: `https://github.com/${REPO}/commit/${commit.sha}`,
       data: {
@@ -212,9 +222,9 @@ const reviewEvent = (
     )
   );
 
-const deployEvent = (run: DeployRun) =>
+const deployEvent = (run: CompletedRun) =>
   org(
-    fixtureEvent(0, "github", `deploy-${run.id}`, at(run.created_at), {
+    fixtureEvent(0, "github", `deploy-${run.id}`, at(run.completed_at), {
       type: `github.deployment.${run.conclusion ?? "pending"}`,
       subject: `github:${REPO}/deployments/${run.id}`,
       actor: githubActor(run.actor),
