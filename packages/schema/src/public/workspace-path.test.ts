@@ -103,6 +103,20 @@ describe("desktopWorkspaceHref", () => {
       "/?error=state_mismatch&thread=t1"
     );
   });
+
+  test("keeps the Workspace settings the dashboard shares a path with under /w", () => {
+    expect(desktopWorkspaceHref("/settings")).toBe("/w/settings");
+    expect(desktopWorkspaceHref("/settings/profile?x=1#top")).toBe(
+      "/w/settings/profile?x=1#top"
+    );
+    expect(desktopWorkspaceHref("/settings/members")).toBe(
+      "/w/settings/members"
+    );
+    expect(desktopWorkspaceHref("/settings/api-keys/")).toBe(
+      "/w/settings/api-keys/"
+    );
+    expect(desktopWorkspaceHref("/settings/general")).toBe("/settings/general");
+  });
 });
 
 describe("workspace paths", () => {

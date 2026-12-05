@@ -68,7 +68,7 @@ export const openChannel = async (
     .locator("[data-design=chat-sidebar]")
     .getByRole("link", { name: new RegExp(`^${name}( \\d+)?$`) });
   if ((await link.count()) === 0) {
-    await page.goto(`/chat?workspace=${workspaceId}`);
+    await page.goto(`/w/chat?workspace=${workspaceId}`);
   }
   await link.waitFor({ timeout: STEP_MS });
   await link.click();
@@ -88,7 +88,7 @@ export const signInSlack = async (page: Page) => {
       method: "POST",
       credentials: "include",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ providerId: "slack", callbackURL: "/chat" }),
+      body: JSON.stringify({ providerId: "slack", callbackURL: "/w/chat" }),
     });
     if (!response.ok) {
       throw new Error(`Slack link failed: ${response.status}`);
@@ -140,7 +140,7 @@ export const signInSlack = async (page: Page) => {
 export const signIn = async (context: BrowserContext, firstImage: string) => {
   const page = await context.newPage();
   const workspaceId = await signInSlack(page);
-  await page.goto(`/chat?workspace=${workspaceId}`);
+  await page.goto(`/w/chat?workspace=${workspaceId}`);
   await openChannel(page, workspaceId, "general");
   await page.locator(`img[alt="${firstImage}"]`).waitFor({ timeout: STEP_MS });
   await page.close();

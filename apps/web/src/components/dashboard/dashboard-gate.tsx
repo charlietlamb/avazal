@@ -21,7 +21,10 @@ export function DashboardGate({
   readonly signedOut?: ReactNode;
 }) {
   const live = authClient.useSession();
-  if (session === "signedOut" || !(live.isPending || live.error || live.data)) {
+  const confirmed =
+    Boolean(live.data) ||
+    (live.isPending && (session === "signedIn" || session === "waitlisted"));
+  if (!confirmed) {
     return signedOut;
   }
   if (session === "waitlisted") {

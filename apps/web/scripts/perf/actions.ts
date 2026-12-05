@@ -537,7 +537,7 @@ const main = async () => {
     (row) => row.conversation.externalId === GENERAL
   )?.conversation.id;
   await readThrough(page, general ?? "");
-  await page.goto(`/chat?workspace=${workspaceId}&conversation=${general}`);
+  await page.goto(`/w/chat?workspace=${workspaceId}&conversation=${general}`);
   await page.waitForTimeout(20_000);
   await control("/latency", { apiMs: SLACK_MS, fileMs: 0 });
   const recorder = record(page);

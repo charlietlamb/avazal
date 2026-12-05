@@ -44,6 +44,9 @@ describe("deep links", () => {
       parseDeepLink("com.avazal.desktop://open?path=%2Fsettings%2Fmailboxes")
     ).toEqual({ kind: "open", path: "/w/settings/mailboxes" });
     expect(
+      parseDeepLink("com.avazal.desktop://open?path=%2Fsettings%2Fmembers")
+    ).toEqual({ kind: "open", path: "/w/settings/members" });
+    expect(
       parseDeepLink("com.avazal.desktop://open?path=https://evil")
     ).toEqual({
       kind: "unknown",
@@ -194,6 +197,7 @@ describe("desktop auth", () => {
         "/oauth/ledger?client_id=c&state=s",
       ],
       [undefined, "/w"],
+      ["/settings/api-keys", "/w/settings/api-keys"],
       ["//evil.test/x", "/w"],
       ["https://evil.test/x", "/w"],
       ["/\\evil.test/x", "/w"],

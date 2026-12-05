@@ -43,13 +43,19 @@ const RESERVED_ROOTS = [
   "/v1",
 ];
 
-const DASHBOARD_PATHS = new Set([
-  "/settings",
-  "/settings/api-keys",
+const DASHBOARD_ONLY_PATHS = [
   "/settings/data",
   "/settings/general",
-  "/settings/members",
   "/settings/people",
+];
+
+const DESKTOP_KEPT_PATHS = new Set(DASHBOARD_ONLY_PATHS);
+
+const WEB_KEPT_PATHS = new Set([
+  ...DASHBOARD_ONLY_PATHS,
+  "/settings",
+  "/settings/api-keys",
+  "/settings/members",
   "/settings/profile",
 ]);
 
@@ -79,14 +85,18 @@ export const inWorkspace = (pathname: string) =>
     ? pathname.slice(WORKSPACE_ROOT.length) || "/"
     : pathname;
 
-const isLegacyPath = (pathname: string, search: URLSearchParams) => {
+const isLegacyPath = (
+  pathname: string,
+  search: URLSearchParams,
+  kept: ReadonlySet<string>
+) => {
   if (pathname === "/") {
     return (
       !search.has(SIGN_IN_ERROR_PARAM) &&
       HOME_PARAMS.some((key) => search.has(key))
     );
   }
-  if (DASHBOARD_PATHS.has(pathname.replace(TRAILING_SLASHES, ""))) {
+  if (kept.has(pathname.replace(TRAILING_SLASHES, ""))) {
     return false;
   }
   return (
@@ -98,16 +108,23 @@ const isLegacyPath = (pathname: string, search: URLSearchParams) => {
   );
 };
 
-export const legacyWorkspaceHref = (pathname: string, search = "") =>
-  isLegacyPath(pathname, new URLSearchParams(search))
+const movedHref = (
+  pathname: string,
+  search: string,
+  kept: ReadonlySet<string>
+) =>
+  isLegacyPath(pathname, new URLSearchParams(search), kept)
     ? `${workspacePath(pathname)}${search}`
     : null;
+
+export const legacyWorkspaceHref = (pathname: string, search = "") =>
+  movedHref(pathname, search, WEB_KEPT_PATHS);
 
 export const desktopWorkspaceHref = (href: string) => {
   const { pathname, search, hash } = new URL(href, "http://desktop.invalid");
   if (pathname === "/" && !carriesSignInError(search)) {
     return `${WORKSPACE_ROOT}${search}${hash}`;
   }
-  const moved = legacyWorkspaceHref(pathname, search);
+  const moved = movedHref(pathname, search, DESKTOP_KEPT_PATHS);
   return moved === null ? href : `${moved}${hash}`;
 };

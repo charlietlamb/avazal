@@ -2,6 +2,8 @@ import type { Transport } from "@/ledger/api/contract/operations";
 
 const apiUrl = import.meta.env.VITE_LEDGER_API_URL;
 
+export const showsSampleData = !apiUrl;
+
 let transport: Promise<Transport> | undefined;
 
 const loadTransport = (): Promise<Transport> => {

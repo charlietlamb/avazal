@@ -78,7 +78,7 @@ const sweep = () =>
   );
 
 const eventsShown = async (page: Page) => {
-  await page.goto("/calendar", { timeout: STEP_MS });
+  await page.goto("/w/calendar", { timeout: STEP_MS });
   return page
     .locator(EVENT_BLOCK)
     .first()
@@ -118,7 +118,7 @@ const connect = async (page: Page) => {
   if (CONTROL === undefined) {
     return "E2E_GMAIL_CONTROL_URL is not set, so there is no Google fake to connect";
   }
-  await page.goto("/", { timeout: STEP_MS });
+  await page.goto("/w", { timeout: STEP_MS });
   if (await eventsShown(page)) {
     return null;
   }
@@ -139,7 +139,7 @@ const calendarSeeded = (page: Page) => {
   return connected;
 };
 
-const openWeek = (page: Page) => open(page, "/calendar", EVENT_BLOCK);
+const openWeek = (page: Page) => open(page, "/w/calendar", EVENT_BLOCK);
 
 const closeEvent = async (page: Page) => {
   await page
@@ -203,7 +203,7 @@ export const CALENDAR: readonly Interaction[] = [
     name: "object pane open (Cmd K event)",
     seeded: calendarSeeded,
     setup: async (page) => {
-      await open(page, "/chat", CHAT_SIDEBAR);
+      await open(page, "/w/chat", CHAT_SIDEBAR);
       await page.keyboard.press("ControlOrMeta+k");
       await page.keyboard.type(EVENT);
       await page
