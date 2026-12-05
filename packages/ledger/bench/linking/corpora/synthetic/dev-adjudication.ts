@@ -1,11 +1,6 @@
 import type { CorpusRel } from "../../corpus";
 
-type Verdict =
-  | "acceptable"
-  | "demote"
-  | "promote"
-  | "required"
-  | "unreachable";
+type Verdict = "acceptable" | "demote" | "promote" | "required" | "unreachable";
 
 export interface Adjudication {
   readonly from: string;
