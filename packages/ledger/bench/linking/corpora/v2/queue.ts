@@ -7,7 +7,7 @@ import { V2_SPLITS } from "./spec";
 const split = Schema.decodeUnknownSync(Schema.Literal(...V2_SPLITS))(
   process.argv[2]
 );
-const { corpus, labels } = v2Corpus(split);
+const { corpus, labels, digests } = v2Corpus(split);
 const byKey = new Map(
   corpus.events.map(({ input }) => [input.idempotencyKey, input])
 );
@@ -22,6 +22,7 @@ const queue = labels
       subject: input?.subject,
       title: input?.title,
       text: input?.text,
+      packets: [...(digests.get(focal) ?? [])],
       proposed: { verdict, links },
       disagreement: note,
     };
