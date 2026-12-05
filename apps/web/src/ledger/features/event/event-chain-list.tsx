@@ -45,7 +45,11 @@ export function EventChainList({
                 current && "bg-alpha-4"
               )}
               key={item.id}
-              search={(prev) => ({ ...prev, open: item.id })}
+              search={({ view, ...prev }) => ({
+                ...prev,
+                open: item.id,
+                view: view === "chains" ? view : undefined,
+              })}
               to="/"
             >
               <div

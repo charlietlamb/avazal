@@ -18,6 +18,8 @@ const byKind = (kinds: NonNullable<LogFilter["sourceKind"]>) =>
       and s.kind = any(${textArray(kinds.map(fromWire))})
   )`;
 
+export const notWorkLifecycle = sql`not starts_with(e.type, 'avazal.work.')`;
+
 export const logFilters = (filter: LogFilter, asOfSeq: number): SQL =>
   and(
     filter.person?.length ? byPerson(filter.person, asOfSeq) : undefined,

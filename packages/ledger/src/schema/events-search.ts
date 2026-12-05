@@ -5,6 +5,7 @@ import { Format, LedgerEvent } from "./ledger-event";
 import { LogFilters } from "./log-filters";
 import { Cursor, Page, PageLimit } from "./page";
 import { Text } from "./text";
+import { EventWorks } from "./work";
 
 export const SearchQuery = Schema.Struct({
   query: Schema.optional(Text(200)),
@@ -26,5 +27,6 @@ export const SearchResult = Schema.Struct({
   ...Page(LedgerEvent).fields,
   asOfSeq: Schema.optional(Seq),
   older: Schema.optional(Schema.Literal("truncated")),
+  works: Schema.optional(EventWorks),
 });
 export type SearchResult = typeof SearchResult.Type;

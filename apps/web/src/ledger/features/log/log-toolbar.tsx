@@ -3,6 +3,7 @@ import { AddFilterMenu } from "@/ledger/components/toolbar/add-filter-menu";
 import { FilterPill } from "@/ledger/components/toolbar/filter-pill";
 import { Toolbar } from "@/ledger/components/toolbar/toolbar";
 import { LogRangeFilter } from "@/ledger/features/log/log-range-filter";
+import { LogViewToggle } from "@/ledger/features/log/log-view-toggle";
 import { useLogFilters } from "@/ledger/features/log/use-log-filters";
 
 export function LogToolbar({
@@ -28,6 +29,7 @@ export function LogToolbar({
         ))}
       <AddFilterMenu filters={filters} />
       <div className="grow basis-0" />
+      <LogViewToggle />
       <LogRangeFilter />
     </Toolbar>
   );
