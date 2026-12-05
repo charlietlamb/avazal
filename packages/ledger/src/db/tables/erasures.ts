@@ -16,7 +16,7 @@ export const erasures = ledger.table(
   },
   (table) => [
     primaryKey({
-      columns: [table.orgId, table.scope, table.key, table.generation],
+      columns: [table.orgId, table.sourceId, table.scope, table.key, table.generation],
     }),
     oneOf("erasures_scope_check", table.scope, [
       "message",
