@@ -1,7 +1,7 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { todoField, todoFieldValue, todoViewField } from "@avazal/db/schema";
-import { isUniqueViolation } from "@avazal/db/unique-violation";
+import { isUniqueViolation } from "@avazal/db-client/unique-violation";
 import type { FieldSync, TaskField } from "@avazal/schema/tasks/tasks";
 import {
   AgentFieldExists,

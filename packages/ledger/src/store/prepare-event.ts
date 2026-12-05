@@ -1,25 +1,40 @@
 import { indexTerms } from "@avazal/crypto/blind/blind-index";
 import { ledgerScope } from "@avazal/crypto/scopes/scope";
 import { DateTime, Effect, Schema } from "effect";
+import { canonicalOf, relationClass } from "../links/model/seed-model";
 import { EventInput } from "../schema/envelope";
-import { type RelationClass, relationClass } from "../schema/relation";
-import type { AppendItem, RefTier } from "./append-request";
+import type { RelationClass } from "../schema/relation";
+import type { AppendItem, DeliveryLease, RefTier } from "./append-request";
 import { sealBody } from "./event-body";
 import { eventIdOf, linkKey, logicalIdOf, versionHash } from "./event-version";
 
 const FUTURE_LIMIT_MS = 86_400_000;
 
 interface PreparedRef {
+  readonly from: string;
   readonly key: Uint8Array;
   readonly rel: string;
   readonly relClass: RelationClass;
+  readonly target: string;
   readonly to: string;
 }
+
+const preparedRef = (id: string, target: string, rel: string): PreparedRef => {
+  const link = canonicalOf({ from: id, to: target, rel });
+  return {
+    ...link,
+    target,
+    key: linkKey(link.from, link.to, link.rel),
+    relClass: relationClass(link.rel),
+  };
+};
 
 export interface PreparedEvent {
   readonly actor: string | null;
   readonly basis: string;
   readonly body: Uint8Array;
+  readonly delivery: DeliveryLease | undefined;
+  readonly expects: string | null | undefined;
   readonly id: string;
   readonly keyScope: string;
   readonly logicalId: string;
@@ -68,6 +83,8 @@ export const prepareEvent = (
       id,
       logicalId,
       versionHash: version,
+      delivery: item.delivery,
+      expects: item.expects,
       keyScope,
       type: item.event.type,
       subject: item.event.subject,
@@ -77,12 +94,7 @@ export const prepareEvent = (
       timeSource: occurredAt ? "occurred" : "received",
       body: yield* sealBody(keyScope, orgId, id, { title, text, url, data }),
       searchTerms: indexTerms(searchKeys, [title, text ?? ""]),
-      refs: item.event.refs.map(({ to, rel }) => ({
-        key: linkKey(id, to, rel),
-        to,
-        rel,
-        relClass: relationClass(rel),
-      })),
+      refs: item.event.refs.map(({ to, rel }) => preparedRef(id, to, rel)),
       refTier: item.refTier,
       basis: item.basis,
     } satisfies PreparedEvent;

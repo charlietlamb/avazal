@@ -73,7 +73,7 @@ it.live(storeLayer())("event store search", (test) => {
         [
           expect.objectContaining({
             to: "ticket:9",
-            rel: "fixes",
+            rel: "implements",
             tier: "asserted",
             basis: "writer",
           }),

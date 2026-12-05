@@ -1,5 +1,6 @@
 import { oneOf } from "@avazal/accounts/tables/columns";
 import { bigint, date, numeric, primaryKey, text } from "drizzle-orm/pg-core";
+import { Meter } from "../../schema/usage";
 import { orgId } from "../columns";
 import { ledger } from "../ledger-schema";
 
@@ -19,12 +20,6 @@ export const usage = ledger.table(
   },
   (table) => [
     primaryKey({ columns: [table.orgId, table.day, table.meter] }),
-    oneOf("usage_meter_check", table.meter, [
-      "events",
-      "bytes",
-      "runs",
-      "fit",
-      "links",
-    ]),
+    oneOf("usage_meter_check", table.meter, Meter.literals),
   ]
 );
