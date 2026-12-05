@@ -22,6 +22,7 @@ import {
   startSwitchAccount,
 } from "@/errors/show-error-toast";
 import type { DeviceAccount } from "@/lib/auth/device-accounts";
+import { useDeviceAccounts } from "@/lib/auth/use-device-accounts";
 
 const MAX_NUMBERED_ACCOUNTS = 9;
 
@@ -37,14 +38,17 @@ export interface SwitcherOpenState {
 }
 
 export function AccountSwitcher({
-  accounts,
-  currentEmail,
+  className,
+  currentEmail = null,
   openState,
+  rowClassName,
 }: {
-  readonly accounts: readonly DeviceAccount[];
-  readonly currentEmail: string | null;
+  readonly className?: string;
+  readonly currentEmail?: string | null;
   readonly openState?: SwitcherOpenState | undefined;
+  readonly rowClassName?: string;
 }) {
+  const accounts = useDeviceAccounts();
   const isCurrent = (account: DeviceAccount) =>
     account.active || account.email === currentEmail;
   const switchByNumber = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -61,19 +65,19 @@ export function AccountSwitcher({
       onOpenChange={openState?.onOpenChange}
       open={openState?.open}
     >
-      <DropdownMenuSubTrigger>
+      <DropdownMenuSubTrigger className={rowClassName}>
         <UserSwitchIcon className={MENU_ICON} />
         <span className="flex-1">Switch account</span>
       </DropdownMenuSubTrigger>
       <DropdownMenuSubContent
-        className="w-64"
+        className={cn("w-64", className)}
         data-design="accounts-menu"
         onKeyDown={switchByNumber}
       >
         <DropdownMenuGroup>
           {accounts.map((account) => (
             <DropdownMenuItem
-              className={cn(isCurrent(account) && "text-ink")}
+              className={cn(rowClassName, isCurrent(account) && "text-ink")}
               key={account.token}
               onClick={() => switchTo(account)}
             >
@@ -93,13 +97,16 @@ export function AccountSwitcher({
           ))}
         </DropdownMenuGroup>
         {accounts.length > 0 ? <DropdownMenuSeparator /> : null}
-        <DropdownMenuItem className="text-ink-muted" onClick={startAddAccount}>
+        <DropdownMenuItem
+          className={cn(rowClassName, "text-ink-muted")}
+          onClick={startAddAccount}
+        >
           <PlusIcon className={MENU_ICON} />
           Add account
         </DropdownMenuItem>
         {accounts.length > 1 ? (
           <DropdownMenuItem
-            className="text-ink-muted"
+            className={cn(rowClassName, "text-ink-muted")}
             onClick={startSignOutAll}
           >
             <SignOutIcon className={MENU_ICON} />

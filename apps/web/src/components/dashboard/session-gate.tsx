@@ -1,10 +1,19 @@
 import type { ReactNode } from "react";
 import { Waitlist } from "@/components/auth/waitlist";
 import { SignInCard } from "@/components/shared/sign-in-card";
-import { SignOutContext } from "@/ledger/components/shell/sign-out-context";
+import { AccountSwitcher } from "@/components/shell/account/account-switcher";
+import {
+  type AccountActions,
+  AccountContext,
+} from "@/ledger/components/shell/account-context";
 import { authClient } from "@/lib/auth/auth-client";
 import { signOut } from "@/lib/auth/auth-session-actions";
 import type { SessionResult } from "@/lib/auth/session-state";
+
+const ACCOUNT_ACTIONS: AccountActions = {
+  signOut: () => signOut(),
+  Switcher: AccountSwitcher,
+};
 
 const SIGN_IN = (
   <SignInCard
@@ -49,5 +58,5 @@ export function SessionGate({
   if (view === "waitlisted") {
     return <Waitlist />;
   }
-  return <SignOutContext value={signOut}>{children}</SignOutContext>;
+  return <AccountContext value={ACCOUNT_ACTIONS}>{children}</AccountContext>;
 }

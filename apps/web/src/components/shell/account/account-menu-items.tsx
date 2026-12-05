@@ -19,7 +19,6 @@ import {
 } from "@/components/shell/account/account-switcher";
 import { startSignOut } from "@/errors/show-error-toast";
 import { hintOf } from "@/keyboard/keyboard-store";
-import { useDeviceAccounts } from "@/lib/auth/use-device-accounts";
 import { useOpenTab } from "@/tabs/navigation/use-open-tab";
 import { isSettingsTab, settingsTab } from "@/tabs/store/tab-schema";
 import { openTabs } from "@/tabs/store/tab-store";
@@ -40,7 +39,6 @@ export function AccountMenuItems({
   const openTab = useOpenTab();
   const navigate = useNavigate();
   const mod = useMetaKeyLabel();
-  const accounts = useDeviceAccounts();
   return (
     <>
       <DropdownMenuGroup>
@@ -77,7 +75,6 @@ export function AccountMenuItems({
           </DropdownMenuShortcut>
         </DropdownMenuItem>
         <AccountSwitcher
-          accounts={accounts}
           currentEmail={user?.email ?? null}
           openState={switcher}
         />

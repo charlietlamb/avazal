@@ -9,11 +9,11 @@ import {
   settingsGlyph,
   signOutGlyph,
 } from "@/ledger/components/icon/glyphs/nav-glyphs";
+import { AccountContext } from "@/ledger/components/shell/account-context";
 import {
   BOARDS,
   WORKSPACE_SETTINGS,
 } from "@/ledger/components/shell/dashboard-pages";
-import { SignOutContext } from "@/ledger/components/shell/sign-out-context";
 import { boardAvailable } from "@/ledger/lib/pending-boards";
 import { chainsOptions } from "@/ledger/queries/chain-queries";
 
@@ -41,7 +41,7 @@ const available = (pages: readonly DashboardPage[]) =>
 
 export function useDashboardCommands(searching: boolean) {
   const navigate = useNavigate();
-  const signOut = use(SignOutContext);
+  const signOut = use(AccountContext)?.signOut ?? null;
   const { data: chains } = useQuery({
     ...chainsOptions(),
     enabled: searching,
