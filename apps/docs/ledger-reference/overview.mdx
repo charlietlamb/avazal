@@ -1,0 +1,13 @@
+---
+title: API overview
+description: Authentication, request format, and errors for the Avazal Ledger API.
+icon: code
+---
+
+Send JSON to `https://ledger.avazal.com/v1/<resource>.<verb>` with an HTTP POST. Use a Ledger API key (`avl_` prefix) or a Ledger OAuth token as a bearer credential. Endpoints show their required scope and note actions that are only available to a signed-in person in the Avazal app.
+
+Start with [Search events](/api-reference/events/search-events) or [List work items](/api-reference/work/list-work-items). Paginated operations return `items` and a `nextCursor` when another page is available. Send that value as `cursor` with the same filters.
+
+A 401 indicates missing or invalid credentials; a 403 means the caller lacks the required scope or credential type. For typed errors, use `_tag` to handle the error and read `hint` for the next step.
+
+[Download the OpenAPI specification](https://ledger.avazal.com/v1/openapi.json) or follow the [quickstart](/ledger-quickstart) to make your first call.

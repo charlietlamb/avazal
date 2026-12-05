@@ -1,52 +1,31 @@
-import { describe, expect, test } from "bun:test";
-import { RUN_STATUS_PATH } from "@avazal/schema/public/endpoints";
-import { specOf, titleOf } from "./spec";
+import { expect, test } from "bun:test";
+import { publicOperations } from "@avazal/ledger/api/catalog";
+import { LEDGER_API_ORIGIN } from "@avazal/ledger/api/endpoints";
+import { ledgerSpecOf } from "./spec";
 
-describe("API reference pages", () => {
-  const operations = Object.values(specOf().paths).flatMap((item) =>
-    Object.values(item)
+test("the reference uses the public Ledger origin and all Ledger operations", () => {
+  const spec = ledgerSpecOf();
+  expect(spec.servers.map(({ url }) => url)).toEqual([LEDGER_API_ORIGIN]);
+  expect(Object.keys(spec.paths).sort()).toEqual(
+    publicOperations()
+      .map(({ path }) => path)
+      .sort()
   );
-
-  test("every operation has its own short title", () => {
-    const titles = operations.map(({ operationId }) => titleOf(operationId));
-    expect(new Set(titles).size).toBe(titles.length);
-    expect(titles.filter((title) => title.split(" ").length > 3)).toEqual([]);
+  expect(spec.paths["/v1/events.search"]?.post?.["x-mint"]).toMatchObject({
+    metadata: { title: "Search events" },
+    content: expect.stringContaining("ledger:read"),
   });
+});
 
-  test("run creation advertises opt-in polling and retains its original response", () => {
-    const { paths } = specOf();
-    const create = paths["/v1/runs.create"]?.post;
-    expect(create).toMatchObject({
-      parameters: [
-        expect.objectContaining({
-          name: "prefer",
-          in: "header",
-          required: false,
-        }),
-      ],
-      responses: {
-        200: {
-          content: {
-            "application/json": {
-              schema: { $ref: "#/components/schemas/AskTracking" },
-            },
-          },
-        },
-        202: { headers: { Location: { schema: { format: "uri-reference" } } } },
-      },
-    });
-    expect(paths[RUN_STATUS_PATH]?.get).toMatchObject({
-      operationId: "runs.status",
-      parameters: [
-        expect.objectContaining({ name: "runId", in: "query", required: true }),
-      ],
-      security: [{ apiKey: [] }, { bearer: [] }],
-    });
+test("the playground only offers bearer authentication for endpoints that accept it", () => {
+  const spec = ledgerSpecOf();
+  expect(spec.components.securitySchemes.bearerAuth).toEqual({
+    type: "http",
+    scheme: "bearer",
   });
-
-  test("titles name the verb and the concept", () => {
-    expect(titleOf("messages.list")).toBe("List Messages");
-    expect(titleOf("people.get")).toBe("Get Person");
-    expect(titleOf("events.find_time")).toBe("Find Time");
-  });
+  for (const { path, personOnly } of publicOperations()) {
+    expect(spec.paths[path]?.post?.security ?? []).toEqual(
+      personOnly ? [] : [{ bearerAuth: [] }]
+    );
+  }
 });
