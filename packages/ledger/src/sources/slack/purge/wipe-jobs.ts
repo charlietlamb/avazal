@@ -1,4 +1,5 @@
-import { type KeyScope, parseKeyScope } from "@avazal/crypto/scopes/scope";
+import { KeyDestroyed } from "@avazal/crypto/errors";
+import { parseKeyScope } from "@avazal/crypto/scopes/scope";
 import { Cipher } from "@avazal/crypto/sealing/cipher";
 import {
   Context,
@@ -17,8 +18,8 @@ import type { StoreUnavailable } from "../../../schema/errors";
 import { sealBody } from "../../../store/event-body";
 import { type StoredSlack, StoredSlackJson } from "../events/stored-slack";
 import { messageKey } from "../mapping/message-mapping";
-import type { WipeJob } from "../store/purge-repository";
 import { SlackPurgeStore } from "../store/slack-purge-store";
+import type { WipeJob } from "../store/wipe-job-repository";
 import { Shredder } from "./shredder";
 
 const BATCH = 10;
@@ -59,58 +60,51 @@ export const WipeJobsLive = Layer.effect(
           }
         : undefined;
 
-    const wipeDelivery = (
-      job: WipeJob,
-      delivery: {
-        readonly id: string;
-        readonly key_scope: string;
-        readonly message_keys: readonly string[];
-        readonly payload: Uint8Array | null;
-      }
-    ) =>
-      Effect.gen(function* () {
-        const remaining = delivery.message_keys.filter(
-          (other) => other !== job.key
-        );
-        const opened =
-          delivery.payload === null
-            ? Option.none()
-            : yield* openPayload(job.org_id, delivery.id, delivery.payload);
-        const kept = Option.flatMap(opened, (payload) =>
-          Option.flatMap(decodePage(payload.body), (page) =>
-            Option.map(
-              Option.fromNullable(withoutMessage(page, job.key)),
-              (rewritten) => ({ payload, rewritten })
-            )
-          )
-        );
-        const rewritten =
-          remaining.length === 0 || Option.isNone(kept)
+    const wipeDelivery = (job: WipeJob, id: string) =>
+      store.rewriteDelivery(job, id, (delivery) =>
+        Effect.gen(function* () {
+          if (
+            delivery.payload === null ||
+            !delivery.message_keys.some((other) => other !== job.key)
+          ) {
+            return null;
+          }
+          const opened = yield* openPayload(
+            job.org_id,
+            delivery.payload_id,
+            delivery.payload
+          );
+          if (Option.isNone(opened)) {
+            return null;
+          }
+          const page = decodePage(opened.value.body);
+          const kept = Option.flatMap(page, (value) =>
+            Option.fromNullable(withoutMessage(value, job.key))
+          );
+          return Option.isNone(kept)
             ? null
             : yield* sealPayload(
                 parseKeyScope(delivery.key_scope),
                 job.org_id,
-                delivery.id,
+                delivery.payload_id,
                 {
-                  ...kept.value.payload,
-                  body: encodePage(kept.value.rewritten),
+                  ...opened.value,
+                  body: encodePage(kept.value),
                 }
               );
-        yield* store.replacePayload(
-          job.org_id,
-          delivery.id,
-          rewritten,
-          remaining
-        );
-      });
+        }).pipe(
+          Effect.catchSomeDefect((defect) =>
+            defect instanceof KeyDestroyed
+              ? Option.some(Effect.succeed(null))
+              : Option.none()
+          ),
+          Effect.provideService(Cipher, cipher)
+        )
+      );
 
     const wipeMessage = (job: WipeJob) =>
       Effect.gen(function* () {
-        const events = yield* store.coveredEvents(
-          job.org_id,
-          job.source_id,
-          job.key
-        );
+        const events = yield* store.coveredEvents(job);
         yield* Effect.forEach(
           events,
           (event) =>
@@ -119,55 +113,41 @@ export const WipeJobsLive = Layer.effect(
             }).pipe(
               Effect.flatMap((body) =>
                 store.replaceBody(job.org_id, event.id, body)
+              ),
+              Effect.catchSomeDefect((defect) =>
+                defect instanceof KeyDestroyed
+                  ? Option.some(Effect.void)
+                  : Option.none()
               )
             ),
           { discard: true }
         );
-        const deliveries = yield* store.carryingDeliveries(
-          job.org_id,
-          job.source_id,
-          job.key
-        );
-        yield* Effect.forEach(
-          deliveries,
-          (delivery) => wipeDelivery(job, delivery),
-          { discard: true }
-        );
+        const deliveries = yield* store.carryingDeliveries(job);
+        yield* Effect.forEach(deliveries, ({ id }) => wipeDelivery(job, id), {
+          discard: true,
+        });
       });
 
-    const shredScopes = (job: WipeJob, channelId: string | undefined) =>
+    const shredScopes = (job: WipeJob) =>
       Effect.gen(function* () {
-        const scopes = yield* store.scopesOf(
-          job.org_id,
-          job.source_id,
-          channelId
-        );
+        const scopes = yield* store.scopesOf(job);
         yield* Effect.forEach(
           scopes,
           (scope) =>
             Effect.zipRight(
-              shredder.shred(parseKeyScope(scope) satisfies KeyScope),
+              shredder.shred(parseKeyScope(scope)),
               store.clearScope(job.org_id, scope)
             ),
           { discard: true }
         );
       });
 
-    const perform = (job: WipeJob) => {
-      if (job.scope === "message") {
-        return wipeMessage(job);
-      }
-      return job.scope === "channel"
-        ? shredScopes(job, job.key)
-        : store.whileUninstalled(job, shredScopes(job, undefined));
-    };
-
     const runOnce = Effect.gen(function* () {
       const { jobs, token } = yield* store.claim(BATCH);
       yield* Effect.forEach(
         jobs,
         (job) =>
-          perform(job).pipe(
+          (job.scope === "message" ? wipeMessage(job) : shredScopes(job)).pipe(
             Effect.zipRight(store.finish(job, token)),
             Effect.annotateLogs({ sourceId: job.source_id, scope: job.scope })
           ),

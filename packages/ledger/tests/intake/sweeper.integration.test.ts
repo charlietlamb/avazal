@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Effect, Exit, Layer, TestClock, TestContext } from "effect";
+import { LedgerDatabase } from "../../src/db/ledger-database";
 import { Door } from "../../src/intake/door";
 import { MapJob, MapJobLive } from "../../src/intake/map-job";
 import { IntakeStore } from "../../src/intake/store/intake-store";
@@ -39,8 +40,6 @@ const runWith = (crash: Partial<typeof IntakeStore.Service>) =>
     Effect.provide(MapJobLive.pipe(Layer.provide(crashing(crash)))),
     Effect.exit
   );
-
-const died = Effect.die("worker crashed");
 
 const drain = Effect.flatMap(MapJob, (job) => job.runOnce);
 const sweep = Effect.flatMap(Sweeper, (sweeper) => sweeper.sweep);
@@ -111,32 +110,92 @@ it.live(intakeLayer)("sweeper", (test) => {
   );
 
   test.effect(
-    "a worker killed between append and the match row is finished once",
+    "a failed match handoff rolls back the event, outputs and settlement",
     () =>
       Effect.gen(function* () {
-        const org = yield* setup("post_append");
-        const exit = yield* runWith({ record: () => died });
+        const org = yield* setup("handoff");
+        yield* execute(
+          sql.raw(
+            `alter table ledger.match_queue add constraint reject_test_handoff check (org_id <> '${org}')`
+          )
+        );
+        const exit = yield* drain.pipe(
+          Effect.exit,
+          Effect.ensuring(
+            execute(
+              sql`alter table ledger.match_queue drop constraint reject_test_handoff`
+            )
+          )
+        );
         expect(Exit.isFailure(exit)).toBe(true);
         expect(yield* counts(org)).toEqual([
-          { state: "leased", attempts: 1, events: 1, backing: 1, matches: 0 },
+          { state: "leased", attempts: 1, events: 0, backing: 0, matches: 0 },
         ]);
+        expect(
+          yield* rows(
+            sql`select slot from ledger.delivery_events where org_id = ${org}`
+          )
+        ).toEqual([]);
         yield* lapse;
         yield* finishedOnce(org, 2);
       }).pipe(Effect.provide(TestContext.TestContext))
   );
 
   test.effect(
-    "a worker killed before finishing leaves one backing and match row",
+    "a worker whose lease is replaced during mapping cannot write or settle",
     () =>
       Effect.gen(function* () {
-        const org = yield* setup("pre_finish");
-        const exit = yield* runWith({ finish: () => died });
-        expect(Exit.isFailure(exit)).toBe(true);
+        const org = yield* setup("lost_lease");
+        const db = yield* LedgerDatabase;
+        const store = yield* IntakeStore;
+        const exit = yield* runWith({
+          slots: (orgId, deliveryId) =>
+            execute(
+              sql`update ledger.deliveries set lease_token = 'new-owner' where org_id = ${orgId} and id = ${deliveryId}`
+            ).pipe(
+              Effect.provideService(LedgerDatabase, db),
+              Effect.andThen(store.slots(orgId, deliveryId))
+            ),
+        });
+        expect(Exit.isSuccess(exit)).toBe(true);
         expect(yield* counts(org)).toEqual([
-          { state: "leased", attempts: 1, events: 1, backing: 1, matches: 1 },
+          { state: "leased", attempts: 1, events: 0, backing: 0, matches: 0 },
         ]);
+        expect(
+          yield* rows(
+            sql`select lease_token from ledger.deliveries where org_id = ${org}`
+          )
+        ).toEqual([{ lease_token: "new-owner" }]);
         yield* lapse;
         yield* finishedOnce(org, 2);
+      }).pipe(Effect.provide(TestContext.TestContext))
+  );
+
+  test.effect(
+    "a delivery from a generation superseded during mapping cannot write",
+    () =>
+      Effect.gen(function* () {
+        const org = yield* setup("generation");
+        const db = yield* LedgerDatabase;
+        const store = yield* IntakeStore;
+        const exit = yield* runWith({
+          slots: (orgId, deliveryId) =>
+            execute(
+              sql`update ledger.sources set generation = generation + 1 where org_id = ${orgId}`
+            ).pipe(
+              Effect.provideService(LedgerDatabase, db),
+              Effect.andThen(store.slots(orgId, deliveryId))
+            ),
+        });
+        expect(Exit.isSuccess(exit)).toBe(true);
+        expect(yield* counts(org)).toEqual([
+          { state: "done", attempts: 1, events: 0, backing: 0, matches: 0 },
+        ]);
+        expect(
+          yield* rows(
+            sql`select reason from ledger.deliveries where org_id = ${org}`
+          )
+        ).toEqual([{ reason: "stale_generation" }]);
       }).pipe(Effect.provide(TestContext.TestContext))
   );
 
