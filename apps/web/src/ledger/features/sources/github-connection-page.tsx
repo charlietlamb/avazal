@@ -1,31 +1,24 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi, Link, Navigate } from "@tanstack/react-router";
-import type { GitHubConnection } from "@/ledger/api/contract/github";
-import type { SourceStatus } from "@/ledger/api/contract/source";
 import { DetailRow } from "@/ledger/components/detail-row/detail-row";
 import { chevronRightGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 import { Panel } from "@/ledger/components/panel/panel";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { StatusDot } from "@/ledger/components/status/status-dot";
-import { GITHUB_STATUS } from "@/ledger/features/sources/github-connection-state";
+import { GITHUB_STATUS } from "@/ledger/features/sources/connection-state";
+import { GitHubManageLink } from "@/ledger/features/sources/github-manage-link";
 import { GitHubScope } from "@/ledger/features/sources/github-scope";
+import { GitHubScopeDialog } from "@/ledger/features/sources/github-scope-dialog";
 import { githubStatusOptions } from "@/ledger/queries/github-queries";
 import { sessionOptions } from "@/ledger/queries/settings-queries";
 
 const route = getRouteApi("/_dashboard/sources/github/$installationId");
 
-const DOT: Readonly<Record<GitHubConnection["status"], SourceStatus>> = {
-  live: "live",
-  waiting: "waiting",
-  paused: "waiting",
-  error: "disconnected",
-  revoked: "disconnected",
-  disconnected: "disconnected",
-};
-
 export function GitHubConnectionPage() {
   const { installationId } = route.useParams();
+  const { github: setup } = route.useSearch();
+  const navigate = route.useNavigate();
   const { data: session } = useSuspenseQuery(sessionOptions());
   const { data: github } = useSuspenseQuery(githubStatusOptions());
   const connection = github.connections.find(
@@ -34,6 +27,7 @@ export function GitHubConnectionPage() {
   if (connection === undefined) {
     return <Navigate to="/sources" />;
   }
+  const manager = session.role !== "member";
   return (
     <Panel>
       <Panel.Header>
@@ -56,17 +50,32 @@ export function GitHubConnectionPage() {
           <h2 className="wrap-anywhere mt-2.5 min-w-0 font-semibold text-heading/7.5 text-ink tracking-[-0.02em]">
             {connection.account}
           </h2>
-          <GitHubScope
+          <div className="mt-7">
+            <GitHubScope
+              action={
+                manager ? (
+                  <GitHubManageLink href={connection.manageUrl} />
+                ) : null
+              }
+              connection={connection}
+              manager={manager}
+            />
+          </div>
+          <GitHubScopeDialog
             connection={connection}
-            manager={session.role !== "member"}
+            manager={manager}
+            onClose={() =>
+              navigate({ search: { github: undefined }, replace: true })
+            }
+            open={setup === "connected"}
           />
         </div>
         <aside className="flex w-75 shrink-0 flex-col px-6 py-7 shadow-[inset_0.5px_0_0_var(--color-border-subtle)]">
           <DetailRow className="h-8" label="Status" labelClassName="w-24">
             <div className="flex items-center gap-1.75">
-              <StatusDot status={DOT[connection.status]} />
+              <StatusDot status={GITHUB_STATUS[connection.status].status} />
               <div className="text-ink text-label/4.5">
-                {GITHUB_STATUS[connection.status]}
+                {GITHUB_STATUS[connection.status].label}
               </div>
             </div>
           </DetailRow>

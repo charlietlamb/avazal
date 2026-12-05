@@ -1,5 +1,6 @@
 import {
   githubAppConfig,
+  githubInstallationRepositories,
   verifyGithubInstallation,
 } from "@avazal/config/github-app";
 import { githubRequest } from "@avazal/config/github-http";
@@ -27,6 +28,10 @@ import {
 } from "@avazal/ledger/sources/github/install/github-flow";
 import { assertGithubIdentities } from "@avazal/ledger/sources/github/install/github-identity";
 import {
+  recordingGithubRepos,
+  stopUngrantedGithubRepos,
+} from "@avazal/ledger/sources/github/install/github-repo-choice";
+import {
   HttpRouter,
   HttpServerRequest,
   HttpServerResponse,
@@ -51,6 +56,10 @@ const Setup = Schema.Struct({
   setup_action: Schema.optional(Schema.String),
   error: Schema.optional(Schema.String),
 });
+const Update = Schema.Struct({
+  installation_id: InstallationId,
+  setup_action: Schema.Literal("update"),
+});
 const Callback = Schema.Struct({
   state: Schema.String.pipe(Schema.maxLength(256)),
   code: Schema.optional(Schema.String.pipe(Schema.maxLength(1024))),
@@ -68,6 +77,10 @@ const navigation = (response: Response) =>
     HttpServerResponse.fromWeb(response),
     navigationHeaders
   );
+const stateless = Effect.map(
+  HttpServerRequest.ParsedSearchParams,
+  (params) => params.state === undefined
+);
 const requestHeaders = Effect.map(
   HttpServerRequest.HttpServerRequest,
   (request) => new Headers(request.headers)
@@ -201,9 +214,53 @@ export const githubBrowserRoutes = (
             () => result === "connected"
           )
         ),
-        Effect.map(finish)
+        Effect.map((result) =>
+          result === "connected"
+            ? redirect(
+                site(`/sources/github/${installation_id}`, { github: result })
+              )
+            : finish(result)
+        )
       );
     });
+
+  const update = Effect.gen(function* () {
+    const { installation_id } =
+      yield* HttpServerRequest.schemaSearchParams(Update);
+    const callers = yield* Callers;
+    const caller = yield* callers.resolve(yield* requestHeaders).pipe(
+      Effect.map(Option.some),
+      Effect.catchTag("KeyRequired", () => Effect.succeedNone)
+    );
+    if (Option.isNone(caller)) {
+      return redirect(site("/sources", { installation: installation_id }));
+    }
+    const { credential, orgId, role } = caller.value;
+    if (credential !== "session" || role === "member") {
+      return finish("failed");
+    }
+    const db = yield* LedgerDatabase;
+    if (
+      Option.isNone(yield* recordingGithubRepos(db, orgId, installation_id))
+    ) {
+      return finish("failed");
+    }
+    const granted = yield* githubInstallationRepositories(
+      app,
+      installation_id,
+      app.apiOrigin
+    );
+    const refreshed = yield* stopUngrantedGithubRepos(
+      db,
+      orgId,
+      installation_id,
+      new Set(granted.map(({ id }) => String(id)))
+    );
+    return finish(refreshed ? "updated" : "failed");
+  }).pipe(failed);
+  const orUpdate = <E, R>(
+    handler: Effect.Effect<HttpServerResponse.HttpServerResponse, E, R>
+  ) => Effect.if(stateless, { onTrue: () => update, onFalse: () => handler });
 
   const setup = Effect.flatMap(
     actor,
@@ -336,7 +393,10 @@ export const githubBrowserRoutes = (
         )
       )
     ),
-    HttpRouter.get(LEDGER_GITHUB_SETUP_PATH, setup),
-    HttpRouter.get(`${AUTH_PATH}${LEDGER_GITHUB_CALLBACK_PATH}`, callback)
+    HttpRouter.get(LEDGER_GITHUB_SETUP_PATH, orUpdate(setup)),
+    HttpRouter.get(
+      `${AUTH_PATH}${LEDGER_GITHUB_CALLBACK_PATH}`,
+      orUpdate(callback)
+    )
   );
 };

@@ -1,3 +1,4 @@
+import { cn } from "@avazal/ui/lib/utils";
 import { type ReactNode, useState } from "react";
 import { SearchBox } from "@/ledger/components/controls/search-box";
 import type { ScopeItem } from "@/ledger/features/sources/scope-item";
@@ -9,6 +10,7 @@ export function ScopePicker({
   items,
   disabled,
   action,
+  className,
   onToggle,
 }: {
   readonly label: string;
@@ -16,6 +18,7 @@ export function ScopePicker({
   readonly items: readonly ScopeItem[];
   readonly disabled: boolean;
   readonly action?: ReactNode;
+  readonly className?: string;
   readonly onToggle: (item: ScopeItem, selected: boolean) => void;
 }) {
   const [query, setQuery] = useState("");
@@ -25,7 +28,7 @@ export function ScopePicker({
     : items;
   const picked = items.filter((item) => item.selected).length;
   return (
-    <section className="mt-7 flex shrink-0 flex-col">
+    <section className={cn("mt-7 flex shrink-0 flex-col", className)}>
       <div className="flex h-9 shrink-0 items-center gap-2">
         <h2 className="font-medium text-ink-muted text-xs/4">{label}</h2>
         <div className="text-ink-faint text-xs/4">

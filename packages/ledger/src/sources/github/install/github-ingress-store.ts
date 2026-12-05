@@ -1,9 +1,12 @@
 import { sql } from "drizzle-orm";
 import { Schema } from "effect";
+import { githubScopeOf } from "../../../schema/github-scope";
 import { OrganizationId, SourceId } from "../../../schema/ids";
 import type { LedgerDb, LedgerTx } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
 import { selectOne, storeCall } from "../../../store/store-call";
+
+const GITHUB_CHOOSER = "github";
 
 export const lockGithubInstallation = (tx: LedgerTx, id: string) =>
   tx.execute(
@@ -26,9 +29,10 @@ export const githubTarget = (
       org_id: OrganizationId,
       source_id: SourceId,
       generation: Schema.Int,
+      scope: Schema.Unknown,
     }),
     sql`
-    select i.org_id, i.source_id, t.generation from ledger.github_installs i
+    select i.org_id, i.source_id, t.generation, i.scope from ledger.github_installs i
     join ledger.source_targets t on t.org_id = i.org_id and t.source_id = i.source_id
     where i.installation_id = ${installation} and i.account_id = ${owner} and i.state = 'active'
       and t.target = ${repo} and t.state = 'recording'`
@@ -69,6 +73,8 @@ export const applyGithubNotice = (
   notice: {
     readonly state?: "paused" | "revoked";
     readonly repos?: readonly string[];
+    readonly added?: readonly string[];
+    readonly created?: readonly string[];
   }
 ) =>
   storeCall(() =>
@@ -86,8 +92,9 @@ export const applyGithubNotice = (
         org_id: string;
         source_id: string;
         state: string;
+        scope: unknown;
       }>(sql`
-      select org_id, source_id, state from ledger.github_installs where installation_id = ${id}`);
+      select org_id, source_id, state, scope from ledger.github_installs where installation_id = ${id}`);
       if (
         !binding ||
         binding.state === "disconnected" ||
@@ -96,6 +103,20 @@ export const applyGithubNotice = (
         return;
       }
       await stopGithubTargets(tx, binding, notice.repos);
+      const added = [
+        ...(notice.added ?? []),
+        ...(githubScopeOf(binding.scope).recordNew
+          ? (notice.created ?? [])
+          : []),
+      ];
+      if (added.length > 0 && binding.state === "active") {
+        await tx.execute(sql`
+        insert into ledger.source_targets (org_id, source_id, target, state, backfill_days, chosen_by, chosen_at)
+        select ${binding.org_id}, ${binding.source_id}, repo, 'recording', 0, ${GITHUB_CHOOSER}, now()
+        from unnest(${textArray(added)}) as repo
+        on conflict (org_id, source_id, target) do update set state = 'recording',
+          chosen_by = excluded.chosen_by, chosen_at = excluded.chosen_at`);
+      }
       if (notice.state !== undefined) {
         await tx.execute(
           sql`update ledger.github_installs set state = ${notice.state} where installation_id = ${id}`

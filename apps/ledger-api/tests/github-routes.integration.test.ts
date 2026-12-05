@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 import { createHmac, generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
+import { DEFAULT_GITHUB_SCOPE } from "@avazal/ledger/schema/github-scope";
 import { personOf } from "@avazal/ledger/schema/person-of";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
@@ -22,6 +23,7 @@ const OWNER = 67_890;
 const REPO = 101;
 const ADDED_REPO = 102;
 const PUSHED_AT = "2026-12-01T09:00:00Z";
+const granted = new Set([REPO, ADDED_REPO]);
 const push = JSON.parse(
   readFileSync(
     new URL(
@@ -106,14 +108,13 @@ const fake = async (request: Request) => {
     }
     case `/app/installations/${INSTALLATION}/access_tokens`:
       return Response.json({ token: "fixture-installation-token" });
-    case "/installation/repositories":
-      return Response.json({
-        total_count: 2,
-        repositories: [
-          { id: REPO, name: "avazal", pushed_at: PUSHED_AT },
-          { id: ADDED_REPO, name: "infra", pushed_at: null },
-        ],
-      });
+    case "/installation/repositories": {
+      const repositories = [
+        { id: REPO, name: "avazal", pushed_at: PUSHED_AT },
+        { id: ADDED_REPO, name: "infra", pushed_at: null },
+      ].filter(({ id }) => granted.has(id));
+      return Response.json({ total_count: repositories.length, repositories });
+    }
     default:
       return new Response(null, { status: 404 });
   }
@@ -446,12 +447,16 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           expect((yield* deliver(REPO, OWNER, "rewritten-id")).status).toBe(
             202
           );
-          yield* status().pipe(
+          const [live] = yield* status().pipe(
             Effect.filterOrFail((rows) => rows[0]?.status === "live"),
             Effect.retry(Schedule.spaced("100 millis")),
             Effect.timeout("15 seconds"),
             Effect.orDie
           );
+          expect(live.lastEvent).toMatchObject({
+            at: expect.any(String),
+            title: expect.any(String),
+          });
 
           const deliveries = () =>
             Effect.map(
@@ -561,6 +566,68 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           expect(yield* status()).toMatchObject([
             { installationId: INSTALLATION, repositories: 2, status: "live" },
           ]);
+
+          const update = `installation_id=${INSTALLATION}&setup_action=update`;
+          const updateSetup = `/api/ledger/github/setup?${update}`;
+          expect(yield* navigate(updateSetup, other.cookie)).toEndWith(
+            "/sources?github=failed"
+          );
+          expect(yield* navigate(updateSetup, member.cookie)).toEndWith(
+            "/sources?github=failed"
+          );
+          expect(yield* navigate(updateSetup, "")).toEndWith(
+            `/sources?installation=${INSTALLATION}`
+          );
+          expect(yield* status()).toMatchObject([{ repositories: 2 }]);
+          granted.delete(ADDED_REPO);
+          expect(
+            yield* navigate(`${CALLBACK}?code=ignored&${update}`)
+          ).toEndWith("/sources?github=updated");
+          expect(yield* status()).toMatchObject([
+            { repositories: 1, status: "live" },
+          ]);
+          granted.add(ADDED_REPO);
+          const added = (selection: string) =>
+            send(
+              "/github/events",
+              signed("installation_repositories", `added-${selection}`, {
+                ...notice("added"),
+                repository_selection: selection,
+                repositories_added: [{ id: ADDED_REPO }],
+                repositories_removed: [],
+              })
+            );
+          expect((yield* added("all")).status).toBe(202);
+          expect(yield* status()).toMatchObject([{ repositories: 1 }]);
+          expect((yield* added("selected")).status).toBe(202);
+          expect(yield* status()).toMatchObject([{ repositories: 2 }]);
+          const setScope = (scope: object, cookie = org.cookie) =>
+            send(
+              "/v1/sources.github.scope.set",
+              json({ installationId: INSTALLATION, scope }),
+              cookie
+            );
+          expect((yield* repos()).body.scope).toEqual(DEFAULT_GITHUB_SCOPE);
+          expect(
+            (yield* setScope(DEFAULT_GITHUB_SCOPE, member.cookie)).status
+          ).toBe(403);
+          expect((yield* setScope({ recordNew: "yes" })).status).toBe(400);
+          const created = (repo: number, id: string) =>
+            send(
+              "/github/events",
+              signed("repository", id, {
+                ...notice("created"),
+                repository: { id: repo, owner: { id: OWNER } },
+              })
+            );
+          expect((yield* created(103, "created-103")).status).toBe(202);
+          expect(yield* status()).toMatchObject([{ repositories: 3 }]);
+          const quiet = { ...DEFAULT_GITHUB_SCOPE, recordNew: false };
+          expect((yield* setScope(quiet)).status).toBe(204);
+          expect((yield* repos()).body.scope).toEqual(quiet);
+          expect((yield* created(104, "created-104")).status).toBe(202);
+          expect(yield* status()).toMatchObject([{ repositories: 3 }]);
+          expect((yield* choose(103, false)).status).toBe(204);
 
           const staleRefresh = yield* authorize((yield* reverify()).body.url);
           expect(

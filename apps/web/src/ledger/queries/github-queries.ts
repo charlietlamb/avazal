@@ -1,3 +1,4 @@
+import type { GithubScope } from "@avazal/ledger/schema/github-scope";
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 import { Schema } from "effect";
 import {
@@ -17,8 +18,9 @@ async function postGitHub(
     | "github/start"
     | "github/disconnect"
     | "sources.github.repos.list"
-    | "sources.github.repos.set",
-  body: Record<string, string | boolean> = {},
+    | "sources.github.repos.set"
+    | "sources.github.scope.set",
+  body: Readonly<Record<string, unknown>> = {},
   signal?: AbortSignal
 ) {
   const response = await fetch(`/api/ledger/v1/${action}`, {
@@ -98,5 +100,13 @@ export const setGitHubRepoMutation = (installationId: string) =>
         repo,
         selected,
       });
+    },
+  });
+
+export const setGitHubScopeMutation = (installationId: string) =>
+  mutationOptions({
+    mutationKey: [...githubKey, "scope", installationId, "set"],
+    mutationFn: async (scope: GithubScope) => {
+      await postGitHub("sources.github.scope.set", { installationId, scope });
     },
   });

@@ -1,7 +1,11 @@
 {
   "ref": "refs/heads/main",
   "installation": { "id": 9 },
-  "repository": { "id": 77, "full_name": "acme/shop" },
+  "repository": {
+    "id": 77,
+    "full_name": "acme/shop",
+    "default_branch": "main"
+  },
   "sender": { "login": "ada", "type": "User" },
   "commits": [
     {

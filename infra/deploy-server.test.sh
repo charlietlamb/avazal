@@ -40,10 +40,16 @@ case "$1 $2" in
   'sts get-caller-identity') echo 000000000000 ;;
   'apprunner list-services') echo arn:aws:apprunner:us-east-2:000000000000:service/avazal-server/x ;;
   'apprunner describe-service')
+    if [[ $* == *'--query Service.Status '* ]] && [ -n "${BUSY_POLLS:-}" ] && [ "$(wc -l <"$BUSY_POLLS")" -lt 2 ]; then
+      echo busy >>"$BUSY_POLLS"
+      echo OPERATION_IN_PROGRESS
+      exit 0
+    fi
     path="$(sed -n 's/.*--query Service\([^ ]*\) .*/\1/p' <<<"$*")"
     jq -r ".${path#.}" "$STATE"
     ;;
   'apprunner update-service')
+    cp "$STATE" "$STATE.before"
     shift 2
     while [ $# -gt 0 ]; do
       case "$1" in
@@ -53,6 +59,11 @@ case "$1 $2" in
       esac
       shift
     done
+    if [ "${UPDATE_NOOP:-}" = 1 ]; then
+      cp "$STATE.before" "$STATE"
+      echo None
+      exit 0
+    fi
     jq -c . "$STATE" >>"$STATE.history"
     echo "op-$(wc -l <"$STATE.history" | tr -d ' ')"
     ;;
@@ -207,5 +218,16 @@ done
 REPROJECT_FAILS=1 deploy
 [[ $output == *'ledger migrations failed'* ]] || fail_test 'A failed re-projection did not stop the deploy'
 [ ! -e "$STATE.history" ] || fail_test 'A failed re-projection still updated the service'
+
+cp "$ORIGINAL" "$STATE"
+rm -f "$STATE.history" "$BUN_CALLS"
+: >"$tmp/busy"
+output="$(BUSY_POLLS="$tmp/busy" UPDATE_NOOP=1 REVISION=old bash "$script" 2>&1)" || fail_test 'Redeploying the serving image failed when App Runner started no update'
+[[ $output == *'deployed old'* ]] || fail_test 'Redeploying the serving image was not checked and reported as deployed'
+[ "$(wc -l <"$tmp/busy")" -eq 2 ] || fail_test 'The update did not wait for the running App Runner operation to finish'
+
+UPDATE_NOOP=1 deploy
+[[ $output == *'the service already runs old'* && $output != *'rollback operation did not succeed'* ]] \
+  || fail_test 'A rollback to the image App Runner already restored did not finish at once'
 
 echo 'a database ahead of either journal is refused, even with SKIP_MIGRATE; non-additive ledger migrations are refused before any change; ledger links are re-projected before the update; ledger secrets and the ledger KMS role ride along; a failed deploy restores the previous image'

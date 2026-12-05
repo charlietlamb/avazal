@@ -8,6 +8,7 @@ const fields = {
   add: Schema.Boolean,
   github: Schema.Literal(
     "connected",
+    "updated",
     "approval",
     "cancelled",
     "failed",
@@ -16,7 +17,14 @@ const fields = {
   ),
   slack: Schema.Literal("cancelled", "failed", "conflict"),
   linear: Schema.Literal("connected", "cancelled", "failed", "conflict"),
+  installation: Schema.Int.pipe(Schema.positive()),
 };
+
+export const githubUpdateHref = (installation: number) =>
+  `/api/ledger/github/setup?${new URLSearchParams({
+    installation_id: String(installation),
+    setup_action: "update",
+  })}`;
 
 export const validateSourcesSearch = searchParams(fields);
 

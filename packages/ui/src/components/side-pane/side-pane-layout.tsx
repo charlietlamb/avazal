@@ -2,19 +2,33 @@ import {
   ResizableHandle,
   ResizablePanel,
   ResizablePanelGroup,
+  useResizableLayout,
 } from "@avazal/ui/components/ui/resizable";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
+import type { LayoutStorage } from "react-resizable-panels";
+
+const UNSAVED: LayoutStorage = { getItem: () => null, setItem: () => null };
 
 export function SidePaneLayout({
   children,
+  defaultSize,
+  id,
   pane,
   raised = false,
 }: {
   readonly children: ReactNode;
+  readonly defaultSize?: number;
+  readonly id?: string;
   readonly pane: ReactNode;
   readonly raised?: boolean;
 }) {
+  const { defaultLayout, onLayoutChanged } = useResizableLayout({
+    id: id ?? "side-pane",
+    panelIds: pane ? ["side-pane-content", "side-pane"] : ["side-pane-content"],
+    onlySaveAfterUserInteractions: true,
+    storage: id ? localStorage : UNSAVED,
+  });
   return (
     <ResizablePanelGroup
       className={cn(
@@ -22,9 +36,15 @@ export function SidePaneLayout({
         pane &&
           "max-lg:[&>[data-panel]:first-child]:hidden! max-lg:[&>[data-panel]:last-child]:flex-1!"
       )}
+      defaultLayout={defaultLayout}
+      onLayoutChanged={onLayoutChanged}
       orientation="horizontal"
     >
-      <ResizablePanel className="flex min-h-0 min-w-0" minSize={320}>
+      <ResizablePanel
+        className="flex min-h-0 min-w-0"
+        id="side-pane-content"
+        minSize={320}
+      >
         {children}
       </ResizablePanel>
       {pane && (
@@ -38,7 +58,9 @@ export function SidePaneLayout({
           />
           <ResizablePanel
             className="min-h-0 min-w-0"
-            defaultSize={raised ? 400 : 380}
+            defaultSize={defaultSize ?? (raised ? 400 : 380)}
+            groupResizeBehavior="preserve-pixel-size"
+            id="side-pane"
             maxSize={640}
             minSize={300}
           >

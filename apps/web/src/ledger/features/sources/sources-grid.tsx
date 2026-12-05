@@ -1,9 +1,8 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { AvailableCard } from "@/ledger/features/sources/available-card";
-import { filterSources } from "@/ledger/features/sources/filter-sources";
 import { GridSection } from "@/ledger/features/sources/grid-section";
 import { SourceCard } from "@/ledger/features/sources/source-card";
-import { useSourcesSearch } from "@/ledger/features/sources/use-sources-search";
+import { useSourceItems } from "@/ledger/features/sources/use-source-items";
 import {
   sourceCatalogOptions,
   sourcesOptions,
@@ -12,7 +11,7 @@ import {
 export function SourcesGrid() {
   const { data: sources } = useSuspenseQuery(sourcesOptions());
   const { data: catalog } = useSuspenseQuery(sourceCatalogOptions());
-  const { search } = useSourcesSearch();
+  const items = useSourceItems();
   const connectedKinds = new Set(sources.items.map((source) => source.kind));
   const available = catalog.items.filter(
     (source) =>
@@ -20,13 +19,12 @@ export function SourcesGrid() {
       source.kind !== "github" &&
       !connectedKinds.has(source.kind)
   );
-  const filtered = filterSources(sources.items, search);
   return (
     <>
-      {filtered.length > 0 ? (
+      {items.length > 0 ? (
         <GridSection title="Connected">
-          {filtered.map((source) => (
-            <SourceCard key={source.id} source={source} />
+          {items.map((item) => (
+            <SourceCard item={item} key={item.id} />
           ))}
         </GridSection>
       ) : null}

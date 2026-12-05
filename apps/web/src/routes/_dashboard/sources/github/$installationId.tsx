@@ -1,5 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Schema } from "effect";
 import { GitHubConnectionPage } from "@/ledger/features/sources/github-connection-page";
+import { searchParams } from "@/ledger/lib/search-params";
 import {
   githubReposOptions,
   githubStatusOptions,
@@ -9,6 +11,7 @@ import { queryClient } from "@/query-client";
 export const Route = createFileRoute(
   "/_dashboard/sources/github/$installationId"
 )({
+  validateSearch: searchParams({ github: Schema.Literal("connected") }),
   loader: ({ context, params }) =>
     context.session === "signedIn" &&
     Promise.all([

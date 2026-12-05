@@ -1,3 +1,4 @@
+import { GithubScope } from "@avazal/ledger/schema/github-scope";
 import { Schema } from "effect";
 
 const GitHubUrl = Schema.String.pipe(
@@ -21,6 +22,9 @@ const GitHubConnection = Schema.Struct({
     "disconnected",
     "revoked",
     "paused"
+  ),
+  lastEvent: Schema.optional(
+    Schema.Struct({ at: Schema.String, title: Schema.String })
   ),
 });
 
@@ -56,4 +60,5 @@ export type GitHubRepo = typeof GitHubRepo.Type;
 
 export const GitHubRepoPage = Schema.Struct({
   items: Schema.Array(GitHubRepo),
+  scope: GithubScope,
 });

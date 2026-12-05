@@ -6,6 +6,8 @@ import { DOOR_CHARGE, IntakeRate } from "../../../intake/intake-rate";
 import { github } from "../../../intake/schemes/github";
 import type { RawDelivery } from "../../../intake/schemes/scheme";
 import { IntakeStore } from "../../../intake/store/intake-store";
+import { githubScopeOf } from "../../../schema/github-scope";
+import { inGithubScope } from "../github-scope-filter";
 import { applyGithubNotice, githubTarget } from "./github-ingress-store";
 
 const Id = Schema.Positive.pipe(Schema.int());
@@ -15,6 +17,8 @@ const Payload = Schema.parseJson(
     action: Schema.optional(Schema.String),
     installation: Schema.Struct({ id: Id, account: Schema.optional(Repo) }),
     repository: Schema.optional(Schema.Struct({ id: Id, owner: Repo })),
+    repository_selection: Schema.optional(Schema.String),
+    repositories_added: Schema.optional(Schema.Array(Repo)),
     repositories_removed: Schema.optional(Schema.Array(Repo)),
   })
 );
@@ -31,6 +35,22 @@ const mapped = new Set([
   "deployment_status",
 ]);
 
+const inScope =
+  (event: string, body: string) =>
+  ({ scope }: { readonly scope: unknown }) =>
+    inGithubScope(githubScopeOf(scope), event, body);
+
+const idsOf = (repos: readonly { readonly id: number }[] | undefined) =>
+  repos?.map(({ id }) => String(id)) ?? [];
+
+const repositoryNotice = ({ action, repository }: typeof Payload.Type) => {
+  const repos = repository ? [String(repository.id)] : [];
+  if (action === "deleted" || action === "transferred") {
+    return { repos };
+  }
+  return action === "created" ? { repos: [], created: repos } : undefined;
+};
+
 const noticeOf = (event: string, data: typeof Payload.Type) => {
   switch (event) {
     case "installation":
@@ -43,13 +63,14 @@ const noticeOf = (event: string, data: typeof Payload.Type) => {
       return { repos: [] };
     case "installation_repositories":
       return {
-        repos: data.repositories_removed?.map(({ id }) => String(id)) ?? [],
+        repos: idsOf(data.repositories_removed),
+        added:
+          data.repository_selection === "selected"
+            ? idsOf(data.repositories_added)
+            : [],
       };
     case "repository":
-      return data.repository &&
-        (data.action === "deleted" || data.action === "transferred")
-        ? { repos: [String(data.repository.id)] }
-        : undefined;
+      return data.repository ? repositoryNotice(data) : undefined;
     default:
       return;
   }
@@ -89,7 +110,7 @@ export const makeGithubDoor = (secret: Redacted.Redacted<string>) =>
           id,
           target,
           String(repo.owner.id)
-        );
+        ).pipe(Effect.map(Option.filter(inScope(event, body))));
         if (Option.isNone(binding)) {
           return;
         }
