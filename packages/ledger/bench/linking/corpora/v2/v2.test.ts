@@ -1,17 +1,36 @@
-import { describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { describe, expect, spyOn, test } from "bun:test";
+import fs, {
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { CONFIRM_OPT_IN, confirmOptedIn } from "../../confirm/opt-in";
 import { prSubject } from "../avazal/events";
 import { loadSnapshot } from "../avazal/snapshot";
 import { asOfStreams } from "./blind-packets";
 import { v2Corpus } from "./corpus";
 import { loadDeploys } from "./deploys";
 import { githubSplit, lifecycleEvents, type Trail, trailsOf } from "./github";
-import { heldPresent, MANIFEST, sha256, verifyHeld } from "./held";
+import {
+  HELD_REBUILD_OPT_IN,
+  heldPresent,
+  heldRebuildOptedIn,
+  MANIFEST,
+  openHeld,
+  sha256,
+  verifyHeld,
+} from "./held";
 import { loadHistory, type PrHistory, titleAt } from "./history";
-import { committedManifest, heldManifest } from "./manifest";
+import {
+  committedManifest,
+  HELD_FLAG,
+  heldManifest,
+  nextManifest,
+} from "./manifest";
 import { memberships } from "./membership";
 import { inOrder, loadGraph, loadRefEvents, refModel } from "./refs";
 import { automated, automatedCap, RELEASE, releaseLabels } from "./release";
@@ -595,6 +614,26 @@ test("held splits are gated: confirm refuses to build without the holder's opt-i
 
 describe("manifest", () => {
   const committed = JSON.parse(readFileSync(MANIFEST, "utf8"));
+  const heldTemp = () =>
+    pathToFileURL(`${mkdtempSync(join(tmpdir(), "v2-held-"))}/`);
+  const attempt = (dir: URL, run: () => unknown) => {
+    const spies = (
+      ["existsSync", "statSync", "readdirSync", "readFileSync"] as const
+    ).map((name) => spyOn(fs, name));
+    let message = "";
+    try {
+      run();
+    } catch (error) {
+      message = String(error);
+    }
+    const touches = spies
+      .flatMap(({ mock }) => mock.calls)
+      .filter(([path]) => String(path).startsWith(dir.href)).length;
+    for (const spy of spies) {
+      spy.mockRestore();
+    }
+    return { message, touches };
+  };
 
   test("the raw, label guide and dev sections match what the builders produce from committed inputs", () => {
     expect(committedManifest()).toEqual({
@@ -604,10 +643,10 @@ describe("manifest", () => {
     });
   }, 120_000);
 
-  test.skipIf(!heldPresent("test"))(
+  test.if(heldRebuildOptedIn() && heldPresent("test"))(
     "the test section rebuilds from exactly the held inputs the manifest declares",
     () => {
-      expect(heldManifest()).toEqual({
+      expect(heldManifest(committed.held.test)).toEqual({
         held: committed.held,
         test: committed.test,
       });
@@ -615,11 +654,110 @@ describe("manifest", () => {
     120_000
   );
 
+  test("the default manifest command rebuilds dev only and carries the held sections over untouched", () => {
+    const dir = heldTemp();
+    writeFileSync(new URL("batch-0.json", dir), "altered");
+    expect(nextManifest(committed, [], dir)).toEqual(committed);
+  }, 120_000);
+
+  test.if(!heldRebuildOptedIn())(
+    "a held rebuild asks for the holder's opt-in before any held file is stat'ed, listed or hashed",
+    () => {
+      const dir = heldTemp();
+      writeFileSync(new URL("batch-0.json", dir), "{}");
+      const absent = new URL("absent/", dir);
+      let rebuilt = 0;
+      const rebuild = () => {
+        rebuilt += 1;
+        return "rebuilt";
+      };
+      for (const { message, touches } of [
+        attempt(dir, () => heldManifest({}, { dir, rebuild })),
+        attempt(dir, () => heldManifest({}, { dir: absent, rebuild })),
+        attempt(dir, () => nextManifest(committed, [HELD_FLAG], dir)),
+        attempt(dir, () => nextManifest(committed, [HELD_FLAG], absent)),
+        attempt(dir, () => openHeld("test", dir, {})),
+      ]) {
+        expect(message).toContain(`${HELD_REBUILD_OPT_IN}=1`);
+        expect(message).not.toContain("batch-0.json");
+        expect(message).not.toContain(sha256("{}"));
+        expect(touches).toBe(0);
+      }
+      expect(rebuilt).toBe(0);
+      const opened = attempt(dir, () =>
+        heldManifest({}, { dir, optedIn: true, rebuild })
+      );
+      expect(opened.message).toContain("batch-0.json is not declared");
+      expect(opened.touches).toBeGreaterThan(0);
+      expect(JSON.parse(readFileSync(MANIFEST, "utf8"))).toEqual(committed);
+    },
+    120_000
+  );
+
+  test("an opted-in held rebuild checks the existing pins first and never repins", () => {
+    const dir = heldTemp();
+    let rebuilt = 0;
+    const run = (declared: Record<string, string>) =>
+      heldManifest(declared, {
+        dir,
+        optedIn: true,
+        rebuild: () => {
+          rebuilt += 1;
+          return "rebuilt";
+        },
+      });
+    const pinned = { "batch-0.json": sha256("pinned") };
+    expect(() => run(pinned)).toThrow("missing batch-0.json");
+    writeFileSync(new URL("batch-0.json", dir), "altered");
+    expect(() => run(pinned)).toThrow("manifest declares");
+    expect(() => run({})).toThrow("is not declared");
+    expect(rebuilt).toBe(0);
+    writeFileSync(new URL("batch-0.json", dir), "pinned");
+    expect(run(pinned)).toEqual({ held: { test: pinned }, test: "rebuilt" });
+    expect(rebuilt).toBe(1);
+    expect(JSON.parse(readFileSync(MANIFEST, "utf8"))).toEqual(committed);
+  });
+
+  test("no script, hook or workflow sets the held rebuild opt-in", () => {
+    const root = new URL("../../../../../../", import.meta.url);
+    const files = [
+      "package.json",
+      "packages/ledger/package.json",
+      ".husky/pre-commit",
+      ...readdirSync(new URL(".github/workflows/", root)).map(
+        (name) => `.github/workflows/${name}`
+      ),
+    ];
+    for (const file of files) {
+      expect(readFileSync(new URL(file, root), "utf8")).not.toContain(
+        HELD_REBUILD_OPT_IN
+      );
+    }
+  });
+
+  test.if(!confirmOptedIn())(
+    "confirm asks for the holder's opt-in before any confirm file is listed or hashed",
+    () => {
+      const dir = heldTemp();
+      writeFileSync(new URL("batch-0.json", dir), "{}");
+      const { message, touches } = attempt(dir, () =>
+        openHeld("confirm", dir, {})
+      );
+      expect(message).toContain(CONFIRM_OPT_IN);
+      expect(message).not.toContain("batch-0.json");
+      expect(message).not.toContain(sha256("{}"));
+      expect(touches).toBe(0);
+      expect(() => openHeld("test", dir, {}, true)).toThrow(
+        "batch-0.json is not declared"
+      );
+    }
+  );
+
   test("a held split refuses to build when a declared input is missing, altered or undeclared", () => {
     const declared: Record<string, string> = committed.held.test;
     const names = Object.keys(declared);
     expect(names.length).toBeGreaterThan(0);
-    const dir = pathToFileURL(`${mkdtempSync(join(tmpdir(), "v2-held-"))}/`);
+    const dir = heldTemp();
     for (const name of names) {
       expect(() => verifyHeld("test", dir, declared)).toThrow(
         `missing ${name} (sha256 ${declared[name]})`
