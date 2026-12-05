@@ -22,6 +22,9 @@ const GitHubConnection = Schema.Struct({
     "revoked",
     "paused"
   ),
+  lastEvent: Schema.optional(
+    Schema.Struct({ at: Schema.String, title: Schema.String })
+  ),
 });
 
 export type GitHubConnection = typeof GitHubConnection.Type;
