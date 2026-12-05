@@ -1,3 +1,5 @@
+import { ComboboxInput } from "@avazal/ui/components/combobox/combobox-input";
+import { ComboboxPopup } from "@avazal/ui/components/combobox/combobox-popup";
 import { Combobox } from "@base-ui/react/combobox";
 import type { RefObject } from "react";
 import type { TriggerWhen } from "@/ledger/api/contract/trigger";
@@ -47,38 +49,37 @@ export function EventPicker({
         </span>
         <Icon className="text-icon" glyph={chevronDownGlyph} size={11} />
       </Combobox.Trigger>
-      <Combobox.Portal>
-        <Combobox.Positioner
-          align="start"
-          alignOffset={2}
-          anchor={anchor}
-          sideOffset={6}
-        >
-          <Combobox.Popup className="flex w-75 flex-col rounded-lg bg-menu p-1 font-display shadow-[inset_0_0_0_0.5px_var(--color-edge),0_16px_40px_#00000073] outline-none">
-            <div className="flex h-8.5 shrink-0 items-center gap-2 px-2">
-              <Icon className="text-icon" glyph={searchGlyph} size={13} />
-              <Combobox.Input
-                className="min-w-0 grow bg-transparent text-ink text-label/4.5 outline-none placeholder:text-ink-faint"
-                placeholder="Search triggers"
-              />
-            </div>
-            <Combobox.List>
-              {(group: EventGroup) => (
-                <Combobox.Group items={group.items} key={group.value}>
-                  <Combobox.GroupLabel className="flex h-7 shrink-0 items-center px-2 pt-1 font-medium text-ink-faint text-xs/4">
-                    {group.value}
-                  </Combobox.GroupLabel>
-                  <Combobox.Collection>
-                    {(event: TriggerWhen) => (
-                      <EventPickerItem event={event} key={event.id} />
-                    )}
-                  </Combobox.Collection>
-                </Combobox.Group>
-              )}
-            </Combobox.List>
-          </Combobox.Popup>
-        </Combobox.Positioner>
-      </Combobox.Portal>
+      <ComboboxPopup
+        className="flex w-75 flex-col font-display text-inherit shadow-[inset_0_0_0_0.5px_var(--color-edge),0_16px_40px_#00000073]"
+        positionerProps={{
+          align: "start",
+          alignOffset: 2,
+          anchor,
+          sideOffset: 6,
+        }}
+      >
+        <div className="flex h-8.5 shrink-0 items-center gap-2 px-2">
+          <Icon className="text-icon" glyph={searchGlyph} size={13} />
+          <ComboboxInput
+            className="grow text-label/4.5 placeholder:text-ink-faint"
+            placeholder="Search triggers"
+          />
+        </div>
+        <Combobox.List>
+          {(group: EventGroup) => (
+            <Combobox.Group items={group.items} key={group.value}>
+              <Combobox.GroupLabel className="flex h-7 shrink-0 items-center px-2 pt-1 font-medium text-ink-faint text-xs/4">
+                {group.value}
+              </Combobox.GroupLabel>
+              <Combobox.Collection>
+                {(event: TriggerWhen) => (
+                  <EventPickerItem event={event} key={event.id} />
+                )}
+              </Combobox.Collection>
+            </Combobox.Group>
+          )}
+        </Combobox.List>
+      </ComboboxPopup>
     </Combobox.Root>
   );
 }

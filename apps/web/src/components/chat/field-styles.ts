@@ -1,11 +1,12 @@
-export const FIELD =
-  "rounded-control bg-alpha-4 ring-1 ring-line-strong ring-inset focus-within:ring-edge";
+import { INLINE_FIELD, INSET_FIELD } from "@avazal/ui/lib/field";
+import { cn } from "@avazal/ui/lib/utils";
+
+export const FIELD = INSET_FIELD;
 
 export const FIELD_INVALID =
   "ring-destructive/60 focus-within:ring-destructive/60";
 
-export const FIELD_INPUT =
-  "min-w-0 flex-1 bg-transparent text-ink text-label leading-4 outline-none placeholder:text-ink-subtle";
+export const FIELD_INPUT = cn(INLINE_FIELD, "leading-4");
 
 export const FIELD_LABEL = "font-medium text-ink-secondary text-xs";
 

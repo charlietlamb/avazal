@@ -1,4 +1,5 @@
 import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
+import { Input } from "@avazal/ui/components/inputs/input";
 import { useKeymap } from "@avazal/ui/hooks/keyboard/use-keymap";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
@@ -47,10 +48,10 @@ export function SearchHeader({
         className="size-4.5 shrink-0 text-icon"
         weight="bold"
       />
-      <input
+      <Input
         aria-label="Search"
         autoFocus
-        className="min-w-0 flex-1 bg-transparent font-medium text-ink text-title caret-ink outline-none placeholder:font-normal placeholder:text-ink-subtle"
+        className="font-medium text-title caret-ink placeholder:font-normal"
         onChange={(event) => {
           cursor.reset();
           search.type(event.target.value);
@@ -63,6 +64,7 @@ export function SearchHeader({
         placeholder="Search"
         type="text"
         value={search.draft}
+        variant="inline"
       />
       {aside}
     </HeaderBar>

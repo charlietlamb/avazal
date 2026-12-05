@@ -9,6 +9,22 @@ export const CHOICE_CONTROL = cn(
   "data-checked:bg-ink data-checked:shadow-none"
 );
 
+function Checkmark() {
+  return <CheckIcon aria-hidden="true" className="size-2.5" weight="bold" />;
+}
+
+export function CheckboxMark({ checked }: { readonly checked: boolean }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(CHOICE_CONTROL, "rounded-tile text-panel")}
+      data-checked={checked ? "" : undefined}
+    >
+      {checked ? <Checkmark /> : null}
+    </span>
+  );
+}
+
 export function Checkbox({
   className,
   ...props
@@ -19,7 +35,7 @@ export function Checkbox({
       {...props}
     >
       <CheckboxPrimitive.Indicator className="flex text-panel">
-        <CheckIcon className="size-2.5" weight="bold" />
+        <Checkmark />
       </CheckboxPrimitive.Indicator>
     </CheckboxPrimitive.Root>
   );

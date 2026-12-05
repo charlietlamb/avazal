@@ -1,5 +1,10 @@
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+} from "@avazal/ui/components/ui/dialog/dialog";
 import { Button } from "@/ledger/components/controls/button";
-import { Dialog } from "@/ledger/components/dialog/dialog";
+import { DialogHeader } from "@/ledger/components/dialog/dialog-header";
 import { CopyBox } from "@/ledger/features/settings/api-keys/copy-box";
 import { useRevealedSecret } from "@/ledger/features/sources/revealed-secret";
 
@@ -18,21 +23,19 @@ export function RevealedSecretDialog({
       }}
       open={secret !== undefined}
     >
-      <Dialog.Popup className="w-120">
-        <Dialog.Header>
+      <DialogContent className="w-120" look="display">
+        <DialogHeader>
           Copy the signing secret. It won't be shown again
-        </Dialog.Header>
+        </DialogHeader>
         <CopyBox
           className="w-full"
           label="signing secret"
           value={secret ?? ""}
         />
         <div className="flex items-center justify-end pt-1">
-          <Dialog.Close render={<Button variant="primary" />}>
-            Done
-          </Dialog.Close>
+          <DialogClose render={<Button variant="primary" />}>Done</DialogClose>
         </div>
-      </Dialog.Popup>
+      </DialogContent>
     </Dialog>
   );
 }

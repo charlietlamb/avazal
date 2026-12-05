@@ -3,9 +3,6 @@ import type { ReactNode } from "react";
 
 export const FIELD_LABEL = "w-13 shrink-0 text-ink-faint text-xs leading-4";
 
-export const FIELD_INPUT =
-  "min-w-0 flex-1 bg-transparent text-ink-body text-xs leading-4 caret-caret outline-none placeholder:text-ink-subtle";
-
 export const MAIL_LABEL = cn(FIELD_LABEL, "w-11 text-label leading-4.5");
 
 export function ComposeField({
