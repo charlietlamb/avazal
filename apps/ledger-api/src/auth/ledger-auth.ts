@@ -17,6 +17,11 @@ import {
   LEDGER_GITHUB_LINK_PATHS,
   ledgerGithubProvider,
 } from "./github-provider";
+import {
+  LEDGER_LINEAR_CALLBACK_PATH,
+  ledgerLinearConfig,
+  ledgerLinearProvider,
+} from "./linear-provider";
 
 export const ACCESS_TOKEN_PREFIX = "avl_at_";
 export const CLIENT_ID_PREFIX = "avl_ci_";
@@ -34,6 +39,7 @@ const makeLedgerAuth = Effect.gen(function* () {
     oauth: yield* ledgerGithubOAuthConfig,
     app: yield* githubAppConfig,
   });
+  const linear = yield* ledgerLinearConfig;
   return yield* createAccounts({
     database,
     schema: authSchema,
@@ -48,19 +54,25 @@ const makeLedgerAuth = Effect.gen(function* () {
     options: {
       basePath: AUTH_PATH,
       accountModel,
-      disabledPaths: LEDGER_GITHUB_LINK_PATHS,
+      disabledPaths: [...LEDGER_GITHUB_LINK_PATHS, LEDGER_LINEAR_CALLBACK_PATH],
       verification: verificationModel,
       session: { disableSessionRefresh: true, cookieCache: { enabled: false } },
       databaseHooks: { user: readOnly, session: readOnly },
     },
     plugins: [
       genericOAuth({
-        config: Option.match(github, {
-          onNone: () => [],
-          onSome: ({ oauth, app }) => [
-            ledgerGithubProvider(oauth, app.apiOrigin),
-          ],
-        }),
+        config: [
+          ...Option.match(github, {
+            onNone: () => [],
+            onSome: ({ oauth, app }) => [
+              ledgerGithubProvider(oauth, app.apiOrigin),
+            ],
+          }),
+          ...Option.match(linear, {
+            onNone: () => [],
+            onSome: (config) => [ledgerLinearProvider(config)],
+          }),
+        ],
       }),
     ],
   });

@@ -164,7 +164,7 @@
     },
     "apps/web": {
       "name": "@avazal/web",
-      "version": "0.0.19",
+      "version": "0.0.22",
       "dependencies": {
         "@avazal/harnesses": "workspace:*",
         "@avazal/ledger": "workspace:*",

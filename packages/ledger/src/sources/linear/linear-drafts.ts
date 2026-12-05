@@ -1,0 +1,70 @@
+import type { Draft } from "../github/drafted";
+import type { Actor } from "./linear-payloads";
+
+const SLOT_MAX = 200;
+const EVENT_KEY_MAX = 300;
+const DATA = "data.";
+
+type Fields = Readonly<Record<string, unknown>>;
+
+export const issueSubject = (identifier: string) => `linear:${identifier}`;
+
+export const actorKey = (actor: typeof Actor.Type | null | undefined) => {
+  if (!actor) {
+    return {};
+  }
+  return {
+    actor: `linear:${actor.type === "user" ? "user" : "app"}:${actor.id}`,
+  };
+};
+
+export const clip = (max: number) => (value: string | null | undefined) =>
+  value ? value.slice(0, max) : undefined;
+
+const present = (fields: Fields) =>
+  Object.entries(fields).filter(
+    ([, value]) => value !== undefined && value !== null
+  );
+
+export const drafted = (
+  key: string,
+  event: {
+    readonly type: string;
+    readonly subject: string;
+    readonly title: string;
+    readonly occurredAt: string;
+    readonly actor?: string;
+    readonly url?: string | null;
+  },
+  fields: { readonly owner: Fields; readonly human: Fields }
+): Draft => {
+  const owner = present(fields.owner);
+  const human = present(fields.human);
+  const strip = (entries: typeof owner) =>
+    entries.map(([path, value]) => [path.slice(DATA.length), value] as const);
+  const text = human.find(([path]) => path === "text")?.[1];
+  return {
+    slot: key.slice(-SLOT_MAX),
+    eventKey: key.slice(-EVENT_KEY_MAX),
+    refTier: "verified",
+    event: {
+      type: event.type,
+      subject: event.subject,
+      title: event.title,
+      occurredAt: event.occurredAt,
+      ...(event.actor ? { actor: event.actor } : {}),
+      ...(event.url ? { url: event.url } : {}),
+      ...(typeof text === "string" ? { text } : {}),
+      data: {
+        ...Object.fromEntries(
+          strip([...owner, ...human].filter(([path]) => path.startsWith(DATA)))
+        ),
+        provenance: Object.fromEntries([
+          ["title", "human"],
+          ...owner.map(([path]) => [path, "owner"]),
+          ...human.map(([path]) => [path, "human"]),
+        ]),
+      },
+    },
+  };
+};

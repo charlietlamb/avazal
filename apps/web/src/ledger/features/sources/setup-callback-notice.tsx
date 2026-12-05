@@ -20,11 +20,19 @@ const SLACK = {
   conflict: "This Slack workspace is already linked to another workspace.",
 } satisfies Record<NonNullable<SourcesSearch["slack"]>, string>;
 
+const LINEAR = {
+  connected: "Linear is connected. New issue activity will appear in the Log.",
+  cancelled: "Linear setup was cancelled.",
+  failed: "Linear setup couldn’t be verified. Try connecting again.",
+  conflict: "This Linear workspace is already linked to another workspace.",
+} satisfies Record<NonNullable<SourcesSearch["linear"]>, string>;
+
 export function SetupCallbackNotice() {
   const { search, update } = useSourcesSearch();
   const message =
     (search.github && GITHUB[search.github]) ??
-    (search.slack && SLACK[search.slack]);
+    (search.slack && SLACK[search.slack]) ??
+    (search.linear && LINEAR[search.linear]);
   return message ? (
     <div className="mb-3 flex items-center gap-3 rounded-md bg-alpha-4 px-3 py-2 text-ink text-label/4.5">
       <p className="grow" role="status">
@@ -33,7 +41,12 @@ export function SetupCallbackNotice() {
       <IconButton
         aria-label="Dismiss setup message"
         glyph={closeGlyph}
-        onClick={() => update({ github: undefined, slack: undefined }, true)}
+        onClick={() =>
+          update(
+            { github: undefined, slack: undefined, linear: undefined },
+            true
+          )
+        }
         size={14}
       />
     </div>

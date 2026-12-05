@@ -118,7 +118,7 @@ export const Harness = ledgerApiLayer(
 );
 
 const GITHUB_NAVIGATION =
-  /^\/api\/ledger\/(github\/setup|auth\/oauth2\/callback\/github-ledger)\?/;
+  /^\/api\/ledger\/(github\/setup|linear\/(connect|setup)|auth\/oauth2\/callback\/(github|linear)-ledger)(\?|$)/;
 
 interface Sent {
   readonly body: ReturnType<typeof JSON.parse>;

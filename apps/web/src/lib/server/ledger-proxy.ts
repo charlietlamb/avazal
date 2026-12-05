@@ -50,6 +50,9 @@ export const proxyToLedgerApi = proxyTo(api);
 export const proxyToLedgerSetup = ({ request }: { request: Request }) =>
   forward(issuer, request);
 
+export const proxyToLedgerLinear = ({ request }: { request: Request }) =>
+  forward(issuer, request);
+
 export const ledgerProxyHandlers = {
   GET: proxyToLedger,
   POST: proxyToLedger,

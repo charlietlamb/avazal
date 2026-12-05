@@ -11,6 +11,9 @@ import {
 } from "effect";
 import type { StoreUnavailable } from "../schema/errors";
 import { GITHUB_APP_KIND } from "../sources/github/install/github-connections";
+import { LINEAR_APP_KIND } from "../sources/linear/install/linear-connections";
+import { linearAdapter } from "../sources/linear/linear-adapter";
+import type { SourceAdapterShape } from "../sources/source-adapter";
 import { SourceAdapters } from "../sources/source-adapters";
 import { SourceKind } from "../sources/source-kind";
 import { EventStore } from "../store/event-store";
@@ -22,6 +25,17 @@ import { type Claimed, IntakeStore } from "./store/intake-store";
 const CLAIM_BATCH = 25;
 const SWEEP_EVERY = Duration.seconds(30);
 const isKind = Schema.is(SourceKind);
+
+const adapterOf = (
+  adapters: typeof SourceAdapters.Service,
+  kind: string
+): SourceAdapterShape | undefined => {
+  if (kind === LINEAR_APP_KIND) {
+    return linearAdapter;
+  }
+  const own = kind === GITHUB_APP_KIND ? "github" : kind;
+  return isKind(own) ? adapters[own] : undefined;
+};
 
 export class MapJob extends Context.Tag("@avazal/ledger/MapJob")<
   MapJob,
@@ -51,12 +65,11 @@ export const MapJobLive = Layer.effect(
                 eventIds: [],
               }),
             onSome: (source) => {
-              const kind =
-                source.kind === GITHUB_APP_KIND ? "github" : source.kind;
-              return isKind(kind)
+              const adapter = adapterOf(adapters, source.kind);
+              return adapter
                 ? mapDelivery(
                     {
-                      adapter: adapters[kind],
+                      adapter,
                       events,
                       rate,
                       source,

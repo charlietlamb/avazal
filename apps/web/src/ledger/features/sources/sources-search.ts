@@ -15,6 +15,7 @@ const fields = {
     "owner"
   ),
   slack: Schema.Literal("cancelled", "failed", "conflict"),
+  linear: Schema.Literal("connected", "cancelled", "failed", "conflict"),
 };
 
 export const validateSourcesSearch = searchParams(fields);
