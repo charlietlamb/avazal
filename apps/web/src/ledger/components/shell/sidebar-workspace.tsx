@@ -1,9 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import {
-  chevronDownGlyph,
-  findGlyph,
-} from "@/ledger/components/icon/glyphs/common-glyphs";
+import { chevronDownGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 import { Menu } from "@/ledger/components/menu/menu";
 import { WorkspaceMark } from "@/ledger/components/shell/workspace-mark";
@@ -24,14 +20,6 @@ export function SidebarWorkspace() {
         </Menu.Trigger>
         <WorkspaceMenu />
       </Menu>
-      <span className="grow basis-0" />
-      <Link
-        aria-label="Search events"
-        className="flex size-7 shrink-0 items-center justify-center rounded-[7px] text-icon outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4"
-        to="/"
-      >
-        <Icon glyph={findGlyph} />
-      </Link>
     </div>
   );
 }

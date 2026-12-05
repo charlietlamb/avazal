@@ -11,7 +11,7 @@ export function DemoGate({ children }: { readonly children: ReactNode }) {
     <>
       {children}
       <Notice
-        className="fixed inset-x-3 bottom-3 z-50 md:right-4 md:bottom-4 md:left-auto"
+        className="fixed inset-x-3 bottom-3 z-50 md:right-auto md:bottom-4 md:left-1/2 md:-translate-x-1/2"
         role="status"
         variant="bar"
       >

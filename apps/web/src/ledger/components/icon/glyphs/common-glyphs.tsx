@@ -9,15 +9,6 @@ export const searchGlyph: Glyph = {
   ),
 };
 
-export const findGlyph: Glyph = {
-  body: (
-    <>
-      <circle cx="7" cy="7" r="4.25" strokeWidth="1.4" />
-      <path d="M10.2 10.2 13.5 13.5" strokeLinecap="round" strokeWidth="1.4" />
-    </>
-  ),
-};
-
 export const sidebarGlyph: Glyph = {
   body: (
     <>

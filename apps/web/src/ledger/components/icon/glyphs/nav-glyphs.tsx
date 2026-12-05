@@ -91,6 +91,17 @@ export const profileGlyph: Glyph = {
   ),
 };
 
+export const signOutGlyph: Glyph = {
+  body: (
+    <path
+      d="M6.5 2.5H4a1.5 1.5 0 0 0-1.5 1.5v8A1.5 1.5 0 0 0 4 13.5h2.5M10.5 5l3 3-3 3M13.5 8H6.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="1.4"
+    />
+  ),
+};
+
 export const notificationsGlyph: Glyph = {
   body: (
     <path
