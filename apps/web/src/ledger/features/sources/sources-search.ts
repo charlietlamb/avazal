@@ -14,7 +14,9 @@ const fields = {
     "conflict",
     "owner"
   ),
-  slack: Schema.Literal("cancelled", "failed", "conflict"),
+  slack: Schema.Literal("connected", "cancelled", "failed", "conflict"),
+  source: Schema.String,
+  installation: Schema.String,
   linear: Schema.Literal("connected", "cancelled", "failed", "conflict"),
 };
 

@@ -17,8 +17,8 @@ async function postGitHub(
     | "github/start"
     | "github/disconnect"
     | "sources.github.repos.list"
-    | "sources.github.repos.set",
-  body: Record<string, string | boolean> = {},
+    | "sources.github.repos.save",
+  body: Record<string, string | readonly string[]> = {},
   signal?: AbortSignal
 ) {
   const response = await fetch(`/api/ledger/v1/${action}`, {
@@ -83,20 +83,10 @@ export const githubReposOptions = (installationId: string) =>
     },
   });
 
-export interface GitHubRepoChoice {
-  readonly name: string;
-  readonly repo: string;
-  readonly selected: boolean;
-}
-
-export const setGitHubRepoMutation = (installationId: string) =>
+export const saveGitHubReposMutation = (installationId: string) =>
   mutationOptions({
-    mutationKey: [...githubKey, "repos", installationId, "set"],
-    mutationFn: async ({ repo, selected }: GitHubRepoChoice) => {
-      await postGitHub("sources.github.repos.set", {
-        installationId,
-        repo,
-        selected,
-      });
+    mutationKey: [...githubKey, "repos", installationId, "save"],
+    mutationFn: async (repos: readonly string[]) => {
+      await postGitHub("sources.github.repos.save", { installationId, repos });
     },
   });

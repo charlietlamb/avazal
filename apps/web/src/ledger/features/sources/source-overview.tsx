@@ -1,6 +1,7 @@
 import type { Source } from "@/ledger/api/contract/source";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
-import { SlackScope } from "@/ledger/features/sources/slack-scope";
+import { EditScopeButton } from "@/ledger/features/sources/edit-scope-button";
+import { SlackScopeDialog } from "@/ledger/features/sources/slack-scope-dialog";
 import { SOURCE_KIND_LABEL } from "@/ledger/features/sources/source-kind-label";
 import { WebhookSourceDetails } from "@/ledger/features/sources/webhook-source-details";
 
@@ -17,7 +18,17 @@ export function SourceOverview({ source }: { readonly source: Source }) {
         {source.name}
       </h2>
       {source.kind === "slack" ? (
-        <SlackScope sourceId={source.id} />
+        <EditScopeButton
+          dialog={(open, onOpenChange) => (
+            <SlackScopeDialog
+              confirmLabel="Save"
+              onOpenChange={onOpenChange}
+              open={open}
+              sourceId={source.id}
+            />
+          )}
+          label="Edit channels"
+        />
       ) : (
         <WebhookSourceDetails source={source} />
       )}

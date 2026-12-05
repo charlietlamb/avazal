@@ -32,7 +32,7 @@ import {
 } from "../src/routes/slack";
 import {
   CHANNELS_LIST_PATH,
-  CHANNELS_SET_PATH,
+  CHANNELS_SAVE_PATH,
 } from "../src/routes/slack-channels";
 
 const CALLERS: Record<
@@ -123,6 +123,10 @@ const handlerOf = (doorLayer: ReturnType<typeof door>) => {
           ? Effect.void
           : Effect.fail(new ChooseForbidden({ hint: "admins only" })),
       deselect: () => Effect.void,
+      save: (_org, _source, actor, channels) =>
+        channels.length === 0 || actor.role === "admin"
+          ? Effect.void
+          : Effect.fail(new ChooseForbidden({ hint: "admins only" })),
     })
   );
   return HttpApp.toWebHandlerLayer(slackRoutes, layer).handler;
@@ -204,7 +208,7 @@ test("the callback returns to Sources with the install result", async () => {
     [302, `https://www.avazal.test/sources?slack=${result}`] as const;
   expect(await land("code=c&state=good")).toEqual([
     302,
-    "https://www.avazal.test/sources/src_1",
+    "https://www.avazal.test/sources?slack=connected&source=src_1",
   ]);
   expect(await land("code=c&state=claimed")).toEqual(sources("conflict"));
   expect(await land("code=c&state=forged")).toEqual(sources("failed"));
@@ -219,8 +223,8 @@ test("the callback returns to Sources with the install result", async () => {
 test("the channel routes need ledger:write and refuse a member when only admins may choose", async () => {
   const handler = handlerOf(door(accepted));
   const headers = { authorization: "Bearer avl_at_good" };
-  const body = (selected: boolean) =>
-    JSON.stringify({ sourceId: "src_1", channel: "C1", selected });
+  const body = (channels: readonly string[]) =>
+    JSON.stringify({ sourceId: "src_1", channels });
   expect((await call(handler, CHANNELS_LIST_PATH, { body: "{}" }))[0]).toBe(
     401
   );
@@ -231,9 +235,11 @@ test("the channel routes need ledger:write and refuse a member when only admins 
     })
   ).toEqual([200, { items: [], estimates: {} }]);
   expect(
-    (await call(handler, CHANNELS_SET_PATH, { headers, body: body(true) }))[0]
+    (
+      await call(handler, CHANNELS_SAVE_PATH, { headers, body: body(["C1"]) })
+    )[0]
   ).toBe(403);
   expect(
-    await call(handler, CHANNELS_SET_PATH, { headers, body: body(false) })
+    await call(handler, CHANNELS_SAVE_PATH, { headers, body: body([]) })
   ).toEqual([200, {}]);
 });

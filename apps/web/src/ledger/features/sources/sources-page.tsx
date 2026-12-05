@@ -1,6 +1,7 @@
 import { showsSampleData } from "@/ledger/api/ledger";
 import { Panel } from "@/ledger/components/panel/panel";
 import { AddSourceDialog } from "@/ledger/features/sources/add-source-dialog";
+import { ConnectScopeDialog } from "@/ledger/features/sources/connect-scope-dialog";
 import { GitHubAppSection } from "@/ledger/features/sources/github-app-section";
 import { githubSetupMessage } from "@/ledger/features/sources/github-setup-message";
 import { LinearSection } from "@/ledger/features/sources/linear-section";
@@ -43,6 +44,7 @@ export function SourcesPage() {
         {search.view === "grid" ? <SourcesGrid /> : <SourcesList />}
       </div>
       <AddSourceDialog />
+      <ConnectScopeDialog />
     </Panel>
   );
 }

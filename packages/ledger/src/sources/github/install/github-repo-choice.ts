@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
 import { SourceId } from "../../../schema/ids";
 import type { LedgerDb } from "../../../store/ledger-db";
+import { textArray } from "../../../store/pg-array";
 import { select, selectOne, storeCall } from "../../../store/store-call";
 import {
   lockGithubInstallation,
@@ -34,16 +35,11 @@ export const recordingGithubRepos = (
     return Option.some(new Set(rows.map(({ target }) => target)));
   });
 
-export interface GithubRepoChoice {
-  readonly installationId: string;
-  readonly repo: string;
-  readonly selected: boolean;
-}
-
-export const chooseGithubRepo = (
+export const saveGithubRepos = (
   db: LedgerDb,
   actor: { readonly orgId: string; readonly userId: string },
-  { installationId, repo, selected }: GithubRepoChoice
+  installationId: string,
+  repos: readonly string[]
 ) =>
   storeCall(() =>
     db.transaction(async (tx) => {
@@ -56,13 +52,19 @@ export const chooseGithubRepo = (
       if (!binding) {
         return false;
       }
-      if (!selected) {
-        await stopGithubTargets(tx, binding, [repo]);
-        return true;
-      }
+      const { rows: dropped } = await tx.execute<{ target: string }>(sql`
+      select target from ledger.source_targets
+      where org_id = ${binding.org_id} and source_id = ${binding.source_id}
+        and state = 'recording' and not (target = any(${textArray(repos)}))`);
+      await stopGithubTargets(
+        tx,
+        binding,
+        dropped.map(({ target }) => target)
+      );
       await tx.execute(sql`
       insert into ledger.source_targets (org_id, source_id, target, state, backfill_days, chosen_by, chosen_at)
-      values (${binding.org_id}, ${binding.source_id}, ${repo}, 'recording', 0, ${actor.userId}, now())
+      select ${binding.org_id}, ${binding.source_id}, repo, 'recording', 0, ${actor.userId}, now()
+      from unnest(${textArray(repos)}) as repo
       on conflict (org_id, source_id, target) do update set state = 'recording',
         chosen_by = excluded.chosen_by, chosen_at = excluded.chosen_at`);
       return true;

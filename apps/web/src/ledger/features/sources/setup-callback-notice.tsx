@@ -3,8 +3,9 @@ import { closeGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import type { SourcesSearch } from "@/ledger/features/sources/sources-search";
 import { useSourcesSearch } from "@/ledger/features/sources/use-sources-search";
 
+type Shown<Result> = Exclude<Result, "connected" | undefined>;
+
 const GITHUB = {
-  connected: "GitHub setup complete. Check the installation status below.",
   approval:
     "GitHub setup is waiting for an organization owner to approve the installation.",
   cancelled: "GitHub setup was cancelled.",
@@ -12,13 +13,13 @@ const GITHUB = {
   owner:
     "Ask the GitHub account owner or a GitHub organization owner to connect this installation.",
   conflict: "This GitHub installation is already linked to another workspace.",
-} satisfies Record<NonNullable<SourcesSearch["github"]>, string>;
+} satisfies Record<Shown<SourcesSearch["github"]>, string>;
 
 const SLACK = {
   cancelled: "Slack setup was cancelled.",
   failed: "Slack setup couldn’t be completed. Try connecting again.",
   conflict: "This Slack workspace is already linked to another workspace.",
-} satisfies Record<NonNullable<SourcesSearch["slack"]>, string>;
+} satisfies Record<Shown<SourcesSearch["slack"]>, string>;
 
 const LINEAR = {
   connected: "Linear is connected. New issue activity will appear in the Log.",
@@ -30,8 +31,8 @@ const LINEAR = {
 export function SetupCallbackNotice() {
   const { search, update } = useSourcesSearch();
   const message =
-    (search.github && GITHUB[search.github]) ??
-    (search.slack && SLACK[search.slack]) ??
+    (search.github && search.github !== "connected" && GITHUB[search.github]) ??
+    (search.slack && search.slack !== "connected" && SLACK[search.slack]) ??
     (search.linear && LINEAR[search.linear]);
   return message ? (
     <div className="mb-3 flex items-center gap-3 rounded-md bg-alpha-4 px-3 py-2 text-ink text-label/4.5">

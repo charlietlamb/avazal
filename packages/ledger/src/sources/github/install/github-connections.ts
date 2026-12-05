@@ -14,8 +14,6 @@ import {
 
 export const GITHUB_APP_KIND = "github_app";
 
-const CONNECTED: ReadonlySet<string> = new Set(["active", "paused"]);
-
 export const lockGithubSources = (tx: LedgerTx, orgId: string) =>
   tx.execute(
     sql`select pg_advisory_xact_lock(hashtext(${`ledger.sources:${orgId}`}))`
@@ -54,7 +52,7 @@ export const githubConnections = (db: LedgerDb, org: string) =>
     sql`
     select i.installation_id, i.account, i.account_type, t.repositories,
       case when i.state <> 'active' then i.state
-        when t.repositories = 0 then 'paused'
+        when t.repositories = 0 then 'waiting'
         when exists (select 1 from ledger.events e where e.org_id = i.org_id and e.source_id = i.source_id) then 'live'
         when exists (
           select 1 from ledger.deliveries d
@@ -105,9 +103,8 @@ export const bindGithub = (
         org_id: string;
         source_id: string;
         account_id: string;
-        state: string;
       }>(sql`
-      select org_id, source_id, account_id, state from ledger.github_installs where installation_id = ${id}`);
+      select org_id, source_id, account_id from ledger.github_installs where installation_id = ${id}`);
       if (
         previous &&
         (previous.org_id !== org || previous.account_id !== grant.githubOwnerId)
@@ -134,14 +131,6 @@ export const bindGithub = (
       insert into ledger.github_installs (installation_id, org_id, source_id, account_id, account, account_type, state)
       values (${id}, ${org}, ${source}, ${grant.githubOwnerId}, ${grant.githubOwnerLogin}, ${grant.githubOwnerType}, 'active')
       on conflict (installation_id) do update set state = 'active', account = excluded.account, account_type = excluded.account_type`);
-      if (!(previous && CONNECTED.has(previous.state))) {
-        await tx.execute(sql`
-        insert into ledger.source_targets (org_id, source_id, target, state, backfill_days, chosen_by, chosen_at)
-        select ${org}, ${source}, repo, 'recording', 0, ${actor.userId}, now()
-        from unnest(${textArray(grant.repositoryIds)}) as repo
-        on conflict (org_id, source_id, target) do update set state = 'recording',
-          chosen_by = excluded.chosen_by, chosen_at = excluded.chosen_at`);
-      }
       return "connected" as const;
     })
   );

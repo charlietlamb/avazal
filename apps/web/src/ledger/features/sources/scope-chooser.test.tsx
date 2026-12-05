@@ -5,8 +5,23 @@ import { createRoot } from "react-dom/client";
 import type { ScopeItem } from "@/ledger/features/sources/scope-item";
 
 const { restore, window } = installDom();
+const previousObserver = Object.getOwnPropertyDescriptor(
+  globalThis,
+  "MutationObserver"
+);
+Object.defineProperty(globalThis, "MutationObserver", {
+  configurable: true,
+  value: window.MutationObserver,
+});
 
-afterAll(restore);
+afterAll(async () => {
+  if (previousObserver) {
+    Object.defineProperty(globalThis, "MutationObserver", previousObserver);
+  } else {
+    Reflect.deleteProperty(globalThis, "MutationObserver");
+  }
+  await restore();
+});
 
 const ITEMS: readonly ScopeItem[] = [
   { id: "C1", name: "eng", glyph: "#", meta: "14 members", selected: true },
@@ -14,21 +29,23 @@ const ITEMS: readonly ScopeItem[] = [
   { id: "C3", name: "design", glyph: "#", selected: false },
 ];
 
-const render = async (onToggle: (item: ScopeItem, on: boolean) => void) => {
-  const { ScopePicker } = await import(
-    "@/ledger/features/sources/scope-picker"
+const render = async (onSave: (ids: readonly string[]) => void) => {
+  const { ScopeChooser } = await import(
+    "@/ledger/features/sources/scope-chooser"
   );
   const host = window.document.createElement("main");
   window.document.body.append(host);
   const root = createRoot(host as never);
   await act(() =>
     root.render(
-      <ScopePicker
+      <ScopeChooser
+        confirmLabel="Start recording"
         disabled={false}
         items={ITEMS}
-        label="Channels"
         noun="channels"
-        onToggle={onToggle}
+        onLater={() => undefined}
+        onSave={onSave}
+        pending={false}
       />
     )
   );
@@ -59,15 +76,28 @@ const searchOf = (host: Awaited<ReturnType<typeof render>>) => {
   return input;
 };
 
-test("shows the picked count and toggles a row", async () => {
-  const onToggle = mock<(item: ScopeItem, on: boolean) => void>();
-  const host = await render(onToggle);
+const buttonNamed = (
+  host: Awaited<ReturnType<typeof render>>,
+  name: string
+) => {
+  const button = [...host.querySelectorAll("button")].find(
+    (candidate) => candidate.textContent === name
+  );
+  if (!button) {
+    throw new Error(`Missing ${name} button`);
+  }
+  return button as unknown as HTMLElement;
+};
+
+test("starts from the current choice and saves the whole set", async () => {
+  const onSave = mock<(ids: readonly string[]) => void>();
+  const host = await render(onSave);
   expect(host.textContent).toContain("1 of 3");
   const rows = host.querySelectorAll('[role="checkbox"]');
-  expect(rows).toHaveLength(3);
-  expect(rows[0]?.getAttribute("aria-checked")).toBe("true");
   await act(() => (rows[1] as unknown as HTMLElement).click());
-  expect(onToggle).toHaveBeenCalledWith(ITEMS[1], true);
+  expect(host.textContent).toContain("2 of 3");
+  await act(() => buttonNamed(host, "Start recording").click());
+  expect(onSave).toHaveBeenCalledWith(["C1", "C2"]);
 });
 
 test("filters by name and says when nothing matches", async () => {

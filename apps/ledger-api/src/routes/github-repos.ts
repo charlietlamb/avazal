@@ -6,8 +6,8 @@ import {
   refusal,
 } from "@avazal/ledger/intake/door-route";
 import {
-  chooseGithubRepo,
   recordingGithubRepos,
+  saveGithubRepos,
 } from "@avazal/ledger/sources/github/install/github-repo-choice";
 import {
   HttpRouter,
@@ -19,7 +19,7 @@ import { InstallationId } from "./github-setup";
 import { asAdmin, asWriter } from "./ledger-writer";
 
 const GITHUB_REPOS_LIST_PATH = "/v1/sources.github.repos.list";
-const GITHUB_REPOS_SET_PATH = "/v1/sources.github.repos.set";
+const GITHUB_REPOS_SAVE_PATH = "/v1/sources.github.repos.save";
 
 interface App {
   readonly apiOrigin: string;
@@ -28,10 +28,9 @@ interface App {
 }
 
 const ListBody = Schema.Struct({ installationId: InstallationId });
-const SetBody = Schema.Struct({
+const SaveBody = Schema.Struct({
   installationId: InstallationId,
-  repo: Schema.String.pipe(Schema.pattern(/^[1-9]\d{0,18}$/)),
-  selected: Schema.Boolean,
+  repos: Schema.Array(Schema.String.pipe(Schema.pattern(/^[1-9]\d{0,18}$/))),
 });
 
 const notFound = refusal(404, { error: "not_found" });
@@ -84,29 +83,31 @@ export const githubRepoRoutes = (
     }).pipe(refusals)
   );
 
-  const set = asAdmin((caller) =>
+  const save = asAdmin((caller) =>
     Effect.gen(function* () {
       if (caller.credential !== "session") {
         return refusal(403, { error: "session_admin_required" });
       }
-      const choice = yield* HttpServerRequest.schemaBodyJson(SetBody);
-      if (choice.selected) {
-        const repositories = yield* accessible(choice.installationId);
-        if (!repositories.some(({ id }) => String(id) === choice.repo)) {
-          return notFound;
-        }
+      const { installationId, repos } =
+        yield* HttpServerRequest.schemaBodyJson(SaveBody);
+      const reachable = new Set(
+        (yield* accessible(installationId)).map(({ id }) => String(id))
+      );
+      if (!repos.every((repo) => reachable.has(repo))) {
+        return notFound;
       }
-      const chosen = yield* chooseGithubRepo(
+      const saved = yield* saveGithubRepos(
         db,
         { orgId: caller.orgId, userId: caller.principal },
-        choice
+        installationId,
+        repos
       );
-      return chosen ? HttpServerResponse.empty({ status: 204 }) : notFound;
+      return saved ? HttpServerResponse.empty({ status: 204 }) : notFound;
     }).pipe(refusals)
   );
 
   return HttpRouter.empty.pipe(
     HttpRouter.post(GITHUB_REPOS_LIST_PATH, list),
-    HttpRouter.post(GITHUB_REPOS_SET_PATH, set)
+    HttpRouter.post(GITHUB_REPOS_SAVE_PATH, save)
   );
 };
