@@ -2,9 +2,9 @@
 
 Owner: linker-loop thread. Approach code: `packages/ledger/bench/linking/approaches/trail/`. Evaluation tools (gold-aware, outside `approaches/` so the isolation test holds): `bench/linking/trail-dev/`. Every experiment is one row in `trail-dev/iterations.jsonl`.
 
-**95% is not demonstrated, and nothing here is held-out evidence.** Every number is one repeat on dev, in-sample: dev is where the approach was designed, so these are optimistic until a gated test run. Only dev splits are read and `LEDGER_OPEN_CONFIRM` stays unset.
+**95% is not demonstrated, and nothing here is held-out evidence.** Every number is one repeat on dev, in-sample: dev is where the approach was designed, so these are optimistic until a gated test run. Re-scoring stored predictions on corrected gold, dev-informed changes (E6), and the withdrawn v2.0–v2.2 inputs are not held-out progress, and this doc cannot fix that; only a gated run on data not used here can. Only dev splits are read and `LEDGER_OPEN_CONFIRM` stays unset.
 
-Metric: per-event D1 from `arena/event-score.ts`, per stratum with n and a two-sided 95% Wilson interval. The L tiers are scored by `trail-dev/report.ts`, which rejects a run file outright if a row failed, a focal is missing, duplicated or unexpected, `failedCalls` is not a non-negative integer, the file is malformed, or no `completed` spend receipt matches the file's SHA-256. The v2 reporter pinned at `93db9da6` does not apply all of these checks, and no claim is made for it (v2.2 is withdrawn). Every number below was re-scored with the scorer merged from `0ed16f1a` (re-attributed links use the link-back relation); the base-gold L-tier figures did not change.
+Metric: per-event D1 from `arena/event-score.ts`, per stratum with n and a two-sided 95% Wilson interval. The L tiers are scored by `trail-dev/report.ts`, which rejects a run file outright if a row failed, a focal is missing, duplicated or unexpected, `failedCalls` is not a non-negative integer, the file is malformed, or no `completed` spend receipt matches the file's SHA-256. The v2 reporter pinned at `93db9da6` does not apply all of these checks, and no claim is made for it (v2.2 is withdrawn). Every number below was re-scored on the base at `2623991f`, which includes #1298's dev gold and scorer. "Old gold" means dev gold before #1298 landed.
 
 Run files and receipts are pinned on `hoplite/linking-trail--results` @ `aa83020f` (this loop) and `b47691a1` (E1–E3). Reproduce a row:
 
@@ -28,28 +28,24 @@ bun bench/linking/arena/run.ts --approach trail --variant cues --tier L1 --split
 
 ## L tiers (development only)
 
-Dev, one repeat, in-sample, base gold. `cues` is $0 and was rerun at this head; `judged` is the stored run (not re-run: no paid runs).
+Dev only, one repeat, in-sample. Pinned files re-scored on the base at `2623991f` with the reproduce command above. `cues` is the $0 E6 run (receipt `860e42a7`); `judged` is the stored run (`7685311a` code, not re-run: no paid runs).
 
-| Tier | n | `cues` @ `8425909c` | `cues` (this head) | `judged` (`7685311a` code) | Receipt charge | p95 |
+| Tier | Gold | n | `cues` | `judged` | Receipt charge | p95 (`judged`) |
 |---|---|---|---|---|---|---|
-| L1 | 93 | 57.0 | 57.0 (46.8–66.6) | 79.6 (70.3–86.5) | $0.0014 | 126 ms |
-| L2 | 747 | 22.2 (as-of 45.5) | 22.2 (19.4–25.3), as-of 45.5 | 29.3 (26.2–32.7), as-of 46.9 | $0.017 | 282 ms |
-| L3 | 699 | 72.2 | 65.5 (61.9–69.0) | 85.0 (82.1–87.4) | $0.023 | 151 ms |
+| L1 | #1298 (landed) | 93 | 64.5 (54.4–73.5) | **94.6 (88.0–97.7)**: a gold re-score of identical stored predictions, **not a linker gain**; dev only, in-sample, one repeat, n = 93; the lower bound 88.0 is below 0.90 | $0.0014 | 126 ms |
+| L1 | old gold | 93 | 57.0 (46.8–66.6) | 79.6 (70.3–86.5): the same predictions on old gold | | |
+| L2 | #1298 (landed) | 747 | 24.4 (21.4–27.6), as-of 47.7; deploys 16/22 | 31.1 (27.8–34.5), as-of 48.6; deploys 13/22 | $0.017 | 282 ms |
+| L2 | old gold | 747 | 22.2 (19.4–25.3), as-of 45.5 | 29.3 (26.2–32.7), as-of 46.9 | | |
+| L3 | #1298 (landed); same scores as old gold | 699 | 65.5 (61.9–69.0) | 85.0 (82.1–87.4) | $0.023 | 151 ms |
 
-- **L3 −6.7 is the body-mention rule.** 47 PRs whose body says "Implements the change described in VSP-104" without the key in the title. L3 gold says `implements`; v2.2's rule says a bare body mention `refs`. The two benchmarks disagree and the linker follows v2.2's written rule, at a cost of 6.7 points on L3. Not fitted either way.
-- **L2:** gold has only `discusses`, `implements` and `touches`. It predates structural relations, so every correct `child_of` (185 commits, gold `implements`), `contains` (79 PRs) and `ships` (22 deploys) counts as wrong. With structural decisions stripped, analysis only, the same run scores 36.8. L2 cannot measure a linker that emits joins; it needs its gold rebuilt under v2's rules, or retirement.
-- **L1 on the corrected dev gold that landed with #1298.** The `judged` predictions above, unchanged, re-scored on the dev gold that landed with #1298, are 94.6 (88.0–97.7). **This is not a linker gain:** the predictions and the `cues` decisions are identical, the change is entirely in gold (auditor replay: 20 focal gold sets change, 16 outcomes improve and 2 regress). #1298 promotes the four abandoned twins' `implements`, requires the follow-ups' `refs`, and labels the four deploy rows `ships` (a label this loop asked for). Scored in a scratch tree with #1298 @ `34df48d9` merged; its linker bench and dev gold are byte-identical to the landed base `2623991f`, so the scores stand. Dev only, one repeat, in-sample; "without" drops the 8 twin and follow-up focals (`TRAIL_WITHOUT='/pull/510[0-3](3|5)$'`):
-
-  | Variant | pre-#1298 gold | pre-#1298, without | #1298 gold (landed) | #1298, without |
-  |---|---|---|---|---|
-  | `cues` | 57.0 (46.8–66.6) | 57.6 (47.0–67.6), n 85 | 64.5 (54.4–73.5) | 65.9 (55.3–75.1), n 85 |
-  | `judged` | 79.6 (70.3–86.5) | 87.1 (78.3–92.6), n 85 | 94.6 (88.0–97.7) | 94.1 (87.0–97.5), n 85 |
-
-  The lower bound is under 0.90 on any reading, and n = 93 cannot show 95% per stratum.
+- **L1 94.6 is gold, not linker.** The predictions and the `cues` decisions are identical on both golds; the change is entirely in gold (auditor replay: 20 focal gold sets change, 16 outcomes improve and 2 regress). #1298 promotes the four abandoned twins' `implements`, requires the follow-ups' `refs`, and labels SHA-joined deploy links `ships` (a label this loop asked for). Dropping the 8 twin and follow-up focals (`TRAIL_WITHOUT='/pull/510[0-3](3|5)$'`, n 85): `judged` 94.1 (87.0–97.5) on #1298 gold, 87.1 (78.3–92.6) on old gold; `cues` 65.9 (55.3–75.1) and 57.6 (47.0–67.6). n = 93 cannot show 95% per stratum.
+- **L2 deploys 13 vs 16:** the stored `judged` run predates E6; `cues` has it. E6 is dev-informed (see release messages).
+- **L3 −6.7 against E4's `cues` is the body-mention rule.** 47 PRs whose body says "Implements the change described in VSP-104" without the key in the title. L3 gold says `implements`; v2.2's rule says a bare body mention `refs`. The two benchmarks disagree and the linker follows v2.2's written rule, at a cost of 6.7 points on L3. Not fitted either way.
+- **L2 gold has no `child_of` or `contains`.** #1298 added `ships` for SHA-joined deploys only, so every correct `child_of` (185 commits, gold `implements`) and `contains` (79 PRs) still counts as wrong. With structural decisions stripped, analysis only, the `judged` run scored 36.8 on old gold. L2 cannot measure a linker that emits joins until its gold is rebuilt under v2's rules, or retired.
 
 ### Which code produced each stored run
 
-Until this head a receipt recorded `git rev-parse HEAD` only, so runs made with uncommitted code carry the previous commit. Receipts now record the commit, whether the ledger package was dirty (run output excluded), and a hash of the uncommitted changes (`arena/code-state.ts`). The pinned `cues` runs above record a clean tree at `860e42a7`, the commit before `e47e2a5d`. `e47e2a5d` changes only this doc, `trail-dev/iterations.jsonl` and `trail-dev/report.ts`, none of which the linker reads; the auditor's dry reruns at `e47e2a5d` match every row. Stored runs whose receipt names the wrong code:
+Until this head a receipt recorded `git rev-parse HEAD` only, so runs made with uncommitted code carry the previous commit. Receipts now record the commit, whether the ledger package was dirty (run output excluded), and a hash of the uncommitted changes (`arena/code-state.ts`). **Provenance residue, stated plainly.** The `cues` runs called "this head" record a clean tree at `860e42a7`, not the pushed head. Since `860e42a7` nothing the linker reads has changed: `src/` and the non-test code in `approaches/` are identical, and the base merge of `2623991f` changes only gold, the scorer, tests and a type in `corpus.ts`; the auditor's dry reruns at `e47e2a5d` matched every row. Three completed $0 `cues` receipts (L1, L3, L2 at 03:56–03:59, code `d2ec5ebe`, a superseded local commit) have no pinned run file; no number here comes from them. Stored runs whose receipt names the wrong code:
 
 | Runs | Receipt says | Code that ran | What proves it |
 |---|---|---|---|
@@ -78,20 +74,20 @@ Blanket inheritance loses: all 43 L3 losses are replies whose gold differs from 
 | L2 | 69 | 47 | 0 | 47 (all of them) |
 | L3 | 248 | 111 | 3 | 12 (99 carry gold) |
 
-"Non-acknowledgement" is mechanical, so the second defect column is an upper bound: a reply that is not on the list but says nothing about the topic would not be a defect. The 62 row ids are kept locally for the gold owner, not committed.
+"Non-acknowledgement" is mechanical, so the second defect column is an upper bound: a reply that is not on the list but says nothing about the topic would not be a defect. The classifier is `trail-dev/acknowledgement.ts` (tested), and the 62 row ids are committed in `trail-dev/reply-gold-defects.jsonl`, regenerated with `bun bench/linking/trail-dev/replies.ts bench/linking/trail-dev/reply-gold-defects.jsonl L1 L2 L3` (dev only). **47 vs 44 on L2:** "lgtm" is not on the fixed list, so the three L2 replies "lgtm", "lgtm" and "lgtm :thinking_face:" count as non-acknowledgements. Counting them as acknowledgements gives 44, the auditor's recount; the cause of their figure is inferred, not confirmed. The list stays as fixed before counting, so 47 is the reported number and 44 the reading with "lgtm" added.
 
 ### Release messages
 
-The structural join emits `ships` only for the PR whose merge SHA equals the deploy's SHA, the same SHA equality #1298's gold uses; it never emits `ships` for every PR a release lists. Known edge case, inherited from `src/links/structural.ts` (`shaJoins`) and left for the 4b linker owner: the join links a deploy to every subject that owns its SHA, so if two PRs were merged with the same SHA, both get `ships`. Auditor check: no pinned dev row is affected. On #1298 @ `34df48d9` gold, L2 deploys:
+The structural join emits `ships` for every PR whose merge SHA equals the deploy's SHA, the same SHA equality #1298's gold uses; it never emits `ships` for a PR a release only lists. Usually exactly one PR owns the SHA. If two PRs were merged with the same SHA, both get `ships`: inherited from `src/links/structural.ts` (`shaJoins`), left for the 4b linker owner, and pinned by a test in `split.test.ts`. Auditor check: no pinned dev row is affected. L2 deploys, re-scored on the landed #1298 gold:
 
 | | deploy D1 (n 22) | L2 D1, as-of |
 |---|---|---|
-| base gold, any run | 0 | |
+| old gold, any run | 0 | |
 | stored `judged` (`7685311a` code) | 13 | 31.1, 48.6 |
 | `cues` (`7685311a` code) | 13 | 24.0, 47.3 |
-| `cues` (this head) | 16 | 24.4, 47.7 |
+| `cues` (E6, `860e42a7`) | 16 | 24.4, 47.7 |
 
-Of the 16 deploys that list PR ids, 13 flip to correct on #1298 gold with no code change. The other 3 failed because a deploy that ships one PR and names another counted only the other as named, so it emitted `refs`; the written rule is `touches` when a deploy names several PRs. This head counts the shipped PR as named too (E6). The fix was made after seeing those 3 rows on #1298's gold before it landed, so it is dev-informed; pre-#1298-gold scores are unchanged on L1–L3. Deploys never reach the judge, so `judged` would take the same deploy rows, but it was not re-run. The 6 remaining misses are title-only release notes whose lines the linker matches to tickets while gold names PRs. Mapping a ticket line to its PR stays held until v2.3 has as-of deploy gold.
+Of the 16 deploys that list PR ids, 13 flip to correct on #1298 gold with no code change. The other 3 failed because a deploy that ships one PR and names another counted only the other as named, so it emitted `refs`; the written rule is `touches` when a deploy names several PRs. This head counts the shipped PR as named too (E6). The fix was made after seeing those 3 rows on #1298's gold before it landed, so it is **dev-informed** and not a held-out gain; old-gold scores are unchanged on L1–L3. The count is over every item the deploy names, tickets included, so a deploy naming the PR it ships and a ticket `touches` the ticket (tested). That is kept on purpose: `linking.md` makes a source naming several items a shared `touches`, chat counts the same way, and `touches` never merges work items. No dev row exercises the ticket case. Deploys never reach the judge, so `judged` would take the same deploy rows, but it was not re-run. The 6 remaining misses are title-only release notes whose lines the linker matches to tickets while gold names PRs. Mapping a ticket line to its PR stays held until v2.3 has as-of deploy gold.
 
 ## Benchmark v2.0–v2.2-dev (withdrawn, debugging fixture only)
 
@@ -115,7 +111,7 @@ The benchmark owner has withdrawn every score on v2.0–v2.2: v2 is a debugging 
 - The `cues` gain on v2.2 comes from v2.2's own label rules, scored on v2.2-dev, which is withdrawn: a PR opened onto another open PR's head branch `refs` it; a ticket key `implements` only from a PR title or after a closing word; deploy and commit text references are `refs`, or `touches` for several; a squash title `… (#N)` `implements` PR N. Agreement with the benchmark's own rules on its own data is not evidence.
 - Without the judge, ticket and chat ID-free sit on their do-nothing floors; judgement-only gold is 12/29 judged.
 
-**v2.1-dev** (#1299 @ `58fd1084`): `cues` 79.7% (74.9–83.8) with its reconstructed commit rows, 56.2% (50.7–61.6) without. This reproduces, but it is a sensitivity check only: both sides keep the same retrospective focals and gold.
+**v2.1-dev** (#1299 @ `58fd1084`): `cues` 79.7% (74.9–83.8) with its reconstructed commit rows, 56.2% (50.7–61.6) without. This reproduced when measured, but it is a sensitivity check only: both sides keep the same retrospective focals and gold. The with/without split was not replayed at this head.
 
 ### What the structural join reads
 
@@ -127,17 +123,19 @@ One reconciliation, against the $15 thread share (cap $30 total). Receipt charge
 
 | Runs | Charge | Basis |
 |---|---|---|
+| E0 `baseline` L3, L2 live (01:10–01:12) | $0.0466 | receipts ($0.0297 + $0.0169), pinned under `arena/baseline/`. They belong to this loop: same workspace ledger, which reads $0.0466 before the first `trail` run and $0.1298 after the last |
 | E2/E3 `judged` L1 ×2, L3, L2 (01:15–01:18) | $0.0421 | receipts ($0.0014 + $0.0001 + $0.0236 + $0.0170) |
 | `judged` L1, L3, L2 (03:24–03:26) | $0.0412 | receipts ($0.0014 + $0.0229 + $0.0170) |
-| This branch's ledger | $0.083 | snapshot; equals the receipt sum |
 | v2.1 scratch tree | $0.038 | snapshot delta; **no pinned live run** |
 | v2.2 scratch tree (`judged`, `dev-fit` on V2) | $0.019 | snapshot delta; their receipts record $0 run spend, and the $0.011 / $0.009 above are row sums; **unpinned** |
-| **Total** | **$0.140** | of the $15 share; every other run in this loop was dry ($0) |
+| **Total** | **$0.187** | of the $15 share. Every other run in this loop was dry ($0). E0's L1 row ($0.0016) is the step-back's earlier run, not charged to this ledger |
+
+An earlier version of this table gave $0.140 and omitted the two baseline runs.
 
 ## Design
 
 1. **Cues (free).** The production extractor's proposals (`runsOf`: closing words, branch keys, SHAs, session payloads, URLs, keys) plus exact title lines in deploy or release notes, `Revert`/`Back out`/`Roll back` matched to the earlier PR by weighted Jaccard, and the stacked-PR base join. A bare `#N` in chat is ambiguous (several repos, lockers), so it only pins a candidate for the judge.
-2. **Relations.** Structural joins keep the resolver's relation at exact level: a comment is `child_of` its PR, a commit is `child_of` the PR open on its push ref, a PR `contains` those commits, a deploy `ships` the PR whose merge SHA it built, and a stacked PR `refs` its base PR. Text references: chat `discusses`, or `touches` when it names several items; session `discusses`; a PR `implements` a ticket named in its title or after a closing word and otherwise `refs` it; PR to PR `refs`, or `touches` for a release-note list; a deploy `refs` one PR it names and `touches` several, counting the PR it ships; a commit `refs`, except a squash title `(#N)`, which `implements` PR N; a ticket `refs`.
+2. **Relations.** Structural joins keep the resolver's relation at exact level: a comment is `child_of` its PR, a commit is `child_of` the PR open on its push ref, a PR `contains` those commits, a deploy `ships` every PR whose merge SHA it built (normally one), and a stacked PR `refs` its base PR. Text references: chat `discusses`, or `touches` when it names several items; session `discusses`; a PR `implements` a ticket named in its title or after a closing word and otherwise `refs` it; PR to PR `refs`, or `touches` for a release-note list; a deploy `refs` the one item it names and `touches` each when it names several, counting the PR it ships; a commit `refs`, except a squash title `(#N)`, which `implements` PR N; a ticket `refs`.
 3. **Level.** Links from chat and sessions are work-level; GitHub-sourced links stay exact.
 4. **Semantic stage** (only when no firm cue exists, for chat, sessions and PRs). The unit is the message plus its thread so far and up to three recent channel roots. A bge-small embedding shortlist keeps 6 work items from the as-of view, with the thread root's cue targets pinned. One Jev listwise call picks one or none, with a generic domain document. A pick needs p > p(none) and p ≥ 0.5.
 
@@ -157,7 +155,7 @@ Sources fetched and checked 2026-12-05.
 
 ## Experiments
 
-All rows: one repeat, dev, in-sample, base gold unless marked. Superseded rows (E0–E3′) are in the collapsed history below.
+All rows: one repeat, dev, in-sample, old gold (before #1298) unless marked. Superseded rows (E0–E3′) are in the collapsed history below.
 
 | ID | Change | L1 | L3 | L2 | v2 (withdrawn) | Verdict |
 |---|---|---|---|---|---|---|
@@ -165,7 +163,7 @@ All rows: one repeat, dev, in-sample, base gold unless marked. Superseded rows (
 | E5 | cues + v2.2's label rules and the stacked-PR join (`7685311a`) | 57.0 | 65.5 | 22.2 | v2.2 83.9 | joins; L3 −6.7 is the body-mention rule |
 | E5j | E5 + judge | 79.6 | 85.0 | 29.3 | v2.2 89.6 | current `judged` |
 | E5x | `dev-fit` | — | — | — | v2.2 91.8 | experiment, does not count |
-| E6 | a deploy counts the PR it ships among the PRs it names (`touches` for several) | 57.0 | 65.5 | 22.2 | — | dev-informed; L2 deploys 13 → 16 of 22 on the dev gold that landed with #1298 |
+| E6 | a deploy counts the PR it ships among the PRs it names (`touches` for several) | 57.0 | 65.5 | 22.2 | — | **dev-informed**, not a held-out gain; L2 deploys 13 → 16 of 22 on the landed #1298 gold |
 
 <details><summary>Superseded experiments (E0–E3′)</summary>
 
@@ -178,7 +176,7 @@ E0–E3 receipts record `407f517a`; the exact code is not provable (see above). 
 | E1b | release-note title ties resolve to the PR | 61.3 | 72.2 | — | component |
 | E2 | + judged semantic stage | 79.6 | — | — | superseded |
 | E3 | chat `#N` pinned not accepted; revert Jaccard | 82.8 | 88.4 | 69.2 | superseded |
-| E3′ | E3 re-scored on the dev gold that landed with #1298 (L1, identical at `34df48d9`; as-of L2) | 89.2 (81.3–94.1) | — | 74.0 | superseded; an earlier 94.6 here was wrong |
+| E3′ | E3 re-scored on the dev gold that landed with #1298 (L1, identical at `34df48d9`; as-of L2) | 89.2 (81.3–94.1) | — | 74.0 | superseded; an earlier 94.6 here was wrong, and `iterations.jsonl` line 12 carries a `WRONG` field saying so |
 
 </details>
 

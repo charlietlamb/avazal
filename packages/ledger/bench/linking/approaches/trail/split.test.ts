@@ -91,6 +91,49 @@ test("a deploy whose notes list the PR it ships and another touches the other", 
   ]);
 });
 
+test("a deploy naming the PR it ships and a ticket touches the ticket, since it names several items", () => {
+  const ticket = {
+    organizationId: org,
+    type: "linear.issue.created",
+    subject: "linear:SC-3",
+    data: { identifier: "SC-3" },
+    minute: 0,
+  };
+  const notes = {
+    ...drafts[3],
+    text: "Release notes\n- https://github.com/alpha/api/pull/1 (SC-3)",
+  };
+  expect(splitOf([ticket, ...drafts.slice(0, 3), notes], 4)).toEqual([
+    ["ships", "github:alpha/api/pull/1"],
+    ["touches", "linear:SC-3"],
+  ]);
+});
+
+test("a deploy ships every PR merged with its SHA", () => {
+  const merged = (number: number, minute: number) => ({
+    organizationId: org,
+    type: "github.pull_request.merged",
+    subject: `github:alpha/api/pull/${number}`,
+    data: { mergeCommitSha: sha },
+    minute,
+  });
+  expect(
+    splitOf(
+      [
+        opened(1, 0),
+        opened(2, 1),
+        merged(1, 2),
+        merged(2, 3),
+        { ...drafts[3], text: "", minute: 4 },
+      ],
+      4
+    ).sort()
+  ).toEqual([
+    ["ships", "github:alpha/api/pull/1"],
+    ["ships", "github:alpha/api/pull/2"],
+  ]);
+});
+
 test("a PR opened onto another open PR's head branch refs that PR", () => {
   expect(
     splitOf([opened(1, 0), opened(2, 1, { baseRef: "feat-1" })], 1)
