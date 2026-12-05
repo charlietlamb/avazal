@@ -10,7 +10,6 @@ import {
   Name,
   NameList,
   Names,
-  Paths,
   Probability,
   Question,
   RuleStatus,
@@ -58,7 +57,6 @@ const RuleFields = Schema.Struct({
   kind: EvidenceKind,
   cue: Schema.optional(Name),
   key: Schema.optional(NameList),
-  fields: Schema.optional(Paths),
   given: Schema.optional(NameList),
   names: Schema.optional(Schema.Array(Names)),
   spread: Schema.optional(Schema.Array(Spread)),
@@ -79,6 +77,8 @@ const RuleFields = Schema.Struct({
 });
 type RuleFields = typeof RuleFields.Type;
 
+const unstated: ReadonlySet<string> = new Set(["asserted", "decision"]);
+
 const ownReceipts = (rule: RuleFields, choice: boolean) =>
   (rule.receipts ?? []).every((receipt) => {
     const bar =
@@ -90,7 +90,8 @@ const ownReceipts = (rule: RuleFields, choice: boolean) =>
       (receipt.relation !== undefined) === choice &&
       bar !== undefined &&
       receipt.bar === bar &&
-      rule.calibration?.producer === receipt.producer
+      rule.calibration?.producer === receipt.producer &&
+      rule.calibration.split !== receipt.split
     );
   });
 
@@ -99,6 +100,9 @@ const ruleProblem = (rule: RuleFields): string | undefined => {
   const scored = scoredKinds.has(rule.kind);
   const receipts = rule.receipts ?? [];
   const units = new Set(receipts.map((receipt) => receipt.relation ?? ""));
+  if (!unstated.has(rule.kind) && rule.status === undefined) {
+    return "Every rule but `writer` and `decision` states whether it is a candidate or context";
+  }
   if (choice && (rule.rel !== undefined || rule.bar !== undefined)) {
     return "A choice rule takes its relation from the judge's answer and a fixed bar per relation from `bars`";
   }
@@ -115,7 +119,7 @@ const ruleProblem = (rule: RuleFields): string | undefined => {
     receipts.length > 0 &&
     !(scored && ownReceipts(rule, choice) && units.size === receipts.length)
   ) {
-    return "Only a scored rule carries receipts: its own, one per gate unit, at that unit's fixed bar";
+    return "Only a scored rule carries receipts: its own, one per gate unit, at that unit's fixed bar, measured on a split its calibration was not fitted on";
   }
   return;
 };

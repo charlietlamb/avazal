@@ -8,10 +8,10 @@ export interface Named {
   readonly relation: Relation;
 }
 
-export interface Canonical {
-  readonly from: string;
+interface Canonical<End extends string> {
+  readonly from: End;
   readonly rel: string;
-  readonly to: string;
+  readonly to: End;
 }
 
 const indexOf = memoOn(
@@ -34,13 +34,16 @@ const namedRelation = (model: LinkModel, rel: string) =>
 export const behaviourOf = (model: LinkModel, rel: string): RelationClass =>
   namedRelation(model, rel)?.relation.behaviour ?? "context";
 
-export const canonical = (model: LinkModel, link: Canonical): Canonical => {
+export const canonical = <End extends string, L extends Canonical<End>>(
+  model: LinkModel,
+  link: L
+): L => {
   const named = namedRelation(model, link.rel);
   if (named === undefined) {
     return link;
   }
   const rel = named.relation.name;
   return named.flipped
-    ? { from: link.to, to: link.from, rel }
-    : { from: link.from, to: link.to, rel };
+    ? { ...link, from: link.to, to: link.from, rel }
+    : { ...link, rel };
 };

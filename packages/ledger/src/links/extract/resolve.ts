@@ -54,13 +54,17 @@ const resolveTarget = (
   at: number
 ) => {
   const seenBy = (limit: number) =>
-    subjects.find(
-      (subject) =>
-        (lookup.firstSeen(subject) ?? Number.POSITIVE_INFINITY) <= limit
-    );
-  return pattern.scope === "exact"
-    ? (seenBy(Number.POSITIVE_INFINITY) ?? subjects[0])
-    : seenBy(at);
+    subjects.find((subject) => {
+      const seen = lookup.firstSeen(subject);
+      return seen !== undefined && seen <= limit;
+    });
+  if (pattern.scope !== "exact") {
+    return seenBy(at);
+  }
+  return (
+    seenBy(Number.POSITIVE_INFINITY) ??
+    (subjects.length === 1 ? subjects[0] : undefined)
+  );
 };
 
 export const references = (
@@ -74,7 +78,7 @@ export const references = (
       [...field.value.matchAll(regex)].flatMap((match): Reference[] => {
         const target = resolveTarget(
           pattern,
-          expand(pattern.subject, { ...match.groups, repo }),
+          expand(pattern.subject, { repo, ...match.groups }),
           lookup,
           millisOf(event)
         );
@@ -97,5 +101,8 @@ export const references = (
   );
   return [
     ...Map.groupBy(found, (ref) => `${ref.target}|${ref.path}`).values(),
-  ].flatMap((refs) => refs.slice(0, 1));
+  ].flatMap((refs) => {
+    const cued = refs.find((ref) => ref.cue !== undefined) ?? refs[0];
+    return cued ? [cued] : [];
+  });
 };

@@ -67,8 +67,8 @@ const reads = (org: string) =>
   }));
 
 const shown = (tier: string) => ({
-  links: [`fixes:${tier}`],
-  refs: [`fixes:${tier}`],
+  links: [`implements:${tier}`],
+  refs: [`implements:${tier}`],
 });
 
 const ranges = (org: string) =>
@@ -131,7 +131,7 @@ it.live(linkLayer)("link store", (test) => {
     () =>
       Effect.gen(function* () {
         const org = "org_links_log";
-        const fixes = [{ rel: "fixes", tier: "extracted" }];
+        const fixes = [{ rel: "implements", tier: "extracted" }];
         expect(tags(yield* assertLinks(org, [{}, {}]))).toEqual([
           "logged",
           "skipped",
@@ -169,11 +169,11 @@ it.live(linkLayer)("link store", (test) => {
           { tier: "rejected", decidedBy: "per_ana", confidence: 1 },
         ]);
         expect(yield* openEdges(org)).toEqual([
-          { rel: "fixes", tier: "rejected" },
+          { rel: "implements", tier: "rejected" },
         ]);
         yield* assertLinks(org, [{ rel: "implements", linkerVersion: "2.0" }]);
         expect(yield* openEdges(org)).toEqual([
-          { rel: "fixes", tier: "rejected" },
+          { rel: "implements", tier: "rejected" },
         ]);
       })
   );
@@ -287,7 +287,7 @@ it.live(linkLayer)("link store", (test) => {
         ]);
         const before = machine?._tag === "logged" ? machine.seq : 0;
         expect(yield* readsAt(org, before, [id])).toEqual({
-          links: ["fixes:extracted"],
+          links: ["implements:extracted"],
           refs: [],
         });
         expect(yield* readsAt(org, at)).toEqual(shown("asserted"));
@@ -362,7 +362,7 @@ it.live(linkLayer)("link store", (test) => {
         const written = yield* assertLinks(org, batch(250));
         expect(new Set(tags(written))).toEqual(new Set(["logged"]));
         expect(yield* openEdges(org)).toEqual([
-          { rel: "fixes", tier: "extracted" },
+          { rel: "implements", tier: "extracted" },
         ]);
         const [open] = yield* rows<{ confidence: number }>(
           sql`select confidence from ledger.edges where org_id = ${org} and until_seq is null`
@@ -489,6 +489,44 @@ it.live(linkLayer)("link store", (test) => {
           match: "candidates",
           people: [],
         });
+      })
+  );
+
+  test.effect(
+    "re-projects edges whose stored class the model changed at one seq, once",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_links_reclassify";
+        const reclassify = Effect.flatMap(LinkStore, (store) =>
+          store.reclassify(Schema.decodeSync(OrganizationId)(org))
+        ).pipe(Effect.orDie);
+        yield* cite(org, "Two", [
+          { to: TICKET, rel: "refs" },
+          { to: PR, rel: "fixes" },
+        ]);
+        yield* execute(
+          sql`update ledger.edges set rel_class = 'cluster' where org_id = ${org} and rel = 'refs'`
+        );
+        expect(yield* reclassify).toBe(1);
+        const history = () =>
+          rows<{ rel: string; relClass: string; open: boolean }>(
+            sql`select rel, rel_class as "relClass", until_seq is null as open from ledger.edges where org_id = ${org} order by rel, seq`
+          );
+        const after = yield* history();
+        expect(after).toEqual([
+          { rel: "implements", relClass: "cluster", open: true },
+          { rel: "refs", relClass: "cluster", open: false },
+          { rel: "refs", relClass: "context", open: true },
+        ]);
+        const [range] = yield* rows<{ same: boolean; watermark: boolean }>(
+          sql`select bool_and(g.until_seq = n.seq) as same, bool_and(w.seq >= n.seq) as watermark
+            from ledger.edges g, ledger.edges n, ledger.watermarks w
+            where g.org_id = ${org} and n.org_id = ${org} and w.org_id = ${org}
+              and g.until_seq is not null and n.key = g.key and n.until_seq is null`
+        );
+        expect(range).toEqual({ same: true, watermark: true });
+        expect(yield* reclassify).toBe(0);
+        expect(yield* history()).toEqual(after);
       })
   );
 });

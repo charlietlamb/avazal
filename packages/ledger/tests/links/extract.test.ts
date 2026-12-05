@@ -1,4 +1,6 @@
 import { describe, expect, test } from "bun:test";
+import { Effect } from "effect";
+import { assertionOf } from "../../src/links/extract/assertion";
 import { extract } from "../../src/links/extract/engine";
 import { seedModel } from "../../src/links/model/seed-model";
 import { eventId, linkEvent, seenAt } from "../support/link-events";
@@ -149,6 +151,115 @@ describe("extract", () => {
     expect(result.candidates.filter((row) => row.to === PR)).toEqual([]);
     expect(result.names).toBe("none");
     expect(result.ownerLinked).toBe(false);
+  });
+
+  test("a URL or owner/repo#N keeps its own repo, from Slack and from another repo", () => {
+    const url = message(5, "see https://github.com/acme/app/pull/7 please");
+    expect(pairs(extract(seedModel, url, seen, []).links)).toEqual([
+      `mentions>${PR}`,
+    ]);
+    const slackRef = message(5, "landed in acme/app#7");
+    expect(pairs(extract(seedModel, slackRef, seen, []).links)).toEqual([
+      `mentions>${PR}`,
+    ]);
+    const elsewhere = linkEvent(5, {
+      subject: "github:acme/web/commit/c5",
+      title: "pairs with acme/app#7",
+      data: { repo: "acme/web" },
+    });
+    expect(pairs(extract(seedModel, elsewhere, seen, []).links)).toEqual([
+      `mentions>${PR}`,
+    ]);
+  });
+
+  test("an exact reference resolves unseen only when it names one subject", () => {
+    const none = seenAt({});
+    expect(
+      extract(seedModel, message(5, "acme/app#7"), none, []).links
+    ).toEqual([]);
+    expect(
+      pairs(
+        extract(
+          seedModel,
+          message(5, "https://github.com/acme/app/issues/9"),
+          none,
+          []
+        ).links
+      )
+    ).toEqual(["mentions>github:acme/app/issues/9"]);
+  });
+
+  test("a join claimed by an unsigned producer or outside its namespace is only a candidate", () => {
+    const forged = { ...pr(1, "merged"), producer: "agent" };
+    const result = extract(seedModel, commit(5, { sha: "abc1234" }), seen, [
+      forged,
+    ]);
+    expect(result.links).toEqual([]);
+    expect(result.candidates.map((row) => [row.rule.method, row.to])).toEqual([
+      ["merged-as", PR],
+    ]);
+  });
+
+  test("a reopened PR takes branch candidates again", () => {
+    const onBranch = commit(10, { branch: "retry-webhooks" });
+    const history = [pr(1), pr(3, "merged")];
+    expect(extract(seedModel, onBranch, seen, history).candidates).toEqual([]);
+    expect(
+      extract(seedModel, onBranch, seen, [...history, pr(5)]).candidates.map(
+        (row) => row.to
+      )
+    ).toEqual([PR]);
+  });
+
+  test("a thread root arriving after its reply joins it, as in the other order", () => {
+    const root = message(3, "Deploy plan");
+    const reply = message(6, "looks good", "3.0");
+    const link = [eventId(6), "replies_to", root.subject];
+    const triple = (row: { from: string; rel: string; to: string }) => [
+      row.from,
+      row.rel,
+      row.to,
+    ];
+    expect(extract(seedModel, reply, seen, [root]).links.map(triple)).toEqual([
+      link,
+    ]);
+    expect(extract(seedModel, root, seen, [reply]).links.map(triple)).toEqual([
+      link,
+    ]);
+  });
+
+  test("a repeated reference keeps the cued occurrence", () => {
+    const result = extract(
+      seedModel,
+      message(5, "ENG-12 broken. Fixes ENG-12"),
+      seen,
+      []
+    );
+    expect(result.links[0]?.evidence[0]?.cue).toBe("closing");
+  });
+
+  test("every found link stores as a valid link assertion", async () => {
+    const found = [
+      extract(seedModel, commit(5, { sha: "abc1234" }), seen, [pr(1)]),
+      extract(seedModel, message(5, "Fixes ENG-12 and ENG-13"), seen, []),
+      extract(seedModel, message(6, "ok", "3.0"), seen, [message(3, "root")]),
+    ].flatMap((result) => result.links);
+    expect(found).toHaveLength(4);
+    const stored = await Effect.runPromise(
+      Effect.forEach(found, (link) => assertionOf(link, "1.0.0"))
+    );
+    expect(
+      stored.map((row) =>
+        row.evidence.map(({ eventId: id, field, span }) =>
+          [id, field, span?.start, span?.end].join(" ").trim()
+        )
+      )
+    ).toEqual([
+      [eventId(5), eventId(1)],
+      [`${eventId(5)} title 6 12`, `${eventId(5)} text 6 12`],
+      [`${eventId(5)} title 17 23`, `${eventId(5)} text 17 23`],
+      [eventId(6), eventId(3)],
+    ]);
   });
 
   test("owner-authored fields are never scanned for references", () => {

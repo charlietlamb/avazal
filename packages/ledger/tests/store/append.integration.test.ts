@@ -103,12 +103,42 @@ it.live(storeLayer())("event store append", (test) => {
       expect(item && "event" in item ? item.event.refs : []).toEqual([
         expect.objectContaining({
           to: "pr:acme/app:7",
-          rel: "fixes",
+          rel: "implements",
           tier: "asserted",
           basis: "writer",
         }),
       ]);
     })
+  );
+
+  test.effect(
+    "stores a forward alias under its canonical relation and an inverse alias in the canonical direction",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_append_alias";
+        yield* seedSource(org, SOURCE);
+        const [id] = createdIds(
+          yield* append(
+            org,
+            live(SOURCE, [
+              note("a", {
+                refs: [
+                  { to: "ticket:5", rel: "fixes" },
+                  { to: "ticket:6", rel: "implemented_by" },
+                ],
+              }),
+            ])
+          )
+        );
+        expect(
+          yield* rows<{ from_ref: string; to_ref: string; rel: string }>(
+            sql`select from_ref, to_ref, rel from ledger.edges where org_id = ${org} order by from_ref like 'evt\\_%' desc`
+          )
+        ).toEqual([
+          { from_ref: id ?? "", to_ref: "ticket:5", rel: "implements" },
+          { from_ref: "ticket:6", to_ref: id ?? "", rel: "implements" },
+        ]);
+      })
   );
 
   test.effect(

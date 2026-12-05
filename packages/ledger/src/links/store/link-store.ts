@@ -28,6 +28,9 @@ export class LinkStore extends Context.Tag("@avazal/ledger/LinkStore")<
       orgId: OrganizationId,
       assertions: readonly IdentityAssertion[]
     ) => Effect.Effect<readonly LogWritten[], StoreUnavailable>;
+    readonly reclassify: (
+      orgId: OrganizationId
+    ) => Effect.Effect<number, StoreUnavailable>;
     readonly evidence: (
       link: LinkRef
     ) => Effect.Effect<readonly EvidenceQuote[], StoreUnavailable, Viewer>;

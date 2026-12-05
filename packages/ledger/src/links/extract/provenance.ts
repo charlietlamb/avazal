@@ -10,6 +10,9 @@ const namespaceOf = (subject: string) => subject.split(":", 1)[0];
 const byAgent = (event: LinkEvent) =>
   agentKinds.has(event.actor?.split(":")[1] ?? "");
 
+export const ownerVerified = (provenance: Provenance) =>
+  provenance.author === "owner" && provenance.signed && provenance.owns;
+
 export const provenanceOf = (
   model: LinkModel,
   event: LinkEvent,

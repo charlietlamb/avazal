@@ -4,11 +4,13 @@ import { BatchTooLarge } from "../../schema/errors";
 import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
 import { readWatermark } from "../../store/watermark";
+import { canonicalOf, relationClass } from "../model/seed-model";
 import { readEvidence } from "./evidence-repository";
 import { appendIdentities } from "./identity-repository";
 import { appendLinks } from "./link-repository";
 import { LinkStore, MAX_LINK_BATCH } from "./link-store";
 import { findPeople } from "./people-repository";
+import { reclassifyEdges } from "./reclassify-repository";
 
 export const LinkStoreLive = Layer.effect(
   LinkStore,
@@ -30,7 +32,10 @@ export const LinkStoreLive = Layer.effect(
                   hint: `Send at most ${MAX_LINK_BATCH} links per call`,
                 })
               ),
-            onFalse: () => storeCall(() => appendLinks(db, orgId, assertions)),
+            onFalse: () =>
+              storeCall(() =>
+                appendLinks(db, orgId, assertions.map(canonicalOf))
+              ),
           })
         ),
 
@@ -40,10 +45,20 @@ export const LinkStoreLive = Layer.effect(
           orgId
         )(storeCall(() => appendIdentities(db, orgId, assertions))),
 
+      reclassify: (orgId) =>
+        forOrg(
+          "reclassify",
+          orgId
+        )(storeCall(() => reclassifyEdges(db, orgId, relationClass))),
+
       evidence: (link) =>
         asViewer("evidence", (viewer) =>
           Effect.flatMap(readWatermark(db, viewer.orgId), (asOfSeq) =>
-            readEvidence(db, { orgId: viewer.orgId, asOfSeq }, link)
+            readEvidence(
+              db,
+              { orgId: viewer.orgId, asOfSeq },
+              canonicalOf(link)
+            )
           )
         ),
 

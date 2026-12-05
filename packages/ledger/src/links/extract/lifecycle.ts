@@ -9,9 +9,22 @@ const terminalStates: ReadonlySet<string> = new Set([
   "cancelled",
 ]);
 
-const isTerminal = (event: LinkEvent) =>
-  terminalStates.has(textAt(event, "data.state")?.toLowerCase() ?? "");
+const stateOf = (event: LinkEvent) =>
+  textAt(event, "data.state")?.toLowerCase();
 
-export const openAt = (history: readonly LinkEvent[], at: number) =>
-  history.some((event) => millisOf(event) <= at) &&
-  !history.some((event) => millisOf(event) < at && isTerminal(event));
+const lastState = (history: readonly LinkEvent[], at: number) =>
+  history
+    .filter((event) => millisOf(event) < at && stateOf(event) !== undefined)
+    .reduce<LinkEvent | undefined>(
+      (last, event) =>
+        last === undefined || millisOf(event) >= millisOf(last) ? event : last,
+      undefined
+    );
+
+export const openAt = (history: readonly LinkEvent[], at: number) => {
+  const last = lastState(history, at);
+  return (
+    history.some((event) => millisOf(event) <= at) &&
+    !terminalStates.has((last && stateOf(last)) ?? "")
+  );
+};

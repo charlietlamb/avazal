@@ -9,7 +9,7 @@ import type { Candidate, Evidence, Extraction, Found } from "./extraction";
 import { type Joined, joins } from "./join";
 import type { LinkEvent } from "./link-event";
 import { referenceRule, structureRule } from "./match";
-import { provenanceOf } from "./provenance";
+import { ownerVerified, provenanceOf } from "./provenance";
 import { type Lookup, type Reference, references } from "./resolve";
 
 const namesOf = (count: number): Names => {
@@ -95,6 +95,9 @@ export const extract = (
     });
     return rule ? [{ rule, join, evidence: joinEvidence(model, join) }] : [];
   });
+  const vouched = ({ rule, evidence }: (typeof structures)[number]) =>
+    trusted(model, rule) &&
+    evidence.every((item) => ownerVerified(item.provenance));
   const refs = references(model, event, lookup);
   const names = namesOf(
     new Set(
@@ -123,7 +126,7 @@ export const extract = (
   const links = merged(
     [
       ...structures
-        .filter(({ rule }) => trusted(model, rule))
+        .filter(vouched)
         .map(({ rule, join, evidence }) =>
           linkOf(model, rule, join.matcher.id, join.owner.subject, evidence)
         ),
@@ -139,8 +142,8 @@ export const extract = (
     [
       ...structures
         .filter(
-          ({ rule, join }) =>
-            !trusted(model, rule) && join.matcher.id === event.id
+          (structure) =>
+            !vouched(structure) && structure.join.matcher.id === event.id
         )
         .map(({ rule, join, evidence }) => ({
           rule,

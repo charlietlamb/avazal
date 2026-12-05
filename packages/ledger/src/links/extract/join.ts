@@ -68,15 +68,19 @@ const keyJoins = (
 ): Joins => {
   const owners = context.filter((other) => isRole(model, [key.owner], other));
   const claim = tupleOf(event, key.claim);
-  const matchers = isRole(model, key.from, event)
-    ? [event]
-    : context.filter(
-        (other) =>
-          isRole(model, [key.owner], event) &&
-          claim !== undefined &&
-          isRole(model, key.from, other) &&
-          tupleOf(other, key.match) === claim
-      );
+  const waiting =
+    claim !== undefined && isRole(model, [key.owner], event)
+      ? context.filter(
+          (other) =>
+            other.id !== event.id &&
+            isRole(model, key.from, other) &&
+            tupleOf(other, key.match) === claim
+        )
+      : [];
+  const matchers = [
+    ...(isRole(model, key.from, event) ? [event] : []),
+    ...waiting,
+  ];
   const pairs = matchers.map((matcher) => ({
     matcher,
     found: ownersOf(key, owners, matcher),

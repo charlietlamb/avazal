@@ -35,7 +35,7 @@ const PatternScope = Schema.Literal("exact", "keyspace", "repo");
 
 export const Name = Text(40).pipe(Schema.pattern(/^[a-z][a-z0-9_-]*$/));
 export const NameList = Schema.Array(Name).pipe(Schema.maxItems(20));
-export const Paths = Schema.Array(Text(80)).pipe(Schema.maxItems(20));
+const Paths = Schema.Array(Text(80)).pipe(Schema.maxItems(20));
 export const Probability = Schema.Number.pipe(Schema.between(0, 1));
 
 export const Provenance = Schema.Struct({
@@ -114,7 +114,13 @@ export const JoinKey = Schema.Struct({
   unique: Schema.Boolean,
   same: NameList,
   live: Schema.Boolean,
-});
+}).pipe(
+  Schema.filter(
+    (key) =>
+      (key.claim.length > 0 && key.claim.length === key.match.length) ||
+      "A join key claims at least one field and matches each claimed field"
+  )
+);
 export type JoinKey = typeof JoinKey.Type;
 
 export const Cue = Schema.Struct({

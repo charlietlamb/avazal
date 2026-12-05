@@ -39,7 +39,7 @@ const receipt = (hash: string, correct = 200, n = 200) => ({
   at: "2026-12-01T00:00:00Z",
 });
 
-const withReceipt = (receipts: unknown[]) => ({
+const withReceipt = (receipts: unknown[], fit = "fit") => ({
   ...seed,
   rules: seed.rules.map((rule) =>
     rule.method === "score-discusses"
@@ -50,7 +50,7 @@ const withReceipt = (receipts: unknown[]) => ({
             a: 1,
             b: 0,
             producer: "platt-v1",
-            split: "random-real",
+            split: fit,
             n: 400,
           },
           receipts,
@@ -86,9 +86,12 @@ describe("link model", () => {
     expect(relationClass("reverts")).toBe("shared");
     expect(relationClass("reply_to")).toBe("context");
     expect(relationClass("blocks")).toBe("context");
-    expect(
-      canonical(seedModel, { from: "a", to: "b", rel: "implemented_by" })
-    ).toEqual({ from: "b", to: "a", rel: "implements" });
+    const link = { from: "a", to: "b", rel: "implemented_by" };
+    expect(canonical(seedModel, link)).toEqual({
+      from: "b",
+      to: "a",
+      rel: "implements",
+    });
   });
 
   test("trust is computed: unique owner-set keys, never the branch key or an unreceipted scored rule", () => {
@@ -126,6 +129,43 @@ describe("link model", () => {
     expect(Either.isLeft(load(bad))).toBe(true);
   });
 
+  test("rows that would make a text cue trusted, an empty join or a silent rule are rejected", () => {
+    const keyed = (change: object) => ({
+      ...seed,
+      keys: seed.keys.map((key) =>
+        key.name === "thread" ? { ...key, ...change } : key
+      ),
+    });
+    const ruled = (method: string, change: object) => ({
+      ...seed,
+      rules: seed.rules.map((rule) =>
+        rule.method === method ? { ...rule, ...change } : rule
+      ),
+    });
+    const { status: _, ...silent } = ruleOf("branch");
+    expect(
+      [
+        ruled("reference", { rel: "implements" }),
+        keyed({ claim: [], match: [] }),
+        keyed({ claim: ["data.ts"], match: ["data.threadTs", "data.ts"] }),
+        {
+          ...seed,
+          rules: seed.rules.map((rule) =>
+            rule.method === "branch" ? silent : rule
+          ),
+        },
+        {
+          ...seed,
+          relations: seed.relations.map((relation) =>
+            relation.name === "mentions"
+              ? { ...relation, inverseAliases: [] }
+              : relation
+          ),
+        },
+      ].map((input) => Either.isLeft(load(input)))
+    ).toEqual([true, true, true, true, true]);
+  });
+
   test("receipts are checked against the population, the invocation log and their counts", () => {
     const calibrated = load(withReceipt([]));
     const hash = Either.isRight(calibrated)
@@ -142,6 +182,9 @@ describe("link model", () => {
       expect(rule && trusted(good.right.model, rule)).toBe(true);
     }
     expect(Either.isLeft(load(withReceipt([receipt(hash)]), []))).toBe(true);
+    expect(
+      Either.isLeft(load(withReceipt([receipt(hash)], "random-real"), logged))
+    ).toBe(true);
     expect(
       Either.isLeft(load(withReceipt([receipt("0".repeat(64))]), logged))
     ).toBe(true);

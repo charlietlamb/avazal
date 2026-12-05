@@ -54,6 +54,11 @@ const referenceProblem = (model: LinkModelRows): string | undefined => {
     [...model.cues, ...model.patterns].map((row) => row.name)
   );
   const names = relationNames(model);
+  const context = new Set(
+    model.relations
+      .filter((relation) => relation.behaviour === "context")
+      .map((relation) => relation.name)
+  );
   const rulesOk = model.rules.every(
     (rule) =>
       known(rule.from, roles) &&
@@ -62,6 +67,8 @@ const referenceProblem = (model: LinkModelRows): string | undefined => {
       known(rule.given, evidence) &&
       known(rule.cue === undefined ? [] : [rule.cue], evidence) &&
       (rule.rel === undefined || rels.has(rule.rel)) &&
+      (rule.kind !== "reference" ||
+        (rule.rel !== undefined && context.has(rule.rel))) &&
       Object.keys(rule.bars ?? {}).every((rel) => rels.has(rel))
   );
   const keysOk = model.keys.every(
@@ -69,10 +76,17 @@ const referenceProblem = (model: LinkModelRows): string | undefined => {
   );
   const signalsOk = model.signals.every((signal) => known(signal.via, rels));
   if (!(rulesOk && keysOk && signalsOk)) {
-    return "Every rule, key and signal names rows that exist";
+    return "Every rule, key and signal names rows that exist, and a reference rule writes a context relation";
   }
   if (new Set(names).size !== names.length) {
     return "Every relation name and alias resolves to one relation";
+  }
+  if (
+    !model.relations.every((relation) =>
+      relation.inverseAliases.includes(relation.inverse)
+    )
+  ) {
+    return "Every relation's inverse is one of its inverse aliases";
   }
   if (!model.patterns.every((pattern) => compiles(pattern.regex))) {
     return "Every pattern compiles as a regular expression";
