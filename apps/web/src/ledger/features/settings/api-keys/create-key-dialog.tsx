@@ -1,8 +1,13 @@
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+} from "@avazal/ui/components/ui/dialog/dialog";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { useRef } from "react";
 import { Button } from "@/ledger/components/controls/button";
-import { Dialog } from "@/ledger/components/dialog/dialog";
+import { DialogHeader } from "@/ledger/components/dialog/dialog-header";
 import { AccessList } from "@/ledger/features/settings/api-keys/access-list";
 import { EXPIRY_OPTIONS } from "@/ledger/features/settings/api-keys/access-options";
 import { CopyBox } from "@/ledger/features/settings/api-keys/copy-box";
@@ -51,24 +56,24 @@ export function CreateKeyDialog() {
       }}
       open={create === true}
     >
-      <Dialog.Popup className="w-120" initialFocus={nameRef}>
+      <DialogContent className="w-120" initialFocus={nameRef} look="display">
         {createKey.data ? (
           <>
-            <Dialog.Header>Key created</Dialog.Header>
+            <DialogHeader>Key created</DialogHeader>
             <CopyBox
               className="w-full"
               label="key"
               value={createKey.data.secret}
             />
             <div className="flex items-center justify-end pt-1">
-              <Dialog.Close render={<Button variant="primary" />}>
+              <DialogClose render={<Button variant="primary" />}>
                 Done
-              </Dialog.Close>
+              </DialogClose>
             </div>
           </>
         ) : (
           <>
-            <Dialog.Header>Create key</Dialog.Header>
+            <DialogHeader>Create key</DialogHeader>
             <form
               className="contents"
               onSubmit={(event) => {
@@ -103,13 +108,13 @@ export function CreateKeyDialog() {
               </div>
               <AccessList form={form} />
               <div className="flex items-center justify-end gap-2 pt-1">
-                <Dialog.Close
+                <DialogClose
                   render={
                     <Button className="text-ink-secondary" variant="ghost" />
                   }
                 >
                   Cancel
-                </Dialog.Close>
+                </DialogClose>
                 <form.Subscribe selector={(state) => state.values.name}>
                   {(name) => (
                     <Button
@@ -125,7 +130,7 @@ export function CreateKeyDialog() {
             </form>
           </>
         )}
-      </Dialog.Popup>
+      </DialogContent>
     </Dialog>
   );
 }

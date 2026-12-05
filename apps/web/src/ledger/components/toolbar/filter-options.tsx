@@ -1,5 +1,5 @@
+import { DropdownMenuCheckboxItem } from "@avazal/ui/components/overlays/dropdown-menu";
 import { cn } from "@avazal/ui/lib/utils";
-import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { useState } from "react";
 import { searchGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
@@ -28,20 +28,21 @@ export function FilterOptions({ filter }: { readonly filter: ToolbarFilter }) {
       {visible.map((option) => {
         const checked = filter.values.includes(option.value);
         return (
-          <BaseMenu.CheckboxItem
+          <DropdownMenuCheckboxItem
             checked={checked}
             className={cn(
-              "flex h-8 shrink-0 cursor-default items-center gap-2.5 rounded-sm px-2 text-label/4.5 outline-none data-highlighted:bg-menu-selected",
+              "h-8 shrink-0 gap-2.5 rounded-sm text-label/4.5 outline-none",
               checked ? "text-ink" : "text-ink-body"
             )}
             closeOnClick={false}
+            indicator={null}
             key={option.value}
             onCheckedChange={() => filter.onToggle(option.value)}
           >
             <FilterCheckbox checked={checked} />
             {option.icon}
             <span className="truncate">{option.label}</span>
-          </BaseMenu.CheckboxItem>
+          </DropdownMenuCheckboxItem>
         );
       })}
       {visible.length === 0 ? (

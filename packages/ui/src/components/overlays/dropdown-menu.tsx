@@ -16,6 +16,7 @@ import { CaretRightIcon, CheckIcon } from "@phosphor-icons/react";
 import {
   type ComponentProps,
   createContext,
+  type ReactNode,
   type Ref,
   useCallback,
   useContext,
@@ -26,6 +27,16 @@ import {
 import { flushSync } from "react-dom";
 
 const MENU_ITEM_CLASS = cn("group/dropdown-menu-item", MENU_ITEM);
+const COMPACT_ROW = "h-7 rounded-md text-label/4.5";
+
+type MenuItemDensity = { readonly density?: "compact" };
+
+function menuItemClass(
+  density: MenuItemDensity["density"],
+  className: string | undefined
+) {
+  return cn(MENU_ITEM_CLASS, density === "compact" && COMPACT_ROW, className);
+}
 
 type MenuPopupProps = MenuPrimitive.Popup.Props &
   Pick<
@@ -217,11 +228,13 @@ export function DropdownMenuSubTrigger({
   caret = true,
   children,
   className,
+  density,
   ...props
-}: MenuPrimitive.SubmenuTrigger.Props & { readonly caret?: boolean }) {
+}: MenuPrimitive.SubmenuTrigger.Props &
+  MenuItemDensity & { readonly caret?: boolean }) {
   return (
     <MenuPrimitive.SubmenuTrigger
-      className={cn(MENU_ITEM_CLASS, className)}
+      className={menuItemClass(density, className)}
       {...props}
     >
       {children}
@@ -248,15 +261,24 @@ export function DropdownMenuSubContent({
   );
 }
 
-export function DropdownMenuContent({ className, ...props }: MenuPopupProps) {
+export function DropdownMenuContent({
+  className,
+  look,
+  ...props
+}: MenuPopupProps & { readonly look?: "compact" }) {
   const dormant = useContext(WakeMenuContext);
   if (dormant) {
     return null;
   }
   return (
     <MenuPopup
-      align="start"
-      className={cn("min-w-(--anchor-width)", className)}
+      align={look === "compact" ? "end" : "start"}
+      className={cn(
+        look === "compact"
+          ? "min-w-36 rounded-pane font-display shadow-dropdown-compact"
+          : "min-w-(--anchor-width)",
+        className
+      )}
       side="bottom"
       {...props}
     />
@@ -265,30 +287,54 @@ export function DropdownMenuContent({ className, ...props }: MenuPopupProps) {
 
 export function DropdownMenuItem({
   className,
+  density,
   ...props
-}: MenuPrimitive.Item.Props) {
+}: MenuPrimitive.Item.Props & MenuItemDensity) {
   return (
-    <MenuPrimitive.Item className={cn(MENU_ITEM_CLASS, className)} {...props} />
+    <MenuPrimitive.Item
+      className={menuItemClass(density, className)}
+      {...props}
+    />
+  );
+}
+
+export const DropdownMenuRadioGroup = MenuPrimitive.RadioGroup;
+
+export function DropdownMenuRadioItem({
+  className,
+  density,
+  ...props
+}: MenuPrimitive.RadioItem.Props & MenuItemDensity) {
+  return (
+    <MenuPrimitive.RadioItem
+      className={menuItemClass(density, className)}
+      {...props}
+    />
   );
 }
 
 export function DropdownMenuCheckboxItem({
   children,
   className,
+  indicator,
   ...props
-}: MenuPrimitive.CheckboxItem.Props) {
+}: MenuPrimitive.CheckboxItem.Props & { readonly indicator?: ReactNode }) {
   return (
     <MenuPrimitive.CheckboxItem
       className={cn(MENU_ITEM_CLASS, className)}
       {...props}
     >
       {children}
-      <MenuPrimitive.CheckboxItemIndicator
-        className="ml-auto text-ink data-unchecked:invisible [&_svg]:size-3"
-        keepMounted
-      >
-        <CheckIcon aria-hidden="true" weight="bold" />
-      </MenuPrimitive.CheckboxItemIndicator>
+      {indicator === undefined ? (
+        <MenuPrimitive.CheckboxItemIndicator
+          className="ml-auto text-ink data-unchecked:invisible [&_svg]:size-3"
+          keepMounted
+        >
+          <CheckIcon aria-hidden="true" weight="bold" />
+        </MenuPrimitive.CheckboxItemIndicator>
+      ) : (
+        indicator
+      )}
     </MenuPrimitive.CheckboxItem>
   );
 }

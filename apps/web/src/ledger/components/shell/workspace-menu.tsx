@@ -1,4 +1,6 @@
-import { DropdownMenuSeparator } from "@avazal/ui/components/overlays/dropdown-menu";
+import { DropdownMenuSeparator   DropdownMenuContent,
+  DropdownMenuItem,
+} from "@avazal/ui/components/overlays/dropdown-menu";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
@@ -6,7 +8,7 @@ import {
   settingsGlyph,
 } from "@/ledger/components/icon/glyphs/nav-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
-import { Menu } from "@/ledger/components/menu/menu";
+
 import { WorkspaceMark } from "@/ledger/components/shell/workspace-mark";
 import { capitalize } from "@/ledger/lib/capitalize";
 import { sessionOptions } from "@/ledger/queries/settings-queries";
@@ -15,7 +17,7 @@ export function WorkspaceMenu() {
   const navigate = useNavigate();
   const { data: session } = useSuspenseQuery(sessionOptions());
   return (
-    <Menu.Popup align="start" className="w-60 p-1">
+    <DropdownMenuContent align="start" className="w-60 p-1" look="compact">
       <div className="flex items-center gap-2.5 px-2 py-2">
         <WorkspaceMark large />
         <div className="flex min-w-0 flex-col">
@@ -28,14 +30,20 @@ export function WorkspaceMenu() {
         </div>
       </div>
       <DropdownMenuSeparator />
-      <Menu.Item onClick={() => navigate({ to: "/settings/general" })}>
+      <DropdownMenuItem
+        density="compact"
+        onClick={() => navigate({ to: "/settings/general" })}
+      >
         <Icon className="text-icon" glyph={settingsGlyph} size={14} />
         Workspace settings
-      </Menu.Item>
-      <Menu.Item onClick={() => navigate({ to: "/settings/members" })}>
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        density="compact"
+        onClick={() => navigate({ to: "/settings/members" })}
+      >
         <Icon className="text-icon" glyph={peopleGlyph} size={14} />
         Invite people
-      </Menu.Item>
-    </Menu.Popup>
+      </DropdownMenuItem>
+    </DropdownMenuContent>
   );
 }

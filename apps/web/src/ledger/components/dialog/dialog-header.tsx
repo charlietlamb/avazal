@@ -1,5 +1,7 @@
-import { DialogTitle } from "@avazal/ui/components/ui/dialog/dialog";
-import { Dialog as BaseDialog } from "@base-ui/react/dialog";
+import {
+  DialogClose,
+  DialogTitle,
+} from "@avazal/ui/components/ui/dialog/dialog";
 import type { ReactNode } from "react";
 import { IconButton } from "@/ledger/components/controls/icon-button";
 import { closeGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
@@ -10,7 +12,7 @@ export function DialogHeader({ children }: { readonly children: ReactNode }) {
       <DialogTitle className="shrink grow basis-0 font-sans font-semibold text-ink text-title/5">
         {children}
       </DialogTitle>
-      <BaseDialog.Close
+      <DialogClose
         render={<IconButton aria-label="Close" glyph={closeGlyph} size={14} />}
       />
     </div>
