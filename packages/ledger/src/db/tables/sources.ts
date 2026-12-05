@@ -1,6 +1,7 @@
 import { instant } from "@avazal/accounts/tables/columns";
 import { bytea } from "@avazal/db-client/columns";
 import {
+  bigint,
   boolean,
   foreignKey,
   index,
@@ -25,6 +26,7 @@ export const sources = ledger.table(
     createdBy: text("created_by").notNull(),
     enabled: boolean("enabled").notNull().default(true),
     generation: integer("generation").notNull().default(1),
+    visibilitySeq: bigint("visibility_seq", { mode: "number" }),
     grantedAt: instant("granted_at").notNull(),
     createdAt: instant("created_at").notNull(),
   },

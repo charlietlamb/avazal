@@ -19,6 +19,10 @@ import { LinkStoreLive } from "@avazal/ledger/links/store/link-store-live";
 import { EventStoreLive } from "@avazal/ledger/store/event-store-live";
 import { KeyStoreLive } from "@avazal/ledger/store/keys/key-store-live";
 import { UsageStoreLive } from "@avazal/ledger/store/usage/usage-store-live";
+import {
+  WorkDeriverLive,
+  WorkDeriverWorkersLive,
+} from "@avazal/ledger/work/store/work-deriver-live";
 import { Effect, Layer } from "effect";
 import { AuthDatabaseLive } from "./auth/auth-database";
 import { CallersLive } from "./auth/callers";
@@ -57,7 +61,8 @@ const storesLayer = <E, R>(
       Layer.provide(
         Layer.mergeAll(NoJudgeLive, LinkModelLive, IntakeLimitsLive)
       )
-    )
+    ),
+    WorkDeriverLive.pipe(Layer.provide(LinkModelLive))
   ).pipe(
     Layer.provideMerge(EventStoreLive),
     Layer.provideMerge(crypto),
@@ -74,7 +79,8 @@ export const ledgerApiLayer = <R, E, RIn, CE, CR>(
     IntakeWorkersLive,
     LinkJobsWorkersLive,
     PublicOriginLive,
-    SlackAppLive
+    SlackAppLive,
+    WorkDeriverWorkersLive
   ).pipe(
     Layer.provideMerge(Layer.mergeAll(storesLayer(crypto), DirectoryLive)),
     Layer.provideMerge(ledgerAuthLayer(database)),

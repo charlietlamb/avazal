@@ -1,0 +1,65 @@
+import { sql } from "drizzle-orm";
+import { Schema } from "effect";
+import { bridgeTiers, LinkTier } from "../../schema/tier";
+import { Nullable } from "../../store/event-columns";
+import type { LedgerTx } from "../../store/ledger-db";
+import { textArray } from "../../store/pg-array";
+import { effectiveEdge, liveAt, visibleRef } from "../../store/visible";
+import { txRows } from "./tx-rows";
+
+export const LinkEdge = Schema.Struct({
+  key: Schema.String,
+  from: Schema.String,
+  to: Schema.String,
+  rel: Schema.String,
+  tier: LinkTier,
+  confidence: Nullable(Schema.Number),
+  seq: Schema.NumberFromString,
+});
+export type LinkEdge = typeof LinkEdge.Type;
+
+export interface EdgeScope {
+  readonly classes: readonly string[];
+  readonly tiers: readonly string[];
+}
+
+export const CLUSTER: EdgeScope = {
+  classes: ["cluster"],
+  tiers: [...bridgeTiers],
+};
+export const SHARED: EdgeScope = {
+  classes: ["shared"],
+  tiers: [...bridgeTiers],
+};
+export const AUTO: EdgeScope = {
+  classes: ["cluster", "shared"],
+  tiers: ["auto"],
+};
+
+export const endpoint = (column: "from_ref" | "to_ref") =>
+  sql`coalesce((select v.subject from ledger.events v where v.org_id = g.org_id and v.id = g.${sql.raw(column)}), g.${sql.raw(column)})`;
+
+export const edgesAround = (
+  tx: LedgerTx,
+  orgId: string,
+  asOfSeq: number,
+  scope: EdgeScope,
+  subjects: readonly string[]
+) =>
+  txRows(
+    tx,
+    LinkEdge,
+    sql`
+    with near as (select e.id from ledger.events e where e.org_id = ${orgId} and e.subject = any(${textArray(subjects)}))
+    select * from (
+      select encode(g.key, 'hex') as key, ${endpoint("from_ref")} as "from", ${endpoint("to_ref")} as "to", g.rel, g.tier, g.confidence, g.seq::text as seq
+      from ledger.edges g
+      where g.org_id = ${orgId} and ${liveAt("g", asOfSeq)} and ${effectiveEdge("g", asOfSeq)}
+        and g.rel_class = any(${textArray(scope.classes)}) and g.tier = any(${textArray(scope.tiers)})
+        and (g.from_ref = any(${textArray(subjects)}) or g.to_ref = any(${textArray(subjects)})
+          or g.from_ref in (select id from near) or g.to_ref in (select id from near))
+        and ${visibleRef(orgId, asOfSeq, sql`g.from_ref`)} and ${visibleRef(orgId, asOfSeq, sql`g.to_ref`)}
+    ) x
+    where x."from" <> x."to" and (x."from" = any(${textArray(subjects)}) or x."to" = any(${textArray(subjects)}))
+    order by x.key`
+  );

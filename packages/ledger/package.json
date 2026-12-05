@@ -71,7 +71,8 @@
     "./store/store-call": "./src/store/store-call.ts",
     "./store/usage/usage-store-live": "./src/store/usage/usage-store-live.ts",
     "./store/viewer": "./src/store/viewer.ts",
-    "./store/watermark": "./src/store/watermark.ts"
+    "./store/watermark": "./src/store/watermark.ts",
+    "./work/store/work-deriver-live": "./src/work/store/work-deriver-live.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",

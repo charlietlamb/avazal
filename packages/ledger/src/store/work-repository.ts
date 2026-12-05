@@ -52,7 +52,11 @@ const WorkEventRow = Schema.Struct({
   total: Schema.Number,
 });
 
-const PendingRow = Schema.Struct({ pending: Schema.Number });
+export const PendingRow = Schema.Struct({ pending: Schema.Number });
+
+export const pendingQuery = (orgId: string, subjects: readonly string[]) => sql`
+  select count(*)::int as pending from ledger.link_jobs j
+  where j.org_id = ${orgId} and j.root = any(${textArray(subjects)}) and j.state in ('pending', 'leased')`;
 
 const MAX_MERGE_HOPS = 16;
 
@@ -149,10 +153,6 @@ export const pendingJudgements = (
   scope: WorkScope,
   subjects: readonly string[]
 ) =>
-  select(
-    db,
-    PendingRow,
-    sql`
-    select count(*)::int as pending from ledger.link_jobs j
-    where j.org_id = ${scope.orgId} and j.root = any(${textArray(subjects)}) and j.state in ('pending', 'leased')`
-  ).pipe(Effect.map((rows) => rows[0]?.pending ?? 0));
+  select(db, PendingRow, pendingQuery(scope.orgId, subjects)).pipe(
+    Effect.map((rows) => rows[0]?.pending ?? 0)
+  );
