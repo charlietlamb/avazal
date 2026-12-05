@@ -13,6 +13,14 @@ export const STRATA = [
 export const Stratum = Schema.Literal(...STRATA);
 export type Stratum = typeof Stratum.Type;
 
+export const JOIN_STRATA: ReadonlySet<Stratum> = new Set([
+  "commit",
+  "pr-id",
+  "pr-free",
+  "comment-review",
+  "deploy",
+]);
+
 export const V2_SPLITS = ["dev", "test", "confirm"] as const;
 export type V2Split = (typeof V2_SPLITS)[number];
 

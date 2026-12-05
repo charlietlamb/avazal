@@ -30,7 +30,7 @@ export const Label = Schema.Struct({
   links: Schema.Array(GoldEdge),
   source: LabelSource,
   confidence: Schema.Number.pipe(Schema.between(0, 1)),
-  status: Schema.Literal("gold", "disputed"),
+  status: Schema.Literal("gold", "disputed", "invalid"),
   note: Schema.optional(Schema.String),
 });
 export type Label = typeof Label.Type;
