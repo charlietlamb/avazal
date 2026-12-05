@@ -1,3 +1,4 @@
+import { requireConfirmOptIn } from "../../confirm/opt-in";
 import type { Corpus } from "../../corpus";
 import { ITEM_START, WINDOW_SPAN } from "./clock";
 import { BUILDERS, PLAN } from "./decoys";
@@ -9,6 +10,7 @@ import { SPLITS, type SyntheticSplit } from "./splits";
 import type { Org, Out } from "./types";
 
 const NOISE_RATIO = 0.45;
+const HELD_OUT: ReadonlySet<SyntheticSplit> = new Set(["confirm", "sealed"]);
 
 const order = (a: string, b: string) => Number(a > b) - Number(a < b);
 
@@ -35,6 +37,11 @@ export const syntheticCorpus = ({
   name?: string;
   extend?: (org: Org, out: Out) => void;
 } = {}): Corpus => {
+  for (const split of splits) {
+    if (HELD_OUT.has(split)) {
+      requireConfirmOptIn(`the ${split} split`);
+    }
+  }
   const out: Out = { events: [], items: [], links: [], shared: [] };
   const orgs = splits.flatMap((split) => {
     const { names, primaries } = SPLITS[split];

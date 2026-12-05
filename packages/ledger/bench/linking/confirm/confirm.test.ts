@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { orgId } from "../../fixtures/fixture-event";
@@ -7,6 +15,7 @@ import { corpusNamed } from "../corpora";
 import { syntheticCorpus } from "../corpora/synthetic/corpus";
 import { makeHoldoutScenarioCorpus } from "../corpora/synthetic/holdout-scenarios";
 import { orgNumber, SPLITS } from "../corpora/synthetic/splits";
+import type { ClaimStore } from "./attempts";
 import { buildConfirm, GENERATOR_VERSION } from "./build";
 import { loadConfirm } from "./index";
 import { CONFIRM_OPT_IN, confirmOptedIn } from "./opt-in";
@@ -21,21 +30,73 @@ const sealedOrgs = new Set(
 const sample = syntheticCorpus({ scale: 0.02 });
 const sampleSha = corpusHash(sample);
 const folders: string[] = [];
-const attemptsDir = () => {
+const tempDir = () => {
   const folder = mkdtempSync(join(tmpdir(), "confirm-"));
   folders.push(folder);
   return folder;
 };
-const options = (dir: string) => ({
-  unseal: true,
-  reason: "gate run",
-  attemptsDir: dir,
-  build: () => sample,
-  sealSha256: sampleSha,
-  head: "head",
-  now: () => "2026-01-01T00:00:00.000Z",
-  who: "tester",
-});
+const git = (cwd: string, ...args: string[]) => {
+  const result = Bun.spawnSync(
+    [
+      "git",
+      "-c",
+      "user.name=tester",
+      "-c",
+      "user.email=tester@example.com",
+      "-c",
+      "core.hooksPath=/dev/null",
+      "-c",
+      "commit.gpgsign=false",
+      ...args,
+    ],
+    { cwd }
+  );
+  if (result.exitCode !== 0) {
+    throw new Error(result.stderr.toString());
+  }
+};
+const remote = () => {
+  const root = tempDir();
+  git(root, "init", "-q", "--bare", "-b", "main", "origin.git");
+  git(root, "clone", "-q", "origin.git", "seed");
+  writeFileSync(join(root, "seed", "README"), "seed\n");
+  git(join(root, "seed"), "add", "README");
+  git(join(root, "seed"), "commit", "-qm", "seed");
+  git(join(root, "seed"), "push", "-q", "origin", "HEAD:main");
+  return (name: string): ClaimStore => {
+    git(root, "clone", "-q", "origin.git", name);
+    const attempts = join(root, name, "attempts");
+    mkdirSync(attempts, { recursive: true });
+    return {
+      attemptsDir: attempts,
+      claimsDir: join(root, name, ".claims"),
+      remote: "origin",
+      bases: ["main"],
+    };
+  };
+};
+const publish = ({ attemptsDir }: ClaimStore) => {
+  git(attemptsDir, "add", ".");
+  git(attemptsDir, "commit", "-qm", "claim confirm");
+  git(attemptsDir, "push", "-q", "origin", "HEAD:main");
+};
+const options = (store: ClaimStore) => {
+  const calls = { built: 0 };
+  return {
+    calls,
+    unseal: true,
+    reason: "gate run",
+    store,
+    build: () => {
+      calls.built += 1;
+      return sample;
+    },
+    sealSha256: sampleSha,
+    head: "head",
+    now: () => "2026-01-01T00:00:00.000Z",
+    who: "tester",
+  };
+};
 
 afterEach(() => {
   for (const folder of folders.splice(0)) {
@@ -103,6 +164,7 @@ describe("confirm seal without opening it", () => {
     const allowed = new Set([
       "confirm/build.ts",
       "corpora/synthetic/splits.ts",
+      "corpora/synthetic/corpus.ts",
     ]);
     const offenders: string[] = [];
     for await (const file of new Bun.Glob("**/*.ts").scan(root)) {
@@ -130,50 +192,80 @@ describe("confirm seal without opening it", () => {
     expect(tracked.exitCode).toBe(0);
   });
 
+  test.if(!confirmOptedIn())(
+    `the corpus constructor itself refuses both held-out splits without ${CONFIRM_OPT_IN}=1`,
+    () => {
+      for (const split of ["sealed", "confirm"] as const) {
+        expect(() => syntheticCorpus({ splits: [split] })).toThrow(
+          CONFIRM_OPT_IN
+        );
+        expect(() =>
+          syntheticCorpus({ scale: 0.01, splits: ["dev", split] })
+        ).toThrow(CONFIRM_OPT_IN);
+      }
+    }
+  );
+
   test("refuses without the unseal flag or a reason and writes nothing", () => {
-    const dir = attemptsDir();
-    let built = 0;
-    const counted = {
-      ...options(dir),
-      build: () => {
-        built += 1;
-        return sample;
-      },
-    };
-    expect(() => loadConfirm({ ...counted, unseal: false })).toThrow();
-    expect(() => loadConfirm({ ...counted, reason: " " })).toThrow();
-    expect(built).toBe(0);
-    expect(readdirSync(dir)).toEqual([]);
+    const store = remote()("a");
+    const run = options(store);
+    expect(() => loadConfirm({ ...run, unseal: false })).toThrow();
+    expect(() => loadConfirm({ ...run, reason: " " })).toThrow();
+    expect(run.calls.built).toBe(0);
+    expect(readdirSync(store.attemptsDir)).toEqual([]);
   });
 
-  test("refuses a corpus that does not match the seal and writes nothing", () => {
-    const dir = attemptsDir();
-    expect(() => loadConfirm({ ...options(dir), sealSha256: "other" })).toThrow(
-      "does not match"
+  test("an unpublished claim never builds; it writes the record to commit and push", () => {
+    const store = remote()("a");
+    const run = options(store);
+    expect(() => loadConfirm(run)).toThrow("commit and push");
+    expect(() => loadConfirm(run)).toThrow("not on origin/main");
+    expect(run.calls.built).toBe(0);
+    const record = JSON.parse(
+      readFileSync(join(store.attemptsDir, `${sampleSha}.json`), "utf8")
     );
-    expect(readdirSync(dir)).toEqual([]);
-  });
-
-  test("records the attempt before returning data and refuses a second unseal", () => {
-    const dir = attemptsDir();
-    const opened = loadConfirm(options(dir));
-    expect(readdirSync(dir)).toEqual([`${sampleSha}.json`]);
-    expect(
-      JSON.parse(readFileSync(join(dir, `${sampleSha}.json`), "utf8"))
-    ).toEqual({
+    expect(record).toMatchObject({
       at: "2026-01-01T00:00:00.000Z",
       head: "head",
       reason: "gate run",
       sealSha256: sampleSha,
       who: "tester",
     });
-    expect(opened).toBe(sample);
-    expect(() => loadConfirm(options(dir))).toThrow("already opened");
-    expect(readdirSync(dir)).toHaveLength(1);
+    expect(record.nonce).toBeString();
   });
 
-  test("concurrent unseals across processes let exactly one through", async () => {
-    const dir = attemptsDir();
+  test("one claim pushed to the remote base opens the seal once, in its own checkout only", () => {
+    const clone = remote();
+    const first = clone("first");
+    const second = clone("second");
+    expect(() => loadConfirm(options(first))).toThrow("commit and push");
+    expect(() => loadConfirm(options(second))).toThrow("commit and push");
+    publish(first);
+
+    const rival = options(second);
+    expect(() => loadConfirm(rival)).toThrow("another checkout");
+    expect(rival.calls.built).toBe(0);
+
+    const late = clone("late");
+    const fresh = options(late);
+    expect(() => loadConfirm(fresh)).toThrow("already opened");
+    expect(fresh.calls.built).toBe(0);
+    expect(existsSync(late.claimsDir)).toBe(false);
+
+    expect(loadConfirm(options(first))).toBe(sample);
+    expect(() => loadConfirm(options(first))).toThrow("already opened");
+  });
+
+  test("a published claim still refuses a corpus that does not match the seal", () => {
+    const store = remote()("a");
+    const run = { ...options(store), sealSha256: "other" };
+    expect(() => loadConfirm(run)).toThrow("commit and push");
+    publish(store);
+    expect(() => loadConfirm(run)).toThrow("does not match");
+  });
+
+  test("concurrent opens in one checkout let exactly one through", async () => {
+    const dir = tempDir();
     const log = join(dir, "outcomes.log");
     await Promise.all(
       Array.from(

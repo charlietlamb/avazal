@@ -1,16 +1,10 @@
 import { appendFileSync } from "node:fs";
-import { claimAttempt } from "./attempts";
+import { markOpened } from "./attempts";
 
 const [dir = "", log = ""] = process.argv.slice(2);
 
 try {
-  claimAttempt(dir, {
-    at: new Date().toISOString(),
-    head: "race",
-    reason: "race",
-    sealSha256: "race",
-    who: String(process.pid),
-  });
+  markOpened(dir, "race");
   appendFileSync(log, "won\n");
 } catch {
   appendFileSync(log, "lost\n");
