@@ -1,5 +1,9 @@
 import { HttpApi, HttpApiEndpoint, HttpApiGroup } from "@effect/platform";
-import { SourceNotFound, SourceQuotaReached } from "../../intake/intake-errors";
+import {
+  MappingUnsupported,
+  SourceNotFound,
+  SourceQuotaReached,
+} from "../../intake/intake-errors";
 import { CursorRejected, StoreUnavailable } from "../../schema/errors";
 import { Page } from "../../schema/page";
 import { CallerAuth, Forbidden } from "../caller";
@@ -7,6 +11,7 @@ import {
   CreateSource,
   DeliveriesQuery,
   DeliveryView,
+  SourceCatalog,
   SourceList,
   SourceRef,
   SourceView,
@@ -20,8 +25,15 @@ class SourcesGroup extends HttpApiGroup.make("sources")
       .setPayload(CreateSource)
       .addSuccess(SourceWithSecret, { status: 201 })
       .addError(SourceQuotaReached)
+      .addError(SourceNotFound)
+      .addError(MappingUnsupported)
   )
   .add(HttpApiEndpoint.post("list", "/v1/sources.list").addSuccess(SourceList))
+  .add(
+    HttpApiEndpoint.post("catalog", "/v1/sources.catalog").addSuccess(
+      SourceCatalog
+    )
+  )
   .add(
     HttpApiEndpoint.post("get", "/v1/sources.get")
       .setPayload(SourceRef)
@@ -33,6 +45,7 @@ class SourcesGroup extends HttpApiGroup.make("sources")
       .setPayload(UpdateSource)
       .addSuccess(SourceView)
       .addError(SourceNotFound)
+      .addError(MappingUnsupported)
   )
   .add(
     HttpApiEndpoint.post("rotateSecret", "/v1/sources.rotateSecret")

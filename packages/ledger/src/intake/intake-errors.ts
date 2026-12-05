@@ -25,6 +25,12 @@ export class RateLimited extends Schema.TaggedError<RateLimited>()(
   HttpApiSchema.annotations({ status: 429 })
 ) {}
 
+export class MappingUnsupported extends Schema.TaggedError<MappingUnsupported>()(
+  "MappingUnsupported",
+  { hint: Schema.String },
+  HttpApiSchema.annotations({ status: 400 })
+) {}
+
 export class SourceQuotaReached extends Schema.TaggedError<SourceQuotaReached>()(
   "SourceQuotaReached",
   { hint: Schema.String },

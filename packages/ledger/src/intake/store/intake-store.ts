@@ -12,12 +12,7 @@ import type { DoorResult, NewDelivery, StoredPayload } from "../delivery";
 import type { SourceQuotaReached } from "../intake-errors";
 import type { ClaimedRow, Finished, Output } from "./delivery-claims";
 import type { DeliveryPage, DeliveryQuery } from "./delivery-listing";
-import type {
-  NewSource,
-  SourcePatch,
-  SourceRecord,
-  SourceSummary,
-} from "./source-record";
+import type { NewSource, SourcePatch, SourceRecord } from "./source-record";
 
 export interface Claimed {
   readonly payload: Option.Option<StoredPayload>;
@@ -41,12 +36,12 @@ export class IntakeStore extends Context.Tag("@avazal/ledger/IntakeStore")<
     ) => Effect.Effect<SourceId, StoreUnavailable | SourceQuotaReached>;
     readonly sources: (
       orgId: string
-    ) => Effect.Effect<readonly SourceSummary[], StoreUnavailable>;
+    ) => Effect.Effect<readonly SourceRecord[], StoreUnavailable>;
     readonly updateSource: (
       orgId: string,
       sourceId: string,
       patch: SourcePatch
-    ) => Effect.Effect<Option.Option<SourceSummary>, StoreUnavailable>;
+    ) => Effect.Effect<boolean, StoreUnavailable>;
     readonly rotateSecret: (
       orgId: string,
       sourceId: string,

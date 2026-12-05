@@ -45,5 +45,6 @@ export interface SourceAdapterShape {
     delivery: StoredDelivery,
     settings: SourceSettings
   ) => Effect.Effect<readonly MappedEvent[], MappingFailed>;
+  readonly mappable: boolean;
   readonly scheme: Scheme;
 }

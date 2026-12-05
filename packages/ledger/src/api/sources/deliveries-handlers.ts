@@ -1,9 +1,10 @@
 import { HttpApiBuilder } from "@effect/platform";
 import { DateTime, Effect, Either, Encoding, Option, Schema } from "effect";
+import type { DeliveryState } from "../../intake/delivery";
 import { IntakeStore } from "../../intake/store/intake-store";
 import { CursorRejected } from "../../schema/errors";
 import { Position } from "../../store/cursor";
-import { writer } from "../caller";
+import { reader } from "../caller";
 import { SourcesApi } from "./sources-api";
 import { notFound } from "./sources-handlers";
 
@@ -26,6 +27,11 @@ const openCursor = (cursor: string | undefined) =>
 const closeCursor = (position: Position) =>
   Encoding.encodeBase64Url(Schema.encodeSync(PositionJson)(position));
 
+const statusOf = (state: DeliveryState) =>
+  state === "held" || state === "failed"
+    ? ("rejected" as const)
+    : ("accepted" as const);
+
 export const DeliveriesLive = HttpApiBuilder.group(
   SourcesApi,
   "deliveries",
@@ -34,7 +40,7 @@ export const DeliveriesLive = HttpApiBuilder.group(
       const store = yield* IntakeStore;
       return handlers.handle("list", ({ payload }) =>
         Effect.gen(function* () {
-          const caller = yield* writer;
+          const caller = yield* reader;
           const after = yield* openCursor(payload.cursor);
           const page = yield* store.deliveries(caller.orgId, payload.sourceId, {
             after,
@@ -46,10 +52,14 @@ export const DeliveriesLive = HttpApiBuilder.group(
           return {
             items: page.value.items.map((delivery) => ({
               id: delivery.id,
+              sourceId: payload.sourceId,
+              status: statusOf(delivery.state),
+              receivedAt: DateTime.unsafeMake(delivery.receivedMicros / 1000),
+              eventId: delivery.eventIds[0],
+              error: delivery.reason ?? undefined,
               state: delivery.state,
               reason: delivery.reason,
               eventIds: delivery.eventIds,
-              receivedAt: DateTime.unsafeMake(delivery.receivedMicros / 1000),
             })),
             nextCursor: Option.getOrNull(
               Option.map(page.value.next, closeCursor)

@@ -30,6 +30,18 @@ export class CallerAuth extends HttpApiMiddleware.Tag<CallerAuth>()(
   { failure: Unauthorized, provides: Caller }
 ) {}
 
+export const reader = Effect.flatMap(Caller, (caller) =>
+  caller.credential === "key" &&
+  (caller.scopes.includes("ledger:read") ||
+    caller.scopes.includes("ledger:write"))
+    ? Effect.succeed(caller)
+    : Effect.fail(
+        new Forbidden({
+          hint: "Reading sources needs a key with the ledger:read scope, not a run credential",
+        })
+      )
+);
+
 export const writer = Effect.flatMap(Caller, (caller) =>
   caller.credential === "key" && caller.scopes.includes("ledger:write")
     ? Effect.succeed(caller)

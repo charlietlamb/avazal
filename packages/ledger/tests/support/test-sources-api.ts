@@ -11,6 +11,7 @@ import { SourcesLive } from "../../src/api/sources/sources-handlers";
 import { IntakeStore } from "../../src/intake/store/intake-store";
 import { OrganizationId } from "../../src/schema/ids";
 import { LedgerScope } from "../../src/schema/oauth-scopes";
+import { SourceAdapters } from "../../src/sources/source-adapters";
 
 const CallerHeader = Schema.parseJson(
   Schema.Struct({
@@ -41,6 +42,7 @@ export interface TestCaller {
 
 export const sourcesApi = Effect.gen(function* () {
   const store = yield* IntakeStore;
+  const adapters = yield* SourceAdapters;
   const clock = yield* Effect.clock;
   const { handler } = HttpApiBuilder.toWebHandler(
     Layer.mergeAll(
@@ -48,7 +50,8 @@ export const sourcesApi = Effect.gen(function* () {
         Layer.provide(SourcesLive),
         Layer.provide(DeliveriesLive),
         Layer.provide(CallerAuthTest),
-        Layer.provide(Layer.succeed(IntakeStore, store))
+        Layer.provide(Layer.succeed(IntakeStore, store)),
+        Layer.provide(Layer.succeed(SourceAdapters, adapters))
       ),
       HttpServer.layerContext,
       Layer.setClock(clock)

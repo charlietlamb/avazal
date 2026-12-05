@@ -25,13 +25,14 @@ import { listDeliveries } from "./delivery-listing";
 import { deliveryScope, openPayload, sealPayload } from "./delivery-payload";
 import { insertDelivery } from "./delivery-repository";
 import { IntakeStore } from "./intake-store";
-import { remapSource } from "./remap-repository";
+import { remapSource, updateSourceReplaying } from "./remap-repository";
+import { rotateStoredSecret } from "./source-admin-repository";
 import {
+  insertSource,
   listSources,
-  patchSource,
-  rotateStoredSecret,
-} from "./source-admin-repository";
-import { insertSource, locateSource, readSource } from "./source-repository";
+  locateSource,
+  readSource,
+} from "./source-repository";
 
 const SOURCE_ID_LENGTH = 20;
 
@@ -97,7 +98,25 @@ export const IntakeStoreLive = Layer.effect(
       sources: (orgId) => forOrg("sources", orgId)(listSources(db, orgId)),
 
       updateSource: (orgId, sourceId, patch) =>
-        forOrg("updateSource", orgId)(patchSource(db, orgId, sourceId, patch)),
+        forOrg(
+          "updateSource",
+          orgId
+        )(
+          Effect.gen(function* () {
+            const at = yield* now;
+            const batchId = hashedId(
+              "bat",
+              orgId,
+              sourceId,
+              patch.mapping ?? null,
+              at.getTime()
+            );
+            const updated = yield* storeCall(() =>
+              updateSourceReplaying(db, { at, batchId, orgId, sourceId, patch })
+            );
+            return updated;
+          })
+        ),
 
       rotateSecret: (orgId, sourceId, fresh) =>
         forOrg(

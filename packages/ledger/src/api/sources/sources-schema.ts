@@ -1,18 +1,25 @@
-import { Schema } from "effect";
+import { Option, Schema } from "effect";
 import { DeliveryReason, DeliveryState } from "../../intake/delivery";
+import { decodeSigningKey } from "../../intake/schemes/signing-key";
 import { SourceId } from "../../schema/ids";
 import { Cursor, PageLimit } from "../../schema/page";
 import { Text } from "../../schema/text";
 import { Mapping } from "../../sources/generic/mapping";
-import { SourceKind } from "../../sources/source-adapters";
+import { ApiKind, WireKind } from "./wire-kinds";
 
-const SecretText = Text(200).pipe(Schema.minLength(24));
+const SecretText = Text(200).pipe(
+  Schema.filter(
+    (secret) =>
+      Option.isSome(decodeSigningKey(secret)) ||
+      "A signing secret is base64 of at least 24 bytes, optionally prefixed whsec_"
+  )
+);
 
 export const SourceRef = Schema.Struct({ id: SourceId });
 
 export const CreateSource = Schema.Struct({
   name: Text(200),
-  kind: SourceKind,
+  kind: ApiKind,
   mapping: Schema.optional(Mapping),
   secret: Schema.optional(Schema.Redacted(SecretText)),
 });
@@ -24,10 +31,28 @@ export const UpdateSource = Schema.Struct({
   enabled: Schema.optional(Schema.Boolean),
 });
 
+const PersonRef = Schema.Struct({
+  id: Schema.TemplateLiteral("per_", Schema.String),
+  name: Schema.String,
+});
+
+const WebhookConfig = Schema.Struct({
+  url: Schema.String,
+  secretHint: Schema.String,
+  fields: Schema.Array(
+    Schema.Struct({ label: Schema.String, path: Schema.String })
+  ),
+});
+
 export const SourceView = Schema.Struct({
   id: SourceId,
-  kind: SourceKind,
+  kind: ApiKind,
   name: Text(200),
+  status: Schema.Literal("live", "disconnected", "waiting"),
+  owner: PersonRef,
+  visibility: Schema.Literal("workspace"),
+  createdAt: Schema.DateTimeUtc,
+  webhook: WebhookConfig,
   enabled: Schema.Boolean,
   mapping: Schema.optional(Mapping),
 });
@@ -39,6 +64,12 @@ export const SourceWithSecret = Schema.extend(
   Schema.Struct({ secret: SecretText })
 );
 
+export const SourceCatalog = Schema.Struct({
+  items: Schema.Array(
+    Schema.Struct({ id: Schema.String, kind: WireKind, name: Schema.String })
+  ),
+});
+
 export const DeliveriesQuery = Schema.Struct({
   sourceId: SourceId,
   cursor: Schema.optional(Cursor),
@@ -47,8 +78,12 @@ export const DeliveriesQuery = Schema.Struct({
 
 export const DeliveryView = Schema.Struct({
   id: Schema.String,
+  sourceId: SourceId,
+  status: Schema.Literal("accepted", "duplicate", "rejected"),
+  receivedAt: Schema.DateTimeUtc,
+  eventId: Schema.optional(Schema.String),
+  error: Schema.optional(Schema.String),
   state: DeliveryState,
   reason: Schema.NullOr(DeliveryReason),
   eventIds: Schema.Array(Schema.String),
-  receivedAt: Schema.DateTimeUtc,
 });

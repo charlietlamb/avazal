@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import { Effect, TestClock, TestContext } from "effect";
 import { Door } from "../../src/intake/door";
 import { MapJob } from "../../src/intake/map-job";
+import { SourceAdapters } from "../../src/sources/source-adapters";
 import { intakeLayer, nowMillis, signed } from "../support/test-intake";
 import { sourcesApi } from "../support/test-sources-api";
 import { rows } from "../support/test-store";
@@ -11,6 +12,7 @@ import { rows } from "../support/test-store";
 const RUN = Date.now().toString(36);
 const SECRET_SHAPE = /^whsec_/;
 const SOURCE_ID = /^src_/;
+const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
 
 const mapping = {
   version: "v1",
@@ -35,13 +37,14 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
       const org = { org: `org_api_create_${RUN}` };
       const created = yield* api("sources.create", org, {
         name: "Deploys",
-        kind: "generic",
+        kind: "webhook",
         mapping,
       });
+      const secret = secretOf(created.body);
       expect(created.status).toBe(201);
       expect(created.body).toMatchObject({
         name: "Deploys",
-        kind: "generic",
+        kind: "webhook",
         enabled: true,
         mapping,
         secret: expect.stringMatching(SECRET_SHAPE),
@@ -52,8 +55,17 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
       const fetched = yield* api("sources.get", org, { id });
       const expected = {
         id,
-        kind: "generic",
+        kind: "webhook",
         name: "Deploys",
+        status: "waiting",
+        owner: { id: "per_key_test", name: "key_test" },
+        visibility: "workspace",
+        createdAt: expect.stringMatching(ISO_INSTANT),
+        webhook: {
+          url: `/webhooks/in/${id}`,
+          secretHint: secret.slice(-4),
+          fields: [],
+        },
         enabled: true,
         mapping,
       };
@@ -82,13 +94,13 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
         const own = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw";
         const supplied = yield* api("sources.create", org, {
           name: "Own",
-          kind: "generic",
+          kind: "webhook",
           secret: own,
         });
         expect(secretOf(supplied.body)).toBe(own);
         const generated = yield* api("sources.create", org, {
           name: "Generated",
-          kind: "generic",
+          kind: "webhook",
         });
         const accepted = yield* receive(
           String(generated.body.id),
@@ -104,13 +116,44 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
           { a: 1 }
         );
         expect(wrong).toMatchObject({ left: { _tag: "SignatureRejected" } });
-        const weak = yield* api("sources.create", org, {
-          name: "Weak",
-          kind: "generic",
-          secret: "short",
+        const rejected = yield* Effect.forEach(
+          [
+            "short",
+            "whsec_c2VjcmV0LWJ1dC13cm9uZw==",
+            "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaS",
+            "whsec_MfKQ9r8G!YqrTwjUPD8ILPZIo2LaLaSw",
+            "MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLa-_",
+          ],
+          (secret) =>
+            api("sources.create", org, {
+              name: "Weak",
+              kind: "webhook",
+              secret,
+            })
+        );
+        expect(rejected.map((result) => result.status)).toEqual([
+          400, 400, 400, 400, 400,
+        ]);
+        const bare = yield* api("sources.create", org, {
+          name: "Bare",
+          kind: "webhook",
+          secret: "MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw",
         });
-        expect(weak.status).toBe(400);
+        expect(bare.status).toBe(201);
       })
+  );
+
+  test.effect("the catalog lists the kinds a source can be created as", () =>
+    Effect.gen(function* () {
+      const api = yield* sourcesApi;
+      const catalog = yield* api("sources.catalog", {
+        org: `org_api_catalog_${RUN}`,
+        scopes: ["ledger:read"],
+      });
+      expect(catalog.body).toEqual({
+        items: [{ id: "cat_webhook", kind: "webhook", name: "Webhook" }],
+      });
+    })
   );
 
   test.effect(
@@ -121,7 +164,7 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
         const org = { org: `org_api_update_${RUN}` };
         const created = yield* api("sources.create", org, {
           name: "Before",
-          kind: "generic",
+          kind: "webhook",
         });
         const id = String(created.body.id);
         const secret = secretOf(created.body);
@@ -156,6 +199,80 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
       })
   );
 
+  test.effect("an update applies name, mapping and replay together once", () =>
+    Effect.gen(function* () {
+      const api = yield* sourcesApi;
+      const org = { org: `org_api_atomic_${RUN}` };
+      const created = yield* api("sources.create", org, {
+        name: "Atomic",
+        kind: "webhook",
+      });
+      const id = String(created.body.id);
+      yield* receive(id, secretOf(created.body), "msg_atomic", { a: 1 });
+      const counts = rows<{ batches: string; replays: string }>(
+        sql`select (select count(*) from ledger.batches where org_id = ${org.org}) as batches,
+          (select count(*) from ledger.deliveries where org_id = ${org.org} and replay_of is not null) as replays`
+      );
+      const changed = yield* api("sources.update", org, {
+        id,
+        name: "Renamed",
+        mapping,
+      });
+      expect(changed.body).toMatchObject({ name: "Renamed", mapping });
+      const afterChange = yield* counts;
+      expect(afterChange[0]?.replays).toBe("1");
+      const unchanged = yield* api("sources.update", org, {
+        id,
+        name: "Renamed again",
+        mapping: { ...mapping },
+      });
+      expect(unchanged.body).toMatchObject({
+        name: "Renamed again",
+        mapping,
+      });
+      expect(yield* counts).toEqual(afterChange);
+      const missing = yield* api("sources.update", org, {
+        id: "src_nope",
+        name: "x",
+        mapping,
+      });
+      expect(missing.status).toBe(404);
+    })
+  );
+
+  test.effect("a source whose kind has no mapping refuses one", () =>
+    Effect.gen(function* () {
+      const api = yield* sourcesApi;
+      const org = { org: `org_api_unmappable_${RUN}` };
+      const created = yield* api("sources.create", org, {
+        name: "Plain",
+        kind: "webhook",
+      });
+      const id = String(created.body.id);
+      const refused = yield* api("sources.update", org, {
+        id,
+        name: "Changed",
+        mapping,
+      });
+      const refusedCreate = yield* api("sources.create", org, {
+        name: "Mapped",
+        kind: "webhook",
+        mapping,
+      });
+      expect([refused.status, refusedCreate.status]).toEqual([400, 400]);
+      expect(refused.body).toMatchObject({ _tag: "MappingUnsupported" });
+      const fetched = yield* api("sources.get", org, { id });
+      expect(fetched.body).toMatchObject({ name: "Plain" });
+    }).pipe(
+      Effect.provideServiceEffect(
+        SourceAdapters,
+        Effect.map(SourceAdapters, (adapters) => ({
+          generic: { ...adapters.generic, mappable: false },
+        }))
+      )
+    )
+  );
+
   test.effect("a mapping change re-normalises stored deliveries", () =>
     Effect.gen(function* () {
       const api = yield* sourcesApi;
@@ -163,7 +280,7 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
       const org = { org: `org_api_remap_${RUN}` };
       const created = yield* api("sources.create", org, {
         name: "Remap",
-        kind: "generic",
+        kind: "webhook",
       });
       const id = String(created.body.id);
       yield* receive(id, secretOf(created.body), "msg_remap", {
@@ -189,7 +306,7 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
         const org = { org: `org_api_rotate_${RUN}` };
         const created = yield* api("sources.create", org, {
           name: "Rotating",
-          kind: "generic",
+          kind: "webhook",
         });
         const id = String(created.body.id);
         const oldSecret = secretOf(created.body);
@@ -220,7 +337,7 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
       const api = yield* sourcesApi;
       const org = `org_api_quota_${RUN}`;
       const create = (principal: string, name: string) =>
-        api("sources.create", { org, principal }, { name, kind: "generic" });
+        api("sources.create", { org, principal }, { name, kind: "webhook" });
       const perKey = yield* Effect.all(
         Array.from({ length: 12 }, (_, index) => create("key_a", `a${index}`)),
         { concurrency: 6 }
@@ -249,7 +366,7 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
       Effect.gen(function* () {
         const api = yield* sourcesApi;
         const org = `org_api_auth_${RUN}`;
-        const body = { name: "Nope", kind: "generic" };
+        const body = { name: "Nope", kind: "webhook" };
         const run = yield* api(
           "sources.create",
           { org, credential: "run" },
@@ -271,7 +388,18 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
           org,
           scopes: ["ledger:read"],
         });
-        expect(readList.status).toBe(403);
+        expect(readList.status).toBe(200);
+        const readUpdate = yield* api(
+          "sources.update",
+          { org, scopes: ["ledger:read"] },
+          { id: "src_nope", name: "x" }
+        );
+        expect(readUpdate.status).toBe(403);
+        const runList = yield* api("sources.list", {
+          org,
+          credential: "run",
+        });
+        expect(runList.status).toBe(403);
       })
   );
 
@@ -283,7 +411,7 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
         const org = { org: `org_api_deliveries_${RUN}` };
         const created = yield* api("sources.create", org, {
           name: "Feed",
-          kind: "generic",
+          kind: "webhook",
         });
         const id = String(created.body.id);
         const secret = secretOf(created.body);
