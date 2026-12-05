@@ -32,6 +32,7 @@ export type Outcome =
   | {
       readonly _tag: "duplicate";
       readonly id: string;
+      readonly reopens: boolean;
       readonly stored: Stored | undefined;
     }
   | { readonly _tag: "rejected"; readonly reason: RejectReason };
@@ -117,13 +118,26 @@ export const classify = async (
     }
     const stored = known.get(item.logicalId)?.get(item.id);
     if (stored !== undefined) {
-      return { _tag: "duplicate", id: item.id, stored };
+      const reopens =
+        item.expects === null &&
+        !current.has(item.logicalId) &&
+        !batch.has(item.logicalId) &&
+        !erased.has(item.logicalId);
+      if (reopens) {
+        batch.set(item.logicalId, item.id);
+      }
+      return { _tag: "duplicate", id: item.id, reopens, stored };
     }
     if (erased.has(item.logicalId)) {
       return rejected("erased");
     }
     if (batch.get(item.logicalId) === item.id) {
-      return { _tag: "duplicate", id: item.id, stored: undefined };
+      return {
+        _tag: "duplicate",
+        id: item.id,
+        reopens: false,
+        stored: undefined,
+      };
     }
     if (
       batch.has(item.logicalId) ||

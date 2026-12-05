@@ -28,28 +28,37 @@ const insertFresh = async (
   sourceId: string,
   mode: AppendMode,
   fresh: readonly PreparedEvent[],
+  reopened: readonly PreparedEvent[],
   items: readonly PreparedEvent[]
 ) => {
-  const appended = await tx
-    .insert(events)
-    .values(
-      fresh.map(({ refs, refTier, basis, expects, delivery, ...event }) => ({
-        ...event,
-        orgId,
-        sourceId,
-      }))
-    )
-    .returning({ id: events.id, seq: events.seq });
+  const appended =
+    fresh.length === 0
+      ? []
+      : await tx
+          .insert(events)
+          .values(
+            fresh.map(
+              ({ refs, refTier, basis, expects, delivery, ...event }) => ({
+                ...event,
+                orgId,
+                sourceId,
+              })
+            )
+          )
+          .returning({ id: events.id, seq: events.seq });
   const seqs = new Map(appended.map(({ id, seq }) => [id, seq]));
-  const watermark = await swapVersions(
-    tx,
-    orgId,
-    fresh.map(({ id, logicalId }) => ({
+  const watermark = await swapVersions(tx, orgId, [
+    ...fresh.map(({ id, logicalId }) => ({
       logicalId,
       eventId: id,
-      change: mode === "live" ? "append" : "replay",
-    }))
-  );
+      change: mode === "live" ? ("append" as const) : ("replay" as const),
+    })),
+    ...reopened.map(({ id, logicalId }) => ({
+      logicalId,
+      eventId: id,
+      change: "reactivate" as const,
+    })),
+  ]);
   const { foreign, unseen } = await unresolvedRefs(tx, orgId, watermark, items);
   await insertEdges(tx, orgId, fresh, seqs, foreign);
   return { unseen, seqs, watermark };
@@ -93,7 +102,11 @@ export const writeEvents = async (
     })
   );
   const fresh = items.filter((_, index) => outcomes[index]?._tag === "created");
-  if (fresh.length === 0) {
+  const reopened = items.filter((_, index) => {
+    const outcome = outcomes[index];
+    return outcome?._tag === "duplicate" && outcome.reopens;
+  });
+  if (fresh.length === 0 && reopened.length === 0) {
     const { unseen } = await unresolvedRefs(tx, orgId, floor, items);
     return { seq: 0, result: { unseen, outcomes, seqs: new Map() } };
   }
@@ -103,6 +116,7 @@ export const writeEvents = async (
     sourceId,
     mode,
     fresh,
+    reopened,
     items
   );
   return { seq: watermark, result: { outcomes, ...inserted } };

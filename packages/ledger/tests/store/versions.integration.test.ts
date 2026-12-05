@@ -386,6 +386,64 @@ it.live(storeLayer())("versions on append and reads", (test) => {
   );
 
   test.effect(
+    "an unchanged output replayed after quarantine reopens its own version without inserting a second",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_versions_unchanged";
+        yield* seedSource(org, SOURCE);
+        yield* seedBatch(org, "bat_same");
+        yield* seedDelivery(org, "del_same", "bat_same");
+        const logicalId = `${SOURCE}:same`;
+        const [original] = yield* append(
+          org,
+          replay(SOURCE, [note("same", { logicalId })])
+        );
+        const originalId = original ? idOf(original) : "";
+        yield* back(org, originalId, "del_same");
+        yield* quarantine(org, "bat_same");
+        expect(yield* visibleNow(org)).toEqual([]);
+
+        const replayed = yield* append(
+          org,
+          replay(SOURCE, [note("same", { logicalId, expects: null })])
+        );
+        expect(tagsOf(replayed)).toEqual(["duplicate"]);
+        expect(replayed[0] ? idOf(replayed[0]) : "").toBe(originalId);
+        expect(yield* eventCount(org)).toBe(1);
+        expect(yield* visibleNow(org)).toEqual([originalId]);
+        expect(yield* openVersions(org)).toEqual([]);
+
+        const again = yield* append(
+          org,
+          replay(SOURCE, [note("same", { logicalId, expects: null })])
+        );
+        expect(tagsOf(again)).toEqual(["duplicate"]);
+        expect(yield* visibleNow(org)).toEqual([originalId]);
+        expect(yield* openVersions(org)).toEqual([]);
+      })
+  );
+
+  test.effect(
+    "a leased delivery whose lease token is gone refuses the append as lease_lost",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_versions_null_lease";
+        yield* seedSource(org, SOURCE);
+        yield* execute(
+          sql`insert into ledger.deliveries (org_id, id, source_id, key_scope, state, received_at) values (${org}, 'del_null', ${SOURCE}, 'scope', 'leased', now())`
+        );
+        const written = yield* append(
+          org,
+          live(SOURCE, [
+            note("n", { logicalId: `${SOURCE}:null`, deliveryId: "del_null" }),
+          ])
+        );
+        expect(written).toEqual([{ _tag: "rejected", reason: "lease_lost" }]);
+        expect(yield* eventCount(org)).toBe(0);
+      })
+  );
+
+  test.effect(
     "a bad batch output on X that deduped with an independent live X leaves X visible when quarantined and replayed to Y",
     () =>
       Effect.gen(function* () {

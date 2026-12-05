@@ -23,10 +23,11 @@ export const fenceDeliveries = async (
     return refusals;
   }
   const { rows } = await tx.execute(sql`
-    select d.id, d.state = 'leased' and d.lease_token = n.token as owned,
+    select d.id, coalesce(d.state = 'leased' and d.lease_token = n.token, false) as owned,
       ${batchQuarantined(sql`d.org_id`, sql`d.source_id`, sql`d.batch_id`)} as quarantined
     from unnest(${textArray(leases.map((lease) => lease.id))}, ${textArray(leases.map((lease) => lease.token))}) as n(id, token)
     join ledger.deliveries d on d.org_id = ${orgId} and d.id = n.id
+    order by d.id
     for update of d`);
   const fences = new Map(rowsOf(Fence)(rows).map((row) => [row.id, row]));
   for (const { id } of leases) {
