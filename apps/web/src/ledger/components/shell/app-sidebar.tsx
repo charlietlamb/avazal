@@ -3,14 +3,10 @@ import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
 import { showsSampleData } from "@/ledger/api/ledger";
 import { avazalGlyph } from "@/ledger/components/icon/glyphs/auth-glyphs";
 import {
-  chainsGlyph,
-  logGlyph,
-  peopleGlyph,
   settingsGlyph,
-  sourcesGlyph,
-  triggersGlyph,
   viewGlyph,
 } from "@/ledger/components/icon/glyphs/nav-glyphs";
+import { BOARDS } from "@/ledger/components/shell/dashboard-pages";
 import { DashboardSidebar } from "@/ledger/components/shell/dashboard-sidebar";
 import { NavLink } from "@/ledger/components/shell/nav-link";
 import { SidebarUser } from "@/ledger/components/shell/sidebar-user";
@@ -24,21 +20,16 @@ export function AppSidebar() {
     <DashboardSidebar label="Dashboard">
       <SidebarWorkspace />
       <SidebarMenu className="mt-2.5">
-        <NavLink activeOptions={EXACT} glyph={logGlyph} to="/">
-          Log
-        </NavLink>
-        <NavLink glyph={chainsGlyph} to="/chains">
-          Chains
-        </NavLink>
-        <NavLink glyph={peopleGlyph} to="/people">
-          People
-        </NavLink>
-        <NavLink glyph={triggersGlyph} to="/triggers">
-          Triggers
-        </NavLink>
-        <NavLink glyph={sourcesGlyph} to="/sources">
-          Sources
-        </NavLink>
+        {BOARDS.map((board) => (
+          <NavLink
+            activeOptions={board.to === "/" ? EXACT : undefined}
+            glyph={board.glyph}
+            key={board.to}
+            to={board.to}
+          >
+            {board.label}
+          </NavLink>
+        ))}
       </SidebarMenu>
       {showsSampleData && (
         <div className="mt-4.5">

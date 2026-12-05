@@ -1,3 +1,5 @@
+import { CommandPalette } from "@avazal/ui/components/command-palette/command-palette";
+import type { CommandPaletteHint } from "@avazal/ui/components/command-palette/command-palette-footer";
 import { Kbd, KbdChord } from "@avazal/ui/components/kbd";
 import { Command, CommandInput } from "@avazal/ui/components/ui/dialog/command";
 import { useReducedMotion } from "@avazal/ui/hooks/use-reduced-motion";
@@ -15,17 +17,12 @@ import { useInlineCommandMenu } from "@/command-menu/command-menu-state";
 import type { CommandMenuApp } from "@/command-menu/command-menu-types";
 import { useCommandMenuContents } from "@/command-menu/sources/command-sources";
 import { COMMAND_MENU_PLACEHOLDER } from "@/components/shell/command-menu/command-menu";
-import {
-  CommandMenuFooter,
-  type CommandMenuHint,
-} from "@/components/shell/command-menu/command-menu-footer";
-import { MenuSearchGlyph } from "@/components/shell/command-menu/command-menu-glyphs";
 import { CommandMenuResults } from "@/components/shell/command-menu/command-menu-results";
 import { CommandMenuTabs } from "@/components/shell/command-menu/command-menu-tabs";
 import { useCommandMenu } from "@/components/shell/command-menu/use-command-menu";
 import { useFirstKeysOf } from "@/keyboard/keyboard-store";
 
-const HINTS: readonly CommandMenuHint[] = [
+const HINTS: readonly CommandPaletteHint[] = [
   { keys: "up down", label: "Move" },
   { keys: "tab", label: "Switch app" },
   { keys: "enter", label: "Open" },
@@ -143,7 +140,9 @@ export function NewTabSearch({
         aria-label="Search commands"
         autoFocus
         className="text-message placeholder:text-ink-muted"
-        icon={<MenuSearchGlyph className="size-4 shrink-0 text-ink-muted" />}
+        icon={
+          <CommandPalette.SearchIcon className="size-4 shrink-0 text-ink-muted" />
+        }
         onPointerDown={show}
         onValueChange={menu.changeQuery}
         placeholder={COMMAND_MENU_PLACEHOLDER}
@@ -166,7 +165,7 @@ export function NewTabSearch({
         >
           <CommandMenuTabs app={app} onAppChange={menu.switchApp} />
           <CommandMenuResults {...menu.results} className="max-h-90" />
-          <CommandMenuFooter
+          <CommandPalette.Footer
             action={<span className="pr-2">esc to close</span>}
             hints={HINTS}
           />

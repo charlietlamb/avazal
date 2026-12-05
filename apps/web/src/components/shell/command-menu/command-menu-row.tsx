@@ -1,8 +1,8 @@
 import { Badge } from "@avazal/ui/components/badge/badge";
+import { CommandPalette } from "@avazal/ui/components/command-palette/command-palette";
 import { CommandItem } from "@avazal/ui/components/ui/dialog/command";
 import { PALETTE_HINT, PALETTE_ITEM } from "@avazal/ui/lib/popup";
 import type { CommandMenuItem } from "@/command-menu/command-menu-types";
-import { CommandMenuEnterKey } from "@/components/shell/command-menu/command-menu-enter-key";
 import { CommandMenuName } from "@/components/shell/command-menu/command-menu-name";
 
 export function CommandMenuRow({
@@ -31,7 +31,7 @@ export function CommandMenuRow({
       {item.hint === null ? null : (
         <span className={PALETTE_HINT}>{item.hint}</span>
       )}
-      <CommandMenuEnterKey />
+      <CommandPalette.EnterKey />
     </CommandItem>
   );
 }

@@ -1,3 +1,4 @@
+import { PALETTE_ICON } from "@avazal/ui/lib/popup";
 import type { ComponentType } from "react";
 
 export function CommandMenuIcon({
@@ -5,7 +6,5 @@ export function CommandMenuIcon({
 }: {
   readonly icon: ComponentType<{ readonly className?: string }>;
 }) {
-  return (
-    <Glyph className="size-3.75 shrink-0 text-icon group-data-[selected=true]/command-item:text-ink-secondary" />
-  );
+  return <Glyph className={PALETTE_ICON} />;
 }

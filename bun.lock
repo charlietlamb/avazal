@@ -58,12 +58,9 @@
       "name": "@avazal/docs",
       "version": "0.0.0",
       "dependencies": {
-        "@avazal/agent-api": "workspace:*",
         "@avazal/ledger": "workspace:*",
         "@avazal/schema": "workspace:*",
-        "@avazal/server": "workspace:*",
         "@effect/platform": "catalog:",
-        "effect": "catalog:",
       },
       "devDependencies": {
         "@types/bun": "catalog:",

@@ -80,6 +80,8 @@ export const MENU_SEPARATOR = "m-1 h-px bg-border-subtle";
 export const PALETTE_PANEL =
   "top-35 transition-none! gap-0 overflow-clip rounded-palette border-0 bg-menu shadow-palette [[data-slot=dialog-overlay]:has(~&)]:transition-none!";
 
+export const PALETTE_DIALOG = `${PALETTE_PANEL} w-150 sm:max-w-150 ${SCRIM_BACKDROP}`;
+
 export const PALETTE_GROUP =
   "p-0 **:[[cmdk-group-heading]]:pb-1 **:[[cmdk-group-heading]]:text-ink-muted [&:first-child_[cmdk-group-heading]]:pt-1.5 **:[[cmdk-group-heading]]:pt-2.5";
 
@@ -90,6 +92,9 @@ export const PALETTE_BAND = "border-palette-band-edge bg-palette-band";
 
 export const PALETTE_HINT =
   "shrink-0 text-ink-muted text-xs leading-4 group-data-[selected=true]/command-item:text-ink-secondary";
+
+export const PALETTE_ICON =
+  "size-3.75 shrink-0 text-icon group-data-[selected=true]/command-item:text-ink-secondary";
 
 export const PALETTE_NAME = "min-w-0 flex-1 truncate";
 

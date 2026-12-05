@@ -3,13 +3,6 @@ import {
   ROUND_STROKE as STROKE,
 } from "@/components/shell/stroke-glyph";
 
-export const MenuSearchGlyph = glyph(
-  <>
-    <circle cx="7" cy="7" r="4.5" strokeWidth="1.4" {...STROKE} />
-    <path d="M10.5 10.5 13.5 13.5" strokeWidth="1.4" {...STROKE} />
-  </>
-);
-
 export const MenuChannelGlyph = glyph(
   <path
     d="M6.25 2.5 5 13.5M11 2.5 9.75 13.5M2.75 6h11M2.25 10h11"
