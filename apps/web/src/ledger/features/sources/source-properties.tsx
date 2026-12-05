@@ -17,9 +17,7 @@ export function SourceProperties({ source }: { readonly source: Source }) {
       <DetailRow className="h-8" label="Status" labelClassName="w-24">
         <div className="flex items-center gap-1.75">
           <StatusDot status={source.status} />
-          <div className={VALUE}>
-            {source.retired ? "Retired" : STATUS_LABEL[source.status]}
-          </div>
+          <div className={VALUE}>{STATUS_LABEL[source.status]}</div>
         </div>
       </DetailRow>
       <DetailRow className="h-8" label="Visibility" labelClassName="w-24">
