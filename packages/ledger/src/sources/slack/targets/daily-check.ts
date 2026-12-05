@@ -34,18 +34,22 @@ export const DailyCheckLive = Layer.effect(
           return check
             .verdict(item.org_id, item.source_id, item.channel_id)
             .pipe(
-              Effect.flatMap((verdict) => {
-                if (verdict === "private") {
-                  return lifecycle.shredChannel(install, item.channel_id);
-                }
-                return verdict === "shared"
-                  ? lifecycle.pause(install, item.channel_id, "shared")
-                  : channels.stamp(
-                      item.org_id,
-                      item.source_id,
-                      item.channel_id
-                    );
-              }),
+              Effect.flatMap((verdict) =>
+                verdict === "private"
+                  ? lifecycle.shredChannel(install, item.channel_id)
+                  : (verdict === "shared"
+                      ? lifecycle.pause(install, item.channel_id, "shared")
+                      : Effect.void
+                    ).pipe(
+                      Effect.zipRight(
+                        channels.stamp(
+                          item.org_id,
+                          item.source_id,
+                          item.channel_id
+                        )
+                      )
+                    )
+              ),
               Effect.annotateLogs({ sourceId: item.source_id })
             );
         },

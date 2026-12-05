@@ -67,4 +67,18 @@ it.live(Harness)("slack actors", (test) => {
         ).toEqual(["admin:@Name owner", "member:@Name plain", "none"]);
       })
   );
+
+  test.effect(
+    "a Slack user resolves to no actor until Slack users are linked to ledger users, even when their id matches a member",
+    () =>
+      Effect.gen(function* () {
+        yield* seed("slackowner", "owner");
+        const actors = yield* SlackActors;
+        const found = yield* Effect.all([
+          actors.fromSlack("org_actors", "T1", "user_slackowner"),
+          actors.fromSlack("org_actors", "T1", "USLACKOWNER"),
+        ]);
+        expect(found.map(Option.isNone)).toEqual([true, true]);
+      })
+  );
 });

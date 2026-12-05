@@ -30,7 +30,11 @@ export const chooseTarget = (
           state = 'recording', generation = ledger.source_targets.generation + 1,
           backfill_days = excluded.backfill_days, backfill_batch_id = null,
           chosen_by = excluded.chosen_by, chosen_at = excluded.chosen_at
+        where ledger.source_targets.state <> 'recording'
         returning generation`);
+      if (rows.length === 0) {
+        return;
+      }
       await tx.execute(sql`
         insert into ledger.slack_channels (org_id, source_id, channel_id, team_id, name, topic)
         values (${orgId}, ${sourceId}, ${channelId}, ${chosen.teamId}, ${chosen.name}, ${chosen.topic})

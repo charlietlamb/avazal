@@ -61,7 +61,7 @@ export const homeView = (rows: readonly TargetRow[], canChoose: boolean) => {
               type: "context",
               elements: [
                 text(
-                  "Only admins can choose channels. This list is read-only."
+                  "Channel choices can't be changed from Slack for your account. This list is read-only."
                 ),
               ],
             },
@@ -99,3 +99,17 @@ export const chooseModal = (initial: readonly string[]) => ({
     },
   ],
 });
+
+export const readOnlyModal = {
+  type: "modal",
+  title: plain("Choose channels"),
+  close: plain("Close"),
+  blocks: [
+    {
+      type: "section",
+      text: text(
+        "Channel choices can't be changed from Slack for your account. Ask an Avazal admin to choose channels in the ledger."
+      ),
+    },
+  ],
+};

@@ -5,7 +5,11 @@ import { viewsOpen } from "../api/slack-methods";
 import type { InstallRoute } from "../store/install-repository";
 import { SlackInstalls } from "../store/slack-installs";
 import { SlackTargetsStore } from "../store/slack-targets-store";
-import { DEFAULT_BACKFILL_DAYS, SlackActors } from "../targets/choice";
+import {
+  DEFAULT_BACKFILL_DAYS,
+  mayChoose,
+  SlackActors,
+} from "../targets/choice";
 import { SlackTargets } from "../targets/slack-targets";
 import {
   CHOOSE_ACTION,
@@ -13,6 +17,7 @@ import {
   CHOOSE_CALLBACK,
   CHOOSE_ELEMENT,
   chooseModal,
+  readOnlyModal,
   recordedOf,
 } from "./home-view";
 
@@ -84,12 +89,25 @@ export const SlackInteractionsLive = Layer.effect(
     const targets = yield* SlackTargets;
     const actors = yield* SlackActors;
 
-    const openModal = (route: InstallRoute, triggerId: string) =>
+    const openModal = (
+      route: InstallRoute,
+      triggerId: string,
+      userId: string
+    ) =>
       Effect.gen(function* () {
         const token = yield* installs.token(route.org_id, route.source_id);
-        if (Option.isNone(token)) {
+        const install = yield* installs.read(route.org_id, route.source_id);
+        if (Option.isNone(token) || Option.isNone(install)) {
           return;
         }
+        const actor = yield* actors.fromSlack(
+          route.org_id,
+          route.team_id,
+          userId
+        );
+        const canChoose =
+          Option.isSome(actor) &&
+          mayChoose(install.value.members_may_choose, actor.value);
         const recorded = recordedOf(
           yield* store.list(route.org_id, route.source_id)
         ).map((row) => row.target);
@@ -97,7 +115,7 @@ export const SlackInteractionsLive = Layer.effect(
           route.source_id,
           token.value,
           triggerId,
-          chooseModal(recorded)
+          canChoose ? chooseModal(recorded) : readOnlyModal
         ).pipe(Effect.provideService(SlackApi, api));
       });
 
@@ -148,7 +166,7 @@ export const SlackInteractionsLive = Layer.effect(
               (action) => action.action_id === CHOOSE_ACTION
             );
             return yield* wanted
-              ? openModal(route, interaction.trigger_id)
+              ? openModal(route, interaction.trigger_id, interaction.user.id)
               : Effect.void;
           }
           if (interaction.view.callback_id !== CHOOSE_CALLBACK) {

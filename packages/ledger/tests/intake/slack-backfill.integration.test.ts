@@ -2,6 +2,8 @@ import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Effect, Fiber, Option, TestClock, TestContext } from "effect";
+import { IntakeStore } from "../../src/intake/store/intake-store";
+import { SourceId } from "../../src/schema/ids";
 import { BackfillRunner } from "../../src/sources/slack/backfill/backfill-runner";
 import { WipeJobs } from "../../src/sources/slack/purge/wipe-jobs";
 import { SlackPurgeStore } from "../../src/sources/slack/store/slack-purge-store";
@@ -323,6 +325,62 @@ it.live(slackLayer)("slack backfill", (test) => {
         (yield* deliveryRows(org)).filter((row) => row.payload !== null)
       ).toEqual([]);
     }).pipe(Effect.provide(TestContext.TestContext))
+  );
+
+  test.effect(
+    "A page fetched under one selection and accepted after a reselection is dropped",
+    () =>
+      Effect.gen(function* () {
+        const { org, workspace, targets, at } = yield* start(
+          "stalepage",
+          "CBF6"
+        );
+        const intake = yield* IntakeStore;
+        const pageOf = (batchId: string, generation: number, text: string) =>
+          intake.store(org, {
+            sourceId: SourceId.make(workspace.sourceId),
+            batchId,
+            deliveryKey: `backfill:${batchId}:history:first`,
+            target: "CBF6",
+            targetGeneration: generation,
+            messageKeys: [`CBF6:${slackTs(at, 1)}`],
+            payload: {
+              headers: {},
+              body: JSON.stringify({ text }),
+            },
+          });
+        const batchOf = rows<{ batch_id: string; generation: number }>(
+          sql`select batch_id, generation from ledger.slack_backfills where org_id = ${org} order by generation desc limit 1`
+        ).pipe(Effect.map((found) => found[0]));
+        const choose = targets.choose(org, workspace.sourceId, ADMIN, {
+          channel: "CBF6",
+          backfillDays: 7,
+        });
+
+        yield* choose;
+        const inFlight = yield* batchOf;
+        yield* targets.deselect(org, workspace.sourceId, ADMIN, "CBF6");
+        yield* choose;
+        const current = yield* batchOf;
+        expect(current?.generation).toBeGreaterThan(inFlight?.generation ?? 0);
+
+        const stale = yield* pageOf(
+          inFlight?.batch_id ?? "",
+          inFlight?.generation ?? 0,
+          "stale"
+        );
+        const fresh = yield* pageOf(
+          current?.batch_id ?? "",
+          current?.generation ?? 0,
+          "fresh"
+        );
+        expect([stale._tag, fresh._tag]).toEqual(["dropped", "accepted"]);
+        expect(stale).toEqual({ _tag: "dropped", reason: "stale_generation" });
+        expect(
+          (yield* deliveryRows(org)).filter((row) => row.payload !== null)
+        ).toHaveLength(1);
+        yield* targets.deselect(org, workspace.sourceId, ADMIN, "CBF6");
+      }).pipe(Effect.provide(TestContext.TestContext))
   );
 
   test.effect("Deselecting a channel stops its running backfill", () =>

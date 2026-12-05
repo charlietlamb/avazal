@@ -10,6 +10,7 @@ import { nowMillis } from "../support/test-intake";
 import {
   actors,
   channelRow,
+  chooseChannel,
   deliver,
   eventRows,
   fake,
@@ -20,7 +21,7 @@ import {
   slackLayer,
   slackTs,
 } from "../support/test-slack";
-import { rows } from "../support/test-store";
+import { execute, rows } from "../support/test-store";
 
 const ADMIN = { label: "@ada", role: "admin", userId: "usr_admin" } as const;
 const MEMBER = { label: "@max", role: "member", userId: "usr_member" } as const;
@@ -313,6 +314,86 @@ it.live(slackLayer)("slack channel choice", (test) => {
       })
   );
 
+  test.effect("Choosing a recording channel again changes nothing", () =>
+    Effect.gen(function* () {
+      const { org, workspace, targets } = yield* setup("rechoose");
+      publicChannel("CTWICE");
+      const choose = targets.choose(org, workspace.sourceId, ADMIN, {
+        channel: "CTWICE",
+        backfillDays: 7,
+      });
+      const snapshot = rows<{
+        generation: number;
+        backfill_batch_id: string | null;
+      }>(
+        sql`select generation, backfill_batch_id from ledger.source_targets where org_id = ${org} and target = 'CTWICE'`
+      );
+      yield* choose;
+      const first = yield* snapshot;
+      yield* choose;
+      expect(first[0]?.backfill_batch_id).not.toBeNull();
+      expect(yield* snapshot).toEqual(first);
+      expect(
+        (yield* eventRows(org)).filter(
+          (row) => row.type === "avazal.source.target_added"
+        )
+      ).toHaveLength(1);
+    })
+  );
+
+  test.effect(
+    "A Slack user with no ledger actor gets a read-only modal and cannot change channels",
+    () =>
+      Effect.gen(function* () {
+        const { org, workspace, targets } = yield* setup("homeblocked");
+        publicChannel("CBLK1");
+        publicChannel("CBLK2");
+        yield* targets.choose(org, workspace.sourceId, ADMIN, {
+          channel: "CBLK1",
+          backfillDays: 0,
+        });
+        const at = yield* nowMillis;
+        const common = {
+          api_app_id: workspace.appId,
+          team: { id: workspace.teamId },
+          user: { id: "USTRANGER" },
+        };
+        yield* interaction(
+          {
+            type: "block_actions",
+            ...common,
+            trigger_id: "trig",
+            actions: [{ action_id: "choose_channels" }],
+          },
+          at
+        );
+        const opened = fake.calls.find((call) => call.method === "views.open");
+        expect(JSON.stringify(opened?.json)).toContain("can't be changed");
+        expect(JSON.stringify(opened?.json)).not.toContain(
+          "multi_conversations_select"
+        );
+        yield* interaction(
+          {
+            type: "view_submission",
+            ...common,
+            view: {
+              callback_id: "choose_channels",
+              state: {
+                values: {
+                  channels: { selected: { selected_conversations: ["CBLK2"] } },
+                },
+              },
+            },
+          },
+          at
+        );
+        expect(yield* channelRow(org, "CBLK1")).toMatchObject({
+          state: "recording",
+        });
+        expect(yield* channelRow(org, "CBLK2")).toBeUndefined();
+      })
+  );
+
   test.effect(
     "The daily conversations.info check shreds a private or unanswered channel, pauses a shared one and stamps a public one",
     () =>
@@ -359,7 +440,41 @@ it.live(slackLayer)("slack channel choice", (test) => {
             sql`select checked_at is not null as stamped from ledger.slack_channels where org_id = ${org} and channel_id = 'CD_PUB'`
           )
         ).toEqual([{ stamped: true }]);
-        expect(yield* check.runOnce).toBe(1);
+        expect(yield* check.runOnce).toBe(0);
+      })
+  );
+
+  test.effect(
+    "Shared channels that fill a whole daily batch do not starve the checks behind them",
+    () =>
+      Effect.gen(function* () {
+        const { org, workspace } = yield* setup("dailyshared");
+        const check = yield* DailyCheck;
+        const shared = Array.from({ length: 51 }, (_, index) => `CS_${index}`);
+        for (const id of shared) {
+          fake.channels.set(id, {
+            id,
+            name: id,
+            topic: "",
+            isPrivate: false,
+            isShared: true,
+          });
+          yield* chooseChannel(workspace, id);
+        }
+        publicChannel("CS_PUB");
+        yield* chooseChannel(workspace, "CS_PUB");
+        yield* execute(
+          sql`update ledger.slack_channels set checked_at = now() - interval '3 days' where org_id = ${org} and channel_id like 'CS\\_%' and channel_id <> 'CS_PUB'`
+        );
+        yield* execute(
+          sql`update ledger.slack_channels set checked_at = now() - interval '2 days' where org_id = ${org} and channel_id = 'CS_PUB'`
+        );
+        yield* Effect.repeatN(check.runOnce, 4);
+        expect(
+          yield* rows<{ fresh: boolean }>(
+            sql`select checked_at > now() - interval '1 day' as fresh from ledger.slack_channels where org_id = ${org} and channel_id = 'CS_PUB'`
+          )
+        ).toEqual([{ fresh: true }]);
       })
   );
 

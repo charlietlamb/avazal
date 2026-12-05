@@ -101,6 +101,7 @@ export const BackfillRunnerLive = Layer.effect(
           batchId: row.batch_id,
           deliveryKey: `backfill:${row.batch_id}:${pageKey}`,
           target: row.channel_id,
+          targetGeneration: row.generation,
           messageKeys: kept.flatMap((message) =>
             Option.toArray(keyOf(row.channel_id, message))
           ),

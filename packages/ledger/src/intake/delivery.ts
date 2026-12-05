@@ -12,7 +12,8 @@ export type DeliveryId = typeof DeliveryId.Type;
 export const DropReason = Schema.Literal(
   "source_disabled",
   "erased",
-  "unchosen"
+  "unchosen",
+  "stale_generation"
 );
 export type DropReason = typeof DropReason.Type;
 
@@ -42,4 +43,5 @@ export interface NewDelivery {
   readonly payload: StoredPayload;
   readonly sourceId: SourceId;
   readonly target?: string;
+  readonly targetGeneration?: number;
 }

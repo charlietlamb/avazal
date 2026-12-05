@@ -278,6 +278,9 @@ export const SlackTargetsLive = Layer.effect(
             teamId: info.context_team_id ?? install.team_id,
             topic: info.topic?.value ?? "",
           });
+          if (generation === undefined) {
+            return;
+          }
           yield* notice(
             orgId,
             sourceId,

@@ -62,6 +62,12 @@ const dropReason = (
   if (delivery.target !== undefined && gate.state !== "recording") {
     return "unchosen";
   }
+  if (
+    delivery.targetGeneration !== undefined &&
+    delivery.targetGeneration !== gate.target_generation
+  ) {
+    return "stale_generation";
+  }
   return;
 };
 

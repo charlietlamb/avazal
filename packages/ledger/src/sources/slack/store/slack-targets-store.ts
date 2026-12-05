@@ -38,7 +38,7 @@ export class SlackTargetsStore extends Context.Tag(
       sourceId: string,
       channelId: string,
       chosen: ChosenChannel
-    ) => Effect.Effect<number, Failure>;
+    ) => Effect.Effect<number | undefined, Failure>;
     readonly deselect: (
       orgId: string,
       sourceId: string,
