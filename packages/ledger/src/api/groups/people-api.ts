@@ -1,0 +1,95 @@
+import { HttpApiGroup } from "@effect/platform";
+import { PeopleQuery, PeopleResult } from "../../schema/people-find";
+import {
+  IdentityDecided,
+  PeopleDecide,
+  PeopleLink,
+  PeopleList,
+  PeopleMerge,
+  PeopleMerged,
+  Suggestions,
+} from "../../schema/people-list";
+import { operation } from "../operation";
+
+const STICKY =
+  "An admin's decision wins over every machine join until a later decision, and a rejection blocks that actor and person for every proposer.";
+
+const admin = <const A extends string>(
+  action: A,
+  summary: string,
+  description: string
+) =>
+  operation("people", action, {
+    summary,
+    description: `${description} ${STICKY}`,
+    scope: "people:link",
+    risk: "inApp",
+    askFirst: true,
+  });
+
+export class PeopleApi extends HttpApiGroup.make("people")
+  .add(
+    operation("people", "find", {
+      summary: "Find a person",
+      description:
+        'Who an actor key belongs to, or `me: true` for yourself. `match: "exact"` only for an applied join or `me`; otherwise up to 5 `candidates`, so ask before acting on one.',
+      scope: "ledger:read",
+      risk: "read",
+    })
+      .setPayload(PeopleQuery)
+      .addSuccess(PeopleResult)
+  )
+  .add(
+    operation("people", "list", {
+      summary: "List people",
+      description:
+        "People with the actor keys joined to them, each with its tier, confidence and whether it is applied.",
+      scope: "ledger:read",
+      risk: "read",
+    }).addSuccess(PeopleList)
+  )
+  .add(
+    operation("people", "suggestions", {
+      summary: "List identity suggestions",
+      description:
+        "Pending `inferred` joins between an actor key and a person. They are never applied until an admin confirms them with people.decide.",
+      scope: "ledger:read",
+      risk: "read",
+    }).addSuccess(Suggestions)
+  )
+  .add(
+    admin(
+      "decide",
+      "Decide a suggestion",
+      "Confirm or reject a suggested join between an actor key and a person."
+    )
+      .setPayload(PeopleDecide)
+      .addSuccess(IdentityDecided)
+  )
+  .add(
+    admin(
+      "link",
+      "Link an actor to a person",
+      "Join an actor key to a person as `confirmed`."
+    )
+      .setPayload(PeopleLink)
+      .addSuccess(IdentityDecided)
+  )
+  .add(
+    admin(
+      "unlink",
+      "Unlink an actor from a person",
+      "Separate an actor key from a person by rejecting their join."
+    )
+      .setPayload(PeopleLink)
+      .addSuccess(IdentityDecided)
+  )
+  .add(
+    admin(
+      "merge",
+      "Merge people",
+      "Move every actor key joined to one person onto another: each join to `from` is rejected and confirmed on `into`."
+    )
+      .setPayload(PeopleMerge)
+      .addSuccess(PeopleMerged)
+  ) {}

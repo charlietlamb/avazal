@@ -5,12 +5,16 @@ import { LedgerApiConfig } from "./config";
 import { LedgerApiLive } from "./ledger-api-live";
 import { makeRouter } from "./router";
 
-const ServerLive = Layer.unwrapEffect(
+const IDLE_TIMEOUT_SECONDS = 120;
+
+const ServerLive = Layer.unwrapScoped(
   Effect.gen(function* () {
     const router = yield* makeRouter;
     const { port } = yield* LedgerApiConfig;
     return HttpServer.serve(router).pipe(
-      Layer.provide(BunHttpServer.layer({ port }))
+      Layer.provide(
+        BunHttpServer.layer({ port, idleTimeout: IDLE_TIMEOUT_SECONDS })
+      )
     );
   })
 ).pipe(Layer.provide(LedgerApiLive));

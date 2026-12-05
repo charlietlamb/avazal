@@ -10,6 +10,8 @@
     "./errors": "./src/errors.ts",
     "./keys/data-keys/data-key-id": "./src/keys/data-keys/data-key-id.ts",
     "./keys/data-keys/data-key-store": "./src/keys/data-keys/data-key-store.ts",
+    "./keys/data-keys/data-key-table": "./src/keys/data-keys/data-key-table.ts",
+    "./keys/data-keys/sql-data-key-store": "./src/keys/data-keys/sql-data-key-store.ts",
     "./keys/key-probe": "./src/keys/key-probe.ts",
     "./keys/key-provider": "./src/keys/key-provider.ts",
     "./keys/keyring": "./src/keys/keyring.ts",
@@ -36,13 +38,13 @@
   },
   "dependencies": {
     "@avazal/config": "workspace:*",
+    "@avazal/db-client": "workspace:*",
     "@avazal/search": "workspace:*",
     "@aws-sdk/client-kms": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:"
   },
   "devDependencies": {
-    "@avazal/db-client": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:"

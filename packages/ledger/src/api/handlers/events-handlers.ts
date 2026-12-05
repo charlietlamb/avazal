@@ -1,0 +1,43 @@
+import { HttpApiBuilder } from "@effect/platform";
+import { Effect } from "effect";
+import { EventStore } from "../../store/event-store";
+import { LedgerApi } from "../ledger-api";
+import { asViewer } from "../services/viewer-of";
+import { pageWithin, trimmed } from "../services/within-budget";
+
+export const EventsLive = HttpApiBuilder.group(
+  LedgerApi,
+  "events",
+  (handlers) =>
+    Effect.map(EventStore, (store) =>
+      handlers
+        .handle("search", ({ payload }) =>
+          asViewer(
+            pageWithin(payload.limit, (limit) =>
+              Effect.map(store.search({ ...payload, limit }), (page) => ({
+                ...page,
+                items: page.items.map(trimmed),
+              }))
+            )
+          )
+        )
+        .handle("get", ({ payload }) =>
+          asViewer(Effect.map(store.event(payload), trimmed))
+        )
+    )
+);
+
+export const TimelineLive = HttpApiBuilder.group(
+  LedgerApi,
+  "timeline",
+  (handlers) =>
+    Effect.map(EventStore, (store) =>
+      handlers.handle("get", ({ payload }) =>
+        asViewer(
+          pageWithin(payload.limit, (limit) =>
+            store.timeline({ ...payload, limit })
+          )
+        )
+      )
+    )
+);

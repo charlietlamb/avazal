@@ -4,6 +4,7 @@ import { Config, Effect, Layer, Stream } from "effect";
 import { LedgerDatabase } from "../db/ledger-database";
 import { makeAppend } from "./append";
 import { filterOf, makeCursors, type Resume } from "./cursor";
+import { makeEvent } from "./event-get";
 import { EventStore } from "./event-store";
 import { makeSearch } from "./search";
 import { searchMatch } from "./search-keys";
@@ -26,6 +27,7 @@ export const makeEventStore = (searchBoxMs: number) =>
         yield* makeStoreMethods("EventStore");
       const append = makeAppend(db);
       const timeline = makeTimeline(db);
+      const event = makeEvent(db);
       const work = makeWork(db);
       const search = makeSearch(db, searchBoxMs);
       const tail = makeTail(db, yield* Listener);
@@ -66,6 +68,13 @@ export const makeEventStore = (searchBoxMs: number) =>
                 ),
               };
             })
+          ),
+
+        event: (query) =>
+          asViewer("event", (viewer) =>
+            Effect.flatMap(readWatermark(db, viewer.orgId), (asOfSeq) =>
+              event({ orgId: viewer.orgId, asOfSeq }, query)
+            )
           ),
 
         work: (query) =>

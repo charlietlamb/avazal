@@ -1,6 +1,6 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
-import { pgErrorCode } from "@avazal/db/pg-error";
+import { pgErrorCode } from "@avazal/db-client/pg-error";
 import type { ChatFeedEvent } from "@avazal/schema/chat/chat";
 import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
 import type { SQL } from "drizzle-orm";

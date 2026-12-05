@@ -1,7 +1,11 @@
 import { Context, type Effect } from "effect";
-import type { BatchTooLarge, StoreUnavailable } from "../../schema/errors";
+import type {
+  BatchTooLarge,
+  EventNotFound,
+  StoreUnavailable,
+} from "../../schema/errors";
 import type { IdentityAssertion } from "../../schema/identity";
-import type { OrganizationId } from "../../schema/ids";
+import type { EventId, OrganizationId } from "../../schema/ids";
 import type {
   EvidenceQuote,
   LinkAssertion,
@@ -9,7 +13,9 @@ import type {
   LinkWritten,
   LogWritten,
 } from "../../schema/link";
+import type { EventLink } from "../../schema/links-list";
 import type { PeopleQuery, PeopleResult } from "../../schema/people-find";
+import type { IdentityJoin, IdentityQuery } from "../../schema/people-list";
 import type { Viewer } from "../../store/viewer";
 
 export const MAX_LINK_BATCH = 500;
@@ -31,6 +37,16 @@ export class LinkStore extends Context.Tag("@avazal/ledger/LinkStore")<
     readonly evidence: (
       link: LinkRef
     ) => Effect.Effect<readonly EvidenceQuote[], StoreUnavailable, Viewer>;
+    readonly eventLinks: (
+      event: EventId
+    ) => Effect.Effect<
+      readonly EventLink[],
+      StoreUnavailable | EventNotFound,
+      Viewer
+    >;
+    readonly identities: (
+      query: IdentityQuery
+    ) => Effect.Effect<readonly IdentityJoin[], StoreUnavailable, Viewer>;
     readonly people: (
       query: PeopleQuery
     ) => Effect.Effect<PeopleResult, StoreUnavailable, Viewer>;

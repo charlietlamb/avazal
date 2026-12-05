@@ -4,7 +4,9 @@ import { BatchTooLarge } from "../../schema/errors";
 import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
 import { readWatermark } from "../../store/watermark";
+import { readEventLinks } from "./event-links-repository";
 import { readEvidence } from "./evidence-repository";
+import { readIdentities } from "./identities-repository";
 import { appendIdentities } from "./identity-repository";
 import { appendLinks } from "./link-repository";
 import { LinkStore, MAX_LINK_BATCH } from "./link-store";
@@ -44,6 +46,20 @@ export const LinkStoreLive = Layer.effect(
         asViewer("evidence", (viewer) =>
           Effect.flatMap(readWatermark(db, viewer.orgId), (asOfSeq) =>
             readEvidence(db, { orgId: viewer.orgId, asOfSeq }, link)
+          )
+        ),
+
+      eventLinks: (event) =>
+        asViewer("eventLinks", (viewer) =>
+          Effect.flatMap(readWatermark(db, viewer.orgId), (asOfSeq) =>
+            readEventLinks(db, { orgId: viewer.orgId, asOfSeq }, event)
+          )
+        ),
+
+      identities: (query) =>
+        asViewer("identities", (viewer) =>
+          Effect.flatMap(readWatermark(db, viewer.orgId), (asOfSeq) =>
+            readIdentities(db, { orgId: viewer.orgId, asOfSeq }, query)
           )
         ),
 
