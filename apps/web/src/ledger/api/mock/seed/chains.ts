@@ -1,13 +1,6 @@
 import type { ChainSummary } from "@/ledger/api/contract/chain";
-import type { PersonRef } from "@/ledger/api/contract/person";
 import { at } from "@/ledger/api/mock/clock";
 import { charlie, dan, maya, priya } from "@/ledger/api/mock/seed/people";
-
-const chris: PersonRef = { id: "per_chris", name: "Chris Vega" };
-
-export const CHAIN_PARTICIPANTS: Readonly<
-  Record<string, readonly PersonRef[]>
-> = { "ENG-412": [charlie, chris, priya, maya] };
 
 export const seedChains = (): ChainSummary[] => [
   {
