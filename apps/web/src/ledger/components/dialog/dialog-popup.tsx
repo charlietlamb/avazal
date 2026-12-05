@@ -9,7 +9,7 @@ export function DialogPopup({
   return (
     <DialogContent
       className={cn(
-        "flex w-140 max-w-none flex-col gap-4 rounded-[14px] border-0 bg-menu p-5 font-display shadow-[inset_0_0_0_0.5px_var(--color-edge),0_24px_64px_#00000080] sm:max-w-none [[data-slot=dialog-overlay]:has(~&)]:bg-[#0000008C]!",
+        "flex w-140 max-w-[calc(100vw-2rem)] flex-col gap-4 rounded-[14px] border-0 bg-menu p-5 font-display shadow-[inset_0_0_0_0.5px_var(--color-edge),0_24px_64px_#00000080] sm:max-w-none [[data-slot=dialog-overlay]:has(~&)]:bg-[#0000008C]!",
         className
       )}
       initialFocus={(openType) => openType === "keyboard"}

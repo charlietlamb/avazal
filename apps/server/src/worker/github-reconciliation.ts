@@ -1,7 +1,7 @@
+import { githubAppConfig } from "@avazal/config/github-app";
 import { Database } from "@avazal/db/client";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import { Clock, Data, Effect, Option } from "effect";
-import { githubApiOrigin, githubAppConfig } from "../routes/github-app";
 import {
   type DevelopmentIdentity,
   githubDevelopmentIdentity,
@@ -114,7 +114,6 @@ export const makeGithubReconciliation = Effect.gen(function* () {
   const inbox = githubInbox(database);
   const store = githubReconciliationStore(database);
   const app = yield* githubAppConfig;
-  const origin = yield* githubApiOrigin;
   const publishObservation = yield* makeWorkMergeObserver;
   const knownDeletion = (row: Target["row"], deletion: Deletion) =>
     Effect.gen(function* () {
@@ -149,7 +148,7 @@ export const makeGithubReconciliation = Effect.gen(function* () {
       const resolve = (requested: typeof identity) =>
         resolveGithubDevelopment(
           app.value,
-          origin,
+          app.value.apiOrigin,
           [grant],
           requested,
           row.repositoryId,

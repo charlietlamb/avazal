@@ -160,7 +160,7 @@ test("sources read the ledger API and create a webhook source", async ({
   await page.getByRole("button", { name: "Add source" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.getByPlaceholder("Search sources").pressSequentially("web");
-  await dialog.getByRole("button", { name: "Webhook" }).click();
+  await dialog.getByRole("button", { name: "Webhook", exact: true }).click();
   await expect(page).toHaveURL(SOURCE_DETAIL, { timeout: LOADED });
   await page.getByRole("button", { name: "Done" }).click();
 

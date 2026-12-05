@@ -12,7 +12,7 @@ import { SourceId } from "../../schema/ids";
 import { hashedId } from "../../store/event-version";
 import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
-import { SourceQuotaReached } from "../intake-errors";
+import { GithubAppActive, SourceQuotaReached } from "../intake-errors";
 import { IntakeLimits } from "../intake-limits";
 import { currentEventIds } from "../versions/current-event-ids";
 import {
@@ -44,6 +44,10 @@ const token = Effect.map(Random.next, (value) =>
   value.toString(36).slice(2).padEnd(12, "0")
 );
 
+const githubAppActive = new GithubAppActive({
+  hint: "Disconnect the GitHub App before enabling manual GitHub webhooks.",
+});
+
 export const IntakeStoreLive = Layer.effect(
   IntakeStore,
   Effect.gen(function* () {
@@ -57,8 +61,11 @@ export const IntakeStoreLive = Layer.effect(
       locate: (sourceId) =>
         locateSource(db, sourceId).pipe(Effect.withSpan("IntakeStore.locate")),
 
-      source: (orgId, sourceId) =>
-        forOrg("source", orgId)(readSource(db, orgId, sourceId)),
+      source: (orgId, sourceId, includeInternal) =>
+        forOrg(
+          "source",
+          orgId
+        )(readSource(db, orgId, sourceId, includeInternal)),
 
       createSource: (orgId, source) =>
         forOrg(
@@ -89,6 +96,9 @@ export const IntakeStoreLive = Layer.effect(
               quota,
               at
             );
+            if (created === "github_app_active") {
+              return yield* githubAppActive;
+            }
             return created
               ? id
               : yield* new SourceQuotaReached({
@@ -119,7 +129,9 @@ export const IntakeStoreLive = Layer.effect(
             const updated = yield* storeCall(() =>
               updateSourceReplaying(db, { at, batchId, orgId, sourceId, patch })
             );
-            return updated;
+            return updated === "github_app_active"
+              ? yield* githubAppActive
+              : updated;
           })
         ),
 

@@ -20,7 +20,9 @@ export function GridSection({
       >
         {title}
       </h2>
-      <div className="grid grid-cols-3 gap-3 pt-1">{children}</div>
+      <div className="grid grid-cols-1 gap-3 pt-1 md:grid-cols-2 xl:grid-cols-3">
+        {children}
+      </div>
     </section>
   );
 }

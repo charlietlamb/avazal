@@ -1,5 +1,6 @@
 import { HttpApiGroup } from "@effect/platform";
 import {
+  GithubAppActive,
   MappingUnsupported,
   SourceNotFound,
   SourceQuotaReached,
@@ -57,6 +58,7 @@ export class SourcesApi extends HttpApiGroup.make("sources")
       .addError(SourceQuotaReached)
       .addError(SourceNotFound)
       .addError(MappingUnsupported)
+      .addError(GithubAppActive)
   )
   .add(
     reading(
@@ -88,6 +90,7 @@ export class SourcesApi extends HttpApiGroup.make("sources")
       .addSuccess(SourceView)
       .addError(SourceNotFound)
       .addError(MappingUnsupported)
+      .addError(GithubAppActive)
   )
   .add(
     managing(

@@ -64,7 +64,7 @@ case "$1 $2" in
   'ecr put-lifecycle-policy' | 'ecr describe-images') echo '{}' ;;
   'ssm get-parameters-by-path')
     if [[ $* == *avazal/ledger/* ]]; then
-      echo '[{"name":"/avazal/ledger/DATABASE_URL","arn":"arn:ledger-db"},{"name":"/avazal/ledger/LEDGER_CURSOR_KEY","arn":"arn:cursor"},{"name":"/avazal/ledger/BETTER_AUTH_SECRET","arn":"arn:auth"}]'
+      echo '[{"name":"/avazal/ledger/DATABASE_URL","arn":"arn:ledger-db"},{"name":"/avazal/ledger/LEDGER_CURSOR_KEY","arn":"arn:cursor"},{"name":"/avazal/ledger/BETTER_AUTH_SECRET","arn":"arn:auth"},{"name":"/avazal/ledger/GITHUB_CLIENT_ID","arn":"arn:github-client"},{"name":"/avazal/ledger/GITHUB_CLIENT_SECRET","arn":"arn:github-secret"}]'
     else
       echo '[{"name":"/avazal/server/core/DATABASE_URL","arn":"arn:server-db"}]'
     fi
@@ -183,7 +183,7 @@ deploy
 jq -e '.SourceConfiguration.ImageRepository.ImageConfiguration
   | .StartCommand == "bun new.js"
     and .RuntimeEnvironmentVariables.LEDGER_DATA_KMS_ROLE_ARN == "arn:aws:iam::000000000000:role/avazal-ledger-keys"
-    and .RuntimeEnvironmentSecrets == {DATABASE_URL: "arn:server-db", LEDGER_DATABASE_URL: "arn:ledger-db", LEDGER_CURSOR_KEY: "arn:cursor"}' \
+    and .RuntimeEnvironmentSecrets == {DATABASE_URL: "arn:server-db", LEDGER_DATABASE_URL: "arn:ledger-db", LEDGER_CURSOR_KEY: "arn:cursor", LEDGER_GITHUB_CLIENT_ID: "arn:github-client", LEDGER_GITHUB_CLIENT_SECRET: "arn:github-secret"}' \
   <<<"$(head -n 1 "$STATE.history")" >/dev/null \
   || fail_test 'The update did not carry the start command, the ledger KMS role and the LEDGER_ secrets'
 jq -e '.InstanceConfiguration == {Cpu: "1024", Memory: "2048", InstanceRoleArn: "arn:aws:iam::000000000000:role/server"}' \

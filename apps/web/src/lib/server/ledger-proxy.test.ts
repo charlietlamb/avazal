@@ -4,6 +4,7 @@ import {
   ledgerProxyHandlers,
   proxyToLedger,
   proxyToLedgerApi,
+  proxyToLedgerGitHub,
 } from "./ledger-proxy";
 
 const LEDGER = "http://127.0.0.1:3200";
@@ -311,4 +312,45 @@ describe("ledgerApiProxyHandlers", () => {
     const response = await proxyToLedgerApi({ request: search() });
     expect(response.status).toBe(500);
   });
+});
+
+describe("GitHub setup navigation", () => {
+  for (const endpoint of ["setup", "callback"]) {
+    test(`forwards ${endpoint} without following the redirect or dropping cookies`, async () => {
+      const path = `/api/ledger/github/${endpoint}?state=ledger_fixture`;
+      const upstream = new Response(null, {
+        status: 303,
+        headers: {
+          "cache-control": "no-store",
+          location: "/sources?github=connected",
+        },
+      });
+      upstream.headers.append("set-cookie", "github_state=; Path=/; Max-Age=0");
+      upstream.headers.append("set-cookie", "github_result=ok; Path=/; Secure");
+
+      const { response, call } = await proxied(
+        proxyToLedgerGitHub,
+        new Request(`${SITE}${path}`, {
+          headers: {
+            cookie: SESSION,
+            "sec-fetch-mode": "navigate",
+            "sec-fetch-site": "cross-site",
+          },
+        }),
+        upstream
+      );
+
+      expect(String(call?.[0])).toBe(`${LEDGER}${path}`);
+      expect(call?.[1]?.redirect).toBe("manual");
+      expect(new Headers(call?.[1]?.headers).get("cookie")).toBe(SESSION);
+      expect(response.status).toBe(303);
+      expect(response.headers.get("location")).toBe(
+        "/sources?github=connected"
+      );
+      expect(response.headers.get("cache-control")).toBe("no-store");
+      expect(response.headers.getSetCookie()).toEqual(
+        upstream.headers.getSetCookie()
+      );
+    });
+  }
 });

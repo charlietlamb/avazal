@@ -1,4 +1,5 @@
 import { Connections } from "@avazal/agents/repositories/connections";
+import { githubAppConfig } from "@avazal/config/github-app";
 import { Database } from "@avazal/db/client";
 import { LinearConnections } from "@avazal/linear/repositories/linear-connections";
 import type { Connection } from "@avazal/schema/agents/connections/connection";
@@ -11,7 +12,6 @@ import type { SlackOption } from "@avazal/schema/slack/blocks";
 import type { GithubCandidate } from "@avazal/schema/tasks/work";
 import { plain } from "@avazal/slack/render/text";
 import { Duration, Effect, Layer, Option, Schema } from "effect";
-import { githubApiOrigin, githubAppConfig } from "../routes/github-app";
 import { githubCandidates } from "../routes/github-candidates";
 import { makeLinearAccess } from "../routes/linear-access";
 import { workDevelopmentStore } from "../routes/work-development-store";
@@ -84,7 +84,6 @@ export const AssistantPicksLive = Layer.effect(
     const linear = yield* makeLinearAccess;
     const developments = workDevelopmentStore(yield* Database);
     const app = yield* githubAppConfig;
-    const origin = yield* githubApiOrigin;
 
     const agents = (member: Member) =>
       Effect.map(keys.list(member), (listed) => [
@@ -115,7 +114,7 @@ export const AssistantPicksLive = Layer.effect(
         onSome: (github) =>
           developments.listGrants(member.organizationId).pipe(
             Effect.flatMap((grants) =>
-              githubCandidates(github, origin, grants)
+              githubCandidates(github, github.apiOrigin, grants)
             ),
             Effect.map((found) =>
               found.filter(({ kind }) => kind === "pull").map(pullOption)

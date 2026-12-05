@@ -22,6 +22,7 @@ import {
 } from "./config";
 import { makeApi, openApiDocument } from "./routes/api";
 import { makeDiscovery } from "./routes/discovery";
+import { makeGithubRoutes } from "./routes/github";
 import { makeDeepHealth } from "./routes/health";
 import { makeMcp } from "./routes/mcp";
 import { slackRoutes } from "./routes/slack";
@@ -57,7 +58,9 @@ export const makeRouter = Effect.gen(function* () {
         ),
     }
   );
+  const github = yield* makeGithubRoutes;
   return slack.pipe(
+    HttpRouter.concat(github),
     HttpRouter.all(
       `${AUTH_PATH}/oauth2/*`,
       withoutCookies(HttpApp.fromWebHandler(auth.handler))

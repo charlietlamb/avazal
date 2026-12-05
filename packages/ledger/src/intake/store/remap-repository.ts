@@ -1,6 +1,10 @@
 import { sql } from "drizzle-orm";
 import { Schema } from "effect";
 import type { Mapping } from "../../sources/generic/mapping";
+import {
+  activeGithubApp,
+  lockGithubSources,
+} from "../../sources/github/install/github-connections";
 import type { LedgerDb, LedgerTx } from "../../store/ledger-db";
 import { NEXT_SEQ, takenSeq } from "../../store/visibility-seq";
 import { seqWrite } from "../../store/watermark";
@@ -52,8 +56,16 @@ export interface SourceUpdate extends Omit<Remap, "mapping"> {
 }
 
 export const updateSourceReplaying = (db: LedgerDb, update: SourceUpdate) =>
-  seqWrite(db, update.orgId, async (tx) => {
+  seqWrite<boolean | "github_app_active">(db, update.orgId, async (tx) => {
     const { orgId, sourceId, patch } = update;
+    if (patch.enabled === true) {
+      await lockGithubSources(tx, orgId);
+      const held = await tx.execute(sql`select 1 from ledger.sources
+        where org_id = ${orgId} and id = ${sourceId} and kind = 'github' and ${activeGithubApp(orgId)}`);
+      if (held.rows.length > 0) {
+        return { seq: 0, result: "github_app_active" };
+      }
+    }
     const mapping = jsonbOf(patch.mapping);
     const remapping = patch.mapping !== undefined;
     const enabled = sql`${patch.enabled ?? null}::boolean`;

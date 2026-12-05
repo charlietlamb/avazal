@@ -1,4 +1,5 @@
 import { ChatSurfaces } from "@avazal/chat-sync/services/surfaces/chat-surfaces";
+import { githubAppConfig } from "@avazal/config/github-app";
 import { Database } from "@avazal/db/client";
 import { JobQueue } from "@avazal/jobs";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
@@ -12,7 +13,6 @@ import { Clock, Effect, Option } from "effect";
 import { GithubWake } from "../worker/due-wakes";
 import { refreshWorkMergeEnqueuer } from "../worker/work-completion-jobs";
 import { answered } from "./chat/chat-errors";
-import { githubApiOrigin, githubAppConfig } from "./github-app";
 import { githubDevelopmentIdentity } from "./github-development-identity";
 import { resolveGithubDevelopment } from "./github-development-provider";
 import {
@@ -39,7 +39,6 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
       const suggestions = yield* makeWorkDevelopmentSuggestions(db);
       const surfaces = yield* ChatSurfaces;
       const app = yield* githubAppConfig;
-      const origin = yield* githubApiOrigin;
       const refresh = refreshWorkMergeEnqueuer(yield* JobQueue);
       const githubWake = yield* GithubWake;
       const refreshBinding = (
@@ -108,7 +107,7 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
             const { installationId, repositoryId, projection } =
               yield* resolveGithubDevelopment(
                 app.value,
-                origin,
+                app.value.apiOrigin,
                 grants,
                 identity,
                 undefined,
@@ -169,7 +168,7 @@ export const WorkDevelopmentApiLive = HttpApiBuilder.group(
             )).filter(({ id }) => id === row.installationId);
             const confirmed = yield* resolveGithubDevelopment(
               app.value,
-              origin,
+              app.value.apiOrigin,
               grants,
               identity,
               row.repositoryId

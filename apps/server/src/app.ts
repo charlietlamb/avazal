@@ -1,10 +1,16 @@
 import { DeviceExpiryLive } from "@avazal/agents/services/device-runs";
 import { RunWatcherLive } from "@avazal/agents/services/run-watcher";
 import { Auth } from "@avazal/auth";
+import { optionalRedacted } from "@avazal/config";
+import {
+  githubAppConfig,
+  githubWebhookSecret,
+} from "@avazal/config/github-app";
+import { ledgerGithubOAuthConfig } from "@avazal/config/github-ledger-oauth";
 import { probeKeyProvider } from "@avazal/crypto/keys/key-probe";
 import { RedactedLoggerLive } from "@avazal/crypto/log-redaction";
 import { LedgerHttp, LedgerHttpLive } from "@avazal/ledger-api/ledger-http";
-import { Context, Effect, Layer, Record, Runtime } from "effect";
+import { Context, Effect, Layer, Option, Record, Runtime } from "effect";
 import { GrantFollowUpsLive } from "./adapters/grant-follow-ups";
 import { AssistantCallsLive } from "./assistant/run-assistant-call";
 import { ServerConfig } from "./config";
@@ -26,6 +32,7 @@ import { makeApiHandler } from "./routes/api";
 import { makeConsentErrorUrlOf } from "./routes/auth/consent-error-url";
 import { makeDiscovery } from "./routes/auth/discovery";
 import { onlyFromLoopback } from "./routes/dev/loopback-guard";
+import { withGithubLedger } from "./routes/github-ledger";
 import { makeDeepHealth } from "./routes/health/deep";
 import { DocumentWorkerLive } from "./worker/document-worker";
 import { WorkerLive } from "./worker/worker-live";
@@ -78,15 +85,24 @@ export const makeFetch = Effect.gen(function* () {
     );
 });
 
-const makeHostedFetch = Effect.zipWith(
-  makeFetch,
-  LedgerHttp,
-  (workspace, ledger): Fetch =>
-    (request) =>
-      new URL(request.url).hostname === ledger.hostname
-        ? ledger.handle(request)
-        : workspace(request)
-);
+const makeHostedFetch = Effect.gen(function* () {
+  const workspace = yield* makeFetch;
+  const ledger = yield* LedgerHttp;
+  const github = yield* ledgerGithubOAuthConfig;
+  const enabled =
+    Option.isSome(github) &&
+    Option.isSome(yield* optionalRedacted("LEDGER_DATABASE_URL")) &&
+    Option.isSome(yield* githubAppConfig) &&
+    Option.isSome(yield* githubWebhookSecret);
+  const handleWorkspace = enabled
+    ? withGithubLedger(workspace, ledger.handle, github.value.siteOrigin)
+    : workspace;
+  const fetch: Fetch = (request) =>
+    new URL(request.url).hostname === ledger.hostname
+      ? ledger.handle(request)
+      : handleWorkspace(request);
+  return fetch;
+});
 
 const servedFetch = <E, R>(makeHandler: Effect.Effect<Fetch, E, R>) =>
   Effect.gen(function* () {

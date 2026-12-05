@@ -1,0 +1,358 @@
+import { expect } from "bun:test";
+import { createHmac, generateKeyPairSync } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
+import { it } from "@avazal/testing/effect-test";
+import { sql } from "drizzle-orm";
+import { ConfigProvider, Effect, Schedule } from "effect";
+import { Admin } from "./support/auth-tables";
+import { client, Harness, json, workspaceSession } from "./support/harness";
+
+const KEY = generateKeyPairSync("rsa", { modulusLength: 2048 })
+  .privateKey.export({ format: "pem", type: "pkcs8" })
+  .toString();
+const SECRET = "fixture-github-webhook-secret";
+const INSTALLATION = "123456";
+const OWNER = 67_890;
+const REPO = 101;
+const ADDED_REPO = 102;
+const push = JSON.parse(
+  readFileSync(
+    new URL(
+      "../../../packages/ledger/tests/sources/github/fixtures/push.json",
+      import.meta.url
+    ),
+    "utf8"
+  )
+);
+
+const fake = async (request: Request) => {
+  const { pathname } = new URL(request.url);
+  switch (pathname) {
+    case "/login/oauth/access_token": {
+      const code = new URLSearchParams(await request.text()).get("code");
+      return Response.json({
+        access_token:
+          code === "updated-scope" ? "updated-token" : "fixture-user-token",
+      });
+    }
+    case `/app/installations/${INSTALLATION}`:
+      return Response.json({
+        app_id: 42,
+        account: { id: OWNER, login: "example", type: "Organization" },
+        repository_selection: "selected",
+        suspended_at: null,
+      });
+    case `/user/installations/${INSTALLATION}/repositories`: {
+      const token = request.headers.get("authorization");
+      if (
+        token !== "Bearer updated-token" &&
+        token !== "Bearer fixture-user-token"
+      ) {
+        return new Response(null, { status: 403 });
+      }
+      const repositories = (
+        token === "Bearer updated-token" ? [REPO, ADDED_REPO] : [REPO]
+      ).map((id) => ({ id }));
+      return Response.json({ total_count: repositories.length, repositories });
+    }
+    default:
+      return new Response(null, { status: 404 });
+  }
+};
+
+const githubClient = Effect.gen(function* () {
+  const server = yield* Effect.acquireRelease(
+    Effect.sync(() =>
+      Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: fake })
+    ),
+    (running) => Effect.promise(() => running.stop(true))
+  );
+  const config = ConfigProvider.fromMap(
+    new Map(
+      Object.entries({
+        GITHUB_APP_ID: "42",
+        GITHUB_APP_SLUG: "fixture",
+        GITHUB_APP_PRIVATE_KEY: KEY,
+        GITHUB_WEBHOOK_SECRET: SECRET,
+        GITHUB_API_ORIGIN: server.url.origin,
+        LEDGER_GITHUB_WEB_ORIGIN: server.url.origin,
+        LEDGER_GITHUB_CLIENT_ID: "fixture-client",
+        LEDGER_GITHUB_CLIENT_SECRET: "fixture-client-secret",
+        LEDGER_SITE_ORIGIN: "https://www.avazal.com",
+      })
+    )
+  );
+  return yield* Effect.withConfigProvider(client, config);
+});
+
+const setup = (state: string, id = INSTALLATION) =>
+  `/api/ledger/github/setup?state=${state}&installation_id=${id}`;
+const callback = (state: string, result = "code=fixture-code") =>
+  `/api/ledger/github/callback?state=${state}&${result}`;
+const nextState = (url: string | null) =>
+  new URL(url ?? "").searchParams.get("state") ?? "";
+const notice = (action: string) => ({
+  action,
+  installation: { id: Number(INSTALLATION) },
+});
+const event = (id = REPO, owner = OWNER) => ({
+  ...push,
+  ...notice(""),
+  repository: { ...push.repository, id, owner: { id: owner } },
+});
+const signed = (
+  eventName: string,
+  id: string,
+  payload: object,
+  key = SECRET
+) => {
+  const body = JSON.stringify(payload);
+  return {
+    method: "POST",
+    headers: {
+      "x-github-event": eventName,
+      "x-github-delivery": id,
+      "x-hub-signature-256": `sha256=${createHmac("sha256", key).update(body).digest("hex")}`,
+    },
+    body,
+  };
+};
+
+it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
+  test.effect(
+    "binds an exact browser session and verified repository grant, ingests once, and stops on revocation",
+    () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const send = yield* githubClient;
+          const org = yield* workspaceSession("github-owner@ledger.test");
+          const other = yield* workspaceSession("github-other@ledger.test");
+          const db = yield* LedgerDatabase;
+          const admin = yield* Admin;
+          const start = (cookie = org.cookie) =>
+            Effect.map(send("/v1/github/start", json({}), cookie), (response) =>
+              nextState(response.body.url)
+            );
+          const reverify = (cookie = org.cookie) =>
+            send(
+              "/v1/github/start",
+              json({ installationId: INSTALLATION }),
+              cookie
+            );
+          const navigate = (path: string, cookie = org.cookie) =>
+            Effect.map(send(path, {}, cookie), (response) => {
+              expect(response.status, JSON.stringify(response.body)).toBe(302);
+              return response.headers.get("location");
+            });
+          const status = (cookie = org.cookie) =>
+            Effect.map(
+              send("/v1/github/status", json({}), cookie),
+              ({ body }) => body.connections
+            );
+          const finish = (id = INSTALLATION, cookie = org.cookie) =>
+            Effect.gen(function* () {
+              const state = yield* start(cookie);
+              return yield* navigate(
+                callback(nextState(yield* navigate(setup(state, id), cookie))),
+                cookie
+              );
+            });
+
+          const member = yield* workspaceSession("github-member@ledger.test");
+          yield* Effect.promise(() =>
+            admin.execute(
+              sql`update public.member set role = 'member' where user_id = ${member.userId}`
+            )
+          );
+          expect(
+            (yield* send("/v1/github/start", json({}), member.cookie)).status
+          ).toBe(403);
+
+          const awaiting = yield* start();
+          expect(
+            yield* navigate(
+              `/api/ledger/github/setup?state=${awaiting}&setup_action=request`
+            )
+          ).toEndWith("?github=approval");
+          expect(yield* navigate(setup(awaiting))).toEndWith("?github=failed");
+          const expired = yield* start();
+          yield* Effect.promise(() =>
+            db.execute(sql`update ledger.github_install_intents
+        set expires_at = now() - interval '1 second' where org_id = ${org.orgId}`)
+          );
+          expect(yield* navigate(setup(expired))).toEndWith("?github=failed");
+
+          const cancelled = nextState(yield* navigate(setup(yield* start())));
+          expect(
+            yield* navigate(callback(cancelled, "error=access_denied"))
+          ).toEndWith("?github=cancelled");
+          expect(yield* navigate(callback(cancelled))).toEndWith(
+            "?github=failed"
+          );
+
+          const state = yield* start();
+          expect(
+            yield* navigate(setup(state, INSTALLATION), other.cookie)
+          ).toEndWith("?github=failed");
+          expect(yield* navigate(setup(`ledger_${"a".repeat(43)}`))).toEndWith(
+            "?github=failed"
+          );
+
+          const step = nextState(yield* navigate(setup(state)));
+          expect(yield* navigate(setup(state))).toEndWith("?github=failed");
+          expect(yield* navigate(callback(step), other.cookie)).toEndWith(
+            "?github=failed"
+          );
+          expect(yield* finish("999999")).toEndWith("?github=failed");
+          expect(yield* navigate(callback(step))).toEndWith(
+            "?github=connected"
+          );
+          expect(yield* navigate(callback(step))).toEndWith("?github=failed");
+          expect(yield* finish(INSTALLATION, other.cookie)).toEndWith(
+            "?github=conflict"
+          );
+          expect(yield* status(other.cookie)).toEqual([]);
+          expect(yield* finish()).toEndWith("?github=connected");
+          expect(yield* status()).toMatchObject([
+            {
+              repositories: 1,
+              status: "waiting",
+              manageUrl: `https://github.com/organizations/example/settings/installations/${INSTALLATION}`,
+            },
+          ]);
+
+          const deliver = (
+            repo = REPO,
+            owner = OWNER,
+            id = "one",
+            key = SECRET
+          ) =>
+            send("/github/events", signed("push", id, event(repo, owner), key));
+          expect((yield* deliver(REPO, OWNER, "forged", "wrong")).status).toBe(
+            401
+          );
+          expect((yield* deliver(999)).status).toBe(202);
+          expect((yield* deliver(REPO, 999)).status).toBe(202);
+          expect((yield* deliver()).status).toBe(202);
+          expect((yield* deliver(REPO, OWNER, "rewritten-id")).status).toBe(
+            202
+          );
+          yield* status().pipe(
+            Effect.filterOrFail((rows) => rows[0]?.status === "live"),
+            Effect.retry(Schedule.spaced("100 millis")),
+            Effect.timeout("15 seconds"),
+            Effect.orDie
+          );
+
+          const deliveries = () =>
+            Effect.map(
+              Effect.promise(() =>
+                db.execute(sql`
+        select key_scope from ledger.deliveries where org_id = ${org.orgId}`)
+              ),
+              (result) => result.rows
+            );
+          expect(yield* deliveries()).toHaveLength(1);
+          expect((yield* deliveries())[0]?.key_scope).toEndWith(`:${REPO}`);
+          yield* Effect.promise(() =>
+            db.execute(sql`update ledger.deliveries
+        set state = 'leased', lease_token = 'in-flight', lease_until = now() + interval '1 hour'
+        where org_id = ${org.orgId}`)
+          );
+          expect(
+            (yield* send(
+              "/github/events",
+              signed("installation_repositories", "remove", {
+                ...notice("removed"),
+                repositories_removed: [{ id: REPO }],
+              })
+            )).status
+          ).toBe(202);
+          expect(yield* status()).toMatchObject([
+            { repositories: 0, status: "paused" },
+          ]);
+          const { rows: leases } = yield* Effect.promise(() =>
+            db.execute(sql`
+        select state, reason, lease_token from ledger.deliveries where org_id = ${org.orgId}`)
+          );
+          expect(leases).toEqual([
+            { state: "failed", reason: "stale_generation", lease_token: null },
+          ]);
+          expect((yield* deliver()).status).toBe(202);
+          expect(yield* deliveries()).toHaveLength(1);
+          expect((yield* reverify(member.cookie)).status).toBe(403);
+          expect((yield* reverify(other.cookie)).status).toBe(404);
+          const refreshed = yield* reverify();
+          expect(refreshed.status).toBe(200);
+          const authorization = new URL(refreshed.body.url);
+          expect(authorization.pathname).toBe("/login/oauth/authorize");
+          expect(authorization.searchParams.get("code_challenge_method")).toBe(
+            "S256"
+          );
+          const refresh = callback(
+            nextState(refreshed.body.url),
+            "code=updated-scope"
+          );
+          expect(yield* navigate(refresh, other.cookie)).toEndWith(
+            "?github=failed"
+          );
+          expect(yield* navigate(refresh)).toEndWith("?github=connected");
+          expect(yield* navigate(refresh)).toEndWith("?github=failed");
+          expect(yield* status()).toMatchObject([
+            { installationId: INSTALLATION, repositories: 2, status: "live" },
+          ]);
+
+          const staleRefresh = callback(
+            nextState((yield* reverify()).body.url)
+          );
+          expect(
+            (yield* send(
+              "/v1/github/disconnect",
+              json({ installationId: INSTALLATION }),
+              other.cookie
+            )).status
+          ).toBe(404);
+          expect(
+            (yield* send(
+              "/v1/github/disconnect",
+              json({ installationId: INSTALLATION }),
+              org.cookie
+            )).status
+          ).toBe(204);
+          expect(yield* status()).toMatchObject([{ status: "disconnected" }]);
+          expect(yield* navigate(staleRefresh)).toEndWith("?github=failed");
+          expect((yield* deliver(ADDED_REPO)).status).toBe(202);
+          expect(yield* deliveries()).toHaveLength(1);
+          const history = yield* send(
+            "/v1/events.search",
+            json({}),
+            org.cookie
+          );
+          expect(history.body.items.length).toBeGreaterThan(0);
+
+          const reconnect = yield* reverify();
+          expect(reconnect.status).toBe(200);
+          expect(
+            yield* navigate(callback(nextState(reconnect.body.url)))
+          ).toEndWith("?github=connected");
+          for (const [action, expected] of [
+            ["suspend", "paused"],
+            ["deleted", "revoked"],
+          ] as const) {
+            expect(
+              (yield* send(
+                "/github/events",
+                signed("installation", action, notice(action))
+              )).status
+            ).toBe(202);
+            expect(yield* status()).toMatchObject([
+              { repositories: 0, status: expected },
+            ]);
+            expect((yield* deliver()).status).toBe(202);
+            expect(yield* deliveries()).toHaveLength(1);
+          }
+        })
+      )
+  );
+});

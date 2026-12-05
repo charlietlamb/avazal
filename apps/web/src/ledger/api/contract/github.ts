@@ -1,0 +1,40 @@
+import { Schema } from "effect";
+
+const GitHubUrl = Schema.String.pipe(
+  Schema.filter((value) => {
+    const url = URL.parse(value);
+    return (
+      url?.origin === "https://github.com" && !url.username && !url.password
+    );
+  })
+);
+
+const GitHubConnection = Schema.Struct({
+  installationId: Schema.String,
+  account: Schema.String,
+  manageUrl: GitHubUrl,
+  repositories: Schema.NonNegativeInt,
+  status: Schema.Literal(
+    "waiting",
+    "live",
+    "error",
+    "disconnected",
+    "revoked",
+    "paused"
+  ),
+});
+
+export type GitHubConnection = typeof GitHubConnection.Type;
+
+export const isActiveInstallation = ({ status }: GitHubConnection) =>
+  status === "live" ||
+  status === "waiting" ||
+  status === "error" ||
+  status === "paused";
+
+export const GitHubStatus = Schema.Struct({
+  configured: Schema.Boolean,
+  connections: Schema.Array(GitHubConnection),
+});
+
+export const GitHubStart = Schema.Struct({ url: GitHubUrl });

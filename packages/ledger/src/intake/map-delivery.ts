@@ -1,5 +1,6 @@
 import { DateTime, Effect, Either, Option, Schema } from "effect";
 import { EventId, LogicalId } from "../schema/ids";
+import { GITHUB_APP_KIND } from "../sources/github/install/github-connections";
 import type {
   MappedEvent,
   SourceAdapterShape,
@@ -28,7 +29,8 @@ const itemOf =
     sourceId: string,
     basis: string,
     slots: ReadonlyMap<string, string>,
-    delivery: DeliveryLease
+    delivery: DeliveryLease,
+    target: string | undefined
   ) =>
   (mapped: MappedEvent): AppendItem => {
     const logicalId =
@@ -39,7 +41,7 @@ const itemOf =
       ...(logicalId === undefined
         ? {}
         : { logicalId: LogicalId.make(logicalId) }),
-      ...(mapped.target === undefined ? {} : { target: mapped.target }),
+      target: target ?? mapped.target,
       delivery,
       event: mapped.event,
       refTier: mapped.refTier,
@@ -134,11 +136,19 @@ export const mapDelivery = (
       return finished("done");
     }
     const slots = yield* store.slots(row.org_id, row.replay_of ?? row.id);
+    const target =
+      source.kind === GITHUB_APP_KIND ? row.key_scope.split(":")[3] : undefined;
     const items = mapped.right.map(
-      itemOf(row.source_id, adapter.basis, slots, {
-        id: row.id,
-        token: claimed.token,
-      })
+      itemOf(
+        row.source_id,
+        adapter.basis,
+        slots,
+        {
+          id: row.id,
+          token: claimed.token,
+        },
+        target
+      )
     );
     yield* charge(rate, row, items.length);
     const results = yield* events.append(

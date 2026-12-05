@@ -4,7 +4,10 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./src/config.ts"
+    ".": "./src/config.ts",
+    "./github-app": "./src/github-app.ts",
+    "./github-http": "./src/github-http.ts",
+    "./github-ledger-oauth": "./src/github-ledger-oauth.ts"
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",

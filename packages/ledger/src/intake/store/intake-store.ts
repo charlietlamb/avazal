@@ -9,7 +9,7 @@ import type { StoreUnavailable } from "../../schema/errors";
 import type { OrganizationId, SourceId } from "../../schema/ids";
 import type { Mapping } from "../../sources/generic/mapping";
 import type { DoorResult, NewDelivery, StoredPayload } from "../delivery";
-import type { SourceQuotaReached } from "../intake-errors";
+import type { GithubAppActive, SourceQuotaReached } from "../intake-errors";
 import type { ClaimedRow, Finished, Output } from "./delivery-claims";
 import type { DeliveryPage, DeliveryQuery } from "./delivery-listing";
 import type { LastEvent } from "./last-events";
@@ -29,12 +29,16 @@ export class IntakeStore extends Context.Tag("@avazal/ledger/IntakeStore")<
     ) => Effect.Effect<Option.Option<OrganizationId>, StoreUnavailable>;
     readonly source: (
       orgId: string,
-      sourceId: string
+      sourceId: string,
+      includeInternal?: boolean
     ) => Effect.Effect<Option.Option<SourceRecord>, StoreUnavailable>;
     readonly createSource: (
       orgId: string,
       source: NewSource
-    ) => Effect.Effect<SourceId, StoreUnavailable | SourceQuotaReached>;
+    ) => Effect.Effect<
+      SourceId,
+      StoreUnavailable | SourceQuotaReached | GithubAppActive
+    >;
     readonly sources: (
       orgId: string
     ) => Effect.Effect<readonly SourceRecord[], StoreUnavailable>;
@@ -46,7 +50,7 @@ export class IntakeStore extends Context.Tag("@avazal/ledger/IntakeStore")<
       orgId: string,
       sourceId: string,
       patch: SourcePatch
-    ) => Effect.Effect<boolean, StoreUnavailable>;
+    ) => Effect.Effect<boolean, StoreUnavailable | GithubAppActive>;
     readonly rotateSecret: (
       orgId: string,
       sourceId: string,
