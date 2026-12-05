@@ -11,9 +11,9 @@ import { useLogSearch } from "@/ledger/features/log/use-log-search";
 export function LogToolbar() {
   const { search, update } = useLogSearch();
   return (
-    <Toolbar>
+    <Toolbar className="max-sm:h-auto max-sm:flex-wrap max-sm:gap-y-2 max-sm:py-2">
       <SearchBox
-        className="mr-1 w-65"
+        className="mr-1 w-65 max-sm:mr-0 max-sm:w-full"
         onChange={(event) =>
           update({ q: event.target.value || undefined }, true)
         }

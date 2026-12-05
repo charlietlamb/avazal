@@ -15,8 +15,8 @@ export function LogEventDetails({
 }) {
   const columns = splitColumns(eventFields(event));
   return (
-    <div className="flex flex-col pt-0.5 pr-2 pb-3.5 pl-22">
-      <div className="flex gap-12">
+    <div className="flex flex-col pt-0.5 pr-2 pb-3.5 pl-22 max-sm:pl-20">
+      <div className="flex gap-12 max-sm:flex-col max-sm:gap-0">
         {columns.map((fields, index) => (
           <div className="flex flex-col" key={fields[0]?.label ?? index}>
             {fields.map((field) => (

@@ -94,4 +94,38 @@ test.describe("signed in", () => {
     await expect(dashboardHeading(page, "Chains")).toBeVisible();
     await expect(nav(page)).toBeHidden();
   });
+
+  test("on a phone the Log and an open event fit the screen", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await expect(dashboardHeading(page, "Log")).toBeVisible({
+      timeout: LOADED,
+    });
+    await page.locator("main button[aria-expanded]").nth(1).click();
+    await expect(
+      page.locator("main button[aria-expanded=true] + div")
+    ).toBeVisible();
+    const overflow = await page.locator("main").evaluate((main) => ({
+      controls: [...main.querySelectorAll("button, input")]
+        .filter((element) => element.getBoundingClientRect().right > innerWidth)
+        .map((element) => element.outerHTML.slice(0, 80)),
+      clippedRows: [
+        ...main.querySelectorAll("button[aria-expanded] > div:nth-child(3)"),
+      ]
+        .filter((summary) => summary.scrollWidth > summary.clientWidth + 1)
+        .map((summary) => summary.textContent),
+      clippedDetails: [
+        ...main.querySelectorAll("button[aria-expanded=true] + div"),
+      ]
+        .filter((details) => details.scrollWidth > details.clientWidth + 1)
+        .map((details) => details.textContent),
+    }));
+    expect(overflow).toEqual({
+      controls: [],
+      clippedRows: [],
+      clippedDetails: [],
+    });
+  });
 });

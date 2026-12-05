@@ -23,7 +23,7 @@ export function LogEventActions({
 }) {
   const chainId = chainKeyOf(event);
   return (
-    <div className="mt-2.5 flex items-center gap-1.5">
+    <div className="mt-2.5 flex items-center gap-1.5 max-sm:flex-wrap">
       {chainId ? (
         <Link
           className={cn(BUTTON_BASE, BUTTON_VARIANT.outline, "rounded-md")}

@@ -24,22 +24,22 @@ export function LogRowHeader({
   return (
     <button
       aria-expanded={expanded}
-      className="flex h-8.5 w-full shrink-0 cursor-default items-center rounded-[7px] px-2 text-left outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4"
+      className="flex h-8.5 w-full shrink-0 cursor-default items-center rounded-[7px] px-2 text-left outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4 max-sm:h-auto max-sm:min-h-8.5 max-sm:items-start max-sm:py-2"
       onClick={() => onToggle(event.id)}
       type="button"
     >
       <div
         className={cn(
-          "w-13 shrink-0 font-mono text-xs/4",
+          "w-13 shrink-0 font-mono text-xs/4 max-sm:w-11 max-sm:pt-px",
           expanded ? "text-ink-muted" : "text-ink-faint"
         )}
       >
         {clockTime(event.occurredAt)}
       </div>
-      <div className="flex w-7 shrink-0 items-center">
+      <div className="flex w-7 shrink-0 items-center max-sm:h-4.5">
         <SourceIcon className="rounded-[3px]" kind={source.kind} size={14} />
       </div>
-      <div className="flex min-w-0 grow basis-0 items-center gap-1.5 overflow-clip">
+      <div className="flex min-w-0 grow basis-0 items-center gap-1.5 overflow-clip max-sm:flex-wrap max-sm:gap-y-1">
         <LogActorAvatar person={event.person} />
         <div className="whitespace-pre font-medium text-ink text-label/4.5">
           {actor}

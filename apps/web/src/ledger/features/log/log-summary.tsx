@@ -12,7 +12,7 @@ export function LogSummary({ part }: { readonly part: SummaryPart }) {
   }
   if (part.kind === "message") {
     return (
-      <div className="line-clamp-1 min-w-0 grow basis-0 text-ellipsis whitespace-pre text-ink-body text-label/4.5">
+      <div className="line-clamp-1 min-w-0 grow basis-0 text-ellipsis whitespace-pre text-ink-body text-label/4.5 max-sm:basis-full">
         {part.text}
       </div>
     );
@@ -20,7 +20,7 @@ export function LogSummary({ part }: { readonly part: SummaryPart }) {
   return (
     <LogChip>
       {part.lead ? <LogLead lead={part.lead} /> : null}
-      {part.text}
+      <span className="max-sm:truncate">{part.text}</span>
     </LogChip>
   );
 }
