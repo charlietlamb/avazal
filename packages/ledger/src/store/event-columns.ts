@@ -15,6 +15,7 @@ export const Nullable = <A, I, R>(value: Schema.Schema<A, I, R>) =>
   Schema.optionalWith(value, { nullable: true });
 
 const RefRow = Schema.Struct({
+  from: Schema.String,
   to: Schema.String,
   rel: Schema.String,
   tier: Schema.String,
@@ -47,10 +48,11 @@ const person = (asOfSeq: number) => sql`(
 )`;
 
 const refs = (orgId: string, asOfSeq: number) => sql`coalesce((
-  select jsonb_agg(jsonb_build_object('to', g.to_ref, 'rel', g.rel, 'tier', g.tier, 'basis', g.basis, 'confidence', g.confidence) order by g.seq, g.to_ref)
+  select jsonb_agg(jsonb_build_object('from', g.from_ref, 'to', g.to_ref, 'rel', g.rel, 'tier', g.tier, 'basis', g.basis, 'confidence', g.confidence) order by g.seq, g.to_ref)
   from ledger.edges g
-  where g.org_id = e.org_id and g.from_ref = e.id
-    and ${liveAt("g", asOfSeq)} and ${effectiveEdge("g", asOfSeq)} and ${visibleRef(orgId, asOfSeq, sql`g.to_ref`)}
+  where g.org_id = e.org_id and (g.from_ref = e.id or g.event_id = e.id)
+    and ${liveAt("g", asOfSeq)} and ${effectiveEdge("g", asOfSeq)}
+    and ${visibleRef(orgId, asOfSeq, sql`(case when g.from_ref = e.id then g.to_ref else g.from_ref end)`)}
 ), '[]'::jsonb)`;
 
 export const eventColumns = (orgId: string, asOfSeq: number): SQL =>

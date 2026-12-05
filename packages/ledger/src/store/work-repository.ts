@@ -134,7 +134,7 @@ export const workLinks = (
     from ledger.edges g
     where g.org_id = ${orgId} and ${liveAt("g", asOfSeq)} and ${effectiveEdge("g", asOfSeq)}
       and (g.from_ref = any(${textArray(subjects)}) or exists (
-        select 1 from ledger.events e where e.id = g.from_ref and e.subject = any(${textArray(subjects)}) and ${visible(orgId, asOfSeq)}))
+        select 1 from ledger.events e where e.id in (g.from_ref, g.event_id) and e.subject = any(${textArray(subjects)}) and ${visible(orgId, asOfSeq)}))
       and ${visibleRef(orgId, asOfSeq, sql`g.to_ref`)}
     order by g.seq, g.key`
   );
