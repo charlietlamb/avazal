@@ -5,10 +5,10 @@ Status: draft for Charlie's review, 2026-12-05. No production code changes, no J
 ## The short answer
 
 - **Target (Charlie, 2026-12-05):** at least 95% of all events that flow in end up with entirely correct link decisions, including events that correctly get no link. This is measured on a realistic timeline replay with a lower 95% bound. **Every event type must also reach point ≥ 95% with a lower bound ≥ 0.90** (Charlie: "Add the floor").
-- **Today:** on the only benchmark every arm has run (L1/dev, 93 synthetic events), the baseline gets **69% of events right under the written rule (D1)** (95% CI 58–78). The best routing of existing arms gets 73%, but that route was picked on the same set, so 73 is in-sample. The older, looser "legacy" measure gives 72 and 76. No one has measured real events yet.
+- **Today:** on the only benchmark every arm has run (L1/dev, 93 synthetic events), the baseline gets **69% of events right under the written rule (D1)** (95% CI 58–78). The best routing of existing arms gets 73%, but that route was picked on the same set, so 73 is in-sample. The older, looser "legacy" measure gives 71 and 75. No one has measured real events yet.
 - **Reachable?** Plausibly, at work-item level, but nothing today shows it. A hindsight selector that sees the gold and picks the best of 12 arms per event reaches 95% (D1) on L1. That is an **upper bound** for choosing among today's arms on this set, not a floor and not a forecast for real events. It does not rule out candidate problems on real data.
 - **Where it may not reach 95%:**
-  - ID-free Slack-style messages are at 41% under D1 today (CI 22–66; 56% under legacy). Their ceiling is likely 85–95%, set by how often two careful people agree.
+  - ID-free Slack-style messages are at 46% under D1 today (CI 26–70; 56% under legacy). Their ceiling is likely 85–95%, set by how often two careful people agree.
   - Exact-PR choice among sibling PRs reaches only 73% even when the judge is handed the right work item, so the system must fall back to the work item there.
   - Deploys may not have enough real events to pass the floor at all (D2).
 - **Data:** Avazal has no Slack or Linear. Real chat comes from a public developer chat whose threads discuss the same repo's PRs (recommended: the Lean community Zulip with `mathlib4`, D2.1). Tickets come from public Apache Jira joined to GitHub PRs. GitHub events come from Avazal's own history, plus Autumn's later.
@@ -44,27 +44,28 @@ L1/dev has 93 focal events, 48 gold exact links (40 ID-free, 8 ID-bearing) and 4
 
 | Arm | D1 (headline) | Legacy | Exact-only | Slack ID-free (21), D1 / legacy | No-gold (51) |
 |---|---|---|---|---|---|
-| baseline (semantic+manifest+judgeall) | **69.2** | 72.4 | 69.2 | 41.3 / 55.6 | 76.5 |
-| listwise (pick one or none) | 68.1 | 71.3 | 68.1 | 57.1 / 71.4 | 81.0 |
-| structure-flat | 69.5 | 71.7 | 41.6 | 63.5 / 73.0 | 75.8 |
-| judge-pairwise | 66.7 | 69.9 | 38.4 | 36.5 / 50.8 | 69.9 |
-| structure-full-exact | 62.0 | 63.4 | 32.3 | 61.9 / 66.7 | 58.8 |
-| listwise-companion | 60.2 | 63.1 | 60.2 | 42.9 / 55.6 | 98.0 |
-| context-plain | 52.3 | 52.3 | 52.3 | 28.6 / 28.6 | 92.2 |
-| retrieval-dense@5 | 47.3 | 56.3 | 47.3 | 46.0 / 65.1 | 54.2 |
-| agentic-cascade | 46.2 | 48.0 | 46.2 | 23.8 / 31.7 | 78.4 |
-| **route: structure-full-exact for ID-bearing, listwise for ID-free** (in-sample) | **73.1** | 76.3 | 66.7 | 57.1 / 71.4 | 80.4 |
-| any arm right per event (hindsight, gold-aware upper bound) | 95.0 | 96.1 | 84.9 | 84.1 / 88.9 | 100 |
+| baseline (semantic+manifest+judgeall) | **69.2** | 71.3 | 69.2 | 46.0 / 55.6 | 76.5 |
+| listwise (pick one or none) | 68.1 | 70.3 | 68.1 | 61.9 / 71.4 | 81.0 |
+| structure-flat | 69.5 | 70.6 | 41.6 | 68.3 / 73.0 | 75.8 |
+| judge-pairwise | 66.7 | 68.8 | 38.4 | 41.3 / 50.8 | 69.9 |
+| structure-full-exact | 62.0 | 62.4 | 32.3 | 66.7 / 66.7 | 58.8 |
+| listwise-companion | 60.6 | 62.7 | 60.6 | 49.2 / 58.7 | 98.7 |
+| context-plain | 52.3 | 52.3 | 52.3 | 38.1 / 38.1 | 92.2 |
+| retrieval-dense@5 | 47.3 | 55.2 | 47.3 | 50.8 / 65.1 | 54.2 |
+| agentic-cascade | 46.2 | 48.0 | 46.2 | 28.6 / 36.5 | 78.4 |
+| **route: structure-full-exact for ID-bearing, listwise for ID-free** (in-sample) | **73.1** | 75.3 | 66.7 | 61.9 / 71.4 | 80.4 |
+| any arm right per event (hindsight, gold-aware upper bound) | 95.0 | 95.0 | 84.9 | 93.7 / 93.7 | 100 |
 
 All cells are percentages of events: the mean over three repeats. `event-report.ts` also prints the per-repeat counts, for example baseline D1 64/65/64 and route D1 68/67/69 of 93.
-- **Legacy cross-check:** both auditors' replays reproduce the legacy columns for baseline, route and any-arm.
+- **As-of re-attribution (D1 rule below) moved 2 of 48 gold links:** the Slack messages in scenarios 7102 and 7108 that `discusses` `pull/48` and `pull/95`, which did not exist yet. The PRs now own those links, pointing back. Against the previous head: D1 is unchanged for every arm except listwise-companion (60.2 → 60.6), including route (73.1) and any-arm (95.0). Legacy drops about a point (baseline 72.4 → 71.3, route 76.3 → 75.3, any-arm 96.1 → 95.0). Slack ID-free D1 rises about 5 points (baseline 41.3 → 46.0, any-arm 84.1 → 93.7), because those messages were marked wrong for missing a link that could not be made.
+- **Legacy cross-check:** before re-attribution, both auditors' replays reproduced the legacy columns for baseline, route and any-arm (72.4, 76.3, 96.1).
 - **Agentic rows:** they are lower here than in Opus's replay. The committed scorer also checks the relation of work-level links, and agentic emits the right target with the wrong relation about 12 times per run.
 
 **Intervals** are two-sided 95% Clopper–Pearson on one representative repeat, since repeats agree within ±1 event:
 - baseline D1: 64/93 → 58–78
 - route D1: 68/93 → 63–82
-- baseline legacy: 67/93 → 62–81
-- Slack ID-free baseline D1: 9/21 → 22–66
+- baseline legacy: 66/93 → 61–80
+- Slack ID-free baseline D1: 10/21 → 26–70
 - baseline exact precision: 32/50 → 49–77
 - baseline exact recall: 32/48 → 52–80
 
@@ -119,7 +120,7 @@ The benchmark adds errors of its own:
 
 1. **Half the gold is one scenario copied four times:** 24 of 48 links come from the regression template. Only 24 gold links start from Slack, and most families have 1–4 gold links.
 2. **Gold labels are wrong or disputed** in about half of each run's errors. The twin PRs are word-for-word identical with different gold. In ticket-vs-PR cases both answers are right but only one is labelled. Companion PRs are labelled `implements`. `paired-suite.ts` drops every `pr→pr` edge in the regression orgs.
-3. **Two gold targets are invisible at the as-of time** (`pull/48`, `pull/95`).
+3. **Two gold targets are invisible at the as-of time** (`pull/48`, `pull/95`). The scorer now re-attributes those links to the PRs (D1 as-of rule).
 4. **The ID-bearing split ignores SHAs** (audit).
 5. **Gold was adjusted after seeing predictions** (#1292). Both auditors failed it at `d250c985`, and only the revised head has since passed one auditor. Whatever version lands, it is dev gold edited after results, so it cannot back a held-out claim.
 
@@ -148,6 +149,7 @@ The benchmark adds errors of its own:
   3. Every gold link is covered, either by its exact edge or by a work-level link to its work item with its relation.
 
   Any extra link that fails 1 or 2 makes the event wrong. A redundant work-level link to a gold item next to the right exact link is allowed. An exact pick of a sibling PR is wrong under D1, even though the sibling is in the gold item.
+- **As-of re-attribution:** a gold link is scored on the event at which both endpoints exist. If its target first appears after the focal event, the focal event is not scored for it; the later endpoint owns it as a link back to the earlier event, with the same relation and work item. A link whose endpoint never appears stays with its source. Implemented as `goldAsOf` in `event-score.ts`.
 - **Events with no gold:** correct only when nothing is emitted. Suggestions below `show` don't count.
 - **Abstention:** allowed. On an event with gold, abstaining is a miss. Labellers may mark an event `ask` (a careful human with the as-of view can't decide). On such an event, abstaining is correct and any link is wrong.
 
@@ -337,7 +339,7 @@ On this estimate L1-style data lands at about 93, short of 95. The weighted real
 
 | Stage | Work | Owner thread (disjoint files) | Exit gate | Expected (est.) | Jev | Other spend | Wall-clock |
 |---|---|---|---|---|---|---|---|
-| **0. Spec and harness** | Freeze `event-score.ts` with `SCORER.md`, stratum weights and bounds. Stage attribution and auto report. Port the audit classifier | Bench-A: `arena/SCORER.md`, `arena/event-score.ts`, `arena/attribute.ts`, `arena/report.ts`, `gates.ts` | Both auditors PASS the spec. `event-report.ts` reproduces baseline D1 64/65/64, legacy 67/68/67 and exact-only 64/65/64 of 93, and 65/67 links | — | $0 | $0 | 2–3 days |
+| **0. Spec and harness** | Freeze `event-score.ts` with `SCORER.md`, stratum weights and bounds. Stage attribution and auto report. Port the audit classifier | Bench-A: `arena/SCORER.md`, `arena/event-score.ts`, `arena/attribute.ts`, `arena/report.ts`, `gates.ts` | Both auditors PASS the spec. `event-report.ts` reproduces baseline D1 64/65/64, legacy 66/67/66 and exact-only 64/65/64 of 93, and 65/67 links | — | $0 | $0 | 2–3 days |
 | **1. Benchmark v2** | Avazal snapshot extended with reviews, Actions deploys and commits as events. Autumn GitHub after a size check. Zulip and Apache Jira+GitHub loaders (pointers and hashes only). Timeline replay tier L5. Labelling guide, labelling and adjudication CLI. Splits, confirm sealed by a labelling-only thread | Bench-B: `corpora/avazal/*`, `corpora/public/*`, `arena/tiers.ts` (L5 only). Label-C: `corpora/labels/*` | Machine checks pass (visibility, separation). Agreement ceiling and design effect published. Confirm hash committed | Baseline measured on v2 dev: the first real number | ~$0.50 | **Labelling $20–30 (cap)**. Human adjudication ~4–6 h | 1–2 weeks |
 | **2. Structure and shortlist** | Components #1, #3, #5 | Sys-D: `approaches/program/structure/*`, `approaches/program/shortlist/*` | McNemar-significant gain on dev v2. Shortlist recall ≥ 95% per stratum. Test read #1 | Structural strata ≥ 97 (est.) | ≤ $2 | — | 3–4 days, parallel with stage 3 |
 | **3. Message unit and listwise** | Components #2, #4, #6, #7 | Sys-E: `approaches/program/judge/*` | Paired gain. Chat ID-free ≥ 90 on dev | Chat ID-free 85–90 (est.) | ≤ $3 | — | 1 week |
