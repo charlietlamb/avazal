@@ -19,6 +19,8 @@ const Payload = Schema.parseJson(
     action: Schema.optional(Schema.String),
     installation: Schema.Struct({ id: Id, account: Schema.optional(Repo) }),
     repository: Schema.optional(Schema.Struct({ id: Id, owner: Repo })),
+    repository_selection: Schema.optional(Schema.String),
+    repositories_added: Schema.optional(Schema.Array(Repo)),
     repositories_removed: Schema.optional(Schema.Array(Repo)),
   })
 );
@@ -48,6 +50,10 @@ const noticeOf = (event: string, data: typeof Payload.Type) => {
     case "installation_repositories":
       return {
         repos: data.repositories_removed?.map(({ id }) => String(id)) ?? [],
+        added:
+          data.repository_selection === "selected"
+            ? (data.repositories_added?.map(({ id }) => String(id)) ?? [])
+            : [],
       };
     case "repository":
       return data.repository &&

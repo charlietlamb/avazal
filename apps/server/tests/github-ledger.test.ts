@@ -56,6 +56,29 @@ test("GitHub setup only relays Ledger state to the configured site", async () =>
   expect(workspace).toHaveBeenCalledTimes(1);
 });
 
+test("GitHub's stateless repository update relays to Ledger setup", async () => {
+  const workspace = mock(async () => new Response(null, { status: 204 }));
+  const handle = withGithubLedger(workspace, workspace, SITE);
+  const update = await handle(
+    new Request(`${API}${SETUP}?installation_id=42&setup_action=update`)
+  );
+  expect(update.status).toBe(302);
+  expect(update.headers.get("location")).toBe(
+    `${SITE}/api/ledger/github/setup?installation_id=42&setup_action=update`
+  );
+  expect(
+    (
+      await handle(
+        new Request(`${API}${SETUP}?installation_id=4x&setup_action=update`)
+      )
+    ).status
+  ).toBe(400);
+  expect(
+    (await handle(new Request(`${API}${SETUP}?installation_id=42`))).status
+  ).toBe(204);
+  expect(workspace).toHaveBeenCalledTimes(1);
+});
+
 const SECRET = "fixture-secret";
 const payload = ' { "message": "é", "id": 42 }\n';
 const signed = `sha256=${createHmac("sha256", SECRET).update(payload).digest("hex")}`;

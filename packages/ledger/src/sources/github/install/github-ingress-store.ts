@@ -9,6 +9,8 @@ import type {
 import { textArray } from "../../../store/pg-array";
 import { selectOne, storeCall } from "../../../store/store-call";
 
+const GITHUB_CHOOSER = "github";
+
 export const lockGithubInstallation = (tx: LedgerTx, id: string) =>
   tx.execute(
     sql`select pg_advisory_xact_lock(hashtext(${`ledger.github:${id}`}))`
@@ -81,6 +83,7 @@ export const applyGithubNotice = (
   notice: {
     readonly state?: "paused" | "revoked";
     readonly repos?: readonly string[];
+    readonly added?: readonly string[];
   }
 ) =>
   storeCall(() =>
@@ -108,6 +111,14 @@ export const applyGithubNotice = (
         return;
       }
       await stopGithubTargets(tx, binding, notice.repos);
+      if (notice.added?.length && binding.state === "active") {
+        await tx.execute(sql`
+        insert into ledger.source_targets (org_id, source_id, target, state, backfill_days, chosen_by, chosen_at)
+        select ${binding.org_id}, ${binding.source_id}, repo, 'recording', 0, ${GITHUB_CHOOSER}, now()
+        from unnest(${textArray(notice.added)}) as repo
+        on conflict (org_id, source_id, target) do update set state = 'recording',
+          chosen_by = excluded.chosen_by, chosen_at = excluded.chosen_at`);
+      }
       if (notice.state !== undefined) {
         await tx.execute(
           sql`update ledger.github_installs set state = ${notice.state} where installation_id = ${id}`
