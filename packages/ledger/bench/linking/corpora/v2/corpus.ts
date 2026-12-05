@@ -14,7 +14,6 @@ import type { GoldEdge, Label } from "./label";
 import { reviewed } from "./review";
 import type { V2Split } from "./spec";
 
-const BLIND_MODELS = ["claude-sonnet-5-5", "gpt-6.2-sol"] as const;
 const PR_OPENED = /^pr-\d+-opened$/u;
 
 const ITEM_SPLIT: Readonly<Record<V2Split, CorpusSplit>> = {
@@ -134,18 +133,19 @@ export const v2Corpus = (split: V2Split) => {
     const at = byKey.get(focal)?.occurredAt;
     return shown !== undefined && at !== undefined && shown < Date.parse(at);
   };
-  const labels = reviewed(
-    split,
-    withTicketMentions(
-      withImplements(
-        [...github.labels, ...generated.labels],
-        generated,
-        openedAt
-      ),
-      byKey,
-      generated.tickets
+  const preReview = withTicketMentions(
+    withImplements(
+      [...github.labels, ...generated.labels],
+      generated,
+      openedAt
     ),
-    BLIND_MODELS,
+    byKey,
+    generated.tickets
+  );
+  const { labels, digests } = reviewed(
+    split,
+    preReview,
+    events.map(({ input }) => input),
     visibleBefore
   );
   assertAsOf(split, labels, visibleBefore);
@@ -214,5 +214,5 @@ export const v2Corpus = (split: V2Split) => {
     shared: [],
     ...identities(events),
   };
-  return { corpus, labels };
+  return { corpus, labels, preReview, digests };
 };

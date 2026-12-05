@@ -102,13 +102,11 @@ export const scoreRun = (
           : [count(half, measure, key) / half.length];
       })
     );
-  const totalWeight = judgement.reduce(
-    (sum, s) => sum + PROPOSED_WEIGHTS[s],
-    0
-  );
+  const scored = judgement.filter((stratum) => scopeOf(stratum).length > 0);
+  const totalWeight = scored.reduce((sum, s) => sum + PROPOSED_WEIGHTS[s], 0);
   const weighted = (measure: Measure, key: "run" | "floor") =>
     round(
-      judgement.reduce(
+      scored.reduce(
         (sum, stratum) =>
           sum +
           (PROPOSED_WEIGHTS[stratum] / totalWeight) *
@@ -127,6 +125,7 @@ export const scoreRun = (
     overall: byMeasure((measure) => cell(among(STRATA), measure)),
     judgement: {
       strata: judgement,
+      weightedOver: scored,
       ...byMeasure((measure) => ({
         ...cell(among(judgement), measure),
         weightedBalanced: {

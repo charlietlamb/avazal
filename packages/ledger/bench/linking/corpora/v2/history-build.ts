@@ -42,22 +42,16 @@ const GraphPr = Schema.Struct({
   }),
   userContentEdits: Edits,
 });
-const Activity = Schema.Struct({
-  after: Schema.String,
-  ref: Schema.String,
-  timestamp: Schema.String,
-  activity_type: Schema.String,
-});
 const ReviewEdit = Schema.Struct({
   id: Schema.Number,
   created_at: Schema.String,
   updated_at: Schema.String,
 });
 
-const [prsPath, activityPath, reviewEditsPath] = Bun.argv.slice(2);
-if (!(prsPath && activityPath && reviewEditsPath)) {
+const [prsPath, reviewEditsPath] = Bun.argv.slice(2);
+if (!(prsPath && reviewEditsPath)) {
   throw new Error(
-    "usage: bun history-build.ts <prs.json> <activity.jsonl> <review-edits.jsonl>"
+    "usage: bun history-build.ts <prs.json> <review-edits.jsonl>"
   );
 }
 const lines = (path: string) =>
@@ -65,21 +59,6 @@ const lines = (path: string) =>
 const graph = Schema.decodeUnknownSync(Schema.parseJson(Schema.Array(GraphPr)))(
   readFileSync(prsPath, "utf8")
 );
-const pushes = lines(activityPath)
-  .map((line) => Schema.decodeUnknownSync(Schema.parseJson(Activity))(line))
-  .filter(({ activity_type }) =>
-    ["push", "force_push", "branch_creation"].includes(activity_type)
-  )
-  .toSorted((a, b) => a.timestamp.localeCompare(b.timestamp));
-const firstPush = new Map<string, { at: string; ref: string }>();
-for (const { after, ref, timestamp } of pushes) {
-  if (!firstPush.has(after)) {
-    firstPush.set(after, {
-      at: timestamp,
-      ref: ref.replace(/^refs\/heads\//u, ""),
-    });
-  }
-}
 const editedReviews = lines(reviewEditsPath)
   .map((line) => Schema.decodeUnknownSync(Schema.parseJson(ReviewEdit))(line))
   .filter(
@@ -108,7 +87,7 @@ const original = (
 const byNumber = new Map(graph.map((pr) => [pr.number, pr]));
 const encode = Schema.encodeSync(Schema.parseJson(PrHistory));
 const out = loadSnapshot().pullRequests.map((snapshot) => {
-  const { number, commits } = snapshot;
+  const { number } = snapshot;
   const kept = new Set(snapshot.comments.map(({ createdAt }) => createdAt));
   const pr = byNumber.get(number);
   if (!pr) {
@@ -158,14 +137,6 @@ const out = loadSnapshot().pullRequests.map((snapshot) => {
           body: text === null ? null : trim(text, BODY_LIMIT),
         },
       ];
-    }),
-    pushes: commits.flatMap(({ sha }, index) => {
-      const bound = commits
-        .slice(index)
-        .flatMap((later) => firstPush.get(later.sha) ?? [])
-        .toSorted((a, b) => a.at.localeCompare(b.at))
-        .at(0);
-      return bound ? [{ sha, ...bound }] : [];
     }),
   });
 });

@@ -1,0 +1,4 @@
+[
+  { "kind": "chat", "sample": 1, "streams": 5 },
+  { "kind": "pr", "sample": 1, "streams": 2 }
+]

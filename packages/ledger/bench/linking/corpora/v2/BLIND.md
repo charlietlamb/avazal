@@ -44,7 +44,9 @@ Some streams label PRs as they open (`github.pull_request.opened`). For a PR foc
 A JSON array, one entry per packet, in packet order:
 
 ```json
-[{ "focal": "slack-1763200000.002001", "verdict": "link", "targets": [{ "to": "github:charlietlamb/avazal/pull/278", "rel": "discusses" }], "model": "<your model id>", "why": "reply in the drag-preview thread" }]
+[{ "focal": "slack-1763200000.002001", "verdict": "link", "targets": [{ "to": "github:charlietlamb/avazal/pull/278", "rel": "discusses" }], "model": "<your model id>", "family": "<anthropic | openai | google>", "packet": "<digest of this packet from the stream's digests.json>", "why": "reply in the drag-preview thread" }]
 ```
+
+`model` is your exact model id and `family` its provider family (`claude-*` is anthropic, `gpt-*` openai, `gemini-*` google); a mismatch is rejected. `packet` binds the label to the exact bytes you were shown: copy it from the stream's `digests.json` entry for that packet file. Each digest also covers every earlier packet in the stream (each packet carries the previous packet's digest in `prev`), so a label stays valid only while the whole stream up to its focal is unchanged. When any of it changes, the label stops counting and the focal is disputed until it is relabelled. Save the array as `labels/blind-<model id>.json` (dev) or under `held/<split>/labels/`.
 
 `targets` is `[]` unless the verdict is `link`, with no duplicate subjects. `why` is 3 to 12 words.
