@@ -140,11 +140,20 @@ applied_ledger_migrations() {
   psql "$1" -XAtc 'select count(*) from drizzle.__ledger_migrations'
 }
 
+ledger_database_url() {
+  aws_ ssm get-parameter --name "$LEDGER_MIGRATOR_PARAMETER" --with-decryption \
+    --query Parameter.Value --output text
+}
+
+refuse_ahead() {
+  local name="$1" applied="$2" known="$3"
+  [[ "$applied" =~ ^[0-9]+$ ]] || fail "could not read the applied $name migrations; nothing changed"
+  [ "$applied" -le "$known" ] \
+    || fail "the database has $applied $name migrations but this commit's journal has $known; the database is ahead of the image, so deploy a commit that contains them"
+}
+
 migrate_ledger() {
-  local url applied refused
-  url="$(aws_ ssm get-parameter --name "$LEDGER_MIGRATOR_PARAMETER" --with-decryption \
-    --query Parameter.Value --output text)" || return 1
-  [ -z "${GITHUB_ACTIONS:-}" ] || echo "::add-mask::$url"
+  local url="$1" applied refused
   applied="$(applied_ledger_migrations "$url")" || return 1
   [[ "$applied" =~ ^[0-9]+$ ]] || { log "unexpected ledger migration count: $applied"; return 1; }
   refused=""
@@ -360,7 +369,7 @@ roll_back() {
 }
 
 main() {
-  local account registry tag image arn previous data_key ledger_role operation applied before total
+  local account registry tag image arn previous data_key ledger_role ledger_url operation applied before total
   trap restore_worker EXIT
   trap 'exit 130' INT TERM
   account="$(aws_ sts get-caller-identity --query Account --output text)"
@@ -372,11 +381,15 @@ main() {
   previous="$(current_image "$arn")"
   data_key="$(aws_ kms describe-key --key-id "$DATA_KEY_ALIAS" --query KeyMetadata.Arn --output text)"
   ledger_role="arn:aws:iam::${account}:role/${LEDGER_KEYS_ROLE}"
+  applied="$(applied_migrations)"
+  total="$(migration_count)"
+  refuse_ahead Workspace "$applied" "$total"
+  ledger_url="$(ledger_database_url)"
+  [ -z "${GITHUB_ACTIONS:-}" ] || echo "::add-mask::$ledger_url"
+  refuse_ahead Ledger "$(applied_ledger_migrations "$ledger_url")" "$(ledger_journal migration_count)"
   if [ "$SKIP_MIGRATE" = 1 ]; then
     log "migrations skipped"
   else
-    applied="$(applied_migrations)"
-    total="$(migration_count)"
     before="$(before_update_count "$applied")" || fail "nothing changed; $tag is not deployed"
   fi
   log "deploying $image (previous $previous)"
@@ -390,7 +403,7 @@ main() {
   fi
 
   if [ "$SKIP_MIGRATE" != 1 ]; then
-    migrate_ledger || fail "ledger migrations failed; $tag is not deployed"
+    migrate_ledger "$ledger_url" || fail "ledger migrations failed; $tag is not deployed"
   fi
 
   if [ "$SKIP_MIGRATE" != 1 ] && [ "$applied" != "$total" ]; then
