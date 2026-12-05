@@ -1,3 +1,4 @@
+import { formatJson } from "@avazal/ui/lib/text/format-json";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import type { EventView } from "@/ledger/api/contract/event";
@@ -13,7 +14,7 @@ import { Icon } from "@/ledger/components/icon/icon";
 import { chainKeyOf } from "@/ledger/features/chains/chain-key-of";
 
 const copyJson = (event: EventView) =>
-  navigator.clipboard.writeText(JSON.stringify(event, null, 2));
+  navigator.clipboard.writeText(formatJson(event).code);
 
 export function EventActions({
   event,

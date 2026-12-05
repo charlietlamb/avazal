@@ -52,6 +52,7 @@ describe("code highlighting", () => {
     expect(codeTone(scopeOf("hljs-title function_"))).toBe("function");
     expect(codeTone(scopeOf("hljs-title class_"))).toBe("type");
     expect(codeTone(scopeOf("hljs-built_in"))).toBe("type");
+    expect(codeTone(scopeOf("hljs-attr"))).toBe("keyword");
     expect(codeTone(scopeOf("hljs-string"))).toBe("string");
     expect(codeTone(scopeOf("hljs-number"))).toBe("number");
     expect(codeTone(scopeOf("hljs-comment"))).toBe("comment");

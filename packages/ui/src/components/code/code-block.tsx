@@ -29,7 +29,10 @@ export function CodeBlock({
     >
       <CodeBlockHeader code={code} language={language} />
       <CodeText
-        className={cn("px-3 py-2.5", isCode(language) && "code-lines")}
+        className={cn(
+          "min-h-0 overflow-y-auto px-3 py-2.5",
+          isCode(language) && "code-lines"
+        )}
         code={code}
         language={language}
       >
