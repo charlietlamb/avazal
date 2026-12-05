@@ -35,7 +35,7 @@ Status: draft for Charlie's review, 2026-12-05. No production code changes, no J
 
 ### A2. Today's numbers, honestly
 
-L1/dev has 93 focal events, 53 gold exact links (41 ID-free, 12 ID-bearing) and 44 gold work items. The numbers are three live repeats on the adjudicated dev gold (`linking-dev-gold.md`, Round 3), with zero failed rows and zero failed calls.
+L1/dev has 93 focal events, 53 gold exact links (41 ID-free, 12 ID-bearing) and 25 distinct gold work items, counting the work items those 53 links point into; the dev world holds 46 work item records in all. The numbers are three live repeats on the adjudicated dev gold (`linking-dev-gold.md`, Round 3), with zero failed rows and zero failed calls.
 
 **Three per-event measures, defined in D1 and implemented in `event-score.ts`:**
 - **D1** is the headline from now on. An exact link must be a gold edge. A work-level link must land in a gold work item with that item's gold relation. Every gold link must be covered by one of those. Any extra link outside the gold items is an error.
@@ -120,7 +120,7 @@ The benchmark adds errors of its own:
 
 1. **Half the gold is one scenario copied four times:** 28 of 53 links come from the regression template. Only 23 gold links start from Slack, and most families have 1–4 gold links.
 2. **Gold labels are wrong or disputed** in about half of each run's errors. The twin PRs are word-for-word identical with different gold. In ticket-vs-PR cases both answers are right but only one is labelled. Companion PRs are labelled `implements`. `paired-suite.ts` drops every `pr→pr` edge in the regression orgs.
-3. **Two gold targets are invisible at the as-of time** (`pull/48`, `pull/95`). The scorer now re-attributes those links to the PRs (D1 as-of rule). #1292, which is not in this base, marks the same two links `unreachable` and drops them. Re-attribution is the accepted treatment: when both land, #1292's two `unreachable` entries must go, so the links stay in the gold and move. Until then the pinning test in `event-score.test.ts` fails on a merge that drops them, which keeps "2 of 48" and the 60.6 cell from going stale silently. Both have now landed: the dev world carries the two links on the PRs (#1298), the scorer moves none, and the test pins 53 links and 0 moved.
+3. **Two gold targets are invisible at the as-of time** (`pull/48`, `pull/95`). The scorer now re-attributes those links to the PRs (D1 as-of rule). #1292, which is not in this base, marks the same two links `unreachable` and drops them. Re-attribution is the accepted treatment: when both land, #1292's two `unreachable` entries must go, so the links stay in the gold and move. Until then the pinning test in `event-score.test.ts` fails on a merge that drops them, which keeps "2 of 48" and the 60.6 cell from going stale silently. On this branch the dev world carries the two links on the PRs (#1298), the scorer moves none, and the test pins 53 links and 0 moved.
 4. **The ID-bearing split ignores SHAs** (audit).
 5. **Gold was adjusted after seeing predictions** (#1292). Both auditors failed it at `d250c985`, and only the revised head has since passed one auditor. Whatever version lands, it is dev gold edited after results, so it cannot back a held-out claim.
 
