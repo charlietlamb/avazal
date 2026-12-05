@@ -1,11 +1,11 @@
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { Cause, Effect, Schema } from "effect";
 import { LinkJudge } from "../../../src/links/judge";
 import { identifierBearing } from "../paired-context";
 import { asOfView } from "./as-of-view";
+import { codeState } from "./code-state";
 import type { LinkApproach } from "./contract";
 import { decideRow } from "./decide";
 import { memoEmbedder } from "./embedder";
@@ -95,7 +95,7 @@ const receipt = {
   repeat,
   version: approach.version,
   mode,
-  head: execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim(),
+  ...codeState(process.cwd(), dirname(ARENA_RESULTS)),
   result: path,
   focals: focals.length,
 };
