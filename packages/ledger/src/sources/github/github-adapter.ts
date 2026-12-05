@@ -34,6 +34,7 @@ export const githubAdapter = (
 ): SourceAdapterShape => ({
   basis: "github",
   keptHeaders: ["x-github-delivery", "x-github-event"],
+  mappable: false,
   scheme: github,
   map: (delivery) => {
     const name = delivery.headers["x-github-event"] ?? "";
