@@ -2,6 +2,7 @@ import { CHANGE_REQUEST_MAX_LENGTH } from "@avazal/schema/change-requests";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { DialogFailure } from "@avazal/ui/components/dialog-frame/dialog-failure";
 import { RingSpinner } from "@avazal/ui/components/feedback/ring-spinner";
+import { Textarea } from "@avazal/ui/components/inputs/textarea";
 import { KbdChord } from "@avazal/ui/components/kbd";
 import { GitPullRequestIcon } from "@phosphor-icons/react";
 import type { Ref } from "react";
@@ -44,10 +45,10 @@ export function ChangeRequestForm({
         </h2>
         <form.Field name="prompt">
           {(field) => (
-            <textarea
+            <Textarea
               aria-label="Change request"
               autoFocus
-              className="field-sizing-content max-h-60 min-h-16 w-full resize-none bg-transparent text-ink text-sm leading-5.25 outline-none placeholder:text-ink-faint read-only:text-ink-muted"
+              className="max-h-60 min-h-16 text-ink text-sm leading-5.25 placeholder:text-ink-faint read-only:text-ink-muted"
               maxLength={CHANGE_REQUEST_MAX_LENGTH}
               onBlur={field.handleBlur}
               onChange={(event) => field.handleChange(event.target.value)}
@@ -55,6 +56,7 @@ export function ChangeRequestForm({
               placeholder="Describe the change you want…"
               readOnly={start.isPending}
               value={field.state.value}
+              variant="composer"
             />
           )}
         </form.Field>

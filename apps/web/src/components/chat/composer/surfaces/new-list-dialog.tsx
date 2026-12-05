@@ -2,6 +2,7 @@ import { Button } from "@avazal/ui/components/buttons/button";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { Input } from "@avazal/ui/components/inputs/input";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretDownIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { createElement, useState } from "react";
@@ -10,11 +11,7 @@ import type { ListDraft } from "@/chat/surfaces/use-surface-command";
 import { ChatDialog } from "@/components/chat/chat-dialog";
 import { ChatTextField } from "@/components/chat/chat-text-field";
 import { useConversationComposer } from "@/components/chat/composer/variants/conversation-composer-context";
-import {
-  FIELD,
-  FIELD_INPUT,
-  FIELD_LABEL,
-} from "@/components/chat/field-styles";
+import { FIELD, FIELD_LABEL } from "@/components/chat/field-styles";
 import { useServiceName } from "@/components/chat/shell/chat-context";
 import { fieldTypeIcon } from "@/components/tasks/cells/field-icon";
 import { FieldTypeMenu } from "@/components/tasks/menus/field-type-menu";
@@ -67,14 +64,15 @@ function FieldRow({
           types={LIST_FIELD_TYPES}
         />
         <div className={cn(FIELD, "flex h-7.5 flex-1 items-center px-2.5")}>
-          <input
+          <Input
             aria-label="Field name"
-            className={FIELD_INPUT}
+            className="leading-4"
             maxLength={NAME_MAX}
             onChange={(event) =>
               onChange({ ...draft, name: event.currentTarget.value })
             }
             value={draft.name}
+            variant="inline"
           />
         </div>
         <IconButton
@@ -90,14 +88,15 @@ function FieldRow({
         <div
           className={cn(FIELD, "mr-7.5 ml-37.5 flex h-7.5 items-center px-2.5")}
         >
-          <input
+          <Input
             aria-label={`${draft.name} options`}
-            className={FIELD_INPUT}
+            className="leading-4"
             onChange={(event) =>
               onChange({ ...draft, options: event.currentTarget.value })
             }
             placeholder="Options, separated by commas"
             value={draft.options}
+            variant="inline"
           />
         </div>
       ) : null}

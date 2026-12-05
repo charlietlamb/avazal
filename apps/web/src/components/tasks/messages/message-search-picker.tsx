@@ -1,8 +1,8 @@
 import type { RemoteMessageHit } from "@avazal/schema/chat/api/search";
 import type { TaskRef } from "@avazal/schema/tasks/tasks";
 import { Button } from "@avazal/ui/components/buttons/button";
-import { MENU_SURFACE } from "@avazal/ui/lib/popup";
-import { cn } from "@avazal/ui/lib/utils";
+import { ComboboxInput } from "@avazal/ui/components/combobox/combobox-input";
+import { ComboboxPopup } from "@avazal/ui/components/combobox/combobox-popup";
 import { Combobox } from "@base-ui/react/combobox";
 import { type FocusEvent, useRef, useState } from "react";
 import { MessageSearchResult } from "@/components/tasks/messages/message-search-result";
@@ -83,10 +83,10 @@ export function MessageSearchPicker({
       readOnly={select.isPending}
       value={null}
     >
-      <Combobox.Input
+      <ComboboxInput
         aria-label={LABEL}
         autoFocus={autoFocus}
-        className="h-8 w-full min-w-0 rounded-control bg-transparent px-2 text-ink text-label outline-none ring-1 ring-border ring-inset placeholder:text-ink-subtle focus:ring-ring disabled:opacity-50"
+        className="h-8 w-full rounded-control px-2 text-label ring-1 ring-border ring-inset placeholder:text-ink-subtle focus:ring-ring disabled:opacity-50"
         onBlur={leave}
         onKeyDown={(event) => {
           if (
@@ -108,66 +108,62 @@ export function MessageSearchPicker({
         placeholder={LABEL}
         ref={input}
       />
-      <Combobox.Portal>
-        <Combobox.Positioner className="z-50" sideOffset={4}>
-          <Combobox.Popup
-            className={cn(MENU_SURFACE, "w-96 max-w-[calc(100vw-2rem)]")}
-            data-design="todo-message-search"
-            onBlur={leave}
-            ref={popup}
-          >
-            <div className="h-64 overflow-y-auto overscroll-contain">
-              {pasted === null ? null : (
-                <Button
-                  className="w-full justify-start"
-                  onClick={paste}
-                  size="mail"
-                  variant="quiet"
-                >
-                  Attach Slack message
-                </Button>
-              )}
-              <Combobox.List>
-                {state.messages.map((message) => (
-                  <MessageSearchResult
-                    disabled={locked}
-                    key={`${message.conversationId}:${message.messageId}`}
-                    lookups={state.lookups}
-                    message={message}
-                  />
-                ))}
-              </Combobox.List>
-              <MessageSearchStatus state={state} />
-            </div>
-            <div
-              className="flex h-9 items-center gap-2 border-border-subtle border-t px-2 text-ink-faint text-xs"
-              role="status"
+      <ComboboxPopup
+        className="w-96 max-w-[calc(100vw-2rem)]"
+        data-design="todo-message-search"
+        onBlur={leave}
+        positionerProps={{ className: "z-50", sideOffset: 4 }}
+        ref={popup}
+      >
+        <div className="h-64 overflow-y-auto overscroll-contain">
+          {pasted === null ? null : (
+            <Button
+              className="w-full justify-start"
+              onClick={paste}
+              size="mail"
+              variant="quiet"
             >
-              {select.isError ? (
-                <span role="alert">Couldn’t attach this message.</span>
-              ) : (
-                <span>
-                  {select.isPending
-                    ? "Attaching message…"
-                    : "↑ ↓ to choose · Enter to attach · Esc to close"}
-                </span>
-              )}
-              {select.isError ? (
-                <Button
-                  onClick={() =>
-                    select.variables !== undefined &&
-                    actions.pick(select.variables)
-                  }
-                  size="mail"
-                  variant="quiet"
-                >
-                  Retry attachment
-                </Button>
-              ) : null}
-            </div>
-          </Combobox.Popup>
-        </Combobox.Positioner>
-      </Combobox.Portal>
+              Attach Slack message
+            </Button>
+          )}
+          <Combobox.List>
+            {state.messages.map((message) => (
+              <MessageSearchResult
+                disabled={locked}
+                key={`${message.conversationId}:${message.messageId}`}
+                lookups={state.lookups}
+                message={message}
+              />
+            ))}
+          </Combobox.List>
+          <MessageSearchStatus state={state} />
+        </div>
+        <div
+          className="flex h-9 items-center gap-2 border-border-subtle border-t px-2 text-ink-faint text-xs"
+          role="status"
+        >
+          {select.isError ? (
+            <span role="alert">Couldn’t attach this message.</span>
+          ) : (
+            <span>
+              {select.isPending
+                ? "Attaching message…"
+                : "↑ ↓ to choose · Enter to attach · Esc to close"}
+            </span>
+          )}
+          {select.isError ? (
+            <Button
+              onClick={() =>
+                select.variables !== undefined && actions.pick(select.variables)
+              }
+              size="mail"
+              variant="quiet"
+            >
+              Retry attachment
+            </Button>
+          ) : null}
+        </div>
+      </ComboboxPopup>
     </Combobox.Root>
   );
 }

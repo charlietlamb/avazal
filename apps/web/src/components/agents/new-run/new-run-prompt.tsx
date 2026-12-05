@@ -1,4 +1,5 @@
 import type { RunView } from "@avazal/schema/agents/runs/run";
+import { Textarea } from "@avazal/ui/components/inputs/textarea";
 import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
 import { useCallback, useState } from "react";
@@ -7,7 +8,6 @@ import { runPrompt } from "@/agents/run-prompt";
 import { useNewRun } from "@/agents/use-new-run";
 import type { RunContext } from "@/agents/use-run-context";
 import { useComposerDropzone } from "@/chat/composer/attachments/use-composer-dropzone";
-import { PROMPT_INPUT } from "@/components/agents/composer/prompt-card";
 import { RouteNoticeBar } from "@/components/agents/composer/route-notice-bar";
 import { NewRunCaptain } from "@/components/agents/new-run/new-run-captain";
 import { NewRunImages } from "@/components/agents/new-run/new-run-images";
@@ -78,11 +78,10 @@ export function NewRunPrompt({
       )}
       <form.Field name="prompt">
         {(field) => (
-          <textarea
+          <Textarea
             aria-label="Prompt"
             className={cn(
-              PROMPT_INPUT,
-              "max-h-80 min-h-20 px-4 text-title leading-5.5 placeholder:text-ink-muted",
+              "max-h-80 min-h-20 px-4 text-ink text-title leading-5.5 placeholder:text-ink-muted",
               context === undefined ? "pt-3.5" : "pt-2"
             )}
             id="prompt"
@@ -111,6 +110,7 @@ export function NewRunPrompt({
             }
             ref={focusOnMount}
             value={field.state.value}
+            variant="composer"
           />
         )}
       </form.Field>
