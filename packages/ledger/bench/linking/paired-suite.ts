@@ -1,4 +1,5 @@
 import { threadRootOf } from "../../src/links/structural";
+import { devGold } from "./corpora/synthetic/dev-adjudication";
 import { makeRegressionCorpus } from "./corpora/synthetic/regression";
 import { makeScenarioCorpus } from "./corpora/synthetic/scenarios";
 import type { ScenarioSplit } from "./corpora/synthetic/scenarios-draft";
@@ -25,10 +26,32 @@ export const pairedWorld = (split: ScenarioSplit, scenarios: Corpus) => {
         : [];
     })
   );
+  const dev = split === "dev";
+  const promoted = dev
+    ? devGold.promoted.flatMap(({ from, to, rel, reason }) => {
+        const event = scenarios.events.find(
+          ({ input }) => input.subject === from
+        );
+        const item = scenarios.workItems.find(({ subjects }) =>
+          subjects.includes(from)
+        );
+        return event && item
+          ? [
+              {
+                from: event.input.idempotencyKey,
+                to,
+                rel,
+                evidence: reason,
+                workItem: item.id,
+              },
+            ]
+          : [];
+      })
+    : [];
   const world = worldOf({
     ...scenarios,
     events: [...regression.events, ...scenarios.events],
-    links: [...regression.links, ...scenarios.links],
+    links: [...regression.links, ...scenarios.links, ...promoted],
     shared: [...regression.shared, ...scenarios.shared],
     people: [...regression.people, ...scenarios.people],
     workItems: [
@@ -48,12 +71,15 @@ export const pairedWorld = (split: ScenarioSplit, scenarios: Corpus) => {
   );
   const links = world.truth.links
     .filter(
-      ({ fromSubject, cls }) =>
+      ({ fromSubject, cls, to }) =>
+        (!dev || devGold.keeps(fromSubject, to)) &&
         !(
           regressionOrgs.has(
             world.inputs.find(({ subject }) => subject === fromSubject)
               ?.organizationId ?? ""
-          ) && cls === "pr→pr"
+          ) &&
+          cls === "pr→pr" &&
+          !(dev && devGold.requires(fromSubject, to))
         )
     )
     .map((link) => ({ ...link, source: link.fromSubject }));
@@ -69,6 +95,9 @@ export const pairedWorld = (split: ScenarioSplit, scenarios: Corpus) => {
         links,
         edge: (source: string, rel: string, target: string) =>
           edges.has(edgeKey(source, rel, target)),
+        ...(dev
+          ? { neutral: devGold.neutral, workOnly: devGold.workOnly }
+          : {}),
       },
     },
   };

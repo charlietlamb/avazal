@@ -5,7 +5,6 @@ import type { LinkDecision } from "../arena/contract";
 import { ARENA_RESULTS } from "../arena/jev";
 import { type ArenaRow, scoreArena } from "../arena/score";
 import { arenaTier } from "../arena/tiers";
-import { adjudicate } from "./adjudicate";
 
 interface StoredRow {
   readonly decisions: readonly LinkDecision[];
@@ -28,10 +27,6 @@ const RUN = /^stepback\.(.+)-L1-dev-live-r(\d)-/u;
 
 const arena = await arenaTier("L1", "dev");
 const focalById = new Map(arena.focals.map((focal) => [focal.id, focal]));
-const views = {
-  raw: arena.world,
-  adjudicated: adjudicate(arena.world),
-} as const;
 
 const rowsOf = (stored: Stored, decide: Decide) =>
   stored.rows.flatMap((row): ArenaRow[] => {
@@ -98,14 +93,10 @@ const metrics = (score: ReturnType<typeof scoreArena>, emitsWork: boolean) =>
     >
   >;
 
-const analyse = (
-  stored: Stored,
-  world: (typeof views)[keyof typeof views],
-  emitsWork: boolean
-) => {
+const analyse = (stored: Stored, emitsWork: boolean) => {
   const scoreWith = (decide: Decide) =>
     metrics(
-      scoreArena(world, arena.familyOf, rowsOf(stored, decide)),
+      scoreArena(arena.world, arena.familyOf, rowsOf(stored, decide)),
       emitsWork
     );
   const curve = (decide: Decide) =>
@@ -178,8 +169,7 @@ const runs = readdirSync(DIR)
       jevCalls: stored.score.jevCalls,
       costUsd: stored.score.costUsd,
       emitsWork,
-      raw: analyse(stored, views.raw, emitsWork),
-      adjudicated: analyse(stored, views.adjudicated, emitsWork),
+      ...analyse(stored, emitsWork),
     };
   })
   .sort((a, b) => a.arm.localeCompare(b.arm) || a.repeat - b.repeat);
@@ -190,15 +180,12 @@ writeFileSync(
 );
 const pct = (value: number | null) =>
   value === null ? "  -" : (value * 100).toFixed(0).padStart(3);
-for (const run of runs) {
-  const line = (view: "raw" | "adjudicated") => {
-    const { policy, coverage } = run[view];
-    return LEVELS.map(
-      (level) =>
-        `${level} ${pct(policy.all[level].precision)}/${pct(policy.all[level].recall)} free ${pct(policy["id-free"][level].precision)}/${pct(policy["id-free"][level].recall)} id ${pct(policy["id-bearing"][level].precision)}/${pct(policy["id-bearing"][level].recall)} @95 ${pct(coverage[`all.${level}`]?.[0.95]?.recall ?? 0)}`
-    ).join(" | ");
-  };
+for (const { arm, repeat, failed, failedCalls, policy, coverage } of runs) {
+  const line = LEVELS.map(
+    (level) =>
+      `${level} ${pct(policy.all[level].precision)}/${pct(policy.all[level].recall)} free ${pct(policy["id-free"][level].precision)}/${pct(policy["id-free"][level].recall)} id ${pct(policy["id-bearing"][level].precision)}/${pct(policy["id-bearing"][level].recall)} @95 ${pct(coverage[`all.${level}`]?.[0.95]?.recall ?? 0)}`
+  ).join(" | ");
   process.stdout.write(
-    `${run.arm.padEnd(24)} r${run.repeat} failed ${run.failed}/${run.failedCalls}\n  raw ${line("raw")}\n  adj ${line("adjudicated")}\n`
+    `${arm.padEnd(24)} r${repeat} failed ${failed}/${failedCalls}\n  ${line}\n`
   );
 }
