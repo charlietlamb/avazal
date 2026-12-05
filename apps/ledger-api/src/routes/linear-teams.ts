@@ -5,7 +5,7 @@ import {
   refusal,
 } from "@avazal/ledger/intake/door-route";
 import {
-  chooseLinearTeam,
+  chooseLinearTeams,
   linearTeams,
 } from "@avazal/ledger/sources/linear/install/linear-teams";
 import {
@@ -17,17 +17,16 @@ import { Effect, Option, Schema } from "effect";
 import { asAdmin, asWriter } from "./ledger-writer";
 
 const LINEAR_TEAMS_LIST_PATH = "/v1/sources.linear.teams.list";
-const LINEAR_TEAMS_SET_PATH = "/v1/sources.linear.teams.set";
+const LINEAR_TEAMS_SAVE_PATH = "/v1/sources.linear.teams.save";
 
 export const LinearOrganizationId = Schema.String.pipe(
   Schema.pattern(/^[0-9a-f-]{36}$/)
 );
 
 const ListBody = Schema.Struct({ organizationId: LinearOrganizationId });
-const SetBody = Schema.Struct({
+const SaveBody = Schema.Struct({
   organizationId: LinearOrganizationId,
-  team: Schema.String.pipe(Schema.minLength(1), Schema.maxLength(64)),
-  selected: Schema.Boolean,
+  teamIds: Schema.Array(Schema.String).pipe(Schema.maxItems(250)),
 });
 
 const notFound = refusal(404, { error: "not_found" });
@@ -66,13 +65,13 @@ export const linearTeamRoutes = (db: typeof LedgerDatabase.Service) => {
     }).pipe(refusals)
   );
 
-  const set = asAdmin((caller) =>
+  const save = asAdmin((caller) =>
     Effect.gen(function* () {
       if (caller.credential !== "session") {
         return refusal(403, { error: "session_admin_required" });
       }
-      const choice = yield* HttpServerRequest.schemaBodyJson(SetBody);
-      const chosen = yield* chooseLinearTeam(
+      const choice = yield* HttpServerRequest.schemaBodyJson(SaveBody);
+      const chosen = yield* chooseLinearTeams(
         db,
         { orgId: caller.orgId, userId: caller.principal },
         choice
@@ -83,6 +82,6 @@ export const linearTeamRoutes = (db: typeof LedgerDatabase.Service) => {
 
   return HttpRouter.empty.pipe(
     HttpRouter.post(LINEAR_TEAMS_LIST_PATH, list),
-    HttpRouter.post(LINEAR_TEAMS_SET_PATH, set)
+    HttpRouter.post(LINEAR_TEAMS_SAVE_PATH, save)
   );
 };

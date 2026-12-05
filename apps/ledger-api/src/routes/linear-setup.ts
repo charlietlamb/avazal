@@ -96,7 +96,7 @@ export const linearBrowserRoutes = (
       );
       return redirect(
         new URL(
-          `/sources/linear/${encodeURIComponent(organization.id)}`,
+          `/sources?${new URLSearchParams({ linear: "connected", organization: organization.id })}`,
           siteOrigin
         ).href
       );

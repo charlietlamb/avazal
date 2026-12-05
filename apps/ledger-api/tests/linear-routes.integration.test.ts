@@ -163,7 +163,9 @@ it.live(Harness, 120_000)("Ledger Linear connector", (test) => {
           expect(
             (yield* navigate(`${setup.pathname}${setup.search}`, org.cookie))
               .location
-          ).toBe(`https://www.avazal.com/sources/linear/${ORGANIZATION}`);
+          ).toBe(
+            `https://www.avazal.com/sources?linear=connected&organization=${ORGANIZATION}`
+          );
 
           expect(yield* status()).toEqual({
             configured: true,
@@ -239,17 +241,15 @@ it.live(Harness, 120_000)("Ledger Linear connector", (test) => {
               .status
           ).toBe(202);
           expect(yield* deliveries()).toHaveLength(0);
-          const choose = (team: string, selected = true, cookie = org.cookie) =>
+          const choose = (teamIds: string[], cookie = org.cookie) =>
             send(
-              "/v1/sources.linear.teams.set",
-              json({ organizationId: ORGANIZATION, team, selected }),
+              "/v1/sources.linear.teams.save",
+              json({ organizationId: ORGANIZATION, teamIds }),
               cookie
             );
-          expect((yield* choose(ENG, true, member.cookie)).status).toBe(403);
-          expect((yield* choose("team-unknown")).status).toBe(404);
-          expect((yield* choose(OPS)).status).toBe(204);
-          expect((yield* choose(OPS, false)).status).toBe(204);
-          expect((yield* choose(ENG)).status).toBe(204);
+          expect((yield* choose([ENG], member.cookie)).status).toBe(403);
+          expect((yield* choose([OPS])).status).toBe(204);
+          expect((yield* choose([ENG, "team-unknown"])).status).toBe(204);
           expect(
             (yield* teams()).body.items.map(
               (team: { selected: boolean }) => team.selected
