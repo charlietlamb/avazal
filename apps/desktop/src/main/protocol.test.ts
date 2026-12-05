@@ -3,6 +3,7 @@ import { FastCheck } from "effect";
 import {
   apiCacheControl,
   contentSecurityPolicy,
+  devTarget,
   isApiPath,
   isBundleAsset,
   resolveAsset,
@@ -80,6 +81,23 @@ describe("app protocol", () => {
     expect(csp).toContain("'wasm-unsafe-eval'");
     expect(csp).not.toContain("'unsafe-eval'");
     expect(csp).not.toContain("localhost");
+  });
+
+  test("the dev proxy never leaves the dev server's origin", () => {
+    const dev = "http://localhost:3007";
+    for (const path of [
+      "//evil.example",
+      "/\\evil.example",
+      "/x/..//evil.example",
+      "/x/../\\evil.example",
+      "/%2F%2Fevil.example",
+      "/%5Cevil.example",
+    ]) {
+      expect(new URL(devTarget(dev, `app://avazal${path}`)).origin).toBe(dev);
+    }
+    expect(devTarget(dev, "app://avazal/oauth/ledger?a=1")).toBe(
+      `${dev}/oauth/ledger?a=1`
+    );
   });
 
   test("dev CSP adds the Vite origin and its websocket", () => {

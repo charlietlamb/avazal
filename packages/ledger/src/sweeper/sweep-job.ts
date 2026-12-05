@@ -1,0 +1,35 @@
+import { Schema } from "effect";
+import { DELIVERY_CHANNEL } from "../intake/store/delivery-repository";
+import { OrganizationId } from "../schema/ids";
+
+export const SweepTable = Schema.Literal(
+  "deliveries",
+  "link_jobs",
+  "match_queue"
+);
+export type SweepTable = typeof SweepTable.Type;
+
+export const SweepJob = Schema.Struct({
+  orgId: OrganizationId,
+  table: SweepTable,
+});
+export type SweepJob = typeof SweepJob.Type;
+
+export const sweepTables = {
+  deliveries: { channel: DELIVERY_CHANNEL, due: "received_at", reasoned: true },
+  link_jobs: { channel: "ledger_link_jobs", due: "due_at", reasoned: false },
+  match_queue: {
+    channel: "ledger_match_queue",
+    due: "due_at",
+    reasoned: false,
+  },
+} as const satisfies Record<
+  SweepTable,
+  {
+    readonly channel: string;
+    readonly due: string;
+    readonly reasoned: boolean;
+  }
+>;
+
+export const sweepTableNames = SweepTable.literals;

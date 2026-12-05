@@ -7,6 +7,7 @@ SECRETS_PREFIX="${SECRETS_PREFIX:-avazal/server/core}"
 DATA_KEY_ALIAS="${DATA_KEY_ALIAS:-alias/avazal-data}"
 API_URL="${API_URL:-https://api.avazal.com}"
 PLATFORM="${PLATFORM:-linux/amd64}"
+DOCKERFILE="${DOCKERFILE:-apps/server/Dockerfile}"
 SKIP_BUILD="${SKIP_BUILD:-0}"
 SKIP_MIGRATE="${SKIP_MIGRATE:-0}"
 ROLLBACK_ON_FAILURE="${ROLLBACK_ON_FAILURE:-1}"
@@ -69,7 +70,7 @@ build_and_push() {
   fi
   aws_ ecr get-login-password | docker login --username AWS --password-stdin "$registry" >/dev/null
   docker build --platform "$PLATFORM" --build-arg BUILD_REVISION="$tag" \
-    -f "$ROOT/apps/server/Dockerfile" -t "$image" "$ROOT"
+    -f "$ROOT/$DOCKERFILE" -t "$image" "$ROOT"
   docker push "$image"
 }
 
@@ -167,7 +168,7 @@ server_secrets() {
 }
 
 start_command() {
-  git -C "$ROOT" show "$1:apps/server/Dockerfile" 2>/dev/null \
+  git -C "$ROOT" show "$1:$DOCKERFILE" 2>/dev/null \
     | sed -n 's/^CMD //p' | tail -n 1 | jq -r 'join(" ")' 2>/dev/null
 }
 
@@ -185,7 +186,7 @@ with_image() {
 update_service() {
   local arn="$1" image="$2" data_key="$3" start source
   start="$(start_command "${image##*:}")" || start=""
-  [ -n "$start" ] || log "no CMD in apps/server/Dockerfile at ${image##*:}; keeping the service's start command"
+  [ -n "$start" ] || log "no CMD in $DOCKERFILE at ${image##*:}; keeping the service's start command"
   source="$(aws_ apprunner describe-service --service-arn "$arn" --query Service.SourceConfiguration --output json \
     | with_image "$image" "$data_key" "$(server_secrets)" "$start")"
   aws_ apprunner update-service --service-arn "$arn" --source-configuration "$source" \

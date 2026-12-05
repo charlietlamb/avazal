@@ -12,6 +12,8 @@ import type { NewSource } from "../../src/intake/store/source-record";
 import type { Mapping } from "../../src/sources/generic/mapping";
 import { SourceAdaptersLive } from "../../src/sources/source-adapters";
 import { EventStoreLive } from "../../src/store/event-store-live";
+import { DeadLettersLive } from "../../src/sweeper/dead-letters";
+import { SweeperLive } from "../../src/sweeper/sweeper";
 import { withStore } from "./test-store";
 
 const SECRET = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw";
@@ -21,7 +23,13 @@ const IntakeStoreAndLimits = IntakeStoreLive.pipe(
 );
 
 export const intakeLayer = withStore(
-  Layer.mergeAll(DoorLive, MapJobLive, EventsWriteLive).pipe(
+  Layer.mergeAll(
+    DoorLive,
+    MapJobLive,
+    EventsWriteLive,
+    SweeperLive,
+    DeadLettersLive
+  ).pipe(
     Layer.provideMerge(IntakeRateLive),
     Layer.provideMerge(IntakeStoreAndLimits),
     Layer.provideMerge(SourceAdaptersLive),

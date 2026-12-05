@@ -20,10 +20,10 @@ const leaseAt = (now: number) =>
     })
   );
 
-export const makeTriggerBacklog = <Job, E>(
+export const makeTriggerBacklog = <Job, E, StoreE = never>(
   queue: BacklogQueueShape<Job, E>,
-  store: BacklogStoreShape<Job>
-): TriggerBacklogShape<Job, E> => {
+  store: BacklogStoreShape<Job, StoreE>
+): TriggerBacklogShape<Job, E | StoreE> => {
   const send = (jobs: readonly Job[], lease?: BacklogLease) =>
     queue
       .enqueue(jobs)
