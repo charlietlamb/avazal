@@ -6,7 +6,9 @@ const OAuthAccess = Schema.Struct({
   scope: Schema.String,
   bot_user_id: Schema.String,
   app_id: Schema.String,
-  team: Schema.Struct({ id: Schema.String }),
+  team: Schema.optionalWith(Schema.Struct({ id: Schema.String }), {
+    nullable: true,
+  }),
   enterprise: Schema.optionalWith(Schema.Struct({ id: Schema.String }), {
     nullable: true,
   }),

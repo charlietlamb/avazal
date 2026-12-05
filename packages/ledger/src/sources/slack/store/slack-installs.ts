@@ -21,7 +21,6 @@ import {
   type InstallFields,
   type InstallRoute,
   type InstallRow,
-  markShredded,
   type RouteQuery,
   readInstall,
   readInstallByWorkspace,
@@ -48,6 +47,7 @@ export interface InstallInput extends Omit<InstallFields, "botToken"> {
 export interface DueShred {
   readonly orgId: string;
   readonly sourceId: string;
+  readonly disabledAt: Date;
 }
 
 export class SlackInstalls extends Context.Tag("@avazal/ledger/SlackInstalls")<
@@ -80,10 +80,6 @@ export class SlackInstalls extends Context.Tag("@avazal/ledger/SlackInstalls")<
     readonly dueShreds: (
       age: Duration.Duration
     ) => Effect.Effect<readonly DueShred[], StoreUnavailable>;
-    readonly markShredded: (
-      orgId: string,
-      sourceId: string
-    ) => Effect.Effect<void, StoreUnavailable>;
     readonly issueState: (
       orgId: string,
       adminId: string
@@ -197,14 +193,9 @@ export const SlackInstallsLive = Layer.effect(
           return rows.map((row) => ({
             orgId: row.org_id,
             sourceId: row.source_id,
+            disabledAt: row.disabled_at,
           }));
         }).pipe(Effect.withSpan("SlackInstalls.dueShreds")),
-
-      markShredded: (orgId, sourceId) =>
-        Effect.flatMap(now, (at) => markShredded(db, orgId, sourceId, at)).pipe(
-          Effect.asVoid,
-          Effect.withSpan("SlackInstalls.markShredded")
-        ),
 
       issueState: (orgId, adminId) =>
         Effect.gen(function* () {

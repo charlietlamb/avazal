@@ -218,6 +218,40 @@ it.live(slackLayer)("slack install and door", (test) => {
   );
 
   test.effect(
+    "An org-wide Enterprise Grid install with no team is keyed on the enterprise and routes its events",
+    () =>
+      Effect.gen(function* () {
+        const enterprise = uniqueId("E");
+        const org = `org_slack_orgwide_${RUN}`;
+        const grid = yield* installWorkspace(org, {
+          enterpriseId: enterprise,
+          isEnterpriseInstall: true,
+          orgWide: true,
+        });
+        const [install] = yield* rows<{
+          workspace_key: string;
+          team_id: string;
+        }>(
+          sql`select workspace_key, team_id from ledger.slack_installs where org_id = ${org}`
+        );
+        expect(install).toEqual({
+          workspace_key: enterprise,
+          team_id: enterprise,
+        });
+        yield* chooseChannel(grid, "CORGWIDE");
+        const at = yield* nowMillis;
+        const posted = yield* deliver(
+          grid,
+          message("CORGWIDE", slackTs(at, 1), "org wide"),
+          { nowMillis: at }
+        );
+        yield* drain;
+        expect(posted).toEqual({ _tag: "ack", outcome: "accepted" });
+        expect((yield* eventRows(org)).length).toBe(1);
+      })
+  );
+
+  test.effect(
     "Enterprise routing finds the source by enterprise_id and team_id",
     () =>
       Effect.gen(function* () {

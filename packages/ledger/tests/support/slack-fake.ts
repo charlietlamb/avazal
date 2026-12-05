@@ -14,7 +14,7 @@ interface FakeGrant {
   readonly botUserId: string;
   readonly enterpriseId?: string;
   readonly isEnterpriseInstall?: boolean;
-  readonly teamId: string;
+  readonly teamId?: string;
   readonly token: string;
 }
 
@@ -65,7 +65,7 @@ const answer = (fake: FakeSlack, call: Call): Reply => {
               "channels:read,channels:history,channels:join,chat:write,users:read,users:read.email",
             bot_user_id: grant.botUserId,
             app_id: grant.appId,
-            team: { id: grant.teamId },
+            team: grant.teamId === undefined ? null : { id: grant.teamId },
             enterprise:
               grant.enterpriseId === undefined
                 ? null

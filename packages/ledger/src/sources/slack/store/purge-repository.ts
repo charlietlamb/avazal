@@ -97,6 +97,34 @@ export const shredChannel = (
     })
   );
 
+const lockSource = (tx: LedgerTx, orgId: string, sourceId: string) =>
+  tx.execute(
+    sql`select 1 from ledger.sources where org_id = ${orgId} and id = ${sourceId} for update`
+  );
+
+const eraseLockedSource = async (
+  tx: LedgerTx,
+  orgId: string,
+  sourceId: string,
+  at: Date
+) => {
+  const generation = await sourceGeneration(tx, orgId, sourceId);
+  if (generation === undefined) {
+    return;
+  }
+  await tombstone(tx, {
+    orgId,
+    sourceId,
+    scope: "source",
+    key: sourceId,
+    generation,
+    at,
+  });
+  await tx.execute(
+    sql`update ledger.sources set enabled = false, generation = ${generation + 1} where org_id = ${orgId} and id = ${sourceId}`
+  );
+};
+
 export const eraseSource = (
   db: LedgerDb,
   orgId: string,
@@ -105,24 +133,31 @@ export const eraseSource = (
 ) =>
   storeCall(() =>
     db.transaction(async (tx) => {
-      await tx.execute(
-        sql`select 1 from ledger.sources where org_id = ${orgId} and id = ${sourceId} for update`
-      );
-      const generation = await sourceGeneration(tx, orgId, sourceId);
-      if (generation === undefined) {
-        return;
+      await lockSource(tx, orgId, sourceId);
+      await eraseLockedSource(tx, orgId, sourceId, at);
+    })
+  );
+
+export const eraseUninstalled = (
+  db: LedgerDb,
+  orgId: string,
+  sourceId: string,
+  disabledAt: Date,
+  at: Date
+) =>
+  storeCall(() =>
+    db.transaction(async (tx) => {
+      await lockSource(tx, orgId, sourceId);
+      const { rows } = await tx.execute(sql`
+        update ledger.slack_installs set shredded_at = ${at}
+        where org_id = ${orgId} and source_id = ${sourceId}
+          and disabled_at = ${disabledAt} and shredded_at is null
+        returning source_id`);
+      if (rows.length === 0) {
+        return false;
       }
-      await tombstone(tx, {
-        orgId,
-        sourceId,
-        scope: "source",
-        key: sourceId,
-        generation,
-        at,
-      });
-      await tx.execute(
-        sql`update ledger.sources set enabled = false, generation = ${generation + 1} where org_id = ${orgId} and id = ${sourceId}`
-      );
+      await eraseLockedSource(tx, orgId, sourceId, at);
+      return true;
     })
   );
 

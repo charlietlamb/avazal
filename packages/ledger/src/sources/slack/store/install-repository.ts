@@ -110,26 +110,15 @@ export const upsertInstall = (
 const DueShred = Schema.Struct({
   org_id: OrganizationId,
   source_id: SourceId,
+  disabled_at: Stamp,
 });
 
 export const dueShreds = (db: LedgerDb, cutoff: Date) =>
   select(
     db,
     DueShred,
-    sql`select org_id, source_id from ledger.slack_installs
+    sql`select org_id, source_id, disabled_at from ledger.slack_installs
       where disabled_at is not null and disabled_at <= ${cutoff} and shredded_at is null`
-  );
-
-export const markShredded = (
-  db: LedgerDb,
-  orgId: string,
-  sourceId: string,
-  at: Date
-) =>
-  storeCall(() =>
-    db.execute(
-      sql`update ledger.slack_installs set shredded_at = ${at} where org_id = ${orgId} and source_id = ${sourceId}`
-    )
   );
 
 export const disableInstall = (

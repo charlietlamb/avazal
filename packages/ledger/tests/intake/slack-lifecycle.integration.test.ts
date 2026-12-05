@@ -1,10 +1,11 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
-import { Effect, TestClock, TestContext } from "effect";
+import { Duration, Effect, TestClock, TestContext } from "effect";
 import { UninstallSweep } from "../../src/sources/slack/lifecycle/uninstall-sweep";
 import { WipeJobs } from "../../src/sources/slack/purge/wipe-jobs";
 import { SlackInstalls } from "../../src/sources/slack/store/slack-installs";
+import { SlackPurgeStore } from "../../src/sources/slack/store/slack-purge-store";
 import { nowMillis } from "../support/test-intake";
 import {
   channelRow,
@@ -313,6 +314,48 @@ it.live(slackLayer)("slack channel lifecycle", (test) => {
             sql`select scope from ledger.erasures where org_id = ${org}`
           )
         ).toEqual([{ scope: "source" }]);
+      }).pipe(Effect.provide(TestContext.TestContext))
+  );
+
+  test.effect(
+    "An uninstall sweep selected before a reinstall erases nothing",
+    () =>
+      Effect.gen(function* () {
+        yield* TestClock.setTime(Date.now());
+        const installs = yield* SlackInstalls;
+        const purge = yield* SlackPurgeStore;
+        const { org, workspace } = yield* setup("sweepfence", "CFENCE");
+        yield* TestClock.adjust("1 minute");
+        const at = yield* nowMillis;
+        yield* post(workspace, at, message("CFENCE", slackTs(at, 1), "kept"));
+        yield* deliver(
+          workspace,
+          { type: "app_uninstalled" },
+          { nowMillis: at }
+        );
+        yield* TestClock.adjust("31 days");
+        const due = yield* installs.dueShreds(Duration.days(30));
+        const selected = due.find(({ orgId }) => orgId === org);
+        expect(selected?.sourceId).toBe(workspace.sourceId);
+
+        yield* installWorkspace(org, { teamId: workspace.teamId });
+        const erased = yield* purge.eraseUninstalled(
+          org,
+          workspace.sourceId,
+          selected?.disabledAt ?? new Date(0)
+        );
+        yield* wipe;
+
+        expect(erased).toBe(false);
+        expect(yield* readableCount(org)).toBe(1);
+        expect(
+          yield* rows(sql`select 1 from ledger.erasures where org_id = ${org}`)
+        ).toEqual([]);
+        expect(
+          yield* rows<{ disabled_at: Date | null; shredded_at: Date | null }>(
+            sql`select disabled_at, shredded_at from ledger.slack_installs where org_id = ${org}`
+          )
+        ).toEqual([{ disabled_at: null, shredded_at: null }]);
       }).pipe(Effect.provide(TestContext.TestContext))
   );
 
