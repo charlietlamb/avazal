@@ -1,6 +1,6 @@
 import type { Source } from "@/ledger/api/contract/source";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
-import { SlackChannels } from "@/ledger/features/sources/slack-channels";
+import { SlackScope } from "@/ledger/features/sources/slack-scope";
 import { SOURCE_KIND_LABEL } from "@/ledger/features/sources/source-kind-label";
 import { WebhookSourceDetails } from "@/ledger/features/sources/webhook-source-details";
 
@@ -17,7 +17,7 @@ export function SourceOverview({ source }: { readonly source: Source }) {
         {source.name}
       </h2>
       {source.kind === "slack" ? (
-        <SlackChannels sourceId={source.id} />
+        <SlackScope sourceId={source.id} />
       ) : (
         <WebhookSourceDetails source={source} />
       )}

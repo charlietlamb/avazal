@@ -1,6 +1,10 @@
-import { infiniteQueryOptions, mutationOptions } from "@tanstack/react-query";
+import { mutationOptions, queryOptions } from "@tanstack/react-query";
 import { Schema } from "effect";
-import { SlackChannelPage, SlackStart } from "@/ledger/api/contract/slack";
+import {
+  type SlackChannel,
+  SlackChannelPage,
+  SlackStart,
+} from "@/ledger/api/contract/slack";
 import { showsSampleData } from "@/ledger/api/ledger";
 
 const slackKey = ["ledger", "slack"] as const;
@@ -26,29 +30,44 @@ async function postSlack(
 export const startSlack = async () =>
   Schema.decodeUnknownSync(SlackStart)(await postSlack("slack/start", {}));
 
+async function listChannels(sourceId: string, signal: AbortSignal) {
+  const items: SlackChannel[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = Schema.decodeUnknownSync(SlackChannelPage)(
+      await postSlack(
+        "sources.slack.channels.list",
+        { sourceId, cursor },
+        signal
+      )
+    );
+    items.push(...page.items);
+    cursor = page.nextCursor;
+  } while (cursor !== undefined);
+  return { items };
+}
+
 export const slackChannelsOptions = (sourceId: string) =>
-  infiniteQueryOptions({
+  queryOptions({
     queryKey: [...slackKey, "channels", sourceId],
-    queryFn: async ({ pageParam, signal }) =>
-      showsSampleData
-        ? { items: [] }
-        : Schema.decodeUnknownSync(SlackChannelPage)(
-            await postSlack(
-              "sources.slack.channels.list",
-              { sourceId, cursor: pageParam },
-              signal
-            )
-          ),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (page) => page.nextCursor,
+    queryFn: ({ signal }) =>
+      showsSampleData ? { items: [] } : listChannels(sourceId, signal),
   });
+
+export interface SlackChannelChoice {
+  readonly channel: string;
+  readonly name: string;
+  readonly selected: boolean;
+}
 
 export const setSlackChannelMutation = (sourceId: string) =>
   mutationOptions({
-    mutationFn: async (input: {
-      readonly channel: string;
-      readonly selected: boolean;
-    }) => {
-      await postSlack("sources.slack.channels.set", { sourceId, ...input });
+    mutationKey: [...slackKey, "channels", sourceId, "set"],
+    mutationFn: async ({ channel, selected }: SlackChannelChoice) => {
+      await postSlack("sources.slack.channels.set", {
+        sourceId,
+        channel,
+        selected,
+      });
     },
   });

@@ -53,8 +53,10 @@ export const openSecrets = (
     Effect.orDie
   );
 
-const RECEIVED = sql`exists(select 1 from ledger.deliveries d
-  where d.org_id = ledger.sources.org_id and d.source_id = ledger.sources.id)`;
+const RECEIVED = sql`(exists(select 1 from ledger.deliveries d
+  where d.org_id = ledger.sources.org_id and d.source_id = ledger.sources.id)
+  or exists(select 1 from ledger.source_targets t
+  where t.org_id = ledger.sources.org_id and t.source_id = ledger.sources.id and t.state = 'recording'))`;
 
 export const publicSource = sql`kind = any(${textArray(SourceKind.literals)})`;
 

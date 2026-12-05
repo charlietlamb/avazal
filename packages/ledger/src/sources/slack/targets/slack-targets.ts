@@ -14,7 +14,6 @@ import { EventStore } from "../../../store/event-store";
 import { SlackApi, type SlackFailure } from "../api/slack-api";
 import { SlackLimits } from "../api/slack-budget";
 import {
-  chatPostMessage,
   conversationsInfo,
   conversationsJoin,
   conversationsList,
@@ -162,26 +161,6 @@ export const SlackTargetsLive = Layer.effect(
         yield* events.append(OrganizationId.make(orgId), request);
       });
 
-    const notice = (
-      orgId: string,
-      sourceId: string,
-      token: Parameters<typeof chatPostMessage>[1],
-      channel: string,
-      text: string
-    ) =>
-      guarded(
-        orgId,
-        sourceId,
-        channel,
-        chatPostMessage(sourceId, token, channel, text)
-      ).pipe(
-        Effect.catchAll((failure) =>
-          Effect.logWarning("notice not posted").pipe(
-            Effect.annotateLogs({ code: failure._tag })
-          )
-        )
-      );
-
     const authorize = (
       install: { readonly members_may_choose: boolean },
       actor: Actor
@@ -273,13 +252,6 @@ export const SlackTargetsLive = Layer.effect(
           if (generation === undefined) {
             return;
           }
-          yield* notice(
-            orgId,
-            sourceId,
-            token,
-            channel,
-            `Recording this channel to Avazal, turned on by ${actor.label}`
-          );
           yield* record(orgId, sourceId, "added", actor, {
             channel,
             generation,
@@ -302,13 +274,12 @@ export const SlackTargetsLive = Layer.effect(
 
       deselect: (orgId, sourceId, actor, channel) =>
         Effect.gen(function* () {
-          const { install, token } = yield* connection(orgId, sourceId);
+          const { install } = yield* connection(orgId, sourceId);
           yield* authorize(install, actor);
           const generation = yield* store.deselect(orgId, sourceId, channel);
           if (generation === undefined) {
             return;
           }
-          yield* notice(orgId, sourceId, token, channel, "Recording stopped");
           yield* record(orgId, sourceId, "removed", actor, {
             channel,
             generation,
