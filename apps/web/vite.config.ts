@@ -12,6 +12,7 @@ import { defineConfig } from "vite";
 import { compilerCache } from "./scripts/compiler-cache";
 import { crawlerRewrites } from "./scripts/crawler-rewrite";
 import { previewAuth } from "./scripts/preview-auth";
+import { LEDGER_PATH } from "./src/oauth/ledger-auth-path";
 
 const desktop = process.env.AVAZAL_TARGET === "desktop";
 const port = Number(process.env.PORT ?? 3005);
@@ -25,13 +26,17 @@ const apiOrigin = process.env.AUTH_SERVER_URL ?? "";
 const API_PREFIXES = ["/v1", "/api"];
 const proxiesApi = !desktop && apiOrigin.startsWith("https://");
 const apiRewrites = proxiesApi
-  ? Object.fromEntries(
-      API_PREFIXES.map((prefix) => [
-        `${prefix}/**`,
-        { proxy: { to: `${new URL(prefix, apiOrigin).href}/**` } },
-      ])
-    )
+  ? {
+      ...Object.fromEntries(
+        API_PREFIXES.map((prefix) => [
+          `${prefix}/**`,
+          { proxy: { to: `${new URL(prefix, apiOrigin).href}/**` } },
+        ])
+      ),
+      [`${LEDGER_PATH}/**`]: { proxy: false as const },
+    }
   : {};
+const ledgerRoute = { src: `^${LEDGER_PATH}/` };
 
 const HANDOFF_MODULES = [
   "./src/routes/__root.tsx",
@@ -81,7 +86,10 @@ export default defineConfig(({ command }) => ({
       ...(proxiesApi
         ? {
             vercel: {
-              config: { version: 3, routes: crawlerRewrites(apiOrigin) },
+              config: {
+                version: 3,
+                routes: [ledgerRoute, ...crawlerRewrites(apiOrigin)],
+              },
             },
           }
         : {}),
