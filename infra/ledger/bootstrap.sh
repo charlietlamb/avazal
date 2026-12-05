@@ -41,8 +41,7 @@ random_secret() {
 }
 
 server_auth_secret() {
-  aws_ ssm get-parameter --name "/${SERVER_SECRETS_PREFIX}/BETTER_AUTH_SECRET" --with-decryption \
-    --query Parameter.Value --output text | tr -d '\n'
+  SECRETS_PREFIX="$SERVER_SECRETS_PREFIX" secret_value BETTER_AUTH_SECRET | tr -d '\n'
 }
 
 ensure_repository() {
