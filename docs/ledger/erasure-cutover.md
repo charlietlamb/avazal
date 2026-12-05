@@ -15,13 +15,17 @@ migration until the service has been quiesced.
    Runner updates are queued or running. Notify other operators and freeze
    manual deploys except for the cutover owner. Before starting, agree on
    controls that prevent pre-0012 images from being deployed after the window:
-   use only a controlled deploy path that rejects an older journal and prevent
-   use of old checkouts, direct updates and schema-check bypasses by normal
-   deploy operators. The old deploy script does not reject a database ahead of
-   its journal; changing the script on main alone does not protect old
-   checkouts. Keep ordinary deploys frozen until those controls are in place.
+   use only a controlled deploy path that keeps the checkout and image
+   revision matched. The server deploy script and workflow from #1333 onward
+   reject a checkout with fewer journal entries than the database, even with
+   `SKIP_MIGRATE=1` ("the database is ahead of the image"). They check the
+   checkout's journal, not the contents of a separately tagged image. Older
+   checkouts and direct App Runner updates bypass the guard. Keep ordinary
+   deploys frozen until normal deploy operators cannot use those bypasses or
+   supply mismatched image revisions.
    Save the App Runner source configuration, pin and prebuild the release
-   image, and confirm the recovery point. Install release dependencies with
+   image from a commit containing both 0012 and the #1333 guard, and confirm
+   the recovery point. Install release dependencies with
    `bun install --frozen-lockfile` and verify there are no pending Workspace
    migrations; otherwise plan those separately before this cutover. Prepare
    and rehearse a maintenance image on port 3003 that returns 200 at
