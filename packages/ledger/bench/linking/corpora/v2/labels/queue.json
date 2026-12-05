@@ -1,0 +1,832 @@
+[
+ {
+  "focal": "linear-AVZ-101-created",
+  "stratum": "ticket",
+  "at": "2026-10-21T16:40:00.000Z",
+  "subject": "linear:AVZ-101",
+  "title": "Calendar webhook errors for disconnected accounts",
+  "text": "logs full of calendar push notifications for accounts that disconnected, some return 500.\nshould be ignored quietly.",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/62",
+     "rel": "refs"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: none  (new ticket for new work)"
+ },
+ {
+  "focal": "linear-AVZ-102-created",
+  "stratum": "ticket",
+  "at": "2026-10-22T09:30:00.000Z",
+  "subject": "linear:AVZ-102",
+  "title": "All-day events land on the wrong day in week view",
+  "text": "customer in LA: all day thing on tuesday shows on monday.\nscreenshot in #bugs",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/67",
+     "rel": "refs"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: none  (new ticket for new work)"
+ },
+ {
+  "focal": "linear-AVZ-103-created",
+  "stratum": "ticket",
+  "at": "2026-10-22T11:10:00.000Z",
+  "subject": "linear:AVZ-103",
+  "title": "Draft times strip keeps offering a slot after it's booked",
+  "text": "accepted an invite for one of the offered times and the strip still offered that slot, no warning.",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/68",
+     "rel": "refs"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: none  (new ticket for new work)"
+ },
+ {
+  "focal": "slack-1792515300.000016",
+  "stratum": "chat-free",
+  "at": "2026-10-20T16:55:00.000Z",
+  "subject": "slack:TAVZ/CPRD/1792515300.000016",
+  "title": "#product · reply",
+  "text": "yes, should sit on top",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "linear:SC-7",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: link linear:SC-7 linear:SC-6 (sits on top of suggest endpoint)"
+ },
+ {
+  "focal": "slack-1792587000.000040",
+  "stratum": "chat-free",
+  "at": "2026-10-21T12:50:00.000Z",
+  "subject": "slack:TAVZ/CPRD/1792587000.000040",
+  "title": "#product · reply",
+  "text": "is this live? acme asked again",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/61",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: link linear:SC-13 github:charlietlamb/avazal/pull/61 (asks if to-field fix is live)"
+ },
+ {
+  "focal": "slack-1792588920.000057",
+  "stratum": "chat-free",
+  "at": "2026-10-21T13:22:00.000Z",
+  "subject": "slack:TAVZ/CPRD/1792588920.000057",
+  "title": "#product · reply",
+  "text": "pr for this is up right? can i see it in dev",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/65",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: link linear:SC-11 github:charlietlamb/avazal/pull/65 (asks if SC-11 PR is up)"
+ },
+ {
+  "focal": "slack-1792589100.000059",
+  "stratum": "chat-free",
+  "at": "2026-10-21T13:25:00.000Z",
+  "subject": "slack:TAVZ/CPRD/1792589100.000059",
+  "title": "#product · reply",
+  "text": "no ui yet, just data. last met + next meeting on the contact",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/65",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: link linear:SC-11 github:charlietlamb/avazal/pull/65 (SC-11 data only, no ui)"
+ },
+ {
+  "focal": "slack-1792593000.000075",
+  "stratum": "chat-free",
+  "at": "2026-10-21T14:30:00.000Z",
+  "subject": "slack:TAVZ/CBUG/1792593000.000075",
+  "title": "#bugs · message",
+  "text": "someone says the calendar is showing yesterdays meetings twice",
+  "proposed": {
+   "verdict": "ask",
+   "links": []
+  },
+  "disagreement": "claude-sonnet-5-5: none  (new bug report, no ticket yet)"
+ },
+ {
+  "focal": "slack-1792593360.000076",
+  "stratum": "chat-free",
+  "at": "2026-10-21T14:36:00.000Z",
+  "subject": "slack:TAVZ/CBUG/1792593360.000076",
+  "title": "#bugs · reply",
+  "text": "the week view or the little day thing in the thread",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/67",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: none  (clarifying question in bug thread)"
+ },
+ {
+  "focal": "slack-1792593480.000077",
+  "stratum": "chat-free",
+  "at": "2026-10-21T14:38:00.000Z",
+  "subject": "slack:TAVZ/CBUG/1792593480.000077",
+  "title": "#bugs · reply",
+  "text": "week view i think, getting a screenshot",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/67",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: none  (bug detail, no ticket yet)"
+ },
+ {
+  "focal": "slack-1792594020.000079",
+  "stratum": "chat-free",
+  "at": "2026-10-21T14:47:00.000Z",
+  "subject": "slack:TAVZ/CENG/1792594020.000079",
+  "title": "#eng · reply",
+  "text": "neither should, both were pure cleanup",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/63",
+     "rel": "touches"
+    },
+    {
+     "to": "github:charlietlamb/avazal/pull/66",
+     "rel": "touches"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: ask  (both audits, unclear which two)"
+ },
+ {
+  "focal": "slack-1792606140.000090",
+  "stratum": "chat-free",
+  "at": "2026-10-21T18:09:00.000Z",
+  "subject": "slack:TAVZ/CPRD/1792606140.000090",
+  "title": "#product · reply",
+  "text": "the to field one",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/61",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: link linear:SC-13 github:charlietlamb/avazal/pull/61 (the to field one)"
+ },
+ {
+  "focal": "slack-1792661460.000092",
+  "stratum": "chat-id",
+  "at": "2026-10-22T09:31:00.000Z",
+  "subject": "slack:TAVZ/CBUG/1792661460.000092",
+  "title": "#bugs · reply",
+  "text": "screenshot: all day thing on tues shows on mon for them, theyre in LA. AVZ-102",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "linear:AVZ-102",
+     "rel": "discusses"
+    },
+    {
+     "to": "github:charlietlamb/avazal/pull/67",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: link linear:AVZ-102 (message names ticket AVZ-102)"
+ },
+ {
+  "focal": "slack-1792675200.000100",
+  "stratum": "chat-free",
+  "at": "2026-10-22T13:20:00.000Z",
+  "subject": "slack:TAVZ/CGEN/1792675200.000100",
+  "title": "#general · message",
+  "text": "acme says thanks for the to field fix :tada:",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/61",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: link linear:SC-13 github:charlietlamb/avazal/pull/61 (thanks for to-field fix)"
+ },
+ {
+  "focal": "linear-AVZ-113-created",
+  "stratum": "ticket",
+  "at": "2026-11-06T15:32:00.000Z",
+  "subject": "linear:AVZ-113",
+  "title": "Update Paper boards for New line and Update button",
+  "text": "conversation board still shows the centred New divider that fades.\nshell nav board still has the reload icon.",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/174",
+     "rel": "refs"
+    },
+    {
+     "to": "github:charlietlamb/avazal/pull/181",
+     "rel": "refs"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: none  (new ticket for paper work)"
+ },
+ {
+  "focal": "slack-1793964660.001055",
+  "stratum": "chat-free",
+  "at": "2026-11-06T11:31:00.000Z",
+  "subject": "slack:TAVZ/CPRD/1793964660.001055",
+  "title": "#product · message",
+  "text": "is the top bar one ready to try?",
+  "proposed": {
+   "verdict": "ask",
+   "links": []
+  },
+  "disagreement": "claude-sonnet-5-5: link github:charlietlamb/avazal/pull/179 (asks about top bar tabs PR)"
+ },
+ {
+  "focal": "slack-1793973000.001068",
+  "stratum": "chat-free",
+  "at": "2026-11-06T13:50:00.000Z",
+  "subject": "slack:TAVZ/CENG/1793973000.001068",
+  "title": "#eng · message",
+  "text": "deploy skipped for that one too, fine",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/179",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: ask  (deploy skipped for which merge)"
+ },
+ {
+  "focal": "slack-1793979000.001075",
+  "stratum": "chat-free",
+  "at": "2026-11-06T15:30:00.000Z",
+  "subject": "slack:TAVZ/CPRD/1793979000.001075",
+  "title": "#product · message",
+  "text": "updating paper for the new line + the update button",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/174",
+     "rel": "touches"
+    },
+    {
+     "to": "github:charlietlamb/avazal/pull/181",
+     "rel": "touches"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: none  (paper work, no ticket yet)"
+ },
+ {
+  "focal": "slack-1793982000.001077",
+  "stratum": "chat-free",
+  "at": "2026-11-06T16:20:00.000Z",
+  "subject": "slack:TAVZ/CENG/1793982000.001077",
+  "title": "#eng · message",
+  "text": "anyone seen 26 flaking? jump to unread spec",
+  "proposed": {
+   "verdict": "ask",
+   "links": []
+  },
+  "disagreement": "claude-sonnet-5-5: none  (test flake chatter)"
+ },
+ {
+  "focal": "slack-1793982300.001078",
+  "stratum": "chat-free",
+  "at": "2026-11-06T16:25:00.000Z",
+  "subject": "slack:TAVZ/CENG/1793982300.001078",
+  "title": "#eng · reply",
+  "text": "prob the opacity assertion that got swapped to visible",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/174",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: none  (test flake reply)"
+ },
+ {
+  "focal": "slack-1793982480.001079",
+  "stratum": "chat-free",
+  "at": "2026-11-06T16:28:00.000Z",
+  "subject": "slack:TAVZ/CENG/1793982480.001079",
+  "title": "#eng · reply",
+  "text": "ah ya. reran, green",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/174",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: none  (test flake reply)"
+ },
+ {
+  "focal": "slack-1793986380.001084",
+  "stratum": "chat-free",
+  "at": "2026-11-06T17:33:00.000Z",
+  "subject": "slack:TAVZ/CENG/1793986380.001084",
+  "title": "#eng · reply",
+  "text": ":tada:",
+  "proposed": {
+   "verdict": "none",
+   "links": []
+  },
+  "disagreement": "claude-sonnet-5-5: link github:charlietlamb/avazal/pull/175 github:charlietlamb/avazal/pull/174 github:charlietlamb/avazal/pull/176 github:charlietlamb/avazal/pull/178 github:charlietlamb/avazal/pull/177 github:charlietlamb/avazal/pull/179 github:charlietlamb/avazal/pull/180 github:charlietlamb/avazal/pull/181 linear:AVZ-111 (celebrates eod list)"
+ },
+ {
+  "focal": "slack-1794748800.002029",
+  "stratum": "chat-free",
+  "at": "2026-11-15T13:20:00.000Z",
+  "subject": "slack:TAVZ/CPRD/1794748800.002029",
+  "title": "#product · reply",
+  "text": "looks right now :+1:",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/278",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: link github:charlietlamb/avazal/pull/278 linear:AVZ-117 (looks right after drag colour fix)"
+ },
+ {
+  "focal": "slack-1794755400.002038",
+  "stratum": "chat-free",
+  "at": "2026-11-15T15:10:00.000Z",
+  "subject": "slack:TAVZ/CENG/1794755400.002038",
+  "title": "#eng · reply",
+  "text": "ya open close drop all need one motion tbh, gonna redo it",
+  "proposed": {
+   "verdict": "none",
+   "links": []
+  },
+  "disagreement": "claude-sonnet-5-5: link github:charlietlamb/avazal/pull/279 (will redo motion from #279)"
+ },
+ {
+  "focal": "slack-1794758280.002043",
+  "stratum": "chat-free",
+  "at": "2026-11-15T15:58:00.000Z",
+  "subject": "slack:TAVZ/CPRD/1794758280.002043",
+  "title": "#product · reply",
+  "text": "separate, after the big one lands",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "linear:AVZ-120",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: link linear:AVZ-120 github:charlietlamb/avazal/pull/280 (notifs separate from composer PR)"
+ },
+ {
+  "focal": "slack-1794759600.002047",
+  "stratum": "chat-free",
+  "at": "2026-11-15T16:20:00.000Z",
+  "subject": "slack:TAVZ/CENG/1794759600.002047",
+  "title": "#eng · message",
+  "text": "agent menu is a lot with capy, every project is its own row",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/280",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: none  (first report, no PR yet)"
+ },
+ {
+  "focal": "slack-1794759840.002048",
+  "stratum": "chat-free",
+  "at": "2026-11-15T16:24:00.000Z",
+  "subject": "slack:TAVZ/CENG/1794759840.002048",
+  "title": "#eng · reply",
+  "text": "yeah doing a submenu per agent",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/280",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: none  (plan before PR exists)"
+ },
+ {
+  "focal": "slack-1794763140.002054",
+  "stratum": "chat-free",
+  "at": "2026-11-15T17:19:00.000Z",
+  "subject": "slack:TAVZ/CENG/1794763140.002054",
+  "title": "#eng · message",
+  "text": "did the pane one go out yet",
+  "proposed": {
+   "verdict": "ask",
+   "links": []
+  },
+  "disagreement": "claude-sonnet-5-5: link github:charlietlamb/avazal/pull/282 (asks if pane PR shipped)"
+ },
+ {
+  "focal": "slack-1794763440.002056",
+  "stratum": "chat-free",
+  "at": "2026-11-15T17:24:00.000Z",
+  "subject": "slack:TAVZ/CPRD/1794763440.002056",
+  "title": "#product · reply",
+  "text": "this is in now, card has a reply box when it needs you",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/283",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: link github:charlietlamb/avazal/pull/283 linear:AVZ-120 (notif ask now shipped in #283)"
+ },
+ {
+  "focal": "slack-1794763500.002057",
+  "stratum": "chat-free",
+  "at": "2026-11-15T17:25:00.000Z",
+  "subject": "slack:TAVZ/CPRD/1794763500.002057",
+  "title": "#product · reply",
+  "text": "amazing, telling acme",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/283",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: link github:charlietlamb/avazal/pull/283 linear:AVZ-120 (reaction to shipped notifications)"
+ },
+ {
+  "focal": "slack-1794763560.002058",
+  "stratum": "chat-free",
+  "at": "2026-11-15T17:26:00.000Z",
+  "subject": "slack:TAVZ/CBUG/1794763560.002058",
+  "title": "#bugs · message",
+  "text": "borders flash on every pane drop now",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/282",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: none  (bug report, no ticket yet)"
+ },
+ {
+  "focal": "slack-1794764640.002064",
+  "stratum": "chat-free",
+  "at": "2026-11-15T17:44:00.000Z",
+  "subject": "slack:TAVZ/CBUG/1794764640.002064",
+  "title": "#bugs · reply",
+  "text": "fixed :white_check_mark:",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/285",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: link linear:AVZ-121 github:charlietlamb/avazal/pull/285 (borders fixed by #285)"
+ },
+ {
+  "focal": "slack-1794819900.002072",
+  "stratum": "chat-free",
+  "at": "2026-11-16T09:05:00.000Z",
+  "subject": "slack:TAVZ/CPRD/1794819900.002072",
+  "title": "#product · message",
+  "text": "even out on 4 panes kinda stutters",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/282",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: none  (first report, no ticket yet)"
+ },
+ {
+  "focal": "slack-1794825000.002077",
+  "stratum": "chat-free",
+  "at": "2026-11-16T10:30:00.000Z",
+  "subject": "slack:TAVZ/CENG/1794825000.002077",
+  "title": "#eng · message",
+  "text": "standup: border follow up, the even out stutter, then gmail labels",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/285",
+     "rel": "touches"
+    },
+    {
+     "to": "linear:AVZ-122",
+     "rel": "touches"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: link linear:AVZ-121 linear:AVZ-122 (standup: border follow-up, stutter)"
+ },
+ {
+  "focal": "slack-1794825120.002078",
+  "stratum": "chat-free",
+  "at": "2026-11-16T10:32:00.000Z",
+  "subject": "slack:TAVZ/CENG/1794825120.002078",
+  "title": "#eng · reply",
+  "text": "me: capy project thing + reviews",
+  "proposed": {
+   "verdict": "ask",
+   "links": []
+  },
+  "disagreement": "claude-sonnet-5-5: none  (capy project work, no ticket yet)"
+ },
+ {
+  "focal": "slack-1794836400.002089",
+  "stratum": "chat-free",
+  "at": "2026-11-16T13:40:00.000Z",
+  "subject": "slack:TAVZ/CPRD/1794836400.002089",
+  "title": "#product · message",
+  "text": "streamed text still jumps on long code blocks",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/284",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: none  (first report, no ticket yet)"
+ },
+ {
+  "focal": "slack-1794846600.002097",
+  "stratum": "chat-free",
+  "at": "2026-11-16T16:30:00.000Z",
+  "subject": "slack:TAVZ/CENG/1794846600.002097",
+  "title": "#eng · reply",
+  "text": "borders look good, closing my part",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/285",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: link linear:AVZ-121 (border follow-up closed)"
+ },
+ {
+  "focal": "slack-1795003080.003039",
+  "stratum": "chat-free",
+  "at": "2026-11-18T11:58:00.000Z",
+  "subject": "slack:TAVZ/CBUG/1795003080.003039",
+  "title": "#bugs · reply",
+  "text": "prob not, thats the expired history case. different thing",
+  "proposed": {
+   "verdict": "none",
+   "links": []
+  },
+  "disagreement": "claude-sonnet-5-5: link github:charlietlamb/avazal/pull/405 (says merged PR does not fix ridgeway)"
+ },
+ {
+  "focal": "slack-1795007160.003049",
+  "stratum": "chat-free",
+  "at": "2026-11-18T13:06:00.000Z",
+  "subject": "slack:TAVZ/CPRD/1795007160.003049",
+  "title": "#product · reply",
+  "text": "focused colour is also copy pasted in 3 places, cleaning that up while im there",
+  "proposed": {
+   "verdict": "none",
+   "links": []
+  },
+  "disagreement": "claude-sonnet-5-5: link github:charlietlamb/avazal/pull/406 (cleanup alongside the corner fix)"
+ },
+ {
+  "focal": "slack-1795008060.003058",
+  "stratum": "chat-free",
+  "at": "2026-11-18T13:21:00.000Z",
+  "subject": "slack:TAVZ/CBUG/1795008060.003058",
+  "title": "#bugs · reply",
+  "text": "ok what do i tell the customer",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/409",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: link github:charlietlamb/avazal/pull/409 linear:AVZ-131 (what to tell customer about canvas bug)"
+ },
+ {
+  "focal": "slack-1795008240.003059",
+  "stratum": "chat-free",
+  "at": "2026-11-18T13:24:00.000Z",
+  "subject": "slack:TAVZ/CBUG/1795008240.003059",
+  "title": "#bugs · reply",
+  "text": "that their canvas format isnt supported yet :grimacing:",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/409",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: link github:charlietlamb/avazal/pull/409 linear:AVZ-131 (customer wording for unsupported canvas)"
+ },
+ {
+  "focal": "slack-1795008480.003063",
+  "stratum": "chat-free",
+  "at": "2026-11-18T13:28:00.000Z",
+  "subject": "slack:TAVZ/CENG/1795008480.003063",
+  "title": "#eng · reply",
+  "text": "wait so which one fixes ridgeway, this or the earlier one",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/405",
+     "rel": "discusses"
+    },
+    {
+     "to": "github:charlietlamb/avazal/pull/410",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: ask  (which gmail PR fixes ridgeway is unclear)"
+ },
+ {
+  "focal": "slack-1795008600.003065",
+  "stratum": "chat-free",
+  "at": "2026-11-18T13:30:00.000Z",
+  "subject": "slack:TAVZ/CENG/1795008600.003065",
+  "title": "#eng · message",
+  "text": "did the corner pr change the focus ring on the sidebar? looks slightly different",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/408",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: ask  (three corner PRs, unclear which)"
+ },
+ {
+  "focal": "slack-1795023000.003081",
+  "stratum": "chat-free",
+  "at": "2026-11-18T17:30:00.000Z",
+  "subject": "slack:TAVZ/CENG/1795023000.003081",
+  "title": "#eng · message",
+  "text": "eod: corners done (3 prs lol), gmail sync stuff, sentry card, canvas 422. tmrw deploy everything",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "github:charlietlamb/avazal/pull/404",
+     "rel": "touches"
+    },
+    {
+     "to": "github:charlietlamb/avazal/pull/406",
+     "rel": "touches"
+    },
+    {
+     "to": "github:charlietlamb/avazal/pull/408",
+     "rel": "touches"
+    },
+    {
+     "to": "github:charlietlamb/avazal/pull/405",
+     "rel": "touches"
+    },
+    {
+     "to": "github:charlietlamb/avazal/pull/410",
+     "rel": "touches"
+    },
+    {
+     "to": "github:charlietlamb/avazal/pull/411",
+     "rel": "touches"
+    },
+    {
+     "to": "github:charlietlamb/avazal/pull/409",
+     "rel": "touches"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: link github:charlietlamb/avazal/pull/404 github:charlietlamb/avazal/pull/406 github:charlietlamb/avazal/pull/408 github:charlietlamb/avazal/pull/401 github:charlietlamb/avazal/pull/405 github:charlietlamb/avazal/pull/410 github:charlietlamb/avazal/pull/411 github:charlietlamb/avazal/pull/409 (eod recap of corner, gmail, sentry, canvas work)"
+ },
+ {
+  "focal": "slack-1795080060.003084",
+  "stratum": "chat-id",
+  "at": "2026-11-19T09:21:00.000Z",
+  "subject": "slack:TAVZ/CPRD/1795080060.003084",
+  "title": "#product · message",
+  "text": "corner is great in dark but in light theme the zoomed arc is a touch too bright AVZ-133",
+  "proposed": {
+   "verdict": "link",
+   "links": [
+    {
+     "to": "linear:AVZ-133",
+     "rel": "discusses"
+    },
+    {
+     "to": "github:charlietlamb/avazal/pull/408",
+     "rel": "discusses"
+    }
+   ]
+  },
+  "disagreement": "claude-sonnet-5-5: link linear:AVZ-133 (names the corner light theme ticket)"
+ },
+ {
+  "focal": "slack-1795092000.003097",
+  "stratum": "chat-free",
+  "at": "2026-11-19T12:40:00.000Z",
+  "subject": "slack:TAVZ/CGEN/1795092000.003097",
+  "title": "#general · message",
+  "text": "fyi new help doc for importing slack history https://docs.avazal.com/import/slack",
+  "proposed": {
+   "verdict": "none",
+   "links": []
+  },
+  "disagreement": "claude-sonnet-5-5: link linear:AVZ-134 (help doc the ticket asked to link)"
+ }
+]
