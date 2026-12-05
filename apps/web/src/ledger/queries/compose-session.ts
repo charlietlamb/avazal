@@ -25,7 +25,11 @@ export const composeSession = (
 ): Session => ({
   person: viewerOf(settings, members),
   role: settings.role,
-  workspace: { id: settings.id, name: settings.name },
+  workspace: {
+    id: settings.id,
+    logo: settings.logo ?? null,
+    name: settings.name,
+  },
 });
 
 export const composeWorkspace = (

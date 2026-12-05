@@ -1,4 +1,5 @@
 import { permits } from "@avazal/schema/access/org-permissions";
+import { startSwitchWorkspace } from "@/errors/show-error-toast";
 import type { AccountPort } from "@/ledger/api/contract/account";
 import { authClient } from "@/lib/auth/auth-client";
 import { unwrap } from "@/lib/auth/auth-result";
@@ -16,7 +17,11 @@ import { domainJoinView } from "@/settings/members/domain-join";
 
 type WorkspaceSettingsAccount = Pick<
   AccountPort,
-  "joinDomain" | "renameWorkspace" | "setJoinByDomain"
+  | "joinDomain"
+  | "listWorkspaces"
+  | "renameWorkspace"
+  | "setJoinByDomain"
+  | "switchWorkspace"
 >;
 
 export const workspaceSettingsAccount: WorkspaceSettingsAccount = {
@@ -28,12 +33,21 @@ export const workspaceSettingsAccount: WorkspaceSettingsAccount = {
       enabled: domainJoinView(settings).checked,
     };
   },
+  listWorkspaces: async () =>
+    (await unwrap(authClient.organization.list())).map(
+      ({ id, logo, name }) => ({
+        id,
+        logo: logo ?? null,
+        name,
+      })
+    ),
   renameWorkspace: async (name) => {
     await unwrap(authClient.organization.update({ data: { name } }));
     await queryClient.invalidateQueries({
       queryKey: fullOrganizationQuery.queryKey,
     });
   },
+  switchWorkspace: startSwitchWorkspace,
   setJoinByDomain: async (enabled) => {
     const saved = await putAutoJoin(enabled);
     queryClient.setQueryData(organizationSettingsQuery.queryKey, saved);

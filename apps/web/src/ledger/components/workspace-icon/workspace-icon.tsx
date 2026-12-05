@@ -1,6 +1,10 @@
 import { cn } from "@avazal/ui/lib/utils";
 
 const SIZE = {
+  20: {
+    tile: "size-5 rounded-sm",
+    mark: "size-2 rounded-xs shadow-[inset_0_0_0_2px_var(--color-background)]",
+  },
   28: {
     tile: "size-7 rounded-md",
     mark: "size-2.75 rounded-xs shadow-[inset_0_0_0_2.5px_var(--color-background)]",

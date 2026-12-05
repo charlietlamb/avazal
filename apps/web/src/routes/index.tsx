@@ -20,6 +20,7 @@ import { sourcesOptions } from "@/ledger/queries/source-queries";
 import { dashboardSession } from "@/lib/auth/dashboard-session";
 import { state } from "@/lib/auth/session-state";
 import { desktop } from "@/lib/desktop/desktop";
+import { account } from "@/lib/ledger-account/account";
 import { homeHead } from "@/lib/site/home-head";
 import { queryClient } from "@/query-client";
 
@@ -68,7 +69,7 @@ function Home() {
   return (
     <DashboardGate session={session} signedOut={<Landing />}>
       <ClientOnly>
-        <DashboardFrame nav={<AppSidebar />}>
+        <DashboardFrame nav={<AppSidebar account={account} />}>
           <LogPage />
         </DashboardFrame>
       </ClientOnly>

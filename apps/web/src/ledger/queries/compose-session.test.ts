@@ -39,8 +39,14 @@ describe("composeSession", () => {
         image: "https://example.com/priya.png",
       },
       role: "admin",
-      workspace: { id: "org_autumn", name: "Autumn" },
+      workspace: { id: "org_autumn", logo: null, name: "Autumn" },
     });
+  });
+
+  test("includes the saved workspace logo", () => {
+    const logo = "https://example.com/autumn.png";
+    const session = composeSession({ ...settings, logo }, members);
+    expect(session.workspace.logo).toBe(logo);
   });
 
   test("omits the image when the member has none", () => {
