@@ -17,7 +17,7 @@ import { defaultPolicy, LinkPolicy } from "../../src/links/policy";
 import { fitStacker, stackOf } from "../../src/links/scorer";
 import { calibration } from "./calibration";
 import { classReport } from "./classes";
-import { corpusNamed } from "./corpora";
+import { corpusNamed, privateResultsDir, refuseLiveJudge } from "./corpora";
 import { worldOf } from "./corpus";
 import { fitOnDev } from "./fit";
 import {
@@ -46,6 +46,9 @@ const freezePath = arg("freeze", "");
 const frozenPath = arg("frozen", "");
 const TOTAL_CAP_USD = 25;
 const cacheDir = "bench/linking/.jev-cache";
+
+refuseLiveJudge(corpusName, judgeName);
+const privateDir = privateResultsDir(corpusName);
 
 const spent = cacheSpend(cacheDir);
 if (judgeName === "jev" && spent.usd + maxUsd > TOTAL_CAP_USD) {
@@ -103,6 +106,7 @@ const embedder = variant.semantic ? LocalEmbedderLive() : Layer.empty;
 
 const program = Effect.gen(function* () {
   const corpus = yield* Effect.promise(() => corpusNamed(corpusName));
+  refuseLiveJudge(corpusName, judgeName, corpus.name);
   const world = worldOf(corpus);
   const linker = {
     ...variant.linker,
@@ -122,7 +126,7 @@ const program = Effect.gen(function* () {
   );
   const bars = frozen?.classes ?? chosen;
   return {
-    corpus: corpusName,
+    corpus: privateDir === undefined ? corpusName : corpus.name,
     variant: variantName,
     judge: result.calls[0]?.model ?? judgeName,
     events: world.inputs.length,
@@ -175,7 +179,7 @@ const out = await Effect.runPromise(
   program.pipe(Effect.provide(Layer.mergeAll(policy, judge, embedder)))
 );
 const hidden = new Set(["points", "keyPoints", "calibrated"]);
-const resultPath = `bench/linking/results/accuracy-${corpusName}-${variantName}-${judgeName === "jev" ? out.judge : judgeName}.json`;
+const resultPath = `${privateDir ?? "bench/linking/results"}/accuracy-${out.corpus}-${variantName}-${judgeName === "jev" ? out.judge : judgeName}.json`;
 const resultText = `${JSON.stringify(out, (key, value) => (hidden.has(key) ? undefined : value), 1)}\n`;
 writeFileSync(resultPath, resultText);
 if (frozen) {
@@ -186,7 +190,7 @@ if (frozen) {
       head: execFileSync("git", ["rev-parse", "HEAD"], {
         encoding: "utf8",
       }).trim(),
-      corpus: corpusName,
+      corpus: out.corpus,
       split: "test",
       variant: variantName,
       judge: out.judge,

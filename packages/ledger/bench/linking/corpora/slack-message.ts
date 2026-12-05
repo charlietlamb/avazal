@@ -9,6 +9,7 @@ export interface SlackPlace {
 
 export interface SlackPost {
   readonly author: string;
+  readonly key?: string;
   readonly occurredAt: number;
   readonly text: string;
   readonly threadTs?: string;
@@ -17,11 +18,11 @@ export interface SlackPost {
 
 export const slackMessage = (
   place: SlackPlace,
-  { author, occurredAt, text, threadTs, ts }: SlackPost
+  { author, key, occurredAt, text, threadTs, ts }: SlackPost
 ): FixtureEvent => {
   const kind = threadTs === undefined ? "posted" : "replied";
   return {
-    ...fixtureEvent(0, "slack", `slack-${ts}`, occurredAt, {
+    ...fixtureEvent(0, "slack", key ?? `slack-${ts}`, occurredAt, {
       type: `slack.message.${kind}`,
       subject: `slack:${place.team}/${place.channelId}/${ts}`,
       actor: `slack:user:${place.team}:${author}`,

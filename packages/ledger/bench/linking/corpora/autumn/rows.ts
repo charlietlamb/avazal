@@ -3,7 +3,7 @@ import {
   plainText,
   type RichText,
 } from "@avazal/schema/chat/messages/rich-text";
-import type { ExportRow } from "./row";
+import { type ExportRow, isSlackTs } from "./row";
 import type { Scrubber } from "./scrub";
 
 export interface SourceMessage {
@@ -48,16 +48,19 @@ export const toRows = (
       plainText(withUrls(message.content), pseudonymOf).trim()
     );
     const author = message.authorExternalId ?? message.appExternalId;
-    return text === "" || author === null
+    const channel = channelOf.get(message.conversationId);
+    const threadTs =
+      message.threadRootId === message.externalId ? null : message.threadRootId;
+    const valid =
+      isSlackTs(message.externalId) &&
+      (threadTs === null || isSlackTs(threadTs));
+    return text === "" || author === null || channel === undefined || !valid
       ? []
       : [
           {
             ts: message.externalId,
-            thread_ts:
-              message.threadRootId === message.externalId
-                ? null
-                : message.threadRootId,
-            channel: channelOf.get(message.conversationId) ?? "unknown",
+            thread_ts: threadTs,
+            channel,
             author: pseudonymOf(author),
             text,
           },
