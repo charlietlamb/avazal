@@ -5,18 +5,20 @@ const TAIL = "**/api/ledger/v1/events.tail";
 const TOTAL = 450;
 const GAP = "gap";
 const GAP_AT = 200;
-const PAGE_DELAY_MS = 250;
-const MESSAGE = /^event \d{4}$/;
+const PAGE_DELAY_MS = 400;
 const LABEL = /event \d{4}/;
+const END = "No earlier events";
 
 test.skip(
   process.env.VITE_LEDGER_API_URL !== "/api/ledger",
   "needs the Ledger proxy enabled with VITE_LEDGER_API_URL=/api/ledger"
 );
 
+const NOW = Date.now();
+
 const events = Array.from({ length: TOTAL }, (_, index) => {
   const label = `event ${String(index).padStart(4, "0")}`;
-  const at = new Date(Date.now() - (index + 1) * 60_000).toISOString();
+  const at = new Date(NOW - (index + 1) * 60_000).toISOString();
   return {
     id: `evt_${String(index).padStart(24, "0")}`,
     seq: TOTAL - index,
@@ -49,12 +51,17 @@ const pageAt = (cursor: string | undefined, limit: number) => {
   };
 };
 
-const serveEvents = async (page: Page, failing: { pages: number }) => {
+const serveEvents = async (
+  page: Page,
+  failing: { pages: number },
+  cursors: (string | undefined)[] = []
+) => {
   await page.route(TAIL, (route) =>
     route.fulfill({ json: { items: [], nextSeq: TOTAL } })
   );
   await page.route(SEARCH, async (route) => {
     const { cursor, limit } = route.request().postDataJSON();
+    cursors.push(cursor);
     if (cursor !== undefined && failing.pages > 0) {
       failing.pages -= 1;
       await route.fulfill({ status: 400, json: { message: "Bad cursor" } });
@@ -67,9 +74,10 @@ const serveEvents = async (page: Page, failing: { pages: number }) => {
   });
 };
 
-const readRows = (page: Page) =>
-  page
-    .getByTestId("log-scroll")
+const scroller = (page: Page) => page.getByTestId("log-scroll");
+
+const visibleLabels = (page: Page) =>
+  scroller(page)
     .locator("[data-index]")
     .evaluateAll((nodes) =>
       nodes.map((node) => ({
@@ -78,43 +86,74 @@ const readRows = (page: Page) =>
       }))
     );
 
-const scrollThroughLog = async (page: Page) => {
-  const scroller = page.getByTestId("log-scroll");
-  const seen = new Map<number, string>();
-  const end = page.getByText("No earlier events");
-  for (let step = 0; step < 400 && !(await end.isVisible()); step += 1) {
-    await scroller.evaluate((node) => {
-      node.scrollTop += node.clientHeight * 3;
+const flingToEnd = async (page: Page) => {
+  const end = page.getByText(END);
+  for (let step = 0; step < 200 && !(await end.isVisible()); step += 1) {
+    await scroller(page).evaluate((node) => {
+      node.scrollTop = node.scrollHeight;
     });
-    await page.waitForTimeout(16);
-    for (const row of await readRows(page)) {
-      seen.set(row.index, row.text);
-    }
+    await page.waitForTimeout(50);
   }
   await expect(end).toBeVisible();
-  for (const row of await readRows(page)) {
-    seen.set(row.index, row.text);
+};
+
+const walkLabels = async (page: Page) => {
+  const byIndex = new Map<number, string>();
+  await scroller(page).evaluate((node) => node.scrollTo({ top: 0 }));
+  for (let step = 0; step < 400; step += 1) {
+    for (const row of await visibleLabels(page)) {
+      const label = row.text.match(LABEL)?.[0];
+      if (label) {
+        expect(byIndex.get(row.index) ?? label).toBe(label);
+        byIndex.set(row.index, label);
+      }
+    }
+    const done = await scroller(page).evaluate((node) => {
+      const bottom = node.scrollTop + node.clientHeight >= node.scrollHeight;
+      node.scrollTop += node.clientHeight / 2;
+      return bottom;
+    });
+    if (done) {
+      break;
+    }
   }
-  return [...seen.values()]
-    .map((text) => text.match(LABEL)?.[0])
-    .filter((text): text is string => text !== undefined);
+  return [...byIndex.values()];
 };
 
 test("scrolling fast to the bottom loads every event once", async ({
   page,
 }, info) => {
   await serveEvents(page, { pages: 0 });
+  await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/");
   await expect(page.getByText("event 0000")).toBeVisible({ timeout: 60_000 });
-  await page.screenshot({ path: info.outputPath("log-top.png") });
+  await page.screenshot({ path: info.outputPath("log-top-dark.png") });
 
-  const seen = await scrollThroughLog(page);
-
-  expect(seen).toHaveLength(TOTAL);
-  expect(new Set(seen).size).toBe(TOTAL);
-  expect(seen.every((text) => MESSAGE.test(text))).toBe(true);
+  await flingToEnd(page);
+  await page.screenshot({ path: info.outputPath("log-end-dark.png") });
   await expect(page.getByTestId("log-row-skeleton")).toHaveCount(0);
-  await page.screenshot({ path: info.outputPath("log-end.png") });
+
+  const labels = await walkLabels(page);
+  expect(new Set(labels).size).toBe(labels.length);
+  expect(labels).toHaveLength(TOTAL);
+});
+
+test("a narrow light Log prefetches ahead and shows skeletons only while a page is pending", async ({
+  page,
+}, info) => {
+  const cursors: (string | undefined)[] = [];
+  await serveEvents(page, { pages: 0 }, cursors);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  await expect(page.getByText("event 0000")).toBeVisible({ timeout: 60_000 });
+  await expect.poll(() => cursors).toContain(GAP);
+  await expect(page.getByTestId("log-row-skeleton")).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath("log-top-light-375.png") });
+  await flingToEnd(page);
+  await page.screenshot({ path: info.outputPath("log-end-light-375.png") });
+  const labels = await walkLabels(page);
+  expect(new Set(labels).size).toBe(TOTAL);
 });
 
 test("a failed page shows an inline retry that resumes the scroll", async ({
@@ -125,16 +164,15 @@ test("a failed page shows an inline retry that resumes the scroll", async ({
   await page.goto("/");
   await expect(page.getByText("event 0000")).toBeVisible({ timeout: 60_000 });
   const retry = page.getByRole("button", { name: "Retry" });
-  await page
-    .getByTestId("log-scroll")
-    .evaluate((node) => node.scrollTo({ top: node.scrollHeight }));
+  await scroller(page).evaluate((node) =>
+    node.scrollTo({ top: node.scrollHeight })
+  );
   await expect(retry).toBeVisible({ timeout: 30_000 });
   await page.screenshot({ path: info.outputPath("log-retry.png") });
 
   failing.pages = 0;
   await retry.click();
-  await expect(page.getByText("event 0100")).toBeAttached();
-
-  const seen = await scrollThroughLog(page);
-  expect(new Set(seen).size).toBe(TOTAL);
+  await flingToEnd(page);
+  const labels = await walkLabels(page);
+  expect(new Set(labels).size).toBe(TOTAL);
 });
