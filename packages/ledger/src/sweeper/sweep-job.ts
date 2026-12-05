@@ -16,12 +16,20 @@ export const SweepJob = Schema.Struct({
 export type SweepJob = typeof SweepJob.Type;
 
 export const sweepTables = {
-  deliveries: { channel: DELIVERY_CHANNEL, due: "received_at" },
-  link_jobs: { channel: "ledger_link_jobs", due: "due_at" },
-  match_queue: { channel: "ledger_match_queue", due: "due_at" },
+  deliveries: { channel: DELIVERY_CHANNEL, due: "received_at", reasoned: true },
+  link_jobs: { channel: "ledger_link_jobs", due: "due_at", reasoned: false },
+  match_queue: {
+    channel: "ledger_match_queue",
+    due: "due_at",
+    reasoned: false,
+  },
 } as const satisfies Record<
   SweepTable,
-  { readonly channel: string; readonly due: string }
+  {
+    readonly channel: string;
+    readonly due: string;
+    readonly reasoned: boolean;
+  }
 >;
 
 export const sweepTableNames = SweepTable.literals;

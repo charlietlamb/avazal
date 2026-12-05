@@ -7,6 +7,7 @@ import { MapJob, MapJobLive } from "../../src/intake/map-job";
 import { IntakeStore } from "../../src/intake/store/intake-store";
 import { OrganizationId } from "../../src/schema/ids";
 import { DeadLetters } from "../../src/sweeper/dead-letters";
+import { makeSweepStore } from "../../src/sweeper/sweep-store";
 import { Sweeper } from "../../src/sweeper/sweeper";
 import { genericSource, intakeLayer, signed } from "../support/test-intake";
 import { execute, rows } from "../support/test-store";
@@ -187,5 +188,87 @@ it.live(intakeLayer)("sweeper", (test) => {
       expect(yield* deadLetters.replay("link_jobs", org)).toBe(1);
       expect(yield* sweep).toBe(2);
     }).pipe(Effect.provide(TestContext.TestContext))
+  );
+});
+
+const THREE_DAYS = "3 days";
+
+const ageDelivery = (org: string) =>
+  execute(sql`
+    update ledger.deliveries set received_at = received_at - ${THREE_DAYS}::interval
+    where org_id = ${org}`);
+
+const stateOf = (org: string) =>
+  rows<{ state: string; reason: string | null; attempts: number }>(sql`
+    select state, reason, attempts from ledger.deliveries where org_id = ${org}`);
+
+it.live(intakeLayer)("sweeper aging and failures", (test) => {
+  test.effect("a pending delivery older than a day is still woken", () =>
+    Effect.gen(function* () {
+      const org = yield* setup("old_pending");
+      yield* ageDelivery(org);
+      yield* lapse;
+      expect(yield* sweep).toBeGreaterThan(0);
+      expect(yield* drain).toBe(1);
+      expect((yield* stateOf(org))[0]?.state).toBe("done");
+    }).pipe(Effect.provide(TestContext.TestContext))
+  );
+
+  test.effect(
+    "a lapsed lease older than a day with attempts left is woken",
+    () =>
+      Effect.gen(function* () {
+        const org = yield* setup("old_lapsed");
+        const store = yield* IntakeStore;
+        expect((yield* store.claim(25)).length).toBe(1);
+        yield* ageDelivery(org);
+        yield* lapse;
+        expect(yield* sweep).toBeGreaterThan(0);
+        expect(yield* drain).toBe(1);
+      }).pipe(Effect.provide(TestContext.TestContext))
+  );
+
+  test.effect(
+    "a database failure fails the sweep instead of an empty pass",
+    () =>
+      Effect.gen(function* () {
+        const broken = makeSweepStore(
+          { execute: () => Promise.reject(new Error("db down")) } as never,
+          "deliveries",
+          MAX_ATTEMPTS
+        );
+        const lease = { token: "t", until: new Date() };
+        const window = { from: new Date(0), to: new Date() };
+        const exit = yield* Effect.exit(broken.unqueued(window, 10, lease));
+        expect(Exit.isFailure(exit)).toBe(true);
+      }).pipe(Effect.provide(TestContext.TestContext))
+  );
+
+  test.effect(
+    "only attempt-exhausted deliveries replay, per organization",
+    () =>
+      Effect.gen(function* () {
+        const org = yield* setup("reasons");
+        const other = yield* setup("reasons_other");
+        const store = yield* IntakeStore;
+        for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt += 1) {
+          expect((yield* store.claim(25)).length).toBeGreaterThanOrEqual(2);
+          yield* lapse;
+        }
+        yield* sweep;
+        expect(yield* stateOf(org)).toEqual([
+          { state: "failed", reason: "attempts", attempts: MAX_ATTEMPTS },
+        ]);
+        const deadLetters = yield* DeadLetters;
+        expect(yield* deadLetters.replay("deliveries", org)).toBe(1);
+        expect(yield* stateOf(org)).toEqual([
+          { state: "pending", reason: null, attempts: 0 },
+        ]);
+        expect((yield* stateOf(other))[0]?.state).toBe("failed");
+        yield* execute(sql`
+        update ledger.deliveries set reason = 'invalid_json' where org_id = ${other}`);
+        expect(yield* deadLetters.replay("deliveries", other)).toBe(0);
+        expect((yield* stateOf(other))[0]?.reason).toBe("invalid_json");
+      }).pipe(Effect.provide(TestContext.TestContext))
   );
 });
