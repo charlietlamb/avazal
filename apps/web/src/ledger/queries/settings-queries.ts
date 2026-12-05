@@ -1,6 +1,6 @@
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
-import type { InputOf } from "@/ledger/api/contract/operations";
-import { ledger } from "@/ledger/api/ledger";
+import type { PendingInput } from "@/ledger/api/contract/pending-operations";
+import { ledger, sample } from "@/ledger/api/ledger";
 
 const settingsKeys = {
   session: ["ledger", "session"] as const,
@@ -15,14 +15,14 @@ const settingsKeys = {
 export const sessionOptions = () =>
   queryOptions({
     queryKey: settingsKeys.session,
-    queryFn: () => ledger("session.get", {}),
+    queryFn: () => sample("session.get", {}),
     staleTime: Number.POSITIVE_INFINITY,
   });
 
 export const workspaceOptions = () =>
   queryOptions({
     queryKey: settingsKeys.workspace,
-    queryFn: () => ledger("workspace.get", {}),
+    queryFn: () => sample("workspace.get", {}),
   });
 
 export const membersOptions = () =>
@@ -34,56 +34,57 @@ export const membersOptions = () =>
 export const invitesOptions = () =>
   queryOptions({
     queryKey: settingsKeys.invites,
-    queryFn: () => ledger("invites.list", {}),
+    queryFn: () => sample("invites.list", {}),
   });
 
 export const keysOptions = () =>
   queryOptions({
     queryKey: settingsKeys.keys,
-    queryFn: () => ledger("keys.list", {}),
+    queryFn: () => sample("keys.list", {}),
   });
 
 export const appsOptions = () =>
   queryOptions({
     queryKey: settingsKeys.apps,
-    queryFn: () => ledger("apps.list", {}),
+    queryFn: () => sample("apps.list", {}),
   });
 
 export const usageOptions = () =>
   queryOptions({
     queryKey: settingsKeys.usage,
-    queryFn: () => ledger("usage.get", {}),
+    queryFn: () => sample("usage.get", {}),
   });
 
 export const updateWorkspaceMutation = () =>
   mutationOptions({
     mutationKey: [...settingsKeys.workspace, "update"],
-    mutationFn: (input: InputOf<"workspace.update">) =>
-      ledger("workspace.update", input),
+    mutationFn: (input: PendingInput<"workspace.update">) =>
+      sample("workspace.update", input),
   });
 
 export const updateMemberMutation = () =>
   mutationOptions({
     mutationKey: [...settingsKeys.members, "update"],
-    mutationFn: (input: InputOf<"members.update">) =>
-      ledger("members.update", input),
+    mutationFn: (input: PendingInput<"members.update">) =>
+      sample("members.update", input),
   });
 
 export const inviteMemberMutation = () =>
   mutationOptions({
     mutationKey: [...settingsKeys.invites, "create"],
-    mutationFn: (input: InputOf<"members.invite">) =>
-      ledger("members.invite", input),
+    mutationFn: (input: PendingInput<"members.invite">) =>
+      sample("members.invite", input),
   });
 
 export const createKeyMutation = () =>
   mutationOptions({
     mutationKey: [...settingsKeys.keys, "create"],
-    mutationFn: (input: InputOf<"keys.create">) => ledger("keys.create", input),
+    mutationFn: (input: PendingInput<"keys.create">) =>
+      sample("keys.create", input),
   });
 
 export const revokeKeyMutation = () =>
   mutationOptions({
     mutationKey: [...settingsKeys.keys, "revoke"],
-    mutationFn: (id: string) => ledger("keys.revoke", { id }),
+    mutationFn: (id: string) => sample("keys.revoke", { id }),
   });

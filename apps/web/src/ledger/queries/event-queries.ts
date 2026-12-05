@@ -1,6 +1,6 @@
 import { infiniteQueryOptions } from "@tanstack/react-query";
-import type { EventsSearchInput } from "@/ledger/api/contract/operations";
-import { ledger } from "@/ledger/api/ledger";
+import type { EventsSearchInput } from "@/ledger/api/contract/pending-operations";
+import { sample } from "@/ledger/api/ledger";
 
 const PAGE_SIZE = 100;
 
@@ -14,7 +14,7 @@ export const eventsSearchOptions = (input: EventsSearchInput) =>
   infiniteQueryOptions({
     queryKey: eventKeys.search(input),
     queryFn: ({ pageParam }) =>
-      ledger("events.search", {
+      sample("events.search", {
         ...input,
         cursor: pageParam,
         limit: PAGE_SIZE,

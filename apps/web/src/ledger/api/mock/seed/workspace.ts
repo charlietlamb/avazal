@@ -2,10 +2,13 @@ import type { ApiKey, ConnectedApp } from "@/ledger/api/contract/access";
 import type {
   IdentitySuggestion,
   LinkedPerson,
+  PersonRef,
 } from "@/ledger/api/contract/person";
 import type {
   Invite,
   Member,
+  Role,
+  Session,
   Usage,
   Workspace,
 } from "@/ledger/api/contract/workspace";
@@ -20,15 +23,22 @@ export const seedWorkspace = (): Workspace => ({
   logo: null,
 });
 
+const member = (person: PersonRef, email: string, role: Role): Member => ({
+  personId: person.id,
+  name: person.name,
+  email,
+  role,
+});
+
 export const seedMembers = (): Member[] => [
-  { person: charlie, email: "charlie@autumn.dev", role: "owner" },
-  { person: priya, email: "priya@autumn.dev", role: "admin" },
-  { person: dan, email: "dan@autumn.dev", role: "member" },
-  { person: maya, email: "maya@autumn.dev", role: "member" },
-  { person: sam, email: "sam@autumn.dev", role: "member" },
+  member(charlie, "charlie@autumn.dev", "owner"),
+  member(priya, "priya@autumn.dev", "admin"),
+  member(dan, "dan@autumn.dev", "member"),
+  member(maya, "maya@autumn.dev", "member"),
+  member(sam, "sam@autumn.dev", "member"),
 ];
 
-export const seedViewer = (): Pick<Member, "person" | "role"> => ({
+export const seedViewer = (): Pick<Session, "person" | "role"> => ({
   person: charlie,
   role: "owner",
 });

@@ -1,6 +1,6 @@
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
-import type { InputOf } from "@/ledger/api/contract/operations";
-import { ledger } from "@/ledger/api/ledger";
+import type { PendingInput } from "@/ledger/api/contract/pending-operations";
+import { sample } from "@/ledger/api/ledger";
 
 const authKeys = {
   session: ["ledger", "auth", "session"] as const,
@@ -11,48 +11,48 @@ const authKeys = {
 export const authSessionOptions = () =>
   queryOptions({
     queryKey: authKeys.session,
-    queryFn: () => ledger("auth.getSession", {}),
+    queryFn: () => sample("auth.getSession", {}),
   });
 
 export const sessionsOptions = () =>
   queryOptions({
     queryKey: authKeys.sessions,
-    queryFn: () => ledger("auth.listSessions", {}),
+    queryFn: () => sample("auth.listSessions", {}),
   });
 
 export const passkeysOptions = () =>
   queryOptions({
     queryKey: authKeys.passkeys,
-    queryFn: () => ledger("auth.passkey.listUserPasskeys", {}),
+    queryFn: () => sample("auth.passkey.listUserPasskeys", {}),
   });
 
 export const updateUserMutation = () =>
   mutationOptions({
     mutationKey: [...authKeys.session, "update"],
-    mutationFn: (input: InputOf<"auth.updateUser">) =>
-      ledger("auth.updateUser", input),
+    mutationFn: (input: PendingInput<"auth.updateUser">) =>
+      sample("auth.updateUser", input),
   });
 
 export const addPasskeyMutation = () =>
   mutationOptions({
     mutationKey: [...authKeys.passkeys, "add"],
-    mutationFn: () => ledger("auth.passkey.addPasskey", {}),
+    mutationFn: () => sample("auth.passkey.addPasskey", {}),
   });
 
 export const deletePasskeyMutation = () =>
   mutationOptions({
     mutationKey: [...authKeys.passkeys, "delete"],
-    mutationFn: (id: string) => ledger("auth.passkey.deletePasskey", { id }),
+    mutationFn: (id: string) => sample("auth.passkey.deletePasskey", { id }),
   });
 
 export const revokeSessionMutation = () =>
   mutationOptions({
     mutationKey: [...authKeys.sessions, "revoke"],
-    mutationFn: (token: string) => ledger("auth.revokeSession", { token }),
+    mutationFn: (token: string) => sample("auth.revokeSession", { token }),
   });
 
 export const revokeOtherSessionsMutation = () =>
   mutationOptions({
     mutationKey: [...authKeys.sessions, "revoke-others"],
-    mutationFn: () => ledger("auth.revokeOtherSessions", {}),
+    mutationFn: () => sample("auth.revokeOtherSessions", {}),
   });

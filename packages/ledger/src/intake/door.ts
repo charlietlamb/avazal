@@ -11,7 +11,8 @@ import {
 } from "effect";
 import type { StoreUnavailable } from "../schema/errors";
 import { SourceId } from "../schema/ids";
-import { SourceAdapters, SourceKind } from "../sources/source-adapters";
+import { SourceAdapters } from "../sources/source-adapters";
+import { SourceKind } from "../sources/source-kind";
 import type { DoorResult } from "./delivery";
 import {
   DeliveryTooLarge,

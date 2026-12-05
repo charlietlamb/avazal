@@ -1,11 +1,9 @@
-import { Config, Context, Effect, Layer, Option, Schema } from "effect";
+import { Config, Context, Effect, Layer, Option } from "effect";
 import { genericAdapter } from "./generic/generic-adapter";
 import { githubAdapter } from "./github/github-adapter";
 import { slackAdapter } from "./slack/mapping/slack-adapter";
 import type { SourceAdapterShape } from "./source-adapter";
-
-export const SourceKind = Schema.Literal("generic", "github", "slack");
-export type SourceKind = typeof SourceKind.Type;
+import type { SourceKind } from "./source-kind";
 
 export class SourceAdapters extends Context.Tag(
   "@avazal/ledger/SourceAdapters"

@@ -12,7 +12,7 @@ bun dev
 
 `bun dev` starts the API on `http://127.0.0.1:3003` and the web app on `http://localhost:3005`.
 
-`bun run dev:desktop` starts the API, the desktop renderer on `http://localhost:3007` and the Avazal Dev app. It also starts the web app on `http://localhost:3005`, because Google OAuth callbacks and `BETTER_AUTH_URL` point there and the browser hand-off pages (`/desktop/sign-in`, `/desktop/return`) are served from it. When `AUTH_TRUSTED_ORIGINS` is unset, both local origins are trusted.
+`bun run dev:desktop` starts the API, the desktop renderer on `http://localhost:3007` and the Avazal Dev app. It also starts the web app on `http://localhost:3005`, because Google OAuth callbacks and `BETTER_AUTH_URL` point there and the browser hand-off pages (`/desktop/sign-in`, `/desktop/return`) are served from it. When `AUTH_TRUSTED_ORIGINS` is unset, both local origins are trusted. Each entry is an exact origin as a browser sends it, such as `http://localhost:3005`: lower case, no trailing slash, no path and no wildcard. The ledger data proxy at `/api/ledger/v1/*` reads the same list and, when it is unset, trusts only `https://www.avazal.com`.
 
 The checked-in `.env.example` is for Docker Postgres on port 5433. A local `.env.local` can point at another Postgres instance; it is ignored by Git.
 

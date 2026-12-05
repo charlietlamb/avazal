@@ -1,8 +1,8 @@
 import { queryOptions } from "@tanstack/react-query";
-import type { InputOf } from "@/ledger/api/contract/operations";
-import { ledger } from "@/ledger/api/ledger";
+import type { PendingInput } from "@/ledger/api/contract/pending-operations";
+import { sample } from "@/ledger/api/ledger";
 
-type ChainsInput = InputOf<"chains.list">;
+type ChainsInput = PendingInput<"chains.list">;
 
 const chainKeys = {
   all: ["ledger", "chains"] as const,
@@ -13,11 +13,11 @@ const chainKeys = {
 export const chainsOptions = (input: ChainsInput = {}) =>
   queryOptions({
     queryKey: chainKeys.list(input),
-    queryFn: () => ledger("chains.list", input),
+    queryFn: () => sample("chains.list", input),
   });
 
 export const chainOptions = (id: string) =>
   queryOptions({
     queryKey: chainKeys.detail(id),
-    queryFn: () => ledger("chains.get", { id }),
+    queryFn: () => sample("chains.get", { id }),
   });

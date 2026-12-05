@@ -19,7 +19,6 @@ export const settingsHandlers = {
     store.workspace = { ...store.workspace, ...patch };
     return store.workspace;
   },
-  "members.list": (store) => ({ items: store.members }),
   "invites.list": (store) => ({ items: store.invites }),
   "members.invite": (store, { email, role }) => {
     const invite = { id: nextId("inv"), email, role };
@@ -29,7 +28,7 @@ export const settingsHandlers = {
   "members.update": (store, { id, role }) => {
     const member = found(
       "members.update",
-      store.members.find((candidate) => candidate.person.id === id),
+      store.members.find((candidate) => candidate.personId === id),
       id
     );
     const updated = { ...member, role };

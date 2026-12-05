@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { showsSampleData } from "@/ledger/api/ledger";
 import { MembersPage } from "@/ledger/features/settings/members/members-page";
 import {
   invitesOptions,
@@ -11,7 +12,7 @@ export const Route = createFileRoute("/settings/members")({
     context.session === "signedIn" &&
     Promise.all([
       queryClient.ensureQueryData(membersOptions()),
-      queryClient.ensureQueryData(invitesOptions()),
+      showsSampleData && queryClient.ensureQueryData(invitesOptions()),
     ]),
   component: MembersPage,
 });

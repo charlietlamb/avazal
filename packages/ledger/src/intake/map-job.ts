@@ -10,7 +10,8 @@ import {
   Schema,
 } from "effect";
 import type { StoreUnavailable } from "../schema/errors";
-import { SourceAdapters, SourceKind } from "../sources/source-adapters";
+import { SourceAdapters } from "../sources/source-adapters";
+import { SourceKind } from "../sources/source-kind";
 import { EventStore } from "../store/event-store";
 import { IntakeRate } from "./intake-rate";
 import { mapDelivery } from "./map-delivery";

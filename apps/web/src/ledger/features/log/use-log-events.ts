@@ -4,7 +4,7 @@ import {
   useSuspenseQuery,
 } from "@tanstack/react-query";
 import type { EventView } from "@/ledger/api/contract/event";
-import type { Page } from "@/ledger/api/contract/operations";
+import type { Page } from "@/ledger/api/contract/pending-operations";
 import type { Source, SourceSummary } from "@/ledger/api/contract/source";
 import { groupEvents } from "@/ledger/features/log/group-events";
 import {

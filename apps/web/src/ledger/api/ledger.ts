@@ -1,21 +1,35 @@
-import type { Transport } from "@/ledger/api/contract/operations";
+import type { PendingOperations } from "@/ledger/api/contract/pending-operations";
+import type { DashboardOperations } from "@/ledger/api/contract/server-operations";
+import type { Transport } from "@/ledger/api/contract/transport";
 
 const apiUrl = import.meta.env.VITE_LEDGER_API_URL;
 
 export const showsSampleData = !apiUrl;
 
-let transport: Promise<Transport> | undefined;
+let mock:
+  | Promise<typeof import("@/ledger/api/mock/mock-transport")>
+  | undefined;
 
-const loadTransport = (): Promise<Transport> => {
-  transport ??= apiUrl
-    ? import("@/ledger/api/http-transport").then(({ httpTransport }) =>
-        httpTransport(apiUrl)
-      )
-    : import("@/ledger/api/mock/mock-transport").then(
-        ({ mockTransport }) => mockTransport
-      );
-  return transport;
+const loadMock = () => {
+  mock ??= import("@/ledger/api/mock/mock-transport");
+  return mock;
 };
 
-export const ledger: Transport = async (name, input) =>
-  (await loadTransport())(name, input);
+type Server = Transport<DashboardOperations>;
+
+let server: Promise<Server> | undefined;
+
+const loadServer = (): Promise<Server> => {
+  server ??= apiUrl
+    ? import("@/ledger/api/http-transport").then(({ httpTransport }) =>
+        httpTransport<DashboardOperations>(apiUrl)
+      )
+    : loadMock().then(({ mockServerTransport }) => mockServerTransport);
+  return server;
+};
+
+export const ledger: Server = async (name, input) =>
+  (await loadServer())(name, input);
+
+export const sample: Transport<PendingOperations> = async (name, input) =>
+  (await loadMock()).mockTransport(name, input);
