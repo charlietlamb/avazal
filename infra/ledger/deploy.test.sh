@@ -5,8 +5,12 @@ script="$(dirname "${BASH_SOURCE[0]}")/deploy.sh"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 REAL_GIT="$(command -v git)"
-export PATH="$tmp:$PATH" AWS_REGION=us-east-2 STATE="$tmp/service.json" REAL_GIT
-export REVISION=new SKIP_BUILD=1 SKIP_MIGRATE=1 API_ORIGIN=https://new.example
+export PATH="$tmp:$PATH" AWS_REGION=us-east-2 STATE="$tmp/service.json" BUN_CALLS="$tmp/bun-calls" REAL_GIT
+export REVISION=new SKIP_BUILD=1 API_ORIGIN=https://new.example LEDGER_MIGRATIONS="$tmp/migrations"
+
+cp -R "$(dirname "${BASH_SOURCE[0]}")/../../packages/ledger/drizzle-ledger" "$LEDGER_MIGRATIONS"
+jq '.entries += [{idx: 7, version: "7", when: 0, tag: "0007_fixture", breakpoints: true}]' \
+  "$LEDGER_MIGRATIONS/meta/_journal.json" >"$tmp/journal" && mv "$tmp/journal" "$LEDGER_MIGRATIONS/meta/_journal.json"
 
 jq -n '{
   ServiceUrl: "ledger.example.invalid",
@@ -56,6 +60,7 @@ case "$1 $2" in
   'ecr get-lifecycle-policy') exit 254 ;;
   'ecr put-lifecycle-policy' | 'ecr describe-images') echo '{}' ;;
   'ssm get-parameters-by-path') echo '[]' ;;
+  'ssm get-parameter') echo postgres://migrator@db.example.invalid/ledger ;;
   *) exit 97 ;;
 esac
 AWS
@@ -76,13 +81,38 @@ fi
 exec "$REAL_GIT" "$@"
 GIT
 
-printf '#!/usr/bin/env bash\n' >"$tmp/sleep"
-chmod +x "$tmp/aws" "$tmp/curl" "$tmp/git" "$tmp/sleep"
+cat >"$tmp/psql" <<'PSQL'
+#!/usr/bin/env bash
+case "$*" in
+  *to_regclass*) echo f ;;
+  *count*) echo 7 ;;
+  *) exit 97 ;;
+esac
+PSQL
 
-if output="$(bash "$script" 2>&1)"; then
-  printf 'Expected the deploy to fail:\n%s\n' "$output" >&2
+printf '#!/usr/bin/env bash\necho "$*" >>"$BUN_CALLS"\n' >"$tmp/bun"
+printf '#!/usr/bin/env bash\n' >"$tmp/sleep"
+chmod +x "$tmp/aws" "$tmp/curl" "$tmp/git" "$tmp/psql" "$tmp/bun" "$tmp/sleep"
+
+deploy_with() {
+  echo "$1" >"$LEDGER_MIGRATIONS/0007_fixture.sql"
+  cp "$tmp/original.json" "$STATE"
+  rm -f "$STATE.history" "$BUN_CALLS"
+  if output="$(bash "$script" 2>&1)"; then
+    printf 'Expected the deploy to fail:\n%s\n' "$output" >&2
+    exit 1
+  fi
+}
+
+deploy_with 'ALTER TABLE "ledger"."edges" DROP COLUMN "until_seq";'
+[[ $output == *'0007_fixture is contract'* ]] || { printf 'The destructive migration was not refused:\n%s\n' "$output" >&2; exit 1; }
+if [ -e "$BUN_CALLS" ] || [ -e "$STATE.history" ]; then
+  printf 'A refused migration still migrated or updated the service:\n%s\n' "$output" >&2
   exit 1
 fi
+
+deploy_with 'ALTER TABLE "ledger"."edges" ADD COLUMN "note" text;'
+grep -q 'db:migrate' "$BUN_CALLS" || { printf 'The additive migration did not run:\n%s\n' "$output" >&2; exit 1; }
 
 deployed="$(head -n 1 "$STATE.history")"
 jq -e '.SourceConfiguration.ImageRepository.ImageConfiguration.StartCommand == "bun new.js"
@@ -97,4 +127,4 @@ if [ "$(jq -cS . "$STATE")" != "$(jq -cS . "$tmp/original.json")" ]; then
 fi
 [[ $output == *'rolled back to old'* ]] || { printf 'Rollback was not verified healthy:\n%s\n' "$output" >&2; exit 1; }
 
-echo 'rollback restores the previous image, command, origin and health check'
+echo 'a destructive ledger migration is refused before any change; rollback restores the previous image, command, origin and health check'

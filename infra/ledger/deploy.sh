@@ -7,6 +7,9 @@ DOCKERFILE="${DOCKERFILE:-apps/ledger-api/Dockerfile}"
 SECRETS_PREFIX="${SECRETS_PREFIX:-avazal/ledger}"
 MIGRATOR_PARAMETER="${MIGRATOR_PARAMETER:-/avazal/ledger-migrator/DATABASE_URL}"
 source "$LEDGER/../deploy-server.sh"
+MIGRATIONS_DIR="${LEDGER_MIGRATIONS:-$ROOT/packages/ledger/drizzle-ledger}"
+JOURNAL="$MIGRATIONS_DIR/meta/_journal.json"
+BREAKING_ACCEPTED="$MIGRATIONS_DIR/breaking.json"
 
 service_config() {
   aws_ apprunner describe-service --service-arn "$1" --query Service --output json \
@@ -19,11 +22,28 @@ restore_service() {
     --health-check-configuration "$(jq -c .health <<<"$2")" --query OperationId --output text
 }
 
+applied_ledger_migrations() {
+  if [ "$(psql "$1" -XAtc "select to_regclass('drizzle.__ledger_migrations') is null")" = t ]; then
+    echo 0
+    return
+  fi
+  psql "$1" -XAtc 'select count(*) from drizzle.__ledger_migrations'
+}
+
 migrate_ledger() {
-  local url
+  local url applied refused
   url="$(aws_ ssm get-parameter --name "$MIGRATOR_PARAMETER" --with-decryption \
     --query Parameter.Value --output text)" || return 1
   [ -z "${GITHUB_ACTIONS:-}" ] || echo "::add-mask::$url"
+  applied="$(applied_ledger_migrations "$url")" || return 1
+  [[ "$applied" =~ ^[0-9]+$ ]] || { log "unexpected ledger migration count: $applied"; return 1; }
+  refused="$(unaccepted_migrations "$applied" breaking mixed contract)" || return 1
+  if [ -n "$refused" ]; then
+    log "refusing non-additive ledger migrations; the previous revision must keep working on this schema if the deploy rolls back:"
+    echo "$refused" >&2
+    log "ship them expand-first (docs/runbooks/deploy-server.md) or list each tag in packages/ledger/drizzle-ledger/breaking.json with the reason"
+    return 1
+  fi
   (cd "$ROOT" && bun install --frozen-lockfile --ignore-scripts >/dev/null)
   DATABASE_URL="$url" bun run --cwd "$ROOT/packages/ledger" db:migrate
 }
