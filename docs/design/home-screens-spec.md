@@ -13,7 +13,7 @@ Decisions the boards carry:
 - Every list row is one line, 36px (`h-9`), no dividers, `alpha-4` hover fill, actions only on hover in a reserved fixed-width slot so nothing moves (`List.Actions`). App buttons and resolved states ("Approved by Sarah Kim · 11:20 AM", "Done · Undo") are content, not hover actions: pass `always`.
 - Times are 12-hour (`chatClock`, `activityTime`: "10:52 AM", "Thu").
 - The list starts 8px under the tabs (`HomeBody` `pt-2`). No heading repeats the tab name. Day groups (Today, Yesterday, Monday) where the board shows them.
-- Unread is a 6px `brand` dot (`Badge variant="dot"`) and, where a count shows, a `Badge variant="count"`. Never the `unread` token in these rows. Activity and Threads reserve a 6px slot, even when the row is read.
+- Unread is a 6px `brand` dot (`Badge variant="dot"`) and, where a count shows, a `Badge variant="count"`. Never the `unread` token in these rows. Activity (19a) has no dot: an unread row sets its name `font-semibold ink` and shows its count in the row's count slot (`SidebarItem.Slot variant="count"`), which stays in place when the row is read.
 
 ## Hex to token additions
 

@@ -1,0 +1,86 @@
+import type { EventView } from "@/ledger/api/contract/event";
+import type { Identities } from "@/ledger/api/contract/person";
+import { readFixture } from "@/ledger/api/mock/fixture";
+import {
+  seedAuthUser,
+  seedPasskeys,
+  seedSessions,
+} from "@/ledger/api/mock/seed/auth";
+import { seedBulkEvents } from "@/ledger/api/mock/seed/bulk-events";
+import { seedChains } from "@/ledger/api/mock/seed/chains";
+import { buildEvent } from "@/ledger/api/mock/seed/event-builder";
+import { seedEventSpecs } from "@/ledger/api/mock/seed/events";
+import { seedPeople } from "@/ledger/api/mock/seed/people";
+import { SOURCE_CATALOG, seedSources } from "@/ledger/api/mock/seed/sources";
+import {
+  seedRuns,
+  seedTriggers,
+  TRIGGER_EVENTS,
+} from "@/ledger/api/mock/seed/triggers";
+import {
+  seedApps,
+  seedInvites,
+  seedKeys,
+  seedLinked,
+  seedMembers,
+  seedSuggestions,
+  seedUnlinked,
+  seedUsage,
+  seedViewer,
+  seedWorkspace,
+} from "@/ledger/api/mock/seed/workspace";
+
+const newestFirst = (a: EventView, b: EventView) =>
+  b.occurredAt.localeCompare(a.occurredAt);
+
+const seedEvents = (): EventView[] => {
+  const fixture = readFixture();
+  const designed = seedEventSpecs().filter(
+    (spec) => fixture.events === undefined || fixture.events.includes(spec.id)
+  );
+  const bulk = fixture.bulk === false ? [] : seedBulkEvents();
+  const specs = [...designed, ...bulk].toSorted((a, b) =>
+    a.at.localeCompare(b.at)
+  );
+  return specs
+    .map((spec, index) => buildEvent(spec, index + 1))
+    .sort(newestFirst);
+};
+
+const seedIdentities = (): Identities => {
+  const { suggestions } = readFixture();
+  return {
+    suggestions: seedSuggestions().filter(
+      (suggestion) =>
+        suggestions === undefined || suggestions.includes(suggestion.id)
+    ),
+    linked: seedLinked(),
+    unlinked: seedUnlinked(),
+  };
+};
+
+export const createStore = () => ({
+  events: seedEvents(),
+  people: seedPeople(),
+  sources: seedSources(),
+  catalog: SOURCE_CATALOG,
+  chains: seedChains(),
+  triggers: seedTriggers(),
+  triggerEvents: TRIGGER_EVENTS,
+  runs: seedRuns(),
+  keys: seedKeys(),
+  apps: seedApps(),
+  members: seedMembers(),
+  viewer: seedViewer(),
+  invites: seedInvites(),
+  workspace: seedWorkspace(),
+  identities: seedIdentities(),
+  usage: seedUsage(),
+  auth: {
+    user: seedAuthUser(),
+    sessions: seedSessions(),
+    passkeys: seedPasskeys(),
+  },
+});
+
+export type MockStore = ReturnType<typeof createStore>;

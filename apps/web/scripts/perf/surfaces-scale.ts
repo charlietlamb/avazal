@@ -356,7 +356,7 @@ const main = async () => {
   const general = conversations.rows.find(
     (row) => row.conversation.externalId === GENERAL
   )?.conversation.id;
-  const url = `/chat?workspace=${workspaceId}&conversation=${general}`;
+  const url = `/w/chat?workspace=${workspaceId}&conversation=${general}`;
   const samples: Awaited<ReturnType<typeof run>>[] = [];
   for (let index = 0; index < RUNS; index += 1) {
     samples.push(await run(page, url, seeded, index));

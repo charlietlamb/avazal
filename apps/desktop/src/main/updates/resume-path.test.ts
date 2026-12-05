@@ -16,6 +16,12 @@ describe("resume path", () => {
     expect(takeResumePath(file)).toBeNull();
   });
 
+  test("reopens Workspace settings under /w, not the web dashboard's", () => {
+    const file = resumeFile();
+    saveResumePath(file, "app://avazal/settings/profile");
+    expect(takeResumePath(file)).toBe("/w/settings/profile");
+  });
+
   test("a missing file launches normally", () => {
     expect(takeResumePath(resumeFile())).toBeNull();
   });

@@ -1,0 +1,149 @@
+import { expect, type Page, test } from "@playwright/test";
+import { signInWithTestOrg } from "../support";
+
+const LOADED = 60_000;
+
+const SIGN_IN_FAILED = /sign-in didn.t finish/i;
+
+const dashboardHeading = (page: Page, name: string) =>
+  page.getByRole("heading", { level: 1, name, exact: true });
+
+const nav = (page: Page) => page.getByRole("navigation", { name: "Dashboard" });
+
+test.describe("signed out", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test("/ is the landing page", async ({ page }) => {
+    await page.goto("/");
+    await expect(
+      page.getByRole("button", { name: "Use test org" })
+    ).toBeVisible({ timeout: LOADED });
+    await expect(nav(page)).toHaveCount(0);
+  });
+
+  test("a dashboard page asks for the Workspace sign-in", async ({ page }) => {
+    for (const path of ["/chains", "/settings/general"]) {
+      await page.goto(path);
+      await expect(
+        page.getByRole("heading", { name: "Sign in to Avazal" }),
+        path
+      ).toBeVisible({ timeout: LOADED });
+    }
+  });
+});
+
+test.describe("signed in", () => {
+  test.beforeEach(async ({ page }) => {
+    await signInWithTestOrg(page);
+  });
+
+  test("/ is the dashboard's Events log", async ({ page }) => {
+    await page.goto("/");
+    await expect(dashboardHeading(page, "Log")).toBeVisible({
+      timeout: LOADED,
+    });
+    await expect(page).toHaveURL((url) => url.pathname === "/");
+  });
+
+  test("a sign-in error on / is shown and cleared even with a live session", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    await expect(dashboardHeading(page, "Log")).toBeVisible({
+      timeout: LOADED,
+    });
+    await page.goto("/?error=state_mismatch");
+    await expect(page.getByText(SIGN_IN_FAILED)).toBeVisible({
+      timeout: LOADED,
+    });
+    await expect(page).toHaveURL(
+      (url) => !url.searchParams.has("error") && url.pathname === "/"
+    );
+  });
+
+  test("the sidebar reaches every dashboard page and the Workspace", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    for (const [link, heading, path] of [
+      ["Chains", "Chains", "/chains"],
+      ["People", "People", "/people"],
+      ["Triggers", "Triggers", "/triggers"],
+      ["Sources", "Sources", "/sources"],
+    ] as const) {
+      await nav(page).getByRole("link", { name: link }).click();
+      await expect(dashboardHeading(page, heading)).toBeVisible();
+      await expect(page).toHaveURL((url) => url.pathname === path);
+    }
+    await nav(page).getByRole("link", { name: "Settings" }).click();
+    await expect(page).toHaveURL((url) => url.pathname === "/settings/general");
+    await page.goto("/");
+    await nav(page).getByRole("link", { name: "Workspace" }).click();
+    await expect(page.locator("[data-design=sidebar]")).toBeVisible({
+      timeout: LOADED,
+    });
+    await expect(page).toHaveURL((url) => url.pathname === "/w");
+  });
+
+  test("the dashboard's settings pages open on the old Workspace paths", async ({
+    page,
+  }) => {
+    for (const path of [
+      "/settings/members",
+      "/settings/profile",
+      "/settings/api-keys",
+    ]) {
+      await page.goto(path);
+      await expect(page, path).toHaveURL((url) => url.pathname === path);
+      await expect(
+        page.getByRole("navigation", { name: "Settings" }),
+        path
+      ).toBeVisible({ timeout: LOADED });
+    }
+  });
+
+  test("on a phone the sidebar opens from the menu button", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Open navigation" }).click();
+    await nav(page).getByRole("link", { name: "Chains" }).click();
+    await expect(dashboardHeading(page, "Chains")).toBeVisible();
+    await expect(nav(page)).toBeHidden();
+  });
+
+  test("on a phone the Log and an open event fit the screen", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+    await expect(dashboardHeading(page, "Log")).toBeVisible({
+      timeout: LOADED,
+    });
+    await page.locator("main button[aria-expanded]").nth(1).click();
+    await expect(
+      page.locator("main button[aria-expanded=true] + div")
+    ).toBeVisible();
+    const overflow = await page.locator("main").evaluate((main) => ({
+      controls: [...main.querySelectorAll("button, input")]
+        .filter((element) => element.getBoundingClientRect().right > innerWidth)
+        .map((element) => element.outerHTML.slice(0, 80)),
+      clippedRows: [
+        ...main.querySelectorAll("button[aria-expanded] > div:nth-child(3)"),
+      ]
+        .filter((summary) => summary.scrollWidth > summary.clientWidth + 1)
+        .map((summary) => summary.textContent),
+      clippedDetails: [
+        ...main.querySelectorAll("button[aria-expanded=true] + div"),
+      ]
+        .filter((details) => details.scrollWidth > details.clientWidth + 1)
+        .map((details) => details.textContent),
+    }));
+    expect(overflow).toEqual({
+      controls: [],
+      clippedRows: [],
+      clippedDetails: [],
+    });
+  });
+});
