@@ -1,0 +1,4690 @@
+[
+  {
+    "focal": "slack-1792498140.000002",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Reply asks about unticketed scheduling work"
+  },
+  {
+    "focal": "slack-1792498260.000003",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Calendar sync has no visible ticket yet"
+  },
+  {
+    "focal": "linear-SC-3-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New ticket for Google Calendar mirroring"
+  },
+  {
+    "focal": "slack-1792500060.000004",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:SC-3",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explicitly identifies the calendar sync ticket"
+  },
+  {
+    "focal": "slack-1792501320.000005",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Office WiFi logistics unrelated to engineering work"
+  },
+  {
+    "focal": "slack-1792501500.000006",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Reply about the office WiFi appointment"
+  },
+  {
+    "focal": "slack-1792503000.000007",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Contact autocomplete raised before a matching ticket exists"
+  },
+  {
+    "focal": "slack-1792503240.000008",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Support reports have no visible matching work item"
+  },
+  {
+    "focal": "linear-SC-13-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New ticket for contact backed recipient suggestions"
+  },
+  {
+    "focal": "slack-1792506120.000009",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:SC-13",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the newly filed recipient suggestions ticket"
+  },
+  {
+    "focal": "slack-1792507680.000010",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Pricing FAQ document request unrelated to work items"
+  },
+  {
+    "focal": "slack-1792507800.000011",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Shares the pricing FAQ document link"
+  },
+  {
+    "focal": "linear-SC-6-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New ticket for the free slot API"
+  },
+  {
+    "focal": "slack-1792508820.000012",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:SC-6",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the slot suggestion endpoint ticket"
+  },
+  {
+    "focal": "slack-1792510800.000013",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Standup scheduling note names no work items"
+  },
+  {
+    "focal": "linear-SC-7-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New ticket for availability aware scheduling drafts"
+  },
+  {
+    "focal": "slack-1792513920.000014",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:SC-7",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the availability aware scheduling drafts ticket"
+  },
+  {
+    "focal": "slack-1792515000.000015",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:SC-7",
+        "rel": "discusses"
+      },
+      {
+        "to": "linear:SC-6",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks whether scheduling drafts depend on slot suggestions"
+  },
+  {
+    "focal": "slack-1792515300.000016",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:SC-7",
+        "rel": "discusses"
+      },
+      {
+        "to": "linear:SC-6",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms scheduling drafts build on the suggestion endpoint"
+  },
+  {
+    "focal": "linear-AVZ-104-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New ticket for support sync visibility"
+  },
+  {
+    "focal": "slack-1792515720.000017",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-104",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explicitly names support sync status ticket"
+  },
+  {
+    "focal": "slack-1792518000.000018",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "General WiFi chatter names no engineering work"
+  },
+  {
+    "focal": "slack-1792518060.000019",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Reply about switching to a hotspot"
+  },
+  {
+    "focal": "slack-1792520100.000020",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "General heads up names no specific work"
+  },
+  {
+    "focal": "slack-1792572900.000021",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Office coffee machine chatter is unrelated"
+  },
+  {
+    "focal": "slack-1792573500.000022",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Contact meeting history has no visible matching ticket"
+  },
+  {
+    "focal": "linear-SC-11-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New ticket for meeting dates on contacts"
+  },
+  {
+    "focal": "slack-1792574460.000023",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:SC-11",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the meeting dates on contacts ticket"
+  },
+  {
+    "focal": "slack-1792574640.000024",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:SC-11",
+        "rel": "discusses"
+      },
+      {
+        "to": "linear:SC-3",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Discusses contact meeting dates depending on calendar sync"
+  },
+  {
+    "focal": "slack-1792578720.000025",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:SC-3",
+        "rel": "touches"
+      },
+      {
+        "to": "linear:SC-6",
+        "rel": "touches"
+      },
+      {
+        "to": "linear:SC-7",
+        "rel": "touches"
+      },
+      {
+        "to": "linear:SC-13",
+        "rel": "touches"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Standup names sync, suggestions, scheduling drafts, and recipient autocomplete"
+  },
+  {
+    "focal": "slack-1792578840.000026",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Generic reviews and on call handover only"
+  },
+  {
+    "focal": "slack-1792578900.000027",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "No visible match for labels or pane corners"
+  },
+  {
+    "focal": "slack-1792579800.000028",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Customer call logistics name no engineering work"
+  },
+  {
+    "focal": "slack-1792581300.000029",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:SC-13",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Reports the recipient autocomplete issue from the ticket"
+  },
+  {
+    "focal": "slack-1792581600.000030",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:SC-13",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the recipient autocomplete ticket in reply"
+  },
+  {
+    "focal": "slack-1792582800.000031",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Pane corner fix has no visible matching work item"
+  },
+  {
+    "focal": "slack-1792584000.000032",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/62",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Links the open calendar sync pull request"
+  },
+  {
+    "focal": "slack-1792584120.000033",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/61",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the recipient autocomplete pull request"
+  },
+  {
+    "focal": "slack-1792584720.000034",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/62",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Reviews calendar list pagination in the sync PR"
+  },
+  {
+    "focal": "slack-1792585200.000035",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/61",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Verifies recipient autocomplete on a fresh load"
+  },
+  {
+    "focal": "slack-1792585560.000036",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/62",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Merge confirmation in the calendar sync thread"
+  },
+  {
+    "focal": "slack-1792585620.000037",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/62",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks about deployment of the calendar sync PR"
+  },
+  {
+    "focal": "slack-1792585740.000038",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/62",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explains deployment timing in the calendar sync thread"
+  },
+  {
+    "focal": "slack-1792586880.000039",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/61",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Merge confirmation in the recipient autocomplete thread"
+  },
+  {
+    "focal": "slack-1792587000.000040",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/61",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks whether the merged recipient autocomplete fix is live"
+  },
+  {
+    "focal": "slack-1792587180.000041",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/63",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the scheduling settings cleanup pull request"
+  },
+  {
+    "focal": "slack-1792587300.000042",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/64",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the availability suggestion endpoint pull request"
+  },
+  {
+    "focal": "slack-1792587600.000043",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Lunch invitation is social chat"
+  },
+  {
+    "focal": "slack-1792587660.000044",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/63",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks about UTC parsing in scheduling settings cleanup"
+  },
+  {
+    "focal": "slack-1792587720.000045",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/63",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms shared time zone default in cleanup"
+  },
+  {
+    "focal": "slack-1792587900.000046",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/64",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks how the availability endpoint treats all day events"
+  },
+  {
+    "focal": "slack-1792587960.000047",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/63",
+        "rel": "discusses"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/64",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Distinguishes preferences cleanup from availability endpoint work"
+  },
+  {
+    "focal": "slack-1792588020.000048",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/63",
+        "rel": "discusses"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/64",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms thread B and names the suggestion dependency"
+  },
+  {
+    "focal": "slack-1792588080.000049",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/64",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Reports fixes for the availability endpoint PR"
+  },
+  {
+    "focal": "slack-1792588200.000050",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/64",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Checks calendar permission handling in the availability endpoint"
+  },
+  {
+    "focal": "slack-1792588260.000051",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/64",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms permission handling was fixed in the same push"
+  },
+  {
+    "focal": "slack-1792588320.000052",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/65",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Announces the meeting data for contacts pull request"
+  },
+  {
+    "focal": "slack-1792588500.000053",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/64",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Merge confirmation in the suggestion endpoint thread"
+  },
+  {
+    "focal": "slack-1792588560.000054",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/65",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks about duplicate events in the contacts PR"
+  },
+  {
+    "focal": "slack-1792588800.000055",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/63",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Scheduling range validation points to the cleanup PR"
+  },
+  {
+    "focal": "slack-1792588860.000056",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/65",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Reports duplicate meeting fix in the contacts PR"
+  },
+  {
+    "focal": "slack-1792588920.000057",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/65",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks to preview the contact meeting data PR"
+  },
+  {
+    "focal": "slack-1792589040.000058",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/63",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explains deduplicated validation messages from the cleanup PR"
+  },
+  {
+    "focal": "slack-1792589100.000059",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/65",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Clarifies the contacts PR adds data but no UI"
+  },
+  {
+    "focal": "slack-1792589460.000060",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/66",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/67",
+        "rel": "touches"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Recaps availability audit and calendar view pull requests"
+  },
+  {
+    "focal": "slack-1792589520.000061",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/65",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms merge of the meetings to contacts PR"
+  },
+  {
+    "focal": "slack-1792589640.000062",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/66",
+        "rel": "discusses"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/67",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks which of the two announced PRs goes first"
+  },
+  {
+    "focal": "slack-1792589700.000063",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/66",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Selects the availability audit PR to go first"
+  },
+  {
+    "focal": "slack-1792589760.000064",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Points to notes without naming any work items"
+  },
+  {
+    "focal": "slack-1792590000.000065",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/68",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the real availability scheduling drafts PR"
+  },
+  {
+    "focal": "slack-1792590180.000066",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/66",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Reviews benchmark validation in the availability audit PR"
+  },
+  {
+    "focal": "slack-1792590240.000067",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/66",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms benchmark validation in the availability audit PR"
+  },
+  {
+    "focal": "slack-1792590540.000068",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/66",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms the availability audit PR merged"
+  },
+  {
+    "focal": "slack-1792590720.000069",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/68",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Reports mobile layout issue in scheduling drafts PR"
+  },
+  {
+    "focal": "slack-1792591020.000070",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/67",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the calendar week view PR screenshots"
+  },
+  {
+    "focal": "slack-1792591320.000071",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/67",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Feedback on the calendar week view pull request"
+  },
+  {
+    "focal": "slack-1792591800.000072",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/67",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks about a day label in calendar review"
+  },
+  {
+    "focal": "slack-1792592220.000073",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/67",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms the calendar PR merge after availability audit"
+  },
+  {
+    "focal": "slack-1792592400.000074",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Generic deployment notice does not identify specific work"
+  },
+  {
+    "focal": "slack-1792593000.000075",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/67",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Reports duplicated meetings in the newly shipped calendar view"
+  },
+  {
+    "focal": "slack-1792593360.000076",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/67",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Both calendar views are part of the same PR"
+  },
+  {
+    "focal": "slack-1792593480.000077",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/67",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Locates duplicate meetings in the calendar week view"
+  },
+  {
+    "focal": "slack-1792593900.000078",
+    "verdict": "ask",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Several merged audits fit without a specific symptom"
+  },
+  {
+    "focal": "slack-1792594020.000079",
+    "verdict": "ask",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Reply mentions two cleanups without identifying which audits"
+  },
+  {
+    "focal": "slack-1792594320.000080",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/68",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms the scheduling drafts PR was merged"
+  },
+  {
+    "focal": "slack-1792596600.000081",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Adapter request is unrelated to engineering work"
+  },
+  {
+    "focal": "slack-1792596720.000082",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Answers where to find an adapter"
+  },
+  {
+    "focal": "slack-1792598700.000083",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Outlook calendar support has no visible work item"
+  },
+  {
+    "focal": "slack-1792598880.000084",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Answers Outlook support question without referencing existing work"
+  },
+  {
+    "focal": "linear-AVZ-101-created",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/62",
+        "rel": "refs"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Webhook cleanup follows the merged Calendar sync implementation"
+  },
+  {
+    "focal": "slack-1792600920.000085",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-101",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the disconnected account webhook ticket"
+  },
+  {
+    "focal": "slack-1792601100.000086",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-101",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Continues the disconnected account webhook bug thread"
+  },
+  {
+    "focal": "slack-1792603800.000087",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Social plans rather than an existing work item"
+  },
+  {
+    "focal": "slack-1792605600.000088",
+    "verdict": "ask",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Unthreaded shipping question does not identify which change"
+  },
+  {
+    "focal": "slack-1792605900.000089",
+    "verdict": "ask",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Asks for clarification of the unspecified rollout"
+  },
+  {
+    "focal": "slack-1792606140.000090",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/61",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Identifies the recipient autocomplete change as rollout candidate"
+  },
+  {
+    "focal": "slack-1792659600.000091",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Standup reminder names no piece of work"
+  },
+  {
+    "focal": "linear-AVZ-102-created",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/67",
+        "rel": "refs"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "All day display bug follows merged week view"
+  },
+  {
+    "focal": "slack-1792661460.000092",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-102",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the all day wrong date ticket"
+  },
+  {
+    "focal": "slack-1792662000.000093",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-102",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Diagnoses the all day wrong date ticket"
+  },
+  {
+    "focal": "linear-AVZ-105-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New search empty state work without a visible predecessor"
+  },
+  {
+    "focal": "slack-1792663320.000094",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-105",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explicitly names the search empty state ticket"
+  },
+  {
+    "focal": "slack-1792664100.000095",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-101",
+        "rel": "touches"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Todo explicitly includes the webhook ticket"
+  },
+  {
+    "focal": "slack-1792665600.000096",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Bulk team invitations have no visible work item"
+  },
+  {
+    "focal": "slack-1792665840.000097",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Product usage answer without an associated work item"
+  },
+  {
+    "focal": "linear-AVZ-103-created",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/68",
+        "rel": "refs"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Stale times strip follows merged scheduling drafts work"
+  },
+  {
+    "focal": "slack-1792667520.000098",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-103",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explicitly names the draft stale slot ticket"
+  },
+  {
+    "focal": "slack-1792670400.000099",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Lunch message unrelated to tracked work"
+  },
+  {
+    "focal": "slack-1792675200.000100",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/61",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Customer feedback on the recipient autocomplete fix"
+  },
+  {
+    "focal": "slack-1793875200.001001",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "General greeting without a work reference"
+  },
+  {
+    "focal": "slack-1793876520.001002",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New unread strip report without a matching work item"
+  },
+  {
+    "focal": "slack-1793876640.001003",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Screenshot in the still untracked unread strip thread"
+  },
+  {
+    "focal": "slack-1793877600.001004",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Explains the pill bug before a matching work item"
+  },
+  {
+    "focal": "linear-AVZ-106-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New unread pill bug with no established PR predecessor"
+  },
+  {
+    "focal": "slack-1793878320.001005",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-106",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the newly filed unread pill ticket"
+  },
+  {
+    "focal": "slack-1793884500.001006",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New divider persistence request distinct from the spacing bug"
+  },
+  {
+    "focal": "slack-1793884680.001007",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Adds an untracked divider label placement request"
+  },
+  {
+    "focal": "slack-1793886000.001008",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New request for optional tabs has no work item"
+  },
+  {
+    "focal": "linear-AVZ-107-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New tab visibility feature without a matching merged PR"
+  },
+  {
+    "focal": "slack-1793887560.001009",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-107",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explicitly names the hide tabs ticket"
+  },
+  {
+    "focal": "slack-1793889000.001010",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Personal connectivity chatter unrelated to tracked work"
+  },
+  {
+    "focal": "slack-1793889060.001011",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Continues the office WiFi chatter"
+  },
+  {
+    "focal": "slack-1793891400.001012",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New composer focus report without visible matching work"
+  },
+  {
+    "focal": "slack-1793892120.001013",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms the still untracked composer focus bug"
+  },
+  {
+    "focal": "linear-AVZ-108-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New composer focus work without a matching merged PR"
+  },
+  {
+    "focal": "slack-1793894400.001014",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New image send latency report, not image loading work"
+  },
+  {
+    "focal": "linear-AVZ-109-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New optimistic image send work, separate from preview loading"
+  },
+  {
+    "focal": "slack-1793895180.001015",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-109",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explicitly names the optimistic image send ticket"
+  },
+  {
+    "focal": "slack-1793896800.001016",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New refresh icon feedback without a matching work item"
+  },
+  {
+    "focal": "slack-1793897100.001017",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Adds feedback to the untracked refresh icon thread"
+  },
+  {
+    "focal": "linear-AVZ-110-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New titlebar update behavior without a matching merged PR"
+  },
+  {
+    "focal": "slack-1793899800.001018",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/72",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Uses the scheduling hold state machine as the model"
+  },
+  {
+    "focal": "slack-1793900040.001019",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/72",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Agrees with applying the scheduling hold state machine pattern"
+  },
+  {
+    "focal": "slack-1793902200.001020",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Standup scheduling notice names no work item"
+  },
+  {
+    "focal": "slack-1793902320.001021",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Acknowledges a standup time change"
+  },
+  {
+    "focal": "slack-1793955900.001022",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-106",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/166",
+        "rel": "touches"
+      },
+      {
+        "to": "linear:AVZ-108",
+        "rel": "touches"
+      },
+      {
+        "to": "linear:AVZ-109",
+        "rel": "touches"
+      },
+      {
+        "to": "linear:AVZ-107",
+        "rel": "touches"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Todo names unread bar, divider, focus, images, and tabs"
+  },
+  {
+    "focal": "slack-1793957400.001023",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Lunch ordering logistics unrelated to tracked work"
+  },
+  {
+    "focal": "slack-1793959080.001024",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Standup reminder with no specific work"
+  },
+  {
+    "focal": "slack-1793959500.001025",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Starts the proposed state machine work, not existing holds"
+  },
+  {
+    "focal": "slack-1793960950.001026",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/174",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the divider persistence and label placement PR"
+  },
+  {
+    "focal": "slack-1793961000.001027",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/174",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms merge in the divider PR announcement thread"
+  },
+  {
+    "focal": "slack-1793961060.001028",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/174",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Divider request thread confirms the matching PR landed"
+  },
+  {
+    "focal": "slack-1793961180.001029",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/174",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Flags stale design after the divider change landed"
+  },
+  {
+    "focal": "slack-1793961410.001030",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/175",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Links the PR that floats the unread pill"
+  },
+  {
+    "focal": "slack-1793961450.001031",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/175",
+        "rel": "discusses"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/174",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks whether the pill fix and divider fix coincide"
+  },
+  {
+    "focal": "slack-1793961465.001032",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/176",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the channel composer autofocus PR"
+  },
+  {
+    "focal": "slack-1793961540.001033",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/175",
+        "rel": "discusses"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/174",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Distinguishes the two merged unread UI fixes"
+  },
+  {
+    "focal": "slack-1793961660.001034",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/176",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms the composer focus fix in its bug thread"
+  },
+  {
+    "focal": "slack-1793961960.001035",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/177",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names one transition table PR covering several systems"
+  },
+  {
+    "focal": "slack-1793962200.001036",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/177",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Acknowledges the transition table PR review request"
+  },
+  {
+    "focal": "slack-1793962380.001037",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/178",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the optimistic image send PR"
+  },
+  {
+    "focal": "slack-1793962680.001038",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/177",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks about updater states in transition table PR"
+  },
+  {
+    "focal": "slack-1793962800.001039",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/177",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Clarifies transition table PR leaves updater states unchanged"
+  },
+  {
+    "focal": "slack-1793962920.001040",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/178",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Mentions another fix included in the image send PR"
+  },
+  {
+    "focal": "slack-1793963280.001041",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/177",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Review feedback in the transition table PR thread"
+  },
+  {
+    "focal": "slack-1793963400.001042",
+    "verdict": "ask",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Unthreaded shipping request could refer to several open PRs"
+  },
+  {
+    "focal": "slack-1793963580.001043",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/177",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Reports merge in the transition table PR thread"
+  },
+  {
+    "focal": "slack-1793963610.001044",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/178",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Reports merge in the optimistic image send thread"
+  },
+  {
+    "focal": "slack-1793963640.001045",
+    "verdict": "ask",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Several recent fixes fit the unthreaded customer question"
+  },
+  {
+    "focal": "slack-1793963760.001046",
+    "verdict": "ask",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Reply confirms the customer fix is still unspecified"
+  },
+  {
+    "focal": "slack-1793963880.001047",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/178",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Screenshot sending identifies the optimistic image send fix"
+  },
+  {
+    "focal": "slack-1793964000.001048",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/177",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks about deployment for the explicitly named PR"
+  },
+  {
+    "focal": "slack-1793964120.001049",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/177",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explains the skipped deploy in the PR thread"
+  },
+  {
+    "focal": "slack-1793964370.001051",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/180",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the sidebar resync fix for late imports"
+  },
+  {
+    "focal": "slack-1793964420.001052",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/180",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks about merge in the sidebar resync thread"
+  },
+  {
+    "focal": "slack-1793964450.001053",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/181",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the update ready titlebar PR"
+  },
+  {
+    "focal": "slack-1793964660.001055",
+    "verdict": "ask",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Several recent top bar changes could be meant"
+  },
+  {
+    "focal": "slack-1793964840.001057",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/181",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms merge in the update button thread"
+  },
+  {
+    "focal": "slack-1793965500.001058",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Install performance question without a matching tracked item"
+  },
+  {
+    "focal": "slack-1793965620.001059",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Answers install troubleshooting without discussing a work item"
+  },
+  {
+    "focal": "slack-1793966760.001061",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Emoji reply to lunch announcement"
+  },
+  {
+    "focal": "slack-1793968800.001062",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Customer call mentions untracked calendar sync"
+  },
+  {
+    "focal": "slack-1793969700.001063",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/178",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Reports lingering file chip after image send fix"
+  },
+  {
+    "focal": "linear-AVZ-111-created",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/178",
+        "rel": "refs"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "GIF follow-up to merged image send fix"
+  },
+  {
+    "focal": "slack-1793970360.001064",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-111",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the newly filed large GIF ticket"
+  },
+  {
+    "focal": "slack-1793973000.001068",
+    "verdict": "ask",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Several recent merges fit the deployment remark"
+  },
+  {
+    "focal": "slack-1793974320.001070",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/177",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Continues transition table documentation discussion"
+  },
+  {
+    "focal": "slack-1793975400.001071",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/180",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names sidebar resync PR while reporting lingering issue"
+  },
+  {
+    "focal": "slack-1793976120.001072",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/180",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Troubleshoots the sidebar snapshot after resync fix"
+  },
+  {
+    "focal": "slack-1793977500.001073",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/180",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Provides reproduction details in sidebar resync thread"
+  },
+  {
+    "focal": "linear-AVZ-112-created",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/180",
+        "rel": "refs"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Follow-up to the merged sidebar resync fix"
+  },
+  {
+    "focal": "slack-1793977860.001074",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-112",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the ticket for the remaining sidebar issue"
+  },
+  {
+    "focal": "slack-1793979000.001075",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/174",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/181",
+        "rel": "touches"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Recaps design updates for two shipped changes"
+  },
+  {
+    "focal": "linear-AVZ-113-created",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/174",
+        "rel": "refs"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/181",
+        "rel": "refs"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Design follow-up to both merged UI changes"
+  },
+  {
+    "focal": "slack-1793980800.001076",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "General on-call handoff names no work"
+  },
+  {
+    "focal": "slack-1793982000.001077",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Reports a test flake without tracked work"
+  },
+  {
+    "focal": "slack-1793982300.001078",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/174",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Points to the New line visibility change"
+  },
+  {
+    "focal": "slack-1793982480.001079",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/174",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms rerun after identifying the visibility assertion"
+  },
+  {
+    "focal": "slack-1793983800.001080",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Customer question about untracked thread export"
+  },
+  {
+    "focal": "slack-1793983920.001081",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Thread export has no visible ticket or PR"
+  },
+  {
+    "focal": "linear-AVZ-114-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New ticket for unsupported PDF export"
+  },
+  {
+    "focal": "slack-1793984460.001082",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-114",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explicitly names the thread export ticket"
+  },
+  {
+    "focal": "slack-1794042600.001085",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Standup scheduling without any work references"
+  },
+  {
+    "focal": "slack-1794044400.001086",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-112",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Diagnoses the moved-channel issue tracked in the ticket"
+  },
+  {
+    "focal": "slack-1794045900.001087",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Pairing request for untracked alerting dashboard"
+  },
+  {
+    "focal": "slack-1794047400.001088",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/181",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explicitly cites the update button PR"
+  },
+  {
+    "focal": "slack-1794049200.001089",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-111",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Diagnoses the outstanding large GIF send bug"
+  },
+  {
+    "focal": "slack-1794049320.001090",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-111",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Assigns the GIF bug in its diagnosis thread"
+  },
+  {
+    "focal": "slack-1794053700.001093",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Lunch invitation unrelated to tracked work"
+  },
+  {
+    "focal": "linear-AVZ-115-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New ticket for routine staging credential rotation"
+  },
+  {
+    "focal": "slack-1794055200.001094",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-115",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explicitly names the staging credential rotation ticket"
+  },
+  {
+    "focal": "slack-1794057600.001095",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-113",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the completed Paper board update ticket"
+  },
+  {
+    "focal": "linear-AVZ-116-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New ticket for message box agent mode"
+  },
+  {
+    "focal": "slack-1794665220.002002",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-116",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explicitly names the message box agent mode ticket"
+  },
+  {
+    "focal": "slack-1794666600.002003",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-116",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks about Tab behavior in agent mode"
+  },
+  {
+    "focal": "slack-1794667260.002004",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-116",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Clarifies agent mode shortcut inside code blocks"
+  },
+  {
+    "focal": "slack-1794669000.002005",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New drag preview color report without matching work"
+  },
+  {
+    "focal": "slack-1794669240.002006",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Continues the untracked drag preview color report"
+  },
+  {
+    "focal": "slack-1794669600.002007",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Color report precedes its planned ticket"
+  },
+  {
+    "focal": "linear-AVZ-117-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New landing preview color ticket, not drop indicator"
+  },
+  {
+    "focal": "slack-1794670020.002008",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-117",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explicitly names the drag preview color ticket"
+  },
+  {
+    "focal": "slack-1794672000.002009",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Casual Wi-Fi complaint without tracked work"
+  },
+  {
+    "focal": "slack-1794672120.002010",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Casual reply in the Wi-Fi thread"
+  },
+  {
+    "focal": "linear-AVZ-118-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New ticket for pane landing preview geometry"
+  },
+  {
+    "focal": "slack-1794675960.002013",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-118",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the pane landing preview geometry ticket"
+  },
+  {
+    "focal": "slack-1794681000.002014",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Customer question about untracked shared inboxes"
+  },
+  {
+    "focal": "slack-1794681240.002015",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Shared inbox reply has no visible tracked target"
+  },
+  {
+    "focal": "linear-AVZ-119-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New ticket for shared inbox support"
+  },
+  {
+    "focal": "slack-1794681660.002016",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-119",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explicitly names the shared inbox support ticket"
+  },
+  {
+    "focal": "slack-1794690900.002017",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Local split-pane test slowdown has no tracked target"
+  },
+  {
+    "focal": "slack-1794734400.002018",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Sunday chatter unrelated to tracked work"
+  },
+  {
+    "focal": "slack-1794734520.002019",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Demo timing aside names no tracked work"
+  },
+  {
+    "focal": "slack-1794735600.002020",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-117",
+        "rel": "touches"
+      },
+      {
+        "to": "linear:AVZ-118",
+        "rel": "touches"
+      },
+      {
+        "to": "linear:AVZ-116",
+        "rel": "touches"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "To-do names three visible tickets and vague motion work"
+  },
+  {
+    "focal": "slack-1794738480.002021",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Reports a new needs-input notification problem"
+  },
+  {
+    "focal": "linear-AVZ-120-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New ticket for agent needs-input notifications"
+  },
+  {
+    "focal": "slack-1794738660.002022",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-120",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explicitly names the new needs-input notification ticket"
+  },
+  {
+    "focal": "slack-1794739500.002023",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-120",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Suggests answering from the needs-input card"
+  },
+  {
+    "focal": "slack-1794742200.002024",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Social lunch invitation without work references"
+  },
+  {
+    "focal": "slack-1794744600.002025",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Asks for a tool link, not tracked work"
+  },
+  {
+    "focal": "slack-1794747000.002026",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-116",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Reports local shortcut progress in agent mode thread"
+  },
+  {
+    "focal": "slack-1794748440.002027",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/278",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explicitly links the drag preview color PR"
+  },
+  {
+    "focal": "slack-1794748560.002028",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/278",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms merge in the drag color PR thread"
+  },
+  {
+    "focal": "slack-1794748800.002029",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/278",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms corrected drag preview color in original thread"
+  },
+  {
+    "focal": "slack-1794750300.002030",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/278",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks about blue preview after the color change"
+  },
+  {
+    "focal": "slack-1794750420.002031",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/278",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Clarifies the drag preview uses the resizer color"
+  },
+  {
+    "focal": "slack-1794753240.002032",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/279",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names exact-size preview and pane morph PR"
+  },
+  {
+    "focal": "slack-1794753360.002033",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/279",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Acknowledges exact-size preview PR in its thread"
+  },
+  {
+    "focal": "slack-1794753480.002034",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/280",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explicitly links the agent-native composer review PR"
+  },
+  {
+    "focal": "slack-1794754200.002035",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/280",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks about shortcut wrapping in composer review thread"
+  },
+  {
+    "focal": "slack-1794754320.002036",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/280",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms shortcut wrapping in the composer review thread"
+  },
+  {
+    "focal": "slack-1794755100.002037",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/279",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Reports animation clipping in pane morph PR thread"
+  },
+  {
+    "focal": "slack-1794755400.002038",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/279",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Proposes reworking motion in the pane morph thread"
+  },
+  {
+    "focal": "slack-1794756600.002039",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New Slack run-update attribution report without matching work"
+  },
+  {
+    "focal": "slack-1794756780.002040",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Requests evidence for the untracked attribution report"
+  },
+  {
+    "focal": "slack-1794757200.002041",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Evidence handoff in the untracked attribution thread"
+  },
+  {
+    "focal": "slack-1794758100.002042",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-120",
+        "rel": "discusses"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/280",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Needs-input ticket and named composer implementation"
+  },
+  {
+    "focal": "slack-1794758280.002043",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-120",
+        "rel": "discusses"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/280",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Separates notification ticket from composer PR"
+  },
+  {
+    "focal": "slack-1794758940.002044",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/280",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Merge update in composer review thread"
+  },
+  {
+    "focal": "slack-1794759120.002045",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/280",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Deployment question in composer thread"
+  },
+  {
+    "focal": "slack-1794759180.002046",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/280",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Clarifies composer deployment scope"
+  },
+  {
+    "focal": "slack-1794759600.002047",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/280",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Feedback on composer agent picker"
+  },
+  {
+    "focal": "slack-1794759840.002048",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/280",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Picker follow-up in composer feedback thread"
+  },
+  {
+    "focal": "slack-1794761640.002049",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/281",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the picker and run-card PR"
+  },
+  {
+    "focal": "slack-1794761820.002050",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/281",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Reaction to submenu PR landing"
+  },
+  {
+    "focal": "slack-1794762000.002051",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/281",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Thinking shimmer from agent runs PR"
+  },
+  {
+    "focal": "slack-1794762960.002052",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/282",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the unified pane motion PR"
+  },
+  {
+    "focal": "slack-1794763080.002053",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/282",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Merge reply in pane motion thread"
+  },
+  {
+    "focal": "slack-1794763140.002054",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/282",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Immediately follows pane motion merge announcement"
+  },
+  {
+    "focal": "slack-1794763320.002055",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/283",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the run notifications implementation"
+  },
+  {
+    "focal": "slack-1794763440.002056",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/283",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms shipped reply box for waiting runs"
+  },
+  {
+    "focal": "slack-1794763500.002057",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/283",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Response to shipped waiting-run reply box"
+  },
+  {
+    "focal": "slack-1794763560.002058",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/282",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Regression in newly unified pane motion"
+  },
+  {
+    "focal": "linear-AVZ-121-created",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/282",
+        "rel": "refs"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Ticket follows merged pane motion change"
+  },
+  {
+    "focal": "slack-1794763680.002059",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-121",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explicitly names the border flash ticket"
+  },
+  {
+    "focal": "slack-1794763800.002060",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-121",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks about scope of border flash bug"
+  },
+  {
+    "focal": "slack-1794763860.002061",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-121",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms both themes exhibit border flashing"
+  },
+  {
+    "focal": "slack-1794764460.002062",
+    "verdict": "ask",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Approval could mean either recently opened PR"
+  },
+  {
+    "focal": "slack-1794764580.002063",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/284",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/285",
+        "rel": "touches"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Recap names two merged changes"
+  },
+  {
+    "focal": "slack-1794764640.002064",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/285",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms the pane border fix"
+  },
+  {
+    "focal": "slack-1794764760.002065",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/284",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks about removed run attribution text"
+  },
+  {
+    "focal": "slack-1794764880.002066",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/284",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms attribution fix shipped in cleanup"
+  },
+  {
+    "focal": "slack-1794766200.002067",
+    "verdict": "ask",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Generic web deploy could cover several changes"
+  },
+  {
+    "focal": "slack-1794767400.002068",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/284",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Feedback on smoother agent thread streaming"
+  },
+  {
+    "focal": "slack-1794767700.002069",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/284",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Instant steers in agent thread cleanup"
+  },
+  {
+    "focal": "slack-1794769200.002070",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Scheduling question without a work item"
+  },
+  {
+    "focal": "slack-1794769320.002071",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Replies to a scheduling question"
+  },
+  {
+    "focal": "slack-1794819900.002072",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/282",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Even-out stutter concerns unified pane transitions"
+  },
+  {
+    "focal": "linear-AVZ-122-created",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/282",
+        "rel": "refs"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Performance ticket follows merged pane motion"
+  },
+  {
+    "focal": "slack-1794820560.002073",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-122",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the even-out performance ticket"
+  },
+  {
+    "focal": "slack-1794820800.002074",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-122",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Suggests cause of ticketed even-out stutter"
+  },
+  {
+    "focal": "slack-1794822600.002075",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New login report without matching work"
+  },
+  {
+    "focal": "slack-1794823080.002076",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Workspace login resolved without tracked work"
+  },
+  {
+    "focal": "slack-1794825000.002077",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/285",
+        "rel": "touches"
+      },
+      {
+        "to": "linear:AVZ-122",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/291",
+        "rel": "touches"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Standup lists border fix, stutter, and labels"
+  },
+  {
+    "focal": "slack-1794825120.002078",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/281",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Capy projects were grouped in this submenu"
+  },
+  {
+    "focal": "slack-1794825180.002079",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "On-call update names no tracked work"
+  },
+  {
+    "focal": "linear-AVZ-123-created",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/281",
+        "rel": "refs"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Ticket follows the per-agent project memory change"
+  },
+  {
+    "focal": "slack-1794826260.002080",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-123",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the Capy project memory ticket"
+  },
+  {
+    "focal": "slack-1794827400.002081",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-123",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Diagnoses the ticketed project memory bug"
+  },
+  {
+    "focal": "slack-1794829500.002082",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Pricing draft has no visible target"
+  },
+  {
+    "focal": "slack-1794830400.002083",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Social message about lunch"
+  },
+  {
+    "focal": "slack-1794830460.002084",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Lunch reply unrelated to tracked work"
+  },
+  {
+    "focal": "slack-1794832200.002085",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/280",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks where composer run chips show previews"
+  },
+  {
+    "focal": "slack-1794832440.002086",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/280",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Clarifies the shared run chip component"
+  },
+  {
+    "focal": "slack-1794834000.002087",
+    "verdict": "ask",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Several composer changes could explain this test"
+  },
+  {
+    "focal": "slack-1794834300.002088",
+    "verdict": "ask",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Rerun does not identify the composer change"
+  },
+  {
+    "focal": "slack-1794836400.002089",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/284",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Reports remaining jump in agent streaming"
+  },
+  {
+    "focal": "linear-AVZ-124-created",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/284",
+        "rel": "refs"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Ticket follows merged streaming smoothing work"
+  },
+  {
+    "focal": "slack-1794837060.002090",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-124",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explicitly names code block streaming ticket"
+  },
+  {
+    "focal": "slack-1794838800.002091",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-124",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explains cause of ticketed streaming jump"
+  },
+  {
+    "focal": "linear-AVZ-125-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New request to export channel history"
+  },
+  {
+    "focal": "slack-1794840060.002092",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-125",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the channel export ticket"
+  },
+  {
+    "focal": "slack-1794841800.002093",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/279",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names preview PR in collapsed-pane bug"
+  },
+  {
+    "focal": "slack-1794842100.002094",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/279",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Diagnoses sizing in explicit preview PR thread"
+  },
+  {
+    "focal": "slack-1794843600.002095",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/283",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names notification PR in rollout question"
+  },
+  {
+    "focal": "slack-1794843720.002096",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/283",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms rollout in notification PR thread"
+  },
+  {
+    "focal": "slack-1794846600.002097",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/285",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms border fix from standup list"
+  },
+  {
+    "focal": "slack-1794848400.002098",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Demo deck has no tracked target"
+  },
+  {
+    "focal": "slack-1794849600.002099",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Reaction to an untracked demo deck"
+  },
+  {
+    "focal": "slack-1794915600.003001",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New report about matching macOS window curvature"
+  },
+  {
+    "focal": "slack-1794916320.003002",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Explains corner mismatch before a matching fix"
+  },
+  {
+    "focal": "linear-AVZ-126-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New desktop radius work, not inset spacing"
+  },
+  {
+    "focal": "slack-1794917160.003003",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-126",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the desktop corner radius ticket"
+  },
+  {
+    "focal": "slack-1794918600.003004",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Social invitation unrelated to tracked work"
+  },
+  {
+    "focal": "slack-1794918780.003005",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Accepts a social lunch invitation"
+  },
+  {
+    "focal": "slack-1794922200.003006",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New Gmail sync performance report"
+  },
+  {
+    "focal": "slack-1794922440.003007",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Discusses an untracked Gmail sync problem"
+  },
+  {
+    "focal": "slack-1794922860.003008",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Sync report still lacks a matching target"
+  },
+  {
+    "focal": "linear-AVZ-127-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New ticket for Gmail sync optimization"
+  },
+  {
+    "focal": "slack-1794925320.003009",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-127",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the Gmail sync optimization ticket"
+  },
+  {
+    "focal": "slack-1794928200.003010",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Unread count discrepancy has no matching target"
+  },
+  {
+    "focal": "slack-1794928680.003011",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Expired history issue is not tracked yet"
+  },
+  {
+    "focal": "slack-1794929100.003012",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms offline duration for untracked bug"
+  },
+  {
+    "focal": "linear-AVZ-128-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New ticket for Sentry alert cards"
+  },
+  {
+    "focal": "slack-1794933060.003014",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-128",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explicitly names Sentry alert card ticket"
+  },
+  {
+    "focal": "slack-1794933900.003015",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-128",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Acknowledges Sentry card ticket and gives timing"
+  },
+  {
+    "focal": "slack-1794936000.003016",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/362",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Reports notifier limitation in Axiom monitoring plan"
+  },
+  {
+    "focal": "slack-1794936240.003017",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/362",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Suggests workaround for Axiom notifier limitation"
+  },
+  {
+    "focal": "slack-1794936360.003018",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/362",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Responds to proposed Axiom notifier workaround"
+  },
+  {
+    "focal": "slack-1794938700.003019",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Customer call reschedule is not product work"
+  },
+  {
+    "focal": "slack-1794992700.003022",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Standup scheduling rather than work"
+  },
+  {
+    "focal": "slack-1794994260.003023",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Casual Wi-Fi troubleshooting question"
+  },
+  {
+    "focal": "slack-1794994320.003024",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Reply about local Wi-Fi"
+  },
+  {
+    "focal": "slack-1794994380.003025",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Reply identifies the local router"
+  },
+  {
+    "focal": "slack-1794998400.003027",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-126",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Starts the named pane corner fix"
+  },
+  {
+    "focal": "slack-1795000860.003028",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/404",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Shares the desktop corner PR"
+  },
+  {
+    "focal": "slack-1795000920.003029",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/404",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms the named PR merged"
+  },
+  {
+    "focal": "slack-1795001160.003030",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/405",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the Gmail label delta implementation"
+  },
+  {
+    "focal": "slack-1795001340.003031",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/405",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks about pending actions in the delta fix"
+  },
+  {
+    "focal": "slack-1795001580.003032",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/405",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms the delta fix respects pending actions"
+  },
+  {
+    "focal": "slack-1795001880.003033",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/405",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Flags deployment status for the delta fix"
+  },
+  {
+    "focal": "slack-1795002000.003034",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/404",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Reacts to the implemented pane rounding"
+  },
+  {
+    "focal": "slack-1795002060.003035",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/405",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Offers to sort the delta fix deployment"
+  },
+  {
+    "focal": "slack-1795002240.003036",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/404",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Reports a focus arc issue after rounding"
+  },
+  {
+    "focal": "slack-1795002600.003037",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/404",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Diagnoses the rounded pane focus arc"
+  },
+  {
+    "focal": "slack-1795002720.003038",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/405",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks whether the label delta fix helps Ridgeway"
+  },
+  {
+    "focal": "slack-1795003080.003039",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/405",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explains why the delta fix misses Ridgeway"
+  },
+  {
+    "focal": "slack-1795003260.003040",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Social announcement about food"
+  },
+  {
+    "focal": "slack-1795003380.003041",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Emoji reply in food thread"
+  },
+  {
+    "focal": "linear-AVZ-130-created",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/405",
+        "rel": "refs"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Follows up on the merged label delta change"
+  },
+  {
+    "focal": "slack-1795004100.003042",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-130",
+        "rel": "discusses"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/405",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the ticket for the delta fix regression"
+  },
+  {
+    "focal": "slack-1795004400.003043",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-130",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Folds stale unread repair into the follow-up ticket"
+  },
+  {
+    "focal": "slack-1795006680.003044",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/406",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the follow-up that redraws the arc"
+  },
+  {
+    "focal": "slack-1795006800.003045",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/406",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms the new arc border looks better"
+  },
+  {
+    "focal": "slack-1795006920.003046",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/406",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Reports a remaining seam in the revised arc"
+  },
+  {
+    "focal": "slack-1795007040.003047",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/403",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Verifies webhook delivery for the Axiom monitors"
+  },
+  {
+    "focal": "slack-1795007100.003048",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/406",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Diagnoses the revised arc border overlap"
+  },
+  {
+    "focal": "slack-1795007160.003049",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/406",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Notes focus color cleanup alongside the arc fix"
+  },
+  {
+    "focal": "slack-1795007340.003050",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/403",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Reports the newly added Axiom monitor firing"
+  },
+  {
+    "focal": "slack-1795007400.003051",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/407",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the Axiom webhook wiring PR"
+  },
+  {
+    "focal": "slack-1795007460.003052",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Connects customer symptoms to an untracked incident"
+  },
+  {
+    "focal": "slack-1795007520.003053",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/407",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Reports the wired notifier already caught an incident"
+  },
+  {
+    "focal": "linear-AVZ-131-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New ticket for the Canvas connection incident"
+  },
+  {
+    "focal": "slack-1795007640.003054",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-131",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the Canvas ticket and diagnoses retries"
+  },
+  {
+    "focal": "slack-1795007700.003055",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/408",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms the pane border seam fix landed"
+  },
+  {
+    "focal": "slack-1795007820.003056",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/408",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Acknowledges the pane seam fix"
+  },
+  {
+    "focal": "slack-1795007940.003057",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/409",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the Canvas error response fix"
+  },
+  {
+    "focal": "slack-1795008060.003058",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/409",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks how to explain the Canvas fix"
+  },
+  {
+    "focal": "slack-1795008240.003059",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/409",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explains unsupported Canvas content after the fix"
+  },
+  {
+    "focal": "slack-1795008300.003060",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-130",
+        "rel": "discusses"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/410",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the Gmail follow-up ticket and implementation"
+  },
+  {
+    "focal": "slack-1795008360.003061",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/411",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Shares the Sentry card implementation and fallback"
+  },
+  {
+    "focal": "slack-1795008420.003062",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/409",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Flags a skipped deploy for the Canvas fix"
+  },
+  {
+    "focal": "slack-1795008480.003063",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/410",
+        "rel": "discusses"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/405",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Compares the label delta and resync fixes"
+  },
+  {
+    "focal": "slack-1795008540.003064",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/409",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explains why the Canvas deploy was skipped"
+  },
+  {
+    "focal": "slack-1795008600.003065",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/408",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks about focus styling after the color refactor"
+  },
+  {
+    "focal": "slack-1795008660.003066",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/410",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Explains how the resync fix repairs Ridgeway"
+  },
+  {
+    "focal": "slack-1795008780.003067",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/410",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Thanks Maya for the Ridgeway resync fix"
+  },
+  {
+    "focal": "slack-1795008840.003068",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/408",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the pane edge color refactor"
+  },
+  {
+    "focal": "slack-1795009200.003069",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/411",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks about the implemented Sentry card footer"
+  },
+  {
+    "focal": "slack-1795009320.003070",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/411",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms the Sentry card footer fields"
+  },
+  {
+    "focal": "slack-1795009800.003071",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/411",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Reports a wrapping issue in the Sentry card"
+  },
+  {
+    "focal": "slack-1795010700.003072",
+    "verdict": "ask",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Several recent changes could be the flag candidate"
+  },
+  {
+    "focal": "slack-1795010760.003073",
+    "verdict": "ask",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Asks which change the flag request means"
+  },
+  {
+    "focal": "slack-1795012200.003074",
+    "verdict": "ask",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Web symptom does not identify which pane change"
+  },
+  {
+    "focal": "slack-1795014000.003075",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/357",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks about sharing the SOC 2 audit document"
+  },
+  {
+    "focal": "slack-1795014240.003076",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/358",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Identifies the internal SOC 2 remediation plan"
+  },
+  {
+    "focal": "slack-1795015200.003077",
+    "verdict": "ask",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Multiple Gmail fixes could need a deploy"
+  },
+  {
+    "focal": "slack-1795017600.003078",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Scheduling update for design critique"
+  },
+  {
+    "focal": "slack-1795019400.003079",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New local Bun hang with no visible issue"
+  },
+  {
+    "focal": "slack-1795019640.003080",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Offers a workaround without a visible ticket"
+  },
+  {
+    "focal": "slack-1795023000.003081",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/404",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/406",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/408",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/401",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/405",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/410",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/411",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/409",
+        "rel": "touches"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Recaps the corner, Gmail, Sentry and Canvas work"
+  },
+  {
+    "focal": "linear-AVZ-132-created",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New ticket for staging password rotation"
+  },
+  {
+    "focal": "slack-1795079400.003082",
+    "verdict": "ask",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Canvas and Ridgeway both had customer fixes"
+  },
+  {
+    "focal": "slack-1795079700.003083",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/407",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/409",
+        "rel": "touches"
+      },
+      {
+        "to": "linear:AVZ-132",
+        "rel": "touches"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Standup names alert routing, Canvas and password rotation"
+  },
+  {
+    "focal": "linear-AVZ-133-created",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/408",
+        "rel": "refs"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Follows up on the merged pane arc refinement"
+  },
+  {
+    "focal": "slack-1795080060.003084",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-133",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the zoomed light theme arc ticket"
+  },
+  {
+    "focal": "slack-1795080600.003085",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-133",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Suggests a cause for the light theme arc"
+  },
+  {
+    "focal": "linear-AVZ-134-created",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/409",
+        "rel": "refs"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Follows up on the merged Canvas 422 fix"
+  },
+  {
+    "focal": "slack-1795082580.003086",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-134",
+        "rel": "discusses"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/409",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Names the dialog ticket and distinguishes Canvas 422"
+  },
+  {
+    "focal": "slack-1795083600.003087",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-134",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Offers a mockup for the Canvas dialog ticket"
+  },
+  {
+    "focal": "slack-1795084800.003088",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/407",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms live alert routing and agent triage"
+  },
+  {
+    "focal": "slack-1795085100.003089",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/407",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Asks which alert exercised the Hoplite routing"
+  },
+  {
+    "focal": "slack-1795085220.003090",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/407",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Identifies the alert that tested Hoplite routing"
+  },
+  {
+    "focal": "slack-1795086000.003091",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/405",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/409",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/410",
+        "rel": "touches"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Deployment recap names both Gmail fixes and Canvas"
+  },
+  {
+    "focal": "slack-1795086300.003092",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/405",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/409",
+        "rel": "touches"
+      },
+      {
+        "to": "github:charlietlamb/avazal/pull/410",
+        "rel": "touches"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Acknowledges the deployment of all three fixes"
+  },
+  {
+    "focal": "slack-1795087200.003093",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "github:charlietlamb/avazal/pull/410",
+        "rel": "discusses"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Confirms Ridgeway recovered after the resync fix"
+  },
+  {
+    "focal": "slack-1795089000.003094",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Social question about lunch timing"
+  },
+  {
+    "focal": "slack-1795089120.003095",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Accepts the social lunch invitation"
+  },
+  {
+    "focal": "slack-1795090200.003096",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Personal question about a missing charger"
+  },
+  {
+    "focal": "slack-1795092000.003097",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Help doc announcement without a matching visible target"
+  },
+  {
+    "focal": "slack-1795093200.003098",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Reports flaky search tests without a visible target"
+  },
+  {
+    "focal": "pr-54-opened",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Planning document does not implement any visible ticket"
+  },
+  {
+    "focal": "pr-55-opened",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Pure engine does not expose the requested API"
+  },
+  {
+    "focal": "pr-57-opened",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Google fake enables tests but implements no visible ticket"
+  },
+  {
+    "focal": "pr-59-opened",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Scheduling preferences have no visible ticket yet"
+  },
+  {
+    "focal": "pr-60-opened",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Shared sync extraction does not implement Calendar mirroring"
+  },
+  {
+    "focal": "pr-61-opened",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:SC-13",
+        "rel": "implements"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Uses contacts rather than loaded inbox pages for recipient suggestions"
+  },
+  {
+    "focal": "pr-62-opened",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:SC-3",
+        "rel": "implements"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Mirrors selected Google calendars and their events into Postgres"
+  },
+  {
+    "focal": "pr-63-opened",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Preference cleanup does not implement a visible ticket"
+  },
+  {
+    "focal": "pr-64-opened",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:SC-6",
+        "rel": "implements"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Exposes the slot engine through a shared service and endpoint"
+  },
+  {
+    "focal": "pr-65-opened",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:SC-11",
+        "rel": "implements"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Derives last met and next meeting from accepted events"
+  },
+  {
+    "focal": "pr-66-opened",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Availability cleanup does not implement the suggest API"
+  },
+  {
+    "focal": "pr-67-opened",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Calendar read views consume mirrored data rather than implementing sync"
+  },
+  {
+    "focal": "pr-68-opened",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:SC-7",
+        "rel": "implements"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Drafts offer real availability and recheck proposed times"
+  },
+  {
+    "focal": "pr-71-opened",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Calendar deduplication is a behavior preserving audit cleanup"
+  },
+  {
+    "focal": "pr-74-opened",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:SC-11",
+        "rel": "implements"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Fixes which meeting copies count toward contact meeting dates"
+  },
+  {
+    "focal": "pr-75-opened",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Invite sending is distinct from drafting free times"
+  },
+  {
+    "focal": "pr-76-opened",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Hold and draft cleanup preserves existing scheduling behavior"
+  },
+  {
+    "focal": "pr-166-opened",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Preserves unread layout rather than removing the empty strip"
+  },
+  {
+    "focal": "pr-174-opened",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "New divider persistence is distinct from the hidden pill"
+  },
+  {
+    "focal": "pr-175-opened",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-106",
+        "rel": "implements"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Floats the unread pill so hiding it leaves no empty row"
+  },
+  {
+    "focal": "pr-176-opened",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-108",
+        "rel": "implements"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Focuses the channel composer from sidebar or search, not threads"
+  },
+  {
+    "focal": "pr-177-opened",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "State transition work was discussed but has no visible ticket"
+  },
+  {
+    "focal": "pr-178-opened",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-109",
+        "rel": "implements"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Shows the composer image immediately while Slack confirms sending"
+  },
+  {
+    "focal": "pr-180-opened",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Slack sidebar reseeding does not match a visible ticket"
+  },
+  {
+    "focal": "pr-181-opened",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-110",
+        "rel": "implements"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Hides the refresh icon and shows Update only when ready"
+  },
+  {
+    "focal": "pr-278-opened",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-117",
+        "rel": "implements"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Replaces lavender drag preview styling with the resizer colour token"
+  },
+  {
+    "focal": "pr-279-opened",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-118",
+        "rel": "implements"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Previews the actual drop box and animates into it"
+  },
+  {
+    "focal": "pr-280-opened",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-116",
+        "rel": "implements"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Adds Tab switching, channel run cards, and a pinned bar"
+  },
+  {
+    "focal": "pr-281-opened",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Submenus and run polish do not implement a separate ticket"
+  },
+  {
+    "focal": "pr-282-opened",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Unifies pane motion without implementing exact drop geometry"
+  },
+  {
+    "focal": "pr-283-opened",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-120",
+        "rel": "implements"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Adds run notifications and lets users answer from the card"
+  },
+  {
+    "focal": "pr-284-opened",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Thread cleanup and steering lack a matching visible ticket"
+  },
+  {
+    "focal": "pr-285-opened",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-121",
+        "rel": "implements"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Keeps focused pane borders consistent through drop and open"
+  },
+  {
+    "focal": "pr-405-opened",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-127",
+        "rel": "implements"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Applies Gmail history label deltas without refetching messages"
+  },
+  {
+    "focal": "pr-406-opened",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Corrects border thickness rather than implementing the window radius"
+  },
+  {
+    "focal": "pr-407-opened",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Axiom alert forwarding has no matching visible ticket"
+  },
+  {
+    "focal": "pr-408-opened",
+    "verdict": "none",
+    "targets": [],
+    "model": "gpt-6.2-sol",
+    "why": "Fixes a static border seam, not the radius or motion"
+  },
+  {
+    "focal": "pr-409-opened",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-131",
+        "rel": "implements"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Returns 422 for unreadable canvas exports instead of 502"
+  },
+  {
+    "focal": "pr-410-opened",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-130",
+        "rel": "implements"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Repairs stale unread labels when Gmail history has expired"
+  },
+  {
+    "focal": "pr-411-opened",
+    "verdict": "link",
+    "targets": [
+      {
+        "to": "linear:AVZ-128",
+        "rel": "implements"
+      }
+    ],
+    "model": "gpt-6.2-sol",
+    "why": "Renders Sentry Slack alerts as the requested B2 card"
+  }
+]

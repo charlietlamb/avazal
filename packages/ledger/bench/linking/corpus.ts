@@ -15,7 +15,9 @@ export type CorpusRel =
   | "implements"
   | "touches"
   | "refs"
-  | "ships";
+  | "child_of"
+  | "ships"
+  | "contains";
 
 export interface CorpusItem {
   readonly category: string;

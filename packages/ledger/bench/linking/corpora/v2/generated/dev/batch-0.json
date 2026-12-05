@@ -1,0 +1,1805 @@
+{
+  "batch": "dev-0",
+  "tickets": [
+    {
+      "id": "T1",
+      "key": "SC-13",
+      "at": "2026-10-20T14:20:00Z",
+      "author": "priya",
+      "title": "Suggest recipients from contacts in the To field",
+      "description": "customers keep asking why the to field doesnt suggest ppl they emailed before.\nright now it only knows whoever is on the inbox page you have loaded. should come from the contacts table, no model calls.",
+      "implementedBy": [
+        61
+      ],
+      "about": [],
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "new work, nothing exists yet"
+      }
+    },
+    {
+      "id": "T2",
+      "key": "SC-3",
+      "at": "2026-10-20T12:40:00Z",
+      "author": "charlie",
+      "title": "Mirror Google Calendar into Postgres",
+      "description": "keep a copy of each selected calendar + its events in our db so availability, contacts and the calendar ui can read it.\ngoogle stays source of truth, must be rebuildable. backfill + incremental + push webhooks.",
+      "implementedBy": [
+        62
+      ],
+      "about": [],
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "new work, nothing exists yet"
+      }
+    },
+    {
+      "id": "T3",
+      "key": "SC-6",
+      "at": "2026-10-20T15:05:00Z",
+      "author": "charlie",
+      "title": "Expose free slot suggestions over the API",
+      "description": "wrap the slot engine in a service + endpoint. top 3 slots, say why the rest were rejected.\neverything that needs free times should go through this one call.",
+      "implementedBy": [
+        64
+      ],
+      "about": [],
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "new work, nothing exists yet"
+      }
+    },
+    {
+      "id": "T4",
+      "key": "SC-11",
+      "at": "2026-10-21T09:20:00Z",
+      "author": "priya",
+      "title": "Show last met and next meeting on contacts",
+      "description": "one more for the contacts side: last met / next meeting on each person.\nonly meetings you actually accepted.",
+      "implementedBy": [
+        65
+      ],
+      "about": [],
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "new work, nothing exists yet"
+      }
+    },
+    {
+      "id": "T5",
+      "key": "SC-7",
+      "at": "2026-10-20T16:30:00Z",
+      "author": "priya",
+      "title": "Scheduling drafts should only offer times we're free",
+      "description": "drafts saying 'how about tuesday' when tuesday is fully booked is kinda embarrassing.\nuse real availability, and warn if a time we offered gets booked before they reply.",
+      "implementedBy": [
+        68
+      ],
+      "about": [],
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "new work, nothing exists yet"
+      }
+    },
+    {
+      "id": "T6",
+      "at": "2026-10-21T16:40:00Z",
+      "author": "jules",
+      "title": "Calendar webhook errors for disconnected accounts",
+      "description": "logs full of calendar push notifications for accounts that disconnected, some return 500.\nshould be ignored quietly.",
+      "implementedBy": [],
+      "about": [
+        {
+          "pr": 62,
+          "rel": "refs"
+        }
+      ],
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 62,
+            "rel": "refs"
+          }
+        ],
+        "why": "follow-up bug on merged calendar sync"
+      }
+    },
+    {
+      "id": "T7",
+      "at": "2026-10-22T09:30:00Z",
+      "author": "sam",
+      "title": "All-day events land on the wrong day in week view",
+      "description": "customer in LA: all day thing on tuesday shows on monday.\nscreenshot in #bugs",
+      "implementedBy": [],
+      "about": [
+        {
+          "pr": 67,
+          "rel": "refs"
+        }
+      ],
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 67,
+            "rel": "refs"
+          }
+        ],
+        "why": "follow-up bug on merged week view"
+      }
+    },
+    {
+      "id": "T8",
+      "at": "2026-10-22T11:10:00Z",
+      "author": "maya",
+      "title": "Draft times strip keeps offering a slot after it's booked",
+      "description": "accepted an invite for one of the offered times and the strip still offered that slot, no warning.",
+      "implementedBy": [],
+      "about": [
+        {
+          "pr": 68,
+          "rel": "refs"
+        }
+      ],
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 68,
+            "rel": "refs"
+          }
+        ],
+        "why": "follow-up bug on merged draft times"
+      }
+    },
+    {
+      "id": "T9",
+      "at": "2026-10-20T17:00:00Z",
+      "author": "sam",
+      "title": "Let support see a user's sync status",
+      "description": "when someone says 'my inbox is stuck' i have no way to check if sync is running for them.\neven a read-only page would do.",
+      "implementedBy": [],
+      "about": [],
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "backlog item unrelated to any PR"
+      }
+    },
+    {
+      "id": "T10",
+      "at": "2026-10-22T10:00:00Z",
+      "author": "priya",
+      "title": "Empty state for search with no results",
+      "description": "right now it's just a blank list. needs copy + a clear filters button.",
+      "implementedBy": [],
+      "about": [],
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "backlog item unrelated to any PR"
+      }
+    }
+  ],
+  "messages": [
+    {
+      "id": "m1",
+      "at": "2026-10-20T12:05:00Z",
+      "author": "charlie",
+      "channel": "eng",
+      "text": "ok scheduling plan is in docs/plans, splitting it into tickets this arvo",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "planning, no tickets exist yet"
+      }
+    },
+    {
+      "id": "m2",
+      "at": "2026-10-20T12:09:00Z",
+      "author": "maya",
+      "channel": "eng",
+      "thread": "m1",
+      "text": "nice how many pieces",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "social reply before any ticket"
+      }
+    },
+    {
+      "id": "m3",
+      "at": "2026-10-20T12:11:00Z",
+      "author": "charlie",
+      "channel": "eng",
+      "thread": "m1",
+      "text": "like 13 lol. calendar sync first everything hangs off that",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "describes work with no ticket yet"
+      }
+    },
+    {
+      "id": "m4",
+      "at": "2026-10-20T12:41:00Z",
+      "author": "charlie",
+      "channel": "eng",
+      "thread": "m1",
+      "text": "{T2} is the sync one, rest coming",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "ticket": "T2",
+            "rel": "discusses"
+          }
+        ],
+        "why": "names the calendar sync ticket"
+      }
+    },
+    {
+      "id": "m5",
+      "at": "2026-10-20T13:02:00Z",
+      "author": "sam",
+      "channel": "general",
+      "text": "is the wifi guy coming today or thursday",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "office logistics"
+      }
+    },
+    {
+      "id": "m6",
+      "at": "2026-10-20T13:05:00Z",
+      "author": "tom",
+      "channel": "general",
+      "thread": "m5",
+      "text": "thursday i think",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "office logistics reply"
+      }
+    },
+    {
+      "id": "m7",
+      "at": "2026-10-20T13:30:00Z",
+      "author": "priya",
+      "channel": "product",
+      "text": "customers keep asking why the to field doesnt suggest ppl they emailed before",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "request before any ticket exists"
+      }
+    },
+    {
+      "id": "m8",
+      "at": "2026-10-20T13:34:00Z",
+      "author": "sam",
+      "channel": "product",
+      "thread": "m7",
+      "text": "yeah 3 tickets this wk about that, mostly acme",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "support context, still no ticket"
+      }
+    },
+    {
+      "id": "m9",
+      "at": "2026-10-20T14:22:00Z",
+      "author": "priya",
+      "channel": "product",
+      "thread": "m7",
+      "text": "made {T1}, contacts table should make this easy now?",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "ticket": "T1",
+            "rel": "discusses"
+          }
+        ],
+        "why": "names the autocomplete ticket"
+      }
+    },
+    {
+      "id": "m10",
+      "at": "2026-10-20T14:48:00Z",
+      "author": "sam",
+      "channel": "product",
+      "text": "does anyone have the link to the pricing faq doc",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "unrelated support question"
+      }
+    },
+    {
+      "id": "m11",
+      "at": "2026-10-20T14:50:00Z",
+      "author": "priya",
+      "channel": "product",
+      "thread": "m10",
+      "text": "https://notion.so/avazal/pricing-faq",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "doc link, unrelated to trails"
+      }
+    },
+    {
+      "id": "m12",
+      "at": "2026-10-20T15:07:00Z",
+      "author": "charlie",
+      "channel": "eng",
+      "text": "{T3} for the suggest endpoint, engine is already merged so mostly wiring",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "ticket": "T3",
+            "rel": "discusses"
+          }
+        ],
+        "why": "names the suggest endpoint ticket"
+      }
+    },
+    {
+      "id": "m13",
+      "at": "2026-10-20T15:40:00Z",
+      "author": "jules",
+      "channel": "eng",
+      "text": "standup 10:30 tmrw, dentist",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "standup time change"
+      }
+    },
+    {
+      "id": "m14",
+      "at": "2026-10-20T16:32:00Z",
+      "author": "priya",
+      "channel": "product",
+      "text": "drafts saying 'how about tuesday' when tuesday is fully booked is kinda embarrassing. {T5}",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "ticket": "T5",
+            "rel": "discusses"
+          }
+        ],
+        "why": "names the draft free times ticket"
+      }
+    },
+    {
+      "id": "m15",
+      "at": "2026-10-20T16:50:00Z",
+      "author": "maya",
+      "channel": "product",
+      "thread": "m14",
+      "text": "does this need the suggest thing first",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "ticket": "T5",
+            "rel": "discusses"
+          },
+          {
+            "ticket": "T3",
+            "rel": "discusses"
+          }
+        ],
+        "why": "asks dependency between drafts and suggest tickets"
+      }
+    },
+    {
+      "id": "m16",
+      "at": "2026-10-20T16:55:00Z",
+      "author": "priya",
+      "channel": "product",
+      "thread": "m14",
+      "text": "yes, should sit on top",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "ticket": "T5",
+            "rel": "discusses"
+          }
+        ],
+        "why": "continuation in draft times ticket thread"
+      }
+    },
+    {
+      "id": "m17",
+      "at": "2026-10-20T17:02:00Z",
+      "author": "sam",
+      "channel": "bugs",
+      "text": "made {T9} — would save me so much time when ppl say 'my inbox is stuck'",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "ticket": "T9",
+            "rel": "discusses"
+          }
+        ],
+        "why": "names the sync status backlog ticket"
+      }
+    },
+    {
+      "id": "m18",
+      "at": "2026-10-20T17:40:00Z",
+      "author": "tom",
+      "channel": "general",
+      "text": "anyone else's wifi dying",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "social noise"
+      }
+    },
+    {
+      "id": "m19",
+      "at": "2026-10-20T17:41:00Z",
+      "author": "maya",
+      "channel": "general",
+      "thread": "m18",
+      "text": "yes. hotspotting",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "social noise reply"
+      }
+    },
+    {
+      "id": "m20",
+      "at": "2026-10-20T18:15:00Z",
+      "author": "charlie",
+      "channel": "eng",
+      "text": "heads up tmrw is gonna be a lot of prs",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "heads-up naming no specific work"
+      }
+    },
+    {
+      "id": "m21",
+      "at": "2026-10-21T08:55:00Z",
+      "author": "jules",
+      "channel": "general",
+      "text": "coffee machine on 2 is broken again",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "office noise"
+      }
+    },
+    {
+      "id": "m22",
+      "at": "2026-10-21T09:05:00Z",
+      "author": "priya",
+      "channel": "product",
+      "text": "one more for the contacts side: last met / next meeting on each person",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "request before its ticket exists"
+      }
+    },
+    {
+      "id": "m23",
+      "at": "2026-10-21T09:21:00Z",
+      "author": "priya",
+      "channel": "product",
+      "thread": "m22",
+      "text": "{T4}",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "ticket": "T4",
+            "rel": "discusses"
+          }
+        ],
+        "why": "names the meetings on contacts ticket"
+      }
+    },
+    {
+      "id": "m24",
+      "at": "2026-10-21T09:24:00Z",
+      "author": "charlie",
+      "channel": "product",
+      "thread": "m22",
+      "text": "that ones easy once sync lands",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "ticket": "T4",
+            "rel": "discusses"
+          }
+        ],
+        "why": "'that one' is the meetings ticket"
+      }
+    },
+    {
+      "id": "m25",
+      "at": "2026-10-21T10:32:00Z",
+      "author": "charlie",
+      "channel": "eng",
+      "text": "today: calendar sync, suggest endpoint, drafts w real times, the to field thing, calendar ui",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "ticket": "T2",
+            "rel": "touches"
+          },
+          {
+            "ticket": "T3",
+            "rel": "touches"
+          },
+          {
+            "ticket": "T5",
+            "rel": "touches"
+          },
+          {
+            "ticket": "T1",
+            "rel": "touches"
+          }
+        ],
+        "why": "standup listing several ticketed pieces"
+      }
+    },
+    {
+      "id": "m26",
+      "at": "2026-10-21T10:34:00Z",
+      "author": "maya",
+      "channel": "eng",
+      "text": "today: reviews + oncall handover w jules",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "standup with no specific work"
+      }
+    },
+    {
+      "id": "m27",
+      "at": "2026-10-21T10:35:00Z",
+      "author": "tom",
+      "channel": "eng",
+      "text": "today: gmail labels still, then help w reviews. also pane corners if i get to it",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "unrelated work with no PR"
+      }
+    },
+    {
+      "id": "m28",
+      "at": "2026-10-21T10:50:00Z",
+      "author": "sam",
+      "channel": "general",
+      "text": "acme renewal call is thursday 3pm fyi",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "customer call logistics"
+      }
+    },
+    {
+      "id": "m29",
+      "at": "2026-10-21T11:15:00Z",
+      "author": "sam",
+      "channel": "bugs",
+      "text": "acme again: 'to field only suggests people from the page im on??'",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "ticket": "T1",
+            "rel": "discusses"
+          }
+        ],
+        "why": "to-field suggestions match autocomplete ticket"
+      }
+    },
+    {
+      "id": "m30",
+      "at": "2026-10-21T11:20:00Z",
+      "author": "priya",
+      "channel": "bugs",
+      "thread": "m29",
+      "text": "yep thats {T1}, being done today",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "ticket": "T1",
+            "rel": "discusses"
+          }
+        ],
+        "why": "names the autocomplete ticket"
+      }
+    },
+    {
+      "id": "m31",
+      "at": "2026-10-21T11:40:00Z",
+      "author": "tom",
+      "channel": "eng",
+      "text": "pane corners in the thread view are 2px off from the sidebar, anyone mind if i just fix",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "pane polish, no PR or ticket"
+      }
+    },
+    {
+      "id": "m32",
+      "at": "2026-10-21T12:00:00Z",
+      "author": "charlie",
+      "channel": "eng",
+      "text": "https://github.com/charlietlamb/avazal/pull/62 calendar sync up, its big sorry",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 62,
+            "rel": "discusses"
+          }
+        ],
+        "why": "links the calendar sync PR"
+      }
+    },
+    {
+      "id": "m33",
+      "at": "2026-10-21T12:02:00Z",
+      "author": "charlie",
+      "channel": "eng",
+      "text": "and #61 for the to field",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 61,
+            "rel": "discusses"
+          }
+        ],
+        "why": "names the autocomplete PR"
+      }
+    },
+    {
+      "id": "m34",
+      "at": "2026-10-21T12:12:00Z",
+      "author": "maya",
+      "channel": "eng",
+      "thread": "m32",
+      "text": "calendarList isnt paged? some ppl have like 40 calendars",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 62,
+            "rel": "discusses"
+          }
+        ],
+        "why": "review comment on calendar sync"
+      }
+    },
+    {
+      "id": "m35",
+      "at": "2026-10-21T12:20:00Z",
+      "author": "tom",
+      "channel": "eng",
+      "thread": "m33",
+      "text": "typing ma gives maya on a fresh load :+1:",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 61,
+            "rel": "discusses"
+          }
+        ],
+        "why": "testing autocomplete PR in its thread"
+      }
+    },
+    {
+      "id": "m36",
+      "at": "2026-10-21T12:26:00Z",
+      "author": "maya",
+      "channel": "eng",
+      "thread": "m32",
+      "text": "merged :white_check_mark:",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 62,
+            "rel": "discusses"
+          }
+        ],
+        "why": "merge note in calendar sync thread"
+      }
+    },
+    {
+      "id": "m37",
+      "at": "2026-10-21T12:27:00Z",
+      "author": "jules",
+      "channel": "eng",
+      "thread": "m32",
+      "text": "deploy job says skipped?",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 62,
+            "rel": "discusses"
+          }
+        ],
+        "why": "asks about calendar sync deploy"
+      }
+    },
+    {
+      "id": "m38",
+      "at": "2026-10-21T12:29:00Z",
+      "author": "charlie",
+      "channel": "eng",
+      "thread": "m32",
+      "text": "server deploys manual this week, ill do it once the rest land",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 62,
+            "rel": "discusses"
+          }
+        ],
+        "why": "continuation about calendar sync deploy"
+      }
+    },
+    {
+      "id": "m39",
+      "at": "2026-10-21T12:48:00Z",
+      "author": "tom",
+      "channel": "eng",
+      "thread": "m33",
+      "text": "merged",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 61,
+            "rel": "discusses"
+          }
+        ],
+        "why": "merge note in autocomplete thread"
+      }
+    },
+    {
+      "id": "m40",
+      "at": "2026-10-21T12:50:00Z",
+      "author": "sam",
+      "channel": "product",
+      "thread": "m7",
+      "text": "is this live? acme asked again",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 61,
+            "rel": "discusses"
+          }
+        ],
+        "why": "autocomplete thread, PR now exists"
+      }
+    },
+    {
+      "id": "m41",
+      "at": "2026-10-21T12:53:00Z",
+      "author": "charlie",
+      "channel": "eng",
+      "text": "#63 small cleanup of the scheduling settings bits, no behaviour change",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 63,
+            "rel": "discusses"
+          }
+        ],
+        "why": "names the settings audit PR"
+      }
+    },
+    {
+      "id": "m42",
+      "at": "2026-10-21T12:55:00Z",
+      "author": "charlie",
+      "channel": "eng",
+      "text": "and suggest endpoint #64",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 64,
+            "rel": "discusses"
+          }
+        ],
+        "why": "names the suggest endpoint PR"
+      }
+    },
+    {
+      "id": "m43",
+      "at": "2026-10-21T13:00:00Z",
+      "author": "priya",
+      "channel": "general",
+      "text": "lunch? thai place",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "lunch noise"
+      }
+    },
+    {
+      "id": "m44",
+      "at": "2026-10-21T13:01:00Z",
+      "author": "maya",
+      "channel": "eng",
+      "thread": "m41",
+      "text": "wait does web still parse UTC itself",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 63,
+            "rel": "discusses"
+          }
+        ],
+        "why": "question in settings audit thread"
+      }
+    },
+    {
+      "id": "m45",
+      "at": "2026-10-21T13:02:00Z",
+      "author": "charlie",
+      "channel": "eng",
+      "thread": "m41",
+      "text": "no comes from the shared default now",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 63,
+            "rel": "discusses"
+          }
+        ],
+        "why": "answer in settings audit thread"
+      }
+    },
+    {
+      "id": "m46",
+      "at": "2026-10-21T13:05:00Z",
+      "author": "maya",
+      "channel": "eng",
+      "thread": "m42",
+      "text": "all day events, whose zone for busy",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 64,
+            "rel": "discusses"
+          }
+        ],
+        "why": "review question on suggest endpoint"
+      }
+    },
+    {
+      "id": "m47",
+      "at": "2026-10-21T13:06:00Z",
+      "author": "jules",
+      "channel": "eng",
+      "thread": "m41",
+      "text": "this is thread b right? wheres c",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 63,
+            "rel": "discusses"
+          }
+        ],
+        "why": "thread b audit is this PR"
+      }
+    },
+    {
+      "id": "m48",
+      "at": "2026-10-21T13:07:00Z",
+      "author": "charlie",
+      "channel": "eng",
+      "thread": "m41",
+      "text": "b. c after suggest lands",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 63,
+            "rel": "discusses"
+          }
+        ],
+        "why": "confirms this is thread b audit"
+      }
+    },
+    {
+      "id": "m49",
+      "at": "2026-10-21T13:08:00Z",
+      "author": "charlie",
+      "channel": "eng",
+      "thread": "m42",
+      "text": "their calendars zone, pushed. also skips disconnected accounts",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 64,
+            "rel": "discusses"
+          }
+        ],
+        "why": "fix pushed to suggest endpoint"
+      }
+    },
+    {
+      "id": "m50",
+      "at": "2026-10-21T13:10:00Z",
+      "author": "jules",
+      "channel": "eng",
+      "thread": "m42",
+      "text": "freebusy needs a calendar-granted account right, some ppl only granted mail",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 64,
+            "rel": "discusses"
+          }
+        ],
+        "why": "review question on suggest endpoint"
+      }
+    },
+    {
+      "id": "m51",
+      "at": "2026-10-21T13:11:00Z",
+      "author": "charlie",
+      "channel": "eng",
+      "thread": "m42",
+      "text": "yep same push",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 64,
+            "rel": "discusses"
+          }
+        ],
+        "why": "continuation in suggest endpoint thread"
+      }
+    },
+    {
+      "id": "m52",
+      "at": "2026-10-21T13:12:00Z",
+      "author": "charlie",
+      "channel": "eng",
+      "text": "meetings -> contacts is up too",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 65,
+            "rel": "discusses"
+          }
+        ],
+        "why": "announces the meetings to contacts PR"
+      }
+    },
+    {
+      "id": "m53",
+      "at": "2026-10-21T13:15:00Z",
+      "author": "maya",
+      "channel": "eng",
+      "thread": "m42",
+      "text": "merged",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 64,
+            "rel": "discusses"
+          }
+        ],
+        "why": "merge note in suggest endpoint thread"
+      }
+    },
+    {
+      "id": "m54",
+      "at": "2026-10-21T13:16:00Z",
+      "author": "maya",
+      "channel": "eng",
+      "thread": "m52",
+      "text": "do shared events count twice if two of my accounts got the invite",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 65,
+            "rel": "discusses"
+          }
+        ],
+        "why": "review question on meetings PR"
+      }
+    },
+    {
+      "id": "m55",
+      "at": "2026-10-21T13:20:00Z",
+      "author": "priya",
+      "channel": "product",
+      "text": "end before start in scheduling settings gives a different error msg now?",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 63,
+            "rel": "discusses"
+          }
+        ],
+        "why": "range validation unified in settings audit"
+      }
+    },
+    {
+      "id": "m56",
+      "at": "2026-10-21T13:21:00Z",
+      "author": "charlie",
+      "channel": "eng",
+      "thread": "m52",
+      "text": "they did lol. fixed",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 65,
+            "rel": "discusses"
+          }
+        ],
+        "why": "fix in meetings PR thread"
+      }
+    },
+    {
+      "id": "m57",
+      "at": "2026-10-21T13:22:00Z",
+      "author": "priya",
+      "channel": "product",
+      "thread": "m22",
+      "text": "pr for this is up right? can i see it in dev",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 65,
+            "rel": "discusses"
+          }
+        ],
+        "why": "meetings thread, PR now exists"
+      }
+    },
+    {
+      "id": "m58",
+      "at": "2026-10-21T13:24:00Z",
+      "author": "charlie",
+      "channel": "product",
+      "thread": "m55",
+      "text": "same msg as the server now, one copy",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 63,
+            "rel": "discusses"
+          }
+        ],
+        "why": "explains settings audit change"
+      }
+    },
+    {
+      "id": "m59",
+      "at": "2026-10-21T13:25:00Z",
+      "author": "charlie",
+      "channel": "product",
+      "thread": "m22",
+      "text": "no ui yet, just data. last met + next meeting on the contact",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 65,
+            "rel": "discusses"
+          }
+        ],
+        "why": "describes meetings PR scope"
+      }
+    },
+    {
+      "id": "m60",
+      "at": "2026-10-21T13:31:00Z",
+      "author": "charlie",
+      "channel": "eng",
+      "text": "audit pass on availability #66, plus calendar api + week view #67",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 66,
+            "rel": "discusses"
+          },
+          {
+            "pr": 67,
+            "rel": "discusses"
+          }
+        ],
+        "why": "names availability audit and calendar UI PRs"
+      }
+    },
+    {
+      "id": "m61",
+      "at": "2026-10-21T13:32:00Z",
+      "author": "maya",
+      "channel": "eng",
+      "thread": "m52",
+      "text": "merged the meetings one",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 65,
+            "rel": "discusses"
+          }
+        ],
+        "why": "merge note for meetings PR"
+      }
+    },
+    {
+      "id": "m62",
+      "at": "2026-10-21T13:34:00Z",
+      "author": "tom",
+      "channel": "eng",
+      "thread": "m60",
+      "text": "which first",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 66,
+            "rel": "touches"
+          },
+          {
+            "pr": 67,
+            "rel": "touches"
+          }
+        ],
+        "why": "asks order across both named PRs"
+      }
+    },
+    {
+      "id": "m63",
+      "at": "2026-10-21T13:35:00Z",
+      "author": "charlie",
+      "channel": "eng",
+      "thread": "m60",
+      "text": "the audit one, tiny",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 66,
+            "rel": "discusses"
+          }
+        ],
+        "why": "picks the availability audit"
+      }
+    },
+    {
+      "id": "m64",
+      "at": "2026-10-21T13:36:00Z",
+      "author": "jules",
+      "channel": "general",
+      "text": "standup notes in notion btw",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "process noise"
+      }
+    },
+    {
+      "id": "m65",
+      "at": "2026-10-21T13:40:00Z",
+      "author": "charlie",
+      "channel": "eng",
+      "text": "#68 last one, drafts offer actual free times",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 68,
+            "rel": "discusses"
+          }
+        ],
+        "why": "names the draft free times PR"
+      }
+    },
+    {
+      "id": "m66",
+      "at": "2026-10-21T13:43:00Z",
+      "author": "tom",
+      "channel": "eng",
+      "thread": "m60",
+      "text": "bench scenario names, validated now or still a typo footgun",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 66,
+            "rel": "discusses"
+          }
+        ],
+        "why": "bench name validation landed in audit"
+      }
+    },
+    {
+      "id": "m67",
+      "at": "2026-10-21T13:44:00Z",
+      "author": "charlie",
+      "channel": "eng",
+      "thread": "m60",
+      "text": "validated",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 66,
+            "rel": "discusses"
+          }
+        ],
+        "why": "answers bench question on audit"
+      }
+    },
+    {
+      "id": "m68",
+      "at": "2026-10-21T13:49:00Z",
+      "author": "tom",
+      "channel": "eng",
+      "thread": "m60",
+      "text": "merged the audit one",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 66,
+            "rel": "discusses"
+          }
+        ],
+        "why": "merge note for availability audit"
+      }
+    },
+    {
+      "id": "m69",
+      "at": "2026-10-21T13:52:00Z",
+      "author": "maya",
+      "channel": "eng",
+      "thread": "m65",
+      "text": "the times strip in the draft is cramped on mobile",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 68,
+            "rel": "discusses"
+          }
+        ],
+        "why": "review note on draft times PR"
+      }
+    },
+    {
+      "id": "m70",
+      "at": "2026-10-21T13:57:00Z",
+      "author": "charlie",
+      "channel": "eng",
+      "thread": "m60",
+      "text": "refreshed the review screenshots on #67",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 67,
+            "rel": "discusses"
+          }
+        ],
+        "why": "names the calendar UI PR"
+      }
+    },
+    {
+      "id": "m71",
+      "at": "2026-10-21T14:02:00Z",
+      "author": "priya",
+      "channel": "product",
+      "text": "week view looks so good :heart_eyes:",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 67,
+            "rel": "discusses"
+          }
+        ],
+        "why": "praises week view from calendar UI PR"
+      }
+    },
+    {
+      "id": "m72",
+      "at": "2026-10-21T14:10:00Z",
+      "author": "tom",
+      "channel": "eng",
+      "thread": "m60",
+      "text": "lane 4, thursday shows without 'next week' now?",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 67,
+            "rel": "discusses"
+          }
+        ],
+        "why": "lane 4 fix is in calendar UI PR"
+      }
+    },
+    {
+      "id": "m73",
+      "at": "2026-10-21T14:17:00Z",
+      "author": "tom",
+      "channel": "eng",
+      "thread": "m60",
+      "text": "merged",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 67,
+            "rel": "discusses"
+          }
+        ],
+        "why": "audit already merged; this is week view"
+      }
+    },
+    {
+      "id": "m74",
+      "at": "2026-10-21T14:20:00Z",
+      "author": "jules",
+      "channel": "eng",
+      "text": "server deployed, lmk if weird",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "deploy note covering many merges"
+      }
+    },
+    {
+      "id": "m75",
+      "at": "2026-10-21T14:30:00Z",
+      "author": "sam",
+      "channel": "bugs",
+      "text": "someone says the calendar is showing yesterdays meetings twice",
+      "intent": {
+        "verdict": "ask",
+        "targets": [],
+        "why": "could be sync, meetings or week view"
+      }
+    },
+    {
+      "id": "m76",
+      "at": "2026-10-21T14:36:00Z",
+      "author": "maya",
+      "channel": "bugs",
+      "thread": "m75",
+      "text": "the week view or the little day thing in the thread",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 67,
+            "rel": "discusses"
+          }
+        ],
+        "why": "both views ship in calendar UI PR"
+      }
+    },
+    {
+      "id": "m77",
+      "at": "2026-10-21T14:38:00Z",
+      "author": "sam",
+      "channel": "bugs",
+      "thread": "m75",
+      "text": "week view i think, getting a screenshot",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 67,
+            "rel": "discusses"
+          }
+        ],
+        "why": "narrows the bug to week view"
+      }
+    },
+    {
+      "id": "m78",
+      "at": "2026-10-21T14:45:00Z",
+      "author": "tom",
+      "channel": "eng",
+      "text": "did one of the audits change behaviour? something feels off",
+      "intent": {
+        "verdict": "ask",
+        "targets": [],
+        "why": "two audit PRs, unclear which"
+      }
+    },
+    {
+      "id": "m79",
+      "at": "2026-10-21T14:47:00Z",
+      "author": "charlie",
+      "channel": "eng",
+      "thread": "m78",
+      "text": "neither should, both were pure cleanup",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 63,
+            "rel": "touches"
+          },
+          {
+            "pr": 66,
+            "rel": "touches"
+          }
+        ],
+        "why": "answers for both audit PRs"
+      }
+    },
+    {
+      "id": "m80",
+      "at": "2026-10-21T14:52:00Z",
+      "author": "charlie",
+      "channel": "eng",
+      "thread": "m65",
+      "text": "merged, sorry it sat",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 68,
+            "rel": "discusses"
+          }
+        ],
+        "why": "merge note for draft times PR"
+      }
+    },
+    {
+      "id": "m81",
+      "at": "2026-10-21T15:30:00Z",
+      "author": "tom",
+      "channel": "general",
+      "text": "anyone have a usb-c to hdmi",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "office noise"
+      }
+    },
+    {
+      "id": "m82",
+      "at": "2026-10-21T15:32:00Z",
+      "author": "jules",
+      "channel": "general",
+      "thread": "m81",
+      "text": "drawer by the fridge",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "office noise reply"
+      }
+    },
+    {
+      "id": "m83",
+      "at": "2026-10-21T16:05:00Z",
+      "author": "sam",
+      "channel": "product",
+      "text": "customer asking if we support outlook calendars, what do i say",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "unrelated customer question"
+      }
+    },
+    {
+      "id": "m84",
+      "at": "2026-10-21T16:08:00Z",
+      "author": "priya",
+      "channel": "product",
+      "thread": "m83",
+      "text": "not yet, google only for now",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "product answer, no specific work"
+      }
+    },
+    {
+      "id": "m85",
+      "at": "2026-10-21T16:42:00Z",
+      "author": "jules",
+      "channel": "bugs",
+      "text": "{T6} logs full of webhook pushes for accounts that disconnected",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "ticket": "T6",
+            "rel": "discusses"
+          }
+        ],
+        "why": "names the webhook follow-up ticket"
+      }
+    },
+    {
+      "id": "m86",
+      "at": "2026-10-21T16:45:00Z",
+      "author": "charlie",
+      "channel": "bugs",
+      "thread": "m85",
+      "text": "should be ignored not 500, ill look tmrw",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "ticket": "T6",
+            "rel": "discusses"
+          }
+        ],
+        "why": "continuation in webhook ticket thread"
+      }
+    },
+    {
+      "id": "m87",
+      "at": "2026-10-21T17:30:00Z",
+      "author": "maya",
+      "channel": "general",
+      "text": "drinks thurs confirmed",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "social noise"
+      }
+    },
+    {
+      "id": "m88",
+      "at": "2026-10-21T18:00:00Z",
+      "author": "sam",
+      "channel": "product",
+      "text": "should we ship that one to acme first or wait",
+      "intent": {
+        "verdict": "ask",
+        "targets": [],
+        "why": "autocomplete or calendar fix, two candidates"
+      }
+    },
+    {
+      "id": "m89",
+      "at": "2026-10-21T18:05:00Z",
+      "author": "priya",
+      "channel": "product",
+      "thread": "m88",
+      "text": "which one",
+      "intent": {
+        "verdict": "ask",
+        "targets": [],
+        "why": "still unresolved which work"
+      }
+    },
+    {
+      "id": "m90",
+      "at": "2026-10-21T18:09:00Z",
+      "author": "sam",
+      "channel": "product",
+      "thread": "m88",
+      "text": "the to field one",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 61,
+            "rel": "discusses"
+          }
+        ],
+        "why": "resolves to the autocomplete PR"
+      }
+    },
+    {
+      "id": "m91",
+      "at": "2026-10-22T09:00:00Z",
+      "author": "tom",
+      "channel": "general",
+      "text": "standup in 5",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "standup reminder"
+      }
+    },
+    {
+      "id": "m92",
+      "at": "2026-10-22T09:31:00Z",
+      "author": "sam",
+      "channel": "bugs",
+      "thread": "m75",
+      "text": "screenshot: all day thing on tues shows on mon for them, theyre in LA. {T7}",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "ticket": "T7",
+            "rel": "discusses"
+          },
+          {
+            "pr": 67,
+            "rel": "discusses"
+          }
+        ],
+        "why": "names week view bug ticket"
+      }
+    },
+    {
+      "id": "m93",
+      "at": "2026-10-22T09:40:00Z",
+      "author": "charlie",
+      "channel": "bugs",
+      "thread": "m75",
+      "text": "ugh all day sorted at local midnight, ill look",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "ticket": "T7",
+            "rel": "discusses"
+          }
+        ],
+        "why": "continuation on all-day bug ticket"
+      }
+    },
+    {
+      "id": "m94",
+      "at": "2026-10-22T10:02:00Z",
+      "author": "priya",
+      "channel": "product",
+      "text": "made {T10} while i remember",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "ticket": "T10",
+            "rel": "discusses"
+          }
+        ],
+        "why": "names the search empty state ticket"
+      }
+    },
+    {
+      "id": "m95",
+      "at": "2026-10-22T10:15:00Z",
+      "author": "tom",
+      "channel": "eng",
+      "text": "todo: gmail labels, pane corners, look at {T6}",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "ticket": "T6",
+            "rel": "touches"
+          }
+        ],
+        "why": "to-do list naming webhook ticket"
+      }
+    },
+    {
+      "id": "m96",
+      "at": "2026-10-22T10:40:00Z",
+      "author": "sam",
+      "channel": "general",
+      "text": "anyone know if acme's admin can invite their whole team at once",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "unrelated customer question"
+      }
+    },
+    {
+      "id": "m97",
+      "at": "2026-10-22T10:44:00Z",
+      "author": "maya",
+      "channel": "general",
+      "thread": "m96",
+      "text": "yeah settings > members > bulk",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "answer to unrelated question"
+      }
+    },
+    {
+      "id": "m98",
+      "at": "2026-10-22T11:12:00Z",
+      "author": "maya",
+      "channel": "eng",
+      "text": "{T8} accepted an invite and the times strip still offered that slot",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "ticket": "T8",
+            "rel": "discusses"
+          }
+        ],
+        "why": "names the draft times follow-up"
+      }
+    },
+    {
+      "id": "m99",
+      "at": "2026-10-22T12:00:00Z",
+      "author": "tom",
+      "channel": "general",
+      "text": "lunch",
+      "intent": {
+        "verdict": "none",
+        "targets": [],
+        "why": "lunch noise"
+      }
+    },
+    {
+      "id": "m100",
+      "at": "2026-10-22T13:20:00Z",
+      "author": "sam",
+      "channel": "general",
+      "text": "acme says thanks for the to field fix :tada:",
+      "intent": {
+        "verdict": "link",
+        "targets": [
+          {
+            "pr": 61,
+            "rel": "discusses"
+          }
+        ],
+        "why": "customer thanks for autocomplete PR"
+      }
+    }
+  ]
+}

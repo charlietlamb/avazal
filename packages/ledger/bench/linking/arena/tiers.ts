@@ -4,12 +4,13 @@ import { avazalSplitCorpus } from "../corpora/avazal/split";
 import { conversationCorpus } from "../corpora/synthetic/conversations";
 import { syntheticCorpus } from "../corpora/synthetic/corpus";
 import { scenarioFamily } from "../corpora/synthetic/scenarios";
+import { v2Arena } from "../corpora/v2/tier";
 import { type World, worldOf } from "../corpus";
 import { isSlack } from "../paired-context";
 import { pairedSuite } from "../paired-suite";
 import { sourcesOf } from "../regression-candidates";
 
-export const TIERS = ["L0", "L1", "L2", "L3", "L4"] as const;
+export const TIERS = ["L0", "L1", "L2", "L3", "L4", "V2"] as const;
 export type Tier = (typeof TIERS)[number];
 export const SPLITS = ["dev", "test"] as const;
 export type ArenaSplit = (typeof SPLITS)[number];
@@ -103,6 +104,7 @@ const loaders: Partial<
     const world = worldOf(await avazalSplitCorpus(split));
     return { world, focals: focalsOf(world), familyOf: () => "avazal" };
   },
+  V2: v2Arena,
 };
 
 export const arenaTier = async (tier: Tier, split: ArenaSplit) => {

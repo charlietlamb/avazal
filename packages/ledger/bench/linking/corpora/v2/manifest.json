@@ -1,0 +1,207 @@
+{
+  "raw": {
+    "commits.jsonl": "468a903ab30cb5ff6a414da799c10e88c1f241d5cfdf13c462f1b7375bc3fc65",
+    "deploy-server.jsonl": "aff1bbe9a122bf96470dc42f2285d8c694b0a2c1449624b6a4ac62645c65ddcd",
+    "deploy-web.jsonl": "6de9164b3492cce56ec696d5ab8b952b759366482134ba71f2781e17601a0d4a",
+    "desktop-release.jsonl": "04b7f27542b531bf282493d8b2f5832c545ae976e17229aa6739a6b14c012733",
+    "edited-reviews.json": "93063ef31a251f878dd7ed662c6595fa24258a158a555275e9eb93f7e49bf0de",
+    "pr-history.jsonl": "71ad0d616de8256002a59507bfbf2179df00cb2969ecd7e0af942c0b5cfd558d",
+    "ref-events.jsonl": "f1b12f6ed699de31afc22a3db051a365da193a3931f91d0ac2dce7d22c3d3f8a",
+    "review-comments.jsonl": "0b2d1838dbd181a7e70aa22e15e603929a14e394a39893ae20b442b49f183343"
+  },
+  "guides": {
+    "BLIND.md": "0984b0501fe5c7c02941387d40c4bf24e75730ba50f435bc3844bfcfe849ede1",
+    "BLIND-v2.md": "1be83aee4066dde017cd291126941370764bdacc51a58c81bdaf35bdec47d25c"
+  },
+  "dev": {
+    "rule": {
+      "clusterCap": 5,
+      "perStratum": 40
+    },
+    "events": 3263,
+    "inputs": "6cf2bb6a06999cd012e2bb9ae77bca255cf313867da69ab3b4f2ec79344da788",
+    "strata": {
+      "commit": {
+        "focals": 1246,
+        "gold": 1246,
+        "disputed": 0,
+        "trails": 453,
+        "goldTrails": 453,
+        "humanGoldTrails": 229,
+        "released": 40,
+        "releasedGold": "fd10c19559c2410484490fae71738aa01c8b2a8e8e60060ae3eafe32e6167ea7"
+      },
+      "pr-id": {
+        "focals": 81,
+        "gold": 79,
+        "disputed": 2,
+        "trails": 81,
+        "goldTrails": 79,
+        "humanGoldTrails": 79,
+        "released": 40,
+        "releasedGold": "41b9d2afce9e6c9fa1061396bea3025c8b38335a9cdf6b815df43d81bc0c88f9"
+      },
+      "pr-free": {
+        "focals": 370,
+        "gold": 358,
+        "disputed": 12,
+        "trails": 370,
+        "goldTrails": 358,
+        "humanGoldTrails": 358,
+        "released": 40,
+        "releasedGold": "e08e85bb1a80896f8e05c7daa2675b6d53f328715af7765081e6ad12af716d34"
+      },
+      "comment-review": {
+        "focals": 457,
+        "gold": 457,
+        "disputed": 0,
+        "trails": 114,
+        "goldTrails": 114,
+        "humanGoldTrails": 15,
+        "released": 40,
+        "releasedGold": "8305f8fba01b9e086cfb5475d7461e900842defc888ec7a9beab112e5fcb8c34"
+      },
+      "deploy": {
+        "focals": 240,
+        "gold": 240,
+        "disputed": 0,
+        "trails": 222,
+        "goldTrails": 222,
+        "humanGoldTrails": 79,
+        "released": 40,
+        "releasedGold": "61f1149838d9747b618474d367e88e6be13c712bf74014b73d981636d9e45da6"
+      },
+      "ticket": {
+        "focals": 39,
+        "gold": 15,
+        "disputed": 24,
+        "trails": 39,
+        "goldTrails": 15,
+        "humanGoldTrails": 15,
+        "released": 15,
+        "releasedGold": "9f3de01a216f1bac639185d43edd7ba9760970aaba697b00c18d3162f86279ab"
+      },
+      "chat-id": {
+        "focals": 77,
+        "gold": 30,
+        "disputed": 47,
+        "trails": 64,
+        "goldTrails": 26,
+        "humanGoldTrails": 26,
+        "released": 30,
+        "releasedGold": "1183ae7645edc554d1fd31cc03ec9564e07a6c0a731efa1652bdb41d5b82d91a"
+      },
+      "chat-free": {
+        "focals": 315,
+        "gold": 107,
+        "disputed": 208,
+        "trails": 145,
+        "goldTrails": 57,
+        "humanGoldTrails": 57,
+        "released": 40,
+        "releasedGold": "e8e582e3ae0befe575255fc17a94b4aa4a63544786331da884896c7cbf871dad"
+      }
+    }
+  },
+  "held": {
+    "test": {
+      "batch-0.json": "84a5503bab70c273fda592761726a438c8a9d43860a3f305ac295690a0e311ab",
+      "batch-1.json": "226e1ffa0c4ebbd53776f0906b75ab1d62def054008c6ace8c8e98c8d70e1b1e",
+      "batch-2.json": "58eec8c9ee0d98d846d7edfd088ca2a5f0cd097df0d056e0bfebb175ba5d9ded",
+      "batch-3.json": "114b7bf325ea932b9c10afff70bc6cf2ff16a8436ebddf1b9278a1100cb811ab"
+    }
+  },
+  "test": {
+    "rule": {
+      "clusterCap": 1,
+      "perStratum": null
+    },
+    "events": 1453,
+    "inputs": "5a037783edbae578c3d8642b7a99255acf24c714d6b221cf6ae1f5ae8f79fdac",
+    "strata": {
+      "commit": {
+        "focals": 351,
+        "gold": 351,
+        "disputed": 0,
+        "trails": 257,
+        "goldTrails": 257,
+        "humanGoldTrails": 4,
+        "released": 5,
+        "releasedGold": "0c90aff3d7a703115dcafadb45da01b505e7fde9ddc181b5ad1703c26b979b04"
+      },
+      "pr-id": {
+        "focals": 30,
+        "gold": 29,
+        "disputed": 1,
+        "trails": 30,
+        "goldTrails": 29,
+        "humanGoldTrails": 29,
+        "released": 29,
+        "releasedGold": "17d655fb0b3e8e0b2ef991e63073cfde8310b503266eb54aed1b38beb2f63597"
+      },
+      "pr-free": {
+        "focals": 219,
+        "gold": 199,
+        "disputed": 20,
+        "trails": 219,
+        "goldTrails": 199,
+        "humanGoldTrails": 199,
+        "released": 199,
+        "releasedGold": "a72ac69c1f40c324a1e7fc6429fe2790bb244328393cc09eb0c3eb3f1dea939d"
+      },
+      "comment-review": {
+        "focals": 39,
+        "gold": 39,
+        "disputed": 0,
+        "trails": 39,
+        "goldTrails": 39,
+        "humanGoldTrails": 0,
+        "released": 0,
+        "releasedGold": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "deploy": {
+        "focals": 138,
+        "gold": 138,
+        "disputed": 0,
+        "trails": 131,
+        "goldTrails": 131,
+        "humanGoldTrails": 2,
+        "released": 2,
+        "releasedGold": "bccc4fba59de92420c472bacd793856d4c1230624148059cd0cd47db97754343"
+      },
+      "ticket": {
+        "focals": 40,
+        "gold": 0,
+        "disputed": 40,
+        "trails": 39,
+        "goldTrails": 0,
+        "humanGoldTrails": 0,
+        "released": 0,
+        "releasedGold": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "chat-id": {
+        "focals": 74,
+        "gold": 0,
+        "disputed": 74,
+        "trails": 56,
+        "goldTrails": 0,
+        "humanGoldTrails": 0,
+        "released": 0,
+        "releasedGold": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      },
+      "chat-free": {
+        "focals": 300,
+        "gold": 0,
+        "disputed": 300,
+        "trails": 148,
+        "goldTrails": 0,
+        "humanGoldTrails": 0,
+        "released": 0,
+        "releasedGold": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+      }
+    }
+  },
+  "confirm": {
+    "sealed": true
+  }
+}

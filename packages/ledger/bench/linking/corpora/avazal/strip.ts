@@ -12,12 +12,17 @@ export const strippableBranch = (ref: string) =>
   ref.includes("/") || ref.length >= MIN_BRANCH;
 export const strippableTitle = (title: string) => title.length >= MIN_TITLE;
 
+export type StripTarget = Pick<
+  SnapshotPullRequest,
+  "headRef" | "number" | "title"
+> & { readonly commits: readonly { readonly sha: string }[] };
+
 const rules = ({
   commits,
   headRef,
   number,
   title,
-}: SnapshotPullRequest): readonly RegExp[] => [
+}: StripTarget): readonly RegExp[] => [
   ...(strippableTitle(title) ? [new RegExp(escapePattern(title), "gu")] : []),
   new RegExp(
     `\\[[^\\]]*\\]\\([^)]*${REPO_URL}/(?:pull|issues)/${number}(?!\\d)[^)]*\\)`,
@@ -43,7 +48,7 @@ const rules = ({
 
 export const stripReferences = (
   text: string,
-  targets: readonly SnapshotPullRequest[]
+  targets: readonly StripTarget[]
 ) =>
   targets.reduce(
     (current, target) =>
