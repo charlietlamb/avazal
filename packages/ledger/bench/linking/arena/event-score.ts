@@ -109,6 +109,36 @@ export const healthyDecisions = (
   );
 };
 
+const RUN = /^[\w-]+\.(.+)-L1-dev-live-r(\d+)-/u;
+
+export const runFiles = (files: readonly string[], repeatCount: number) => {
+  const byArm = new Map<string, Map<number, string>>();
+  for (const file of files) {
+    const match = RUN.exec(file);
+    if (!(match?.[1] && match[2])) {
+      continue;
+    }
+    const repeat = Number(match[2]);
+    const byRepeat = byArm.get(match[1]) ?? new Map<number, string>();
+    const earlier = byRepeat.get(repeat);
+    if (earlier) {
+      throw new Error(
+        `two run files for ${match[1]} r${repeat}: ${earlier} and ${file}`
+      );
+    }
+    if (repeat < 1 || repeat > repeatCount) {
+      throw new Error(
+        `${file} is repeat ${repeat}, outside the ${repeatCount} expected`
+      );
+    }
+    byArm.set(match[1], byRepeat.set(repeat, file));
+  }
+  if (byArm.size === 0) {
+    throw new Error("no L1/dev run files found");
+  }
+  return byArm;
+};
+
 export const unscoredRows = (
   runs: ReadonlyMap<string, ReadonlyMap<number, ReadonlyMap<string, unknown>>>,
   arms: readonly string[],
