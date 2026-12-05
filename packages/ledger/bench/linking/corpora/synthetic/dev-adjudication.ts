@@ -23,12 +23,12 @@ const ticket = (key: string, group: string) => `linear:${key}-${group}1`;
 
 const regression = REGRESSION.flatMap(([group, area, key]): Adjudication[] => [
   {
-    verdict: "acceptable",
+    verdict: "promote",
     rel: "implements",
     from: pull(group, area, 3),
     to: ticket(key, group),
     reason:
-      "When it opens, the abandoned PR is a word-for-word attempt at the ticket; its closure is not visible yet.",
+      "The focal is the PR's opening, an hour before its twin opens and seven before it closes: a word-for-word attempt at the ticket, with the same title as the primary, so it gets the primary's gold.",
   },
   {
     verdict: "demote",

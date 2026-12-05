@@ -29,11 +29,11 @@ export const pairedWorld = (split: ScenarioSplit, scenarios: Corpus) => {
   const dev = split === "dev";
   const promoted = dev
     ? devGold.promoted.flatMap(({ from, to, rel, reason }) => {
-        const event = scenarios.events.find(
+        const event = [...regression.events, ...scenarios.events].find(
           ({ input }) => input.subject === from
         );
-        const item = scenarios.workItems.find(({ subjects }) =>
-          subjects.includes(from)
+        const item = [...regression.workItems, ...scenarios.workItems].find(
+          ({ subjects }) => subjects.includes(to)
         );
         return event && item
           ? [

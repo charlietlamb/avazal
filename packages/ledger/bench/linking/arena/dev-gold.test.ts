@@ -110,6 +110,20 @@ test("acceptable alternates are neutral only at exact level with their relation"
   expect(score(forms, [work("linear:FORM-33", "refs")]).work.precision).toBe(0);
 });
 
+test("the abandoned twin's own focal has the primary's gold", () => {
+  const scored = score(pull(51_003), [exact(checkoutTicket, "implements")]);
+  expect(scored.exact.gold).toBe(1);
+  expect(scored.exact.precision).toBe(1);
+  expect(scored.exact.recall).toBe(1);
+  expect(score(pull(51_003), []).exact.recall).toBe(0);
+});
+
+test("a follow-up's refs to the primary PR is an exact hit", () => {
+  const scored = score(pull(51_005), [exact(pull(51_004), "refs")]);
+  expect(scored.exact.precision).toBe(1);
+  expect(scored.exact.recall).toBe(1);
+});
+
 test("a follow-up's ticket is a work hit but not an exact one", () => {
   expect(
     score(pull(51_005), [exact(checkoutTicket, "implements")]).exact.precision
