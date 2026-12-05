@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { Effect, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { MAX_OUTPUTS } from "../source-adapter";
 import { authored, clip } from "./authored";
 import {
@@ -34,6 +34,21 @@ const files = (commit: Commit) => ({
   "data.modified": commit.modified?.slice(0, MAX_FILES),
   "data.removed": commit.removed?.slice(0, MAX_FILES),
 });
+
+const decodePushShape = Schema.decodeUnknownOption(
+  Schema.Struct({
+    ref: Schema.String,
+    deleted: Schema.optional(Schema.Boolean),
+    commits: Schema.Array(Schema.Unknown),
+  })
+);
+
+export const isEmptyPush = (body: unknown) =>
+  Option.exists(
+    decodePushShape(body),
+    ({ ref, deleted, commits }) =>
+      deleted === true || !ref.startsWith(BRANCH_PREFIX) || commits.length === 0
+  );
 
 export const push: Mapper = ({ body }) =>
   Effect.map(Schema.decodeUnknown(PushPayload)(body), (payload) => {
