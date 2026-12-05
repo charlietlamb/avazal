@@ -16,9 +16,10 @@ function LogRefLabel({
       <Icon className="text-icon" glyph={refLinkGlyph} size={12} />
       <div
         className={cn(
-          "font-medium text-xs/4",
+          "min-w-0 truncate font-medium text-xs/4",
           focused ? "text-ink" : "text-ink-muted"
         )}
+        title={label}
       >
         {label}
       </div>
@@ -42,7 +43,7 @@ function LogRefContent({ event }: { readonly event: EventView }) {
 
 export function LogRef({ event }: { readonly event: EventView }) {
   return (
-    <div className="flex w-37.5 shrink-0 items-center justify-end gap-1.5 max-sm:h-4.5 max-sm:w-auto max-sm:pl-2">
+    <div className="flex w-37.5 shrink-0 items-center justify-end gap-1.5 max-sm:h-4.5 max-sm:w-auto max-sm:max-w-24 max-sm:pl-2">
       <LogRefContent event={event} />
     </div>
   );

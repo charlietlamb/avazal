@@ -18,9 +18,9 @@ export function LogSummary({ part }: { readonly part: SummaryPart }) {
     );
   }
   return (
-    <LogChip>
+    <LogChip title={part.text}>
       {part.lead ? <LogLead lead={part.lead} /> : null}
-      <span className="max-sm:truncate">{part.text}</span>
+      <span className="truncate">{part.text}</span>
     </LogChip>
   );
 }

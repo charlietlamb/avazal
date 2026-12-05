@@ -56,7 +56,10 @@ export const LogRow = memo(function LogRow({
       </div>
       <div className="flex min-w-0 grow basis-0 items-center gap-1.5 overflow-clip max-sm:flex-wrap max-sm:gap-y-1">
         <LogActorAvatar person={person} />
-        <div className="whitespace-pre font-medium text-ink text-label/4.5">
+        <div
+          className="min-w-0 max-w-40 shrink-0 truncate font-medium text-ink text-label/4.5"
+          title={actor}
+        >
           {actor}
         </div>
         {summary.verb ? (

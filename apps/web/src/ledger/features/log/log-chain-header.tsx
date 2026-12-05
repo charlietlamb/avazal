@@ -41,12 +41,19 @@ export function LogChainHeader({
   }
   return (
     <Link
-      className={cn(HEADER, spacing, "outline-none")}
+      className={cn(
+        HEADER,
+        spacing,
+        "rounded-[7px] outline-none focus-visible:bg-alpha-4"
+      )}
       params={{ chainId: chain.id }}
       to="/chains/$chainId"
     >
       <Icon className="text-icon" glyph={refLinkGlyph} size={14} />
-      <div className="min-w-0 truncate font-medium text-ink text-sm/5">
+      <div
+        className="min-w-0 truncate font-medium text-ink text-sm/5"
+        title={`${chain.key} ${chain.title}`}
+      >
         {chain.key} {chain.title}
       </div>
       <div className="flex h-5 shrink-0 items-center gap-1.5 rounded-md bg-chip px-1.5">

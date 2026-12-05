@@ -5,7 +5,11 @@ import { LogChip } from "@/ledger/features/log/log-chip";
 export function LogFieldValue({ field }: { readonly field: EventField }) {
   const [first = "", second = ""] = field.values;
   if (field.style === "chip") {
-    return <LogChip>{first}</LogChip>;
+    return (
+      <LogChip title={first}>
+        <span className="truncate">{first}</span>
+      </LogChip>
+    );
   }
   if (field.style === "mono") {
     return <MonoText>{first}</MonoText>;
