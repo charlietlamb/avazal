@@ -53,7 +53,7 @@ export function GitHubConnectionPage() {
               GitHub
             </div>
           </div>
-          <h2 className="mt-2.5 font-semibold text-heading/7.5 text-ink tracking-[-0.02em]">
+          <h2 className="wrap-anywhere mt-2.5 min-w-0 font-semibold text-heading/7.5 text-ink tracking-[-0.02em]">
             {connection.account}
           </h2>
           <GitHubScope

@@ -14,10 +14,10 @@ export function SourceDetailPage() {
   return (
     <Panel>
       <SourceDetailHeader source={source} />
-      <div className="flex min-h-0 grow basis-0">
+      <Panel.Split>
         <SourceOverview source={source} />
         <SourceProperties source={source} />
-      </div>
+      </Panel.Split>
     </Panel>
   );
 }
