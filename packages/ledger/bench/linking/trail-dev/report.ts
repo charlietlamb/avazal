@@ -23,6 +23,9 @@ if (process.env.LEDGER_OPEN_CONFIRM) {
 const [tierArg, ...files] = process.argv.slice(2);
 const tier = Schema.decodeUnknownSync(Schema.Literal(...TIERS))(tierArg);
 const verbose = process.env.TRAIL_VERBOSE === "1";
+const without = process.env.TRAIL_WITHOUT
+  ? new RegExp(process.env.TRAIL_WITHOUT, "u")
+  : undefined;
 
 interface Judged {
   readonly asOf: boolean;
@@ -173,6 +176,20 @@ const reportOf = (file: string) =>
       strata: strataOf(judged),
       strataAsOf: strataOf(judged, ({ asOf }) => asOf),
       goldClasses: cellsOf(judged, GOLD_CLASSES, ({ goldClass }) => goldClass),
+      ...(without
+        ? {
+            without: (() => {
+              const kept = judged.filter(
+                (_, i) => !without.test(focals[i]?.subject ?? "")
+              );
+              return {
+                pattern: without.source,
+                ...d1Of(kept),
+                asOf: d1Of(kept, ({ asOf }) => asOf),
+              };
+            })(),
+          }
+        : {}),
       buckets: Object.fromEntries(
         count(judged.flatMap(({ bucket }) => (bucket ? [bucket] : [])))
       ),

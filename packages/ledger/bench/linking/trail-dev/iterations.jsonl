@@ -24,3 +24,6 @@
 {"id":"E5j","tier":"L1","run":"trail.judged-L1-dev-live-r1-2026-12-05T03-24-20-696Z-bd8a64a1-8eee-43bd-84d4-ce23d8104611","gold":"base","d1":79.6,"ci":[70.3,86.5],"n":93,"costUsd":0.0014}
 {"id":"E5j","tier":"L3","run":"trail.judged-L3-dev-live-r1-2026-12-05T03-24-25-602Z-96c79099-3e7b-4e43-933b-fc81cf1ec00e","gold":"base","d1":85.0,"ci":[82.1,87.4],"n":699,"costUsd":0.0229}
 {"id":"E5j","tier":"L2","run":"trail.judged-L2-dev-live-r1-2026-12-05T03-25-16-717Z-47eac082-1a10-4cfc-a58f-e6ca2186ac7b","gold":"base (as-of 46.9; 36.8 with structural decisions stripped, analysis only)","d1":29.3,"ci":[26.2,32.7],"n":747,"costUsd":0.017}
+{"id":"E5","tier":"L1","run":"trail.cues-L1-dev-dry-r1-2026-12-05T03-38-45-614Z-3afdcbea-e62b-4107-af39-44dcd4a96c68","gold":"base (without twins/follow-ups 57.6, n 85)","d1":57,"ci":[46.8,66.6],"n":93,"costUsd":0}
+{"id":"E5","tier":"L1","run":"trail.cues-L1-dev-dry-r1-2026-12-05T03-38-47-022Z-ed283270-1a0c-4eb6-a9ce-a124441af365","gold":"#1298 5e12d7ce pending (without twins/follow-ups 65.9, n 85)","d1":64.5,"ci":[54.4,73.5],"n":93,"costUsd":0}
+{"id":"E5j","tier":"L1","run":"trail.judged-L1-dev-live-r1-2026-12-05T03-24-20-696Z-bd8a64a1-8eee-43bd-84d4-ce23d8104611","gold":"#1298 5e12d7ce pending (without twins/follow-ups 94.1 [87.0,97.5], n 85; base without 87.1)","d1":94.6,"ci":[88,97.7],"n":93,"costUsd":0.0014}

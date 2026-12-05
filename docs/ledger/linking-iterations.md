@@ -6,7 +6,7 @@ Owner: linker-loop thread. Approach code: `packages/ledger/bench/linking/approac
 
 Metric: per-event D1 from `arena/event-score.ts`, per stratum with n and a two-sided 95% Wilson interval. Benchmark v2 is scored by its own report (`corpora/v2/report.ts` on #1299), which prints the do-nothing floor beside every number. The L tiers are scored by `trail-dev/report.ts`. Both reject a run file outright if a row failed, a focal is missing, duplicated or unexpected, `failedCalls` is not a non-negative integer, the file is malformed, or no `completed` spend receipt matches the file's SHA-256. Cost is the spend ledger's figure, not summed row charges.
 
-Run files and receipts are pinned on `hoplite/linking-trail--results` @ `c1ef1d00` (this loop) and `b47691a1` (E1–E3). Reproduce a row:
+Run files and receipts are pinned on `hoplite/linking-trail--results` @ `2a3571b9` (this loop) and `b47691a1` (E1–E3). Reproduce a row:
 
 ```sh
 git fetch origin hoplite/linking-trail--results
@@ -29,7 +29,9 @@ bun bench/linking/arena/run.ts --approach trail --variant cues --tier V2 --split
 | `threaded` | `judged` with thread-root inheritance and a 14-day channel window | Experiment |
 | `dev-fit` | `threaded` plus four rules chosen by reading dev misses: ticket judge at bar 0.9, a bare chat `#N` accepted when only one PR has that number, a PR with a structural edge skips the judge, and PR titles in the judge input | **Dev-fitted experiment. Does not count.** The rules are frozen in this commit; they need a split not used to choose them, more than one repeat, and an ablation on judgement-only gold before they count |
 
-## Benchmark v2.2-dev (primary, provisional)
+## Benchmark v2.2-dev (withdrawn, debugging fixture only)
+
+The benchmark owner has withdrawn every score on v2.0–v2.2: v2 is a debugging fixture until its as-of membership, deploy-timing and label-provenance fixes pass both auditors at an exact head. v2.3-dev rebuilds commit rows from push events, places deploys at completion time and relabels judgement gold, so the numbers below are kept only as a record of what the joins did on v2.2 and are not evidence of anything.
 
 #1299 @ `93db9da6` (v2.2-dev; `8b128126` adds only a base merge and the same `failedCalls` check). Commit rows are push rows with the delivering push's time and ref, PR-opened rows carry opening-time title, body and base, and `contains` gold covers only commits pushed by opening. 316 gold focals; the 57 disputed labels are reported apart. Chat and tickets are synthetic. The benchmark is still under audit, so every number is provisional. Same-linker before/after, one repeat each:
 
@@ -45,7 +47,7 @@ bun bench/linking/arena/run.ts --approach trail --variant cues --tier V2 --split
 | chat ID-free (synthetic) | 40 | 55.0 | 55.0 (39.8–69.3) | 55.0 (39.8–69.3) | 82.5 (68.1–91.3) | 75.0 (59.8–85.8) |
 | **overall** | 316 | 24.4 | 79.4 (74.6–83.5) | 83.9 (79.4–87.5) | 89.6 (85.7–92.5) | 91.8 (88.2–94.3) |
 | structural joins (5 strata) | 200 | 15.0 | 181 | 195 | 190 | 195 |
-| judgement headline (ticket, chat) | 116 | 40.5 | 70 (51.3–68.8) | 70 (51.3–68.8) | 93 (72.0–86.4) | 95 (73.9–87.8) |
+| judgement headline (ticket, chat) | 116 | 40.5 | 60.3 (51.3–68.8), 70/116 | 60.3 (51.3–68.8), 70/116 | 80.2 (72.0–86.4), 93/116 | 81.9 (73.9–87.8), 95/116 |
 | judgement-only gold class | 29 | 0 | 0 | 0 | 12 (41.4, 25.5–59.3) | 16 (55.2, 37.5–71.6) |
 | Ledger spend / p95 | | | $0 / 0.7 s | $0 / 0.7 s | $0.011 / 0.7 s | $0.009 / 0.7 s |
 
@@ -76,7 +78,14 @@ The joins use only fields present on the event at its own time, from the product
 | L2 | 747 | 22.2 (as-of 45.5) | 22.2 (as-of 45.5) | 29.3 (26.2–32.7), as-of 46.9 | $0.017 | 282 ms |
 | L3 | 699 | 72.2 | 65.5 | 85.0 (82.1–87.4) | $0.023 | 151 ms |
 
-- **L1:** the four deploy rows are gold `touches` and the linker emits `ships`, which production and the docs use; the auditors kept the label for now, so L1 reads 57.0 base. The pending #1298 adjudication raised E3's L1 to 94.6, but that was measured at `6a83c75a`, before every variant emitted `ships`; at most 90.3 now.
+- **L1, both gold sets and with and without the twin and follow-up focals.** #1298 @ `5e12d7ce` (pending, not merged) promotes the four abandoned twins' `implements`, requires the follow-ups' `refs`, and labels the four deploy rows `ships`. Scored by merging it into a scratch tree of this head; "without" drops the 8 focals `pull/510[0-3]3` and `pull/510[0-3]5` (`TRAIL_WITHOUT='/pull/510[0-3](3|5)$'`). One repeat, n = 93, in-sample:
+
+  | Variant | base gold | base, without | #1298 gold (pending) | #1298, without |
+  |---|---|---|---|---|
+  | `cues` | 57.0 (46.8–66.6) | 57.6 (47.0–67.6), n 85 | 64.5 (54.4–73.5) | 65.9 (55.3–75.1), n 85 |
+  | `judged` | 79.6 (70.3–86.5) | 87.1 (78.3–92.6), n 85 | 94.6 (88.0–97.7) | 94.1 (87.0–97.5), n 85 |
+
+  Under #1298 gold the deploy rows go 0/4 → 4/4 and PR ID-bearing 2/6 → 6/6; the remaining `judged` misses are 4 PR ID-free and 1 chat ID-free. The lower bound is under 0.90 on any reading, and n = 93 cannot show 95% per stratum.
 - **L2:** gold has only `discusses`, `implements` and `touches`. It predates structural relations, so every correct `child_of` (185 commits, gold `implements`), `contains` (79 PRs) and `ships` (22 deploys) counts as wrong. With structural decisions stripped, analysis only, the same run scores 36.8. L2 cannot measure a linker that emits joins; it needs its gold rebuilt under v2's rules, or retirement.
 - **L3 −6.7:** 47 PRs whose body says "Implements the change described in VSP-104" without the key in the title. L3 gold says `implements`; v2.2's rule (a) says a bare body mention `refs`. The two benchmarks disagree and I followed v2.2's documented rule. Not fitted either way.
 
