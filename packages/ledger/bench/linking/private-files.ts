@@ -1,23 +1,27 @@
 import { randomBytes } from "node:crypto";
 import {
-  appendFileSync,
   chmodSync,
   closeSync,
+  constants,
+  fchmodSync,
+  fstatSync,
   fsyncSync,
   lstatSync,
   mkdirSync,
   openSync,
   readdirSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   type Stats,
   writeSync,
 } from "node:fs";
-import { join } from "node:path";
+import { join, resolve, sep } from "node:path";
 
 export class UnsafePrivatePath extends Error {}
 
+const PRIVATE_ROOT = ".private";
 const DIR_MODE = 0o700;
 const FILE_MODE = 0o600;
 const TEMP = /^\..+\.tmp$/u;
@@ -39,25 +43,52 @@ const statOf = (path: string) => {
   }
 };
 
+const safeFile = (stat: Stats) =>
+  stat.isFile() && ownedByMe(stat) && stat.nlink === 1;
+
 const refuseTarget = (path: string) => {
   const stat = statOf(path);
-  if (stat !== undefined && !(stat.isFile() && ownedByMe(stat))) {
+  if (stat !== undefined && !safeFile(stat)) {
     throw new UnsafePrivatePath(
-      `${path} is a symlink, not a regular file, or not owned by you`
+      `${path} is a symlink, not a regular file, hard-linked, or not owned by you`
     );
   }
   return stat !== undefined;
 };
 
-export const ensurePrivateDir = (dir: string) => {
-  mkdirSync(dir, { recursive: true, mode: DIR_MODE });
-  const stat = lstatSync(dir);
-  if (!(stat.isDirectory() && ownedByMe(stat))) {
+const walkDirs = (dir: string) => {
+  const parts = resolve(dir).split(sep);
+  const rootAt = parts.indexOf(PRIVATE_ROOT);
+  if (rootAt === -1) {
     throw new UnsafePrivatePath(
-      `${dir} is a symlink, not a directory, or not owned by you`
+      `${dir} is not inside a ${PRIVATE_ROOT} directory`
     );
   }
-  chmodSync(dir, DIR_MODE);
+  return parts.slice(1).map((_, at) => ({
+    path: parts.slice(0, at + 2).join(sep),
+    private: at + 1 >= rootAt,
+  }));
+};
+
+export const ensurePrivateDir = (dir: string) => {
+  for (const { path, private: inside } of walkDirs(dir)) {
+    if (statOf(path) === undefined) {
+      mkdirSync(path, { mode: DIR_MODE });
+    }
+    const stat = lstatSync(path);
+    if (!stat.isDirectory()) {
+      throw new UnsafePrivatePath(`${path} is a symlink or not a directory`);
+    }
+    if (inside) {
+      if (!ownedByMe(stat)) {
+        throw new UnsafePrivatePath(`${path} is not owned by you`);
+      }
+      chmodSync(path, DIR_MODE);
+    }
+  }
+  if (realpathSync(dir) !== resolve(dir)) {
+    throw new UnsafePrivatePath(`${dir} resolves somewhere else`);
+  }
   for (const name of readdirSync(dir).filter((entry) => TEMP.test(entry))) {
     const path = join(dir, name);
     if (refuseTarget(path)) {
@@ -71,12 +102,21 @@ export const existsPrivate = (dir: string, name: string) =>
   refuseTarget(join(dir, name));
 
 export const readPrivate = (dir: string, name: string) => {
+  ensurePrivateDir(dir);
   const path = join(dir, name);
   if (!refuseTarget(path)) {
     return;
   }
-  chmodSync(path, FILE_MODE);
-  return readFileSync(path, "utf8");
+  const fd = openSync(path, constants.O_NOFOLLOW);
+  try {
+    if (!safeFile(fstatSync(fd))) {
+      throw new UnsafePrivatePath(`${path} changed while opening`);
+    }
+    fchmodSync(fd, FILE_MODE);
+    return readFileSync(fd, "utf8");
+  } finally {
+    closeSync(fd);
+  }
 };
 
 export interface WriteOptions {
@@ -132,9 +172,5 @@ export const writePrivate = (
   }
 };
 
-export const appendPrivate = (dir: string, name: string, line: string) => {
-  ensurePrivateDir(dir);
-  const target = join(dir, name);
-  refuseTarget(target);
-  appendFileSync(target, line, { mode: FILE_MODE });
-};
+export const appendPrivate = (dir: string, name: string, line: string) =>
+  writePrivate(dir, name, `${readPrivate(dir, name) ?? ""}${line}`);

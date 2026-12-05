@@ -1,25 +1,46 @@
 import { existsSync, readFileSync } from "node:fs";
 import { Option } from "effect";
 import { decodeLine } from "./row";
+import { SECRET_WORD } from "./verify";
 
 const DEFAULT_EXPORT = `${import.meta.dir}/.private/messages.jsonl`;
 const DEFAULT_DICTIONARY = "/usr/share/dict/words";
 const SHOWN = 60;
+const BEFORE_CUE = 4;
+const AFTER_CUE = 8;
 const PLACEHOLDERS =
   /https:\/\/\S+|\b(?:person|channel|org|repo|ws|sha)-[0-9a-f]{8,12}\b|\[[a-z-]+\]/gu;
 const CAPITALISED = /(?<![\p{L}\p{N}])\p{Lu}[\p{L}'’-]*\p{L}(?![\p{L}\p{N}])/gu;
+const LOWERCASE = /(?<![\p{L}\p{N}])\p{Ll}[\p{Ll}'’-]*\p{Ll}(?![\p{L}\p{N}])/gu;
+const MIXED =
+  /(?<![\p{L}\p{N}])(?=[\p{L}\p{N}_-]*\p{L})(?=[\p{L}\p{N}_-]*\p{N})[\p{L}\p{N}_-]{3,}/gu;
 const DIGITS = /\d(?:[ \t().+/:-]{0,2}\d){3,}/gu;
 const QUOTED =
   /"[^"\n]{1,120}"|“[^”\n]{1,120}”|`[^`\n]{1,120}`|'[^'\n]{2,120}'(?!\p{L})/gu;
+const CUE = new RegExp(SECRET_WORD.source, "giu");
+const WORD = /\S+/gu;
+
+const nearCues = (text: string) => {
+  const words = [...text.matchAll(WORD)];
+  return [...text.matchAll(CUE)].flatMap(({ index }) => {
+    const at = words.findIndex((word) => word.index + word[0].length > index);
+    return words
+      .slice(Math.max(0, at - BEFORE_CUE), at + AFTER_CUE + 1)
+      .map(([word]) => word);
+  });
+};
 
 export const residualCandidates = (
   texts: readonly string[],
   dictionary: ReadonlySet<string>
 ) => {
-  const tally = (pattern: RegExp, keep: (match: string) => boolean) => {
+  const tally = (
+    find: (text: string) => Iterable<string>,
+    keep: (match: string) => boolean
+  ) => {
     const counts = new Map<string, number>();
     for (const text of texts) {
-      for (const [match] of text.replace(PLACEHOLDERS, " ").matchAll(pattern)) {
+      for (const match of find(text.replace(PLACEHOLDERS, " "))) {
         if (keep(match)) {
           counts.set(match, (counts.get(match) ?? 0) + 1);
         }
@@ -27,13 +48,19 @@ export const residualCandidates = (
     }
     return [...counts].toSorted((a, b) => b[1] - a[1]);
   };
+  const all = (pattern: RegExp) => (text: string) =>
+    [...text.matchAll(pattern)].map(([match]) => match);
+  const unknown = (word: string) => !dictionary.has(word.toLowerCase());
   return {
-    "capitalised words not in the dictionary": tally(
-      CAPITALISED,
-      (word) => !dictionary.has(word.toLowerCase())
+    "words within reach of a secret word, any case": tally(
+      nearCues,
+      () => true
     ),
-    "digit runs (4 or more digits)": tally(DIGITS, () => true),
-    "quoted strings": tally(QUOTED, () => true),
+    "words mixing letters and digits": tally(all(MIXED), () => true),
+    "capitalised words not in the dictionary": tally(all(CAPITALISED), unknown),
+    "lower-case words not in the dictionary": tally(all(LOWERCASE), unknown),
+    "digit runs (4 or more digits)": tally(all(DIGITS), () => true),
+    "quoted strings": tally(all(QUOTED), () => true),
   };
 };
 
@@ -47,7 +74,7 @@ if (import.meta.main) {
   );
   if (dictionary.size === 0) {
     console.log(
-      `No dictionary at ${dictionaryPath}; every capitalised word is listed.`
+      `No dictionary at ${dictionaryPath}; every capitalised and lower-case word is listed.`
     );
   }
   const texts = readFileSync(path, "utf8")

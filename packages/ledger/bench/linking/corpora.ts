@@ -20,6 +20,7 @@ const privateResults: Readonly<Record<string, string>> = {
 };
 
 const LIVE_JUDGE_OPT_IN = "AUTUMN_LIVE_JUDGE";
+const PRIVATE_CORPUS_NAME = /^autumn-[0-9a-f]{12}$/u;
 
 export const corpusNamed = (name: string) => {
   const load = loaders[name];
@@ -79,7 +80,7 @@ export const refuseLiveJudge = (
   }
   const opted =
     optIn !== undefined &&
-    optIn !== "" &&
+    PRIVATE_CORPUS_NAME.test(optIn) &&
     (corpusName === undefined || optIn === corpusName);
   if (!opted) {
     throw new Error(

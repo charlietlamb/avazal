@@ -43,8 +43,14 @@ export const BROADCASTS = list("here channel everyone");
 
 export const LINK_HOSTS = list("github.com www.github.com linear.app");
 
-export const DOMAIN_ENDINGS =
-  "com|io|co|net|org|app|dev|ai|xyz|us|uk|de|fr|ca|au|me|ly|gg|tech|cloud|so";
+export const FILE_ENDINGS = list(`
+ts tsx js jsx mjs cjs json jsonc mdx yml yaml toml lockb txt sql css scss html htm
+env csv tsv svg png jpg jpeg gif webp pdf java cpp hpp exs vue svelte proto graphql
+gql gz tgz dmg exe ipynb sqlite wasm ttf woff woff2 ini cfg patch diff
+`);
+
+export const SECRET_WORDS =
+  "pass(?:w\\p{L}*|codes?|phrases?)|pwds?|pw|otps?|totp|2fa|mfa|pins?|secrets?|tokens?|credentials?|creds|(?:api|ssh|access|secret|signing|deploy|master|encryption|license|private)[ _-]?keys?|apikeys?|auth(?!or)\\p{L}*|log[ -]?ins?|sign[ -]?ins?|(?:recovery|seed|backup)[ _-]?(?:phrases?|codes?|words?|keys?)|mnemonics?|(?:db|login|user|admin|root|wifi|ssh|sudo|account|vpn)[ _-]?pass(?:es)?";
 
 export const SENSITIVE_NAMES =
   "password|passwd|pwd|passphrase|secret|token|key|credentials?|creds|auth|otp|session|cookie|signature";

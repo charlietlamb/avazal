@@ -6,13 +6,13 @@ How to turn Autumn's Slack history, which Avazal already stores, into a private 
 
 ## Before any real collection
 
-Run the export only when all of these hold:
+A real collection is a local run by Charlie only. Run the export only when every one of these holds:
 
-- **A trusted machine with no sync.** The checkout, including `.private/`, must not be in a cloud-synced or backed-up folder (iCloud Drive, Dropbox, Google Drive, Time Machine or other backup targets).
-- **Fresh, owner-only output.** `.private/` is created `0700` with files at `0600`. The export refuses to run if `messages.jsonl` or `summary.json` already exist, and refuses a `.private/` directory or file that is a symlink or that you don't own.
-- **A direct TLS connection to a read replica, as a SELECT-only role.** See [What it needs](#what-it-needs-least-privilege).
-- **`kms:Decrypt` scoped to the one Autumn workspace.** See the same section.
-- **Terminal output and files stay local.** Do not paste them anywhere, including this swarm, until review and approval are done.
+- **Trusted, unsynced, unbacked-up storage.** The checkout, including `.private/`, is on a trusted machine and not in a cloud-synced or backed-up folder (iCloud Drive, Dropbox, Google Drive, Time Machine or other backup targets).
+- **A fresh owner-only directory with no symlinked parents.** The export walks every directory in the output path and refuses if any of them is a symlink, if the path is not inside a `.private` directory, or if its real path differs from the path given. Every directory from `.private` down must be owned by you and is set to `0700`; files are `0600`. It refuses to run if `messages.jsonl` or `summary.json` already exist, and refuses any existing file that is a symlink, hard-linked, or not owned by you. Each file is written to a temp file, checked, then renamed into place. The two files are each atomic, but not as a pair.
+- **A direct, TLS-verified connection to a read replica** (`sslmode=verify-full`, no pooler), **as a role that can only `SELECT`.** Both are required, not either one. See [What it needs](#what-it-needs-least-privilege).
+- **`kms:Decrypt` only, scoped to every Autumn workspace the export opens.** See the same section.
+- **Both files and the terminal output stay local.** `messages.jsonl` and `summary.json` are not attached, copied or pasted anywhere, including this swarm, and `AUTUMN_LIVE_JUDGE` stays unset, until an independent review of the exact content and metadata and Charlie's explicit approval. The hash opt-in for a live judge is not a release check.
 
 ## What Avazal holds
 
@@ -44,7 +44,7 @@ Retention: if Autumn's workspace has `retention_days` set, older messages have b
 
 ## What it needs (least privilege)
 
-**Database.** A read replica, or a role that can only `SELECT` the six tables it reads:
+**Database.** A direct connection to a read replica, as a role that can only `SELECT` the six tables it reads:
 
 ```sql
 create role autumn_export login password '<generate one>';
@@ -122,33 +122,41 @@ The printed summary is the same as `summary.json`. Errors print only ids, counts
 ## What is removed
 
 - **People.** Authors and @mentions become `person-xxxxxxxx`, an HMAC of the Slack user id under the local salt. Names come only from members of kind `person`; bot and app names such as "GitHub" or "Linear" are never used.
-  - Display names are split on separators like `|`, so "Tom | Autumn" redacts "Tom" but not "Autumn".
+  - A multi-word display name is replaced whole with any separators ("Tom | Autumn", "tom / autumn"), and in reverse order ("park will"). Its words are also replaced one by one, except "Autumn" and "Avazal" on their own.
+  - Every name is also matched with accents removed ("Nunez" for "Núñez"), with a plural or possessive ending ("Danas", "Dana's"), and as first name plus last initial or initial plus last name ("danaw", "dwhitfield").
   - Full names and distinctive words are replaced in any case.
   - Every name word is replaced wherever it is capitalised or in capitals, sentence starts included ("Will you check?"). In lower case, a name word is replaced if it has five or more letters, or three or more and is not also ordinary English ("will", "mark" stay).
   - Raw `<@U…>` markup and bare Slack user ids are pseudonymised. Other channel, team and group ids become `[slack-id]`, `#[channel]` or `@[group]`.
   - People who aren't in Slack are redacted when they appear as an `@handle` or after a greeting ("Hi Priya", "thanks Sam").
-- **Companies.** Workspace and Slack Connect org names, their core words ("Acme" from "Acme Inc") and domains become `[company]`, except Autumn and Avazal. For customer channels (Slack Connect, or names starting `cust-`, `ext-`, `shared-` and similar), the channel name and its customer part are redacted too. The chosen channels appear only as `channel-xxxxxxxx`.
-- **Channels.** Every chosen channel's name is replaced in any casing and with any of the separators `-`, `_`, `.` or a space (`billing-alerts`, `Billing Alerts`, `BILLING_ALERTS`). Raw Slack ids are replaced wherever they appear, including after `/` or `_`.
-- **Contact details and secrets.** These are all replaced:
-  - Emails, IP addresses, and any run of 7 or more digits, with or without spaces, dots, dashes, slashes or brackets (phone, account and card numbers, and raw Slack timestamps in text).
-  - Slack, GitHub, OpenAI, AWS and Stripe keys (`sk_live_…`), JWTs, UUIDs, private keys, and `Basic` or `Bearer` credentials.
-  - The value of any assignment whose name contains `password`, `passwd`, `pwd`, `passphrase`, `secret`, `token`, `key`, `credential`, `creds`, `auth`, `otp`, `session`, `cookie` or `signature`, in any casing and with any prefix: `DB_PASSWORD=…`, `AWS_SECRET_ACCESS_KEY=…`, `"apiToken": "…"`, `secret_key: …`, `Authorization: …`. The value is removed through the end of the clause, or the whole quoted string.
-  - After a secret word in prose ("the passphrase is …"): the value through the end of the clause, and every quoted or code-formatted string within 40 characters of the word, including apostrophes inside the quote.
-  - Any token of 16 or more characters that mixes letters and digits (lower-case and hex API keys included), hex strings of 32 or more, and Stripe object ids (`cus_…`). Shorter hex strings become keyed hashes.
+- **Companies.** Every decrypted workspace and Slack Connect org name and domain becomes `[company]` in any casing and with any separators, before any exempt word is considered: "Autumn Labs Ltd", "autumn-labs" and `useautumn.com` are all replaced. The same goes for forms with legal suffixes removed ("Autumn Labs"), for single core words ("Acme" from "Acme Inc"), and for accent-free spellings. A name or core word of four or more letters is also replaced where it starts a longer word ("GlobexInc"). Only derived single words or forms that are exactly "Autumn" or "Avazal" are spared. A workspace whose whole name is "Autumn" is still a decrypted name, so in that case every "Autumn" becomes `[company]`. For customer channels (Slack Connect, or names starting `cust-`, `ext-`, `shared-` and similar), the channel name and its customer part are redacted too. The chosen channels appear only as `channel-xxxxxxxx`.
+- **Normalisation first.** Before anything else, text is Unicode-normalised (NFKC, so full-width letters and digits become plain ones) and backslash escapes are decoded (`\"`, `\n`, `\u0077`), so escaped JSON and pasted config are scrubbed like plain text. A quoted value after a secret name or word is removed whole even when it spans lines.
+- **Channels.** Every chosen channel's name is replaced in any casing and with accents removed, with up to three separator characters between its parts or none (`billing-alerts`, `Billing Alerts`, `BILLING__ALERTS`, `billing / alerts`, `billing—alerts`, `billingalerts`). Raw Slack ids are replaced wherever they appear, in either case, including after `/` or `_`.
+- **Contact details.** These are replaced:
+  - Emails, and spelled-out addresses: `(at)`, `[at]`, `(dot)`, `[dot]` and "x dot com".
+  - Any dotted host whose last label is 2 to 24 letters (`db.internal`, `shop.in`, `get.sh`, `//x.eu/path`), with or without a path. Only `github.com`, `linear.app`, and names ending in a common file extension that is not an internet domain ending (`.ts`, `.json`, `.yml` and similar) are left alone. Endings that are both, such as `.md`, `.py` and `.sh`, are replaced.
+  - IPv4 and IPv6 addresses, MAC addresses with `:` or `-`, and any run of 7 or more digits in any script, with or without spaces, dots, dashes, slashes or brackets (phone, account and card numbers, and raw Slack timestamps in text).
+- **Secrets.** These are replaced:
+  - Keys with a known prefix, with or without digits (`sk_…`, `sk-…`, `AKIA…`, `AIza…`, `glpat-…`, `whsec_…`, `xox…-`, `ghp_…`, `npm_…` and others), JWTs, UUIDs, private keys, and `Basic` or `Bearer` credentials.
+  - Any token of 16 or more characters (letters, digits, `_+=/-`) that mixes letters and digits or contains a 16-character run with near-random character spread, any run of 21 or more letters, hex strings of 32 or more, and Stripe object ids (`cus_…`). Shorter hex strings, including digit-free ones of 10 or more letters, become keyed hashes.
+  - The value of any assignment whose name contains `password`, `passwd`, `pwd`, `passphrase`, `secret`, `token`, `key`, `credential`, `creds`, `auth`, `otp`, `session`, `cookie` or `signature`, in any casing and with any prefix: `DB_PASSWORD=…`, `AWS_SECRET_ACCESS_KEY=…`, `"apiToken": "…"`, `secret_key: …`, `Authorization: …`. The value is removed through the end of the clause, or the whole quoted string, and every quoted string within 40 characters of a secret word.
+  - Around any secret word (`password`, `pw`, `passcode`, `otp`, `pin`, `secret`, `token`, `credential`, `api key`, `auth…`, `login`, `recovery phrase`, `db pass`, `-u`, `-p`, `--password` and similar), every word from four before to eight after that is not ordinary English is replaced, in either direction ("hunter2 is the password", "login admin / hunter2"). A value glued to `-p` or `-u` (`mysql -phunter2`) is replaced too. This is best effort: the release check drops every such message anyway.
 - **URLs.** Only GitHub pull, issue and commit URLs and Linear issue URLs are kept, with their shape and number. Their owner, repo and Linear workspace are replaced by consistent pseudonyms (`github.com/org-xxxxxxxx/repo-xxxxxxxx/pull/123`, `linear.app/ws-xxxxxxxx/issue/ENG-12`), commit hashes are replaced by a keyed hash, and Linear title slugs are dropped. The Autumn corpus has no link gold, so no real repo needs to stay readable. Slack and `slack-files.com` links become `[slack-link]`. Every other URL becomes `[url]`, including connection strings with passwords (`postgresql://…`) and scheme-less paths on bare domains.
 - **Timestamps.** Every `ts` and `thread_ts` is moved back by one secret offset of one to five years, derived from `pseudonym-salt`. Order, thread structure and the gaps between messages are kept to the second, which is all the benchmark uses. The sub-second part is renumbered.
 
 ## Release check
 
-An independent release check (`verify.ts`) runs on every message. It shares no code or word lists with the scrubber, and it is deliberately blunter, so false positives are expected. It takes the decrypted channel, workspace, org and member names directly, not the scrubber's rules, and flags any of these:
+An independent release check (`verify.ts`) runs on every message. It shares no code or word lists with the scrubber, and it is deliberately blunter, so false positives are expected. It takes the decrypted channel, workspace, org and member names directly, not the scrubber's rules. Each message is checked as written, after the check's own NFKC and backslash-escape decoding, and again with accents removed. It does not try to recognise credential or contact formats; it drops anything shaped like one. It flags any of these:
 
-- A run of 7 or more digits, or an IP address.
-- Any chosen channel's name, with any separator, or the workspace or Slack Connect org's name or domain, in any casing.
-- A member's full name in any casing, a name word capitalised or in capitals, or a name word of 5 or more letters in any casing.
-- An email, any `scheme://` URL other than a pseudonymous GitHub or Linear link, URL userinfo (`user:pass@host`), or a bare domain.
-- A Slack id or `<@…>` markup, a hex string, a secret-shaped prefix, or any 16-plus-character token mixing letters and digits.
-- A `name=value` or `name: value` pair whose name looks sensitive, a `Basic` or `Bearer` credential, an unredacted value after a secret word, or a quoted string within 40 characters of one.
+- **Any secret word, anywhere in the message.** `password`, `passwd`, `pw`, `pwd`, `passcode`, `passphrase`, `otp`, `totp`, `2fa`, `mfa`, `pin`, `secret`, `token`, `credential`, `creds`, `api key`, `ssh key`, `private key`, `access key` and other `… key` forms, any word starting `auth` except `author…`, `login`, `log in`, `sign in`, recovery, seed or backup phrases, codes or words, `mnemonic`, `db pass`, `user pass` and similar, and the flags `-u`, `-p`, `--pass…` and `--user…`. The whole message is dropped whatever surrounds the word, so a value before or after it, in any syntax, never ships. This drops harmless messages on purpose ("the token refresh bug is back", "OAuth login is flaky").
+- **Opaque tokens:** any token of 16 or more characters mixing letters and digits, any 16-character run with near-random character spread (mixed-case or base64-like keys without digits), any run of 21 or more letters, a known key prefix (`AIza`, `glpat-`, `whsec_`, `sk_`, `sk-`, `xox…-`, `ghp_`, `AKIA` and others), a JWT or private key, a hex string of 7 or more with a digit, 10 or more hex letters without one, or 32 or more hex characters.
+- **Hosts and addresses:** an email, `(at)`, `[at]`, `(dot)`, `[dot]` or "dot" before a word, any `scheme://` or `//` link other than a pseudonymous GitHub or Linear link, URL userinfo (`user:pass@host`), any dotted host whose last label is 2 to 24 letters (except `github.com`, `linear.app` and the non-domain file extensions), an IPv4 or IPv6 address, or a MAC address.
+- **Numbers:** a run of 7 or more digits, or any digit outside 0–9.
+- **Handles:** any `@` other than a pseudonym, `@[group]`, `@here`, `@channel` or `@everyone`.
+- **Names:** any chosen channel's name, or any workspace or Slack Connect org's name or domain (and its forms with legal suffixes removed), in any casing and with any separators or none between its parts. Org names and core words of four or more letters also match where they start a longer word. These whole names are matched regardless of the exempt words. A member's multi-word name in any casing, order and separators, first name plus last initial or initial plus last name, a name word capitalised or in capitals, or a name word of 5 or more letters in any casing, each with an optional plural or possessive ending.
+- **Ids:** a Slack id in either case or `<@…>` markup, a `name=value` or `name: value` pair whose name looks sensitive, or a `Basic` or `Bearer` credential.
 - An author or channel not in pseudonymous form, or a `ts` or `thread_ts` that is one of the real Slack timestamps.
+
+On the 30,540 messages of the synthetic benchmark corpus, the check drops 3.2% after scrubbing, all for a secret word.
 
 It runs twice:
 
@@ -157,30 +165,38 @@ It runs twice:
 
 ## What can still be in the output
 
-- Names of people who are not Slack members, written in free text (other than after a greeting or `@`).
+These residual risks are accepted for local use only. They are a reason the file is not released, not something to fix before release:
+
+- **A password or code in prose with no secret word anywhere in the message** ("staging is hunter2 now"), and a short secret that is an ordinary word or under 16 characters. No rule catches these; that is why sharing needs the human review step and both auditors' pass.
+- **Unstructured contact details:** a street address, a phone number written in words or with fewer than 7 digits, or an email written without `@`, `(at)` or a dotted host ("dana at globex").
+- Hosts whose last label is a non-domain file extension (`x.ts`), and spellings of names the check does not derive (other nicknames, misspellings, initials alone).
 - Nicknames, and names of three or four letters that are also common words when written in lower case ("will", "mark").
 - Customer or product names that never appear as a Slack Connect org or a customer channel, and names of channels that were not chosen.
 - Dates written in message text. These are not shifted, so they reveal roughly how far timestamps were moved.
+- Searchable wording: most message text survives.
+- Preserved GitHub and Linear issue and pull request numbers.
+- Relative timing: gaps between messages are exact, so one known message recovers the offset for the whole file.
 
 **What someone with access to Autumn's Slack could still re-link.** The text of most messages survives, so anyone who can search Autumn's Slack can find a message by its words. That gives them its real timestamp, so they can recover the time offset for the whole file, and can tell who wrote it, which reveals that author's pseudonym everywhere. GitHub and Linear numbers are kept, so anyone with access to those repos can match `pull/123` to the real pull request, and from that the real owner and repo. Treat the file as re-identifiable by any Autumn insider.
 
 ## Review locally before anything leaves the machine
 
-1. Print the residual-risk candidates. This prints only capitalised words not in the system dictionary, runs of four or more digits, and quoted strings, each with a count, never whole messages:
+1. Print the residual-risk candidates. This prints, each with a count and never as whole messages: every word within four before or eight after a secret word, in any case; words mixing letters and digits (`hunter2`); capitalised and lower-case words not in the system dictionary; runs of four or more digits; and quoted strings:
 
    ```sh
    bun packages/ledger/bench/linking/corpora/autumn/review.ts
    ```
 
-   It reads `.private/messages.jsonl` and `/usr/share/dict/words` by default; pass other paths as the first and second arguments. If no dictionary is found, it lists every capitalised word. **This output contains real fragments; do not paste it anywhere.**
+   It reads `.private/messages.jsonl` and `/usr/share/dict/words` by default; pass other paths as the first and second arguments. If no dictionary is found, it lists every capitalised and lower-case word. **This output contains real fragments; do not paste it anywhere.**
 2. For anything sensitive, remove or edit the matching lines in `messages.jsonl`, then recompute `summary.json`'s `sha256` with `shasum -a 256 messages.jsonl`.
 3. An independent reviewer checks content and metadata, and Charlie explicitly approves, before the file goes anywhere. Until then the output stays on Charlie's machine. Attaching it to a thread and setting `AUTUMN_LIVE_JUDGE` are separate, later steps, each needing that approval.
 
 ## Using it
 
-- The file leaves Charlie's machine only by Charlie attaching `messages.jsonl` and `summary.json` to a message in this private swarm's coordinator thread, after the review above. Never attach `pseudonym-salt`. Never commit any of these files, and never send them to a live judge.
+- The files leave Charlie's machine only if Charlie attaches `messages.jsonl` and `summary.json` to a message in this private swarm's coordinator thread himself, after the independent review and his explicit approval. Never attach `pseudonym-salt`, and never commit any of these files. A live judge is a separate approval (below).
 - Benchmarks read it with `AUTUMN_CORPUS_PATH=<path to messages.jsonl>` and `--corpus autumn`. Results record the corpus as `autumn-<first 12 hex of the SHA-256>`.
-- Every file an autumn accuracy run writes goes into `.private/` with the same modes: results, the judge cache and the gated-run log. `--freeze` must point inside `.private/`, and the shared `jev-spend.json` is not written.
-- The accuracy CLI runs the autumn corpus with `--judge fake` only. A live judge would send message text to an external model, so it needs `AUTUMN_LIVE_JUDGE=<that exact autumn-… corpus name>`. That stays unset until the content has passed independent review and Charlie has approved a live run for that one export.
+- Every file an autumn accuracy run writes from the corpus goes into `.private/` under the same path rules and modes: results, the judge cache, the gated-run log and `--freeze`, which must point inside `.private/`. The shared `jev-spend.json` is not written. Appends never write in place: each one reads the existing file without following symlinks, refuses a hard-linked file, and writes a new temp file that is renamed over it.
+- **One exception: the model cache.** `--variant semantic` downloads embedding model files into the Transformers cache that the installed package uses, outside `.private/`. Those are public model weights; no message text, names or results are written there.
+- The accuracy CLI runs the autumn corpus with `--judge fake` only. A live judge would send message text to an external model, so it needs `AUTUMN_LIVE_JUDGE=<that exact autumn-… corpus name>`. Before loading, the CLI refuses any value that is not an `autumn-` name with 12 hex characters; after loading, and before any judge call, it refuses any name but the loaded export's. That stays unset until the content has passed independent review and Charlie has approved a live run for that one export.
 
 The corpus has one work item per thread (root and replies), keyed by pseudonymous channel and thread. Threads starting at or after the median thread start are test. Threads that end at least seven days before that cut are dev. Threads in between are dropped so no dev thread runs into the test period. Lines with malformed or non-timestamp ids are skipped. It has no cross-thread link labels.

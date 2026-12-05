@@ -8,7 +8,13 @@ export interface Sensitive {
   readonly stamps: ReadonlySet<string>;
 }
 
+const WHITESPACE = /\s+/u;
 const OURS = new Set(["autumn", "avazal", "useautumn"]);
+const NOT_HOSTS = new Set(
+  `ts tsx js jsx mjs cjs json jsonc mdx yml yaml toml lockb txt sql css scss html htm env csv tsv
+  svg png jpg jpeg gif webp pdf java cpp hpp exs vue svelte proto graphql gql gz tgz dmg exe ipynb
+  sqlite wasm ttf woff woff2 ini cfg patch diff`.split(WHITESPACE)
+);
 const LEGAL_TAIL =
   /\s+(?:inc|llc|ltd|corp|corporation|co|gmbh|limited|plc)\.?$/iu;
 const PERSON = /^person-[0-9a-f]{8}$/u;
@@ -16,143 +22,214 @@ const CHANNEL = /^channel-[0-9a-f]{8}$/u;
 const SAFE =
   /https:\/\/(?:github\.com\/org-[0-9a-f]{8}\/repo-[0-9a-f]{8}\/(?:(?:pull|issues)\/\d{1,6}|commit\/[0-9a-f]{12})|linear\.app\/ws-[0-9a-f]{8}\/issue\/[A-Z][A-Z0-9]*-\d{1,6})(?![\w/])|\b(?:person|channel|org|repo|ws|sha)-[0-9a-f]{8}\b|(?<![A-Za-z0-9])[A-Z][A-Z0-9]{1,9}-\d{1,6}(?!\d)|#\d{1,6}(?!\d)|\b\d{4}-\d{2}-\d{2}\b/gu;
 const PLAIN_HOSTS = new Set(["github.com", "www.github.com", "linear.app"]);
-const CUE =
-  "password|passphrase|passwd|pwd|secret|token|api[ _-]?key|apikey|credentials?|creds";
+
+export const SECRET_WORD =
+  /(?<![\p{L}\p{N}])(?:pass(?:w\p{L}*|codes?|phrases?)|pwds?|pw|otps?|totp|2fa|mfa|pins?|secrets?|tokens?|credentials?|creds|(?:api|ssh|access|secret|signing|deploy|master|encryption|license|private)[ _-]?keys?|apikeys?|auth(?!or)\p{L}*|log[ -]?ins?|sign[ -]?ins?|(?:recovery|seed|backup)[ _-]?(?:phrases?|codes?|words?|keys?)|mnemonics?|(?:db|login|user|admin|root|wifi|ssh|sudo|account|vpn)[ _-]?pass(?:es)?)(?![\p{L}\p{N}])|(?<![\w-])-(?:-pass\w*|-user\w*|[pu])/iu;
 
 const CHECKS: readonly (readonly [string, RegExp])[] = [
-  ["url", /[a-z][a-z0-9+.-]*:\/\/\S|www\.\S|[^\s:/]+:[^\s@/]+@\S/iu],
+  ["secret-context", SECRET_WORD],
+  ["url", /[a-z][a-z0-9+.-]*:\/\/\S|www\.\S|[^\s:/]+:[^\s@/]+@\S|\/\/\S/iu],
   ["ip", /(?<![\d.])\d{1,3}(?:\.\d{1,3}){3}(?![\d.])/u],
+  ["mac", /(?<![\w:-])(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}(?![\w:-])/iu],
   [
     "secret",
     /(?<![\p{L}\p{N}])[\w.-]*(?:passw|passphrase|pwd|secret|token|key|credential|creds|auth|session|cookie|signature)[\w.-]*["']?\s*(?:=>|[:=])\s*(?!\[redacted\])\S/iu,
   ],
   ["secret", /\b(?:basic|bearer)\s+(?!\[redacted\])\S*[\d=+/]/iu],
+  [
+    "secret",
+    /(?<![A-Za-z0-9])(?:AIza|glpat-|glptt-|gldt-|whsec_|sk[_-]|pk_|rk_|xox[a-z]-|xapp-|gh[pousr]_|github_pat_|AKIA|ASIA|npm_|shp(?:at|ss|ca|pa)_|hf_|ya29\.|lin_api_|dop_v1_|SG\.|AC[0-9a-f]{8}|EAA)[A-Za-z0-9_\-./+=]{6,}|-----BEGIN|\beyJ[\w-]+\.[\w-]+\./u,
+  ],
   ["email", /[^\s@<>]+@[^\s@<>]+\.[a-z]{2,}/iu],
   [
+    "email",
+    /[([{]\s*(?:at|dot)\s*[)\]}]|(?<![\p{L}\p{N}])dot\s+[a-z]{2,24}(?![\p{L}\p{N}])/iu,
+  ],
+  [
     "slack-id",
-    /<[@#!]|(?<![A-Za-z0-9])[A-Z](?=[A-Z0-9]*\d)[A-Z0-9]{8,}(?![A-Za-z0-9])/u,
+    /<[@#!]|(?<![A-Za-z0-9])[A-Z](?=[A-Z0-9]*\d)[A-Z0-9]{8,}(?![A-Za-z0-9])/iu,
   ],
-  [
-    "secret",
-    /\b(?:[spr]k_(?:live|test)_|xox[abprs]-|gh[pousr]_|github_pat_|AKIA[0-9A-Z]{12}|eyJ[\w-]+\.[\w-]+\.)|-----BEGIN/u,
-  ],
-  [
-    "secret",
-    new RegExp(
-      `\\b(?:${CUE})(?:\\s*[:=]\\s*|\\s+is\\s+)(?!\\[redacted\\])\\S`,
-      "iu"
-    ),
-  ],
-  [
-    "secret",
-    new RegExp(
-      `\\b(?:${CUE})\\b[^\\n]{0,40}?(?<=[\\s:=(])["'\`“‘](?!\\[redacted\\])`,
-      "iu"
-    ),
-  ],
+  ["handle", /@(?!\[|here\b|channel\b|everyone\b)\S/iu],
+  ["number", /(?![0-9])\p{Nd}/u],
   [
     "hex",
-    /(?<![\w-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,}(?![\w-])|[0-9a-fA-F]{32,}/u,
+    /(?<![\w-])(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,}(?![\w-])|[0-9a-f]{32,}|(?<![\p{L}\p{N}])[a-f]{10,}(?![\p{L}\p{N}])/iu,
   ],
 ];
-const DOMAIN =
-  /(?<![\w@.-])(?:[a-z0-9-]+\.)+(?:com|io|co|net|org|app|dev|ai|xyz|us|uk|de|fr|ca|au|me|ly|gg|tech|cloud|so)(?![\w-])(\/\S*)?/giu;
-const DIGIT_RUN = /\d(?:[ \t().+/-]{0,3}\d)*/gu;
-const DIGIT = /\d/gu;
-const TOKEN = /[A-Za-z0-9_+=-]{16,}/gu;
+const HOST =
+  /(?<![\w@.-])(?:[\p{L}\p{N}-]+\.)+([\p{L}]{2,24})(?![\p{L}\p{N}_-])(\/\S*)?/giu;
+const DIGIT_RUN = /\p{Nd}(?:[ \t().+/-]{0,3}\p{Nd})*/gu;
+const DIGIT = /\p{Nd}/gu;
+const COLON_RUN = /(?<![\w:])[0-9a-f:]{3,}(?![\w:])/giu;
+const HEX_DIGIT = /[0-9a-f]/iu;
+const COLON = /:/gu;
+const MIN_COLONS = 3;
+const BACKSLASH_ESCAPE = /\\u([0-9a-f]{4})|\\(.)/gisu;
+const MARKS = /\p{M}/gu;
+const TOKEN = /[A-Za-z0-9_+=/-]{16,}/gu;
+const RUN = /[A-Za-z0-9+=]{16,}/gu;
+const LONG_LETTERS = /\p{L}{21,}/u;
+const MIN_ENTROPY = 0.86;
 const LETTER = /[A-Za-z]/u;
 const NUMERAL = /\d/u;
 const ANY_LETTER = /\p{L}/u;
 const SEPARATORS = /[|/,·•()[\]{}]|\s[-–—]\s/u;
-const CHANNEL_SEPARATORS = /[-_.]+/u;
 const NON_WORD = /[^\p{L}\p{N}]+/u;
-const WHITESPACE = /\s+/u;
 const EDGES = /^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu;
 const SPECIAL = /[.*+?^${}()|[\]\\]/gu;
+const SUFFIX = "(?:['’]?s|es)?";
 const MIN_DIGITS = 7;
 const MIN_LOWER_NAME = 5;
+const MIN_PREFIX = 4;
 
-const bounded = (text: string, flags: string) =>
+const folded = (text: string) =>
+  text.normalize("NFKD").replace(MARKS, "").normalize("NFKC");
+
+const escapeRegex = (text: string) => text.replace(SPECIAL, "\\$&");
+
+const bounded = (text: string, flags: string, tail = "") =>
   new RegExp(
-    `(?<![\\p{L}\\p{N}])${text.replace(SPECIAL, "\\$&")}(?![\\p{L}\\p{N}])`,
+    `(?<![\\p{L}\\p{N}])${escapeRegex(text)}${tail}(?![\\p{L}\\p{N}])`,
     flags
   );
 
-const ours = (text: string) =>
-  text
-    .toLowerCase()
-    .split(NON_WORD)
-    .some((word) => OURS.has(word));
-
 const wordMatchers = (word: string) => [
-  bounded(`${word.charAt(0).toUpperCase()}${word.slice(1)}`, "u"),
-  bounded(word.toUpperCase(), "u"),
-  ...(word.length >= MIN_LOWER_NAME ? [bounded(word, "iu")] : []),
+  bounded(`${word.charAt(0).toUpperCase()}${word.slice(1)}`, "u", SUFFIX),
+  bounded(word.toUpperCase(), "u", SUFFIX),
+  ...(word.length >= MIN_LOWER_NAME ? [bounded(word, "iu", SUFFIX)] : []),
 ];
 
-const nameMatchers = (names: readonly (string | null)[]) =>
-  names.flatMap((name) =>
-    (name ?? "").split(SEPARATORS).flatMap((part) => {
-      const words = part
-        .split(WHITESPACE)
-        .map((word) => word.replace(EDGES, ""))
-        .filter(
-          (word) =>
-            word.length >= 2 &&
-            ANY_LETTER.test(word) &&
-            !OURS.has(word.toLowerCase())
-        );
-      return [
-        ...(words.length > 1 ? [bounded(words.join(" "), "iu")] : []),
-        ...words.flatMap(wordMatchers),
+const partsOf = (text: string) =>
+  folded(text)
+    .split(NON_WORD)
+    .filter((part) => part !== "");
+
+const joined = (parts: readonly string[], open = false) =>
+  parts.join("").length < 2
+    ? []
+    : [
+        new RegExp(
+          `(?<![\\p{L}\\p{N}])${parts.map(escapeRegex).join("[^\\p{L}\\p{N}]*")}${open ? "" : `${SUFFIX}(?![\\p{L}\\p{N}])`}`,
+          "iu"
+        ),
       ];
-    })
-  );
+
+const loose = (text: string, open = false) => joined(partsOf(text), open);
+
+const handles = (words: readonly string[]) => {
+  const [first = "", ...rest] = words;
+  const last = rest.at(-1) ?? "";
+  return last === ""
+    ? []
+    : [
+        bounded(`${first}${last.charAt(0)}`, "iu", SUFFIX),
+        bounded(`${first.charAt(0)}${last}`, "iu", SUFFIX),
+        ...joined([...words].reverse()),
+      ];
+};
+
+const nameMatchers = (names: readonly (string | null)[]) =>
+  names.flatMap((raw) => {
+    const name = folded(raw ?? "");
+    const parts = partsOf(name);
+    return [
+      ...(parts.length > 1 ? joined(parts) : []),
+      ...nameWordMatchers(name),
+    ];
+  });
+
+const nameWordMatchers = (name: string) =>
+  name.split(SEPARATORS).flatMap((part) => {
+    const words = part
+      .split(WHITESPACE)
+      .map((word) => word.replace(EDGES, ""))
+      .filter(
+        (word) =>
+          word.length >= 2 &&
+          ANY_LETTER.test(word) &&
+          !OURS.has(word.toLowerCase())
+      );
+    return [
+      ...(words.length > 1 ? [bounded(words.join(" "), "iu", SUFFIX)] : []),
+      ...(words.length > 1 ? handles(words) : []),
+      ...words.flatMap(wordMatchers),
+    ];
+  });
 
 const placeMatchers = (places: readonly (string | null)[]) =>
-  places.flatMap((place) => {
-    const trimmed = (place ?? "").trim();
-    if (trimmed.length < 2 || ours(trimmed)) {
-      return [];
+  places.flatMap((raw) => {
+    const place = folded(raw ?? "").trim();
+    const shorter: string[] = [];
+    if (place.includes(".")) {
+      shorter.push(place.split(".")[0] ?? "");
+    } else {
+      for (
+        let rest = place.replace(LEGAL_TAIL, "");
+        rest !== (shorter.at(-1) ?? place);
+        rest = rest.replace(LEGAL_TAIL, "")
+      ) {
+        shorter.push(rest);
+      }
     }
-    const forms = trimmed.includes(".")
-      ? [trimmed, trimmed.split(".")[0] ?? ""]
-      : [trimmed, trimmed.replace(LEGAL_TAIL, "")];
-    return forms
-      .filter((form) => form.length >= 2)
-      .map((form) => bounded(form, "iu"));
+    return [
+      ...loose(place, true),
+      ...shorter
+        .filter((form) => !OURS.has(form.toLowerCase()))
+        .flatMap((form) => loose(form, form.length >= MIN_PREFIX)),
+    ];
   });
 
 const channelMatchers = (channels: readonly (string | null)[]) =>
-  channels.flatMap((name) => {
-    if (name === null || name.trim().length < 2 || ours(name)) {
-      return [];
-    }
-    const parts = name.split(CHANNEL_SEPARATORS).filter((part) => part !== "");
-    return [
-      ...new Set([
-        name,
-        ...[" ", "-", "_", "."].map((joint) => parts.join(joint)),
-      ]),
-    ]
-      .filter((form) => form.length >= 2)
-      .map((form) => bounded(form, "iu"));
-  });
+  channels.flatMap((name) => loose(name ?? ""));
+
+const unescaped = (text: string) =>
+  text
+    .normalize("NFKC")
+    .replace(BACKSLASH_ESCAPE, (_, code: string | undefined, char: string) =>
+      code === undefined ? char : String.fromCharCode(Number.parseInt(code, 16))
+    )
+    .normalize("NFKC");
+
+const ipv6 = (text: string) =>
+  [...text.matchAll(COLON_RUN)].some(
+    ([run]) =>
+      HEX_DIGIT.test(run) &&
+      (run.includes("::") || (run.match(COLON)?.length ?? 0) >= MIN_COLONS)
+  );
 
 const longDigits = (text: string) =>
   [...text.matchAll(DIGIT_RUN)].some(
     ([run]) => (run.match(DIGIT)?.length ?? 0) >= MIN_DIGITS
   );
 
-const keyLike = (text: string) =>
+const entropy = (run: string) => {
+  const counts = new Map<string, number>();
+  for (const char of run) {
+    counts.set(char, (counts.get(char) ?? 0) + 1);
+  }
+  let bits = 0;
+  for (const count of counts.values()) {
+    const share = count / run.length;
+    bits -= share * Math.log2(share);
+  }
+  return bits / Math.log2(run.length);
+};
+
+const opaque = (text: string) =>
+  LONG_LETTERS.test(text) ||
   [...text.matchAll(TOKEN)].some(
     ([token]) => NUMERAL.test(token) && LETTER.test(token)
-  );
+  ) ||
+  [...text.matchAll(RUN)].some(([run]) => entropy(run) >= MIN_ENTROPY);
 
-const unmaskedDomain = (text: string) =>
-  [...text.matchAll(DOMAIN)].some(
-    ([match, path]) =>
-      path !== undefined || !PLAIN_HOSTS.has(match.toLowerCase())
+const unmaskedHost = (text: string) =>
+  [...text.matchAll(HOST)].some(
+    ([match, ending = "", path]) =>
+      path !== undefined ||
+      !(
+        PLAIN_HOSTS.has(match.toLowerCase()) ||
+        NOT_HOSTS.has(ending.toLowerCase())
+      )
   );
 
 export const makeReleaseCheck = ({ channels, people, places }: Sensitive) => {
@@ -161,18 +238,29 @@ export const makeReleaseCheck = ({ channels, people, places }: Sensitive) => {
     ["place", placeMatchers(places)],
     ["channel-name", channelMatchers(channels)],
   ];
-  return (text: string): string[] => {
+  const checkOne = (text: string): string[] => {
     const masked = text.replace(SAFE, " ");
     return [
       ...CHECKS.flatMap(([category, pattern]) =>
         pattern.test(masked) ? [category] : []
       ),
-      ...(unmaskedDomain(masked) ? ["domain"] : []),
+      ...(unmaskedHost(masked) ? ["domain"] : []),
       ...(longDigits(masked) ? ["number"] : []),
-      ...(keyLike(masked) ? ["secret"] : []),
+      ...(ipv6(masked) ? ["ip"] : []),
+      ...(opaque(masked) ? ["secret"] : []),
       ...named.flatMap(([category, patterns]) =>
         patterns.some((pattern) => pattern.test(masked)) ? [category] : []
       ),
+    ];
+  };
+  return (text: string): string[] => {
+    const plain = unescaped(text);
+    return [
+      ...new Set([
+        ...checkOne(text),
+        ...checkOne(plain),
+        ...checkOne(folded(plain)),
+      ]),
     ];
   };
 };
