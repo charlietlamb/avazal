@@ -38,9 +38,9 @@ Dev, one repeat, in-sample, base gold. `cues` is $0 and was rerun at this head; 
 
 - **L3 −6.7 is the body-mention rule.** 47 PRs whose body says "Implements the change described in VSP-104" without the key in the title. L3 gold says `implements`; v2.2's rule says a bare body mention `refs`. The two benchmarks disagree and the linker follows v2.2's written rule, at a cost of 6.7 points on L3. Not fitted either way.
 - **L2:** gold has only `discusses`, `implements` and `touches`. It predates structural relations, so every correct `child_of` (185 commits, gold `implements`), `contains` (79 PRs) and `ships` (22 deploys) counts as wrong. With structural decisions stripped, analysis only, the same run scores 36.8. L2 cannot measure a linker that emits joins; it needs its gold rebuilt under v2's rules, or retirement.
-- **L1 on #1298's corrected dev gold (pending, not merged).** The `judged` predictions above, unchanged, re-scored on #1298's gold, are 94.6 (88.0–97.7). **This is not a linker gain:** the predictions and the `cues` decisions are identical, the change is entirely in gold (auditor replay: 20 focal gold sets change, 16 outcomes improve and 2 regress). #1298 promotes the four abandoned twins' `implements`, requires the follow-ups' `refs`, and labels the four deploy rows `ships` (a label this loop asked for). Scored in a scratch tree of this head with #1298 @ `34df48d9` merged; "without" drops the 8 twin and follow-up focals (`TRAIL_WITHOUT='/pull/510[0-3](3|5)$'`):
+- **L1 on the corrected dev gold that landed with #1298.** The `judged` predictions above, unchanged, re-scored on the dev gold that landed with #1298, are 94.6 (88.0–97.7). **This is not a linker gain:** the predictions and the `cues` decisions are identical, the change is entirely in gold (auditor replay: 20 focal gold sets change, 16 outcomes improve and 2 regress). #1298 promotes the four abandoned twins' `implements`, requires the follow-ups' `refs`, and labels the four deploy rows `ships` (a label this loop asked for). Scored in a scratch tree with #1298 @ `34df48d9` merged; its linker bench and dev gold are byte-identical to the landed base `2623991f`, so the scores stand. Dev only, one repeat, in-sample; "without" drops the 8 twin and follow-up focals (`TRAIL_WITHOUT='/pull/510[0-3](3|5)$'`):
 
-  | Variant | base gold | base, without | #1298 gold (pending) | #1298, without |
+  | Variant | pre-#1298 gold | pre-#1298, without | #1298 gold (landed) | #1298, without |
   |---|---|---|---|---|
   | `cues` | 57.0 (46.8–66.6) | 57.6 (47.0–67.6), n 85 | 64.5 (54.4–73.5) | 65.9 (55.3–75.1), n 85 |
   | `judged` | 79.6 (70.3–86.5) | 87.1 (78.3–92.6), n 85 | 94.6 (88.0–97.7) | 94.1 (87.0–97.5), n 85 |
@@ -91,7 +91,7 @@ The structural join emits `ships` only for the PR whose merge SHA equals the dep
 | `cues` (`7685311a` code) | 13 | 24.0, 47.3 |
 | `cues` (this head) | 16 | 24.4, 47.7 |
 
-Of the 16 deploys that list PR ids, 13 flip to correct on #1298 gold with no code change. The other 3 failed because a deploy that ships one PR and names another counted only the other as named, so it emitted `refs`; the written rule is `touches` when a deploy names several PRs. This head counts the shipped PR as named too (E6). The fix was made after seeing those 3 rows on pending gold, so it is dev-informed; base-gold scores are unchanged on L1–L3. Deploys never reach the judge, so `judged` would take the same deploy rows, but it was not re-run. The 6 remaining misses are title-only release notes whose lines the linker matches to tickets while gold names PRs. Mapping a ticket line to its PR stays held until v2.3 has as-of deploy gold.
+Of the 16 deploys that list PR ids, 13 flip to correct on #1298 gold with no code change. The other 3 failed because a deploy that ships one PR and names another counted only the other as named, so it emitted `refs`; the written rule is `touches` when a deploy names several PRs. This head counts the shipped PR as named too (E6). The fix was made after seeing those 3 rows on #1298's gold before it landed, so it is dev-informed; pre-#1298-gold scores are unchanged on L1–L3. Deploys never reach the judge, so `judged` would take the same deploy rows, but it was not re-run. The 6 remaining misses are title-only release notes whose lines the linker matches to tickets while gold names PRs. Mapping a ticket line to its PR stays held until v2.3 has as-of deploy gold.
 
 ## Benchmark v2.0–v2.2-dev (withdrawn, debugging fixture only)
 
@@ -165,7 +165,7 @@ All rows: one repeat, dev, in-sample, base gold unless marked. Superseded rows (
 | E5 | cues + v2.2's label rules and the stacked-PR join (`7685311a`) | 57.0 | 65.5 | 22.2 | v2.2 83.9 | joins; L3 −6.7 is the body-mention rule |
 | E5j | E5 + judge | 79.6 | 85.0 | 29.3 | v2.2 89.6 | current `judged` |
 | E5x | `dev-fit` | — | — | — | v2.2 91.8 | experiment, does not count |
-| E6 | a deploy counts the PR it ships among the PRs it names (`touches` for several) | 57.0 | 65.5 | 22.2 | — | dev-informed; L2 deploys 13 → 16 of 22 on pending #1298 gold |
+| E6 | a deploy counts the PR it ships among the PRs it names (`touches` for several) | 57.0 | 65.5 | 22.2 | — | dev-informed; L2 deploys 13 → 16 of 22 on the dev gold that landed with #1298 |
 
 <details><summary>Superseded experiments (E0–E3′)</summary>
 
@@ -178,7 +178,7 @@ E0–E3 receipts record `407f517a`; the exact code is not provable (see above). 
 | E1b | release-note title ties resolve to the PR | 61.3 | 72.2 | — | component |
 | E2 | + judged semantic stage | 79.6 | — | — | superseded |
 | E3 | chat `#N` pinned not accepted; revert Jaccard | 82.8 | 88.4 | 69.2 | superseded |
-| E3′ | E3 re-scored on pending gold (#1298 L1 @ `34df48d9`, as-of L2) | 89.2 (81.3–94.1) | — | 74.0 | superseded; an earlier 94.6 here was wrong |
+| E3′ | E3 re-scored on the dev gold that landed with #1298 (L1, identical at `34df48d9`; as-of L2) | 89.2 (81.3–94.1) | — | 74.0 | superseded; an earlier 94.6 here was wrong |
 
 </details>
 
