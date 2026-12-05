@@ -89,6 +89,21 @@ The joins use only fields present on the event at its own time, from the product
 - **L2:** gold has only `discusses`, `implements` and `touches`. It predates structural relations, so every correct `child_of` (185 commits, gold `implements`), `contains` (79 PRs) and `ships` (22 deploys) counts as wrong. With structural decisions stripped, analysis only, the same run scores 36.8. L2 cannot measure a linker that emits joins; it needs its gold rebuilt under v2's rules, or retirement.
 - **L3 −6.7:** 47 PRs whose body says "Implements the change described in VSP-104" without the key in the title. L3 gold says `implements`; v2.2's rule (a) says a bare body mention `refs`. The two benchmarks disagree and I followed v2.2's documented rule. Not fitted either way.
 
+### Thread-reply acknowledgements and release lists (analysis, $0, no code change)
+
+Replays of the stored `judged` L3 and L2 runs (`judged` @ 7685311a), re-scored with the decisions of thread replies replaced. Analysis only: each variant below was shaped by reading L3 dev replies, so none of it counts, and none is in a variant.
+
+| Reply rule (replies with no cue only) | L3 D1 (n 699) | L3 gained / lost | L2 D1 (n 747), as-of | L2 lost |
+|---|---|---|---|---|
+| `judged` as stored | 594 (85.0) | | 219 (29.3), 350 | |
+| inherit the root's single link (the frozen `threaded` rule, approximated) | 566 | 15 / 43 | 213, 344 | 6 |
+| inherit the thread's latest single link | 568 | 17 / 43 | 213, 344 | 6 |
+| inherit the latest link only when the judge linked nothing | 602 (86.1) | 8 / 0 | 213, 344 | 6 |
+
+- **Blanket inheritance loses.** All 43 L3 losses are replies whose gold differs from the root's, and the judge already gets them right from their own text. The documented rule "a reply continues the thread's topic unless it clearly switches" does not hold for the root: threads switch topic and replies follow the newer one.
+- **The two golds disagree on acknowledgements.** In L2, 33 of 54 short replies (≤ 9 words) carry no gold while their root does (for example "can you share a screenshot?" under a thread that `discusses` a ticket); in L3, short replies in topical threads carry the topic's gold. No reply rule can satisfy both, so I left `judged` unchanged. This needs a gold ruling: does a content-free reply in a topical thread `discusses` the thread's topic or carry no link?
+- **Release lists.** "Deploying these together: A; B; C" already splits into parts, and each part gets its own pick; the 2 L3 misses each have one part picked in the wrong item. Of L2's 22 deploy misses, 16 list PR ids and fail only because L2 gold has `touches` where the linker emits `ships`; the other 6 list change titles that the linker matches to tickets while gold names the PRs, and those rows would still fail on `ships`. A rule mapping a release-note line to the PR implementing the matched ticket therefore cannot move any current dev score, so it is not built until a benchmark with as-of deploy gold (v2.3) can measure it.
+
 The E3 numbers (L1 82.8, L3 88.4, L2 69.2; pending gold 94.6 and 74.0) were measured at `6a83c75a`, before structural edges. They are stale and kept only in the experiment log.
 
 ## Spend
