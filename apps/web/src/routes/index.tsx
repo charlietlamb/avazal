@@ -5,14 +5,15 @@ import {
 import { ClientOnly, createFileRoute, redirect } from "@tanstack/react-router";
 import { DashboardGate } from "@/components/dashboard/dashboard-gate";
 import { Landing } from "@/components/landing/landing";
+import { showsSampleData } from "@/ledger/api/ledger";
 import { AppSidebar } from "@/ledger/components/shell/app-sidebar";
 import { DashboardFrame } from "@/ledger/components/shell/dashboard-frame";
 import { LogPage } from "@/ledger/features/log/log-page";
 import {
-  toEventsInput,
+  toLogFilters,
   validateLogSearch,
 } from "@/ledger/features/log/log-search";
-import { eventsSearchOptions } from "@/ledger/queries/event-queries";
+import { logEventsOptions } from "@/ledger/queries/log-queries";
 import { peopleOptions } from "@/ledger/queries/people-queries";
 import { sessionOptions } from "@/ledger/queries/settings-queries";
 import { sourcesOptions } from "@/ledger/queries/source-queries";
@@ -54,10 +55,10 @@ export const Route = createFileRoute("/")({
     Promise.all([
       queryClient.ensureQueryData(sessionOptions()),
       queryClient.ensureInfiniteQueryData(
-        eventsSearchOptions(toEventsInput(deps.search))
+        logEventsOptions(toLogFilters(deps.search))
       ),
-      queryClient.ensureQueryData(sourcesOptions()),
-      queryClient.ensureQueryData(peopleOptions()),
+      showsSampleData && queryClient.ensureQueryData(sourcesOptions()),
+      showsSampleData && queryClient.ensureQueryData(peopleOptions()),
     ]),
   component: Home,
 });

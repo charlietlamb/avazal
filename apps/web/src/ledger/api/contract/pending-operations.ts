@@ -34,7 +34,7 @@ import type {
   Workspace,
 } from "@/ledger/api/contract/workspace";
 
-export interface Page<T> {
+interface Page<T> {
   readonly items: readonly T[];
   readonly nextCursor: string | null;
 }
@@ -51,9 +51,6 @@ export interface EventsSearchInput {
   readonly cursor?: string;
   readonly limit?: number;
   readonly people?: readonly string[];
-  readonly q?: string;
-  readonly range?: TimeRange;
-  readonly sources?: readonly SourceKind[];
 }
 
 interface Op<Input, Output> {
@@ -76,7 +73,6 @@ export interface PendingOperations {
   "auth.revokeSession": Op<{ readonly token: string }, AuthStatus>;
   "auth.updateUser": Op<{ readonly name: string }, AuthStatus>;
   "deliveries.list": Op<{ readonly sourceId: string }, Items<Delivery>>;
-  "events.get": Op<ById, EventView>;
   "events.search": Op<EventsSearchInput, Page<EventView>>;
   "identities.dismiss": Op<ById, Identities>;
   "identities.list": Op<None, Identities>;

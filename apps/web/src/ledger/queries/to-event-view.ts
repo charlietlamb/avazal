@@ -1,0 +1,34 @@
+import type {
+  EventData,
+  EventId,
+  EventView,
+} from "@/ledger/api/contract/event";
+import type { WireEvent } from "@/ledger/api/contract/log";
+import type { PersonRef } from "@/ledger/api/contract/person";
+
+const isPrimitive = (value: unknown) =>
+  ["string", "number", "boolean"].includes(typeof value);
+
+export const toEventView = (
+  event: WireEvent,
+  people: ReadonlyMap<string, PersonRef>
+): EventView => ({
+  id: event.id as EventId,
+  seq: event.seq,
+  organizationId: event.organizationId,
+  sourceId: event.sourceId,
+  type: event.type,
+  subject: event.subject,
+  title: event.title,
+  occurredAt: event.occurredAt,
+  receivedAt: event.receivedAt,
+  timeSource: event.timeSource === "occurred" ? "provided" : "received",
+  actor: event.actor,
+  person: event.person === undefined ? undefined : people.get(event.person),
+  refs: event.refs.map(({ rel, to }) => ({ rel, to })),
+  text: event.text,
+  url: event.url,
+  data: Object.fromEntries(
+    Object.entries(event.data ?? {}).filter(([, value]) => isPrimitive(value))
+  ) as EventData,
+});

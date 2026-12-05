@@ -22,7 +22,7 @@ export function LogList() {
     fetchNextPage,
     hasNextPage,
     isFetchingNextPage,
-  } = useLogItems(search);
+  } = useLogItems();
   const sourceOf = useSourceOf();
   const onOpen = useOpenEvent();
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -97,7 +97,7 @@ export function LogList() {
                   event={item.event}
                   onOpen={onOpen}
                   selected={item.event.id === search.open}
-                  source={sourceOf(item.event.sourceId)}
+                  source={sourceOf(item.event)}
                 />
               )}
             </div>

@@ -17,7 +17,16 @@ type ServerOperations = {
 export type ServerOutput<Name extends keyof ServerOperations> =
   ServerOperations[Name]["output"];
 
+export type ServerInput<Name extends keyof ServerOperations> =
+  ServerOperations[Name]["input"];
+
 export type DashboardOperations = Pick<
   ServerOperations,
-  "members.list" | "settings.get" | "work.get" | "work.list"
+  | "events.get"
+  | "events.search"
+  | "events.tail"
+  | "members.list"
+  | "settings.get"
+  | "work.get"
+  | "work.list"
 >;

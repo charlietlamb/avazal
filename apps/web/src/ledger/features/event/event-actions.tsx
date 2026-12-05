@@ -2,6 +2,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import type { EventView } from "@/ledger/api/contract/event";
 import type { SourceSummary } from "@/ledger/api/contract/source";
+import { showsSampleData } from "@/ledger/api/ledger";
 import { Button } from "@/ledger/components/controls/button";
 import {
   BUTTON_BASE,
@@ -21,7 +22,7 @@ export function EventActions({
   readonly event: EventView;
   readonly source: SourceSummary;
 }) {
-  const chainId = chainKeyOf(event);
+  const chainId = showsSampleData ? chainKeyOf(event) : undefined;
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {chainId ? (

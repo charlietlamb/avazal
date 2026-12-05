@@ -4,6 +4,7 @@ import { isPendingBoard } from "@/ledger/lib/pending-boards";
 describe("isPendingBoard", () => {
   test("matches boards without a live backend and their detail pages", () => {
     expect(isPendingBoard("/people/p_1")).toBe(true);
+    expect(isPendingBoard("/sources/src_1")).toBe(true);
     expect(isPendingBoard("/triggers")).toBe(true);
     expect(isPendingBoard("/settings/api-keys")).toBe(true);
     expect(isPendingBoard("/settings/data")).toBe(true);
@@ -15,7 +16,6 @@ describe("isPendingBoard", () => {
     expect(isPendingBoard("/?people=me")).toBe(false);
     expect(isPendingBoard("/chains")).toBe(false);
     expect(isPendingBoard("/chains/ENG-412?tab=log")).toBe(false);
-    expect(isPendingBoard("/sources")).toBe(false);
     expect(isPendingBoard("/settings/members")).toBe(false);
     expect(isPendingBoard("/w/people")).toBe(false);
     expect(isPendingBoard("/peoples")).toBe(false);

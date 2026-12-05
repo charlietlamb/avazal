@@ -5,7 +5,7 @@ import {
   FilterChip,
   type FilterOption,
 } from "@/ledger/components/toolbar/filter-chip";
-import { DEFAULT_RANGE } from "@/ledger/features/log/log-search";
+import { DEFAULT_RANGE } from "@/ledger/features/log/log-range";
 import { useLogSearch } from "@/ledger/features/log/use-log-search";
 
 const RANGES: readonly FilterOption<TimeRange>[] = [
