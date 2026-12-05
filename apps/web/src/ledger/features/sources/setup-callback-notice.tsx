@@ -5,6 +5,7 @@ import { useSourcesSearch } from "@/ledger/features/sources/use-sources-search";
 
 const GITHUB = {
   connected: "GitHub setup complete. Check the installation status below.",
+  updated: "GitHub repository access updated. Changes show below.",
   approval:
     "GitHub setup is waiting for an organization owner to approve the installation.",
   cancelled: "GitHub setup was cancelled.",

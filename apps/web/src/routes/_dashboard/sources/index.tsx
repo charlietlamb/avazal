@@ -1,6 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { SourcesPage } from "@/ledger/features/sources/sources-page";
-import { validateSourcesSearch } from "@/ledger/features/sources/sources-search";
+import {
+  githubUpdateHref,
+  validateSourcesSearch,
+} from "@/ledger/features/sources/sources-search";
 import { githubStatusOptions } from "@/ledger/queries/github-queries";
 import {
   sourceCatalogOptions,
@@ -10,6 +13,15 @@ import { queryClient } from "@/query-client";
 
 export const Route = createFileRoute("/_dashboard/sources/")({
   validateSearch: validateSourcesSearch,
+  beforeLoad: ({ context, search }) => {
+    if (context.session === "signedIn" && search.installation !== undefined) {
+      throw redirect({
+        href: githubUpdateHref(search.installation),
+        reloadDocument: true,
+        replace: true,
+      });
+    }
+  },
   loader: ({ context }) =>
     context.session === "signedIn" &&
     Promise.all([

@@ -16,15 +16,16 @@ const githubSetupRelay = (params: URLSearchParams, siteOrigin: string) => {
   const state = states.find((candidate) =>
     candidate.startsWith(LEDGER_GITHUB_STATE_PREFIX)
   );
-  if (state === undefined) {
-    return;
-  }
   const ids = params.getAll("installation_id");
   const actions = params.getAll("setup_action");
   const [id] = ids;
   const [action] = actions;
+  const update = states.length === 0 && action === "update";
+  if (state === undefined && !update) {
+    return;
+  }
   if (
-    states.length !== 1 ||
+    (state !== undefined && states.length !== 1) ||
     ids.length > 1 ||
     actions.length > 1 ||
     (id !== undefined && !INSTALLATION_ID.test(id))
@@ -35,7 +36,9 @@ const githubSetupRelay = (params: URLSearchParams, siteOrigin: string) => {
     });
   }
   const target = new URL(LEDGER_GITHUB_SETUP_PATH, siteOrigin);
-  target.searchParams.set("state", state);
+  if (state !== undefined) {
+    target.searchParams.set("state", state);
+  }
   if (id !== undefined && action !== "request") {
     target.searchParams.set("installation_id", id);
   }

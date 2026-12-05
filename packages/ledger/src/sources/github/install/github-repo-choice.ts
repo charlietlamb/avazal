@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
 import { SourceId } from "../../../schema/ids";
-import type { LedgerDb } from "../../../store/ledger-db";
+import type { LedgerDb, LedgerTx } from "../../../store/ledger-db";
 import { select, selectOne, storeCall } from "../../../store/store-call";
 import {
   lockGithubInstallation,
@@ -10,6 +10,20 @@ import {
 
 const connected = (orgId: string, installationId: string) =>
   sql`org_id = ${orgId} and installation_id = ${installationId} and state in ('active', 'paused')`;
+
+const lockedBinding = async (
+  tx: LedgerTx,
+  orgId: string,
+  installationId: string
+) => {
+  await lockGithubInstallation(tx, installationId);
+  const {
+    rows: [binding],
+  } = await tx.execute<{ org_id: string; source_id: string }>(sql`
+  select org_id, source_id from ledger.github_installs
+  where ${connected(orgId, installationId)} for update`);
+  return binding;
+};
 
 export const recordingGithubRepos = (
   db: LedgerDb,
@@ -34,6 +48,31 @@ export const recordingGithubRepos = (
     return Option.some(new Set(rows.map(({ target }) => target)));
   });
 
+export const stopUngrantedGithubRepos = (
+  db: LedgerDb,
+  orgId: string,
+  installationId: string,
+  granted: ReadonlySet<string>
+) =>
+  storeCall(() =>
+    db.transaction(async (tx) => {
+      const binding = await lockedBinding(tx, orgId, installationId);
+      if (!binding) {
+        return false;
+      }
+      const { rows } = await tx.execute<{ target: string }>(sql`
+      select target from ledger.source_targets
+      where org_id = ${orgId} and source_id = ${binding.source_id} and state = 'recording'`);
+      const ungranted = rows
+        .map(({ target }) => target)
+        .filter((target) => !granted.has(target));
+      if (ungranted.length > 0) {
+        await stopGithubTargets(tx, binding, ungranted);
+      }
+      return true;
+    })
+  );
+
 export interface GithubRepoChoice {
   readonly installationId: string;
   readonly repo: string;
@@ -47,12 +86,7 @@ export const chooseGithubRepo = (
 ) =>
   storeCall(() =>
     db.transaction(async (tx) => {
-      await lockGithubInstallation(tx, installationId);
-      const {
-        rows: [binding],
-      } = await tx.execute<{ org_id: string; source_id: string }>(sql`
-      select org_id, source_id from ledger.github_installs
-      where ${connected(actor.orgId, installationId)} for update`);
+      const binding = await lockedBinding(tx, actor.orgId, installationId);
       if (!binding) {
         return false;
       }
