@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { signBody } from "@avazal/crypto/webhooks/slack-v0";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
@@ -11,6 +12,7 @@ import {
   Harness,
   json,
   type Send,
+  SLACK_SIGNING_SECRET,
   workspaceSession,
 } from "./support/harness";
 
@@ -242,6 +244,59 @@ it.live(Harness, 120_000)("intake routes", (it) => {
           (item) => item?.state === "done"
         );
         expect(mapped.eventIds).toHaveLength(push.commits.length);
+      })
+  );
+
+  it.effect(
+    "slack events, interactions, install and oauth callback are mounted on the router",
+    () =>
+      Effect.gen(function* () {
+        const send = yield* client;
+        const slackPost = (path: string, body: string, signature?: string) => {
+          const timestamp = String(Math.floor(Date.now() / 1000));
+          return send(path, {
+            method: "POST",
+            headers: {
+              "content-type": "application/json",
+              "x-slack-request-timestamp": timestamp,
+              "x-slack-signature":
+                signature ??
+                signBody(SLACK_SIGNING_SECRET, timestamp, Buffer.from(body)),
+            },
+            body,
+          });
+        };
+        const verification = JSON.stringify({
+          type: "url_verification",
+          challenge: "abc",
+        });
+        const challenged = yield* slackPost(
+          "/webhooks/slack/events",
+          verification
+        );
+        expect([challenged.status, challenged.body]).toEqual([
+          200,
+          { challenge: "abc" },
+        ]);
+        const forged = yield* slackPost(
+          "/webhooks/slack/events",
+          verification,
+          "v0=00"
+        );
+        expect(forged.status).toBe(401);
+        const interaction = yield* slackPost(
+          "/webhooks/slack/interactions",
+          "payload=%7B%7D",
+          "v0=00"
+        );
+        expect(interaction.status).toBe(401);
+        const install = yield* send("/slack/install", { method: "POST" });
+        expect(install.status).toBe(401);
+        const callback = yield* send("/slack/oauth/callback?code=c&state=nope");
+        expect([callback.status, callback.body._tag]).toEqual([
+          400,
+          "StateRejected",
+        ]);
       })
   );
 });

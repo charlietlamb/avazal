@@ -997,7 +997,7 @@ None of the store behaviours below has a Postgres test yet: #1220 adds no tests,
 
 **Charlie's manual steps.** Once 4.8 is on staging:
 
-1. At api.slack.com/apps, create "Avazal Ledger (staging)" from `apps/ledger-api/slack/manifest.staging.json`. It sets the six bot scopes; the bot events `message.channels`, `member_joined_channel`, `channel_left`, `channel_rename`, `channel_archive`, `channel_unarchive`, `channel_deleted`, `channel_shared`, `channel_unshared`, `app_home_opened`, `app_uninstalled` and `tokens_revoked`; the Home tab on and the Messages tab off; interactivity on; and the event, interactivity and redirect URLs on the staging API domain.
+1. Generate the manifest with `bun run --cwd apps/ledger-api slack:manifest <staging API origin> "Avazal Ledger (staging)"`, filling in the API origin printed by bootstrap, and at api.slack.com/apps create the app from the JSON it prints. It sets the six bot scopes; the bot events `message.channels`, `member_joined_channel`, `channel_left`, `channel_rename`, `channel_archive`, `channel_unarchive`, `channel_deleted`, `channel_shared`, `channel_unshared`, `app_home_opened`, `app_uninstalled` and `tokens_revoked`; the Home tab on and the Messages tab off; interactivity on; and the event, interactivity and redirect URLs on the staging API domain.
 2. Turn on public distribution (Manage Distribution), and leave token rotation off.
 3. Put its client id, client secret and signing secret into the staging `avazal/ledger/*` secrets.
 4. Install it into the Avazal test workspace from staging Sources, and choose one test channel.
@@ -1153,7 +1153,7 @@ No host is retired: the Workspace keeps `www/w` and `api.avazal.com`, so there i
 |---|---|---|---|---|
 | 1 | Every launch gate below is green | Agent | Checklist with links | — |
 | 2 | Point the production dashboard at the ledger: set `VITE_LEDGER_API_URL` and `LEDGER_API_ORIGIN` on the web project and redeploy | Charlie for env, Agent for the deploy | Dashboard reads live data after one Workspace sign-in, ledger discovery and MCP OAuth on `www.avazal.com/api/ledger/auth` and `ledger.avazal.com/mcp`, `healthz/deep` | Unset the variable and redeploy |
-| 3 | Create the production "Avazal Ledger" Slack app from `apps/ledger-api/slack/manifest.json` with its URLs on `ledger.avazal.com`, turn on public distribution, and add its secrets to `avazal/ledger/*` (as in phase 4) | Charlie | Slack's URL check passes, and an install into the Avazal workspace records a chosen channel | Turn off distribution |
+| 3 | Create the production "Avazal Ledger" Slack app from `bun run --cwd apps/ledger-api slack:manifest https://ledger.avazal.com "Avazal Ledger"`, so its URLs are on `ledger.avazal.com`, turn on public distribution, and add its secrets to `avazal/ledger/*` (as in phase 4) | Charlie | Slack's URL check passes, and an install into the Avazal workspace records a chosen channel | Turn off distribution |
 | 4 | Make Mintlify ledger-first after inventorying inbound links. Workspace guides that are still needed go next to Scalar on `api.avazal.com`, old paths redirect | Agent | A link check over the inventory | Restore the guides |
 
 **Rules.** cloud-e2e: validate on `main` with `healthz/deep` and the dashboard e2e after the switch.

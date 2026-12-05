@@ -10,6 +10,7 @@ export const LedgerGrant = Schema.Struct({
   userId: Schema.String,
   organizationId: Schema.String,
   scopes: Schema.Array(Schema.String),
+  role: Schema.String,
 });
 export type LedgerGrant = typeof LedgerGrant.Type;
 
@@ -40,6 +41,7 @@ export const LedgerGrantsLive = Layer.effect(
             userId: oauthAccessToken.userId,
             organizationId: oauthAccessToken.referenceId,
             scopes: oauthAccessToken.scopes,
+            role: member.role,
           })
           .from(oauthAccessToken)
           .innerJoin(

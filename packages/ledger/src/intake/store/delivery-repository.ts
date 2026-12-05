@@ -115,9 +115,9 @@ export const insertDelivery = async (
     return { _tag: "duplicate", deliveryId: DeliveryId.make(seen) };
   }
   await tx.execute(sql`
-    insert into ledger.deliveries (org_id, id, source_id, key_scope, generation, payload, received_at)
+    insert into ledger.deliveries (org_id, id, source_id, key_scope, generation, payload, message_keys, received_at)
     values (${orgId}, ${row.deliveryId}, ${delivery.sourceId}, ${row.keyScope},
-      ${delivery.target === undefined ? gate.generation : gate.target_generation}, ${row.payload}, ${row.receivedAt})`);
+      ${delivery.target === undefined ? gate.generation : gate.target_generation}, ${row.payload}, ${delivery.messageKeys === undefined ? null : textArray(delivery.messageKeys)}, ${row.receivedAt})`);
   await tx.execute(sql`select pg_notify(${DELIVERY_CHANNEL}, ${orgId})`);
   return { _tag: "accepted", deliveryId: DeliveryId.make(row.deliveryId) };
 };

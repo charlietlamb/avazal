@@ -154,6 +154,7 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
         items: [
           { id: "cat_webhook", kind: "webhook", name: "Webhook" },
           { id: "cat_github", kind: "github", name: "GitHub" },
+          { id: "cat_slack", kind: "slack", name: "Slack" },
         ],
       });
     })

@@ -1,0 +1,81 @@
+import { Effect, Either, Option, Schema } from "effect";
+import {
+  type MappedEvent,
+  MappedEvents,
+  MappingFailed,
+  type SourceAdapterShape,
+} from "../../source-adapter";
+import { slackV0 } from "../door/slack-scheme";
+import {
+  decodeSlackEvent,
+  MessageCore,
+  type SlackEvent,
+} from "../events/slack-events";
+import { type ChannelRecord, StoredSlack } from "../events/stored-slack";
+import { editOf, postOf } from "./message-mapping";
+
+const POSTED_SUBTYPES = new Set([
+  undefined,
+  "bot_message",
+  "thread_broadcast",
+  "file_share",
+  "me_message",
+]);
+
+export const isPosted = (subtype: string | undefined) =>
+  POSTED_SUBTYPES.has(subtype);
+
+const decodeStored = Schema.decodeUnknownEither(StoredSlack);
+const decodeCore = Schema.decodeUnknownOption(MessageCore);
+const decodeOutputs = Schema.decodeUnknown(MappedEvents);
+
+const failed = (reason: string) => new MappingFailed({ reason });
+
+const ofEvent = (channel: ChannelRecord, event: SlackEvent) => {
+  if (event.type !== "message") {
+    return [];
+  }
+  if (event.subtype === "message_changed") {
+    const edited =
+      event.message === undefined || event.message.subtype === "tombstone"
+        ? undefined
+        : editOf(channel, event.message, event.previous_message);
+    return edited === undefined ? [] : [edited];
+  }
+  return isPosted(event.subtype) ? [postOf(channel, event)] : [];
+};
+
+const ofPage = (channel: ChannelRecord, messages: readonly unknown[]) =>
+  messages.flatMap((raw) =>
+    Option.match(decodeCore(raw), {
+      onNone: () => [],
+      onSome: (message) =>
+        isPosted(message.subtype) ? [postOf(channel, message)] : [],
+    })
+  );
+
+export const slackAdapter: SourceAdapterShape = {
+  basis: "slack",
+  keptHeaders: [],
+  mappable: false,
+  scheme: slackV0,
+  map: (delivery) =>
+    Effect.gen(function* () {
+      const stored = decodeStored(delivery.body);
+      if (Either.isLeft(stored)) {
+        return yield* failed("The stored Slack delivery is malformed");
+      }
+      const { right } = stored;
+      const outputs =
+        right.kind === "page"
+          ? ofPage(right.channel, right.messages)
+          : Option.match(decodeSlackEvent(right.event), {
+              onNone: () => [],
+              onSome: (event) => ofEvent(right.channel, event),
+            });
+      return yield* decodeOutputs(outputs).pipe(
+        Effect.mapError(() => failed("A mapped Slack event is not valid")),
+        Effect.map((mapped): readonly MappedEvent[] => mapped)
+      );
+    }),
+};

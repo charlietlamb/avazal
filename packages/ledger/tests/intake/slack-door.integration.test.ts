@@ -1,0 +1,293 @@
+import { expect } from "bun:test";
+import { it } from "@avazal/testing/effect-test";
+import { Headers } from "@effect/platform";
+import { sql } from "drizzle-orm";
+import { Effect, Either } from "effect";
+import { SlackDoor } from "../../src/sources/slack/door/slack-door";
+import { SlackOAuth } from "../../src/sources/slack/install/slack-oauth";
+import { nowMillis } from "../support/test-intake";
+import {
+  chooseChannel,
+  deliver,
+  deliveryRows,
+  drain,
+  eventRows,
+  fake,
+  installWorkspace,
+  message,
+  RUN,
+  signedSlack,
+  slackLayer,
+  slackTs,
+  uniqueId,
+} from "../support/test-slack";
+import { rows } from "../support/test-store";
+
+const door = (body: unknown, at: number, extra: Record<string, string> = {}) =>
+  Effect.flatMap(SlackDoor, (slack) =>
+    slack.events(signedSlack(body, at, extra))
+  ).pipe(Effect.either);
+
+it.live(slackLayer)("slack install and door", (test) => {
+  test.effect(
+    "A Slack install stores the sealed token and records nothing",
+    () =>
+      Effect.gen(function* () {
+        const org = `org_slack_install_${RUN}`;
+        const workspace = yield* installWorkspace(org);
+        const [install] = yield* rows<{
+          bot_token: Uint8Array;
+          scopes: string[];
+          workspace_key: string;
+          is_enterprise_install: boolean;
+        }>(
+          sql`select bot_token, scopes, workspace_key, is_enterprise_install from ledger.slack_installs where org_id = ${org}`
+        );
+        const token = fake.grants
+          .values()
+          .toArray()
+          .find((grant) => grant.teamId === workspace.teamId)?.token;
+        expect(install?.bot_token.byteLength).toBeGreaterThan(0);
+        expect(
+          Buffer.from(install?.bot_token ?? []).includes(token ?? "")
+        ).toBe(false);
+        expect(install?.workspace_key).toBe(workspace.teamId);
+        expect(install?.scopes).toHaveLength(6);
+        expect(yield* eventRows(org)).toEqual([]);
+        expect(yield* deliveryRows(org)).toEqual([]);
+      })
+  );
+
+  test.effect(
+    "A forged or reused state is refused, and a second org cannot claim the workspace",
+    () =>
+      Effect.gen(function* () {
+        const oauth = yield* SlackOAuth;
+        const org = `org_slack_claim_${RUN}`;
+        const workspace = yield* installWorkspace(org);
+        const forged = yield* Effect.either(
+          oauth.callback({ code: "x", state: "forged" })
+        );
+        const url = yield* oauth.start(`${org}_other`, "usr_admin");
+        const state = new URL(url).searchParams.get("state") ?? "";
+        const code = uniqueId("code");
+        fake.grants.set(code, {
+          appId: workspace.appId,
+          botUserId: "UOTHER",
+          teamId: workspace.teamId,
+          token: "xoxb-other",
+        });
+        const claimed = yield* Effect.either(oauth.callback({ code, state }));
+        const reused = yield* Effect.either(oauth.callback({ code, state }));
+        expect(
+          [forged, claimed, reused].map((result) =>
+            Either.isLeft(result) ? result.left._tag : "installed"
+          )
+        ).toEqual(["StateRejected", "WorkspaceClaimed", "StateRejected"]);
+      })
+  );
+
+  test.effect(
+    "A message in a channel the bot was invited to, but nobody chose, stores no delivery",
+    () =>
+      Effect.gen(function* () {
+        const org = `org_slack_unchosen_${RUN}`;
+        const workspace = yield* installWorkspace(org);
+        const at = yield* nowMillis;
+        const joined = yield* deliver(
+          workspace,
+          {
+            type: "member_joined_channel",
+            user: workspace.botUserId,
+            channel: "CINVITED",
+            channel_type: "C",
+          },
+          { nowMillis: at }
+        );
+        const posted = yield* deliver(
+          workspace,
+          message("CINVITED", slackTs(at, 1), "hello"),
+          { nowMillis: at }
+        );
+        expect([joined, posted]).toEqual([
+          { _tag: "ack", outcome: "dropped" },
+          { _tag: "ack", outcome: "dropped" },
+        ]);
+        expect(yield* deliveryRows(org)).toEqual([]);
+      })
+  );
+
+  test.effect(
+    "Slack v0 vectors: a tampered byte, a stale timestamp and a retry with x-slack-retry-num",
+    () =>
+      Effect.gen(function* () {
+        const org = `org_slack_v0_${RUN}`;
+        const workspace = yield* installWorkspace(org);
+        yield* chooseChannel(workspace, "CV0");
+        const at = yield* nowMillis;
+        const body = {
+          type: "event_callback",
+          api_app_id: workspace.appId,
+          team_id: workspace.teamId,
+          event_id: uniqueId("Ev"),
+          event_time: Math.floor(at / 1000),
+          event: message("CV0", slackTs(at, 1), "hello"),
+        };
+        const good = signedSlack(body, at);
+        const tampered = {
+          ...good,
+          body: new TextEncoder().encode(
+            JSON.stringify(body).replace("hello", "hellp")
+          ),
+        };
+        const stale = signedSlack(body, at - 6 * 60_000);
+        const results = yield* Effect.all(
+          [
+            tampered,
+            stale,
+            signedSlack(body, at, { "x-slack-retry-num": "1" }),
+          ].map((delivery) =>
+            Effect.flatMap(SlackDoor, (slack) => slack.events(delivery)).pipe(
+              Effect.either
+            )
+          )
+        );
+        expect(
+          results.map((result) =>
+            Either.isLeft(result) ? result.left._tag : result.right
+          )
+        ).toEqual([
+          "SignatureRejected",
+          "SignatureRejected",
+          { _tag: "ack", outcome: "accepted" },
+        ]);
+        expect(
+          (yield* Effect.flatMap(SlackDoor, (slack) =>
+            slack.events({ body: good.body, headers: Headers.empty })
+          ).pipe(Effect.either))._tag
+        ).toBe("Left");
+      })
+  );
+
+  test.effect("url_verification answers the challenge", () =>
+    Effect.gen(function* () {
+      const at = yield* nowMillis;
+      const reply = yield* door(
+        {
+          type: "url_verification",
+          challenge: "3eZbrw1aBm2rZgRNFdxV2595E9CY3gmdALWMmHkvFXO7tYXAYM8P",
+          token: "t",
+        },
+        at
+      );
+      expect(reply).toEqual(
+        Either.right({
+          _tag: "challenge",
+          challenge: "3eZbrw1aBm2rZgRNFdxV2595E9CY3gmdALWMmHkvFXO7tYXAYM8P",
+        })
+      );
+    })
+  );
+
+  test.effect("An event_id redelivery adds nothing", () =>
+    Effect.gen(function* () {
+      const org = `org_slack_redeliver_${RUN}`;
+      const workspace = yield* installWorkspace(org);
+      yield* chooseChannel(workspace, "CRE");
+      const at = yield* nowMillis;
+      const event = message("CRE", slackTs(at, 1), "once");
+      const first = yield* deliver(workspace, event, {
+        id: "EvRE1",
+        nowMillis: at,
+      });
+      const retry = yield* deliver(workspace, event, {
+        id: "EvRE1",
+        nowMillis: at,
+        retry: 2,
+      });
+      yield* drain;
+      expect([first, retry]).toEqual([
+        { _tag: "ack", outcome: "accepted" },
+        { _tag: "ack", outcome: "duplicate" },
+      ]);
+      expect((yield* deliveryRows(org)).length).toBe(1);
+      expect((yield* eventRows(org)).map((row) => row.type)).toEqual([
+        "slack.message.posted",
+      ]);
+    })
+  );
+
+  test.effect(
+    "An org-wide Enterprise Grid install with no team is keyed on the enterprise and routes its events",
+    () =>
+      Effect.gen(function* () {
+        const enterprise = uniqueId("E");
+        const org = `org_slack_orgwide_${RUN}`;
+        const grid = yield* installWorkspace(org, {
+          enterpriseId: enterprise,
+          isEnterpriseInstall: true,
+          orgWide: true,
+        });
+        const [install] = yield* rows<{
+          workspace_key: string;
+          team_id: string;
+        }>(
+          sql`select workspace_key, team_id from ledger.slack_installs where org_id = ${org}`
+        );
+        expect(install).toEqual({
+          workspace_key: enterprise,
+          team_id: enterprise,
+        });
+        yield* chooseChannel(grid, "CORGWIDE");
+        const at = yield* nowMillis;
+        const posted = yield* deliver(
+          grid,
+          message("CORGWIDE", slackTs(at, 1), "org wide"),
+          { nowMillis: at }
+        );
+        yield* drain;
+        expect(posted).toEqual({ _tag: "ack", outcome: "accepted" });
+        expect((yield* eventRows(org)).length).toBe(1);
+      })
+  );
+
+  test.effect(
+    "Enterprise routing finds the source by enterprise_id and team_id",
+    () =>
+      Effect.gen(function* () {
+        const enterprise = uniqueId("E");
+        const org = `org_slack_grid_${RUN}`;
+        const grid = yield* installWorkspace(org, {
+          enterpriseId: enterprise,
+          isEnterpriseInstall: true,
+        });
+        const single = yield* installWorkspace(`${org}_single`);
+        yield* chooseChannel(grid, "CGRID");
+        yield* chooseChannel(single, "CSINGLE");
+        const at = yield* nowMillis;
+        const viaOtherTeam = yield* deliver(
+          { ...grid, teamId: uniqueId("TOTHER") },
+          message("CGRID", slackTs(at, 1), "grid"),
+          { nowMillis: at }
+        );
+        const viaTeam = yield* deliver(
+          single,
+          message("CSINGLE", slackTs(at, 2), "single"),
+          { nowMillis: at }
+        );
+        const wrongApp = yield* deliver(
+          { ...single, appId: "A_OTHER" },
+          message("CSINGLE", slackTs(at, 3), "other app"),
+          { nowMillis: at }
+        );
+        yield* drain;
+        expect([viaOtherTeam, viaTeam, wrongApp]).toEqual([
+          { _tag: "ack", outcome: "accepted" },
+          { _tag: "ack", outcome: "accepted" },
+          { _tag: "ack", outcome: "dropped" },
+        ]);
+        expect((yield* eventRows(org)).length).toBe(1);
+        expect((yield* eventRows(`${org}_single`)).length).toBe(1);
+      })
+  );
+});

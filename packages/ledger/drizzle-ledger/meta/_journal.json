@@ -64,6 +64,13 @@
       "when": 1796428126991,
       "tag": "0008_data_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796433526292,
+      "tag": "0009_slack_app",
+      "breakpoints": true
     }
   ]
 }

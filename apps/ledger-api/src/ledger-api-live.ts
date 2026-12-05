@@ -23,6 +23,7 @@ import {
   LedgerApiConfigLive,
 } from "./config";
 import { DirectoryLive } from "./directory-live";
+import { SlackAppLive } from "./slack-live";
 
 const ledgerAuthLayer = <R, E, RIn>(database: Layer.Layer<R, E, RIn>) =>
   Layer.mergeAll(LedgerAuthLive, LedgerGrantsLive).pipe(
@@ -51,7 +52,12 @@ export const ledgerApiLayer = <R, E, RIn, CE, CR>(
   database: Layer.Layer<R, E, RIn>,
   crypto: Layer.Layer<Layer.Layer.Success<typeof CryptoLive>, CE, CR>
 ) =>
-  Layer.mergeAll(CallersLive, IntakeWorkersLive, PublicOriginLive).pipe(
+  Layer.mergeAll(
+    CallersLive,
+    IntakeWorkersLive,
+    PublicOriginLive,
+    SlackAppLive
+  ).pipe(
     Layer.provideMerge(Layer.mergeAll(storesLayer(crypto), DirectoryLive)),
     Layer.provideMerge(ledgerAuthLayer(database)),
     Layer.provide(database)
