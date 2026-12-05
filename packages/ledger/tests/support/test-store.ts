@@ -3,6 +3,7 @@ import { type SQL, sql } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer, Schema } from "effect";
 import { LedgerDatabase } from "../../src/db/ledger-database";
 import { SearchQuery } from "../../src/schema/events-search";
+import { TailQuery } from "../../src/schema/events-tail";
 import { OrganizationId } from "../../src/schema/ids";
 import { TimelineQuery } from "../../src/schema/timeline-get";
 import { WorkQuery } from "../../src/schema/work-get";
@@ -27,7 +28,7 @@ export const withStore = <A, E, R>(store: Layer.Layer<A, E, R>) =>
       Layer.setConfigProvider(
         ConfigProvider.fromMap(
           new Map([["LEDGER_CURSOR_KEY", "test-cursor-key"]])
-        )
+        ).pipe(ConfigProvider.orElse(() => ConfigProvider.fromEnv()))
       )
     )
   );
@@ -49,9 +50,9 @@ export const execute = (query: SQL) => withDb((db) => db.execute(query));
 export const rows = <A>(query: SQL) =>
   Effect.map(execute(query), (result) => result.rows as A[]);
 
-export const seedSource = (org: string, source: string) =>
+export const seedSource = (org: string, source: string, kind = "generic") =>
   execute(
-    sql`insert into ledger.sources (org_id, id, kind, name, created_by, granted_at, created_at) values (${org}, ${source}, 'generic', ${source}, 'test', now(), now()) on conflict do nothing`
+    sql`insert into ledger.sources (org_id, id, kind, name, created_by, granted_at, created_at) values (${org}, ${source}, ${kind}, ${source}, 'test', now(), now()) on conflict do nothing`
   );
 
 export const setSourceEnabled = (
@@ -106,13 +107,20 @@ export const append = (
     store.append(OrganizationId.make(org), decoded)
   )(org, request).pipe(Effect.orDie);
 
+export const trySearch = viaStore(SearchQuery, (store, q) => store.search(q));
+
 export const search = (
   org: string,
   query: Schema.Schema.Encoded<typeof SearchQuery>
+) => Effect.orDie(trySearch(org, query));
+
+export const tailAfter = (
+  org: string,
+  query: Schema.Schema.Encoded<typeof TailQuery>
 ) =>
-  viaStore(SearchQuery, (store, q) => store.search(q))(org, query).pipe(
-    Effect.orDie
-  );
+  viaStore(TailQuery, (store, q) =>
+    store.tailAfter(q.afterSeq, q.limit, q.format, q)
+  )(org, query).pipe(Effect.orDie);
 
 export const timeline = viaStore(TimelineQuery, (store, q) =>
   store.timeline(q)

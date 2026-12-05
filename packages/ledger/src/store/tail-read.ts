@@ -1,0 +1,38 @@
+import { Effect } from "effect";
+import type { Format } from "../schema/ledger-event";
+import type { LogFilter } from "../schema/log-filters";
+import { openEvents } from "./event-reader";
+import type { LedgerDb } from "./ledger-db";
+import { tailPage } from "./tail-repository";
+import { readWatermark } from "./watermark";
+
+export interface TailRead {
+  readonly db: LedgerDb;
+  readonly filter: LogFilter;
+  readonly format: Format;
+  readonly limit: number;
+  readonly orgId: string;
+}
+
+export const readTailPage = (
+  { db, orgId, limit, format, filter }: TailRead,
+  after: number,
+  watermark: number
+) =>
+  Effect.gen(function* () {
+    const page = yield* tailPage(db, orgId, after, watermark, limit, filter);
+    const next =
+      page.length === limit ? (page.at(-1)?.seq ?? watermark) : watermark;
+    const opened = yield* openEvents(page, format);
+    return { events: opened.map(({ event }) => event), next };
+  });
+
+export const readTailAfter = (read: TailRead, after: number) =>
+  Effect.flatMap(readWatermark(read.db, read.orgId), (watermark) =>
+    after >= watermark
+      ? Effect.succeed({ items: [], nextSeq: after })
+      : Effect.map(readTailPage(read, after, watermark), (page) => ({
+          items: page.events,
+          nextSeq: page.next,
+        }))
+  );

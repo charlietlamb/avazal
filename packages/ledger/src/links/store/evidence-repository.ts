@@ -9,10 +9,12 @@ import type { EventBody } from "../../store/event-body";
 import { EventRow, eventColumns } from "../../store/event-columns";
 import { openEvent } from "../../store/event-reader";
 import { linkKey } from "../../store/event-version";
-import type { LedgerDb } from "../../store/ledger-db";
+import type { LedgerDb, LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { select } from "../../store/store-call";
 import { visible } from "../../store/visible";
+import { winningAssertion } from "../current-view";
+import { LogRow } from "../log-row";
 
 interface Scope {
   readonly asOfSeq: number;
@@ -20,8 +22,12 @@ interface Scope {
 }
 
 const Cited = Schema.Struct({ evidence: Schema.Array(LinkEvidence) });
+const LogEvidence = Schema.Struct({
+  ...LogRow.pick("linkerVersion", "op", "seq", "tier").fields,
+  ...Cited.fields,
+});
 
-const citedOf = (db: LedgerDb, { orgId, asOfSeq }: Scope, link: LinkRef) =>
+const citedOf = (db: LedgerReader, { orgId, asOfSeq }: Scope, link: LinkRef) =>
   select(
     db,
     Cited,
@@ -31,6 +37,18 @@ const citedOf = (db: LedgerDb, { orgId, asOfSeq }: Scope, link: LinkRef) =>
       order by seq desc limit 1`
   ).pipe(Effect.map((rows) => rows[0]?.evidence ?? []));
 
+export const citedForEdge = (
+  db: LedgerReader,
+  { orgId, asOfSeq }: Scope,
+  key: string
+) =>
+  select(
+    db,
+    LogEvidence,
+    sql`select seq, op, tier, linker_version as "linkerVersion", evidence from ledger.link_log
+      where org_id = ${orgId} and key = ${Buffer.from(key, "hex")} and seq <= ${asOfSeq}`
+  ).pipe(Effect.map((rows) => winningAssertion(rows)?.evidence ?? []));
+
 const readable = (db: LedgerDb, { orgId, asOfSeq }: Scope, ids: string[]) =>
   select(
     db,
@@ -39,7 +57,7 @@ const readable = (db: LedgerDb, { orgId, asOfSeq }: Scope, ids: string[]) =>
       where e.id = any(${textArray(ids)}) and ${visible(orgId, asOfSeq)}`
   );
 
-const quoteOf = (body: EventBody, item: LinkEvidence) => {
+export const quoteOf = (body: EventBody, item: LinkEvidence) => {
   const quote =
     item.span &&
     (item.field === "text" ? body.text : body.title)?.slice(

@@ -1,4 +1,5 @@
 import { HttpApi, OpenApi } from "@effect/platform";
+import { EntitiesApi } from "./groups/entities-api";
 import { EventsApi } from "./groups/events-api";
 import { KeysApi } from "./groups/keys-api";
 import { LinksApi } from "./groups/links-api";
@@ -18,6 +19,7 @@ export const LEDGER_API_DESCRIPTION =
 
 export class LedgerApi extends HttpApi.make("ledger")
   .add(EventsApi)
+  .add(EntitiesApi)
   .add(TimelineApi)
   .add(WorkApi)
   .add(LinksApi)

@@ -23,6 +23,7 @@ import {
   SITE,
   workspaceSession,
 } from "./support/harness";
+import { mcpSmoke } from "./support/mcp-smoke";
 
 const ISSUER = `${SITE}${AUTH_PATH}`;
 const RESOURCE = `${API}/mcp`;
@@ -184,7 +185,7 @@ const rowCount = (table: string, column: string, value: string) =>
   );
 
 it.live(Harness, 120_000)("ledger oauth", (it) => {
-  it.effect("names the exact issuer and resource in its metadata", () =>
+  it.effect("MCP smoke: names the exact issuer and resource", () =>
     Effect.gen(function* () {
       const send = yield* client;
       const server = yield* send(
@@ -209,6 +210,24 @@ it.live(Harness, 120_000)("ledger oauth", (it) => {
         (yield* send("/.well-known/oauth-authorization-server")).status
       ).toBe(404);
     })
+  );
+
+  it.effect(
+    "MCP smoke: initializes, calls tools and reads scoped resources",
+    () =>
+      Effect.gen(function* () {
+        const send = yield* client;
+        const fixture = yield* workspaceSession("mcp-smoke@ledger.test");
+        const clientId = yield* register(send);
+        const issued = yield* exchange(
+          send,
+          clientId,
+          yield* authorize(send, fixture.cookie, clientId)
+        );
+        expect(issued.status).toBe(200);
+        expect(issued.body.access_token).toStartWith("avl_at_");
+        yield* mcpSmoke(send, fixture, issued.body.access_token);
+      })
   );
 
   it.effect("has no sign-in, session or account endpoints", () =>

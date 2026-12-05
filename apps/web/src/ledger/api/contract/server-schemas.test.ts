@@ -49,13 +49,20 @@ type Merged<Union> = (
   : never;
 
 type Served = Merged<ServedBy<GroupsOf<typeof LedgerApi>>>;
+const agentOnlyOperations = [
+  "entities.get",
+] as const satisfies readonly (keyof Served)[];
+const agentOnly: ReadonlySet<string> = new Set(agentOnlyOperations);
 
 type Same<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2
     ? true
     : false;
 
-const SCHEMAS_MATCH_THE_SERVER: Same<Described, Served> = true;
+const SCHEMAS_MATCH_THE_SERVER: Same<
+  Described,
+  Omit<Served, (typeof agentOnlyOperations)[number]>
+> = true;
 
 type View = (schema: Schema.Schema.Any) => unknown;
 
@@ -71,15 +78,17 @@ const described = (view: View) =>
 
 const served = (view: View) =>
   Object.fromEntries(
-    Object.values(LedgerApi.groups).flatMap((group) =>
-      Object.values(group.endpoints).map((endpoint) => [
-        `${group.identifier}.${endpoint.name}`,
-        [
-          Option.getOrNull(Option.map(endpoint.payloadSchema, view)),
-          view(endpoint.successSchema),
-        ],
-      ])
-    )
+    Object.values(LedgerApi.groups)
+      .flatMap((group) =>
+        Object.values(group.endpoints).map((endpoint): [string, unknown[]] => [
+          `${group.identifier}.${endpoint.name}`,
+          [
+            Option.getOrNull(Option.map(endpoint.payloadSchema, view)),
+            view(endpoint.successSchema),
+          ],
+        ])
+      )
+      .filter(([name]) => !agentOnly.has(name))
   );
 
 const ANY_IMPORT = /./;
@@ -110,7 +119,7 @@ const bundled = async (entrypoint: string) => {
 };
 
 describe("server schemas", () => {
-  test("describe every operation the ledger API serves, with its own types", () => {
+  test("describe every browser-facing Ledger operation, with its own types", () => {
     expect(SCHEMAS_MATCH_THE_SERVER).toBe(true);
   });
 

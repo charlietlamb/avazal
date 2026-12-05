@@ -1,12 +1,13 @@
 import { Schema } from "effect";
 import { ActorKey, EventType, SubjectKey } from "./envelope";
-import { SourceId } from "./ids";
+import { Seq, SourceId } from "./ids";
 import { Format, LedgerEvent } from "./ledger-event";
+import { LogFilters } from "./log-filters";
 import { Cursor, Page, PageLimit } from "./page";
 import { Text } from "./text";
 
 export const SearchQuery = Schema.Struct({
-  query: Text(200),
+  query: Schema.optional(Text(200)),
   limit: PageLimit,
   cursor: Schema.optional(Cursor),
   format: Schema.optionalWith(Format, { default: () => "concise" }),
@@ -15,11 +16,15 @@ export const SearchQuery = Schema.Struct({
   subject: Schema.optional(SubjectKey),
   actor: Schema.optional(ActorKey),
   source: Schema.optional(SourceId),
+  from: Schema.optional(Schema.DateTimeUtc),
+  to: Schema.optional(Schema.DateTimeUtc),
+  ...LogFilters,
 });
 export type SearchQuery = typeof SearchQuery.Type;
 
 export const SearchResult = Schema.Struct({
   ...Page(LedgerEvent).fields,
+  asOfSeq: Schema.optional(Seq),
   older: Schema.optional(Schema.Literal("truncated")),
 });
 export type SearchResult = typeof SearchResult.Type;

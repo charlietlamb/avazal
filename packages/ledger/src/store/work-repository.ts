@@ -2,7 +2,7 @@ import { type SQL, sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { MAX_WORK_EVENTS } from "../schema/work-get";
 import { EventRow, eventColumns, Nullable } from "./event-columns";
-import type { LedgerDb } from "./ledger-db";
+import type { LedgerDb, LedgerReader } from "./ledger-db";
 import { textArray } from "./pg-array";
 import { select, selectOne } from "./store-call";
 import {
@@ -14,7 +14,7 @@ import {
   visibleSubject,
 } from "./visible";
 import { headlineColumns, headlineJoin } from "./work-headline-repository";
-import { populated } from "./work-populated";
+import { populated, visibleWorkMember } from "./work-populated";
 import { WorkRow } from "./work-row";
 
 export interface WorkScope {
@@ -54,10 +54,9 @@ export const pendingQuery = (orgId: string, subjects: readonly string[]) => sql`
 
 const MAX_MERGE_HOPS = 16;
 
-const workOfSubject = ({ orgId, asOfSeq }: WorkScope, subject: string) =>
+const workOfSubject = (scope: WorkScope, subject: string) =>
   sql`select m.work_id from ledger.work_members m
-    where m.org_id = ${orgId} and m.subject = ${subject} and m.kind = 'part_of' and ${liveAt("m", asOfSeq)}
-      and ${visibleSubject(orgId, asOfSeq, sql`m.subject`)}`;
+    where m.org_id = ${scope.orgId} and m.subject = ${subject} and m.kind = 'part_of' and ${visibleWorkMember(scope)}`;
 
 const workOfRef = (scope: WorkScope, ref: string) => {
   if (ref.startsWith("wrk_")) {
@@ -76,7 +75,12 @@ const workOfRef = (scope: WorkScope, ref: string) => {
   return workOfSubject(scope, ref);
 };
 
-export const findWork = (db: LedgerDb, scope: WorkScope, ref: string) =>
+const visibleWork = (
+  db: LedgerReader,
+  scope: WorkScope,
+  where: SQL,
+  allowMerged = false
+) =>
   selectOne(
     db,
     WorkRow,
@@ -85,9 +89,16 @@ export const findWork = (db: LedgerDb, scope: WorkScope, ref: string) =>
       ${headlineColumns}
     from ledger.work_items w
     ${headlineJoin(scope.orgId, scope.asOfSeq)}
-    where w.org_id = ${scope.orgId} and w.id in (${workOfRef(scope, ref)})
-      and ${populated(scope.orgId, scope.asOfSeq)}`
+    where w.org_id = ${scope.orgId} and ${where}
+      and (${populated(scope)}
+        ${allowMerged ? sql`or (w.merged_into is not null and ${visibleSubject(scope.orgId, scope.asOfSeq, sql`w.anchor`)})` : sql.empty()})`
   );
+
+export const findWork = (db: LedgerReader, scope: WorkScope, ref: string) =>
+  visibleWork(db, scope, sql`w.id in (${workOfRef(scope, ref)})`);
+
+export const findWorkById = (db: LedgerReader, scope: WorkScope, id: string) =>
+  visibleWork(db, scope, sql`w.id = ${id}`, true);
 
 export const workMembers = (db: LedgerDb, scope: WorkScope, workId: string) =>
   select(

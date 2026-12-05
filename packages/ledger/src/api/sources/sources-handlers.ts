@@ -4,12 +4,11 @@ import { Effect, Option, Redacted, Schema } from "effect";
 import { MappingUnsupported, SourceNotFound } from "../../intake/intake-errors";
 import { SECRET_PREFIX } from "../../intake/schemes/signing-key";
 import { IntakeStore } from "../../intake/store/intake-store";
-import { CredentialRefused } from "../../schema/api-errors";
 import type { OrganizationId } from "../../schema/ids";
 import { SourceAdapters } from "../../sources/source-adapters";
 import { SourceKind } from "../../sources/source-kind";
-import { Caller } from "../caller";
 import { LedgerApi } from "../ledger-api";
+import { sourceCaller } from "./source-caller";
 import { makeSourceViews } from "./sources-view";
 import { catalogOf } from "./wire-kinds";
 
@@ -18,16 +17,6 @@ const decodeKind = Schema.decodeUnknownSync(SourceKind);
 export const notFound = new SourceNotFound({
   hint: "List your sources with sources.list",
 });
-
-export const sourceCaller = Effect.flatMap(Caller, (caller) =>
-  caller.credential === "run"
-    ? Effect.fail(
-        new CredentialRefused({
-          hint: "Agent runs can't see or manage sources. Use an avl_ key, or sign in.",
-        })
-      )
-    : Effect.succeed(caller)
-);
 
 const generateSecret = Effect.sync(
   () => `${SECRET_PREFIX}${randomBytes(24).toString("base64")}`
