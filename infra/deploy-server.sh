@@ -17,6 +17,8 @@ SKIP_MIGRATE="${SKIP_MIGRATE:-0}"
 ROLLBACK_ON_FAILURE="${ROLLBACK_ON_FAILURE:-1}"
 KEEP_IMAGES="${KEEP_IMAGES:-10}"
 LOG_RETENTION_DAYS="${LOG_RETENTION_DAYS:-30}"
+INSTANCE_CPU="${INSTANCE_CPU:-1024}"
+INSTANCE_MEMORY="${INSTANCE_MEMORY:-2048}"
 HEALTH_CHECK='{"Protocol":"HTTP","Path":"/healthz","Interval":5,"Timeout":5,"HealthyThreshold":1,"UnhealthyThreshold":6}'
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORKER_STOPPED_ON=""
@@ -235,13 +237,15 @@ with_image() {
 }
 
 update_service() {
-  local arn="$1" image="$2" data_key="$3" ledger_role="$4" start source
+  local arn="$1" image="$2" data_key="$3" ledger_role="$4" start source instance
   start="$(start_command "${image##*:}")" || start=""
   [ -n "$start" ] || log "no CMD in $DOCKERFILE at ${image##*:}; keeping the service's start command"
   source="$(aws_ apprunner describe-service --service-arn "$arn" --query Service.SourceConfiguration --output json \
     | with_image "$image" "$data_key" "$(server_secrets)" "$start" "$ledger_role")"
+  instance="$(aws_ apprunner describe-service --service-arn "$arn" --query Service.InstanceConfiguration --output json \
+    | jq -c --arg cpu "$INSTANCE_CPU" --arg memory "$INSTANCE_MEMORY" '.Cpu = $cpu | .Memory = $memory')"
   aws_ apprunner update-service --service-arn "$arn" --source-configuration "$source" \
-    --health-check-configuration "$HEALTH_CHECK" --query OperationId --output text
+    --health-check-configuration "$HEALTH_CHECK" --instance-configuration "$instance" --query OperationId --output text
 }
 
 ensure_log_retention() {

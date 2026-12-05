@@ -1043,7 +1043,7 @@ None of the store behaviours below has a Postgres test yet: #1220 adds no tests,
 
 **Charlie's manual steps.** Once 4.8 is on staging:
 
-1. Generate the manifest with `bun run --cwd apps/ledger-api slack:manifest <staging API origin> "Avazal Ledger (staging)"`, filling in the API origin printed by bootstrap, and at api.slack.com/apps create the app from the JSON it prints. It sets the six bot scopes; the bot events `message.channels`, `member_joined_channel`, `channel_left`, `channel_rename`, `channel_archive`, `channel_unarchive`, `channel_deleted`, `channel_shared`, `channel_unshared`, `app_home_opened`, `app_uninstalled` and `tokens_revoked`; the Home tab on and the Messages tab off; interactivity on; and the event, interactivity and redirect URLs on the staging API domain.
+1. Generate the manifest with `bun run --cwd apps/ledger-api slack:manifest <staging API origin> "Avazal Ledger (staging)"`, filling in the ledger API origin, and at api.slack.com/apps create the app from the JSON it prints. It sets the six bot scopes; the bot events `message.channels`, `member_joined_channel`, `channel_left`, `channel_rename`, `channel_archive`, `channel_unarchive`, `channel_deleted`, `channel_shared`, `channel_unshared`, `app_home_opened`, `app_uninstalled` and `tokens_revoked`; the Home tab on and the Messages tab off; interactivity on; and the event, interactivity and redirect URLs on the staging API domain.
 2. Turn on public distribution (Manage Distribution), and leave token rotation off.
 3. Put its client id, client secret and signing secret into the staging `avazal/ledger/*` secrets.
 4. Install it into the Avazal test workspace from staging Sources, and choose one test channel.
@@ -1087,7 +1087,7 @@ The production apps are created in phase 10, once `ledger.avazal.com` serves the
 
 **Migration and rollback.** The only new table use is `ledger.keys`, which is additive. Every PR reverts cleanly because the API is not public yet. After launch, contract changes are additive only until a dated version exists.
 
-**Charlie's manual steps.** None. The staging MCP runs on the App Runner default domain from phase 9.
+**Charlie's manual steps.** None. The MCP runs on `ledger.avazal.com` from phase 9.
 
 ### Phase 5b: AI linking with Jev
 

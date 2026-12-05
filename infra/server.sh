@@ -165,7 +165,7 @@ ci_policy() {
   local account="$1" data_key="$2"
   jq -cn --arg region "$REGION" --arg account "$account" --arg app "$APP" --arg key "$data_key" \
     --arg core "$SECRETS_PREFIX" --arg ledger "$LEDGER_SECRETS_PREFIX" --arg migrator "$LEDGER_MIGRATOR_PARAMETER" \
-    --arg access "arn:aws:iam::${account}:role/${ECR_ACCESS_ROLE}" '
+    --arg access "arn:aws:iam::${account}:role/${ECR_ACCESS_ROLE}" --arg instance "arn:aws:iam::${account}:role/${TASK_ROLE}" '
     ("arn:aws:ssm:" + $region + ":" + $account + ":parameter") as $parameters
     | ("arn:aws:apprunner:" + $region + ":" + $account + ":service/" + $app + "/*") as $service
     | {
@@ -179,13 +179,14 @@ ci_policy() {
           "ecr:DescribeImages", "ecr:GetLifecyclePolicy", "ecr:PutLifecyclePolicy", "ecr:BatchDeleteImage"]},
         {Effect: "Allow", Resource: $service, Action: ["apprunner:DescribeService", "apprunner:UpdateService",
           "apprunner:StartDeployment", "apprunner:DescribeCustomDomains"]},
-        {Effect: "Allow", Action: "iam:PassRole", Resource: $access},
+        {Effect: "Allow", Action: "iam:PassRole", Resource: [$access, $instance]},
         {Effect: "Allow", Action: "kms:DescribeKey", Resource: $key},
         {Effect: "Allow", Action: "secretsmanager:GetSecretValue",
           Resource: ("arn:aws:secretsmanager:" + $region + ":" + $account + ":secret:" + $core + "/DATABASE_URL-*")},
         {Effect: "Allow", Action: "ssm:GetParametersByPath",
           Resource: [($parameters + "/" + $core), ($parameters + "/" + $ledger)]},
-        {Effect: "Allow", Action: "ssm:GetParameter", Resource: ($parameters + $migrator)},
+        {Effect: "Allow", Action: "ssm:GetParameter",
+          Resource: [($parameters + "/" + $core + "/DATABASE_URL"), ($parameters + $migrator)]},
         {Effect: "Allow", Action: "kms:Decrypt", Resource: "*",
           Condition: {StringEquals: {"kms:ViaService": ("ssm." + $region + ".amazonaws.com")}}},
         {Effect: "Allow", Action: "logs:PutRetentionPolicy",

@@ -27,7 +27,8 @@ jq -n '{
       ImageConfiguration: {Port: "3003", StartCommand: "bun old.js", RuntimeEnvironmentSecrets: {}, RuntimeEnvironmentVariables: {}}
     }
   },
-  HealthCheckConfiguration: {Protocol: "TCP", Path: "/", Interval: 10, Timeout: 2, HealthyThreshold: 1, UnhealthyThreshold: 5}
+  HealthCheckConfiguration: {Protocol: "TCP", Path: "/", Interval: 10, Timeout: 2, HealthyThreshold: 1, UnhealthyThreshold: 5},
+  InstanceConfiguration: {Cpu: "512", Memory: "1024", InstanceRoleArn: "arn:aws:iam::000000000000:role/server"}
 }' >"$ORIGINAL"
 
 cat >"$tmp/aws" <<'AWS'
@@ -48,6 +49,7 @@ case "$1 $2" in
       case "$1" in
         --source-configuration) jq --argjson v "$2" '.SourceConfiguration = $v' "$STATE" >"$STATE.next" ;;
         --health-check-configuration) jq --argjson v "$2" '.HealthCheckConfiguration = $v' "$STATE.next" >"$STATE" ;;
+        --instance-configuration) jq --argjson v "$2" '.InstanceConfiguration = $v' "$STATE" >"$STATE.next" && mv "$STATE.next" "$STATE" ;;
       esac
       shift
     done
@@ -184,6 +186,9 @@ jq -e '.SourceConfiguration.ImageRepository.ImageConfiguration
     and .RuntimeEnvironmentSecrets == {DATABASE_URL: "arn:server-db", LEDGER_DATABASE_URL: "arn:ledger-db", LEDGER_CURSOR_KEY: "arn:cursor"}' \
   <<<"$(head -n 1 "$STATE.history")" >/dev/null \
   || fail_test 'The update did not carry the start command, the ledger KMS role and the LEDGER_ secrets'
+jq -e '.InstanceConfiguration == {Cpu: "1024", Memory: "2048", InstanceRoleArn: "arn:aws:iam::000000000000:role/server"}' \
+  <<<"$(head -n 1 "$STATE.history")" >/dev/null \
+  || fail_test 'The update did not size the service for both APIs or kept the wrong instance role'
 [[ $output == *'not healthy on https://api.avazal.com at new'* ]] || fail_test 'The deploy did not check the new revision'
 assert_migrated_and_rolled_back 'A new image'
 
