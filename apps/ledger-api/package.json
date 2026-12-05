@@ -20,6 +20,7 @@
     "@avazal/ledger": "workspace:*",
     "@better-auth/oauth-provider": "catalog:",
     "@effect/platform": "catalog:",
+    "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
     "effect": "catalog:"
   },
@@ -28,7 +29,6 @@
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
     "drizzle-kit": "catalog:",
-    "better-auth": "catalog:",
     "typescript": "catalog:"
   }
 }
