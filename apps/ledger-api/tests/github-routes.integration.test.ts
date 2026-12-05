@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 import { createHmac, generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
+import { personOf } from "@avazal/ledger/schema/person-of";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer, Schedule } from "effect";
@@ -59,13 +60,14 @@ const fake = async (request: Request) => {
           : "selected",
         suspended_at: null,
       });
-    case "/user":
+    case "/user": {
+      const owner =
+        request.headers.get("authorization") === "Bearer fixture-code";
       return Response.json({
-        id:
-          request.headers.get("authorization") === "Bearer fixture-code"
-            ? OWNER
-            : OWNER + 1,
+        id: owner ? OWNER : OWNER + 1,
+        login: owner ? "example" : "someone-else",
       });
+    }
     case "/user/memberships/orgs/example": {
       const token = request.headers.get("authorization");
       if (token === "Bearer members-forbidden") {
@@ -253,6 +255,27 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
               );
               return yield* callback(pending, `code=${code}`, cookie);
             });
+          const identities = (orgId: string) =>
+            Effect.map(
+              Effect.promise(() =>
+                db.execute(sql`
+        select i.actor, i.person_id, i.tier, i.applied, l.method, l.decided_by
+        from ledger.identities i
+        join ledger.identity_log l on l.org_id = i.org_id and l.seq = i.seq
+        where i.org_id = ${orgId} and i.until_seq is null`)
+              ),
+              (result) => result.rows
+            );
+          const verified = (userId: string) => [
+            {
+              actor: "github:user:example",
+              person_id: personOf(userId),
+              tier: "verified",
+              applied: true,
+              method: "github-account",
+              decided_by: null,
+            },
+          ];
           const linkedTokens = () =>
             Effect.map(
               Effect.promise(() =>
@@ -348,7 +371,22 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           expect(yield* status(other.cookie)).toMatchObject([
             { installationId: PERSONAL, repositories: 1, status: "waiting" },
           ]);
+          expect(yield* identities(other.orgId)).toEqual(
+            verified(other.userId)
+          );
+          yield* Effect.promise(() =>
+            db.execute(sql`
+        with cleared as (delete from ledger.identities where org_id = ${other.orgId})
+        delete from ledger.identity_log where org_id = ${other.orgId}`)
+          );
+          expect(yield* identities(other.orgId)).toEqual([]);
+          yield* status(other.cookie);
+          expect(yield* identities(other.orgId)).toEqual(
+            verified(other.userId)
+          );
+          expect(yield* identities(org.orgId)).toEqual([]);
           expect(yield* callback(step)).toEndWith("?github=connected");
+          expect(yield* identities(org.orgId)).toEqual(verified(org.userId));
           expect(yield* linkedTokens()).toEqual([]);
           expect(yield* callback(step)).toEndWith("?github=failed");
           expect(yield* finish(INSTALLATION, other.cookie)).toEndWith(

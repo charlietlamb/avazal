@@ -2,6 +2,7 @@ import {
   githubAppConfig,
   verifyGithubInstallation,
 } from "@avazal/config/github-app";
+import { githubRequest } from "@avazal/config/github-http";
 import { hasGithubInstallationAuthority } from "@avazal/config/github-installation-authority";
 import {
   LEDGER_GITHUB_SETUP_PATH,
@@ -20,12 +21,13 @@ import {
   type GithubInstallActor,
   issueGithubState,
 } from "@avazal/ledger/sources/github/install/github-flow";
+import { assertGithubIdentities } from "@avazal/ledger/sources/github/install/github-identity";
 import {
   HttpRouter,
   HttpServerRequest,
   HttpServerResponse,
 } from "@effect/platform";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Option, Redacted, Schema } from "effect";
 import { Callers } from "../auth/callers";
 import { githubLink } from "../auth/github-link";
 import { LEDGER_GITHUB_CALLBACK_PATH } from "../auth/github-provider";
@@ -50,6 +52,7 @@ const Callback = Schema.Struct({
   code: Schema.optional(Schema.String.pipe(Schema.maxLength(1024))),
   error: Schema.optional(Schema.String),
 });
+const GithubLogin = Schema.Struct({ login: Schema.NonEmptyString });
 const navigationHeaders = {
   "cache-control": "no-store",
   "referrer-policy": "no-referrer",
@@ -128,6 +131,25 @@ export const githubBrowserRoutes = (
     );
   };
 
+  const verifiedIdentity = (
+    db: typeof LedgerDatabase.Service,
+    user: GithubInstallActor,
+    token: Redacted.Redacted<string>
+  ) =>
+    githubRequest(
+      "/user",
+      Redacted.value(token),
+      GithubLogin,
+      app.apiOrigin
+    ).pipe(
+      Effect.flatMap(({ login }) =>
+        assertGithubIdentities(db, user.orgId, [{ login, userId: user.userId }])
+      ),
+      Effect.catchAll((cause) =>
+        Effect.logWarning("ledger github identity failed", cause)
+      )
+    );
+
   const complete = (
     db: typeof LedgerDatabase.Service,
     user: GithubInstallActor,
@@ -168,8 +190,14 @@ export const githubBrowserRoutes = (
       ) {
         return finish("failed");
       }
-      return finish(
-        yield* bindGithub(db, user, installation_id, revision, grant)
+      return yield* bindGithub(db, user, installation_id, revision, grant).pipe(
+        Effect.tap((result) =>
+          Effect.when(
+            verifiedIdentity(db, user, token),
+            () => result === "connected"
+          )
+        ),
+        Effect.map(finish)
       );
     });
 

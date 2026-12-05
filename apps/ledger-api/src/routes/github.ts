@@ -6,6 +6,7 @@ import {
   githubConnections,
 } from "@avazal/ledger/sources/github/install/github-connections";
 import { makeGithubDoor } from "@avazal/ledger/sources/github/install/github-door";
+import { backfillGithubIdentities } from "@avazal/ledger/sources/github/install/github-identity";
 import {
   HttpRouter,
   HttpServerRequest,
@@ -49,6 +50,11 @@ export const makeGithubRoutes = Effect.gen(function* () {
       if (caller.credential !== "session") {
         return refusal(403, { error: "session_required" });
       }
+      yield* backfillGithubIdentities(db, caller.orgId).pipe(
+        Effect.catchAll((cause) =>
+          Effect.logWarning("ledger github identity backfill failed", cause)
+        )
+      );
       const rows = yield* githubConnections(db, caller.orgId);
       return HttpServerResponse.unsafeJson(
         {
