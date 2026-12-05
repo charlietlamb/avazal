@@ -10,6 +10,7 @@ const PORTS = [
   "packages/ledger/src/intake/versions/",
   "packages/ledger/src/store/",
   "packages/ledger/src/links/store/",
+  "packages/ledger/src/links/jobs/store/",
   "packages/ledger/src/intake/store/",
   "packages/ledger/src/sources/slack/store/",
   "packages/ledger/src/work/store/",
