@@ -37,6 +37,7 @@
     "@avazal/search": "workspace:*",
     "@avazal/testing": "workspace:*",
     "@aws-sdk/client-kms": "catalog:",
+    "@types/node": "catalog:",
     "@types/pg": "catalog:",
     "drizzle-kit": "catalog:",
     "typescript": "catalog:"

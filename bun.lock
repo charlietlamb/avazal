@@ -86,6 +86,7 @@
       "devDependencies": {
         "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
+        "@types/node": "catalog:",
         "better-auth": "catalog:",
         "drizzle-kit": "catalog:",
         "typescript": "catalog:",
@@ -163,7 +164,7 @@
     },
     "apps/web": {
       "name": "@avazal/web",
-      "version": "0.0.14",
+      "version": "0.0.18",
       "dependencies": {
         "@avazal/harnesses": "workspace:*",
         "@avazal/ledger": "workspace:*",
@@ -586,6 +587,7 @@
         "@avazal/search": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@aws-sdk/client-kms": "catalog:",
+        "@types/node": "catalog:",
         "@types/pg": "catalog:",
         "drizzle-kit": "catalog:",
         "typescript": "catalog:",
@@ -758,6 +760,7 @@
       "devDependencies": {
         "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
+        "@types/node": "catalog:",
         "drizzle-kit": "catalog:",
         "pg": "catalog:",
         "typescript": "catalog:",
@@ -781,6 +784,7 @@
         "@avazal/fakes": "workspace:*",
         "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
+        "@types/node": "catalog:",
         "typescript": "catalog:",
       },
     },
