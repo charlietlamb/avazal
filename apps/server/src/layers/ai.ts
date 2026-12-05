@@ -23,7 +23,6 @@ import { ContactBookLive } from "@avazal/contacts/services/contact-book";
 import { ContactJobsLive } from "@avazal/contacts/services/contact-jobs";
 import { ContactReadyMessages } from "@avazal/contacts/services/contact-ready-messages";
 import { ContactSearchLive } from "@avazal/contacts/services/contact-search";
-import { PeopleCleanupLive } from "@avazal/contacts/services/people-cleanup";
 import { OutboxRepositoryLive } from "@avazal/mail/repositories/outbox/outbox";
 import { ForwardAttachmentsLive } from "@avazal/mail/services/attachments/forward-attachments";
 import { ReceivedAttachmentsLive } from "@avazal/mail/services/attachments/received-attachments";
@@ -71,8 +70,7 @@ export const AiServicesLive = Layer.mergeAll(
       DraftStoreLive,
       ComposeStoreLive,
       SendAsLive,
-      SchedulingLive,
-      PeopleCleanupLive
+      SchedulingLive
     )
   )
 );

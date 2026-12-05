@@ -220,7 +220,7 @@ export const backfillPage = (
       { concurrency: "unbounded" }
     );
     if (Option.isSome(profile)) {
-      yield* store.initCursor(accountId, profile.value.cursor, now);
+      yield* store.initCursor(accountId, profile.value.cursor);
       yield* (yield* MailJobs).enqueue({ _tag: "RenewWatch", accountId });
     }
 

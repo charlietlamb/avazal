@@ -201,7 +201,6 @@ export const TodoFieldsLive = Layer.effect(
               afterFieldId: sourceFields.at(-1)?.id ?? null,
               createdByUserId: actorId,
               createdAt: now,
-              updatedAt: now,
             });
             if (input.showIn !== "all") {
               await tx.insert(todoViewField).values(
@@ -261,7 +260,6 @@ export const TodoFieldsLive = Layer.effect(
           name,
           type,
         });
-        const now = new Date(yield* Clock.currentTimeMillis);
         yield* write(() =>
           db
             .update(todoField)
@@ -269,7 +267,6 @@ export const TodoFieldsLive = Layer.effect(
               definition,
               agent: type._tag === "Agent",
               defaultVisible: patch.defaultVisible ?? field.defaultVisible,
-              updatedAt: now,
             })
             .where(and(inList(key), eq(todoField.id, id)))
         );
@@ -313,14 +310,12 @@ export const TodoFieldsLive = Layer.effect(
     const setSlack: TodoFieldsShape["setSlack"] = (key, id, columnId, sync) =>
       Effect.gen(function* () {
         yield* find(key, id);
-        const now = new Date(yield* Clock.currentTimeMillis);
         yield* Effect.promise(() =>
           db
             .update(todoField)
             .set({
               slackColumnId: sql`coalesce(${todoField.slackColumnId}, ${columnId})`,
               sync,
-              updatedAt: now,
             })
             .where(and(inList(key), eq(todoField.id, id)))
         );

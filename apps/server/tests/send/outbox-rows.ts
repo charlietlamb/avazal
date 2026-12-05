@@ -30,7 +30,6 @@ export const outboxRow = (id: string) =>
           claimedAt: mailOutbox.claimedAt,
           settledAt: mailOutbox.settledAt,
           providerMessageId: mailOutbox.providerMessageId,
-          providerThreadId: mailOutbox.providerThreadId,
           messageId: mailOutbox.messageId,
           createdAt: mailOutbox.createdAt,
           updatedAt: mailOutbox.updatedAt,

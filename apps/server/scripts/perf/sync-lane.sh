@@ -28,7 +28,7 @@ CRASH_ACCOUNT="$(bun apps/server/scripts/perf/connect-fake.ts crash 2>>"$WORK/co
 wait_for "first backfill pages" "[ \$(messages_of $CRASH_ACCOUNT) -ge 300 ]" 120
 kill -9 "$SERVER_PID"
 AT_KILL="$(messages_of "$CRASH_ACCOUNT")"
-TOKEN_AT_KILL="$(sql "select coalesce(backfill_page_token, '<null>') from google_sync_states where account_id = '$CRASH_ACCOUNT'")"
+TOKEN_AT_KILL="$(sql "select coalesce(backfill_page_token, '<null>') from mail_accounts where id = '$CRASH_ACCOUNT'")"
 echo "killed server with $AT_KILL messages stored, backfill_page_token=$TOKEN_AT_KILL"
 start_server 2
 wait_for "Live after restart" "[ \"\$(status_of $CRASH_ACCOUNT)\" = Live ]" 300

@@ -209,7 +209,6 @@ const writeMessages = async (
         subject: sql`excluded.subject`,
         snippet: sql`excluded.snippet`,
         searchTerms: sql`excluded.search_terms`,
-        fromLookup: sql`excluded.from_lookup`,
         rfc822Lookup: sql`excluded.rfc822_lookup`,
         autoSubmitted: sql`excluded.auto_submitted`,
         providerLabels: sql`excluded.provider_labels`,

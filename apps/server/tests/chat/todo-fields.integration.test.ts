@@ -65,7 +65,6 @@ const fieldIn = (organizationId: string) =>
         defaultVisible: true,
         createdByUserId: "user",
         createdAt: now,
-        updatedAt: now,
       })
     );
     return id;
@@ -321,7 +320,6 @@ it.live(ChatApiHarness, 180_000)("todo fields", (it) => {
       const { owner: b } = yield* signUpAsOwner("fields-tenant-b");
       const fieldId = yield* fieldIn(a.organizationId);
       const otherItem = yield* workItemIn(b.organizationId);
-      const now = new Date(yield* Clock.currentTimeMillis);
       const insert = (organizationId: string) =>
         Effect.flip(
           Effect.tryPromise(() =>
@@ -330,8 +328,6 @@ it.live(ChatApiHarness, 180_000)("todo fields", (it) => {
               workItemId: otherItem,
               organizationId,
               value: new Uint8Array([1]),
-              updatedByUserId: a.userId,
-              updatedAt: now,
             })
           )
         ).pipe(Effect.map((error) => pgErrorCode(error.cause)));

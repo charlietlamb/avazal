@@ -26,7 +26,6 @@ export const mailOutbox = pgTable(
     claimedAt: instant("claimed_at"),
     lastError: sealed("last_error"),
     providerMessageId: text("provider_message_id"),
-    providerThreadId: text("provider_thread_id"),
     settledAt: instant("settled_at"),
     createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),

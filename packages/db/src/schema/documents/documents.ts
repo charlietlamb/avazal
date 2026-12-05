@@ -213,7 +213,6 @@ export const documentSyncOperation = pgTable(
     fence: integer("fence").notNull().default(0),
     leaseUntil: instant("lease_until"),
     retryAt: instant("retry_at"),
-    createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),
   },
   (t) => [

@@ -18,7 +18,6 @@ type Db = typeof Database.Service;
 export interface ClassificationWrite {
   readonly accountId: MailAccountId;
   readonly classification: Classification;
-  readonly model: string | null;
   readonly now: Date;
   readonly organizationId: string;
 }
@@ -41,9 +40,6 @@ export const writeClassification = (db: Db, write: ClassificationWrite) =>
     const values = {
       tab: classification.tab,
       source: classification.source,
-      fromPerson: classification.fromPerson,
-      needsReply: classification.needsReply,
-      model: write.model,
     };
     await tx
       .insert(mailClassification)

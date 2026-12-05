@@ -17,10 +17,7 @@ import {
   ClassifierLive,
 } from "../../src/services/classification/classify";
 import { DraftTriggerLive } from "../../src/services/drafts/draft-trigger";
-import {
-  JEV_MEMORY_MODEL,
-  makeJevMemory,
-} from "../../src/services/jev/jev-memory";
+import { makeJevMemory } from "../../src/services/jev/jev-memory";
 import { TestAiQueue } from "../../src/services/queue/test-ai-queue";
 import { classificationOf, deliver, eventsOf, seedAccount } from "../mail-seed";
 
@@ -103,9 +100,6 @@ it.live(Harness)("Classifier", (it) => {
         {
           tab: "needs_reply",
           source: "jev",
-          fromPerson: 0.875,
-          needsReply: 0.75,
-          model: JEV_MEMORY_MODEL,
         },
       ]);
       expect(yield* eventsOf(accountId)).toEqual([
@@ -224,9 +218,6 @@ it.live(Harness)("Classifier", (it) => {
         {
           tab: "updates",
           source: "rule",
-          fromPerson: null,
-          needsReply: null,
-          model: null,
         },
       ]);
       expect(jev.calls()).toEqual([]);
@@ -350,9 +341,6 @@ it.live(Harness)("Classifier", (it) => {
           {
             tab: "other",
             source: "fallback",
-            fromPerson: null,
-            needsReply: null,
-            model: null,
           },
         ]);
         expect(sweptAfter).toEqual([]);
@@ -361,9 +349,6 @@ it.live(Harness)("Classifier", (it) => {
           {
             tab: "needs_reply",
             source: "jev",
-            fromPerson: 0.875,
-            needsReply: 0.75,
-            model: JEV_MEMORY_MODEL,
           },
         ]);
       })
@@ -402,7 +387,7 @@ it.live(Harness)("Classifier", (it) => {
         expect(jev.calls().map((call) => Object.keys(call.questions))).toEqual([
           ["message_type", "is_incident", "asks_action", "from_person"],
         ]);
-        expect((yield* classificationOf(inbound))[0]?.needsReply).toBeNull();
+        expect(yield* classificationOf(inbound)).toHaveLength(1);
       })
   );
 

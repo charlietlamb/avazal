@@ -16,7 +16,6 @@ import {
   insertContacts,
   mergeContacts,
   pastNextMeetings,
-  removeContactEmails,
   updateDerived,
 } from "../repositories/contacts/contacts";
 import { accountHasHistory, historyOf } from "../repositories/history";
@@ -39,10 +38,6 @@ import {
 
 export interface ContactProjectionShape {
   readonly backfill: (accountId: string) => Effect.Effect<number>;
-  readonly forgetPeople: (
-    accountId: string,
-    addresses: readonly string[]
-  ) => Effect.Effect<void>;
   readonly merge: (intoId: string, fromId: string) => Effect.Effect<void>;
   readonly recompute: (contactIds: readonly string[]) => Effect.Effect<void>;
   readonly recordFromMessages: (
@@ -124,7 +119,7 @@ export const ContactProjectionLive = Layer.effect(
                 );
               return {
                 id,
-                contact: deriveContact(addresses, merged, owner.addresses, at),
+                contact: deriveContact(addresses, merged, at),
                 evidence: hasEvidence(merged),
               };
             }
@@ -257,45 +252,6 @@ export const ContactProjectionLive = Layer.effect(
         ).pipe(
           Effect.withSpan("ContactProjection.recordMeetings"),
           Effect.annotateLogs({ accountId })
-        ),
-      forgetPeople: (accountId, addresses) =>
-        withOwner(accountId, undefined, (owner) =>
-          Effect.gen(function* () {
-            const known = yield* contactsByAddress(
-              db,
-              sealed,
-              owner,
-              addresses
-            );
-            const contactIds = [...new Set(known.values())];
-            if (contactIds.length === 0) {
-              return;
-            }
-            const owned = yield* contactAddresses(db, sealed, contactIds);
-            const history = yield* historyOf(
-              db,
-              sealed,
-              owner,
-              owned.map((row) => row.address)
-            );
-            const linkedOnly = [
-              ...Map.groupBy(owned, (row) => row.contactId).values(),
-            ].flatMap((emails) => {
-              const unseen = emails.filter(
-                (row) =>
-                  known.has(row.address) &&
-                  (history.get(row.address) ?? []).length === 0
-              );
-              return unseen.length < emails.length
-                ? unseen.map((row) => row.address)
-                : [];
-            });
-            yield* removeContactEmails(db, sealed, owner, linkedOnly);
-            yield* recompute(contactIds);
-          })
-        ).pipe(
-          Effect.withSpan("ContactProjection.forgetPeople"),
-          Effect.annotateLogs({ accountId, addresses: addresses.length })
         ),
       backfill: (accountId) =>
         withOwner(accountId, 0, (owner) =>

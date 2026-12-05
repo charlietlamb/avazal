@@ -127,12 +127,10 @@ export const seedCalendar = (context: DemoContext) =>
         .values({
           userId: context.owner.userId,
           ...PREFERENCES,
-          createdAt: context.now,
-          updatedAt: context.now,
         })
         .onConflictDoUpdate({
           target: schedulingPreferences.userId,
-          set: { ...PREFERENCES, updatedAt: context.now },
+          set: PREFERENCES,
         })
     );
   }).pipe(Effect.withSpan("DemoSeed.calendar"));

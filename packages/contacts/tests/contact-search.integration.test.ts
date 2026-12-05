@@ -42,7 +42,6 @@ const searchWith = (slug: string, seeds: readonly Seed[]) =>
         hidden: seed.hidden ?? false,
         strength: seed.strength ?? "weak",
         lastEmailedAt: seed.lastEmailedAt ?? at(1),
-        createdAt: at(1),
         updatedAt: at(1),
       }))
     );
@@ -104,7 +103,6 @@ it.layer(Harness, 60_000)("ContactSearch refresh", (it) => {
             name: "Mara Added",
             strength: "weak",
             lastEmailedAt: at(1),
-            createdAt: at(2),
             updatedAt: at(2),
           },
         ]);

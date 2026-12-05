@@ -28,7 +28,6 @@ export const contact = pgTable(
     company: sealed("company"),
     title: sealed("title"),
     photoUrl: sealed("photo_url"),
-    internal: boolean("internal").notNull().default(false),
     lastEmailedAt: instant("last_emailed_at"),
     lastMetAt: instant("last_met_at"),
     nextMeetingAt: instant("next_meeting_at"),
@@ -38,7 +37,6 @@ export const contact = pgTable(
     pinned: boolean("pinned").notNull().default(false),
     hidden: boolean("hidden").notNull().default(false),
     nameOverride: sealed("name_override"),
-    createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),
   },
   (table) => [

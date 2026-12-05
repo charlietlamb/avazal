@@ -1,7 +1,7 @@
 import { Keyring } from "@avazal/crypto/keys/keyring";
 import { mailScope } from "@avazal/crypto/scopes/scope";
 import { Database } from "@avazal/db/client";
-import { googleSyncState, mailAccount } from "@avazal/db/schema";
+import { mailAccount } from "@avazal/db/schema";
 import { toMailAccountId } from "@avazal/schema/mail/events";
 import { and, asc, eq, isNotNull, ne } from "drizzle-orm";
 import { Effect } from "effect";
@@ -14,34 +14,24 @@ export const makeMailAccountLifecycle = Effect.gen(function* () {
   return {
     create: (mailbox) =>
       Effect.promise(() =>
-        db.transaction(async (tx) => {
-          const [inserted] = await tx
-            .insert(mailAccount)
-            .values({
-              id: mailbox.id,
-              organizationId: mailbox.organizationId,
-              userId: mailbox.userId,
-              authAccountId: mailbox.authAccountId,
-              provider: mailbox.provider,
-              email: mailbox.email,
-              scope: mailbox.scope ?? null,
-              ...statusColumns({ _tag: "Connecting" }),
-              createdAt: mailbox.now,
-              updatedAt: mailbox.now,
-            })
-            .onConflictDoNothing()
-            .returning({ id: mailAccount.id });
-          if (!inserted) {
-            return;
-          }
-          await tx.insert(googleSyncState).values({
-            accountId: mailbox.id,
+        db
+          .insert(mailAccount)
+          .values({
+            id: mailbox.id,
             organizationId: mailbox.organizationId,
+            userId: mailbox.userId,
+            authAccountId: mailbox.authAccountId,
+            provider: mailbox.provider,
+            email: mailbox.email,
+            scope: mailbox.scope ?? null,
+            ...statusColumns({ _tag: "Connecting" }),
+            createdAt: mailbox.now,
             updatedAt: mailbox.now,
-          });
-          return mailbox.id;
-        })
+          })
+          .onConflictDoNothing()
+          .returning({ id: mailAccount.id })
       ).pipe(
+        Effect.map(([inserted]) => (inserted ? mailbox.id : undefined)),
         Effect.withSpan("MailAccounts.create"),
         Effect.annotateLogs({
           accountId: mailbox.id,

@@ -20,7 +20,6 @@ import type { Db, Owner, Sealed } from "../types";
 
 export interface DerivedContact extends ContactFacts {
   readonly company: string | null;
-  readonly internal: boolean;
   readonly name: string | null;
 }
 
@@ -99,30 +98,6 @@ export const insertContacts = (
       })
     );
   });
-
-export const removeContactEmails = (
-  db: Db,
-  sealed: Sealed,
-  owner: ContactOwner,
-  addresses: readonly string[]
-) =>
-  byAddressChunks(addresses, (chunk) =>
-    Effect.gen(function* () {
-      const isOneOf = yield* emailIsOneOf(sealed, owner.organizationId, chunk);
-      yield* Effect.promise(() =>
-        db
-          .delete(contactEmail)
-          .where(
-            and(
-              eq(contactEmail.organizationId, owner.organizationId),
-              eq(contactEmail.userId, owner.userId),
-              isOneOf
-            )
-          )
-      );
-      return [];
-    })
-  );
 
 export const contactAddresses = (
   db: Db,

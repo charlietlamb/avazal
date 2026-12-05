@@ -82,7 +82,6 @@ export const makeDemoCalendar = Effect.gen(function* () {
         status: "confirmed",
         summary: invite.title,
         description: invite.description,
-        updated: now.toISOString(),
         start: { dateTime: start.toISOString(), timeZone },
         end: { dateTime: end.toISOString(), timeZone },
         hangoutLink: `https://meet.google.com/${id.slice(-10)}`,

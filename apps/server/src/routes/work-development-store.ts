@@ -1,9 +1,5 @@
 import type { Database } from "@avazal/db/client";
-import {
-  githubInstallation,
-  workDevelopment,
-  workDevelopmentSuggestion,
-} from "@avazal/db/schema";
+import { githubInstallation, workDevelopment } from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db-client/traced-query";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import type { WorkDevelopment } from "@avazal/schema/tasks/work-development";
@@ -23,13 +19,9 @@ type NewLink = Omit<
 >;
 const linkedAt = (target: NewLink) => target.linkedAt ?? target.observedAt;
 type Projection = Omit<WorkDevelopment, "version">;
-type Transaction = Parameters<
-  Parameters<typeof Database.Service.transaction>[0]
->[0];
 interface ExpectedLink {
   readonly observedAt?: Date;
   readonly revision?: number;
-  readonly suggestionId?: string;
 }
 const matchesLink = (
   row: typeof workDevelopment.$inferSelect | undefined,
@@ -41,33 +33,6 @@ const matchesLink = (
     row?.observedAt.getTime() === expected.observedAt.getTime()) &&
   (expected?.revision === undefined ||
     (row?.revision ?? 0) === expected.revision);
-
-const lockSuggestion = async (
-  tx: Transaction,
-  target: NewLink,
-  generation: number,
-  suggestionId: string | undefined
-) => {
-  if (!suggestionId) {
-    return true;
-  }
-  const [suggestion] = await tx
-    .select({ id: workDevelopmentSuggestion.id })
-    .from(workDevelopmentSuggestion)
-    .where(
-      and(
-        eq(workDevelopmentSuggestion.id, suggestionId),
-        eq(workDevelopmentSuggestion.organizationId, target.organizationId),
-        eq(workDevelopmentSuggestion.workItemId, target.workItemId),
-        eq(workDevelopmentSuggestion.generation, generation),
-        eq(workDevelopmentSuggestion.repositoryId, target.repositoryId),
-        eq(workDevelopmentSuggestion.suggestedByUserId, target.linkedByUserId),
-        eq(workDevelopmentSuggestion.rejected, false)
-      )
-    )
-    .for("update");
-  return suggestion !== undefined;
-};
 
 export const workDevelopmentStore = (db: typeof Database.Service) => ({
   listGrants: (organizationId: string) =>
@@ -116,16 +81,6 @@ export const workDevelopmentStore = (db: typeof Database.Service) => ({
           .where(item(target.organizationId, target.workItemId))
           .for("update");
         if (!matchesLink(previous, expectedVersion, expected)) {
-          return null;
-        }
-        if (
-          !(await lockSuggestion(
-            tx,
-            target,
-            previous?.revision ?? 0,
-            expected?.suggestionId
-          ))
-        ) {
           return null;
         }
         const version = (previous?.revision ?? 0) + 1;

@@ -189,7 +189,6 @@ const developmentRow = (
   installationId: INSTALLATION_ID,
   repositoryId: REPOSITORY_ID,
   conversationId,
-  linkedByUserId: context.owner.userId,
   revision: 1,
   linkedAt: minutesAgo(context, 4 * DAY),
   observedAt: context.now,
@@ -277,9 +276,7 @@ export const seedWork = (context: DemoContext) =>
           .values({
             id: INSTALLATION_ID,
             organizationId,
-            githubOwnerId: "1",
             repositoryIds: [REPOSITORY_ID],
-            boundAt: minutesAgo(context, 14 * DAY),
           })
           .onConflictDoNothing();
         await tx

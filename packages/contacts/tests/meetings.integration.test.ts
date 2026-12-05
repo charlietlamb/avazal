@@ -44,7 +44,6 @@ const meetingFacts = (userId: string) =>
           userId: contactEmail.userId,
           addressLookup: contactEmail.addressLookup,
           address: contactEmail.address,
-          internal: contact.internal,
           lastMetAt: contact.lastMetAt,
           nextMeetingAt: contact.nextMeetingAt,
         })
@@ -58,9 +57,8 @@ const meetingFacts = (userId: string) =>
     ),
     Effect.map((rows) =>
       rows
-        .map(({ address, internal, lastMetAt, nextMeetingAt }) => ({
+        .map(({ address, lastMetAt, nextMeetingAt }) => ({
           email: address,
-          internal,
           lastMetAt,
           nextMeetingAt,
         }))
@@ -116,19 +114,16 @@ it.live(Harness, 60_000)("meetings into contacts", (it) => {
         expect(yield* meetingFacts(box.userId)).toEqual([
           {
             email: "ben@vc.example",
-            internal: false,
             lastMetAt: null,
             nextMeetingAt: hoursAgo(-24),
           },
           {
             email: "maya@fund.example",
-            internal: false,
             lastMetAt: hoursAgo(48),
             nextMeetingAt: null,
           },
           {
             email: "sam@acme.test",
-            internal: true,
             lastMetAt: hoursAgo(10),
             nextMeetingAt: null,
           },
@@ -189,7 +184,6 @@ it.live(Harness, 60_000)("meetings into contacts", (it) => {
       expect(yield* meetingFacts(box.userId)).toEqual([
         {
           email: "pia@fund.example",
-          internal: false,
           lastMetAt: null,
           nextMeetingAt: null,
         },
@@ -238,7 +232,6 @@ it.live(Harness, 60_000)("meetings into contacts", (it) => {
         expect(yield* meetingFacts(box.userId)).toEqual([
           {
             email: "sol@fund.example",
-            internal: false,
             lastMetAt: hoursAgo(48),
             nextMeetingAt: null,
           },

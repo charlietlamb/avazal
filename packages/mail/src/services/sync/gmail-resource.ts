@@ -1,4 +1,3 @@
-import { GMAIL_RESOURCE } from "@avazal/db/schema";
 import {
   type SyncFleet,
   type SyncResource,
@@ -43,6 +42,7 @@ import {
 import { MailJobs } from "../mail-jobs";
 import { newIdsFor } from "./new-ids";
 
+const GMAIL_RESOURCE = "gmail";
 const RESYNC_WINDOW = Duration.days(7);
 const HYDRATE_BATCH = 100;
 
@@ -275,11 +275,7 @@ export const makeGmailResource = Effect.gen(function* () {
         error._tag === "CursorExpired",
       watch: Effect.gen(function* () {
         const watch = yield* mailbox.ensureWatch();
-        yield* store.setWatchExpiry(
-          account.accountId,
-          watch.expiresAt,
-          yield* DateTime.nowAsDate
-        );
+        yield* store.setWatchExpiry(account.accountId, watch.expiresAt);
       }),
       stopWatch: mailbox.stopWatch(),
       signal: (signal) =>

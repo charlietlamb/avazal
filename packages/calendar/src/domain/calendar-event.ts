@@ -14,7 +14,6 @@ export const GoogleEvent = Schema.Struct({
   etag: Schema.optional(Schema.String),
   summary: Schema.optional(Schema.String),
   description: Schema.optional(Schema.String),
-  updated: Schema.optional(Schema.String),
   start: Schema.optional(GoogleEventTime),
   end: Schema.optional(GoogleEventTime),
   transparency: Schema.optional(Schema.String),
@@ -62,14 +61,12 @@ export interface CalendarEvent {
   readonly attendees: readonly Attendee[];
   readonly availability: Availability;
   readonly description: string | null;
-  readonly etag: string | null;
   readonly googleId: string;
   readonly kind: EventKind;
   readonly meetingLink: string | null;
   readonly organizer: string | null;
   readonly private: boolean;
   readonly recurringEventId: string | null;
-  readonly remoteUpdatedAt: Date | null;
   readonly status: EventStatus;
   readonly time: EventTime;
   readonly title: string;
@@ -132,7 +129,6 @@ export const changeOf = (
     _tag: "Upsert",
     event: {
       googleId: event.id,
-      etag: event.etag ?? null,
       status: event.status === "tentative" ? "tentative" : "confirmed",
       title: event.summary ?? "",
       description: event.description?.trim() || null,
@@ -143,8 +139,6 @@ export const changeOf = (
       private: PRIVATE.has(event.visibility ?? ""),
       recurringEventId: event.recurringEventId ?? null,
       meetingLink: meetingLinkOf(event),
-      remoteUpdatedAt:
-        event.updated === undefined ? null : new Date(event.updated),
       attendees: attendeesOf(event),
     },
   };

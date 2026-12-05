@@ -123,9 +123,7 @@ const install = (slug: string, organizationId: string) =>
       db.insert(githubInstallation).values({
         id: `inst_${slug}`,
         organizationId,
-        githubOwnerId: "1",
         repositoryIds: ["42"],
-        boundAt: new Date(),
       })
     )
   );

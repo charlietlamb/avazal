@@ -1,5 +1,6 @@
 {
   "0006_link_pairs": "Drops and re-adds edges_range_check with a wider condition; applied before any ledger revision was deployed.",
   "0007_intake": "Adds NOT NULL columns without defaults; applied before any ledger revision was deployed, so no old code writes these tables.",
-  "0015_drop_retired_at": "Contract step after #1366: drops sources.retired_at and its check. The previous revision (#1366) never reads or writes the column and queries sources only through raw SQL without it."
+  "0015_drop_retired_at": "Contract step after #1366: drops sources.retired_at and its check. The previous revision (#1366) never reads or writes the column and queries sources only through raw SQL without it.",
+  "0019_drop_slack_home_users": "Drops slack_home_users, left behind when the Ledger Slack App Home was removed. No deployed revision reads or writes it."
 }

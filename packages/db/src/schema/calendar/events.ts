@@ -31,7 +31,6 @@ export const calendarEvent = pgTable(
     accountId: text("account_id").notNull(),
     calendarId: text("calendar_id").notNull(),
     googleId: text("google_id").notNull(),
-    etag: text("etag"),
     timeKind: text("time_kind").$type<TimeKind>().notNull(),
     startsAt: instant("starts_at"),
     endsAt: instant("ends_at"),
@@ -48,7 +47,6 @@ export const calendarEvent = pgTable(
     recurringEventId: text("recurring_event_id"),
     meetingLink: sealed("meeting_link"),
     description: sealed("description"),
-    remoteUpdatedAt: instant("remote_updated_at"),
   },
   (table) => [
     foreignKey({

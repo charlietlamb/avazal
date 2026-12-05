@@ -115,7 +115,6 @@ export const makeOperationRepository = (db: DocumentDatabase) => ({
           baseRevisionId: draft.baseRevisionId,
           draftGeneration: generation,
           bodyWrite,
-          createdAt: now,
           updatedAt: now,
         })
         .returning();

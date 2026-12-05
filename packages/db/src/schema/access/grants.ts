@@ -46,9 +46,6 @@ export const accessGrant = pgTable(
     grantedBy: text("granted_by").references(() => user.id, {
       onDelete: "set null",
     }),
-    cardWorkspaceId: text("card_workspace_id"),
-    cardChannelId: text("card_channel_id"),
-    cardTs: text("card_ts"),
     createdAt: instant("created_at").notNull(),
     revokedAt: instant("revoked_at"),
   },

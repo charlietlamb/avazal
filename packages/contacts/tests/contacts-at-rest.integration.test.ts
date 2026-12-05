@@ -16,11 +16,7 @@ import {
   ContactSearch,
   ContactSearchLive,
 } from "../src/services/contact-search";
-import {
-  insertCalendars,
-  insertEvents,
-  insertPeopleProfiles,
-} from "./sealed-seed";
+import { insertCalendars, insertEvents } from "./sealed-seed";
 import {
   contactsOf,
   hoursAgo,
@@ -51,7 +47,6 @@ const TABLES = [
   "contacts",
   "contact_emails",
   "contact_interactions",
-  "people_profiles",
   "calendar_calendars",
   "calendar_events",
 ];
@@ -133,20 +128,6 @@ it.live(Harness, 60_000)("contacts at rest", (it) => {
             organizer: canary("-organizer@fund.example"),
             meetingLink: `https://meet.example/${canary("link")}`,
             private: false,
-          },
-        ]);
-        yield* insertPeopleProfiles([
-          {
-            accountId: box.accountId,
-            organizationId: box.organizationId,
-            userId: box.userId,
-            resourceName: "people/c1",
-            emails: [ADDRESS],
-            name: NAME,
-            photoUrl: `https://photos.example/${canary("photo")}.png`,
-            company: canary("company"),
-            title: canary("jobtitle"),
-            updatedAt: NOW,
           },
         ]);
         const projection = yield* ContactProjection;

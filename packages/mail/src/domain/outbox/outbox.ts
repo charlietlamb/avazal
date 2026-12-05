@@ -24,7 +24,6 @@ export const OutboxEntry = Schema.Struct({
   claimedAt: Schema.NullOr(Schema.DateFromSelf),
   lastError: Schema.NullOr(SendFailure),
   providerMessageId: Schema.NullOr(Schema.String),
-  providerThreadId: Schema.NullOr(Schema.String),
   settledAt: Schema.NullOr(Schema.DateFromSelf),
   createdAt: Schema.DateFromSelf,
   updatedAt: Schema.DateFromSelf,

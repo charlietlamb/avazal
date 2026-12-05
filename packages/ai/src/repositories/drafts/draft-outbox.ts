@@ -112,7 +112,6 @@ export const completeDraftSend = (
       .set({
         status: cells.status,
         statusTag: status._tag,
-        updatedAt: ref.now,
       })
       .where(unsent(ref))
       .returning({ id: mailDraft.id });
@@ -131,7 +130,7 @@ export const releaseDraftOutbox = (db: Db, ref: DraftOutboxRef) =>
     await lockAccount(tx, ref.accountId);
     const [draft] = await tx
       .update(mailDraft)
-      .set({ outboxId: null, updatedAt: ref.now })
+      .set({ outboxId: null })
       .where(linked(ref))
       .returning(eventColumns);
     if (draft) {

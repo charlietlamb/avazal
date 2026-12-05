@@ -159,7 +159,6 @@ export const makeOutboxTransitions = Effect.gen(function* () {
         {
           claimedAt: null,
           providerMessageId: sent.providerMessageId,
-          providerThreadId: sent.providerThreadId,
         },
         now
       ).pipe(Effect.annotateLogs({ outboxId: lease.id })),

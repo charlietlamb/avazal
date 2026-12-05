@@ -107,9 +107,7 @@ const memberIn = (slug: string, installation: string, repositoryId: number) =>
       db.insert(githubInstallation).values({
         id: installation,
         organizationId: owner.organizationId,
-        githubOwnerId: `owner-${slug}`,
         repositoryIds: [String(repositoryId)],
-        boundAt: new Date(),
       })
     );
     const [profile] = yield* Effect.promise(() =>

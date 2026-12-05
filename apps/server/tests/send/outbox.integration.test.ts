@@ -264,7 +264,6 @@ it.live(ServicesHarness, 90_000)("Outbox against gmail-fake", (it) => {
           lastError: row?.lastError,
           claimedAt: row?.claimedAt,
           providerMessageId: row?.providerMessageId,
-          providerThreadId: row?.providerThreadId,
           settled: row?.settledAt instanceof Date,
         }).toEqual({
           status: "sent",
@@ -272,7 +271,6 @@ it.live(ServicesHarness, 90_000)("Outbox against gmail-fake", (it) => {
           lastError: null,
           claimedAt: null,
           providerMessageId: delivered[0]?.id,
-          providerThreadId: delivered[0]?.threadId,
           settled: true,
         });
         expect(yield* callsSince(callsBefore)).toEqual([

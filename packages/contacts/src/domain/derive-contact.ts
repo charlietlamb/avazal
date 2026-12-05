@@ -1,5 +1,5 @@
 import type { Interaction } from "@avazal/schema/contacts/contacts";
-import { eligibility } from "./eligibility";
+import { eligible } from "./eligibility";
 import { companyFromDomain, projectContact } from "./project-contact";
 
 export interface ObservedInteraction {
@@ -14,12 +14,12 @@ export const hasEvidence = (history: readonly ObservedInteraction[]) =>
       interaction._tag === "EmailSent" || interaction._tag === "Met"
   );
 
-const candidate = (
+export const isEligible = (
   address: string,
   history: readonly ObservedInteraction[],
   ownerAddresses: readonly string[]
 ) =>
-  eligibility({
+  eligible({
     address,
     ownerAddresses,
     wroteTo: history.some((entry) => entry.interaction._tag === "EmailSent"),
@@ -27,20 +27,12 @@ const candidate = (
     bulk: history.some((entry) => entry.bulk),
   });
 
-export const isEligible = (
-  address: string,
-  history: readonly ObservedInteraction[],
-  ownerAddresses: readonly string[]
-) => candidate(address, history, ownerAddresses)._tag === "Eligible";
-
 export const deriveContact = (
   addresses: readonly string[],
   history: readonly ObservedInteraction[],
-  ownerAddresses: readonly string[],
   now: Date
 ) => {
   const primary = addresses[0] ?? "";
-  const decided = candidate(primary, history, ownerAddresses);
   return {
     ...projectContact(
       history.map((entry) => entry.interaction),
@@ -48,6 +40,5 @@ export const deriveContact = (
     ),
     name: history.findLast((entry) => entry.displayName)?.displayName ?? null,
     company: companyFromDomain(primary),
-    internal: decided._tag === "Eligible" && decided.internal,
   };
 };

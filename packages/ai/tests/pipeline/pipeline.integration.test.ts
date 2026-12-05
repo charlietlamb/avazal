@@ -81,9 +81,6 @@ it.live(pipelineHarness(ReadyMessagesLive), 60_000)(
             {
               tab: "needs_reply",
               source: "jev",
-              fromPerson: 0.875,
-              needsReply: 0.75,
-              model: "jev-memory",
             },
           ]);
           expect(jev.calls().length).toBe(1);

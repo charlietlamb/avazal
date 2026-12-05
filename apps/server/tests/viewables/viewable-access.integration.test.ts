@@ -58,8 +58,6 @@ const ownedArtifact = (owner: Member, slug: string) =>
       runId: run.id,
       ownerId: owner.userId,
       visibility: "private",
-      conversationId: null,
-      threadRootId: null,
       kind: "report",
       title: TITLE,
       items: [{ name: "report.md", mimeType: "text/markdown", size: 10 }],

@@ -228,15 +228,7 @@ it.live(ApiHarness, 90_000)("linear api", (it) => {
         };
         const pendingId = randomUUID();
         yield* Effect.promise(() =>
-          db.insert(linearDelivery).values({
-            id: pendingId,
-            linearOrganizationId: fake.workspace.id,
-            type: "Issue",
-            action: "update",
-            entityId: closed.issueId,
-            issueId: closed.issueId,
-            receivedAt: new Date(),
-          })
+          db.insert(linearDelivery).values({ id: pendingId })
         );
         yield* complete(
           completedHeaders["linear-delivery"],

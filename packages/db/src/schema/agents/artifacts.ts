@@ -26,8 +26,6 @@ export const agentArtifact = pgTable(
       .$type<ArtifactVisibility>()
       .notNull()
       .default("org"),
-    conversationId: text("conversation_id"),
-    threadRootId: text("thread_root_id"),
     kind: text("kind").$type<ArtifactKind>().notNull(),
     title: sealed("title").notNull(),
     items: sealed("items").notNull(),

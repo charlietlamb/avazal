@@ -86,7 +86,6 @@ const seed = (slug: string) =>
         id: ids.contact,
         organizationId,
         userId: owner.userId,
-        createdAt: at,
         updatedAt: at,
       });
       await db.insert(calendarCalendar).values({

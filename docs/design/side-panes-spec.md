@@ -69,7 +69,6 @@ After a PR is selected and observed open, only GitHub's confirmation of that exa
 | Selected pull request | Development projection | `PUT /v1/work/items/:id/development/pull` |
 | Completion pending, completed, needs attention and Undo | Completion section of the work detail returns the Slack checkbox and the latest authorized operation separately | `PUT /v1/work/items/:id/completion` submits an explicit completion, reopen or repair intention |
 | Organization automatic dispatch | Completion read includes the current setting | Owners and admins can set it using `PUT /v1/work/completion/automatic`; defaults off and does not block manual repair |
-| Jev suggestion | Verified open PR from a relevant run; explicit request | `POST /v1/work/items/:id/development/suggestion`, `PUT /v1/work/items/:id/development/suggestion` to confirm or dismiss |
 | Signed GitHub delivery | — | `POST /webhooks/github/events`; refreshes the scoped development projection |
 
 Gaps: review-readiness details and live GitHub App verification.

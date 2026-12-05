@@ -50,7 +50,6 @@ const seedReadyDraft = (accountId: MailAccountId) =>
       accountId,
       id: DraftId.make("mdrf_compose_seed"),
       messageId: message.id,
-      model: "scripted",
       now: new Date(),
       organizationId: message.organizationId,
       requestedAt: undefined,

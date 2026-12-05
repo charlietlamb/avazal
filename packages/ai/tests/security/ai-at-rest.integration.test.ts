@@ -95,7 +95,6 @@ it.live(ClassifyHarness, 60_000)("ai rows at rest", (it) => {
         organizationId: owner.organizationId,
         threadId,
         messageId,
-        model: "test",
         now: NOW,
         requestedAt: undefined,
         status: {
@@ -115,23 +114,19 @@ it.live(ClassifyHarness, 60_000)("ai rows at rest", (it) => {
         organizationId: owner.organizationId,
         threadId,
       };
-      yield* drafts.saveEdit(
-        ref,
-        {
-          body: canary("editedbody"),
-          attachments: [
-            {
-              key: Schema.decodeSync(AttachmentKey)(
-                `org/${owner.organizationId}/att_rest`
-              ),
-              filename: canary("file.pdf"),
-              contentType: "application/pdf",
-              size: 10,
-            },
-          ],
-        },
-        NOW
-      );
+      yield* drafts.saveEdit(ref, {
+        body: canary("editedbody"),
+        attachments: [
+          {
+            key: Schema.decodeSync(AttachmentKey)(
+              `org/${owner.organizationId}/att_rest`
+            ),
+            filename: canary("file.pdf"),
+            contentType: "application/pdf",
+            size: 10,
+          },
+        ],
+      });
       yield* drafts.writeAcceptance({
         draft: ref,
         now: NOW,

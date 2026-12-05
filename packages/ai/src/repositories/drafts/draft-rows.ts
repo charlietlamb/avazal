@@ -45,7 +45,6 @@ export interface GeneratedWrite {
   readonly accountId: MailAccountId;
   readonly id: DraftId;
   readonly messageId: string;
-  readonly model: string;
   readonly now: Date;
   readonly organizationId: string;
   readonly proposedSlots?: ProposedSlots | null;
@@ -134,7 +133,7 @@ const lockedDraft = async (
 const keepOpenDraft = async (tx: Tx, existing: StoredDraft, now: Date) => {
   await tx
     .update(mailDraft)
-    .set({ regenerationFailedAt: now, updatedAt: now })
+    .set({ regenerationFailedAt: now })
     .where(eq(mailDraft.id, existing.id));
   await appendDraftEvent(tx, existing, "draft.changed", now);
 };
@@ -178,10 +177,8 @@ export const writeGenerated = (
       editedBody: cells.editedBody,
       recipients: cells.recipients,
       proposedSlots: cells.proposedSlots,
-      model: write.model,
       generatedAt: write.now,
       regenerationFailedAt: null,
-      updatedAt: write.now,
     };
     if (existing) {
       await tx
@@ -200,7 +197,6 @@ export const writeGenerated = (
         organizationId: write.organizationId,
         accountId: write.accountId,
         threadId: write.threadId,
-        createdAt: write.now,
         attachments: cells.attachments,
         acceptance: cells.acceptance,
         ...values,
@@ -234,7 +230,7 @@ export const writeAcceptance = (
         await lockAccount(tx, write.draft.accountId);
         const updated = await tx
           .update(mailDraft)
-          .set({ acceptance: cells.acceptance, updatedAt: write.now })
+          .set({ acceptance: cells.acceptance })
           .where(eq(mailDraft.id, write.draft.id))
           .returning({ id: mailDraft.id });
         if (updated.length > 0) {

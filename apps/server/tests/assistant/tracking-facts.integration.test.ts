@@ -223,9 +223,7 @@ const pullFacts = (
       scene.db.insert(githubInstallation).values({
         id: installation,
         organizationId: scene.owner.organizationId,
-        githubOwnerId: "1",
         repositoryIds: [String(REPO.id)],
-        boundAt: new Date(),
       })
     );
     yield* track(scene, {

@@ -24,15 +24,14 @@ export const readStoredPreferences = (db: Db, userId: string) =>
 export const writePreferences = (
   db: Db,
   userId: string,
-  preferences: SchedulingPreferences,
-  now: Date
+  preferences: SchedulingPreferences
 ) =>
   db
     .insert(schedulingPreferences)
-    .values({ userId, ...preferences, createdAt: now, updatedAt: now })
+    .values({ userId, ...preferences })
     .onConflictDoUpdate({
       target: schedulingPreferences.userId,
-      set: { ...preferences, updatedAt: now },
+      set: preferences,
     });
 
 export const writeSignInTimeZone = (db: Db, userId: string, timeZone: string) =>

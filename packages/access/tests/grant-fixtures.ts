@@ -25,7 +25,6 @@ export const seedContact = (owner: Member, slug: string) =>
       id: `cnt_${slug}`,
       organizationId: owner.organizationId,
       userId: owner.userId,
-      createdAt: EPOCH,
       updatedAt: EPOCH,
     })
   ).pipe(Effect.as(`cnt_${slug}` as ContactId));

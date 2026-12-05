@@ -45,7 +45,6 @@ it.live(Harness, 60_000)("knownContactThreads", (it) => {
                 userId: owner,
                 threadCount: 3,
                 hidden,
-                createdAt: EPOCH,
                 updatedAt: EPOCH,
               },
             ]),

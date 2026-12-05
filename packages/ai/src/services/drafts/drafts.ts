@@ -53,9 +53,7 @@ export const DraftsLive = Layer.effect(
       edit: (session, id, edit) =>
         Effect.gen(function* () {
           const draft = yield* owned(session, id);
-          yield* ensure(
-            yield* store.saveEdit(draft, edit, yield* DateTime.nowAsDate)
-          );
+          yield* ensure(yield* store.saveEdit(draft, edit));
         }).pipe(
           Effect.withSpan("Drafts.edit"),
           Effect.annotateLogs({ draftId: id })

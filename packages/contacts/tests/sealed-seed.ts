@@ -10,7 +10,6 @@ import {
   contact,
   contactEmail,
   contactInteraction,
-  peopleProfile,
 } from "@avazal/db/schema";
 import type { Attendee } from "@avazal/schema/calendar/calendar";
 import { eq, type SQL } from "drizzle-orm";
@@ -19,7 +18,6 @@ import {
   ContactEmails,
   ContactInteractions,
   Contacts,
-  PeopleProfiles,
 } from "../src/repositories/sealing/sealed-tables";
 
 type Text = string | null;
@@ -38,17 +36,6 @@ export type ContactSeed = Omit<
 export type ContactEmailSeed = Readonly<
   Record<"address" | "contactId" | "organizationId" | "userId", string>
 >;
-
-export type PeopleProfileSeed = Omit<
-  typeof peopleProfile.$inferInsert,
-  "company" | "emails" | "name" | "photoUrl" | "searchTerms" | "title"
-> & {
-  readonly company: Text;
-  readonly emails: readonly string[];
-  readonly name: Text;
-  readonly photoUrl: Text;
-  readonly title: Text;
-};
 
 export type InteractionSeed = Omit<
   typeof contactInteraction.$inferInsert,
@@ -93,13 +80,6 @@ export const insertContactEmails = (rows: readonly ContactEmailSeed[]) =>
   sealedInsert((db, sealed) =>
     Effect.flatMap(sealed.seal(ContactEmails, rows), (values) =>
       Effect.promise(() => db.insert(contactEmail).values(values))
-    )
-  );
-
-export const insertPeopleProfiles = (rows: readonly PeopleProfileSeed[]) =>
-  sealedInsert((db, sealed) =>
-    Effect.flatMap(sealed.seal(PeopleProfiles, rows), (values) =>
-      Effect.promise(() => db.insert(peopleProfile).values(values))
     )
   );
 

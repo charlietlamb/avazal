@@ -22,7 +22,6 @@ export const workDevelopment = pgTable(
     installationId: text("installation_id").notNull(),
     repositoryId: text("repository_id").notNull(),
     conversationId: text("conversation_id").$type<ConversationId>().notNull(),
-    linkedByUserId: text("linked_by_user_id").notNull(),
     revision: integer("revision").notNull(),
     linkedAt: instant("linked_at").notNull().defaultNow(),
     observedAt: instant("observed_at").notNull(),

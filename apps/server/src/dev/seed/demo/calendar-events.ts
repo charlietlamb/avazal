@@ -70,7 +70,6 @@ const timed = (date: LocalDate, meeting: Meeting): Slot => {
     calendar: meeting.calendar ?? PRIMARY_CALENDAR,
     event: {
       googleId: `demo-${meeting.key}-${localDateKey(date)}`,
-      etag: null,
       status: "confirmed",
       title: meeting.title,
       description: meeting.description ?? null,
@@ -86,7 +85,6 @@ const timed = (date: LocalDate, meeting: Meeting): Slot => {
       private: false,
       recurringEventId: meeting.recurring ?? null,
       meetingLink: meeting.link ?? null,
-      remoteUpdatedAt: null,
       attendees: guests.length === 0 ? [] : attendees,
     },
   };
@@ -103,7 +101,6 @@ const allDay = (
   calendar,
   event: {
     googleId: `demo-${key}-${localDateKey(start)}`,
-    etag: null,
     status: "confirmed",
     title,
     description: null,
@@ -118,7 +115,6 @@ const allDay = (
     private: false,
     recurringEventId: null,
     meetingLink: null,
-    remoteUpdatedAt: null,
     attendees: [],
   },
 });
