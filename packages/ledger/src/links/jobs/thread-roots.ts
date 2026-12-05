@@ -29,7 +29,7 @@ const least = (subjects: readonly string[]) =>
 
 const rootFinder = (
   steps: ReadonlyMap<string, Step>,
-  siblings: ReadonlyMap<string, readonly string[]>
+  leastSibling: ReadonlyMap<string, string>
 ) => {
   const memo = new Map<string, string>();
   return (start: string) => {
@@ -51,7 +51,7 @@ const rootFinder = (
         root = memo.get(node);
       } else {
         root = step?.dangling
-          ? least(siblings.get(step.dangling) ?? [node])
+          ? (leastSibling.get(step.dangling) ?? node)
           : node;
       }
     }
@@ -85,7 +85,10 @@ export const resolveRoots = (
       }
     }
   }
-  const rootFor = rootFinder(steps, siblings);
+  const rootFor = rootFinder(
+    steps,
+    new Map([...siblings].map(([dangling, group]) => [dangling, least(group)]))
+  );
   const rootOf = new Map(
     subjects
       .filter((subject) => steps.has(subject))

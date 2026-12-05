@@ -95,22 +95,20 @@ export const threadRows = async (
   return rowsOf(ThreadRow)(rows);
 };
 
-export const lockedForMarks = <A>(
-  db: LedgerDb,
-  orgId: string,
-  run: (tx: LedgerTx) => Promise<A>
-) =>
-  db.transaction(async (tx) => {
-    await tx.execute(
-      sql`select pg_advisory_xact_lock(hashtext(${`ledger.link_jobs:${orgId}`}))`
-    );
-    await tx.execute(sql`set local jit = off`);
-    await tx.execute(sql`set local statement_timeout = '30s'`);
-    return run(tx);
-  });
-
 const ofJobs = (write: JobWrite, roots: readonly string[]) =>
   sql`org_id = ${write.orgId} and linker_version = ${write.linkerVersion} and root = any(${textArray(roots)})`;
+
+export const stillLeased = async (
+  db: LedgerDb,
+  job: LinkJob,
+  token: string
+) => {
+  const { rows } = await db.execute(sql`
+    select 1 from ledger.link_jobs
+    where org_id = ${job.orgId} and root = ${job.root} and linker_version = ${job.linkerVersion}
+      and state = 'leased' and lease_token = ${token}`);
+  return rows.length > 0;
+};
 
 const upsertJobs = (
   tx: LedgerTx,

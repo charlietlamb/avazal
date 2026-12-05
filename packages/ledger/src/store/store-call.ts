@@ -1,9 +1,10 @@
 import type { SQL } from "drizzle-orm";
-import { Effect, Option, Predicate, Schema } from "effect";
+import { Effect, Option, Predicate, Schedule, Schema } from "effect";
 import { StoreUnavailable } from "../schema/errors";
 import type { LedgerDb } from "./ledger-db";
 
 const STATEMENT_TIMEOUT = "57014";
+const CONFLICTS = new Set(["40001", "40P01"]);
 
 const fieldOf = (error: unknown, field: "code" | "cause" | "error") =>
   typeof error === "object" && error !== null
@@ -37,6 +38,13 @@ export const unavailable = <A, E, R>(call: Effect.Effect<A, E, R>) =>
         new StoreUnavailable({ hint: "The ledger store failed; retry shortly" })
     )
   );
+
+export const retryConflicts = <A, E, R>(call: Effect.Effect<A, E, R>) =>
+  Effect.retry(call, {
+    while: (failure) => CONFLICTS.has(codeOf(failure) ?? ""),
+    schedule: Schedule.jittered(Schedule.exponential("10 millis")),
+    times: 5,
+  });
 
 export const storeCall = <A>(run: () => Promise<A>) =>
   unavailable(Effect.tryPromise(run));

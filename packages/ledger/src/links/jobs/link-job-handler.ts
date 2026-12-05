@@ -7,7 +7,10 @@ export class LinkJobHandler extends Context.Tag(
 )<
   LinkJobHandler,
   {
-    readonly handle: (job: LinkJob) => Effect.Effect<Settled, StoreUnavailable>;
+    readonly handle: (
+      job: LinkJob,
+      leaseToken: string
+    ) => Effect.Effect<Settled, StoreUnavailable>;
   }
 >() {}
 
