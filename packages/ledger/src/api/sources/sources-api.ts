@@ -1,5 +1,7 @@
 import { HttpApiGroup } from "@effect/platform";
 import {
+  GithubAppActive,
+  GithubManualRetired,
   MappingUnsupported,
   SourceNotFound,
   SourceQuotaReached,
@@ -57,6 +59,7 @@ export class SourcesApi extends HttpApiGroup.make("sources")
       .addError(SourceQuotaReached)
       .addError(SourceNotFound)
       .addError(MappingUnsupported)
+      .addError(GithubAppActive)
   )
   .add(
     reading(
@@ -82,12 +85,14 @@ export class SourcesApi extends HttpApiGroup.make("sources")
     managing(
       "update",
       "Update a source",
-      "Renames a source, turns it on or off, or changes its mapping."
+      "Renames a source, turns it on or off, or changes its mapping. Permanently retires a manual GitHub webhook without hiding its history."
     )
       .setPayload(UpdateSource)
       .addSuccess(SourceView)
       .addError(SourceNotFound)
       .addError(MappingUnsupported)
+      .addError(GithubAppActive)
+      .addError(GithubManualRetired)
   )
   .add(
     managing(

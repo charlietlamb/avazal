@@ -7,6 +7,7 @@ import {
   TrackingFacts,
 } from "@avazal/ai/services/tracking/reply-facts";
 import { DraftFailed } from "@avazal/ambient/ports/tracking-reply";
+import { githubAppConfig } from "@avazal/config/github-app";
 import { Database } from "@avazal/db/client";
 import { chatTracking, member, user } from "@avazal/db/schema";
 import { LinearProvider } from "@avazal/linear/linear-provider";
@@ -15,7 +16,6 @@ import type { TrackingView } from "@avazal/schema/assistant/tracking";
 import { LinearIssueKey } from "@avazal/schema/linear/linear";
 import { and, eq } from "drizzle-orm";
 import { Array as Arr, Effect, Layer, Option, Schema } from "effect";
-import { githubApiOrigin, githubAppConfig } from "../routes/github-app";
 import { githubDevelopmentIdentity } from "../routes/github-development-identity";
 import { readGithubPullText } from "../routes/github-development-provider";
 import { workDevelopmentStore } from "../routes/work-development-store";
@@ -31,7 +31,6 @@ export const TrackingFactsLive = Layer.effect(
     const connections = yield* LinearConnections;
     const linear = yield* LinearProvider;
     const app = yield* githubAppConfig;
-    const origin = yield* githubApiOrigin;
     const developments = workDevelopmentStore(db);
     const messages = yield* TrackingMessages;
 
@@ -60,7 +59,7 @@ export const TrackingFactsLive = Layer.effect(
         const grants = yield* developments.listGrants(organizationId);
         const pull = yield* readGithubPullText(
           app.value,
-          origin,
+          app.value.apiOrigin,
           grants,
           identity
         ).pipe(Effect.orElseFail(draftFailed("pull request is unreadable")));

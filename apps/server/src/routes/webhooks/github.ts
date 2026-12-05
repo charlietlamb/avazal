@@ -2,7 +2,10 @@ import {
   type LinkedPullRequest,
   SessionLinks,
 } from "@avazal/agents/services/session-links";
-import { optionalRedacted } from "@avazal/config";
+import {
+  githubAppConfig,
+  githubWebhookSecret,
+} from "@avazal/config/github-app";
 import { Database } from "@avazal/db/client";
 import { githubDelivery, githubInstallation } from "@avazal/db/schema";
 import { JobQueue } from "@avazal/jobs";
@@ -20,7 +23,6 @@ import {
   githubDeliveryEnqueuer,
   githubMatchEnqueuer,
 } from "../../worker/github-jobs";
-import { githubAppConfig } from "../github-app";
 import { githubDeliveryFacts, githubSignatureMatches } from "./github-delivery";
 import { githubTriggerEvent } from "./github-trigger-event";
 import { readBody } from "./signed-body";
@@ -85,7 +87,7 @@ export const GithubWebhooksApiLive = HttpApiBuilder.group(
             Effect.logError("linked pull request not reported", cause)
           )
         );
-      const secret = yield* optionalRedacted("GITHUB_WEBHOOK_SECRET");
+      const secret = yield* githubWebhookSecret;
       const appSlug = Option.map(yield* githubAppConfig, ({ slug }) => slug);
       return handlers.handle("events", () =>
         Effect.gen(function* () {

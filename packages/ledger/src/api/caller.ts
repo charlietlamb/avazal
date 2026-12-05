@@ -12,6 +12,7 @@ export const CallerShape = Schema.Struct({
   person: PersonId,
   role: Role,
   credential: Credential,
+  sessionId: Schema.optional(Schema.String),
   scopes: Schema.Array(LedgerScope),
 });
 export type CallerShape = typeof CallerShape.Type;

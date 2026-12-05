@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { SourcesPage } from "@/ledger/features/sources/sources-page";
 import { validateSourcesSearch } from "@/ledger/features/sources/sources-search";
+import { githubStatusOptions } from "@/ledger/queries/github-queries";
 import {
   sourceCatalogOptions,
   sourcesOptions,
@@ -14,6 +15,7 @@ export const Route = createFileRoute("/_dashboard/sources/")({
     Promise.all([
       queryClient.ensureQueryData(sourcesOptions()),
       queryClient.ensureQueryData(sourceCatalogOptions()),
+      queryClient.prefetchQuery(githubStatusOptions()),
     ]),
   component: SourcesPage,
 });

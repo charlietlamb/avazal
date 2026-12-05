@@ -1,6 +1,7 @@
 import { AuthConfig } from "@avazal/auth/config";
 import { Connections } from "@avazal/auth/connections/connections";
 import { GITHUB_CONNECT_PROVIDER_ID } from "@avazal/auth/connections/github-provider";
+import { githubAppConfig } from "@avazal/config/github-app";
 import { Database } from "@avazal/db/client";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import { CurrentMember } from "@avazal/schema/principal";
@@ -8,11 +9,7 @@ import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Clock, Effect, Option } from "effect";
 import { connectionActor, noStoreRedirect, now } from "./connection-actor";
-import {
-  githubApiOrigin,
-  githubAppConfig,
-  verifyGithubInstallation,
-} from "./github-app";
+import { verifyGithubInstallation } from "./github-app";
 import { githubCandidates, githubRepositories } from "./github-candidates";
 import { githubInstallStore } from "./github-install-store";
 import { workDevelopmentStore } from "./work-development-store";
@@ -29,7 +26,6 @@ export const GithubWorkApiLive = HttpApiBuilder.group(
       const developments = workDevelopmentStore(db);
       const authConfig = yield* AuthConfig;
       const app = yield* githubAppConfig;
-      const githubOrigin = yield* githubApiOrigin;
       const connections = yield* Connections;
       const configured =
         Option.isSome(app) && authConfig.githubConnect !== undefined;
@@ -63,7 +59,7 @@ export const GithubWorkApiLive = HttpApiBuilder.group(
             }
             return yield* githubCandidates(
               app.value,
-              githubOrigin,
+              app.value.apiOrigin,
               yield* developments.listGrants(organizationId)
             );
           }).pipe(Effect.withSpan("GitHubWork.candidates"))
@@ -76,7 +72,7 @@ export const GithubWorkApiLive = HttpApiBuilder.group(
             }
             return yield* githubRepositories(
               app.value,
-              githubOrigin,
+              app.value.apiOrigin,
               yield* developments.listGrants(organizationId)
             );
           }).pipe(Effect.withSpan("GitHubWork.repositories"))
@@ -148,7 +144,7 @@ export const GithubWorkApiLive = HttpApiBuilder.group(
                 config,
                 installationId,
                 token,
-                githubOrigin
+                config.apiOrigin
               );
               const result = yield* store.bind(
                 who,

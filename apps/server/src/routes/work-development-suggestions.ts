@@ -1,5 +1,6 @@
 import { RunStore } from "@avazal/agents/repositories/run-store";
 import { Jev, suggestDevelopmentCandidate } from "@avazal/ai/services/jev/jev";
+import { githubAppConfig } from "@avazal/config/github-app";
 import type { Database } from "@avazal/db/client";
 import type { ConversationId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
@@ -7,7 +8,6 @@ import type { WorkItemId } from "@avazal/schema/tasks/work";
 import type { WorkPull } from "@avazal/schema/tasks/work-development";
 import { HttpApiError } from "@effect/platform";
 import { Clock, Effect, Option } from "effect";
-import { githubApiOrigin, githubAppConfig } from "./github-app";
 import { githubDevelopmentIdentity } from "./github-development-identity";
 import { resolveGithubDevelopment } from "./github-development-provider";
 import { workDevelopmentStore } from "./work-development-store";
@@ -38,7 +38,6 @@ export const makeWorkDevelopmentSuggestions = (db: typeof Database.Service) =>
     const runs = yield* RunStore;
     const jev = yield* Jev;
     const app = yield* githubAppConfig;
-    const origin = yield* githubApiOrigin;
     const developments = workDevelopmentStore(db);
     const suggestions = workDevelopmentSuggestionStore(db);
     const scopeOf = ({ member, workItemId }: Context) =>
@@ -64,7 +63,7 @@ export const makeWorkDevelopmentSuggestions = (db: typeof Database.Service) =>
         }
         const result = yield* resolveGithubDevelopment(
           app.value,
-          origin,
+          app.value.apiOrigin,
           grants,
           identity,
           repositoryId

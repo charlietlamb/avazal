@@ -62,6 +62,7 @@ const viewOf =
       fields: fieldsOf(source.mapping),
     },
     enabled: source.enabled,
+    ...(source.retired ? { retired: true as const } : {}),
     mapping: source.mapping,
     ...lastEventOf(lastEvents.get(source.id)),
   });
@@ -76,7 +77,7 @@ export const makeSourceViews = Effect.gen(function* () {
       const lastEvents = yield* store.lastEvents(
         orgId,
         sources
-          .filter((source) => sourceStatus(source) === "live")
+          .filter((source) => source.retired || sourceStatus(source) === "live")
           .map(({ id }) => id)
       );
       const members = new Map(items.map((member) => [member.personId, member]));

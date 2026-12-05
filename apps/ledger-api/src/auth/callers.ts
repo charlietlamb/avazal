@@ -23,6 +23,7 @@ interface Claim {
   readonly credential: Credential;
   readonly granted: readonly string[] | "held";
   readonly orgId: string;
+  readonly sessionId?: string;
   readonly userId: string;
 }
 
@@ -91,6 +92,7 @@ export const CallersLive = Layer.effect(
           Option.fromNullable(row?.orgId),
           (orgId): Claim => ({
             credential: "session",
+            sessionId: found.session.id,
             granted: "held",
             orgId,
             userId: found.user.id,
@@ -123,6 +125,7 @@ export const CallersLive = Layer.effect(
             person: personOf(claim.userId),
             role,
             credential: claim.credential,
+            sessionId: claim.sessionId,
             scopes: scopes.filter(isScope),
           };
         }),

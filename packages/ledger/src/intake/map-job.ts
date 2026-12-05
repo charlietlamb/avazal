@@ -10,6 +10,7 @@ import {
   Schema,
 } from "effect";
 import type { StoreUnavailable } from "../schema/errors";
+import { GITHUB_APP_KIND } from "../sources/github/install/github-connections";
 import { SourceAdapters } from "../sources/source-adapters";
 import { SourceKind } from "../sources/source-kind";
 import { EventStore } from "../store/event-store";
@@ -40,7 +41,7 @@ export const MapJobLive = Layer.effect(
     const rate = yield* IntakeRate;
 
     const process = (claimed: Claimed) =>
-      store.source(claimed.row.org_id, claimed.row.source_id).pipe(
+      store.source(claimed.row.org_id, claimed.row.source_id, true).pipe(
         Effect.flatMap(
           Option.match({
             onNone: () =>
@@ -49,11 +50,13 @@ export const MapJobLive = Layer.effect(
                 reason: "source_disabled" as const,
                 eventIds: [],
               }),
-            onSome: (source) =>
-              isKind(source.kind)
+            onSome: (source) => {
+              const kind =
+                source.kind === GITHUB_APP_KIND ? "github" : source.kind;
+              return isKind(kind)
                 ? mapDelivery(
                     {
-                      adapter: adapters[source.kind],
+                      adapter: adapters[kind],
                       events,
                       rate,
                       source,
@@ -65,7 +68,8 @@ export const MapJobLive = Layer.effect(
                     state: "failed" as const,
                     reason: "mapping" as const,
                     eventIds: [],
-                  }),
+                  });
+            },
           })
         ),
         Effect.flatMap((finished) => store.finish(claimed, finished)),

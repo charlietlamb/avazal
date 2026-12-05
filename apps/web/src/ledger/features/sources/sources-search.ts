@@ -6,6 +6,15 @@ const fields = {
   status: Schema.Literal("live", "disconnected", "waiting"),
   view: Schema.Literal("list", "grid"),
   add: Schema.Boolean,
+  github: Schema.Literal(
+    "connected",
+    "approval",
+    "cancelled",
+    "failed",
+    "manual",
+    "conflict",
+    "owner"
+  ),
 };
 
 export const validateSourcesSearch = searchParams(fields);

@@ -126,7 +126,7 @@ export const SlackOAuthLive = Layer.effect(
               secrets: [],
             }),
             (sourceId) => installs.save(orgId, sourceId, install)
-          );
+          ).pipe(Effect.catchTag("GithubAppActive", Effect.die));
           if (Option.isNone(owner)) {
             return { orgId, sourceId: yield* fresh, reinstall: false };
           }

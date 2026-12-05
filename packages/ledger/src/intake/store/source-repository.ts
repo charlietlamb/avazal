@@ -3,6 +3,10 @@ import { Cipher } from "@avazal/crypto/sealing/cipher";
 import { sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
 import { OrganizationId } from "../../schema/ids";
+import {
+  activeGithubApp,
+  lockGithubSources,
+} from "../../sources/github/install/github-connections";
 import { SourceKind } from "../../sources/source-kind";
 import { microsOf } from "../../store/event-columns";
 import type { LedgerDb, LedgerReader } from "../../store/ledger-db";
@@ -54,7 +58,7 @@ const RECEIVED = sql`exists(select 1 from ledger.deliveries d
 
 export const publicSource = sql`kind = any(${textArray(SourceKind.literals)})`;
 
-const SOURCE_COLUMNS = sql`ledger.sources.id, kind, name, enabled, mapping, created_by,
+const SOURCE_COLUMNS = sql`ledger.sources.id, kind, name, enabled, retired_at is not null as retired, mapping, created_by,
   ${microsOf(sql`created_at`)} as created_micros, ${RECEIVED} as received`;
 
 export const readSourceSummary = (
@@ -81,11 +85,16 @@ const recordOf = (orgId: string, row: typeof SourceRow.Type) =>
     })
   );
 
-export const readSource = (db: LedgerDb, orgId: string, sourceId: string) =>
+export const readSource = (
+  db: LedgerDb,
+  orgId: string,
+  sourceId: string,
+  includeInternal = false
+) =>
   selectOne(
     db,
     SourceRow,
-    sql`select ${SOURCE_COLUMNS}, generation, secrets from ledger.sources where org_id = ${orgId} and id = ${sourceId} and ${publicSource}`
+    sql`select ${SOURCE_COLUMNS}, generation, secrets from ledger.sources where org_id = ${orgId} and id = ${sourceId} and ${includeInternal ? sql`true` : publicSource}`
   ).pipe(
     Effect.flatMap(
       Option.match({
@@ -140,9 +149,15 @@ export const insertSource = (
     (secrets) =>
       storeCall(() =>
         db.transaction(async (tx) => {
-          await tx.execute(
-            sql`select pg_advisory_xact_lock(hashtext(${`ledger.sources:${orgId}`}))`
-          );
+          await lockGithubSources(tx, orgId);
+          if (source.kind === "github") {
+            const held = await tx.execute(
+              sql`select 1 where ${activeGithubApp(orgId)}`
+            );
+            if (held.rows.length > 0) {
+              return "github_app_active" as const;
+            }
+          }
           const { rows } = await tx.execute(sql`
             insert into ledger.sources (org_id, id, kind, name, secrets, mapping, created_by, granted_at, created_at)
             select ${orgId}, ${sourceId}, ${source.kind}, ${source.name}, ${secrets}, ${source.mapping === undefined ? null : JSON.stringify(source.mapping)}::jsonb, ${source.createdBy}, ${now}, ${now}

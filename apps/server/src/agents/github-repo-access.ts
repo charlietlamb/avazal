@@ -1,14 +1,10 @@
 import { RepoAccess } from "@avazal/agents/ports/repo-access";
+import { githubAppConfig } from "@avazal/config/github-app";
 import { Database } from "@avazal/db/client";
 import { githubInstallation } from "@avazal/db/schema";
 import { eq } from "drizzle-orm";
 import { Array as Arr, Effect, Layer, Option, Redacted, Schema } from "effect";
-import {
-  githubApiOrigin,
-  githubAppConfig,
-  githubInstallationToken,
-  githubRequest,
-} from "../routes/github-app";
+import { githubInstallationToken, githubRequest } from "../routes/github-app";
 import { GithubRepository } from "../routes/github-development-identity";
 
 const InstallationRepositories = Schema.Struct({
@@ -25,7 +21,6 @@ export const GithubRepoAccessLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const app = yield* githubAppConfig;
-    const origin = yield* githubApiOrigin;
 
     const grants = (organizationId: string) =>
       Effect.promise(() =>
@@ -52,13 +47,13 @@ export const GithubRepoAccessLive = Layer.effect(
                   const token = yield* githubInstallationToken(
                     config,
                     grant.id,
-                    origin
+                    config.apiOrigin
                   );
                   const { repositories } = yield* githubRequest(
                     "/installation/repositories?per_page=100",
                     Redacted.value(token),
                     InstallationRepositories,
-                    origin
+                    config.apiOrigin
                   );
                   return {
                     token,

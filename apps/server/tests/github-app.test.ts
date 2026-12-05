@@ -55,18 +55,48 @@ it.effect("GitHub request timeout aborts a stalled response body", () =>
   })
 );
 
-test("GitHub installation verification collects more than 1,000 repositories", async () => {
+test.each([
+  {
+    owner: { id: 27, login: "fixture-owner", type: "Organization" },
+    type: "Organization",
+    total: 1050,
+  },
+  {
+    owner: { id: 27, login: "fixture-owner", type: "User" },
+    type: "User",
+    total: 1,
+  },
+  {
+    owner: { id: 27, slug: "fixture-owner" },
+    type: "Enterprise",
+    total: 1,
+  },
+])("verifies a $type installation and collects all $total granted repositories", async ({
+  owner,
+  type,
+  total,
+}) => {
   const { privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
   const pages: number[] = [];
-  const total = 1050;
-  const respond = (input: RequestInfo | URL) => {
+  const respond = (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input));
     if (url.pathname === "/app/installations/42") {
+      expect(new Headers(init?.headers).get("authorization")).not.toBe(
+        "Bearer fixture-token"
+      );
       return Promise.resolve(
-        Response.json({ app_id: 7, account: { id: 27 }, suspended_at: null })
+        Response.json({
+          app_id: 7,
+          account: owner,
+          repository_selection: "selected",
+          suspended_at: null,
+        })
       );
     }
     expect(url.pathname).toBe("/user/installations/42/repositories");
+    expect(new Headers(init?.headers).get("authorization")).toBe(
+      "Bearer fixture-token"
+    );
     const page = Number(url.searchParams.get("page"));
     const size = Number(url.searchParams.get("per_page"));
     pages.push(page);
@@ -98,10 +128,15 @@ test("GitHub installation verification collects more than 1,000 repositories", a
       )
     );
     expect(result.githubOwnerId).toBe("27");
+    expect(result.githubOwnerLogin).toBe("fixture-owner");
+    expect(result.githubOwnerType).toBe(type);
+    expect(result.repositorySelection).toBe("selected");
     expect(result.repositoryIds).toEqual(
       Array.from({ length: total }, (_, index) => String(index + 1))
     );
-    expect(pages).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
+    expect(pages).toEqual(
+      Array.from({ length: Math.ceil(total / 100) }, (_, index) => index + 1)
+    );
   } finally {
     fetch.mockRestore();
   }

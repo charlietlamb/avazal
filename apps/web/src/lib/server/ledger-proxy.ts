@@ -47,6 +47,9 @@ const proxyTo =
 export const proxyToLedger = proxyTo(issuer);
 export const proxyToLedgerApi = proxyTo(api);
 
+export const proxyToLedgerGitHub = ({ request }: { request: Request }) =>
+  forward(issuer, request);
+
 export const ledgerProxyHandlers = {
   GET: proxyToLedger,
   POST: proxyToLedger,

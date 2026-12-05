@@ -23,9 +23,9 @@ export const effectiveEdge = (alias: string, asOfSeq: number): SQL => {
 export const appliedIdentity = (asOfSeq: number): SQL =>
   sql`i.applied and ${liveAt("i", asOfSeq)}`;
 
-const sourceEnabled = sql`exists (
+const sourceVisible = sql`exists (
   select 1 from ledger.sources s
-  where s.org_id = e.org_id and s.id = e.source_id and s.enabled
+  where s.org_id = e.org_id and s.id = e.source_id and (s.enabled or s.retired_at is not null)
 )`;
 
 const currentAt = (asOfSeq: number) => sql`exists (
@@ -45,7 +45,7 @@ const notErased = sql`not exists (
 )`;
 
 export const visible = (orgId: string, asOfSeq: number): SQL =>
-  sql`e.org_id = ${orgId} and e.seq <= ${asOfSeq} and ${sourceEnabled} and ${currentAt(asOfSeq)} and ${notErased}`;
+  sql`e.org_id = ${orgId} and e.seq <= ${asOfSeq} and ${sourceVisible} and ${currentAt(asOfSeq)} and ${notErased}`;
 
 const visibleEvent = (orgId: string, asOfSeq: number, ref: SQL) =>
   sql`exists (select 1 from ledger.events e where e.org_id = ${orgId} and e.id = ${ref} and ${visible(orgId, asOfSeq)})`;

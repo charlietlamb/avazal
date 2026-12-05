@@ -36,3 +36,15 @@ export class SourceQuotaReached extends Schema.TaggedError<SourceQuotaReached>()
   { hint: Schema.String },
   HttpApiSchema.annotations({ status: 429 })
 ) {}
+
+export class GithubAppActive extends Schema.TaggedError<GithubAppActive>()(
+  "GithubAppActive",
+  { hint: Schema.String },
+  HttpApiSchema.annotations({ status: 409 })
+) {}
+
+export class GithubManualRetired extends Schema.TaggedError<GithubManualRetired>()(
+  "GithubManualRetired",
+  { hint: Schema.String },
+  HttpApiSchema.annotations({ status: 409 })
+) {}
