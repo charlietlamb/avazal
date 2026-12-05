@@ -21,7 +21,7 @@ import {
   scopesSnippet,
 } from "./facts";
 import { operationsMentioned } from "./mentions";
-import { type Spec, specOf } from "./spec";
+import { ledgerSpecOf, type Spec, specOf } from "./spec";
 
 export const DOCS_ROOT = join(import.meta.dirname, "..");
 const GUIDES = join(DOCS_ROOT, "guides");
@@ -54,6 +54,10 @@ export const docsFiles = () => {
     {
       path: join(DOCS_ROOT, "api-reference", "openapi.json"),
       content: `${JSON.stringify(spec)}\n`,
+    },
+    {
+      path: join(DOCS_ROOT, "ledger-reference", "openapi.json"),
+      content: `${JSON.stringify(ledgerSpecOf())}\n`,
     },
     { path: join(DOCS_ROOT, "mcp-tools.mdx"), content: toolCatalogue() },
     snippetAt("facts", factsSnippet()),
