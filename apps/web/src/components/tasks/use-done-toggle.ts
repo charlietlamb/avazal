@@ -1,7 +1,8 @@
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import type { FieldValue, Task, TaskField } from "@avazal/schema/tasks/tasks";
+import { toast } from "@avazal/ui/components/toast/show-toast";
+import { ACTION_MS } from "@avazal/ui/lib/notifications/toast-durations";
 import { useRef, useState } from "react";
-import { showTodoToast, TODO_TOAST_MS } from "@/components/tasks/todo-toast";
 import { type DoneHolds, holdOf } from "@/tasks/done-holds";
 import { isTaskDone } from "@/tasks/task-done";
 
@@ -39,10 +40,10 @@ export function useDoneToggle({
     if (release.current !== null) {
       clearTimeout(release.current);
     }
-    release.current = setTimeout(() => setHolds(NO_HOLDS), TODO_TOAST_MS);
-    showTodoToast({
+    release.current = setTimeout(() => setHolds(NO_HOLDS), ACTION_MS);
+    toast.success({
+      action: { label: "Undo", run: () => set(!done), shortcut: "undo" },
       id: `${TOAST_ID}:${task.id}`,
-      onUndo: () => set(!done),
       title: done ? "Moved to Completed" : "Back in Todo",
     });
   };

@@ -1,16 +1,21 @@
 import { Kbd } from "@avazal/ui/components/kbd";
-import { cn } from "@avazal/ui/lib/utils";
+import { Toast } from "@avazal/ui/components/toast/toast";
+import type { ToastVariant } from "@avazal/ui/components/toast/toast-variant-icon";
+import { ClockIcon } from "@phosphor-icons/react";
 import type { CSSProperties } from "react";
 import { RetryCountdown } from "@/components/mail/sending/retry-countdown";
-import { SendToastIcon } from "@/components/mail/sending/send-toast-icon";
 import {
   SEND_ACTION_LABELS,
   type SendToastAction,
   type SendToastView,
 } from "@/mail/toasts/send-toast-view";
 
-const BUTTON =
-  "-my-0.5 inline-flex h-6 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm px-2 font-medium text-xs transition-colors focus-visible:outline-2 focus-visible:outline-ring";
+const VARIANT_OF = {
+  busy: "loading",
+  done: "success",
+  problem: "error",
+  scheduled: "info",
+} satisfies Record<SendToastView["tone"], ToastVariant>;
 
 export function SendToast({
   onAction,
@@ -29,38 +34,33 @@ export function SendToast({
     "--countdown-from": progress.remainingMs / progress.totalMs,
   };
   return (
-    <div aria-live="polite" className="contents" role="status">
-      <SendToastIcon view={view} />
-      <p className="min-w-0 flex-1 truncate font-medium text-ink-secondary text-label leading-4">
-        {view.retryAt ? <RetryCountdown retryAt={view.retryAt} /> : view.title}
-      </p>
+    <Toast.Body variant={view.tone === "problem" ? "alert" : "status"}>
+      <Toast.VariantIcon
+        icon={view.tone === "scheduled" ? <ClockIcon /> : undefined}
+        variant={VARIANT_OF[view.tone]}
+      />
+      <Toast.Text>
+        <Toast.Title className="truncate">
+          {view.retryAt ? (
+            <RetryCountdown retryAt={view.retryAt} />
+          ) : (
+            view.title
+          )}
+        </Toast.Title>
+      </Toast.Text>
       {view.undoable ? (
-        <button
-          className={cn(BUTTON, "bg-key/60 text-ink hover:bg-key")}
-          onClick={onUndo}
-          type="button"
-        >
+        <Toast.Action onClick={onUndo}>
           Undo
           <Kbd>Z</Kbd>
-        </button>
+        </Toast.Action>
       ) : null}
       {view.sendNow && onSendNow ? (
-        <button
-          className={cn(BUTTON, "bg-key/60 text-ink hover:bg-key")}
-          onClick={onSendNow}
-          type="button"
-        >
-          Send now
-        </button>
+        <Toast.Action onClick={onSendNow}>Send now</Toast.Action>
       ) : null}
       {action ? (
-        <button
-          className={cn(BUTTON, "text-ink hover:bg-alpha-4")}
-          onClick={() => onAction(action)}
-          type="button"
-        >
+        <Toast.Action onClick={() => onAction(action)}>
           {SEND_ACTION_LABELS[action]}
-        </button>
+        </Toast.Action>
       ) : null}
       {countdown ? (
         <span
@@ -69,6 +69,6 @@ export function SendToast({
           style={countdown as CSSProperties}
         />
       ) : null}
-    </div>
+    </Toast.Body>
   );
 }

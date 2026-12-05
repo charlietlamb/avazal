@@ -1,4 +1,4 @@
-import { showFailureToast } from "@avazal/ui/components/toast/show-failure-toast";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { copyText } from "@avazal/ui/lib/text/copy-text";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -25,7 +25,7 @@ export function useCopy(value?: string) {
       if (request === requestRef.current) {
         setCopiedValue(null);
         console.error("Copy failed", error);
-        showFailureToast({ id: "copy-failed", title: "Couldn't copy" });
+        toast.error({ id: "copy-failed", title: "Couldn't copy" });
       }
       return;
     }

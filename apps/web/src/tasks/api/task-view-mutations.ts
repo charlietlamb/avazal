@@ -1,7 +1,7 @@
 import type { TaskView } from "@avazal/schema/tasks/tasks";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { type QueryClient, useQueryClient } from "@tanstack/react-query";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
-import { showChatFailure } from "@/components/chat/feedback/chat-toasts";
 import { optimisticMutation } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { type TaskSourceKey, taskViewKey } from "@/tasks/api/tasks-queries";
@@ -41,12 +41,11 @@ export function useSaveTaskView(key: TaskSourceKey, viewId: string) {
       (view) =>
         backend.saveTaskView(key.conversationId, key.fileId, viewId, view),
       (view) =>
-        showChatFailure(
-          `task-view:${key.fileId}:${viewId}`,
-          VIEW_NOT_SAVED,
-          "",
-          () => mutation.mutate(view)
-        )
+        toast.error({
+          id: `task-view:${key.fileId}:${viewId}`,
+          title: VIEW_NOT_SAVED,
+          action: { label: "Retry", run: () => mutation.mutate(view) },
+        })
     )
   );
   return (view: TaskView) => mutation.mutate(view);
