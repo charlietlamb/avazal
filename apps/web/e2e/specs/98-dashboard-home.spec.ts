@@ -5,6 +5,8 @@ const LOADED = 60_000;
 
 const SIGN_IN_FAILED = /sign-in didn.t finish/i;
 
+const AVATAR = "[data-slot=filter-icon] > *";
+
 const dashboardHeading = (page: Page, name: string) =>
   page.getByRole("heading", { level: 1, name, exact: true });
 
@@ -75,6 +77,23 @@ test.describe("signed in", () => {
     await expect(
       page.getByRole("button", { name: "Use test org" })
     ).toBeVisible({ timeout: LOADED });
+  });
+
+  test("the Chains person filter shows each member's avatar", async ({
+    page,
+  }) => {
+    await page.goto("/chains");
+    const person = page.getByRole("button", { name: "Person Anyone" });
+    await person.click({ timeout: LOADED });
+    const options = page.getByRole("menuitemradio");
+    await expect(options.first()).toHaveText("Anyone");
+    await expect(options.first().locator(AVATAR)).toHaveCount(0);
+    const charlie = options.filter({ hasText: "Charlie Lamb" });
+    await expect(charlie.locator(AVATAR)).toHaveCSS("width", "16px");
+    await charlie.click();
+    await expect(page).toHaveURL((url) => url.searchParams.has("person"));
+    const chip = page.getByRole("button", { name: "Person Charlie Lamb" });
+    await expect(chip.locator(AVATAR)).toHaveCSS("width", "16px");
   });
 
   test("the sidebar reaches every dashboard page and the Workspace", async ({
