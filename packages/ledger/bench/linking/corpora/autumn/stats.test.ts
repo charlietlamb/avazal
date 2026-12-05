@@ -1,12 +1,146 @@
 import { describe, expect, test } from "bun:test";
 import { type SchemaAST as AST, Schema } from "effect";
+import { primaryCells, type Rule, sum } from "./disclosure";
 import { syntheticDropRate } from "./drop-rate";
-import { release } from "./release";
-import { withoutOrphans } from "./row";
-import { Stats, statsOf } from "./stats";
-import { message, row, scrubber, sensitive, text } from "./test-fixtures";
+import { CHANNEL_KINDS, type ChannelKind, release } from "./release";
+import { contentHash, withoutOrphans } from "./row";
+import {
+  countsOf,
+  disclosedBy,
+  MIN_MESSAGES,
+  publishedCells,
+  RELATIONS,
+  RULE,
+  Stats,
+  statsOf,
+  statsOfFiles,
+} from "./stats";
+import {
+  CHANNELS,
+  jsonl,
+  message,
+  random,
+  row,
+  scrubber,
+  sensitive,
+  solvable,
+  text,
+} from "./test-fixtures";
 
 const at = (seconds: number) => `${1_733_356_800 + seconds}.000100`;
+const stamp = (seconds: number) => `${1_733_400_000 + seconds}.000100`;
+
+interface Post {
+  readonly drop?: boolean;
+  readonly ticket?: boolean;
+}
+interface Thread extends Post {
+  readonly kind?: ChannelKind;
+  readonly replies?: readonly Post[];
+}
+
+const bodyOf = ({ drop = false, ticket = false }: Post) =>
+  drop ? "password hunter2" : `status update${ticket ? " ABC-12" : ""}`;
+
+const exportOf = (threads: readonly Thread[]) => {
+  const s = scrubber();
+  const channelOf = (kind: ChannelKind) =>
+    s.channelOf(CHANNELS[CHANNEL_KINDS.indexOf(kind)]?.id ?? "");
+  const result = release({
+    channelOf: new Map(
+      CHANNEL_KINDS.map((kind) => [`conv-${kind}`, channelOf(kind)])
+    ),
+    kindOf: new Map(CHANNEL_KINDS.map((kind) => [channelOf(kind), kind])),
+    messages: threads.flatMap((thread, index) => {
+      const root = stamp(index * 10_000);
+      const conversationId = `conv-${thread.kind ?? "public"}`;
+      return [
+        message(root, text(bodyOf(thread)), { conversationId }),
+        ...(thread.replies ?? []).map((reply, step) =>
+          message(
+            stamp(index * 10_000 + (step + 1) * 30),
+            text(bodyOf(reply)),
+            {
+              conversationId,
+              threadRootId: root,
+            }
+          )
+        ),
+      ];
+    }),
+    scrubber: s,
+    sensitive,
+  });
+  return { rows: result.rows, slices: result.slices };
+};
+
+const mustStats = ({ rows, slices }: ReturnType<typeof exportOf>) => {
+  const stats = statsOf(rows, slices);
+  if (stats === undefined) {
+    throw new Error("expected this corpus to be publishable");
+  }
+  return stats;
+};
+
+const leaksOf = ({ rows, slices }: ReturnType<typeof exportOf>) => {
+  const stats = statsOf(rows, slices);
+  if (stats === undefined) {
+    return { stats, check: [], attacker: [] };
+  }
+  const { publishable, truth } = countsOf(rows, slices);
+  return {
+    stats,
+    check: disclosedBy(stats, rows, slices),
+    attacker: solvable(
+      truth,
+      publishedCells(stats, publishable),
+      RELATIONS,
+      RULE
+    ),
+  };
+};
+const replies = (count: number, post: Post = {}) =>
+  Array.from({ length: count }, () => post);
+
+const HISTOGRAM = /^(threadReplies|replyLatency|lengthChars)\./u;
+const EXACT: Rule = { base: 1, minCell: RULE.minCell };
+
+const names = (prefix: string, keys: readonly string[]) =>
+  keys.map((key) => `${prefix}.${key}`);
+
+const fableThreads: readonly Thread[] = [
+  ...Array.from({ length: 30 }, () => ({ ticket: true, replies: replies(1) })),
+  ...Array.from({ length: 10 }, () => ({ ticket: true })),
+  ...Array.from({ length: 2 }, () => ({
+    ticket: true,
+    kind: "private" as const,
+    replies: replies(1),
+  })),
+  { ticket: true, replies: replies(3) },
+  ...Array.from({ length: 8 }, () => ({})),
+  { drop: true, replies: replies(2) },
+];
+const fableShaped = () => exportOf(fableThreads);
+
+const solShaped = () =>
+  exportOf([
+    ...Array.from({ length: 6 }, () => ({ ticket: true })),
+    { ticket: true, replies: [{}] },
+    { ticket: true, kind: "private" as const },
+    { drop: true },
+  ]);
+
+const bigCorpus = () =>
+  exportOf(
+    Array.from({ length: Math.ceil(MIN_MESSAGES / 4) + 10 }, (_, index) => ({
+      ticket: index % 3 === 0,
+      drop: index % 50 === 0,
+      replies: replies(3, { ticket: index % 7 === 0 }),
+    }))
+  );
+
+const summaryOf = ({ rows, slices }: ReturnType<typeof exportOf>) =>
+  JSON.stringify({ sha256: contentHash(jsonl(rows)), slices });
 
 const leafTypes = (ast: AST.AST): string[] => {
   switch (ast._tag) {
@@ -35,34 +169,6 @@ const literalsOf = (ast: AST.AST): unknown[] => {
   }
 };
 
-const threads = (
-  count: number,
-  replies: number,
-  channel = "channel-aaaaaaaa"
-) =>
-  Array.from({ length: count }, (_, thread) => [
-    row(`root ${thread} ENG-1`, { channel, ts: at(thread * 1000) }),
-    ...Array.from({ length: replies }, (_, reply) =>
-      row("reply", {
-        channel,
-        ts: at(thread * 1000 + (reply + 1) * 30),
-        thread_ts: at(thread * 1000),
-      })
-    ),
-  ]).flat();
-
-const slices = (exported: number) => {
-  const empty = { read: 0, dropped: 0, orphaned: 0, exported: 0 };
-  return {
-    roots: { ...empty, read: 12, dropped: 2, exported: 10 },
-    replies: { ...empty, read: 40, dropped: 3, orphaned: 7, exported: 30 },
-    public: { ...empty, read: 52, dropped: 5, orphaned: 7, exported },
-    private: { ...empty, read: 3, dropped: 1, exported: 2 },
-    shared: empty,
-    threads: { read: 12, complete: 9, partial: 1, lost: 2 },
-  };
-};
-
 describe("stats file", () => {
   test("the schema has numbers and nulls only, no free text", () => {
     expect(new Set(leafTypes(Stats.ast))).toEqual(
@@ -73,72 +179,197 @@ describe("stats file", () => {
     ).toBe(true);
   });
 
-  test("every value in a real output is an integer, a ratio or null", () => {
-    const stats = statsOf(threads(10, 3), slices(40));
-    const values: unknown[] = [];
-    const walk = (value: unknown) => {
-      if (value !== null && typeof value === "object") {
-        for (const inner of Object.values(value)) {
-          walk(inner);
-        }
-      } else {
-        values.push(value);
-      }
-    };
-    walk(Schema.encodeSync(Stats)(stats));
-    for (const value of values) {
-      expect(value === null || typeof value === "number").toBe(true);
-    }
-    expect(JSON.stringify(stats)).not.toContain("channel-");
-    expect(JSON.stringify(stats)).not.toContain("person-");
-    expect(JSON.stringify(stats)).not.toContain("ENG-1");
-  });
-
-  test("counts and histograms are right and buckets under five are suppressed", () => {
-    const stats = statsOf(threads(10, 3), slices(40));
-    expect(stats.messages).toBe(40);
-    expect(stats.threads).toBe(10);
-    expect(stats.roots).toBe(10);
-    expect(stats.replies).toBe(30);
-    expect(stats.threadReplies).toEqual({
-      "0": null,
-      "1": null,
-      "2-4": 10,
-      "5-9": null,
-      "10+": null,
-    });
-    expect(stats.replyLatency["1m-10m"]).toBe(20);
-    expect(stats.replyLatency["under-1m"]).toBe(10);
-    expect(stats.carryingRate.ticketKey).toBe(0.25);
-    expect(stats.carryingRate.otherUrl).toBeNull();
-    expect(stats.messagesByChannelKind).toEqual({
-      public: 40,
-      private: null,
-      shared: null,
-    });
-    expect(stats.drops.roots).toEqual({
-      read: 12,
+  test("published counts are right and every relation holds", () => {
+    const corpus = exportOf([
+      ...Array.from({ length: 30 }, () => ({
+        ticket: true,
+        replies: replies(3),
+      })),
+      ...Array.from({ length: 6 }, () => ({ drop: true, replies: replies(1) })),
+    ]);
+    const { stats, check, attacker } = leaksOf(corpus);
+    expect(check).toEqual([]);
+    expect(attacker).toEqual([]);
+    expect(stats?.messages).toBe(120);
+    expect(stats?.threads).toBe(30);
+    expect(stats?.replies).toBe(90);
+    expect(stats?.threadReplies["2-4"]).toBe(30);
+    expect(stats?.replyLatency).toMatchObject({ "under-1m": 30, "1m-10m": 60 });
+    expect(stats?.carrying.ticketKey).toBe(30);
+    expect(stats?.drops.roots).toEqual({ read: 35, dropped: 5 });
+    expect(stats?.drops.replies).toEqual({
+      read: 95,
       dropped: null,
-      orphaned: null,
-      exported: 10,
+      orphaned: 5,
     });
-    expect(stats.drops.replies.orphaned).toBe(7);
-    expect(stats.drops.threads).toEqual({
-      read: 12,
-      complete: 9,
-      partial: null,
-      lost: null,
+    expect(stats?.drops.threads.lost).toBe(5);
+    const text = JSON.stringify(stats);
+    for (const leaked of ["channel-", "person-", "ABC-12", "status"]) {
+      expect(text).not.toContain(leaked);
+    }
+  });
+
+  test("Sol's nine-row case: no blank is recoverable from totals or complements", () => {
+    const corpus = solShaped();
+    expect(corpus.rows).toHaveLength(9);
+    const { publishable, truth } = countsOf(corpus.rows, corpus.slices);
+    expect(
+      solvable(truth, primaryCells(truth, publishable, EXACT), RELATIONS, EXACT)
+    ).toEqual(
+      expect.arrayContaining([
+        "replies",
+        "drops.roots.dropped",
+        "hidden.notCarrying.ticketKey",
+      ])
+    );
+    const { check, attacker } = leaksOf(corpus);
+    expect(check).toEqual([]);
+    expect(attacker).toEqual([]);
+  });
+
+  test("a count whose complement is under five is not published", () => {
+    const { stats, check, attacker } = leaksOf(
+      exportOf([
+        ...Array.from({ length: 20 }, () => ({
+          ticket: true,
+          replies: replies(2, { ticket: true }),
+        })),
+        {},
+        {},
+      ])
+    );
+    expect(stats?.messages).toBe(60);
+    expect(stats?.carrying.ticketKey).toBeNull();
+    expect(check).toEqual([]);
+    expect(attacker).toEqual([]);
+  });
+
+  test("random small exports: no suppressed cell can be solved", () => {
+    const next = random(47_659);
+    for (let round = 0; round < 25; round++) {
+      const threads = Array.from(
+        { length: 3 + Math.floor(next() * 14) },
+        (): Thread => ({
+          kind: CHANNEL_KINDS[Math.floor(next() * 3)],
+          drop: next() < 0.15,
+          ticket: next() < 0.7,
+          replies: Array.from({ length: Math.floor(next() * 5) }, () => ({
+            drop: next() < 0.15,
+            ticket: next() < 0.3,
+          })),
+        })
+      );
+      const { check, attacker } = leaksOf(exportOf(threads));
+      expect({ round, check, attacker }).toEqual({
+        round,
+        check: [],
+        attacker: [],
+      });
+    }
+  }, 60_000);
+
+  test("both auditors' differencing attacks recover no blank", () => {
+    const attacks = [
+      sum("messages", ["threads", "replies"]),
+      sum("messages", names("messagesByChannelKind", CHANNEL_KINDS)),
+      sum("drops.roots.read", ["drops.roots.dropped", "threads"]),
+      sum("drops.public.read", [
+        "drops.public.dropped",
+        "drops.public.orphaned",
+        "messagesByChannelKind.public",
+      ]),
+      sum("messages", ["carrying.ticketKey", "hidden.notCarrying.ticketKey"]),
+      ...RELATIONS.filter(({ terms }) =>
+        terms.some(([name]) => HISTOGRAM.test(name))
+      ),
+      RELATIONS.find(({ terms }) =>
+        terms.some(([name]) => name === "drops.private.read")
+      ),
+    ].filter((relation) => relation !== undefined);
+    for (const corpus of [fableShaped(), solShaped()]) {
+      const { publishable, truth } = countsOf(corpus.rows, corpus.slices);
+      const primaryOnly = primaryCells(truth, publishable, EXACT);
+      expect(
+        attacks.some(
+          (attack) => solvable(truth, primaryOnly, [attack], EXACT).length > 0
+        )
+      ).toBe(true);
+      const stats = statsOf(corpus.rows, corpus.slices);
+      const cells = stats && publishedCells(stats, publishable);
+      for (const attack of cells ? attacks : []) {
+        expect(solvable(truth, cells ?? {}, [attack], RULE)).toEqual([]);
+      }
+    }
+    expect(statsOf(fableShaped().rows, fableShaped().slices)).toBeDefined();
+  });
+
+  test("a structural zero and a small count both stay unresolved", () => {
+    const corpus = fableShaped();
+    const { stats, attacker } = leaksOf(corpus);
+    expect(stats?.messagesByChannelKind.shared).toBeNull();
+    expect(stats?.messagesByChannelKind.private).toBeNull();
+    expect(attacker).toEqual([]);
+  });
+
+  test("rounding hides most of a one-thread difference between two runs", () => {
+    const before = fableShaped();
+    const after = exportOf([
+      ...fableThreads,
+      { ticket: true, replies: replies(2) },
+    ]);
+    const changed = (rule: Rule) => {
+      const cellsOf = (corpus: ReturnType<typeof exportOf>) => {
+        const { publishable, truth } = countsOf(corpus.rows, corpus.slices);
+        return primaryCells(truth, publishable, rule);
+      };
+      const [first, second] = [cellsOf(before), cellsOf(after)];
+      return Object.keys(first).filter((name) => first[name] !== second[name]);
+    };
+    expect(changed(RULE).length).toBeLessThan(changed(EXACT).length);
+  });
+
+  test("the schema refuses small, fractional, unrounded and absurd counts", () => {
+    const valid = Schema.encodeSync(Stats)(mustStats(fableShaped()));
+    for (const bad of [3, 12.5, 12, 1_733_356_800]) {
+      expect(
+        Schema.decodeUnknownEither(Stats)({ ...valid, messages: bad })._tag
+      ).toBe("Left");
+    }
+  });
+
+  test("a corpus under the minimum writes nothing but the reason", () => {
+    const small = exportOf([{ ticket: true, replies: replies(3) }]);
+    expect(statsOfFiles(jsonl(small.rows), summaryOf(small))).toEqual({
+      refused: expect.stringContaining("fewer than"),
     });
   });
 
-  test("a small export is suppressed everywhere", () => {
-    const stats = statsOf(threads(1, 2), slices(3));
-    expect(stats.messages).toBeNull();
-    expect(stats.threads).toBeNull();
-    expect(Object.values(stats.carryingRate).every((v) => v === null)).toBe(
-      true
-    );
-  });
+  test("a corpus over the minimum writes a checked file", () => {
+    const corpus = bigCorpus();
+    const result = statsOfFiles(jsonl(corpus.rows), summaryOf(corpus));
+    expect("json" in result).toBe(true);
+    if ("json" in result) {
+      expect(JSON.parse(result.json).schemaVersion).toBe(2);
+    }
+  }, 60_000);
+
+  test("a summary from another export or with edited slices is refused", () => {
+    const corpus = bigCorpus();
+    const messages = jsonl(corpus.rows);
+    expect(statsOfFiles(`${messages}\n`, summaryOf(corpus))).toEqual({
+      refused: expect.stringContaining("does not belong"),
+    });
+    const edited = {
+      ...corpus,
+      slices: {
+        ...corpus.slices,
+        roots: { ...corpus.slices.roots, read: corpus.slices.roots.read + 40 },
+      },
+    };
+    expect(statsOfFiles(messages, summaryOf(edited))).toEqual({
+      refused: expect.stringContaining("disagree"),
+    });
+  }, 60_000);
 });
 
 describe("release", () => {

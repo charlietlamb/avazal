@@ -9,10 +9,10 @@ export const CHANNEL_KINDS = ["public", "private", "shared"] as const;
 export type ChannelKind = (typeof CHANNEL_KINDS)[number];
 
 const Slice = Schema.Struct({
-  read: Schema.Number,
-  dropped: Schema.Number,
-  orphaned: Schema.Number,
-  exported: Schema.Number,
+  read: Schema.NonNegativeInt,
+  dropped: Schema.NonNegativeInt,
+  orphaned: Schema.NonNegativeInt,
+  exported: Schema.NonNegativeInt,
 });
 type Slice = typeof Slice.Type;
 
@@ -23,10 +23,10 @@ export const Slices = Schema.Struct({
   private: Slice,
   shared: Slice,
   threads: Schema.Struct({
-    read: Schema.Number,
-    complete: Schema.Number,
-    partial: Schema.Number,
-    lost: Schema.Number,
+    read: Schema.NonNegativeInt,
+    complete: Schema.NonNegativeInt,
+    partial: Schema.NonNegativeInt,
+    lost: Schema.NonNegativeInt,
   }),
 });
 export type Slices = typeof Slices.Type;

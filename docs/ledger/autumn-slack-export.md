@@ -177,7 +177,7 @@ Dropping is topic-selective: every message mentioning auth, login, tokens, keys,
 - `roots`, `replies`, `public`, `private` and `shared`: messages `read`, `dropped` by the release check, `orphaned` (passed the check but lost with their root) and `exported`.
 - `threads`: threads `read`, `complete` (every message exported), `partial` (some replies dropped) and `lost` (root dropped).
 
-**Report `droppedByReleaseCheck` and `slices` beside any benchmark number on this corpus.** The synthetic rate below does not predict the real one.
+**Report `droppedByReleaseCheck` and `slices` beside any benchmark number on this corpus.** They record observed attrition only: they do not estimate or correct the topic or gold-link selection bias the drops cause on the real export, and the synthetic rate below does not predict the real one.
 
 The synthetic figure is reproducible with:
 
@@ -198,6 +198,7 @@ These residual risks are accepted for local use only. They are a reason the file
 - Customer or product names that never appear as a Slack Connect org or a customer channel, and names of channels that were not chosen.
 - Dates written in message text. These are not shifted, so they reveal roughly how far timestamps were moved.
 - Searchable wording: most message text survives.
+- **Obfuscated shapes in both layers.** Hosts written with a spelled-out, bracketed, underscored, percent- or entity-encoded, comma or non-Latin dot (`x d0t corp`, `x<dot>corp`, `x%2Ecorp`), a host with a port, dashed or comma-separated addresses, hex or partial IPs, MACs in two-byte groups; misspelled or masked secret words (`pasword`, `p*ssword`, `tkn`), short codes after words the lists do not know ("combo is 4821", "card 4242"), seed phrases, and cues in languages other than those listed; names with digit-for-letter swaps (`Vande1ay`), dotless i, small caps or enclosed letters, a space inside, or typos. Auditors found each of these passing; none is closed by tooling, which is why the human read is required.
 - Preserved GitHub and Linear issue and pull request numbers.
 - Relative timing: gaps between messages are exact, so one known message recovers the offset for the whole file.
 
@@ -223,17 +224,27 @@ The default is that message text never leaves Charlie's machine. To calibrate th
 bun packages/ledger/bench/linking/corpora/autumn/stats.ts
 ```
 
-It reads `.private/messages.jsonl` and `.private/summary.json` (refusing if either is missing, symlinked, hard-linked or open to others), applies the same orphan rule as the loader, and writes `.private/stats.json` (`0600`), also printing it. The file has a fixed schema (`Stats` in `stats.ts`, `schemaVersion: 1`) whose every value is an integer, a ratio rounded to four places, or `null`:
+It reads `.private/messages.jsonl` and `.private/summary.json` (refusing if either is missing, symlinked, hard-linked or open to others), applies the same orphan rule as the loader, and writes `.private/stats.json` (`0600`), also printing it. The file has a fixed schema (`Stats` in `stats.ts`, `schemaVersion: 2`) whose every value is `null` or a whole count that is at least 5, a multiple of 5 and at most 10,000,000; the schema itself rejects anything else, so a hand-edited file fails to decode:
 
-- `messages`, `threads`, `roots`, `replies`.
+- `messages`, `threads`, `replies`.
 - `messagesByChannelKind`: `public`, `private`, `shared`. Kinds only, no channel names or ids.
 - `threadReplies`: threads with `0`, `1`, `2-4`, `5-9` and `10+` replies.
 - `replyLatency`: replies by delay after their root, `under-1m` to `over-7d`.
 - `lengthChars`: messages by length in characters, `1-20` to `1001+`.
-- `carryingRate`: share of messages carrying a ticket key, a Linear issue URL, a GitHub pull, issue or commit URL, a `#123` reference, a commit hash, another URL or a Slack link.
-- `drops`: the `slices` counts from `summary.json` (roots, replies and each channel kind: read, dropped, orphaned, exported; threads: read, complete, partial, lost).
+- `carrying`: messages carrying a ticket key, a Linear issue URL, a GitHub pull, issue or commit URL, a `#123` reference, a commit hash, another URL or a Slack link. Counts, not rates; divide by `messages` to get a rate.
+- `drops`: roots `read` and `dropped`; replies and each channel kind `read`, `dropped` and `orphaned`; threads `complete`, `partial` and `lost`.
 
-There are no strings from the data, no tokens, names, ids, hashes or timestamps; all keys are fixed by the schema, and a test asserts the schema contains no string type. **Any count under 5, and any rate whose numerator is under 5, is written as `null`.** Tests assert both. `stats.json` still describes Autumn's Slack in aggregate, so it leaves the machine only after its own sharing verdict from both auditors and Charlie's explicit approval.
+Version 1's `roots` (always equal to `threads`), the per-slice `exported` counts (equal to `threads`, `replies` and `messagesByChannelKind`), `threads.read`, roots `orphaned` (always 0) and the four-place rates were removed because each one was either a duplicate total or a ratio that disclosed its numerator.
+
+**How small counts are protected.** `stats.ts` declares every relation between published cells (`RELATIONS`): each histogram and channel-kind split sums to its total, `messages = threads + replies`, every `carrying` count plus its unpublished complement equals `messages`, each drop slice's `read = dropped + orphaned + exported`, roots plus replies equal the three channel kinds for `read` and `dropped`, `threads = complete + partial`, and the inequalities `lost ≥ dropped roots`, `partial ≤ dropped replies` and `Σ (lowest reply count of each bucket × threads in it) ≤ replies`. Then:
+
+1. Every count is rounded to the nearest multiple of 5, and any count under 5 (including a zero) is blank. A `carrying` count whose complement is under 5 is blank too.
+2. Complementary suppression: while any blank, or any unpublished complement under 5, has only one whole-number value consistent with the published cells, their rounding and the relations (assuming the reader knows which blanks are under 5), the closest published cell that protects it is blanked as well. A linear program over the relations finds each blank's feasible range; one possible value is a leak.
+3. At write time the same check runs again on the decoded file and refuses to write if any blank is still pinned. It also refuses when `summary.json`'s `sha256` is not the hash of `messages.jsonl`, when the slices break any relation with the rows (a stale or edited summary), when no set of blanks protects every small count, and when the export has fewer than 1,000 messages. A refusal writes nothing and prints only the reason.
+
+Tests: an independent interval-propagation attacker (not the linear program) is run on every output and on each of the auditors' named differencing attacks (totals minus shown, channel complements, drop slices, histograms, the ticket complement); a brute-force integer attacker checks random 2×3 tables, exact and rounded; random small exports go through the real release path.
+
+**What it does not stop.** Rounding hides a one-thread difference between two files only when no count crosses a multiple of 5; two `stats.json` files from overlapping exports can still be compared to learn which bucket a few threads fell in. Share at most one `stats.json` per export, never a series. The check reasons only about the declared relations; a relation it does not know (for example from Autumn's own Slack) is outside it. `stats.json` still describes Autumn's Slack in aggregate, so **it leaves the machine only after its own sharing verdict from both auditors and Charlie's explicit approval.**
 
 ## Using it
 
