@@ -11,14 +11,25 @@ import { JevMeterLive } from "../../src/store/usage/jev-meter-live";
 import { rows, withStore } from "../support/test-store";
 import { deriveAsks, post } from "./ask-support";
 
-let given: Readonly<Record<string, number>> = {};
+type Answering = (request: {
+  readonly state: unknown;
+}) => Readonly<Record<string, number>>;
 
-export const jev = makeJevMemory(() => given);
+let given: Answering = () => ({});
 
-export const answerWith = (answers: Readonly<Record<string, number>>) => {
-  given = answers;
+export const jev = makeJevMemory((request) => given(request));
+
+export const answerBy = (answering: Answering) => {
+  given = answering;
   jev.reset();
 };
+
+export const answerWith = (answers: Readonly<Record<string, number>>) =>
+  answerBy(() => answers);
+
+const SHIFT = Date.now() - Date.parse("2026-12-06T12:00:00Z");
+
+const recent = (at: string) => new Date(Date.parse(at) + SHIFT).toISOString();
 
 const JudgeOn = Layer.setConfigProvider(
   ConfigProvider.fromMap(new Map([["TYPESAFE_API_KEY", "jev-memory"]])).pipe(
@@ -53,7 +64,7 @@ export const say = (
     type: "slack.message.posted",
     subject: thread.reply === undefined ? ROOT : `slack:C1/${at}`,
     actor,
-    at,
+    at: recent(at),
     text,
     data: { teamId: "T1", mentions: thread.mentions ?? [] },
     ...(thread.reply === undefined ? {} : { replyTo: thread.reply }),
