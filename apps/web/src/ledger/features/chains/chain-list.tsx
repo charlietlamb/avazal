@@ -3,7 +3,6 @@ import { ChainGroup } from "@/ledger/features/chains/chain-group";
 import { ChainListFrame } from "@/ledger/features/chains/chain-list-frame";
 import { ChainsEmpty } from "@/ledger/features/chains/chains-empty";
 import {
-  filterChains,
   groupChains,
   toChainsFilter,
 } from "@/ledger/features/chains/filter-chains";
@@ -13,7 +12,7 @@ import { chainsOptions } from "@/ledger/queries/chain-queries";
 export function ChainList() {
   const { search } = useChainsSearch();
   const { data } = useSuspenseQuery(chainsOptions(toChainsFilter(search)));
-  const groups = groupChains(filterChains(data.items, search)).filter(
+  const groups = groupChains(data.items).filter(
     (group) => group.chains.length > 0
   );
   if (groups.length === 0) {
