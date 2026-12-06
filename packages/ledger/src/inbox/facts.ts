@@ -19,7 +19,6 @@ export interface OpenAsk {
   readonly openUrl?: string;
   readonly place: Place;
   readonly reason: AskReason;
-  readonly seq: number;
   readonly title: string;
 }
 
@@ -38,6 +37,7 @@ export interface AskFacts {
   readonly reopened?: LedgerEvent;
   readonly request?: boolean;
   readonly told?: LedgerEvent;
+  readonly unlinkedSeq?: number;
 }
 
 export interface InboxMark {

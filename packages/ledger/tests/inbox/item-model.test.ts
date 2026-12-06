@@ -4,7 +4,7 @@ import { exitOf } from "../../src/inbox/exit";
 import { finishOf } from "../../src/inbox/finish";
 import { itemOf } from "../../src/inbox/item-of";
 import { inboxOrder, priorityOf } from "../../src/inbox/priority";
-import type { InboxItem, ShownAs, Stage } from "../../src/schema/inbox";
+import type { ShownAs, Stage } from "../../src/schema/inbox";
 import type { BoardState } from "../../src/schema/work";
 import { asked, askId, at, ENG_409, event, parked } from "./inbox-facts";
 
@@ -17,9 +17,7 @@ describe("finishOf words Tell by the finish", () => {
     ["closed", false, "wontShip"],
     ["canceled", false, "wontShip"],
   ] as const)("%s, deployed %p, reads %s", (board, deployed, news) => {
-    expect(finishOf(board, finish, deployed)).toEqual(
-      Option.some({ event: finish, news })
-    );
+    expect(finishOf(board, finish, deployed)).toEqual({ event: finish, news });
   });
 
   test.each([
@@ -28,7 +26,7 @@ describe("finishOf words Tell by the finish", () => {
     "in_review",
     "deploy_failed",
   ] as const)("%s is no finish", (board: BoardState) => {
-    expect(finishOf(board, finish, false)).toEqual(Option.none());
+    expect(finishOf(board, finish, false)).toBeUndefined();
   });
 });
 
@@ -47,12 +45,11 @@ describe("exitOf", () => {
   });
 });
 
-const item = (n: number, shownAs: ShownAs | undefined, minute: number) =>
-  ({
-    ask: askId(n),
-    shownAs,
-    lastAskedAt: DateTime.unsafeMake(at(minute)),
-  }) as InboxItem;
+const item = (n: number, shownAs: ShownAs | undefined, minute: number) => ({
+  ask: askId(n),
+  shownAs,
+  lastAskedAt: DateTime.unsafeMake(at(minute)),
+});
 
 describe("priority", () => {
   test.each([
@@ -117,5 +114,13 @@ describe("itemOf", () => {
       Option.getOrThrow(itemOf(parked, { seenSeq }, 0)).unread;
     expect(unread(19)).toBe(true);
     expect(unread(20)).toBe(false);
+    expect(Option.getOrThrow(itemOf(parked, undefined, 0)).unread).toBe(true);
+  });
+
+  test("an unlinked request is unread again after the unlink", () => {
+    const unlinked = { ...parked, chain: undefined, unlinkedSeq: 60 };
+    const item = Option.getOrThrow(itemOf(unlinked, { seenSeq: 59 }, 0));
+    expect(item.unread).toBe(true);
+    expect(item.exit).toBe("reply");
   });
 });

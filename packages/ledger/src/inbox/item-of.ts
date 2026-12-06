@@ -1,18 +1,25 @@
 import { Option } from "effect";
-import type { Cause, InboxItem } from "../schema/inbox";
+import type { InboxItem } from "../schema/inbox";
 import { exitOf } from "./exit";
 import type { AskFacts, InboxMark } from "./facts";
-import { stageOf } from "./stage";
+import { stageOf, type Verdict } from "./stage";
 
-const seqOf = (cause: Cause | undefined) =>
-  cause === undefined || cause._tag === "unlinked" ? 0 : cause.event.seq;
+const latestSeq = (facts: AskFacts, { cause }: Verdict) => {
+  if (cause === undefined) {
+    return facts.ask.event.seq;
+  }
+  const causeSeq =
+    cause._tag === "unlinked" ? (facts.unlinkedSeq ?? 0) : cause.event.seq;
+  return Math.max(facts.ask.event.seq, causeSeq);
+};
 
 export const itemOf = (
   facts: AskFacts,
   mark: InboxMark | undefined,
   now: number
 ): Option.Option<InboxItem> => {
-  const { stage, shownAs, cause } = stageOf(facts, mark, now);
+  const verdict = stageOf(facts, mark, now);
+  const { stage, shownAs, cause } = verdict;
   if (stage === "hidden") {
     return Option.none();
   }
@@ -31,6 +38,6 @@ export const itemOf = (
     exit: exitOf(stage, shownAs, chain),
     openUrl: ask.openUrl,
     lastAskedAt: ask.event.occurredAt,
-    unread: (mark?.seenSeq ?? -1) < Math.max(ask.seq, seqOf(cause)),
+    unread: (mark?.seenSeq ?? -1) < latestSeq(facts, verdict),
   });
 };

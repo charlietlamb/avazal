@@ -45,7 +45,7 @@ const STAGE_ROWS: readonly Row[] = [
     verdict: hidden,
   },
   {
-    when: ({ mark, ask }) => (mark?.doneSeq ?? -1) >= ask.seq,
+    when: ({ mark, ask }) => (mark?.doneSeq ?? -1) >= ask.event.seq,
     verdict: done,
   },
   {

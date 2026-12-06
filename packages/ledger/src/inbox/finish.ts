@@ -1,4 +1,3 @@
-import { Option } from "effect";
 import type { News } from "../schema/inbox";
 import type { LedgerEvent } from "../schema/ledger-event";
 import type { BoardState } from "../schema/work";
@@ -8,21 +7,17 @@ export interface Finish {
   readonly news: News;
 }
 
-const NEWS: Partial<Record<BoardState, News>> = {
-  shipped: "rollingOut",
-  closed: "wontShip",
-  canceled: "wontShip",
+const NEWS: Partial<Record<BoardState, readonly [News, News]>> = {
+  shipped: ["rollingOut", "live"],
+  closed: ["wontShip", "wontShip"],
+  canceled: ["wontShip", "wontShip"],
 };
-
-const newsOf = (board: BoardState, deployed: boolean) =>
-  board === "shipped" && deployed ? "live" : NEWS[board];
 
 export const finishOf = (
   board: BoardState,
   event: LedgerEvent,
   deployed: boolean
-): Option.Option<Finish> =>
-  Option.map(Option.fromNullable(newsOf(board, deployed)), (news) => ({
-    event,
-    news,
-  }));
+): Finish | undefined => {
+  const news = NEWS[board]?.[Number(deployed)];
+  return news && { event, news };
+};

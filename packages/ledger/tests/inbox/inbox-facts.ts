@@ -38,7 +38,6 @@ const openAsk = (kind: AskKind = "reply", seq = 10): OpenAsk => ({
   id: askId(1),
   kind,
   reason: kind === "decide" ? "review" : "mention",
-  seq,
   title: "Can you look at the Globex export?",
   asker: { actor: "slack:user:T1:UMAYA" as OpenAsk["asker"]["actor"] },
   addressee: { actor: "slack:user:T1:UCHARLIE" as OpenAsk["asker"]["actor"] },
@@ -63,3 +62,15 @@ export const parked: AskFacts = {
   chainSinceAnswer: ENG_409,
   chain: ENG_409,
 };
+
+export const NOW = 1000;
+
+export const finished = (news: "live" | "rollingOut" | "wontShip") => ({
+  event: event(30),
+  news,
+});
+
+export const answer = (
+  by: "answered" | "teammate" | "withdrawn",
+  seq = 20
+) => ({ event: event(seq), by });
