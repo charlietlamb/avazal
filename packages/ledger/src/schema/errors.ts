@@ -1,5 +1,6 @@
 import { HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
+import { AskId } from "./ids";
 import { Text } from "./text";
 
 export class EventNotFound extends Schema.TaggedError<EventNotFound>()(
@@ -11,6 +12,12 @@ export class EventNotFound extends Schema.TaggedError<EventNotFound>()(
 export class WorkNotFound extends Schema.TaggedError<WorkNotFound>()(
   "WorkNotFound",
   { ref: Text(512), hint: Schema.String },
+  HttpApiSchema.annotations({ status: 404 })
+) {}
+
+export class AskNotFound extends Schema.TaggedError<AskNotFound>()(
+  "AskNotFound",
+  { ask: AskId, hint: Schema.String },
   HttpApiSchema.annotations({ status: 404 })
 ) {}
 
