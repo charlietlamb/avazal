@@ -37,3 +37,5 @@ export interface Identities {
   readonly suggestions: readonly IdentitySuggestion[];
   readonly unlinked: readonly Account[];
 }
+
+export type ActorPerson = Omit<PersonRef, "id"> & { readonly id: string };

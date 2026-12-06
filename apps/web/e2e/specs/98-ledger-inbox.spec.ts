@@ -8,6 +8,8 @@ const INBOX_LINK = /^Inbox/;
 const ACME_ROW = /Acme webhook retries/;
 const OPEN_IN_SLACK = /Open in Slack/;
 const SLACK_URL = /slack\.com/;
+const WAITING = { bulk: false, waiting: true };
+const WAITING_HEADING = /^Waiting/;
 
 const detail = (page: Page) => page.locator("main");
 const needsYouCount = (page: Page) =>
@@ -85,7 +87,22 @@ for (const scheme of ["light", "dark"] as const) {
       detail(page).getByRole("heading", { name: ACME_TITLE })
     ).toBeVisible();
     await page.screenshot({ path: info.outputPath(`inbox-${scheme}.png`) });
-    await openLedger(page, "/chains/ENG-412");
+    await openLedger(page, "/chains/ENG-412", WAITING);
     await page.screenshot({ path: info.outputPath(`chain-${scheme}.png`) });
   });
 }
+
+test("the chain lists who is waiting, in the server's order", async ({
+  page,
+}) => {
+  await openLedger(page, "/chains/ENG-412", WAITING);
+  const waiting = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: WAITING_HEADING }) });
+  await expect(waiting.locator("h3")).toHaveText("Waiting3");
+  await expect(waiting.locator(":scope > div")).toHaveText([
+    "MMaya asked CharlieNeeds reply",
+    "IInes asked DanNeeds reply",
+    "MMaya asked CharlieAnswered",
+  ]);
+});

@@ -130,7 +130,7 @@ const ACME_FILES = [
 
 const ACME: Omit<MockAsk, "item"> = {
   chainEvents: acmeThread,
-  thread: acmeThread.filter(({ subject }) => subject === acmeAsk.subject),
+  thread: acmeThread.filter(({ sourceId }) => sourceId === acmeAsk.sourceId),
   files: ACME_FILES,
 };
 

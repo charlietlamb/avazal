@@ -10,6 +10,7 @@ import {
   seedSessions,
 } from "@/ledger/api/mock/seed/auth";
 import { seedBulkEvents } from "@/ledger/api/mock/seed/bulk-events";
+import { seedChainWaiting } from "@/ledger/api/mock/seed/chain-waiting";
 import { seedChains } from "@/ledger/api/mock/seed/chains";
 import { buildEvent } from "@/ledger/api/mock/seed/event-builder";
 import { seedEventSpecs } from "@/ledger/api/mock/seed/events";
@@ -70,6 +71,7 @@ const seedStore = () => ({
   deliveries: [] as Delivery[],
   catalog: SOURCE_CATALOG,
   chains: seedChains(),
+  waiting: seedChainWaiting(),
   asks: seedAsks(),
   marks: new Map<string, ServerInput<"inbox.mark">>(),
   triggers: seedTriggers(),

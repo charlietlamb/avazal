@@ -58,6 +58,13 @@ export const BOARDS: readonly Board[] = [
     name: "02 · Chain",
     path: "/chains/ENG-412",
   },
+  {
+    slug: "02h-chain-waiting",
+    node: "TV1-1",
+    name: "02h · Chain · Waiting",
+    path: "/chains/ENG-412",
+    fixture: { bulk: false, waiting: true },
+  },
   { slug: "02a-chains", node: "6CO-1", name: "02a · Chains", path: "/chains" },
   {
     slug: "03-person",
