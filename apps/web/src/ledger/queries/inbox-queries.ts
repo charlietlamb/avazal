@@ -1,5 +1,8 @@
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
-import type { ServerInput } from "@/ledger/api/contract/server-operations";
+import type {
+  ServerInput,
+  ServerOutput,
+} from "@/ledger/api/contract/server-operations";
 import { ledger } from "@/ledger/api/ledger";
 import { membersById } from "@/ledger/queries/compose-chain";
 import { composeInboxItem } from "@/ledger/queries/compose-inbox";
@@ -34,15 +37,28 @@ export const inboxCountsOptions = () =>
     staleTime: 30_000,
   });
 
+type InboxItems = ServerOutput<"inbox.list">["items"];
+
+const allItems = async (
+  group: InboxGroup,
+  cursor?: string
+): Promise<InboxItems> => {
+  const page = await ledger("inbox.list", {
+    group,
+    cursor,
+    limit: INBOX_LIMIT,
+  });
+  return page.nextCursor === null
+    ? page.items
+    : [...page.items, ...(await allItems(group, page.nextCursor))];
+};
+
 export const inboxListOptions = (group: InboxGroup) =>
   queryOptions({
     queryKey: inboxKeys.list(group),
     queryFn: async () => {
-      const [page, known] = await Promise.all([
-        ledger("inbox.list", { group, limit: INBOX_LIMIT }),
-        people(),
-      ]);
-      return page.items.map((item) => composeInboxItem(item, known));
+      const [items, known] = await Promise.all([allItems(group), people()]);
+      return items.map((item) => composeInboxItem(item, known));
     },
   });
 

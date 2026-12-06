@@ -23,6 +23,7 @@ export interface InboxDetailView extends InboxView {
   readonly askId: string | undefined;
   readonly checks: ReadonlyMap<string, string>;
   readonly chips: readonly InboxChip[];
+  readonly eventCount: number;
   readonly events: readonly EventView[];
   readonly files: Detail["files"];
   readonly linked: readonly EventView[];
@@ -90,6 +91,7 @@ export const composeInboxDetail = (
     askId: detail.item.cause?._tag === "asked" ? event?.id : undefined,
     checks: checksOf(all),
     chips: chipsOf(work, shown),
+    eventCount: all.length,
     events: shown,
     files: detail.files,
     linked: shown.filter(({ id }) => !inThread.has(id)),

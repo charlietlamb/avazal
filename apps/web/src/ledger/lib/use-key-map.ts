@@ -13,7 +13,12 @@ const typing = (event: KeyboardEvent) =>
 export function useKeyMap(keys: KeyMap) {
   const onKeyDown = useEffectEvent((event: KeyboardEvent) => {
     const run = keys[chordOf(event)];
-    if (run === undefined || event.altKey || event.defaultPrevented) {
+    if (
+      run === undefined ||
+      event.altKey ||
+      event.shiftKey ||
+      event.defaultPrevented
+    ) {
       return;
     }
     if (typing(event)) {

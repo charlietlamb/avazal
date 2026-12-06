@@ -49,11 +49,10 @@ const DASHBOARD_ONLY_PATHS = [
   "/settings/people",
 ];
 
-const DESKTOP_KEPT_PATHS = new Set(DASHBOARD_ONLY_PATHS);
+const DESKTOP_KEPT_PATHS = new Set([...DASHBOARD_ONLY_PATHS, "/inbox"]);
 
 const WEB_KEPT_PATHS = new Set([
-  ...DASHBOARD_ONLY_PATHS,
-  "/inbox",
+  ...DESKTOP_KEPT_PATHS,
   "/settings",
   "/settings/api-keys",
   "/settings/members",

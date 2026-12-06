@@ -23,7 +23,7 @@ export const WAITING_ASKS: readonly AskItem[] = [
     at(2, "10:50"),
     maya,
     support,
-    chain("ENG-412", "Retry failed webhooks once")
+    chain("ENG-412", "Acme webhook retries")
   ),
   waiting(
     "01backfillarchived",

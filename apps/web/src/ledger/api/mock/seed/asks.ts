@@ -98,7 +98,7 @@ const NEEDS_YOU: readonly AskItem[] = [
     ask: ACME_ASK,
     title: "Can you check the Acme webhook retries before their call?",
     cause: { _tag: "asked", event: wireEvent(acmeAsk) },
-    chain: chain("ENG-412", "Retry failed webhooks once"),
+    chain: chain("ENG-412", "Acme webhook retries"),
     exit: "replyOrShip",
   },
   {
