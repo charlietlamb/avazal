@@ -13,6 +13,22 @@ const SAME_WORK = {
     "The source is about different work, only shares wording or area, says the candidate is unrelated, or the evidence is insufficient to tell.",
 };
 
+const SEVERAL = {
+  true: "The conversation covers two or more separate pieces of work, like a standup, a deploy or release digest, a weekly summary, or a thread that switches to an unrelated topic.",
+  false:
+    "The conversation is about one piece of work, even when it names that work's pull request, ticket and deploy.",
+};
+
+const SOURCE = "source";
+
+export const severalOf = (name: string) => `${name}_several`;
+
+const severalQuestion = (name: string, subject: string) => ({
+  name: severalOf(name),
+  instructions: `Does the ${subject} conversation cover several separate pieces of work?`,
+  criteria: SEVERAL,
+});
+
 const PRODUCER = /^[a-z]+:/u;
 const PULL_PATH = /^[^/]+\/[^/]+\/pull\//u;
 
@@ -40,6 +56,7 @@ const candidateCard = (source: WorkDoc, ranked: Ranked) => ({
 
 export interface Packed {
   readonly questions: JudgeQuestion[];
+  readonly several: ReadonlyMap<WorkDoc, string>;
   readonly state: Record<string, unknown>;
   readonly targets: ReadonlyMap<string, WorkDoc>;
 }
@@ -53,11 +70,21 @@ export const packed = (source: WorkDoc, ranked: readonly Ranked[]): Packed => {
         named.map(([name, item]) => [name, candidateCard(source, item)])
       ),
     },
-    questions: named.map(([name]) => ({
-      name,
-      instructions: `Is the source about the same piece of work as candidate ${name}?`,
-      criteria: SAME_WORK,
-    })),
+    questions: [
+      ...named.map(([name]) => ({
+        name,
+        instructions: `Is the source about the same piece of work as candidate ${name}?`,
+        criteria: SAME_WORK,
+      })),
+      ...(source.kind === "thread" ? [severalQuestion(SOURCE, "source")] : []),
+      ...named
+        .filter(([, item]) => item.doc.kind === "thread")
+        .map(([name]) => severalQuestion(name, `candidate ${name}`)),
+    ],
     targets: new Map(named.map(([name, item]) => [name, item.doc])),
+    several: new Map([
+      [source, severalOf(SOURCE)],
+      ...named.map(([name, item]) => [item.doc, severalOf(name)] as const),
+    ]),
   };
 };

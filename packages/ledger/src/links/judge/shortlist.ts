@@ -8,12 +8,18 @@ const STOP = new Set(
 );
 
 const SEPARATOR = /[^a-z0-9]+/u;
+const SUFFIX = /(?:ing|ies|ied|es|ed|s)$/u;
+const STEM_MIN = 5;
+
+const stem = (token: string) =>
+  token.length >= STEM_MIN ? token.replace(SUFFIX, "") : token;
 
 const tokensOf = (text: string) =>
   text
     .toLowerCase()
     .split(SEPARATOR)
-    .filter((token) => token.length > 2 && !STOP.has(token));
+    .filter((token) => token.length > 2 && !STOP.has(token))
+    .map(stem);
 
 const bag = (doc: WorkDoc) =>
   new Set(tokensOf(`${doc.title} ${doc.lines.join(" ")}`));
