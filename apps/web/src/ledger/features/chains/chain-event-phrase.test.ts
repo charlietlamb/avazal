@@ -19,3 +19,25 @@ test("an assignment with no assignee reads as unassigned", () => {
     { text: "unassigned it", tone: "muted" },
   ]);
 });
+
+test("assigning the ticket to yourself reads as taking it", () => {
+  const own = {
+    ...event("linear.issue.assigned", {
+      assignee: "Ada Lovelace",
+      actorName: "Ada Lovelace",
+    }),
+    actor: "linear:user:ada",
+  } as EventView;
+  expect(chainEventPhrase(own)).toEqual([{ text: "took it", tone: "muted" }]);
+});
+
+test("a thread reply reads as a reply", () => {
+  expect(
+    chainEventPhrase(
+      event("slack.message.posted", { parent: "1.0", channelName: "eng" })
+    )
+  ).toEqual([
+    { text: "replied in", tone: "muted" },
+    { text: "# eng", tone: "ink" },
+  ]);
+});

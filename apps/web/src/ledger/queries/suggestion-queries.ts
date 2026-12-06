@@ -91,3 +91,13 @@ export const decideLinkMutation = () =>
   mutationOptions({
     mutationFn: (input: Decide) => ledger("links.decide", input),
   });
+
+export const rejectLinksMutation = () =>
+  mutationOptions({
+    mutationFn: (links: readonly Omit<Decide, "decision">[]) =>
+      Promise.all(
+        links.map(({ from, to, rel }) =>
+          ledger("links.decide", { from, to, rel, decision: "reject" })
+        )
+      ),
+  });
