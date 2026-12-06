@@ -15,9 +15,9 @@ export function InboxHeading({ view }: { readonly view: InboxDetailView }) {
           {` asked you in ${placeLabel(item)} · ${shortAge(item.lastAskedAt)} ago`}
         </p>
       </div>
-      <h1 className="wrap-anywhere font-semibold text-ink text-page/7 tracking-[-0.012em]">
+      <h2 className="wrap-anywhere font-semibold text-ink text-page/7 tracking-[-0.012em]">
         {item.title}
-      </h1>
+      </h2>
       <p className="text-ink-muted text-label/4.5">{stageLine(view)}</p>
     </div>
   );

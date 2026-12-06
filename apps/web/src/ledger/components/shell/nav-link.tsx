@@ -14,7 +14,10 @@ function NavAnchor({
   glyph,
   trailing,
   ...props
-}: ComponentProps<"a"> & { readonly glyph: Glyph; readonly trailing?: ReactNode }) {
+}: ComponentProps<"a"> & {
+  readonly glyph: Glyph;
+  readonly trailing?: ReactNode;
+}) {
   const { setOpenMobile } = useSidebar();
   if (!boardAvailable(props.href ?? "")) {
     return null;

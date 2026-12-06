@@ -2,12 +2,14 @@ import type { InboxItem, InboxView } from "@/ledger/queries/compose-inbox";
 
 type Cause = NonNullable<InboxItem["cause"]>;
 
+const CHANNEL_HASH = /^#/;
+
 export const firstName = (name: string) => name.split(" ")[0] ?? name;
 
 export const placeLabel = ({ place }: InboxItem) =>
   place.source === "github"
     ? (place.name.split("/").at(-1) ?? place.name)
-    : place.name.replace(/^#/, "# ");
+    : place.name.replace(CHANNEL_HASH, "# ");
 
 const refOf = ({ cause, chain }: InboxItem) => {
   const number =
@@ -23,11 +25,7 @@ const NEWS = {
   wontShip: (_ref: string, key: string) => `${key} won't ship`,
 } as const;
 
-const causePhrases = (
-  view: InboxView,
-  cause: Cause,
-  asker: string
-): string => {
+const causePhrases = (view: InboxView, cause: Cause, asker: string): string => {
   const { item } = view;
   const key = item.chain?.key ?? "the chain";
   switch (cause._tag) {

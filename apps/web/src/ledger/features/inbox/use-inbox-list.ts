@@ -30,7 +30,9 @@ export function useInboxList() {
       count: views.filter(({ item }) => item.stage !== "done").length,
     };
   }).filter(({ views }) => views.length > 0);
-  const order = groups.flatMap(({ views }) => views.map(({ item }) => item.ask));
+  const order = groups.flatMap(({ views }) =>
+    views.map(({ item }) => item.ask)
+  );
   const move = (step: number) => {
     const next = order[open === undefined ? 0 : order.indexOf(open) + step];
     if (next !== undefined) {

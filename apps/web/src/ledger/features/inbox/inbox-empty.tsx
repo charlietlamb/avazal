@@ -1,8 +1,9 @@
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
+import type { ReactNode } from "react";
 import { inboxGlyph } from "@/ledger/components/icon/glyphs/nav-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 
-export function InboxEmpty() {
+export function InboxEmpty({ children }: { readonly children: ReactNode }) {
   return (
     <EmptyState
       className="justify-center-safe grow basis-0 overflow-y-auto py-6"
@@ -15,7 +16,7 @@ export function InboxEmpty() {
         <Icon glyph={inboxGlyph} size={14} />
       </div>
       <EmptyState.Title className="font-semibold text-ink text-title">
-        Nothing needs you
+        {children}
       </EmptyState.Title>
     </EmptyState>
   );

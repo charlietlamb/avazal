@@ -46,7 +46,13 @@ export function useInboxLinkChain(view: InboxDetailView) {
               rel: "discusses",
               decision: "confirm",
             },
-            { onSuccess: () => toast.success({ id: LINK_TOAST, title: `Linked to ${chain.key}` }) }
+            {
+              onSuccess: () =>
+                toast.success({
+                  id: LINK_TOAST,
+                  title: `Linked to ${chain.key}`,
+                }),
+            }
           );
   return { chains, link };
 }

@@ -1,7 +1,10 @@
 import type { PersonRef } from "@/ledger/api/contract/person";
 import type { ServerOutput } from "@/ledger/api/contract/server-operations";
 import { slackMessage } from "@/ledger/api/mock/seed/ask-thread";
-import { buildEvent, type EventSpec } from "@/ledger/api/mock/seed/event-builder";
+import {
+  buildEvent,
+  type EventSpec,
+} from "@/ledger/api/mock/seed/event-builder";
 import { wireEvent } from "@/ledger/api/mock/wire-event";
 
 export type AskItem = ServerOutput<"inbox.list">["items"][number];

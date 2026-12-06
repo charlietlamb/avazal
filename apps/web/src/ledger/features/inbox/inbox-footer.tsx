@@ -1,4 +1,7 @@
-import { doneGlyph, targetGlyph } from "@/ledger/components/icon/glyphs/inbox-glyphs";
+import {
+  doneGlyph,
+  targetGlyph,
+} from "@/ledger/components/icon/glyphs/inbox-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 import { InboxOpen } from "@/ledger/features/inbox/inbox-open";
 import { exitLine } from "@/ledger/features/inbox/inbox-phrase";

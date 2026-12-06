@@ -2,13 +2,13 @@ import type { EventView } from "@/ledger/api/contract/event";
 import type { ServerOutput } from "@/ledger/api/contract/server-operations";
 import type { SourceKind } from "@/ledger/api/contract/source";
 import { anchorKind } from "@/ledger/features/chains/chain-anchor";
+import { isSourceKind } from "@/ledger/queries/compose-chain";
 import {
   causeEvent,
   composeInboxItem,
   type InboxView,
   type People,
 } from "@/ledger/queries/compose-inbox";
-import { isSourceKind } from "@/ledger/queries/compose-chain";
 import { toEventView } from "@/ledger/queries/to-event-view";
 
 type Detail = ServerOutput<"inbox.get">;
@@ -53,7 +53,9 @@ const chipsOf = (
         {
           kind: anchorKind(
             work.key,
-            events.map(({ type }) => type.split(".")[0] ?? "").filter(isSourceKind)
+            events
+              .map(({ type }) => type.split(".")[0] ?? "")
+              .filter(isSourceKind)
           ),
           label: work.key,
         },

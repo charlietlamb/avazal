@@ -1,7 +1,7 @@
 import type { EventView } from "@/ledger/api/contract/event";
+import { causePhrase, placeLabel } from "@/ledger/features/inbox/inbox-phrase";
 import { channelOf } from "@/ledger/features/log/event-channel";
 import { ACCOUNT_LABEL } from "@/ledger/features/people/account-label";
-import { causePhrase, placeLabel } from "@/ledger/features/inbox/inbox-phrase";
 import { eventSource } from "@/ledger/features/timeline/timeline-event-actor";
 import { relativeDayLabel } from "@/ledger/lib/format-time";
 import type { InboxDetailView } from "@/ledger/queries/compose-inbox-detail";

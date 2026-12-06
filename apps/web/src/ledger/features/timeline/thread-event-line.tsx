@@ -1,7 +1,7 @@
 import type { EventView } from "@/ledger/api/contract/event";
-import { eventPhrase } from "@/ledger/features/timeline/timeline-event-phrase";
 import { ThreadLineHeader } from "@/ledger/features/timeline/thread-line-header";
 import { ThreadMarker } from "@/ledger/features/timeline/thread-marker";
+import { eventPhrase } from "@/ledger/features/timeline/timeline-event-phrase";
 import { TimelinePhrase } from "@/ledger/features/timeline/timeline-phrase";
 
 export function ThreadEventLine({

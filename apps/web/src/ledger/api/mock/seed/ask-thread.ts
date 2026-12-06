@@ -81,8 +81,20 @@ const ACME_THREAD: readonly EventSpec[] = [
     "webhook retries are firing twice on refunds, picking it up"
   ),
   slackMessage("reply1", at(3, "17:04"), maya, "eng", "Acme flagged it too"),
-  slackMessage("reply2", at(3, "17:10"), priya, "eng", "the retry budget is per org"),
-  slackMessage("reply3", at(3, "17:16"), dan, "eng", "will dedupe on the event id"),
+  slackMessage(
+    "reply2",
+    at(3, "17:10"),
+    priya,
+    "eng",
+    "the retry budget is per org"
+  ),
+  slackMessage(
+    "reply3",
+    at(3, "17:16"),
+    dan,
+    "eng",
+    "will dedupe on the event id"
+  ),
   linear("moved412", at(3, "17:20"), "linear.issue.moved", "In progress"),
   github("commit1", at(3, "17:42"), "github.commit.pushed", {}),
   github("commit2", at(3, "17:58"), "github.commit.pushed", {}),
@@ -108,4 +120,3 @@ const ACME_THREAD: readonly EventSpec[] = [
 
 export const seedAcmeThread = (): EventView[] =>
   ACME_THREAD.map((spec, index) => buildEvent(spec, FIRST_SEQ + index));
-

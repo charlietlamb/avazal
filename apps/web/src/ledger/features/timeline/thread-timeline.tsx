@@ -27,21 +27,21 @@ export function ThreadTimeline({
         className="absolute top-11 bottom-10 left-2.75 w-px bg-border"
       />
       <ol className="flex flex-col">
-      {days.map(({ label, entries }) => (
-        <Fragment key={label}>
-          <TimelineDayHeader label={label} />
-          {entries.map((entry) => (
-            <ThreadEntry
-              askId={askId}
-              entry={entry}
-              events={events}
-              key={entryKey(entry)}
-              onExpand={expand}
-              checks={checks}
-            />
-          ))}
-        </Fragment>
-      ))}
+        {days.map(({ label, entries }) => (
+          <Fragment key={label}>
+            <TimelineDayHeader label={label} />
+            {entries.map((entry) => (
+              <ThreadEntry
+                askId={askId}
+                checks={checks}
+                entry={entry}
+                events={events}
+                key={entryKey(entry)}
+                onExpand={expand}
+              />
+            ))}
+          </Fragment>
+        ))}
       </ol>
     </div>
   );

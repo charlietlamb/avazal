@@ -22,7 +22,9 @@ export const collapseEvents = (
 ): TimelineEntry[] => {
   const tail = Math.max(keepFirst, events.length - Math.max(keepLast, 1));
   return [
-    ...events.slice(0, keepFirst).map((event) => ({ kind: "event", event }) as const),
+    ...events
+      .slice(0, keepFirst)
+      .map((event) => ({ kind: "event", event }) as const),
     ...hiddenEntries(events.slice(keepFirst, tail)),
     ...events.slice(tail).map((event) => ({ kind: "event", event }) as const),
   ];

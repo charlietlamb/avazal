@@ -24,7 +24,7 @@ export interface MockAsk {
   readonly thread: readonly EventView[];
 }
 
-export const ACME_ASK = "ask_01acmewebhookretriescharli";
+const ACME_ASK = "ask_01acmewebhookretriescharli";
 
 const acmeThread = seedAcmeThread();
 const acmeAsk = acmeThread.at(-1) as EventView;
@@ -123,7 +123,10 @@ const NEEDS_YOU: readonly AskItem[] = [
   },
 ];
 
-const ACME_FILES = [{ name: "refund-webhooks.log" }, { name: "acme-retries.csv" }];
+const ACME_FILES = [
+  { name: "refund-webhooks.log" },
+  { name: "acme-retries.csv" },
+];
 
 const ACME: Omit<MockAsk, "item"> = {
   chainEvents: acmeThread,

@@ -32,7 +32,9 @@ export function ThreadEntry({
     return <ThreadAskLine event={event} />;
   }
   if (event.type === "github.pull_request.opened") {
-    return <ThreadPullRequestLine checks={checks.get(event.subject)} event={event} />;
+    return (
+      <ThreadPullRequestLine checks={checks.get(event.subject)} event={event} />
+    );
   }
   if (event.type === "slack.message.posted") {
     return <ThreadMessageLine event={event} />;

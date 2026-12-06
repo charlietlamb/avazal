@@ -4,10 +4,10 @@ import type { InboxView } from "@/ledger/queries/compose-inbox";
 import {
   type InboxGroup,
   type InboxMark,
-  type InboxMarked as Marked,
   inboxCountsOptions,
   inboxKeys,
   inboxListOptions,
+  type InboxMarked as Marked,
   markMutation,
   unmarkMutation,
 } from "@/ledger/queries/inbox-queries";

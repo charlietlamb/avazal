@@ -21,7 +21,7 @@ export interface InboxView {
 
 const nameOf = (actor: string) => actor.split(":").at(-1) ?? actor;
 
-export const personOf = (
+const personOf = (
   people: People,
   { actor, person }: { readonly actor: string; readonly person?: string }
 ): ActorPerson =>

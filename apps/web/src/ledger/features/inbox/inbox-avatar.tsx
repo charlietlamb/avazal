@@ -1,5 +1,5 @@
-import { Icon } from "@/ledger/components/icon/icon";
 import { unlinkGlyph } from "@/ledger/components/icon/glyphs/inbox-glyphs";
+import { Icon } from "@/ledger/components/icon/icon";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import type { InboxFace } from "@/ledger/queries/compose-inbox";
@@ -11,7 +11,11 @@ export function InboxAvatar({ face }: { readonly face: InboxFace }) {
   switch (face.kind) {
     case "person":
       return (
-        <PersonAvatar className="rounded-[5px]" person={face.person} size={16} />
+        <PersonAvatar
+          className="rounded-[5px]"
+          person={face.person}
+          size={16}
+        />
       );
     case "source":
       return (
