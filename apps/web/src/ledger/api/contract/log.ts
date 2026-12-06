@@ -6,7 +6,7 @@ import type {
 
 export type LogFilters = Pick<
   ServerInput<"events.search">,
-  "from" | "person" | "query" | "sourceKind"
+  "actor" | "from" | "person" | "query" | "sourceKind"
 >;
 
 export type WireEvent = ServerOutput<"events.get">;

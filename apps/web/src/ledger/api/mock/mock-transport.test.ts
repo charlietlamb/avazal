@@ -6,11 +6,11 @@ import {
 
 describe("mock transport", () => {
   test("pages through every event with a cursor", async () => {
-    const first = await mockTransport("events.search", { limit: 50 });
+    const first = await mockServerTransport("events.search", { limit: 50 });
     expect(first.items).toHaveLength(50);
     expect(first.nextCursor).toBe("50");
 
-    const second = await mockTransport("events.search", {
+    const second = await mockServerTransport("events.search", {
       limit: 50,
       cursor: first.nextCursor ?? undefined,
     });

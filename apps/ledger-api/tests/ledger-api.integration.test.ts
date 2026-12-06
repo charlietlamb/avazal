@@ -189,6 +189,7 @@ const reads = (event: string, person: string) =>
     ["timeline.get", { person }],
     ["people.find", { me: true }],
     ["people.list", {}],
+    ["people.directory", {}],
     ["people.suggestions", {}],
     ["members.list", {}],
     ["settings.get", {}],

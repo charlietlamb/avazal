@@ -123,13 +123,21 @@ export const workEvents = (
     db,
     WorkEventRow,
     sql`
-    select ${eventColumns(orgId, asOfSeq)}, count(*) over ()::int as total from ledger.events e
-    where (e.subject = any(${textArray(subjects)}) or exists (
-        select 1 from ledger.edges r
-        where r.org_id = ${orgId} and r.rel = 'replies_to' and r.from_ref = e.id
-          and r.to_ref = any(${textArray(subjects)}) and ${liveAt("r", asOfSeq)}))
-      and ${visible(orgId, asOfSeq)}
-    order by e.occurred_at, e.id limit ${MAX_WORK_EVENTS}`
+    with picked as (
+      select e.id, count(*) over ()::int as total,
+        row_number() over (order by e.occurred_at, e.id) as first_rank,
+        row_number() over (order by e.occurred_at desc, e.id desc) as last_rank
+      from ledger.events e
+      where (e.subject = any(${textArray(subjects)}) or exists (
+          select 1 from ledger.edges r
+          where r.org_id = ${orgId} and r.rel = 'replies_to' and r.from_ref = e.id
+            and r.to_ref = any(${textArray(subjects)}) and ${liveAt("r", asOfSeq)}))
+        and ${visible(orgId, asOfSeq)}
+    )
+    select ${eventColumns(orgId, asOfSeq)}, p.total from picked p
+    join ledger.events e on e.org_id = ${orgId} and e.id = p.id
+    where p.first_rank = 1 or p.last_rank < ${MAX_WORK_EVENTS}
+    order by e.occurred_at, e.id`
   ).pipe(Effect.map((rows) => ({ rows, total: rows[0]?.total ?? 0 })));
 };
 

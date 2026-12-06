@@ -1,17 +1,15 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { Panel } from "@/ledger/components/panel/panel";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
 import { PersonAccounts } from "@/ledger/features/people/person-accounts";
 import { PersonActivity } from "@/ledger/features/people/person-activity";
 import { PersonHeader } from "@/ledger/features/people/person-header";
-import { personOptions } from "@/ledger/queries/people-queries";
+import { usePerson } from "@/ledger/features/people/use-person";
 
 const route = getRouteApi("/_dashboard/people/$personId");
 
 export function PersonPage() {
-  const { personId } = route.useParams();
-  const { data: person } = useSuspenseQuery(personOptions(personId));
+  const person = usePerson(route.useParams().personId);
   return (
     <Panel>
       <PersonHeader name={person.name} />
@@ -23,9 +21,9 @@ export function PersonPage() {
               {person.name}
             </h2>
           </div>
-          <PersonActivity personId={personId} />
+          <PersonActivity person={person} />
         </Panel.Main>
-        <PersonAccounts personId={personId} />
+        <PersonAccounts person={person} />
       </Panel.Split>
     </Panel>
   );
