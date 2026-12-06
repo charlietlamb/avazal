@@ -7,11 +7,34 @@ import {
 const channel = { id: "C1", name: "support", topic: "", teamId: "T1" };
 const people = {
   UBOT: { name: "Linear", bot: true },
-  UMAYA: { name: "Maya" },
+  UMAYA: { name: "Maya", bot: false },
 };
 
 const actorOf = (message: Parameters<typeof postOf>[1]) =>
   postOf(channel, message, people).event.actor;
+
+const textBy = (message: Parameters<typeof postOf>[1]) =>
+  postOf(channel, message, people).event.data.provenance.text;
+
+const viaApp = { bot_id: "B7", app_id: "A7", text: "<@UC> can you look?" };
+
+describe("slack text provenance", () => {
+  test("a confirmed person posting through an app's user token writes their own text", () => {
+    expect(textBy({ ts: "2.1", user: "UMAYA", ...viaApp })).toBe("human");
+  });
+
+  test("an app post by an author Slack never confirmed stays app-written", () => {
+    expect(textBy({ ts: "2.2", user: "UNKNOWN", ...viaApp })).toBe("agent");
+  });
+
+  test("a bot user's post is app-written", () => {
+    expect(textBy({ ts: "2.3", user: "UBOT", ...viaApp })).toBe("agent");
+  });
+
+  test("a person typing in Slack writes their own text", () => {
+    expect(textBy({ ts: "2.4", user: "UNKNOWN", text: "hi" })).toBe("human");
+  });
+});
 
 describe("slack actor", () => {
   test("an app's bot user posting with a bot token is a bot", () => {

@@ -13,12 +13,21 @@ export const isoOf = (ts: string) => new Date(Number(ts) * 1000).toISOString();
 const permalink = (channel: ChannelRecord, ts: string) =>
   `https://slack.com/app_redirect?team=${channel.teamId}&channel=${channel.id}&message_ts=${ts}`;
 
-const isAgentMessage = (message: MessageCore) =>
-  message.bot_id !== undefined ||
-  message.app_id !== undefined ||
-  message.subtype === "bot_message";
-
 export type People = Readonly<Record<string, SlackPerson>>;
+
+interface Author {
+  readonly people: People;
+  readonly user: string | undefined;
+}
+
+const isAgentMessage = (message: MessageCore, { people, user }: Author) => {
+  const bot = user === undefined ? undefined : people[user]?.bot;
+  if (message.subtype === "bot_message" || bot === true) {
+    return true;
+  }
+  const viaApp = message.bot_id !== undefined || message.app_id !== undefined;
+  return viaApp && bot !== false;
+};
 
 const actorOf = (
   channel: ChannelRecord,
@@ -61,6 +70,7 @@ const parentOf = (channel: ChannelRecord, message: MessageCore) =>
 const dataOf = (
   channel: ChannelRecord,
   message: MessageCore,
+  author: Author,
   extra: Record<string, unknown>
 ) => {
   const parent = parentOf(channel, message);
@@ -84,7 +94,7 @@ const dataOf = (
     ...fields,
     provenance: provenanceOf(
       fields,
-      isAgentMessage(message) ? "agent" : "human",
+      isAgentMessage(message, author) ? "agent" : "human",
       (message.text ?? "") !== ""
     ),
   };
@@ -94,10 +104,10 @@ const base = (
   channel: ChannelRecord,
   message: MessageCore,
   occurredTs: string,
-  author: { readonly people: People; readonly user: string | undefined },
+  author: Author,
   extra: Record<string, unknown>
 ) => {
-  const data = dataOf(channel, message, extra);
+  const data = dataOf(channel, message, author, extra);
   const parent = parentOf(channel, message);
   return {
     refTier: "verified" as const,
