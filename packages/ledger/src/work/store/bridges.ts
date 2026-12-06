@@ -9,6 +9,7 @@ import {
   liveAt,
   visibleEntityEndpoint,
 } from "../../store/visible";
+import { partOfOf } from "./members-read";
 import { txRows } from "./tx-rows";
 
 export const LinkEdge = Schema.Struct({
@@ -74,6 +75,24 @@ export const edgesAround = (
     order by x.key`
   );
 
+const groupsOf = (
+  subjects: readonly string[],
+  works: ReadonlyMap<string, string>,
+  links: readonly LinkEdge[]
+) => {
+  const parent = new Map(
+    subjects.map((subject) => [subject, works.get(subject) ?? subject])
+  );
+  const find = (node: string): string => {
+    const up = parent.get(node) ?? node;
+    return up === node ? node : find(up);
+  };
+  for (const link of links) {
+    parent.set(find(link.from), find(link.to));
+  }
+  return find;
+};
+
 export const withoutSpreadAuto = async (
   tx: LedgerTx,
   orgId: string,
@@ -89,11 +108,20 @@ export const withoutSpreadAuto = async (
     return [...edges];
   }
   const around = await edgesAround(tx, orgId, asOfSeq, AUTO_CLUSTER, sources);
-  const targets = new Map<string, Set<string>>();
+  const targets = [...new Set(around.map((edge) => edge.to))];
+  const among = new Set(targets);
+  const joined = (
+    await edgesAround(tx, orgId, asOfSeq, CLUSTER, targets)
+  ).filter((edge) => among.has(edge.from) && among.has(edge.to));
+  const groupOf = groupsOf(targets, await partOfOf(tx, orgId, targets), joined);
+  const spread = new Map<string, Set<string>>();
   for (const edge of around) {
-    targets.set(edge.from, (targets.get(edge.from) ?? new Set()).add(edge.to));
+    spread.set(
+      edge.from,
+      (spread.get(edge.from) ?? new Set()).add(groupOf(edge.to))
+    );
   }
   return edges.filter(
-    (edge) => edge.tier !== "auto" || (targets.get(edge.from)?.size ?? 0) <= 1
+    (edge) => edge.tier !== "auto" || (spread.get(edge.from)?.size ?? 0) <= 1
   );
 };

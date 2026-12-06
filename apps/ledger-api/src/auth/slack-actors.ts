@@ -58,6 +58,7 @@ export const SlackActorsLive = Layer.effect(
             token.value,
             slackUserId
           ).pipe(
+            Effect.map((found) => found.email),
             Effect.provideService(SlackApi, api),
             Effect.catchAll(() => Effect.succeed(undefined))
           );

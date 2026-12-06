@@ -237,6 +237,24 @@ it.live(workLayer)("work lifecycle", (test) => {
   );
 
   test.effect(
+    "a thread with auto links to a ticket and the PR implementing it joins their one work",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_work_auto_same";
+        yield* stamp(org, ticket(1), { state: "open" });
+        yield* stamp(org, pr(2), { state: "open" });
+        yield* stamp(org, message(3));
+        yield* link(org, pr(2), ticket(1), "implements", "auto");
+        yield* link(org, message(3), pr(2), "discusses", "auto");
+        yield* link(org, message(3), ticket(1), "discusses", "auto");
+        yield* derive(org, 0);
+        const parts = yield* partOf(org);
+        expect(parts.get(pr(2))).toBe(parts.get(ticket(1)));
+        expect(parts.get(message(3))).toBe(parts.get(ticket(1)));
+      })
+  );
+
+  test.effect(
     "an approving review changes neither an open nor a merged PR",
     () =>
       Effect.gen(function* () {

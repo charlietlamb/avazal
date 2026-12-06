@@ -48,7 +48,7 @@ it.layer(layer)("key store", (test) => {
       yield* TestClock.adjust(Duration.minutes(5));
       yield* store.verify(created.secret);
       const [stored] = yield* rows<{ hash: Buffer; last: string }>(
-        sql`select hash, last_used_at::text as last from ledger.keys where id = ${created.key.id}`
+        sql`select hash, (last_used_at at time zone 'UTC')::text as last from ledger.keys where id = ${created.key.id}`
       );
       expect(stored?.hash.length).toBe(32);
       expect(stored?.hash.toString("utf8")).not.toContain(created.secret);
