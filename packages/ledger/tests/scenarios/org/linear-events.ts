@@ -9,7 +9,6 @@ const STATE_NAMES: Readonly<Record<IssueState, string>> = {
   canceled: "Canceled",
 };
 
-const LINEAR_ORG = "lin-org-avazal";
 export const LINEAR_TEAM = "lin-team-eng";
 
 const issueId = (issue: Issue) => `lin-issue-${issue}`;
@@ -54,10 +53,14 @@ export interface IssueChange {
   readonly state: IssueState;
 }
 
-export const issueEvent = (issue: Issue, change: IssueChange) => ({
+export const issueEvent = (
+  organizationId: string,
+  issue: Issue,
+  change: IssueChange
+) => ({
   action: change.from === undefined ? "create" : "update",
   type: "Issue",
-  organizationId: LINEAR_ORG,
+  organizationId,
   actor: actorOf(change.actor),
   createdAt: change.at,
   url: urlOf(issue),
@@ -74,21 +77,20 @@ export const issueEvent = (issue: Issue, change: IssueChange) => ({
 });
 
 export const commentEvent = (
+  organizationId: string,
   issue: Issue,
-  who: Who,
-  id: string,
-  body: string,
+  comment: { readonly by: Who; readonly id: string; readonly body: string },
   at: string
 ) => ({
   action: "create",
   type: "Comment",
-  organizationId: LINEAR_ORG,
-  actor: actorOf(who),
+  organizationId,
+  actor: actorOf(comment.by),
   createdAt: at,
-  url: `${urlOf(issue)}#comment-${id}`,
+  url: `${urlOf(issue)}#comment-${comment.id}`,
   data: {
-    id,
-    body,
+    id: comment.id,
+    body: comment.body,
     createdAt: at,
     issue: {
       id: issueId(issue),
