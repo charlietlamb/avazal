@@ -8,19 +8,34 @@ const TYPED_STATES: ReadonlyMap<string, string> = new Map([
   ["github.issue.closed", "closed"],
 ]);
 
+const STATE_TYPES: ReadonlySet<string> = new Set([
+  "triage",
+  "backlog",
+  "unstarted",
+  "started",
+  "completed",
+  "canceled",
+]);
+
 export const STATED_TYPE_PREFIX = "linear.issue.";
 
 export const typedLifecycle = [...TYPED_STATES.keys()];
 
+const lowered = (value: unknown) =>
+  typeof value === "string" ? value.toLowerCase() : undefined;
+
+const statedOf = (data: unknown) => {
+  const { state, stateType } = (data ?? {}) as Record<string, unknown>;
+  const kind = lowered(stateType);
+  return kind !== undefined && STATE_TYPES.has(kind) ? kind : lowered(state);
+};
+
 export const lifecycleState = (
   type: string,
-  stated: () => Promise<unknown>
+  data: () => Promise<unknown>
 ): Promise<string | undefined> => {
   const typed = TYPED_STATES.get(type);
-  if (typed !== undefined) {
-    return Promise.resolve(typed);
-  }
-  return stated().then((state) =>
-    typeof state === "string" ? state.toLowerCase() : undefined
-  );
+  return typed === undefined
+    ? data().then(statedOf)
+    : Promise.resolve(typed);
 };

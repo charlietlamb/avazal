@@ -1,7 +1,7 @@
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { Button } from "@/ledger/components/controls/button";
 import { ChainsEmptyArt } from "@/ledger/features/chains/chains-empty-art";
-import { DEFAULT_RANGE } from "@/ledger/features/chains/filter-chains";
+import { DEFAULT_RANGE } from "@/ledger/features/log/log-range";
 import { useChainsSearch } from "@/ledger/features/chains/use-chains-search";
 
 const RANGE_TITLE = {

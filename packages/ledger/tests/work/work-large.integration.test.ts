@@ -1,0 +1,54 @@
+import { expect } from "bun:test";
+import { it } from "@avazal/testing/effect-test";
+import { Effect } from "effect";
+import { MAX_WORK_EVENTS } from "../../src/schema/work-get";
+import { append, seedSource, work } from "../support/test-store";
+import { derive, pr, stamp, workLayer } from "./work-support";
+
+const SOURCE = "src_large";
+const BATCH = 100;
+
+const comments = (org: string, batch: number) =>
+  append(org, {
+    sourceId: SOURCE,
+    mode: "live",
+    items: Array.from({ length: BATCH }, (_, index) => ({
+      refTier: "asserted",
+      basis: "writer",
+      event: {
+        type: "github.comment.created",
+        subject: pr(1),
+        title: `comment ${batch}.${index}`,
+        refs: [],
+        data: {},
+        occurredAt: new Date(
+          Date.UTC(2026, 11, 2, batch, 0, index)
+        ).toISOString(),
+      },
+    })),
+  });
+
+it.live(workLayer)("large chains", (test) => {
+  test.effect("a chain past the event cap keeps its start and newest", () =>
+    Effect.gen(function* () {
+      const org = "org_work_large";
+      yield* seedSource(org, SOURCE);
+      yield* stamp(org, pr(1), { state: "open" }, undefined, {
+        at: "2026-12-01T00:00:00Z",
+      });
+      for (let batch = 0; batch < 5; batch += 1) {
+        yield* comments(org, batch);
+      }
+      yield* stamp(org, pr(1), { state: "merged" }, undefined, {
+        at: "2026-12-03T00:00:00Z",
+      });
+      yield* derive(org, 0);
+      const view = yield* work(org, pr(1));
+      expect(view.eventCount).toBe(502);
+      expect(view.events).toHaveLength(MAX_WORK_EVENTS);
+      expect(view.events.at(0)?.type).toBe("github.pull_request.opened");
+      expect(view.events.at(-1)?.type).toBe("github.pull_request.merged");
+      expect(view.board).toBe("shipped");
+    })
+  );
+});

@@ -38,9 +38,7 @@ const stateOf = (type: string | undefined, data: unknown) =>
   type === undefined || !definesState(type)
     ? Effect.succeed(undefined)
     : Effect.promise(() =>
-        lifecycleState(type, () =>
-          Promise.resolve((data as { state?: unknown } | undefined)?.state)
-        )
+        lifecycleState(type, () => Promise.resolve(data))
       );
 
 const ENDED: ReadonlySet<string> = new Set([
