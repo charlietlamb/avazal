@@ -16,22 +16,25 @@ Design source: Paper file "Avazal · Ledger", page "Inbox", board 14a′ (`PMO-2
 | One item per person per thread. A later ask in the thread bumps the item. | The thread root comes from `links/jobs/thread-roots.ts`, the linker's own root resolution. |
 | Where an ask can come from is data: a seed of ask cues, one row per event type. | A new source adds rows, not branches. The link model treats relations the same way. |
 | Wakes are derived, not recorded. A chain that ships changes the item's stage on the next read, and a link that flaps changes it back. Nothing is sent, so nothing can be sent twice. | Notifications are later work, and they use phase 6 triggers with their fire dedupe rather than a second wake system. |
-| The Inbox shares contracts with the Workspace through a new `packages/asks` and nothing else: the Jev ask questions, their threshold and the mark schema, and later the reply prompt and its check (I5.2). | The ledger may not import Workspace packages (plan §14). The Workspace's Owed screen moves onto the ledger Inbox later (§11), and its tracking code is then deleted. |
+| The Inbox shares contracts with the Workspace through a new `packages/asks` and nothing else: the Jev ask questions, their threshold and the mark schema. | The ledger may not import Workspace packages (plan §14). The Workspace's Owed screen moves onto the ledger Inbox later (§11), and its tracking code is then deleted. |
 | The Jev client moves out of `links/judge/jev-judge.ts` into `packages/jev`, which the boundary allowlist already names. Link and ask judgements share it, and one metered reservation covers both. | Plan 5b.1 calls for this package. Today the judge reserves nothing against the spend safeguard (§11), and this closes that gap once. |
 | The page lives at `/inbox` on www. The web app stops redirecting `/inbox` to `/w/inbox`, and the desktop keeps the redirect. | No one depends on the old link yet. The desktop shows only the Workspace. |
-| Item titles are the ask's own words in the first release, with leading mentions removed. Model-written titles ship with Tell drafts (I5.2). | Jev answers with numbers, not text. Titles need the same `LanguageModel` layer as drafts. |
+| Item titles are the ask's own words in the first release, with leading mentions removed. Model-written titles are later work (§11). | Jev answers with numbers, not text. Titles need the same `LanguageModel` layer as drafts. |
+| The Inbox is read-only toward its sources. It never posts to Slack, GitHub or Linear. The person answers where the ask was made, and that event resolves the item. | Charlie's answer (§1.2). Replying from the Inbox is later work (§11). |
+| What resolves an ask is data, like what makes one: a seed of resolve cues (§2.3). A new way to close an item adds a row. | Related events close items without a branch per source. |
+| Needs you is ordered by priority, then by the latest ask. Priority is a pure function of the item. | The top row is the thing that needs you most (Granola, 4 and 6 Dec). |
 | Marks are private state in a keyed table, not events. Claims, replies and decisions are events, because they happened. | Your triage is yours. The chain's Waiting section never reads marks. |
 
-### 1.2 Waiting on Charlie
+### 1.2 Answered by Charlie
 
-Each question has a default. The plan follows the default until Charlie answers.
+| Question | Answer |
+|---|---|
+| How does a reply typed in the Inbox reach Slack? | It doesn't, in the first release. The Inbox is read-only toward Slack: the detail ends in **Open in Slack** (or **Open on GitHub**), and the new event from the person's reply resolves the item. Replying from the Inbox is later work. |
+| May an admin choose Slack Connect (shared) channels? | Not in the first release. `slack-targets.ts` keeps refusing them. Customer asks arrive when a teammate relays them, as on 14a′ (Maya in `#support`). |
+| Does an assignment with no ask create an item? | No. It is work you own, so it shows on Chains. |
+| Sidebar or icon rail on the Inbox page? | Sidebar, as on every other dashboard page. |
 
-| Question | Default | What changes with the other answer |
-|---|---|---|
-| How does a reply typed in the Inbox reach Slack? | Each person connects Slack once, and the reply posts as them through a user token. Until they connect, the reply box shows **Open in Slack**. | Posting as the bot needs no user OAuth, but the customer sees Avazal as the sender. Open-only drops `inbox.reply`. |
-| May an admin choose Slack Connect (shared) channels? | No, not in the first release. `slack-targets.ts` refuses them today. Customer asks arrive when a teammate relays them, as on 14a′ (Maya in `#support`). | Allowing them adds the `customer` reason, team asks and claims (I6.1), and a privacy note about external people's messages. |
-| Does an assignment with no ask create an item? | No. It is work you own, so it shows on Chains. | A `linear.issue.assigned` cue row. |
-| Sidebar or icon rail on the Inbox page? | Sidebar, as on every other dashboard page. | The icon rail drawn on 14a′ becomes a shell change for every page. |
+The Inbox's own actions stay: marks (done, snooze, not mine, not an ask) are private triage, and **+** links the thread to a chain through `links.decide`. Neither writes to a source.
 
 ## 2. The model
 
@@ -62,20 +65,33 @@ Rules that apply to every cue:
 - `filter` without a judge makes an ask, so mentions work with AI linking off. `required` without a judge makes none.
 - Edits never ask again. A deleted or erased message hides its ask, because reads check the ask's last event through `visible(viewer)`.
 
-The judge asks Jev two questions about the message in one call. `asksAction` is the Workspace's question, moved unchanged into `packages/asks`. `requestsWork` is new: the message asks for something to be done, fixed, built, sent or changed, as opposed to information or an opinion. Both use `ASKS_THRESHOLD = 0.75`, the Workspace's value, defined once.
+The judge asks Jev every question the message's cues need, in one call. `asksAction` is the Workspace's question, moved unchanged into `packages/asks`. `requestsWork` is new: the message asks for something to be done, fixed, built, sent or changed, as opposed to information or an opinion. `answers` and `withdraws` belong to resolve cues (§2.3): the message answers the open ask above it, or the asker takes the ask back ("never mind, sorted"). For those two, Jev's input is the open ask's text followed by the message. Every question uses `ASKS_THRESHOLD = 0.75`, the Workspace's value, defined once.
 
 ### 2.3 How an item moves
 
 `itemOf(ask, facts, mark, now)` is one pure function. It reads these facts about the ask's thread:
 
 - **S**: the seq of the latest ask.
-- **A**: the first answer after S. For Reply it is a post by the addressee on the thread. For Decide it is a review by the addressee, or the pull request closing or merging.
+- **A**: the first resolving event after S, from the resolve cues below, with who resolved it: the addressee, a teammate, or the asker.
 - **C**: the chain the thread belongs to now, through a joining link (`JOINING` in `work/store/bridges.ts`).
 - **P**: the ask is parked. The ask is a request (`requestsWork` at or over the threshold, or no label and the thread was in a chain at A), and the thread was in a chain at A or later.
 - **F**: the chain's latest finish after A: shipped, closed or canceled, with the event that set it.
 - **T**: the first post by the addressee on the thread after F.
 - **R**: an `avazal.work.reopened` on the chain after T.
 - **M**: the viewer's mark.
+
+A resolve cue says which event, on the ask's thread, resolves which kind of ask, by whom, and whether the judge must agree. Like ask cues, they are seed rows, and a new way to close an item adds a row.
+
+| Ask kind | Event type | By | Judge | Resolved as |
+|---|---|---|---|---|
+| Reply | `slack.message.posted` | The addressee | `none` | Answered |
+| Reply | `slack.message.posted` | Anyone but the addressee and the asker | `required`: `answers` | Answered by a teammate |
+| Reply | `slack.message.posted` | The asker | `required`: `withdraws` | Withdrawn |
+| Decide | `github.review.approved`, `github.review.changes_requested`, `github.review.commented` | The addressee | `none` | Answered |
+| Decide | `github.pull_request.merged`, `github.pull_request.closed` | Anyone | `none` | Answered |
+| Decide | `github.pull_request.review_request_removed` | Anyone, when `data.requestedReviewer` is the addressee | `none` | Withdrawn |
+
+Only an answer by the addressee can park a request. An answer by a teammate and a withdrawal are always Done, with that event as the cause ("Dan answered", "Maya withdrew").
 
 The first row that matches wins.
 
@@ -88,7 +104,7 @@ The first row that matches wins.
 | 5 | Decide | Needs you | Decide | The request |
 | 6 | Reply, no A, and C finished after S | Done | | The finish: the chain answered it |
 | 7 | Reply, no A | Needs you | Reply | The latest ask |
-| 8 | A exists, and not P | Done | | |
+| 8 | A exists, and not P | Done | | A, when someone other than the addressee resolved it |
 | 9 | P, and the thread is in no chain now | Needs you | Reply | "No longer linked to ENG-409" |
 | 10 | P, T exists, and R exists | Needs you | Tell | The reopen |
 | 11 | P, and T exists | Done | | |
@@ -109,7 +125,19 @@ The exit line at the foot of an item comes from the same facts, as data the web 
 | Tell | Leaves your inbox when you tell Maya in `# support` |
 | Decide | Leaves your inbox when you review #1192 |
 
-### 2.4 Visibility
+### 2.4 Order
+
+Needs you is ordered by `priorityOf(item)`, then by `lastAskedAt`, newest first, then by ask id. Priority is a small table in `inbox/priority.ts`, one row per shown-as value:
+
+| Shown as | Priority | Why |
+|---|---|---|
+| Decide | 1 | Someone's work is blocked until you decide |
+| Tell | 2 | Someone is waiting for news you now have |
+| Reply | 3 | A conversation waits on you |
+
+Waiting is ordered by `lastAskedAt`. The 14a′ rows follow this order (I0).
+
+### 2.5 Visibility
 
 - Every source the Inbox reads today is visible to the whole org: chosen public Slack channels, GitHub and Linear.
 - `inbox.*` reads return only asks addressed to one of the viewer's actors. All content goes through `visible(viewer)`.
@@ -125,14 +153,12 @@ The exit line at the foot of an item comes from the same facts, as data the web 
 | Chains, membership ranges, board state | `work/*`, `store/work-headline*.ts`, `work_members` | Board state has no deploy flag on the finish. Add it to the headline query |
 | People from actors | `store/person-actors.ts`, `appliedIdentity` | None |
 | Slack mentions | `data.mentions` in `sources/slack/mapping/message-mapping.ts` | Raw user ids. The cue's actor template adds the team |
-| GitHub review requests | `github.pull_request.review_requested` with `data.requestedReviewers` | Only the full list. Add `data.requestedReviewer` from the webhook's `requested_reviewer` |
+| GitHub review requests | `github.pull_request.review_requested` with `data.requestedReviewers` | Only the full list. Add `data.requestedReviewer` from the webhook's `requested_reviewer`, and map `review_request_removed` |
 | Jev | `links/judge/jev-judge.ts` | Not shared, and no spend reservation |
 | Tail consumer with a cursor row | `links/jobs/store/link-marker-live.ts` | None. The ask deriver copies its shape |
 | Leased jobs and the sweeper | `db/columns.ts` `lease()`, `db/lease-sql.ts`, `sweeper/sweep-job.ts` | Add `ask_jobs` to `sweepTables` |
 | Link a thread to a chain | `links.decide` with `confirm` | None. The Inbox's **+** uses it |
-| Posting to Slack as a person | Bot `chat:write` only (`slack-scopes.ts`) | User OAuth and a per-person token (I5.1) |
 | Chain timeline | `features/chains/chain-timeline.tsx` and its lines | Tied to `Chain`. Extract it (I4.1) |
-| Composer | `ComposerFrame` in `@avazal/ui`, `features/triggers/composer-prompt.tsx` | Move the prompt to a shared ledger component |
 
 ## 4. Storage
 
@@ -140,7 +166,7 @@ Every table is in the `ledger` schema, added by one additive migration through t
 
 | Table | Key | Columns | Kind |
 |---|---|---|---|
-| `ask_labels` | `(org_id, event_id, version_hash)` | `asks_p`, `work_p`, `model`, `policy_version`, `seq` | Stored model answers, insert only |
+| `ask_labels` | `(org_id, event_id, question, version_hash)` | `p`, `subject_ask_id` (for `answers` and `withdraws`), `model`, `policy_version`, `seq` | Stored model answers, one row per question, insert only. A new question adds rows, not columns |
 | `asks` | `(org_id, id, seq)` | `root`, `addressee`, `asker`, `kind`, `reason`, `first_event_id`, `last_event_id`, `last_asked_at`, `seq`, `until_seq` | Projection with seq ranges |
 | `ask_jobs` | `(org_id, event_id)` | `lease()` columns, `due_at` | Leased handoff to the judge, swept |
 | `ask_cursors` | `org_id` | `seq`, `epoch` | The deriver's cursor, like `link_marks` |
@@ -162,7 +188,7 @@ packages/jev/src/
 	jev-live.ts                 HTTP client moved from links/judge/jev-judge.ts
 	jev-meter.ts                JevMeter port: reserve and settle
 packages/asks/src/
-	ask-questions.ts            asksAction, requestsWork, ASKS_THRESHOLD
+	ask-questions.ts            asksAction, requestsWork, answers, withdraws, ASKS_THRESHOLD
 	mark.ts                     Mark, MarkKind, untilIffSnoozed
 packages/ledger/src/
 	schema/inbox.ts             AskId, AskKind, AskReason, Stage, Exit, InboxItem, WaitingRow
@@ -173,6 +199,7 @@ packages/ledger/src/
 	asks/
 		cues/ask-cue.ts         AskCue, Addressing (Mentions | RootAuthor | Field)
 		cues/ask-cues.ts        The seed in §2.2
+		cues/resolve-cues.ts    The seed in §2.3
 		cues/addressees.ts      Event and cue to actor keys, over sources/generic/json-path.ts
 		ask-plan.ts             Event, cue, root and label to an ask write, or none
 		ask-deriver.ts          AskDeriver Tag
@@ -186,6 +213,7 @@ packages/ledger/src/
 		store/cursor-repository.ts
 	inbox/
 		stage.ts                The decision table in §2.3
+		priority.ts             The order in §2.4
 		finish.ts               Work headline to Finish (state, event, deployed)
 		exit.ts                 Item facts to Exit
 		item-of.ts              Ask, facts and mark to Option<InboxItem>
@@ -256,12 +284,12 @@ const list = (query: InboxQuery) =>
 | `inbox.mark` | `ledger:write`, in app, person only | `{ ask, mark }` | `{}` |
 | `inbox.unmark` | `ledger:write`, in app, person only | `{ ask }` | `{}` |
 | `inbox.seen` | `ledger:write`, in app, person only | `{ asks }`, at most 100 | `{}` |
-| `inbox.reply` (I5.1) | `ledger:write`, ask first, person only | `{ ask, text }` | `{ event }` |
 | `work.get` | Unchanged | Unchanged | Gains `waiting: WaitingRow[]` |
 
 - `InboxItem` carries the ask id, kind, stage, title, the cause event (concise), the place (source, channel or repository), the chain's id, key and title when there is one, the exit, `lastAskedAt` and `unread`.
 - `inbox.get` returns the root thread's events (at most 100) and leaves the chain to `work.get`. The web reads both, so the server has one timeline read.
-- A page is a window over open asks of the last 30 days, ordered by `lastAskedAt` and ask id. Items that derive to another group drop out, so a page can be short, as in the Workspace's Owed today.
+- A group is derived from the viewer's open asks of the last 30 days (at most `INBOX_MAX_ASKS`, 500, from `Config`), ordered as §2.4, and paged by a cursor over that order. Deriving the whole window keeps the order exact; the 150 ms target in §9.4 covers it.
+- `InboxItem` carries `openUrl`, the source's link to the thread, for **Open in Slack** and **Open on GitHub**.
 - The reads reach MCP through `agentOperations()`, so an agent acting for a person can ask what they owe. The writes are `personOnly`.
 - The web contract test (`apps/web/src/ledger/api/contract/server-schemas.ts`) gains every operation above. The web app imports these schemas, and no contract type is written by hand.
 
@@ -273,7 +301,6 @@ const list = (query: InboxQuery) =>
 |---|---|---|
 | `features/chains/chain-timeline.tsx`, `chain-event-line.tsx`, `chain-rail.tsx`, `chain-event-detail.tsx`, `chain-actor.tsx`, `chain-phrase.tsx`, `chain-event-phrase.ts`, `chain-event-actor.ts`, `chain-time.ts` | `features/timeline/*` with `timeline-` names | Props become `{ events, terminal?, linkEvent? }`. Phrases take events, not a `Chain`. The chain page composes `<Timeline events={chain.items} terminal={chain.state} />`. The old files are deleted |
 | The label and count header repeated in `suggested-links.tsx` and `auto-joins.tsx`, and the Linked `h3` in `chain-sidebar.tsx` | `components/aside-section/aside-section.tsx` | One section header for Linked, Waiting, suggestions and auto joins |
-| `features/triggers/composer-prompt.tsx` | `components/composer-field/composer-field.tsx` | Shared by the trigger composer and the Inbox reply |
 | The `onMutate` snapshot and rollback in `features/settings/save/use-settings-save.ts` | `queries/optimistic.ts` | Shared by settings and Inbox marks. Ledger code cannot import the Workspace's `@/data/mutate` |
 
 Timeline additions, drawn on 14a′, land in `features/timeline` so the chain page gets them too: day groups, a collapsed run ("Show 6 more", with a summary such as "3 replies, moved to In progress, 2 commits"), and mention segments in the attention tone. The collapse rule is a pure `collapseEvents(events, { keepFirst, keepAfterSeq })` with a table test.
@@ -294,7 +321,7 @@ features/inbox/
 	inbox-tabs.tsx                      Activity, Thread, Linked, Files, chain chips, +
 	inbox-heading.tsx                   Who asked, the ask, how it started
 	inbox-exit-line.tsx
-	inbox-reply.tsx                     ReplyComposer on ComposerFrame and TanStack Form
+	inbox-open.tsx                      Open in Slack or Open on GitHub, from item.openUrl
 	exit-line.ts                        Exit to words, with a test
 	inbox-search.ts
 	use-inbox-search.ts
@@ -312,7 +339,7 @@ api/mock/seed/asks.ts                  The rows of 14a′
 - **Detail.** Activity is the chain's timeline from its first event, collapsed in the middle, with the ask and every event since `seen_seq` shown. With no chain it is the thread. Thread is the root thread. Linked reuses `chainLinks` and `ChainLinkRow`. Files lists the thread's `data.files` and hides when there are none. A chain chip opens the chain. **+** opens a chain picker and calls `links.decide` with `confirm`, which parks the item.
 - **Marks.** E marks done. The row leaves the list, and the counts drop in the same render. An error restores both. Snooze is a menu on the header's clock. Opening an item marks it seen after it has been shown for a second.
 - **Freshness.** The list and the counts refetch every 10 s while the tab is visible. A tail-driven refresh replaces polling when the Log's tail moves to SSE.
-- **Rules.** The charlie skill applies to every file: one component per file, logic in typed hooks, TanStack Query and Form, `cn`, no nested ternaries, and no `useEffect` for data. The design-system rules also apply: tokens only, one brand button per view (**Reply**), amber only for mentions, and no layout shift between loading and loaded.
+- **Rules.** The charlie skill applies to every file: one component per file, logic in typed hooks, TanStack Query and Form, `cn`, no nested ternaries, and no `useEffect` for data. The design-system rules also apply: tokens only, one brand button per view (**Open in Slack**), amber only for mentions, and no layout shift between loading and loaded.
 
 ## 8. Design first
 
@@ -324,7 +351,7 @@ Paper changes first, then the spec, then the code (AGENTS.md).
 	- The ENG-421 assignment becomes a review request: "Dan asked you to review #1192".
 	- Halcyon becomes "Reply to Ines about SSO", waiting on the SSO ticket.
 	- A quiet "Waiting 4" group closes the list.
-3. Draw the states: empty, loading, a Waiting item, a Tell item, a Decide item, "No longer linked", and the reply box before Slack is connected.
+3. Draw the states: empty, loading, a Waiting item, a Tell item, a Decide item, "No longer linked", an item answered by a teammate, and the **Open in Slack** footer that stands where a reply box would.
 4. Draw the Waiting section in the chain page aside (the D series).
 5. Write `docs/design/inbox-spec.md` with a Data table for every board, and export the parity board to `apps/web/e2e/ledger/paper/13-inbox.tsx`.
 
@@ -336,28 +363,27 @@ Paper changes first, then the spec, then the code (AGENTS.md).
 |---|---|---|---|
 | I0 | Paper, `docs/design/inbox-spec.md` | §8 | Charlie reviews the boards |
 | I1.1 | `packages/jev`, `links/judge/*` | `Jev`, `Question`, `JevMeter`. `LinkJudge` uses them, and the ledger implements `JevMeter` over `ledger.usage` with the safeguard | The judge suite passes unchanged. A reservation over the safeguard records `skipped: safeguard`. The boundary test passes |
-| I1.2 | `packages/asks`, Workspace importers | `asksAction`, `requestsWork`, `ASKS_THRESHOLD`, `Mark`. `@avazal/ai` and `packages/schema/src/assistant/owed.ts` import them, and their copies are deleted, including the threshold repeated in `owed-query.ts` | The Owed and labelling suites pass unchanged |
+| I1.2 | `packages/asks`, Workspace importers | `asksAction`, `requestsWork`, `answers`, `withdraws`, `ASKS_THRESHOLD`, `Mark`. `@avazal/ai` and `packages/schema/src/assistant/owed.ts` import them, and their copies are deleted, including the threshold repeated in `owed-query.ts` | The Owed and labelling suites pass unchanged |
 | I1.3 | `packages/ledger/src/schema/inbox*.ts`, `work-get.ts`, the web contract | Every schema in §6. `WorkView.waiting` | Schema bounds. The contract test |
 | I2.1 | `db/tables/*`, `drizzle-ledger/` | The tables in §4, the `asks` meter | The journal test. The 9.2 receipt |
-| I2.2 | `asks/cues/*`, `asks/ask-plan.ts`, `asks/ask-deriver.ts`, `asks/store/ask-deriver-live.ts`, `sources/github/pull-request.ts` | Cues, the deriver for `none` cues, `data.requestedReviewer` | Pure: cue to addressees. Postgres: a review request makes one ask, a second request in the thread bumps it, a replay rebuilds the same ids, a self-request makes none, and an identity confirmed later shows the ask to that person |
-| I2.3 | `asks/ask-judge.ts`, `asks/store/ask-judge-live.ts`, `sweeper/sweep-job.ts` | Jobs, the judge, labels. `filter` and `required` | Fake judge: a mention judged "nothing asked" makes no ask. Judge off: a mention still asks and a thread reply does not. A worker killed mid-job is resumed by the sweeper and writes once. A deleted message hides its ask |
-| I3.1 | `inbox/stage.ts`, `finish.ts`, `exit.ts`, `item-of.ts` | §2.3 as pure code | One table test row per decision row and per Tell wording |
+| I2.2 | `asks/cues/*`, `asks/ask-plan.ts`, `asks/ask-deriver.ts`, `asks/store/ask-deriver-live.ts`, `sources/github/pull-request.ts` | Ask and resolve cues, the deriver for `none` cues, `data.requestedReviewer`, `review_request_removed` | Pure: cue to addressees. Postgres: a review request makes one ask, a second request in the thread bumps it, a replay rebuilds the same ids, a self-request makes none, and an identity confirmed later shows the ask to that person |
+| I2.3 | `asks/ask-judge.ts`, `asks/store/ask-judge-live.ts`, `sweeper/sweep-job.ts` | Jobs, the judge, labels. `filter` and `required`, for ask and resolve cues | Fake judge: a mention judged "nothing asked" makes no ask. A teammate's answer judged `answers` resolves the ask, and the asker's "never mind" judged `withdraws` withdraws it. Judge off: a mention still asks and a thread reply does not. A worker killed mid-job is resumed by the sweeper and writes once. A deleted message hides its ask |
+| I3.1 | `inbox/stage.ts`, `finish.ts`, `exit.ts`, `priority.ts`, `item-of.ts` | §2.3 and §2.4 as pure code | One table test row per decision row, per resolve cue, per Tell wording and per priority |
 | I3.2 | `inbox/inbox-store.ts`, `inbox/store/*`, `api/groups/inbox-api.ts`, `api/handlers/inbox-handlers.ts` | `inbox.list`, `inbox.counts`, `inbox.get` | Postgres, over the work support builders: each decision row end to end, a chain merge keeps an item waiting, and a rejected link gives "No longer linked". Policy: another member never sees your items. MCP answers equal REST answers |
 | I3.3 | `inbox/store/marks-repository.ts`, the inbox handlers | `inbox.mark`, `inbox.unmark`, `inbox.seen` | A bump after done brings the item back. A snooze ends under `TestClock`. Marks never change another member's view or the chain's Waiting rows |
 | I3.4 | `inbox/store/waiting-repository.ts`, `store/work.ts` | `work.get` fills `waiting` | The Waiting rows ignore marks and follow a merge |
-| I4.1 | `apps/web/src/ledger/features/timeline`, `components/aside-section`, `components/composer-field`, `queries/optimistic.ts` | §7.1 extractions and timeline additions | The moved phrase and links suites. `collapseEvents`. Chain parity boards stay under their gate |
-| I4.2 | `features/inbox/*`, `queries/inbox-queries.ts`, the route, the shell entry, the mock, `workspace-path.ts` | The page on the mock | `exit-line.ts`. Row grouping. The legacy redirect test with `/inbox` kept. An e2e on the mock: open, j and k, E with its rollback on error, park through **+**. The 13-inbox parity board. Light and dark screenshots |
+| I4.1 | `apps/web/src/ledger/features/timeline`, `components/aside-section`, `queries/optimistic.ts` | §7.1 extractions and timeline additions | The moved phrase and links suites. `collapseEvents`. Chain parity boards stay under their gate |
+| I4.2 | `features/inbox/*`, `queries/inbox-queries.ts`, the route, the shell entry, the mock, `workspace-path.ts` | The page on the mock | `exit-line.ts`. Row grouping. The legacy redirect test with `/inbox` kept. An e2e on the mock: open, j and k, E with its rollback on error, park through **+**, **Open in Slack** opens the thread. The 13-inbox parity board. Light and dark screenshots |
 | I4.3 | `features/chains/chain-waiting.tsx` | The Waiting section | Component test. The chain parity board |
-| I4.4 | `lib/pending-boards.ts` | Show `/inbox` on www once I3 is deployed | A staging e2e: a Slack mention in a chosen channel appears, a reply in Slack clears it |
-| I5.1 | `sources/slack/install/*`, `sources/slack/reply/*`, `inbox.reply`, `inbox-reply.tsx` | Per-person Slack connection with the user `chat:write` scope, its token sealed per person, and the reply posted in the thread. The posted message comes back as an event and closes the item. Nothing closes it locally | The Slack fake: a post lands in the right thread as the person. A revoked token falls back to **Open in Slack**. A retried reply posts once |
-| I5.2 | `packages/asks` (reply prompt and check), `inbox/drafts/*` | Tell drafts and model-written titles through `LanguageModel`, from the Workspace's reply prompt and check, moved and shared | A fake model under `TestClock`. The Workspace draft suite passes unchanged |
+| I4.4 | `lib/pending-boards.ts` | Show `/inbox` on www once I3 is deployed | A staging e2e: a Slack mention in a chosen channel appears, a reply in Slack clears it, a teammate's answer clears it |
+| I5 | `packages/ledger/test/scenarios/inbox`, `apps/web/e2e/ledger/inbox*` | End-to-end scenarios over a synthetic org: source payloads through ingest, links, asks, the judge (faked), the Inbox reads, marks and the page | Every decision row, resolve cue and Tell wording reached from raw events, and the page shows each |
 
 ### 9.2 Order
 
 - **Shared lane.** I1.1 and I1.2 can run at once. I1.3 runs beside them.
 - **Backend lane.** I2.1, I2.2, I2.3, then I3.2, I3.3 and I3.4. I3.1 needs only I1.3.
 - **Web lane.** I4.1 can start now. I4.2 needs I0 and I1.3, and it runs on the mock until I3 lands. I4.3 needs I3.4's schema only. I4.4 needs I3 deployed.
-- **Reply lane.** I5.1 needs Charlie's answer on replies and the Slack app's new user scope. I5.2 follows I5.1.
+- **Scenario lane.** I5 builds its synthetic org now and runs once I3 and I4.2 land.
 
 Writers own disjoint files: the backend lane owns `packages/ledger/src/{asks,inbox,db}` and the web lane owns `apps/web/src/ledger`.
 
@@ -371,7 +397,7 @@ Run `bun run fix`, `bun run check`, `bun run typecheck`, `bun run knip` and `bun
 - The 13-inbox board matches Paper within the parity gate.
 - On staging, five receipts are recorded in the I4.4 PR:
 	1. A mention in a chosen channel appears.
-	2. A reply in Slack clears it.
+	2. A reply in Slack clears it, and so does a teammate's answer.
 	3. A request parked on a chain waits.
 	4. A deploy of that chain brings it back as Tell, "is live".
 	5. A reply in the thread clears it.
@@ -389,10 +415,11 @@ Run `bun run fix`, `bun run check`, `bun run typecheck`, `bun run knip` and `bun
 
 | Item | Needs |
 |---|---|
+| I6.0 Reply from the Inbox, Tell drafts and model-written titles | Per-person Slack connection with the user `chat:write` scope, its token sealed per person, the reply posted in the thread and coming back as an event. Drafts and titles through `LanguageModel`, from the Workspace's reply prompt and check, moved into `packages/asks` |
 | I6.1 Customer asks in shared channels, team asks and claims | Charlie's answer in §1.2. A claim from Avazal appends `avazal.ask.claimed` on the ask's thread, and the ask shows to the team until then |
 | I6.2 Gmail and calls: Reply and Deliver from private sources | Ledger sources for them. Their asks show only to the addressee |
 | I6.3 Sazabi incidents: Resolve | A Sazabi source and a cue row |
 | I6.4 Linear comment mentions, GitHub app install requests | Mentions in Linear's comment payload. A source for install requests, which GitHub's webhooks don't send |
 | I6.5 "Update Globex: waiting 7 days" | A row before row 13: P, and no chain event for 7 days |
 | I6.6 Notifications | Phase 6 triggers on the Inbox's causes, with their fire dedupe |
-| I6.7 The Workspace's Owed reads the ledger Inbox | Slack DMs through the personal connection in I5.1. Then the Workspace's owed and tracking services, tables and screens are deleted |
+| I6.7 The Workspace's Owed reads the ledger Inbox | Slack DMs through the personal connection in I6.0. Then the Workspace's owed and tracking services, tables and screens are deleted |
