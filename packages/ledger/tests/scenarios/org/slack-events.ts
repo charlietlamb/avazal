@@ -27,12 +27,14 @@ export const userPost = (
   ts: string,
   user: string,
   text: string,
-  thread?: string
+  thread?: string,
+  app?: string
 ) => ({
   ...base(channel, ts),
   user,
   text,
   ...(thread === undefined ? {} : { thread_ts: thread }),
+  ...(app === undefined ? {} : { bot_id: `B${app}`, app_id: `A${app}` }),
 });
 
 export const botPost = (

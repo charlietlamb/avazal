@@ -15,15 +15,27 @@ const account = (who: Who) => ({
   avatar_url: `https://avatars.githubusercontent.com/${cast[who].github}`,
 });
 
-const VERCEL = {
-  login: "vercel[bot]",
-  type: "Bot",
-  avatar_url: "https://avatars.githubusercontent.com/in/8329?v=4",
+const bots = {
+  vercel: {
+    login: "vercel[bot]",
+    type: "Bot",
+    avatar_url: "https://avatars.githubusercontent.com/in/8329?v=4",
+  },
+  mergify: {
+    login: "mergify[bot]",
+    type: "Bot",
+    avatar_url: "https://avatars.githubusercontent.com/in/10562?v=4",
+  },
 };
+
+export type Sender = Who | keyof typeof bots;
+
+const senderOf = (sender: Sender) =>
+  sender in bots ? bots[sender as keyof typeof bots] : account(sender as Who);
 
 const repository = { full_name: REPO, name: REPO.split("/")[1] };
 
-const envelope = (sender: Who) => ({ repository, sender: account(sender) });
+const envelope = (sender: Sender) => ({ repository, sender: senderOf(sender) });
 
 export interface PullFacts {
   readonly author: Who;
@@ -56,7 +68,7 @@ export const pullAction = (
   action: string,
   pull: Pull,
   facts: PullFacts,
-  sender: Who,
+  sender: Sender,
   at: string,
   reviewer?: Who
 ) => ({
@@ -94,7 +106,7 @@ export const deploymentStatus = (
   at: string
 ) => ({
   repository,
-  sender: VERCEL,
+  sender: senderOf("vercel"),
   deployment: {
     id,
     sha: mergeSha(pull),

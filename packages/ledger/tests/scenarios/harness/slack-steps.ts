@@ -1,4 +1,6 @@
 import { Effect } from "effect";
+import type { Call } from "../../support/slack-fake";
+import { fake } from "../../support/test-slack";
 import { type Channel, cast, channels, type Who } from "../org/cast";
 import {
   botPost,
@@ -21,16 +23,19 @@ const nextTs = (org: Org, when: When) => {
 };
 
 export interface Say {
+  readonly app?: string;
   readonly at: When;
   readonly in: Channel;
   readonly thread?: Pick<Posted, "ts">;
 }
 
-export const say = (org: Org, who: Who, text: string, where: Say) =>
+const post = (org: Org, user: string, text: string, where: Say) =>
   Effect.gen(function* () {
     const ts = nextTs(org, where.at);
-    const user = cast[who].slack;
-    yield* send(org, userPost(where.in, ts, user, text, where.thread?.ts));
+    yield* send(
+      org,
+      userPost(where.in, ts, user, text, where.thread?.ts, where.app)
+    );
     return {
       channel: channels[where.in].id,
       subject: subjectOf(where.in, ts),
@@ -39,6 +44,25 @@ export const say = (org: Org, who: Who, text: string, where: Say) =>
       user,
     } satisfies Posted;
   });
+
+export const say = (org: Org, who: Who, text: string, where: Say) =>
+  post(org, cast[who].slack, text, where);
+
+const botUserInfo = (bot: string) => (call: Call) =>
+  call.params.get("user") === bot
+    ? {
+        body: {
+          ok: true,
+          user: { id: bot, name: "zapier", is_bot: true, profile: {} },
+        },
+      }
+    : { body: { ok: false, error: "user_not_found" } };
+
+export const botUserSay = (org: Org, bot: string, text: string, where: Say) =>
+  Effect.sync(() => fake.handlers.set("users.info", botUserInfo(bot))).pipe(
+    Effect.zipRight(post(org, bot, text, where)),
+    Effect.ensuring(Effect.sync(() => fake.handlers.delete("users.info")))
+  );
 
 export const botSay = (org: Org, text: string, where: Say) =>
   Effect.gen(function* () {
