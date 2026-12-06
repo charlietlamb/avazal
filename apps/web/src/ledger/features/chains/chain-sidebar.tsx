@@ -6,7 +6,7 @@ import { ChainLinkRow } from "@/ledger/features/chains/chain-link-row";
 import { chainLinks } from "@/ledger/features/chains/chain-links";
 import { ChainProperty } from "@/ledger/features/chains/chain-property";
 import { ChainPropertyValue } from "@/ledger/features/chains/chain-property-value";
-import { ChainStateDot } from "@/ledger/features/chains/chain-state-dot";
+import { ChainStateIcon } from "@/ledger/features/chains/chain-state-icon";
 import { STATE_LABEL } from "@/ledger/features/chains/chain-states";
 import { factStamp } from "@/ledger/features/chains/chain-time";
 
@@ -17,7 +17,7 @@ export function ChainSidebar({ chain }: { readonly chain: Chain }) {
     <Panel.Aside>
       <ChainProperty label="State">
         <div className="flex items-center gap-2">
-          <ChainStateDot state={chain.state} />
+          <ChainStateIcon state={chain.state} />
           <ChainPropertyValue>{STATE_LABEL[chain.state]}</ChainPropertyValue>
         </div>
       </ChainProperty>
