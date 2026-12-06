@@ -13,6 +13,13 @@ import {
 import { EventQuery } from "@avazal/ledger/schema/events-get";
 import { SearchQuery, SearchResult } from "@avazal/ledger/schema/events-search";
 import { TailQuery, TailResult } from "@avazal/ledger/schema/events-tail";
+import { InboxDetail, InboxRef } from "@avazal/ledger/schema/inbox-get";
+import {
+  InboxCounts,
+  InboxPage,
+  InboxQuery,
+} from "@avazal/ledger/schema/inbox-list";
+import { InboxDone, InboxSeen } from "@avazal/ledger/schema/inbox-mark";
 import {
   ApiKey,
   CreatedKey,
@@ -85,3 +92,11 @@ export const serverSchemas = {
 } as const;
 
 export type ServerSchemas = typeof serverSchemas;
+
+export const pendingInboxSchemas = {
+  "inbox.counts": [null, InboxCounts],
+  "inbox.get": [InboxRef, InboxDetail],
+  "inbox.list": [InboxQuery, InboxPage],
+  "inbox.seen": [InboxSeen, InboxDone],
+  "inbox.unmark": [InboxRef, InboxDone],
+} as const;

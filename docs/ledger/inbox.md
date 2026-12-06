@@ -2,7 +2,7 @@
 
 The Inbox is the ledger page that lists the places where the next move is yours. This plan covers it end to end: the model, what is stored, the Effect modules, the API, the web page, and the PRs in order with their tests and gates.
 
-Design source: Paper file "Avazal · Ledger", page "Inbox", board 14a′ (`PMO-2`), inside the shell of "Chains · dashboard" D1 (`LR7-0`). [The ledger plan](plan.md) stays the source of truth for everything the Inbox builds on. This document adds a phase to it (§16, phase 12).
+Design source: Paper file "Avazal · Ledger", page "Inbox", boards 15 to 15h and the chain aside 02h, specified in [the Inbox spec](../design/inbox-spec.md). They replace 14a′ (`PMO-2`) and sit in the shell of "Chains · dashboard" D1 (`LR7-0`). [The ledger plan](plan.md) stays the source of truth for everything the Inbox builds on. This document adds a phase to it (§16, phase 12).
 
 ## 1. Decisions
 
@@ -135,7 +135,7 @@ Needs you is ordered by `priorityOf(item)`, then by `lastAskedAt`, newest first,
 | Tell | 2 | Someone is waiting for news you now have |
 | Reply | 3 | A conversation waits on you |
 
-Waiting is ordered by `lastAskedAt`. The 14a′ rows follow this order (I0).
+Waiting is ordered by `lastAskedAt`. Board 15's rows follow this order.
 
 ### 2.5 Visibility
 
@@ -330,7 +330,7 @@ features/inbox/
 features/chains/chain-waiting.tsx      The Waiting section of the chain aside
 queries/inbox-queries.ts               inboxKeys under ["ledger", "inbox"], options, mutations
 api/mock/handlers/inbox-handlers.ts
-api/mock/seed/asks.ts                  The rows of 14a′
+api/mock/seed/asks.ts                  The rows of board 15
 ```
 
 - **Shell.** `BOARDS` in `components/shell/dashboard-pages.ts` gains Inbox first, with a new `inboxGlyph` and the `inbox.counts` number in `ink-subtle`. The command menu reads the same list.
@@ -349,7 +349,7 @@ Paper changes first, then the spec, then the code (AGENTS.md).
 2. Apply the model to its rows.
 	- "Tell Globex the export fix is live" names a deploy as its cause, or reads "fixed, rolling out".
 	- The ENG-421 assignment becomes a review request: "Dan asked you to review #1192".
-	- Halcyon becomes "Reply to Ines about SSO", waiting on the SSO ticket.
+	- Halcyon keeps Ines's own words as its title (§1.1) and waits on the SSO ticket, ENG-415.
 	- A quiet "Waiting 4" group closes the list.
 3. Draw the states: empty, loading, a Waiting item, a Tell item, a Decide item, "No longer linked", an item answered by a teammate, and the **Open in Slack** footer that stands where a reply box would.
 4. Draw the Waiting section in the chain page aside (the D series).

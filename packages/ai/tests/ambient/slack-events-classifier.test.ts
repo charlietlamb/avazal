@@ -5,6 +5,7 @@ import {
   type LabelInput,
 } from "@avazal/ambient/services/labels";
 import { BillingOff } from "@avazal/billing/ports/billing";
+import { makeJevMemory } from "@avazal/jev/jev-memory";
 import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import type {
   SlackEvent,
@@ -26,7 +27,6 @@ import {
   AmbientClassifier,
   AmbientClassifierLive,
 } from "../../src/services/ambient/ambient-classifier";
-import { makeJevMemory } from "../../src/services/jev/jev-memory";
 
 const ORG = "org_events";
 const OWNER = "user_owner";

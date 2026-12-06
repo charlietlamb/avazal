@@ -1,6 +1,7 @@
 import type { FuzzyKind } from "@avazal/ambient/domain/links/decide";
 import { SameThing } from "@avazal/ambient/ports/same-thing";
 import { Billing } from "@avazal/billing/ports/billing";
+import { Jev } from "@avazal/jev/jev";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import { Cache, Data, Duration, Effect, Layer, Option } from "effect";
@@ -8,7 +9,6 @@ import { linkQuestions } from "../../domain/ambient/questions";
 import { truncate } from "../../domain/facts/excerpt";
 import { neutralizeChat } from "../../domain/prompts/neutralize";
 import { ChatArrivals } from "../../repositories/ambient/chat-arrivals";
-import { Jev } from "../jev/jev";
 
 const EXCERPT_CHARS = 1500;
 const EXCERPTS_CACHED = 256;
@@ -72,9 +72,9 @@ export const SameThingLive = Layer.effect(
             excerpt(message),
             excerpt(candidate),
           ]);
-          const decision = yield* jev.decide(
-            { message: text, earlier },
-            { link: linkQuestions[kind] }
+          const decision = yield* jev.ask(
+            { link: linkQuestions[kind] },
+            { message: text, earlier }
           );
           yield* billing.track(
             { id: message.organizationId },

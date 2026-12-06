@@ -1,6 +1,6 @@
+import { jevCostUsd } from "@avazal/jev/jev";
 import { Clock, Effect } from "effect";
 import { classifyFacts } from "../../src/services/classification/classify-facts";
-import { jevCostUsd } from "../../src/services/jev/jev";
 import { type ClassifyCase, ClassifyCaseFile } from "../classify-case";
 import { type CaseResult, scoreClassification } from "../classify-scorecard";
 import { perfBars } from "../perf";

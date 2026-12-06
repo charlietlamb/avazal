@@ -185,9 +185,10 @@ export const settleJob = (
   tx: LedgerTx,
   job: LinkJob,
   token: string,
-  doneSeq: number
+  doneSeq: number,
+  skipped: "safeguard" | null
 ) =>
   tx.execute(sql`
     update ledger.link_jobs
-    set state = 'done', reason = null, done_seq = ${doneSeq}, lease_until = null, lease_token = null
+    set state = ${skipped === null ? "done" : "skipped"}, reason = ${skipped}, done_seq = ${doneSeq}, lease_until = null, lease_token = null
     where ${ofJob(job, token)}`);

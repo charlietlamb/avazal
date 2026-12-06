@@ -154,4 +154,10 @@ export const BOARDS: readonly Board[] = [
     name: "08f · Settings · Profile",
     path: "/settings/profile",
   },
+  {
+    slug: "13-inbox",
+    node: "T3K-1",
+    name: "15 · Inbox · Reply",
+    path: "/inbox?open=ask_01acmewebhookretriescharli",
+  },
 ];

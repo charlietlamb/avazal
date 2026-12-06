@@ -1,5 +1,5 @@
+import { JevError } from "@avazal/jev/jev";
 import { Effect } from "effect";
-import { JevError } from "./jev";
 
 const MODEL_ATTEMPTS = 3;
 

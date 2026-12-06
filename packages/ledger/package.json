@@ -31,7 +31,8 @@
     "./links/jobs/store/extract-links-live": "./src/links/jobs/store/extract-links-live.ts",
     "./links/jobs/store/link-jobs-live": "./src/links/jobs/store/link-jobs-live.ts",
     "./links/jobs/store/link-marker-live": "./src/links/jobs/store/link-marker-live.ts",
-    "./links/judge/jev-judge": "./src/links/judge/jev-judge.ts",
+    "./links/judge/link-judge-live": "./src/links/judge/link-judge-live.ts",
+    "./store/usage/jev-meter-live": "./src/store/usage/jev-meter-live.ts",
     "./links/judge/link-judge": "./src/links/judge/link-judge.ts",
     "./links/model/link-model-live": "./src/links/model/link-model-live.ts",
     "./links/store/link-store": "./src/links/store/link-store.ts",
@@ -47,6 +48,10 @@
     "./schema/github-scope": "./src/schema/github-scope.ts",
     "./schema/identity": "./src/schema/identity.ts",
     "./schema/ids": "./src/schema/ids.ts",
+    "./schema/inbox": "./src/schema/inbox.ts",
+    "./schema/inbox-get": "./src/schema/inbox-get.ts",
+    "./schema/inbox-list": "./src/schema/inbox-list.ts",
+    "./schema/inbox-mark": "./src/schema/inbox-mark.ts",
     "./schema/keys": "./src/schema/keys.ts",
     "./schema/ledger-event": "./src/schema/ledger-event.ts",
     "./schema/link": "./src/schema/link.ts",
@@ -107,6 +112,7 @@
     "db:reproject": "bun scripts/reproject-edges.ts"
   },
   "dependencies": {
+    "@avazal/jev": "workspace:*",
     "@avazal/accounts": "workspace:*",
     "@avazal/agent-api": "workspace:*",
     "@avazal/crypto": "workspace:*",

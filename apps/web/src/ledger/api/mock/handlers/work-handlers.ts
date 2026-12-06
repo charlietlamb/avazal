@@ -105,6 +105,7 @@ export const workHandlers: WorkHandlers = {
       ),
       suggestions: [],
       pendingJudgements: 0,
+      waiting: [],
     };
   },
 };

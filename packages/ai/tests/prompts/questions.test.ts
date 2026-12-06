@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
+import { Question } from "@avazal/jev/question";
 import { Probability } from "@avazal/schema/ai/probability";
 import { Schema } from "effect";
-import { fromPerson, needsReply, Question } from "../../src/domain/questions";
+import { fromPerson, needsReply } from "../../src/domain/questions";
 
 describe("Question.noul", () => {
   test("returns the wire JSON Jev expects", () => {

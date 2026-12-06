@@ -1,5 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { shortlist } from "@avazal/ambient/domain/triggers/item-match";
+import { makeJevMemory } from "@avazal/jev/jev-memory";
+import type { JevAnswers } from "@avazal/jev/jev-reply";
 import { titleShare } from "@avazal/schema/refs/title-match";
 import { Effect } from "effect";
 import { everyBarPasses } from "../../evals/suite";
@@ -9,10 +11,6 @@ import {
   todoMovesSuite,
 } from "../../evals/suites/todo-moves";
 import type { TodoExpect } from "../../evals/todo-move-case";
-import {
-  type JevAnswers,
-  makeJevMemory,
-} from "../../src/services/jev/jev-memory";
 
 const cases = await Effect.runPromise(todoMoveCases);
 

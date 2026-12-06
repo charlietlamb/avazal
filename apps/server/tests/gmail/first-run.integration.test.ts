@@ -1,6 +1,5 @@
 import { expect } from "bun:test";
 import { DraftStore } from "@avazal/ai/repositories/drafts/draft-store";
-import { makeJevMemory } from "@avazal/ai/services/jev/jev-memory";
 import { Database } from "@avazal/db/client";
 import {
   mailClassification,
@@ -10,6 +9,7 @@ import {
   user,
 } from "@avazal/db/schema";
 import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
+import { makeJevMemory } from "@avazal/jev/jev-memory";
 import { MailJobs } from "@avazal/mail/services/mail-jobs";
 import type { InboxPage } from "@avazal/schema/mail/api/inbox";
 import type { MailAccountId } from "@avazal/schema/mail/events";
