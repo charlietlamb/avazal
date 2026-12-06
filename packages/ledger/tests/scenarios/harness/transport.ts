@@ -9,7 +9,7 @@ interface LinkDecision {
   readonly to: string;
 }
 
-export interface ThreadLink {
+interface ThreadLink {
   readonly from: string;
   readonly rel: string;
   readonly tier: string;
