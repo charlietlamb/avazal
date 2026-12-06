@@ -37,16 +37,16 @@ const JudgeOn = Layer.setConfigProvider(
   )
 );
 
-export const judgeLayer = withStore(
-  Layer.mergeAll(
-    EventStoreLive,
-    LinkStoreLive,
-    AskDeriverLive.pipe(Layer.provide(JudgeOn)),
-    AskJudgeLive.pipe(
-      Layer.provide(Layer.mergeAll(jev.layer, JevMeterLive, IntakeLimitsLive))
-    )
+export const judgeStores = Layer.mergeAll(
+  EventStoreLive,
+  LinkStoreLive,
+  AskDeriverLive.pipe(Layer.provide(JudgeOn)),
+  AskJudgeLive.pipe(
+    Layer.provide(Layer.mergeAll(jev.layer, JevMeterLive, IntakeLimitsLive))
   )
 );
+
+export const judgeLayer = withStore(judgeStores);
 
 export const ROOT = "slack:C1/1.000";
 export const MAYA = "slack:user:T1:UMAYA";
@@ -58,11 +58,16 @@ export const say = (
   actor: string,
   text: string,
   at: string,
-  thread: { readonly mentions?: string[]; readonly reply?: string } = {}
+  thread: {
+    readonly mentions?: string[];
+    readonly reply?: string;
+    readonly subject?: string;
+  } = {}
 ) =>
   post(org, {
     type: "slack.message.posted",
-    subject: thread.reply === undefined ? ROOT : `slack:C1/${at}`,
+    subject:
+      thread.reply === undefined ? (thread.subject ?? ROOT) : `slack:C1/${at}`,
     actor,
     at: recent(at),
     text,

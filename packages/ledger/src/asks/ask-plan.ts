@@ -36,21 +36,21 @@ export interface PlanInput {
   readonly verdict: Verdict;
 }
 
-interface ResolveSubject {
-  readonly ask: OpenAsk;
-  readonly question: "answers" | "withdraws";
-}
-
 export interface AskPlan {
   readonly asksJudged: boolean;
   readonly judge: boolean;
-  readonly resolve: Option.Option<ResolveSubject>;
+  readonly resolve: Option.Option<{
+    readonly ask: OpenAsk;
+    readonly question: "answers" | "withdraws";
+  }>;
+  readonly standing: readonly { readonly ask: OpenAsk; readonly cue: AskCue }[];
   readonly writes: readonly AskWrite[];
 }
 
 const NOTHING: AskPlan = {
   writes: [],
   asksJudged: false,
+  standing: [],
   resolve: Option.none(),
   judge: false,
 };
@@ -95,6 +95,16 @@ const writeOf = (
   });
 };
 
+const standingOf = ({ event, open }: PlanInput, addressee: string) =>
+  Option.fromNullable(
+    open.find(
+      (ask) =>
+        ask.addressee === addressee &&
+        ask.firstEventId === event.id &&
+        ask.lastEventId === event.id
+    )
+  );
+
 const judgedResolve = ({ event, open }: PlanInput) =>
   Option.firstSomeOf(
     open
@@ -114,19 +124,25 @@ export const planAsks = (input: PlanInput): AskPlan => {
   if (asker === undefined || isAgentActor(asker)) {
     return NOTHING;
   }
-  const judged = targetsOf(input, asker).flatMap(({ cue, addressee }) =>
-    Option.toArray(writeOf(input, asker, cue, addressee)).map((write) => ({
-      write,
-      verdict: input.verdict(cue),
-    }))
+  const targets = targetsOf(input, asker).map(({ cue, addressee }) => ({
+    cue,
+    addressee,
+    verdict: input.verdict(cue),
+    write: writeOf(input, asker, cue, addressee),
+  }));
+  const pending = targets.filter(({ verdict }) => verdict === "judge");
+  const standing = pending.flatMap(({ cue, addressee }) =>
+    Option.toArray(standingOf(input, addressee)).map((ask) => ({ ask, cue }))
   );
-  const asksJudged = judged.some(({ verdict }) => verdict === "judge");
+  const asksJudged =
+    standing.length > 0 || pending.some(({ write }) => Option.isSome(write));
   const resolve = judgedResolve(input);
   return {
-    writes: judged
+    writes: targets
       .filter(({ verdict }) => verdict === true)
-      .map(({ write }) => write),
+      .flatMap(({ write }) => Option.toArray(write)),
     asksJudged,
+    standing,
     resolve,
     judge: asksJudged || Option.isSome(resolve),
   };

@@ -91,12 +91,12 @@ it.live(judgeLayer)("ask replay when the judge turns on", (test) => {
         expect(yield* jobsOf(org)).toEqual([]);
 
         answerBy(({ state }) => ({
-          asksAction: messageOf(state).includes("logs") ? 0.92 : 0.1,
+          asksAction: messageOf(state).includes("can you") ? 0.92 : 0.1,
           requestsWork: 0.2,
           answers: 0.93,
         }));
         yield* judgeAll(org);
-        expect(yield* epochOf(org)).toEqual([{ epoch: "1" }]);
+        expect(yield* epochOf(org)).toEqual([{ epoch: "2" }]);
         yield* execute(
           sql`update ledger.ask_cursors set epoch = 0 where org_id = ${org}`
         );
@@ -110,8 +110,8 @@ it.live(judgeLayer)("ask replay when the judge turns on", (test) => {
           DAN,
           MAYA,
         ]);
-        expect(jev.calls()).toHaveLength(2);
-        expect(yield* epochOf(org)).toEqual([{ epoch: "1" }]);
+        expect(jev.calls()).toHaveLength(3);
+        expect(yield* epochOf(org)).toEqual([{ epoch: "2" }]);
         expect(
           (yield* labelsOf(org)).filter((label) => label.question === "answers")
         ).toEqual([
@@ -121,6 +121,7 @@ it.live(judgeLayer)("ask replay when the judge turns on", (test) => {
           }),
         ]);
         expect(yield* jobsOf(org)).toEqual([
+          { state: "done", reason: null },
           { state: "done", reason: null },
           { state: "done", reason: null },
         ]);

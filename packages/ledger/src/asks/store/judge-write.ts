@@ -10,7 +10,7 @@ import {
   labelsOf,
 } from "../judge/judge-call";
 import { type AskJob, lockAskJob, settleAskJob } from "./ask-jobs-repository";
-import { writeAsks } from "./asks-repository";
+import { dropAsks, writeAsks } from "./asks-repository";
 import { type Judging, planIn } from "./judge-context";
 
 interface Judged {
@@ -32,22 +32,24 @@ export const judgeWrite =
     if (!(await lockAskJob(tx, job, token))) {
       return { seq: 0, result: false };
     }
-    const { writes } = await planIn(
-      tx,
-      job.orgId,
-      judging,
-      judgedVerdict(Option.map(found, ({ answers }) => answers))
-    );
+    const verdict = judgedVerdict(Option.map(found, ({ answers }) => answers));
+    const { writes } = await planIn(tx, job.orgId, judging, verdict);
     const labels = Option.match(found, {
       onNone: () => [],
       onSome: ({ answers, model }) =>
         labelsOf(plan, answers).map((label) => ({ ...label, model })),
     });
+    const dropped = plan.standing
+      .filter(({ cue }) => !verdict(cue))
+      .map(({ ask }) => ask.id);
     const seq =
-      writes.length + labels.length > 0 ? await lazySeq(tx).next() : 0;
+      writes.length + labels.length + dropped.length > 0
+        ? await lazySeq(tx).next()
+        : 0;
     if (writes.length > 0) {
       await writeAsks(tx, job.orgId, seq, writes);
     }
+    await dropAsks(tx, job.orgId, seq, job.eventId, dropped);
     if (labels.length > 0) {
       await tx
         .insert(askLabels)

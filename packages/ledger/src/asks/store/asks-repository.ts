@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import { Option, Schema } from "effect";
 import { asks } from "../../db/tables/asks";
 import { AskId } from "../../schema/ids";
@@ -46,20 +46,41 @@ export const openAsks = async (
     seq: row.seq,
   }));
 
+const closeAsks = async (
+  tx: LedgerTx,
+  orgId: string,
+  seq: number,
+  ids: readonly string[],
+  also: SQL
+) => {
+  if (ids.length > 0) {
+    await tx.execute(sql`
+      update ledger.asks set until_seq = ${seq}
+      where org_id = ${orgId} and id = any(${textArray(ids)}) and until_seq is null and ${also}`);
+  }
+};
+
+export const dropAsks = (
+  tx: LedgerTx,
+  orgId: string,
+  seq: number,
+  eventId: string,
+  ids: readonly string[]
+) => closeAsks(tx, orgId, seq, ids, sql`last_event_id = ${eventId}`);
+
 export const writeAsks = async (
   tx: LedgerTx,
   orgId: string,
   seq: number,
   writes: readonly AskWrite[]
 ) => {
-  const closing = writes
-    .filter((write) => Option.isSome(write.closes))
-    .map((write) => write.id);
-  if (closing.length > 0) {
-    await tx.execute(sql`
-      update ledger.asks set until_seq = ${seq}
-      where org_id = ${orgId} and id = any(${textArray(closing)}) and until_seq is null`);
-  }
+  await closeAsks(
+    tx,
+    orgId,
+    seq,
+    writes.filter((write) => Option.isSome(write.closes)).map(({ id }) => id),
+    sql`true`
+  );
   await tx
     .insert(asks)
     .values(
