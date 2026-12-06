@@ -1,6 +1,7 @@
 import { Effect, Layer, Option, Schema, Struct } from "effect";
 import { LedgerDatabase } from "../../../db/ledger-database";
 import type { LedgerEvent } from "../../../schema/ledger-event";
+import type { EventRow } from "../../../store/event-columns";
 import { openEvents } from "../../../store/event-reader";
 import { storeCall } from "../../../store/store-call";
 import { makeStoreMethods } from "../../../store/store-methods";
@@ -11,6 +12,7 @@ import {
   referencedSubjects,
 } from "../../extract/extract-thread";
 import type { LinkEvent } from "../../extract/link-event";
+import { makeJudgeStep } from "../../judge/judge-step";
 import { CurrentLinkModel } from "../../model/link-model-live";
 import { Name } from "../../model/rows";
 import { appendLinksTx } from "../../store/link-repository";
@@ -51,6 +53,17 @@ export const ExtractLinksLive = Layer.effect(
     const db = yield* LedgerDatabase;
     const { forOrg } = yield* makeStoreMethods("ExtractLinks");
     const { model } = yield* CurrentLinkModel;
+    const judgeStep = yield* makeJudgeStep;
+
+    const openFor = (orgId: string) => (rows: readonly EventRow[]) =>
+      forOrg(
+        "open",
+        orgId
+      )(openEvents(rows, "detailed")).pipe(
+        Effect.map((opened) =>
+          opened.flatMap(({ event }) => Option.toArray(linkEventOf(event)))
+        )
+      );
 
     const eventsOf = (job: LinkJob) =>
       Effect.gen(function* () {
@@ -66,13 +79,7 @@ export const ExtractLinksLive = Layer.effect(
           members.map(({ subject }) => subject),
           MAX_EVENTS
         );
-        const opened = yield* forOrg(
-          "open",
-          job.orgId
-        )(openEvents(rows, "detailed"));
-        return opened.flatMap(({ event }) =>
-          Option.toArray(linkEventOf(event))
-        );
+        return yield* openFor(job.orgId)(rows);
       });
 
     const lookupOf = (orgId: string, events: readonly LinkEvent[]) =>
@@ -88,10 +95,17 @@ export const ExtractLinksLive = Layer.effect(
       Effect.gen(function* () {
         const events = yield* eventsOf(job);
         const lookup = yield* lookupOf(job.orgId, events);
-        const assertions = yield* Effect.forEach(
-          extractThread(model, events, lookup),
-          (found) => assertionOf(found, job.linkerVersion).pipe(Effect.option)
+        const found = extractThread(model, events, lookup);
+        const extracted = yield* Effect.forEach(found, (link) =>
+          assertionOf(link, job.linkerVersion).pipe(Effect.option)
         ).pipe(Effect.map((decoded) => decoded.flatMap(Option.toArray)));
+        const judged = yield* judgeStep(
+          job,
+          events,
+          new Set(found.map((link) => link.to)),
+          openFor(job.orgId)
+        );
+        const assertions = [...extracted, ...judged];
         const doneSeq = yield* storeCall(() =>
           seqWrite(db, job.orgId, async (tx, floor) => {
             if (!(await lockLeased(tx, job, token))) {

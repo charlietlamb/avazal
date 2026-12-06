@@ -18,6 +18,7 @@ import {
   LinkMarkerLive,
   LinkMarkerWorkersLive,
 } from "@avazal/ledger/links/jobs/store/link-marker-live";
+import { JevJudgeLive } from "@avazal/ledger/links/judge/jev-judge";
 import { LinkModelLive } from "@avazal/ledger/links/model/link-model-live";
 import { LinkStoreLive } from "@avazal/ledger/links/store/link-store-live";
 import { EventStoreLive } from "@avazal/ledger/store/event-store-live";
@@ -66,7 +67,9 @@ const storesLayer = <E, R>(
         LinkJobsLive.pipe(
           Layer.provide(
             Layer.mergeAll(
-              ExtractLinksLive.pipe(Layer.provide(LinkModelLive)),
+              ExtractLinksLive.pipe(
+                Layer.provide(Layer.mergeAll(LinkModelLive, JevJudgeLive))
+              ),
               LinkModelLive,
               IntakeLimitsLive
             )
@@ -95,7 +98,9 @@ export const ledgerApiLayer = <R, E, RIn, CE, CR>(
     SlackAppLive,
     WorkDeriverWorkersLive
   ).pipe(
-    Layer.provideMerge(Layer.mergeAll(storesLayer(crypto), DirectoryLive)),
+    Layer.provideMerge(
+      storesLayer(crypto).pipe(Layer.provideMerge(DirectoryLive))
+    ),
     Layer.provideMerge(ledgerAuthLayer(database)),
     Layer.provide(database)
   );
