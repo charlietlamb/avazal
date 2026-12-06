@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { Option } from "effect";
 import { askLabels } from "../../db/tables/ask-labels";
 import type { LedgerTx } from "../../store/ledger-db";
@@ -46,7 +47,20 @@ export const judgeWrite =
             seq,
           }))
         )
-        .onConflictDoNothing();
+        .onConflictDoUpdate({
+          target: [
+            askLabels.orgId,
+            askLabels.eventId,
+            askLabels.question,
+            askLabels.versionHash,
+          ],
+          set: {
+            p: sql`excluded.p`,
+            subjectAskId: sql`excluded.subject_ask_id`,
+            model: sql`excluded.model`,
+            seq: sql`excluded.seq`,
+          },
+        });
     }
     await settleAskJob(
       tx,

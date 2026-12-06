@@ -64,9 +64,6 @@ export interface Batch {
 
 const NO_LABELS: EventLabels = new Map();
 
-const asSafeguarded = (cue: Parameters<Verdict>[0]) =>
-  cue.judge._tag === "filter";
-
 type Step =
   | { readonly _tag: "write"; readonly writes: readonly AskWrite[] }
   | { readonly _tag: "hold"; readonly enqueue: Option.Option<JobSpec> };
@@ -91,7 +88,7 @@ const stepOf = (
   if (recent && !(same && settled(job))) {
     return { _tag: "hold", enqueue: same ? Option.none() : spec };
   }
-  const missing = recent ? asSafeguarded : () => false;
+  const missing = recent ? verdictOf(false) : () => false;
   return {
     _tag: "write",
     writes: planWith(labelledVerdict(labels, missing)).writes,
