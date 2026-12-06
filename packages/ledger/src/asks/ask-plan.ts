@@ -36,12 +36,24 @@ export interface PlanInput {
   readonly verdict: Verdict;
 }
 
+export interface ResolveSubject {
+  readonly ask: OpenAsk;
+  readonly question: "answers" | "withdraws";
+}
+
 export interface AskPlan {
+  readonly asksJudged: boolean;
   readonly judge: boolean;
+  readonly resolve: Option.Option<ResolveSubject>;
   readonly writes: readonly AskWrite[];
 }
 
-const NOTHING: AskPlan = { writes: [], judge: false };
+const NOTHING: AskPlan = {
+  writes: [],
+  asksJudged: false,
+  resolve: Option.none(),
+  judge: false,
+};
 
 const targetsOf = (input: PlanInput, asker: string) => {
   const { event, root, rootAuthor } = input;
@@ -83,12 +95,17 @@ const writeOf = (
   });
 };
 
-const resolvesJudged = ({ event, open }: PlanInput) =>
-  open.some((ask) =>
-    Option.exists(
-      resolveCueOf(ask, event),
-      (cue) => cue.judge._tag === "required"
-    )
+const judgedResolve = ({ event, open }: PlanInput) =>
+  Option.firstSomeOf(
+    [...open]
+      .sort((a, b) => b.lastAskedAt.getTime() - a.lastAskedAt.getTime())
+      .map((ask) =>
+        Option.flatMap(resolveCueOf(ask, event), ({ judge }) =>
+          judge._tag === "required"
+            ? Option.some({ ask, question: judge.question })
+            : Option.none()
+        )
+      )
   );
 
 export const planAsks = (input: PlanInput): AskPlan => {
@@ -100,14 +117,16 @@ export const planAsks = (input: PlanInput): AskPlan => {
     ...target,
     verdict: input.verdict(target.cue),
   }));
+  const asksJudged = judged.some(({ verdict }) => verdict === "judge");
+  const resolve = judgedResolve(input);
   return {
     writes: judged
       .filter(({ verdict }) => verdict === true)
       .flatMap(({ cue, addressee }) =>
         Option.toArray(writeOf(input, asker, cue, addressee))
       ),
-    judge:
-      judged.some(({ verdict }) => verdict === "judge") ||
-      resolvesJudged(input),
+    asksJudged,
+    resolve,
+    judge: asksJudged || Option.isSome(resolve),
   };
 };

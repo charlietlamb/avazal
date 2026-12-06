@@ -1,12 +1,5 @@
-import {
-  Clock,
-  DateTime,
-  Duration,
-  Effect,
-  Layer,
-  Option,
-  Random,
-} from "effect";
+import { DateTime, Duration, Effect, Layer, Option } from "effect";
+import { leaseToken, now } from "../../db/lease-clock";
 import { LedgerDatabase } from "../../db/ledger-database";
 import { SourceId } from "../../schema/ids";
 import { hashedId } from "../../store/event-version";
@@ -43,11 +36,7 @@ import {
 
 const SOURCE_ID_LENGTH = 20;
 
-const now = Effect.map(Clock.currentTimeMillis, (millis) => new Date(millis));
 
-const token = Effect.map(Random.next, (value) =>
-  value.toString(36).slice(2).padEnd(12, "0")
-);
 
 const githubAppActive = new GithubAppActive({
   hint: "Disconnect the GitHub App before enabling manual GitHub webhooks.",
@@ -85,7 +74,7 @@ export const IntakeStoreLive = Layer.effect(
                 orgId,
                 source.name,
                 at.getTime(),
-                yield* token
+                yield* leaseToken
               ).slice(0, "src_".length + SOURCE_ID_LENGTH)
             );
             const quota = {
@@ -223,7 +212,7 @@ export const IntakeStoreLive = Layer.effect(
           const lease = {
             now: at,
             until: new Date(at.getTime() + Duration.toMillis(limits.lease)),
-            token: yield* token,
+            token: yield* leaseToken,
             maxAttempts: limits.maxAttempts,
           };
           const rows = yield* storeCall(() =>

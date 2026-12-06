@@ -12,7 +12,7 @@ import { AskConfig } from "../ask-config";
 import { AskDeriver } from "../ask-deriver";
 import { askedSeq } from "./ask-cursor-repository";
 import { askPass } from "./ask-pass";
-import { cueRows, openCueEvents } from "./cue-events";
+import { cueRows, openCues } from "./cue-events";
 
 export const AskDeriverLive = Layer.effect(
   AskDeriver,
@@ -31,7 +31,7 @@ export const AskDeriverLive = Layer.effect(
           limit,
         });
         const next = rows.length < limit ? upTo : (rows.at(-1)?.seq ?? upTo);
-        const events = yield* openCueEvents(orgId, rows);
+        const events = (yield* openCues(orgId, rows)).map((cue) => cue.event);
         const now = new Date(yield* Clock.currentTimeMillis);
         return yield* storeCall(() =>
           seqWrite(
