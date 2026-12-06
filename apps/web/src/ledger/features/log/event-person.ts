@@ -22,10 +22,25 @@ const githubPerson = ({ actor, data }: ActorEvent): ActorPerson | undefined => {
   return { id: actor as string, name: login, ...(image ? { image } : {}) };
 };
 
+const textOf = (value: unknown) =>
+  typeof value === "string" && value !== "" ? value : undefined;
+
+const statedPerson = ({ actor, data }: ActorEvent): ActorPerson | undefined => {
+  const name = textOf(data?.actorName);
+  if (actor === undefined || name === undefined) {
+    return;
+  }
+  const image = textOf(data?.actorImage);
+  return { id: actor, name, ...(image ? { image } : {}) };
+};
+
 export const linkedPerson = (event: ActorEvent): PersonRef | undefined => {
-  const image = event.person?.image ?? githubPerson(event)?.image;
+  const image =
+    event.person?.image ??
+    githubPerson(event)?.image ??
+    textOf(event.data?.actorImage);
   return event.person && image ? { ...event.person, image } : event.person;
 };
 
 export const eventPerson = (event: ActorEvent): ActorPerson | undefined =>
-  linkedPerson(event) ?? githubPerson(event);
+  linkedPerson(event) ?? statedPerson(event) ?? githubPerson(event);

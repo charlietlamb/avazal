@@ -9,6 +9,7 @@ export const Actor = Schema.Struct({
   id: Schema.String,
   type: Schema.optional(Schema.String),
   name: Schema.optional(Schema.String),
+  avatarUrl: Maybe(Schema.String),
 });
 
 export const Envelope = Schema.Struct({
