@@ -17,7 +17,7 @@ function LogRefLabel({
       <Icon className="text-icon" glyph={refLinkGlyph} size={12} />
       <TruncatedText
         className={cn(
-          "font-medium text-xs/4",
+          "font-medium text-xs/4 transition-colors duration-reveal ease-out",
           focused ? "text-ink" : "text-ink-muted"
         )}
       >
