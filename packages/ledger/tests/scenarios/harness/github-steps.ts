@@ -4,6 +4,7 @@ import {
   type PullFacts,
   pullAction,
   reviewSubmitted,
+  type Sender,
 } from "../org/github-events";
 import type { Org } from "./synthetic-org";
 import { isoAt, type When } from "./timeline";
@@ -26,7 +27,7 @@ const act = (
   org: Org,
   pull: Pull,
   action: string,
-  by: Who,
+  by: Sender,
   at: When,
   change: Partial<PullFacts> = {},
   reviewer?: Who
@@ -109,7 +110,7 @@ export const review = (
   );
 };
 
-export const merge = (org: Org, pull: Pull, by: Who, at: When) =>
+export const merge = (org: Org, pull: Pull, by: Sender, at: When) =>
   act(org, pull, "closed", by, at, { state: "merged" });
 
 export const close = (org: Org, pull: Pull, by: Who, at: When) =>

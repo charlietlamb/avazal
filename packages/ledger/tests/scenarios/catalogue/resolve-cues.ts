@@ -15,7 +15,7 @@ import { doneFor, type Scenario, type Step, scenario } from "./scenario";
 
 const at = { day: 8, hour: 9 };
 
-const onReview = (
+export const onReview = (
   name: string,
   act: (org: Org) => Step<unknown>,
   cause?: string
@@ -33,21 +33,40 @@ const onReview = (
     }),
   });
 
-const northwindThen = (who: Who, text: string) => (org: Org) =>
+export const replies = {
+  addressee: {
+    who: "charlie",
+    text: "Auditor signed it off, sending the PDF today.",
+  },
+  teammate: {
+    who: "priya",
+    text: "It's with the auditor, the final report lands Friday.",
+  },
+  asker: { who: "maya", text: "Never mind, sorted it with Priya." },
+} as const satisfies Record<string, { who: Who; text: string }>;
+
+const northwindThen = (who: Who, text: string, app?: string) => (org: Org) =>
   Effect.gen(function* () {
     const ask = yield* northwindAsked(org);
     yield* say(org, who, text, {
       in: "support",
       at: { day: 6, hour: 11 },
       thread: ask,
+      app,
     });
     return { ask: ask.subject };
   });
 
-const onThread = (name: string, who: Who, text: string, cause?: string) =>
+export const onThread = (
+  name: string,
+  who: Who,
+  text: string,
+  cause?: string,
+  app?: string
+) =>
   scenario({
     name,
-    story: northwindThen(who, text),
+    story: northwindThen(who, text, app),
     sees: ({ ask }) => ({
       charlie:
         cause === undefined
@@ -60,14 +79,14 @@ const onThread = (name: string, who: Who, text: string, cause?: string) =>
 export const resolveCues: readonly Scenario[] = [
   onThread(
     "resolve: the addressee answers in the thread",
-    "charlie",
-    "Auditor signed it off, sending the PDF today.",
+    replies.addressee.who,
+    replies.addressee.text,
     "none"
   ),
   onThread(
     "resolve: a teammate's answer judged answers",
-    "priya",
-    "It's with the auditor, the final report lands Friday.",
+    replies.teammate.who,
+    replies.teammate.text,
     "resolved teammate"
   ),
   onThread(
@@ -77,8 +96,8 @@ export const resolveCues: readonly Scenario[] = [
   ),
   onThread(
     "resolve: the asker withdraws, judged withdraws",
-    "maya",
-    "Never mind, sorted it with Priya.",
+    replies.asker.who,
+    replies.asker.text,
     "resolved withdrawn"
   ),
   onThread(
