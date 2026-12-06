@@ -16,6 +16,16 @@ import { statusOf } from "./work-status";
 const SCAN_ROWS = 100;
 const MAX_SCANS = 5;
 
+const matcher = (q: WorkListQuery) => {
+  const needle = q.q?.trim().toLowerCase();
+  return {
+    filtered: q.board !== undefined || Boolean(needle),
+    keep: ({ key, title, board }: WorkHeadline) =>
+      (q.board === undefined || board === q.board) &&
+      (!needle || `${key} ${title}`.toLowerCase().includes(needle)),
+  };
+};
+
 const decodeSummary = Schema.decodeUnknown(WorkSummary);
 
 interface Candidate {
@@ -59,7 +69,8 @@ export const makeWorkList =
         from: q.from && DateTime.toDateUtc(q.from),
         to: q.to && DateTime.toDateUtc(q.to),
       };
-      const size = q.board === undefined ? q.limit + 1 : SCAN_ROWS;
+      const { filtered, keep } = matcher(q);
+      const size = filtered ? SCAN_ROWS : q.limit + 1;
       const step = (scan: Scan) =>
         Effect.gen(function* () {
           const rows = yield* workListRows(db, scope, scan.position, size);
@@ -68,10 +79,7 @@ export const makeWorkList =
           );
           const kept = [
             ...scan.kept,
-            ...built.filter(
-              ({ headline }) =>
-                q.board === undefined || headline.board === q.board
-            ),
+            ...built.filter(({ headline }) => keep(headline)),
           ];
           const last = built.at(-1)?.position;
           const scans = scan.scans + 1;

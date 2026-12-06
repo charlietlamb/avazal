@@ -520,15 +520,29 @@ describe("fuzz: scheduleZone", () => {
     );
   });
 
+  property("SC-07: a supported name in another case resolves to itself", () => {
+    assertProperty(
+      FastCheck.property(
+        FastCheck.constantFrom(...ZONE_NAMES),
+        FastCheck.constantFrom(
+          (name: string) => name.toLowerCase(),
+          (name: string) => name.toUpperCase()
+        ),
+        (name, change) => {
+          expect(DateTime.zoneToString(quiet(change(name)))).toBe(name);
+        }
+      ),
+      { runs: ZONE_NAMES.length }
+    );
+  });
+
   property(
-    "SC-07: a supported name with its case or padding changed falls back to UTC",
+    "SC-07: a supported name with padding changed falls back to UTC",
     () => {
       assertProperty(
         FastCheck.property(
           FastCheck.constantFrom(...ZONE_NAMES),
           FastCheck.constantFrom(
-            (name: string) => name.toLowerCase(),
-            (name: string) => name.toUpperCase(),
             (name: string) => ` ${name}`,
             (name: string) => `${name} `,
             (name: string) => `${name}\u0000`,

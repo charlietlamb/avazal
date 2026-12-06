@@ -1,12 +1,6 @@
 import { expect } from "bun:test";
-import {
-  Connections,
-  ConnectionsLive,
-} from "@avazal/agents/repositories/connections";
-import { RunStoreLive } from "@avazal/agents/repositories/run-store";
-import { HarnessesLive } from "@avazal/agents/services/harnesses";
+import { Connections } from "@avazal/agents/repositories/connections";
 import { Database } from "@avazal/db/client";
-import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import {
   chatAccount,
   chatConversation,
@@ -14,9 +8,6 @@ import {
   chatWorkspace,
   trigger,
 } from "@avazal/db/schema";
-import { seedMember, seedOrganization } from "@avazal/db/testing/fixtures";
-import { TestDatabase } from "@avazal/db/testing/test-database";
-import type { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import {
   conditionsOf,
   readsOf,
@@ -28,76 +19,19 @@ import type { ConversationKind, SharedState } from "@avazal/schema/chat/chat";
 import { ConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
-import { RunWakeLive } from "@avazal/triggers/runs/run-wake";
 import { ANY } from "@avazal/triggers/schema/selection";
-import { FetchHttpClient } from "@effect/platform";
 import { eq, sql } from "drizzle-orm";
-import { Array as Arr, ConfigProvider, Effect, Layer } from "effect";
+import { Array as Arr, Effect } from "effect";
+import { TriggerStore } from "../src/repositories/trigger-store";
+import { Triggers } from "../src/services/triggers";
+import { DESCRIBED, describeCalls } from "./support/recorded-describer";
 import {
-  TriggerStore,
-  TriggerStoreLive,
-} from "../src/repositories/trigger-store";
-import { Triggers, TriggersLive } from "../src/services/triggers";
-import {
-  DESCRIBED,
-  describeCalls,
-  RecordedDescribeLive,
-} from "./support/recorded-describer";
-import { StoredNoticesLive } from "./support/stored-notices";
-
-const TriggersTestLive = TriggersLive.pipe(
-  Layer.provide(StoredNoticesLive),
-  Layer.provide(RecordedDescribeLive),
-  Layer.provideMerge(TriggerStoreLive),
-  Layer.provideMerge(RunStoreLive.pipe(Layer.provideMerge(RunWakeLive))),
-  Layer.provideMerge(ConnectionsLive),
-  Layer.provide(HarnessesLive),
-  Layer.provide(FetchHttpClient.layer),
-  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
-  Layer.provideMerge(TestDatabase),
-  Layer.provide(
-    Layer.setConfigProvider(
-      ConfigProvider.fromMap(
-        new Map([["AGENTS_SCRIPTED_HARNESS", "true"]])
-      ).pipe(ConfigProvider.orElse(ConfigProvider.fromEnv))
-    )
-  )
-);
-
-const tenancy = (slug: string) =>
-  Effect.gen(function* () {
-    const admin = yield* seedOrganization(`${slug}-a`);
-    const member = yield* seedMember(admin.organizationId, `${slug}-b`);
-    const outsider = yield* seedOrganization(`${slug}-c`);
-    return { admin, member, outsider };
-  });
-
-const connect = (member: Member, shared: boolean) =>
-  Effect.flatMap(Connections, (keys) =>
-    keys.connect(member, {
-      _tag: "PasteKey",
-      key: "fake_secret_value_123",
-      shared,
-    })
-  );
-
-const draftFor = (
-  connectionId: AgentConnectionId,
-  scope: TriggerScope
-): TriggerDraft => ({
-  name: "Support bugs",
-  scope,
-  when: whenOf({
-    _tag: "Message",
-    events: ANY,
-    conditions: [
-      { fieldId: "type", op: { _tag: "Is", values: ["bug"] } },
-      { fieldId: "where", op: { _tag: "Is", values: ["C_support"] } },
-    ],
-  }),
-  agent: { _tag: "Connected", connectionId, targetId: "demo" },
-  prompt: "Find the cause and open a draft PR.",
-});
+  connect,
+  draftFor,
+  makeTriggersTestLive,
+  tagOf,
+  tenancy,
+} from "./support/triggers-harness";
 
 const LIST = toExternalId("F_lr09_list");
 
@@ -162,11 +96,7 @@ const seedConversation = (
     })
   );
 
-const tagOf = <A, E extends { readonly _tag: string }, R>(
-  effect: Effect.Effect<A, E, R>
-) => Effect.map(Effect.flip(effect), (error) => error._tag);
-
-it.live(TriggersTestLive)("triggers", (it) => {
+it.live(makeTriggersTestLive())("triggers", (it) => {
   it.effect("round-trips a trigger through sealed storage", () =>
     Effect.gen(function* () {
       const { admin } = yield* tenancy("trg-roundtrip");
