@@ -71,7 +71,7 @@ export const applyGithubNotice = (
   id: string,
   digest: string,
   notice: {
-    readonly state?: "paused" | "revoked";
+    readonly state?: "active" | "paused" | "revoked";
     readonly repos?: readonly string[];
     readonly added?: readonly string[];
     readonly created?: readonly string[];
@@ -109,7 +109,7 @@ export const applyGithubNotice = (
           ? (notice.created ?? [])
           : []),
       ];
-      if (added.length > 0 && binding.state === "active") {
+      if (added.length > 0) {
         await tx.execute(sql`
         insert into ledger.source_targets (org_id, source_id, target, state, backfill_days, chosen_by, chosen_at)
         select ${binding.org_id}, ${binding.source_id}, repo, 'recording', 0, ${GITHUB_CHOOSER}, now()

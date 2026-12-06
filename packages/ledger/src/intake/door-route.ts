@@ -34,6 +34,10 @@ export const doorRoute = Effect.gen(function* () {
   const door = yield* Door;
   const request = yield* HttpServerRequest.HttpServerRequest;
   const { sourceId } = yield* HttpRouter.schemaPathParams(Params);
+  const declared = Number(request.headers["content-length"]);
+  if (Number.isFinite(declared)) {
+    yield* door.declared(declared);
+  }
   const body = new Uint8Array(yield* request.arrayBuffer);
   const result = yield* door.receive(sourceId, {
     body,
