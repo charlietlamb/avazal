@@ -1,3 +1,4 @@
+import { board } from "../stories/board";
 import { decisionRows } from "./decision-rows";
 import { judgeModes } from "./judge-modes";
 import { lifecycle } from "./lifecycle";
@@ -15,4 +16,5 @@ export const catalogue: readonly Scenario[] = [
   ...people,
   ...lifecycle,
   ...judgeModes,
+  board,
 ];
