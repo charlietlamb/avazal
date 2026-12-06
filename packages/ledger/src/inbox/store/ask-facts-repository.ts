@@ -16,7 +16,7 @@ import type { WorkScope } from "../../store/work-repository";
 import { WorkRow } from "../../store/work-row";
 import { factsOf, type Membership, type Thread } from "../facts-of";
 import { askLabels } from "./ask-labels-repository";
-import { chainFinishes } from "./finish-repository";
+import { chainMoves } from "./finish-repository";
 import {
   chainSubject,
   REOPENED,
@@ -101,29 +101,34 @@ export const askFacts = (
     const chainIds = [...chains.values()].flatMap(({ chain }) =>
       chain ? [chain.id] : []
     );
-    const [events, finishes] = yield* Effect.all(
+    const [events, moves] = yield* Effect.all(
       [
         threadEvents(db, scope, [
           ...asks.map(({ ask, root }) => ({ root, after: ask.event.seq })),
           ...chainIds.map((id) => ({ root: chainSubject(id), after: 0 })),
         ]),
-        chainFinishes(db, scope, chainIds),
+        chainMoves(db, scope, chainIds),
       ],
       { concurrency: "unbounded" }
     );
     return asks.map(({ ask, root }) => {
       const chained = chains.get(root) ?? { memberships: [] };
+      const moved = (chained.chain && moves.get(chained.chain.id)) ?? {
+        finishes: [],
+        reopens: [],
+      };
+      const lifecycle = chained.chain
+        ? (events.get(chainSubject(chained.chain.id)) ?? []).flatMap(
+            ({ event }) => (event.type === REOPENED ? [event] : [])
+          )
+        : [];
       return factsOf(ask, {
         ...chained,
-        finishes: chained.chain ? (finishes.get(chained.chain.id) ?? []) : [],
+        finishes: moved.finishes,
+        reopens: [...moved.reopens, ...lifecycle],
         events: (events.get(root) ?? []).filter(
           ({ event }) => event.seq > ask.event.seq
         ),
-        reopens: chained.chain
-          ? (events.get(chainSubject(chained.chain.id)) ?? []).flatMap(
-              ({ event }) => (event.type === REOPENED ? [event] : [])
-            )
-          : [],
         judged: labels.judged(ask.id),
         ...(labels.request(ask.event.id) === undefined
           ? {}
