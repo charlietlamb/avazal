@@ -1,16 +1,19 @@
 import type { LogItem } from "@/ledger/features/log/group-events";
+import { LogChainEventRow } from "@/ledger/features/log/log-chain-event-row";
 import { LogChainHeader } from "@/ledger/features/log/log-chain-header";
 import { LogDayHeader } from "@/ledger/features/log/log-day-header";
 import { LogRow } from "@/ledger/features/log/log-row";
 import type { useSourceOf } from "@/ledger/features/log/use-log-events";
 
 export function LogListItem({
+  chains,
   item,
   first,
   openId,
   onOpen,
   sourceOf,
 }: {
+  readonly chains: boolean;
   readonly first: boolean;
   readonly item: LogItem;
   readonly onOpen: (id: string | undefined) => void;
@@ -27,6 +30,16 @@ export function LogListItem({
   if (item.kind === "chain") {
     return (
       <LogChainHeader chain={item.chain} count={item.count} first={first} />
+    );
+  }
+  if (chains) {
+    return (
+      <LogChainEventRow
+        event={item.event}
+        onOpen={onOpen}
+        selected={item.event.id === openId}
+        source={sourceOf(item.event)}
+      />
     );
   }
   return (
