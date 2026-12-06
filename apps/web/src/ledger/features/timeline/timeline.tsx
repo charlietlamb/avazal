@@ -5,10 +5,10 @@ import { timelineStamp } from "@/ledger/features/timeline/timeline-time";
 
 export function Timeline({
   events,
-  terminal,
+  state,
 }: {
   readonly events: readonly EventView[];
-  readonly terminal?: ChainState;
+  readonly state?: ChainState;
 }) {
   return (
     <ol className="mt-4.5 flex flex-col">
@@ -22,7 +22,8 @@ export function Timeline({
             key={event.id}
             last={last}
             stamp={timelineStamp(event.occurredAt)}
-            terminal={last ? terminal : undefined}
+            state={state}
+            terminal={last ? state : undefined}
           />
         );
       })}

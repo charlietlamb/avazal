@@ -1,6 +1,7 @@
 import { HttpApi, OpenApi } from "@effect/platform";
 import { EntitiesApi } from "./groups/entities-api";
 import { EventsApi } from "./groups/events-api";
+import { InboxApi } from "./groups/inbox-api";
 import { KeysApi } from "./groups/keys-api";
 import { LinksApi } from "./groups/links-api";
 import {
@@ -22,6 +23,7 @@ export class LedgerApi extends HttpApi.make("ledger")
   .add(EntitiesApi)
   .add(TimelineApi)
   .add(WorkApi)
+  .add(InboxApi)
   .add(LinksApi)
   .add(PeopleApi)
   .add(MembersApi)

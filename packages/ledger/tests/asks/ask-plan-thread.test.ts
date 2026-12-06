@@ -1,0 +1,77 @@
+import { describe, expect, test } from "bun:test";
+import { Option } from "effect";
+import { askIdOf } from "../../src/asks/ask-id";
+import type { OpenAsk } from "../../src/asks/ask-plan";
+import {
+  ADA,
+  addressees,
+  DAN,
+  event,
+  GRACE,
+  MAYA,
+  mention,
+  ORG,
+  plan,
+  ROOT,
+  review,
+} from "./plan-support";
+
+describe("ask plan in a thread", () => {
+  test("with the judge off a mention still asks and a thread reply does not", () => {
+    const reply = event({ id: "evt_2", subject: "slack:C1/2.000" });
+    expect(plan(reply, { root: ROOT, rootAuthor: DAN })).toMatchObject({
+      writes: [],
+      judge: false,
+    });
+    expect(addressees(plan(mention("UDAN")))).toEqual([DAN]);
+  });
+
+  test("with the judge on filter and required cues wait for the judge", () => {
+    expect(plan(mention("UDAN"), { judge: true })).toMatchObject({
+      writes: [],
+      judge: true,
+    });
+    expect(plan(review(ADA, GRACE), { judge: true }).judge).toBe(false);
+  });
+
+  test("a second ask in the thread bumps the open ask and closes its range", () => {
+    const first = plan(review(ADA, GRACE)).writes[0];
+    if (first === undefined) {
+      throw new Error("expected an ask");
+    }
+    const open: OpenAsk = { ...first, seq: 7 };
+    const later = {
+      ...review(ADA, GRACE),
+      id: "evt_9",
+      occurredAt: new Date("2026-12-06T11:00:00Z"),
+    };
+    expect(plan(later, { open: [open] }).writes[0]).toMatchObject({
+      id: first.id,
+      firstEventId: "evt_1",
+      lastEventId: "evt_9",
+      closes: Option.some(7),
+    });
+    expect(plan(review(ADA, GRACE), { open: [open] }).writes).toEqual([]);
+  });
+
+  test("a judged resolve cue on a reply under an open ask queues the judge", () => {
+    const open: OpenAsk = {
+      id: askIdOf(ORG, ROOT, DAN),
+      root: ROOT,
+      addressee: DAN,
+      asker: MAYA,
+      kind: "reply",
+      firstEventId: "evt_1",
+      lastEventId: "evt_1",
+      lastAskedAt: new Date("2026-12-06T10:00:00Z"),
+      seq: 3,
+    };
+    const teammate = event({
+      id: "evt_5",
+      subject: "slack:C1/5.000",
+      actor: "slack:user:T1:UPRIYA",
+    });
+    const context = { root: ROOT, rootAuthor: MAYA, open: [open] };
+    expect(plan(teammate, { ...context, judge: true }).judge).toBe(true);
+  });
+});

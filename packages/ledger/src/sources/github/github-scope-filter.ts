@@ -1,6 +1,6 @@
 import { Option, Schema } from "effect";
 import { DEFAULT_BRANCH, type GithubScope } from "../../schema/github-scope";
-import { issueKind, pullKind, reviewKind } from "./kinds";
+import { issueKind, pullKind, pullScopeKind, reviewKind } from "./kinds";
 
 const BRANCH_PREFIX = "refs/heads/";
 
@@ -95,7 +95,10 @@ const allowed = (scope: GithubScope, event: string, payload: Shape) => {
     case "pull_request":
       return allows(
         scope.pulls,
-        pullKind(action, payload.pull_request?.merged ?? undefined)
+        Option.map(
+          pullKind(action, payload.pull_request?.merged ?? undefined),
+          pullScopeKind
+        )
       );
     case "pull_request_review":
       return allows(

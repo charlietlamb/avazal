@@ -69,7 +69,7 @@ it.live(scenarioLayer)("synthetic org", (test) => {
           {
             type: "github.deployment.success",
             subject: expect.stringMatching(DEPLOYMENT),
-            actor: actorOf(org, "dan", "github"),
+            actor: "github:bot:vercel[bot]",
           },
         ]);
       })

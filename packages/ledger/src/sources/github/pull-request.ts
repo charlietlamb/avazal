@@ -20,8 +20,10 @@ const occurredAt = (kind: string, pull: Pull) =>
     merged: pull.merged_at,
   })[kind] ?? pull.updated_at;
 
-const keySuffix = (kind: string, pull: Pull) =>
+const keySuffix = (kind: string, pull: Pull, requestee: string) =>
   ({
+    review_requested: `${kind}:${requestee}:${pull.updated_at}`,
+    review_request_removed: `${kind}:${requestee}:${pull.updated_at}`,
     opened: "opened",
     closed: `closed:${pull.closed_at}`,
     merged: `merged:${pull.merge_commit_sha ?? pull.merged_at}`,
@@ -49,6 +51,11 @@ export const pullRequest: Mapper = ({ body }) =>
     const { pull_request: pull, repository, sender } = payload;
     const kind = pullKind(payload.action, pull.merged);
     const repo = repository.full_name;
+    const reviewer = Option.fromNullable(payload.requested_reviewer).pipe(
+      Option.map(actorKey),
+      Option.getOrUndefined
+    );
+    const requestee = reviewer ?? `team:${payload.requested_team?.slug}`;
     const merged = kind.pipe(
       Option.filter((value) => value === "merged"),
       Option.flatMap(() => Option.fromNullable(pull.merge_commit_sha))
@@ -56,34 +63,40 @@ export const pullRequest: Mapper = ({ body }) =>
     return Option.match(kind, {
       onNone: () => [],
       onSome: (value) => [
-        drafted(`pr:${repo}:${pull.number}:${keySuffix(value, pull)}`, {
-          type: `github.pull_request.${value}`,
-          subject: pullSubject(repo, pull.number),
-          actor: actorKey(sender),
-          url: pull.html_url,
-          ...occurred(occurredAt(value, pull)),
-          refs: Option.match(merged, {
-            onNone: () => [],
-            onSome: (sha) => [
-              { to: commitSubject(repo, sha), rel: "merged_as" },
-            ],
-          }),
-          ...authored(
-            sender,
-            {
-              owner: pullFields(repo, pull),
-              human: {
-                title: clip(300)(pull.title),
-                text: clip(65_536)(pull.body),
-                "data.labels": pull.labels?.map(({ name: label }) => label),
-                "data.requestedReviewers": pull.requested_reviewers?.map(
-                  ({ login }) => login
-                ),
+        drafted(
+          `pr:${repo}:${pull.number}:${keySuffix(value, pull, requestee)}`,
+          {
+            type: `github.pull_request.${value}`,
+            subject: pullSubject(repo, pull.number),
+            actor: actorKey(sender),
+            url: pull.html_url,
+            ...occurred(occurredAt(value, pull)),
+            refs: Option.match(merged, {
+              onNone: () => [],
+              onSome: (sha) => [
+                { to: commitSubject(repo, sha), rel: "merged_as" },
+              ],
+            }),
+            ...authored(
+              sender,
+              {
+                owner: {
+                  ...pullFields(repo, pull),
+                  "data.requestedReviewer": reviewer,
+                },
+                human: {
+                  title: clip(300)(pull.title),
+                  text: clip(65_536)(pull.body),
+                  "data.labels": pull.labels?.map(({ name: label }) => label),
+                  "data.requestedReviewers": pull.requested_reviewers?.map(
+                    ({ login }) => login
+                  ),
+                },
               },
-            },
-            `${repo}#${pull.number}`
-          ),
-        }),
+              `${repo}#${pull.number}`
+            ),
+          }
+        ),
       ],
     });
   });

@@ -1,0 +1,113 @@
+import type { MarkKind } from "@avazal/asks/mark";
+import { type SQL, sql } from "drizzle-orm";
+import { Effect, Schema } from "effect";
+import type { AskId, PersonId } from "../../schema/ids";
+import { Nullable } from "../../store/event-columns";
+import type { LedgerDb } from "../../store/ledger-db";
+import { personActors } from "../../store/person-actors";
+import { textArray } from "../../store/pg-array";
+import { select } from "../../store/store-call";
+import type { WorkScope } from "../../store/work-repository";
+import type { InboxMark } from "../facts";
+
+const Count = Nullable(Schema.NumberFromString);
+
+const MarkRow = Schema.Struct({
+  ask_id: Schema.String,
+  dismissed: Nullable(Schema.Literal("not_mine", "not_ask")),
+  done_seq: Count,
+  seen_seq: Count,
+  snoozed_until: Count,
+});
+
+const Written = Schema.Struct({ ask_id: Schema.String });
+
+export interface Marker {
+  readonly now: Date;
+  readonly person: PersonId;
+  readonly scope: WorkScope;
+}
+
+const markOf = ({ ask_id: _, ...row }: typeof MarkRow.Type): InboxMark => ({
+  ...(row.dismissed ? { dismissed: row.dismissed } : {}),
+  ...(row.done_seq === undefined ? {} : { doneSeq: row.done_seq }),
+  ...(row.seen_seq === undefined ? {} : { seenSeq: row.seen_seq }),
+  ...(row.snoozed_until === undefined
+    ? {}
+    : { snoozedUntil: row.snoozed_until }),
+});
+
+export const readMarks = (
+  db: LedgerDb,
+  { scope, person }: Omit<Marker, "now">,
+  asks: readonly AskId[]
+) =>
+  Effect.map(
+    select(
+      db,
+      MarkRow,
+      sql`select m.ask_id, m.dismissed, m.done_seq::text, m.seen_seq::text,
+          (extract(epoch from m.snoozed_until) * 1000)::int8::text as snoozed_until
+        from ledger.inbox_marks m
+        where m.org_id = ${scope.orgId} and m.person_id = ${person} and m.ask_id = any(${textArray(asks)})`
+    ),
+    (rows) => new Map(rows.map((row) => [row.ask_id, markOf(row)]))
+  );
+
+const upsert = (
+  db: LedgerDb,
+  { scope, person, now }: Marker,
+  asks: readonly AskId[],
+  set: { readonly columns: SQL; readonly values: SQL; readonly update: SQL }
+) =>
+  Effect.map(
+    select(
+      db,
+      Written,
+      sql`insert into ledger.inbox_marks (org_id, person_id, ask_id, ${set.columns}, updated_at)
+        select a.org_id, ${person}, a.id, ${set.values}, ${now.toISOString()}::timestamptz
+        from ledger.asks a
+        where a.org_id = ${scope.orgId} and a.id = any(${textArray(asks)}) and a.until_seq is null
+          and a.addressee in (${personActors(scope.orgId, person, scope.asOfSeq)})
+        on conflict (org_id, person_id, ask_id) do update set ${set.update}, updated_at = excluded.updated_at
+        returning ask_id`
+    ),
+    (rows) => rows.length
+  );
+
+const MARK_COLUMNS = sql`done_seq, snoozed_until, dismissed`;
+const MARK_UPDATE = sql`done_seq = excluded.done_seq, snoozed_until = excluded.snoozed_until, dismissed = excluded.dismissed`;
+
+const markValues = (
+  kind: MarkKind | undefined,
+  doneSeq: number,
+  until?: Date
+): SQL => {
+  const done = kind === "done" ? doneSeq : null;
+  const snoozed = kind === "snoozed" && until ? until.toISOString() : null;
+  const dismissed = kind === "not_mine" || kind === "not_ask" ? kind : null;
+  return sql`${done}::int8, ${snoozed}::timestamptz, ${dismissed}::text`;
+};
+
+export const writeMark = (
+  db: LedgerDb,
+  marker: Marker,
+  ask: AskId,
+  mark: { readonly kind?: MarkKind; readonly until?: Date }
+) =>
+  upsert(db, marker, [ask], {
+    columns: MARK_COLUMNS,
+    values: markValues(mark.kind, marker.scope.asOfSeq, mark.until),
+    update: MARK_UPDATE,
+  });
+
+export const writeSeen = (
+  db: LedgerDb,
+  marker: Marker,
+  asks: readonly AskId[]
+) =>
+  upsert(db, marker, asks, {
+    columns: sql`seen_seq`,
+    values: sql`${marker.scope.asOfSeq}::int8`,
+    update: sql`seen_seq = greatest(ledger.inbox_marks.seen_seq, excluded.seen_seq)`,
+  });

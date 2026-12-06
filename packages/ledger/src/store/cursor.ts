@@ -8,6 +8,7 @@ import type { ViewerShape } from "./viewer";
 export const Position = Schema.Struct({
   micros: Schema.Int,
   id: Schema.String,
+  rank: Schema.optional(Schema.Int),
 });
 export type Position = typeof Position.Type;
 

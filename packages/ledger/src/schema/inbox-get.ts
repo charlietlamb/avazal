@@ -6,7 +6,7 @@ import { Text } from "./text";
 
 export const MAX_THREAD_EVENTS = 100;
 
-const MAX_THREAD_FILES = 100;
+export const MAX_THREAD_FILES = 100;
 
 export const InboxRef = Schema.Struct({ ask: AskId });
 export type InboxRef = typeof InboxRef.Type;

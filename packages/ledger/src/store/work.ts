@@ -1,4 +1,5 @@
 import { Effect, Option, Schema } from "effect";
+import { waitingRows } from "../inbox/store/waiting-repository";
 import { WorkNotFound } from "../schema/errors";
 import type { Format } from "../schema/ledger-event";
 import { WorkView } from "../schema/work-get";
@@ -35,11 +36,12 @@ export const makeWork =
       const headline = yield* headlineOf(scope.orgId, item);
       const members = yield* workMembers(db, scope, item.id);
       const subjects = [...new Set(members.map((member) => member.subject))];
-      const [events, links, pending] = yield* Effect.all(
+      const [events, links, pending, waiting] = yield* Effect.all(
         [
           workEvents(db, scope, subjects),
           workLinks(db, scope, subjects),
           pendingJudgements(db, scope, subjects),
+          waitingRows(db, scope, subjects),
         ],
         { concurrency: "unbounded" }
       );
@@ -56,5 +58,5 @@ export const makeWork =
         pendingJudgements: pending,
         waiting: [],
       }).pipe(Effect.orDie);
-      return { ...view, events: opened.map(({ event }) => event) };
+      return { ...view, events: opened.map(({ event }) => event), waiting };
     });

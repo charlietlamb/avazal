@@ -21,7 +21,7 @@ export function ChainPage({ chainId }: { readonly chainId: string }) {
       <Panel.Split>
         <Panel.Main>
           <ChainHeading chain={chain} />
-          <Timeline events={chain.items} terminal={chain.state} />
+          <Timeline events={chain.items} state={chain.state} />
           {showsSampleData ? null : (
             <div className="flex flex-col gap-5 pt-5 pb-9 sm:ml-28 sm:max-w-140">
               <AutoJoins chain={chain} />
