@@ -1,6 +1,4 @@
 import { Effect } from "effect";
-import { nowMillis } from "../../support/test-intake";
-import { deliver, drain } from "../../support/test-slack";
 import { type Channel, cast, channels, type Who } from "../org/cast";
 import {
   botPost,
@@ -15,10 +13,7 @@ import { slackTsAt, type When } from "./timeline";
 
 export const mention = (who: Who) => `<@${cast[who].slack}>`;
 
-const send = (org: Org, event: object) =>
-  Effect.flatMap(nowMillis, (now) =>
-    deliver(org.workspace, event, { nowMillis: now })
-  ).pipe(Effect.zipLeft(drain), Effect.orDie);
+const send = (org: Org, event: object) => org.transport.slack(event);
 
 const nextTs = (org: Org, when: When) => {
   org.tick.value += 1;
