@@ -82,13 +82,17 @@ const openAsk = (row: AskRow) =>
     Option.map((opened): OpenedAsk => ({ ...opened, row }))
   );
 
-const unnamed = ({ row, body }: OpenedAsk) => [
-  ...(row.addressee_person === undefined ? [row.addressee] : []),
-  ...(row.asker_person === undefined && statedName(body.data) === undefined
-    ? [row.asker]
-    : []),
-  ...(row.source_kind === "slack" ? mentionedActors(body) : []),
-];
+const unnamed = ({ row, body }: OpenedAsk) => {
+  const linked = new Set<string>([
+    ...(row.addressee_person === undefined ? [] : [row.addressee]),
+    ...(row.asker_person === undefined ? [] : [row.asker]),
+  ]);
+  return [
+    row.addressee,
+    ...(statedName(body.data) === undefined ? [row.asker] : []),
+    ...(row.source_kind === "slack" ? mentionedActors(body) : []),
+  ].filter((actor) => !linked.has(actor));
+};
 
 const askOf =
   (names: StatedNames) =>
