@@ -20,6 +20,7 @@ export interface Posted {
   readonly key?: string;
   readonly replyTo?: string;
   readonly subject: string;
+  readonly text?: string;
   readonly type: string;
 }
 
@@ -45,6 +46,7 @@ export const post = (org: string, event: Posted) =>
                 ? []
                 : [{ to: event.replyTo, rel: "replies_to" }],
             ...(event.key === undefined ? {} : { idempotencyKey: event.key }),
+            ...(event.text === undefined ? {} : { text: event.text }),
           },
         },
       ],

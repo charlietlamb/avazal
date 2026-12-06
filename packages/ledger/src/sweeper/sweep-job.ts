@@ -3,6 +3,7 @@ import { DELIVERY_CHANNEL } from "../intake/store/delivery-repository";
 import { OrganizationId } from "../schema/ids";
 
 export const SweepTable = Schema.Literal(
+  "ask_jobs",
   "deliveries",
   "link_jobs",
   "match_queue"
@@ -16,6 +17,12 @@ export const SweepJob = Schema.Struct({
 export type SweepJob = typeof SweepJob.Type;
 
 export const sweepTables = {
+  ask_jobs: {
+    channel: "ledger_ask_jobs",
+    due: "due_at",
+    key: "org_id, event_id",
+    reasoned: true,
+  },
   deliveries: {
     channel: DELIVERY_CHANNEL,
     due: "received_at",

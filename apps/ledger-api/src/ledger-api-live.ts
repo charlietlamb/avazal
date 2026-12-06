@@ -6,6 +6,7 @@ import {
   AskDeriverLive,
   AskDeriverWorkersLive,
 } from "@avazal/ledger/asks/store/ask-deriver-live";
+import { AskJudgeWorkersLive } from "@avazal/ledger/asks/store/ask-judge-live";
 import { LedgerDataKeyStoreLive } from "@avazal/ledger/db/data-key-store-live";
 import { LedgerDatabaseLive } from "@avazal/ledger/db/ledger-database";
 import { IntakeLimitsLive } from "@avazal/ledger/intake/intake-limits";
@@ -88,7 +89,10 @@ const storesLayer = <E, R>(
       )
     ),
     WorkDeriverLive.pipe(Layer.provide(LinkModelLive)),
-    AskDeriverLive
+    AskDeriverLive,
+    AskJudgeWorkersLive.pipe(
+      Layer.provide(Layer.mergeAll(JevMeterLive, IntakeLimitsLive))
+    )
   ).pipe(
     Layer.provideMerge(EventStoreLive),
     Layer.provideMerge(crypto),

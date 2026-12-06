@@ -9,6 +9,7 @@ export interface CueEvent {
   readonly id: string;
   readonly occurredAt: Date;
   readonly subject: string;
+  readonly text?: string;
   readonly type: string;
 }
 
