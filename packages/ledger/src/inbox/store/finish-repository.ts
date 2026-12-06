@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { Effect } from "effect";
 import type { WorkId } from "../../schema/ids";
+import type { BoardState } from "../../schema/work";
 import type { LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { select } from "../../store/store-call";
@@ -56,12 +57,17 @@ export const chainFinishes = (
       rows.flatMap((row) => row.deploy_id ?? row.head_id ?? [])
     );
     const finishes = new Map<string, Finish[]>();
+    const boards = new Map<string, BoardState>();
     for (const row of rows) {
       const event = events.get(row.deploy_id ?? row.head_id ?? "");
       const { board } = yield* headlineOf(scope.orgId, row);
+      const moved = row.deploy_id !== undefined || boards.get(row.id) !== board;
+      if (row.deploy_id === undefined) {
+        boards.set(row.id, board);
+      }
       const finish =
         event && finishOf(board, event, row.deploy_type === DEPLOYED);
-      if (finish) {
+      if (moved && finish) {
         finishes.set(row.id, [...(finishes.get(row.id) ?? []), finish]);
       }
     }

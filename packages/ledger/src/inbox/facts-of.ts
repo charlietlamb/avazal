@@ -71,7 +71,7 @@ const firstAfter = (
 export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
   const answer = answerOf(ask, thread);
   const answeredAt = answer?.event.seq ?? ask.event.seq;
-  const finish = latestFinish(thread.finishes, answeredAt);
+  const finish = latestFinish(thread.finishes, answeredAt, thread.reopens);
   const ranges = [...thread.memberships].sort((a, b) => b.seq - a.seq);
   const sinceAnswer = answer && ranges.find(since(answer.event.seq));
   const atAnswer = answer && ranges.find(liveAt(answer.event.seq));

@@ -24,14 +24,23 @@ export const finishOf = (
 
 export const latestFinish = (
   finishes: readonly Finish[],
-  after: number
+  after: number,
+  reopens: readonly LedgerEvent[]
 ): Finish | undefined => {
   const since = finishes.filter(({ event }) => event.seq > after);
   const last = since.at(-1);
-  const shipped = since.slice(
-    since.findLastIndex(({ news }) => news === "wontShip") + 1
+  if (last?.news !== "rollingOut") {
+    return last;
+  }
+  const from = Math.max(
+    after,
+    ...reopens.filter(({ seq }) => seq < last.event.seq).map(({ seq }) => seq),
+    ...since
+      .filter(({ news }) => news === "wontShip")
+      .map(({ event }) => event.seq)
   );
-  return last?.news === "rollingOut"
-    ? (shipped.findLast(({ news }) => news === "live") ?? last)
-    : last;
+  return (
+    since.findLast(({ news, event }) => news === "live" && event.seq > from) ??
+    last
+  );
 };
