@@ -2,6 +2,7 @@ import { HttpApiGroup } from "@effect/platform";
 import {
   GithubAppActive,
   MappingUnsupported,
+  SlackReinstallRequired,
   SourceNotFound,
   SourceNotRemovable,
   SourceQuotaReached,
@@ -92,6 +93,7 @@ export class SourcesApi extends HttpApiGroup.make("sources")
       .addError(SourceNotFound)
       .addError(MappingUnsupported)
       .addError(GithubAppActive)
+      .addError(SlackReinstallRequired)
   )
   .add(
     managing(

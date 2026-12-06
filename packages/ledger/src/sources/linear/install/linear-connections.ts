@@ -89,10 +89,9 @@ export const bindLinear = (
       const source =
         previous?.source_id ??
         hashedId("src", LINEAR_APP_KIND, org, workspace.id);
-      if (!previous) {
-        await tx.execute(sql`insert into ledger.sources (org_id, id, kind, name, created_by, granted_at, created_at)
-        values (${org}, ${source}, ${LINEAR_APP_KIND}, ${`Linear · ${workspace.name}`}, ${actor.userId}, now(), now())`);
-      }
+      await tx.execute(sql`insert into ledger.sources (org_id, id, kind, name, created_by, granted_at, created_at)
+        values (${org}, ${source}, ${LINEAR_APP_KIND}, ${`Linear · ${workspace.name}`}, ${actor.userId}, now(), now())
+        on conflict (org_id, id) do update set name = excluded.name`);
       await tx.execute(sql`
       insert into ledger.linear_installs (organization_id, org_id, source_id, name, url_key, state)
       values (${workspace.id}, ${org}, ${source}, ${workspace.name}, ${workspace.urlKey}, 'active')
@@ -115,7 +114,7 @@ export const disconnectLinear = (db: LedgerDb, orgId: string, id: string) =>
   storeCall(() =>
     db.execute(sql`
     update ledger.linear_installs set state = 'disconnected'
-    where org_id = ${orgId} and organization_id = ${id} and state = 'active'
+    where org_id = ${orgId} and organization_id = ${id}
     returning organization_id`)
   ).pipe(Effect.map(({ rows }) => rows.length > 0));
 

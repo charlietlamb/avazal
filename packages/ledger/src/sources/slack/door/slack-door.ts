@@ -1,3 +1,5 @@
+import type { HttpServerRequest } from "@effect/platform";
+import type { RequestError } from "@effect/platform/HttpServerError";
 import { Context, Effect, Either, Layer, Option, Schema } from "effect";
 import type { DoorResult } from "../../../intake/delivery";
 import { makeDeliveryGuard } from "../../../intake/delivery-guard";
@@ -52,6 +54,11 @@ export type DoorError =
 export class SlackDoor extends Context.Tag("@avazal/ledger/SlackDoor")<
   SlackDoor,
   {
+    readonly read: Effect.Effect<
+      RawDelivery,
+      DeliveryTooLarge | RequestError,
+      HttpServerRequest.HttpServerRequest
+    >;
     readonly events: (
       delivery: RawDelivery
     ) => Effect.Effect<SlackReply, DoorError>;
@@ -171,19 +178,21 @@ export const SlackDoorLive = Layer.effect(
         if (plan.controls.length === 0 && plan.messageKeys === undefined) {
           return "ignored" as const;
         }
-        if (!route.enabled) {
-          return "dropped" as const;
-        }
         const located = yield* locate(route, plan);
         if (Option.isNone(located)) {
           return "dropped" as const;
         }
         const record = located.value;
         yield* Effect.forEach(
-          plan.controls,
+          route.enabled
+            ? plan.controls
+            : plan.controls.filter((step) => step._tag !== "change"),
           (step) => runControl(route, callback, record, step),
           { discard: true }
         );
+        if (!route.enabled) {
+          return "dropped" as const;
+        }
         if (plan.messageKeys === undefined || plan.channel === undefined) {
           return "handled" as const;
         }
@@ -215,6 +224,7 @@ export const SlackDoorLive = Layer.effect(
       });
 
     return SlackDoor.of({
+      read: guard.read,
       events: (delivery) =>
         Effect.gen(function* () {
           yield* verify(delivery);

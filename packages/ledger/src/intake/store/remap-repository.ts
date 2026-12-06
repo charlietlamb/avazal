@@ -67,16 +67,39 @@ const githubAppHolds = async (
   return rows.length > 0;
 };
 
+const slackUninstalled = async (
+  tx: LedgerTx,
+  orgId: string,
+  sourceId: string
+) => {
+  const { rows } = await tx.execute(sql`
+    select 1 from ledger.slack_installs
+    where org_id = ${orgId} and source_id = ${sourceId} and bot_token is null`);
+  return rows.length > 0;
+};
+
 export const updateSourceReplaying = (db: LedgerDb, update: SourceUpdate) =>
-  seqWrite<boolean | "github_app_active">(db, update.orgId, async (tx) => {
-    const { orgId, sourceId, patch } = update;
-    if (patch.enabled === true && (await githubAppHolds(tx, orgId, sourceId))) {
-      return { seq: 0, result: "github_app_active" as const };
-    }
-    const mapping = jsonbOf(patch.mapping);
-    const remapping = patch.mapping !== undefined;
-    const enabled = sql`${patch.enabled ?? null}::boolean`;
-    const { rows } = await tx.execute(sql`
+  seqWrite<boolean | "github_app_active" | "slack_uninstalled">(
+    db,
+    update.orgId,
+    async (tx) => {
+      const { orgId, sourceId, patch } = update;
+      if (
+        patch.enabled === true &&
+        (await githubAppHolds(tx, orgId, sourceId))
+      ) {
+        return { seq: 0, result: "github_app_active" as const };
+      }
+      if (
+        patch.enabled === true &&
+        (await slackUninstalled(tx, orgId, sourceId))
+      ) {
+        return { seq: 0, result: "slack_uninstalled" as const };
+      }
+      const mapping = jsonbOf(patch.mapping);
+      const remapping = patch.mapping !== undefined;
+      const enabled = sql`${patch.enabled ?? null}::boolean`;
+      const { rows } = await tx.execute(sql`
       with held as (
         select mapping as previous, enabled as was_enabled from ledger.sources
         where org_id = ${orgId} and id = ${sourceId} for update)
@@ -89,12 +112,13 @@ export const updateSourceReplaying = (db: LedgerDb, update: SourceUpdate) =>
       where org_id = ${orgId} and id = ${sourceId}
       returning (${remapping}::boolean and held.previous is distinct from ${mapping}) as remapped,
         (case when ${enabled} <> held.was_enabled then visibility_seq end)::text as seq`);
-    const [row] = rows;
-    if (row === undefined) {
-      return { seq: 0, result: false };
+      const [row] = rows;
+      if (row === undefined) {
+        return { seq: 0, result: false };
+      }
+      if (Schema.decodeUnknownSync(UpdatedRow)(row).remapped) {
+        await replay(tx, { ...update, mapping: patch.mapping });
+      }
+      return { seq: takenSeq(rows), result: true };
     }
-    if (Schema.decodeUnknownSync(UpdatedRow)(row).remapped) {
-      await replay(tx, { ...update, mapping: patch.mapping });
-    }
-    return { seq: takenSeq(rows), result: true };
-  });
+  );
