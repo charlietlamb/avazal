@@ -1,6 +1,4 @@
 import { makeDraftModelScripted } from "@avazal/ai/services/drafts/draft-model-scripted";
-import type { Jev } from "@avazal/ai/services/jev/jev";
-import { makeJevMemory } from "@avazal/ai/services/jev/jev-memory";
 import { ReadyMessagesLive } from "@avazal/ai/services/outbox/ready-messages-live";
 import { TestAiQueue } from "@avazal/ai/services/queue/test-ai-queue";
 import { Auth } from "@avazal/auth";
@@ -25,6 +23,8 @@ import { LinearFake, LinearFakeLive } from "@avazal/fakes/linear/linear-fake";
 import { SlackFake, SlackFakeLive } from "@avazal/fakes/slack/slack-fake";
 import { GmailConfig } from "@avazal/gmail/config";
 import { GmailQuotaLive } from "@avazal/gmail/transport/quota";
+import type { Jev } from "@avazal/jev/jev";
+import { makeJevMemory } from "@avazal/jev/jev-memory";
 import { TestJobQueue } from "@avazal/jobs/test-job-queue";
 import { linearConfigAt } from "@avazal/linear/linear-config";
 import { ReadyMessagesNoop } from "@avazal/mail/ports/ready-messages";

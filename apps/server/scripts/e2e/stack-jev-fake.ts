@@ -2,7 +2,7 @@ import {
   type JevAnswers,
   type JevRequest,
   jevReply,
-} from "@avazal/ai/services/jev/jev-memory";
+} from "@avazal/jev/jev-reply";
 import { titleShare } from "@avazal/schema/refs/title-match";
 import type { ItemMove } from "@avazal/schema/tasks/item-move";
 import { Option, Record, Schema } from "effect";

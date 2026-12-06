@@ -1,3 +1,4 @@
+import { Jev, type JevDecision, type JevError } from "@avazal/jev/jev";
 import type { Probability } from "@avazal/schema/ai/probability";
 import { Classification } from "@avazal/schema/mail/ai";
 import { Effect } from "effect";
@@ -7,7 +8,6 @@ import { fromPerson, needsReply } from "../../domain/questions";
 import { automatedRule } from "../../domain/rules";
 import { jevState } from "../../domain/state";
 import { tabOf } from "../../domain/tabs";
-import { Jev, type JevDecision, type JevError } from "../jev/jev";
 
 const baseQuestions = (
   topics: readonly string[],
@@ -33,12 +33,12 @@ const ask = (
     const questions = baseQuestions(topics, prompts);
     const state = jevState(facts);
     return facts.thread.ownerSentLast
-      ? Effect.map(jev.decide(state, questions), (decision) => ({
+      ? Effect.map(jev.ask(questions, state), (decision) => ({
           decision,
           needsReply: null,
         }))
       : Effect.map(
-          jev.decide(state, { ...questions, needs_reply: needsReply }),
+          jev.ask({ ...questions, needs_reply: needsReply }, state),
           (decision) => ({
             decision,
             needsReply: decision.answers.needs_reply,

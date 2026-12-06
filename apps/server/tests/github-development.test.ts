@@ -1,7 +1,8 @@
 import { expect, spyOn, test } from "bun:test";
 import { generateKeyPairSync } from "node:crypto";
-import { Jev, suggestDevelopmentCandidate } from "@avazal/ai/services/jev/jev";
-import { makeJevMemory } from "@avazal/ai/services/jev/jev-memory";
+import { suggestDevelopmentCandidate } from "@avazal/ai/services/jev/jev";
+import { Jev } from "@avazal/jev/jev";
+import { makeJevMemory } from "@avazal/jev/jev-memory";
 import type {
   WorkDevelopment,
   WorkPull,

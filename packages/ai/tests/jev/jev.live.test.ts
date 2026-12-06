@@ -1,10 +1,11 @@
 import { expect, test } from "bun:test";
+import { Jev, jevCostUsd } from "@avazal/jev/jev";
+import { JevLive } from "@avazal/jev/jev-live";
 import { FetchHttpClient } from "@effect/platform";
 import { Clock, Effect, Layer } from "effect";
 import { classifyCases } from "../../evals/suites/classify";
 import { fromPerson, needsReply } from "../../src/domain/questions";
 import { jevState } from "../../src/domain/state";
-import { Jev, JevLive, jevCostUsd } from "../../src/services/jev/jev";
 
 type Range = readonly [number, number];
 
@@ -44,10 +45,10 @@ test("Jev answers ten golden cases inside their expected probability ranges", as
         (testCase) =>
           Effect.gen(function* () {
             const started = yield* Clock.currentTimeMillis;
-            const decision = yield* jev.decide(jevState(testCase.input), {
-              from_person: fromPerson,
-              needs_reply: needsReply,
-            });
+            const decision = yield* jev.ask(
+              { from_person: fromPerson, needs_reply: needsReply },
+              jevState(testCase.input)
+            );
             return {
               id: testCase.id,
               fromPerson: decision.answers.from_person,

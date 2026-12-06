@@ -1,9 +1,9 @@
 import { expect } from "bun:test";
-import { makeJevMemory } from "@avazal/ai/services/jev/jev-memory";
 import { contactList } from "@avazal/contacts/repositories/contacts/contact-summaries";
 import { Database } from "@avazal/db/client";
 import { mailClassification, mailDraft, mailMessage } from "@avazal/db/schema";
 import { external } from "@avazal/fixtures/story";
+import { makeJevMemory } from "@avazal/jev/jev-memory";
 import { DEMO_API_PATH, type DemoState } from "@avazal/schema/dev/demo";
 import { it } from "@avazal/testing/effect-test";
 import { eventually } from "@avazal/testing/eventually";

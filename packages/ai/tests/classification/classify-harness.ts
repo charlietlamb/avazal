@@ -2,6 +2,7 @@ import { BillingOff } from "@avazal/billing/ports/billing";
 import { ContactProjectionLive } from "@avazal/contacts/services/contact-projection";
 import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { TestDatabase } from "@avazal/db/testing/test-database";
+import { makeJevMemory } from "@avazal/jev/jev-memory";
 import { ProviderUnavailable } from "@avazal/mail/domain/errors";
 import { MailStoreLive } from "@avazal/mail/repositories/mail-store";
 import { SendAs } from "@avazal/mail/services/outbox/send-as";
@@ -16,7 +17,6 @@ import {
 } from "../../src/services/classification/classify";
 import { DraftTriggerLive } from "../../src/services/drafts/draft-trigger";
 import { InboxLive } from "../../src/services/inbox";
-import { makeJevMemory } from "../../src/services/jev/jev-memory";
 import { TestAiQueue } from "../../src/services/queue/test-ai-queue";
 
 type Script = Readonly<Record<string, Readonly<Record<string, number>>>>;

@@ -308,6 +308,8 @@
     "test": "bun test --pass-with-no-tests"
   },
   "dependencies": {
+    "@avazal/asks": "workspace:*",
+    "@avazal/jev": "workspace:*",
     "@avazal/agent-api": "workspace:*",
     "@avazal/harnesses": "workspace:*",
     "@avazal/search": "workspace:*",

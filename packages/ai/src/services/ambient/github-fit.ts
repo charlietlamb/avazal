@@ -1,10 +1,10 @@
 import { EventFit } from "@avazal/ambient/ports/event-fit";
+import { Jev } from "@avazal/jev/jev";
 import { TRIGGER_SENSITIVITY } from "@avazal/schema/ambient/policy";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { Array as Arr, Effect, Layer, Option } from "effect";
 import { githubFitState } from "../../domain/ambient/github-input";
 import { promptAnswers, promptQuestions } from "../../domain/ambient/questions";
-import { Jev } from "../jev/jev";
 
 const JEV_TIMEOUT = "10 seconds";
 
@@ -27,7 +27,7 @@ export const EventFitLive = Layer.effect(
       }
       const prompts = Arr.dedupe(asking.map(({ prompt }) => prompt));
       const decision = yield* jev
-        .decide(githubFitState(event), promptQuestions(prompts))
+        .ask(promptQuestions(prompts), githubFitState(event))
         .pipe(
           Effect.timeoutOption(JEV_TIMEOUT),
           Effect.catchAll((error) =>

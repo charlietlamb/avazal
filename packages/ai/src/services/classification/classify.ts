@@ -5,6 +5,7 @@ import {
   NO_CANDIDATES,
 } from "@avazal/ambient/services/labels";
 import { Billing } from "@avazal/billing/ports/billing";
+import { Jev, type JevError } from "@avazal/jev/jev";
 import { SendAs } from "@avazal/mail/services/outbox/send-as";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import { Classification } from "@avazal/schema/mail/ai";
@@ -30,7 +31,6 @@ import { type ClassifyJob, laneOf } from "../../domain/jobs";
 import { AiStore, type LoadedFacts } from "../../repositories/ai-store";
 import { DraftTrigger } from "../drafts/draft-trigger";
 import { attemptOrFallback } from "../jev/attempts";
-import { Jev, type JevError } from "../jev/jev";
 import { ownerAliases } from "../owner-aliases";
 import { classifyFacts, needsModel } from "./classify-facts";
 import { readFacts } from "./read-facts";

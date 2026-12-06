@@ -18,11 +18,12 @@ import {
   LinkMarkerLive,
   LinkMarkerWorkersLive,
 } from "@avazal/ledger/links/jobs/store/link-marker-live";
-import { JevJudgeLive } from "@avazal/ledger/links/judge/jev-judge";
+import { LinkJudgeLive } from "@avazal/ledger/links/judge/link-judge-live";
 import { LinkModelLive } from "@avazal/ledger/links/model/link-model-live";
 import { LinkStoreLive } from "@avazal/ledger/links/store/link-store-live";
 import { EventStoreLive } from "@avazal/ledger/store/event-store-live";
 import { KeyStoreLive } from "@avazal/ledger/store/keys/key-store-live";
+import { JevMeterLive } from "@avazal/ledger/store/usage/jev-meter-live";
 import { UsageStoreLive } from "@avazal/ledger/store/usage/usage-store-live";
 import {
   WorkDeriverLive,
@@ -68,7 +69,12 @@ const storesLayer = <E, R>(
           Layer.provide(
             Layer.mergeAll(
               ExtractLinksLive.pipe(
-                Layer.provide(Layer.mergeAll(LinkModelLive, JevJudgeLive))
+                Layer.provide(
+                  Layer.mergeAll(
+                    LinkModelLive,
+                    LinkJudgeLive.pipe(Layer.provide(JevMeterLive))
+                  )
+                )
               ),
               LinkModelLive,
               IntakeLimitsLive

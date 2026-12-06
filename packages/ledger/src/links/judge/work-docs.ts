@@ -11,6 +11,15 @@ export const threadDoc = (
 
 export type ActorNamesInput = ReadonlyMap<string, string>;
 
+export const statedNames = (events: readonly LinkEvent[]): ActorNamesInput =>
+  new Map(
+    events.flatMap((event) => {
+      const name =
+        textAt(event, "data.actorName") ?? textAt(event, "data.authorName");
+      return event.actor && name ? [[event.actor, name] as const] : [];
+    })
+  );
+
 const rootOf = (event: LinkEvent) =>
   event.subject.startsWith("slack:")
     ? (textAt(event, "data.parent") ??

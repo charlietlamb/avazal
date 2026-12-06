@@ -27,6 +27,7 @@ import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { chatConversation } from "@avazal/db/schema";
 import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { TestDatabase } from "@avazal/db/testing/test-database";
+import { makeJevMemory } from "@avazal/jev/jev-memory";
 import {
   type TriggerCondition,
   whenOf,
@@ -45,7 +46,6 @@ import { FetchHttpClient } from "@effect/platform";
 import { eq } from "drizzle-orm";
 import { ConfigProvider, Duration, Effect, Layer } from "effect";
 import { AmbientAiLive } from "../../src/services/ambient/ambient-live";
-import { makeJevMemory } from "../../src/services/jev/jev-memory";
 
 type Script = Readonly<Record<string, Readonly<Record<string, unknown>>>>;
 
