@@ -3,12 +3,18 @@ import { publicOperations } from "@avazal/ledger/api/catalog";
 import { it } from "@avazal/testing/effect-test";
 import { HttpApp } from "@effect/platform";
 import { Effect } from "effect";
-import { LedgerApiConfig } from "../src/config";
+import { AUTH_PATH, LedgerApiConfig } from "../src/config";
 import { routeLedger } from "../src/ledger-mount";
 import { makeRouter } from "../src/router";
-import { API, API_HOST, Harness, RESOURCE_METADATA } from "./support/harness";
+import {
+  API,
+  API_HOST,
+  Harness,
+  RESOURCE_METADATA,
+  SITE,
+} from "./support/harness";
 
-const ISSUER = "https://www.avazal.com/api/ledger/auth";
+const ISSUER = `${SITE}${AUTH_PATH}`;
 const LEGACY = "https://ledger.avazal.com";
 
 const mounted = Effect.gen(function* () {
