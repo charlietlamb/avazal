@@ -34,6 +34,13 @@ export type StatusRow = typeof StatusRow.Type;
 
 export const statusColumns = sql`status.status_id, status.status_type, status.status_body, status.status_at`;
 
+const mergedChain = (asOfSeq: number) => sql`exists (
+  select 1 from ledger.work_members mm
+  join ledger.events me on me.org_id = mm.org_id and me.subject = mm.subject
+  where mm.org_id = w.org_id and mm.work_id = w.id and mm.kind = 'part_of' and ${liveAt("mm", asOfSeq)}
+    and me.type = 'github.pull_request.merged' and me.seq <= ${asOfSeq}
+)`;
+
 export const statusJoin = (orgId: string, asOfSeq: number) => sql`
   left join lateral (
     select e.id as status_id, e.type as status_type, e.body as status_body, e.occurred_at as status_at
@@ -41,5 +48,5 @@ export const statusJoin = (orgId: string, asOfSeq: number) => sql`
     join ledger.events e on e.org_id = m.org_id and e.subject = m.subject
     where m.org_id = w.org_id and m.work_id = w.id and m.kind in ('part_of', 'touches') and ${liveAt("m", asOfSeq)}
       and e.type = any(${textArray(MILESTONES)}) and ${visible(orgId, asOfSeq)}
-    order by e.occurred_at desc, e.seq desc limit 1
+    order by (e.type = 'github.commit.pushed' and ${mergedChain(asOfSeq)}) asc, e.occurred_at desc, e.seq desc limit 1
   ) status on true`;
