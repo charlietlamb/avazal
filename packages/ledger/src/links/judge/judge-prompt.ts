@@ -21,7 +21,7 @@ const SEVERAL = {
 
 const SOURCE = "source";
 
-export const severalOf = (name: string) => `${name}_several`;
+const severalOf = (name: string) => `${name}_several`;
 
 const severalQuestion = (name: string, subject: string) => ({
   name: severalOf(name),
