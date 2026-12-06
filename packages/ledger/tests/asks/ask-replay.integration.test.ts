@@ -28,8 +28,8 @@ const deriveJudgeOff = (org: string) =>
   Effect.provide(deriveAsks(org), JudgeOff);
 
 const asksRows = (org: string) =>
-  rows<{ addressee: string; last_event_id: string; seq: string }>(
-    sql`select addressee, last_event_id, seq::text as seq from ledger.asks where org_id = ${org} order by ledger.asks.seq, addressee`
+  rows<{ addressee: string; id: string; last_event_id: string }>(
+    sql`select addressee, id, last_event_id from ledger.asks where org_id = ${org} and until_seq is null order by addressee = ${MAYA}, addressee`
   );
 
 const epochOf = (org: string) =>
@@ -91,18 +91,11 @@ it.live(judgeLayer)("ask replay when the judge turns on", (test) => {
         expect(yield* jobsOf(org)).toEqual([]);
 
         answerBy(({ state }) => ({
-          asksAction: messageOf(state).includes("logs") ? 0.92 : 0.1,
+          asksAction: messageOf(state).includes("can you") ? 0.92 : 0.1,
           requestsWork: 0.2,
           answers: 0.93,
         }));
         yield* judgeAll(org);
-        expect(yield* epochOf(org)).toEqual([{ epoch: "1" }]);
-        yield* execute(
-          sql`update ledger.ask_cursors set epoch = 0 where org_id = ${org}`
-        );
-        yield* judgeAll(org);
-        yield* deriveJudgeOff(org);
-
         const after = yield* asksRows(org);
         expect(after.slice(0, 2)).toEqual(before);
         expect(after.map((row) => row.addressee)).toEqual([
@@ -110,8 +103,15 @@ it.live(judgeLayer)("ask replay when the judge turns on", (test) => {
           DAN,
           MAYA,
         ]);
-        expect(jev.calls()).toHaveLength(2);
-        expect(yield* epochOf(org)).toEqual([{ epoch: "1" }]);
+        expect(jev.calls()).toHaveLength(3);
+
+        yield* execute(
+          sql`update ledger.ask_cursors set epoch = 1 where org_id = ${org}`
+        );
+        yield* judgeAll(org);
+        expect(yield* asksRows(org)).toEqual(after);
+        expect(jev.calls()).toHaveLength(3);
+        expect(yield* epochOf(org)).toEqual([{ epoch: "2" }]);
         expect(
           (yield* labelsOf(org)).filter((label) => label.question === "answers")
         ).toEqual([
@@ -121,6 +121,7 @@ it.live(judgeLayer)("ask replay when the judge turns on", (test) => {
           }),
         ]);
         expect(yield* jobsOf(org)).toEqual([
+          { state: "done", reason: null },
           { state: "done", reason: null },
           { state: "done", reason: null },
         ]);

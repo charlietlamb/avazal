@@ -75,10 +75,7 @@ const writeOf = (
   addressee: string
 ): Option.Option<AskWrite> => {
   const current = open.find((ask) => ask.addressee === addressee);
-  if (
-    current !== undefined &&
-    (current.lastEventId === event.id || current.lastAskedAt > event.occurredAt)
-  ) {
+  if (current !== undefined && current.lastAskedAt >= event.occurredAt) {
     return Option.none();
   }
   return Option.some({

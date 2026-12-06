@@ -15,7 +15,8 @@ const ASKS = /\?|\b(please|can you|could you|let me know)\b/i;
 const WORK = /\b(fix|cap|send|ship|build|change|review|renew|update)\b/i;
 const WITHDRAWS =
   /\b(never ?mind|sorted|figured it out|no longer need|ignore that)\b/i;
-const HOLDS = /\?|\b(thanks|on it|looking|will check|in progress)\b/i;
+const HOLDS =
+  /\?|\+1|\b(thanks|on it|looking|will check|in progress|curious)\b/i;
 
 const RULES: Readonly<
   Record<string, (message: string, ask: string | undefined) => boolean>
