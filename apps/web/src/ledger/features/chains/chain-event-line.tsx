@@ -58,7 +58,7 @@ export function ChainEventLine({
             <ChainPhrase segments={segments} />
           </span>
         </Link>
-        <ChainEventDetail event={event} />
+        <ChainEventDetail event={event} state={chain.state} />
       </div>
     </li>
   );

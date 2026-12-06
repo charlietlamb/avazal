@@ -139,6 +139,7 @@ export const seedEventSpecs = (): EventSpec[] => [
       repo: REPO,
       number: 1184,
       key: "ENG-412",
+      changedFiles: 23,
       additions: 412,
       deletions: 38,
     },
