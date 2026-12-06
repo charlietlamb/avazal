@@ -5,21 +5,25 @@ import type { RawDelivery, Scheme } from "./schemes/scheme";
 
 export const makeDeliveryGuard = Effect.map(
   IntakeLimits,
-  ({ deliveryBytes }) => ({
-    sized: (delivery: RawDelivery) =>
-      delivery.body.byteLength > deliveryBytes
+  ({ deliveryBytes }) => {
+    const declared = (bytes: number) =>
+      bytes > deliveryBytes
         ? Effect.fail(new DeliveryTooLarge({ limitBytes: deliveryBytes }))
-        : Effect.void,
-    signed: (
-      delivery: RawDelivery,
-      scheme: Scheme,
-      secrets: readonly Redacted.Redacted<string>[]
-    ) =>
-      Effect.flatMap(Clock.currentTimeMillis, (now) =>
-        Either.match(scheme(delivery, secrets.map(Redacted.value), now), {
-          onLeft: (reason) => Effect.fail(new SignatureRejected({ reason })),
-          onRight: ({ deliveryKey }) => Effect.succeed(deliveryKey),
-        })
-      ),
-  })
+        : Effect.void;
+    return {
+      declared,
+      sized: (delivery: RawDelivery) => declared(delivery.body.byteLength),
+      signed: (
+        delivery: RawDelivery,
+        scheme: Scheme,
+        secrets: readonly Redacted.Redacted<string>[]
+      ) =>
+        Effect.flatMap(Clock.currentTimeMillis, (now) =>
+          Either.match(scheme(delivery, secrets.map(Redacted.value), now), {
+            onLeft: (reason) => Effect.fail(new SignatureRejected({ reason })),
+            onRight: ({ deliveryKey }) => Effect.succeed(deliveryKey),
+          })
+        ),
+    };
+  }
 );

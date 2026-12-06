@@ -150,16 +150,27 @@ export const disableInstall = (
 ) =>
   storeCall(() =>
     seqWrite(db, orgId, async (tx) => {
-      const { rows } = await tx.execute(sql`
-        update ledger.sources set enabled = false, visibility_seq = ${NEXT_SEQ}
-        where org_id = ${orgId} and id = ${sourceId} and enabled and granted_at < ${noticeAt}
-        returning visibility_seq::text as seq`);
-      if (rows.length === 0) {
+      const { rows: held } = await tx.execute(sql`
+        select enabled from ledger.sources
+        where org_id = ${orgId} and id = ${sourceId} and granted_at < ${noticeAt}
+        for update`);
+      const source = rowsOf(Enabled)(held)[0];
+      if (source === undefined) {
         return { seq: 0, result: false };
       }
-      await tx.execute(
-        sql`update ledger.slack_installs set bot_token = null, disabled_at = ${now} where org_id = ${orgId} and source_id = ${sourceId}`
-      );
+      const { rows: cleared } = await tx.execute(sql`
+        update ledger.slack_installs set bot_token = null, disabled_at = ${now}
+        where org_id = ${orgId} and source_id = ${sourceId} and disabled_at is null
+        returning source_id`);
+      if (cleared.length === 0 && !source.enabled) {
+        return { seq: 0, result: false };
+      }
+      const { rows } = source.enabled
+        ? await tx.execute(sql`
+          update ledger.sources set enabled = false, visibility_seq = ${NEXT_SEQ}
+          where org_id = ${orgId} and id = ${sourceId}
+          returning visibility_seq::text as seq`)
+        : { rows: [] };
       await tx.execute(sql`
         update ledger.deliveries set state = 'failed', reason = 'source_disabled', payload = null, lease_until = null, lease_token = null
         where org_id = ${orgId} and source_id = ${sourceId} and state in ('pending', 'leased')`);
