@@ -10,6 +10,18 @@ const Cursor = Schema.Struct({
 
 const epochOf = (judge: boolean) => (judge ? 2 : 0);
 
+export const rebuildBehind = (
+  db: LedgerReader,
+  orgId: string,
+  judge: boolean
+) =>
+  db.execute(sql`
+    with behind as (
+      update ledger.ask_cursors set seq = 0, epoch = ${epochOf(judge)}
+      where org_id = ${orgId} and epoch < ${epochOf(judge)}
+      returning org_id)
+    delete from ledger.asks a using behind where a.org_id = behind.org_id`);
+
 export const askedSeq = async (
   db: LedgerReader,
   orgId: string,

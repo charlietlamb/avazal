@@ -76,10 +76,11 @@ export const say = (
   });
 
 export const judgeAll = (org: string) =>
-  Effect.gen(function* () {
-    yield* deriveAsks(org);
-    return yield* Effect.flatMap(AskJudge, (judge) => judge.runOnce);
-  }).pipe(Effect.orDie);
+  Effect.flatMap(AskJudge, (judge) =>
+    Effect.zipRight(deriveAsks(org), judge.runOnce).pipe(
+      Effect.repeat({ while: (claimed) => claimed > 0 })
+    )
+  ).pipe(Effect.orDie);
 
 export interface LabelRow {
   readonly model: string;
