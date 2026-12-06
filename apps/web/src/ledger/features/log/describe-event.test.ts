@@ -16,3 +16,20 @@ test("a ticket moved to Linear's In Progress gets the in-progress lead", () => {
     lead: "warning",
   });
 });
+
+test("a pushed commit reads as pushed to its branch", () => {
+  const pushed = {
+    type: "github.commit.pushed",
+    title: "Fix VAT rounding",
+    data: { branch: "main" },
+    refs: [],
+  } as unknown as EventView;
+  expect(describeEvent(pushed)).toEqual({
+    verb: "pushed",
+    parts: [
+      { kind: "chip", text: "Fix VAT rounding", lead: undefined },
+      { kind: "word", text: "to" },
+      { kind: "chip", text: "main", lead: undefined },
+    ],
+  });
+});
