@@ -21,7 +21,7 @@ export const answerWith = (answers: Readonly<Record<string, number>>) => {
 };
 
 const JudgeOn = Layer.setConfigProvider(
-  ConfigProvider.fromMap(new Map([["LEDGER_ASK_JUDGE", "true"]])).pipe(
+  ConfigProvider.fromMap(new Map([["TYPESAFE_API_KEY", "jev-memory"]])).pipe(
     ConfigProvider.orElse(() => ConfigProvider.fromEnv())
   )
 );
