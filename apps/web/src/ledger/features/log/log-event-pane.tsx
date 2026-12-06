@@ -13,6 +13,7 @@ import { EventActions } from "@/ledger/features/event/event-actions";
 import { EventChain } from "@/ledger/features/event/event-chain";
 import { EventFields } from "@/ledger/features/event/event-fields";
 import { EventHeading } from "@/ledger/features/event/event-heading";
+import { EventSuggestions } from "@/ledger/features/event/event-suggestions";
 import { eventKind } from "@/ledger/features/event/event-title";
 import { useEventPane } from "@/ledger/features/log/use-event-pane";
 import { eventOptions } from "@/ledger/queries/log-queries";
@@ -66,6 +67,7 @@ export function LogEventPane({ eventId }: { readonly eventId: string }) {
           <EventFields event={event} />
         </div>
         <EventChain event={event} listed={pane.listed} />
+        <EventSuggestions event={event} />
       </div>
       <footer className="flex min-h-14 shrink-0 items-center px-5 py-3 shadow-[inset_0_0.5px_0_var(--color-border-subtle)]">
         <EventActions event={event} source={source} />

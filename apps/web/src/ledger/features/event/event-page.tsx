@@ -6,6 +6,7 @@ import { EventChain } from "@/ledger/features/event/event-chain";
 import { EventHeading } from "@/ledger/features/event/event-heading";
 import { EventPayload } from "@/ledger/features/event/event-payload";
 import { EventProperties } from "@/ledger/features/event/event-properties";
+import { EventSuggestions } from "@/ledger/features/event/event-suggestions";
 import { eventKind } from "@/ledger/features/event/event-title";
 import { useSourceOf } from "@/ledger/features/log/use-log-events";
 import { eventOptions } from "@/ledger/queries/log-queries";
@@ -31,6 +32,7 @@ export function EventPage({ eventId }: { readonly eventId: string }) {
         </aside>
         <div className="flex min-w-0 flex-col gap-8 px-14 pt-8 pb-10 max-sm:px-5">
           <EventChain event={event} />
+          <EventSuggestions event={event} />
           <EventPayload event={event} />
         </div>
       </div>

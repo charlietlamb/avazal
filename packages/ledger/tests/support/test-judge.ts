@@ -6,7 +6,7 @@ import {
   NoLinkJudge,
 } from "../../src/links/judge/link-judge";
 
-export const EmptyDirectory = Layer.succeed(
+const EmptyDirectory = Layer.succeed(
   Directory,
   Directory.of({
     role: () => Effect.succeedNone,

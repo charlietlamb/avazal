@@ -22,7 +22,7 @@ const oriented = (a: WorkDoc, b: WorkDoc) => {
   return;
 };
 
-export const pairOf = (a: WorkDoc, b: WorkDoc) =>
+const pairOf = (a: WorkDoc, b: WorkDoc) =>
   oriented(a, b) ?? oriented(b, a);
 
 export const judgeable = (a: WorkDoc, b: WorkDoc) => pairOf(a, b) !== undefined;

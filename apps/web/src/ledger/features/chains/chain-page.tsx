@@ -1,9 +1,12 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
+import { Suspense } from "react";
+import { showsSampleData } from "@/ledger/api/ledger";
 import { Panel } from "@/ledger/components/panel/panel";
 import { PanelCrumbHeader } from "@/ledger/components/panel/panel-crumb-header";
 import { ChainHeading } from "@/ledger/features/chains/chain-heading";
 import { ChainSidebar } from "@/ledger/features/chains/chain-sidebar";
 import { ChainTimeline } from "@/ledger/features/chains/chain-timeline";
+import { SuggestedLinks } from "@/ledger/features/suggestions/suggested-links";
 import { chainOptions } from "@/ledger/queries/chain-queries";
 
 export function ChainPage({ chainId }: { readonly chainId: string }) {
@@ -17,6 +20,11 @@ export function ChainPage({ chainId }: { readonly chainId: string }) {
         <Panel.Main>
           <ChainHeading chain={chain} />
           <ChainTimeline chain={chain} />
+          {showsSampleData ? null : (
+            <Suspense>
+              <SuggestedLinks subject={chain.id} />
+            </Suspense>
+          )}
         </Panel.Main>
         <ChainSidebar chain={chain} />
       </Panel.Split>
