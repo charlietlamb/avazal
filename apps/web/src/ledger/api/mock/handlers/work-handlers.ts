@@ -66,11 +66,15 @@ const askChain = (store: MockStore, ref: string): MockChain | undefined => {
 };
 
 export const workHandlers: WorkHandlers = {
-  "work.list": (store, { board, person, from }) => ({
+  "work.list": (store, { board, person, from, q }) => ({
     items: store.chains
       .filter(
         (chain) =>
           (board === undefined || chain.state === board) &&
+          (!q?.trim() ||
+            `${chain.key} ${chain.title}`
+              .toLowerCase()
+              .includes(q.trim().toLowerCase())) &&
           (person === undefined ||
             chain.people.some((member) => member.id === person)) &&
           (from === undefined ||

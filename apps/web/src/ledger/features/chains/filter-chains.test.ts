@@ -11,8 +11,12 @@ describe("toChainsFilter", () => {
     ).toEqual({ board: "shipped", person: "per_1", from: rangeStart("month") });
   });
 
-  test("leaves text search to the page and defaults to this week", () => {
-    expect(toChainsFilter({ q: "login" })).toEqual({
+  test("sends trimmed text search to the server and defaults to this week", () => {
+    expect(toChainsFilter({ q: "  login " })).toEqual({
+      q: "login",
+      from: rangeStart("week"),
+    });
+    expect(toChainsFilter({ q: "   " })).toEqual({
       from: rangeStart("week"),
     });
   });
@@ -30,6 +34,15 @@ describe("work.list sample data", () => {
     }).items;
     expect(filtered.length).toBeGreaterThan(0);
     expect(filtered.every((item) => item.board === board)).toBe(true);
+    const [{ key = "" } = {}] = filtered;
+    expect(
+      workHandlers["work.list"](store, { limit: 100, q: key.toUpperCase() })
+        .items.map((item) => item.key)
+        .includes(key)
+    ).toBe(true);
+    expect(
+      workHandlers["work.list"](store, { limit: 100, q: "\u0000nomatch" }).items
+    ).toEqual([]);
     expect(
       workHandlers["work.list"](store, {
         limit: 100,
