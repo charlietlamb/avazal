@@ -21,3 +21,17 @@ export const finishOf = (
   const news = NEWS[board]?.[Number(deployed)];
   return news && { event, news };
 };
+
+export const latestFinish = (
+  finishes: readonly Finish[],
+  after: number
+): Finish | undefined => {
+  const since = finishes.filter(({ event }) => event.seq > after);
+  const last = since.at(-1);
+  const shipped = since.slice(
+    since.findLastIndex(({ news }) => news === "wontShip") + 1
+  );
+  return last?.news === "rollingOut"
+    ? (shipped.findLast(({ news }) => news === "live") ?? last)
+    : last;
+};

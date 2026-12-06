@@ -8,7 +8,6 @@ import { select } from "../../store/store-call";
 import { visibleAnchor, visibleSubject } from "../../store/visible";
 import { headlineOf } from "../../store/work-headline";
 import {
-  DEPLOYED,
   headlineColumns,
   headlineJoin,
 } from "../../store/work-headline-repository";
@@ -16,9 +15,8 @@ import { pinnedItems } from "../../store/work-pinned";
 import type { WorkScope } from "../../store/work-repository";
 import { WorkRow } from "../../store/work-row";
 import { factsOf, type Membership, type Thread } from "../facts-of";
-import { finishOf } from "../finish";
 import { askLabels } from "./ask-labels-repository";
-import { eventsById } from "./events-by-id";
+import { chainFinishes } from "./finish-repository";
 import {
   chainSubject,
   REOPENED,
@@ -34,7 +32,7 @@ const RangeRow = Schema.Struct({
 });
 type RangeRow = typeof RangeRow.Type;
 
-type Chained = Pick<Thread, "chain" | "finish" | "memberships">;
+type Chained = Pick<Thread, "chain" | "memberships">;
 
 const rangeRows = (db: LedgerReader, scope: WorkScope, roots: string[]) =>
   select(
@@ -57,45 +55,26 @@ const isLive = (scope: WorkScope, row: RangeRow) =>
 const chainsOf = (db: LedgerReader, scope: WorkScope, roots: string[]) =>
   Effect.gen(function* () {
     const rows = yield* rangeRows(db, scope, roots);
-    const ranges = yield* Effect.forEach(rows, (row) =>
-      Effect.map(headlineOf(scope.orgId, row), (headline) => ({
-        row,
-        headline,
-        chain: {
-          id: WorkId.make(row.id),
-          key: headline.key,
-          title: headline.title,
-        },
-      }))
-    );
-    const live = ranges.filter(({ row }) => isLive(scope, row));
-    const finishedBy = (row: RangeRow) =>
-      row.deploy_type === DEPLOYED ? row.deploy_id : row.head_id;
-    const events = yield* eventsById(
-      db,
-      scope,
-      live.flatMap(({ row }) => finishedBy(row) ?? [])
-    );
     const chained = new Map<string, Chained>();
-    for (const { row, chain } of ranges) {
+    for (const row of rows) {
+      const headline = yield* headlineOf(scope.orgId, row);
+      const chain = {
+        id: WorkId.make(row.id),
+        key: headline.key,
+        title: headline.title,
+      };
+      const live = isLive(scope, row);
       const now = chained.get(row.root) ?? { memberships: [] };
       const membership: Membership = {
         chain,
         seq: row.member_seq,
-        ...(isLive(scope, row) ? {} : { untilSeq: row.member_until }),
+        ...(live ? {} : { untilSeq: row.member_until }),
       };
       chained.set(row.root, {
         ...now,
+        ...(live ? { chain } : {}),
         memberships: [...now.memberships, membership],
       });
-    }
-    for (const { row, chain, headline } of live) {
-      const by = finishedBy(row);
-      const event = by === undefined ? undefined : events.get(by);
-      const finish =
-        event && finishOf(headline.board, event, row.deploy_type === DEPLOYED);
-      const now = chained.get(row.root) ?? { memberships: [] };
-      chained.set(row.root, { ...now, chain, ...(finish ? { finish } : {}) });
     }
     return chained;
   });
@@ -122,14 +101,21 @@ export const askFacts = (
     const chainIds = [...chains.values()].flatMap(({ chain }) =>
       chain ? [chain.id] : []
     );
-    const events = yield* threadEvents(db, scope, [
-      ...asks.map(({ ask, root }) => ({ root, after: ask.event.seq })),
-      ...chainIds.map((id) => ({ root: chainSubject(id), after: 0 })),
-    ]);
+    const [events, finishes] = yield* Effect.all(
+      [
+        threadEvents(db, scope, [
+          ...asks.map(({ ask, root }) => ({ root, after: ask.event.seq })),
+          ...chainIds.map((id) => ({ root: chainSubject(id), after: 0 })),
+        ]),
+        chainFinishes(db, scope, chainIds),
+      ],
+      { concurrency: "unbounded" }
+    );
     return asks.map(({ ask, root }) => {
       const chained = chains.get(root) ?? { memberships: [] };
       return factsOf(ask, {
         ...chained,
+        finishes: chained.chain ? (finishes.get(chained.chain.id) ?? []) : [],
         events: (events.get(root) ?? []).filter(
           ({ event }) => event.seq > ask.event.seq
         ),
