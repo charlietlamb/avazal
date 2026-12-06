@@ -57,7 +57,9 @@ export const AskDeriverLive = Layer.effect(
       )(
         Effect.gen(function* () {
           const upTo = yield* readWatermark(db, orgId);
-          const from = yield* storeCall(() => askedSeq(db, orgId));
+          const from = yield* storeCall(() =>
+            askedSeq(db, orgId, config.judge)
+          );
           return yield* Effect.iterate(from, {
             while: (at) => at < upTo,
             body: (at) => step(orgId, at, upTo),

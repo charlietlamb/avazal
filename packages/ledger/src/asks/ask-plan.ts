@@ -97,7 +97,8 @@ const writeOf = (
 
 const judgedResolve = ({ event, open }: PlanInput) =>
   Option.firstSomeOf(
-    [...open]
+    open
+      .filter((ask) => ask.lastAskedAt < event.occurredAt)
       .sort((a, b) => b.lastAskedAt.getTime() - a.lastAskedAt.getTime())
       .map((ask) =>
         Option.flatMap(resolveCueOf(ask, event), ({ judge }) =>
