@@ -12,9 +12,7 @@ describe("dayWindow", () => {
   });
 
   test("ends at the next midnight when clocks jump at midnight", () => {
-    expect(
-      dayWindow(new Date("2026-03-29T12:00:00Z"), "Asia/Beirut")
-    ).toEqual({
+    expect(dayWindow(new Date("2026-03-29T12:00:00Z"), "Asia/Beirut")).toEqual({
       since: new Date("2026-03-28T22:00:00Z"),
       until: new Date("2026-03-29T21:00:00Z"),
     });

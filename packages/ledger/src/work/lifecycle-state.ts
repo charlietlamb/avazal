@@ -35,7 +35,5 @@ export const lifecycleState = (
   data: () => Promise<unknown>
 ): Promise<string | undefined> => {
   const typed = TYPED_STATES.get(type);
-  return typed === undefined
-    ? data().then(statedOf)
-    : Promise.resolve(typed);
+  return typed === undefined ? data().then(statedOf) : Promise.resolve(typed);
 };

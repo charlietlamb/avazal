@@ -46,8 +46,8 @@ it.live(workLayer)("large chains", (test) => {
       const view = yield* work(org, pr(1));
       expect(view.eventCount).toBe(502);
       expect(view.events).toHaveLength(MAX_WORK_EVENTS);
-      expect(view.events.at(0)?.type).toBe("github.pull_request.opened");
-      expect(view.events.at(-1)?.type).toBe("github.pull_request.merged");
+      expect(String(view.events.at(0)?.type)).toBe("github.pull_request.opened");
+      expect(String(view.events.at(-1)?.type)).toBe("github.pull_request.merged");
       expect(view.board).toBe("shipped");
     })
   );
