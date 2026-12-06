@@ -2,6 +2,7 @@ import type { Chain } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
 import { shortSha } from "@/ledger/features/chains/chain-facts";
 import { channelOf } from "@/ledger/features/log/event-channel";
+import { eventPerson } from "@/ledger/features/log/event-person";
 
 export type PhraseTone = "muted" | "ink" | "mono";
 
@@ -33,8 +34,22 @@ const startedInSession = (chain?: Chain) =>
 const sessionSuffix = (chain?: Chain) =>
   startedInSession(chain) ? [muted("from the session")] : [];
 
-const slackVerb = (event: EventView) =>
-  event.text?.includes("?") ? "asked about it in" : "posted in";
+const slackVerb = (event: EventView) => {
+  if (event.data?.parent !== undefined) {
+    return "replied in";
+  }
+  return event.text?.includes("?") ? "asked about it in" : "posted in";
+};
+
+const assigned = (event: EventView) => {
+  const assignee = event.data?.assignee;
+  if (assignee === undefined) {
+    return [muted("unassigned it")];
+  }
+  return assignee === eventPerson(event)?.name
+    ? [muted("took it")]
+    : [muted("assigned it to"), ink(assignee)];
+};
 
 type Phrase = (event: EventView, chain?: Chain) => PhraseSegment[];
 
@@ -48,10 +63,7 @@ const PHRASES: Readonly<Record<string, Phrase>> = {
     muted("moved it to"),
     ink(event.data?.state),
   ],
-  "linear.issue.assigned": (event) =>
-    event.data?.assignee === undefined
-      ? [muted("unassigned it")]
-      : [muted("assigned it to"), ink(event.data.assignee)],
+  "linear.issue.assigned": assigned,
   "linear.comment.created": () => [muted("commented on the ticket")],
   "capy.session.started": () => [muted("picked it up in a session")],
   "capy.session.finished": () => [muted("finished the session")],

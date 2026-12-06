@@ -4,15 +4,14 @@ import { closeGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import type { AutoJoin } from "@/ledger/features/chains/chain-auto-links";
-import { decideLinkMutation } from "@/ledger/queries/suggestion-queries";
+import { rejectLinksMutation } from "@/ledger/queries/suggestion-queries";
 
 export function AutoJoinRow({ join }: { readonly join: AutoJoin }) {
   const client = useQueryClient();
   const decide = useMutation({
-    ...decideLinkMutation(),
+    ...rejectLinksMutation(),
     onSuccess: () => client.invalidateQueries({ queryKey: ["ledger"] }),
   });
-  const { from, to, rel } = join.link;
   return (
     <div className="group flex h-8 shrink-0 items-center gap-2.5 rounded-[7px] pr-1 pl-1.5 text-label/4.5 hover:bg-alpha-4 has-focus-visible:bg-alpha-4">
       {join.kind ? (
@@ -23,15 +22,13 @@ export function AutoJoinRow({ join }: { readonly join: AutoJoin }) {
       <TruncatedText className="grow basis-0 text-ink-body">
         {join.label}
       </TruncatedText>
-      <div className="shrink-0 text-ink-faint">
-        {rel.replaceAll("_", " ")} {join.target}
-      </div>
+      <div className="shrink-0 text-ink-faint">{join.reason}</div>
       <IconButton
         aria-label={`Remove ${join.label} from this chain`}
         className="size-6 opacity-0 group-hover:opacity-100 group-has-focus-visible:opacity-100"
         disabled={decide.isPending}
         glyph={closeGlyph}
-        onClick={() => decide.mutate({ from, to, rel, decision: "reject" })}
+        onClick={() => decide.mutate(join.links)}
         size={14}
       />
     </div>

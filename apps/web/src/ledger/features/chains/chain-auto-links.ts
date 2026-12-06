@@ -8,12 +8,13 @@ export interface AutoJoin {
   readonly id: string;
   readonly kind: SourceKind | undefined;
   readonly label: string;
-  readonly link: AutoLink;
-  readonly target: string;
+  readonly links: readonly AutoLink[];
+  readonly reason: string;
 }
 
 const LINE_LIMIT = 90;
 const REF_PARTS = /[:/]/;
+const STRENGTH = ["implements", "closes", "discusses", "about", "touches"];
 
 const eventOf = (items: readonly EventView[], ref: string) =>
   items.find((event) => event.id === ref) ??
@@ -35,14 +36,25 @@ const targetOf = (ref: string) => {
   return ref.startsWith("github:") ? `#${last}` : last;
 };
 
+const rank = (rel: string) => {
+  const index = STRENGTH.indexOf(rel);
+  return index === -1 ? STRENGTH.length : index;
+};
+
+const reasonOf = (links: readonly AutoLink[]) => {
+  const strongest = links.toSorted((a, b) => rank(a.rel) - rank(b.rel))[0];
+  const targets = [...new Set(links.map((link) => targetOf(link.to)))];
+  return `${strongest?.rel.replaceAll("_", " ") ?? ""} ${targets.join(", ")}`;
+};
+
 export const autoJoins = (chain: Chain): AutoJoin[] =>
-  chain.autoLinks.map((link) => {
-    const from = eventOf(chain.items, link.from);
+  [...Map.groupBy(chain.autoLinks, (link) => link.from)].map(([ref, links]) => {
+    const from = eventOf(chain.items, ref);
     return {
-      id: `${link.from}\u0000${link.to}\u0000${link.rel}`,
+      id: ref,
       kind: from ? eventSource(from) : undefined,
-      label: labelOf(from, link.from),
-      link,
-      target: targetOf(link.to),
+      label: labelOf(from, ref),
+      links,
+      reason: reasonOf(links),
     };
   });

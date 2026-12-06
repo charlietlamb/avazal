@@ -10,6 +10,7 @@ const chain = {
       rel: "discusses",
       confidence: 0.96,
     },
+    { from: "evt_thread", to: "linear:AVA-6", rel: "touches" },
   ],
   items: [
     {
@@ -28,7 +29,7 @@ test("an auto link names the message that joined and what it joined", () => {
     {
       kind: "slack",
       label: "VAT is a few cents high on discounted orders",
-      target: "#1418",
+      reason: "discusses #1418, AVA-6",
     },
   ]);
 });
