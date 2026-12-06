@@ -1,9 +1,21 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
+import {
+  type UseSuspenseQueryOptions,
+  useSuspenseQuery,
+} from "@tanstack/react-query";
 import { SuggestionRow } from "@/ledger/features/suggestions/suggestion-row";
-import { suggestionsOptions } from "@/ledger/queries/suggestion-queries";
+import type { Suggestion } from "@/ledger/queries/suggestion-queries";
 
-export function SuggestedLinks({ subject }: { readonly subject: string }) {
-  const { data: suggestions } = useSuspenseQuery(suggestionsOptions(subject));
+export function SuggestedLinks<Key extends readonly unknown[]>({
+  query,
+}: {
+  readonly query: UseSuspenseQueryOptions<
+    readonly Suggestion[],
+    Error,
+    readonly Suggestion[],
+    Key
+  >;
+}) {
+  const { data: suggestions } = useSuspenseQuery(query);
   if (suggestions.length === 0) {
     return null;
   }

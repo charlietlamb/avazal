@@ -37,7 +37,15 @@ export interface EventChain {
   readonly title: string;
 }
 
+export interface SuggestedRef {
+  readonly confidence?: number;
+  readonly from: string;
+  readonly rel: string;
+  readonly to: string;
+}
+
 export interface EventView extends LedgerEvent {
   readonly chain?: EventChain;
   readonly person?: PersonRef;
+  readonly suggestions?: readonly SuggestedRef[];
 }

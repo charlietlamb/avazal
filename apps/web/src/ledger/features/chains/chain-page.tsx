@@ -8,6 +8,7 @@ import { ChainSidebar } from "@/ledger/features/chains/chain-sidebar";
 import { ChainTimeline } from "@/ledger/features/chains/chain-timeline";
 import { SuggestedLinks } from "@/ledger/features/suggestions/suggested-links";
 import { chainOptions } from "@/ledger/queries/chain-queries";
+import { chainSuggestionsOptions } from "@/ledger/queries/suggestion-queries";
 
 export function ChainPage({ chainId }: { readonly chainId: string }) {
   const { data: chain } = useSuspenseQuery(chainOptions(chainId));
@@ -22,7 +23,7 @@ export function ChainPage({ chainId }: { readonly chainId: string }) {
           <ChainTimeline chain={chain} />
           {showsSampleData ? null : (
             <Suspense>
-              <SuggestedLinks subject={chain.id} />
+              <SuggestedLinks query={chainSuggestionsOptions(chain.id)} />
             </Suspense>
           )}
         </Panel.Main>
