@@ -53,11 +53,14 @@ const DESKTOP_KEPT_PATHS = new Set(DASHBOARD_ONLY_PATHS);
 
 const WEB_KEPT_PATHS = new Set([
   ...DASHBOARD_ONLY_PATHS,
+  "/inbox",
   "/settings",
   "/settings/api-keys",
   "/settings/members",
   "/settings/profile",
 ]);
+
+const MAIL_HOMES = new Set(["/", "/inbox"]);
 
 const HOME_PARAMS = ["compose", "folder", "mailbox", "send", "tab", "thread"];
 
@@ -90,13 +93,14 @@ const isLegacyPath = (
   search: URLSearchParams,
   kept: ReadonlySet<string>
 ) => {
-  if (pathname === "/") {
+  const path = pathname.replace(TRAILING_SLASHES, "") || "/";
+  if (path === "/" || (kept.has(path) && MAIL_HOMES.has(path))) {
     return (
       !search.has(SIGN_IN_ERROR_PARAM) &&
       HOME_PARAMS.some((key) => search.has(key))
     );
   }
-  if (kept.has(pathname.replace(TRAILING_SLASHES, ""))) {
+  if (kept.has(path)) {
     return false;
   }
   return (

@@ -7,6 +7,7 @@ import { useState } from "react";
 import type { PersonRef } from "@/ledger/api/contract/person";
 
 const SIZE = {
+  15: "size-3.75 rounded-[5px] text-[8px]/2.5",
   16: "size-4 rounded-xs text-[9px]/3",
   18: "size-4.5 rounded-[5px] text-[9px]/3",
   20: "size-5 rounded-sm text-[10px]/3",

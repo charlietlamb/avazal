@@ -1,0 +1,84 @@
+import type { InboxItem, InboxView } from "@/ledger/queries/compose-inbox";
+
+type Cause = NonNullable<InboxItem["cause"]>;
+
+const first = (name: string) => name.split(" ")[0] ?? name;
+
+export const placeLabel = ({ place }: InboxItem) =>
+  place.source === "github"
+    ? (place.name.split("/").at(-1) ?? place.name)
+    : place.name.replace(/^#/, "# ");
+
+const refOf = ({ cause, chain }: InboxItem) => {
+  const number =
+    cause !== undefined && "event" in cause
+      ? (cause.event.data as { number?: unknown } | undefined)?.number
+      : undefined;
+  return typeof number === "number" ? `#${number}` : (chain?.key ?? "it");
+};
+
+const NEWS = {
+  live: (ref: string) => `${ref} is live`,
+  rollingOut: (ref: string) => `${ref} fixed, rolling out`,
+  wontShip: (_ref: string, key: string) => `${key} won't ship`,
+} as const;
+
+const causePhrases = (
+  view: InboxView,
+  cause: Cause,
+  asker: string
+): string => {
+  const { item } = view;
+  const key = item.chain?.key ?? "the chain";
+  switch (cause._tag) {
+    case "asked":
+      return item.kind === "decide"
+        ? `${asker} asked you to review ${refOf(item)}`
+        : `${asker} asked you`;
+    case "finished":
+      return item.stage === "done"
+        ? `${key} shipped`
+        : `${NEWS[cause.news](refOf(item), key)}, tell ${asker}`;
+    case "reopened":
+      return `${key} reopened, tell ${asker}`;
+    case "unlinked":
+      return `No longer linked to ${cause.from.key}`;
+    case "resolved":
+      return cause.by === "withdrawn"
+        ? `${asker} withdrew`
+        : `${first(view.cause?.name ?? "You")} answered`;
+    default:
+      return asker;
+  }
+};
+
+export const causePhrase = (view: InboxView): string => {
+  const { item } = view;
+  const asker = first(view.asker.name);
+  if (item.stage === "waiting") {
+    return item.chain ? `Waiting on ${item.chain.key}` : "Waiting";
+  }
+  return item.cause === undefined
+    ? `${asker} asked you`
+    : causePhrases(view, item.cause, asker);
+};
+
+export const exitLine = (view: InboxView): string => {
+  const { item } = view;
+  const place = placeLabel(item);
+  const key = item.chain?.key ?? "the chain";
+  switch (item.exit) {
+    case "replyOrShip":
+      return `Leaves your inbox when you reply in ${place} or ${key} ships`;
+    case "reply":
+      return `Leaves your inbox when you reply in ${place}`;
+    case "tell":
+      return `Leaves your inbox when you tell ${first(view.asker.name)} in ${place}`;
+    case "comesBack":
+      return `Comes back when ${key} ships`;
+    case "review":
+      return `Leaves your inbox when you review ${refOf(item)}`;
+    default:
+      return `Left your inbox when ${causePhrase(view)} in ${place}`;
+  }
+};

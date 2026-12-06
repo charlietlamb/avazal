@@ -1,0 +1,135 @@
+import type { EventView } from "@/ledger/api/contract/event";
+import type { ServerOutput } from "@/ledger/api/contract/server-operations";
+import { at } from "@/ledger/api/mock/clock";
+import {
+  type AskItem,
+  actorOf,
+  askId,
+  chain,
+  eng,
+  reply,
+  SLACK,
+  seededEvent,
+  support,
+} from "@/ledger/api/mock/seed/ask-builders";
+import { seedAcmeThread } from "@/ledger/api/mock/seed/ask-thread";
+import { dan, maya } from "@/ledger/api/mock/seed/people";
+import { WAITING_ASKS } from "@/ledger/api/mock/seed/waiting-asks";
+import { wireEvent } from "@/ledger/api/mock/wire-event";
+
+export interface MockAsk {
+  readonly files: ServerOutput<"inbox.get">["files"];
+  readonly item: AskItem;
+  readonly thread: readonly EventView[];
+}
+
+export const ACME_ASK = "ask_01acmewebhookretriescharli";
+
+const acmeThread = seedAcmeThread();
+const acmeAsk = acmeThread.at(-1) as EventView;
+
+const NEEDS_YOU: readonly AskItem[] = [
+  {
+    ask: askId("01decide1192ratelimit"),
+    kind: "decide",
+    stage: "needsYou",
+    shownAs: "decide",
+    title: "Rate-limit Slack backfill per org",
+    asker: { actor: "github:user:danokafor", person: dan.id },
+    lastAskedAt: at(0, "10:43"),
+    reason: "review",
+    cause: {
+      _tag: "asked",
+      event: seededEvent(
+        {
+          id: "evt_01askreview1192",
+          at: at(0, "10:43"),
+          sourceId: "src_github",
+          type: "github.pull_request.review_requested",
+          actor: "github:user:danokafor",
+          person: dan,
+          subject: "github:pr/avazal/avazal/1192",
+          title: "Rate-limit Slack backfill per org",
+          data: { repo: "avazal/avazal", number: 1192 },
+        },
+        1
+      ),
+    },
+    place: { source: "github", name: "avazal/avazal" },
+    exit: "review",
+    openUrl: "https://github.com/avazal/avazal/pull/1192",
+    unread: true,
+  },
+  {
+    ask: askId("01tell1187globexexport"),
+    kind: "reply",
+    stage: "needsYou",
+    shownAs: "tell",
+    title: "Can Globex get the export fix this week?",
+    asker: actorOf(maya),
+    lastAskedAt: at(0, "10:46"),
+    reason: "mention",
+    cause: {
+      _tag: "finished",
+      news: "live",
+      event: seededEvent(
+        {
+          id: "evt_01askvercel1187",
+          at: at(0, "10:46"),
+          sourceId: "src_vercel",
+          type: "vercel.deployment.succeeded",
+          actor: "vercel:app:vercel",
+          subject: "vercel:dpl_api_1187",
+          title: "Deployed api to production",
+          data: { number: 1187, target: "production" },
+        },
+        2
+      ),
+    },
+    place: support,
+    chain: chain("ENG-409", "Retry failed webhooks once"),
+    exit: "tell",
+    openUrl: `${SLACK}/C01SUPPORT/p1733200000`,
+    unread: true,
+  },
+  {
+    ...reply("acme", acmeAsk.title, acmeAsk.occurredAt, maya, support),
+    ask: ACME_ASK,
+    title: "Can you check the Acme webhook retries before their call?",
+    cause: { _tag: "asked", event: wireEvent(acmeAsk) },
+    chain: chain("ENG-412", "Retry failed webhooks once"),
+    exit: "replyOrShip",
+  },
+  {
+    ...reply(
+      "01unlinkedscheduledexports",
+      "Does the export fix cover scheduled exports?",
+      at(0, "08:55"),
+      dan,
+      eng
+    ),
+    cause: { _tag: "unlinked", from: chain("ENG-409", "Export fix") },
+  },
+  {
+    ...reply(
+      "01northwindsoc2report",
+      "Is the SOC 2 report ready for Northwind?",
+      at(1, "10:55"),
+      maya,
+      support
+    ),
+    unread: false,
+  },
+];
+
+const ACME_FILES = [{ name: "refund-webhooks.log" }, { name: "acme-retries.csv" }];
+
+export const seedAsks = (): MockAsk[] =>
+  [...NEEDS_YOU, ...WAITING_ASKS].map((item) => {
+    const acme = item.ask === ACME_ASK;
+    return {
+      item,
+      thread: acme ? acmeThread : [],
+      files: acme ? ACME_FILES : [],
+    };
+  });

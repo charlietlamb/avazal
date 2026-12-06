@@ -1,30 +1,23 @@
 import type { ChainSummary } from "@/ledger/api/contract/chain";
-import type { EventView } from "@/ledger/api/contract/event";
 import type {
   DashboardOperations,
   ServerOutput,
 } from "@/ledger/api/contract/server-operations";
 import { found, type HandlersOf } from "@/ledger/api/mock/handler";
 import type { MockStore } from "@/ledger/api/mock/store";
+import { linkOf, wireEvent } from "@/ledger/api/mock/wire-event";
 
 type WorkHandlers = HandlersOf<
   Pick<DashboardOperations, "work.get" | "work.list">
 >;
 
 type WorkSummary = ServerOutput<"work.list">["items"][number];
-type WorkEvent = ServerOutput<"work.get">["events"][number];
-type WorkLink = ServerOutput<"work.get">["links"][number];
-
-const TIER: Readonly<Record<string, WorkLink["tier"]>> = {
-  fixes: "verified",
-  contains: "verified",
-  mentions: "inferred",
-};
 
 const summaryOf = (chain: ChainSummary): WorkSummary => ({
   item: {
     id: chain.id,
     state: chain.state === "shipped" ? "merged" : "open",
+    anchor: `linear:${chain.key}`,
     openedAt: chain.lastEventAt,
     lastAt: chain.lastEventAt,
   },
@@ -33,37 +26,6 @@ const summaryOf = (chain: ChainSummary): WorkSummary => ({
   board: chain.state,
   kinds: chain.sources,
   people: chain.people.map((person) => person.id),
-});
-
-const linkOf = (
-  event: EventView,
-  ref: EventView["refs"][number]
-): WorkLink => ({
-  from: event.id,
-  to: ref.to,
-  rel: ref.rel,
-  tier: TIER[ref.rel] ?? "asserted",
-  basis: ref.rel,
-});
-
-const eventOf = (event: EventView): WorkEvent => ({
-  id: event.id,
-  seq: event.seq,
-  organizationId: event.organizationId,
-  sourceId: event.sourceId,
-  logicalId: event.id,
-  type: event.type,
-  subject: event.subject,
-  title: event.title,
-  occurredAt: event.occurredAt,
-  receivedAt: event.receivedAt,
-  timeSource: "occurred",
-  actor: event.actor,
-  person: event.person?.id,
-  refs: event.refs.map((ref) => linkOf(event, ref)),
-  text: event.text,
-  url: event.url,
-  data: event.data,
 });
 
 const chainOf = (store: MockStore, ref: string) =>
@@ -96,7 +58,7 @@ export const workHandlers: WorkHandlers = {
       title,
       board,
       members: [],
-      events: events.map(eventOf),
+      events: events.map(wireEvent),
       eventCount: events.length,
       links: events.flatMap((event) =>
         event.refs
