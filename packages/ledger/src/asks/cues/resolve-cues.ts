@@ -1,4 +1,5 @@
 import { Option } from "effect";
+import { isAgentEvent } from "../../schema/agent-actor";
 import type { AskKind, Resolution } from "../../schema/inbox";
 import type { JsonPath } from "../../sources/generic/mapping";
 import { addresseesOf, type CueEvent } from "./addressees";
@@ -89,7 +90,8 @@ const resolverOf = (ask: AskParties, actor: string | undefined) => {
 const matches = (cue: ResolveCue, ask: AskParties, event: CueEvent) =>
   cue.askKind === ask.kind &&
   cue.types.includes(event.type) &&
-  (cue.by === "anyone" || cue.by === resolverOf(ask, event.actor)) &&
+  (cue.by === "anyone" ||
+    (!isAgentEvent(event) && cue.by === resolverOf(ask, event.actor))) &&
   (cue.about === undefined ||
     addresseesOf(event, cue.about, Option.none()).includes(ask.addressee));
 
