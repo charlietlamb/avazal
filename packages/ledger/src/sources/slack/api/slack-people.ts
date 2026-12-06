@@ -42,6 +42,7 @@ export const SlackPeopleLive = Layer.effect(
           : Option.some<SlackPerson>({
               name: found.name,
               ...(found.image === undefined ? {} : { image: found.image }),
+              ...(found.bot ? { bot: true } : {}),
             });
       }).pipe(
         Effect.provideService(SlackApi, api),
