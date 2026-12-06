@@ -27,7 +27,7 @@ export function TimelinePullRequest({
           {event.title}
         </TruncatedText>
         <PullRequestStatusChip status={status} />
-        {event.url ? (
+        {event.url?.startsWith("https://") ? (
           <a
             aria-label="Open on GitHub"
             className="flex size-6 shrink-0 items-center justify-center rounded-sm text-icon outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4"

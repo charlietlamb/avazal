@@ -6,7 +6,7 @@ const PULL_REQUEST = "github.pull_request.";
 const MERGED = `${PULL_REQUEST}merged`;
 
 const inOrder = (a: EventView, b: EventView) =>
-  a.occurredAt.localeCompare(b.occurredAt) || a.seq - b.seq;
+  Date.parse(a.occurredAt) - Date.parse(b.occurredAt) || a.seq - b.seq;
 
 const historyOf = (event: EventView, events: readonly EventView[]) =>
   [...events.filter(({ id }) => id !== event.id), event]
@@ -26,10 +26,17 @@ const statusOf = ({ type, data }: EventView): PullRequestStatus => {
   return data?.draft === true ? "draft" : "open";
 };
 
+const carriesStatus = ({ type, data }: EventView) =>
+  type === MERGED ||
+  type === `${PULL_REQUEST}closed` ||
+  typeof data?.state === "string" ||
+  typeof data?.draft === "boolean";
+
 export const pullRequestStatus = (
   event: EventView,
   events: readonly EventView[]
-): PullRequestStatus => statusOf(historyOf(event, events).at(-1) ?? event);
+): PullRequestStatus =>
+  statusOf(historyOf(event, events).findLast(carriesStatus) ?? event);
 
 const commitsOf = ({ data }: EventView) =>
   typeof data?.commits === "number" ? data.commits : undefined;
@@ -48,15 +55,18 @@ export const pushedCommits = (
   return count > 0 ? count : undefined;
 };
 
-const mergeShaOf = ({ type, data }: EventView) =>
+const mergeKeyOf = ({ type, data }: EventView) =>
   type === MERGED && typeof data?.mergeCommitSha === "string"
-    ? [data.mergeCommitSha]
+    ? [`${String(data.base)}@${data.mergeCommitSha}`]
     : [];
 
 export const withoutMergeCommits = (events: readonly EventView[]) => {
-  const merges = new Set(events.flatMap(mergeShaOf));
+  const merges = new Set(events.flatMap(mergeKeyOf));
   return events.filter(
     ({ type, data }) =>
-      !(type === "github.commit.pushed" && merges.has(String(data?.sha)))
+      !(
+        type === "github.commit.pushed" &&
+        merges.has(`${String(data?.branch)}@${String(data?.sha)}`)
+      )
   );
 };

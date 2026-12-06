@@ -4,8 +4,10 @@ import { startReference } from "../ledger/reference/server";
 import { openBoard, openLedger } from "../ledger/support/ledger-page";
 import { sideBySide } from "../ledger/support/pixel-diff";
 
-const SHOTS = new URL("../ledger/.parity/02i-pull-request-card/", import.meta.url)
-  .pathname;
+const SHOTS = new URL(
+  "../ledger/.parity/02i-pull-request-card/",
+  import.meta.url
+).pathname;
 const CHAIN = "/chains/ENG-412";
 const EXTREME = "/chains/ENG-999999999999";
 

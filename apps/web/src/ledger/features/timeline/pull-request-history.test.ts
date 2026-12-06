@@ -51,6 +51,33 @@ test("the latest state comes from time, not list order", () => {
   expect(pullRequestStatus(opened, [merged, opened])).toBe("merged");
 });
 
+test("a reopened pull request reads as open again", () => {
+  const opened = pull("opened", 1, { state: "open" });
+  const closed = pull("closed", 4, { state: "closed" });
+  const reopened = pull("reopened", 7, { state: "open" });
+  expect(pullRequestStatus(opened, [opened, closed, reopened])).toBe("open");
+});
+
+test("a later event without a state keeps the last known state", () => {
+  const opened = pull("opened", 1, { state: "open" });
+  const merged = pull("merged", 4, { state: "merged" });
+  const commented = pull("commented", 7);
+  expect(pullRequestStatus(opened, [opened, merged, commented])).toBe("merged");
+});
+
+test("timestamps in different offsets order by instant", () => {
+  const opened = pull("opened", 1, { state: "open" });
+  const merged = {
+    ...pull("merged", 0, { state: "merged" }),
+    occurredAt: "2026-12-06T12:30:00+02:00",
+  } as EventView;
+  const closed = {
+    ...pull("closed", 0, { state: "closed" }),
+    occurredAt: "2026-12-06T10:40:00.000Z",
+  } as EventView;
+  expect(pullRequestStatus(opened, [opened, merged, closed])).toBe("closed");
+});
+
 test("another pull request's events never change this card", () => {
   const opened = pull("opened", 1, { state: "open" });
   const other = pull("merged", 9, {}, "github:pr/acme/app/8");
@@ -77,7 +104,7 @@ test("a push without a known count, or a force push, has no count", () => {
 });
 
 test("the merge commit's push folds into the merged row", () => {
-  const merged = pull("merged", 9, { mergeCommitSha: SHA });
+  const merged = pull("merged", 9, { mergeCommitSha: SHA, base: "main" });
   const mergeCommit = pull(
     "github.commit.pushed",
     10,
@@ -95,4 +122,18 @@ test("the merge commit's push folds into the merged row", () => {
     otherCommit,
   ]);
   expect(withoutMergeCommits([mergeCommit])).toEqual([mergeCommit]);
+});
+
+test("a fast-forward keeps the push to the feature branch", () => {
+  const merged = pull("merged", 9, { mergeCommitSha: SHA, base: "main" });
+  const featurePush = pull(
+    "github.commit.pushed",
+    5,
+    { sha: SHA, branch: "fix-footer" },
+    `github:acme/app/commit/${SHA}`
+  );
+  expect(withoutMergeCommits([featurePush, merged])).toEqual([
+    featurePush,
+    merged,
+  ]);
 });

@@ -9,13 +9,15 @@ const SOURCE_NAME: Readonly<Partial<Record<SourceKind, string>>> = {
   pagerduty: "PagerDuty",
 };
 
+const WHITESPACE = /\s+/;
+
 export const eventSource = (event: EventView): SourceKind => {
   const prefix = event.type.split(".")[0] ?? "";
   return isSourceKind(prefix) ? prefix : "webhook";
 };
 
 const firstName = (event: EventView) => {
-  const [first] = eventPerson(event)?.name.trim().split(/\s+/) ?? [];
+  const [first] = eventPerson(event)?.name.trim().split(WHITESPACE) ?? [];
   return first === "" ? undefined : first;
 };
 

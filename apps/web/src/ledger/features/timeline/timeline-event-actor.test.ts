@@ -9,9 +9,7 @@ const event = (type: string, name?: string) =>
   ({
     type,
     refs: [],
-    ...(name === undefined
-      ? {}
-      : { person: { id: "per_x", name } }),
+    ...(name === undefined ? {} : { person: { id: "per_x", name } }),
   }) as unknown as EventView;
 
 test("a custom webhook event type falls back to the webhook source", () => {
