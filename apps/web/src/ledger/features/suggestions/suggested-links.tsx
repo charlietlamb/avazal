@@ -2,6 +2,7 @@ import {
   type UseSuspenseQueryOptions,
   useSuspenseQuery,
 } from "@tanstack/react-query";
+import { AsideSection } from "@/ledger/components/aside-section/aside-section";
 import { SuggestionRow } from "@/ledger/features/suggestions/suggestion-row";
 import type { Suggestion } from "@/ledger/queries/suggestion-queries";
 
@@ -20,16 +21,7 @@ export function SuggestedLinks<Key extends readonly unknown[]>({
     return null;
   }
   return (
-    <section className="flex flex-col gap-1.5">
-      <div className="flex h-7 items-center gap-1.5">
-        <div className="font-medium text-ink-muted text-label/4.5">
-          Suggested
-        </div>
-        <div className="grow basis-0" />
-        <div className="shrink-0 text-ink-faint text-xs/4">
-          {suggestions.length}
-        </div>
-      </div>
+    <AsideSection count={suggestions.length} label="Suggested">
       <ul className="flex flex-col">
         {suggestions.map((suggestion) => (
           <li key={suggestion.chainId}>
@@ -37,6 +29,6 @@ export function SuggestedLinks<Key extends readonly unknown[]>({
           </li>
         ))}
       </ul>
-    </section>
+    </AsideSection>
   );
 }

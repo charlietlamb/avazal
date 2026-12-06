@@ -12,14 +12,14 @@ const TERMINAL_DOT: Readonly<Partial<Record<ChainState, string>>> = {
 
 const STEP_DOT = "bg-panel shadow-[inset_0_0_0_1.5px_var(--color-ink-subtle)]";
 
-export function ChainRail({
+export function TimelineRail({
   first,
   last,
-  state,
+  terminal,
 }: {
   readonly first: boolean;
   readonly last: boolean;
-  readonly state?: ChainState;
+  readonly terminal?: ChainState;
 }) {
   return (
     <div aria-hidden className="flex w-5 shrink-0 flex-col items-center">
@@ -27,7 +27,7 @@ export function ChainRail({
       <div
         className={cn(
           "size-2 shrink-0 rounded-sm",
-          (state && TERMINAL_DOT[state]) ?? STEP_DOT
+          (terminal && TERMINAL_DOT[terminal]) ?? STEP_DOT
         )}
       />
       <div className={cn("w-px grow", !last && "bg-line-strong")} />

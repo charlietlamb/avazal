@@ -12,6 +12,9 @@ import { LogRef } from "@/ledger/features/log/log-ref";
 import { LogSummary } from "@/ledger/features/log/log-summary";
 import { clockTime } from "@/ledger/lib/format-time";
 
+const leavesForRow = (target: EventTarget | null) =>
+  target instanceof Element && target.closest("[data-log-row]") !== null;
+
 export const LogRow = memo(function LogRow({
   event,
   source,
@@ -34,13 +37,18 @@ export const LogRow = memo(function LogRow({
     <button
       aria-expanded={selected}
       className={cn(
-        "flex h-8.5 w-full shrink-0 cursor-default items-center rounded-[7px] px-2 text-left outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4 max-sm:h-auto max-sm:min-h-8.5 max-sm:items-start max-sm:py-2",
+        "flex h-8.5 w-full shrink-0 cursor-default items-center rounded-[7px] px-2 text-left outline-none transition-opacity duration-reveal ease-out hover:bg-alpha-4 focus-visible:bg-alpha-4 max-sm:h-auto max-sm:min-h-8.5 max-sm:items-start max-sm:py-2",
         selected && "bg-selected hover:bg-selected",
         faded && "opacity-35"
       )}
+      data-log-row
       onClick={() => onOpen(selected ? undefined : event.id)}
       onMouseEnter={() => chainFocus?.focus(chainId)}
-      onMouseLeave={() => chainFocus?.focus(undefined)}
+      onMouseLeave={(leave) => {
+        if (!leavesForRow(leave.relatedTarget)) {
+          chainFocus?.focus(undefined);
+        }
+      }}
       type="button"
     >
       <div

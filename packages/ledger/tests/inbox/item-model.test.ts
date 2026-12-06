@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Array as Arr, DateTime, Option } from "effect";
 import { exitOf } from "../../src/inbox/exit";
-import { finishOf, latestFinish } from "../../src/inbox/finish";
+import { finishOf } from "../../src/inbox/finish";
 import { itemOf } from "../../src/inbox/item-of";
 import { inboxOrder, priorityOf } from "../../src/inbox/priority";
 import type { ShownAs, Stage } from "../../src/schema/inbox";
@@ -27,28 +27,6 @@ describe("finishOf words Tell by the finish", () => {
     "deploy_failed",
   ] as const)("%s is no finish", (board: BoardState) => {
     expect(finishOf(board, finish, false)).toBeUndefined();
-  });
-});
-
-describe("latestFinish reads the chain's history after A", () => {
-  const merged = { event: event(30), news: "rollingOut" } as const;
-  const deployed = { event: event(31), news: "live" } as const;
-  const closed = { event: event(32), news: "wontShip" } as const;
-  const remerged = { event: event(33), news: "rollingOut" } as const;
-
-  const reopen = event(32, "avazal.work.reopened");
-
-  test.each([
-    ["no finish", [], [], 10, undefined],
-    ["a finish before A", [merged], [], 30, undefined],
-    ["a deploy after the merge", [merged, deployed], [], 10, deployed],
-    ["a merge after its deploy", [deployed, remerged], [], 10, deployed],
-    ["a close after shipping", [merged, deployed, closed], [], 10, closed],
-    ["a merge after a close", [deployed, closed, remerged], [], 10, remerged],
-    ["a merge after a reopen", [deployed, remerged], [reopen], 10, remerged],
-    ["a reopen after the finish", [deployed], [reopen], 10, deployed],
-  ] as const)("%s", (_, finishes, reopens, after, expected) => {
-    expect(latestFinish(finishes, after, reopens)).toEqual(expected);
   });
 });
 

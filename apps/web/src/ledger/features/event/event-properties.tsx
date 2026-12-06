@@ -3,8 +3,8 @@ import type { SourceSummary } from "@/ledger/api/contract/source";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { ChainProperty } from "@/ledger/features/chains/chain-property";
 import { ChainPropertyValue } from "@/ledger/features/chains/chain-property-value";
-import { factStamp } from "@/ledger/features/chains/chain-time";
 import { EventFields } from "@/ledger/features/event/event-fields";
+import { factStamp } from "@/ledger/features/timeline/timeline-time";
 
 export function EventProperties({
   event,

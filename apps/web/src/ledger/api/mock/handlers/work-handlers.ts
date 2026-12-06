@@ -6,25 +6,24 @@ import type {
 } from "@/ledger/api/contract/server-operations";
 import { found, type HandlersOf } from "@/ledger/api/mock/handler";
 import type { MockStore } from "@/ledger/api/mock/store";
+import { linkOf, wireEvent } from "@/ledger/api/mock/wire-event";
 
 type WorkHandlers = HandlersOf<
   Pick<DashboardOperations, "work.get" | "work.list">
 >;
 
 type WorkSummary = ServerOutput<"work.list">["items"][number];
-type WorkEvent = ServerOutput<"work.get">["events"][number];
-type WorkLink = ServerOutput<"work.get">["links"][number];
 
-const TIER: Readonly<Record<string, WorkLink["tier"]>> = {
-  fixes: "verified",
-  contains: "verified",
-  mentions: "inferred",
-};
+interface MockChain {
+  readonly chain: ChainSummary;
+  readonly events: readonly EventView[];
+}
 
 const summaryOf = (chain: ChainSummary): WorkSummary => ({
   item: {
     id: chain.id,
     state: chain.state === "shipped" ? "merged" : "open",
+    anchor: `linear:${chain.key}`,
     openedAt: chain.lastEventAt,
     lastAt: chain.lastEventAt,
   },
@@ -35,45 +34,36 @@ const summaryOf = (chain: ChainSummary): WorkSummary => ({
   people: chain.people.map((person) => person.id),
 });
 
-const linkOf = (
-  event: EventView,
-  ref: EventView["refs"][number]
-): WorkLink => ({
-  from: event.id,
-  to: ref.to,
-  rel: ref.rel,
-  tier: TIER[ref.rel] ?? "asserted",
-  basis: ref.rel,
-});
+const touches = (subject: string) => (event: EventView) =>
+  event.subject === subject ||
+  event.refs.some((eventRef) => eventRef.to === subject);
 
-const eventOf = (event: EventView): WorkEvent => ({
-  id: event.id,
-  seq: event.seq,
-  organizationId: event.organizationId,
-  sourceId: event.sourceId,
-  logicalId: event.id,
-  type: event.type,
-  subject: event.subject,
-  title: event.title,
-  occurredAt: event.occurredAt,
-  receivedAt: event.receivedAt,
-  timeSource: "occurred",
-  actor: event.actor,
-  person: event.person?.id,
-  refs: event.refs.map((ref) => linkOf(event, ref)),
-  text: event.text,
-  url: event.url,
-  data: event.data,
-});
-
-const chainOf = (store: MockStore, ref: string) =>
-  found(
-    "work.get",
-    store.chains.find(
-      (chain) => chain.id === ref || `linear:${chain.key}` === ref
-    ),
-    ref
+const seededChain = (store: MockStore, ref: string): MockChain | undefined => {
+  const chain = store.chains.find(
+    (entry) => entry.id === ref || `linear:${entry.key}` === ref
   );
+  return chain === undefined
+    ? undefined
+    : { chain, events: store.events.filter(touches(`linear:${chain.key}`)) };
+};
+
+const askChain = (store: MockStore, ref: string): MockChain | undefined => {
+  const ask = store.asks.find(({ item }) => item.chain?.id === ref);
+  const events = ask?.chainEvents ?? [];
+  const last = events.at(-1);
+  return ask?.item.chain === undefined || last === undefined
+    ? undefined
+    : {
+        chain: {
+          ...ask.item.chain,
+          state: "in_review",
+          sources: ["linear", "slack", "github"],
+          people: [],
+          lastEventAt: last.occurredAt,
+        },
+        events,
+      };
+};
 
 export const workHandlers: WorkHandlers = {
   "work.list": (store) => ({
@@ -81,13 +71,12 @@ export const workHandlers: WorkHandlers = {
     nextCursor: null,
   }),
   "work.get": (store, { ref }) => {
-    const chain = chainOf(store, ref);
-    const subject = `linear:${chain.key}`;
-    const events = store.events.filter(
-      (event) =>
-        event.subject === subject ||
-        event.refs.some((eventRef) => eventRef.to === subject)
+    const { chain, events } = found(
+      "work.get",
+      seededChain(store, ref) ?? askChain(store, ref),
+      ref
     );
+    const subject = `linear:${chain.key}`;
     const { item, key, title, board } = summaryOf(chain);
     return {
       asOfSeq: store.events.length,
@@ -96,7 +85,7 @@ export const workHandlers: WorkHandlers = {
       title,
       board,
       members: [],
-      events: events.map(eventOf),
+      events: events.map(wireEvent),
       eventCount: events.length,
       links: events.flatMap((event) =>
         event.refs

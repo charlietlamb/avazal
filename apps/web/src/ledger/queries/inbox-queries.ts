@@ -1,0 +1,88 @@
+import { mutationOptions, queryOptions } from "@tanstack/react-query";
+import type { ServerInput } from "@/ledger/api/contract/server-operations";
+import { ledger } from "@/ledger/api/ledger";
+import { membersById } from "@/ledger/queries/compose-chain";
+import { composeInboxItem } from "@/ledger/queries/compose-inbox";
+import { composeInboxDetail } from "@/ledger/queries/compose-inbox-detail";
+
+export const INBOX_GROUPS = ["needsYou", "waiting"] as const;
+
+export type InboxGroup = (typeof INBOX_GROUPS)[number];
+export type InboxMark = ServerInput<"inbox.mark">;
+
+export interface InboxMarked {
+  readonly group: InboxGroup;
+  readonly input: InboxMark;
+}
+
+const INBOX_LIMIT = 100;
+
+export const inboxKeys = {
+  all: ["ledger", "inbox"] as const,
+  counts: () => [...inboxKeys.all, "counts"] as const,
+  lists: () => [...inboxKeys.all, "list"] as const,
+  list: (group: InboxGroup) => [...inboxKeys.lists(), group] as const,
+  detail: (ask: string) => [...inboxKeys.all, "detail", ask] as const,
+};
+
+const people = async () => membersById(await ledger("members.list", {}));
+
+export const inboxCountsOptions = () =>
+  queryOptions({
+    queryKey: inboxKeys.counts(),
+    queryFn: () => ledger("inbox.counts", {}),
+    staleTime: 30_000,
+  });
+
+export const inboxListOptions = (group: InboxGroup) =>
+  queryOptions({
+    queryKey: inboxKeys.list(group),
+    queryFn: async () => {
+      const [page, known] = await Promise.all([
+        ledger("inbox.list", { group, limit: INBOX_LIMIT }),
+        people(),
+      ]);
+      return page.items.map((item) => composeInboxItem(item, known));
+    },
+  });
+
+const chainOf = (id: string | undefined) =>
+  id === undefined
+    ? undefined
+    : ledger("work.get", { ref: id, format: "detailed" }).catch(
+        () => undefined
+      );
+
+export const inboxItemOptions = (ask: string) =>
+  queryOptions({
+    queryKey: inboxKeys.detail(ask),
+    queryFn: async () => {
+      const [detail, known] = await Promise.all([
+        ledger("inbox.get", { ask }),
+        people(),
+      ]);
+      return composeInboxDetail(
+        detail,
+        await chainOf(detail.item.chain?.id),
+        known
+      );
+    },
+  });
+
+export const markMutation = () =>
+  mutationOptions({
+    mutationKey: [...inboxKeys.all, "mark"],
+    mutationFn: ({ input }: InboxMarked) => ledger("inbox.mark", input),
+  });
+
+export const unmarkMutation = () =>
+  mutationOptions({
+    mutationKey: [...inboxKeys.all, "unmark"],
+    mutationFn: (ask: string) => ledger("inbox.unmark", { ask }),
+  });
+
+export const seenMutation = () =>
+  mutationOptions({
+    mutationKey: [...inboxKeys.all, "seen"],
+    mutationFn: (ask: string) => ledger("inbox.seen", { asks: [ask] }),
+  });

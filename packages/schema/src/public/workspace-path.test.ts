@@ -54,6 +54,15 @@ describe("legacyWorkspaceHref", () => {
     );
   });
 
+  test("leaves the Ledger Inbox unless it carries old mail state", () => {
+    expect(legacyWorkspaceHref("/inbox")).toBeNull();
+    expect(legacyWorkspaceHref("/inbox/", "?open=ask_1")).toBeNull();
+    expect(legacyWorkspaceHref("/inbox", "?tab=needs_reply")).toBe(
+      "/w/inbox?tab=needs_reply"
+    );
+    expect(desktopWorkspaceHref("https://x.invalid/inbox")).toBe("/w/inbox");
+  });
+
   test("never moves auth, API, discovery, shares, dev pages or assets", () => {
     for (const path of [
       "/api/auth/oauth2/callback/slack",

@@ -1,0 +1,68 @@
+import type { PersonRef } from "@/ledger/api/contract/person";
+import type { ServerOutput } from "@/ledger/api/contract/server-operations";
+import type { SourceKind } from "@/ledger/api/contract/source";
+import type { ActorPerson } from "@/ledger/features/log/event-person";
+
+export type InboxItem = ServerOutput<"inbox.list">["items"][number];
+export type People = ReadonlyMap<string, PersonRef>;
+
+export type InboxFace =
+  | { readonly kind: "person"; readonly person: ActorPerson }
+  | { readonly kind: "source"; readonly source: SourceKind }
+  | { readonly kind: "unlinked" };
+
+export interface InboxView {
+  readonly asker: ActorPerson;
+  readonly cause: ActorPerson | undefined;
+  readonly face: InboxFace;
+  readonly item: InboxItem;
+  readonly placeKind: SourceKind;
+}
+
+const nameOf = (actor: string) => actor.split(":").at(-1) ?? actor;
+
+const personOf = (
+  people: People,
+  { actor, person }: { readonly actor: string; readonly person?: string }
+): ActorPerson =>
+  (person === undefined ? undefined : people.get(person)) ?? {
+    id: actor,
+    name: nameOf(actor),
+  };
+
+export const causeEvent = ({ cause }: InboxItem) =>
+  cause !== undefined && "event" in cause ? cause.event : undefined;
+
+const faceOf = (
+  item: InboxItem,
+  asker: ActorPerson,
+  cause: ActorPerson | undefined
+): InboxFace => {
+  if (item.cause?._tag === "unlinked") {
+    return { kind: "unlinked" };
+  }
+  const event = causeEvent(item);
+  if (event !== undefined && cause === undefined) {
+    return { kind: "source", source: event.type.split(".")[0] as SourceKind };
+  }
+  return { kind: "person", person: cause ?? asker };
+};
+
+export const composeInboxItem = (
+  item: InboxItem,
+  people: People
+): InboxView => {
+  const event = causeEvent(item);
+  const asker = personOf(people, item.asker);
+  const cause =
+    event?.person === undefined || event.actor === undefined
+      ? undefined
+      : personOf(people, { actor: event.actor, person: event.person });
+  return {
+    item,
+    asker,
+    cause,
+    face: faceOf(item, asker, cause),
+    placeKind: item.place.source === "generic" ? "webhook" : item.place.source,
+  };
+};

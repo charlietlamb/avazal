@@ -3,6 +3,7 @@ import {
   dataGlyph,
   directoryGlyph,
   generalGlyph,
+  inboxGlyph,
   keyGlyph,
   logGlyph,
   peopleGlyph,
@@ -11,6 +12,7 @@ import {
 } from "@/ledger/components/icon/glyphs/nav-glyphs";
 
 export const BOARDS = [
+  { glyph: inboxGlyph, label: "Inbox", to: "/inbox" },
   { glyph: logGlyph, label: "Log", to: "/" },
   { glyph: chainsGlyph, label: "Chains", to: "/chains" },
   { glyph: peopleGlyph, label: "People", to: "/people" },

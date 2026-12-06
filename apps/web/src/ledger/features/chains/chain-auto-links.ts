@@ -1,8 +1,8 @@
 import type { AutoLink, Chain } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
 import type { SourceKind } from "@/ledger/api/contract/source";
-import { eventSource } from "@/ledger/features/chains/chain-event-actor";
 import { eventTitle } from "@/ledger/features/event/event-title";
+import { eventSource } from "@/ledger/features/timeline/timeline-event-actor";
 
 export interface AutoJoin {
   readonly id: string;
