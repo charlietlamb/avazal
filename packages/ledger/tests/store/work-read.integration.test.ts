@@ -37,14 +37,14 @@ const workAt = (org: string, ref: string, asOfSeq: number) =>
   );
 
 it.live(workLayer)("work reads", (test) => {
-  test.effect("a deployment linked only by an auto link never ships", () =>
+  test.effect("a deployment linked only by a suggestion never ships", () =>
     Effect.gen(function* () {
       const org = "org_read_auto";
       yield* stamp(org, pr(1), { state: "open" });
       yield* write(org, deploy(1), "github.deployment.success");
-      yield* link(org, deploy(1), pr(1), "ships", "auto");
+      yield* link(org, deploy(1), pr(1), "ships", "inferred");
       yield* write(org, deploy(2), "github.deployment.failure");
-      yield* link(org, deploy(2), pr(1), "ships", "auto");
+      yield* link(org, deploy(2), pr(1), "ships", "inferred");
       yield* derive(org, 0);
       const page = yield* workList(org, { limit: 10 });
       expect(page.items.map(({ board }) => board)).toEqual(["in_review"]);

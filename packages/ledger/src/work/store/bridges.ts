@@ -27,13 +27,15 @@ export interface EdgeScope {
   readonly tiers: readonly string[];
 }
 
+const JOINING = [...bridgeTiers, "auto"];
+
 export const CLUSTER: EdgeScope = {
   classes: ["cluster"],
-  tiers: [...bridgeTiers],
+  tiers: JOINING,
 };
 export const SHARED: EdgeScope = {
   classes: ["shared"],
-  tiers: [...bridgeTiers],
+  tiers: JOINING,
 };
 export const AUTO: EdgeScope = {
   classes: ["cluster", "shared"],
