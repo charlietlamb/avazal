@@ -1,4 +1,5 @@
 import { Clock, Effect, Option } from "effect";
+import { ASK_WINDOW_MS } from "../../asks/ask-window";
 import type { PersonId } from "../../schema/ids";
 import type { InboxItem } from "../../schema/inbox";
 import type { LedgerDb } from "../../store/ledger-db";
@@ -8,8 +9,6 @@ import { itemOf } from "../item-of";
 import { askFacts } from "./ask-facts-repository";
 import { readMarks } from "./marks-repository";
 import { type AskFilter, viewerAsks } from "./viewer-asks-repository";
-
-const WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
 
 export const makeInboxItems = (db: LedgerDb, maxAsks: number) => {
   const itemsOf = (
@@ -43,7 +42,7 @@ export const makeInboxItems = (db: LedgerDb, maxAsks: number) => {
       if (person === undefined) {
         return [] as readonly InboxItem[];
       }
-      const since = new Date((yield* Clock.currentTimeMillis) - WINDOW_MS);
+      const since = new Date((yield* Clock.currentTimeMillis) - ASK_WINDOW_MS);
       const { items } = yield* itemsOf(scope, person, {
         since,
         limit: maxAsks,

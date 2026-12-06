@@ -34,6 +34,7 @@ export interface BatchInput {
   readonly open: readonly OpenAsk[];
   readonly orgId: string;
   readonly rootOf: (subject: string) => string;
+  readonly since: Date;
 }
 
 export interface Batch {
@@ -56,7 +57,7 @@ export const planBatch = (input: BatchInput): Batch => {
       open: [...open.values()].filter((ask) => ask.root === root),
       verdict,
     });
-    if (plan.judge && input.judge) {
+    if (plan.judge && input.judge && event.occurredAt >= input.since) {
       judged.push(event.id);
     }
     for (const write of plan.writes) {
