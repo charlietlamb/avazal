@@ -110,7 +110,7 @@ const judgedOf = (org: string) =>
 
 it.live(layer)("judge step", (test) => {
   test.effect(
-    "a vague thread is linked to the work it discusses as a suggestion",
+    "a vague thread the judge is confident about joins the work it discusses",
     () =>
       Effect.gen(function* () {
         const org = "org_judge_thread";
@@ -138,7 +138,7 @@ it.live(layer)("judge step", (test) => {
           from_subject: "slack:C1:1.000",
           rel: "discusses",
           to_ref: CHECKOUT,
-          tier: "inferred",
+          tier: "auto",
           confidence: 0.91,
         });
         expect(judged.some((row) => row.to_ref === INVOICE)).toBe(false);
@@ -146,7 +146,7 @@ it.live(layer)("judge step", (test) => {
   );
 
   test.effect(
-    "a PR that never names its ticket is judged as implementing it",
+    "a PR that never names its ticket joins it when the judge is confident",
     () =>
       Effect.gen(function* () {
         const org = "org_judge_pr";
@@ -165,7 +165,7 @@ it.live(layer)("judge step", (test) => {
           from_subject: CHECKOUT,
           rel: "implements",
           to_ref: TICKET,
-          tier: "inferred",
+          tier: "auto",
           confidence: 0.91,
         });
       })

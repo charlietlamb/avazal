@@ -22,6 +22,10 @@ const AFTER = 7 * DAY;
 const POOL = 1500;
 const SHORTLIST = 6;
 
+const CUED = "judge-cued";
+const CUED_JOIN = 0.5;
+const JOIN = 0.85;
+
 export type Opener = (
   rows: readonly EventRow[]
 ) => Effect.Effect<LinkEvent[], StoreUnavailable>;
@@ -41,9 +45,12 @@ export const makeJudgeStep = Effect.gen(function* () {
   const directory = yield* Directory;
   const { model } = yield* CurrentLinkModel;
 
-  const tierOf = (method: string) => {
+  const tierOf = (method: string, confidence: number) => {
     const rule = model.rules.find((row) => row.method === method);
-    return rule && trusted(model, rule) ? "auto" : "inferred";
+    const bar = method === CUED ? CUED_JOIN : JOIN;
+    return (rule && trusted(model, rule)) || confidence >= bar
+      ? "auto"
+      : "inferred";
   };
 
   return (
@@ -121,7 +128,7 @@ export const makeJudgeStep = Effect.gen(function* () {
               to: link.to,
               rel: link.rel,
               op: "assert",
-              tier: tierOf(link.method),
+              tier: tierOf(link.method, link.confidence),
               confidence: link.confidence,
               method: link.method,
               linkerVersion: job.linkerVersion,

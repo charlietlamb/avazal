@@ -97,18 +97,34 @@ it.live(workLayer)("work lifecycle", (test) => {
     })
   );
 
-  test.effect("a scored closing link neither joins nor closes the item", () =>
-    Effect.gen(function* () {
-      const org = "org_work_scored_closing";
-      yield* stamp(org, ticket(1), { state: "open" });
-      yield* stamp(org, pr(1), { state: "merged" });
-      for (const tier of ["inferred", "auto"] as const) {
-        yield* link(org, pr(1), ticket(1), "fixes", tier);
+  test.effect(
+    "a suggested closing link neither joins nor closes the item",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_work_scored_closing";
+        yield* stamp(org, ticket(1), { state: "open" });
+        yield* stamp(org, pr(1), { state: "merged" });
+        yield* link(org, pr(1), ticket(1), "fixes", "inferred");
         yield* derive(org, 0);
         expect((yield* partOf(org)).get(pr(1))).toBe(idOf(org, pr(1)));
         expect((yield* item(org, idOf(org, ticket(1))))?.state).toBe("open");
-      }
-    })
+      })
+  );
+
+  test.effect(
+    "a confident auto closing link joins the item and leaves its state to the ticket",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_work_auto_closing";
+        yield* stamp(org, ticket(1), { state: "open" });
+        yield* stamp(org, pr(1), { state: "merged" });
+        yield* link(org, pr(1), ticket(1), "fixes", "auto");
+        yield* derive(org, 0);
+        expect((yield* partOf(org)).get(pr(1))).toBe(
+          (yield* partOf(org)).get(ticket(1))
+        );
+        expect((yield* item(org, idOf(org, ticket(1))))?.state).toBe("open");
+      })
   );
 
   test.effect("a done ticket closes with an open PR already attached", () =>
@@ -186,20 +202,15 @@ it.live(workLayer)("work lifecycle", (test) => {
     })
   );
 
-  test.effect("an auto link overlays a subject without changing work", () =>
+  test.effect("an auto link joins a subject to the work it is about", () =>
     Effect.gen(function* () {
       const org = "org_work_auto";
       yield* stamp(org, pr(1), { state: "open" });
       yield* stamp(org, message(2));
       const cursor = yield* derive(org, 0);
-      const before = yield* lifecycleCount(org);
       yield* link(org, message(2), pr(1), "about", "auto");
       yield* derive(org, cursor);
-      expect(yield* attached(org, message(2))).toEqual([
-        { kind: "auto", work_id: idOf(org, pr(1)) },
-      ]);
-      expect((yield* partOf(org)).has(message(2))).toBe(false);
-      expect(yield* lifecycleCount(org)).toBe(before);
+      expect((yield* partOf(org)).get(message(2))).toBe(idOf(org, pr(1)));
     })
   );
 
