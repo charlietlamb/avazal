@@ -1,4 +1,5 @@
 import { HttpApiGroup } from "@effect/platform";
+import { PeopleDirectory } from "../../schema/people-directory";
 import { PeopleQuery, PeopleResult } from "../../schema/people-find";
 import {
   IdentityDecided,
@@ -47,6 +48,15 @@ export class PeopleApi extends HttpApiGroup.make("people")
       scope: "ledger:read",
       risk: "read",
     }).addSuccess(PeopleList)
+  )
+  .add(
+    operation("people", "directory", {
+      summary: "List everyone",
+      description:
+        "Everyone seen in the ledger, by name: people with their linked accounts, then actors no person is linked to yet as one-account entries without a `personId`. Bots and apps are left out. Each has `member` and when they were last seen.",
+      scope: "ledger:read",
+      risk: "read",
+    }).addSuccess(PeopleDirectory)
   )
   .add(
     operation("people", "suggestions", {

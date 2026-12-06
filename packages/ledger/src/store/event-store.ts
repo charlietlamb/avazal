@@ -15,6 +15,7 @@ import type { LogFilter } from "../schema/log-filters";
 import type { TimelineQuery, TimelineResult } from "../schema/timeline-get";
 import type { WorkQuery, WorkView } from "../schema/work-get";
 import type { WorkListQuery, WorkListResult } from "../schema/work-list";
+import type { ActorSeen } from "./actors-seen";
 import type { AppendRequest } from "./append-request";
 import type { Viewer } from "./viewer";
 
@@ -54,6 +55,11 @@ export class EventStore extends Context.Tag("@avazal/ledger/EventStore")<
       format: Format,
       filter: LogFilter
     ) => Effect.Effect<TailResult, StoreUnavailable, Viewer>;
+    readonly actors: () => Effect.Effect<
+      readonly ActorSeen[],
+      StoreUnavailable,
+      Viewer
+    >;
     readonly tail: (
       afterSeq: number,
       format: Format

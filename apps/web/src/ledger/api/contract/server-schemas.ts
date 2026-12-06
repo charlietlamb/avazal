@@ -39,6 +39,7 @@ import {
   LinksQuery,
 } from "@avazal/ledger/schema/links-list";
 import { Page } from "@avazal/ledger/schema/page";
+import { PeopleDirectory } from "@avazal/ledger/schema/people-directory";
 import { PeopleQuery, PeopleResult } from "@avazal/ledger/schema/people-find";
 import {
   IdentityDecided,
@@ -81,6 +82,7 @@ export const serverSchemas = {
   "links.list": [LinksQuery, Hinted(EventLinks)],
   "members.list": [null, Members],
   "people.decide": [PeopleDecide, IdentityDecided],
+  "people.directory": [null, PeopleDirectory],
   "people.find": [PeopleQuery, PeopleResult],
   "people.link": [PeopleLink, IdentityDecided],
   "people.list": [null, PeopleList],

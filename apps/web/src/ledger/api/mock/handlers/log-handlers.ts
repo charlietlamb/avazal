@@ -12,7 +12,7 @@ const DEFAULT_TAIL_LIMIT = 25;
 
 type Filters = Pick<
   ServerInput<"events.search">,
-  "from" | "person" | "query" | "sourceKind" | "to"
+  "actor" | "from" | "person" | "query" | "sourceKind" | "to"
 >;
 
 type LogHandlers = Pick<
@@ -38,6 +38,7 @@ const matches = (store: MockStore, filters: Filters) => {
     const kind = kinds.get(event.sourceId);
     const haystack = `${event.title} ${event.text ?? ""}`.toLowerCase();
     return (
+      (filters.actor === undefined || event.actor === filters.actor) &&
       (from === undefined || occurred >= from) &&
       (to === undefined || occurred < to) &&
       (!filters.sourceKind?.length ||

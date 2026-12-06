@@ -16,6 +16,7 @@ const MAPPING = {
   type: "deploy.finished",
   subject: "service:{$root.service}",
   title: "Deployed {$.sha}",
+  actor: "webhook:user:{$.by}",
   data: "$",
 };
 
@@ -59,10 +60,14 @@ const createWebhookSource = (page: Page) =>
     { mapping: MAPPING, secret: SECRET }
   );
 
-const deliver = async (sourceId: string, sha: string) => {
+const deliver = async (
+  sourceId: string,
+  sha: string,
+  actorName = "E2E Deployer"
+) => {
   const body = JSON.stringify({
     service: "api",
-    items: [{ id: `deploy-${sha}`, sha }],
+    items: [{ id: `deploy-${sha}`, sha, by: sha, actorName }],
   });
   const id = `msg_${sha}`;
   const timestamp = String(Math.floor(Date.now() / 1000));
@@ -178,6 +183,49 @@ test("sources read the ledger API and create a webhook source", async ({
     page.getByRole("link", { name: "Webhook" }).first()
   ).toBeVisible();
   await expect(header(page, "Sources").getByText("Sample data")).toHaveCount(0);
+
+  expect(failedReads(responses)).toEqual([]);
+});
+
+test("people lists who acted in ingested events, searches them and opens a person's accounts and activity", async ({
+  page,
+}) => {
+  const responses = proxiedResponses(page);
+  await signInWithTestOrg(page);
+  await page.goto("/");
+  const sidebar = page.getByRole("navigation", { name: "Dashboard" });
+  await expect(sidebar.getByRole("link", { name: "People" })).toBeVisible({
+    timeout: LOADED,
+  });
+  await expect(sidebar.getByRole("link", { name: "Workspace" })).toHaveCount(0);
+
+  const sourceId = await createWebhookSource(page);
+  const sha = `e2e${Date.now().toString(36)}`;
+  const name = `Jim Bob ${sha}`;
+  await deliver(sourceId, sha, name);
+
+  const row = page.getByRole("link", { name });
+  await expect(async () => {
+    await page.goto("/people");
+    await expect(row).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: LOADED });
+  await expect(header(page, "People").getByText("Sample data")).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Outside" })).toBeVisible();
+
+  const search = page.getByPlaceholder("Search people");
+  await search.pressSequentially(sha);
+  await expect(page).toHaveURL(new RegExp(`q=${sha}`));
+  await expect(row).toBeVisible();
+  await search.fill(`${sha}-nobody`);
+  await expect(row).toHaveCount(0);
+  await search.fill(sha);
+
+  await row.click();
+  await expect(header(page, name)).toBeVisible();
+  const accounts = page.getByRole("complementary");
+  await expect(accounts.getByText("Webhook", { exact: true })).toBeVisible();
+  await expect(accounts.getByText(name)).toBeVisible();
+  await expect(page.getByText(`Deployed ${sha}`)).toBeVisible();
 
   expect(failedReads(responses)).toEqual([]);
 });
