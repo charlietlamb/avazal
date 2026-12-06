@@ -17,6 +17,7 @@
     "./api/sources/public-origin": "./src/api/sources/public-origin.ts",
     "./api/sources/sources-schema": "./src/api/sources/sources-schema.ts",
     "./asks/store/ask-deriver-live": "./src/asks/store/ask-deriver-live.ts",
+    "./asks/store/ask-judge-live": "./src/asks/store/ask-judge-live.ts",
     "./db/data-key-store-live": "./src/db/data-key-store-live.ts",
     "./db/ledger-database": "./src/db/ledger-database.ts",
     "./db/ledger-migrated": "./src/db/ledger-migrated.ts",
@@ -114,6 +115,7 @@
     "db:reproject": "bun scripts/reproject-edges.ts"
   },
   "dependencies": {
+    "@avazal/asks": "workspace:*",
     "@avazal/jev": "workspace:*",
     "@avazal/accounts": "workspace:*",
     "@avazal/asks": "workspace:*",

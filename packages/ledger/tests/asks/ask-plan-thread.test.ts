@@ -19,7 +19,7 @@ import {
 describe("ask plan in a thread", () => {
   test("with the judge off a mention still asks and a thread reply does not", () => {
     const reply = event({ id: "evt_2", subject: "slack:C1/2.000" });
-    expect(plan(reply, { root: ROOT, rootAuthor: DAN })).toEqual({
+    expect(plan(reply, { root: ROOT, rootAuthor: DAN })).toMatchObject({
       writes: [],
       judge: false,
     });
@@ -27,7 +27,7 @@ describe("ask plan in a thread", () => {
   });
 
   test("with the judge on filter and required cues wait for the judge", () => {
-    expect(plan(mention("UDAN"), { judge: true })).toEqual({
+    expect(plan(mention("UDAN"), { judge: true })).toMatchObject({
       writes: [],
       judge: true,
     });

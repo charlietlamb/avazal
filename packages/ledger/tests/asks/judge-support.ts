@@ -1,0 +1,85 @@
+import { makeJevMemory } from "@avazal/jev/jev-memory";
+import { sql } from "drizzle-orm";
+import { ConfigProvider, Effect, Layer } from "effect";
+import { AskJudge } from "../../src/asks/ask-judge";
+import { AskDeriverLive } from "../../src/asks/store/ask-deriver-live";
+import { AskJudgeLive } from "../../src/asks/store/ask-judge-live";
+import { IntakeLimitsLive } from "../../src/intake/intake-limits";
+import { LinkStoreLive } from "../../src/links/store/link-store-live";
+import { EventStoreLive } from "../../src/store/event-store-live";
+import { JevMeterLive } from "../../src/store/usage/jev-meter-live";
+import { rows, withStore } from "../support/test-store";
+import { deriveAsks, post } from "./ask-support";
+
+let given: Readonly<Record<string, number>> = {};
+
+export const jev = makeJevMemory(() => given);
+
+export const answerWith = (answers: Readonly<Record<string, number>>) => {
+  given = answers;
+  jev.reset();
+};
+
+const JudgeOn = Layer.setConfigProvider(
+  ConfigProvider.fromMap(new Map([["LEDGER_ASK_JUDGE", "true"]])).pipe(
+    ConfigProvider.orElse(() => ConfigProvider.fromEnv())
+  )
+);
+
+export const judgeLayer = withStore(
+  Layer.mergeAll(
+    EventStoreLive,
+    LinkStoreLive,
+    AskDeriverLive.pipe(Layer.provide(JudgeOn)),
+    AskJudgeLive.pipe(
+      Layer.provide(Layer.mergeAll(jev.layer, JevMeterLive, IntakeLimitsLive))
+    )
+  )
+);
+
+export const ROOT = "slack:C1/1.000";
+export const MAYA = "slack:user:T1:UMAYA";
+export const DAN = "slack:user:T1:UDAN";
+export const INES = "slack:user:T1:UINES";
+
+export const say = (
+  org: string,
+  actor: string,
+  text: string,
+  at: string,
+  thread: { readonly mentions?: string[]; readonly reply?: string } = {}
+) =>
+  post(org, {
+    type: "slack.message.posted",
+    subject: thread.reply === undefined ? ROOT : `slack:C1/${at}`,
+    actor,
+    at,
+    text,
+    data: { teamId: "T1", mentions: thread.mentions ?? [] },
+    ...(thread.reply === undefined ? {} : { replyTo: thread.reply }),
+  });
+
+export const judgeAll = (org: string) =>
+  Effect.gen(function* () {
+    yield* deriveAsks(org);
+    return yield* Effect.flatMap(AskJudge, (judge) => judge.runOnce);
+  }).pipe(Effect.orDie);
+
+export interface LabelRow {
+  readonly model: string;
+  readonly p: number;
+  readonly policy_version: string;
+  readonly question: string;
+  readonly subject_ask_id: string | null;
+}
+
+export const labelsOf = (org: string) =>
+  rows<LabelRow>(
+    sql`select question, round(p::numeric, 2)::float8 as p, subject_ask_id, model, policy_version
+      from ledger.ask_labels where org_id = ${org} order by seq, question`
+  );
+
+export const jobsOf = (org: string) =>
+  rows<{ reason: string | null; state: string }>(
+    sql`select state, reason from ledger.ask_jobs where org_id = ${org} order by event_id`
+  );
