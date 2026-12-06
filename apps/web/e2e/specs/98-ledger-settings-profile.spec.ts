@@ -1,17 +1,11 @@
 import { expect, type Page, test } from "@playwright/test";
-import { signInWithTestOrg, stackQuery } from "../support";
+import { sessionToken, signInWithTestOrg, stackQuery } from "../support";
 
 const SESSION_CACHE = /session_data$/;
 const LOADED = 60_000;
 
 test.use({ storageState: { cookies: [], origins: [] } });
 test.setTimeout(180_000);
-
-const sessionToken = async (page: Page) => {
-  const cookies = await page.context().cookies();
-  const cookie = cookies.find(({ name }) => name.endsWith("session_token"));
-  return decodeURIComponent(cookie?.value ?? "").split(".")[0];
-};
 
 const ageSession = async (page: Page, interval: string) => {
   await stackQuery(
