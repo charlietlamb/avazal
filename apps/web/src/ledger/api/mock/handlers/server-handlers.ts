@@ -8,6 +8,10 @@ export const serverHandlers: HandlersOf<DashboardOperations> = {
   ...logHandlers,
   ...workHandlers,
   ...sourceHandlers,
+  "links.decide": (_store, input) => ({
+    ...input,
+    outcome: { _tag: "skipped" },
+  }),
   "members.list": (store) => ({ items: store.members }),
   "settings.get": (store) => ({
     id: store.workspace.id,

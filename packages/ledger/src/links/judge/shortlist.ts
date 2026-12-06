@@ -9,7 +9,7 @@ const STOP = new Set(
 
 const SEPARATOR = /[^a-z0-9]+/u;
 
-export const tokensOf = (text: string) =>
+const tokensOf = (text: string) =>
   text
     .toLowerCase()
     .split(SEPARATOR)

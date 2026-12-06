@@ -21,7 +21,7 @@ export type PersonOf = (actor: string) => string;
 const PULL = /^github:[^/]+\/[^/]+\/pull\/\d+$/;
 const ISSUE = /^github:[^/]+\/[^/]+\/issues\/\d+$/;
 
-export const kindOf = (subject: string): DocKind | undefined => {
+const kindOf = (subject: string): DocKind | undefined => {
   if (subject.startsWith("slack:")) {
     return "thread";
   }

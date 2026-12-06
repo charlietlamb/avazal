@@ -26,6 +26,7 @@ export type DashboardOperations = Pick<
   | "events.get"
   | "events.search"
   | "events.tail"
+  | "links.decide"
   | "members.list"
   | "settings.get"
   | "sources.catalog"
