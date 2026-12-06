@@ -4,9 +4,10 @@ import { ledgerSpecOf } from "./spec";
 export const DOCS_ROOT = join(import.meta.dirname, "..");
 
 export const docsFiles = () => {
-  const content = `${JSON.stringify(ledgerSpecOf())}\n`;
-  return ["ledger-reference", "api-reference"].map((directory) => ({
-    path: join(DOCS_ROOT, directory, "openapi.json"),
-    content,
-  }));
+  return [
+    {
+      path: join(DOCS_ROOT, "api-reference", "openapi.json"),
+      content: `${JSON.stringify(ledgerSpecOf())}\n`,
+    },
+  ];
 };

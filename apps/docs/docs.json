@@ -54,11 +54,11 @@
       {
         "tab": "API Reference",
         "icon": "book-open-check",
-        "openapi": "ledger-reference/openapi.json",
+        "openapi": "api-reference/openapi.json",
         "groups": [
           {
             "group": "Get started",
-            "pages": ["ledger-reference/overview"]
+            "pages": ["api-reference/overview"]
           }
         ]
       }

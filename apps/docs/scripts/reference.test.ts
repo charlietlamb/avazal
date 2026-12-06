@@ -18,10 +18,7 @@ describe("published docs", () => {
       await readFile(join(DOCS_ROOT, "docs.json"), "utf8")
     );
     const specs = Array.from(new Glob("*/openapi.json").scanSync(DOCS_ROOT));
-    expect(specs.sort()).toEqual([
-      "api-reference/openapi.json",
-      "ledger-reference/openapi.json",
-    ]);
+    expect(specs).toEqual(["api-reference/openapi.json"]);
     expect(config.api.openapi).toBeUndefined();
     expect(
       config.navigation.tabs.map((tab: { tab: string }) => tab.tab)
@@ -34,7 +31,7 @@ describe("published docs", () => {
           openapi,
         }))
     ).toEqual([
-      { tab: "API Reference", openapi: "ledger-reference/openapi.json" },
+      { tab: "API Reference", openapi: "api-reference/openapi.json" },
     ]);
     expect(config.seo.metatags.canonical).toBe(DOCS_URL);
   });
