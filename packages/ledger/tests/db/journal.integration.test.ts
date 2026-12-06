@@ -20,6 +20,10 @@ import { TestLedger } from "../support/test-ledger";
 
 const TABLES = [
   "account",
+  "ask_cursors",
+  "ask_jobs",
+  "ask_labels",
+  "asks",
   "batches",
   "current_versions",
   "data_keys",
@@ -34,6 +38,7 @@ const TABLES = [
   "github_installs",
   "identities",
   "identity_log",
+  "inbox_marks",
   "keys",
   "linear_installs",
   "linear_teams",
@@ -330,6 +335,7 @@ it.layer(TestLedger)("ledger journal", (test) => {
         sql`select conname as name from pg_constraint where connamespace = 'ledger'::regnamespace and (contype = 'x' or pg_get_constraintdef(oid) ~ 'until_seq >=? seq') order by conname`
       );
       expect(found.map(({ name }) => name)).toEqual([
+        "asks_range_check",
         "current_versions_range_check",
         "edges_range_check",
         "identities_applied_excl",

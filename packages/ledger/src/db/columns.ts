@@ -16,6 +16,12 @@ export const nextSeq = () => seq().default(sql`nextval('ledger.seq')`);
 
 export const untilSeq = () => bigint("until_seq", { mode: "number" });
 
+export const cursorColumns = () => ({
+  orgId: text("org_id").primaryKey(),
+  seq: bigint("seq", { mode: "number" }).notNull().default(0),
+  epoch: bigint("epoch", { mode: "number" }).notNull().default(0),
+});
+
 export const lease = () => ({
   state: text("state").notNull().default("pending"),
   leaseUntil: instant("lease_until"),
