@@ -1,42 +1,45 @@
-import type { ChainState } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
+import { externalGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
+import { Icon } from "@/ledger/components/icon/icon";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
-import { ChainStateIcon } from "@/ledger/features/chains/chain-state-icon";
-import { STATE_LABEL } from "@/ledger/features/chains/chain-states";
-
-const countOf = (value: unknown) =>
-  typeof value === "number" ? value : undefined;
+import { pullRequestStatus } from "@/ledger/features/timeline/pull-request-history";
+import { PULL_REQUEST_LOOK } from "@/ledger/features/timeline/pull-request-look";
+import { PullRequestMeta } from "@/ledger/features/timeline/pull-request-meta";
+import { PullRequestStatusChip } from "@/ledger/features/timeline/pull-request-status-chip";
 
 export function TimelinePullRequest({
   event,
-  state,
+  events,
 }: {
   readonly event: EventView;
-  readonly state: ChainState;
+  readonly events: readonly EventView[];
 }) {
-  const additions = countOf(event.data?.additions);
-  const deletions = countOf(event.data?.deletions);
-  const files = countOf(event.data?.changedFiles);
+  const status = pullRequestStatus(event, events);
   return (
-    <div className="mt-2 flex max-w-130 flex-col gap-2 rounded-lg bg-raised px-3.5 py-3 max-sm:max-w-full">
-      <TruncatedText className="font-medium text-ink text-label/4.5">
-        {event.title}
-      </TruncatedText>
-      <div className="flex items-center gap-2 text-ink-faint text-xs/4">
-        <ChainStateIcon state={state} />
-        <span className="text-ink-body">{STATE_LABEL[state]}</span>
-        {files === undefined ? null : (
-          <>
-            <span aria-hidden>·</span>
-            <span>{files === 1 ? "1 file" : `${files} files`}</span>
-          </>
-        )}
-        {additions !== undefined && deletions !== undefined ? (
-          <span className="ml-auto shrink-0 font-mono">
-            {`+${additions} −${deletions}`}
-          </span>
+    <div className="mt-2 flex flex-col gap-1 rounded-md py-2.5 pr-2 pl-3 shadow-[inset_0_0_0_1px_var(--color-border)]">
+      <div className="flex h-6 items-center gap-2">
+        <Icon
+          className="text-ink"
+          glyph={PULL_REQUEST_LOOK[status].glyph}
+          size={14}
+        />
+        <TruncatedText className="grow basis-0 font-medium text-ink text-label/4.5">
+          {event.title}
+        </TruncatedText>
+        <PullRequestStatusChip status={status} />
+        {event.url ? (
+          <a
+            aria-label="Open on GitHub"
+            className="flex size-6 shrink-0 items-center justify-center rounded-sm text-icon outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4"
+            href={event.url}
+            rel="noreferrer"
+            target="_blank"
+          >
+            <Icon glyph={externalGlyph} size={12} />
+          </a>
         ) : null}
       </div>
+      <PullRequestMeta data={event.data} />
     </div>
   );
 }

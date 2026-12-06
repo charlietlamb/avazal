@@ -15,7 +15,6 @@ export function TimelineLine({
   first,
   last,
   stamp,
-  state,
   terminal,
 }: {
   readonly event: EventView;
@@ -23,7 +22,6 @@ export function TimelineLine({
   readonly first: boolean;
   readonly last: boolean;
   readonly stamp: string;
-  readonly state?: ChainState;
   readonly terminal?: ChainState;
 }) {
   const name = eventActorName(event);
@@ -55,7 +53,7 @@ export function TimelineLine({
             <TimelinePhrase segments={segments} />
           </span>
         </Link>
-        <TimelineEventDetail event={event} state={state} />
+        <TimelineEventDetail event={event} events={events} />
       </div>
     </li>
   );
