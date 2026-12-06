@@ -10,6 +10,7 @@ import {
   deliveryRows,
   drain,
   eventRows,
+  fake,
   installWorkspace,
   message,
   RUN,
@@ -100,6 +101,37 @@ it.live(slackLayer)("slack mapping", (test) => {
           },
         });
       })
+  );
+
+  test.effect("A post names its author with their Slack profile", () =>
+    Effect.gen(function* () {
+      const { org, workspace, at } = yield* setup("named", "CNAMED");
+      fake.handlers.set("users.info", (call) => ({
+        body: {
+          ok: true,
+          user: {
+            id: call.params.get("user"),
+            name: "jim",
+            real_name: "Jim Bob",
+            profile: {
+              display_name: "",
+              real_name: "Jim Bob",
+              image_72: "https://avatars/jim.png",
+            },
+          },
+        },
+      }));
+      const ts = slackTs(at, 1);
+      yield* send(workspace, at, message("CNAMED", ts, "lunch at 1?")).pipe(
+        Effect.ensuring(Effect.sync(() => fake.handlers.delete("users.info")))
+      );
+      const stored = yield* bodyOf(org, `CNAMED:${ts}`);
+      expect(stored.data).toMatchObject({
+        actorName: "Jim Bob",
+        actorImage: "https://avatars/jim.png",
+        provenance: { "data.actorName": "human" },
+      });
+    })
   );
 
   test.effect("A bot post marks every authored field as agent", () =>

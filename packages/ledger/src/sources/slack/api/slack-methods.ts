@@ -171,10 +171,18 @@ export const conversationsReplies = (
 
 const SlackUser = Schema.Struct({
   user: Schema.Struct({
-    is_email_confirmed: flag,
-    profile: Schema.Struct({ email: nullable(Schema.String) }),
+    name: nullable(Schema.String),
+    real_name: nullable(Schema.String),
+    profile: Schema.Struct({
+      display_name: nullable(Schema.String),
+      real_name: nullable(Schema.String),
+      image_72: nullable(Schema.String),
+    }),
   }),
 });
+
+const firstOf = (...names: (string | undefined)[]) =>
+  names.find((name) => name !== undefined && name.trim() !== "");
 
 export const usersInfo = (
   sourceId: string,
@@ -182,7 +190,13 @@ export const usersInfo = (
   user: string
 ) =>
   bot("users.info", sourceId, token, SlackUser, { params: { user } }).pipe(
-    Effect.map(({ user: found }) =>
-      found.is_email_confirmed ? found.profile.email : undefined
-    )
+    Effect.map(({ user: found }) => ({
+      name: firstOf(
+        found.profile.display_name,
+        found.profile.real_name,
+        found.real_name,
+        found.name
+      ),
+      image: found.profile.image_72,
+    }))
   );

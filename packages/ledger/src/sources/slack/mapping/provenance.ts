@@ -16,7 +16,13 @@ const OWNER_FIELDS = new Set([
   "previousTs",
 ]);
 
-const HUMAN_FIELDS = new Set(["channelName", "channelTopic", "name"]);
+const HUMAN_FIELDS = new Set([
+  "channelName",
+  "channelTopic",
+  "name",
+  "actorName",
+  "actorImage",
+]);
 
 const authorshipOf = (
   field: string,
