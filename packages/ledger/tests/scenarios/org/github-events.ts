@@ -15,10 +15,15 @@ const account = (who: Who) => ({
   avatar_url: `https://avatars.githubusercontent.com/${cast[who].github}`,
 });
 
-const envelope = (sender: Who) => ({
-  repository: { full_name: REPO, name: REPO.split("/")[1] },
-  sender: account(sender),
-});
+const VERCEL = {
+  login: "vercel[bot]",
+  type: "Bot",
+  avatar_url: "https://avatars.githubusercontent.com/in/8329?v=4",
+};
+
+const repository = { full_name: REPO, name: REPO.split("/")[1] };
+
+const envelope = (sender: Who) => ({ repository, sender: account(sender) });
 
 export interface PullFacts {
   readonly author: Who;
@@ -86,23 +91,24 @@ export const deploymentStatus = (
   pull: Pull,
   id: number,
   state: "success" | "failure" | "in_progress",
-  sender: Who,
   at: string
 ) => ({
-  ...envelope(sender),
+  repository,
+  sender: VERCEL,
   deployment: {
     id,
     sha: mergeSha(pull),
     ref: "main",
-    environment: "production",
-    description: `Deploy ${mergeSha(pull).slice(0, 7)}`,
+    environment: "Production",
+    description: null,
     created_at: at,
   },
   deployment_status: {
     state,
-    environment: "production",
-    description: state === "success" ? "Deployed" : `Deploy ${state}`,
-    target_url: `https://github.com/${REPO}/deployments/${id}`,
+    environment: "Production",
+    description:
+      state === "success" ? "Deployment has completed" : `Deployment ${state}`,
+    target_url: `https://core-${mergeSha(pull).slice(0, 9)}-avazal.vercel.app`,
     created_at: at,
   },
 });

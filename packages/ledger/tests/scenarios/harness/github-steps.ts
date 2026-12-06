@@ -123,7 +123,7 @@ export const merge = (org: Org, pull: Pull, by: Who, at: When) =>
 export const close = (org: Org, pull: Pull, by: Who, at: When) =>
   act(org, pull, "closed", by, at, { state: "closed" });
 
-export const deploy = (org: Org, pull: Pull, by: Who, at: When) => {
+export const deploy = (org: Org, pull: Pull, at: When) => {
   org.tick.value += 1;
   return receive(
     org,
@@ -132,7 +132,6 @@ export const deploy = (org: Org, pull: Pull, by: Who, at: When) => {
       pull,
       700 + org.tick.value,
       "success",
-      by,
       isoAt(org.start, at)
     )
   );
