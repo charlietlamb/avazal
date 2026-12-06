@@ -1,19 +1,10 @@
-import { TodoStatusIcon } from "@avazal/ui/components/todo-status/todo-status-icon";
 import type { ChainSummary } from "@/ledger/api/contract/chain";
 import { SOURCE_KINDS, type SourceKind } from "@/ledger/api/contract/source";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
+import { ChainStateIcon } from "@/ledger/features/chains/chain-state-icon";
 import { STATE_LABEL } from "@/ledger/features/chains/chain-states";
 import { chainStatusPhrase } from "@/ledger/features/chains/chain-status-phrase";
 import { listStamp } from "@/ledger/features/chains/chain-time";
-import { type ChainTone, toneOf } from "@/ledger/features/chains/chain-tone";
-
-const TONE_ICON = {
-  blocked: "blocked",
-  moving: "doing",
-  waiting: "todo",
-  done: "done",
-  stopped: "canceled",
-} as const satisfies Record<ChainTone, string>;
 
 const sourceOf = (type: string | undefined) =>
   SOURCE_KINDS.find(
@@ -26,7 +17,7 @@ export function ChainRowStatus({ chain }: { readonly chain: ChainSummary }) {
   return (
     <>
       <div className="flex w-44 shrink-0 items-center gap-2 max-sm:hidden">
-        <TodoStatusIcon status={TONE_ICON[toneOf(chain.state)]} />
+        <ChainStateIcon state={chain.state} />
         <span className="truncate text-ink-body text-label/4.5">
           {status ? chainStatusPhrase(status) : STATE_LABEL[chain.state]}
         </span>

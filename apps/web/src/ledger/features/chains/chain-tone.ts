@@ -29,3 +29,11 @@ const TONE_OF: Readonly<Record<ChainState, ChainTone>> = {
 };
 
 export const toneOf = (state: ChainState): ChainTone => TONE_OF[state];
+
+export const TONE_ICON = {
+  blocked: "blocked",
+  moving: "doing",
+  waiting: "todo",
+  done: "done",
+  stopped: "canceled",
+} as const satisfies Record<ChainTone, string>;
