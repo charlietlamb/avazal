@@ -1,4 +1,4 @@
-import { sql } from "drizzle-orm";
+import { type SQL, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import { bridgeTiers, LinkTier } from "../../schema/tier";
 import { Nullable } from "../../store/event-columns";
@@ -50,6 +50,12 @@ export const AUTO: EdgeScope = {
 export const endpoint = (column: "from_ref" | "to_ref") =>
   sql`coalesce((select v.subject from ledger.events v where v.org_id = g.org_id and v.id = g.${sql.raw(column)}), g.${sql.raw(column)})`;
 
+const refOnlyCommit = (orgId: string, asOfSeq: number, ref: SQL) =>
+  sql`(${ref} like 'github:%/commit/%' and not exists (select 1 from ledger.events e where e.org_id = ${orgId} and e.subject = ${ref} and e.seq <= ${asOfSeq}))`;
+
+const bridgeEnd = (orgId: string, asOfSeq: number, ref: SQL) =>
+  sql`(${refOnlyCommit(orgId, asOfSeq, ref)} or ${visibleEntityEndpoint(orgId, asOfSeq, ref)})`;
+
 export const edgesAround = (
   tx: LedgerTx,
   orgId: string,
@@ -69,7 +75,7 @@ export const edgesAround = (
         and g.rel_class = any(${textArray(scope.classes)}) and g.tier = any(${textArray(scope.tiers)})
         and (g.from_ref = any(${textArray(subjects)}) or g.to_ref = any(${textArray(subjects)})
           or g.from_ref in (select id from near) or g.to_ref in (select id from near))
-        and ${visibleEntityEndpoint(orgId, asOfSeq, sql`g.from_ref`)} and ${visibleEntityEndpoint(orgId, asOfSeq, sql`g.to_ref`)}
+        and ${bridgeEnd(orgId, asOfSeq, sql`g.from_ref`)} and ${bridgeEnd(orgId, asOfSeq, sql`g.to_ref`)}
     ) x
     where x."from" <> x."to" and (x."from" = any(${textArray(subjects)}) or x."to" = any(${textArray(subjects)}))
     order by x.key`

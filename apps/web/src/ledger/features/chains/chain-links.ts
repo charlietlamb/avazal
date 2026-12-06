@@ -1,8 +1,8 @@
 import type { EventView } from "@/ledger/api/contract/event";
 import type { SourceKind } from "@/ledger/api/contract/source";
-import { eventSource } from "@/ledger/features/chains/chain-event-actor";
 import { shortSha } from "@/ledger/features/chains/chain-facts";
 import { channelOf } from "@/ledger/features/log/event-channel";
+import { eventSource } from "@/ledger/features/timeline/timeline-event-actor";
 
 export interface ChainLink {
   readonly detail?: string;

@@ -1,5 +1,15 @@
 import type { Glyph } from "@/ledger/components/icon/glyph";
 
+export const inboxGlyph: Glyph = {
+  body: (
+    <path
+      d="M2 9.2 3.7 3.6a1 1 0 0 1 1-.7h6.6a1 1 0 0 1 1 .7L14 9.2V12a1.2 1.2 0 0 1-1.2 1.2H3.2A1.2 1.2 0 0 1 2 12V9.2Zm0 0h3.3l.9 1.6h3.6l.9-1.6H14"
+      strokeLinejoin="round"
+      strokeWidth="1.4"
+    />
+  ),
+};
+
 export const logGlyph: Glyph = {
   body: (
     <path

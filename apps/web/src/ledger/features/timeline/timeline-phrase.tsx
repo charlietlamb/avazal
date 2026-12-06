@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import type {
   PhraseSegment,
   PhraseTone,
-} from "@/ledger/features/chains/chain-event-phrase";
+} from "@/ledger/features/timeline/timeline-event-phrase";
 
 type PhraseSize = "sm" | "label";
 
@@ -19,7 +19,7 @@ const TONE: Readonly<Record<PhraseSize, Record<PhraseTone, string>>> = {
   },
 };
 
-export function ChainPhrase({
+export function TimelinePhrase({
   segments,
   size = "sm",
 }: {

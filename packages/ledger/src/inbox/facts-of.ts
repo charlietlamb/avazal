@@ -4,7 +4,7 @@ import { resolveCueOf } from "../asks/cues/resolve-cues";
 import type { AskChain } from "../schema/inbox";
 import type { LedgerEvent } from "../schema/ledger-event";
 import type { AskFacts, OpenAsk } from "./facts";
-import type { Finish } from "./finish";
+import { type Finish, tellingOf } from "./finish";
 
 export interface Membership {
   readonly chain: AskChain;
@@ -20,7 +20,7 @@ export interface ThreadEvent {
 export interface Thread {
   readonly chain?: AskChain;
   readonly events: readonly ThreadEvent[];
-  readonly finish?: Finish;
+  readonly finishes: readonly Finish[];
   readonly judged: ReadonlySet<string>;
   readonly memberships: readonly Membership[];
   readonly reopens: readonly LedgerEvent[];
@@ -62,31 +62,22 @@ const liveAt = (seq: number) => (membership: Membership) =>
 const since = (seq: number) => (membership: Membership) =>
   membership.untilSeq === undefined || membership.untilSeq > seq;
 
-const firstAfter = (
-  events: readonly LedgerEvent[],
-  seq: number,
-  keep: (event: LedgerEvent) => boolean = () => true
-) => events.find((event) => event.seq > seq && keep(event));
-
 export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
   const answer = answerOf(ask, thread);
   const answeredAt = answer?.event.seq ?? ask.event.seq;
-  const finish =
-    thread.finish && thread.finish.event.seq > answeredAt
-      ? thread.finish
-      : undefined;
   const ranges = [...thread.memberships].sort((a, b) => b.seq - a.seq);
   const sinceAnswer = answer && ranges.find(since(answer.event.seq));
   const atAnswer = answer && ranges.find(liveAt(answer.event.seq));
-  const told =
-    finish &&
-    firstAfter(
-      thread.events.map(({ event }) => event),
-      finish.event.seq,
-      (event) =>
-        event.actor === ask.addressee.actor && THREAD_TYPES.includes(event.type)
-    );
-  const reopened = told && firstAfter(thread.reopens, told.seq);
+  const { finish, told, reopened } = tellingOf(
+    answeredAt,
+    thread.finishes,
+    thread.reopens,
+    thread.events.flatMap(({ event }) =>
+      event.actor === ask.addressee.actor && THREAD_TYPES.includes(event.type)
+        ? [event]
+        : []
+    )
+  );
   return {
     ask,
     ...(answer ? { answer } : {}),

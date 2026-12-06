@@ -34,13 +34,14 @@ export const LogRow = memo(function LogRow({
     <button
       aria-expanded={selected}
       className={cn(
-        "flex h-8.5 w-full shrink-0 cursor-default items-center rounded-[7px] px-2 text-left outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4 max-sm:h-auto max-sm:min-h-8.5 max-sm:items-start max-sm:py-2",
+        "flex h-8.5 w-full shrink-0 cursor-default items-center rounded-[7px] px-2 text-left outline-none transition-opacity ease-out hover:bg-alpha-4 focus-visible:bg-alpha-4 max-sm:h-auto max-sm:min-h-8.5 max-sm:items-start max-sm:py-2",
         selected && "bg-selected hover:bg-selected",
-        faded && "opacity-35"
+        faded
+          ? "opacity-35 delay-(--transition-duration-exit) duration-reveal"
+          : "duration-enter"
       )}
       onClick={() => onOpen(selected ? undefined : event.id)}
       onMouseEnter={() => chainFocus?.focus(chainId)}
-      onMouseLeave={() => chainFocus?.focus(undefined)}
       type="button"
     >
       <div

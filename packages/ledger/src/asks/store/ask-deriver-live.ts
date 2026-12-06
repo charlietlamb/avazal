@@ -1,5 +1,5 @@
 import { Listener } from "@avazal/db-client/listener";
-import { Clock, Effect, Layer } from "effect";
+import { Clock, Effect, Layer, Option } from "effect";
 import { LedgerDatabase } from "../../db/ledger-database";
 import { OrganizationId } from "../../schema/ids";
 import { storeCall } from "../../store/store-call";
@@ -10,8 +10,8 @@ import { watermarks } from "../../work/store/cursor-repository";
 import { CUE_TYPES } from "../ask-batch";
 import { AskConfig } from "../ask-config";
 import { AskDeriver } from "../ask-deriver";
-import { askedSeq } from "./ask-cursor-repository";
-import { askPass } from "./ask-pass";
+import { askedSeq, rebuildBehind } from "./ask-cursor-repository";
+import { askPass, type Walk } from "./ask-pass";
 import { cueRows, openCues } from "./cue-events";
 
 export const AskDeriverLive = Layer.effect(
@@ -22,25 +22,29 @@ export const AskDeriverLive = Layer.effect(
     const config = yield* AskConfig;
     const { forOrg } = yield* makeStoreMethods("AskDeriver");
 
-    const step = (orgId: string, after: number, upTo: number) =>
+    const step = (orgId: string, walk: Walk, upTo: number) =>
       Effect.gen(function* () {
         const limit = config.batch;
         const rows = yield* cueRows(db, orgId, CUE_TYPES, {
-          after,
+          after: walk.scan,
           upTo,
           limit,
         });
         const next = rows.length < limit ? upTo : (rows.at(-1)?.seq ?? upTo);
-        const events = (yield* openCues(orgId, rows)).map((cue) => cue.event);
+        const seqs = new Map(rows.map((row) => [row.id, row.seq]));
+        const events = (yield* openCues(orgId, rows)).map(({ event }) => ({
+          event,
+          seq: seqs.get(event.id) ?? next,
+        }));
         const now = new Date(yield* Clock.currentTimeMillis);
-        return yield* storeCall(() =>
+        const walked = yield* storeCall(() =>
           seqWrite(
             db,
             orgId,
             askPass({
               orgId,
               events,
-              after,
+              walk,
               next,
               now,
               judge: config.judge,
@@ -48,6 +52,7 @@ export const AskDeriverLive = Layer.effect(
             })
           )
         );
+        return Option.getOrElse(walked, () => ({ ...walk, scan: upTo }));
       });
 
     const derive = (orgId: OrganizationId) =>
@@ -57,13 +62,20 @@ export const AskDeriverLive = Layer.effect(
       )(
         Effect.gen(function* () {
           const upTo = yield* readWatermark(db, orgId);
-          const from = yield* storeCall(() =>
-            askedSeq(db, orgId, config.judge)
-          );
-          return yield* Effect.iterate(from, {
-            while: (at) => at < upTo,
-            body: (at) => step(orgId, at, upTo),
+          const cursor = yield* storeCall(async () => {
+            await rebuildBehind(db, orgId, config.judge);
+            return askedSeq(db, orgId, config.judge);
           });
+          const walk: Walk = {
+            cursor,
+            scan: cursor,
+            held: new Set(),
+            holdAt: Option.none(),
+          };
+          return yield* Effect.iterate(walk, {
+            while: ({ scan }) => scan < upTo,
+            body: (at) => step(orgId, at, upTo),
+          }).pipe(Effect.map(({ cursor: reached }) => reached));
         })
       );
 

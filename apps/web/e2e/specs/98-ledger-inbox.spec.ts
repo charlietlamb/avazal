@@ -1,0 +1,91 @@
+import { expect, type Page, test } from "@playwright/test";
+import { openLedger } from "../ledger/support/ledger-page";
+
+const ACME = "ask_01acmewebhookretriescharli";
+const ACME_TITLE = "Can you check the Acme webhook retries before their call?";
+const ACME_URL = new RegExp(ACME);
+const INBOX_LINK = /^Inbox/;
+const ACME_ROW = /Acme webhook retries/;
+const OPEN_IN_SLACK = /Open in Slack/;
+const SLACK_URL = /slack\.com/;
+
+const detail = (page: Page) => page.locator("main");
+const needsYouCount = (page: Page) =>
+  page.getByRole("link", { name: INBOX_LINK }).first();
+
+const failing = (page: Page, operations: readonly string[]) =>
+  page.evaluate((fail) => {
+    window.__LEDGER_FIXTURE__ = { ...window.__LEDGER_FIXTURE__, fail };
+  }, operations);
+
+test.use({ viewport: { width: 1440, height: 900 }, timezoneId: "UTC" });
+
+test("opens an ask and walks the list with j and k", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await openLedger(page, `/inbox?open=${ACME}`);
+  await expect(
+    detail(page).getByRole("heading", { name: ACME_TITLE })
+  ).toBeVisible();
+  await expect(detail(page).getByText("Checks failing")).toBeVisible();
+  await page.keyboard.press("j");
+  await expect(page).not.toHaveURL(ACME_URL);
+  await page.keyboard.press("k");
+  await expect(page).toHaveURL(ACME_URL);
+  expect(errors).toEqual([]);
+});
+
+test("a missing ask keeps the list up", async ({ page }) => {
+  await openLedger(page, "/inbox?open=ask_missing");
+  await expect(page.getByText("This item isn’t available")).toBeVisible();
+  await expect(page.getByRole("link", { name: ACME_ROW })).toBeVisible();
+});
+
+test("E marks done and rolls back when the write fails", async ({ page }) => {
+  await openLedger(page, `/inbox?open=${ACME}`);
+  const counts = needsYouCount(page);
+  await expect(counts).toContainText("5");
+  await failing(page, ["inbox.mark"]);
+  await page.keyboard.press("e");
+  await expect(page.getByText("Couldn't update it")).toBeVisible();
+  await expect(counts).toContainText("5");
+  await failing(page, []);
+  await page.keyboard.press("e");
+  await expect(page.getByText("Marked done")).toBeVisible();
+  await expect(counts).toContainText("4");
+  await expect(page.getByRole("link", { name: ACME_ROW })).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(counts).toContainText("5");
+});
+
+test("+ links the thread to a chain", async ({ page }) => {
+  await openLedger(page, `/inbox?open=${ACME}`);
+  await detail(page).getByRole("button", { name: "Link to a chain" }).click();
+  const choice = page.getByRole("menuitem").first();
+  const key = (await choice.locator("span.font-medium").textContent()) ?? "";
+  await choice.click();
+  await expect(page.getByText(`Linked to ${key}`)).toBeVisible();
+});
+
+test("Open in Slack opens the source thread", async ({ page }) => {
+  await openLedger(page, `/inbox?open=${ACME}`);
+  const open = detail(page).getByRole("link", { name: OPEN_IN_SLACK });
+  await expect(open).toHaveAttribute("href", SLACK_URL);
+  await expect(open).toHaveAttribute("target", "_blank");
+  const popup = page.waitForEvent("popup");
+  await page.keyboard.press("ControlOrMeta+Enter");
+  expect((await popup).url()).toContain("slack.com");
+});
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`screenshot ${scheme}`, async ({ page }, info) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openLedger(page, `/inbox?open=${ACME}`);
+    await expect(
+      detail(page).getByRole("heading", { name: ACME_TITLE })
+    ).toBeVisible();
+    await page.screenshot({ path: info.outputPath(`inbox-${scheme}.png`) });
+    await openLedger(page, "/chains/ENG-412");
+    await page.screenshot({ path: info.outputPath(`chain-${scheme}.png`) });
+  });
+}

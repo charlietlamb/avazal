@@ -11,6 +11,11 @@ export const DEPLOY_FAILED = [
   "github.deployment.error",
 ];
 const TERMINAL_DEPLOYMENT = [DEPLOYED, ...DEPLOY_FAILED];
+const STATE_MOVES = [
+  "linear.issue.moved",
+  "github.pull_request.reopened",
+  "github.issue.reopened",
+];
 const CHANGE_LIFECYCLE = typedLifecycle.filter((type) =>
   type.startsWith("github.pull_request.")
 );
@@ -30,11 +35,14 @@ export const HeadlineRow = Schema.Struct({
   head_body: Nullable(Schema.Uint8ArrayFromSelf),
   deploy_id: Nullable(Schema.String),
   deploy_type: Nullable(Schema.String),
+  moved_after_deploy: Schema.optionalWith(Schema.Boolean, {
+    default: () => false,
+  }),
   open_change: Schema.Boolean,
 });
 export type HeadlineRow = typeof HeadlineRow.Type;
 
-export const headlineColumns = sql`head.head_id, head.head_type, head.head_body, deploy.deploy_id, deploy.deploy_type, change.open_change`;
+export const headlineColumns = sql`head.head_id, head.head_type, head.head_body, deploy.deploy_id, deploy.deploy_type, moved.moved_after_deploy, change.open_change`;
 
 export const headlineJoin = (orgId: string, asOfSeq: number): SQL => sql`
   left join lateral (
@@ -43,12 +51,19 @@ export const headlineJoin = (orgId: string, asOfSeq: number): SQL => sql`
     order by ${definesStateSql} desc, e.occurred_at desc, e.seq desc limit 1
   ) head on true
   left join lateral (
-    select e.id as deploy_id, e.type as deploy_type from ledger.work_members m
+    select e.id as deploy_id, e.type as deploy_type, e.occurred_at as deploy_at, e.seq as deploy_seq from ledger.work_members m
     join ledger.events e on e.org_id = m.org_id and e.subject = m.subject
     where m.org_id = w.org_id and m.work_id = w.id and m.kind in ('part_of', 'touches') and ${liveAt("m", asOfSeq)}
       and e.type = any(${textArray(TERMINAL_DEPLOYMENT)}) and ${visible(orgId, asOfSeq)}
     order by e.occurred_at desc, e.seq desc limit 1
   ) deploy on true
+  cross join lateral (
+    select exists (
+      select 1 from ledger.events e
+      where e.subject = w.anchor and e.type = any(${textArray(STATE_MOVES)}) and ${visible(orgId, asOfSeq)}
+        and (e.occurred_at, e.seq) > (deploy.deploy_at, deploy.deploy_seq)
+    ) as moved_after_deploy
+  ) moved
   cross join lateral (
     select exists (
       select 1 from ledger.work_members m

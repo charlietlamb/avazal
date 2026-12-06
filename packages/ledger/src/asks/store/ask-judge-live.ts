@@ -12,8 +12,6 @@ import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
 import { followChannel } from "../../store/tail-follower";
 import { seqWrite } from "../../store/watermark";
-import { verdictOf } from "../ask-batch";
-import { AskConfig } from "../ask-config";
 import { AskJudge } from "../ask-judge";
 import { type Answers, judgeCall } from "../judge/judge-call";
 import {
@@ -22,7 +20,7 @@ import {
   claimAskJobs,
   settleAskJob,
 } from "./ask-jobs-repository";
-import { askTextOf, type Judging, judging, planIn } from "./judge-context";
+import { type Judging, judging } from "./judge-context";
 import { judgeWrite } from "./judge-write";
 
 const CLAIM_BATCH = 25;
@@ -36,52 +34,39 @@ export const AskJudgeLive = Layer.effect(
     const listener = yield* Listener;
     const ask = meteredAsk(yield* Jev, yield* JevMeter);
     const { lease, maxAttempts } = yield* IntakeLimits;
-    const { threadCap } = yield* AskConfig;
 
-    const decide = (job: AskJob, found: Judging) =>
-      Effect.gen(function* () {
-        const plan = yield* storeCall(() =>
-          db.transaction((tx) => planIn(tx, job.orgId, found, verdictOf(true)))
-        );
-        const call = judgeCall(
-          plan,
-          found.cue.event.text ?? "",
-          yield* askTextOf(db, job.orgId, plan)
-        );
-        const answered =
-          Object.keys(call.questions).length === 0
-            ? Effect.succeed(Option.some({ answers: {}, model: "" }))
-            : ask(
-                { account: job.orgId, meter: "asks" },
-                call.questions,
-                call.input
-              ).pipe(
-                Effect.map(({ answers, model }) =>
-                  Option.some({ answers: answers as Answers, model })
-                ),
-                Effect.catchTag("SafeguardReached", () => Effect.succeedNone)
-              );
-        return { plan, found: yield* answered };
-      });
+    const decide = (job: AskJob, found: Judging) => {
+      const call = judgeCall(
+        job.questions ?? [],
+        found.cue.event.text ?? "",
+        found.askText
+      );
+      return Object.keys(call.questions).length === 0
+        ? Effect.succeed(Option.some({ answers: {}, model: "" }))
+        : ask(
+            { account: job.orgId, meter: "asks" },
+            call.questions,
+            call.input
+          ).pipe(
+            Effect.map(({ answers, model }) =>
+              Option.some({ answers: answers as Answers, model })
+            ),
+            Effect.catchTag("SafeguardReached", () => Effect.succeedNone)
+          );
+    };
 
     const handle = (job: AskJob, token: string) =>
       Effect.gen(function* () {
-        const found = yield* judging(db, job, threadCap);
+        const found = yield* judging(db, job);
         if (Option.isNone(found)) {
           return yield* storeCall(() => settleAskJob(db, job, token, null));
         }
-        const { plan, found: answers } = yield* decide(job, found.value);
+        const answers = yield* decide(job, found.value);
         yield* storeCall(() =>
           seqWrite(
             db,
             job.orgId,
-            judgeWrite({
-              job,
-              token,
-              judging: found.value,
-              plan,
-              found: answers,
-            })
+            judgeWrite({ job, token, judging: found.value, found: answers })
           )
         );
       }).pipe(
