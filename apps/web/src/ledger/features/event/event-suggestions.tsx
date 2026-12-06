@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { EventView } from "@/ledger/api/contract/event";
 import { showsSampleData } from "@/ledger/api/ledger";
 import { SuggestedLinks } from "@/ledger/features/suggestions/suggested-links";
+import { eventSuggestionsOptions } from "@/ledger/queries/suggestion-queries";
 
 const threadOf = (event: EventView) => {
   const parent = event.data?.parent;
@@ -9,9 +10,12 @@ const threadOf = (event: EventView) => {
 };
 
 export function EventSuggestions({ event }: { readonly event: EventView }) {
-  return showsSampleData ? null : (
+  if (showsSampleData || !event.suggestions?.length) {
+    return null;
+  }
+  return (
     <Suspense>
-      <SuggestedLinks subject={threadOf(event)} />
+      <SuggestedLinks query={eventSuggestionsOptions(event, threadOf(event))} />
     </Suspense>
   );
 }

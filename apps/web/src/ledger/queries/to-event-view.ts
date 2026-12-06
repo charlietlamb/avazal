@@ -7,6 +7,8 @@ import type {
 import type { WireEvent } from "@/ledger/api/contract/log";
 import type { PersonRef } from "@/ledger/api/contract/person";
 
+const SUGGESTED = "inferred";
+
 const isPrimitive = (value: unknown) =>
   ["string", "number", "boolean"].includes(typeof value);
 
@@ -28,7 +30,12 @@ export const toEventView = (
   actor: event.actor,
   person: event.person === undefined ? undefined : people.get(event.person),
   chain: chains.get(event.subject),
-  refs: event.refs.map(({ rel, to }) => ({ rel, to })),
+  refs: event.refs
+    .filter(({ tier }) => tier !== SUGGESTED)
+    .map(({ rel, to }) => ({ rel, to })),
+  suggestions: event.refs
+    .filter(({ tier }) => tier === SUGGESTED)
+    .map(({ from, rel, to, confidence }) => ({ from, rel, to, confidence })),
   text: event.text,
   url: event.url,
   data: Object.fromEntries(

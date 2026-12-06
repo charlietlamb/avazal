@@ -1,5 +1,6 @@
 import type { EventView } from "@/ledger/api/contract/event";
 import { eventTitle } from "@/ledger/features/event/event-title";
+import { channelOf } from "@/ledger/features/log/event-channel";
 
 export type Lead =
   | "pr-merged"
@@ -57,7 +58,7 @@ const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
     "slack.message.posted": (event) => ({
       verb: "in",
       parts: [
-        chip(`# ${text(event, "channel")}`),
+        chip(`# ${channelOf(event) ?? ""}`),
         { kind: "message", text: event.text ?? "" },
       ],
     }),

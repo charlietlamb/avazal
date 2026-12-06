@@ -1,5 +1,6 @@
 import type { EventView } from "@/ledger/api/contract/event";
 import type { SourceKind } from "@/ledger/api/contract/source";
+import { channelOf } from "@/ledger/features/log/event-channel";
 
 export interface EventDescription {
   readonly chip?: { readonly label: string; readonly pullRequest: boolean };
@@ -38,7 +39,7 @@ export const describeEvent = (event: EventView): EventDescription => {
   if (event.type === SLACK_MESSAGE) {
     return {
       verb: "Posted in",
-      chip: { label: `# ${event.data?.channel}`, pullRequest: false },
+      chip: { label: `# ${channelOf(event) ?? ""}`, pullRequest: false },
       text: event.text,
     };
   }

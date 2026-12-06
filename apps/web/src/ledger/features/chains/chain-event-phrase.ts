@@ -1,6 +1,7 @@
 import type { Chain } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
 import { shortSha } from "@/ledger/features/chains/chain-facts";
+import { channelOf } from "@/ledger/features/log/event-channel";
 
 export type PhraseTone = "muted" | "ink" | "mono";
 
@@ -71,7 +72,7 @@ const PHRASES: Readonly<Record<string, Phrase>> = {
   ],
   "slack.message.posted": (event) => [
     muted(slackVerb(event)),
-    ink(prefixed("# ", event.data?.channel)),
+    ink(prefixed("# ", channelOf(event))),
   ],
   "vercel.deployment.succeeded": (event) => [
     muted("deployed"),
