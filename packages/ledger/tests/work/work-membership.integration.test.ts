@@ -174,7 +174,9 @@ it.live(workLayer)("work membership", (test) => {
       yield* link(org, message(2), pr(1), "discusses", "auto");
       yield* derive(org, 0);
       const view = yield* work(org, pr(1));
-      expect(view.events.map((event) => event.subject)).toContain(message(3));
+      expect(view.events.map((event) => String(event.subject))).toContain(
+        message(3)
+      );
     })
   );
 
