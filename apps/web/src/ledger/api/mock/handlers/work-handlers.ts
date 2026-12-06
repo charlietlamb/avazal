@@ -66,8 +66,17 @@ const askChain = (store: MockStore, ref: string): MockChain | undefined => {
 };
 
 export const workHandlers: WorkHandlers = {
-  "work.list": (store) => ({
-    items: store.chains.map(summaryOf),
+  "work.list": (store, { board, person, from }) => ({
+    items: store.chains
+      .filter(
+        (chain) =>
+          (board === undefined || chain.state === board) &&
+          (person === undefined ||
+            chain.people.some((member) => member.id === person)) &&
+          (from === undefined ||
+            Date.parse(chain.lastEventAt) >= Date.parse(from))
+      )
+      .map(summaryOf),
     nextCursor: null,
   }),
   "work.get": (store, { ref }) => {
