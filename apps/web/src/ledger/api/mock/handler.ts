@@ -1,8 +1,8 @@
 import type { PendingOperations } from "@/ledger/api/contract/pending-operations";
 import type { DashboardOperations } from "@/ledger/api/contract/server-operations";
 import type { Contract } from "@/ledger/api/contract/transport";
-import { LedgerError } from "@/ledger/api/ledger-error";
 import type { MockStore } from "@/ledger/api/mock/store";
+import { ApiError } from "@/lib/network/api";
 
 export type HandlersOf<Operations extends Contract<Operations>> = {
   readonly [Name in keyof Operations]: (
@@ -19,7 +19,10 @@ export const found = <T>(
   id: string
 ): T => {
   if (value === undefined) {
-    throw new LedgerError(operation, `No match for ${id}`, "Check the id.");
+    throw new ApiError(operation, 404, {
+      _tag: "NotFound",
+      message: `No match for ${id}`,
+    });
   }
   return value;
 };

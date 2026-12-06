@@ -1,7 +1,7 @@
 import type { PendingOperations } from "@/ledger/api/contract/pending-operations";
 import type { DashboardOperations } from "@/ledger/api/contract/server-operations";
 import type { Transport } from "@/ledger/api/contract/transport";
-import { LedgerError } from "@/ledger/api/ledger-error";
+import { ApiError } from "@/lib/network/api";
 
 const defaultApiUrl = import.meta.env.PROD ? "/api/ledger" : undefined;
 const apiUrl =
@@ -37,5 +37,5 @@ export const ledger: Server = async (name, input) =>
   (await loadServer())(name, input);
 
 export const sample: Transport<PendingOperations> = apiUrl
-  ? (name) => Promise.reject(new LedgerError(String(name), "Not available yet"))
+  ? (name) => Promise.reject(new ApiError(String(name), 501))
   : async (name, input) => (await loadMock()).mockTransport(name, input);

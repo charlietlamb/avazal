@@ -1,5 +1,6 @@
-import { InboxEmpty } from "@/ledger/features/inbox/inbox-empty";
+import { inboxGlyph } from "@/ledger/components/icon/glyphs/nav-glyphs";
+import { PaneEmpty } from "@/ledger/components/pane-empty/pane-empty";
 
 export function InboxUnavailable() {
-  return <InboxEmpty>This item isn’t available</InboxEmpty>;
+  return <PaneEmpty glyph={inboxGlyph} title="This item isn’t available" />;
 }

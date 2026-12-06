@@ -1,4 +1,5 @@
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 import type {
   ServerInput,
   ServerOutput,
@@ -72,6 +73,7 @@ const chainOf = (id: string | undefined) =>
 export const inboxItemOptions = (ask: string) =>
   queryOptions({
     queryKey: inboxKeys.detail(ask),
+    meta: INLINE_ERRORS,
     queryFn: async () => {
       const [detail, known] = await Promise.all([
         ledger("inbox.get", { ask }),

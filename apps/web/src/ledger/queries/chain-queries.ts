@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import { INLINE_ERRORS } from "@/errors/error-policy";
 import type { ChainState } from "@/ledger/api/contract/chain";
 import { ledger } from "@/ledger/api/ledger";
 import {
@@ -39,6 +40,7 @@ export const chainsOptions = (filter: ChainsFilter = {}) =>
 export const chainOptions = (id: string) =>
   queryOptions({
     queryKey: chainKeys.detail(id),
+    meta: INLINE_ERRORS,
     queryFn: async () => {
       const [work, members] = await Promise.all([
         ledger("work.get", { ref: refOf(id), format: "detailed" }),
