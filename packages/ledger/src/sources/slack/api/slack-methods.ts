@@ -173,7 +173,9 @@ const SlackUser = Schema.Struct({
   user: Schema.Struct({
     name: nullable(Schema.String),
     real_name: nullable(Schema.String),
+    is_email_confirmed: flag,
     profile: Schema.Struct({
+      email: nullable(Schema.String),
       display_name: nullable(Schema.String),
       real_name: nullable(Schema.String),
       image_72: nullable(Schema.String),
@@ -198,5 +200,6 @@ export const usersInfo = (
         found.name
       ),
       image: found.profile.image_72,
+      email: found.is_email_confirmed ? found.profile.email : undefined,
     }))
   );
