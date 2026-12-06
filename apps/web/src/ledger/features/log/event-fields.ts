@@ -1,5 +1,6 @@
 import type { EventView } from "@/ledger/api/contract/event";
 import { shortSha } from "@/ledger/features/chains/chain-facts";
+import { channelOf } from "@/ledger/features/log/event-channel";
 import { capitalize } from "@/ledger/lib/capitalize";
 
 export interface EventField {
@@ -40,7 +41,7 @@ const BUILDERS: readonly ((event: EventView) => EventField | undefined)[] = [
     ),
   (event) => field("Project", "text", data(event, "project")),
   (event) => field("Target", "text", data(event, "target")),
-  (event) => field("Channel", "text", data(event, "channel")),
+  (event) => field("Channel", "text", channelOf(event)),
   (event) => field("State", "text", data(event, "state")),
 ];
 
