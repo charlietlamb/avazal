@@ -1,4 +1,3 @@
-import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import type { ChainState } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
@@ -30,10 +29,7 @@ export function TimelineLine({
   return (
     <li className="flex">
       <time
-        className={cn(
-          "w-21 shrink-0 pt-2.5 font-mono text-xs/4 max-sm:hidden",
-          terminal ? "text-ink-muted" : "text-ink-faint"
-        )}
+        className="w-21 shrink-0 pt-2.5 text-ink-subtle text-xs/4 tabular-nums max-sm:hidden"
         dateTime={event.occurredAt}
         title={dayAndTime(event.occurredAt)}
       >

@@ -38,7 +38,7 @@ export function ChainSidebar({ chain }: { readonly chain: Chain }) {
         </ChainProperty>
       )}
       {links.length > 0 && (
-        <AsideSection className="pt-5" label="Linked">
+        <AsideSection className="pt-5" count={links.length} label="Linked">
           {links.map((link) => (
             <ChainLinkRow key={link.id} link={link} />
           ))}

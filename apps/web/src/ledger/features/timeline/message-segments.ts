@@ -3,22 +3,56 @@ export interface MessageSegment {
   readonly text: string;
 }
 
-const MENTION =
-  /<@([UW][A-Z0-9]+)(?:\|([^>]+))?>|(?<=^|\s)@[\p{L}\d][\p{L}\d._-]*/gu;
+const MARKUP =
+  /<@([UW][A-Z0-9]+)(?:\|([^>]+))?>|<!(here|channel|everyone)(?:\|[^>]*)?>|<#C[A-Z0-9]+\|([^>]+)>|<((?:https?|mailto):[^|>]+)(?:\|([^>]+))?>|(?<=^|\s)@[\p{L}\d](?:[\p{L}\d._-]*[\p{L}\d])?/gu;
 
-const plain = (text: string): MessageSegment[] =>
-  text === "" ? [] : [{ mention: false, text }];
+const segmentOf = ([
+  whole,
+  user,
+  label,
+  broadcast,
+  channel,
+  url,
+  title,
+]: RegExpMatchArray): MessageSegment => {
+  if (user !== undefined) {
+    return { mention: true, text: `@${label ?? user}` };
+  }
+  if (broadcast !== undefined) {
+    return { mention: true, text: `@${broadcast}` };
+  }
+  if (channel !== undefined) {
+    return { mention: false, text: `#${channel}` };
+  }
+  if (url !== undefined) {
+    return { mention: false, text: title ?? url };
+  }
+  return { mention: true, text: whole };
+};
+
+const join = (segments: MessageSegment[], next: MessageSegment) => {
+  const previous = segments.at(-1);
+  if (next.text === "") {
+    return segments;
+  }
+  if (previous !== undefined && !(previous.mention || next.mention)) {
+    return [
+      ...segments.slice(0, -1),
+      { mention: false, text: previous.text + next.text },
+    ];
+  }
+  return [...segments, next];
+};
 
 export const messageSegments = (text: string): MessageSegment[] => {
-  const segments: MessageSegment[] = [];
+  let segments: MessageSegment[] = [];
   let from = 0;
-  for (const match of text.matchAll(MENTION)) {
-    const [whole, id, label] = match;
-    segments.push(...plain(text.slice(from, match.index)), {
-      mention: true,
-      text: id === undefined ? whole : `@${label ?? id}`,
-    });
-    from = match.index + whole.length;
+  for (const match of text.matchAll(MARKUP)) {
+    segments = join(
+      join(segments, { mention: false, text: text.slice(from, match.index) }),
+      segmentOf(match)
+    );
+    from = match.index + match[0].length;
   }
-  return [...segments, ...plain(text.slice(from))];
+  return join(segments, { mention: false, text: text.slice(from) });
 };

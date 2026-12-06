@@ -23,6 +23,25 @@ test("an email address is not a mention", () => {
   ]);
 });
 
+test("a written mention leaves the sentence's punctuation outside", () => {
+  expect(messageSegments("thanks @charlie.")).toEqual([
+    { mention: false, text: "thanks " },
+    { mention: true, text: "@charlie" },
+    { mention: false, text: "." },
+  ]);
+});
+
+test("Slack broadcasts are mentions, links and channels read as text", () => {
+  expect(
+    messageSegments(
+      "<!here> see <#C01SUP|support> and <https://acme.com/x|the doc>"
+    )
+  ).toEqual([
+    { mention: true, text: "@here" },
+    { mention: false, text: " see #support and the doc" },
+  ]);
+});
+
 test("text without mentions stays one segment", () => {
   expect(messageSegments("picking it up")).toEqual([
     { mention: false, text: "picking it up" },

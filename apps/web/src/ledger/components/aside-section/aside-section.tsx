@@ -14,10 +14,10 @@ export function AsideSection({
 }) {
   return (
     <section className={cn("flex flex-col", className)}>
-      <h3 className="flex h-7 items-center gap-1.5 text-ink-faint text-label/4.5">
-        <span className="grow basis-0">{label}</span>
+      <h3 className="flex h-7 shrink-0 items-center gap-1.5 text-label/4.5">
+        <span className="text-ink-faint">{label}</span>
         {count === undefined ? null : (
-          <span className="shrink-0 text-xs/4">{count}</span>
+          <span className="text-ink-subtle tabular-nums">{count}</span>
         )}
       </h3>
       {children}
