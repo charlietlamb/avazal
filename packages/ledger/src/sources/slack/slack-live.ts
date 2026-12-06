@@ -1,4 +1,5 @@
 import { Effect, Layer } from "effect";
+import { SlackPeopleLive } from "./api/slack-people";
 import { BackfillRunner, BackfillRunnerLive } from "./backfill/backfill-runner";
 import { SlackDoorLive } from "./door/slack-door";
 import { SlackOAuthLive } from "./install/slack-oauth";
@@ -34,6 +35,7 @@ export const SlackLive = Layer.mergeAll(
   Layer.provideMerge(SlackTargetsLive),
   Layer.provideMerge(SlackLifecycleLive),
   Layer.provideMerge(ChannelCheckLive),
+  Layer.provideMerge(SlackPeopleLive),
   Layer.provideMerge(SlackStoresLive)
 );
 

@@ -11,6 +11,7 @@ import type { RawDelivery } from "../../../intake/schemes/scheme";
 import { IntakeStore } from "../../../intake/store/intake-store";
 import type { StoreUnavailable } from "../../../schema/errors";
 import { SourceId } from "../../../schema/ids";
+import { SlackPeople } from "../api/slack-people";
 import {
   decodeSlackEvent,
   type EventCallback,
@@ -19,6 +20,7 @@ import {
 } from "../events/slack-events";
 import { type ChannelRecord, StoredSlackJson } from "../events/stored-slack";
 import { SlackLifecycle } from "../lifecycle/slack-lifecycle";
+import { authorsOf } from "../mapping/message-mapping";
 import { SlackApp } from "../slack-app";
 import type { InstallRoute } from "../store/install-repository";
 import { SlackChannels } from "../store/slack-channels";
@@ -66,6 +68,7 @@ export const SlackDoorLive = Layer.effect(
     const installs = yield* SlackInstalls;
     const channels = yield* SlackChannels;
     const lifecycle = yield* SlackLifecycle;
+    const people = yield* SlackPeople;
     const store = yield* IntakeStore;
     const rate = yield* IntakeRate;
     const guard = yield* makeDeliveryGuard;
@@ -184,6 +187,13 @@ export const SlackDoorLive = Layer.effect(
         if (plan.messageKeys === undefined || plan.channel === undefined) {
           return "handled" as const;
         }
+        const named = yield* people.named(
+          route.org_id,
+          route.source_id,
+          event.type === "message"
+            ? [...authorsOf(event), ...authorsOf(event.message)]
+            : []
+        );
         const result = yield* store.store(route.org_id, {
           sourceId: SourceId.make(route.source_id),
           deliveryKey: `event:${callback.event_id}`,
@@ -194,6 +204,7 @@ export const SlackDoorLive = Layer.effect(
             body: encodeStored({
               kind: "event",
               channel: record,
+              people: named,
               eventId: callback.event_id,
               eventTime: callback.event_time,
               event: callback.event,

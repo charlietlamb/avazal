@@ -8,9 +8,20 @@ export const ChannelRecord = Schema.Struct({
 });
 export type ChannelRecord = typeof ChannelRecord.Type;
 
+export const SlackPerson = Schema.Struct({
+  name: Schema.String,
+  image: Schema.optional(Schema.String),
+});
+export type SlackPerson = typeof SlackPerson.Type;
+
+const People = Schema.optional(
+  Schema.Record({ key: Schema.String, value: SlackPerson })
+);
+
 const StoredEvent = Schema.Struct({
   kind: Schema.Literal("event"),
   channel: ChannelRecord,
+  people: People,
   eventId: Schema.String,
   eventTime: Schema.Number,
   event: Schema.Unknown,
@@ -19,6 +30,7 @@ const StoredEvent = Schema.Struct({
 const StoredPage = Schema.Struct({
   kind: Schema.Literal("page"),
   channel: ChannelRecord,
+  people: People,
   messages: Schema.Array(Schema.Unknown),
 });
 

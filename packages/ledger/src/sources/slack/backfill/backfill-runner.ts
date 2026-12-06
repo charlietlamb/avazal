@@ -18,9 +18,11 @@ import {
   conversationsHistory,
   conversationsReplies,
 } from "../api/slack-methods";
+import { SlackPeople } from "../api/slack-people";
+import { MessageCore } from "../events/slack-events";
 import { type ChannelRecord, StoredSlackJson } from "../events/stored-slack";
 import { SlackLifecycle } from "../lifecycle/slack-lifecycle";
-import { messageKey } from "../mapping/message-mapping";
+import { authorsOf, messageKey } from "../mapping/message-mapping";
 import type { BackfillRow } from "../store/backfill-repository";
 import { SlackChannels } from "../store/slack-channels";
 import { SlackInstalls } from "../store/slack-installs";
@@ -51,6 +53,13 @@ const threadParents = (messages: readonly unknown[]) =>
     })
   );
 
+const decodeCore = Schema.decodeUnknownOption(MessageCore);
+
+const pageAuthors = (messages: readonly unknown[]) =>
+  messages.flatMap((message) =>
+    authorsOf(Option.getOrUndefined(decodeCore(message)))
+  );
+
 const keyOf = (channel: string, message: unknown) =>
   Option.map(decodeStamped(message), (found) => messageKey(channel, found.ts));
 
@@ -74,6 +83,7 @@ export const BackfillRunnerLive = Layer.effect(
     const store = yield* SlackTargetsStore;
     const intake = yield* IntakeStore;
     const lifecycle = yield* SlackLifecycle;
+    const people = yield* SlackPeople;
     const withApi = Effect.provideService(SlackApi, api);
 
     const storePage = (
@@ -96,6 +106,11 @@ export const BackfillRunnerLive = Layer.effect(
         if (kept.length === 0) {
           return "empty" as const;
         }
+        const named = yield* people.named(
+          row.org_id,
+          row.source_id,
+          pageAuthors(kept)
+        );
         return yield* intake.store(row.org_id, {
           sourceId: SourceId.make(row.source_id),
           batchId: row.batch_id,
@@ -110,6 +125,7 @@ export const BackfillRunnerLive = Layer.effect(
             body: encodeStored({
               kind: "page",
               channel: record,
+              people: named,
               messages: kept,
             }),
           },

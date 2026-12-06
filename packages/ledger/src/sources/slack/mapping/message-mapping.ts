@@ -1,5 +1,5 @@
 import type { MessageCore } from "../events/slack-events";
-import type { ChannelRecord } from "../events/stored-slack";
+import type { ChannelRecord, SlackPerson } from "../events/stored-slack";
 import { compact, provenanceOf } from "./provenance";
 import { attachmentsOf, filesOf, linksOf, mentionsOf } from "./text-signals";
 
@@ -26,6 +26,18 @@ const actorOf = (channel: ChannelRecord, message: MessageCore) => {
     ? undefined
     : `slack:bot:${channel.teamId}:${message.bot_id}`;
 };
+
+export type People = Readonly<Record<string, SlackPerson>>;
+
+const personFields = (people: People, user: string | undefined) => {
+  const person = user === undefined ? undefined : people[user];
+  return { actorName: person?.name, actorImage: person?.image };
+};
+
+export const authorsOf = (message: MessageCore | undefined) =>
+  [message?.user, message?.edited?.user].filter(
+    (user): user is string => user !== undefined
+  );
 
 const authoredFields = (message: MessageCore) => {
   const text = message.text ?? "";
@@ -100,8 +112,17 @@ const base = (
 const where = (channel: ChannelRecord) =>
   channel.name === "" ? channel.id : `#${channel.name}`;
 
-export const postOf = (channel: ChannelRecord, message: MessageCore) => {
-  const mapped = base(channel, message, message.ts, {});
+export const postOf = (
+  channel: ChannelRecord,
+  message: MessageCore,
+  people: People = {}
+) => {
+  const mapped = base(
+    channel,
+    message,
+    message.ts,
+    personFields(people, message.user)
+  );
   return {
     ...mapped,
     slot: `message:${message.ts}`,
@@ -124,7 +145,8 @@ const fingerprint = (message: MessageCore | undefined) =>
 export const editOf = (
   channel: ChannelRecord,
   message: MessageCore,
-  previous: MessageCore | undefined
+  previous: MessageCore | undefined,
+  people: People = {}
 ) => {
   const editedTs = message.edited?.ts;
   if (
@@ -137,6 +159,7 @@ export const editOf = (
     editedTs,
     editor: message.edited?.user,
     previousTs: previous?.edited?.ts,
+    ...personFields(people, message.edited?.user ?? message.user),
   });
   return {
     ...mapped,

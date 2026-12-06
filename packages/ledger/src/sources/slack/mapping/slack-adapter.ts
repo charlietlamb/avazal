@@ -12,7 +12,7 @@ import {
   type SlackEvent,
 } from "../events/slack-events";
 import { type ChannelRecord, StoredSlack } from "../events/stored-slack";
-import { editOf, postOf } from "./message-mapping";
+import { editOf, type People, postOf } from "./message-mapping";
 
 const POSTED_SUBTYPES = new Set([
   undefined,
@@ -31,7 +31,7 @@ const decodeOutputs = Schema.decodeUnknown(MappedEvents);
 
 const failed = (reason: string) => new MappingFailed({ reason });
 
-const ofEvent = (channel: ChannelRecord, event: SlackEvent) => {
+const ofEvent = (channel: ChannelRecord, event: SlackEvent, people: People) => {
   if (event.type !== "message") {
     return [];
   }
@@ -39,18 +39,22 @@ const ofEvent = (channel: ChannelRecord, event: SlackEvent) => {
     const edited =
       event.message === undefined || event.message.subtype === "tombstone"
         ? undefined
-        : editOf(channel, event.message, event.previous_message);
+        : editOf(channel, event.message, event.previous_message, people);
     return edited === undefined ? [] : [edited];
   }
-  return isPosted(event.subtype) ? [postOf(channel, event)] : [];
+  return isPosted(event.subtype) ? [postOf(channel, event, people)] : [];
 };
 
-const ofPage = (channel: ChannelRecord, messages: readonly unknown[]) =>
+const ofPage = (
+  channel: ChannelRecord,
+  messages: readonly unknown[],
+  people: People
+) =>
   messages.flatMap((raw) =>
     Option.match(decodeCore(raw), {
       onNone: () => [],
       onSome: (message) =>
-        isPosted(message.subtype) ? [postOf(channel, message)] : [],
+        isPosted(message.subtype) ? [postOf(channel, message, people)] : [],
     })
   );
 
@@ -68,10 +72,11 @@ export const slackAdapter: SourceAdapterShape = {
       const { right } = stored;
       const outputs =
         right.kind === "page"
-          ? ofPage(right.channel, right.messages)
+          ? ofPage(right.channel, right.messages, right.people ?? {})
           : Option.match(decodeSlackEvent(right.event), {
               onNone: () => [],
-              onSome: (event) => ofEvent(right.channel, event),
+              onSome: (event) =>
+                ofEvent(right.channel, event, right.people ?? {}),
             });
       return yield* decodeOutputs(outputs).pipe(
         Effect.mapError(() => failed("A mapped Slack event is not valid")),
