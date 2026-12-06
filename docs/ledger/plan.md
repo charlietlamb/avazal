@@ -877,6 +877,7 @@ Every PR runs the four checks. A PR that touches UI adds light and dark screensh
 | 9 | Ledger deploy, observability and load test | 3 | 4 to 8 |
 | 10 | Launch | 3 to 9 (5b may stay off) | — |
 | 11 | Workspace triggers move to the ledger and their Workspace code is deleted, plus the Linear preset | 10 | — |
+| 12 | Inbox: asks, items derived per person, reply and Tell ([inbox plan](inbox.md)) | 4, 4b, 5, 8 | 6, 7, 9 |
 
 ### Phase 0: two-issuer OAuth spike
 
