@@ -55,6 +55,12 @@ stack_ledger_env() {
   export LEDGER_API_ORIGIN="http://ledger.localhost:$SERVER_PORT"
   export LEDGER_DATABASE_URL="$DATABASE_URL" LEDGER_CURSOR_KEY=e2e-ledger-cursor-key
   export LEDGER_BETTER_AUTH_URL="$BETTER_AUTH_URL" LEDGER_AUTH_TRUSTED_ORIGINS="$AUTH_TRUSTED_ORIGINS"
+  export LEDGER_SITE_ORIGIN="$E2E_WEB_URL" LEDGER_TYPESAFE_API_URL="$TYPESAFE_API_URL"
+  export LEDGER_LINEAR_CLIENT_ID=e2e-linear LEDGER_LINEAR_CLIENT_SECRET=e2e-linear-secret
+  export LEDGER_LINEAR_WEBHOOK_SECRET=e2e-linear-webhook-secret
+  if [ "${E2E_LEDGER_LIVE:-}" = 1 ]; then
+    export VITE_LEDGER_API_URL=/api/ledger
+  fi
 }
 
 wait_ledger_api() {
@@ -71,6 +77,8 @@ stack_slack_env() {
   export SLACK_AUTHORIZATION_URL="$slack/oauth/v2/authorize"
   export SLACK_OPENID_DISCOVERY_URL="$slack/.well-known/openid-configuration"
   export E2E_SLACK_CONTROL_URL="http://127.0.0.1:$SLACK_CONTROL_PORT"
+  export LEDGER_SLACK_CLIENT_ID="$SLACK_CLIENT_ID" LEDGER_SLACK_CLIENT_SECRET="$SLACK_CLIENT_SECRET"
+  export LEDGER_SLACK_SIGNING_SECRET="$SLACK_SIGNING_SECRET" LEDGER_SLACK_API_URL="$SLACK_API_URL"
 }
 
 stack_github_env() {
@@ -83,6 +91,10 @@ stack_github_env() {
   export GITHUB_WEBHOOK_SECRET=e2e-github-webhook-secret
   GITHUB_APP_PRIVATE_KEY="$(cat "$key")"
   export GITHUB_APP_PRIVATE_KEY
+  export LEDGER_GITHUB_CLIENT_ID=e2e-ledger-github LEDGER_GITHUB_CLIENT_SECRET=e2e-ledger-github-secret
+  export LEDGER_GITHUB_API_ORIGIN="$GITHUB_API_ORIGIN" LEDGER_GITHUB_APP_ID="$GITHUB_APP_ID"
+  export LEDGER_GITHUB_APP_SLUG="$GITHUB_APP_SLUG" LEDGER_GITHUB_APP_PRIVATE_KEY="$GITHUB_APP_PRIVATE_KEY"
+  export LEDGER_GITHUB_WEBHOOK_SECRET="$GITHUB_WEBHOOK_SECRET"
 }
 
 start_github_fake() {

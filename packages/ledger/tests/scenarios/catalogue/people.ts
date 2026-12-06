@@ -1,6 +1,5 @@
 import { Effect } from "effect";
 import { mention, say } from "../harness/slack-steps";
-import { confirm } from "../harness/synthetic-org";
 import { GLOBEX_CHAIN, globexParked, globexShipped } from "../stories/globex";
 import {
   halcyonAsked,
@@ -31,7 +30,7 @@ export const people: readonly Scenario[] = [
       charlie: {
         needsYou: [
           { root: roots.pull, shownAs: "decide" },
-          { root: roots.globex, shownAs: "tell", news: "live" },
+          { root: roots.globex, shownAs: "tell", cause: "finished live" },
           { root: roots.northwind, shownAs: "reply" },
           { root: roots.halcyon, shownAs: "reply" },
         ],
@@ -81,7 +80,7 @@ export const people: readonly Scenario[] = [
     name: "identity: a Slack account confirmed later lights up its asks",
     org: { unconfirmed: ["charlie"] },
     story: halcyonAsk,
-    after: (org) => confirm(org, ["charlie"]),
+    after: (org) => org.transport.confirm(["charlie"]),
     sees: ({ ask }) => ({
       charlie: { needsYou: [{ root: ask, shownAs: "reply" }] },
     }),

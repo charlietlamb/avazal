@@ -1,6 +1,3 @@
-import { Effect } from "effect";
-import { Door } from "../../../src/intake/door";
-import { signedGithub } from "../../support/test-github";
 import type { Pull, Who } from "../org/cast";
 import {
   deploymentStatus,
@@ -8,18 +5,13 @@ import {
   pullAction,
   reviewSubmitted,
 } from "../org/github-events";
-import { arrive } from "./settle";
 import type { Org } from "./synthetic-org";
 import { isoAt, type When } from "./timeline";
 
 const receive = (org: Org, event: string, body: unknown) => {
   org.tick.value += 1;
   const guid = `0f1e2d3c-0000-4000-8000-${String(org.tick.value).padStart(12, "0")}`;
-  return arrive(
-    Effect.flatMap(Door, (door) =>
-      door.receive(org.github, signedGithub(event, body, guid))
-    )
-  );
+  return org.transport.github(event, body, guid);
 };
 
 const factsOf = (org: Org, pull: Pull) => {

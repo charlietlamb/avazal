@@ -1,10 +1,7 @@
-import type { Effect, Layer } from "effect";
+import type { Effect } from "effect";
 import type { ShownAs } from "../../../src/schema/inbox";
-import type { scenarioLayer } from "../harness/scenario-layer";
 import type { Org, OrgOptions } from "../harness/synthetic-org";
 import type { Who } from "../org/cast";
-
-type ScenarioServices = Layer.Layer.Success<typeof scenarioLayer>;
 
 export type Roots = Readonly<Record<string, string>>;
 
@@ -38,7 +35,7 @@ interface ChainWaiting {
   readonly rows: readonly { readonly addressee: Who; readonly root: string }[];
 }
 
-export type Step<A> = Effect.Effect<A, never, ScenarioServices>;
+export type Step<A> = Effect.Effect<A>;
 
 export interface ScenarioOf<R extends Roots> {
   readonly after?: (org: Org, roots: R) => Step<unknown>;

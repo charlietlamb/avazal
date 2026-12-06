@@ -10,6 +10,13 @@ export const optionalRedacted = (name: string) =>
     Config.map(Option.filter((value) => filled(Redacted.value(value))))
   );
 
+export const slackApiUrl = Config.string("SLACK_API_URL").pipe(
+  Config.withDefault("https://slack.com/api")
+);
+
+const isLoopback = (hostname: string) =>
+  hostname === "127.0.0.1" || hostname.endsWith(".localhost");
+
 const isOriginOf = (value: string, production: string) => {
   if (!URL.canParse(value)) {
     return false;
@@ -18,7 +25,7 @@ const isOriginOf = (value: string, production: string) => {
   return (
     value === url.origin &&
     (value === production ||
-      (url.protocol === "http:" && url.hostname === "127.0.0.1"))
+      (url.protocol === "http:" && isLoopback(url.hostname)))
   );
 };
 

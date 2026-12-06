@@ -1,4 +1,4 @@
-import { slackApiUrl } from "@avazal/slack/config";
+import { slackApiUrl } from "@avazal/config";
 import { SlackConversation } from "@avazal/slack/schemas/conversation";
 import { Data, Duration, Effect, Redacted, Schedule, Schema } from "effect";
 

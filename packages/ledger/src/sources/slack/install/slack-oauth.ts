@@ -1,3 +1,4 @@
+import { slackApiUrl } from "@avazal/config";
 import { HttpApiSchema } from "@effect/platform";
 import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
 import { LedgerDatabase } from "../../../db/ledger-database";
@@ -13,7 +14,7 @@ import type { InstallRow } from "../store/install-repository";
 import { type InstallInput, SlackInstalls } from "../store/slack-installs";
 import { assertSlackInstaller } from "./slack-identity";
 
-const AUTHORIZE_URL = "https://slack.com/oauth/v2/authorize";
+const AUTHORIZE_PATH = "/oauth/v2/authorize";
 
 export class StateRejected extends Schema.TaggedError<StateRejected>()(
   "StateRejected",
@@ -64,6 +65,7 @@ export const SlackOAuthLive = Layer.effect(
     const installs = yield* SlackInstalls;
     const store = yield* IntakeStore;
     const db = yield* LedgerDatabase;
+    const authorizeUrl = new URL(AUTHORIZE_PATH, yield* slackApiUrl).href;
 
     const place = (
       orgId: string,
@@ -99,7 +101,7 @@ export const SlackOAuthLive = Layer.effect(
       start: (orgId, adminId) =>
         installs.issueState(orgId, adminId).pipe(
           Effect.map((state) => {
-            const url = new URL(AUTHORIZE_URL);
+            const url = new URL(authorizeUrl);
             url.searchParams.set("client_id", app.clientId);
             url.searchParams.set("scope", BOT_SCOPES.join(","));
             url.searchParams.set("redirect_uri", app.redirectUri);

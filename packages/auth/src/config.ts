@@ -2,12 +2,15 @@ import {
   type AccountsConfigShape,
   accountsConfig,
 } from "@avazal/accounts/accounts-config";
-import { optionalRedacted, optionalString } from "@avazal/config";
+import {
+  optionalRedacted,
+  optionalString,
+  slackApiUrl,
+} from "@avazal/config";
 import {
   type PublicOrigins,
   PublicOriginsConfig,
 } from "@avazal/schema/public/origins";
-import { slackApiUrl } from "@avazal/slack/config";
 import { Config, Context, Layer, Option, type Redacted } from "effect";
 import { SLACK_OPENID_DISCOVERY_URL } from "./connections/slack-signin-claims";
 

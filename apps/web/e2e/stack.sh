@@ -81,7 +81,7 @@ fi
 
 if [ -n "$GITHUB_PORT" ]; then
   stack_github_env "$WORK"
-  psql "$DB_URL" -v ON_ERROR_STOP=1 -qc "INSERT INTO github_installation (id, organization_id, github_owner_id, repository_ids, bound_at) SELECT '42', id, '1', '[\"77\"]'::jsonb, now() FROM organization WHERE slug = 'avazal-test' ON CONFLICT (id) DO NOTHING;"
+  psql "$DB_URL" -v ON_ERROR_STOP=1 -qc "INSERT INTO github_installation (id, organization_id, repository_ids) SELECT '42', id, '[\"77\"]'::jsonb FROM organization WHERE slug = 'avazal-test' ON CONFLICT (id) DO NOTHING;"
   psql "$DB_URL" -v ON_ERROR_STOP=1 -qc "UPDATE organization SET automatic_work_completion = true WHERE slug = 'avazal-test';"
   start_github_fake "$WORK"
   PIDS+=($!)

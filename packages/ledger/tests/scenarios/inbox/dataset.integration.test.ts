@@ -5,8 +5,8 @@ import { catalogue } from "../catalogue/catalogue";
 import { play } from "../harness/play";
 import { chainOf, eventsOf, failedDeliveries, itemsOf } from "../harness/reads";
 import { scenarioLayer } from "../harness/scenario-layer";
-import { settle } from "../harness/settle";
-import { actorOf, syntheticOrg } from "../harness/synthetic-org";
+import { actorOf } from "../harness/actors";
+import { syntheticOrg } from "../harness/synthetic-org";
 import { globex } from "../stories/globex";
 
 const DEPLOYMENT = /^github:avazal\/core\/deployments\//;
@@ -18,7 +18,7 @@ it.live(scenarioLayer)("synthetic org", (test) => {
       Effect.gen(function* () {
         const org = yield* syntheticOrg("dataset");
         const story = yield* globex(org);
-        yield* settle(org);
+        yield* org.transport.settle;
         expect(yield* failedDeliveries(org)).toEqual([]);
         expect(yield* eventsOf(org)).toEqual([
           {
@@ -81,7 +81,7 @@ it.live(scenarioLayer)("synthetic org", (test) => {
       Effect.gen(function* () {
         const org = yield* syntheticOrg("chain");
         const story = yield* globex(org);
-        yield* settle(org);
+        yield* org.transport.settle;
         expect(yield* chainOf(org, "linear:ENG-409")).toEqual([
           "github:avazal/core/pull/1187",
           "linear:ENG-409",
