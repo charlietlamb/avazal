@@ -1,12 +1,17 @@
 import { DateTime, Effect, Schema } from "effect";
 import type { WorkHeadline } from "../schema/work";
-import { type WorkListQuery, WorkSummary } from "../schema/work-list";
+import {
+  type WorkListQuery,
+  type WorkStatus,
+  WorkSummary,
+} from "../schema/work-list";
 import type { Position } from "./cursor";
 import type { LedgerDb } from "./ledger-db";
 import { headlineOf } from "./work-headline";
 import { type ListRow, workListRows } from "./work-list-repository";
 import { memberSummaries } from "./work-member-summary-repository";
 import { itemOf } from "./work-row";
+import { statusOf } from "./work-status";
 
 const SCAN_ROWS = 100;
 const MAX_SCANS = 5;
@@ -17,6 +22,7 @@ interface Candidate {
   readonly headline: WorkHeadline;
   readonly position: Position;
   readonly row: ListRow;
+  readonly status: WorkStatus["Encoded"] | undefined;
 }
 
 interface Scan {
@@ -28,10 +34,11 @@ interface Scan {
 
 const candidateOf = (orgId: string, row: ListRow) =>
   Effect.map(
-    headlineOf(orgId, row),
-    (headline): Candidate => ({
+    Effect.all([headlineOf(orgId, row), statusOf(orgId, row)]),
+    ([headline, status]): Candidate => ({
       row,
       headline,
+      status,
       position: { micros: row.last_micros, id: row.id },
     })
   );
@@ -92,13 +99,16 @@ export const makeWorkList =
           found.kept.map(({ row }) => row.id)
         )).map((summary) => [summary.id, summary])
       );
-      const items = yield* Effect.forEach(found.kept, ({ row, headline }) =>
-        decodeSummary({
-          item: itemOf(row),
-          ...headline,
-          kinds: summaries.get(row.id)?.kinds ?? [],
-          people: summaries.get(row.id)?.people ?? [],
-        }).pipe(Effect.orDie)
+      const items = yield* Effect.forEach(
+        found.kept,
+        ({ row, headline, status }) =>
+          decodeSummary({
+            item: itemOf(row),
+            ...headline,
+            ...(status === undefined ? {} : { status }),
+            kinds: summaries.get(row.id)?.kinds ?? [],
+            people: summaries.get(row.id)?.people ?? [],
+          }).pipe(Effect.orDie)
       );
       return { items, next: found.position };
     });

@@ -14,9 +14,18 @@ export const WorkListQuery = Schema.Struct({
 });
 export type WorkListQuery = typeof WorkListQuery.Type;
 
+export const WorkStatus = Schema.Struct({
+  type: Text(100),
+  title: Text(300),
+  at: Schema.DateTimeUtc,
+  detail: Schema.optional(Text(200)),
+});
+export type WorkStatus = typeof WorkStatus;
+
 export const WorkSummary = Schema.Struct({
   item: WorkItem,
   ...WorkHeadline.fields,
+  status: Schema.optional(WorkStatus),
   kinds: Schema.Array(Text(100)).pipe(Schema.maxItems(8)),
   people: Schema.Array(PersonId).pipe(Schema.maxItems(8)),
 });
