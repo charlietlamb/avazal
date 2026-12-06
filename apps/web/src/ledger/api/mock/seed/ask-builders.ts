@@ -16,7 +16,7 @@ export const askId = (slug: string) => `ask_${slug.padEnd(26, "0")}`;
 
 export const actorOf = (person: PersonRef | undefined): AskItem["asker"] =>
   person === undefined
-    ? { actor: "slack:user:T01:Ines" }
+    ? { actor: "slack:user:T01:U07INES2KQ", name: "Ines Moreau" }
     : { actor: `slack:user:T01:${person.id}`, person: person.id };
 
 export const chain = (key: string, title: string) => ({

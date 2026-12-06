@@ -100,6 +100,28 @@ it.live(inboxLayer)("chain waiting rows", (test) => {
     })
   );
 
+  test.effect("an unlinked addressee is named by their own messages", () =>
+    Effect.gen(function* () {
+      const org = "org_waiting_named";
+      yield* join(org, CHARLIE);
+      yield* stamp(org, pr(1), { state: "open" });
+      yield* derive(org, 0);
+      yield* post(org, message(2), MAYA, { name: "Maya Patel" });
+      const event = yield* post(org, message(1), CHARLIE);
+      yield* ask(org, {
+        id: askId(1),
+        root: pr(1),
+        event,
+        asker: CHARLIE,
+        addressee: MAYA,
+      });
+      const view = yield* work(org, pr(1));
+      expect(
+        view.waiting.map(({ addressee }) => [addressee.actor, addressee.name])
+      ).toEqual([[MAYA, "Maya Patel"]]);
+    })
+  );
+
   test.effect("a withdrawn ask leaves the rows", () =>
     Effect.gen(function* () {
       const org = "org_waiting_done";

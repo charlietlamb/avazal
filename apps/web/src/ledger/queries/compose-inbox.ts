@@ -22,11 +22,19 @@ const nameOf = (actor: string) => actor.split(":").at(-1) ?? actor;
 
 export const personOf = (
   people: People,
-  { actor, person }: { readonly actor: string; readonly person?: string }
+  {
+    actor,
+    person,
+    name,
+  }: {
+    readonly actor: string;
+    readonly person?: string;
+    readonly name?: string;
+  }
 ): ActorPerson =>
   (person === undefined ? undefined : people.get(person)) ?? {
     id: actor,
-    name: nameOf(actor),
+    name: name ?? nameOf(actor),
   };
 
 export const causeEvent = ({ cause }: InboxItem) =>

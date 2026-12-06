@@ -36,6 +36,7 @@ export type Exit = typeof Exit.Type;
 export const AskActor = Schema.Struct({
   actor: ActorKey,
   person: Schema.optional(PersonId),
+  name: Schema.optional(Text(300)),
 });
 export type AskActor = typeof AskActor.Type;
 
