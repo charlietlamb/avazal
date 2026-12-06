@@ -1,0 +1,97 @@
+import { Option } from "effect";
+import type { AskKind, Resolution } from "../../schema/inbox";
+import type { JsonPath } from "../../sources/generic/mapping";
+import { addresseesOf, type CueEvent } from "./addressees";
+import { Addressing, type Judged, NO_JUDGE } from "./ask-cue";
+
+type Resolver = "addressee" | "teammate" | "asker";
+
+export interface ResolveCue {
+  readonly about?: Addressing;
+  readonly askKind: AskKind;
+  readonly by: Resolver | "anyone";
+  readonly judge: Judged<"required", "answers" | "withdraws">;
+  readonly resolvedAs: Resolution;
+  readonly types: readonly string[];
+}
+
+export interface AskParties {
+  readonly addressee: string;
+  readonly asker: string;
+  readonly kind: AskKind;
+}
+
+const POSTED = ["slack.message.posted"];
+
+export const RESOLVE_CUES: readonly ResolveCue[] = [
+  {
+    askKind: "reply",
+    types: POSTED,
+    by: "addressee",
+    judge: NO_JUDGE,
+    resolvedAs: "answered",
+  },
+  {
+    askKind: "reply",
+    types: POSTED,
+    by: "teammate",
+    judge: { _tag: "required", question: "answers" },
+    resolvedAs: "teammate",
+  },
+  {
+    askKind: "reply",
+    types: POSTED,
+    by: "asker",
+    judge: { _tag: "required", question: "withdraws" },
+    resolvedAs: "withdrawn",
+  },
+  {
+    askKind: "decide",
+    types: [
+      "github.review.approved",
+      "github.review.changes_requested",
+      "github.review.commented",
+    ],
+    by: "addressee",
+    judge: NO_JUDGE,
+    resolvedAs: "answered",
+  },
+  {
+    askKind: "decide",
+    types: ["github.pull_request.merged", "github.pull_request.closed"],
+    by: "anyone",
+    judge: NO_JUDGE,
+    resolvedAs: "answered",
+  },
+  {
+    askKind: "decide",
+    types: ["github.pull_request.review_request_removed"],
+    by: "anyone",
+    about: Addressing.Field({
+      path: "$.data.requestedReviewer" as JsonPath,
+      template: "{$}",
+    }),
+    judge: NO_JUDGE,
+    resolvedAs: "withdrawn",
+  },
+];
+
+const resolverOf = (ask: AskParties, actor: string | undefined) => {
+  if (actor === undefined) {
+    return;
+  }
+  if (actor === ask.addressee) {
+    return "addressee";
+  }
+  return actor === ask.asker ? "asker" : "teammate";
+};
+
+const matches = (cue: ResolveCue, ask: AskParties, event: CueEvent) =>
+  cue.askKind === ask.kind &&
+  cue.types.includes(event.type) &&
+  (cue.by === "anyone" || cue.by === resolverOf(ask, event.actor)) &&
+  (cue.about === undefined ||
+    addresseesOf(event, cue.about, Option.none()).includes(ask.addressee));
+
+export const resolveCueOf = (ask: AskParties, event: CueEvent) =>
+  Option.fromNullable(RESOLVE_CUES.find((cue) => matches(cue, ask, event)));

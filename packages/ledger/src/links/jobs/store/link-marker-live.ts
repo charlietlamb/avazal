@@ -1,14 +1,13 @@
 import { Listener } from "@avazal/db-client/listener";
-import { Duration, Effect, Layer, Queue, Schedule } from "effect";
+import { Effect, Layer } from "effect";
 import { LedgerDatabase } from "../../../db/ledger-database";
 import { OrganizationId } from "../../../schema/ids";
-import { TAIL_CHANNEL } from "../../../store/watermark";
+import { followTail } from "../../../store/tail-follower";
 import { watermarks } from "../../../work/store/cursor-repository";
 import { LinkJobs } from "../link-jobs";
 import { LinkMarker } from "../link-marker";
 import { changedSubjects, markedSeq, saveMark } from "./mark-repository";
 
-const DRAIN_EVERY = Duration.seconds(30);
 const BATCH = 500;
 
 const isWork = (subject: string) => subject.startsWith("work:");
@@ -54,29 +53,10 @@ export const LinkMarkerLive = Layer.effect(
       })
     ).pipe(Effect.withSpan("LinkMarker.catchUp"));
 
-    const run = Effect.scoped(
-      Effect.gen(function* () {
-        const wakes = yield* Queue.sliding<void>(1);
-        yield* listener.listen({
-          channels: [TAIL_CHANNEL],
-          onNotification: () => Queue.unsafeOffer(wakes, undefined),
-          onReconnect: Queue.offer(wakes, undefined),
-        });
-        yield* Effect.forkScoped(
-          Effect.repeat(
-            Queue.offer(wakes, undefined),
-            Schedule.spaced(DRAIN_EVERY)
-          )
-        );
-        return yield* Effect.forever(
-          Effect.zipRight(
-            Queue.take(wakes),
-            Effect.catchAll(catchUp, (error) =>
-              Effect.logWarning("link marking catch-up failed", error)
-            )
-          )
-        );
-      })
+    const run = followTail(
+      listener,
+      catchUp,
+      "link marking catch-up failed"
     ).pipe(Effect.withSpan("LinkMarker.run"));
 
     return LinkMarker.of({ catchUp, run });
