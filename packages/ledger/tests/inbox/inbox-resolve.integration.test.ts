@@ -1,0 +1,132 @@
+import { expect } from "bun:test";
+import { it } from "@avazal/testing/effect-test";
+import { Effect } from "effect";
+import { createdIds } from "../support/test-store";
+import { message, pr, write } from "../work/work-support";
+import {
+  ask,
+  askId,
+  CHARLIE,
+  DAN,
+  group,
+  inbox,
+  inboxLayer,
+  join,
+  label,
+  MAYA,
+  post,
+} from "./inbox-support";
+
+const asked = (org: string) =>
+  Effect.gen(function* () {
+    yield* join(org, CHARLIE);
+    const event = yield* post(org, message(1));
+    yield* ask(org, { id: askId(1), root: message(1), event });
+  });
+
+const needsYou = (org: string) =>
+  Effect.map(group(org, CHARLIE, "needsYou"), (items) =>
+    items.map((item) => item.ask)
+  );
+
+const detail = (org: string) =>
+  inbox(org, CHARLIE, (store) => store.get(askId(1))).pipe(Effect.orDie);
+
+it.live(inboxLayer)("inbox resolve cues", (test) => {
+  test.effect("the addressee's reply resolves it as Done", () =>
+    Effect.gen(function* () {
+      const org = "org_resolve_answered";
+      yield* asked(org);
+      yield* post(org, message(1), CHARLIE);
+      expect(yield* needsYou(org)).toEqual([]);
+      const [done] = yield* group(org, CHARLIE, "done");
+      expect([done?.ask, done?.cause]).toEqual([askId(1), undefined]);
+    })
+  );
+
+  test.effect(
+    "a teammate's answer resolves it once judged, with that cause",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_resolve_teammate";
+        yield* asked(org);
+        const answer = yield* post(org, message(1), DAN);
+        expect(yield* needsYou(org)).toEqual([askId(1)]);
+        yield* label(org, answer, "answers", 0.9, askId(1));
+        expect(yield* needsYou(org)).toEqual([]);
+        const { item } = yield* detail(org);
+        expect(item.stage).toBe("done");
+        expect(item.cause).toMatchObject({ _tag: "resolved", by: "teammate" });
+        expect(
+          String(item.cause?._tag === "resolved" && item.cause.event.id)
+        ).toBe(answer);
+        expect(item.exit).toBeUndefined();
+      })
+  );
+
+  test.effect("the asker withdrawing resolves it as withdrawn", () =>
+    Effect.gen(function* () {
+      const org = "org_resolve_withdrawn";
+      yield* asked(org);
+      const never = yield* post(org, message(1), MAYA);
+      yield* label(org, never, "withdraws", 0.9, askId(1));
+      const [done] = yield* group(org, CHARLIE, "done");
+      expect(done?.cause).toMatchObject({ _tag: "resolved", by: "withdrawn" });
+    })
+  );
+
+  test.effect("a judged answer to another ask leaves this one open", () =>
+    Effect.gen(function* () {
+      const org = "org_resolve_other";
+      yield* asked(org);
+      const answer = yield* post(org, message(1), DAN);
+      yield* label(org, answer, "answers", 0.9, askId(2));
+      expect(yield* needsYou(org)).toEqual([askId(1)]);
+    })
+  );
+
+  test.effect("a review or a removed request resolves a decide", () =>
+    Effect.gen(function* () {
+      const org = "org_resolve_decide";
+      yield* join(org, CHARLIE);
+      for (const n of [1, 2]) {
+        const written = yield* write(
+          org,
+          pr(n),
+          "github.review_requested",
+          {},
+          undefined,
+          { actor: DAN }
+        );
+        const [event = ""] = createdIds(written);
+        yield* ask(org, {
+          id: askId(n),
+          root: pr(n),
+          event,
+          kind: "decide",
+          reason: "review",
+          asker: DAN,
+        });
+      }
+      expect(
+        (yield* group(org, CHARLIE, "needsYou")).map((i) => i.shownAs)
+      ).toEqual(["decide", "decide"]);
+      yield* write(org, pr(1), "github.review.approved", {}, undefined, {
+        actor: CHARLIE,
+      });
+      yield* write(
+        org,
+        pr(2),
+        "github.pull_request.review_request_removed",
+        { requestedReviewer: CHARLIE },
+        undefined,
+        { actor: DAN }
+      );
+      expect(yield* needsYou(org)).toEqual([]);
+      const done = yield* group(org, CHARLIE, "done");
+      expect(done.map((item) => item.cause)).toContainEqual(
+        expect.objectContaining({ _tag: "resolved", by: "withdrawn" })
+      );
+    })
+  );
+});

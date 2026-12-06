@@ -33,7 +33,14 @@ const NOTES = 30;
 const WORK = `wrk_${"a".repeat(26)}`;
 const APPLIED_JOINS = 120;
 
-const openWork = (orgId: string, subject: string) =>
+const ASK = `ask_${"b".repeat(26)}`;
+const ADDRESSEE = "slack:user:T1:U1";
+
+const openWorkAndAsk = (
+  { orgId, userId }: { readonly orgId: string; readonly userId: string },
+  subject: string,
+  event: string
+) =>
   Effect.flatMap(LedgerDatabase, (db) =>
     Effect.promise(() =>
       seqWrite(db, orgId, async (tx) => {
@@ -46,6 +53,12 @@ const openWork = (orgId: string, subject: string) =>
         );
         await tx.execute(
           sql`insert into ledger.work_members (org_id, subject, work_id, kind, seq) values (${orgId}, ${subject}, ${WORK}, 'part_of', ${seq})`
+        );
+        await tx.execute(
+          sql`insert into ledger.identities (org_id, actor, person_id, tier, confidence, applied, seq) values (${orgId}, ${ADDRESSEE}, ${personOf(userId)}, 'verified', 1, true, ${seq})`
+        );
+        await tx.execute(
+          sql`insert into ledger.asks (org_id, id, root, addressee, asker, kind, reason, first_event_id, last_event_id, last_asked_at, seq) values (${orgId}, ${ASK}, ${subject}, ${ADDRESSEE}, 'slack:user:T1:U2', 'reply', 'mention', ${event}, ${event}, now(), ${seq})`
         );
         return { seq, result: seq };
       })
@@ -146,7 +159,7 @@ const seed = (orgId: string, userId: string) =>
     yield* Effect.flatMap(LinkStore, (links_) =>
       links_.assert(org, links)
     ).pipe(Effect.orDie);
-    yield* openWork(orgId, PR);
+    yield* openWorkAndAsk({ orgId, userId }, PR, id);
     return id;
   });
 
@@ -180,6 +193,9 @@ const reads = (event: string, person: string) =>
     ["members.list", {}],
     ["settings.get", {}],
     ["usage.get", {}],
+    ["inbox.list", { group: "needsYou" }],
+    ["inbox.counts", {}],
+    ["inbox.get", { ask: ASK }],
   ] as const;
 
 it.live(Harness, 120_000)("ledger api", (it) => {
@@ -194,6 +210,28 @@ it.live(Harness, 120_000)("ledger api", (it) => {
           expect(tokensOf(response.body)).toBeLessThanOrEqual(TOKEN_BUDGET);
         }
       })
+  );
+
+  it.effect("serves the asks addressed to the viewer in the inbox", () =>
+    Effect.gen(function* () {
+      const { send, session } = yield* signedIn("inbox@ledger.test");
+      const counts = yield* call(send, "inbox.counts", {}, session);
+      expect(counts.body).toEqual({ needsYou: 1, waiting: 0 });
+      const { body } = yield* call(
+        send,
+        "inbox.list",
+        { group: "needsYou" },
+        session
+      );
+      expect(body.items).toMatchObject([
+        {
+          ask: ASK,
+          shownAs: "reply",
+          chain: { id: WORK },
+          exit: "replyOrShip",
+        },
+      ]);
+    })
   );
 
   it.effect(
@@ -418,7 +456,7 @@ it.live(Harness, 120_000)("ledger api", (it) => {
         ]);
         const { rows } = yield* Effect.promise(() =>
           admin.execute(
-            sql`select person_id as "personId", tier, applied, count(*)::int as count from ledger.identities where org_id = ${session.orgId} and until_seq is null group by 1, 2, 3 order by 1, 2`
+            sql`select person_id as "personId", tier, applied, count(*)::int as count from ledger.identities where org_id = ${session.orgId} and person_id in (${from}, ${into}) and until_seq is null group by 1, 2, 3 order by 1, 2`
           )
         );
         expect(rows).toEqual([
@@ -516,6 +554,7 @@ it.live(Harness, 120_000)("ledger api", (it) => {
             rest.body,
           ]);
           expect(tokensOf(answer)).toBeLessThanOrEqual(TOKEN_BUDGET);
+          expect([name, answer.items?.length]).not.toEqual(["inbox.list", 0]);
           for (const link of [
             ...(answer.links ?? []),
             ...(answer.suggestions ?? []),

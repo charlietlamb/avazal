@@ -9,6 +9,7 @@ import {
 import { AskJudgeWorkersLive } from "@avazal/ledger/asks/store/ask-judge-live";
 import { LedgerDataKeyStoreLive } from "@avazal/ledger/db/data-key-store-live";
 import { LedgerDatabaseLive } from "@avazal/ledger/db/ledger-database";
+import { InboxStoreLive } from "@avazal/ledger/inbox/store/inbox-store-live";
 import { IntakeLimitsLive } from "@avazal/ledger/intake/intake-limits";
 import {
   IntakeLive,
@@ -66,6 +67,7 @@ const storesLayer = <E, R>(
   Layer.mergeAll(
     IntakeLive,
     LinkStoreLive,
+    InboxStoreLive,
     KeyStoreLive,
     UsageStoreLive,
     LinkMarkerLive.pipe(
