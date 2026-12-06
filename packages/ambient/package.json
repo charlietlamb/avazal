@@ -45,6 +45,7 @@
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
   },
   "dependencies": {
+    "@avazal/asks": "workspace:*",
     "@avazal/agents": "workspace:*",
     "@avazal/billing": "workspace:*",
     "@avazal/chat": "workspace:*",

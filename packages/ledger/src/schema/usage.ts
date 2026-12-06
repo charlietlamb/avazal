@@ -2,7 +2,14 @@ import { Schema } from "effect";
 
 export const USAGE_DAYS = 30;
 
-export const Meter = Schema.Literal("events", "bytes", "runs", "fit", "links");
+export const Meter = Schema.Literal(
+  "events",
+  "bytes",
+  "runs",
+  "fit",
+  "links",
+  "asks"
+);
 export type Meter = typeof Meter.Type;
 
 const MeterUsage = Schema.Struct({

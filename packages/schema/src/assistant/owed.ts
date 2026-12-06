@@ -1,3 +1,4 @@
+import { Mark } from "@avazal/asks/mark";
 import { Schema } from "effect";
 import { MessageRef } from "../ambient/classification";
 import { ConversationKind } from "../chat/chat";
@@ -65,27 +66,5 @@ export const OwedCounts = Schema.Struct({
 });
 export type OwedCounts = typeof OwedCounts.Type;
 
-export const OwedMarkKind = Schema.Literal(
-  "done",
-  "not_mine",
-  "not_ask",
-  "snoozed"
-);
-export type OwedMarkKind = typeof OwedMarkKind.Type;
-
-export const OwedMarkFields = {
-  mark: OwedMarkKind,
-  until: Schema.optional(Schema.DateTimeUtc),
-};
-
-export const untilIffSnoozed = (value: {
-  readonly mark: OwedMarkKind;
-  readonly until?: unknown;
-}) =>
-  (value.mark === "snoozed") === (value.until !== undefined) ||
-  "until is required when snoozing and not allowed otherwise";
-
-export const OwedMark = Schema.Struct(OwedMarkFields).pipe(
-  Schema.filter(untilIffSnoozed)
-);
-export type OwedMark = typeof OwedMark.Type;
+export const OwedMark = Mark;
+export type OwedMark = Mark;

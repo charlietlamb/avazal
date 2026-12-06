@@ -1,3 +1,4 @@
+import { ASKS_THRESHOLD } from "@avazal/asks/ask-questions";
 import { Schema } from "effect";
 import { Probability } from "../ai/probability";
 import { AMBIENT_POLICY_VERSION } from "./classification";
@@ -22,7 +23,7 @@ export const DEFAULT_AMBIENT_POLICY: AmbientPolicy = Schema.decodeSync(
 )({
   version: AMBIENT_POLICY_VERSION,
   thresholds: {
-    asksAction: 0.75,
+    asksAction: ASKS_THRESHOLD,
     incident: 0.9,
     type: 0.6,
     link: 0.9,

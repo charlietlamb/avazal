@@ -27,7 +27,6 @@
     "./services/drafts/drafts": "./src/services/drafts/drafts.ts",
     "./services/inbox": "./src/services/inbox.ts",
     "./services/jev/jev": "./src/services/jev/jev.ts",
-    "./services/jev/jev-memory": "./src/services/jev/jev-memory.ts",
     "./services/mail-settings": "./src/services/mail-settings.ts",
     "./services/outbox/outbox-sources-live": "./src/services/outbox/outbox-sources-live.ts",
     "./services/outbox/ready-messages-live": "./src/services/outbox/ready-messages-live.ts",
@@ -52,6 +51,8 @@
     "test:live": "bun test tests/anthropic.live.test.ts tests/jev.live.test.ts --timeout 60000"
   },
   "dependencies": {
+    "@avazal/asks": "workspace:*",
+    "@avazal/jev": "workspace:*",
     "@avazal/agents": "workspace:*",
     "@avazal/ambient": "workspace:*",
     "@avazal/billing": "workspace:*",

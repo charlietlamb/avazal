@@ -131,4 +131,15 @@ it.live(workLayer)("work headline", (test) => {
       expect(only?.status?.detail).toBe("infra");
     })
   );
+
+  test.effect("a merge outranks the push to main that follows it", () =>
+    Effect.gen(function* () {
+      const org = "org_head_merge_push";
+      yield* stamp(org, pr(1), { state: "merged" });
+      yield* write(org, pr(1), "github.commit.pushed", { branch: "main" });
+      yield* derive(org, 0);
+      const [only] = (yield* workList(org, { limit: 10 })).items;
+      expect(only?.status?.type).toBe("github.pull_request.merged");
+    })
+  );
 });

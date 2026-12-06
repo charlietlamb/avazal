@@ -4,6 +4,7 @@ import { Database } from "@avazal/db/client";
 import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { mailAccount, mailEvent } from "@avazal/db/schema";
 import { TestDatabase } from "@avazal/db/testing/test-database";
+import { makeJevMemory } from "@avazal/jev/jev-memory";
 import { MailStoreLive } from "@avazal/mail/repositories/mail-store";
 import { SendAs } from "@avazal/mail/services/outbox/send-as";
 import type { MailAccountId } from "@avazal/schema/mail/events";
@@ -17,7 +18,6 @@ import {
   ClassifierLive,
 } from "../../src/services/classification/classify";
 import { DraftTriggerLive } from "../../src/services/drafts/draft-trigger";
-import { makeJevMemory } from "../../src/services/jev/jev-memory";
 import { TestAiQueue } from "../../src/services/queue/test-ai-queue";
 import { classificationOf, deliver, eventsOf, seedAccount } from "../mail-seed";
 

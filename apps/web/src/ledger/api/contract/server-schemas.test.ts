@@ -4,6 +4,7 @@ import { LedgerApi } from "@avazal/ledger/api/ledger-api";
 import type { HttpApi, HttpApiEndpoint, HttpApiGroup } from "@effect/platform";
 import { JSONSchema, Option, Schema } from "effect";
 import {
+  pendingInboxSchemas,
   type ServerSchemas,
   serverSchemas,
 } from "@/ledger/api/contract/server-schemas";
@@ -129,6 +130,11 @@ describe("server schemas", () => {
 
   test("hold every payload and result to the same limits as the ledger API", () => {
     expect(described(JSONSchema.make)).toEqual(served(JSONSchema.make));
+  });
+
+  test("move the inbox operations into the served schemas once served", () => {
+    const pending = Object.keys(pendingInboxSchemas);
+    expect(pending.filter((name) => name in served(wire))).toEqual([]);
   });
 
   test("tell a tightened limit from the same wire shape", () => {

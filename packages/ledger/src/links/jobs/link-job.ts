@@ -10,6 +10,8 @@ export type LinkJob = typeof LinkJob.Type;
 
 export const Settled = Schema.Union(
   Schema.TaggedStruct("done", { doneSeq: Schema.Number }),
-  Schema.TaggedStruct("skipped", { reason: Schema.Literal("no_judge") })
+  Schema.TaggedStruct("skipped", {
+    reason: Schema.Literal("no_judge", "safeguard"),
+  })
 );
 export type Settled = typeof Settled.Type;

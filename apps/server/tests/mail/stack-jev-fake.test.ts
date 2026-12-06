@@ -1,11 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { classifyFacts } from "@avazal/ai/services/classification/classify-facts";
-import {
-  JEV_TIMEOUT,
-  JEV_URL,
-  Jev,
-  makeJev,
-} from "@avazal/ai/services/jev/jev";
+import { Jev } from "@avazal/jev/jev";
+import { JEV_TIMEOUT, JEV_URL, makeJev } from "@avazal/jev/jev-live";
 import { HttpClient, HttpClientResponse } from "@effect/platform";
 import { Effect, Layer, Redacted, Schedule } from "effect";
 import { stackJevReply } from "../../scripts/e2e/stack-jev-fake";

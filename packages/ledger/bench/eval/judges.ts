@@ -1,11 +1,12 @@
+import { JevMeter } from "@avazal/jev/jev-meter";
 import { Clock, Effect, FiberRef, HashMap, Layer, Option, Ref } from "effect";
-import { JevJudgeLive } from "../../src/links/judge/jev-judge";
 import {
   type JudgeDecision,
   type JudgeQuestion,
   LinkJudge,
   NoLinkJudge,
 } from "../../src/links/judge/link-judge";
+import { LinkJudgeLive } from "../../src/links/judge/link-judge-live";
 import { goldDocs, overlaps } from "./corpus-view";
 import { directoryLayer } from "./ingest";
 
@@ -98,11 +99,18 @@ const OracleJudge = Layer.succeed(
   Option.some({ model: "oracle", decide: oracleDecide })
 );
 
+const Unmetered = Layer.succeed(JevMeter, {
+  reserve: (charge) => Effect.succeed({ ...charge, at: 0 }),
+  settle: () => Effect.void,
+});
+
 const baseJudge = (kind: JudgeKind) => {
   if (kind === "oracle") {
     return OracleJudge;
   }
-  return kind === "jev" ? JevJudgeLive : NoLinkJudge;
+  return kind === "jev"
+    ? LinkJudgeLive.pipe(Layer.provide(Unmetered))
+    : NoLinkJudge;
 };
 
 const recordedCall = (
@@ -145,16 +153,27 @@ const recording = (log: Ref.Ref<JudgeCall[]>) =>
     Effect.map(LinkJudge, (inner) =>
       Option.map(inner, (judge) => ({
         model: judge.model,
-        decide: (state: unknown, questions: readonly JudgeQuestion[]) =>
+        decide: (
+          state: unknown,
+          questions: readonly JudgeQuestion[],
+          orgId: string
+        ) =>
           Effect.gen(function* () {
             const started = yield* Clock.currentTimeMillis;
-            const result = yield* Effect.either(judge.decide(state, questions));
+            const result = yield* Effect.either(
+              judge.decide(state, questions, orgId)
+            );
             const call = yield* recordedCall(
               state,
               started,
               result._tag === "Right"
                 ? { answers: result.right.answers, model: result.right.model }
-                : { error: result.left.reason }
+                : {
+                    error:
+                      "reason" in result.left
+                        ? result.left.reason
+                        : result.left._tag,
+                  }
             );
             yield* Ref.update(log, (calls) => [...calls, call]);
             return yield* result;

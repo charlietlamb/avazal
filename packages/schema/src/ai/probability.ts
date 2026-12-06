@@ -1,7 +1,4 @@
-import { Schema } from "effect";
+import { Probability as JevProbability } from "@avazal/jev/probability";
 
-export const Probability = Schema.Number.pipe(
-  Schema.between(0, 1),
-  Schema.brand("Probability")
-);
-export type Probability = typeof Probability.Type;
+export const Probability = JevProbability;
+export type Probability = JevProbability;

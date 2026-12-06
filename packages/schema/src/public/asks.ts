@@ -1,12 +1,8 @@
+import { MarkFields, MarkKind } from "@avazal/asks/mark";
 import { HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
 import { OwedNotFound } from "../assistant/errors";
-import {
-  OwedGroup,
-  OwedItem,
-  OwedMarkFields,
-  OwedMarkKind,
-} from "../assistant/owed";
+import { OwedGroup, OwedItem } from "../assistant/owed";
 import {
   TrackingLinkTarget,
   TrackingNotFound,
@@ -49,10 +45,10 @@ const AskRef = Schema.Struct({
 
 export const AskUpdateInput = Schema.Struct({
   ...AskRef.fields,
-  mark: Schema.optional(OwedMarkKind).annotations({
+  mark: Schema.optional(MarkKind).annotations({
     description: "done, not_mine, not_ask or snoozed.",
   }),
-  until: OwedMarkFields.until,
+  until: MarkFields.until,
   claimed: Schema.optional(Schema.Literal(true)).annotations({
     description: "Take the ask so teammates see it is handled.",
   }),

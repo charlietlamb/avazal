@@ -1,3 +1,4 @@
+import { ASKS_THRESHOLD } from "@avazal/asks/ask-questions";
 import { MACHINE_KINDS } from "@avazal/chat/domain/rosters";
 import type { Database } from "@avazal/db/client";
 import {
@@ -12,7 +13,6 @@ import {
   chatTracking,
   chatWorkspace,
 } from "@avazal/db/schema";
-import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
 import type { OwedCursor } from "@avazal/schema/assistant/owed";
 import type { TrackStage } from "@avazal/schema/assistant/tracking";
 import type { Member } from "@avazal/schema/principal";
@@ -179,10 +179,7 @@ export const candidateQuery = (
         eq(ambientLabel.messageSource, "chat"),
         gte(ambientLabel.createdAt, query.since),
         or(
-          gte(
-            ambientLabel.asksActionP,
-            DEFAULT_AMBIENT_POLICY.thresholds.asksAction
-          ),
+          gte(ambientLabel.asksActionP, ASKS_THRESHOLD),
           eq(ambientLabel.type, "bug")
         ),
         isNull(chatMessage.deletedAt),

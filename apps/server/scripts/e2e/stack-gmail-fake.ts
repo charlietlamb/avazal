@@ -1,4 +1,3 @@
-import type { JevRequest } from "@avazal/ai/services/jev/jev-memory";
 import {
   type FakeCalendar,
   type FakeEventInput,
@@ -7,6 +6,7 @@ import {
   type GmailFakeShape,
   makeGmailFake,
 } from "@avazal/fakes/gmail/gmail-fake";
+import type { JevRequest } from "@avazal/jev/jev-reply";
 import { BunRuntime } from "@effect/platform-bun";
 import { Console, Duration, Effect, Layer } from "effect";
 import {
