@@ -1,7 +1,9 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
+import { sql } from "drizzle-orm";
 import { Clock, Effect } from "effect";
 import { InboxStore } from "../../../src/inbox/inbox-store";
+import { execute } from "../../support/test-store";
 import { asPerson } from "../harness/actors";
 import { judgeOffLayer } from "../harness/scenario-layer";
 import { mention, say } from "../harness/slack-steps";
@@ -39,6 +41,7 @@ it.live(judgeOffLayer, 300_000)("inbox.list at scale", (test) => {
           { discard: true }
         );
         yield* org.transport.settle;
+        yield* execute(sql`analyze`);
         const store = yield* InboxStore;
         const list = store
           .list({ group: "needsYou", limit: 25 })
