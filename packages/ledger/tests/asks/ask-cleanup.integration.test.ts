@@ -35,8 +35,8 @@ const deriveJudgeOff = (org: string) =>
   );
 
 const openAsks = (org: string) =>
-  rows<{ id: string; root: string; seq: string }>(
-    sql`select id, root, seq::text as seq from ledger.asks where org_id = ${org} and until_seq is null order by root`
+  rows<{ id: string; root: string }>(
+    sql`select id, root from ledger.asks where org_id = ${org} and until_seq is null order by root`
   );
 
 const waitingOf = (org: string, root: string) =>

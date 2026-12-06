@@ -9,6 +9,7 @@ import {
   specOf,
 } from "./ask-needs";
 import {
+  type AskPlan,
   type AskWrite,
   type OpenAsk,
   planAsks,
@@ -66,6 +67,37 @@ const NO_LABELS: EventLabels = new Map();
 const asSafeguarded = (cue: Parameters<Verdict>[0]) =>
   cue.judge._tag === "filter";
 
+type Step =
+  | { readonly _tag: "write"; readonly writes: readonly AskWrite[] }
+  | { readonly _tag: "hold"; readonly enqueue: Option.Option<JobSpec> };
+
+const stepOf = (
+  input: BatchInput,
+  event: CueEvent,
+  planWith: (verdict: Verdict) => AskPlan
+): Step => {
+  if (!input.judge) {
+    return { _tag: "write", writes: planWith(verdictOf(false)).writes };
+  }
+  const labels = input.labels.get(event.id) ?? NO_LABELS;
+  const plan = planWith(labelledVerdict(labels, () => "judge"));
+  const spec = specOf(event.id, plan, labels);
+  if (Option.isNone(spec)) {
+    return { _tag: "write", writes: plan.writes };
+  }
+  const job = input.jobs.get(event.id);
+  const same = job !== undefined && sameSpec(job, spec.value);
+  const recent = event.occurredAt >= input.since;
+  if (recent && !(same && settled(job))) {
+    return { _tag: "hold", enqueue: same ? Option.none() : spec };
+  }
+  const missing = recent ? asSafeguarded : () => false;
+  return {
+    _tag: "write",
+    writes: planWith(labelledVerdict(labels, missing)).writes,
+  };
+};
+
 export const planBatch = (input: BatchInput): Batch => {
   const open = new Map(input.open.map((ask) => [ask.id, ask]));
   const writes = new Map<string, AskWrite>();
@@ -77,7 +109,7 @@ export const planBatch = (input: BatchInput): Batch => {
     if (held.has(root)) {
       continue;
     }
-    const planWith = (verdict: Verdict) =>
+    const step = stepOf(input, event, (verdict) =>
       planAsks({
         orgId: input.orgId,
         event,
@@ -85,31 +117,15 @@ export const planBatch = (input: BatchInput): Batch => {
         rootAuthor: Option.fromNullable(input.authors.get(root)),
         open: [...open.values()].filter((ask) => ask.root === root),
         verdict,
-      });
-    const labels = input.labels.get(event.id) ?? NO_LABELS;
-    let plan = planWith(
-      input.judge ? labelledVerdict(labels, () => "judge") : verdictOf(false)
+      })
     );
-    const spec = input.judge ? specOf(event.id, plan, labels) : Option.none();
-    if (Option.isSome(spec)) {
-      const job = input.jobs.get(event.id);
-      const done = job !== undefined && sameSpec(job, spec.value);
-      if (event.occurredAt >= input.since && !(done && settled(job))) {
-        held.add(root);
-        holdAt = Option.orElseSome(holdAt, () => seq - 1);
-        if (!done) {
-          enqueue.push(spec.value);
-        }
-        continue;
-      }
-      plan = planWith(
-        labelledVerdict(
-          labels,
-          event.occurredAt < input.since ? () => false : asSafeguarded
-        )
-      );
+    if (step._tag === "hold") {
+      held.add(root);
+      holdAt = Option.orElseSome(holdAt, () => seq - 1);
+      enqueue.push(...Option.toArray(step.enqueue));
+      continue;
     }
-    for (const write of plan.writes) {
+    for (const write of step.writes) {
       const earlier = writes.get(write.id);
       writes.set(
         write.id,

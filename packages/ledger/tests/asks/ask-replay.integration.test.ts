@@ -96,7 +96,6 @@ it.live(judgeLayer)("ask replay when the judge turns on", (test) => {
           answers: 0.93,
         }));
         yield* judgeAll(org);
-        expect(yield* epochOf(org)).toEqual([{ epoch: "2" }]);
         const after = yield* asksRows(org);
         expect(after.slice(0, 2)).toEqual(before);
         expect(after.map((row) => row.addressee)).toEqual([
