@@ -57,6 +57,6 @@ export interface Chain extends ChainSummary {
   readonly autoLinks: readonly AutoLink[];
   readonly items: readonly EventView[];
   readonly refs: readonly ChainRef[];
-  readonly truncated: boolean;
+  readonly omitted: number;
   readonly waiting: readonly ChainWaitingRow[];
 }

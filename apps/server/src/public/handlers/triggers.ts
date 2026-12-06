@@ -71,16 +71,16 @@ export const PublicTriggersLive = HttpApiBuilder.group(
           "update",
           withTriggers("update", (triggers, member, { id, draft, enabled }) =>
             Effect.gen(function* () {
-              const updated =
-                draft === undefined
-                  ? undefined
-                  : yield* triggers.update(member, id, draft);
               const toggled =
                 enabled === undefined
                   ? undefined
                   : yield* triggers.toggle(member, id, enabled);
+              const updated =
+                draft === undefined
+                  ? undefined
+                  : yield* triggers.update(member, id, draft);
               return publicTrigger(
-                toggled ?? updated ?? (yield* triggers.get(member, id))
+                updated ?? toggled ?? (yield* triggers.get(member, id))
               );
             })
           )

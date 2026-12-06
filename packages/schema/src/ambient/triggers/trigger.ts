@@ -1,5 +1,8 @@
 import { Filter, isBlankText } from "@avazal/search/filters/filter";
-import { GithubWhen } from "@avazal/triggers/schema/github-when";
+import {
+  filtersBranchlessEvents,
+  GithubWhen,
+} from "@avazal/triggers/schema/github-when";
 import { ANY, Selection, selectsOnly } from "@avazal/triggers/schema/selection";
 import { Option, Schema } from "effect";
 import { ModelPick } from "../../agents/runs/run";
@@ -10,6 +13,11 @@ import { TriggerSensitivity } from "../policy";
 import { itemListKey, itemListOf } from "./item-list";
 import { PromptRefs, REFS_MISPLACED, refsPointAt } from "./prompt";
 import { TriggerId } from "./trigger-id";
+import {
+  MAX_SCHEDULE_READS,
+  MAX_TRIGGER_ROUTES,
+  withinBounds,
+} from "./trigger-limits";
 
 export const TriggerScope = Schema.Literal("team", "personal");
 export type TriggerScope = typeof TriggerScope.Type;
@@ -35,7 +43,12 @@ export type TriggerCondition = typeof TriggerCondition.Type;
 export const MAX_TRIGGER_CONDITIONS = 6;
 
 export const TriggerConditions = Schema.Array(TriggerCondition).pipe(
-  Schema.maxItems(MAX_TRIGGER_CONDITIONS)
+  Schema.maxItems(MAX_TRIGGER_CONDITIONS),
+  Schema.filter(
+    (conditions) =>
+      conditions.every(withinBounds) ||
+      "A condition has too many values or too much text."
+  )
 );
 export type TriggerConditions = typeof TriggerConditions.Type;
 
@@ -71,9 +84,10 @@ export type MessageWhen = typeof MessageWhen.Type;
 export const ScheduleWhen = Schema.TaggedStruct("Schedule", {
   days: Schema.NonEmptyArray(Weekday).pipe(Schema.maxItems(7)),
   at: ClockTime,
-  reads: Schema.optionalWith(Schema.Array(ConversationId), {
-    default: () => [],
-  }),
+  reads: Schema.optionalWith(
+    Schema.Array(ConversationId).pipe(Schema.maxItems(MAX_SCHEDULE_READS)),
+    { default: () => [] }
+  ),
 });
 export type ScheduleWhen = typeof ScheduleWhen.Type;
 
@@ -355,7 +369,9 @@ const TriggerFields = Schema.Struct({
     Schema.maxLength(TRIGGER_PROMPT_MAX)
   ),
   refs: Schema.optional(PromptRefs),
-  routes: Schema.optional(Schema.Array(ReportRoute)),
+  routes: Schema.optional(
+    Schema.Array(ReportRoute).pipe(Schema.maxItems(MAX_TRIGGER_ROUTES))
+  ),
   sensitivity: Schema.optional(TriggerSensitivity),
 });
 
@@ -388,6 +404,11 @@ export const TriggerDraft = TriggerFields.pipe(
   ),
   Schema.filter(
     ({ prompt, refs = [] }) => refsPointAt(prompt, refs) || REFS_MISPLACED
+  ),
+  Schema.filter(
+    ({ when }) =>
+      !Option.exists(sourceOf(when, "Github"), filtersBranchlessEvents) ||
+      "Issues and pull request comments have no branch, so a branch filter never matches them."
   )
 ).annotations({
   identifier: "TriggerDraft",

@@ -8,7 +8,6 @@ import { Option } from "effect";
 const LEDGER_PULL_ACTIONS = new Map<string, string>([
   ...PULL_ACTIONS,
   ["edited", "edited"],
-  ["reopened", "reopened"],
   ["review_request_removed", "review_request_removed"],
 ]);
 

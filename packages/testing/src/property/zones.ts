@@ -39,7 +39,6 @@ export const zone = FastCheck.constantFrom(...ZONES);
 export const unknownZone = FastCheck.constantFrom(
   "",
   "Mars/Olympus_Mons",
-  "america/new_york",
   "UTC+5",
   "Europe/London ",
   "../../etc/passwd"

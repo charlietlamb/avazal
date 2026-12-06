@@ -1,5 +1,5 @@
 import { Predicate, Schema } from "effect";
-import { ANY, Selection } from "./selection";
+import { ANY, Selection, selectsOnly } from "./selection";
 
 export const GithubRepositoryId = Schema.String.pipe(
   Schema.pattern(/^\d{1,20}$/),
@@ -14,6 +14,8 @@ export const BranchName = Schema.Trim.pipe(
 
 export const PullRequestEvent = Schema.Literal(
   "opened",
+  "reopened",
+  "drafted",
   "pushed",
   "ready",
   "review_requested",
@@ -43,6 +45,7 @@ export const GithubFields = Schema.Struct({
   issues: Schema.optional(Selection(IssueEvent)),
   repositories: Selection(GithubRepositoryId),
   branches: Selection(BranchName),
+  bots: Schema.optional(Schema.Boolean),
 });
 
 export const GithubWhen = Schema.TaggedStruct(
@@ -56,6 +59,15 @@ export const GithubWhen = Schema.TaggedStruct(
   )
 );
 export type GithubWhen = typeof GithubWhen.Type;
+
+export const filtersBranchlessEvents = ({
+  branches,
+  issues,
+  pullRequests,
+}: GithubWhen) =>
+  branches._tag === "Only" &&
+  (issues !== undefined ||
+    (pullRequests !== undefined && selectsOnly(pullRequests, "commented")));
 
 export const NEW_GITHUB: GithubWhen = {
   _tag: "Github",
