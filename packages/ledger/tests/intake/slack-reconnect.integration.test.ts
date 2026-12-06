@@ -118,6 +118,32 @@ it.live(slackLayer)("slack disconnect and reconnect", (test) => {
   );
 
   test.effect(
+    "The bot rejoining a channel while the source is off in the dashboard does not resume recording",
+    () =>
+      Effect.gen(function* () {
+        const { org, workspace, at } = yield* setup("offjoin", "CJOIN");
+        yield* switchTo(workspace, false);
+        yield* deliver(
+          workspace,
+          { type: "channel_left", channel: "CJOIN" },
+          { nowMillis: at }
+        );
+        expect((yield* channelRow(org, "CJOIN"))?.state).toBe("removed");
+        yield* deliver(
+          workspace,
+          {
+            type: "member_joined_channel",
+            user: workspace.botUserId,
+            channel: "CJOIN",
+            channel_type: "C",
+          },
+          { nowMillis: at }
+        );
+        expect((yield* channelRow(org, "CJOIN"))?.state).toBe("removed");
+      })
+  );
+
+  test.effect(
     "Turning on a source Slack uninstalled asks for a reinstall, and reinstalling reattaches it with its channels",
     () =>
       Effect.gen(function* () {

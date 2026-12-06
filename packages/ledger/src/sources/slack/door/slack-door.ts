@@ -33,6 +33,14 @@ import { slackV0 } from "./slack-scheme";
 const decoder = new TextDecoder();
 const decodeEnvelope = Schema.decodeUnknownEither(SlackEnvelope);
 const encodeStored = Schema.encodeSync(StoredSlackJson);
+const whileDisabled: ReadonlySet<Control["_tag"]> = new Set([
+  "delete",
+  "shred",
+  "failClosed",
+  "pause",
+  "botRemoved",
+  "uninstall",
+]);
 
 export type SlackOutcome =
   | "accepted"
@@ -186,7 +194,7 @@ export const SlackDoorLive = Layer.effect(
         yield* Effect.forEach(
           route.enabled
             ? plan.controls
-            : plan.controls.filter((step) => step._tag !== "change"),
+            : plan.controls.filter((step) => whileDisabled.has(step._tag)),
           (step) => runControl(route, callback, record, step),
           { discard: true }
         );

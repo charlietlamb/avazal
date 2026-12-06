@@ -1,5 +1,5 @@
 import { HttpServerRequest } from "@effect/platform";
-import { Clock, Effect, Either, Redacted } from "effect";
+import { Chunk, Clock, Effect, Either, Redacted, Stream } from "effect";
 import { DeliveryTooLarge, SignatureRejected } from "./intake-errors";
 import { IntakeLimits } from "./intake-limits";
 import type { RawDelivery, Scheme } from "./schemes/scheme";
@@ -14,8 +14,16 @@ export const makeDeliveryGuard = Effect.map(
         if (Number(request.headers["content-length"]) > deliveryBytes) {
           return yield* tooLarge;
         }
+        const chunks = yield* request.stream.pipe(
+          Stream.mapAccumEffect(0, (size, chunk) =>
+            size + chunk.byteLength > deliveryBytes
+              ? Effect.fail(tooLarge)
+              : Effect.succeed([size + chunk.byteLength, chunk] as const)
+          ),
+          Stream.runCollect
+        );
         return {
-          body: new Uint8Array(yield* request.arrayBuffer),
+          body: new Uint8Array(Buffer.concat(Chunk.toArray(chunks))),
           headers: request.headers,
         } satisfies RawDelivery;
       }),

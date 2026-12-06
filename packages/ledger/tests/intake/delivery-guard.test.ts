@@ -26,6 +26,11 @@ test("a declared length over the limit is refused before the body is read", asyn
   expect(refused._tag === "Left" && refused.left._tag).toBe("DeliveryTooLarge");
 });
 
+test("a body with no declared length is refused once it passes the limit", async () => {
+  const refused = await readWith({}, "x".repeat(2 * 1024 * 1024));
+  expect(refused._tag === "Left" && refused.left._tag).toBe("DeliveryTooLarge");
+});
+
 test("a body within the limit is read with its headers", async () => {
   const read = await readWith({ "x-github-event": "ping" }, '{"zen":"x"}');
   expect(read._tag === "Right" && read.right.headers["x-github-event"]).toBe(
