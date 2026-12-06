@@ -10,7 +10,7 @@ export function ChainGroup({
 }) {
   return (
     <section className="group/section flex flex-col">
-      <h2 className="flex h-12 shrink-0 items-center gap-2 px-2 pt-3 font-medium text-ink-muted text-xs/4 group-first/section:h-9 group-first/section:pt-0">
+      <h2 className="flex h-12 shrink-0 items-center gap-2 px-3 pt-3 font-medium text-ink-muted text-xs/4 group-first/section:h-9 group-first/section:pt-0">
         {title}
         <span className="text-ink-subtle tabular-nums">{chains.length}</span>
       </h2>
