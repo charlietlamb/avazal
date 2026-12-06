@@ -97,7 +97,8 @@ const writeOf = (
 
 const judgedResolve = ({ event, open }: PlanInput) =>
   Option.firstSomeOf(
-    [...open]
+    open
+      .filter((ask) => ask.lastAskedAt < event.occurredAt)
       .sort((a, b) => b.lastAskedAt.getTime() - a.lastAskedAt.getTime())
       .map((ask) =>
         Option.flatMap(resolveCueOf(ask, event), ({ judge }) =>
@@ -113,18 +114,18 @@ export const planAsks = (input: PlanInput): AskPlan => {
   if (asker === undefined || isAgentActor(asker)) {
     return NOTHING;
   }
-  const judged = targetsOf(input, asker).map((target) => ({
-    ...target,
-    verdict: input.verdict(target.cue),
-  }));
+  const judged = targetsOf(input, asker).flatMap(({ cue, addressee }) =>
+    Option.toArray(writeOf(input, asker, cue, addressee)).map((write) => ({
+      write,
+      verdict: input.verdict(cue),
+    }))
+  );
   const asksJudged = judged.some(({ verdict }) => verdict === "judge");
   const resolve = judgedResolve(input);
   return {
     writes: judged
       .filter(({ verdict }) => verdict === true)
-      .flatMap(({ cue, addressee }) =>
-        Option.toArray(writeOf(input, asker, cue, addressee))
-      ),
+      .map(({ write }) => write),
     asksJudged,
     resolve,
     judge: asksJudged || Option.isSome(resolve),
