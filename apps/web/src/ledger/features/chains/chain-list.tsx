@@ -5,13 +5,14 @@ import { ChainsEmpty } from "@/ledger/features/chains/chains-empty";
 import {
   filterChains,
   groupChains,
+  toChainsFilter,
 } from "@/ledger/features/chains/filter-chains";
 import { useChainsSearch } from "@/ledger/features/chains/use-chains-search";
 import { chainsOptions } from "@/ledger/queries/chain-queries";
 
 export function ChainList() {
-  const { data } = useSuspenseQuery(chainsOptions());
   const { search } = useChainsSearch();
+  const { data } = useSuspenseQuery(chainsOptions(toChainsFilter(search)));
   const groups = groupChains(filterChains(data.items, search)).filter(
     (group) => group.chains.length > 0
   );

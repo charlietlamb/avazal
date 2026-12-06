@@ -94,11 +94,24 @@ const flingToEnd = async (page: Page) => {
     });
     await page.waitForTimeout(50);
   }
-  await scroller(page).evaluate((node) => {
-    node.scrollTop = node.scrollHeight;
-  });
-  await expect(end).toBeInViewport();
+  await expect(async () => {
+    await scroller(page).evaluate((node) => {
+      node.scrollTop = node.scrollHeight;
+    });
+    await expect(end).toBeInViewport({ timeout: 500 });
+  }).toPass();
 };
+
+const rowsBelowEnd = (page: Page) =>
+  scroller(page).evaluate((node, text) => {
+    const footer = [...node.querySelectorAll("div")].find(
+      (element) => element.textContent === text
+    );
+    const top = footer?.getBoundingClientRect().top ?? 0;
+    return [...node.querySelectorAll("[data-index]")]
+      .filter((row) => row.getBoundingClientRect().bottom > top + 0.5)
+      .map((row) => row.textContent);
+  }, END);
 
 const walkLabels = async (page: Page) => {
   const byIndex = new Map<number, string>();
@@ -140,6 +153,26 @@ test("scrolling fast to the bottom loads every event once", async ({
   expect(new Set(labels).size).toBe(labels.length);
   expect(labels).toHaveLength(TOTAL);
 });
+
+for (const view of ["events", "chains"] as const) {
+  for (const scheme of ["light", "dark"] as const) {
+    test(`the ${view} Log ends with its footer below the last row in ${scheme}`, async ({
+      page,
+    }, info) => {
+      await serveEvents(page, { pages: 0 });
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto(view === "chains" ? "/?view=chains" : "/");
+      await expect(page.getByText("event 0000")).toBeVisible({
+        timeout: 60_000,
+      });
+      await flingToEnd(page);
+      await expect.poll(() => rowsBelowEnd(page)).toEqual([]);
+      await page.screenshot({
+        path: info.outputPath(`log-end-${view}-${scheme}.png`),
+      });
+    });
+  }
+}
 
 test("a narrow light Log prefetches ahead and shows skeletons only while a page is pending", async ({
   page,

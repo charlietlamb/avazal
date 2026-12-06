@@ -5,31 +5,29 @@ import {
   toneOf,
 } from "@/ledger/features/chains/chain-tone";
 import type { ChainsSearch } from "@/ledger/features/chains/chains-search";
+import { DEFAULT_RANGE, rangeStart } from "@/ledger/features/log/log-range";
+import type { ChainsFilter } from "@/ledger/queries/chain-queries";
 
-const DAY = 86_400_000;
-
-const RANGE_DAYS = { today: 1, week: 7, month: 30 } as const;
-
-export const DEFAULT_RANGE = "week";
-
-const since = (range: keyof typeof RANGE_DAYS) =>
-  new Date().setHours(0, 0, 0, 0) - (RANGE_DAYS[range] - 1) * DAY;
+export const toChainsFilter = ({
+  state,
+  person,
+  range,
+}: ChainsSearch): ChainsFilter => ({
+  ...(state === undefined ? {} : { board: state }),
+  ...(person === undefined ? {} : { person }),
+  from: rangeStart(range ?? DEFAULT_RANGE),
+});
 
 export const filterChains = (
   chains: readonly ChainSummary[],
-  { q, state, person, range = DEFAULT_RANGE }: ChainsSearch
+  { q }: ChainsSearch
 ) => {
   const needle = q?.trim().toLowerCase();
-  const earliest = since(range);
-  return chains.filter(
-    (chain) =>
-      (state === undefined || chain.state === state) &&
-      (person === undefined ||
-        chain.people.some((member) => member.id === person)) &&
-      (needle === undefined ||
-        `${chain.key} ${chain.title}`.toLowerCase().includes(needle)) &&
-      new Date(chain.lastEventAt).getTime() >= earliest
-  );
+  return needle
+    ? chains.filter((chain) =>
+        `${chain.key} ${chain.title}`.toLowerCase().includes(needle)
+      )
+    : chains;
 };
 
 export const groupChains = (chains: readonly ChainSummary[]) =>

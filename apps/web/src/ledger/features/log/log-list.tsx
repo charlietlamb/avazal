@@ -12,7 +12,7 @@ export function LogList({
 }: {
   readonly onClearFilters: () => void;
 }) {
-  const { items, virtualizer, scrollRef, end, open, chains, retry } =
+  const { items, rows, size, measure, scrollRef, end, open, chains, retry } =
     useLogList();
   const sourceOf = useSourceOf();
   const onOpen = useOpenEvent();
@@ -23,11 +23,8 @@ export function LogList({
 
   const list = (
     <LogScroll scrollRef={scrollRef}>
-      <div
-        className="relative w-full"
-        style={{ height: virtualizer.getTotalSize() }}
-      >
-        {virtualizer.getVirtualItems().map((virtual) => {
+      <div className="relative w-full" style={{ height: size }}>
+        {rows.map((virtual) => {
           const item = items[virtual.index];
           if (!item) {
             return null;
@@ -37,7 +34,7 @@ export function LogList({
               className="absolute top-0 left-0 w-full"
               data-index={virtual.index}
               key={virtual.key}
-              ref={virtualizer.measureElement}
+              ref={measure}
               style={{ transform: `translateY(${virtual.start}px)` }}
             >
               <LogListItem

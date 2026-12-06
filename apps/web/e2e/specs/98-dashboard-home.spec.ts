@@ -96,7 +96,7 @@ test.describe("signed in", () => {
     await expect(chip.locator(AVATAR)).toHaveCSS("width", "16px");
   });
 
-  test("the sidebar reaches every dashboard page and the Workspace", async ({
+  test("the sidebar reaches every dashboard page and has no Workspace button", async ({
     page,
   }) => {
     await page.goto("/");
@@ -113,11 +113,9 @@ test.describe("signed in", () => {
     await nav(page).getByRole("link", { name: "Settings" }).click();
     await expect(page).toHaveURL((url) => url.pathname === "/settings/general");
     await page.goto("/");
-    await nav(page).getByRole("link", { name: "Workspace" }).click();
-    await expect(page.locator("[data-design=sidebar]")).toBeVisible({
-      timeout: LOADED,
-    });
-    await expect(page).toHaveURL((url) => url.pathname === "/w");
+    await expect(
+      nav(page).getByRole("link", { name: "Workspace" })
+    ).toHaveCount(0);
   });
 
   test("the dashboard's settings pages open on the old Workspace paths", async ({

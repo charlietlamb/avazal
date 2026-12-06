@@ -12,12 +12,11 @@ const zoneOf = (timeZone: string | null) =>
   );
 
 export const dayWindow = (now: Date, timeZone: string | null): DayWindow => {
-  const midnight = DateTime.startOf(
-    DateTime.unsafeMakeZoned(now, { timeZone: zoneOf(timeZone) }),
-    "day"
-  );
+  const local = DateTime.unsafeMakeZoned(now, { timeZone: zoneOf(timeZone) });
+  const midnightOf = (day: DateTime.Zoned) =>
+    DateTime.toDateUtc(DateTime.startOf(day, "day"));
   return {
-    since: DateTime.toDateUtc(midnight),
-    until: DateTime.toDateUtc(DateTime.add(midnight, { days: 1 })),
+    since: midnightOf(local),
+    until: midnightOf(DateTime.add(local, { days: 1 })),
   };
 };

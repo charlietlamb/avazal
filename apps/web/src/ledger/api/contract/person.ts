@@ -14,10 +14,11 @@ export interface Account {
   readonly kind: SourceKind;
 }
 
-export interface Person extends PersonRef {
+export interface Person extends ActorPerson {
   readonly accounts: readonly Account[];
   readonly email?: string;
   readonly lastSeenAt?: string;
+  readonly personId?: PersonId;
   readonly team: boolean;
 }
 

@@ -106,6 +106,12 @@ export const stackQuery = async <Row extends Record<string, unknown>>(
   }
 };
 
+export const sessionToken = async (page: Page) => {
+  const cookies = await page.context().cookies();
+  const cookie = cookies.find(({ name }) => name.endsWith("session_token"));
+  return decodeURIComponent(cookie?.value ?? "").split(".")[0];
+};
+
 export interface OutboxRow {
   readonly attempts: number;
   readonly from: string;

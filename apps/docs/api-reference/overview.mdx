@@ -8,6 +8,20 @@ Send JSON to `https://ledger.avazal.com/v1/<resource>.<verb>` with an HTTP POST.
 
 Start with [Search events](/api-reference/events/search-events) or [List work items](/api-reference/work/list-work-items). Paginated operations return `items` and a `nextCursor` when another page is available. Send that value as `cursor` with the same filters.
 
+## Scopes
+
+| Scope | Grants |
+| --- | --- |
+| `ledger:read` | Read events, work items, timelines, people, links, sources, deliveries, settings and usage |
+| `links:decide` | Confirm or reject a suggested link |
+| `people:link` | Decide identity suggestions, and link, unlink or merge people |
+| `ledger:write` | Create, update, remove or rotate the secret of a source |
+| `offline_access` | OAuth only: issue a refresh token |
+
+API keys, connected apps and inbox marks are managed only by a signed-in person in the Avazal app, never by a key or an agent.
+
+## Errors
+
 A 401 indicates missing or invalid credentials; a 403 means the caller lacks the required scope or credential type. For typed errors, use `_tag` to handle the error and read `hint` for the next step.
 
 [Download the OpenAPI specification](https://ledger.avazal.com/v1/openapi.json) or follow the [quickstart](/ledger-quickstart) to make your first call.

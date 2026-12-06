@@ -42,6 +42,9 @@ export const issues = {
   northwind: { key: "ENG-418", title: "Northwind SOC 2 report" },
   halcyon: { key: "ENG-415", title: "Halcyon SSO renewal" },
   paging: { key: "ENG-421", title: "Export paging cursor overflows" },
+  hooli: { key: "ENG-424", title: "Hooli calendar sync duplicates events" },
+  initech: { key: "ENG-427", title: "Initech invoice totals round wrong" },
+  umbrella: { key: "ENG-430", title: "Umbrella dashboard loads blank" },
 } as const;
 
 export type Issue = keyof typeof issues;
@@ -51,6 +54,8 @@ export const pulls = {
   retries: { number: 1192, title: "Cap Acme webhook retry backoff" },
   sso: { number: 1196, title: "Rotate Halcyon SSO certificate" },
   pagingFix: { number: 1201, title: "Bound the export paging cursor" },
+  dedupe: { number: 1205, title: "Dedupe Hooli recurring calendar events" },
+  rounding: { number: 1209, title: "Round Initech invoice lines first" },
 } as const;
 
 export type Pull = keyof typeof pulls;

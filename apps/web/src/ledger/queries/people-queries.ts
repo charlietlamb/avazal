@@ -1,29 +1,40 @@
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 import type { PendingInput } from "@/ledger/api/contract/pending-operations";
-import { sample } from "@/ledger/api/ledger";
-import { eventsSearchOptions } from "@/ledger/queries/event-queries";
+import type { Person } from "@/ledger/api/contract/person";
+import type { ServerInput } from "@/ledger/api/contract/server-operations";
+import { ledger, sample } from "@/ledger/api/ledger";
+import { composePeople } from "@/ledger/queries/compose-people";
 
 export const peopleKeys = {
   all: ["ledger", "people"] as const,
-  list: (q?: string) => [...peopleKeys.all, "list", q ?? ""] as const,
-  detail: (id: string) => [...peopleKeys.all, "detail", id] as const,
+  directory: () => [...peopleKeys.all, "directory"] as const,
+  suggestions: () => [...peopleKeys.all, "suggestions"] as const,
   identities: () => [...peopleKeys.all, "identities"] as const,
 };
 
-export const peopleOptions = (q?: string) =>
+export const peopleOptions = () =>
   queryOptions({
-    queryKey: peopleKeys.list(q),
-    queryFn: () => sample("people.list", { q }),
+    queryKey: peopleKeys.directory(),
+    queryFn: async () => composePeople(await ledger("people.directory", {})),
   });
 
-export const personOptions = (id: string) =>
+export const personOf = (
+  { items }: { readonly items: readonly Person[] },
+  id: string
+) => items.find((person) => person.id === id);
+
+export const suggestionsOptions = () =>
   queryOptions({
-    queryKey: peopleKeys.detail(id),
-    queryFn: () => sample("people.get", { id }),
+    queryKey: peopleKeys.suggestions(),
+    queryFn: () => ledger("people.suggestions", {}),
   });
 
-export const personEventsOptions = (personId: string) =>
-  eventsSearchOptions({ people: [personId] });
+export const decideSuggestionMutation = () =>
+  mutationOptions({
+    mutationKey: [...peopleKeys.suggestions(), "decide"],
+    mutationFn: (input: ServerInput<"people.decide">) =>
+      ledger("people.decide", input),
+  });
 
 export const identitiesOptions = () =>
   queryOptions({
@@ -34,8 +45,8 @@ export const identitiesOptions = () =>
 export const linkAccountMutation = () =>
   mutationOptions({
     mutationKey: [...peopleKeys.identities(), "link"],
-    mutationFn: (input: PendingInput<"people.link">) =>
-      sample("people.link", input),
+    mutationFn: (input: PendingInput<"identities.link">) =>
+      sample("identities.link", input),
   });
 
 export const dismissSuggestionMutation = () =>

@@ -6,9 +6,8 @@ import { queryClient } from "@/query-client";
 
 export const Route = createFileRoute("/_dashboard/people/")({
   validateSearch: validatePeopleSearch,
-  loaderDeps: ({ search }) => ({ q: search.q }),
-  loader: ({ context, deps }) =>
+  loader: ({ context }) =>
     context.session === "signedIn" &&
-    queryClient.ensureQueryData(peopleOptions(deps.q)),
+    queryClient.ensureQueryData(peopleOptions()),
   component: PeoplePage,
 });
