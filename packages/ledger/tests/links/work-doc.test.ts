@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { currentVersions } from "../../src/links/extract/link-event";
 import { botLabel } from "../../src/links/judge/store/actor-names";
 import { docOf } from "../../src/links/judge/work-doc";
+import { plainText } from "../../src/sources/slack/mapping/text-signals";
 import { linkEvent } from "../support/link-events";
 
 const ROOT = "slack:C1:1.0";
@@ -104,5 +105,16 @@ describe("bot labels", () => {
     expect(botLabel("slack:bot:B1", "Deploys")).toBe("Deploys (bot)");
     expect(botLabel("linear:app:1", undefined)).toBe("a bot");
     expect(botLabel("slack:user:T1:U1", "Ines")).toBe("Ines");
+  });
+});
+
+describe("plain slack text", () => {
+  test("empty labels fall back to names, broadcasts and urls", () => {
+    expect(
+      plainText(
+        "<@U1|> <!here|> <https://x.test|> <!channel> <#C1>",
+        () => "Ines"
+      )
+    ).toBe("@Ines @here https://x.test @channel");
   });
 });

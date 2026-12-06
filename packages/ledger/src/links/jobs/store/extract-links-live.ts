@@ -5,21 +5,21 @@ import type { EventRow } from "../../../store/event-columns";
 import { openEvents } from "../../../store/event-reader";
 import { storeCall } from "../../../store/store-call";
 import { makeStoreMethods } from "../../../store/store-methods";
-import { seqWrite } from "../../../store/watermark";
+import { readWatermark, seqWrite } from "../../../store/watermark";
 import { assertionOf } from "../../extract/assertion";
 import {
   extractThread,
   referencedSubjects,
 } from "../../extract/extract-thread";
 import { currentVersions, type LinkEvent } from "../../extract/link-event";
-import { makeJudgeStep } from "../../judge/judge-step";
+import { type Judged, makeJudgeStep } from "../../judge/judge-step";
 import { CurrentLinkModel } from "../../model/link-model-live";
 import { Name } from "../../model/rows";
 import { appendLinksTx } from "../../store/link-repository";
 import type { LinkJob, Settled } from "../link-job";
 import { LinkJobHandler } from "../link-job-handler";
 import { lockLeased, settleJob } from "./job-repository";
-import { vanishedLinks } from "./standing-links";
+import { type Reading, scopeOf, vanishedLinks } from "./standing-links";
 import { firstSeen, threadEvents, threadMembers } from "./thread-events";
 
 const MAX_MEMBERS = 500;
@@ -66,8 +66,9 @@ export const ExtractLinksLive = Layer.effect(
         )
       );
 
-    const eventsOf = (job: LinkJob) =>
+    const readingOf = (job: LinkJob) =>
       Effect.gen(function* () {
+        const snapshot = yield* readWatermark(db, job.orgId);
         const members = yield* threadMembers(
           db,
           job.orgId,
@@ -80,7 +81,12 @@ export const ExtractLinksLive = Layer.effect(
           members.map(({ subject }) => subject),
           MAX_EVENTS
         );
-        return yield* openFor(job.orgId)(rows);
+        const events = yield* openFor(job.orgId)(rows);
+        return {
+          events,
+          snapshot,
+          complete: members.length < MAX_MEMBERS && rows.length < MAX_EVENTS,
+        } satisfies Reading;
       });
 
     const lookupOf = (orgId: string, events: readonly LinkEvent[]) =>
@@ -94,34 +100,23 @@ export const ExtractLinksLive = Layer.effect(
 
     const handle = (job: LinkJob, token: string) =>
       Effect.gen(function* () {
-        const events = yield* eventsOf(job);
+        const reading = yield* readingOf(job);
+        const { events } = reading;
         const current = currentVersions(events);
         const lookup = yield* lookupOf(job.orgId, current);
         const found = extractThread(model, current, lookup);
         const extracted = yield* Effect.forEach(found.links, (link) =>
           assertionOf(link, job.linkerVersion).pipe(Effect.option)
         ).pipe(Effect.map((decoded) => decoded.flatMap(Option.toArray)));
-        const judged = yield* judgeStep(
-          job,
-          events,
-          found.cited,
-          openFor(job.orgId)
-        ).pipe(
-          Effect.map((result) => ({ ...result, skipped: null })),
-          Effect.catchTag("SafeguardReached", () =>
-            Effect.succeed({ links: [], skipped: "safeguard" as const })
-          )
-        );
-        const asked = "asked" in judged ? judged.asked : undefined;
-        const revised = current.length !== events.length;
+        const judged: Judged & { readonly skipped: "safeguard" | null } =
+          yield* judgeStep(job, events, found.cited, openFor(job.orgId)).pipe(
+            Effect.map((result) => ({ ...result, skipped: null })),
+            Effect.catchTag("SafeguardReached", () =>
+              Effect.succeed({ links: [], skipped: "safeguard" as const })
+            )
+          );
         const assertions = [...extracted, ...judged.links];
-        const scope = {
-          orgId: job.orgId,
-          linkerVersion: job.linkerVersion,
-          rejudged: (to: string) =>
-            asked !== undefined && (revised || asked.has(to)),
-          eventIds: events.map(({ id }) => id),
-        };
+        const scope = scopeOf(job, reading, current, judged.asked);
         const doneSeq = yield* storeCall(() =>
           seqWrite(db, job.orgId, async (tx, floor) => {
             if (!(await lockLeased(tx, job, token))) {

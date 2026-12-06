@@ -30,7 +30,7 @@ export type Opener = (
   rows: readonly EventRow[]
 ) => Effect.Effect<LinkEvent[], StoreUnavailable>;
 
-interface Judged {
+export interface Judged {
   readonly asked?: ReadonlySet<string>;
   readonly links: readonly LinkAssertion[];
 }

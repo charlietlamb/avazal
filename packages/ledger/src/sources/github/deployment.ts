@@ -12,7 +12,7 @@ import { DeploymentPayload, DeploymentStatusPayload } from "./github-payloads";
 
 type Deployed = typeof DeploymentStatusPayload.Type;
 
-const PRODUCTION = /^prod(uction)?\b/iu;
+const PRODUCTION = /^prod(uction)?(?![a-z])/i;
 
 const isProduction = (
   { production_environment, transient_environment }: Deployed["deployment"],
