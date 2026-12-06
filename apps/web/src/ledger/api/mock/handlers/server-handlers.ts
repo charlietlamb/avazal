@@ -2,11 +2,13 @@ import type { DashboardOperations } from "@/ledger/api/contract/server-operation
 import type { HandlersOf } from "@/ledger/api/mock/handler";
 import { inboxHandlers } from "@/ledger/api/mock/handlers/inbox-handlers";
 import { logHandlers } from "@/ledger/api/mock/handlers/log-handlers";
+import { peopleServerHandlers } from "@/ledger/api/mock/handlers/people-handlers";
 import { sourceHandlers } from "@/ledger/api/mock/handlers/source-handlers";
 import { workHandlers } from "@/ledger/api/mock/handlers/work-handlers";
 
 export const serverHandlers: HandlersOf<DashboardOperations> = {
   ...logHandlers,
+  ...peopleServerHandlers,
   ...inboxHandlers,
   ...workHandlers,
   ...sourceHandlers,

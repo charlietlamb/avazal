@@ -1,21 +1,18 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
+import type { Person } from "@/ledger/api/contract/person";
 import { Panel } from "@/ledger/components/panel/panel";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { ACCOUNT_LABEL } from "@/ledger/features/people/account-label";
 import { AccountRow } from "@/ledger/features/people/account-row";
 import { AccountSuggestion } from "@/ledger/features/people/account-suggestion";
 import { AccountValue } from "@/ledger/features/people/account-value";
-import {
-  identitiesOptions,
-  personOptions,
-} from "@/ledger/queries/people-queries";
+import { suggestionsOptions } from "@/ledger/queries/people-queries";
+import { sessionOptions } from "@/ledger/queries/settings-queries";
 
-export function PersonAccounts({ personId }: { readonly personId: string }) {
-  const { data: person } = useSuspenseQuery(personOptions(personId));
-  const { data: identities } = useSuspenseQuery(identitiesOptions());
-  const suggestions = identities.suggestions.filter(
-    (suggestion) => suggestion.person.id === personId
-  );
+export function PersonAccounts({ person }: { readonly person: Person }) {
+  const { data: suggestions } = useSuspenseQuery(suggestionsOptions());
+  const { data: viewer } = useSuspenseQuery(sessionOptions());
+  const decides = viewer.role !== "member";
   return (
     <Panel.Aside>
       {person.accounts.map((account) => (
@@ -30,9 +27,13 @@ export function PersonAccounts({ personId }: { readonly personId: string }) {
           </TruncatedText>
         </AccountRow>
       )}
-      {suggestions.map((suggestion) => (
-        <AccountSuggestion key={suggestion.id} suggestion={suggestion} />
-      ))}
+      {suggestions.items
+        .filter(
+          (suggestion) => decides && suggestion.personId === person.personId
+        )
+        .map((suggestion) => (
+          <AccountSuggestion key={suggestion.actor} suggestion={suggestion} />
+        ))}
     </Panel.Aside>
   );
 }
