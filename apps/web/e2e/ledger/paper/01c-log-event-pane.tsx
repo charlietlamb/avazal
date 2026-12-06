@@ -135,7 +135,7 @@ export default function Board() {
         </div>
       </div>
       <div className="min-w-0 flex grow basis-[0%] rounded-panel overflow-clip [box-shadow:var(--color-border)_0px_0px_0px_0.5px_inset] bg-panel">
-        <div className="flex flex-col grow basis-[0%] min-h-0">
+        <div className="min-w-0 flex flex-col grow basis-[0%] min-h-0">
         <div className="flex items-center h-13 shrink-0 pr-4 pl-3 gap-2 [box-shadow:var(--color-border-subtle)_0px_-0.5px_0px_inset]">
           <div className="flex items-center justify-center shrink-0 rounded-[7px] size-7">
             <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="var(--color-icon)" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: 0 }}>
@@ -836,7 +836,7 @@ export default function Board() {
               </svg>
             </div>
           </div>
-          <div className="flex flex-col grow min-h-0 pt-6 pb-5 gap-6 px-6">
+          <div className="flex flex-col grow min-h-0 pt-6 pb-5 gap-6 pl-6 pr-8.5">
             <div className="flex flex-col gap-2.5">
               <div className="tracking-[-0.01em] font-['Inter',system-ui,sans-serif] font-[600] text-ink text-page/6.5">
                 #1184 Ledger ingest for Linear
