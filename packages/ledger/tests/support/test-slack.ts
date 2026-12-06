@@ -74,18 +74,23 @@ const IntakeStoreAndLimits = IntakeStoreLive.pipe(
   Layer.provideMerge(IntakeLimitsLive)
 );
 
-export const slackLayer = withStore(
-  Layer.mergeAll(SlackLive, DoorLive, MapJobLive, EventsWriteLive).pipe(
-    Layer.provideMerge(ShredderTest),
-    Layer.provideMerge(SlackAppTest),
-    Layer.provideMerge(SlackActorsTest),
-    Layer.provideMerge(SlackApiTest),
-    Layer.provideMerge(IntakeRateLive),
-    Layer.provideMerge(IntakeStoreAndLimits),
-    Layer.provideMerge(SourceAdaptersLive),
-    Layer.provideMerge(EventStoreLive)
-  )
+export const slackServices = Layer.mergeAll(
+  SlackLive,
+  DoorLive,
+  MapJobLive,
+  EventsWriteLive
+).pipe(
+  Layer.provideMerge(ShredderTest),
+  Layer.provideMerge(SlackAppTest),
+  Layer.provideMerge(SlackActorsTest),
+  Layer.provideMerge(SlackApiTest),
+  Layer.provideMerge(IntakeRateLive),
+  Layer.provideMerge(IntakeStoreAndLimits),
+  Layer.provideMerge(SourceAdaptersLive),
+  Layer.provideMerge(EventStoreLive)
 );
+
+export const slackLayer = withStore(slackServices);
 
 export const signedSlack = (
   body: unknown,

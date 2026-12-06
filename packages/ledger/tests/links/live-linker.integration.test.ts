@@ -2,16 +2,9 @@ import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";
-import { IntakeLimitsLive } from "../../src/intake/intake-limits";
-import { LinkJobs } from "../../src/links/jobs/link-jobs";
-import { LinkMarker } from "../../src/links/jobs/link-marker";
-import { ExtractLinksLive } from "../../src/links/jobs/store/extract-links-live";
-import { LinkJobsLive } from "../../src/links/jobs/store/link-jobs-live";
-import { LinkMarkerLive } from "../../src/links/jobs/store/link-marker-live";
-import { LinkModelLive } from "../../src/links/model/link-model-live";
 import { EventStoreLive } from "../../src/store/event-store-live";
 import { live, note } from "../support/notes";
-import { NoJudge } from "../support/test-judge";
+import { linkerServices, linkUp } from "../support/test-linker";
 import {
   append,
   execute,
@@ -24,26 +17,7 @@ const SOURCE = "src_linker";
 const PR = "github:acme/app/pull/7";
 const ISSUE = "linear:ENG-42";
 
-const linkerLayer = withStore(
-  Layer.merge(
-    EventStoreLive,
-    LinkMarkerLive.pipe(
-      Layer.provideMerge(
-        LinkJobsLive.pipe(
-          Layer.provide(
-            Layer.mergeAll(
-              ExtractLinksLive.pipe(
-                Layer.provide(Layer.mergeAll(LinkModelLive, NoJudge))
-              ),
-              LinkModelLive,
-              IntakeLimitsLive
-            )
-          )
-        )
-      )
-    )
-  )
-);
+const linkerLayer = withStore(Layer.merge(EventStoreLive, linkerServices));
 
 interface EdgeRow {
   readonly from_subject: string;
@@ -78,15 +52,6 @@ const post = (
     ])
   );
 
-const link = (org: string) =>
-  Effect.gen(function* () {
-    yield* Effect.flatMap(LinkMarker, (marker) => marker.catchUp);
-    yield* execute(
-      sql`update ledger.link_jobs set due_at = now() - interval '1 second' where org_id = ${org}`
-    );
-    yield* Effect.flatMap(LinkJobs, (jobs) => jobs.runOnce);
-  }).pipe(Effect.orDie);
-
 it.live(linkerLayer)("live linker", (test) => {
   test.effect("a Slack message naming a PR URL links to the PR", () =>
     Effect.gen(function* () {
@@ -97,7 +62,7 @@ it.live(linkerLayer)("live linker", (test) => {
         text: "can someone review https://github.com/acme/app/pull/7",
       });
       yield* post(org, "slack:C1/2.000", { text: "lunch?" });
-      yield* link(org);
+      yield* linkUp(org);
       expect(yield* edgesOf(org)).toEqual([
         { from_subject: "slack:C1/1.000", rel: "mentions", to_ref: PR },
       ]);
@@ -114,12 +79,12 @@ it.live(linkerLayer)("live linker", (test) => {
       yield* seedSource(org, SOURCE);
       yield* post(org, ISSUE);
       yield* post(org, "slack:C1/1.000", { text: "checkout is broken" });
-      yield* link(org);
+      yield* linkUp(org);
       yield* post(org, "slack:C1/2.000", {
         text: "tracking in https://linear.app/acme/issue/ENG-42",
         replyTo: "slack:C1/1.000",
       });
-      yield* link(org);
+      yield* linkUp(org);
       expect(yield* edgesOf(org)).toEqual([
         { from_subject: "slack:C1/2.000", rel: "mentions", to_ref: ISSUE },
       ]);
@@ -132,14 +97,14 @@ it.live(linkerLayer)("live linker", (test) => {
       yield* seedSource(org, SOURCE);
       yield* post(org, PR);
       yield* post(org, "slack:C1/1.000", { text: "acme/app#7 is merged" });
-      yield* link(org);
+      yield* linkUp(org);
       const before = yield* rows<{ total: number }>(
         sql`select count(*)::int as total from ledger.link_log where org_id = ${org}`
       );
       yield* execute(
         sql`update ledger.link_jobs set state = 'pending' where org_id = ${org}`
       );
-      yield* link(org);
+      yield* linkUp(org);
       expect(
         yield* rows<{ total: number }>(
           sql`select count(*)::int as total from ledger.link_log where org_id = ${org}`
