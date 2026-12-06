@@ -12,7 +12,9 @@ import {
   type SlackEvent,
 } from "../events/slack-events";
 import { type ChannelRecord, StoredSlack } from "../events/stored-slack";
-import { editOf, type People, postOf } from "./message-mapping";
+import { editOf } from "./edit-mapping";
+import { postOf } from "./message-mapping";
+import type { People } from "./message-people";
 
 const POSTED_SUBTYPES = new Set([
   undefined,

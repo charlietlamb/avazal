@@ -31,7 +31,7 @@ bun dev
 
 ## Developer docs
 
-The Ledger API and MCP docs live in `apps/docs` and are served at https://docs.avazal.com. Run `bun run docs:generate` to regenerate the OpenAPI reference, `bun run --cwd apps/docs test` to check that it matches the code, and `bun run --cwd apps/docs preview` to preview the site. The Ledger API also serves its own live reference at https://ledger.avazal.com/v1/docs.
+The Ledger API and MCP docs live in `apps/docs` and are served at https://docs.avazal.com. Run `bun run docs:generate` to regenerate the OpenAPI reference, `bun run --cwd apps/docs test` to check that it matches the code, and `bun run --cwd apps/docs preview` to preview the site. The Ledger API serves its OpenAPI document at https://ledger.avazal.com/v1/openapi.json.
 
 ## Packages
 

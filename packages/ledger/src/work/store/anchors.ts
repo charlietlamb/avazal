@@ -100,7 +100,7 @@ export const statesOf = async (
         row.type,
         async () =>
           Option.getOrUndefined(await run(openBody(orgId, row.id, row.body)))
-            ?.data?.state
+            ?.data
       );
       if (state !== undefined) {
         states.set(row.subject, { state, seq: row.seq });

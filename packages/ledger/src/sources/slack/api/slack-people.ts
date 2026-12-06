@@ -1,6 +1,6 @@
 import { Cache, Context, Data, Duration, Effect, Layer, Option } from "effect";
 import type { SlackPerson } from "../events/stored-slack";
-import type { People } from "../mapping/message-mapping";
+import type { People } from "../mapping/message-people";
 import { SlackInstalls } from "../store/slack-installs";
 import { SlackApi } from "./slack-api";
 import { usersInfo } from "./slack-methods";
