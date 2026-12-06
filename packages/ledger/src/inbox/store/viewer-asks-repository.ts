@@ -53,7 +53,7 @@ const narrowed = (filter: AskFilter): SQL => {
 
 const personOf = (actor: SQL, asOfSeq: number) => sql`(
   select i.person_id from ledger.identities i
-  where i.org_id = a.org_id and i.actor = ${actor} and ${appliedIdentity(asOfSeq)}
+  where i.org_id = a.org_id and i.actor = ${actor} and ${appliedIdentity(asOfSeq)} limit 1
 )`;
 
 const actorOf = (actor: ActorKey, person: PersonId | undefined) => ({

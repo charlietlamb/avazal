@@ -59,6 +59,34 @@ it.live(inboxLayer)("chain waiting rows", (test) => {
       })
   );
 
+  test.effect("each stage is ordered by the latest ask, not by priority", () =>
+    Effect.gen(function* () {
+      const org = "org_waiting_order";
+      yield* join(org, DAN);
+      yield* stamp(org, pr(1), { state: "open" });
+      yield* derive(org, 0);
+      const older = yield* post(org, message(1));
+      const newer = yield* post(org, message(2));
+      yield* ask(org, {
+        id: askId(1),
+        root: pr(1),
+        event: older,
+        addressee: DAN,
+        kind: "decide",
+      });
+      yield* ask(org, {
+        id: askId(2),
+        root: pr(1),
+        event: newer,
+        addressee: DAN,
+      });
+      expect((yield* waiting(org, pr(1))).map(([id]) => id)).toEqual([
+        askId(2),
+        askId(1),
+      ]);
+    })
+  );
+
   test.effect("the rows follow a chain merge", () =>
     Effect.gen(function* () {
       const org = "org_waiting_merge";

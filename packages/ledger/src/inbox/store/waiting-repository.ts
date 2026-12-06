@@ -1,26 +1,21 @@
 import { Array as Arr, Clock, Effect, Order } from "effect";
-import type { InboxItem, WaitingRow } from "../../schema/inbox";
+import type { InboxItem, Stage, WaitingRow } from "../../schema/inbox";
 import { MAX_WAITING_ROWS } from "../../schema/work-get";
 import type { LedgerReader } from "../../store/ledger-db";
 import type { WorkScope } from "../../store/work-repository";
 import { itemOf } from "../item-of";
-import { inboxOrder } from "../priority";
+import { rankOf, rankOrder } from "../priority";
 import { askFacts } from "./ask-facts-repository";
 import { chainAsks } from "./viewer-asks-repository";
 
-const SHOWN = ["needsYou", "waiting"] as const;
+const SHOWN: readonly Stage[] = ["needsYou", "waiting"];
 
-type Staged = Pick<WaitingRow, "ask" | "lastAskedAt" | "shownAs" | "stage">;
+const ASK_WINDOW = MAX_WAITING_ROWS * 5;
 
-const isShown = (stage: string): stage is (typeof SHOWN)[number] =>
-  (SHOWN as readonly string[]).includes(stage);
-
-const waitingOrder: Order.Order<Staged> = Order.combine(
-  Order.mapInput(Order.number, (row: Staged) =>
-    SHOWN.findIndex((stage) => stage === row.stage)
-  ),
-  inboxOrder
-);
+const waitingOrder = Order.mapInput(rankOrder, (row: WaitingRow) => ({
+  ...rankOf(row),
+  rank: SHOWN.indexOf(row.stage),
+}));
 
 const rowOf = (
   { ask, kind, stage, shownAs, title, asker, lastAskedAt }: InboxItem,
@@ -43,14 +38,14 @@ export const waitingRows = (
 ) =>
   Effect.gen(function* () {
     const now = yield* Clock.currentTimeMillis;
-    const asks = yield* chainAsks(db, scope, roots, MAX_WAITING_ROWS);
+    const asks = yield* chainAsks(db, scope, roots, ASK_WINDOW);
     const facts = yield* askFacts(db, scope, asks);
     const rows = facts.flatMap((fact) =>
       itemOf(fact, undefined, now).pipe(
         Arr.fromOption,
-        Arr.filter((item) => isShown(item.stage)),
+        Arr.filter((item) => SHOWN.includes(item.stage)),
         Arr.map((item) => rowOf(item, fact.ask.addressee))
       )
     );
-    return Arr.sort(rows, waitingOrder);
+    return Arr.take(Arr.sort(rows, waitingOrder), MAX_WAITING_ROWS);
   });
