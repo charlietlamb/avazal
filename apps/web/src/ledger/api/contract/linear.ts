@@ -5,6 +5,9 @@ const LinearConnection = Schema.Struct({
   name: Schema.String,
   urlKey: Schema.String,
   status: Schema.Literal("waiting", "live", "disconnected", "revoked"),
+  lastEvent: Schema.optional(
+    Schema.Struct({ at: Schema.String, title: Schema.String })
+  ),
 });
 
 export type LinearConnection = typeof LinearConnection.Type;

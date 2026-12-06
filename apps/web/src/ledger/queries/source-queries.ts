@@ -79,6 +79,13 @@ export const removeSourceMutation = () =>
     mutationFn: (id: string) => ledger("sources.remove", { id }),
   });
 
+export const disconnectSourceMutation = () =>
+  mutationOptions({
+    mutationKey: [...sourceKeys.all, "disconnect"],
+    mutationFn: (id: string) =>
+      ledger("sources.update", { id, enabled: false }),
+  });
+
 export const reconnectSourceMutation = () =>
   mutationOptions({
     mutationKey: [...sourceKeys.all, "reconnect"],

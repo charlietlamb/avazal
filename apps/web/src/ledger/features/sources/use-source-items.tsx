@@ -18,6 +18,7 @@ import { GitHubInstallationActions } from "@/ledger/features/sources/github-inst
 import { LinearConnectionMenu } from "@/ledger/features/sources/linear-connection-menu";
 import { SourceConnectionActions } from "@/ledger/features/sources/source-connection-actions";
 import type { SourceItem } from "@/ledger/features/sources/source-item";
+import { SOURCE_KIND_LABEL } from "@/ledger/features/sources/source-kind-label";
 import { useGitHubSetup } from "@/ledger/features/sources/use-github-setup";
 import { useLinearSetup } from "@/ledger/features/sources/use-linear-setup";
 import { useSourcesSearch } from "@/ledger/features/sources/use-sources-search";
@@ -45,6 +46,7 @@ const linearItem = (connection: LinearConnection): SourceItem => ({
   detail: "Linear",
   id: `linear:${connection.organizationId}`,
   kind: "linear",
+  lastEvent: connection.lastEvent,
   link: isActiveLinear(connection)
     ? {
         to: "/sources/linear/$organizationId",
@@ -56,12 +58,18 @@ const linearItem = (connection: LinearConnection): SourceItem => ({
   statusLabel: LINEAR_STATUS[connection.status].label,
 });
 
+const detailOf = (source: Source) => {
+  if (source.kind === "github") {
+    return source.name === "GitHub webhook"
+      ? undefined
+      : "Manual GitHub webhook";
+  }
+  return source.kind === "slack" ? SOURCE_KIND_LABEL.slack : undefined;
+};
+
 const sourceItem = (source: Source): SourceItem => ({
   actions: <SourceConnectionActions source={source} />,
-  detail:
-    source.kind === "github" && source.name !== "GitHub webhook"
-      ? "Manual GitHub webhook"
-      : undefined,
+  detail: detailOf(source),
   id: source.id,
   kind: source.kind,
   lastEvent: source.lastEvent,

@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
+import { IntakeStore } from "../../../intake/store/intake-store";
+import { lastEventJson } from "../../../intake/store/last-events";
 import { hashedId } from "../../../store/event-version";
 import type { LedgerDb, LedgerTx } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
@@ -33,23 +35,40 @@ const lockLinearWorkspace = (tx: LedgerTx, id: string) =>
 
 const Connection = Schema.Struct({
   organization_id: Schema.String,
+  source_id: Schema.String,
   name: Schema.String,
   url_key: Schema.String,
   status: Schema.Literal("waiting", "live", "disconnected", "revoked"),
 });
 
-export const linearConnections = (db: LedgerDb, org: string) =>
+const connectionRows = (db: LedgerDb, org: string) =>
   select(
     db,
     Connection,
     sql`
-    select i.organization_id, i.name, i.url_key,
+    select i.organization_id, i.source_id, i.name, i.url_key,
       case when i.state <> 'active' then i.state
         when exists (select 1 from ledger.events e where e.org_id = i.org_id and e.source_id = i.source_id) then 'live'
         else 'waiting' end as status
     from ledger.linear_installs i
     where i.org_id = ${org} order by i.name, i.organization_id`
   );
+
+export const makeLinearConnections = Effect.map(
+  IntakeStore,
+  (store) => (db: LedgerDb, org: string) =>
+    Effect.gen(function* () {
+      const rows = yield* connectionRows(db, org);
+      const lastEvents = yield* store.lastEvents(
+        org,
+        rows.map((row) => row.source_id)
+      );
+      return rows.map((row) => ({
+        ...row,
+        lastEvent: lastEventJson(lastEvents.get(row.source_id)),
+      }));
+    })
+);
 
 export const bindLinear = (
   db: LedgerDb,
