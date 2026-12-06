@@ -40,8 +40,8 @@ const session = (verb: string) => (event: EventView) => ({
 });
 
 const STATE_LEAD: Readonly<Record<string, Lead>> = {
-  Done: "success",
-  "In progress": "warning",
+  done: "success",
+  "in progress": "warning",
 };
 
 const deployment = (verb: string, lead: Lead) => (event: EventView) => ({
@@ -71,6 +71,22 @@ const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
       "pr-open"
     ),
     "github.comment.created": pullRequest("commented on", "pr-open"),
+    "github.pull_request.closed": pullRequest("closed", "neutral"),
+    "github.pull_request.edited": pullRequest("edited", "pr-open"),
+    "github.pull_request.pushed": pullRequest("pushed to", "pr-open"),
+    "linear.issue.assigned": (event) => ({
+      verb: "assigned",
+      parts: [
+        chip(eventTitle(event)),
+        ...(text(event, "assignee") === ""
+          ? []
+          : [word("to"), chip(text(event, "assignee"))]),
+      ],
+    }),
+    "linear.comment.created": (event) => ({
+      verb: "commented on",
+      parts: [chip(eventTitle(event))],
+    }),
     "linear.issue.created": (event) => ({
       verb: "created",
       parts: [chip(eventTitle(event))],
@@ -82,7 +98,7 @@ const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
         word("to"),
         chip(
           text(event, "state"),
-          STATE_LEAD[text(event, "state")] ?? "neutral"
+          STATE_LEAD[text(event, "state").toLowerCase()] ?? "neutral"
         ),
       ],
     }),
