@@ -14,6 +14,12 @@ export class WorkNotFound extends Schema.TaggedError<WorkNotFound>()(
   HttpApiSchema.annotations({ status: 404 })
 ) {}
 
+export class AskNotFound extends Schema.TaggedError<AskNotFound>()(
+  "AskNotFound",
+  { ask: Text(512), hint: Schema.String },
+  HttpApiSchema.annotations({ status: 404 })
+) {}
+
 export class CursorRejected extends Schema.TaggedError<CursorRejected>()(
   "CursorRejected",
   { hint: Schema.String },
