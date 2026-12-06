@@ -1,9 +1,9 @@
+import { slackApiUrl } from "@avazal/config";
 import {
   HttpClient,
   HttpClientRequest,
   type HttpClientResponse,
 } from "@effect/platform";
-import { slackApiUrl } from "@avazal/config";
 import { Duration, Effect, Layer, Schema } from "effect";
 import {
   SlackApi,

@@ -83,6 +83,29 @@ test("Decide on #1192 opens the review on GitHub", async ({ page }) => {
   expect(detail.body.item.openUrl).toContain("/pull/1192");
 });
 
+const PHRASES = [
+  /asked you to review/,
+  /is live, tell/,
+  /No longer linked to ENG-409/,
+  /Waiting on ENG-415/,
+];
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`the Inbox page shows the board, ${scheme}`, async ({ page }, info) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/inbox");
+    for (const phrase of PHRASES) {
+      await expect(page.getByText(phrase).first()).toBeVisible();
+    }
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: info.outputPath(`inbox-${scheme}.png`) });
+    await page.goto(`/inbox?open=${seeded.asks.globex}`);
+    await expect(page.locator("main h1").first()).toBeVisible();
+    await page.screenshot({ path: info.outputPath(`globex-${scheme}.png`) });
+  });
+}
+
 test("a teammate's answer moves Northwind to Done, readable with its cause and no exit", async ({
   page,
 }) => {

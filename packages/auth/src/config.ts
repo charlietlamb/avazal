@@ -2,11 +2,7 @@ import {
   type AccountsConfigShape,
   accountsConfig,
 } from "@avazal/accounts/accounts-config";
-import {
-  optionalRedacted,
-  optionalString,
-  slackApiUrl,
-} from "@avazal/config";
+import { optionalRedacted, optionalString, slackApiUrl } from "@avazal/config";
 import {
   type PublicOrigins,
   PublicOriginsConfig,

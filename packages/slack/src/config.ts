@@ -1,8 +1,4 @@
-import {
-  optionalRedacted,
-  optionalString,
-  slackApiUrl,
-} from "@avazal/config";
+import { optionalRedacted, optionalString, slackApiUrl } from "@avazal/config";
 import { Config, Context, Layer, type Option, type Redacted } from "effect";
 
 export interface SlackConfigShape {
