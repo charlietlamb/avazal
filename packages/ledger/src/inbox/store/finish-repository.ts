@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { Effect } from "effect";
 import type { WorkId } from "../../schema/ids";
+import type { LedgerEvent } from "../../schema/ledger-event";
 import type { BoardState } from "../../schema/work";
 import type { LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
@@ -12,7 +13,7 @@ import { pinnedItems } from "../../store/work-pinned";
 import type { WorkScope } from "../../store/work-repository";
 import { WorkRow } from "../../store/work-row";
 import { STATED_TYPE_PREFIX, typedLifecycle } from "../../work/lifecycle-state";
-import { type Finish, finishOf } from "../finish";
+import { type Finish, finishOf, isReopen } from "../finish";
 import { eventsById } from "./events-by-id";
 
 const candidateRows = (
@@ -44,7 +45,12 @@ const candidateRows = (
       order by c.seq`
   );
 
-export const chainFinishes = (
+interface ChainMoves {
+  readonly finishes: Finish[];
+  readonly reopens: LedgerEvent[];
+}
+
+export const chainMoves = (
   db: LedgerReader,
   scope: WorkScope,
   chains: readonly WorkId[]
@@ -56,20 +62,26 @@ export const chainFinishes = (
       scope,
       rows.flatMap((row) => row.deploy_id ?? row.head_id ?? [])
     );
-    const finishes = new Map<string, Finish[]>();
+    const moves = new Map<string, ChainMoves>();
     const boards = new Map<string, BoardState>();
     for (const row of rows) {
       const event = events.get(row.deploy_id ?? row.head_id ?? "");
       const { board } = yield* headlineOf(scope.orgId, row);
-      const moved = row.deploy_id !== undefined || boards.get(row.id) !== board;
-      if (row.deploy_id === undefined) {
+      const deployed = row.deploy_id !== undefined;
+      const before = boards.get(row.id);
+      if (!deployed) {
         boards.set(row.id, board);
       }
+      const chain = moves.get(row.id) ?? { finishes: [], reopens: [] };
+      moves.set(row.id, chain);
       const finish =
         event && finishOf(board, event, row.deploy_type === DEPLOYED);
-      if (moved && finish) {
-        finishes.set(row.id, [...(finishes.get(row.id) ?? []), finish]);
+      if (finish && (deployed || before !== board)) {
+        chain.finishes.push(finish);
+      }
+      if (event && !deployed && isReopen(before, board)) {
+        chain.reopens.push(event);
       }
     }
-    return finishes;
+    return moves;
   });
