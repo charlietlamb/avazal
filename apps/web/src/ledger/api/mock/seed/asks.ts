@@ -73,6 +73,7 @@ const NEEDS_YOU: readonly AskItem[] = [
     cause: {
       _tag: "finished",
       news: "live",
+      pr: 1187,
       event: seededEvent(
         {
           id: "evt_01askvercel1187",
@@ -82,7 +83,7 @@ const NEEDS_YOU: readonly AskItem[] = [
           actor: "vercel:app:vercel",
           subject: "vercel:dpl_api_1187",
           title: "Deployed api to production",
-          data: { number: 1187, target: "production" },
+          data: { target: "production" },
         },
         2
       ),

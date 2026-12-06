@@ -53,7 +53,11 @@ export type Place = typeof Place.Type;
 export const Cause = Schema.Union(
   Schema.TaggedStruct("asked", { event: LedgerEvent }),
   Schema.TaggedStruct("resolved", { event: LedgerEvent, by: Resolution }),
-  Schema.TaggedStruct("finished", { event: LedgerEvent, news: News }),
+  Schema.TaggedStruct("finished", {
+    event: LedgerEvent,
+    news: News,
+    pr: Schema.optional(Schema.Int.pipe(Schema.positive())),
+  }),
   Schema.TaggedStruct("reopened", { event: LedgerEvent }),
   Schema.TaggedStruct("unlinked", { from: AskChain })
 );

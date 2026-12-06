@@ -34,7 +34,12 @@ const resolvedByOthers = (facts: Judged) =>
   facts.answer?.by === "answered" ? undefined : resolved(facts);
 
 const finished = ({ finish }: Judged): Cause | undefined =>
-  finish && { _tag: "finished", event: finish.event, news: finish.news };
+  finish && {
+    _tag: "finished",
+    event: finish.event,
+    news: finish.news,
+    ...(finish.pr === undefined ? {} : { pr: finish.pr }),
+  };
 
 const hidden = (): Verdict => ({ stage: "hidden" });
 const done = (): Verdict => ({ stage: "done" });

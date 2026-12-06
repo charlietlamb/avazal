@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { Effect } from "effect";
+import { statedName } from "../../schema/stated-name";
 import { EventRow, eventColumns } from "../../store/event-columns";
 import { openEvents } from "../../store/event-reader";
 import type { LedgerReader } from "../../store/ledger-db";
@@ -11,11 +12,6 @@ import type { WorkScope } from "../../store/work-repository";
 const RECENT = 5;
 
 export type StatedNames = ReadonlyMap<string, string>;
-
-export const statedName = (data: unknown): string | undefined => {
-  const name = (data as { actorName?: unknown } | undefined)?.actorName;
-  return typeof name === "string" && name !== "" ? name : undefined;
-};
 
 export const statedNames = (
   db: LedgerReader,

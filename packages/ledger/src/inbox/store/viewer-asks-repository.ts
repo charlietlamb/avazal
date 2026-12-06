@@ -3,6 +3,7 @@ import { Effect, Option, Schema } from "effect";
 import { ActorKey } from "../../schema/envelope";
 import { AskId, PersonId } from "../../schema/ids";
 import { AskKind, AskReason } from "../../schema/inbox";
+import { statedName } from "../../schema/stated-name";
 import { SourceKind } from "../../sources/source-kind";
 import { EventRow, eventColumns, Nullable } from "../../store/event-columns";
 import { type OpenedEvent, openEvent } from "../../store/event-reader";
@@ -15,11 +16,7 @@ import type { WorkScope } from "../../store/work-repository";
 import type { OpenAsk } from "../facts";
 import { placeOf } from "../place";
 import { askTitle, mentionedActors } from "./ask-title";
-import {
-  type StatedNames,
-  statedName,
-  statedNames,
-} from "./stated-names-repository";
+import { type StatedNames, statedNames } from "./stated-names-repository";
 
 const AskRow = Schema.Struct({
   ...EventRow.fields,

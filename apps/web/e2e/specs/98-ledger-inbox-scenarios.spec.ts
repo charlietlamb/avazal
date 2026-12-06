@@ -85,7 +85,7 @@ test("Decide on #1192 opens the review on GitHub", async ({ page }) => {
 
 const PHRASES = [
   /asked you to review/,
-  /is live, tell/,
+  /#1187 is live, tell/,
   /No longer linked to ENG-409/,
   /Waiting on ENG-415/,
   /^Globex says the CSV export drops every row past 10k\./,

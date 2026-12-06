@@ -77,6 +77,7 @@ it.live(deployLayer)("deploys of a merge commit", (test) => {
           "tell",
           expect.objectContaining({
             news: "live",
+            pr: 1,
             event: expect.objectContaining({
               type: "github.deployment.success",
             }),
@@ -84,6 +85,23 @@ it.live(deployLayer)("deploys of a merge commit", (test) => {
         ],
       ]);
     })
+  );
+
+  test.effect(
+    "a deploy of a sha two pull requests merged as names neither",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_deploy_two_pulls";
+        const github = yield* told(org);
+        yield* github("pull_request", opened(2));
+        yield* github("pull_request", merged(1, shaOf(1)));
+        yield* github("pull_request", merged(2, shaOf(1)));
+        yield* github("deployment_status", deployed(7, shaOf(1), "success"));
+        yield* settle(org);
+        const [[, cause] = []] = yield* tellOf(org);
+        expect(cause).toMatchObject({ news: "live" });
+        expect(cause).not.toHaveProperty("pr");
+      })
   );
 
   test.effect("a chain reopened after its deploy no longer reads live", () =>

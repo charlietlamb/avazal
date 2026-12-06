@@ -5,6 +5,7 @@ import type { BoardState } from "../schema/work";
 export interface Finish {
   readonly event: LedgerEvent;
   readonly news: News;
+  readonly pr?: number;
 }
 
 const NEWS: Partial<Record<BoardState, readonly [News, News]>> = {
