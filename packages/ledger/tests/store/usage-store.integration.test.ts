@@ -45,6 +45,7 @@ it.layer(layer)("usage store", (test) => {
           { meter: "runs", quantity: 2, spentUsd: 1.5 },
           { meter: "fit", quantity: 0, spentUsd: 0 },
           { meter: "links", quantity: 0, spentUsd: 0 },
+          { meter: "asks", quantity: 0, spentUsd: 0 },
         ]);
       })
   );
@@ -54,7 +55,7 @@ it.layer(layer)("usage store", (test) => {
       yield* TestClock.setTime(NOW);
       const usage = yield* (yield* UsageStore).get("org_u2");
       expect(usage.meters.map((meter) => meter.quantity)).toEqual([
-        0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0,
       ]);
     })
   );

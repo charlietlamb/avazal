@@ -1,8 +1,4 @@
-import { bigint, text } from "drizzle-orm/pg-core";
+import { cursorColumns } from "../columns";
 import { ledger } from "../ledger-schema";
 
-export const linkMarks = ledger.table("link_marks", {
-  orgId: text("org_id").primaryKey(),
-  seq: bigint("seq", { mode: "number" }).notNull().default(0),
-  epoch: bigint("epoch", { mode: "number" }).notNull().default(0),
-});
+export const linkMarks = ledger.table("link_marks", cursorColumns());
