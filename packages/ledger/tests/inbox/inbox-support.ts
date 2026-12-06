@@ -79,6 +79,18 @@ export const ask = (org: string, row: AskRow) =>
       from ledger.events e where e.org_id = ${org} and e.id = ${row.event}`,
   ]);
 
+export const label = (
+  org: string,
+  event: string,
+  question: "answers" | "withdraws" | "requestsWork",
+  p: number,
+  subject?: AskId
+) =>
+  atNextSeq(org, (seq) => [
+    sql`insert into ledger.ask_labels (org_id, event_id, question, version_hash, p, subject_ask_id, model, policy_version, seq)
+      values (${org}, ${event}, ${question}, '\\x00'::bytea, ${p}, ${subject ?? null}, 'fake', 'v1', ${seq})`,
+  ]);
+
 export const inbox = <A, E>(
   org: string,
   actor: string,

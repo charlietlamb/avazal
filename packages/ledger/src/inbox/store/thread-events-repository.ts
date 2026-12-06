@@ -1,0 +1,69 @@
+import { sql } from "drizzle-orm";
+import { Effect, Option, Schema } from "effect";
+import { THREAD_TYPES } from "../../asks/cues/ask-cues";
+import { RESOLVE_CUES } from "../../asks/cues/resolve-cues";
+import { EventRow, eventColumns } from "../../store/event-columns";
+import { openEvent } from "../../store/event-reader";
+import type { LedgerReader } from "../../store/ledger-db";
+import { int8Array, textArray } from "../../store/pg-array";
+import { select } from "../../store/store-call";
+import { liveAt, visible } from "../../store/visible";
+import type { WorkScope } from "../../store/work-repository";
+import type { ThreadEvent } from "../facts-of";
+
+export const REOPENED = "avazal.work.reopened";
+export const chainSubject = (chain: string) => `work:${chain}`;
+
+const TYPES = [
+  ...new Set([
+    ...RESOLVE_CUES.flatMap((cue) => cue.types),
+    ...THREAD_TYPES,
+    REOPENED,
+  ]),
+];
+
+const RootedRow = Schema.Struct({ root: Schema.String, ...EventRow.fields });
+
+export interface After {
+  readonly after: number;
+  readonly root: string;
+}
+
+export const threadEvents = (
+  db: LedgerReader,
+  { orgId, asOfSeq }: WorkScope,
+  threads: readonly After[]
+) =>
+  select(
+    db,
+    RootedRow,
+    sql`select t.root, ${eventColumns(orgId, asOfSeq)}
+      from unnest(${textArray(threads.map(({ root }) => root))}, ${int8Array(threads.map(({ after }) => after))}) as t(root, after)
+      join ledger.events e on e.seq > t.after and (e.subject = t.root or e.id in (
+        select r.from_ref from ledger.edges r
+        where r.org_id = ${orgId} and r.rel = 'replies_to' and r.to_ref = t.root and ${liveAt("r", asOfSeq)}))
+      where e.type = any(${textArray(TYPES)}) and ${visible(orgId, asOfSeq)}
+      order by e.seq`
+  ).pipe(
+    Effect.flatMap((rows) =>
+      Effect.forEach(
+        rows,
+        (row) =>
+          Effect.map(
+            openEvent(row, "concise"),
+            Option.map(({ event, body }) => ({
+              root: row.root,
+              event: { event, data: body.data ?? {} } as ThreadEvent,
+            }))
+          ),
+        { concurrency: "unbounded" }
+      )
+    ),
+    Effect.map((opened) => {
+      const byRoot = new Map<string, ThreadEvent[]>();
+      for (const { root, event } of opened.flatMap(Option.toArray)) {
+        byRoot.set(root, [...(byRoot.get(root) ?? []), event]);
+      }
+      return byRoot;
+    })
+  );
