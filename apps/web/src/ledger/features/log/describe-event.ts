@@ -87,6 +87,15 @@ const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
       verb: "commented on",
       parts: [chip(eventTitle(event))],
     }),
+    "github.commit.pushed": (event) => ({
+      verb: "pushed",
+      parts: [
+        chip(event.title),
+        ...(text(event, "branch") === ""
+          ? []
+          : [word("to"), chip(text(event, "branch"))]),
+      ],
+    }),
     "linear.issue.created": (event) => ({
       verb: "created",
       parts: [chip(eventTitle(event))],
