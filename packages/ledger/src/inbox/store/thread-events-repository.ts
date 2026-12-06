@@ -39,9 +39,13 @@ export const threadEvents = (
     RootedRow,
     sql`select t.root, ${eventColumns(orgId, asOfSeq)}
       from unnest(${textArray(threads.map(({ root }) => root))}, ${int8Array(threads.map(({ after }) => after))}) as t(root, after)
-      join ledger.events e on e.seq > t.after and (e.subject = t.root or e.id in (
+      join lateral (
+        select s.id from ledger.events s where s.org_id = ${orgId} and s.subject = t.root
+        union
         select r.from_ref from ledger.edges r
-        where r.org_id = ${orgId} and r.rel = 'replies_to' and r.to_ref = t.root and ${liveAt("r", asOfSeq)}))
+        where r.org_id = ${orgId} and r.rel = 'replies_to' and r.to_ref = t.root and ${liveAt("r", asOfSeq)}
+      ) m on true
+      join ledger.events e on e.org_id = ${orgId} and e.id = m.id and e.seq > t.after
       where e.type = any(${textArray(TYPES)}) and ${visible(orgId, asOfSeq)}
       order by e.seq`
   ).pipe(

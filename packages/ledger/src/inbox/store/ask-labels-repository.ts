@@ -30,12 +30,12 @@ export const askLabels = (
     select(
       db,
       LabelRow,
-      sql`select l.event_id, l.question, l.subject_ask_id, bool_or(l.p >= ${ASKS_THRESHOLD}) as holds
+      sql`select distinct on (l.event_id, l.question, l.subject_ask_id) l.event_id, l.question, l.subject_ask_id, l.p >= ${ASKS_THRESHOLD} as holds
         from ledger.ask_labels l
         where l.org_id = ${orgId} and (
           (l.question in ('answers', 'withdraws') and l.subject_ask_id = any(${textArray(asks)}))
           or (l.question = 'requestsWork' and l.event_id = any(${textArray(askEvents)})))
-        group by 1, 2, 3`
+        order by l.event_id, l.question, l.subject_ask_id, l.seq desc`
     ),
     (rows): Labels => {
       const judged = new Map<string, Set<string>>();

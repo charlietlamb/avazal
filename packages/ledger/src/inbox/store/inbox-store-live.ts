@@ -1,11 +1,9 @@
-import type { Keyring } from "@avazal/crypto/keys/keyring";
-import type { Cipher } from "@avazal/crypto/sealing/cipher";
 import { Clock, Config, DateTime, Effect, Layer, Option } from "effect";
 import { LedgerDatabase } from "../../db/ledger-database";
 import { AskNotFound } from "../../schema/errors";
 import type { AskId } from "../../schema/ids";
 import { filterOf, makeCursors, type Resume } from "../../store/cursor";
-import { makeStoreMethods } from "../../store/store-methods";
+import { makeStoreMethods, type Sealed } from "../../store/store-methods";
 import type { ViewerShape } from "../../store/viewer";
 import { readWatermark } from "../../store/watermark";
 import type { WorkScope } from "../../store/work-repository";
@@ -51,7 +49,7 @@ export const InboxStoreLive = Layer.effect(
     const asPerson = <A, E>(
       name: string,
       ask: AskId,
-      body: (marker: Marker) => Effect.Effect<A, E, Cipher | Keyring>
+      body: (marker: Marker) => Effect.Effect<A, E, Sealed>
     ) =>
       asViewer(name, (viewer) =>
         Effect.gen(function* () {

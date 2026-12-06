@@ -32,7 +32,7 @@ export const CHARLIE = "slack:user:T1:UCHARLIE";
 export const DAN = "slack:user:T1:UDAN";
 export const MAYA = "slack:user:T1:UMAYA";
 
-export const personOf = (actor: string) =>
+const personOf = (actor: string) =>
   PersonId.make(`per_${actor.split(":U")[1]?.toLowerCase()}`);
 
 export const askId = (n: number) =>

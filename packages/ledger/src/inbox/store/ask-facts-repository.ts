@@ -19,7 +19,11 @@ import { factsOf, type Membership, type Thread } from "../facts-of";
 import { finishOf } from "../finish";
 import { askLabels } from "./ask-labels-repository";
 import { eventsById } from "./events-by-id";
-import { chainSubject, threadEvents } from "./thread-events-repository";
+import {
+  chainSubject,
+  REOPENED,
+  threadEvents,
+} from "./thread-events-repository";
 import type { ViewerAsk } from "./viewer-asks-repository";
 
 const RangeRow = Schema.Struct({
@@ -130,8 +134,8 @@ export const askFacts = (
           ({ event }) => event.seq > ask.event.seq
         ),
         reopens: chained.chain
-          ? (events.get(chainSubject(chained.chain.id)) ?? []).map(
-              ({ event }) => event
+          ? (events.get(chainSubject(chained.chain.id)) ?? []).flatMap(
+              ({ event }) => (event.type === REOPENED ? [event] : [])
             )
           : [],
         judged: labels.judged(ask.id),
