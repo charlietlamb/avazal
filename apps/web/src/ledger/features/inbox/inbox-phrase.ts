@@ -11,12 +11,20 @@ export const placeLabel = ({ place }: InboxItem) =>
     ? (place.name.split("/").at(-1) ?? place.name)
     : place.name.replace(CHANNEL_HASH, "# ");
 
-const refOf = ({ cause, chain }: InboxItem) => {
+const numberOf = (cause: InboxItem["cause"]) => {
+  if (cause?._tag === "finished") {
+    return cause.pr;
+  }
   const number =
     cause !== undefined && "event" in cause
       ? (cause.event.data as { number?: unknown } | undefined)?.number
       : undefined;
-  return typeof number === "number" ? `#${number}` : (chain?.key ?? "it");
+  return typeof number === "number" ? number : undefined;
+};
+
+const refOf = ({ cause, chain }: InboxItem) => {
+  const number = numberOf(cause);
+  return number === undefined ? (chain?.key ?? "it") : `#${number}`;
 };
 
 const NEWS = {

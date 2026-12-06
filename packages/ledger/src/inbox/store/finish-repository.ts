@@ -15,6 +15,7 @@ import { WorkRow } from "../../store/work-row";
 import { STATED_TYPE_PREFIX, typedLifecycle } from "../../work/lifecycle-state";
 import { type Finish, finishOf, isReopen } from "../finish";
 import { eventsById } from "./events-by-id";
+import { shippedCommit, shippedPulls } from "./shipped-pulls-repository";
 
 const candidateRows = (
   db: LedgerReader,
@@ -83,5 +84,20 @@ export const chainMoves = (
         chain.reopens.push(event);
       }
     }
-    return moves;
+    const finishes = [...moves.values()].flatMap((chain) => chain.finishes);
+    const pulls = yield* shippedPulls(
+      db,
+      scope,
+      finishes.flatMap(({ event }) => shippedCommit(event) ?? [])
+    );
+    const withPull = (finish: Finish): Finish => {
+      const pr = pulls.get(shippedCommit(finish.event) ?? "");
+      return pr === undefined ? finish : { ...finish, pr };
+    };
+    return new Map(
+      [...moves].map(([id, chain]) => [
+        id,
+        { ...chain, finishes: chain.finishes.map(withPull) },
+      ])
+    );
   });

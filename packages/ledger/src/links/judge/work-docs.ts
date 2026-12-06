@@ -1,3 +1,4 @@
+import { statedName } from "../../schema/stated-name";
 import type { LinkEvent } from "../extract/link-event";
 import { textAt } from "../extract/link-event";
 import type { ActorNames } from "./store/actor-names";
@@ -14,8 +15,7 @@ export type ActorNamesInput = ReadonlyMap<string, string>;
 export const statedNames = (events: readonly LinkEvent[]): ActorNamesInput =>
   new Map(
     events.flatMap((event) => {
-      const name =
-        textAt(event, "data.actorName") ?? textAt(event, "data.authorName");
+      const name = statedName(event.data);
       return event.actor && name ? [[event.actor, name] as const] : [];
     })
   );
