@@ -13,7 +13,13 @@ const HERO_PNG = readFileSync(
 const SEED_TIMEOUT_MS = 120_000;
 const REMOTE_IMAGE = /^https:\/\/(images|t)\.(avazal\.test|posthog\.example)\//;
 
+export const skipOnboarding = (page: Page) =>
+  page.addInitScript(() =>
+    localStorage.setItem("avazal.onboarding.dismissed", "1")
+  );
+
 export const signInWithTestOrg = async (page: Page) => {
+  await skipOnboarding(page);
   const response = await page.request.post("/api/dev/sign-in", {
     timeout: SEED_TIMEOUT_MS,
   });
