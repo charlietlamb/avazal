@@ -1,0 +1,111 @@
+import { expect } from "bun:test";
+import { it } from "@avazal/testing/effect-test";
+import { Effect } from "effect";
+import { catalogue } from "../catalogue/catalogue";
+import { play } from "../harness/play";
+import { chainOf, eventsOf, failedDeliveries, itemsOf } from "../harness/reads";
+import { scenarioLayer } from "../harness/scenario-layer";
+import { settle } from "../harness/settle";
+import { actorOf, syntheticOrg } from "../harness/synthetic-org";
+import { globex } from "../stories/globex";
+
+const DEPLOYMENT = /^github:avazal\/core\/deployments\//;
+
+it.live(scenarioLayer)("synthetic org", (test) => {
+  test.effect(
+    "the Globex story lands through the real adapters as its people",
+    () =>
+      Effect.gen(function* () {
+        const org = yield* syntheticOrg("dataset");
+        const story = yield* globex(org);
+        yield* settle(org);
+        expect(yield* failedDeliveries(org)).toEqual([]);
+        expect(yield* eventsOf(org)).toEqual([
+          {
+            type: "slack.message.posted",
+            subject: story.ask.subject,
+            actor: actorOf(org, "maya", "slack"),
+          },
+          {
+            type: "linear.issue.created",
+            subject: "linear:ENG-409",
+            actor: actorOf(org, "dan", "linear"),
+          },
+          {
+            type: "slack.message.posted",
+            subject: story.answer.subject,
+            actor: actorOf(org, "charlie", "slack"),
+          },
+          {
+            type: "linear.comment.created",
+            subject: "linear:ENG-409",
+            actor: actorOf(org, "dan", "linear"),
+          },
+          {
+            type: "github.pull_request.opened",
+            subject: "github:avazal/core/pull/1187",
+            actor: actorOf(org, "dan", "github"),
+          },
+          {
+            type: "github.pull_request.review_requested",
+            subject: "github:avazal/core/pull/1187",
+            actor: actorOf(org, "dan", "github"),
+          },
+          {
+            type: "github.review.approved",
+            subject: "github:avazal/core/pull/1187",
+            actor: actorOf(org, "charlie", "github"),
+          },
+          {
+            type: "github.pull_request.merged",
+            subject: "github:avazal/core/pull/1187",
+            actor: actorOf(org, "dan", "github"),
+          },
+          {
+            type: "linear.issue.moved",
+            subject: "linear:ENG-409",
+            actor: actorOf(org, "dan", "linear"),
+          },
+          {
+            type: "github.deployment.success",
+            subject: expect.stringMatching(DEPLOYMENT),
+            actor: actorOf(org, "dan", "github"),
+          },
+        ]);
+      })
+  );
+
+  test.effect(
+    "the Slack thread, ENG-409 and #1187 join one chain through judged links",
+    () =>
+      Effect.gen(function* () {
+        const org = yield* syntheticOrg("chain");
+        const story = yield* globex(org);
+        yield* settle(org);
+        expect(yield* chainOf(org, "linear:ENG-409")).toEqual([
+          "github:avazal/core/pull/1187",
+          "linear:ENG-409",
+          story.ask.subject,
+        ]);
+      })
+  );
+
+  test.effect(
+    "the chain merge scenario folds ENG-421 and #1201 into ENG-409",
+    () =>
+      Effect.gen(function* () {
+        const merge = catalogue.find(({ name }) =>
+          name.startsWith("chain merge")
+        );
+        if (merge === undefined) {
+          return yield* Effect.die("the chain merge scenario is missing");
+        }
+        const { org } = yield* play(merge, "merge");
+        expect(yield* itemsOf(org)).toEqual([
+          { anchor: "github:avazal/core/pull/1201", state: "merged" },
+          { anchor: "linear:ENG-409", state: "open" },
+          { anchor: "linear:ENG-421", state: "merged" },
+        ]);
+      })
+  );
+});
