@@ -13,6 +13,7 @@ export interface AutoJoin {
 }
 
 const LINE_LIMIT = 90;
+const REF_PARTS = /[:/]/;
 
 const eventOf = (items: readonly EventView[], ref: string) =>
   items.find((event) => event.id === ref) ??
@@ -30,7 +31,7 @@ const labelOf = (event: EventView | undefined, ref: string) => {
 };
 
 const targetOf = (ref: string) => {
-  const last = ref.split(/[:/]/).at(-1) ?? ref;
+  const last = ref.split(REF_PARTS).at(-1) ?? ref;
   return ref.startsWith("github:") ? `#${last}` : last;
 };
 
