@@ -54,6 +54,7 @@ export const makeWork =
         links: links.filter((link) => link.tier !== "inferred"),
         suggestions: links.filter((link) => link.tier === "inferred"),
         pendingJudgements: pending,
+        waiting: [],
       }).pipe(Effect.orDie);
       return { ...view, events: opened.map(({ event }) => event) };
     });
