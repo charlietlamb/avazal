@@ -301,18 +301,19 @@ export const TriggersLive = Layer.effect(
       yield* requireWrite(member, draft.scope, member.userId);
       yield* requirePlaces(member, member.userId, draft);
       yield* requireAgent(member, draft.scope, pickOf(draft.agent));
-      if ((yield* store.count(member.organizationId)) >= limit) {
+      const saved = yield* store.insertWithin(
+        member,
+        draft,
+        member.agent === undefined,
+        limit
+      );
+      if (Option.isNone(saved)) {
         return yield* new TriggerLimit({
           message: `A workspace can have at most ${limit} triggers.`,
         });
       }
-      const saved = yield* store.insert(
-        member,
-        draft,
-        member.agent === undefined
-      );
-      yield* askToTurnOn(member, saved);
-      return saved;
+      yield* askToTurnOn(member, saved.value);
+      return saved.value;
     });
 
     const update = Effect.fn("Triggers.update")(function* (
@@ -354,6 +355,9 @@ export const TriggersLive = Layer.effect(
     ) {
       if (!enabled) {
         return yield* pause(member, id);
+      }
+      if (member.agent !== undefined) {
+        return yield* new HttpApiError.Forbidden();
       }
       const existing = yield* writable(member, id);
       yield* requireAgent(member, existing.scope, pickOf(existing.agent));
