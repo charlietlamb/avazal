@@ -12,9 +12,9 @@ function NavAnchor({
   children,
   className,
   glyph,
-  slot,
+  trailing,
   ...props
-}: ComponentProps<"a"> & { readonly glyph: Glyph; readonly slot?: ReactNode }) {
+}: ComponentProps<"a"> & { readonly glyph: Glyph; readonly trailing?: ReactNode }) {
   const { setOpenMobile } = useSidebar();
   if (!boardAvailable(props.href ?? "")) {
     return null;
@@ -31,7 +31,7 @@ function NavAnchor({
           <Icon glyph={glyph} />
         </SidebarItem.Icon>
         <SidebarItem.Label>{children}</SidebarItem.Label>
-        {slot}
+        {trailing}
       </SidebarItem.Button>
     </SidebarItem>
   );

@@ -2,10 +2,8 @@ import { mutationOptions, queryOptions } from "@tanstack/react-query";
 import type { ServerInput } from "@/ledger/api/contract/server-operations";
 import { ledger } from "@/ledger/api/ledger";
 import { membersById } from "@/ledger/queries/compose-chain";
-import {
-  composeInboxDetail,
-  composeInboxItem,
-} from "@/ledger/queries/compose-inbox";
+import { composeInboxItem } from "@/ledger/queries/compose-inbox";
+import { composeInboxDetail } from "@/ledger/queries/compose-inbox-detail";
 
 export const INBOX_GROUPS = ["needsYou", "waiting"] as const;
 

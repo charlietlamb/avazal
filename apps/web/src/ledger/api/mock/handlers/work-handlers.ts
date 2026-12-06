@@ -1,4 +1,5 @@
 import type { ChainSummary } from "@/ledger/api/contract/chain";
+import type { EventView } from "@/ledger/api/contract/event";
 import type {
   DashboardOperations,
   ServerOutput,
@@ -12,6 +13,11 @@ type WorkHandlers = HandlersOf<
 >;
 
 type WorkSummary = ServerOutput<"work.list">["items"][number];
+
+interface MockChain {
+  readonly chain: ChainSummary;
+  readonly events: readonly EventView[];
+}
 
 const summaryOf = (chain: ChainSummary): WorkSummary => ({
   item: {
@@ -28,14 +34,36 @@ const summaryOf = (chain: ChainSummary): WorkSummary => ({
   people: chain.people.map((person) => person.id),
 });
 
-const chainOf = (store: MockStore, ref: string) =>
-  found(
-    "work.get",
-    store.chains.find(
-      (chain) => chain.id === ref || `linear:${chain.key}` === ref
-    ),
-    ref
+const touches = (subject: string) => (event: EventView) =>
+  event.subject === subject ||
+  event.refs.some((eventRef) => eventRef.to === subject);
+
+const seededChain = (store: MockStore, ref: string): MockChain | undefined => {
+  const chain = store.chains.find(
+    (entry) => entry.id === ref || `linear:${entry.key}` === ref
   );
+  return chain === undefined
+    ? undefined
+    : { chain, events: store.events.filter(touches(`linear:${chain.key}`)) };
+};
+
+const askChain = (store: MockStore, ref: string): MockChain | undefined => {
+  const ask = store.asks.find(({ item }) => item.chain?.id === ref);
+  const events = ask?.chainEvents ?? [];
+  const last = events.at(-1);
+  return ask?.item.chain === undefined || last === undefined
+    ? undefined
+    : {
+        chain: {
+          ...ask.item.chain,
+          state: "in_review",
+          sources: ["linear", "slack", "github"],
+          people: [],
+          lastEventAt: last.occurredAt,
+        },
+        events,
+      };
+};
 
 export const workHandlers: WorkHandlers = {
   "work.list": (store) => ({
@@ -43,13 +71,12 @@ export const workHandlers: WorkHandlers = {
     nextCursor: null,
   }),
   "work.get": (store, { ref }) => {
-    const chain = chainOf(store, ref);
-    const subject = `linear:${chain.key}`;
-    const events = store.events.filter(
-      (event) =>
-        event.subject === subject ||
-        event.refs.some((eventRef) => eventRef.to === subject)
+    const { chain, events } = found(
+      "work.get",
+      seededChain(store, ref) ?? askChain(store, ref),
+      ref
     );
+    const subject = `linear:${chain.key}`;
     const { item, key, title, board } = summaryOf(chain);
     return {
       asOfSeq: store.events.length,

@@ -1,5 +1,4 @@
 import { Fragment } from "react";
-import type { ChainState } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
 import type { TimelineEntry } from "@/ledger/features/timeline/collapse-events";
 import { ThreadEntry } from "@/ledger/features/timeline/thread-entry";
@@ -14,11 +13,11 @@ const entryKey = (entry: TimelineEntry) =>
 export function ThreadTimeline({
   askId,
   events,
-  state,
+  checks,
 }: {
   readonly askId: string | undefined;
   readonly events: readonly EventView[];
-  readonly state: ChainState | undefined;
+  readonly checks: ReadonlyMap<string, string>;
 }) {
   const { days, expand } = useTimelineDays(events, FOLD);
   return (
@@ -38,7 +37,7 @@ export function ThreadTimeline({
               events={events}
               key={entryKey(entry)}
               onExpand={expand}
-              state={state}
+              checks={checks}
             />
           ))}
         </Fragment>

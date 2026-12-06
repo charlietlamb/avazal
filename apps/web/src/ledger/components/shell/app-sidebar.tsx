@@ -30,7 +30,7 @@ export function AppSidebar({ account }: { readonly account: AccountPort }) {
             activeOptions={board.to === "/" ? EXACT : undefined}
             glyph={board.glyph}
             key={board.to}
-            slot={board.to === "/inbox" ? <InboxNavCount /> : null}
+            trailing={board.to === "/inbox" ? <InboxNavCount /> : null}
             to={board.to}
           >
             {board.label}

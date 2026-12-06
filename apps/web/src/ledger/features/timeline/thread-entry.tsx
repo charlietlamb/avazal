@@ -1,4 +1,3 @@
-import type { ChainState } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
 import type { TimelineEntry } from "@/ledger/features/timeline/collapse-events";
 import { ThreadAskLine } from "@/ledger/features/timeline/thread-ask-line";
@@ -12,13 +11,13 @@ export function ThreadEntry({
   entry,
   events,
   onExpand,
-  state,
+  checks,
 }: {
   readonly askId: string | undefined;
   readonly entry: TimelineEntry;
   readonly events: readonly EventView[];
   readonly onExpand: (run: readonly EventView[]) => void;
-  readonly state: ChainState | undefined;
+  readonly checks: ReadonlyMap<string, string>;
 }) {
   if (entry.kind === "run") {
     return (
@@ -32,8 +31,8 @@ export function ThreadEntry({
   if (event.id === askId) {
     return <ThreadAskLine event={event} />;
   }
-  if (event.type === "github.pull_request.opened" && state) {
-    return <ThreadPullRequestLine event={event} state={state} />;
+  if (event.type === "github.pull_request.opened") {
+    return <ThreadPullRequestLine checks={checks.get(event.subject)} event={event} />;
   }
   if (event.type === "slack.message.posted") {
     return <ThreadMessageLine event={event} />;

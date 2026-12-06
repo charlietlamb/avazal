@@ -56,7 +56,7 @@ export function InboxRow({
         >
           {causePhrase(view)}
         </span>
-        <InboxPlace item={item} />
+        <InboxPlace view={view} />
       </span>
     </Link>
   );

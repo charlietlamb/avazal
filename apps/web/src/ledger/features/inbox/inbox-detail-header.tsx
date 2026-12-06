@@ -10,7 +10,8 @@ import { InboxDoneButton } from "@/ledger/features/inbox/inbox-done-button";
 import { InboxMarkMenu } from "@/ledger/features/inbox/inbox-mark-menu";
 import { placeLabel } from "@/ledger/features/inbox/inbox-phrase";
 import type { InboxMarking } from "@/ledger/features/inbox/use-inbox-mark";
-import type { InboxDetailView, InboxView } from "@/ledger/queries/compose-inbox";
+import type { InboxView } from "@/ledger/queries/compose-inbox";
+import type { InboxDetailView } from "@/ledger/queries/compose-inbox-detail";
 
 export function InboxDetailHeader({
   view,
@@ -25,7 +26,7 @@ export function InboxDetailHeader({
   const { item } = view;
   return (
     <header className="flex h-13 shrink-0 items-center gap-2 pr-3 pl-5">
-      <SourceIcon kind={item.place.source} size={14} />
+      <SourceIcon kind={view.placeKind} size={14} />
       <span className="shrink-0 text-ink-muted text-label/4.5">
         {placeLabel(item)}
       </span>

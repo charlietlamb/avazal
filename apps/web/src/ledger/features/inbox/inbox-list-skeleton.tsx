@@ -18,6 +18,7 @@ const placeholders: readonly InboxView[] = PLACEHOLDER_TITLES.map(
     asker,
     cause: undefined,
     face: { kind: "person", person: asker },
+    placeKind: "slack",
     item: {
       ask: `ask_placeholder${index}`,
       kind: "reply",

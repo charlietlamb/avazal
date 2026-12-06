@@ -2,7 +2,7 @@ import type { InboxItem, InboxView } from "@/ledger/queries/compose-inbox";
 
 type Cause = NonNullable<InboxItem["cause"]>;
 
-const first = (name: string) => name.split(" ")[0] ?? name;
+export const firstName = (name: string) => name.split(" ")[0] ?? name;
 
 export const placeLabel = ({ place }: InboxItem) =>
   place.source === "github"
@@ -46,7 +46,7 @@ const causePhrases = (
     case "resolved":
       return cause.by === "withdrawn"
         ? `${asker} withdrew`
-        : `${first(view.cause?.name ?? "You")} answered`;
+        : `${firstName(view.cause?.name ?? "You")} answered`;
     default:
       return asker;
   }
@@ -54,7 +54,7 @@ const causePhrases = (
 
 export const causePhrase = (view: InboxView): string => {
   const { item } = view;
-  const asker = first(view.asker.name);
+  const asker = firstName(view.asker.name);
   if (item.stage === "waiting") {
     return item.chain ? `Waiting on ${item.chain.key}` : "Waiting";
   }
@@ -73,7 +73,7 @@ export const exitLine = (view: InboxView): string => {
     case "reply":
       return `Leaves your inbox when you reply in ${place}`;
     case "tell":
-      return `Leaves your inbox when you tell ${first(view.asker.name)} in ${place}`;
+      return `Leaves your inbox when you tell ${firstName(view.asker.name)} in ${place}`;
     case "comesBack":
       return `Comes back when ${key} ships`;
     case "review":

@@ -35,6 +35,7 @@ export interface ChainStatus {
 }
 
 export interface ChainSummary {
+  readonly anchor?: string;
   readonly id: string;
   readonly key: string;
   readonly lastEventAt: string;

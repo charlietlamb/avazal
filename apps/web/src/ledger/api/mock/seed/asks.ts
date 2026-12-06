@@ -18,6 +18,7 @@ import { WAITING_ASKS } from "@/ledger/api/mock/seed/waiting-asks";
 import { wireEvent } from "@/ledger/api/mock/wire-event";
 
 export interface MockAsk {
+  readonly chainEvents: readonly EventView[];
   readonly files: ServerOutput<"inbox.get">["files"];
   readonly item: AskItem;
   readonly thread: readonly EventView[];
@@ -124,12 +125,16 @@ const NEEDS_YOU: readonly AskItem[] = [
 
 const ACME_FILES = [{ name: "refund-webhooks.log" }, { name: "acme-retries.csv" }];
 
+const ACME: Omit<MockAsk, "item"> = {
+  chainEvents: acmeThread,
+  thread: acmeThread.filter(({ subject }) => subject === acmeAsk.subject),
+  files: ACME_FILES,
+};
+
+const QUIET: Omit<MockAsk, "item"> = { chainEvents: [], thread: [], files: [] };
+
 export const seedAsks = (): MockAsk[] =>
-  [...NEEDS_YOU, ...WAITING_ASKS].map((item) => {
-    const acme = item.ask === ACME_ASK;
-    return {
-      item,
-      thread: acme ? acmeThread : [],
-      files: acme ? ACME_FILES : [],
-    };
-  });
+  [...NEEDS_YOU, ...WAITING_ASKS].map((item) => ({
+    item,
+    ...(item.ask === ACME_ASK ? ACME : QUIET),
+  }));
