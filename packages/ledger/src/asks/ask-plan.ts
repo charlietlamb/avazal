@@ -1,5 +1,5 @@
-import { Option, Schema } from "effect";
-import { isAgentActor } from "../schema/agent-actor";
+import { Option } from "effect";
+import { isAgentActor, isAgentEvent } from "../schema/agent-actor";
 import type { AskId } from "../schema/ids";
 import type { AskKind, AskReason } from "../schema/inbox";
 import { askIdOf } from "./ask-id";
@@ -106,17 +106,9 @@ const judgedResolve = ({ event, open }: PlanInput) =>
       )
   );
 
-const agentWritten = Schema.is(
-  Schema.Struct({
-    data: Schema.Struct({
-      provenance: Schema.Struct({ text: Schema.Literal("agent") }),
-    }),
-  })
-);
-
 export const planAsks = (input: PlanInput): AskPlan => {
   const asker = input.event.actor;
-  if (asker === undefined || isAgentActor(asker) || agentWritten(input.event)) {
+  if (asker === undefined || isAgentEvent(input.event)) {
     return NOTHING;
   }
   const judged = targetsOf(input, asker).flatMap(({ cue, addressee }) =>

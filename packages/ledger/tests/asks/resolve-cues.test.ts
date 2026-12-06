@@ -45,6 +45,32 @@ describe("resolve cues", () => {
     );
   });
 
+  test("an app never answers or withdraws a reply ask", () => {
+    expect(resolved(reply, posted("slack:bot:T1:B1"))).toEqual(Option.none());
+    const appText = { provenance: { text: "agent" } };
+    for (const actor of [PRIYA, MAYA, DAN]) {
+      expect(
+        resolved(reply, event("slack.message.posted", actor, appText))
+      ).toEqual(Option.none());
+    }
+  });
+
+  test("a bot's merge or close still settles a review request", () => {
+    for (const type of [
+      "github.pull_request.merged",
+      "github.pull_request.closed",
+    ]) {
+      expect(
+        resolved(
+          decide,
+          event(type, "github:bot:mergify", {
+            provenance: { text: "agent" },
+          })
+        )
+      ).toEqual(Option.some({ by: "answered", judge: "none" }));
+    }
+  });
+
   test("the asker's reply needs the withdraws question", () => {
     expect(resolved(reply, posted(MAYA))).toEqual(
       Option.some({ by: "withdrawn", judge: "withdraws" })
