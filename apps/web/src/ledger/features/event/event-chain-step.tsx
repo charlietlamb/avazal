@@ -4,10 +4,10 @@ import type { Chain } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
-import { eventActorName } from "@/ledger/features/chains/chain-event-actor";
-import { chainEventPhrase } from "@/ledger/features/chains/chain-event-phrase";
-import { timelineStamp } from "@/ledger/features/chains/chain-time";
 import { eventPerson } from "@/ledger/features/log/event-person";
+import { eventActorName } from "@/ledger/features/timeline/timeline-event-actor";
+import { eventPhrase } from "@/ledger/features/timeline/timeline-event-phrase";
+import { timelineStamp } from "@/ledger/features/timeline/timeline-time";
 
 export function EventChainStep({
   chain,
@@ -55,7 +55,7 @@ export function EventChainStep({
         {eventActorName(item)}
       </TruncatedText>
       <TruncatedText className="grow basis-0 text-ink-muted">
-        {chainEventPhrase(item, chain)
+        {eventPhrase(item, chain.items)
           .map((segment) => segment.text)
           .join(" ")}
       </TruncatedText>

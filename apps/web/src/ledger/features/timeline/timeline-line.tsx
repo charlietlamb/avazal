@@ -1,53 +1,52 @@
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import type { Chain } from "@/ledger/api/contract/chain";
+import type { ChainState } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
-import { ChainActor } from "@/ledger/features/chains/chain-actor";
-import { eventActorName } from "@/ledger/features/chains/chain-event-actor";
-import { ChainEventDetail } from "@/ledger/features/chains/chain-event-detail";
-import { chainEventPhrase } from "@/ledger/features/chains/chain-event-phrase";
-import { ChainPhrase } from "@/ledger/features/chains/chain-phrase";
-import { ChainRail } from "@/ledger/features/chains/chain-rail";
-import { timelineStamp } from "@/ledger/features/chains/chain-time";
+import { TimelineActor } from "@/ledger/features/timeline/timeline-actor";
+import { eventActorName } from "@/ledger/features/timeline/timeline-event-actor";
+import { TimelineEventDetail } from "@/ledger/features/timeline/timeline-event-detail";
+import { eventPhrase } from "@/ledger/features/timeline/timeline-event-phrase";
+import { TimelinePhrase } from "@/ledger/features/timeline/timeline-phrase";
+import { TimelineRail } from "@/ledger/features/timeline/timeline-rail";
 import { dayAndTime } from "@/ledger/lib/format-time";
 
-export function ChainEventLine({
+export function TimelineLine({
   event,
-  chain,
+  events,
   first,
   last,
+  stamp,
+  terminal,
 }: {
   readonly event: EventView;
-  readonly chain: Chain;
+  readonly events: readonly EventView[];
   readonly first: boolean;
   readonly last: boolean;
+  readonly stamp: string;
+  readonly terminal?: ChainState;
 }) {
   const name = eventActorName(event);
-  const segments = chainEventPhrase(event, chain);
+  const segments = eventPhrase(event, events);
   return (
     <li className="flex">
       <time
         className={cn(
           "w-21 shrink-0 pt-2.5 font-mono text-xs/4 max-sm:hidden",
-          last ? "text-ink-muted" : "text-ink-faint"
+          terminal ? "text-ink-muted" : "text-ink-faint"
         )}
         dateTime={event.occurredAt}
         title={dayAndTime(event.occurredAt)}
       >
-        {timelineStamp(event.occurredAt)}
+        {stamp}
       </time>
-      <ChainRail
-        first={first}
-        last={last}
-        state={last ? chain.state : undefined}
-      />
+      <TimelineRail first={first} last={last} terminal={terminal} />
       <div className="flex min-w-0 grow basis-0 flex-col pt-1.5 pb-4 pl-3.5">
         <Link
           className="-mx-1.5 flex h-6 min-w-0 items-center gap-1.75 rounded-md px-1.5 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4"
           search={{ open: event.id }}
           to="/"
         >
-          <ChainActor event={event} />
+          <TimelineActor event={event} />
           <span
             className="min-w-0 grow basis-0 truncate text-sm/5"
             title={[name, ...segments.map(({ text }) => text)].join(" ")}
@@ -55,10 +54,10 @@ export function ChainEventLine({
             <span className="inline-block max-w-40 truncate align-bottom font-medium text-ink max-sm:max-w-24">
               {name}
             </span>
-            <ChainPhrase segments={segments} />
+            <TimelinePhrase segments={segments} />
           </span>
         </Link>
-        <ChainEventDetail event={event} />
+        <TimelineEventDetail event={event} />
       </div>
     </li>
   );

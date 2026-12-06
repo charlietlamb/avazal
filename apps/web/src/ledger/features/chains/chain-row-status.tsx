@@ -4,8 +4,8 @@ import { SOURCE_KINDS, type SourceKind } from "@/ledger/api/contract/source";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { STATE_LABEL } from "@/ledger/features/chains/chain-states";
 import { chainStatusPhrase } from "@/ledger/features/chains/chain-status-phrase";
-import { listStamp } from "@/ledger/features/chains/chain-time";
 import { type ChainTone, toneOf } from "@/ledger/features/chains/chain-tone";
+import { listStamp } from "@/ledger/features/timeline/timeline-time";
 
 const TONE_ICON = {
   blocked: "blocked",

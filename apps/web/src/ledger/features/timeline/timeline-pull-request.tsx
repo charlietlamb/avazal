@@ -6,7 +6,7 @@ import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text
 const countOf = (value: unknown) =>
   typeof value === "number" ? value : undefined;
 
-function PullRequestCard({ event }: { readonly event: EventView }) {
+export function TimelinePullRequest({ event }: { readonly event: EventView }) {
   const additions = countOf(event.data?.additions);
   const deletions = countOf(event.data?.deletions);
   return (
@@ -22,22 +22,4 @@ function PullRequestCard({ event }: { readonly event: EventView }) {
       ) : null}
     </div>
   );
-}
-
-function MessageQuote({ text }: { readonly text: string }) {
-  return (
-    <p className="mt-2 line-clamp-3 max-w-140 whitespace-pre-line py-0.5 pl-3 text-ink-body text-sm/5.25 shadow-[inset_2px_0_0_var(--color-line-strong)]">
-      {text}
-    </p>
-  );
-}
-
-export function ChainEventDetail({ event }: { readonly event: EventView }) {
-  if (event.type === "github.pull_request.opened") {
-    return <PullRequestCard event={event} />;
-  }
-  if (event.type === "slack.message.posted" && event.text) {
-    return <MessageQuote text={event.text} />;
-  }
-  return null;
 }

@@ -1,4 +1,3 @@
-import type { Chain } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
 import { shortSha } from "@/ledger/features/chains/chain-facts";
 import { channelOf } from "@/ledger/features/log/event-channel";
@@ -28,11 +27,10 @@ const onto = (word: string, value: unknown) =>
 const pullRequest = (event: EventView) =>
   ink(prefixed("#", event.data?.number));
 
-const startedInSession = (chain?: Chain) =>
-  chain?.items.some((event) => event.type.startsWith("capy.session")) ?? false;
-
-const sessionSuffix = (chain?: Chain) =>
-  startedInSession(chain) ? [muted("from the session")] : [];
+const sessionSuffix = (events: readonly EventView[]) =>
+  events.some((event) => event.type.startsWith("capy.session"))
+    ? [muted("from the session")]
+    : [];
 
 const slackVerb = (event: EventView) => {
   if (event.data?.parent !== undefined) {
@@ -51,7 +49,10 @@ const assigned = (event: EventView) => {
     : [muted("assigned it to"), ink(assignee)];
 };
 
-type Phrase = (event: EventView, chain?: Chain) => PhraseSegment[];
+type Phrase = (
+  event: EventView,
+  events: readonly EventView[]
+) => PhraseSegment[];
 
 const onPullRequest =
   (verb: string): Phrase =>
@@ -67,10 +68,10 @@ const PHRASES: Readonly<Record<string, Phrase>> = {
   "linear.comment.created": () => [muted("commented on the ticket")],
   "capy.session.started": () => [muted("picked it up in a session")],
   "capy.session.finished": () => [muted("finished the session")],
-  "github.pull_request.opened": (event, chain) => [
+  "github.pull_request.opened": (event, events) => [
     muted("opened"),
     pullRequest(event),
-    ...sessionSuffix(chain),
+    ...sessionSuffix(events),
   ],
   "github.pull_request.merged": (event) => [
     muted("merged"),
@@ -111,10 +112,10 @@ const PHRASES: Readonly<Record<string, Phrase>> = {
   ],
 };
 
-export const chainEventPhrase = (
+export const eventPhrase = (
   event: EventView,
-  chain?: Chain
+  events: readonly EventView[] = []
 ): PhraseSegment[] =>
-  (PHRASES[event.type]?.(event, chain) ?? [muted(event.title)]).filter(
+  (PHRASES[event.type]?.(event, events) ?? [muted(event.title)]).filter(
     (segment) => segment.text !== ""
   );

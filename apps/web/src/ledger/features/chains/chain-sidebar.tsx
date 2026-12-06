@@ -1,4 +1,5 @@
 import type { Chain } from "@/ledger/api/contract/chain";
+import { AsideSection } from "@/ledger/components/aside-section/aside-section";
 import { Panel } from "@/ledger/components/panel/panel";
 import { PersonStack } from "@/ledger/components/person-avatar/person-stack";
 import { chainFacts } from "@/ledger/features/chains/chain-facts";
@@ -8,7 +9,7 @@ import { ChainProperty } from "@/ledger/features/chains/chain-property";
 import { ChainPropertyValue } from "@/ledger/features/chains/chain-property-value";
 import { ChainStateDot } from "@/ledger/features/chains/chain-state-dot";
 import { STATE_LABEL } from "@/ledger/features/chains/chain-states";
-import { factStamp } from "@/ledger/features/chains/chain-time";
+import { factStamp } from "@/ledger/features/timeline/timeline-time";
 
 export function ChainSidebar({ chain }: { readonly chain: Chain }) {
   const { started, ended } = chainFacts(chain);
@@ -37,14 +38,11 @@ export function ChainSidebar({ chain }: { readonly chain: Chain }) {
         </ChainProperty>
       )}
       {links.length > 0 && (
-        <section className="flex flex-col pt-5">
-          <h3 className="flex h-7 items-center text-ink-faint text-label/4.5">
-            Linked
-          </h3>
+        <AsideSection className="pt-5" label="Linked">
           {links.map((link) => (
             <ChainLinkRow key={link.id} link={link} />
           ))}
-        </section>
+        </AsideSection>
       )}
     </Panel.Aside>
   );
