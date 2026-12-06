@@ -7,11 +7,12 @@ import { queryClient } from "@/query-client";
 
 export const Route = createFileRoute("/_dashboard/chains/")({
   validateSearch: validateChainsSearch,
-  loader: ({ context }) =>
-    context.session === "signedIn" &&
-    Promise.all([
-      queryClient.ensureQueryData(chainsOptions()),
-      queryClient.ensureQueryData(membersOptions()),
-    ]),
+  loader: ({ context }) => {
+    if (context.session !== "signedIn") {
+      return;
+    }
+    queryClient.prefetchQuery(chainsOptions());
+    return queryClient.ensureQueryData(membersOptions());
+  },
   component: ChainsPage,
 });

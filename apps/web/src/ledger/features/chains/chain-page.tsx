@@ -22,9 +22,11 @@ export function ChainPage({ chainId }: { readonly chainId: string }) {
           <ChainHeading chain={chain} />
           <ChainTimeline chain={chain} />
           {showsSampleData ? null : (
-            <Suspense>
-              <SuggestedLinks query={chainSuggestionsOptions(chain.id)} />
-            </Suspense>
+            <div className="pt-5 pb-9 sm:ml-28 sm:max-w-140">
+              <Suspense>
+                <SuggestedLinks query={chainSuggestionsOptions(chain.id)} />
+              </Suspense>
+            </div>
           )}
         </Panel.Main>
         <ChainSidebar chain={chain} />

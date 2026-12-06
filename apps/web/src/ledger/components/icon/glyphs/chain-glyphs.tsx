@@ -11,13 +11,3 @@ export const pullRequestGlyph: Glyph = {
   ),
 };
 
-export const mergeGlyph: Glyph = {
-  body: (
-    <>
-      <circle cx="4.5" cy="3.5" r="1.5" strokeWidth="1.5" />
-      <circle cx="4.5" cy="12.5" r="1.5" strokeWidth="1.5" />
-      <circle cx="11.5" cy="8" r="1.5" strokeWidth="1.5" />
-      <path d="M4.5 5v6M4.5 5.5c0 2.5 2.5 2.5 5.5 2.5" strokeWidth="1.5" />
-    </>
-  ),
-};

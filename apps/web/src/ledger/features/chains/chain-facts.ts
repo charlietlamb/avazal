@@ -1,24 +1,21 @@
-import type { Chain } from "@/ledger/api/contract/chain";
-import type { EventView } from "@/ledger/api/contract/event";
+import type { Chain, ChainState } from "@/ledger/api/contract/chain";
 
 const SHORT_SHA = 7;
 
 export const shortSha = (sha: unknown) =>
   typeof sha === "string" ? sha.slice(0, SHORT_SHA) : undefined;
 
-const isPullRequest = (event: EventView) =>
-  event.type.startsWith("github.pull_request");
+const ENDED_LABEL: Readonly<Partial<Record<ChainState, string>>> = {
+  shipped: "Shipped",
+  closed: "Closed",
+  canceled: "Canceled",
+};
 
 export const chainFacts = (chain: Chain) => {
-  const first = chain.items.at(0);
-  const last = chain.items.at(-1);
+  const label = ENDED_LABEL[chain.state];
+  const last = chain.items.at(-1)?.occurredAt;
   return {
-    pullRequest: chain.items.find(isPullRequest)?.data?.number,
-    commit: shortSha(
-      chain.items.findLast((event) => event.data?.mergeCommitSha)?.data
-        ?.mergeCommitSha
-    ),
-    started: first?.occurredAt,
-    shipped: chain.state === "shipped" ? last?.occurredAt : undefined,
+    started: chain.items.at(0)?.occurredAt,
+    ended: label && last ? { label, at: last } : undefined,
   };
 };

@@ -9,7 +9,9 @@ export const BoardState = Schema.Literal(
   "in_progress",
   "in_review",
   "deploy_failed",
-  "shipped"
+  "shipped",
+  "closed",
+  "canceled"
 );
 export type BoardState = typeof BoardState.Type;
 

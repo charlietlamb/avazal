@@ -24,7 +24,7 @@ export class WorkApi extends HttpApiGroup.make("work")
     operation("work", "list", {
       summary: "List work items",
       description:
-        "Work items most recently active first, each with its key, title and board state (todo, in_progress, in_review, deploy_failed, shipped), the kinds of source it touches and the people on it. Filter by board state, person (from people.find) and last activity window. With a board filter a page can hold fewer items than limit, even none, while nextCursor is still set: keep paging until nextCursor is null. Paging follows last activity as it is now, so an item that becomes active between pages can jump above the cursor and be missing from the later pages; start again without the cursor to see it.",
+        "Work items most recently active first, each with its key, title and board state (todo, in_progress, in_review, deploy_failed, shipped, closed, canceled), the kinds of source it touches and the people on it. Filter by board state, person (from people.find) and last activity window. With a board filter a page can hold fewer items than limit, even none, while nextCursor is still set: keep paging until nextCursor is null. Paging follows last activity as it is now, so an item that becomes active between pages can jump above the cursor and be missing from the later pages; start again without the cursor to see it.",
       scope: "ledger:read",
       risk: "read",
       paginated: true,

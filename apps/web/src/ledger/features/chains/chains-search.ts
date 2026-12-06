@@ -8,6 +8,8 @@ export const CHAIN_STATES = [
   "in_review",
   "deploy_failed",
   "shipped",
+  "closed",
+  "canceled",
 ] as const;
 
 const fields = {

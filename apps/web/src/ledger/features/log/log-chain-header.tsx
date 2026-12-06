@@ -4,8 +4,7 @@ import type { EventChain } from "@/ledger/api/contract/event";
 import { refLinkGlyph } from "@/ledger/components/icon/glyphs/log-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
-import { ChainStateDot } from "@/ledger/features/chains/chain-state-dot";
-import { STATE_LABEL } from "@/ledger/features/chains/chain-states";
+import { ChainStateChip } from "@/ledger/features/chains/chain-state-chip";
 
 const HEADER = "flex shrink-0 items-center gap-2.5 px-2";
 
@@ -54,12 +53,7 @@ export function LogChainHeader({
       <TruncatedText className="font-medium text-ink text-sm/5">
         {`${chain.key} ${chain.title}`}
       </TruncatedText>
-      <div className="flex h-5 shrink-0 items-center gap-1.5 rounded-md bg-chip px-1.5">
-        <ChainStateDot state={chain.state} />
-        <div className="font-medium text-ink-secondary text-xs/4">
-          {STATE_LABEL[chain.state]}
-        </div>
-      </div>
+      <ChainStateChip state={chain.state} />
       <LogChainCount count={count} />
     </Link>
   );
