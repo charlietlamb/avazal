@@ -162,6 +162,13 @@
       "when": 1796575628448,
       "tag": "0022_inbox_asks",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796581636301,
+      "tag": "0023_ask_job_questions",
+      "breakpoints": true
     }
   ]
 }

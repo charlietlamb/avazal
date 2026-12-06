@@ -1,17 +1,11 @@
+import { sql } from "drizzle-orm";
 import { Option } from "effect";
 import { askLabels } from "../../db/tables/ask-labels";
 import type { LedgerTx } from "../../store/ledger-db";
 import { lazySeq } from "../../work/store/tx-rows";
-import type { AskPlan } from "../ask-plan";
-import {
-  type Answers,
-  ASK_POLICY,
-  judgedVerdict,
-  labelsOf,
-} from "../judge/judge-call";
+import { type Answers, ASK_POLICY, labelsOf } from "../judge/judge-call";
 import { type AskJob, lockAskJob, settleAskJob } from "./ask-jobs-repository";
-import { writeAsks } from "./asks-repository";
-import { type Judging, planIn } from "./judge-context";
+import type { Judging } from "./judge-context";
 
 interface Judged {
   readonly answers: Answers;
@@ -22,32 +16,24 @@ export interface JudgeWrite {
   readonly found: Option.Option<Judged>;
   readonly job: AskJob;
   readonly judging: Judging;
-  readonly plan: AskPlan;
   readonly token: string;
 }
 
 export const judgeWrite =
-  ({ job, token, judging, plan, found }: JudgeWrite) =>
+  ({ job, token, judging, found }: JudgeWrite) =>
   async (tx: LedgerTx) => {
     if (!(await lockAskJob(tx, job, token))) {
       return { seq: 0, result: false };
     }
-    const { writes } = await planIn(
-      tx,
-      job.orgId,
-      judging,
-      judgedVerdict(Option.map(found, ({ answers }) => answers))
-    );
+    const seq = await lazySeq(tx).next();
     const labels = Option.match(found, {
       onNone: () => [],
       onSome: ({ answers, model }) =>
-        labelsOf(plan, answers).map((label) => ({ ...label, model })),
+        labelsOf(answers, job.subjectAskId).map((label) => ({
+          ...label,
+          model,
+        })),
     });
-    const seq =
-      writes.length + labels.length > 0 ? await lazySeq(tx).next() : 0;
-    if (writes.length > 0) {
-      await writeAsks(tx, job.orgId, seq, writes);
-    }
     if (labels.length > 0) {
       await tx
         .insert(askLabels)
@@ -61,7 +47,20 @@ export const judgeWrite =
             seq,
           }))
         )
-        .onConflictDoNothing();
+        .onConflictDoUpdate({
+          target: [
+            askLabels.orgId,
+            askLabels.eventId,
+            askLabels.question,
+            askLabels.versionHash,
+          ],
+          set: {
+            p: sql`excluded.p`,
+            subjectAskId: sql`excluded.subject_ask_id`,
+            model: sql`excluded.model`,
+            seq: sql`excluded.seq`,
+          },
+        });
     }
     await settleAskJob(
       tx,

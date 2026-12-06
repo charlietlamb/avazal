@@ -1,5 +1,15 @@
 import { Option } from "effect";
 import {
+  type EventLabels,
+  type JobSpec,
+  labelledVerdict,
+  type StoredJob,
+  sameSpec,
+  settled,
+  specOf,
+} from "./ask-needs";
+import {
+  type AskPlan,
   type AskWrite,
   type OpenAsk,
   planAsks,
@@ -27,10 +37,18 @@ export const verdictOf =
     return judge ? "judge" : cue.judge._tag === "filter";
   };
 
+export interface SeqEvent {
+  readonly event: CueEvent;
+  readonly seq: number;
+}
+
 export interface BatchInput {
   readonly authors: ReadonlyMap<string, string>;
-  readonly events: readonly CueEvent[];
+  readonly events: readonly SeqEvent[];
+  readonly held: ReadonlySet<string>;
+  readonly jobs: ReadonlyMap<string, StoredJob>;
   readonly judge: boolean;
+  readonly labels: ReadonlyMap<string, EventLabels>;
   readonly open: readonly OpenAsk[];
   readonly orgId: string;
   readonly rootOf: (subject: string) => string;
@@ -38,29 +56,73 @@ export interface BatchInput {
 }
 
 export interface Batch {
-  readonly judged: readonly string[];
+  readonly enqueue: readonly JobSpec[];
+  readonly held: ReadonlySet<string>;
+  readonly holdAt: Option.Option<number>;
   readonly writes: readonly AskWrite[];
 }
+
+const NO_LABELS: EventLabels = new Map();
+
+type Step =
+  | { readonly _tag: "write"; readonly writes: readonly AskWrite[] }
+  | { readonly _tag: "hold"; readonly enqueue: Option.Option<JobSpec> };
+
+const stepOf = (
+  input: BatchInput,
+  event: CueEvent,
+  planWith: (verdict: Verdict) => AskPlan
+): Step => {
+  if (!input.judge) {
+    return { _tag: "write", writes: planWith(verdictOf(false)).writes };
+  }
+  const labels = input.labels.get(event.id) ?? NO_LABELS;
+  const plan = planWith(labelledVerdict(labels, () => "judge"));
+  const spec = specOf(event.id, plan, labels);
+  if (Option.isNone(spec)) {
+    return { _tag: "write", writes: plan.writes };
+  }
+  const job = input.jobs.get(event.id);
+  const same = job !== undefined && sameSpec(job, spec.value);
+  const recent = event.occurredAt >= input.since;
+  if (recent && !(same && settled(job))) {
+    return { _tag: "hold", enqueue: same ? Option.none() : spec };
+  }
+  const missing = recent ? verdictOf(false) : () => false;
+  return {
+    _tag: "write",
+    writes: planWith(labelledVerdict(labels, missing)).writes,
+  };
+};
 
 export const planBatch = (input: BatchInput): Batch => {
   const open = new Map(input.open.map((ask) => [ask.id, ask]));
   const writes = new Map<string, AskWrite>();
-  const judged: string[] = [];
-  const verdict = verdictOf(input.judge);
-  for (const event of input.events) {
+  const held = new Set(input.held);
+  const enqueue: JobSpec[] = [];
+  let holdAt: Option.Option<number> = Option.none();
+  for (const { event, seq } of input.events) {
     const root = input.rootOf(event.subject);
-    const plan = planAsks({
-      orgId: input.orgId,
-      event,
-      root,
-      rootAuthor: Option.fromNullable(input.authors.get(root)),
-      open: [...open.values()].filter((ask) => ask.root === root),
-      verdict,
-    });
-    if (plan.judge && input.judge && event.occurredAt >= input.since) {
-      judged.push(event.id);
+    if (held.has(root)) {
+      continue;
     }
-    for (const write of plan.writes) {
+    const step = stepOf(input, event, (verdict) =>
+      planAsks({
+        orgId: input.orgId,
+        event,
+        root,
+        rootAuthor: Option.fromNullable(input.authors.get(root)),
+        open: [...open.values()].filter((ask) => ask.root === root),
+        verdict,
+      })
+    );
+    if (step._tag === "hold") {
+      held.add(root);
+      holdAt = Option.orElseSome(holdAt, () => seq - 1);
+      enqueue.push(...Option.toArray(step.enqueue));
+      continue;
+    }
+    for (const write of step.writes) {
       const earlier = writes.get(write.id);
       writes.set(
         write.id,
@@ -69,5 +131,5 @@ export const planBatch = (input: BatchInput): Batch => {
       open.set(write.id, { ...write, seq: 0 });
     }
   }
-  return { writes: [...writes.values()], judged };
+  return { writes: [...writes.values()], enqueue, held, holdAt };
 };
