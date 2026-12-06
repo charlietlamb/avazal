@@ -1,34 +1,17 @@
-import { Effect } from "effect";
-import { IntakeStore } from "../../../src/intake/store/intake-store";
 import type { Issue, Who } from "../org/cast";
 import {
   commentEvent,
   type IssueState,
   issueEvent,
-  LINEAR_TEAM,
 } from "../org/linear-events";
-import { arrive } from "./settle";
 import type { Org } from "./synthetic-org";
 import { isoAt, type When } from "./timeline";
 
 const store = (org: Org, body: { readonly type: string }) => {
   org.tick.value += 1;
-  const deliveryKey = `lin-delivery-${org.tick.value}`;
-  return arrive(
-    Effect.flatMap(IntakeStore, (intake) =>
-      intake.store(org.id, {
-        sourceId: org.linear,
-        target: LINEAR_TEAM,
-        deliveryKey,
-        payload: {
-          body: JSON.stringify(body),
-          headers: {
-            "linear-event": body.type,
-            "linear-delivery": deliveryKey,
-          },
-        },
-      })
-    )
+  return org.transport.linear(
+    body,
+    `0a1b2c3d-0000-4000-8000-${String(org.tick.value).padStart(12, "0")}`
   );
 };
 
@@ -43,7 +26,7 @@ export const createIssue = (
   org.issues.set(issue, { assignee, createdAt, state: "unstarted" });
   return store(
     org,
-    issueEvent(issue, {
+    issueEvent(org.linearOrganization, issue, {
       actor,
       assignee,
       at: createdAt,
@@ -67,7 +50,7 @@ export const moveIssue = (
   org.issues.set(issue, { ...facts, state });
   return store(
     org,
-    issueEvent(issue, {
+    issueEvent(org.linearOrganization, issue, {
       actor,
       assignee: facts.assignee,
       at: isoAt(org.start, at),
@@ -89,10 +72,9 @@ export const commentOn = (
   return store(
     org,
     commentEvent(
+      org.linearOrganization,
       issue,
-      who,
-      `lin-comment-${org.tick.value}`,
-      body,
+      { by: who, id: `lin-comment-${org.tick.value}`, body },
       isoAt(org.start, at)
     )
   );
