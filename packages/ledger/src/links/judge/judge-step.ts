@@ -80,12 +80,20 @@ export const makeJudgeStep = Effect.gen(function* () {
           );
           const source = threadDoc(job.root, events, names);
           if (source === undefined) {
+            yield* Effect.logInfo("ledger judge skipped", {
+              kind: "no source",
+            });
             return [];
           }
           const candidates = docsOf(pool, names).filter(
             (doc) => doc.subject !== source.subject && judgeable(source, doc)
           );
           const ranked = shortlist(source, candidates, cited, SHORTLIST);
+          yield* Effect.logInfo("ledger judge shortlist", {
+            pool: pool.length,
+            candidates: candidates.length,
+            shortlisted: ranked.length,
+          });
           if (ranked.length === 0) {
             return [];
           }

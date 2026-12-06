@@ -115,6 +115,7 @@ export const JevJudgeLive = Layer.effect(
   Effect.gen(function* () {
     const key = yield* Config.option(Config.redacted("TYPESAFE_API_KEY"));
     if (Option.isNone(key)) {
+      yield* Effect.logInfo("ledger judge off");
       return Option.none();
     }
     const config = yield* Config.all({
