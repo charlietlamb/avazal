@@ -161,6 +161,37 @@ it.live(slackLayer)("slack mapping", (test) => {
     })
   );
 
+  test.effect("An app's bot user posting with a bot token is a bot actor", () =>
+    Effect.gen(function* () {
+      const { org, workspace, at } = yield* setup("botuser", "CBOTUSER");
+      fake.handlers.set("users.info", (call) => ({
+        body: {
+          ok: true,
+          user: {
+            id: call.params.get("user"),
+            name: "linear",
+            is_bot: true,
+            profile: { display_name: "Linear" },
+          },
+        },
+      }));
+      const ts = slackTs(at, 1);
+      yield* send(
+        workspace,
+        at,
+        message("CBOTUSER", ts, "<@UCHARLIE> ENG-12 needs you", {
+          user: "ULINEAR",
+          bot_id: "B2",
+        })
+      ).pipe(
+        Effect.ensuring(Effect.sync(() => fake.handlers.delete("users.info")))
+      );
+      expect((yield* eventRows(org))[0]?.actor).toBe(
+        `slack:bot:${workspace.teamId}:B2`
+      );
+    })
+  );
+
   test.effect(
     "A thread reply writes one verified replies_to edge to its parent",
     () =>

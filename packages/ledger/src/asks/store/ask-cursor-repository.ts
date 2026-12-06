@@ -8,7 +8,7 @@ const Cursor = Schema.Struct({
   epoch: Schema.NumberFromString,
 });
 
-const epochOf = (judge: boolean) => (judge ? 2 : 0);
+const epochOf = (judge: boolean) => (judge ? 3 : 1);
 
 export const rebuildBehind = (
   db: LedgerReader,

@@ -111,7 +111,7 @@ it.live(judgeLayer)("ask replay when the judge turns on", (test) => {
         yield* judgeAll(org);
         expect(yield* asksRows(org)).toEqual(after);
         expect(jev.calls()).toHaveLength(3);
-        expect(yield* epochOf(org)).toEqual([{ epoch: "2" }]);
+        expect(yield* epochOf(org)).toEqual([{ epoch: "3" }]);
         expect(
           (yield* labelsOf(org)).filter((label) => label.question === "answers")
         ).toEqual([
