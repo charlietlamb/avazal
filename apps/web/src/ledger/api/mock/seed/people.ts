@@ -16,7 +16,9 @@ export const capy: PersonRef = {
 const jo: PersonRef = { id: "per_jo", name: "Jo Park" };
 const samReid: PersonRef = { id: "per_samreid3", name: "Sam Reid" };
 
-export const seedPeople = (): Person[] => [
+export type SeedPerson = Person & PersonRef;
+
+export const seedPeople = (): SeedPerson[] => [
   {
     ...charlie,
     team: true,

@@ -3,7 +3,6 @@ import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
 import { AccountContext } from "@/ledger/api/account-context";
 import type { AccountPort } from "@/ledger/api/contract/account";
 import { showsSampleData } from "@/ledger/api/ledger";
-import { avazalGlyph } from "@/ledger/components/icon/glyphs/auth-glyphs";
 import {
   settingsGlyph,
   viewGlyph,
@@ -71,9 +70,6 @@ export function AppSidebar({ account }: { readonly account: AccountPort }) {
         </div>
       )}
       <SidebarMenu className="mt-auto">
-        <NavLink glyph={avazalGlyph} to="/w">
-          Workspace
-        </NavLink>
         <NavLink glyph={settingsGlyph} to="/settings">
           Settings
         </NavLink>

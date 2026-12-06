@@ -5,9 +5,9 @@ import { Icon } from "@/ledger/components/icon/icon";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
-import { useDismissSuggestion } from "@/ledger/features/people/use-dismiss-suggestion";
-import { useLinkAccount } from "@/ledger/features/people/use-link-account";
 import { Settings } from "@/ledger/features/settings/layout/settings";
+import { useDismissSuggestion } from "@/ledger/features/settings/people/use-dismiss-suggestion";
+import { useLinkAccount } from "@/ledger/features/settings/people/use-link-account";
 
 export function SuggestionRow({
   suggestion,

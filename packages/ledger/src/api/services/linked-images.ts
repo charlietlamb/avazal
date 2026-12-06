@@ -3,7 +3,7 @@ import type { Members } from "../../schema/settings";
 
 const GITHUB_USER = /^github:user:([\w-]+)$/;
 
-const githubImage = (actor: string) => {
+export const githubImage = (actor: string) => {
   const login = GITHUB_USER.exec(actor)?.[1];
   return login && `https://github.com/${login}.png?size=64`;
 };
