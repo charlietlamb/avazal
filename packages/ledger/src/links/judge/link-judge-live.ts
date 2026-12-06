@@ -6,7 +6,7 @@ import { FetchHttpClient } from "@effect/platform";
 import { Config, Duration, Effect, Layer, Option } from "effect";
 import { type JudgeQuestion, LinkJudge } from "./link-judge";
 
-const LEDGER_JEV = {
+export const LEDGER_JEV = {
   model: "jev-1.14.0",
   modelKey: "LEDGER_JEV_MODEL",
   timeout: Duration.seconds(30),

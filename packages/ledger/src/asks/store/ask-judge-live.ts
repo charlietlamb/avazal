@@ -1,6 +1,6 @@
 import { Listener } from "@avazal/db-client/listener";
 import { Jev } from "@avazal/jev/jev";
-import { JevLive } from "@avazal/jev/jev-live";
+import { type JevConfigShape, makeJev } from "@avazal/jev/jev-live";
 import { JevMeter, meteredAsk } from "@avazal/jev/jev-meter";
 import { FetchHttpClient } from "@effect/platform";
 import { Effect, Layer, Option } from "effect";
@@ -12,7 +12,7 @@ import { makeStoreMethods } from "../../store/store-methods";
 import { followChannel } from "../../store/tail-follower";
 import { seqWrite } from "../../store/watermark";
 import { verdictOf } from "../ask-batch";
-import { AskConfig } from "../ask-config";
+import { AskConfig, AskJevConfig } from "../ask-config";
 import { AskJudge } from "../ask-judge";
 import { type Answers, judgeCall } from "../judge/judge-call";
 import {
@@ -116,14 +116,20 @@ export const AskJudgeLive = Layer.effect(
   })
 );
 
-const judgeWorkers = Layer.scopedDiscard(
-  Effect.flatMap(AskJudge, (judge) => Effect.forkScoped(judge.run))
-).pipe(
-  Layer.provide(AskJudgeLive),
-  Layer.provide(JevLive),
-  Layer.provide(FetchHttpClient.layer)
-);
+const judgeWorkers = (config: JevConfigShape) =>
+  Layer.scopedDiscard(
+    Effect.flatMap(AskJudge, (judge) => Effect.forkScoped(judge.run))
+  ).pipe(
+    Layer.provide(AskJudgeLive),
+    Layer.provide(Layer.effect(Jev, makeJev(config))),
+    Layer.provide(FetchHttpClient.layer)
+  );
 
 export const AskJudgeWorkersLive = Layer.unwrapEffect(
-  Effect.map(AskConfig, ({ judge }) => (judge ? judgeWorkers : Layer.empty))
+  Effect.flatMap(AskJevConfig, (config) =>
+    Option.match(config, {
+      onNone: () => Effect.as(Effect.logInfo("ask judge off"), Layer.empty),
+      onSome: (found) => Effect.succeed(judgeWorkers(found)),
+    })
+  )
 );
