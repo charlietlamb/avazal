@@ -1,18 +1,22 @@
 import { describe, expect, test } from "bun:test";
-import { Probability } from "@avazal/schema/ai/probability";
 import { HttpClient, HttpClientResponse } from "@effect/platform";
 import { ConfigProvider, Effect, Either, Layer } from "effect";
-import { fromPerson, needsReply, Question } from "../../src/domain/questions";
-import {
-  DEFAULT_JEV_MODEL,
-  Jev,
-  JevLive,
-  jevCostUsd,
-} from "../../src/services/jev/jev";
-import {
-  type JevAnswers,
-  makeJevMemory,
-} from "../../src/services/jev/jev-memory";
+import { Jev, jevCostUsd } from "../src/jev";
+import { DEFAULT_JEV_MODEL, JevLive } from "../src/jev-live";
+import { makeJevMemory } from "../src/jev-memory";
+import type { JevAnswers } from "../src/jev-reply";
+import { Probability } from "../src/probability";
+import { Question } from "../src/question";
+
+const fromPerson = Question.noul({
+  instructions: "Did a person write `email`?",
+  criteria: { true: "A person wrote it.", false: "A system sent it." },
+});
+
+const needsReply = Question.noul({
+  instructions: "Does `email` need a reply?",
+  criteria: { true: "It asks something.", false: "It asks nothing." },
+});
 
 interface Captured {
   readonly authorization: string | undefined;
@@ -65,9 +69,9 @@ const answered = () =>
 const decide = (layer: Layer.Layer<Jev, unknown>) =>
   Effect.runPromise(
     Effect.flatMap(Jev, (jev) =>
-      jev.decide(
-        { email: { subject: "Hi" } },
-        { from_person: fromPerson, needs_reply: needsReply }
+      jev.ask(
+        { from_person: fromPerson, needs_reply: needsReply },
+        { email: { subject: "Hi" } }
       )
     ).pipe(Effect.either, Effect.provide(layer))
   );
@@ -193,7 +197,7 @@ describe("makeJevMemory", () => {
   const ask = (answers: JevAnswers) =>
     Effect.runPromise(
       Effect.flatMap(Jev, (jev) =>
-        jev.decide({}, { kind, from_person: fromPerson })
+        jev.ask({ kind, from_person: fromPerson }, {})
       ).pipe(Effect.provide(makeJevMemory(answers).layer))
     );
 

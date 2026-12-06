@@ -1,0 +1,28 @@
+{
+  "name": "@avazal/jev",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./jev": "./src/jev.ts",
+    "./jev-live": "./src/jev-live.ts",
+    "./jev-memory": "./src/jev-memory.ts",
+    "./jev-meter": "./src/jev-meter.ts",
+    "./jev-reply": "./src/jev-reply.ts",
+    "./probability": "./src/probability.ts",
+    "./question": "./src/question.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
+  },
+  "dependencies": {
+    "@effect/platform": "catalog:",
+    "effect": "catalog:"
+  },
+  "devDependencies": {
+    "@types/bun": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

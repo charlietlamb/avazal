@@ -41,6 +41,7 @@
     "keys:rotate": "bun scripts/keys/rotate.ts"
   },
   "dependencies": {
+    "@avazal/jev": "workspace:*",
     "@avazal/access": "workspace:*",
     "@avazal/agent-api": "workspace:*",
     "@avazal/agents": "workspace:*",

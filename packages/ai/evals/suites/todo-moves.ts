@@ -2,6 +2,7 @@ import {
   type ListItem,
   shortlist,
 } from "@avazal/ambient/domain/triggers/item-match";
+import { Jev, jevCostUsd } from "@avazal/jev/jev";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { Clock, Effect } from "effect";
 import { jevState } from "../../src/domain/ambient/chat-input";
@@ -9,7 +10,6 @@ import {
   ambientQuestions,
   itemVerdicts,
 } from "../../src/domain/ambient/questions";
-import { Jev, jevCostUsd } from "../../src/services/jev/jev";
 import { perfBars } from "../perf";
 import { barTable } from "../report";
 import { defineSuite, everyBarPasses, readCases } from "../suite";
@@ -64,9 +64,9 @@ const runCase = (testCase: TodoMoveCase) =>
     });
     const jev = yield* Jev;
     const started = yield* Clock.currentTimeMillis;
-    const decision = yield* jev.decide(
-      jevState(arrival, MESSAGE_ID, items),
-      ambientQuestions([], [], items)
+    const decision = yield* jev.ask(
+      ambientQuestions([], [], items),
+      jevState(arrival, MESSAGE_ID, items)
     );
     const finished = yield* Clock.currentTimeMillis;
     return {

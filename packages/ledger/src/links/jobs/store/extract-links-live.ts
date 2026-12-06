@@ -104,8 +104,13 @@ export const ExtractLinksLive = Layer.effect(
           events,
           new Set(found.map((link) => link.to)),
           openFor(job.orgId)
+        ).pipe(
+          Effect.map((links) => ({ links, skipped: null })),
+          Effect.catchTag("SafeguardReached", () =>
+            Effect.succeed({ links: [], skipped: "safeguard" as const })
+          )
         );
-        const assertions = [...extracted, ...judged];
+        const assertions = [...extracted, ...judged.links];
         const doneSeq = yield* storeCall(() =>
           seqWrite(db, job.orgId, async (tx, floor) => {
             if (!(await lockLeased(tx, job, token))) {
@@ -113,7 +118,7 @@ export const ExtractLinksLive = Layer.effect(
             }
             const { seq } = await appendLinksTx(tx, job.orgId, assertions);
             const done = Math.max(seq, floor);
-            await settleJob(tx, job, token, done);
+            await settleJob(tx, job, token, done, judged.skipped);
             return { seq, result: done };
           })
         );

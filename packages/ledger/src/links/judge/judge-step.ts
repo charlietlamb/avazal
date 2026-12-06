@@ -5,7 +5,6 @@ import type { StoreUnavailable } from "../../schema/errors";
 import { LinkAssertion } from "../../schema/link";
 import type { EventRow } from "../../store/event-columns";
 import type { LinkEvent } from "../extract/link-event";
-import { textAt } from "../extract/link-event";
 import { CurrentLinkModel } from "../model/link-model-live";
 import { trusted } from "../model/trust";
 import { packed } from "./judge-prompt";
@@ -14,7 +13,7 @@ import { LinkJudge } from "./link-judge";
 import { shortlist } from "./shortlist";
 import { actorNames } from "./store/actor-names";
 import { poolEvents } from "./store/pool-events";
-import { type ActorNamesInput, docsOf, threadDoc } from "./work-docs";
+import { docsOf, statedNames, threadDoc } from "./work-docs";
 
 const DAY = 86_400_000;
 const BEFORE = 21 * DAY;
@@ -29,15 +28,6 @@ const JOIN = 0.85;
 export type Opener = (
   rows: readonly EventRow[]
 ) => Effect.Effect<LinkEvent[], StoreUnavailable>;
-
-const statedNames = (events: readonly LinkEvent[]): ActorNamesInput =>
-  new Map(
-    events.flatMap((event) => {
-      const name =
-        textAt(event, "data.actorName") ?? textAt(event, "data.authorName");
-      return event.actor && name ? [[event.actor, name] as const] : [];
-    })
-  );
 
 export const makeJudgeStep = Effect.gen(function* () {
   const judge = yield* LinkJudge;
@@ -105,7 +95,11 @@ export const makeJudgeStep = Effect.gen(function* () {
             return [];
           }
           const prompt = packed(source, ranked);
-          const decision = yield* jev.decide(prompt.state, prompt.questions);
+          const decision = yield* jev.decide(
+            prompt.state,
+            prompt.questions,
+            job.orgId
+          );
           const answers = new Map(
             [...prompt.targets].map(([name, doc]) => [
               doc,
@@ -136,12 +130,15 @@ export const makeJudgeStep = Effect.gen(function* () {
             }).pipe(Effect.option)
           ).pipe(Effect.map((decoded) => decoded.flatMap(Option.toArray)));
         }).pipe(
-          Effect.catchTag("JudgeError", (error) =>
-            Effect.as(
-              Effect.logWarning("ledger judge failed", error.reason),
-              []
-            )
-          ),
+          Effect.catchTags({
+            JevError: (error) =>
+              Effect.as(
+                Effect.logWarning("ledger judge failed", error.reason),
+                []
+              ),
+            MeterUnavailable: () =>
+              Effect.as(Effect.logWarning("ledger judge unmetered"), []),
+          }),
           Effect.annotateLogs({ orgId: job.orgId, root: job.root }),
           Effect.withSpan("JudgeStep.judge")
         ),

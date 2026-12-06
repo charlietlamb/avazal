@@ -15,6 +15,7 @@ import {
   type Candidates,
 } from "@avazal/ambient/services/labels";
 import { Billing } from "@avazal/billing/ports/billing";
+import { Jev, type JevError } from "@avazal/jev/jev";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import {
   conditionsOf,
@@ -39,7 +40,6 @@ import {
   ChatArrivals,
 } from "../../repositories/ambient/chat-arrivals";
 import { attemptOrFallback } from "../jev/attempts";
-import { Jev, type JevError } from "../jev/jev";
 
 export type ChatClassifyResult = "labelled" | "unchanged" | "skipped";
 
@@ -112,9 +112,9 @@ export const AmbientClassifierLive = Layer.effect(
       attempt: number
     ) =>
       jev
-        .decide(
-          jevState(arrival, job.messageId, items),
-          ambientQuestions(candidates.topics, candidates.prompts, items)
+        .ask(
+          ambientQuestions(candidates.topics, candidates.prompts, items),
+          jevState(arrival, job.messageId, items)
         )
         .pipe(
           Effect.tap(() =>

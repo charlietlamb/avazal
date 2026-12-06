@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { SameThing } from "@avazal/ambient/ports/same-thing";
 import { BillingOff } from "@avazal/billing/ports/billing";
+import { makeJevMemory } from "@avazal/jev/jev-memory";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import { Effect, Layer, Option } from "effect";
 import {
@@ -8,7 +9,6 @@ import {
   ChatArrivals,
 } from "../../src/repositories/ambient/chat-arrivals";
 import { SameThingLive } from "../../src/services/ambient/same-thing";
-import { makeJevMemory } from "../../src/services/jev/jev-memory";
 
 const ORG = "org_same";
 const ref = (id: string): MessageRef => ({

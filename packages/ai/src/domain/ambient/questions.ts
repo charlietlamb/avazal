@@ -1,12 +1,10 @@
 import type { Shortlisted } from "@avazal/ambient/domain/triggers/item-match";
+import { asksAction, NEWEST } from "@avazal/asks/ask-questions";
+import { Question } from "@avazal/jev/question";
 import { Probability } from "@avazal/schema/ai/probability";
 import type { ItemVerdict } from "@avazal/schema/ambient/triggers/item-list";
 import { ItemMove } from "@avazal/schema/tasks/item-move";
 import { Number as Num, Schema } from "effect";
-import { Question } from "../questions";
-
-const NEWEST =
-  "Judge only the newest message: `message` in chat, or `email` in mail. Earlier messages are context.";
 
 const messageType = Question.choice({
   instructions: `What kind of message is it? ${NEWEST}`,
@@ -29,15 +27,6 @@ const isIncident = Question.noul({
     true: "Clear evidence, right now, of one of: production or a core service down or unreachable; customers unable to use the product; data lost or corrupted; a security incident such as a breach, a leaked credential or an account takeover.",
     false:
       "Anything less: a normal bug report, a single user's error, slowness, a deadline, an angry tone, 'ASAP', a feature request, or something already resolved in the thread.",
-  },
-});
-
-const asksAction = Question.noul({
-  instructions: `Does it ask someone for an answer, a decision or an action? ${NEWEST}`,
-  criteria: {
-    true: "A person is asked a question, asked to decide, or asked to do something, and it is still open.",
-    false:
-      "Nothing is asked of anyone: it informs, thanks, acknowledges, or the ask was already answered.",
   },
 });
 

@@ -9,6 +9,7 @@ import { GmailFake, GmailFakeLive } from "@avazal/fakes/gmail/gmail-fake";
 import { GmailConfig } from "@avazal/gmail/config";
 import { GmailProviderLive } from "@avazal/gmail/gmail-provider";
 import { GmailQuotaLive } from "@avazal/gmail/transport/quota";
+import { makeJevMemory } from "@avazal/jev/jev-memory";
 import { JobQueue, Outcome } from "@avazal/jobs";
 import { TestJobQueue } from "@avazal/jobs/test-job-queue";
 import { decodeMailJob } from "@avazal/mail/domain/jobs";
@@ -60,7 +61,6 @@ import {
 } from "../../src/services/drafts/draft-trigger";
 import { DraftsLive } from "../../src/services/drafts/drafts";
 import { InboxLive } from "../../src/services/inbox";
-import { makeJevMemory } from "../../src/services/jev/jev-memory";
 import { OutboxSourcesLive } from "../../src/services/outbox/outbox-sources-live";
 import { runAiJob } from "../../src/services/queue/ai-jobs";
 import { AiQueue } from "../../src/services/queue/ai-queue";
