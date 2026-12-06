@@ -17,6 +17,7 @@ import {
   Harness,
   json,
   MIGRATOR_ROLE,
+  RESOURCE_METADATA,
   RUNTIME_ROLE,
   SECRET,
   type Send,
@@ -416,7 +417,7 @@ it.live(Harness, 120_000)("ledger oauth", (it) => {
         const refused = yield* toolsList(send, token);
         expect(refused.status).toBe(401);
         expect(refused.headers.get("www-authenticate")).toBe(
-          `Bearer resource_metadata="${API}/.well-known/oauth-protected-resource/mcp"`
+          `Bearer resource_metadata="${RESOURCE_METADATA}"`
         );
       }
     })

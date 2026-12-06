@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 import { Effect } from "effect";
-import { MCP_PATH, PROTECTED_RESOURCE_PATH } from "../../src/config";
-import { API, json, type Send } from "./harness";
+import { MCP_PATH } from "../../src/config";
+import { json, RESOURCE_METADATA, type Send } from "./harness";
 import { hideMcpEvent, MCP_SUBJECT, seedMcpEvent } from "./mcp-event-fixture";
 
 const PROTOCOL = "2025-11-25";
@@ -145,7 +145,7 @@ export const mcpSmoke = (
     );
     expect(unauthenticated.status).toBe(401);
     expect(unauthenticated.headers.get("www-authenticate")).toBe(
-      `Bearer resource_metadata="${API}${PROTECTED_RESOURCE_PATH}"`
+      `Bearer resource_metadata="${RESOURCE_METADATA}"`
     );
     const withoutRead = yield* send(
       "/v1/keys.create",

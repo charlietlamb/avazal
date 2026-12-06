@@ -7,7 +7,7 @@ import { agentOperations } from "@avazal/ledger/api/catalog";
 import { HttpApp } from "@effect/platform";
 import { Effect, Either, Runtime } from "effect";
 import { Callers } from "../auth/callers";
-import { LedgerApiConfig, PROTECTED_RESOURCE_PATH } from "../config";
+import { LedgerApiConfig } from "../config";
 import { entityTemplates } from "./mcp-resources";
 
 const SERVER_INFO = {
@@ -24,14 +24,14 @@ const AUTHORIZATION = "authorization";
 export const makeMcp = <E>(api: HttpApp.Default<E>) =>
   Effect.gen(function* () {
     const callers = yield* Callers;
-    const { apiOrigin } = yield* LedgerApiConfig;
+    const { resourceMetadata } = yield* LedgerApiConfig;
     const runtime = yield* Effect.runtime<never>();
     const signInRequired = jsonRpcError(
       401,
       -32_001,
       "Connect with OAuth, or send an avl_ API key",
       {
-        "WWW-Authenticate": `Bearer resource_metadata="${apiOrigin}${PROTECTED_RESOURCE_PATH}"`,
+        "WWW-Authenticate": `Bearer resource_metadata="${resourceMetadata}"`,
       }
     );
     const authenticate = (request: Request) =>

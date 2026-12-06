@@ -12,23 +12,25 @@ export class RequestFailed extends Data.TaggedError("RequestFailed")<{
 
 export interface CliClientOptions {
   readonly authHeaders: (key: string) => Record<string, string>;
+  readonly baseUrl: string;
   readonly bin: string;
   readonly keyEnv: string;
   readonly keyHint: string;
-  readonly origin: string;
   readonly urlEnv: string;
 }
+
+const TRAILING_SLASHES = /\/+$/;
 
 export const makeCliClient = ({
   authHeaders,
   bin,
   keyEnv,
   keyHint,
-  origin,
+  baseUrl,
   urlEnv,
 }: CliClientOptions) => {
   const config = Config.all({
-    url: Config.string(urlEnv).pipe(Config.withDefault(origin)),
+    url: Config.string(urlEnv).pipe(Config.withDefault(baseUrl)),
     key: Config.redacted(keyEnv),
   });
   return Effect.fn(`${bin}.call`)(function* (
@@ -41,7 +43,7 @@ export const makeCliClient = ({
       )
     );
     const response = yield* Effect.tryPromise(() =>
-      fetch(new URL(path, url), {
+      fetch(new URL(`${url.replace(TRAILING_SLASHES, "")}${path}`), {
         method: "POST",
         headers: {
           ...authHeaders(Redacted.value(key)),
