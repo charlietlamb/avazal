@@ -57,8 +57,7 @@ const landFix = (org: Org) =>
     });
   });
 
-const deployFix = (org: Org) =>
-  deploy(org, "exportFix", "dan", { day: 3, hour: 11 });
+const deployFix = (org: Org) => deploy(org, "exportFix", { day: 3, hour: 11 });
 
 export const globexMerged = (org: Org) =>
   Effect.zipRight(globexFixOpened(org), landFix(org));
