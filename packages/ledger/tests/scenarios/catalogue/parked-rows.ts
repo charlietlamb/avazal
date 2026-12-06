@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { decide } from "../harness/link-steps";
+import { unlink } from "../harness/link-steps";
 import { say } from "../harness/slack-steps";
 import type { Org } from "../harness/synthetic-org";
 import {
@@ -44,14 +44,7 @@ export const parkedRows: readonly Scenario[] = [
   scenario({
     name: "row 9: a parked request whose thread was unlinked, No longer linked",
     story: globexPark,
-    after: (org, { ask }) =>
-      decide(org, {
-        from: ask,
-        to: "linear:ENG-409",
-        rel: "discusses",
-        tier: "rejected",
-        by: "charlie",
-      }),
+    after: (org, { ask }) => unlink(org, ask, "charlie"),
     sees: ({ ask }) => ({
       charlie: {
         needsYou: [
