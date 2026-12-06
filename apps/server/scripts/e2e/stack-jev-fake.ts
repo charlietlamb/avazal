@@ -1,3 +1,4 @@
+import { askAnswerOf } from "@avazal/asks/ask-answers-fake";
 import {
   type JevAnswers,
   type JevRequest,
@@ -6,7 +7,7 @@ import {
 import { titleShare } from "@avazal/schema/refs/title-match";
 import type { ItemMove } from "@avazal/schema/tasks/item-move";
 import { Option, Record, Schema } from "effect";
-import { askAnswerOf } from "@avazal/asks/ask-answers-fake";
+import { linkAnswerOf } from "./stack-link-answers";
 
 const ASKS = /\?/;
 const TOPIC = /about this topic: \\"(.+?)\\"/;
@@ -90,7 +91,9 @@ const stackAnswers: JevAnswers = ({ questions, state }) => {
     onSome: ({ todos: found }) => found,
   });
   return Record.map(questions, (question, key) => {
-    const judged = askAnswerOf(key, state);
+    const judged = Option.orElse(askAnswerOf(key, state), () =>
+      linkAnswerOf(key, state)
+    );
     if (Option.isSome(judged)) {
       return judged.value;
     }

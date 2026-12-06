@@ -4,7 +4,11 @@ import { Duration, Effect, Schedule } from "effect";
 import type { LedgerDatabase } from "../../../src/db/ledger-database";
 import { signLinear } from "../../../src/intake/schemes/linear";
 import { signedGithub } from "../../support/test-github";
-import { envelope, signedSlack, type Workspace } from "../../support/test-slack";
+import {
+  envelope,
+  signedSlack,
+  type Workspace,
+} from "../../support/test-slack";
 import { rows } from "../../support/test-store";
 import { accounts, actorOf } from "../harness/actors";
 import type { ThreadLink, Transport } from "../harness/transport";
@@ -36,14 +40,32 @@ const send = (
     Effect.orDie
   );
 
+const count = (query: ReturnType<typeof sql>) =>
+  Effect.map(rows<{ busy: number }>(query), ([row]) => Number(row?.busy ?? 0));
+
+const intake = (orgId: string) =>
+  count(
+    sql`select count(*) as busy from ledger.deliveries where org_id = ${orgId} and state in ('pending', 'leased')`
+  );
+
 const busy = (orgId: string) =>
-  Effect.map(
-    rows<{ busy: number }>(
-      sql`select (select count(*) from ledger.deliveries where org_id = ${orgId} and state in ('pending', 'leased'))
-        + (select count(*) from ledger.link_jobs where org_id = ${orgId} and state in ('pending', 'leased'))
-        + (select count(*) from ledger.ask_jobs where org_id = ${orgId} and state in ('pending', 'leased')) as busy`
+  count(
+    sql`select (select count(*) from ledger.deliveries where org_id = ${orgId} and state in ('pending', 'leased'))
+      + (select count(*) from ledger.link_jobs where org_id = ${orgId} and state in ('pending', 'leased'))
+      + (select count(*) from ledger.ask_jobs where org_id = ${orgId} and state in ('pending', 'leased')) as busy`
+  );
+
+const idle = (
+  check: Effect.Effect<number, unknown, LedgerDatabase>,
+  every: Duration.DurationInput
+) =>
+  check.pipe(
+    Effect.filterOrFail((busyCount) => busyCount === 0),
+    Effect.retry(
+      Schedule.spaced(every).pipe(Schedule.upTo(Duration.minutes(4)))
     ),
-    ([row]) => Number(row?.busy ?? 0)
+    Effect.asVoid,
+    Effect.orDie
   );
 
 export const stackTransport = (
@@ -53,17 +75,13 @@ export const stackTransport = (
 ) =>
   Effect.gen(function* () {
     const context = yield* Effect.context<LedgerDatabase>();
-    const quiet = busy(orgId).pipe(
-      Effect.filterOrFail((count) => count === 0),
-      Effect.retry(
-        Schedule.spaced(Duration.seconds(2)).pipe(
-          Schedule.upTo(Duration.minutes(4))
-        )
-      ),
-      Effect.asVoid,
-      Effect.orDie,
-      Effect.provide(context)
-    );
+    const quiet = Effect.provide(idle(busy(orgId), "2 seconds"), context);
+    const landed = Effect.provide(idle(intake(orgId), "100 millis"), context);
+    const deliver = (
+      url: string,
+      body: Uint8Array,
+      headers: Readonly<Record<string, string>>
+    ) => Effect.zipRight(send(url, body, headers), landed);
     const me = yield* api.me;
     return {
       slack: (event) => {
@@ -79,7 +97,7 @@ export const stackTransport = (
           {},
           doors.slack.secret
         );
-        return send(
+        return deliver(
           `${doors.serverUrl}/webhooks/slack/events`,
           signed.body,
           signed.headers
@@ -87,7 +105,7 @@ export const stackTransport = (
       },
       github: (event, body, guid) => {
         const signed = signedGithub(event, body, guid, doors.github.secret);
-        return send(
+        return deliver(
           `${doors.ledgerUrl}/webhooks/in/${doors.github.source}`,
           signed.body,
           signed.headers
@@ -95,7 +113,7 @@ export const stackTransport = (
       },
       linear: (body, delivery) => {
         const bytes = encoder.encode(JSON.stringify(body));
-        return send(`${doors.ledgerUrl}/linear/events`, bytes, {
+        return deliver(`${doors.ledgerUrl}/linear/events`, bytes, {
           "linear-delivery": delivery,
           "linear-signature": signLinear(doors.linearSecret, bytes),
         });

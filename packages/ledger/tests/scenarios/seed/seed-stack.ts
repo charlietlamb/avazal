@@ -1,5 +1,5 @@
-import { sql } from "drizzle-orm";
 import { DatabaseConfigLive } from "@avazal/db-client/database-config";
+import { sql } from "drizzle-orm";
 import { Config, Effect, Layer, Record, Schema } from "effect";
 import { askIdOf } from "../../../src/asks/ask-id";
 import { LedgerDatabaseLive } from "../../../src/db/ledger-database";
@@ -11,6 +11,7 @@ import { orgOf } from "../harness/synthetic-org";
 import { startOf } from "../harness/timeline";
 import { channels } from "../org/cast";
 import { board } from "../stories/board";
+import { expectedFor } from "./expected";
 import { castInSlack } from "./slack-fake";
 import { stackApi } from "./stack-api";
 import { stackTransport } from "./stack-transport";
@@ -93,14 +94,17 @@ const seed = Effect.gen(function* () {
     transport,
   });
   const roots = yield* run(board, org);
-  const asks = Record.map(roots, (root) =>
+  const askOf = (root: string) =>
     askIdOf(
       org.id,
       root,
       actorOf(org, "charlie", root.startsWith("github:") ? "github" : "slack")
-    )
-  );
-  yield* Effect.sync(() => process.stdout.write(JSON.stringify(asks)));
+    );
+  const seeded = {
+    asks: Record.map(roots, askOf),
+    expected: expectedFor(board, roots, askOf),
+  };
+  yield* Effect.sync(() => process.stdout.write(JSON.stringify(seeded)));
 });
 
 await Effect.runPromise(
