@@ -94,7 +94,7 @@ export const workHandlers: WorkHandlers = {
       ),
       suggestions: [],
       pendingJudgements: 0,
-      waiting: [],
+      waiting: store.waiting.get(chain.key) ?? [],
     };
   },
 };

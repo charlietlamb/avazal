@@ -1,7 +1,6 @@
-import type { PersonRef } from "@/ledger/api/contract/person";
+import type { ActorPerson, PersonRef } from "@/ledger/api/contract/person";
 import type { ServerOutput } from "@/ledger/api/contract/server-operations";
 import type { SourceKind } from "@/ledger/api/contract/source";
-import type { ActorPerson } from "@/ledger/features/log/event-person";
 
 export type InboxItem = ServerOutput<"inbox.list">["items"][number];
 export type People = ReadonlyMap<string, PersonRef>;
@@ -21,7 +20,7 @@ export interface InboxView {
 
 const nameOf = (actor: string) => actor.split(":").at(-1) ?? actor;
 
-const personOf = (
+export const personOf = (
   people: People,
   { actor, person }: { readonly actor: string; readonly person?: string }
 ): ActorPerson =>

@@ -4,6 +4,7 @@ export interface MockFixture {
   readonly extreme?: boolean;
   readonly fail?: readonly string[];
   readonly suggestions?: readonly string[];
+  readonly waiting?: boolean;
 }
 
 declare global {

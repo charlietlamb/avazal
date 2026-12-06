@@ -9,6 +9,7 @@ import { ChainProperty } from "@/ledger/features/chains/chain-property";
 import { ChainPropertyValue } from "@/ledger/features/chains/chain-property-value";
 import { ChainStateIcon } from "@/ledger/features/chains/chain-state-icon";
 import { STATE_LABEL } from "@/ledger/features/chains/chain-states";
+import { ChainWaiting } from "@/ledger/features/chains/chain-waiting";
 import { factStamp } from "@/ledger/features/timeline/timeline-time";
 
 export function ChainSidebar({ chain }: { readonly chain: Chain }) {
@@ -44,6 +45,7 @@ export function ChainSidebar({ chain }: { readonly chain: Chain }) {
           ))}
         </AsideSection>
       )}
+      <ChainWaiting rows={chain.waiting} />
     </Panel.Aside>
   );
 }

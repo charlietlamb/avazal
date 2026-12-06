@@ -8,6 +8,7 @@ import type { PersonRef } from "@/ledger/api/contract/person";
 import type { ServerOutput } from "@/ledger/api/contract/server-operations";
 import { SOURCE_KINDS, type SourceKind } from "@/ledger/api/contract/source";
 import { linkedPerson } from "@/ledger/features/log/event-person";
+import { personOf } from "@/ledger/queries/compose-inbox";
 import { toEventView } from "@/ledger/queries/to-event-view";
 
 type Members = ServerOutput<"members.list">;
@@ -91,5 +92,11 @@ export const composeChain = (work: Work, members: Members): Chain => {
         ...(link.confidence == null ? {} : { confidence: link.confidence }),
       })),
     truncated: work.eventCount > work.events.length,
+    waiting: work.waiting.map((row) => ({
+      id: row.ask,
+      asker: personOf(people, row.asker),
+      addressee: personOf(people, row.addressee),
+      ...(row.shownAs === undefined ? {} : { shownAs: row.shownAs }),
+    })),
   };
 };
