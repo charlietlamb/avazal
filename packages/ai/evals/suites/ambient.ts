@@ -1,4 +1,5 @@
 import { NO_CANDIDATES } from "@avazal/ambient/services/labels";
+import { Jev, jevCostUsd } from "@avazal/jev/jev";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import { DEFAULT_AMBIENT_POLICY } from "@avazal/schema/ambient/policy";
 import { Clock, Effect } from "effect";
@@ -9,7 +10,6 @@ import {
   topicAnswers,
 } from "../../src/domain/ambient/questions";
 import type { ChatArrival } from "../../src/repositories/ambient/chat-arrivals";
-import { Jev, jevCostUsd } from "../../src/services/jev/jev";
 import { type AmbientCase, AmbientCaseFile } from "../ambient-case";
 import {
   type AmbientResult,
@@ -68,9 +68,9 @@ const runCase = (testCase: AmbientCase) =>
     const jev = yield* Jev;
     const topics = Object.keys(testCase.expected.about ?? {});
     const started = yield* Clock.currentTimeMillis;
-    const decision = yield* jev.decide(
-      jevState(arrival, MESSAGE_ID),
-      ambientQuestions(topics)
+    const decision = yield* jev.ask(
+      ambientQuestions(topics),
+      jevState(arrival, MESSAGE_ID)
     );
     const finished = yield* Clock.currentTimeMillis;
     return {

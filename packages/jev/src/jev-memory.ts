@@ -13,7 +13,8 @@ import {
   Schedule,
   Schema,
 } from "effect";
-import { JEV_TIMEOUT, JEV_URL, Jev, makeJev } from "./jev";
+import { Jev } from "./jev";
+import { JEV_TIMEOUT, JEV_URL, makeJev } from "./jev-live";
 
 const JevRequest = Schema.Struct({
   model: Schema.String,
