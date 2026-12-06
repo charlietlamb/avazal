@@ -8,8 +8,10 @@ import {
   HttpServerResponse,
   OpenApi,
 } from "@effect/platform";
-import { Effect, Layer } from "effect";
+import { Effect, Either, Layer } from "effect";
 import { LedgerAuthenticationLive } from "../auth/ledger-authentication-live";
+import { compactDecodeError } from "./decode-error";
+import { checkBody } from "./request-body";
 
 const ApiLive = Layer.mergeAll(
   HttpServer.layerContext,
@@ -34,11 +36,25 @@ export const makeApi = Effect.gen(function* () {
     yield* Effect.provide(HttpApiBuilder.httpApp, context),
     context
   );
-  return Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
-    catalogPaths.has(request.url.split("?")[0] ?? "")
-      ? app
-      : Effect.succeed(HttpServerResponse.empty({ status: 404 }))
-  );
+  const answer = Effect.flatMap(app, compactDecodeError);
+  return Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) => {
+    if (!catalogPaths.has(request.url.split("?")[0] ?? "")) {
+      return Effect.succeed(HttpServerResponse.empty({ status: 404 }));
+    }
+    return request.method === "POST"
+      ? Effect.flatMap(checkBody, (body) =>
+          Either.match(body, {
+            onLeft: Effect.succeed,
+            onRight: (checked) =>
+              Effect.provideService(
+                answer,
+                HttpServerRequest.HttpServerRequest,
+                checked
+              ),
+          })
+        )
+      : app;
+  });
 });
 
 export const openApiDocument = HttpServerResponse.json(

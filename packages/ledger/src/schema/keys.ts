@@ -33,9 +33,16 @@ export const ApiKey = Schema.Struct({
 });
 export type ApiKey = typeof ApiKey.Type;
 
+export const MAX_KEYS = 100;
+
 export const KeyCreate = Schema.Struct({
   name: Text(100),
-  scopes: KeyScopes,
+  scopes: KeyScopes.pipe(
+    Schema.filter(
+      (scopes) =>
+        new Set(scopes).size === scopes.length || "Name each scope once"
+    )
+  ),
   expiresInDays: Schema.optional(Schema.Int.pipe(Schema.between(1, 365))),
 });
 export type KeyCreate = typeof KeyCreate.Type;
