@@ -42,7 +42,8 @@ export function useLogList() {
     overscan: 12,
   });
 
-  const lastIndex = virtualizer.getVirtualItems().at(-1)?.index ?? 0;
+  const rows = virtualizer.getVirtualItems();
+  const lastIndex = rows.at(-1)?.index ?? 0;
   const fetchAhead =
     hasNextPage &&
     !isFetching &&
@@ -72,7 +73,9 @@ export function useLogList() {
 
   return {
     items,
-    virtualizer,
+    rows,
+    size: virtualizer.getTotalSize(),
+    measure: virtualizer.measureElement,
     scrollRef,
     end,
     open: search.open,
