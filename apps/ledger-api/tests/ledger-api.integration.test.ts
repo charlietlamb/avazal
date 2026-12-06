@@ -554,6 +554,7 @@ it.live(Harness, 120_000)("ledger api", (it) => {
             rest.body,
           ]);
           expect(tokensOf(answer)).toBeLessThanOrEqual(TOKEN_BUDGET);
+          expect([name, answer.items?.length]).not.toEqual(["inbox.list", 0]);
           for (const link of [
             ...(answer.links ?? []),
             ...(answer.suggestions ?? []),

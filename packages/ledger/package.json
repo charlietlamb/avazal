@@ -118,7 +118,6 @@
     "@avazal/asks": "workspace:*",
     "@avazal/jev": "workspace:*",
     "@avazal/accounts": "workspace:*",
-    "@avazal/asks": "workspace:*",
     "@avazal/agent-api": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db-client": "workspace:*",
