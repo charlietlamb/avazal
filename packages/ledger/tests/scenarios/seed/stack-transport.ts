@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
-import { Duration, Effect, Schedule } from "effect";
+import { Duration, Effect, Schedule, Schema } from "effect";
 import type { LedgerDatabase } from "../../../src/db/ledger-database";
 import { signLinear } from "../../../src/intake/schemes/linear";
 import { signedGithub } from "../../support/test-github";
@@ -11,7 +11,7 @@ import {
 } from "../../support/test-slack";
 import { rows } from "../../support/test-store";
 import { accounts, actorOf } from "../harness/actors";
-import type { ThreadLink, Transport } from "../harness/transport";
+import type { Transport } from "../harness/transport";
 import { send } from "./post";
 import type { StackApi } from "./stack-api";
 
@@ -24,6 +24,21 @@ export interface StackDoors {
 }
 
 const encoder = new TextEncoder();
+
+const Detail = Schema.Struct({
+  thread: Schema.Array(Schema.Struct({ id: Schema.String })),
+});
+
+const Links = Schema.Struct({
+  items: Schema.Array(
+    Schema.Struct({
+      from: Schema.String,
+      rel: Schema.String,
+      tier: Schema.String,
+      to: Schema.String,
+    })
+  ),
+});
 
 const count = (query: ReturnType<typeof sql>) =>
   Effect.map(rows<{ busy: number }>(query), ([row]) => Number(row?.busy ?? 0));
@@ -122,15 +137,11 @@ export const stackTransport = (
           .pipe(Effect.asVoid),
       links: (ask) =>
         Effect.gen(function* () {
-          const detail = (yield* api.call("inbox.get", { ask })) as {
-            readonly thread: readonly { readonly id: string }[];
-          };
+          const detail = yield* api.read("inbox.get", { ask }, Detail);
           const found = yield* Effect.forEach(detail.thread, ({ id }) =>
-            api.call("links.list", { event: id })
+            api.read("links.list", { event: id }, Links)
           );
-          return found.flatMap(
-            (page) => (page as { readonly items: ThreadLink[] }).items
-          );
+          return found.flatMap((page) => page.items);
         }),
       settle: quiet,
     } satisfies Transport;

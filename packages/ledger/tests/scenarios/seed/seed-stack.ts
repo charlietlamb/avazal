@@ -31,7 +31,7 @@ const env = Config.all({
 
 const Created = Schema.Struct({ id: Schema.String });
 
-const slackInstall = Effect.map(
+const slackInstall = Effect.flatMap(
   rows<{
     org_id: string;
     source_id: string;
@@ -42,19 +42,17 @@ const slackInstall = Effect.map(
     sql`select org_id, source_id, team_id, api_app_id, bot_user_id from ledger.slack_installs
       where disabled_at is null order by installed_at desc limit 1`
   ),
-  ([row]) => {
-    if (row === undefined) {
-      throw new Error("connect Slack to the Ledger before seeding");
-    }
-    return {
-      orgId: row.org_id,
-      sourceId: row.source_id,
-      teamId: row.team_id,
-      appId: row.api_app_id,
-      botUserId: row.bot_user_id,
-      enterpriseId: undefined,
-    };
-  }
+  ([row]) =>
+    row === undefined
+      ? Effect.dieMessage("connect Slack to the Ledger before seeding")
+      : Effect.succeed({
+          orgId: row.org_id,
+          sourceId: row.source_id,
+          teamId: row.team_id,
+          appId: row.api_app_id,
+          botUserId: row.bot_user_id,
+          enterpriseId: undefined,
+        })
 );
 
 const seed = Effect.gen(function* () {
@@ -66,13 +64,11 @@ const seed = Effect.gen(function* () {
     sourceId: workspace.sourceId,
     channels: Object.values(channels).map(({ id }) => id),
   });
-  const github = yield* api
-    .call("sources.create", {
-      name: "avazal/core",
-      kind: "github",
-      secret: GITHUB_SECRET,
-    })
-    .pipe(Effect.flatMap(Schema.decodeUnknown(Created)));
+  const github = yield* api.read(
+    "sources.create",
+    { name: "avazal/core", kind: "github", secret: GITHUB_SECRET },
+    Created
+  );
   yield* installLinear(workspace.orgId, LINEAR_ORGANIZATION);
   const transport = yield* stackTransport(
     workspace.orgId,

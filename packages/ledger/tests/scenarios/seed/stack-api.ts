@@ -19,12 +19,21 @@ export const stackApi = (webUrl: string, cookie: string) => {
       }
       return text === "" ? undefined : (JSON.parse(text) as unknown);
     }).pipe(Effect.orDie);
+  const read = <A, I>(
+    operation: string,
+    body: unknown,
+    schema: Schema.Schema<A, I>
+  ) =>
+    call(operation, body).pipe(
+      Effect.flatMap(Schema.decodeUnknown(schema)),
+      Effect.orDie
+    );
   return {
     call,
-    me: call("people.find", { me: true }).pipe(
-      Effect.flatMap(Schema.decodeUnknown(Me)),
-      Effect.map(({ people }) => people[0].personId),
-      Effect.orDie
+    read,
+    me: Effect.map(
+      read("people.find", { me: true }, Me),
+      ({ people }) => people[0].personId
     ),
   };
 };
