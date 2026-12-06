@@ -1,0 +1,89 @@
+import { describe, expect, test } from "bun:test";
+import { Option } from "effect";
+import type { CueEvent } from "../../src/asks/cues/addressees";
+import {
+  type AskParties,
+  resolveCueOf,
+} from "../../src/asks/cues/resolve-cues";
+
+const MAYA = "slack:user:T1:UMAYA";
+const DAN = "slack:user:T1:UDAN";
+const PRIYA = "slack:user:T1:UPRIYA";
+const ADA = "github:user:ada";
+const GRACE = "github:user:grace";
+
+const reply: AskParties = { kind: "reply", addressee: DAN, asker: MAYA };
+const decide: AskParties = { kind: "decide", addressee: GRACE, asker: ADA };
+
+const event = (type: string, actor: string, data = {}): CueEvent => ({
+  id: "evt_1",
+  type,
+  subject: "slack:C1/2.000",
+  actor,
+  occurredAt: new Date("2026-12-06T10:00:00Z"),
+  data,
+});
+
+const resolved = (ask: AskParties, found: CueEvent) =>
+  Option.map(resolveCueOf(ask, found), (cue) => ({
+    by: cue.resolvedAs,
+    judge: cue.judge._tag === "required" ? cue.judge.question : "none",
+  }));
+
+const posted = (actor: string) => event("slack.message.posted", actor);
+
+describe("resolve cues", () => {
+  test("the addressee's reply answers without the judge", () => {
+    expect(resolved(reply, posted(DAN))).toEqual(
+      Option.some({ by: "answered", judge: "none" })
+    );
+  });
+
+  test("a teammate's reply needs the answers question", () => {
+    expect(resolved(reply, posted(PRIYA))).toEqual(
+      Option.some({ by: "teammate", judge: "answers" })
+    );
+  });
+
+  test("the asker's reply needs the withdraws question", () => {
+    expect(resolved(reply, posted(MAYA))).toEqual(
+      Option.some({ by: "withdrawn", judge: "withdraws" })
+    );
+  });
+
+  test("a review from the reviewer answers a review request", () => {
+    expect(resolved(decide, event("github.review.approved", GRACE))).toEqual(
+      Option.some({ by: "answered", judge: "none" })
+    );
+    expect(
+      resolved(decide, event("github.review.commented", "github:user:bo"))
+    ).toEqual(Option.none());
+  });
+
+  test("a merge or close by anyone ends a review request", () => {
+    expect(resolved(decide, event("github.pull_request.merged", ADA))).toEqual(
+      Option.some({ by: "answered", judge: "none" })
+    );
+    expect(
+      Option.isSome(resolved(decide, event("github.pull_request.closed", ADA)))
+    ).toBe(true);
+  });
+
+  test("removing the review request withdraws only that reviewer's ask", () => {
+    const removed = (reviewer: string) =>
+      event("github.pull_request.review_request_removed", ADA, {
+        requestedReviewer: reviewer,
+      });
+    expect(resolved(decide, removed(GRACE))).toEqual(
+      Option.some({ by: "withdrawn", judge: "none" })
+    );
+    expect(resolved(decide, removed("github:user:bo"))).toEqual(Option.none());
+  });
+
+  test("cues never cross ask kinds", () => {
+    expect(resolved(decide, posted(GRACE))).toEqual(Option.none());
+    expect(resolved(reply, event("github.review.approved", DAN))).toEqual(
+      Option.none()
+    );
+  });
+});

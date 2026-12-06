@@ -42,7 +42,12 @@ const Pull = Schema.Struct({
 
 export const PullRequestPayload = Schema.extend(
   Envelope,
-  Schema.Struct({ action: Schema.String, pull_request: Pull })
+  Schema.Struct({
+    action: Schema.String,
+    pull_request: Pull,
+    requested_reviewer: Schema.optional(Account),
+    requested_team: Schema.optional(Schema.Struct({ slug: Schema.String })),
+  })
 );
 
 export const ReviewPayload = Schema.extend(

@@ -1,28 +1,16 @@
 import type { Cipher } from "@avazal/crypto/sealing/cipher";
 import { Listener } from "@avazal/db-client/listener";
-import {
-  Clock,
-  Duration,
-  Effect,
-  HashMap,
-  Layer,
-  Option,
-  Queue,
-  Ref,
-  Runtime,
-  Schedule,
-} from "effect";
+import { Clock, Effect, HashMap, Layer, Option, Ref, Runtime } from "effect";
 import { LedgerDatabase } from "../../db/ledger-database";
 import { CurrentLinkModel } from "../../links/model/link-model-live";
 import { OrganizationId } from "../../schema/ids";
 import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
-import { seqWrite, TAIL_CHANNEL } from "../../store/watermark";
+import { followTail } from "../../store/tail-follower";
+import { seqWrite } from "../../store/watermark";
 import { WorkDeriver } from "../work-deriver";
 import { lastDerived, watermarks } from "./cursor-repository";
 import { derivePass } from "./pass";
-
-const DRAIN_EVERY = Duration.seconds(30);
 
 export const WorkDeriverLive = Layer.effect(
   WorkDeriver,
@@ -75,30 +63,9 @@ export const WorkDeriverLive = Layer.effect(
       })
     ).pipe(Effect.withSpan("WorkDeriver.catchUp"));
 
-    const run = Effect.scoped(
-      Effect.gen(function* () {
-        const wakes = yield* Queue.sliding<void>(1);
-        yield* listener.listen({
-          channels: [TAIL_CHANNEL],
-          onNotification: () => Queue.unsafeOffer(wakes, undefined),
-          onReconnect: Queue.offer(wakes, undefined),
-        });
-        yield* Effect.forkScoped(
-          Effect.repeat(
-            Queue.offer(wakes, undefined),
-            Schedule.spaced(DRAIN_EVERY)
-          )
-        );
-        return yield* Effect.forever(
-          Effect.zipRight(
-            Queue.take(wakes),
-            Effect.catchAll(catchUp, (error) =>
-              Effect.logWarning("work catch-up failed", error)
-            )
-          )
-        );
-      })
-    ).pipe(Effect.withSpan("WorkDeriver.run"));
+    const run = followTail(listener, catchUp, "work catch-up failed").pipe(
+      Effect.withSpan("WorkDeriver.run")
+    );
 
     return WorkDeriver.of({ derive, catchUp, run });
   })

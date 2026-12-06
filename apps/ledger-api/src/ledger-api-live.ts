@@ -2,6 +2,10 @@ import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseActivityLive } from "@avazal/db-client/database-activity";
 import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { PublicOrigin } from "@avazal/ledger/api/sources/public-origin";
+import {
+  AskDeriverLive,
+  AskDeriverWorkersLive,
+} from "@avazal/ledger/asks/store/ask-deriver-live";
 import { LedgerDataKeyStoreLive } from "@avazal/ledger/db/data-key-store-live";
 import { LedgerDatabaseLive } from "@avazal/ledger/db/ledger-database";
 import { InboxStoreLive } from "@avazal/ledger/inbox/store/inbox-store-live";
@@ -85,7 +89,8 @@ const storesLayer = <E, R>(
         )
       )
     ),
-    WorkDeriverLive.pipe(Layer.provide(LinkModelLive))
+    WorkDeriverLive.pipe(Layer.provide(LinkModelLive)),
+    AskDeriverLive
   ).pipe(
     Layer.provideMerge(EventStoreLive),
     Layer.provideMerge(crypto),
@@ -98,6 +103,7 @@ export const ledgerApiLayer = <R, E, RIn, CE, CR>(
   crypto: Layer.Layer<Layer.Layer.Success<typeof CryptoLive>, CE, CR>
 ) =>
   Layer.mergeAll(
+    AskDeriverWorkersLive,
     CallersLive,
     IntakeWorkersLive,
     LinkJobsWorkersLive,
