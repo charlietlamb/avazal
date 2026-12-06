@@ -17,6 +17,8 @@ export interface When {
   readonly minute?: number;
 }
 
+export const daysAgo = (days: number): When => ({ day: SPAN_DAYS - days });
+
 const millisAt = (start: number, when: When) =>
   start +
   when.day * DAY +

@@ -50,6 +50,7 @@ export const pulls = {
   exportFix: { number: 1187, title: "Fix Globex CSV export paging" },
   retries: { number: 1192, title: "Cap Acme webhook retry backoff" },
   sso: { number: 1196, title: "Rotate Halcyon SSO certificate" },
+  pagingFix: { number: 1201, title: "Bound the export paging cursor" },
 } as const;
 
 export type Pull = keyof typeof pulls;

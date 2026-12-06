@@ -13,6 +13,11 @@ export const failedDeliveries = (org: Org) =>
     sql`select state, reason from ledger.deliveries where org_id = ${org.id} and (state <> 'done' or reason is not null)`
   );
 
+export const itemsOf = (org: Org) =>
+  rows<{ anchor: string; state: string }>(
+    sql`select anchor, state from ledger.work_items where org_id = ${org.id} order by anchor`
+  );
+
 export const chainOf = (org: Org, subject: string) =>
   Effect.map(
     rows<{ subject: string }>(

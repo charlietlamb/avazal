@@ -7,7 +7,7 @@ import {
   requestReview,
   review,
 } from "../harness/github-steps";
-import { createIssue, moveIssue } from "../harness/linear-steps";
+import { commentOn, createIssue, moveIssue } from "../harness/linear-steps";
 import { mention, say } from "../harness/slack-steps";
 import type { Org } from "../harness/synthetic-org";
 import type { Posted } from "../org/slack-events";
@@ -79,6 +79,13 @@ export const globexAbandoned = (org: Org) =>
 export const globex = (org: Org) =>
   Effect.gen(function* () {
     const { ask, answer } = yield* globexParked(org);
+    yield* commentOn(
+      org,
+      "globex",
+      "dan",
+      "Repro'd with Globex's 14k row export, the cursor stops at 10k.",
+      { day: 2, hour: 11 }
+    );
     yield* globexFixOpened(org);
     yield* requestReview(org, "exportFix", "dan", "charlie", {
       day: 2,

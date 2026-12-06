@@ -1,11 +1,13 @@
 import { Effect } from "effect";
-import { commentOn, createIssue } from "../harness/linear-steps";
+import { openPull } from "../harness/github-steps";
+import { createIssue } from "../harness/linear-steps";
+import { decide } from "../harness/link-steps";
 import { botSay, edit, erase, mention, say } from "../harness/slack-steps";
 import { tsOf } from "../org/slack-events";
 import { GLOBEX_CHAIN } from "../stories/globex";
 import { halcyonAsked } from "../stories/questions";
 import { globexPark, halcyonAsk } from "../stories/roots";
-import { type Scenario, scenario } from "./scenario";
+import { doneFor, type Scenario, scenario } from "./scenario";
 
 const nothing = () => ({ charlie: { needsYou: [], done: [] } });
 
@@ -39,7 +41,7 @@ export const lifecycle: readonly Scenario[] = [
         });
         return { ask: ask.subject };
       }),
-    sees: ({ ask }) => ({ charlie: { needsYou: [], done: [ask] } }),
+    sees: ({ ask }) => ({ charlie: doneFor(ask, "none") }),
   }),
   scenario({
     name: "a self-mention makes no ask",
@@ -118,13 +120,22 @@ export const lifecycle: readonly Scenario[] = [
   scenario({
     name: "chain merge keeps the parked request waiting",
     story: (org) =>
-      Effect.tap(globexPark(org), () =>
-        createIssue(org, "paging", "dan", "dan", { day: 2, hour: 9 })
-      ),
+      Effect.gen(function* () {
+        const roots = yield* globexPark(org);
+        yield* createIssue(org, "paging", "dan", "dan", { day: 2, hour: 9 });
+        yield* openPull(org, "pagingFix", "dan", "Fixes ENG-421", {
+          day: 2,
+          hour: 14,
+        });
+        return roots;
+      }),
     after: (org) =>
-      commentOn(org, "paging", "dan", "Duplicate of ENG-409, same report.", {
-        day: 2,
-        hour: 10,
+      decide(org, {
+        from: "github:avazal/core/pull/1201",
+        to: "linear:ENG-409",
+        rel: "implements",
+        tier: "confirmed",
+        by: "dan",
       }),
     sees: ({ ask }) => ({
       charlie: { needsYou: [], waiting: [{ root: ask, chain: GLOBEX_CHAIN }] },

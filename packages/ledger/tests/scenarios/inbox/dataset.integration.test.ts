@@ -1,7 +1,9 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
-import { chainOf, eventsOf, failedDeliveries } from "../harness/reads";
+import { catalogue } from "../catalogue/catalogue";
+import { play } from "../harness/play";
+import { chainOf, eventsOf, failedDeliveries, itemsOf } from "../harness/reads";
 import { scenarioLayer } from "../harness/scenario-layer";
 import { settle } from "../harness/settle";
 import { actorOf, syntheticOrg } from "../harness/synthetic-org";
@@ -33,6 +35,11 @@ it.live(scenarioLayer)("synthetic org", (test) => {
             type: "slack.message.posted",
             subject: story.answer.subject,
             actor: actorOf(org, "charlie", "slack"),
+          },
+          {
+            type: "linear.comment.created",
+            subject: "linear:ENG-409",
+            actor: actorOf(org, "dan", "linear"),
           },
           {
             type: "github.pull_request.opened",
@@ -79,6 +86,25 @@ it.live(scenarioLayer)("synthetic org", (test) => {
           "github:avazal/core/pull/1187",
           "linear:ENG-409",
           story.ask.subject,
+        ]);
+      })
+  );
+
+  test.effect(
+    "the chain merge scenario folds ENG-421 and #1201 into ENG-409",
+    () =>
+      Effect.gen(function* () {
+        const merge = catalogue.find(({ name }) =>
+          name.startsWith("chain merge")
+        );
+        if (merge === undefined) {
+          return yield* Effect.die("the chain merge scenario is missing");
+        }
+        const { org } = yield* play(merge, "merge");
+        expect(yield* itemsOf(org)).toEqual([
+          { anchor: "github:avazal/core/pull/1201", state: "merged" },
+          { anchor: "linear:ENG-409", state: "open" },
+          { anchor: "linear:ENG-421", state: "merged" },
         ]);
       })
   );

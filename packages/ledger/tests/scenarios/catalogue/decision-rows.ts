@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { review } from "../harness/github-steps";
 import { globexShipped } from "../stories/globex";
 import { globexAsk, halcyonAsk, retriesReview } from "../stories/roots";
-import { type Scenario, scenario } from "./scenario";
+import { doneFor, type Scenario, scenario } from "./scenario";
 
 const marked = (
   name: string,
@@ -14,7 +14,7 @@ const marked = (
     story: halcyonAsk,
     marks: ({ ask }) => [{ who: "charlie", root: ask, mark }],
     sees: ({ ask }) => ({
-      charlie: { needsYou: [], done: done ? [ask] : [] },
+      charlie: { needsYou: [], done: done ? [{ root: ask }] : [] },
     }),
   });
 
@@ -35,7 +35,7 @@ export const decisionRows: readonly Scenario[] = [
     story: retriesReview,
     after: (org) =>
       review(org, "retries", "charlie", "approved", { day: 8, hour: 9 }),
-    sees: ({ pull }) => ({ charlie: { needsYou: [], done: [pull] } }),
+    sees: ({ pull }) => ({ charlie: doneFor(pull, "none") }),
   }),
   scenario({
     name: "row 5: an open review request, Decide",
@@ -56,7 +56,7 @@ export const decisionRows: readonly Scenario[] = [
   scenario({
     name: "row 6: an unanswered ask whose chain finished, done",
     story: (org) => Effect.tap(globexAsk(org), () => globexShipped(org)),
-    sees: ({ ask }) => ({ charlie: { needsYou: [], done: [ask] } }),
+    sees: ({ ask }) => ({ charlie: doneFor(ask, "finished live") }),
   }),
   scenario({
     name: "row 7: an unanswered mention, Reply",

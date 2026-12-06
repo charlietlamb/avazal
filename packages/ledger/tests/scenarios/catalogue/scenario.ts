@@ -16,7 +16,7 @@ interface Row {
 }
 
 interface View {
-  readonly done?: readonly string[];
+  readonly done?: readonly Row[];
   readonly needsYou: readonly Row[];
   readonly waiting?: readonly Row[];
 }
@@ -54,6 +54,11 @@ export interface ScenarioOf<R extends Roots> {
 }
 
 export type Scenario = ScenarioOf<Roots>;
+
+export const doneFor = (root: string, cause?: string): View => ({
+  needsYou: [],
+  done: [cause === undefined ? { root } : { root, cause }],
+});
 
 export const scenario = <R extends Roots>(definition: ScenarioOf<R>) =>
   definition as unknown as Scenario;

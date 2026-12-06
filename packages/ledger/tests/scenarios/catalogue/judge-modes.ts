@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { mention, say } from "../harness/slack-steps";
 import type { Org } from "../harness/synthetic-org";
+import { daysAgo } from "../harness/timeline";
 import { halcyonAsk } from "../stories/roots";
 import { type Scenario, scenario } from "./scenario";
 
@@ -35,22 +36,16 @@ export const judgeModes: readonly Scenario[] = [
       charlie: { needsYou: [{ root: ask, shownAs: "reply" }] },
     }),
   }),
-  scenario({
-    name: "judge off: a mention still asks and a thread reply does not",
-    judge: "off",
-    story: mentionAndThread,
-    sees: ({ mentioned }) => ({
-      charlie: { needsYou: [{ root: mentioned, shownAs: "reply" }] },
-    }),
-  }),
-  scenario({
-    name: "safeguard skip: a mention still asks and a thread reply does not",
-    judge: "safeguard",
-    story: mentionAndThread,
-    sees: ({ mentioned }) => ({
-      charlie: { needsYou: [{ root: mentioned, shownAs: "reply" }] },
-    }),
-  }),
+  ...(["off", "safeguard"] as const).map((judge) =>
+    scenario({
+      name: `judge ${judge}: a mention still asks and a thread reply does not`,
+      judge,
+      story: mentionAndThread,
+      sees: ({ mentioned }) => ({
+        charlie: { needsYou: [{ root: mentioned, shownAs: "reply" }] },
+      }),
+    })
+  ),
   scenario({
     name: "the 30-day window: an ask from 31 days ago is not listed",
     story: (org) =>
@@ -59,7 +54,7 @@ export const judgeModes: readonly Scenario[] = [
           org,
           "ines",
           `${mention("charlie")} can you send Halcyon last year's SSO invoice?`,
-          { in: "sales", at: { day: -17 } }
+          { in: "sales", at: daysAgo(31) }
         );
         const recent = yield* halcyonAsk(org);
         return { old: old.subject, recent: recent.ask };

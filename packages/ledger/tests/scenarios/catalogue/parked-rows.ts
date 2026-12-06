@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { rejectLinks } from "../harness/link-steps";
+import { decide } from "../harness/link-steps";
 import { say } from "../harness/slack-steps";
 import type { Org } from "../harness/synthetic-org";
 import {
@@ -11,7 +11,7 @@ import {
 } from "../stories/globex";
 import { halcyonAsked } from "../stories/questions";
 import { globexPark } from "../stories/roots";
-import { type Scenario, scenario } from "./scenario";
+import { doneFor, type Scenario, scenario } from "./scenario";
 
 const toldAfterShipping = (org: Org) =>
   Effect.gen(function* () {
@@ -39,13 +39,19 @@ export const parkedRows: readonly Scenario[] = [
         );
         return { ask: ask.subject };
       }),
-    sees: ({ ask }) => ({ charlie: { needsYou: [], done: [ask] } }),
+    sees: ({ ask }) => ({ charlie: doneFor(ask, "none") }),
   }),
   scenario({
     name: "row 9: a parked request whose thread was unlinked, No longer linked",
     story: globexPark,
     after: (org, { ask }) =>
-      rejectLinks(org, ask, ["linear:ENG-409"], "charlie"),
+      decide(org, {
+        from: ask,
+        to: "linear:ENG-409",
+        rel: "discusses",
+        tier: "rejected",
+        by: "charlie",
+      }),
     sees: ({ ask }) => ({
       charlie: {
         needsYou: [
@@ -74,7 +80,7 @@ export const parkedRows: readonly Scenario[] = [
   scenario({
     name: "row 11: a parked request told after the finish, done",
     story: toldAfterShipping,
-    sees: ({ ask }) => ({ charlie: { needsYou: [], done: [ask] } }),
+    sees: ({ ask }) => ({ charlie: doneFor(ask, "none") }),
   }),
   scenario({
     name: "row 12: a parked request whose chain shipped, Tell is live",
@@ -96,7 +102,12 @@ export const parkedRows: readonly Scenario[] = [
     name: "row 13: a parked request on an open chain, Waiting",
     story: globexPark,
     sees: ({ ask }) => ({
-      charlie: { needsYou: [], waiting: [{ root: ask, chain: GLOBEX_CHAIN }] },
+      charlie: {
+        needsYou: [],
+        waiting: [
+          { root: ask, chain: GLOBEX_CHAIN, cause: "resolved answered" },
+        ],
+      },
     }),
     waiting: ({ ask }) => ({
       chain: GLOBEX_CHAIN,

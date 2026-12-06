@@ -8,7 +8,7 @@ import {
   retriesReviewAsked,
 } from "../stories/questions";
 import { globexPark, halcyonAsk } from "../stories/roots";
-import { type Scenario, scenario } from "./scenario";
+import { doneFor, type Scenario, scenario } from "./scenario";
 
 export const people: readonly Scenario[] = [
   scenario({
@@ -63,7 +63,7 @@ export const people: readonly Scenario[] = [
       ),
     marks: ({ ask }) => [{ who: "charlie", root: ask, mark: "done" }],
     sees: ({ ask }) => ({
-      charlie: { needsYou: [], done: [ask] },
+      charlie: doneFor(ask),
       priya: { needsYou: [{ root: ask, shownAs: "reply" }] },
     }),
   }),
@@ -71,7 +71,7 @@ export const people: readonly Scenario[] = [
     name: "visibility: chain Waiting rows ignore marks",
     story: globexPark,
     marks: ({ ask }) => [{ who: "charlie", root: ask, mark: "done" }],
-    sees: ({ ask }) => ({ charlie: { needsYou: [], done: [ask] } }),
+    sees: ({ ask }) => ({ charlie: doneFor(ask) }),
     waiting: ({ ask }) => ({
       chain: GLOBEX_CHAIN,
       rows: [{ addressee: "charlie", root: ask }],

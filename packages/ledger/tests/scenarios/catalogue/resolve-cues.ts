@@ -1,84 +1,130 @@
 import { Effect } from "effect";
-import { close, merge, review, unrequestReview } from "../harness/github-steps";
+import {
+  close,
+  merge,
+  requestReview,
+  review,
+  unrequestReview,
+} from "../harness/github-steps";
 import { mention, say } from "../harness/slack-steps";
 import type { Org } from "../harness/synthetic-org";
+import type { Who } from "../org/cast";
 import { northwindAsked } from "../stories/questions";
 import { retriesReview } from "../stories/roots";
-import { type Scenario, type Step, scenario } from "./scenario";
+import { doneFor, type Scenario, type Step, scenario } from "./scenario";
 
 const at = { day: 8, hour: 9 };
 
-const decided = (name: string, decide: (org: Org) => Step<unknown>) =>
+const onReview = (
+  name: string,
+  act: (org: Org) => Step<unknown>,
+  cause?: string
+) =>
   scenario({
     name,
     story: retriesReview,
-    after: decide,
+    after: act,
     sees: ({ pull }) => ({
-      charlie: { needsYou: [], done: [pull] },
+      charlie:
+        cause === undefined
+          ? { needsYou: [{ root: pull, shownAs: "decide" }] }
+          : doneFor(pull, cause),
       dan: { needsYou: [] },
     }),
   });
 
-const northwindThen =
-  (who: "charlie" | "priya" | "maya", text: string) => (org: Org) =>
-    Effect.gen(function* () {
-      const ask = yield* northwindAsked(org);
-      yield* say(org, who, text, {
-        in: "support",
-        at: { day: 6, hour: 11 },
-        thread: ask,
-      });
-      return { ask: ask.subject };
+const northwindThen = (who: Who, text: string) => (org: Org) =>
+  Effect.gen(function* () {
+    const ask = yield* northwindAsked(org);
+    yield* say(org, who, text, {
+      in: "support",
+      at: { day: 6, hour: 11 },
+      thread: ask,
     });
+    return { ask: ask.subject };
+  });
 
-export const resolveCues: readonly Scenario[] = [
+const onThread = (name: string, who: Who, text: string, cause?: string) =>
   scenario({
-    name: "resolve: the addressee answers in the thread",
-    story: northwindThen(
-      "charlie",
-      "Auditor signed it off, sending the PDF today."
-    ),
-    sees: ({ ask }) => ({ charlie: { needsYou: [], done: [ask] } }),
-  }),
-  scenario({
-    name: "resolve: a teammate's answer judged answers",
-    story: northwindThen(
-      "priya",
-      "It's with the auditor, the final report lands Friday."
-    ),
+    name,
+    story: northwindThen(who, text),
     sees: ({ ask }) => ({
-      charlie: { needsYou: [], done: [ask] },
+      charlie:
+        cause === undefined
+          ? { needsYou: [{ root: ask, shownAs: "reply" }] }
+          : doneFor(ask, cause),
       priya: { needsYou: [] },
     }),
-  }),
-  scenario({
-    name: "resolve: a teammate's aside judged not an answer keeps the Reply",
-    story: northwindThen("priya", `+1, also curious ${mention("dan")}`),
-    sees: ({ ask }) => ({
-      charlie: { needsYou: [{ root: ask, shownAs: "reply" }] },
-    }),
-  }),
-  scenario({
-    name: "resolve: the asker withdraws, judged withdraws",
-    story: northwindThen("maya", "Never mind, sorted it with Priya."),
-    sees: ({ ask }) => ({ charlie: { needsYou: [], done: [ask] } }),
-  }),
-  decided("resolve: an approving review", (org) =>
-    review(org, "retries", "charlie", "approved", at)
+  });
+
+export const resolveCues: readonly Scenario[] = [
+  onThread(
+    "resolve: the addressee answers in the thread",
+    "charlie",
+    "Auditor signed it off, sending the PDF today.",
+    "none"
   ),
-  decided("resolve: a review requesting changes", (org) =>
-    review(org, "retries", "charlie", "changes_requested", at)
+  onThread(
+    "resolve: a teammate's answer judged answers",
+    "priya",
+    "It's with the auditor, the final report lands Friday.",
+    "resolved teammate"
   ),
-  decided("resolve: a review comment", (org) =>
-    review(org, "retries", "charlie", "commented", at)
+  onThread(
+    "resolve: a teammate's aside judged not an answer keeps the Reply",
+    "priya",
+    `+1, also curious ${mention("dan")}`
   ),
-  decided("resolve: the pull request merged by its author", (org) =>
-    merge(org, "retries", "dan", at)
+  onThread(
+    "resolve: the asker withdraws, judged withdraws",
+    "maya",
+    "Never mind, sorted it with Priya.",
+    "resolved withdrawn"
   ),
-  decided("resolve: the pull request closed", (org) =>
-    close(org, "retries", "dan", at)
+  onThread(
+    "resolve: the asker's follow-up judged not a withdrawal keeps the Reply",
+    "maya",
+    "Still need this before their Friday call."
   ),
-  decided("resolve: the review request removed", (org) =>
-    unrequestReview(org, "retries", "dan", "charlie", at)
+  onReview(
+    "resolve: an approving review",
+    (org) => review(org, "retries", "charlie", "approved", at),
+    "none"
+  ),
+  onReview(
+    "resolve: a review requesting changes",
+    (org) => review(org, "retries", "charlie", "changes_requested", at),
+    "none"
+  ),
+  onReview(
+    "resolve: a review comment",
+    (org) => review(org, "retries", "charlie", "commented", at),
+    "none"
+  ),
+  onReview("resolve: a review by someone else keeps the Decide", (org) =>
+    review(org, "retries", "priya", "approved", at)
+  ),
+  onReview(
+    "resolve: the pull request merged by its author",
+    (org) => merge(org, "retries", "dan", at),
+    "none"
+  ),
+  onReview(
+    "resolve: the pull request closed",
+    (org) => close(org, "retries", "dan", at),
+    "none"
+  ),
+  onReview(
+    "resolve: the review request removed",
+    (org) => unrequestReview(org, "retries", "dan", "charlie", at),
+    "resolved withdrawn"
+  ),
+  onReview(
+    "resolve: another reviewer's request removed keeps the Decide",
+    (org) =>
+      Effect.zipRight(
+        requestReview(org, "retries", "dan", "priya", at),
+        unrequestReview(org, "retries", "dan", "priya", { ...at, minute: 5 })
+      )
   ),
 ];
