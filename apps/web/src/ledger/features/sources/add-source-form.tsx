@@ -22,7 +22,7 @@ export function AddSourceForm() {
       ? [{ id: "cat_linear", kind: "linear" as const, name: "Linear" }]
       : []),
   ];
-  const { connect, installFailed } = useConnectSource();
+  const { connect, failed } = useConnectSource();
   const form = useForm({
     defaultValues: { query: "", kind: undefined as SourceKind | undefined },
     onSubmit: ({ value }) => {
@@ -70,9 +70,9 @@ export function AddSourceForm() {
           />
         ))}
       </div>
-      {installFailed ? (
+      {failed ? (
         <p className="text-ink-muted text-xs/4" role="alert">
-          Couldn’t start setup. Try again.
+          Couldn’t add the source. Try again.
         </p>
       ) : null}
     </form>

@@ -171,19 +171,21 @@ export const SlackDoorLive = Layer.effect(
         if (plan.controls.length === 0 && plan.messageKeys === undefined) {
           return "ignored" as const;
         }
-        if (!route.enabled) {
-          return "dropped" as const;
-        }
         const located = yield* locate(route, plan);
         if (Option.isNone(located)) {
           return "dropped" as const;
         }
         const record = located.value;
         yield* Effect.forEach(
-          plan.controls,
+          route.enabled
+            ? plan.controls
+            : plan.controls.filter((step) => step._tag !== "change"),
           (step) => runControl(route, callback, record, step),
           { discard: true }
         );
+        if (!route.enabled) {
+          return "dropped" as const;
+        }
         if (plan.messageKeys === undefined || plan.channel === undefined) {
           return "handled" as const;
         }

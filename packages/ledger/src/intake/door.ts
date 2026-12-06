@@ -22,6 +22,7 @@ const isKind = Schema.is(SourceKind);
 export class Door extends Context.Tag("@avazal/ledger/Door")<
   Door,
   {
+    readonly declared: (bytes: number) => Effect.Effect<void, DeliveryTooLarge>;
     readonly receive: (
       sourceId: string,
       delivery: RawDelivery
@@ -66,6 +67,7 @@ export const DoorLive = Layer.effect(
     const guard = yield* makeDeliveryGuard;
 
     return Door.of({
+      declared: guard.declared,
       receive: (sourceId, delivery) =>
         Effect.gen(function* () {
           yield* guard.sized(delivery);

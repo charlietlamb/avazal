@@ -11,6 +11,7 @@ import type { Mapping } from "../../sources/generic/mapping";
 import type { DoorResult, NewDelivery, StoredPayload } from "../delivery";
 import type {
   GithubAppActive,
+  SlackReinstallRequired,
   SourceNotRemovable,
   SourceQuotaReached,
 } from "../intake-errors";
@@ -54,7 +55,10 @@ export class IntakeStore extends Context.Tag("@avazal/ledger/IntakeStore")<
       orgId: string,
       sourceId: string,
       patch: SourcePatch
-    ) => Effect.Effect<boolean, StoreUnavailable | GithubAppActive>;
+    ) => Effect.Effect<
+      boolean,
+      StoreUnavailable | GithubAppActive | SlackReinstallRequired
+    >;
     readonly removeSource: (
       orgId: string,
       sourceId: string
