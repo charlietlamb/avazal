@@ -48,6 +48,11 @@ const PHRASES: Readonly<Record<string, Phrase>> = {
     muted("moved it to"),
     ink(event.data?.state),
   ],
+  "linear.issue.assigned": (event) =>
+    event.data?.assignee === undefined
+      ? [muted("unassigned it")]
+      : [muted("assigned it to"), ink(event.data.assignee)],
+  "linear.comment.created": () => [muted("commented on the ticket")],
   "capy.session.started": () => [muted("picked it up in a session")],
   "capy.session.finished": () => [muted("finished the session")],
   "github.pull_request.opened": (event, chain) => [
@@ -61,6 +66,8 @@ const PHRASES: Readonly<Record<string, Phrase>> = {
     ...onto("into", event.data?.base),
   ],
   "github.pull_request.closed": onPullRequest("closed"),
+  "github.pull_request.edited": onPullRequest("edited"),
+  "github.pull_request.pushed": onPullRequest("pushed to"),
   "github.pull_request.reopened": onPullRequest("reopened"),
   "github.issue.opened": onPullRequest("opened issue"),
   "github.issue.closed": onPullRequest("closed issue"),

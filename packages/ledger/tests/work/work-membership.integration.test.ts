@@ -163,6 +163,21 @@ it.live(workLayer)("work membership", (test) => {
     })
   );
 
+  test.effect("work.get includes the replies in a member thread", () =>
+    Effect.gen(function* () {
+      const org = "org_work_replies";
+      yield* stamp(org, pr(1), { state: "open" });
+      yield* write(org, message(2), "slack.message.posted");
+      yield* write(org, message(3), "slack.message.posted", {}, undefined, {
+        refs: [{ to: message(2), rel: "replies_to" }],
+      });
+      yield* link(org, message(2), pr(1), "discusses", "auto");
+      yield* derive(org, 0);
+      const view = yield* work(org, pr(1));
+      expect(view.events.map((event) => event.subject)).toContain(message(3));
+    })
+  );
+
   test.effect("identical subjects in two orgs never share work", () =>
     Effect.gen(function* () {
       yield* stamp("org_work_a", pr(1));

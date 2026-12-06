@@ -124,7 +124,11 @@ export const workEvents = (
     WorkEventRow,
     sql`
     select ${eventColumns(orgId, asOfSeq)}, count(*) over ()::int as total from ledger.events e
-    where e.subject = any(${textArray(subjects)}) and ${visible(orgId, asOfSeq)}
+    where (e.subject = any(${textArray(subjects)}) or exists (
+        select 1 from ledger.edges r
+        where r.org_id = ${orgId} and r.rel = 'replies_to' and r.from_ref = e.id
+          and r.to_ref = any(${textArray(subjects)}) and ${liveAt("r", asOfSeq)}))
+      and ${visible(orgId, asOfSeq)}
     order by e.occurred_at, e.id limit ${MAX_WORK_EVENTS}`
   ).pipe(Effect.map((rows) => ({ rows, total: rows[0]?.total ?? 0 })));
 };
