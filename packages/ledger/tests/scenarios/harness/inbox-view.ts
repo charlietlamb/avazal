@@ -71,7 +71,12 @@ const stageAs = (org: Org, who: Who, ask: AskId) =>
   Effect.flatMap(InboxStore, (store) => Effect.either(store.get(ask))).pipe(
     asPerson(org.id, who),
     Effect.orDie,
-    Effect.map(Either.match({ onLeft: () => "absent", onRight: (found) => found.item.stage }))
+    Effect.map(
+      Either.match({
+        onLeft: () => "absent",
+        onRight: (found) => found.item.stage,
+      })
+    )
   );
 
 export const detailsOf = (org: Org) =>

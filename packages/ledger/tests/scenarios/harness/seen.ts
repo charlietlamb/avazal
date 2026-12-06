@@ -2,8 +2,8 @@ import { expect } from "bun:test";
 import { sql } from "drizzle-orm";
 import { Clock, Duration, Effect, TestClock, TestContext } from "effect";
 import { execute, rows } from "../../support/test-store";
-import type { Scenario } from "../catalogue/scenario";
-import type { Who } from "../org/cast";
+import type { Roots, Scenario } from "../catalogue/scenario";
+import { everyone, type Who } from "../org/cast";
 import { applyMarks, detailsOf, viewOf, waitingOf } from "./inbox-view";
 import { run } from "./play";
 import { type Org, syntheticOrg } from "./synthetic-org";
@@ -32,14 +32,21 @@ const askIds = (org: Org) =>
     sql`select id from ledger.asks where org_id = ${org.id} order by id`
   );
 
-const replayAsks = (org: Org) =>
+const views = (org: Org, roots: Roots) =>
+  Effect.forEach(everyone, (who) => viewOf(org, who, roots));
+
+const replayAsks = (org: Org, roots: Roots) =>
   Effect.gen(function* () {
     const before = yield* askIds(org);
+    const seenBefore = yield* views(org, roots);
+    expect(before.length).toBeGreaterThan(0);
     yield* execute(sql`delete from ledger.asks where org_id = ${org.id}`);
-    yield* execute(sql`delete from ledger.ask_cursors where org_id = ${org.id}`);
+    yield* execute(
+      sql`delete from ledger.ask_cursors where org_id = ${org.id}`
+    );
     yield* org.transport.settle;
     expect(yield* askIds(org)).toEqual(before);
-    expect(before.length).toBeGreaterThan(0);
+    expect(yield* views(org, roots)).toEqual(seenBefore);
   });
 
 export const seen = (scenario: Scenario, name: string) =>
@@ -52,17 +59,22 @@ export const seen = (scenario: Scenario, name: string) =>
       applyMarks(org, scenario, found)
     );
     if (scenario.replay === true) {
-      yield* replayAsks(org);
+      yield* replayAsks(org, roots);
     }
     const at = later(scenario.hoursLater);
     for (const [who, view] of Object.entries(scenario.sees(roots))) {
-      expect({ who, ...(yield* at(viewOf(org, who as Who, roots))) }).toMatchObject({
+      expect({
+        who,
+        ...(yield* at(viewOf(org, who as Who, roots))),
+      }).toMatchObject({
         who,
         ...view,
       });
     }
     const details = yield* detailsOf(org);
-    expect(details.map(({ owner, who, stage }) => ({ owner, who, stage }))).toEqual(
+    expect(
+      details.map(({ owner, who, stage }) => ({ owner, who, stage }))
+    ).toEqual(
       details.map(({ owner, who, listed }) => ({ owner, who, stage: listed }))
     );
     if (scenario.waiting !== undefined) {

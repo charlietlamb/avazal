@@ -5,7 +5,7 @@
   "type": "module",
   "exports": {
     "./ask-answers-fake": "./src/ask-answers-fake.ts",
-      "./ask-questions": "./src/ask-questions.ts",
+    "./ask-questions": "./src/ask-questions.ts",
     "./mark": "./src/mark.ts"
   },
   "scripts": {

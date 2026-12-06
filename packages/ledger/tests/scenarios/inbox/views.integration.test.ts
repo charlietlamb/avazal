@@ -1,6 +1,6 @@
-import { expect } from "bun:test";
+import { expect, test } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
-import { Effect, Exit } from "effect";
+import { Cause, Effect, Exit } from "effect";
 import { blockedBy } from "../catalogue/blocked";
 import { catalogue } from "../catalogue/catalogue";
 import type { Scenario } from "../catalogue/scenario";
@@ -13,10 +13,18 @@ import { seen } from "../harness/seen";
 
 const TIMEOUT_MS = 60_000;
 
+const failedExpectation = (exit: Exit.Exit<unknown, unknown>) =>
+  Exit.isFailure(exit) && String(Cause.squash(exit.cause)).includes("expect(");
+
 const stillBlocked = (scenario: Scenario, name: string) =>
   Effect.map(Effect.exit(seen(scenario, name)), (exit) =>
-    expect(Exit.isFailure(exit)).toBe(true)
+    expect(failedExpectation(exit)).toBe(true)
   );
+
+test("every blocked marker names a catalogue scenario", () => {
+  const names = new Set(catalogue.map((scenario) => scenario.name));
+  expect(Object.keys(blockedBy).filter((name) => !names.has(name))).toEqual([]);
+});
 
 const register =
   (judged: boolean) =>

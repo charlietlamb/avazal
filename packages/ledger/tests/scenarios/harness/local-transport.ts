@@ -1,11 +1,11 @@
 import { Headers } from "@effect/platform";
 import { Effect, Redacted } from "effect";
+import { InboxStore } from "../../../src/inbox/inbox-store";
 import { Door } from "../../../src/intake/door";
 import { MapJob } from "../../../src/intake/map-job";
 import { signLinear } from "../../../src/intake/schemes/linear";
-import { AskId, OrganizationId } from "../../../src/schema/ids";
-import { InboxStore } from "../../../src/inbox/inbox-store";
 import { LinkStore } from "../../../src/links/store/link-store";
+import { AskId, OrganizationId } from "../../../src/schema/ids";
 import { makeLinearDoor } from "../../../src/sources/linear/install/linear-door";
 import { WorkDeriver } from "../../../src/work/work-deriver";
 import { signedGithub } from "../../support/test-github";

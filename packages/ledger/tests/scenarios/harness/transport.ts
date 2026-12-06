@@ -1,7 +1,7 @@
 import type { Effect } from "effect";
 import type { Who } from "../org/cast";
 
-export interface LinkDecision {
+interface LinkDecision {
   readonly decidedBy: string;
   readonly from: string;
   readonly rel: string;
@@ -19,7 +19,6 @@ export interface ThreadLink {
 export interface Transport {
   readonly confirm: (members: readonly Who[]) => Effect.Effect<void>;
   readonly decide: (decision: LinkDecision) => Effect.Effect<void>;
-  readonly links: (ask: string) => Effect.Effect<readonly ThreadLink[]>;
   readonly github: (
     event: string,
     body: unknown,
@@ -29,6 +28,7 @@ export interface Transport {
     body: { readonly type: string },
     delivery: string
   ) => Effect.Effect<void>;
+  readonly links: (ask: string) => Effect.Effect<readonly ThreadLink[]>;
   readonly settle: Effect.Effect<void>;
   readonly slack: (event: object) => Effect.Effect<void>;
 }

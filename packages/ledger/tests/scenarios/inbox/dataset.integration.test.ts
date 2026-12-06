@@ -2,10 +2,10 @@ import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
 import { catalogue } from "../catalogue/catalogue";
+import { actorOf } from "../harness/actors";
 import { play } from "../harness/play";
 import { chainOf, eventsOf, failedDeliveries, itemsOf } from "../harness/reads";
 import { scenarioLayer } from "../harness/scenario-layer";
-import { actorOf } from "../harness/actors";
 import { syntheticOrg } from "../harness/synthetic-org";
 import { globex } from "../stories/globex";
 

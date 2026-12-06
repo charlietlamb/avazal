@@ -1,9 +1,9 @@
 import { Effect } from "effect";
-import { unlink } from "../harness/link-steps";
+import { scenario } from "../catalogue/scenario";
 import { createIssue } from "../harness/linear-steps";
+import { unlink } from "../harness/link-steps";
 import { mention, say } from "../harness/slack-steps";
 import type { Org } from "../harness/synthetic-org";
-import { scenario } from "../catalogue/scenario";
 import { globexParked, globexShipped } from "./globex";
 import { northwindAsked, retriesReviewAsked } from "./questions";
 
@@ -85,11 +85,18 @@ export const board = scenario({
     charlie: {
       needsYou: [
         { root: roots.review, shownAs: "decide", chain: "ENG-412" },
-        { root: roots.globex, shownAs: "tell", cause: "finished live", chain: "ENG-409" },
+        {
+          root: roots.globex,
+          shownAs: "tell",
+          cause: "finished live",
+          chain: "ENG-409",
+        },
         { root: roots.acme, shownAs: "reply", chain: "ENG-412" },
         { root: roots.eu, shownAs: "reply", cause: "unlinked ENG-409" },
       ],
-      waiting: [{ root: roots.halcyon, chain: "ENG-415", cause: "resolved answered" }],
+      waiting: [
+        { root: roots.halcyon, chain: "ENG-415", cause: "resolved answered" },
+      ],
       done: [{ root: roots.northwind, cause: "resolved teammate" }],
     },
   }),
