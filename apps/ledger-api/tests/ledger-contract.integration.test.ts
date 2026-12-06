@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 import { heldScopes } from "@avazal/ledger/api/caller";
 import { MAX_KEYS } from "@avazal/ledger/schema/keys";
+import { personOf } from "@avazal/ledger/schema/person-of";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Effect } from "effect";
@@ -35,10 +36,17 @@ const orgWithEvent = (email: string) =>
   Effect.gen(function* () {
     const session = yield* workspaceSession(email);
     yield* addSource(session.orgId);
+    const actor = `slack:user:T1:U${session.userId.slice(5).toUpperCase()}`;
     const event = yield* appendEvents(session, [
-      { type: "note.added", subject: `note:${email}`, title: email, refs: [] },
+      {
+        type: "note.added",
+        subject: `note:${email}`,
+        title: email,
+        actor,
+        refs: [],
+      },
     ]);
-    return { ...session, event };
+    return { ...session, event, actor };
   });
 
 const raw = (send: Send, cookie: string, init: RequestInit) =>
@@ -233,5 +241,67 @@ it.live(Harness, 120_000)("ledger api contract", (it) => {
       } as RequestInit);
       expect(huge.status).toBe(413);
     })
+  );
+
+  it.effect(
+    "keeps people.directory inside the org and people.decide to admins",
+    () =>
+      Effect.gen(function* () {
+        const send = yield* client;
+        const own = yield* orgWithEvent("contract-people@ledger.test");
+        const other = yield* orgWithEvent("contract-people-other@ledger.test");
+        const listed = yield* call(send, "people.directory", {}, own);
+        const text = JSON.stringify(listed.body);
+        expect([listed.status, text.includes(own.actor)]).toEqual([200, true]);
+        expect(text).not.toContain(other.actor);
+        expect(text).not.toContain(personOf(other.userId));
+        const narrowed = yield* call(
+          send,
+          "keys.create",
+          {
+            name: "w",
+            scopes: heldScopes("owner").filter(
+              (scope) => scope !== "ledger:read"
+            ),
+          },
+          own
+        );
+        const refused = yield* call(
+          send,
+          "people.directory",
+          {},
+          { key: narrowed.body.secret }
+        );
+        expect([refused.status, refused.body._tag]).toEqual([
+          403,
+          "ScopeRequired",
+        ]);
+        const disabled = yield* call(
+          send,
+          "sources.update",
+          { id: "src_api", enabled: false },
+          own
+        );
+        expect(disabled.status).toBe(200);
+        const hidden = yield* call(send, "people.directory", {}, own);
+        expect(JSON.stringify(hidden.body)).not.toContain(own.actor);
+        const admin = yield* Admin;
+        yield* Effect.promise(() =>
+          admin.execute(
+            sql`update public.member set role = 'member' where user_id = ${own.userId}`
+          )
+        );
+        const member = yield* call(
+          send,
+          "people.decide",
+          {
+            actor: own.actor,
+            personId: personOf(own.userId),
+            decision: "confirm",
+          },
+          own
+        );
+        expect(member.status).toBe(403);
+      })
   );
 });
