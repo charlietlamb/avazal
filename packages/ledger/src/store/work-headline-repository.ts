@@ -28,12 +28,13 @@ export const HeadlineRow = Schema.Struct({
   head_id: Nullable(Schema.String),
   head_type: Nullable(Schema.String),
   head_body: Nullable(Schema.Uint8ArrayFromSelf),
+  deploy_id: Nullable(Schema.String),
   deploy_type: Nullable(Schema.String),
   open_change: Schema.Boolean,
 });
 export type HeadlineRow = typeof HeadlineRow.Type;
 
-export const headlineColumns = sql`head.head_id, head.head_type, head.head_body, deploy.deploy_type, change.open_change`;
+export const headlineColumns = sql`head.head_id, head.head_type, head.head_body, deploy.deploy_id, deploy.deploy_type, change.open_change`;
 
 export const headlineJoin = (orgId: string, asOfSeq: number): SQL => sql`
   left join lateral (
@@ -42,7 +43,7 @@ export const headlineJoin = (orgId: string, asOfSeq: number): SQL => sql`
     order by ${definesStateSql} desc, e.occurred_at desc, e.seq desc limit 1
   ) head on true
   left join lateral (
-    select e.type as deploy_type from ledger.work_members m
+    select e.id as deploy_id, e.type as deploy_type from ledger.work_members m
     join ledger.events e on e.org_id = m.org_id and e.subject = m.subject
     where m.org_id = w.org_id and m.work_id = w.id and m.kind in ('part_of', 'touches') and ${liveAt("m", asOfSeq)}
       and e.type = any(${textArray(TERMINAL_DEPLOYMENT)}) and ${visible(orgId, asOfSeq)}

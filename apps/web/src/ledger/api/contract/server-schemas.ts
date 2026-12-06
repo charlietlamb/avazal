@@ -19,7 +19,11 @@ import {
   InboxPage,
   InboxQuery,
 } from "@avazal/ledger/schema/inbox-list";
-import { InboxDone, InboxSeen } from "@avazal/ledger/schema/inbox-mark";
+import {
+  InboxDone,
+  InboxMarkInput,
+  InboxSeen,
+} from "@avazal/ledger/schema/inbox-mark";
 import {
   ApiKey,
   CreatedKey,
@@ -64,6 +68,12 @@ export const serverSchemas = {
   "events.get": [EventQuery, Hinted(LedgerEvent)],
   "events.search": [SearchQuery, Hinted(SearchResult)],
   "events.tail": [TailQuery, Hinted(TailResult)],
+  "inbox.counts": [null, InboxCounts],
+  "inbox.get": [InboxRef, Hinted(InboxDetail)],
+  "inbox.list": [InboxQuery, Hinted(InboxPage)],
+  "inbox.mark": [InboxMarkInput, InboxDone],
+  "inbox.seen": [InboxSeen, InboxDone],
+  "inbox.unmark": [InboxRef, InboxDone],
   "keys.create": [KeyCreate, CreatedKey],
   "keys.list": [null, Keys],
   "keys.revoke": [KeyRef, ApiKey],
@@ -92,11 +102,3 @@ export const serverSchemas = {
 } as const;
 
 export type ServerSchemas = typeof serverSchemas;
-
-export const pendingInboxSchemas = {
-  "inbox.counts": [null, InboxCounts],
-  "inbox.get": [InboxRef, InboxDetail],
-  "inbox.list": [InboxQuery, InboxPage],
-  "inbox.seen": [InboxSeen, InboxDone],
-  "inbox.unmark": [InboxRef, InboxDone],
-} as const;

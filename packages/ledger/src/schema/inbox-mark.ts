@@ -1,3 +1,4 @@
+import { MarkFields, untilIffSnoozed } from "@avazal/asks/mark";
 import { Schema } from "effect";
 import { AskId } from "./ids";
 
@@ -13,3 +14,9 @@ export const InboxSeen = Schema.Struct({
   ),
 });
 export type InboxSeen = typeof InboxSeen.Type;
+
+export const InboxMarkInput = Schema.Struct({
+  ask: AskId,
+  ...MarkFields,
+}).pipe(Schema.filter(untilIffSnoozed));
+export type InboxMarkInput = typeof InboxMarkInput.Type;

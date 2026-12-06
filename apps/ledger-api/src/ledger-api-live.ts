@@ -4,6 +4,7 @@ import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { PublicOrigin } from "@avazal/ledger/api/sources/public-origin";
 import { LedgerDataKeyStoreLive } from "@avazal/ledger/db/data-key-store-live";
 import { LedgerDatabaseLive } from "@avazal/ledger/db/ledger-database";
+import { InboxStoreLive } from "@avazal/ledger/inbox/store/inbox-store-live";
 import { IntakeLimitsLive } from "@avazal/ledger/intake/intake-limits";
 import {
   IntakeLive,
@@ -61,6 +62,7 @@ const storesLayer = <E, R>(
   Layer.mergeAll(
     IntakeLive,
     LinkStoreLive,
+    InboxStoreLive,
     KeyStoreLive,
     UsageStoreLive,
     LinkMarkerLive.pipe(

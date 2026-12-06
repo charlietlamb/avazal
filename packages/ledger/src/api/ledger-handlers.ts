@@ -1,6 +1,7 @@
 import { Layer } from "effect";
 import { EntitiesLive } from "./handlers/entities-handlers";
 import { EventsLive, TimelineLive } from "./handlers/events-handlers";
+import { InboxLive } from "./handlers/inbox-handlers";
 import { LinksLive } from "./handlers/links-handlers";
 import { OrganizationLive } from "./handlers/organization-handlers";
 import { PeopleLive } from "./handlers/people-handlers";
@@ -13,6 +14,7 @@ export const LedgerHandlersLive = Layer.mergeAll(
   EntitiesLive,
   TimelineLive,
   WorkLive,
+  InboxLive,
   LinksLive,
   PeopleLive,
   OrganizationLive,
