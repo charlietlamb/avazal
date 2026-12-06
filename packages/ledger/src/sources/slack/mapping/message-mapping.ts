@@ -1,7 +1,13 @@
 import type { MessageCore } from "../events/slack-events";
 import type { ChannelRecord, SlackPerson } from "../events/stored-slack";
 import { compact, provenanceOf } from "./provenance";
-import { attachmentsOf, filesOf, linksOf, mentionsOf } from "./text-signals";
+import {
+  attachmentsOf,
+  filesOf,
+  labelled,
+  linksOf,
+  mentionsOf,
+} from "./text-signals";
 
 export const messageSubject = (channel: string, ts: string) =>
   `slack:${channel}:${ts}`;
@@ -38,10 +44,12 @@ const personFields = (people: People, user: string | undefined) => {
   return { actorName: person?.name, actorImage: person?.image };
 };
 
-export const authorsOf = (message: MessageCore | undefined) =>
-  [message?.user, message?.edited?.user].filter(
-    (user): user is string => user !== undefined
-  );
+export const usersOf = (message: MessageCore | undefined) =>
+  [
+    message?.user,
+    message?.edited?.user,
+    ...mentionsOf(message?.text ?? ""),
+  ].filter((user): user is string => user !== undefined);
 
 const authoredFields = (message: MessageCore) => {
   const text = message.text ?? "";
@@ -107,7 +115,7 @@ const base = (
       occurredAt: isoOf(occurredTs),
       actor: actorOf(channel, author.people, author.user, message.bot_id),
       url: permalink(channel, message.ts),
-      text: message.text === "" ? undefined : message.text,
+      text: message.text ? labelled(message.text, author.people) : undefined,
       data,
       refs: parent === undefined ? [] : [{ to: parent, rel: "replies_to" }],
     },

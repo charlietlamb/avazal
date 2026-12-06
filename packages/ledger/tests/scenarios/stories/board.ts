@@ -4,6 +4,12 @@ import { createIssue } from "../harness/linear-steps";
 import { unlink } from "../harness/link-steps";
 import { mention, say } from "../harness/slack-steps";
 import type { Org } from "../harness/synthetic-org";
+import {
+  hooliReopened,
+  hooliTold,
+  initechRollingOut,
+  umbrellaWontShip,
+} from "./board-tells";
 import { globexParked, globexShipped } from "./globex";
 import { northwindAsked, retriesReviewAsked } from "./questions";
 
@@ -71,6 +77,9 @@ export const board = scenario({
       const northwind = yield* answeredByPriya(org);
       const review = yield* retriesReviewAsked(org, 11);
       const acme = yield* acmeAsked(org);
+      const hooli = yield* hooliTold(org);
+      const initech = yield* initechRollingOut(org);
+      const umbrella = yield* umbrellaWontShip(org);
       return {
         globex: globex.subject,
         halcyon,
@@ -78,13 +87,35 @@ export const board = scenario({
         northwind,
         review,
         acme: acme.subject,
+        hooli,
+        initech,
+        umbrella,
       };
     }),
-  after: (org, { eu }) => unlink(org, eu, "charlie"),
+  after: (org, { eu }) =>
+    Effect.zipRight(unlink(org, eu, "charlie"), hooliReopened(org)),
   sees: (roots) => ({
     charlie: {
       needsYou: [
         { root: roots.review, shownAs: "decide", chain: "ENG-412" },
+        {
+          root: roots.umbrella,
+          shownAs: "tell",
+          cause: "finished wontShip",
+          chain: "ENG-430",
+        },
+        {
+          root: roots.initech,
+          shownAs: "tell",
+          cause: "finished rollingOut",
+          chain: "ENG-427",
+        },
+        {
+          root: roots.hooli,
+          shownAs: "tell",
+          cause: "reopened",
+          chain: "ENG-424",
+        },
         {
           root: roots.globex,
           shownAs: "tell",

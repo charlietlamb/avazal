@@ -8,10 +8,17 @@ test("a written mention becomes its own segment", () => {
   ]);
 });
 
+test("a Slack mention named at ingest reads as the person's name", () => {
+  expect(messageSegments("<@U07CHARLIE|Charlie> can you look?")).toEqual([
+    { mention: true, text: "@Charlie" },
+    { mention: false, text: " can you look?" },
+  ]);
+});
+
 test("a Slack mention reads as its label, or its id without one", () => {
-  expect(messageSegments("ping <@U01ABC|maya> and <@W02XYZ>")).toEqual([
+  expect(messageSegments("ping <@U01ABC|Maya> and <@W02XYZ>")).toEqual([
     { mention: false, text: "ping " },
-    { mention: true, text: "@maya" },
+    { mention: true, text: "@Maya" },
     { mention: false, text: " and " },
     { mention: true, text: "@W02XYZ" },
   ]);

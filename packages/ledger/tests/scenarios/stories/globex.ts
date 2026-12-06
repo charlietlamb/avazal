@@ -1,61 +1,36 @@
 import { Effect } from "effect";
-import {
-  close,
-  deploy,
-  merge,
-  openPull,
-  requestReview,
-  review,
-} from "../harness/github-steps";
-import { commentOn, createIssue, moveIssue } from "../harness/linear-steps";
-import { mention, say } from "../harness/slack-steps";
+import { close, deploy, requestReview, review } from "../harness/github-steps";
+import { commentOn, moveIssue } from "../harness/linear-steps";
+import { say } from "../harness/slack-steps";
 import type { Org } from "../harness/synthetic-org";
 import type { Posted } from "../org/slack-events";
+import { askedOn, fixOpened, landed, type Parking, parkedOn } from "./parked";
 
 export const GLOBEX_CHAIN = "ENG-409";
 
-export const globexAsked = (org: Org) =>
-  Effect.gen(function* () {
-    const ask = yield* say(
-      org,
-      "maya",
-      `${mention("charlie")} Globex says the CSV export drops every row past 10k. Can we fix it before their Friday close?`,
-      { in: "support", at: { day: 1, hour: 9 } }
-    );
-    yield* createIssue(org, "globex", "dan", "dan", { day: 1, hour: 10 });
-    return ask;
-  });
+const GLOBEX: Parking = {
+  asker: "maya",
+  day: 1,
+  in: "support",
+  issue: "globex",
+  text: "Globex says the CSV export drops every row past 10k. Can we fix it before their Friday close?",
+};
 
-export const globexParked = (org: Org) =>
-  Effect.gen(function* () {
-    const ask = yield* globexAsked(org);
-    const answer = yield* say(
-      org,
-      "charlie",
-      "Yes, Dan is on it in https://linear.app/avazal/issue/ENG-409",
-      { in: "support", at: { day: 1, hour: 11 }, thread: ask }
-    );
-    return { ask, answer };
-  });
+export const globexAsked = (org: Org) => askedOn(org, GLOBEX);
+
+export const globexParked = (org: Org) => parkedOn(org, GLOBEX);
 
 const globexFixOpened = (org: Org) =>
-  openPull(
+  fixOpened(
     org,
     "exportFix",
-    "dan",
-    "Pages the export cursor instead of capping at 10k rows.\n\nFixes ENG-409",
+    "globex",
+    "Pages the export cursor instead of capping at 10k rows.",
     { day: 2, hour: 14 }
   );
 
 const landFix = (org: Org) =>
-  Effect.gen(function* () {
-    yield* merge(org, "exportFix", "dan", { day: 3, hour: 10 });
-    yield* moveIssue(org, "globex", "dan", "completed", {
-      day: 3,
-      hour: 10,
-      minute: 1,
-    });
-  });
+  landed(org, "exportFix", "globex", { day: 3, hour: 10 });
 
 const deployFix = (org: Org) => deploy(org, "exportFix", { day: 3, hour: 11 });
 

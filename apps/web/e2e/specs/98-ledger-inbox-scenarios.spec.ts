@@ -84,14 +84,18 @@ test("Decide on #1192 opens the review on GitHub", async ({ page }) => {
 });
 
 const PHRASES = [
-  /asked you to review/,
-  /#1187 is live, tell/,
-  /No longer linked to ENG-409/,
-  /Waiting on ENG-415/,
+  "asked you to review #1192",
+  "#1187 is live, tell Maya",
+  "ENG-427 fixed, rolling out, tell Ines",
+  "ENG-430 won't ship, tell Priya",
+  "ENG-424 reopened, tell Maya",
+  "No longer linked to ENG-409",
+  "Waiting on ENG-415",
   /^Globex says the CSV export drops every row past 10k\./,
 ];
 
 const SLACK_ID = /\bU07[A-Z]+\b/;
+const MENTION = /^@Charlie$/;
 
 for (const scheme of ["light", "dark"] as const) {
   test(`the Inbox page shows the board, ${scheme}`, async ({ page }, info) => {
@@ -106,6 +110,8 @@ for (const scheme of ["light", "dark"] as const) {
     await page.screenshot({ path: info.outputPath(`inbox-${scheme}.png`) });
     await page.goto(`/inbox?open=${seeded.asks.globex}`);
     await expect(page.locator("main h1").first()).toBeVisible();
+    await expect(page.getByText(MENTION).first()).toBeVisible();
+    await expect(page.getByText(SLACK_ID)).toHaveCount(0);
     await page.screenshot({ path: info.outputPath(`globex-${scheme}.png`) });
   });
 }

@@ -22,7 +22,7 @@ import { SlackPeople } from "../api/slack-people";
 import { MessageCore } from "../events/slack-events";
 import { type ChannelRecord, StoredSlackJson } from "../events/stored-slack";
 import { SlackLifecycle } from "../lifecycle/slack-lifecycle";
-import { authorsOf, messageKey } from "../mapping/message-mapping";
+import { messageKey, usersOf } from "../mapping/message-mapping";
 import type { BackfillRow } from "../store/backfill-repository";
 import { SlackChannels } from "../store/slack-channels";
 import { SlackInstalls } from "../store/slack-installs";
@@ -55,9 +55,9 @@ const threadParents = (messages: readonly unknown[]) =>
 
 const decodeCore = Schema.decodeUnknownOption(MessageCore);
 
-const pageAuthors = (messages: readonly unknown[]) =>
+const pageUsers = (messages: readonly unknown[]) =>
   messages.flatMap((message) =>
-    authorsOf(Option.getOrUndefined(decodeCore(message)))
+    usersOf(Option.getOrUndefined(decodeCore(message)))
   );
 
 const keyOf = (channel: string, message: unknown) =>
@@ -109,7 +109,7 @@ export const BackfillRunnerLive = Layer.effect(
         const named = yield* people.named(
           row.org_id,
           row.source_id,
-          pageAuthors(kept)
+          pageUsers(kept)
         );
         return yield* intake.store(row.org_id, {
           sourceId: SourceId.make(row.source_id),

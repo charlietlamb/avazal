@@ -20,7 +20,7 @@ import {
 } from "../events/slack-events";
 import { type ChannelRecord, StoredSlackJson } from "../events/stored-slack";
 import { SlackLifecycle } from "../lifecycle/slack-lifecycle";
-import { authorsOf } from "../mapping/message-mapping";
+import { usersOf } from "../mapping/message-mapping";
 import { SlackApp } from "../slack-app";
 import type { InstallRoute } from "../store/install-repository";
 import { SlackChannels } from "../store/slack-channels";
@@ -191,7 +191,7 @@ export const SlackDoorLive = Layer.effect(
           route.org_id,
           route.source_id,
           event.type === "message"
-            ? [...authorsOf(event), ...authorsOf(event.message)]
+            ? [...usersOf(event), ...usersOf(event.message)]
             : []
         );
         const result = yield* store.store(route.org_id, {
