@@ -58,6 +58,7 @@ export const createAccounts = <Plugins extends BetterAuthPlugin[]>(
       session: {
         expiresIn: SESSION_DAYS * DAY_SECONDS,
         updateAge: DAY_SECONDS,
+        freshAge: 0,
         cookieCache: {
           enabled: true,
           maxAge: SESSION_CACHE_SECONDS,
