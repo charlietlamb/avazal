@@ -1,3 +1,4 @@
+import { cn } from "@avazal/ui/lib/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { IconButton } from "@/ledger/components/controls/icon-button";
 import { closeGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
@@ -13,7 +14,12 @@ export function AutoJoinRow({ join }: { readonly join: AutoJoin }) {
     onSuccess: () => client.invalidateQueries({ queryKey: ["ledger"] }),
   });
   return (
-    <div className="group flex h-8 shrink-0 items-center gap-2.5 rounded-[7px] pr-1 pl-1.5 text-label/4.5 hover:bg-alpha-4 has-focus-visible:bg-alpha-4">
+    <div
+      className={cn(
+        "group flex h-8 shrink-0 items-center gap-2.5 rounded-[7px] pr-1 pl-1.5 text-label/4.5 transition-opacity hover:bg-alpha-4 has-focus-visible:bg-alpha-4",
+        decide.isPending && "opacity-50"
+      )}
+    >
       {join.kind ? (
         <SourceIcon kind={join.kind} size={14} />
       ) : (
