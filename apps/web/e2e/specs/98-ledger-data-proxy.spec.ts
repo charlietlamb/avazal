@@ -1,5 +1,5 @@
 import { expect, type Page, type Response, test } from "@playwright/test";
-import { signInWithTestOrg, stackQuery } from "../support";
+import { sessionToken, signInWithTestOrg, stackQuery } from "../support";
 import { setCookies } from "../two-issuers";
 
 const PROXY = "/api/ledger/v1";
@@ -40,12 +40,6 @@ const openDashboard = async (page: Page) => {
   await expect(
     page.getByRole("heading", { level: 1, name: "Log", exact: true })
   ).toBeVisible({ timeout: LOADED });
-};
-
-const sessionToken = async (page: Page) => {
-  const cookies = await page.context().cookies();
-  const cookie = cookies.find(({ name }) => name.endsWith("session_token"));
-  return decodeURIComponent(cookie?.value ?? "").split(".")[0];
 };
 
 const msUntilExpiry = async (token: string) => {
