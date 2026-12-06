@@ -88,7 +88,10 @@ const PHRASES = [
   /is live, tell/,
   /No longer linked to ENG-409/,
   /Waiting on ENG-415/,
+  /^Globex says the CSV export drops every row past 10k\./,
 ];
+
+const SLACK_ID = /\bU07[A-Z]+\b/;
 
 for (const scheme of ["light", "dark"] as const) {
   test(`the Inbox page shows the board, ${scheme}`, async ({ page }, info) => {
@@ -98,6 +101,7 @@ for (const scheme of ["light", "dark"] as const) {
     for (const phrase of PHRASES) {
       await expect(page.getByText(phrase).first()).toBeVisible();
     }
+    await expect(page.getByText(SLACK_ID)).toHaveCount(0);
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: info.outputPath(`inbox-${scheme}.png`) });
     await page.goto(`/inbox?open=${seeded.asks.globex}`);
