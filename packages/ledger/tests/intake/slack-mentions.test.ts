@@ -1,9 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import {
-  editOf,
-  postOf,
-  usersOf,
-} from "../../src/sources/slack/mapping/message-mapping";
+import { editOf } from "../../src/sources/slack/mapping/edit-mapping";
+import { postOf } from "../../src/sources/slack/mapping/message-mapping";
+import { usersOf } from "../../src/sources/slack/mapping/message-people";
 
 const channel = { id: "C1", name: "support", topic: "", teamId: "T1" };
 const people = { UMAYA: { name: "Maya" }, UCHARLIE: { name: "Charlie" } };
@@ -37,6 +35,16 @@ describe("slack mention labels", () => {
     ).event;
     expect(posted.text).toBe("<@UDAN|dan> and <@UCHARLIE|Charlie>");
     expect(posted.data).toMatchObject({ mentions: ["UDAN", "UCHARLIE"] });
+  });
+
+  test("a name with markup characters cannot break the mention", () => {
+    expect(
+      postOf(
+        channel,
+        { ts: "1.5", user: "UMAYA", text: "<@UODD> hi" },
+        { UODD: { name: "a|b>c" } }
+      ).event.text
+    ).toBe("<@UODD|abc> hi");
   });
 
   test("an edit names its mentions too", () => {

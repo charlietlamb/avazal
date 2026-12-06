@@ -20,7 +20,7 @@ import {
 } from "../events/slack-events";
 import { type ChannelRecord, StoredSlackJson } from "../events/stored-slack";
 import { SlackLifecycle } from "../lifecycle/slack-lifecycle";
-import { usersOf } from "../mapping/message-mapping";
+import { usersOf } from "../mapping/message-people";
 import { SlackApp } from "../slack-app";
 import type { InstallRoute } from "../store/install-repository";
 import { SlackChannels } from "../store/slack-channels";
