@@ -54,7 +54,7 @@ test("the board's raw events read back as the catalogue expects", async ({
 }) => {
   for (const name of GROUPS) {
     const items = await group(page, name);
-    expect(items.map(rowOf), name).toMatchObject(seeded.expected[name]);
+    expect(items.map(rowOf), name).toMatchObject([...seeded.expected[name]]);
   }
 });
 

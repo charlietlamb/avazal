@@ -12,7 +12,7 @@ import {
 import { rows } from "../../support/test-store";
 import { accounts, actorOf } from "../harness/actors";
 import type { ThreadLink, Transport } from "../harness/transport";
-import { post } from "./post";
+import { send } from "./post";
 import type { StackApi } from "./stack-api";
 
 export interface StackDoors {
@@ -24,21 +24,6 @@ export interface StackDoors {
 }
 
 const encoder = new TextEncoder();
-
-const send = (
-  url: string,
-  body: Uint8Array,
-  headers: Readonly<Record<string, string>>
-) =>
-  Effect.tryPromise(() => post(url, body, { ...headers })).pipe(
-    Effect.filterOrFail(
-      (response) => response.ok,
-      (response) => new Error(`${url} answered ${response.status}`)
-    ),
-    Effect.retry({ times: 3 }),
-    Effect.asVoid,
-    Effect.orDie
-  );
 
 const count = (query: ReturnType<typeof sql>) =>
   Effect.map(rows<{ busy: number }>(query), ([row]) => Number(row?.busy ?? 0));
@@ -77,11 +62,8 @@ export const stackTransport = (
     const context = yield* Effect.context<LedgerDatabase>();
     const quiet = Effect.provide(idle(busy(orgId), "2 seconds"), context);
     const landed = Effect.provide(idle(intake(orgId), "100 millis"), context);
-    const deliver = (
-      url: string,
-      body: Uint8Array,
-      headers: Readonly<Record<string, string>>
-    ) => Effect.zipRight(send(url, body, headers), landed);
+    const deliver = (...args: Parameters<typeof send>) =>
+      Effect.zipRight(send(...args), landed);
     const me = yield* api.me;
     return {
       slack: (event) => {
