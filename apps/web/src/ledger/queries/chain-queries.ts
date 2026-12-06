@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query";
+import type { ChainState } from "@/ledger/api/contract/chain";
 import { ledger } from "@/ledger/api/ledger";
 import {
   composeChain,
@@ -13,14 +14,20 @@ const chainKeys = {
 
 const MAX_CHAINS = 100;
 
+export interface ChainsFilter {
+  readonly board?: ChainState;
+  readonly from?: string;
+  readonly person?: string;
+}
+
 const refOf = (id: string) => (id.startsWith("wrk_") ? id : `linear:${id}`);
 
-export const chainsOptions = () =>
+export const chainsOptions = (filter: ChainsFilter = {}) =>
   queryOptions({
-    queryKey: chainKeys.list(),
+    queryKey: [...chainKeys.list(), filter],
     queryFn: async () => {
       const [work, members] = await Promise.all([
-        ledger("work.list", { limit: MAX_CHAINS }),
+        ledger("work.list", { ...filter, limit: MAX_CHAINS }),
         ledger("members.list", {}),
       ]);
       return {

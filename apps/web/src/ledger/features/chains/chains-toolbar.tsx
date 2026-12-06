@@ -11,8 +11,8 @@ import {
 import { Toolbar } from "@/ledger/components/toolbar/toolbar";
 import { STATE_LABEL } from "@/ledger/features/chains/chain-states";
 import { CHAIN_STATES } from "@/ledger/features/chains/chains-search";
-import { DEFAULT_RANGE } from "@/ledger/features/chains/filter-chains";
 import { useChainsSearch } from "@/ledger/features/chains/use-chains-search";
+import { DEFAULT_RANGE } from "@/ledger/features/log/log-range";
 import { membersOptions } from "@/ledger/queries/settings-queries";
 
 const ANY = "any" as const;
