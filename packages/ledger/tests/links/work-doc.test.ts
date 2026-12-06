@@ -38,8 +38,14 @@ describe("current versions", () => {
 
   test("a pull request edit keeps its earlier merge", () => {
     const pull = "github:acme/app/pull/1";
-    const merged = linkEvent(1, { subject: pull, type: "github.pull_request.merged" });
-    const edited = linkEvent(2, { subject: pull, type: "github.pull_request.edited" });
+    const merged = linkEvent(1, {
+      subject: pull,
+      type: "github.pull_request.merged",
+    });
+    const edited = linkEvent(2, {
+      subject: pull,
+      type: "github.pull_request.edited",
+    });
     expect(currentVersions([merged, edited])).toEqual([merged, edited]);
   });
 });
@@ -71,7 +77,11 @@ describe("work doc", () => {
     const doc = docOf(
       pull,
       [
-        linkEvent(1, { subject: pull, type: "github.pull_request.opened", text: "Fixes ENG-1" }),
+        linkEvent(1, {
+          subject: pull,
+          type: "github.pull_request.opened",
+          text: "Fixes ENG-1",
+        }),
         linkEvent(2, {
           subject: pull,
           type: "github.pull_request.merged",
@@ -88,7 +98,9 @@ describe("work doc", () => {
 
 describe("bot labels", () => {
   test("bots are labelled once and people are left alone", () => {
-    expect(botLabel("github:bot:vercel[bot]", "vercel[bot]")).toBe("vercel[bot]");
+    expect(botLabel("github:bot:vercel[bot]", "vercel[bot]")).toBe(
+      "vercel[bot]"
+    );
     expect(botLabel("slack:bot:B1", "Deploys")).toBe("Deploys (bot)");
     expect(botLabel("linear:app:1", undefined)).toBe("a bot");
     expect(botLabel("slack:user:T1:U1", "Ines")).toBe("Ines");

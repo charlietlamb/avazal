@@ -98,7 +98,9 @@ describe("a pull request that fixes two tickets", () => {
       sharedPeople: 0,
     }));
     const prompt = packed(pullA, ranked);
-    expect(prompt.questions.map(({ name }) => name)).toContain("source_several");
+    expect(prompt.questions.map(({ name }) => name)).toContain(
+      "source_several"
+    );
   });
 
   test("touches both tickets instead of joining them", () => {

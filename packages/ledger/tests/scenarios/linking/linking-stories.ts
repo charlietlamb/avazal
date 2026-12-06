@@ -3,7 +3,14 @@ import { openPull } from "../harness/github-steps";
 import { createIssue } from "../harness/linear-steps";
 import { edit, erase, mention, type Say, say } from "../harness/slack-steps";
 import type { Org } from "../harness/synthetic-org";
-import { type Issue, issues, type Pull, pulls, REPO, type Who } from "../org/cast";
+import {
+  type Issue,
+  issues,
+  type Pull,
+  pulls,
+  REPO,
+  type Who,
+} from "../org/cast";
 
 type Subjects = Record<string, string>;
 
@@ -16,7 +23,8 @@ export interface LinkingStory {
 
 const T = (issue: Issue) => issues[issue].title;
 const P = (pull: Pull) => pulls[pull].title;
-const url = (pull: Pull) => `https://github.com/${REPO}/pull/${pulls[pull].number}`;
+const url = (pull: Pull) =>
+  `https://github.com/${REPO}/pull/${pulls[pull].number}`;
 
 const ticket = (org: Org, issue: Issue, day = 1) =>
   Effect.as(createIssue(org, issue, "charlie", "maya", { day }), {
@@ -35,32 +43,53 @@ const thread = (
   day = 3
 ) =>
   Effect.gen(function* () {
-    const [[who, text], ...replies] = lines as [[Who, string], ...[Who, string][]];
-    const root = yield* say(org, who, text, { in: channel, at: { day, hour: 9 } });
+    const [[who, text], ...replies] = lines as [
+      [Who, string],
+      ...[Who, string][],
+    ];
+    const root = yield* say(org, who, text, {
+      in: channel,
+      at: { day, hour: 9 },
+    });
     yield* Effect.forEach(replies, ([by, reply], index) =>
-      say(org, by, reply, { in: channel, at: { day, hour: 9, minute: 5 + index }, thread: root })
+      say(org, by, reply, {
+        in: channel,
+        at: { day, hour: 9, minute: 5 + index },
+        thread: root,
+      })
     );
     return { root, subjects: { [text]: root.subject } };
   });
 
 const all = (...parts: readonly Effect.Effect<Subjects>[]) =>
-  Effect.map(Effect.all(parts), (found) => Object.assign({}, ...found) as Subjects);
+  Effect.map(
+    Effect.all(parts),
+    (found) => Object.assign({}, ...found) as Subjects
+  );
 
-const GLOBEX_THREAD = "Globex says their CSV export is missing rows again, see ENG-409";
-const PAGING_THREAD = "the export paging cursor overflows past 2^31 on huge workspaces";
-const UMBRELLA_THREAD = "Umbrella's dashboard is blank for everyone since this morning";
-const TOPIC_THREAD = "Acme webhooks are still retrying forever, ENG-412 is not fixed";
+const GLOBEX_THREAD =
+  "Globex says their CSV export is missing rows again, see ENG-409";
+const PAGING_THREAD =
+  "the export paging cursor overflows past 2^31 on huge workspaces";
+const UMBRELLA_THREAD =
+  "Umbrella's dashboard is blank for everyone since this morning";
+const TOPIC_THREAD =
+  "Acme webhooks are still retrying forever, ENG-412 is not fixed";
 const EDITED_THREAD = "Looks like ENG-418 again for Initech";
 const EDITED_TEXT = "Initech invoice totals are a cent off again";
 const DELETED_THREAD = "the deploy this morning went fine";
-const PASSING_THREAD = "lunch order is in, also unrelated but the docs site is slow";
+const PASSING_THREAD =
+  "lunch order is in, also unrelated but the docs site is slow";
 
 export const linkingStories: readonly LinkingStory[] = [
   {
     name: "a PR that names its ticket in the body",
     groups: [[T("globex"), P("exportFix")]],
     play: (org) =>
-      all(ticket(org, "globex"), pr(org, "exportFix", "Fixes ENG-409. Pages through every row.")),
+      all(
+        ticket(org, "globex"),
+        pr(org, "exportFix", "Fixes ENG-409. Pages through every row.")
+      ),
   },
   {
     name: "a PR whose branch alone names its ticket",
@@ -68,7 +97,13 @@ export const linkingStories: readonly LinkingStory[] = [
     play: (org) =>
       all(
         ticket(org, "acme"),
-        pr(org, "retries", "Caps the backoff at five minutes.", 2, "maya/eng-412-cap-backoff")
+        pr(
+          org,
+          "retries",
+          "Caps the backoff at five minutes.",
+          2,
+          "maya/eng-412-cap-backoff"
+        )
       ),
   },
   {
@@ -119,7 +154,11 @@ export const linkingStories: readonly LinkingStory[] = [
       all(
         ticket(org, "hooli"),
         ticket(org, "initech"),
-        pr(org, "dedupe", "Fixes ENG-424 and fixes ENG-427 while I was in there.")
+        pr(
+          org,
+          "dedupe",
+          "Fixes ENG-424 and fixes ENG-427 while I was in there."
+        )
       ),
   },
   {
@@ -135,7 +174,10 @@ export const linkingStories: readonly LinkingStory[] = [
         Effect.map(
           thread(org, "support", [
             ["ines", TOPIC_THREAD],
-            ["dan", "Separate thing: Hooli calendar sync is duplicating events again, ENG-424"],
+            [
+              "dan",
+              "Separate thing: Hooli calendar sync is duplicating events again, ENG-424",
+            ],
           ]),
           ({ subjects }) => subjects
         )
@@ -151,7 +193,10 @@ export const linkingStories: readonly LinkingStory[] = [
         Effect.map(
           thread(org, "support", [
             ["ines", UMBRELLA_THREAD],
-            ["dan", "the dashboard export button works, the page itself is blank"],
+            [
+              "dan",
+              "the dashboard export button works, the page itself is blank",
+            ],
           ]),
           ({ subjects }) => subjects
         )
@@ -163,10 +208,18 @@ export const linkingStories: readonly LinkingStory[] = [
     absent: [[EDITED_THREAD, T("northwind")]],
     play: (org) =>
       Effect.gen(function* () {
-        const found = yield* all(ticket(org, "northwind"), ticket(org, "initech"));
-        const { root, subjects } = yield* thread(org, "support", [["ines", EDITED_THREAD]]);
+        const found = yield* all(
+          ticket(org, "northwind"),
+          ticket(org, "initech")
+        );
+        const { root, subjects } = yield* thread(org, "support", [
+          ["ines", EDITED_THREAD],
+        ]);
         yield* org.transport.settle;
-        yield* edit(org, root, EDITED_TEXT, { in: "support", at: { day: 3, hour: 10 } });
+        yield* edit(org, root, EDITED_TEXT, {
+          in: "support",
+          at: { day: 3, hour: 10 },
+        });
         return { ...found, ...subjects };
       }),
   },
@@ -176,8 +229,14 @@ export const linkingStories: readonly LinkingStory[] = [
     absent: [[DELETED_THREAD, P("retries")]],
     play: (org) =>
       Effect.gen(function* () {
-        const found = yield* pr(org, "retries", "Caps the backoff at five minutes.");
-        const { root, subjects } = yield* thread(org, "eng", [["priya", DELETED_THREAD]]);
+        const found = yield* pr(
+          org,
+          "retries",
+          "Caps the backoff at five minutes."
+        );
+        const { root, subjects } = yield* thread(org, "eng", [
+          ["priya", DELETED_THREAD],
+        ]);
         const reply = yield* say(org, "dan", url("retries"), {
           in: "eng",
           at: { day: 3, hour: 9, minute: 2 },

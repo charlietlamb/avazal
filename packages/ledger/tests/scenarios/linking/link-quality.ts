@@ -12,7 +12,9 @@ const pairKey = (a: string, b: string) => [a, b].sort().join(" ~ ");
 const pairsOf = (groups: readonly (readonly string[])[]) =>
   new Set(
     groups.flatMap((group) =>
-      group.flatMap((a, index) => group.slice(index + 1).map((b) => pairKey(a, b)))
+      group.flatMap((a, index) =>
+        group.slice(index + 1).map((b) => pairKey(a, b))
+      )
     )
   );
 
@@ -31,7 +33,11 @@ export interface Quality {
   readonly gold: ReadonlySet<string>;
 }
 
-export const qualityOf = (org: Org, story: LinkingStory, subjects: Record<string, string>) =>
+export const qualityOf = (
+  org: Org,
+  story: LinkingStory,
+  subjects: Record<string, string>
+) =>
   Effect.gen(function* () {
     const known = (titles: readonly string[]) =>
       titles.flatMap((title) => (subjects[title] ? [subjects[title]] : []));
@@ -39,8 +45,11 @@ export const qualityOf = (org: Org, story: LinkingStory, subjects: Record<string
     const members = yield* rows<{ subject: string; work_id: string }>(sql`
       select subject, work_id from ledger.work_members
       where org_id = ${org.id} and until_seq is null`);
-    const chains = [...Map.groupBy(members, (row) => row.work_id).values()].map((group) =>
-      [...new Set(group.map((row) => row.subject))].filter((subject) => storySubjects.has(subject))
+    const chains = [...Map.groupBy(members, (row) => row.work_id).values()].map(
+      (group) =>
+        [...new Set(group.map((row) => row.subject))].filter((subject) =>
+          storySubjects.has(subject)
+        )
     );
     const links = yield* linksOf(org);
     const linked = new Set(links.map(({ from, to }) => pairKey(from, to)));

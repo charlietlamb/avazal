@@ -60,10 +60,15 @@ it.live(scenarioLayer)("human link decisions", (test) => {
       Effect.gen(function* () {
         const org = yield* syntheticOrg("decide");
         yield* createIssue(org, "globex", "charlie", "maya", { day: 1 });
-        const root = yield* say(org, "ines", "Globex CSV export is short again, ENG-409", {
-          ...SUPPORT,
-          at: { day: 3, hour: 9 },
-        });
+        const root = yield* say(
+          org,
+          "ines",
+          "Globex CSV export is short again, ENG-409",
+          {
+            ...SUPPORT,
+            at: { day: 3, hour: 9 },
+          }
+        );
         yield* org.transport.settle;
         expect(yield* together(org, root.subject, TICKET)).toBe(true);
 
@@ -92,8 +97,18 @@ it.live(scenarioLayer)("human link decisions", (test) => {
         const org = yield* syntheticOrg("decide-edit");
         yield* createIssue(org, "globex", "charlie", "maya", { day: 1 });
         const at = (hour: number) => ({ ...SUPPORT, at: { day: 3, hour } });
-        const kept = yield* say(org, "ines", "Globex CSV export is short, ENG-409", at(9));
-        const dropped = yield* say(org, "dan", "Lunch is here, also ENG-409", at(9));
+        const kept = yield* say(
+          org,
+          "ines",
+          "Globex CSV export is short, ENG-409",
+          at(9)
+        );
+        const dropped = yield* say(
+          org,
+          "dan",
+          "Lunch is here, also ENG-409",
+          at(9)
+        );
         yield* org.transport.settle;
         yield* decideAll(org, kept.subject, "confirmed");
 

@@ -21,7 +21,11 @@ beforeAll(() => {
       : {
           body: {
             ok: true,
-            user: { id: found.slack, name: found.name.toLowerCase(), profile: { real_name: found.name } },
+            user: {
+              id: found.slack,
+              name: found.name.toLowerCase(),
+              profile: { real_name: found.name },
+            },
           },
         };
   });

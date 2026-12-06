@@ -1,8 +1,5 @@
 import { clip } from "../../sources/github/authored";
-import {
-  MENTION,
-  plainText,
-} from "../../sources/slack/mapping/text-signals";
+import { MENTION, plainText } from "../../sources/slack/mapping/text-signals";
 import type { SourceKind } from "../../sources/source-kind";
 import type { EventBody } from "../../store/event-body";
 
@@ -36,11 +33,10 @@ const withoutLeading = (text: string, user: string): string => {
     : text;
 };
 
-const slackNames =
-  (data: unknown, nameOf: NameOf) => (user: string) => {
-    const team = teamOf(data);
-    return team === undefined ? undefined : nameOf(slackUser(team, user));
-  };
+const slackNames = (data: unknown, nameOf: NameOf) => (user: string) => {
+  const team = teamOf(data);
+  return team === undefined ? undefined : nameOf(slackUser(team, user));
+};
 
 const capitalized = (text: string) =>
   text.charAt(0).toUpperCase() + text.slice(1);
