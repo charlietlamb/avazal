@@ -7,9 +7,8 @@ import type { InboxDetailView } from "@/ledger/queries/compose-inbox-detail";
 
 const list = new Intl.ListFormat("en-GB", { type: "conjunction" });
 
-const startedLine = ({ events, eventCount }: InboxDetailView) => {
-  const start =
-    events.find((event) => channelOf(event) !== undefined) ?? events[0];
+const startedLine = ({ events, eventCount, thread }: InboxDetailView) => {
+  const start = thread[0] ?? events[0];
   if (start === undefined) {
     return "";
   }
