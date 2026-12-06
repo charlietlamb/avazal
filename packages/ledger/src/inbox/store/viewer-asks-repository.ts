@@ -5,7 +5,7 @@ import { AskId, PersonId } from "../../schema/ids";
 import { AskKind, AskReason } from "../../schema/inbox";
 import { SourceKind } from "../../sources/source-kind";
 import { EventRow, eventColumns, Nullable } from "../../store/event-columns";
-import { openEvent } from "../../store/event-reader";
+import { type OpenedEvent, openEvent } from "../../store/event-reader";
 import type { LedgerReader } from "../../store/ledger-db";
 import { personActors } from "../../store/person-actors";
 import { textArray } from "../../store/pg-array";
@@ -14,6 +14,12 @@ import { appliedIdentity, liveAt, visible } from "../../store/visible";
 import type { WorkScope } from "../../store/work-repository";
 import type { OpenAsk } from "../facts";
 import { placeOf } from "../place";
+import { askTitle, mentionedActors } from "./ask-title";
+import {
+  type StatedNames,
+  statedName,
+  statedNames,
+} from "./stated-names-repository";
 
 const AskRow = Schema.Struct({
   ...EventRow.fields,
@@ -56,31 +62,64 @@ const personOf = (actor: SQL, asOfSeq: number) => sql`(
   where i.org_id = a.org_id and i.actor = ${actor} and ${appliedIdentity(asOfSeq)} limit 1
 )`;
 
-const actorOf = (actor: ActorKey, person: PersonId | undefined) => ({
+const actorOf = (
+  actor: ActorKey,
+  person: PersonId | undefined,
+  name: string | undefined
+) => ({
   actor,
   ...(person === undefined ? {} : { person }),
+  ...(name === undefined ? {} : { name }),
 });
+
+interface OpenedAsk extends OpenedEvent {
+  readonly row: AskRow;
+}
 
 const openAsk = (row: AskRow) =>
   Effect.map(
     openEvent(row, "concise"),
-    Option.map(
-      ({ event, body }): ViewerAsk => ({
-        root: row.root,
-        ask: {
-          id: row.ask_id,
-          kind: row.kind,
-          reason: row.reason,
-          addressee: actorOf(row.addressee, row.addressee_person),
-          asker: actorOf(row.asker, row.asker_person),
-          event,
-          title: body.title,
-          place: placeOf(row.source_kind, row.subject, body.data),
-          ...(body.url === undefined ? {} : { openUrl: body.url }),
-        },
-      })
-    )
+    Option.map((opened): OpenedAsk => ({ ...opened, row }))
   );
+
+const unnamed = ({ row, body }: OpenedAsk) => {
+  const linked = (actor: string) =>
+    (actor === row.addressee && row.addressee_person !== undefined) ||
+    (actor === row.asker && row.asker_person !== undefined);
+  return [
+    row.addressee,
+    ...(statedName(body.data) === undefined ? [row.asker] : []),
+    ...(row.source_kind === "slack" ? mentionedActors(body) : []),
+  ].filter((actor) => !linked(actor));
+};
+
+const askOf =
+  (names: StatedNames) =>
+  ({ row, event, body }: OpenedAsk): ViewerAsk => {
+    const nameOf = (actor: string) => names.get(actor);
+    return {
+      root: row.root,
+      ask: {
+        id: row.ask_id,
+        kind: row.kind,
+        reason: row.reason,
+        addressee: actorOf(
+          row.addressee,
+          row.addressee_person,
+          nameOf(row.addressee)
+        ),
+        asker: actorOf(
+          row.asker,
+          row.asker_person,
+          statedName(body.data) ?? nameOf(row.asker)
+        ),
+        event,
+        title: askTitle(row.source_kind, body, row.addressee, nameOf),
+        place: placeOf(row.source_kind, row.subject, body.data),
+        ...(body.url === undefined ? {} : { openUrl: body.url }),
+      },
+    };
+  };
 
 const askRows = (
   db: LedgerReader,
@@ -105,7 +144,15 @@ const askRows = (
     Effect.flatMap((rows) =>
       Effect.forEach(rows, openAsk, { concurrency: "unbounded" })
     ),
-    Effect.map((opened) => opened.flatMap(Option.toArray))
+    Effect.map((opened) => opened.flatMap(Option.toArray)),
+    Effect.flatMap((opened) =>
+      Effect.map(
+        statedNames(db, { orgId, asOfSeq }, [
+          ...new Set(opened.flatMap(unnamed)),
+        ]),
+        (names) => opened.map(askOf(names))
+      )
+    )
   );
 
 export const viewerAsks = (

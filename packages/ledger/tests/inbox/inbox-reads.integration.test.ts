@@ -12,6 +12,7 @@ import {
   inbox,
   inboxLayer,
   join,
+  MAYA,
   post,
 } from "./inbox-support";
 
@@ -32,6 +33,23 @@ it.live(inboxLayer)("inbox reads", (test) => {
         cause: { _tag: "asked", event: { id: event } },
       });
       expect(yield* counts(org, CHARLIE)).toEqual({ needsYou: 1, waiting: 0 });
+    })
+  );
+
+  test.effect("a Slack ask names its asker and reads as its own words", () =>
+    Effect.gen(function* () {
+      const org = "org_inbox_words";
+      yield* join(org, CHARLIE);
+      const event = yield* post(org, message(1), MAYA, {
+        name: "Maya Patel",
+        text: "<@UCHARLIE> can Globex get the export fix this week?",
+      });
+      yield* ask(org, { id: askId(1), root: message(1), event });
+      const [item] = yield* group(org, CHARLIE, "needsYou");
+      expect(item).toMatchObject({
+        title: "Can Globex get the export fix this week?",
+        asker: { actor: MAYA, name: "Maya Patel" },
+      });
     })
   );
 

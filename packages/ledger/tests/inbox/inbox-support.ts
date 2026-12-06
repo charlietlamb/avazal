@@ -43,7 +43,17 @@ export const join = (org: string, actor: string) =>
     sql`insert into ledger.identities (org_id, actor, person_id, tier, confidence, applied, seq) values (${org}, ${actor}, ${personOf(actor)}, 'verified', 1, true, ${seq})`,
   ]);
 
-export const post = (org: string, subject: string, actor = MAYA) =>
+export interface Said {
+  readonly name?: string;
+  readonly text?: string;
+}
+
+export const post = (
+  org: string,
+  subject: string,
+  actor = MAYA,
+  { name, text }: Said = {}
+) =>
   Effect.gen(function* () {
     yield* seedSource(org, SLACK, "slack");
     const written = yield* write(
@@ -52,10 +62,12 @@ export const post = (org: string, subject: string, actor = MAYA) =>
       "slack.message.posted",
       {
         channelName: "support",
+        teamId: "T1",
         files: [{ name: "export.csv", link: "https://files.test/export.csv" }],
+        ...(name === undefined ? {} : { actorName: name }),
       },
       SLACK,
-      { actor }
+      { actor, ...(text === undefined ? {} : { text }) }
     );
     return createdIds(written)[0] ?? "";
   });
