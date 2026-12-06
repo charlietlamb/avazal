@@ -36,7 +36,7 @@ export interface Org extends OrgBase {
   readonly tick: { value: number };
 }
 
-const orgOf = (base: OrgBase): Org => ({
+export const orgOf = (base: OrgBase): Org => ({
   ...base,
   tick: { value: 0 },
   pulls: new Map(),

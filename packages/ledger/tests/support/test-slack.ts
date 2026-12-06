@@ -185,7 +185,7 @@ export const chooseChannel = (
     )
   );
 
-const envelope = (
+export const envelope = (
   workspace: Workspace,
   event: object,
   id: string,

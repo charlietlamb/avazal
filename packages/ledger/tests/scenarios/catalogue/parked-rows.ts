@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import { deploy } from "../harness/github-steps";
 import { unlink } from "../harness/link-steps";
 import { say } from "../harness/slack-steps";
 import type { Org } from "../harness/synthetic-org";
@@ -74,6 +75,38 @@ export const parkedRows: readonly Scenario[] = [
     name: "row 11: a parked request told after the finish, done",
     story: toldAfterShipping,
     sees: ({ ask }) => ({ charlie: doneFor(ask, "none") }),
+  }),
+  scenario({
+    name: "row 11: a redeploy after the Tell stays done",
+    story: toldAfterShipping,
+    after: (org) => deploy(org, "exportFix", { day: 6, hour: 9 }),
+    sees: ({ ask }) => ({ charlie: doneFor(ask, "none") }),
+  }),
+  scenario({
+    name: "row 13: shipped, then reopened before the Tell, Waiting",
+    story: (org) => Effect.tap(globexPark(org), () => globexShipped(org)),
+    after: (org) => globexReopened(org),
+    sees: ({ ask }) => ({
+      charlie: {
+        needsYou: [],
+        waiting: [
+          { root: ask, chain: GLOBEX_CHAIN, cause: "resolved answered" },
+        ],
+      },
+    }),
+  }),
+  scenario({
+    name: "row 13: shipped and reopened in one catch-up, Waiting",
+    story: (org) =>
+      Effect.tap(globexPark(org), () =>
+        Effect.zipRight(globexShipped(org), globexReopened(org))
+      ),
+    sees: ({ ask }) => ({
+      charlie: {
+        needsYou: [],
+        waiting: [{ root: ask, chain: GLOBEX_CHAIN }],
+      },
+    }),
   }),
   scenario({
     name: "row 12: a parked request whose chain shipped, Tell is live",

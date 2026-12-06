@@ -17,14 +17,19 @@ export const githubSource = (orgId: string) =>
     })
   );
 
-export const signedGithub = (event: string, body: unknown, guid: string) => {
+export const signedGithub = (
+  event: string,
+  body: unknown,
+  guid: string,
+  secret = SECRET
+) => {
   const bytes = encoder.encode(JSON.stringify(body));
   return {
     body: bytes,
     headers: Headers.fromInput({
       "x-github-event": event,
       "x-github-delivery": guid,
-      "x-hub-signature-256": signGithub(SECRET, bytes),
+      "x-hub-signature-256": signGithub(secret, bytes),
     }),
   };
 };

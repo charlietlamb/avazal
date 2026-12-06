@@ -1,3 +1,4 @@
+import { slackApiUrl } from "@avazal/config";
 import {
   HttpClient,
   HttpClientRequest,
@@ -11,7 +12,6 @@ import {
   SlackUnreachable,
 } from "./slack-api";
 
-const BASE_URL = "https://slack.com/api/";
 const CALL_TIMEOUT = Duration.seconds(20);
 const RATE_LIMITED = 429;
 const DEFAULT_RETRY_AFTER_SECONDS = 30;
@@ -22,8 +22,8 @@ const Reply = Schema.Struct({
 });
 const decodeReply = Schema.decodeUnknownEither(Reply);
 
-const requestOf = <A, I>(request: SlackRequest<A, I>) => {
-  const post = HttpClientRequest.post(`${BASE_URL}${request.method}`);
+const requestOf = <A, I>(baseUrl: string, request: SlackRequest<A, I>) => {
+  const post = HttpClientRequest.post(`${baseUrl}/${request.method}`);
   const authed =
     request.auth._tag === "bot"
       ? HttpClientRequest.bearerToken(post, request.auth.token)
@@ -42,14 +42,16 @@ const retryAfterOf = (response: HttpClientResponse.HttpClientResponse) => {
 
 export const SlackApiLive = Layer.effect(
   SlackApi,
-  Effect.map(HttpClient.HttpClient, (http) =>
-    SlackApi.of({
+  Effect.gen(function* () {
+    const http = yield* HttpClient.HttpClient;
+    const baseUrl = yield* slackApiUrl;
+    return SlackApi.of({
       call: <A, I>(request: SlackRequest<A, I>) => {
         const unreachable = () =>
           new SlackUnreachable({ method: request.method });
         return Effect.gen(function* () {
           const response = yield* http
-            .execute(requestOf(request))
+            .execute(requestOf(baseUrl, request))
             .pipe(Effect.timeout(CALL_TIMEOUT), Effect.mapError(unreachable));
           if (response.status === RATE_LIMITED) {
             return yield* new SlackApiError({
@@ -84,6 +86,6 @@ export const SlackApiLive = Layer.effect(
           })
         );
       },
-    })
-  )
+    });
+  })
 );

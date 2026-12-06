@@ -1,4 +1,4 @@
-import { optionalRedacted, optionalString } from "@avazal/config";
+import { optionalRedacted, optionalString, slackApiUrl } from "@avazal/config";
 import { Config, Context, Layer, type Option, type Redacted } from "effect";
 
 export interface SlackConfigShape {
@@ -15,10 +15,6 @@ export class SlackConfig extends Context.Tag("@avazal/slack/SlackConfig")<
   SlackConfig,
   SlackConfigShape
 >() {}
-
-export const slackApiUrl = Config.string("SLACK_API_URL").pipe(
-  Config.withDefault("https://slack.com/api")
-);
 
 const flag = (name: string) =>
   Config.boolean(name).pipe(Config.withDefault(false));
