@@ -97,7 +97,13 @@ export const makeJudgeStep = Effect.gen(function* () {
               decision.answers[name] ?? 0,
             ])
           );
-          return yield* Effect.forEach(judgedLinks(source, answers), (link) =>
+          const links = judgedLinks(source, answers);
+          yield* Effect.logInfo("ledger judged", {
+            candidates: ranked.length,
+            linked: links.length,
+            model: decision.model,
+          });
+          return yield* Effect.forEach(links, (link) =>
             Schema.decodeUnknown(LinkAssertion)({
               from: link.from,
               to: link.to,

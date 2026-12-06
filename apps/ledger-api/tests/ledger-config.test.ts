@@ -53,3 +53,21 @@ test("the ledger reads LEDGER_ keys without changing what the workspace reads", 
     workspace: { database: "workspace", config: "workspace" },
   });
 });
+
+class JudgeKey extends Context.Tag("test/JudgeKey")<JudgeKey, string>() {}
+
+test("the ledger judge reads the shared Jev key", async () => {
+  const key = await Effect.runPromise(
+    JudgeKey.pipe(
+      Effect.provide(
+        withLedgerConfig(
+          Layer.effect(JudgeKey, Config.string("TYPESAFE_API_KEY"))
+        )
+      ),
+      Effect.withConfigProvider(
+        ConfigProvider.fromMap(new Map([["TYPESAFE_API_KEY", "jev"]]))
+      )
+    )
+  );
+  expect(key).toBe("jev");
+});

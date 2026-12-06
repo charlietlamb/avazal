@@ -14,6 +14,7 @@ const SHARED_KEYS: ReadonlySet<string> = new Set([
   "BUILD_REVISION",
   "DATA_KMS_KEY_ID",
   "NODE_ENV",
+  "TYPESAFE_API_KEY",
 ]);
 
 const ledgerKey = (name: string) =>
