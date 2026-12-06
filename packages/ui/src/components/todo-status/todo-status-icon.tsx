@@ -1,13 +1,16 @@
 import type { ChoiceGroup } from "@avazal/search/tasks/choice-group";
 import { cn } from "@avazal/ui/lib/utils";
 
+type TodoStatus = ChoiceGroup | "blocked";
+
 const TONE = {
   backlog: "text-ink-muted",
   todo: "text-ink-secondary",
   doing: "text-attention",
   done: "text-success",
   canceled: "text-ink-faint",
-} satisfies Record<ChoiceGroup, string>;
+  blocked: "text-destructive",
+} satisfies Record<TodoStatus, string>;
 
 export function TodoStatusIcon({
   className,
@@ -16,7 +19,7 @@ export function TodoStatusIcon({
 }: {
   readonly className?: string;
   readonly label?: string;
-  readonly status: ChoiceGroup;
+  readonly status: TodoStatus;
 }) {
   return (
     <svg
@@ -53,6 +56,17 @@ export function TodoStatusIcon({
           strokeLinejoin="round"
           strokeWidth={1.5}
         />
+      )}
+      {status === "blocked" && (
+        <>
+          <path
+            d="M7 4.3v3.2"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeWidth={1.4}
+          />
+          <circle cx={7} cy={9.6} fill="currentColor" r={0.8} />
+        </>
       )}
       {status === "canceled" && (
         <path

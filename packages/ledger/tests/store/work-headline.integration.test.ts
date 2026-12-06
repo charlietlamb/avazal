@@ -115,4 +115,20 @@ it.live(workLayer)("work headline", (test) => {
       expect(yield* boards(org)).toEqual({ "app#1": "deploy_failed" });
     })
   );
+
+  test.effect("a chain's status is its latest milestone with its detail", () =>
+    Effect.gen(function* () {
+      const org = "org_head_status";
+      yield* stamp(org, pr(1), { state: "merged" });
+      yield* write(org, pr(1), "github.comment.created");
+      yield* write(org, deploy(1), "github.deployment.failure", {
+        environment: "infra",
+      });
+      yield* link(org, deploy(1), pr(1), "ships");
+      yield* derive(org, 0);
+      const [only] = (yield* workList(org, { limit: 10 })).items;
+      expect(only?.status?.type).toBe("github.deployment.failure");
+      expect(only?.status?.detail).toBe("infra");
+    })
+  );
 });

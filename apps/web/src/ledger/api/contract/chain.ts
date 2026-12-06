@@ -27,6 +27,13 @@ export interface AutoLink {
   readonly to: string;
 }
 
+export interface ChainStatus {
+  readonly at: string;
+  readonly detail?: string;
+  readonly title: string;
+  readonly type: string;
+}
+
 export interface ChainSummary {
   readonly id: string;
   readonly key: string;
@@ -34,6 +41,7 @@ export interface ChainSummary {
   readonly people: readonly PersonRef[];
   readonly sources: readonly SourceKind[];
   readonly state: ChainState;
+  readonly status?: ChainStatus;
   readonly title: string;
 }
 

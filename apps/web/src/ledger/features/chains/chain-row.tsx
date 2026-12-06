@@ -5,10 +5,9 @@ import { PersonStack } from "@/ledger/components/person-avatar/person-stack";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { anchorKind } from "@/ledger/features/chains/chain-anchor";
 import { chainPeopleLabel } from "@/ledger/features/chains/chain-people-label";
+import { ChainRowStatus } from "@/ledger/features/chains/chain-row-status";
 import { ChainRowTrail } from "@/ledger/features/chains/chain-row-trail";
-import { ChainStateDot } from "@/ledger/features/chains/chain-state-dot";
-import { isEnded, STATE_LABEL } from "@/ledger/features/chains/chain-states";
-import { listStamp } from "@/ledger/features/chains/chain-time";
+import { isEnded } from "@/ledger/features/chains/chain-states";
 
 export function ChainRow({ chain }: { readonly chain: ChainSummary }) {
   return (
@@ -42,15 +41,7 @@ export function ChainRow({ chain }: { readonly chain: ChainSummary }) {
           />
         </div>
       </div>
-      <div className="flex w-28 shrink-0 items-center gap-2 max-sm:hidden">
-        <ChainStateDot state={chain.state} />
-        <div className="font-medium text-ink-body text-xs/4">
-          {STATE_LABEL[chain.state]}
-        </div>
-      </div>
-      <div className="w-12 shrink-0 text-right font-mono text-ink-faint text-xs/4">
-        {listStamp(chain.lastEventAt)}
-      </div>
+      <ChainRowStatus chain={chain} />
     </Link>
   );
 }

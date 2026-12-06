@@ -16,6 +16,7 @@ import {
 import { pinnedItems } from "./work-pinned";
 import { populated } from "./work-populated";
 import { WorkRow } from "./work-row";
+import { StatusRow, statusColumns, statusJoin } from "./work-status-repository";
 
 export interface WorkListScope extends MemberScope, TimeWindow {
   readonly person?: string;
@@ -23,6 +24,7 @@ export interface WorkListScope extends MemberScope, TimeWindow {
 
 export const ListRow = Schema.Struct({
   ...WorkRow.fields,
+  ...StatusRow.fields,
   last_micros: Schema.NumberFromString,
 });
 export type ListRow = typeof ListRow.Type;
@@ -51,7 +53,7 @@ export const workListRows = (
     ListRow,
     sql`
     select w.id, w.state, ${visibleAnchor(orgId, asOfSeq, sql`w.anchor`)} as anchor, w.merged_into, w.opened_at, w.last_at,
-      ${microsOf(sql`w.last_at`)} as last_micros, ${headlineColumns}
+      ${microsOf(sql`w.last_at`)} as last_micros, ${headlineColumns}, ${statusColumns}
     from (
       select * from ${pinnedItems(scope)} w
       where ${inWindow(sql`w.last_at`, scope)}
@@ -60,6 +62,7 @@ export const workListRows = (
       limit ${limit}
     ) w
     ${headlineJoin(orgId, asOfSeq)}
+    ${statusJoin(orgId, asOfSeq)}
     order by w.last_at desc, w.id desc`
   );
 };

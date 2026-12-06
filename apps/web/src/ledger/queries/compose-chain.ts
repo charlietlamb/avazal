@@ -53,6 +53,7 @@ export const composeChainSummary = (
     sources: work.kinds.filter(isSourceKind),
     people: [...new Set(work.people)].flatMap((id) => people.get(id) ?? []),
     lastEventAt: work.item.lastAt,
+    ...(work.status ? { status: work.status } : {}),
   };
 };
 
