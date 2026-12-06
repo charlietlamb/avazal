@@ -11,6 +11,7 @@ const PORTS = [
   "packages/ledger/src/store/",
   "packages/ledger/src/links/store/",
   "packages/ledger/src/links/jobs/store/",
+  "packages/ledger/src/links/judge/store/",
   "packages/ledger/src/intake/store/",
   "packages/ledger/src/sources/github/install/github-connections.ts",
   "packages/ledger/src/sources/github/install/github-identity.ts",
