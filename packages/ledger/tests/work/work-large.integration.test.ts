@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
-import { Effect } from "effect";
+import { DateTime, Effect } from "effect";
 import { MAX_WORK_EVENTS } from "../../src/schema/work-get";
 import { append, seedSource, work } from "../support/test-store";
 import { derive, pr, stamp, workLayer } from "./work-support";
@@ -46,9 +46,20 @@ it.live(workLayer)("large chains", (test) => {
       const view = yield* work(org, pr(1));
       expect(view.eventCount).toBe(502);
       expect(view.events).toHaveLength(MAX_WORK_EVENTS);
-      expect(String(view.events.at(0)?.type)).toBe("github.pull_request.opened");
-      expect(String(view.events.at(-1)?.type)).toBe("github.pull_request.merged");
+      expect(String(view.events.at(0)?.type)).toBe(
+        "github.pull_request.opened"
+      );
+      expect(String(view.events.at(-1)?.type)).toBe(
+        "github.pull_request.merged"
+      );
       expect(view.board).toBe("shipped");
+      const times = view.events.map((event) =>
+        DateTime.formatIso(event.occurredAt)
+      );
+      expect(times).toEqual(times.toSorted());
+      expect(times[1]).toBe(
+        new Date(Date.UTC(2026, 11, 2, 0, 0, 2)).toISOString()
+      );
     })
   );
 });
