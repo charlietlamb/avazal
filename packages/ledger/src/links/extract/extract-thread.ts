@@ -25,18 +25,25 @@ export const extractThread = (
   model: LinkModel,
   events: readonly LinkEvent[],
   lookup: Lookup
-): Found[] => [
-  ...new Map(
-    events
-      .flatMap(
-        (event) =>
-          extract(
-            model,
-            event,
-            lookup,
-            events.filter((other) => other.id !== event.id)
-          ).links
-      )
-      .map((link) => [`${link.from}|${link.rel}|${link.to}`, link] as const)
-  ).values(),
-];
+) => {
+  const extracted = events.map((event) =>
+    extract(
+      model,
+      event,
+      lookup,
+      events.filter((other) => other.id !== event.id)
+    )
+  );
+  const links: Found[] = [
+    ...new Map(
+      extracted
+        .flatMap(({ links: found }) => found)
+        .map((link) => [`${link.from}|${link.rel}|${link.to}`, link] as const)
+    ).values(),
+  ];
+  const cited = new Set([
+    ...links.map(({ to }) => to),
+    ...extracted.flatMap(({ candidates }) => candidates.map(({ to }) => to)),
+  ]);
+  return { links, cited };
+};

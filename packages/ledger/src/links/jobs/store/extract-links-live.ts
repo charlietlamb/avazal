@@ -11,7 +11,7 @@ import {
   extractThread,
   referencedSubjects,
 } from "../../extract/extract-thread";
-import type { LinkEvent } from "../../extract/link-event";
+import { currentVersions, type LinkEvent } from "../../extract/link-event";
 import { makeJudgeStep } from "../../judge/judge-step";
 import { CurrentLinkModel } from "../../model/link-model-live";
 import { Name } from "../../model/rows";
@@ -19,6 +19,7 @@ import { appendLinksTx } from "../../store/link-repository";
 import type { LinkJob, Settled } from "../link-job";
 import { LinkJobHandler } from "../link-job-handler";
 import { lockLeased, settleJob } from "./job-repository";
+import { vanishedLinks } from "./standing-links";
 import { firstSeen, threadEvents, threadMembers } from "./thread-events";
 
 const MAX_MEMBERS = 500;
@@ -94,29 +95,43 @@ export const ExtractLinksLive = Layer.effect(
     const handle = (job: LinkJob, token: string) =>
       Effect.gen(function* () {
         const events = yield* eventsOf(job);
-        const lookup = yield* lookupOf(job.orgId, events);
-        const found = extractThread(model, events, lookup);
-        const extracted = yield* Effect.forEach(found, (link) =>
+        const current = currentVersions(events);
+        const lookup = yield* lookupOf(job.orgId, current);
+        const found = extractThread(model, current, lookup);
+        const extracted = yield* Effect.forEach(found.links, (link) =>
           assertionOf(link, job.linkerVersion).pipe(Effect.option)
         ).pipe(Effect.map((decoded) => decoded.flatMap(Option.toArray)));
         const judged = yield* judgeStep(
           job,
           events,
-          new Set(found.map((link) => link.to)),
+          found.cited,
           openFor(job.orgId)
         ).pipe(
-          Effect.map((links) => ({ links, skipped: null })),
+          Effect.map((result) => ({ ...result, skipped: null })),
           Effect.catchTag("SafeguardReached", () =>
             Effect.succeed({ links: [], skipped: "safeguard" as const })
           )
         );
+        const asked = "asked" in judged ? judged.asked : undefined;
+        const revised = current.length !== events.length;
         const assertions = [...extracted, ...judged.links];
+        const scope = {
+          orgId: job.orgId,
+          linkerVersion: job.linkerVersion,
+          rejudged: (to: string) =>
+            asked !== undefined && (revised || asked.has(to)),
+          eventIds: events.map(({ id }) => id),
+        };
         const doneSeq = yield* storeCall(() =>
           seqWrite(db, job.orgId, async (tx, floor) => {
             if (!(await lockLeased(tx, job, token))) {
               return { seq: 0, result: floor };
             }
-            const { seq } = await appendLinksTx(tx, job.orgId, assertions);
+            const vanished = await vanishedLinks(tx, scope, assertions);
+            const { seq } = await appendLinksTx(tx, job.orgId, [
+              ...assertions,
+              ...vanished,
+            ]);
             const done = Math.max(seq, floor);
             await settleJob(tx, job, token, done, judged.skipped);
             return { seq, result: done };

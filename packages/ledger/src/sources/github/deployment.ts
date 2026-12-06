@@ -12,14 +12,24 @@ import { DeploymentPayload, DeploymentStatusPayload } from "./github-payloads";
 
 type Deployed = typeof DeploymentStatusPayload.Type;
 
+const PRODUCTION = /^prod(uction)?\b/iu;
+
+const isProduction = (
+  { production_environment, transient_environment }: Deployed["deployment"],
+  environment: string
+) =>
+  transient_environment !== true &&
+  (production_environment ?? PRODUCTION.test(environment));
+
 const deployed = (
   { deployment, deployment_status: status, repository, sender }: Deployed,
   state: string
 ) => {
   const repo = repository.full_name;
   const environment = status.environment ?? deployment.environment;
+  const kind = isProduction(deployment, environment) ? "deployment" : "preview";
   return drafted(`deployment:${repo}:${deployment.id}:${state}`, {
-    type: `github.deployment.${state}`,
+    type: `github.${kind}.${state}`,
     subject: deploymentSubject(repo, deployment.id),
     actor: actorKey(sender),
     ...(status.target_url ? { url: status.target_url } : {}),

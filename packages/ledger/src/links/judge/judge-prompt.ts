@@ -1,6 +1,6 @@
 import type { JudgeQuestion } from "./link-judge";
 import type { Ranked } from "./shortlist";
-import type { WorkDoc } from "./work-doc";
+import type { DocKind, WorkDoc } from "./work-doc";
 
 const HOUR = 3_600_000;
 const day = (at: number) => new Date(at).toISOString().slice(0, 10);
@@ -8,16 +8,18 @@ const clip = (value: string, max: number) =>
   value.length > max ? `${value.slice(0, max)}…` : value;
 
 const SAME_WORK = {
-  true: "The source discusses, requests, reviews, reports a problem with, or delivers exactly the work in this candidate: the same change or task, not merely the same product area, repository, team or vocabulary. A matching ticket key, PR number or link counts as strong evidence when nothing contradicts it.",
+  true: "The source discusses, requests, reviews, reports a problem with, or delivers exactly the work in this candidate: the same change or task, not merely the same product area, repository, team or vocabulary. A matching ticket key, PR number, branch name or link counts as strong evidence when nothing contradicts it.",
   false:
     "The source is about different work, only shares wording or area, says the candidate is unrelated, or the evidence is insufficient to tell.",
 };
 
 const SEVERAL = {
-  true: "The conversation covers two or more separate pieces of work, like a standup, a deploy or release digest, a weekly summary, or a thread that switches to an unrelated topic.",
+  true: "It covers two or more separate pieces of work, like a standup, a deploy or release digest, a weekly summary, a pull request that fixes two unrelated tickets, or a thread that switches to an unrelated topic.",
   false:
-    "The conversation is about one piece of work, even when it names that work's pull request, ticket and deploy.",
+    "It is about one piece of work, even when it names that work's pull request, ticket and deploy.",
 };
+
+const SPANNING: ReadonlySet<DocKind> = new Set(["thread", "pull request"]);
 
 const SOURCE = "source";
 
@@ -25,7 +27,7 @@ const severalOf = (name: string) => `${name}_several`;
 
 const severalQuestion = (name: string, subject: string) => ({
   name: severalOf(name),
-  instructions: `Does the ${subject} conversation cover several separate pieces of work?`,
+  instructions: `Does the ${subject} cover several separate pieces of work?`,
   criteria: SEVERAL,
 });
 
@@ -35,17 +37,21 @@ const PULL_PATH = /^[^/]+\/[^/]+\/pull\//u;
 const refOf = (doc: WorkDoc) =>
   doc.subject.replace(PRODUCER, "").replace(PULL_PATH, "#");
 
-const sourceCard = (doc: WorkDoc) => ({
+const cardOf = (doc: WorkDoc) => ({
   kind: doc.kind,
-  started: day(doc.first),
+  ref: refOf(doc),
   title: clip(doc.title, 200),
+  ...(doc.branch ? { branch: doc.branch } : {}),
+});
+
+const sourceCard = (doc: WorkDoc) => ({
+  ...cardOf(doc),
+  started: day(doc.first),
   conversation: clip(doc.lines.join("\n"), 3000),
 });
 
 const candidateCard = (source: WorkDoc, ranked: Ranked) => ({
-  kind: ranked.doc.kind,
-  ref: refOf(ranked.doc),
-  title: clip(ranked.doc.title, 200),
+  ...cardOf(ranked.doc),
   content: clip(ranked.doc.lines.join("\n"), 900),
   opened: day(ranked.doc.first),
   state: ranked.doc.state ?? "open",
@@ -76,9 +82,9 @@ export const packed = (source: WorkDoc, ranked: readonly Ranked[]): Packed => {
         instructions: `Is the source about the same piece of work as candidate ${name}?`,
         criteria: SAME_WORK,
       })),
-      ...(source.kind === "thread" ? [severalQuestion(SOURCE, "source")] : []),
+      ...(SPANNING.has(source.kind) ? [severalQuestion(SOURCE, "source")] : []),
       ...named
-        .filter(([, item]) => item.doc.kind === "thread")
+        .filter(([, item]) => SPANNING.has(item.doc.kind))
         .map(([name]) => severalQuestion(name, `candidate ${name}`)),
     ],
     targets: new Map(named.map(([name, item]) => [name, item.doc])),

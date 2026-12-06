@@ -1,9 +1,11 @@
+import { plainText } from "../../sources/slack/mapping/text-signals";
 import type { LinkEvent } from "../extract/link-event";
-import { millisOf, textAt } from "../extract/link-event";
+import { currentVersions, millisOf, textAt } from "../extract/link-event";
 
 export type DocKind = "thread" | "pull request" | "ticket" | "issue";
 
 export interface WorkDoc {
+  readonly branch?: string;
   readonly first: number;
   readonly firstEvent: string;
   readonly kind: DocKind;
@@ -17,6 +19,11 @@ export interface WorkDoc {
 
 export type NameOf = (actor: string | undefined) => string | undefined;
 export type PersonOf = (actor: string) => string;
+
+export interface ActorNames {
+  readonly nameOf: NameOf;
+  readonly personOf: PersonOf;
+}
 
 const PULL = /^github:[^/]+\/[^/]+\/pull\/\d+$/;
 const ISSUE = /^github:[^/]+\/[^/]+\/issues\/\d+$/;
@@ -36,11 +43,42 @@ const kindOf = (subject: string): DocKind | undefined => {
 
 const MAX_LINES = 40;
 
-const lineOf = (event: LinkEvent, nameOf: NameOf) => {
-  const who = nameOf(event.actor) ?? "someone";
-  const what = event.text?.trim() || event.title;
-  return `${who}: ${what}`;
+const textOf = (event: LinkEvent, { nameOf }: ActorNames) => {
+  const text = event.text?.trim();
+  if (!text || event.producer !== "slack") {
+    return text || undefined;
+  }
+  const team = textAt(event, "data.teamId");
+  return plainText(text, (user) => nameOf(`slack:user:${team}:${user}`), {
+    urls: true,
+  });
 };
+
+const actionOf = (event: LinkEvent) => {
+  const verb = event.type.slice(event.type.lastIndexOf(".") + 1);
+  const state = textAt(event, "data.state");
+  return state === undefined || state === verb
+    ? verb.replaceAll("_", " ")
+    : `${verb.replaceAll("_", " ")}: ${state}`;
+};
+
+const linesOf = (events: readonly LinkEvent[], names: ActorNames) => {
+  const shown = new Set<string>();
+  return events.slice(0, MAX_LINES).map((event) => {
+    const text = textOf(event, names);
+    const fresh = text !== undefined && !shown.has(text);
+    if (fresh) {
+      shown.add(text);
+    }
+    return `${names.nameOf(event.actor) ?? "someone"}: ${fresh ? text : actionOf(event)}`;
+  });
+};
+
+const latestAt = (events: readonly LinkEvent[], path: string) =>
+  events
+    .map((event) => textAt(event, path))
+    .filter((value) => value !== undefined)
+    .at(-1);
 
 const stateOf = (events: readonly LinkEvent[]) =>
   events
@@ -52,38 +90,45 @@ const stateOf = (events: readonly LinkEvent[]) =>
     .filter((state) => state !== undefined)
     .at(-1);
 
-const headlineOf = (kind: DocKind, events: readonly LinkEvent[]) => {
-  const [first] = events;
-  if (kind === "thread") {
-    return first?.text?.trim().split("\n")[0]?.slice(0, 160) ?? "";
-  }
-  return textAt(first as LinkEvent, "data.title") ?? first?.title ?? "";
-};
+const headlineOf = (
+  kind: DocKind,
+  first: LinkEvent,
+  lines: readonly string[]
+) =>
+  kind === "thread"
+    ? (lines[0]?.slice(lines[0].indexOf(": ") + 2).slice(0, 160) ?? "")
+    : first.title;
 
 export const docOf = (
   subject: string,
   events: readonly LinkEvent[],
-  nameOf: NameOf,
-  personOf: PersonOf
+  names: ActorNames
 ): WorkDoc | undefined => {
   const kind = kindOf(subject);
   const sorted = [...events].sort((a, b) => millisOf(a) - millisOf(b));
+  const current = currentVersions(sorted);
   const [first] = sorted;
-  if (kind === undefined || first === undefined) {
+  const [opening] = current;
+  if (kind === undefined || first === undefined || opening === undefined) {
     return;
   }
-  const state = stateOf(sorted);
+  const lines = linesOf(current, names);
+  const state = stateOf(current);
+  const branch = latestAt(current, "data.headRef");
   return {
     subject,
     kind,
     firstEvent: first.id,
-    title: headlineOf(kind, sorted),
-    lines: sorted.slice(0, MAX_LINES).map((event) => lineOf(event, nameOf)),
+    title: headlineOf(kind, opening, lines),
+    lines,
     people: new Set(
-      sorted.flatMap((event) => (event.actor ? [personOf(event.actor)] : []))
+      current.flatMap((event) =>
+        event.actor ? [names.personOf(event.actor)] : []
+      )
     ),
     first: millisOf(first),
-    last: millisOf(sorted.at(-1) as LinkEvent),
+    last: millisOf(current.at(-1) as LinkEvent),
     ...(state ? { state } : {}),
+    ...(branch ? { branch } : {}),
   };
 };

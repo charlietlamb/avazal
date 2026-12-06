@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { packed } from "../../src/links/judge/judge-prompt";
 import { judgedLinks } from "../../src/links/judge/judged-links";
 import type { DocKind, WorkDoc } from "../../src/links/judge/work-doc";
 
@@ -83,5 +84,35 @@ describe("judged links", () => {
 
   test("answers below one half are not suggested", () => {
     expect(judgedLinks(thread, new Map([[pullA, 0.4]]))).toEqual([]);
+  });
+});
+
+describe("a pull request that fixes two tickets", () => {
+  const other = doc("linear:ENG-2", "ticket");
+
+  test("is asked whether it covers several pieces of work", () => {
+    const ranked = [ticket, other].map((item) => ({
+      cited: true,
+      doc: item,
+      score: 1,
+      sharedPeople: 0,
+    }));
+    const prompt = packed(pullA, ranked);
+    expect(prompt.questions.map(({ name }) => name)).toContain("source_several");
+  });
+
+  test("touches both tickets instead of joining them", () => {
+    const links = judgedLinks(
+      pullA,
+      new Map([
+        [ticket, 0.95],
+        [other, 0.9],
+      ]),
+      { several: (item) => (item === pullA ? 0.9 : 0) }
+    );
+    expect(links.map(({ rel, to }) => [rel, to])).toEqual([
+      ["touches", ticket.subject],
+      ["touches", other.subject],
+    ]);
   });
 });
