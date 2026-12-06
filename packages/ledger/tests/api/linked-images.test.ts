@@ -30,10 +30,21 @@ describe("member images", () => {
     expect(items[0]?.image).toBe("https://github.com/ada.png?size=64");
   });
 
-  test("an account photo wins and unapplied links are ignored", () => {
+  test("a linked GitHub avatar wins over the account photo", () => {
+    const { items } = withLinkedImages(
+      { items: [member("per_a", "https://img/a.png")] },
+      [join("per_a", "github:user:ada")]
+    );
+    expect(items[0]?.image).toBe("https://github.com/ada.png?size=64");
+  });
+
+  test("unapplied links leave the account photo", () => {
     const { items } = withLinkedImages(
       { items: [member("per_a", "https://img/a.png"), member("per_b")] },
-      [join("per_a", "github:user:ada"), join("per_b", "github:user:bo", false)]
+      [
+        join("per_a", "github:user:ada", false),
+        join("per_b", "github:user:bo", false),
+      ]
     );
     expect(items[0]?.image).toBe("https://img/a.png");
     expect(items[1]?.image).toBeUndefined();
