@@ -39,8 +39,8 @@ export type Channel = keyof typeof channels;
 export const issues = {
   globex: { key: "ENG-409", title: "Globex CSV export drops rows" },
   acme: { key: "ENG-412", title: "Acme webhook retries back off forever" },
-  northwind: { key: "ENG-415", title: "Northwind SOC 2 report" },
-  halcyon: { key: "ENG-418", title: "Halcyon SSO renewal" },
+  northwind: { key: "ENG-418", title: "Northwind SOC 2 report" },
+  halcyon: { key: "ENG-415", title: "Halcyon SSO renewal" },
   paging: { key: "ENG-421", title: "Export paging cursor overflows" },
 } as const;
 
