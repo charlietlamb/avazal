@@ -21,6 +21,17 @@ export default function Board() {
           </div>
         </div>
         <div className="flex flex-col mt-2.5 gap-px">
+          <div className="items-center flex shrink-0 h-7.5 px-2 rounded-[7px] gap-2.5">
+            <svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: '0' }}>
+              <path d="M2 9.2 3.7 3.6a1 1 0 0 1 1-.7h6.6a1 1 0 0 1 1 .7L14 9.2V12a1.2 1.2 0 0 1-1.2 1.2H3.2A1.2 1.2 0 0 1 2 12V9.2Zm0 0h3.3l.9 1.6h3.6l.9-1.6H14" fill="none" stroke="var(--color-icon)" strokeWidth="1.4" strokeLinejoin="round" />
+            </svg>
+            <div className="grow font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
+              Inbox
+            </div>
+            <div className="font-['Inter',system-ui,sans-serif] font-[500] font-features-['tnum'] text-ink-subtle text-xs/4">
+              5
+            </div>
+          </div>
           <div className="flex items-center h-7.5 px-2 rounded-[7px] gap-2.5 shrink-0 [background-color:var(--color-selected)]">
             <svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: 0 }}>
               <path d="M1.5 8h3l2-5 3 10 2-5h3" fill="none" stroke="var(--color-ink)" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
@@ -168,6 +179,18 @@ export default function Board() {
             </div>
           </div>
           <div className="grow basis-[0%]" />
+          <div className="flex p-0.5 rounded-[7px] bg-alpha-4">
+            <div className="flex items-center justify-center w-13 h-6 shrink-0 rounded-[5px] [box-shadow:#FFFFFF1A_0px_0px_0px_0.5px,#00000066_0px_1px_2px] [background-color:var(--color-raised)]">
+              <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink text-xs/4">
+                Events
+              </div>
+            </div>
+            <div className="flex items-center justify-center w-13 h-6 shrink-0 rounded-[5px]">
+              <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink-muted text-xs/4">
+                Chains
+              </div>
+            </div>
+          </div>
           <div className="flex items-center h-7 px-2.5 rounded-[7px] gap-1.5 [box-shadow:var(--color-line-strong)_0px_0px_0px_1px_inset]">
             <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink text-label/4.5">
               This week
@@ -900,82 +923,117 @@ export default function Board() {
                   7 events
                 </div>
               </div>
-              <div className="flex flex-col">
-                <div className="flex items-center h-7.5 px-2 rounded-[7px] gap-2.5 shrink-0">
-                  <div className="w-18 shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
-                    Wed 17:22
+              <div className="flex flex-col relative">
+                <div className="absolute left-2.5 w-px bg-line-strong inset-y-4" />
+                <div className="flex items-center h-8 shrink-0 pr-2 pl-1 rounded-[7px] gap-2.5 relative">
+                  <div className="ml-0.5 shrink-0 rounded-full [box-shadow:var(--color-ink-subtle)_0px_0px_0px_1.5px_inset] bg-panel size-2.25" />
+                  <div className="flex items-center justify-center shrink-0 rounded-xs bg-avatar-teal size-4">
+                    <div className="font-['Inter',system-ui,sans-serif] font-[600] text-avatar-ink text-[9px]/3">
+                      C
+                    </div>
                   </div>
-                  <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
+                  <div className="shrink-0 font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
                     Charlie
                   </div>
-                  <div className="font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
+                  <div className="grow basis-[0%] font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
                     created the ticket
                   </div>
-                </div>
-                <div className="flex items-center h-7.5 px-2 rounded-[7px] gap-2.5 shrink-0">
-                  <div className="w-18 shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
-                    Thu 09:20
+                  <div className="shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
+                    Wed 17:22
                   </div>
-                  <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
+                </div>
+                <div className="flex items-center h-8 shrink-0 pr-2 pl-1 rounded-[7px] gap-2.5 relative">
+                  <div className="ml-0.5 shrink-0 rounded-full [box-shadow:var(--color-ink-subtle)_0px_0px_0px_1.5px_inset] bg-panel size-2.25" />
+                  <div className="shrink-0 size-4" />
+                  <div className="shrink-0 font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
                     Capy
                   </div>
-                  <div className="font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
+                  <div className="grow basis-[0%] font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
                     picked it up in a session
                   </div>
-                </div>
-                <div className="flex items-center h-7.5 px-2 rounded-[7px] gap-2.5 shrink-0">
-                  <div className="w-18 shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
-                    Thu 09:58
+                  <div className="shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
+                    Thu 09:20
                   </div>
-                  <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
+                </div>
+                <div className="flex items-center h-8 shrink-0 pr-2 pl-1 rounded-[7px] gap-2.5 relative">
+                  <div className="ml-0.5 shrink-0 rounded-full [box-shadow:var(--color-ink-subtle)_0px_0px_0px_1.5px_inset] bg-panel size-2.25" />
+                  <div className="flex items-center justify-center shrink-0 rounded-xs bg-avatar-teal size-4">
+                    <div className="font-['Inter',system-ui,sans-serif] font-[600] text-avatar-ink text-[9px]/3">
+                      C
+                    </div>
+                  </div>
+                  <div className="shrink-0 font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
                     Charlie
                   </div>
-                  <div className="font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
+                  <div className="grow basis-[0%] font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
                     opened #1184 from the session
                   </div>
-                </div>
-                <div className="flex items-center h-7.5 px-2 rounded-[7px] gap-2.5 shrink-0">
-                  <div className="w-18 shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
-                    Thu 10:37
+                  <div className="shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
+                    Thu 09:58
                   </div>
-                  <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
+                </div>
+                <div className="flex items-center h-8 shrink-0 pr-2 pl-1 rounded-[7px] gap-2.5 relative">
+                  <div className="ml-0.5 shrink-0 rounded-full [box-shadow:var(--color-ink-subtle)_0px_0px_0px_1.5px_inset] bg-panel size-2.25" />
+                  <div className="flex items-center justify-center shrink-0 rounded-xs bg-avatar-cobalt size-4">
+                    <div className="font-['Inter',system-ui,sans-serif] font-[600] text-avatar-ink text-[9px]/3">
+                      P
+                    </div>
+                  </div>
+                  <div className="shrink-0 font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
                     Priya
                   </div>
-                  <div className="font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
+                  <div className="grow basis-[0%] font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
                     approved
                   </div>
-                </div>
-                <div className="flex items-center h-7.5 px-2 rounded-[7px] gap-2.5 shrink-0 bg-alpha-4">
-                  <div className="w-18 shrink-0 font-['Geist_Mono',system-ui,sans-serif] text-ink-muted text-xs/4">
-                    Thu 10:42
+                  <div className="shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
+                    Thu 10:37
                   </div>
-                  <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink text-label/4.5">
+                </div>
+                <div className="flex items-center h-8 shrink-0 pr-2 pl-1 rounded-[7px] gap-2.5 relative bg-alpha-4">
+                  <div className="ml-0.5 shrink-0 rounded-full bg-ink size-2.25" />
+                  <div className="flex items-center justify-center shrink-0 rounded-xs bg-avatar-teal size-4">
+                    <div className="font-['Inter',system-ui,sans-serif] font-[600] text-avatar-ink text-[9px]/3">
+                      C
+                    </div>
+                  </div>
+                  <div className="shrink-0 font-['Inter',system-ui,sans-serif] font-[500] text-ink text-label/4.5">
                     Charlie
                   </div>
-                  <div className="font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
+                  <div className="grow basis-[0%] font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
                     merged into main
                   </div>
-                </div>
-                <div className="flex items-center h-7.5 px-2 rounded-[7px] gap-2.5 shrink-0">
-                  <div className="w-18 shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
-                    Thu 10:48
+                  <div className="shrink-0 font-['Geist_Mono',system-ui,sans-serif] text-ink-muted text-xs/4">
+                    Thu 10:42
                   </div>
-                  <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
+                </div>
+                <div className="flex items-center h-8 shrink-0 pr-2 pl-1 rounded-[7px] gap-2.5 relative">
+                  <div className="ml-0.5 shrink-0 rounded-full [box-shadow:var(--color-ink-subtle)_0px_0px_0px_1.5px_inset] bg-panel size-2.25" />
+                  <div className="flex items-center justify-center shrink-0 rounded-xs bg-avatar-rose size-4">
+                    <div className="font-['Inter',system-ui,sans-serif] font-[600] text-avatar-ink text-[9px]/3">
+                      M
+                    </div>
+                  </div>
+                  <div className="shrink-0 font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
                     Maya
                   </div>
-                  <div className="font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
+                  <div className="grow basis-[0%] font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
                     asked about it in # eng
                   </div>
-                </div>
-                <div className="flex items-center h-7.5 px-2 rounded-[7px] gap-2.5 shrink-0">
-                  <div className="w-18 shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
-                    Thu 10:51
+                  <div className="shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
+                    Thu 10:48
                   </div>
-                  <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
+                </div>
+                <div className="flex items-center h-8 shrink-0 pr-2 pl-1 rounded-[7px] gap-2.5 relative">
+                  <div className="ml-0.5 shrink-0 rounded-full [box-shadow:var(--color-ink-subtle)_0px_0px_0px_1.5px_inset] bg-panel size-2.25" />
+                  <div className="shrink-0 size-4" />
+                  <div className="shrink-0 font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
                     Vercel
                   </div>
-                  <div className="font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
+                  <div className="grow basis-[0%] font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
                     deployed api to production
+                  </div>
+                  <div className="shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
+                    Thu 10:51
                   </div>
                 </div>
               </div>
