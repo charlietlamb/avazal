@@ -1,5 +1,10 @@
 import type { LedgerTx } from "../../store/ledger-db";
-import { CLUSTER, edgesAround, type LinkEdge } from "./bridges";
+import {
+  CLUSTER,
+  edgesAround,
+  type LinkEdge,
+  withoutSpreadAuto,
+} from "./bridges";
 import { membersOfWorks, partOfOf } from "./members-read";
 
 export const closure = async (
@@ -13,7 +18,12 @@ export const closure = async (
   const oldWork = new Map<string, string>();
   let frontier = [...nodes];
   while (frontier.length > 0) {
-    const found = await edgesAround(tx, orgId, asOfSeq, CLUSTER, frontier);
+    const found = await withoutSpreadAuto(
+      tx,
+      orgId,
+      asOfSeq,
+      await edgesAround(tx, orgId, asOfSeq, CLUSTER, frontier)
+    );
     for (const edge of found) {
       edges.set(edge.key, edge);
     }
