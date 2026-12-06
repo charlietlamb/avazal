@@ -3,11 +3,9 @@ import type { EventView } from "@/ledger/api/contract/event";
 import { ticketGlyph } from "@/ledger/components/icon/glyphs/people-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
+import { sourceOfEvent } from "@/ledger/features/log/event-source";
 import { ActivityChip } from "@/ledger/features/people/activity-chip";
-import {
-  describeEvent,
-  eventSourceKind,
-} from "@/ledger/features/people/describe-event";
+import { describeEvent } from "@/ledger/features/people/describe-event";
 import { clockTime } from "@/ledger/lib/format-time";
 
 export function ActivityRow({ event }: { readonly event: EventView }) {
@@ -22,7 +20,7 @@ export function ActivityRow({ event }: { readonly event: EventView }) {
         {clockTime(event.occurredAt)}
       </span>
       <span className="flex w-7 shrink-0 items-center">
-        <SourceIcon kind={eventSourceKind(event)} size={14} />
+        <SourceIcon kind={sourceOfEvent(event).kind} size={14} />
       </span>
       <span className="flex min-w-0 grow basis-0 items-center gap-1.5 overflow-clip">
         <span className="whitespace-pre text-ink-body text-label/4.5">

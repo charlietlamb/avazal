@@ -12,5 +12,9 @@ export const peopleById = async (
     return membersById(await client.ensureQueryData(membersOptions()));
   }
   const { items } = await client.ensureQueryData(peopleOptions());
-  return new Map(items.map((person) => [person.id, person]));
+  return new Map(
+    items.flatMap(({ personId, ...person }) =>
+      personId ? [[personId, { ...person, id: personId }]] : []
+    )
+  );
 };

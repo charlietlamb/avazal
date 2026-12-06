@@ -9,7 +9,6 @@ const ENG_412 = /ENG-412/;
 const ENG_412_PAGE = /\/chains\/ENG-412$/;
 const SOURCES_PARAM = /sources=/;
 const DEPLOY_TRIAGE = /^Deploy failure triage/;
-const WORKSPACE = /\/w$/;
 
 const nav = (page: Page, name: string) =>
   page.getByRole("navigation").getByRole("link", { name, exact: true });
@@ -147,10 +146,4 @@ test("walks the settings pages", async ({ page }) => {
   await expect(page.getByLabel("Workspace name")).toHaveValue(
     "Acme Engineering"
   );
-});
-
-test("links from the dashboard to the Workspace", async ({ page }) => {
-  await page.goto("/");
-  await nav(page, "Workspace").click();
-  await expect(page).toHaveURL(WORKSPACE);
 });

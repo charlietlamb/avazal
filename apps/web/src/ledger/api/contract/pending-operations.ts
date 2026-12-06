@@ -10,8 +10,7 @@ import type {
   CurrentSession,
   Passkey,
 } from "@/ledger/api/contract/auth";
-import type { EventView } from "@/ledger/api/contract/event";
-import type { Identities, Person } from "@/ledger/api/contract/person";
+import type { Identities } from "@/ledger/api/contract/person";
 import type { None } from "@/ledger/api/contract/server-operations";
 import type {
   Trigger,
@@ -27,11 +26,6 @@ import type {
   Workspace,
 } from "@/ledger/api/contract/workspace";
 
-interface Page<T> {
-  readonly items: readonly T[];
-  readonly nextCursor: string | null;
-}
-
 interface Items<T> {
   readonly items: readonly T[];
 }
@@ -39,12 +33,6 @@ interface Items<T> {
 export const TIME_RANGES = ["today", "week", "month"] as const;
 
 export type TimeRange = (typeof TIME_RANGES)[number];
-
-export interface EventsSearchInput {
-  readonly cursor?: string;
-  readonly limit?: number;
-  readonly people?: readonly string[];
-}
 
 interface Op<Input, Output> {
   readonly input: Input;
@@ -65,8 +53,11 @@ export interface PendingOperations {
   "auth.revokeOtherSessions": Op<None, AuthStatus>;
   "auth.revokeSession": Op<{ readonly token: string }, AuthStatus>;
   "auth.updateUser": Op<{ readonly name: string }, AuthStatus>;
-  "events.search": Op<EventsSearchInput, Page<EventView>>;
   "identities.dismiss": Op<ById, Identities>;
+  "identities.link": Op<
+    { readonly accountKey: string; readonly personId: string },
+    Identities
+  >;
   "identities.list": Op<None, Identities>;
   "invites.cancel": Op<ById, Invite>;
   "invites.list": Op<None, Items<Invite>>;
@@ -75,12 +66,6 @@ export interface PendingOperations {
   "keys.revoke": Op<ById, ApiKey>;
   "members.invite": Op<{ readonly email: string; readonly role: Role }, Invite>;
   "members.update": Op<{ readonly id: string; readonly role: Role }, Member>;
-  "people.get": Op<ById, Person>;
-  "people.link": Op<
-    { readonly accountKey: string; readonly personId: string },
-    Identities
-  >;
-  "people.list": Op<{ readonly q?: string }, Items<Person>>;
   "runs.list": Op<{ readonly triggerId?: string }, Items<TriggerRun>>;
   "runs.retry": Op<ById, TriggerRun>;
   "triggers.create": Op<TriggerInput, Trigger>;

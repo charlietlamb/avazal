@@ -61,6 +61,7 @@
     "./schema/links-list": "./src/schema/links-list.ts",
     "./schema/oauth-scopes": "./src/schema/oauth-scopes.ts",
     "./schema/page": "./src/schema/page.ts",
+    "./schema/people-directory": "./src/schema/people-directory.ts",
     "./schema/people-find": "./src/schema/people-find.ts",
     "./schema/people-list": "./src/schema/people-list.ts",
     "./schema/person-of": "./src/schema/person-of.ts",
