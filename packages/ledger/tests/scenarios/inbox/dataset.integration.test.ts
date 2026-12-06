@@ -10,6 +10,7 @@ import { syntheticOrg } from "../harness/synthetic-org";
 import { globex } from "../stories/globex";
 
 const DEPLOYMENT = /^github:avazal\/core\/deployments\//;
+const COMMIT = /^github:avazal\/core\/commit\/[0-9a-f]{40}$/;
 
 it.live(scenarioLayer)("synthetic org", (test) => {
   test.effect(
@@ -83,6 +84,8 @@ it.live(scenarioLayer)("synthetic org", (test) => {
         const story = yield* globex(org);
         yield* org.transport.settle;
         expect(yield* chainOf(org, "linear:ENG-409")).toEqual([
+          expect.stringMatching(COMMIT),
+          expect.stringMatching(DEPLOYMENT),
           "github:avazal/core/pull/1187",
           "linear:ENG-409",
           story.ask.subject,

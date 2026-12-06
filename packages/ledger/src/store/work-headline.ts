@@ -43,17 +43,24 @@ const stateOf = (type: string | undefined, data: unknown) =>
         )
       );
 
+const ENDED: ReadonlySet<string> = new Set([
+  ...FINISHED,
+  ...CLOSED,
+  ...CANCELED,
+]);
+
+const deployOf = (row: HeadlineRow, stated: string) =>
+  row.moved_after_deploy && !ENDED.has(stated) ? undefined : row.deploy_type;
+
 const boardOf = (row: HeadlineRow, state: string | undefined): BoardState => {
-  if (row.deploy_type === DEPLOYED) {
+  const stated = normalized(state);
+  const deploy = deployOf(row, stated);
+  if (deploy === DEPLOYED) {
     return "shipped";
   }
-  if (
-    row.deploy_type !== undefined &&
-    DEPLOY_FAILED.includes(row.deploy_type)
-  ) {
+  if (deploy !== undefined && DEPLOY_FAILED.includes(deploy)) {
     return "deploy_failed";
   }
-  const stated = normalized(state);
   if (FINISHED.has(stated)) {
     return "shipped";
   }
