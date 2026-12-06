@@ -6,7 +6,7 @@ import {
 } from "@avazal/ledger/intake/door-route";
 import {
   disconnectLinear,
-  linearConnections,
+  makeLinearConnections,
 } from "@avazal/ledger/sources/linear/install/linear-connections";
 import { makeLinearDoor } from "@avazal/ledger/sources/linear/install/linear-door";
 import {
@@ -27,6 +27,7 @@ export const makeLinearRoutes = Effect.gen(function* () {
   const auth = yield* LedgerAuth;
   const db = yield* LedgerDatabase;
   const config = yield* ledgerLinearConfig;
+  const linearConnections = yield* makeLinearConnections;
 
   const status = asWriter((caller) =>
     Effect.gen(function* () {
@@ -42,6 +43,7 @@ export const makeLinearRoutes = Effect.gen(function* () {
             name: row.name,
             urlKey: row.url_key,
             status: row.status,
+            lastEvent: row.lastEvent,
           })),
         },
         { headers: { "cache-control": "no-store" } }

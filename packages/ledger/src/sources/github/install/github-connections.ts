@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { IntakeStore } from "../../../intake/store/intake-store";
-import type { LastEvent } from "../../../intake/store/last-events";
+import { lastEventJson } from "../../../intake/store/last-events";
 import { hashedId } from "../../../store/event-version";
 import type { LedgerDb, LedgerTx } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
@@ -74,12 +74,6 @@ const connectionRows = (db: LedgerDb, org: string) =>
     ) t
     where i.org_id = ${org} order by i.account, i.installation_id`
   );
-
-const lastEventJson = (last: LastEvent | undefined) =>
-  last && {
-    at: new Date(last.atMicros / 1000).toISOString(),
-    title: last.title,
-  };
 
 export const makeGithubConnections = Effect.map(
   IntakeStore,
