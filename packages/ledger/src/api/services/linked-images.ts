@@ -21,7 +21,7 @@ export const withLinkedImages = (
   }
   return {
     items: members.items.map((member) => {
-      const image = member.image ?? images.get(member.personId);
+      const image = images.get(member.personId) ?? member.image;
       return image ? { ...member, image } : member;
     }),
   };
