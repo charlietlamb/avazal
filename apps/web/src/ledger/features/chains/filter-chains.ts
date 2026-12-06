@@ -12,23 +12,13 @@ export const toChainsFilter = ({
   state,
   person,
   range,
+  q,
 }: ChainsSearch): ChainsFilter => ({
   ...(state === undefined ? {} : { board: state }),
   ...(person === undefined ? {} : { person }),
+  ...(q?.trim() ? { q: q.trim() } : {}),
   from: rangeStart(range ?? DEFAULT_RANGE),
 });
-
-export const filterChains = (
-  chains: readonly ChainSummary[],
-  { q }: ChainsSearch
-) => {
-  const needle = q?.trim().toLowerCase();
-  return needle
-    ? chains.filter((chain) =>
-        `${chain.key} ${chain.title}`.toLowerCase().includes(needle)
-      )
-    : chains;
-};
 
 export const groupChains = (chains: readonly ChainSummary[]) =>
   CHAIN_TONES.map((tone) => ({

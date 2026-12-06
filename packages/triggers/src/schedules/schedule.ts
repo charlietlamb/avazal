@@ -7,7 +7,6 @@ const UTC = DateTime.zoneUnsafeMakeNamed("UTC");
 export const scheduleZone = (name: string | null) =>
   Option.fromNullable(name).pipe(
     Option.flatMap(DateTime.zoneMakeNamed),
-    Option.filter((zone) => DateTime.zoneToString(zone) === name),
     Option.match({
       onSome: Effect.succeed,
       onNone: () =>
