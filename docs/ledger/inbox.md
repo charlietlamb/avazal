@@ -75,7 +75,7 @@ The judge asks Jev every question the message's cues need, in one call. `asksAct
 - **A**: the first resolving event after S, from the resolve cues below, with who resolved it: the addressee, a teammate, or the asker.
 - **C**: the chain the thread belongs to now, through a joining link (`JOINING` in `work/store/bridges.ts`).
 - **P**: the ask is parked. The ask is a request (`requestsWork` at or over the threshold, or no label and the thread was in a chain at A), and the thread was in a chain at A or later.
-- **F**: the chain's latest finish after A: shipped, closed or canceled, with the event that set it.
+- **F**: the chain's latest finish after A: shipped, closed or canceled, with the event that set it. A finish is F only when no `avazal.work.reopened` follows it before T, and, once T exists, only when a reopen sits between that T and the finish. So reopened and not yet told is Waiting, a redeploy after T stays Done, and a new Tell comes only from a reopen: row 10, or a reopen and then a new finish (row 12).
 - **T**: the first post by the addressee on the thread after F.
 - **R**: an `avazal.work.reopened` on the chain after T.
 - **M**: the viewer's mark.
