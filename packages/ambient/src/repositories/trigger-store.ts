@@ -10,7 +10,7 @@ import type {
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { Member } from "@avazal/schema/principal";
-import { and, arrayContains, count, eq } from "drizzle-orm";
+import { and, arrayContains, eq } from "drizzle-orm";
 import { Array as Arr, Context, Effect, Layer, type Option } from "effect";
 import { makeTriggerReads, visibleTo } from "./trigger-reads";
 import type { StoredTrigger } from "./trigger-rows";
@@ -25,7 +25,6 @@ export interface TriggerStoreShape {
   readonly advance: (slots: readonly SlotAdvance[]) => Effect.Effect<number>;
   readonly applyReschedule: (plan: Reschedule) => Effect.Effect<number>;
   readonly claimDue: (limit: number) => Effect.Effect<readonly DueSlot[]>;
-  readonly count: (organizationId: string) => Effect.Effect<number>;
   readonly enabledFor: (
     organizationId: string,
     kind: SourceKind
@@ -39,6 +38,12 @@ export interface TriggerStoreShape {
     draft: TriggerDraft,
     enabled?: boolean
   ) => Effect.Effect<Trigger>;
+  readonly insertWithin: (
+    member: Member,
+    draft: TriggerDraft,
+    enabled: boolean,
+    limit: number
+  ) => Effect.Effect<Option.Option<Trigger>>;
   readonly list: (member: Member) => Effect.Effect<readonly Trigger[]>;
   readonly load: (id: TriggerId) => Effect.Effect<Option.Option<StoredTrigger>>;
   readonly pause: (
@@ -109,16 +114,6 @@ export const TriggerStoreLive = Layer.effect(
         ).pipe(Effect.withSpan("TriggerStore.enabledFor")),
       get: (organizationId, id) =>
         one(organizationId, id).pipe(Effect.withSpan("TriggerStore.get")),
-      count: (organizationId) =>
-        Effect.promise(() =>
-          db
-            .select({ total: count() })
-            .from(trigger)
-            .where(eq(trigger.organizationId, organizationId))
-        ).pipe(
-          Effect.map((rows) => rows[0]?.total ?? 0),
-          Effect.withSpan("TriggerStore.count")
-        ),
       load: (id) =>
         stored(eq(trigger.id, id)).pipe(
           Effect.map(Arr.head),
