@@ -4,7 +4,7 @@ import { resolveCueOf } from "../asks/cues/resolve-cues";
 import type { AskChain } from "../schema/inbox";
 import type { LedgerEvent } from "../schema/ledger-event";
 import type { AskFacts, OpenAsk } from "./facts";
-import type { Finish } from "./finish";
+import { type Finish, latestFinish } from "./finish";
 
 export interface Membership {
   readonly chain: AskChain;
@@ -20,7 +20,7 @@ export interface ThreadEvent {
 export interface Thread {
   readonly chain?: AskChain;
   readonly events: readonly ThreadEvent[];
-  readonly finish?: Finish;
+  readonly finishes: readonly Finish[];
   readonly judged: ReadonlySet<string>;
   readonly memberships: readonly Membership[];
   readonly reopens: readonly LedgerEvent[];
@@ -71,10 +71,7 @@ const firstAfter = (
 export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
   const answer = answerOf(ask, thread);
   const answeredAt = answer?.event.seq ?? ask.event.seq;
-  const finish =
-    thread.finish && thread.finish.event.seq > answeredAt
-      ? thread.finish
-      : undefined;
+  const finish = latestFinish(thread.finishes, answeredAt, thread.reopens);
   const ranges = [...thread.memberships].sort((a, b) => b.seq - a.seq);
   const sinceAnswer = answer && ranges.find(since(answer.event.seq));
   const atAnswer = answer && ranges.find(liveAt(answer.event.seq));
