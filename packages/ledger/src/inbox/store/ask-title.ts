@@ -34,8 +34,14 @@ export const mentionedActors = ({ text, data }: EventBody) => {
       );
 };
 
-const leadingMentions = (user: string) =>
-  new RegExp(`^(?:\\s*<@${user}(?:\\|[^>]*)?>[\\s,:]*)+`);
+const LEADING = /^\s*<@([UW][A-Z0-9]+)(?:\|[^>]*)?>[\s,:]*/;
+
+const withoutLeading = (text: string, user: string): string => {
+  const match = LEADING.exec(text);
+  return match?.[1] === user
+    ? withoutLeading(text.slice(match[0].length), user)
+    : text;
+};
 
 const tokenText =
   (team: string | undefined, nameOf: NameOf) =>
@@ -68,8 +74,7 @@ const slackTitle = (
     return;
   }
   const user = SLACK_USER.exec(addressee)?.[2];
-  const unaddressed =
-    user === undefined ? text : text.replace(leadingMentions(user), "");
+  const unaddressed = user === undefined ? text : withoutLeading(text, user);
   const plain = unaddressed
     .replace(TOKEN, tokenText(teamOf(data), nameOf))
     .replace(STYLE, "$1$3")

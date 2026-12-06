@@ -83,15 +83,14 @@ const openAsk = (row: AskRow) =>
   );
 
 const unnamed = ({ row, body }: OpenedAsk) => {
-  const linked = new Set<string>([
-    ...(row.addressee_person === undefined ? [] : [row.addressee]),
-    ...(row.asker_person === undefined ? [] : [row.asker]),
-  ]);
+  const linked = (actor: string) =>
+    (actor === row.addressee && row.addressee_person !== undefined) ||
+    (actor === row.asker && row.asker_person !== undefined);
   return [
     row.addressee,
     ...(statedName(body.data) === undefined ? [row.asker] : []),
     ...(row.source_kind === "slack" ? mentionedActors(body) : []),
-  ].filter((actor) => !linked.has(actor));
+  ].filter((actor) => !linked(actor));
 };
 
 const askOf =
