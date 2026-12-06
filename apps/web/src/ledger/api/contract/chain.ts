@@ -7,7 +7,9 @@ export type ChainState =
   | "in_progress"
   | "in_review"
   | "deploy_failed"
-  | "shipped";
+  | "shipped"
+  | "closed"
+  | "canceled";
 
 export type RefBasis = "asserted" | "derived" | "verified";
 

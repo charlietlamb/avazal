@@ -1,5 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ChainGroup } from "@/ledger/features/chains/chain-group";
+import { ChainListFrame } from "@/ledger/features/chains/chain-list-frame";
+import { ChainsEmpty } from "@/ledger/features/chains/chains-empty";
 import {
   filterChains,
   groupChains,
@@ -13,8 +15,11 @@ export function ChainList() {
   const groups = groupChains(filterChains(data.items, search)).filter(
     (group) => group.chains.length > 0
   );
+  if (groups.length === 0) {
+    return <ChainsEmpty />;
+  }
   return (
-    <div className="flex min-h-0 grow basis-0 flex-col overflow-y-auto px-6 pt-1">
+    <ChainListFrame>
       {groups.map((group) => (
         <ChainGroup
           chains={group.chains}
@@ -22,6 +27,6 @@ export function ChainList() {
           title={group.title}
         />
       ))}
-    </div>
+    </ChainListFrame>
   );
 }

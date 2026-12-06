@@ -15,6 +15,12 @@ const GITHUB_THREAD = /^github:[^/]+\/([^/]+)\/(?:pull|issues)\/(\d+)$/;
 const LINEAR_ISSUE = /^linear:(.+)$/;
 const IN_PROGRESS: ReadonlySet<string> = new Set(["inprogress", "started"]);
 const FINISHED: ReadonlySet<string> = new Set(["merged", "done", "completed"]);
+const CLOSED: ReadonlySet<string> = new Set(["closed"]);
+const CANCELED: ReadonlySet<string> = new Set([
+  "canceled",
+  "cancelled",
+  "duplicate",
+]);
 
 const keyOf = (subject: string) => {
   const thread = GITHUB_THREAD.exec(subject);
@@ -50,10 +56,17 @@ const boardOf = (row: HeadlineRow, state: string | undefined): BoardState => {
   if (row.open_change) {
     return "in_review";
   }
-  if (FINISHED.has(normalized(state))) {
+  const stated = normalized(state);
+  if (FINISHED.has(stated)) {
     return "shipped";
   }
-  return IN_PROGRESS.has(normalized(state)) ? "in_progress" : "todo";
+  if (CLOSED.has(stated)) {
+    return "closed";
+  }
+  if (CANCELED.has(stated)) {
+    return "canceled";
+  }
+  return IN_PROGRESS.has(stated) ? "in_progress" : "todo";
 };
 
 export const headlineOf = (orgId: string, row: WorkRow) =>

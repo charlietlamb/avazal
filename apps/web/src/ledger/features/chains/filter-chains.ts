@@ -1,4 +1,5 @@
 import type { ChainSummary } from "@/ledger/api/contract/chain";
+import { isEnded } from "@/ledger/features/chains/chain-states";
 import type { ChainsSearch } from "@/ledger/features/chains/chains-search";
 
 const DAY = 86_400_000;
@@ -30,10 +31,16 @@ export const filterChains = (
 export const groupChains = (chains: readonly ChainSummary[]) => [
   {
     title: "Open",
-    chains: chains.filter((chain) => chain.state !== "shipped"),
+    chains: chains.filter(
+      (chain) => chain.state !== "shipped" && !isEnded(chain.state)
+    ),
   },
   {
     title: "Shipped",
     chains: chains.filter((chain) => chain.state === "shipped"),
+  },
+  {
+    title: "Closed",
+    chains: chains.filter((chain) => isEnded(chain.state)),
   },
 ];

@@ -1,50 +1,50 @@
 import type { Chain } from "@/ledger/api/contract/chain";
-import { mergeGlyph } from "@/ledger/components/icon/glyphs/chain-glyphs";
-import { Icon } from "@/ledger/components/icon/icon";
-import { MonoText } from "@/ledger/components/mono-text/mono-text";
 import { Panel } from "@/ledger/components/panel/panel";
 import { PersonStack } from "@/ledger/components/person-avatar/person-stack";
-import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { chainFacts } from "@/ledger/features/chains/chain-facts";
+import { ChainLinkRow } from "@/ledger/features/chains/chain-link-row";
+import { chainLinks } from "@/ledger/features/chains/chain-links";
 import { ChainProperty } from "@/ledger/features/chains/chain-property";
 import { ChainPropertyValue } from "@/ledger/features/chains/chain-property-value";
+import { ChainStateDot } from "@/ledger/features/chains/chain-state-dot";
+import { STATE_LABEL } from "@/ledger/features/chains/chain-states";
 import { factStamp } from "@/ledger/features/chains/chain-time";
 
 export function ChainSidebar({ chain }: { readonly chain: Chain }) {
-  const { pullRequest, commit, started, shipped } = chainFacts(chain);
+  const { started, ended } = chainFacts(chain);
+  const links = chainLinks(chain.items);
   return (
     <Panel.Aside>
-      <ChainProperty label="Ticket">
-        <div className="flex items-center gap-1.75">
-          <SourceIcon kind="linear" size={14} />
-          <ChainPropertyValue>{chain.key}</ChainPropertyValue>
+      <ChainProperty label="State">
+        <div className="flex items-center gap-2">
+          <ChainStateDot state={chain.state} />
+          <ChainPropertyValue>{STATE_LABEL[chain.state]}</ChainPropertyValue>
         </div>
       </ChainProperty>
-      {pullRequest !== undefined && (
-        <ChainProperty label="Pull request">
-          <div className="flex items-center gap-1.75">
-            <Icon className="text-icon" glyph={mergeGlyph} size={13} />
-            <ChainPropertyValue>#{pullRequest}</ChainPropertyValue>
-          </div>
+      {chain.people.length > 0 && (
+        <ChainProperty label="People">
+          <PersonStack people={chain.people} />
         </ChainProperty>
       )}
-      {commit !== undefined && (
-        <ChainProperty label="Commit">
-          <MonoText>{commit}</MonoText>
-        </ChainProperty>
-      )}
-      <ChainProperty label="People">
-        <PersonStack people={chain.people} />
-      </ChainProperty>
       {started !== undefined && (
         <ChainProperty label="Started">
           <ChainPropertyValue>{factStamp(started)}</ChainPropertyValue>
         </ChainProperty>
       )}
-      {shipped !== undefined && (
-        <ChainProperty label="Shipped">
-          <ChainPropertyValue>{factStamp(shipped)}</ChainPropertyValue>
+      {ended !== undefined && (
+        <ChainProperty label={ended.label}>
+          <ChainPropertyValue>{factStamp(ended.at)}</ChainPropertyValue>
         </ChainProperty>
+      )}
+      {links.length > 0 && (
+        <section className="flex flex-col pt-5">
+          <h3 className="flex h-7 items-center text-ink-faint text-label/4.5">
+            Linked
+          </h3>
+          {links.map((link) => (
+            <ChainLinkRow key={link.id} link={link} />
+          ))}
+        </section>
       )}
     </Panel.Aside>
   );

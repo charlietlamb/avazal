@@ -66,4 +66,22 @@ export const seedChains = (): ChainSummary[] => [
     people: [charlie],
     lastEventAt: at(3, "11:20"),
   },
+  {
+    id: "wrk_avazal_1402",
+    key: "avazal#1402",
+    title: "Rework chain heads around linked tickets",
+    state: "closed",
+    sources: ["github"],
+    people: [charlie, priya],
+    lastEventAt: at(1, "11:30"),
+  },
+  {
+    id: "ENG-390",
+    key: "ENG-390",
+    title: "Merge people by email domain",
+    state: "canceled",
+    sources: ["linear"],
+    people: [maya],
+    lastEventAt: at(4, "09:10"),
+  },
 ];

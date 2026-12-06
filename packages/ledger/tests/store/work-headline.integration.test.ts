@@ -65,25 +65,27 @@ it.live(workLayer)("work headline", (test) => {
       })
   );
 
-  test.effect("finished work is shipped and abandoned work stays todo", () =>
-    Effect.gen(function* () {
-      const org = "org_head_finished";
-      yield* stamp(org, pr(1), { state: "merged" });
-      yield* stamp(org, pr(2), { state: "closed" });
-      yield* stamp(org, ticket(1), { state: "Done" });
-      yield* stamp(org, ticket(2), { state: "Completed" });
-      yield* stamp(org, ticket(3), { state: "Canceled" });
-      yield* stamp(org, ticket(4), { state: "Todo" });
-      yield* derive(org, 0);
-      expect(yield* boards(org)).toEqual({
-        "app#1": "shipped",
-        "app#2": "todo",
-        "ENG-1": "shipped",
-        "ENG-2": "shipped",
-        "ENG-3": "todo",
-        "ENG-4": "todo",
-      });
-    })
+  test.effect(
+    "finished work is shipped and abandoned work is closed or canceled",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_head_finished";
+        yield* stamp(org, pr(1), { state: "merged" });
+        yield* stamp(org, pr(2), { state: "closed" });
+        yield* stamp(org, ticket(1), { state: "Done" });
+        yield* stamp(org, ticket(2), { state: "Completed" });
+        yield* stamp(org, ticket(3), { state: "Canceled" });
+        yield* stamp(org, ticket(4), { state: "Todo" });
+        yield* derive(org, 0);
+        expect(yield* boards(org)).toEqual({
+          "app#1": "shipped",
+          "app#2": "closed",
+          "ENG-1": "shipped",
+          "ENG-2": "shipped",
+          "ENG-3": "canceled",
+          "ENG-4": "todo",
+        });
+      })
   );
 
   test.effect("a failed deploy outranks a merged pull request", () =>
