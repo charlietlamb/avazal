@@ -19,7 +19,7 @@ import {
   InboxPage,
   InboxQuery,
 } from "@avazal/ledger/schema/inbox-list";
-import { InboxSeen } from "@avazal/ledger/schema/inbox-mark";
+import { InboxDone, InboxSeen } from "@avazal/ledger/schema/inbox-mark";
 import {
   ApiKey,
   CreatedKey,
@@ -57,7 +57,6 @@ import {
 import { Usage } from "@avazal/ledger/schema/usage";
 import { WorkQuery, WorkView } from "@avazal/ledger/schema/work-get";
 import { WorkListQuery, WorkListResult } from "@avazal/ledger/schema/work-list";
-import { Schema } from "effect";
 
 export const serverSchemas = {
   "apps.list": [null, ConnectedApps],
@@ -98,6 +97,6 @@ export const pendingInboxSchemas = {
   "inbox.counts": [null, InboxCounts],
   "inbox.get": [InboxRef, InboxDetail],
   "inbox.list": [InboxQuery, InboxPage],
-  "inbox.seen": [InboxSeen, Schema.Struct({})],
-  "inbox.unmark": [InboxRef, Schema.Struct({})],
+  "inbox.seen": [InboxSeen, InboxDone],
+  "inbox.unmark": [InboxRef, InboxDone],
 } as const;

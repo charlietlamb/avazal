@@ -31,17 +31,17 @@ const EVENT = {
 const view = {
   ask: ASK,
   kind: "reply",
-  reason: "mention",
   stage: "needsYou",
   shownAs: "reply",
   title: "Can you check the Acme webhook retries?",
   asker: { actor: "slack:user:T1:U2", person: "per_maya" },
-  cause: { _tag: "asked", event: EVENT },
   lastAskedAt: "2026-12-06T09:00:00.000Z",
 };
 
 const item = {
   ...view,
+  reason: "mention",
+  cause: { _tag: "asked", event: EVENT },
   place: { source: "slack", name: "#support" },
   openUrl: "https://avazal.slack.com/archives/C1/p1",
   unread: true,
@@ -72,6 +72,14 @@ describe("inbox schema bounds", () => {
     expect(decodes(InboxItem)({ ...item, cause: { _tag: "snoozed" } })).toBe(
       false
     );
+  });
+
+  test("shows an item as decide, tell or reply exactly when it needs you", () => {
+    const { shownAs: _, ...unshown } = item;
+    expect(decodes(InboxItem)({ ...item, shownAs: "tell" })).toBe(true);
+    expect(decodes(InboxItem)(unshown)).toBe(false);
+    expect(decodes(InboxItem)({ ...unshown, stage: "waiting" })).toBe(true);
+    expect(decodes(InboxItem)({ ...item, stage: "done" })).toBe(false);
   });
 
   test("rejects unknown stages and an empty title", () => {

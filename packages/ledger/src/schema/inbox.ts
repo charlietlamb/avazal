@@ -58,31 +58,36 @@ export const Cause = Schema.Union(
 );
 export type Cause = typeof Cause.Type;
 
-export const AskView = Schema.Struct({
+const AskStage = {
   ask: AskId,
   kind: AskKind,
-  reason: AskReason,
   stage: Stage,
   shownAs: Schema.optional(ShownAs),
   title: Text(300),
   asker: AskActor,
-  cause: Schema.optional(Cause),
   lastAskedAt: Schema.DateTimeUtc,
-});
-export type AskView = typeof AskView.Type;
+};
+
+const shownWhenNeeded = <A extends { stage: Stage; shownAs?: ShownAs }>(
+  view: A
+) =>
+  (view.stage === "needsYou") === (view.shownAs !== undefined) ||
+  "Give shownAs exactly when the stage is needsYou";
 
 export const InboxItem = Schema.Struct({
-  ...AskView.fields,
+  ...AskStage,
+  reason: AskReason,
+  cause: Schema.optional(Cause),
   place: Place,
   chain: Schema.optional(AskChain),
   exit: Schema.optional(Exit),
   openUrl: Schema.optional(Text(2048)),
   unread: Schema.Boolean,
-});
+}).pipe(Schema.filter(shownWhenNeeded));
 export type InboxItem = typeof InboxItem.Type;
 
 export const WaitingRow = Schema.Struct({
-  ...AskView.fields,
+  ...AskStage,
   addressee: AskActor,
-});
+}).pipe(Schema.filter(shownWhenNeeded));
 export type WaitingRow = typeof WaitingRow.Type;

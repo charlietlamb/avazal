@@ -6,6 +6,8 @@ import { Text } from "./text";
 
 export const MAX_THREAD_EVENTS = 100;
 
+const MAX_THREAD_FILES = 100;
+
 export const InboxRef = Schema.Struct({ ask: AskId });
 export type InboxRef = typeof InboxRef.Type;
 
@@ -18,6 +20,6 @@ export type InboxFile = typeof InboxFile.Type;
 export const InboxDetail = Schema.Struct({
   item: InboxItem,
   thread: Schema.Array(LedgerEvent).pipe(Schema.maxItems(MAX_THREAD_EVENTS)),
-  files: Schema.Array(InboxFile).pipe(Schema.maxItems(100)),
+  files: Schema.Array(InboxFile).pipe(Schema.maxItems(MAX_THREAD_FILES)),
 });
 export type InboxDetail = typeof InboxDetail.Type;
