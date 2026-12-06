@@ -2,6 +2,9 @@ import { HttpApiBuilder } from "@effect/platform";
 import { Array as Arr, Effect } from "effect";
 import { LinkStore } from "../../links/store/link-store";
 import type { IdentityJoin } from "../../schema/people-list";
+import { EventStore } from "../../store/event-store";
+import { Caller } from "../caller";
+import { Directory } from "../directory";
 import { LedgerApi } from "../ledger-api";
 import {
   decideJoin,
@@ -9,6 +12,7 @@ import {
   mergePeople,
   unlinkJoin,
 } from "../services/identity-decisions";
+import { peopleDirectory } from "../services/people-directory";
 import { asViewer } from "../services/viewer-of";
 
 const byPerson = (joins: readonly IdentityJoin[]) =>
@@ -23,7 +27,10 @@ export const PeopleLive = HttpApiBuilder.group(
   LedgerApi,
   "people",
   (handlers) =>
-    Effect.map(LinkStore, (store) => {
+    Effect.gen(function* () {
+      const store = yield* LinkStore;
+      const events = yield* EventStore;
+      const directory = yield* Directory;
       const withStore = Effect.provideService(LinkStore, store);
       return handlers
         .handle("find", ({ payload }) => asViewer(store.people(payload)))
@@ -32,6 +39,22 @@ export const PeopleLive = HttpApiBuilder.group(
             Effect.map(store.identities({}), (joins) => ({
               items: byPerson(joins),
             }))
+          )
+        )
+        .handle("directory", () =>
+          Effect.flatMap(Caller, ({ orgId }) =>
+            Effect.all(
+              [
+                directory.members(orgId),
+                asViewer(store.identities({})),
+                asViewer(events.actors()),
+              ],
+              { concurrency: "unbounded" }
+            )
+          ).pipe(
+            Effect.map(([members, joins, seen]) =>
+              peopleDirectory(members, joins, seen)
+            )
           )
         )
         .handle("suggestions", () =>

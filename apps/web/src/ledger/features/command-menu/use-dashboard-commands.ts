@@ -2,7 +2,6 @@ import { useQuery } from "@tanstack/react-query";
 import { type LinkProps, useNavigate } from "@tanstack/react-router";
 import { use } from "react";
 import type { Glyph } from "@/ledger/components/icon/glyph";
-import { avazalGlyph } from "@/ledger/components/icon/glyphs/auth-glyphs";
 import {
   chainsGlyph,
   profileGlyph,
@@ -58,7 +57,6 @@ export function useDashboardCommands(searching: boolean) {
       heading: "Go to",
       items: [
         ...available(BOARDS).map((board) => page(board)),
-        page({ glyph: avazalGlyph, label: "Workspace", to: "/w" }),
         page({ glyph: settingsGlyph, label: "Settings", to: "/settings" }),
       ],
     },
