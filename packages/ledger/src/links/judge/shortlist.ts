@@ -49,6 +49,19 @@ const overlap = (
     : shared.reduce((sum, word) => sum + idf(word) ** 2, 0) / denominator;
 };
 
+const NUMBER = /(?:^|[^\w/])#(\d+)\b/gu;
+const NUMBERED = /\/(?:pull|issues)\/(\d+)$/u;
+
+const numbersOf = (doc: WorkDoc) =>
+  new Set(
+    [doc.title, ...doc.lines].flatMap((line) =>
+      [...line.matchAll(NUMBER)].map((match) => match[1])
+    )
+  );
+
+const numberedIn = (numbers: ReadonlySet<string | undefined>, doc: WorkDoc) =>
+  numbers.has(NUMBERED.exec(doc.subject)?.[1]);
+
 const shared = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
   [...a].filter((value) => b.has(value)).length;
 
@@ -68,11 +81,12 @@ export const shortlist = (
   const bags = pool.map(bag);
   const idf = idfOf([bag(source), ...bags]);
   const words = bag(source);
+  const numbers = numbersOf(source);
   return pool
     .map((doc, index) => {
       const people = shared(source.people, doc.people);
       const gap = Math.abs(source.first - doc.first) / DAY;
-      const isCited = cited.has(doc.subject);
+      const isCited = cited.has(doc.subject) || numberedIn(numbers, doc);
       return {
         doc,
         cited: isCited,

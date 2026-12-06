@@ -1,0 +1,42 @@
+import { expect, test } from "bun:test";
+import { shortlist } from "../../src/links/judge/shortlist";
+import type { WorkDoc } from "../../src/links/judge/work-doc";
+
+const doc = (subject: string, title: string, lines: string[] = []) =>
+  ({
+    subject,
+    kind: subject.startsWith("slack:") ? "thread" : "pull request",
+    firstEvent: `evt_${subject}`,
+    title,
+    lines,
+    people: new Set<string>(),
+    first: 0,
+    last: 0,
+  }) satisfies WorkDoc;
+
+const PR = "github:acme/app/pull/1418";
+
+test("a bare #number in a thread shortlists the PR with that number", () => {
+  const ranked = shortlist(
+    doc("slack:C1:1.0", "#1418 is ready for review whenever"),
+    [
+      doc(PR, "Apply the discount before VAT on invoices"),
+      doc("github:acme/app/pull/77", "Tidy the footer"),
+    ],
+    new Set(),
+    6
+  );
+  expect(ranked.map((row) => [row.doc.subject, row.cited])).toEqual([
+    [PR, true],
+  ]);
+});
+
+test("a number inside a URL path is not a bare citation", () => {
+  const ranked = shortlist(
+    doc("slack:C1:1.0", "see https://ci.example/run/1418 for logs"),
+    [doc(PR, "Apply the discount before VAT on invoices")],
+    new Set(),
+    6
+  );
+  expect(ranked).toEqual([]);
+});
