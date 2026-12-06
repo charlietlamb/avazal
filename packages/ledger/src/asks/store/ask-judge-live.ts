@@ -1,4 +1,3 @@
-import { Cipher } from "@avazal/crypto/sealing/cipher";
 import { Listener } from "@avazal/db-client/listener";
 import { Jev } from "@avazal/jev/jev";
 import { JevLive } from "@avazal/jev/jev-live";
@@ -9,6 +8,7 @@ import { holdLease } from "../../db/lease-clock";
 import { LedgerDatabase } from "../../db/ledger-database";
 import { IntakeLimits } from "../../intake/intake-limits";
 import { storeCall } from "../../store/store-call";
+import { makeStoreMethods } from "../../store/store-methods";
 import { followChannel } from "../../store/tail-follower";
 import { seqWrite } from "../../store/watermark";
 import { verdictOf } from "../ask-batch";
@@ -25,12 +25,13 @@ import { askTextOf, type Judging, judging, planIn } from "./judge-context";
 import { judgeWrite } from "./judge-write";
 
 const CLAIM_BATCH = 25;
+const JUDGE_CONCURRENCY = 5;
 
 export const AskJudgeLive = Layer.effect(
   AskJudge,
   Effect.gen(function* () {
     const db = yield* LedgerDatabase;
-    const cipher = yield* Cipher;
+    const { services } = yield* makeStoreMethods("AskJudge");
     const listener = yield* Listener;
     const ask = meteredAsk(yield* Jev, yield* JevMeter);
     const { lease, maxAttempts } = yield* IntakeLimits;
@@ -73,13 +74,20 @@ export const AskJudgeLive = Layer.effect(
           seqWrite(
             db,
             job.orgId,
-            judgeWrite({ job, token, judging: found.value, plan, found: answers })
+            judgeWrite({
+              job,
+              token,
+              judging: found.value,
+              plan,
+              found: answers,
+            })
           )
         );
       }).pipe(
-        Effect.provideService(Cipher, cipher),
-        Effect.catchAllCause((cause) =>
-          Effect.logWarning("ask job failed", cause)
+        Effect.provide(services),
+        Effect.catchAll((error) => Effect.logWarning("ask job failed", error)),
+        Effect.catchAllDefect((defect) =>
+          Effect.logWarning("ask job failed", defect)
         ),
         Effect.annotateLogs({ orgId: job.orgId, eventId: job.eventId }),
         Effect.withSpan("AskJudge.handle")
@@ -89,6 +97,7 @@ export const AskJudgeLive = Layer.effect(
       const held = yield* holdLease(lease, maxAttempts);
       const jobs = yield* storeCall(() => claimAskJobs(db, CLAIM_BATCH, held));
       yield* Effect.forEach(jobs, (job) => handle(job, held.token), {
+        concurrency: JUDGE_CONCURRENCY,
         discard: true,
       });
       return jobs.length;

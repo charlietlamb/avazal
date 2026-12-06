@@ -19,7 +19,10 @@ export const followChannel = <A, E, R>(
         onReconnect: Queue.offer(wakes, undefined),
       });
       yield* Effect.forkScoped(
-        Effect.repeat(Queue.offer(wakes, undefined), Schedule.spaced(DRAIN_EVERY))
+        Effect.repeat(
+          Queue.offer(wakes, undefined),
+          Schedule.spaced(DRAIN_EVERY)
+        )
       );
       return yield* Effect.forever(
         Effect.zipRight(

@@ -59,12 +59,13 @@ it.live(judgeLayer)("ask judge", (test) => {
     Effect.gen(function* () {
       const org = "org_judge_asks";
       yield* openAsk(org);
-      expect((yield* asksOf(org)).map((row) => [row.addressee, row.open])).toEqual(
-        [[DAN, true]]
-      );
+      expect(
+        (yield* asksOf(org)).map((row) => [row.addressee, row.open])
+      ).toEqual([[DAN, true]]);
       expect(
         (yield* labelsOf(org)).every(
-          (label) => label.policy_version === "inbox-asks-1" && label.model !== ""
+          (label) =>
+            label.policy_version === "inbox-asks-1" && label.model !== ""
         )
       ).toBe(true);
     })
@@ -75,9 +76,15 @@ it.live(judgeLayer)("ask judge", (test) => {
       const org = "org_judge_teammate";
       const askId = yield* openAsk(org);
       answerWith({ ...NOTHING, answers: 0.93 });
-      yield* say(org, INES, "retries are fixed in 4.2", "2026-12-06T10:05:00Z", {
-        reply: ROOT,
-      });
+      yield* say(
+        org,
+        INES,
+        "retries are fixed in 4.2",
+        "2026-12-06T10:05:00Z",
+        {
+          reply: ROOT,
+        }
+      );
       yield* judgeAll(org);
       expect(jev.calls()).toHaveLength(1);
       expect(jev.calls()[0]?.state).toEqual({
@@ -104,7 +111,9 @@ it.live(judgeLayer)("ask judge", (test) => {
         reply: ROOT,
       });
       yield* judgeAll(org);
-      expect(Object.keys(jev.calls()[0]?.questions ?? {})).toEqual(["withdraws"]);
+      expect(Object.keys(jev.calls()[0]?.questions ?? {})).toEqual([
+        "withdraws",
+      ]);
       expect(yield* labelsOf(org)).toContainEqual(
         expect.objectContaining({
           question: "withdraws",

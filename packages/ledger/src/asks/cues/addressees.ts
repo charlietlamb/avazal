@@ -6,10 +6,10 @@ import type { Addressing } from "./ask-cue";
 export interface CueEvent {
   readonly actor?: string;
   readonly data: Readonly<Record<string, unknown>>;
-  readonly text?: string;
   readonly id: string;
   readonly occurredAt: Date;
   readonly subject: string;
+  readonly text?: string;
   readonly type: string;
 }
 

@@ -13,7 +13,7 @@ import { type AskJob, lockAskJob, settleAskJob } from "./ask-jobs-repository";
 import { writeAsks } from "./asks-repository";
 import { type Judging, planIn } from "./judge-context";
 
-export interface Judged {
+interface Judged {
   readonly answers: Answers;
   readonly model: string;
 }

@@ -36,8 +36,6 @@ import {
 
 const SOURCE_ID_LENGTH = 20;
 
-
-
 const githubAppActive = new GithubAppActive({
   hint: "Disconnect the GitHub App before enabling manual GitHub webhooks.",
 });

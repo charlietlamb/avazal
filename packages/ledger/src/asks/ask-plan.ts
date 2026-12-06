@@ -36,7 +36,7 @@ export interface PlanInput {
   readonly verdict: Verdict;
 }
 
-export interface ResolveSubject {
+interface ResolveSubject {
   readonly ask: OpenAsk;
   readonly question: "answers" | "withdraws";
 }
