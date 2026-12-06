@@ -80,6 +80,14 @@ export const composeChain = (work: Work, members: Members): Chain => {
     lastEventAt: work.item.lastAt,
     items,
     refs: work.links.map(refOf),
+    autoLinks: work.links
+      .filter((link) => link.tier === "auto")
+      .map((link) => ({
+        from: link.from,
+        to: link.to,
+        rel: link.rel,
+        ...(link.confidence == null ? {} : { confidence: link.confidence }),
+      })),
     truncated: work.eventCount > work.events.length,
   };
 };

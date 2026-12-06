@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { showsSampleData } from "@/ledger/api/ledger";
 import { Panel } from "@/ledger/components/panel/panel";
 import { PanelCrumbHeader } from "@/ledger/components/panel/panel-crumb-header";
+import { AutoJoins } from "@/ledger/features/chains/auto-joins";
 import { ChainHeading } from "@/ledger/features/chains/chain-heading";
 import { ChainSidebar } from "@/ledger/features/chains/chain-sidebar";
 import { ChainTimeline } from "@/ledger/features/chains/chain-timeline";
@@ -22,7 +23,8 @@ export function ChainPage({ chainId }: { readonly chainId: string }) {
           <ChainHeading chain={chain} />
           <ChainTimeline chain={chain} />
           {showsSampleData ? null : (
-            <div className="pt-5 pb-9 sm:ml-28 sm:max-w-140">
+            <div className="flex flex-col gap-5 pt-5 pb-9 sm:ml-28 sm:max-w-140">
+              <AutoJoins chain={chain} />
               <Suspense>
                 <SuggestedLinks query={chainSuggestionsOptions(chain.id)} />
               </Suspense>
