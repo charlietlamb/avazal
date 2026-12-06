@@ -11,6 +11,7 @@ export type ChannelRecord = typeof ChannelRecord.Type;
 export const SlackPerson = Schema.Struct({
   name: Schema.String,
   image: Schema.optional(Schema.String),
+  bot: Schema.optional(Schema.Boolean),
 });
 export type SlackPerson = typeof SlackPerson.Type;
 

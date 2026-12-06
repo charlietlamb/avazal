@@ -1,5 +1,5 @@
+import type { ActorPerson } from "@/ledger/api/contract/person";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
-import type { ActorPerson } from "@/ledger/features/log/event-person";
 
 export function LogActorAvatar({ person }: { readonly person?: ActorPerson }) {
   return person ? (

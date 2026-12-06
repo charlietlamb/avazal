@@ -1,9 +1,7 @@
 import type { EventView } from "@/ledger/api/contract/event";
-import type { PersonRef } from "@/ledger/api/contract/person";
+import type { ActorPerson, PersonRef } from "@/ledger/api/contract/person";
 
 const GITHUB_ACTOR = /^github:(user|bot):(\S+)$/;
-
-export type ActorPerson = Omit<PersonRef, "id"> & { readonly id: string };
 
 type ActorEvent = Pick<EventView, "actor" | "data" | "person">;
 

@@ -37,6 +37,20 @@ test("a run that spans days splits under each day", () => {
   ]);
 });
 
+test("days this week read as weekdays, older days as dates", () => {
+  expect(
+    shape(
+      timelineDays([
+        { kind: "event", event: at(1, "2026-11-20T08:00:00Z") },
+        { kind: "event", event: at(2, "2026-11-30T08:00:00Z") },
+      ])
+    )
+  ).toEqual([
+    ["Fri, 20 Nov", [1]],
+    ["Monday", [2]],
+  ]);
+});
+
 test("no entries have no days", () => {
   expect(timelineDays([])).toEqual([]);
 });

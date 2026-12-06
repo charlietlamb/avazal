@@ -47,6 +47,18 @@ describe("ask plan addressing", () => {
     expect(addressees(plan(fromBot))).toEqual([]);
   });
 
+  test("text an app wrote neither asks nor resolves, whatever its actor", () => {
+    const appPost = event({
+      actor: "slack:user:T1:ULINEAR",
+      data: {
+        teamId: "T1",
+        mentions: ["UDAN"],
+        provenance: { text: "agent" },
+      },
+    });
+    expect(plan(appPost)).toMatchObject({ writes: [], judge: false });
+  });
+
   test("one addressee gets one ask even when several cues name them", () => {
     const reply = event({
       id: "evt_2",

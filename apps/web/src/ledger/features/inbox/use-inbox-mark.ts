@@ -76,7 +76,13 @@ export function useInboxMark() {
         },
       }),
     onSettled: () =>
-      client.invalidateQueries({ queryKey: inboxCountsOptions().queryKey }),
+      Promise.all([
+        client.invalidateQueries({ queryKey: inboxCountsOptions().queryKey }),
+        client.invalidateQueries({
+          queryKey: inboxKeys.lists(),
+          refetchType: "none",
+        }),
+      ]),
   });
   return (view: InboxView, marking: InboxMarking) =>
     mark.mutate({

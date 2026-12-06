@@ -13,6 +13,10 @@ const day = new Intl.DateTimeFormat("en-US", {
 
 const weekday = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
 
+const longWeekday = new Intl.DateTimeFormat("en-GB", { weekday: "long" });
+
+const WEEK = 7;
+
 const fullDay = new Intl.DateTimeFormat("en-GB", {
   weekday: "short",
   day: "numeric",
@@ -50,5 +54,5 @@ export const relativeDayLabel = (iso: string): string => {
   if (days === 1) {
     return "Yesterday";
   }
-  return fullDay.format(new Date(iso));
+  return (days < WEEK ? longWeekday : fullDay).format(new Date(iso));
 };

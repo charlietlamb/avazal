@@ -18,16 +18,20 @@ const isAgentMessage = (message: MessageCore) =>
   message.app_id !== undefined ||
   message.subtype === "bot_message";
 
-const actorOf = (channel: ChannelRecord, message: MessageCore) => {
-  if (message.user !== undefined) {
-    return `slack:user:${channel.teamId}:${message.user}`;
-  }
-  return message.bot_id === undefined
-    ? undefined
-    : `slack:bot:${channel.teamId}:${message.bot_id}`;
-};
-
 export type People = Readonly<Record<string, SlackPerson>>;
+
+const actorOf = (
+  channel: ChannelRecord,
+  people: People,
+  user: string | undefined,
+  bot: string | undefined
+) => {
+  if (user !== undefined && people[user]?.bot !== true) {
+    return `slack:user:${channel.teamId}:${user}`;
+  }
+  const id = bot ?? user;
+  return id === undefined ? undefined : `slack:bot:${channel.teamId}:${id}`;
+};
 
 const personFields = (people: People, user: string | undefined) => {
   const person = user === undefined ? undefined : people[user];
@@ -90,6 +94,7 @@ const base = (
   channel: ChannelRecord,
   message: MessageCore,
   occurredTs: string,
+  author: { readonly people: People; readonly user: string | undefined },
   extra: Record<string, unknown>
 ) => {
   const data = dataOf(channel, message, extra);
@@ -100,7 +105,7 @@ const base = (
     event: {
       subject: messageSubject(channel.id, message.ts),
       occurredAt: isoOf(occurredTs),
-      actor: actorOf(channel, message),
+      actor: actorOf(channel, author.people, author.user, message.bot_id),
       url: permalink(channel, message.ts),
       text: message.text === "" ? undefined : message.text,
       data,
@@ -121,6 +126,7 @@ export const postOf = (
     channel,
     message,
     message.ts,
+    { people, user: message.user },
     personFields(people, message.user)
   );
   return {
@@ -155,12 +161,19 @@ export const editOf = (
   ) {
     return;
   }
-  const mapped = base(channel, message, editedTs, {
+  const editor = message.edited?.user ?? message.user;
+  const mapped = base(
+    channel,
+    message,
     editedTs,
-    editor: message.edited?.user,
-    previousTs: previous?.edited?.ts,
-    ...personFields(people, message.edited?.user ?? message.user),
-  });
+    { people, user: editor },
+    {
+      editedTs,
+      editor: message.edited?.user,
+      previousTs: previous?.edited?.ts,
+      ...personFields(people, editor),
+    }
+  );
   return {
     ...mapped,
     slot: `edit:${message.ts}:${editedTs}`,
@@ -169,10 +182,6 @@ export const editOf = (
       ...mapped.event,
       type: "slack.message.edited",
       title: `Edited message in ${where(channel)}`,
-      actor:
-        message.edited?.user === undefined
-          ? mapped.event.actor
-          : `slack:user:${channel.teamId}:${message.edited.user}`,
     },
   };
 };

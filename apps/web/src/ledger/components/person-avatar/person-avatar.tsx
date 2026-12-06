@@ -4,7 +4,7 @@ import {
 } from "@avazal/ui/lib/styles/avatar-styles";
 import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
-import type { PersonRef } from "@/ledger/api/contract/person";
+import type { ActorPerson } from "@/ledger/api/contract/person";
 
 const SIZE = {
   15: "size-3.75 rounded-[5px] text-[8px]/2.5",
@@ -22,7 +22,7 @@ export function PersonAvatar({
   size = 20,
   className,
 }: {
-  readonly person: Omit<PersonRef, "id"> & { readonly id: string };
+  readonly person: ActorPerson;
   readonly size?: keyof typeof SIZE;
   readonly className?: string;
 }) {
