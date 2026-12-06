@@ -12,6 +12,8 @@ const LEDGER_JEV = {
   timeout: Duration.seconds(30),
 };
 
+export const LedgerJevConfig = Config.option(jevConfig(LEDGER_JEV));
+
 const questionsOf = (questions: readonly JudgeQuestion[]) =>
   Object.fromEntries(
     questions.map(({ name, instructions, criteria }) => [
@@ -47,7 +49,7 @@ export const makeLinkJudge = (jev: JevShape, model: string) =>
 export const LinkJudgeLive = Layer.effect(
   LinkJudge,
   Effect.gen(function* () {
-    const config = yield* Config.option(jevConfig(LEDGER_JEV));
+    const config = yield* LedgerJevConfig;
     if (Option.isNone(config)) {
       yield* Effect.logInfo("ledger judge off");
       return Option.none();
