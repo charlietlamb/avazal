@@ -3,7 +3,8 @@ import { HttpClient, HttpClientResponse } from "@effect/platform";
 import { ConfigProvider, Effect, Either, Layer } from "effect";
 import { Jev, jevCostUsd } from "../src/jev";
 import { DEFAULT_JEV_MODEL, JevLive } from "../src/jev-live";
-import { type JevAnswers, makeJevMemory } from "../src/jev-memory";
+import { makeJevMemory } from "../src/jev-memory";
+import type { JevAnswers } from "../src/jev-reply";
 import { Probability } from "../src/probability";
 import { Question } from "../src/question";
 

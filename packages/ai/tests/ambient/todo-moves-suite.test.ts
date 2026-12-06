@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { shortlist } from "@avazal/ambient/domain/triggers/item-match";
-import { type JevAnswers, makeJevMemory } from "@avazal/jev/jev-memory";
+import { makeJevMemory } from "@avazal/jev/jev-memory";
+import type { JevAnswers } from "@avazal/jev/jev-reply";
 import { titleShare } from "@avazal/schema/refs/title-match";
 import { Effect } from "effect";
 import { everyBarPasses } from "../../evals/suite";

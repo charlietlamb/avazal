@@ -8,6 +8,7 @@
     "./jev-live": "./src/jev-live.ts",
     "./jev-memory": "./src/jev-memory.ts",
     "./jev-meter": "./src/jev-meter.ts",
+    "./jev-reply": "./src/jev-reply.ts",
     "./probability": "./src/probability.ts",
     "./question": "./src/question.ts"
   },
