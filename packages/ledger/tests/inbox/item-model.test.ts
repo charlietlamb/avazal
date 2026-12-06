@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { Array as Arr, DateTime, Option } from "effect";
 import { exitOf } from "../../src/inbox/exit";
-import { finishOf } from "../../src/inbox/finish";
+import { finishOf, isReopen } from "../../src/inbox/finish";
 import { itemOf } from "../../src/inbox/item-of";
 import { inboxOrder, priorityOf } from "../../src/inbox/priority";
 import type { ShownAs, Stage } from "../../src/schema/inbox";
@@ -27,6 +27,20 @@ describe("finishOf words Tell by the finish", () => {
     "deploy_failed",
   ] as const)("%s is no finish", (board: BoardState) => {
     expect(finishOf(board, finish, false)).toBeUndefined();
+  });
+});
+
+describe("isReopen reads a move from a finish back to open work", () => {
+  test.each([
+    [undefined, "in_progress", false],
+    ["todo", "in_progress", false],
+    ["shipped", "in_progress", true],
+    ["closed", "todo", true],
+    ["canceled", "in_review", true],
+    ["shipped", "canceled", false],
+    ["shipped", "shipped", false],
+  ] as const)("%s to %s reopens %p", (before, board, reopened) => {
+    expect(isReopen(before, board)).toBe(reopened);
   });
 });
 

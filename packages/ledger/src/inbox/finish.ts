@@ -22,6 +22,11 @@ export const finishOf = (
   return news && { event, news };
 };
 
+export const isReopen = (before: BoardState | undefined, board: BoardState) =>
+  before !== undefined &&
+  NEWS[before] !== undefined &&
+  NEWS[board] === undefined;
+
 export interface Telling {
   readonly finish?: Finish;
   readonly reopened?: LedgerEvent;
