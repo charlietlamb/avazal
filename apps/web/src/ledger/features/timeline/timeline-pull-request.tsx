@@ -7,7 +7,7 @@ import { STATE_LABEL } from "@/ledger/features/chains/chain-states";
 const countOf = (value: unknown) =>
   typeof value === "number" ? value : undefined;
 
-function PullRequestCard({
+export function TimelinePullRequest({
   event,
   state,
 }: {
@@ -39,28 +39,4 @@ function PullRequestCard({
       </div>
     </div>
   );
-}
-
-function MessageQuote({ text }: { readonly text: string }) {
-  return (
-    <p className="mt-2 line-clamp-3 max-w-140 whitespace-pre-line py-0.5 pl-3 text-ink-body text-sm/5.25 shadow-[inset_2px_0_0_var(--color-line-strong)]">
-      {text}
-    </p>
-  );
-}
-
-export function ChainEventDetail({
-  event,
-  state,
-}: {
-  readonly event: EventView;
-  readonly state: ChainState;
-}) {
-  if (event.type === "github.pull_request.opened") {
-    return <PullRequestCard event={event} state={state} />;
-  }
-  if (event.type === "slack.message.posted" && event.text) {
-    return <MessageQuote text={event.text} />;
-  }
-  return null;
 }

@@ -4,7 +4,7 @@ import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { ChainStateIcon } from "@/ledger/features/chains/chain-state-icon";
 import { STATE_LABEL } from "@/ledger/features/chains/chain-states";
 import { chainStatusPhrase } from "@/ledger/features/chains/chain-status-phrase";
-import { listStamp } from "@/ledger/features/chains/chain-time";
+import { listStamp } from "@/ledger/features/timeline/timeline-time";
 
 const sourceOf = (type: string | undefined) =>
   SOURCE_KINDS.find(

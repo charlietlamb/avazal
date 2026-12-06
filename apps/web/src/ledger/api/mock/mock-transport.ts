@@ -1,6 +1,8 @@
 import type { PendingOperations } from "@/ledger/api/contract/pending-operations";
 import type { DashboardOperations } from "@/ledger/api/contract/server-operations";
 import type { Contract, Transport } from "@/ledger/api/contract/transport";
+import { LedgerError } from "@/ledger/api/ledger-error";
+import { readFixture } from "@/ledger/api/mock/fixture";
 import type { HandlersOf } from "@/ledger/api/mock/handler";
 import { authHandlers } from "@/ledger/api/mock/handlers/auth-handlers";
 import { eventHandlers } from "@/ledger/api/mock/handlers/event-handlers";
@@ -16,8 +18,13 @@ const serve =
   <Operations extends Contract<Operations>>(
     handlers: HandlersOf<Operations>
   ): Transport<Operations> =>
-  async (name, input) =>
-    structuredClone(handlers[name](store, input));
+  (name, input) =>
+    Promise.resolve().then(() => {
+      if (readFixture().fail?.includes(String(name))) {
+        throw new LedgerError(String(name), "The mock was told to fail.");
+      }
+      return structuredClone(handlers[name](store, input));
+    });
 
 export const mockServerTransport = serve<DashboardOperations>(serverHandlers);
 

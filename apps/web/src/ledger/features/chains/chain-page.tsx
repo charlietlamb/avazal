@@ -6,8 +6,8 @@ import { PanelCrumbHeader } from "@/ledger/components/panel/panel-crumb-header";
 import { AutoJoins } from "@/ledger/features/chains/auto-joins";
 import { ChainHeading } from "@/ledger/features/chains/chain-heading";
 import { ChainSidebar } from "@/ledger/features/chains/chain-sidebar";
-import { ChainTimeline } from "@/ledger/features/chains/chain-timeline";
 import { SuggestedLinks } from "@/ledger/features/suggestions/suggested-links";
+import { Timeline } from "@/ledger/features/timeline/timeline";
 import { chainOptions } from "@/ledger/queries/chain-queries";
 import { chainSuggestionsOptions } from "@/ledger/queries/suggestion-queries";
 
@@ -21,7 +21,7 @@ export function ChainPage({ chainId }: { readonly chainId: string }) {
       <Panel.Split>
         <Panel.Main>
           <ChainHeading chain={chain} />
-          <ChainTimeline chain={chain} />
+          <Timeline events={chain.items} state={chain.state} />
           {showsSampleData ? null : (
             <div className="flex flex-col gap-5 pt-5 pb-9 sm:ml-28 sm:max-w-140">
               <AutoJoins chain={chain} />

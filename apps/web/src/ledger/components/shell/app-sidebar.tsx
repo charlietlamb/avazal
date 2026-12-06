@@ -13,6 +13,7 @@ import { DashboardSidebar } from "@/ledger/components/shell/dashboard-sidebar";
 import { NavLink } from "@/ledger/components/shell/nav-link";
 import { SidebarUser } from "@/ledger/components/shell/sidebar-user";
 import { SidebarWorkspace } from "@/ledger/components/shell/sidebar-workspace";
+import { InboxNavCount } from "@/ledger/features/inbox/inbox-nav-count";
 
 const EXACT = { exact: true, includeSearch: false } as const;
 const EXACT_SEARCH = { includeSearch: true, explicitUndefined: true } as const;
@@ -30,6 +31,7 @@ export function AppSidebar({ account }: { readonly account: AccountPort }) {
             glyph={board.glyph}
             key={board.to}
             to={board.to}
+            trailing={board.to === "/inbox" ? <InboxNavCount /> : null}
           >
             {board.label}
           </NavLink>

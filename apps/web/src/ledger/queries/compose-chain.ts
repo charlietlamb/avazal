@@ -27,7 +27,7 @@ export const membersById = (members: Members): ReadonlyMap<string, PersonRef> =>
     ])
   );
 
-const isSourceKind = (kind: string): kind is SourceKind =>
+export const isSourceKind = (kind: string): kind is SourceKind =>
   (SOURCE_KINDS as readonly string[]).includes(kind);
 
 const basisOf = (tier: WorkLink["tier"]): RefBasis =>
@@ -53,6 +53,7 @@ export const composeChainSummary = (
     sources: work.kinds.filter(isSourceKind),
     people: [...new Set(work.people)].flatMap((id) => people.get(id) ?? []),
     lastEventAt: work.item.lastAt,
+    ...(work.item.anchor ? { anchor: work.item.anchor } : {}),
     ...(work.status ? { status: work.status } : {}),
   };
 };

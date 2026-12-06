@@ -1,7 +1,9 @@
 import type { EventView } from "@/ledger/api/contract/event";
 import type { Identities } from "@/ledger/api/contract/person";
+import type { ServerInput } from "@/ledger/api/contract/server-operations";
 import type { Delivery } from "@/ledger/api/contract/source";
 import { readFixture } from "@/ledger/api/mock/fixture";
+import { seedAsks } from "@/ledger/api/mock/seed/asks";
 import {
   seedAuthUser,
   seedPasskeys,
@@ -68,6 +70,8 @@ const seedStore = () => ({
   deliveries: [] as Delivery[],
   catalog: SOURCE_CATALOG,
   chains: seedChains(),
+  asks: seedAsks(),
+  marks: new Map<string, ServerInput<"inbox.mark">>(),
   triggers: seedTriggers(),
   triggerEvents: TRIGGER_EVENTS,
   runs: seedRuns(),
