@@ -1,8 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import {
-  editOf,
-  postOf,
-} from "../../src/sources/slack/mapping/message-mapping";
+import { editOf } from "../../src/sources/slack/mapping/edit-mapping";
+import { postOf } from "../../src/sources/slack/mapping/message-mapping";
 
 const channel = { id: "C1", name: "support", topic: "", teamId: "T1" };
 const people = {

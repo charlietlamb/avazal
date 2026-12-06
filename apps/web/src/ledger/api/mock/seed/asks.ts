@@ -49,9 +49,8 @@ const NEEDS_YOU: readonly AskItem[] = [
           type: "github.pull_request.review_requested",
           actor: "github:user:danokafor",
           person: dan,
-          subject: "github:pr/avazal/avazal/1192",
+          subject: "github:avazal/avazal/pull/1192",
           title: "Rate-limit Slack backfill per org",
-          data: { repo: "avazal/avazal", number: 1192 },
         },
         1
       ),

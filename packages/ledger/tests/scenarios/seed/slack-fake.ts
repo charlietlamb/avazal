@@ -19,6 +19,7 @@ export const castInSlack = (controlUrl: string) =>
       control(controlUrl, "/user", {
         id: cast[who].slack,
         name: who,
+        displayName: "",
         realName: cast[who].name,
       })
     );

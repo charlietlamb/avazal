@@ -1,7 +1,14 @@
 import type { MessageCore } from "../events/slack-events";
-import type { ChannelRecord, SlackPerson } from "../events/stored-slack";
+import type { ChannelRecord } from "../events/stored-slack";
+import { actorOf, type People, personFields } from "./message-people";
 import { compact, provenanceOf } from "./provenance";
-import { attachmentsOf, filesOf, linksOf, mentionsOf } from "./text-signals";
+import {
+  attachmentsOf,
+  filesOf,
+  labelled,
+  linksOf,
+  mentionsOf,
+} from "./text-signals";
 
 export const messageSubject = (channel: string, ts: string) =>
   `slack:${channel}:${ts}`;
@@ -17,31 +24,6 @@ const isAgentMessage = (message: MessageCore) =>
   message.bot_id !== undefined ||
   message.app_id !== undefined ||
   message.subtype === "bot_message";
-
-export type People = Readonly<Record<string, SlackPerson>>;
-
-const actorOf = (
-  channel: ChannelRecord,
-  people: People,
-  user: string | undefined,
-  bot: string | undefined
-) => {
-  if (user !== undefined && people[user]?.bot !== true) {
-    return `slack:user:${channel.teamId}:${user}`;
-  }
-  const id = bot ?? user;
-  return id === undefined ? undefined : `slack:bot:${channel.teamId}:${id}`;
-};
-
-const personFields = (people: People, user: string | undefined) => {
-  const person = user === undefined ? undefined : people[user];
-  return { actorName: person?.name, actorImage: person?.image };
-};
-
-export const authorsOf = (message: MessageCore | undefined) =>
-  [message?.user, message?.edited?.user].filter(
-    (user): user is string => user !== undefined
-  );
 
 const authoredFields = (message: MessageCore) => {
   const text = message.text ?? "";
@@ -90,7 +72,7 @@ const dataOf = (
   };
 };
 
-const base = (
+export const base = (
   channel: ChannelRecord,
   message: MessageCore,
   occurredTs: string,
@@ -107,14 +89,14 @@ const base = (
       occurredAt: isoOf(occurredTs),
       actor: actorOf(channel, author.people, author.user, message.bot_id),
       url: permalink(channel, message.ts),
-      text: message.text === "" ? undefined : message.text,
+      text: message.text ? labelled(message.text, author.people) : undefined,
       data,
       refs: parent === undefined ? [] : [{ to: parent, rel: "replies_to" }],
     },
   };
 };
 
-const where = (channel: ChannelRecord) =>
+export const where = (channel: ChannelRecord) =>
   channel.name === "" ? channel.id : `#${channel.name}`;
 
 export const postOf = (
@@ -137,51 +119,6 @@ export const postOf = (
       ...mapped.event,
       type: "slack.message.posted",
       title: `Message in ${where(channel)}`,
-    },
-  };
-};
-
-const fingerprint = (message: MessageCore | undefined) =>
-  JSON.stringify([
-    message?.text ?? "",
-    message?.blocks ?? null,
-    (message?.files ?? []).map((file) => file.id ?? file.name),
-  ]);
-
-export const editOf = (
-  channel: ChannelRecord,
-  message: MessageCore,
-  previous: MessageCore | undefined,
-  people: People = {}
-) => {
-  const editedTs = message.edited?.ts;
-  if (
-    editedTs === undefined ||
-    fingerprint(message) === fingerprint(previous)
-  ) {
-    return;
-  }
-  const editor = message.edited?.user ?? message.user;
-  const mapped = base(
-    channel,
-    message,
-    editedTs,
-    { people, user: editor },
-    {
-      editedTs,
-      editor: message.edited?.user,
-      previousTs: previous?.edited?.ts,
-      ...personFields(people, editor),
-    }
-  );
-  return {
-    ...mapped,
-    slot: `edit:${message.ts}:${editedTs}`,
-    eventKey: `${messageKey(channel.id, message.ts)}:edit:${editedTs}`,
-    event: {
-      ...mapped.event,
-      type: "slack.message.edited",
-      title: `Edited message in ${where(channel)}`,
     },
   };
 };
