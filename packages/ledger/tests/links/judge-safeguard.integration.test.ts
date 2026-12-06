@@ -90,24 +90,13 @@ const thread = (org: string) =>
     yield* Effect.flatMap(LinkJobs, (jobs) => jobs.runOnce);
   }).pipe(Effect.orDie);
 
-interface Job {
-  readonly reason: string | null;
-  readonly state: string;
-}
-
-interface Usage {
-  readonly quantity: number;
-  readonly reserved: number;
-  readonly spent: number;
-}
-
 const jobsOf = (org: string) =>
-  rows<Job>(
+  rows<{ reason: string | null; state: string }>(
     sql`select state, reason from ledger.link_jobs where org_id = ${org} and state <> 'pending'`
   );
 
 const usageOf = (org: string) =>
-  rows<Usage>(
+  rows<{ quantity: number; reserved: number; spent: number }>(
     sql`select quantity::int, reserved_usd::float8 as reserved, spent_usd::float8 as spent from ledger.usage where org_id = ${org} and meter = 'links'`
   ).pipe(Effect.map((found) => Option.fromNullable(found[0])));
 
@@ -119,7 +108,7 @@ it.live(layer)("judge spend safeguard", (test) => {
         const org = "org_safeguard_over";
         jev.reset();
         yield* execute(
-          sql`insert into ledger.usage (org_id, day, meter, safeguard_usd) values (${org}, current_date, 'links', 0)`
+          sql`insert into ledger.usage (org_id, day, meter, safeguard_usd) values (${org}, (now() at time zone 'utc')::date, 'links', 0)`
         );
         yield* thread(org);
         expect(jev.calls()).toEqual([]);
