@@ -11,6 +11,7 @@ import { LinkMarkerLive } from "../../src/links/jobs/store/link-marker-live";
 import { LinkModelLive } from "../../src/links/model/link-model-live";
 import { EventStoreLive } from "../../src/store/event-store-live";
 import { live, note } from "../support/notes";
+import { NoJudge } from "../support/test-judge";
 import {
   append,
   execute,
@@ -31,7 +32,9 @@ const linkerLayer = withStore(
         LinkJobsLive.pipe(
           Layer.provide(
             Layer.mergeAll(
-              ExtractLinksLive.pipe(Layer.provide(LinkModelLive)),
+              ExtractLinksLive.pipe(
+                Layer.provide(Layer.mergeAll(LinkModelLive, NoJudge))
+              ),
               LinkModelLive,
               IntakeLimitsLive
             )
