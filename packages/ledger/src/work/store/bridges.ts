@@ -37,6 +37,10 @@ export const SHARED: EdgeScope = {
   classes: ["shared"],
   tiers: JOINING,
 };
+const AUTO_CLUSTER: EdgeScope = {
+  classes: ["cluster"],
+  tiers: ["auto"],
+};
 export const AUTO: EdgeScope = {
   classes: ["cluster", "shared"],
   tiers: ["auto"],
@@ -69,3 +73,27 @@ export const edgesAround = (
     where x."from" <> x."to" and (x."from" = any(${textArray(subjects)}) or x."to" = any(${textArray(subjects)}))
     order by x.key`
   );
+
+export const withoutSpreadAuto = async (
+  tx: LedgerTx,
+  orgId: string,
+  asOfSeq: number,
+  edges: readonly LinkEdge[]
+) => {
+  const sources = [
+    ...new Set(
+      edges.filter((edge) => edge.tier === "auto").map((edge) => edge.from)
+    ),
+  ];
+  if (sources.length === 0) {
+    return [...edges];
+  }
+  const around = await edgesAround(tx, orgId, asOfSeq, AUTO_CLUSTER, sources);
+  const targets = new Map<string, Set<string>>();
+  for (const edge of around) {
+    targets.set(edge.from, (targets.get(edge.from) ?? new Set()).add(edge.to));
+  }
+  return edges.filter(
+    (edge) => edge.tier !== "auto" || (targets.get(edge.from)?.size ?? 0) <= 1
+  );
+};
