@@ -40,7 +40,8 @@ const parsed = (text: string) => {
 };
 
 const isJson = (type: string | undefined) =>
-  type === undefined || type.toLowerCase().includes("application/json");
+  type === undefined ||
+  type.split(";")[0]?.trim().toLowerCase() === "application/json";
 
 export const checkBody = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;

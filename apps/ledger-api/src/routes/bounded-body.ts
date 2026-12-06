@@ -1,4 +1,4 @@
-import { HttpServerRequest } from "@effect/platform";
+import { Headers, HttpServerRequest } from "@effect/platform";
 import { Chunk, Effect, Option, Stream } from "effect";
 
 export const MAX_BODY_BYTES = 1024 * 1024;
@@ -36,7 +36,10 @@ export const withText = (
   HttpServerRequest.fromWeb(
     new Request(sourceUrl(request), {
       method: request.method,
-      headers: request.headers,
+      headers: Headers.remove(request.headers, [
+        "content-length",
+        "transfer-encoding",
+      ]),
       body: text,
     })
   ).modify({ url: request.url });

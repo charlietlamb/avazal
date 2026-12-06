@@ -130,6 +130,13 @@ it.live(Harness, 120_000)("ledger api contract", (it) => {
           "text/plain",
           { headers: { "content-type": "text/plain" }, body: "{}" },
         ],
+        [
+          "json in a parameter",
+          {
+            headers: { "content-type": "text/plain; x=application/json" },
+            body: "{}",
+          },
+        ],
         ["chunked 1 MB+", { headers: json, body: oversized(), duplex: "half" }],
       ] as const;
       for (const [label, init] of bodies) {
