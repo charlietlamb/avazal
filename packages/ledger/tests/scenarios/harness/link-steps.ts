@@ -14,17 +14,16 @@ export interface Decision {
 export const decide = (org: Org, { by, ...decision }: Decision) =>
   org.transport.decide({ ...decision, decidedBy: cast[by].person });
 
-export const unlink = (org: Org, root: string, chain: string, by: Who) =>
+export const unlink = (org: Org, root: string, by: Who) =>
   Effect.gen(function* () {
-    const to = `linear:${chain}`;
     const links = yield* org.transport.links(askOf(org, by, root));
     const shown = links.filter(
-      (link) => link.to === to && link.tier !== "rejected"
+      (link) => link.rel !== "replies_to" && link.tier !== "rejected"
     );
     if (shown.length === 0) {
-      return yield* Effect.dieMessage(`${root} has no link to ${to}`);
+      return yield* Effect.dieMessage(`${root} has no chain link`);
     }
-    yield* Effect.forEach(shown, (link) =>
-      decide(org, { from: link.from, to, rel: link.rel, tier: "rejected", by })
+    yield* Effect.forEach(shown, ({ from, to, rel }) =>
+      decide(org, { from, to, rel, tier: "rejected", by })
     );
   });

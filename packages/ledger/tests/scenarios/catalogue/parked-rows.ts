@@ -44,7 +44,7 @@ export const parkedRows: readonly Scenario[] = [
   scenario({
     name: "row 9: a parked request whose thread was unlinked, No longer linked",
     story: globexPark,
-    after: (org, { ask }) => unlink(org, ask, GLOBEX_CHAIN, "charlie"),
+    after: (org, { ask }) => unlink(org, ask, "charlie"),
     sees: ({ ask }) => ({
       charlie: {
         needsYou: [

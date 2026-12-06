@@ -1,28 +1,47 @@
+import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
+import { Effect, Exit } from "effect";
+import { blockedBy } from "../catalogue/blocked";
 import { catalogue } from "../catalogue/catalogue";
-import { judgeOffLayer, scenarioLayer } from "../harness/scenario-layer";
+import type { Scenario } from "../catalogue/scenario";
+import {
+  judgeOffLayer,
+  type ScenarioServices,
+  scenarioLayer,
+} from "../harness/scenario-layer";
 import { seen } from "../harness/seen";
 
 const TIMEOUT_MS = 60_000;
 
-it.live(
-  scenarioLayer,
-  TIMEOUT_MS
-)("what each person sees", (test) => {
-  for (const [index, scenario] of catalogue.entries()) {
-    if (scenario.judge !== "off") {
-      test.effect(scenario.name, () => seen(scenario, `v${index}`));
-    }
-  }
-});
+const stillBlocked = (scenario: Scenario, name: string) =>
+  Effect.map(Effect.exit(seen(scenario, name)), (exit) =>
+    expect(Exit.isFailure(exit)).toBe(true)
+  );
 
-it.live(
-  judgeOffLayer,
-  TIMEOUT_MS
-)("with the judge off", (test) => {
-  for (const [index, scenario] of catalogue.entries()) {
-    if (scenario.judge === "off") {
-      test.effect(scenario.name, () => seen(scenario, `off${index}`));
+const register =
+  (judged: boolean) =>
+  (test: {
+    readonly effect: (
+      name: string,
+      body: () => Effect.Effect<unknown, unknown, ScenarioServices>
+    ) => void;
+  }) => {
+    for (const [index, scenario] of catalogue.entries()) {
+      if ((scenario.judge === "off") === judged) {
+        continue;
+      }
+      const name = `${judged ? "v" : "off"}${index}`;
+      const bug = blockedBy[scenario.name];
+      if (bug === undefined) {
+        test.effect(scenario.name, () => seen(scenario, name));
+      } else {
+        test.effect(`${scenario.name} (blocked: ${bug})`, () =>
+          stillBlocked(scenario, name)
+        );
+      }
     }
-  }
-});
+  };
+
+it.live(scenarioLayer, TIMEOUT_MS)("what each person sees", register(true));
+
+it.live(judgeOffLayer, TIMEOUT_MS)("with the judge off", register(false));

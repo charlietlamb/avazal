@@ -80,7 +80,7 @@ export const board = scenario({
         acme: acme.subject,
       };
     }),
-  after: (org, { eu }) => unlink(org, eu, "ENG-409", "charlie"),
+  after: (org, { eu }) => unlink(org, eu, "charlie"),
   sees: (roots) => ({
     charlie: {
       needsYou: [
