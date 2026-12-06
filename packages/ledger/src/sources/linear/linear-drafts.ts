@@ -9,14 +9,17 @@ type Fields = Readonly<Record<string, unknown>>;
 
 export const issueSubject = (identifier: string) => `linear:${identifier}`;
 
-export const actorKey = (actor: typeof Actor.Type | null | undefined) => {
-  if (!actor) {
-    return {};
-  }
-  return {
-    actor: `linear:${actor.type === "user" ? "user" : "app"}:${actor.id}`,
-  };
-};
+type LinearActor = typeof Actor.Type | null | undefined;
+
+const actorKey = (actor: LinearActor) =>
+  actor
+    ? `linear:${actor.type === "user" ? "user" : "app"}:${actor.id}`
+    : undefined;
+
+const actorFields = (actor: LinearActor) => ({
+  "data.actorName": actor?.name,
+  "data.actorImage": actor?.avatarUrl,
+});
 
 export const clip = (max: number) => (value: string | null | undefined) =>
   value ? value.slice(0, max) : undefined;
@@ -33,12 +36,13 @@ export const drafted = (
     readonly subject: string;
     readonly title: string;
     readonly occurredAt: string;
-    readonly actor?: string;
+    readonly actor: LinearActor;
     readonly url?: string | null;
   },
   fields: { readonly owner: Fields; readonly human: Fields }
 ): Draft => {
-  const owner = present(fields.owner);
+  const actor = actorKey(event.actor);
+  const owner = present({ ...fields.owner, ...actorFields(event.actor) });
   const human = present(fields.human);
   const strip = (entries: typeof owner) =>
     entries.map(([path, value]) => [path.slice(DATA.length), value] as const);
@@ -52,7 +56,7 @@ export const drafted = (
       subject: event.subject,
       title: event.title,
       occurredAt: event.occurredAt,
-      ...(event.actor ? { actor: event.actor } : {}),
+      ...(actor ? { actor } : {}),
       ...(event.url ? { url: event.url } : {}),
       ...(typeof text === "string" ? { text } : {}),
       data: {

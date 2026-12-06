@@ -18,7 +18,12 @@ const issue = {
   team: { key: "ENG" },
   labels: [{ name: "bug" }],
 };
-const actor = { id: "u1", type: "user", name: "Ada" };
+const actor = {
+  id: "u1",
+  type: "user",
+  name: "Ada",
+  avatarUrl: "https://linear.app/ada.png",
+};
 const url = "https://linear.app/acme/issue/ENG-12/fix-checkout";
 
 const map = (event: string, body: unknown) =>
@@ -63,6 +68,8 @@ describe("linear adapter", () => {
         stateType: "started",
         assignee: "Grace",
         labels: ["bug"],
+        actorName: "Ada",
+        actorImage: "https://linear.app/ada.png",
       },
     });
   });

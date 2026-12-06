@@ -1,6 +1,6 @@
 import { Effect, Schema } from "effect";
 import type { Draft } from "../github/drafted";
-import { actorKey, clip, drafted, issueSubject } from "./linear-drafts";
+import { clip, drafted, issueSubject } from "./linear-drafts";
 import {
   Comment,
   Cycle,
@@ -64,7 +64,7 @@ const issue: Mapper = (body) =>
           title: clip(300)(data.title) ?? data.identifier,
           occurredAt: kind === "created" ? data.createdAt : data.updatedAt,
           url: payload.url,
-          ...actorKey(payload.actor),
+          actor: payload.actor,
         },
         issueFields(data)
       ),
@@ -86,7 +86,7 @@ const comment: Mapper = (body) =>
           title: clip(300)(data.issue.title) ?? data.issue.identifier,
           occurredAt: data.createdAt,
           url: payload.url,
-          ...actorKey(payload.actor),
+          actor: payload.actor,
         },
         {
           owner: {
@@ -123,7 +123,7 @@ const project: Mapper = (body) =>
           title: clip(300)(data.name) ?? data.id,
           occurredAt: kind === "created" ? data.createdAt : data.updatedAt,
           url: payload.url,
-          ...actorKey(payload.actor),
+          actor: payload.actor,
         },
         {
           owner: {
@@ -170,7 +170,7 @@ const cycle: Mapper = (body) =>
               ? data.completedAt
               : data.createdAt,
           url: payload.url,
-          ...actorKey(payload.actor),
+          actor: payload.actor,
         },
         {
           owner: {

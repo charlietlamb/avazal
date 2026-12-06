@@ -83,3 +83,13 @@ test("an event with no GitHub actor falls back to the source", () => {
   expect(html).not.toContain("<img");
   expect(html).toContain(source.name);
 });
+
+test("an unlinked Linear user shows the name and avatar Linear sent", () => {
+  const html = row({
+    ...pushed("linear:user:u1"),
+    type: "linear.issue.created",
+    data: { actorName: "Ada Park", actorImage: "https://linear.app/ada.png" },
+  });
+  expect(html).toContain('src="https://linear.app/ada.png"');
+  expect(html).toContain(">Ada<");
+});
