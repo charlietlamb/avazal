@@ -20,6 +20,13 @@ export interface ChainRef {
   readonly to: string;
 }
 
+export interface AutoLink {
+  readonly confidence?: number;
+  readonly from: string;
+  readonly rel: string;
+  readonly to: string;
+}
+
 export interface ChainSummary {
   readonly id: string;
   readonly key: string;
@@ -31,6 +38,7 @@ export interface ChainSummary {
 }
 
 export interface Chain extends ChainSummary {
+  readonly autoLinks: readonly AutoLink[];
   readonly items: readonly EventView[];
   readonly refs: readonly ChainRef[];
   readonly truncated: boolean;
