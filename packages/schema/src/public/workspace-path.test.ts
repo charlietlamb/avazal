@@ -60,7 +60,10 @@ describe("legacyWorkspaceHref", () => {
     expect(legacyWorkspaceHref("/inbox", "?tab=needs_reply")).toBe(
       "/w/inbox?tab=needs_reply"
     );
-    expect(desktopWorkspaceHref("https://x.invalid/inbox")).toBe("/w/inbox");
+    expect(desktopWorkspaceHref("https://x.invalid/inbox")).toBe(
+      "https://x.invalid/inbox"
+    );
+    expect(desktopWorkspaceHref("/inbox?thread=t1")).toBe("/w/inbox?thread=t1");
   });
 
   test("never moves auth, API, discovery, shares, dev pages or assets", () => {
