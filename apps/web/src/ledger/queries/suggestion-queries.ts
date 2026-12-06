@@ -92,12 +92,19 @@ export const decideLinkMutation = () =>
     mutationFn: (input: Decide) => ledger("links.decide", input),
   });
 
+const CHAIN_SETTLE_MS = 2000;
+
+const settled = () =>
+  new Promise((resolve) => setTimeout(resolve, CHAIN_SETTLE_MS));
+
 export const rejectLinksMutation = () =>
   mutationOptions({
-    mutationFn: (links: readonly Omit<Decide, "decision">[]) =>
-      Promise.all(
+    mutationFn: async (links: readonly Omit<Decide, "decision">[]) => {
+      await Promise.all(
         links.map(({ from, to, rel }) =>
           ledger("links.decide", { from, to, rel, decision: "reject" })
         )
-      ),
+      );
+      await settled();
+    },
   });
