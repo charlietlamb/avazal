@@ -88,6 +88,23 @@ it.live(workLayer)("work headline", (test) => {
       })
   );
 
+  test.effect("a finished ticket outranks its still open pull request", () =>
+    Effect.gen(function* () {
+      const org = "org_head_ticket_done";
+      yield* stamp(org, ticket(1), { state: "Done" });
+      yield* stamp(org, pr(1), { state: "open" });
+      yield* link(org, pr(1), ticket(1));
+      yield* stamp(org, ticket(2), { state: "Canceled" });
+      yield* stamp(org, pr(2), { state: "open" });
+      yield* link(org, pr(2), ticket(2));
+      yield* derive(org, 0);
+      expect(yield* boards(org)).toEqual({
+        "ENG-1": "shipped",
+        "ENG-2": "canceled",
+      });
+    })
+  );
+
   test.effect("a failed deploy outranks a merged pull request", () =>
     Effect.gen(function* () {
       const org = "org_head_deploy";

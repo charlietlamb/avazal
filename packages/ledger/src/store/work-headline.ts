@@ -53,9 +53,6 @@ const boardOf = (row: HeadlineRow, state: string | undefined): BoardState => {
   ) {
     return "deploy_failed";
   }
-  if (row.open_change) {
-    return "in_review";
-  }
   const stated = normalized(state);
   if (FINISHED.has(stated)) {
     return "shipped";
@@ -65,6 +62,9 @@ const boardOf = (row: HeadlineRow, state: string | undefined): BoardState => {
   }
   if (CANCELED.has(stated)) {
     return "canceled";
+  }
+  if (row.open_change) {
+    return "in_review";
   }
   return IN_PROGRESS.has(stated) ? "in_progress" : "todo";
 };
