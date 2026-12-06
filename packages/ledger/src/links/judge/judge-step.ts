@@ -105,7 +105,11 @@ export const makeJudgeStep = Effect.gen(function* () {
               decision.answers[name] ?? 0,
             ])
           );
-          const links = judgedLinks(source, answers);
+          const links = judgedLinks(source, answers, {
+            cited,
+            several: (doc) =>
+              decision.answers[prompt.several.get(doc) ?? ""] ?? 0,
+          });
           yield* Effect.logInfo("ledger judged", {
             candidates: ranked.length,
             linked: links.length,

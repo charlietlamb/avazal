@@ -29,26 +29,46 @@ export const judgeable = (a: WorkDoc, b: WorkDoc) => pairOf(a, b) !== undefined;
 const SHOW = 0.5;
 const MAX_LINKS = 3;
 
+const spread = (targets: readonly WorkDoc[]) =>
+  new Set(targets.map((doc) => doc.kind)).size < targets.length;
+
+const methodOf = (rel: string, cited: boolean) =>
+  rel === "implements" && cited ? "judge-cued" : `judge-${rel}`;
+
+export interface JudgedContext {
+  readonly cited?: ReadonlySet<string>;
+  readonly several?: (doc: WorkDoc) => number;
+}
+
 export const judgedLinks = (
   source: WorkDoc,
-  answers: ReadonlyMap<WorkDoc, number>
-): JudgedLink[] =>
-  [...answers]
+  answers: ReadonlyMap<WorkDoc, number>,
+  { cited = new Set(), several = () => 0 }: JudgedContext = {}
+): JudgedLink[] => {
+  const chosen = [...answers]
     .filter(([, p]) => p >= SHOW)
     .sort(([, a], [, b]) => b - a)
-    .slice(0, MAX_LINKS)
-    .flatMap(([target, p]) => {
-      const pair = pairOf(source, target);
-      return pair
-        ? [
-            {
-              from: pair.from.firstEvent,
-              to: pair.to.subject,
-              rel: pair.rel,
-              method: `judge-${pair.rel}`,
-              confidence: Math.round(p * 100) / 100,
-              evidence: [source.firstEvent, target.firstEvent],
-            },
-          ]
-        : [];
-    });
+    .slice(0, MAX_LINKS);
+  const crowded =
+    source.kind === "thread" &&
+    chosen.length > 1 &&
+    (several(source) >= SHOW || spread(chosen.map(([target]) => target)));
+  return chosen.flatMap(([target, p]) => {
+    const pair = pairOf(source, target);
+    if (pair === undefined) {
+      return [];
+    }
+    const shared = crowded || several(pair.from) >= SHOW;
+    const rel = shared && pair.rel === "discusses" ? "touches" : pair.rel;
+    return [
+      {
+        from: pair.from.firstEvent,
+        to: pair.to.subject,
+        rel,
+        method: methodOf(rel, cited.has(target.subject)),
+        confidence: Math.round(p * 100) / 100,
+        evidence: [source.firstEvent, target.firstEvent],
+      },
+    ];
+  });
+};
