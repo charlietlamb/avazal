@@ -1,18 +1,29 @@
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect, Layer } from "effect";
+import { LinkStore } from "../../links/store/link-store";
 import { ScopeRequired } from "../../schema/api-errors";
 import { KeyStore } from "../../store/keys/key-store";
 import { UsageStore } from "../../store/usage/usage-store";
 import { Caller } from "../caller";
 import { Directory } from "../directory";
 import { LedgerApi } from "../ledger-api";
+import { withLinkedImages } from "../services/linked-images";
+import { asViewer } from "../services/viewer-of";
 
 const MembersLive = HttpApiBuilder.group(LedgerApi, "members", (handlers) =>
-  Effect.map(Directory, (directory) =>
-    handlers.handle("list", () =>
-      Effect.flatMap(Caller, ({ orgId }) => directory.members(orgId))
-    )
-  )
+  Effect.gen(function* () {
+    const directory = yield* Directory;
+    const store = yield* LinkStore;
+    return handlers.handle("list", () =>
+      Effect.flatMap(Caller, ({ orgId }) =>
+        Effect.zipWith(
+          directory.members(orgId),
+          asViewer(store.identities({})),
+          withLinkedImages
+        )
+      )
+    );
+  })
 );
 
 const SettingsLive = HttpApiBuilder.group(LedgerApi, "settings", (handlers) =>

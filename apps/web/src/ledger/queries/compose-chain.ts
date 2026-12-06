@@ -15,7 +15,7 @@ type WorkSummary = ServerOutput<"work.list">["items"][number];
 type Work = ServerOutput<"work.get">;
 type WorkLink = Work["links"][number];
 
-const peopleById = (members: Members): ReadonlyMap<string, PersonRef> =>
+export const membersById = (members: Members): ReadonlyMap<string, PersonRef> =>
   new Map(
     members.items.map((member) => [
       member.personId,
@@ -44,7 +44,7 @@ export const composeChainSummary = (
   work: WorkSummary,
   members: Members
 ): ChainSummary => {
-  const people = peopleById(members);
+  const people = membersById(members);
   return {
     id: work.item.id,
     key: work.key,
@@ -57,7 +57,7 @@ export const composeChainSummary = (
 };
 
 export const composeChain = (work: Work, members: Members): Chain => {
-  const people = peopleById(members);
+  const people = membersById(members);
   const items = work.events
     .toSorted((a, b) => a.occurredAt.localeCompare(b.occurredAt))
     .map((event) => toEventView(event, people));
