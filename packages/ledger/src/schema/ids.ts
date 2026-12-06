@@ -18,6 +18,9 @@ export type EventId = typeof EventId.Type;
 export const WorkId = hashed("wrk").pipe(Schema.brand("WorkId"));
 export type WorkId = typeof WorkId.Type;
 
+export const AskId = hashed("ask").pipe(Schema.brand("AskId"));
+export type AskId = typeof AskId.Type;
+
 export const SourceId = named("src").pipe(Schema.brand("SourceId"));
 export type SourceId = typeof SourceId.Type;
 
