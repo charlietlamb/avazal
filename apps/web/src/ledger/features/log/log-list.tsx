@@ -2,6 +2,7 @@ import { LogChainFocusProvider } from "@/ledger/features/log/log-chain-focus";
 import { LogEmpty } from "@/ledger/features/log/log-empty";
 import { LogListEnd } from "@/ledger/features/log/log-list-end";
 import { LogListItem } from "@/ledger/features/log/log-list-item";
+import { LogScroll } from "@/ledger/features/log/log-scroll";
 import { useSourceOf } from "@/ledger/features/log/use-log-events";
 import { useLogList } from "@/ledger/features/log/use-log-list";
 import { useOpenEvent } from "@/ledger/features/log/use-log-search";
@@ -21,11 +22,7 @@ export function LogList({
   }
 
   const list = (
-    <div
-      className="min-h-0 grow basis-0 overflow-y-auto px-6 pt-1 [scrollbar-width:none]"
-      data-testid="log-scroll"
-      ref={scrollRef}
-    >
+    <LogScroll scrollRef={scrollRef}>
       <div
         className="relative w-full"
         style={{ height: virtualizer.getTotalSize() }}
@@ -44,6 +41,7 @@ export function LogList({
               style={{ transform: `translateY(${virtual.start}px)` }}
             >
               <LogListItem
+                chains={chains}
                 first={virtual.index === 0}
                 item={item}
                 onOpen={onOpen}
@@ -55,7 +53,7 @@ export function LogList({
         })}
       </div>
       <LogListEnd onRetry={retry} state={end} />
-    </div>
+    </LogScroll>
   );
 
   return chains ? list : <LogChainFocusProvider>{list}</LogChainFocusProvider>;
