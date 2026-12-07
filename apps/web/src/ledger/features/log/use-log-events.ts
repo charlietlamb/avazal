@@ -1,8 +1,4 @@
-import {
-  useInfiniteQuery,
-  useQuery,
-  useSuspenseInfiniteQuery,
-} from "@tanstack/react-query";
+import { useQuery, useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import type { EventView } from "@/ledger/api/contract/event";
 import type { Source, SourceSummary } from "@/ledger/api/contract/source";
 import { showsSampleData } from "@/ledger/api/ledger";
@@ -12,8 +8,9 @@ import {
   useLogRequest,
   useLogSearch,
 } from "@/ledger/features/log/use-log-search";
-import { logEventsOptions, logTailOptions } from "@/ledger/queries/log-queries";
-import { type LogPages, logEvents } from "@/ledger/queries/merge-log-tail";
+import { useLedgerLive } from "@/ledger/queries/live-queries";
+import { logEventsOptions } from "@/ledger/queries/log-queries";
+import { type LogPages, logEvents } from "@/ledger/queries/merge-log-head";
 import { sourcesOptions } from "@/ledger/queries/source-queries";
 
 export type LogLiveState = "live" | "paused" | "offline";
@@ -21,8 +18,6 @@ export type LogLiveState = "live" | "paused" | "offline";
 const selectItems = (data: LogPages) => groupEvents(logEvents(data));
 
 const selectChainItems = (data: LogPages) => groupByChain(logEvents(data));
-
-const selectAsOfSeq = (data: LogPages) => data.pages[0]?.asOfSeq;
 
 const selectSourceMap = (data: { readonly items: readonly Source[] }) =>
   new Map<string, SourceSummary>(
@@ -48,17 +43,9 @@ export function useSourceOf() {
 }
 
 export function useLogLiveState(): LogLiveState {
-  const filters = useLogRequest();
-  const { data: asOfSeq } = useInfiniteQuery({
-    ...logEventsOptions(filters),
-    select: selectAsOfSeq,
-  });
-  const searching = filters.query !== undefined;
-  const tail = useQuery(
-    logTailOptions(filters, searching ? undefined : asOfSeq)
-  );
-  if (searching) {
+  const { isError } = useLedgerLive();
+  if (useLogRequest().query !== undefined) {
     return "paused";
   }
-  return tail.isError ? "offline" : "live";
+  return isError ? "offline" : "live";
 }
