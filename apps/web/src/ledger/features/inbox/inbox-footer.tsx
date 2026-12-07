@@ -1,3 +1,4 @@
+import { liftToastsAbove } from "@avazal/ui/lib/notifications/toast-host";
 import {
   doneGlyph,
   targetGlyph,
@@ -10,7 +11,10 @@ import type { InboxDetailView } from "@/ledger/queries/compose-inbox-detail";
 export function InboxFooter({ view }: { readonly view: InboxDetailView }) {
   const { openUrl, stage } = view.item;
   return (
-    <footer className="flex h-14 shrink-0 items-center gap-2 pr-3 pl-5 shadow-[inset_0_0.5px_0_var(--color-border-subtle)]">
+    <footer
+      className="flex h-14 shrink-0 items-center gap-2 pr-3 pl-5 shadow-[inset_0_0.5px_0_var(--color-border-subtle)]"
+      ref={liftToastsAbove}
+    >
       <Icon
         className="text-icon"
         glyph={stage === "done" ? doneGlyph : targetGlyph}
