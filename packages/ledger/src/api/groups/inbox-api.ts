@@ -1,7 +1,11 @@
 import { HttpApiGroup } from "@effect/platform";
 import { AskNotFound, CursorRejected } from "../../schema/errors";
 import { InboxDetail, InboxRef } from "../../schema/inbox-get";
-import { InboxCounts, InboxPage, InboxQuery } from "../../schema/inbox-list";
+import {
+  InboxCounts,
+  InboxListed,
+  InboxQuery,
+} from "../../schema/inbox-list";
 import { InboxDone, InboxMarkInput, InboxSeen } from "../../schema/inbox-mark";
 import { Hinted } from "../budget";
 import { operation } from "../operation";
@@ -27,13 +31,13 @@ export class InboxApi extends HttpApiGroup.make("inbox")
     operation("inbox", "list", {
       summary: "List your inbox",
       description:
-        "Asks addressed to you from the last 30 days, by group: `needsYou` (decide first, then tell, then reply, newest ask first), `waiting` (answered, parked on a chain) or `done`. Each item says why it is in that group, where to answer (`openUrl`) and how it leaves.",
+        "Asks addressed to you from the last 30 days, by group: `needsYou` (decide first, then tell, then reply, newest ask first), `waiting` (answered, parked on a chain) or `done`. Each item says why it is in that group, where to answer (`openUrl`) and how it leaves. `counts` says how many need you and how many are waiting.",
       scope: "ledger:read",
       risk: "read",
       paginated: true,
     })
       .setPayload(InboxQuery)
-      .addSuccess(Hinted(InboxPage))
+      .addSuccess(Hinted(InboxListed))
       .addError(CursorRejected)
   )
   .add(

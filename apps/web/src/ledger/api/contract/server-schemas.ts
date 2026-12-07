@@ -16,7 +16,7 @@ import { TailQuery, TailResult } from "@avazal/ledger/schema/events-tail";
 import { InboxDetail, InboxRef } from "@avazal/ledger/schema/inbox-get";
 import {
   InboxCounts,
-  InboxPage,
+  InboxListed,
   InboxQuery,
 } from "@avazal/ledger/schema/inbox-list";
 import {
@@ -71,7 +71,7 @@ export const serverSchemas = {
   "events.tail": [TailQuery, Hinted(TailResult)],
   "inbox.counts": [null, InboxCounts],
   "inbox.get": [InboxRef, Hinted(InboxDetail)],
-  "inbox.list": [InboxQuery, Hinted(InboxPage)],
+  "inbox.list": [InboxQuery, Hinted(InboxListed)],
   "inbox.mark": [InboxMarkInput, InboxDone],
   "inbox.seen": [InboxSeen, InboxDone],
   "inbox.unmark": [InboxRef, InboxDone],

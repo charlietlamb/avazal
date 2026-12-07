@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { Effect, Runtime } from "effect";
 import { fits } from "../../api/budget";
 import type { EntityQuery, EntityView } from "../../schema/entities-get";
+import type { EntityRef } from "../../schema/entity-ref";
 import type { LedgerDb, LedgerReader } from "../ledger-db";
 import { unavailable } from "../store-call";
 import { makeStoreMethods } from "../store-methods";
@@ -11,6 +12,10 @@ import { edgeWithEvidence } from "./edge-evidence";
 import { entityEdges } from "./edge-repository";
 import { citationOf, missing, RELATED_LIMIT } from "./entity-shape";
 import { resolveEntity } from "./resolve-entity";
+
+type StoredQuery = EntityQuery & {
+  ref: Exclude<EntityRef, { kind: "ask" }>;
+};
 
 const OMITTED =
   "Showing a bounded view. Open an individual link or search events for more.";
@@ -44,7 +49,7 @@ const withinBudget = (view: EntityView): EntityView => {
 const readEntity = (
   db: LedgerReader,
   viewer: ViewerShape,
-  { ref, format }: EntityQuery
+  { ref, format }: StoredQuery
 ) =>
   Effect.gen(function* () {
     const { orgId } = viewer;
@@ -96,7 +101,7 @@ export const makeEntityReader = (db: LedgerDb) =>
   Effect.map(
     makeStoreMethods("Entities"),
     ({ forOrg }) =>
-      (viewer: ViewerShape, query: EntityQuery) =>
+      (viewer: ViewerShape, query: StoredQuery) =>
         Effect.gen(function* () {
           const run = Runtime.runPromiseExit(yield* Effect.runtime<never>());
           const exit = yield* unavailable(

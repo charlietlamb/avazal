@@ -2,10 +2,18 @@ import { type SQL, sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
 import { SubjectRef } from "../../schema/entity-ref";
 import { WorkId } from "../../schema/ids";
+import { WorkMember, WorkState } from "../../schema/work";
+import { waitingRows } from "../../inbox/store/waiting-repository";
 import type { LedgerReader } from "../ledger-db";
 import { visible } from "../visible";
+import { headlineOf } from "../work-headline";
 import { visibleWorkMember } from "../work-populated";
-import { findWork, findWorkById, type WorkScope } from "../work-repository";
+import {
+  findWork,
+  findWorkById,
+  type WorkScope,
+  workMembers,
+} from "../work-repository";
 import { subjectLinks } from "./edge-repository";
 import {
   displayOf,
@@ -17,6 +25,10 @@ import {
 import { receipts } from "./receipt-repository";
 
 const isWorkId = Schema.is(WorkId);
+const decodeDetail = (detail: unknown) =>
+  Schema.decodeUnknown(
+    Schema.Struct({ state: WorkState, members: Schema.Array(WorkMember) })
+  )(detail).pipe(Effect.orDie);
 const isSubject = Schema.is(SubjectRef.fields.id);
 
 const trustedMemberOf = (scope: WorkScope, workId: WorkId, subject: SQL) =>
@@ -59,13 +71,23 @@ export const resolveWork = (
       mergedInto === undefined
         ? Option.none()
         : yield* findWork(db, scope, mergedInto);
+    const { key, title, board } = yield* headlineOf(orgId, work);
+    const members = yield* workMembers(db, scope, ref.id);
+    const roots = [...new Set(members.map(({ subject }) => subject))];
+    const detail = yield* decodeDetail({ state: work.state, members });
+    const waiting = yield* waitingRows(db, scope, roots);
     return {
       entity: {
-        ...displayOf(orgId, ref, latest.title),
+        ...displayOf(orgId, ref, title || latest.title),
+        key,
+        board,
+        state: detail.state,
         ...(anchor === undefined ? {} : { anchor: subjectRef(anchor) }),
         ...(Option.isSome(target) && isWorkId(target.value.id)
           ? { mergedInto: target.value.id }
           : {}),
+        members: detail.members,
+        waiting,
       },
       receipts: events,
       edgeFilter:

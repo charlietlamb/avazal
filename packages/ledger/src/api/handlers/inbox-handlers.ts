@@ -14,8 +14,13 @@ export const InboxLive = HttpApiBuilder.group(LedgerApi, "inbox", (handlers) =>
     handlers
       .handle("list", ({ payload }) =>
         asViewer(
-          pageWithin(payload.limit, (limit) =>
-            store.list({ ...payload, limit })
+          Effect.zipWith(
+            pageWithin(payload.limit, (limit) =>
+              store.list({ ...payload, limit })
+            ),
+            store.counts,
+            (page, counts) => ({ ...page, counts }),
+            { concurrent: true }
           )
         )
       )
