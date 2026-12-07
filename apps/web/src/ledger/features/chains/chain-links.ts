@@ -1,5 +1,9 @@
 import type { EventView } from "@/ledger/api/contract/event";
 import type { SourceKind } from "@/ledger/api/contract/source";
+import {
+  type WorkState,
+  workStateOf,
+} from "@/ledger/components/state-icon/work-state";
 import { shortSha } from "@/ledger/features/chains/chain-facts";
 import { channelOf } from "@/ledger/features/log/event-channel";
 import { eventSource } from "@/ledger/features/timeline/timeline-event-actor";
@@ -10,6 +14,7 @@ export interface ChainLink {
   readonly kind: SourceKind;
   readonly label: string;
   readonly mono: boolean;
+  readonly state?: WorkState;
   readonly url?: string;
 }
 
@@ -32,6 +37,9 @@ const lastLifecycle = (events: readonly EventView[]) =>
   events
     .map((event) => THREAD_STATE[event.type.split(".").at(-1) ?? ""])
     .findLast((state) => state !== undefined);
+
+const lastState = (events: readonly EventView[]) =>
+  events.map(workStateOf).findLast((state) => state !== undefined);
 
 const messages = (count: number) =>
   count === 1 ? "1 message" : `${count} messages`;
@@ -65,6 +73,7 @@ const linkOf = (
     return {
       label: `${thread[1]}#${thread[2]}`,
       detail: lastLifecycle(events),
+      state: lastState(events),
       mono: false,
     };
   }
@@ -83,6 +92,7 @@ const linkOf = (
       detail: textOf(
         events.findLast((event) => event.data?.state)?.data?.state
       ),
+      state: lastState(events),
       mono: false,
     };
   }

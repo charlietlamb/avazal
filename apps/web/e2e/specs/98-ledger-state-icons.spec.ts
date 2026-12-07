@@ -7,6 +7,7 @@ const SHOTS = new URL("../ledger/.parity/state-icons/", import.meta.url)
   .pathname;
 const MOVED = "evt_01log1020linearmoved418";
 const MERGED = "evt_01log1042githubmerged1184";
+const IN_PROGRESS = /^In progress$/;
 
 mockOnly();
 test.use({
@@ -25,7 +26,7 @@ test("Log rows show the state icon, not a dot", async ({ page }) => {
   const moved = logRow(page, "Backfill Slack history").filter({
     hasText: "moved",
   });
-  const state = moved.locator("div", { hasText: /^In progress$/ }).last();
+  const state = moved.locator("div", { hasText: IN_PROGRESS }).last();
   await expect(state.locator('[data-todo-status="doing"]')).toBeVisible();
   await expect(state.locator("div.size-1\\.5")).toHaveCount(0);
 
