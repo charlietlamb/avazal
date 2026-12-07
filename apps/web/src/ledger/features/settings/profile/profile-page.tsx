@@ -3,7 +3,6 @@ import { Panel } from "@/ledger/components/panel/panel";
 import { Settings } from "@/ledger/features/settings/layout/settings";
 import { DetailsSection } from "@/ledger/features/settings/profile/details-section";
 import { PasskeysSection } from "@/ledger/features/settings/profile/passkeys-section";
-import { SessionsSection } from "@/ledger/features/settings/profile/sessions-section";
 
 export function ProfilePage() {
   return (
@@ -14,7 +13,6 @@ export function ProfilePage() {
       <Settings>
         <DetailsSection />
         {showsSampleData && <PasskeysSection />}
-        <SessionsSection />
       </Settings>
     </Panel>
   );

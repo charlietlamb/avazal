@@ -10,6 +10,7 @@ export interface CueEvent {
   readonly occurredAt: Date;
   readonly subject: string;
   readonly text?: string;
+  readonly title?: string;
   readonly type: string;
 }
 

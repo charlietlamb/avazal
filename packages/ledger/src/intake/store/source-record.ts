@@ -13,6 +13,7 @@ export const SourceRow = Schema.Struct({
   created_by: Schema.String,
   created_micros: Schema.NumberFromString,
   received: Schema.Boolean,
+  private_to: Schema.NullOr(Schema.String),
 });
 
 export const SecretsJson = Schema.parseJson(Schema.Array(SigningSecret));
@@ -25,6 +26,7 @@ export interface SourceSummary {
   readonly kind: string;
   readonly mapping: Mapping | undefined;
   readonly name: string;
+  readonly privateTo: string | undefined;
   readonly received: boolean;
 }
 
@@ -48,6 +50,7 @@ export const summaryOf = (row: typeof SourceRow.Type): SourceSummary => ({
   createdBy: row.created_by,
   createdMicros: row.created_micros,
   received: row.received,
+  privateTo: row.private_to ?? undefined,
 });
 
 export interface NewSource {

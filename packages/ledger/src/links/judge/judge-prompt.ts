@@ -36,6 +36,9 @@ const PULL_PATH = /^[^/]+\/[^/]+\/pull\//u;
 
 const refOf = (doc: WorkDoc) => {
   if (doc.kind === "thread") {
+    if (doc.subject.startsWith("gmail:")) {
+      return "Email thread";
+    }
     return doc.channel ? `#${doc.channel}` : "Slack thread";
   }
   return doc.subject.replace(PRODUCER, "").replace(PULL_PATH, "#");

@@ -9,6 +9,7 @@ import {
 } from "@avazal/db/schema";
 import { latestInbound } from "@avazal/mail/domain/replies/reply";
 import { MailThreads } from "@avazal/mail/repositories/sealing/sealed-tables";
+import { isFromOwner } from "@avazal/mail-rules/automated";
 import type { StoredTimeZones } from "@avazal/scheduling/preferences";
 import { type AiSettings, type LiveSend, Tab } from "@avazal/schema/mail/ai";
 import {
@@ -19,7 +20,6 @@ import type { HeldReason } from "@avazal/schema/mail/sending/outbox";
 import { parseAddress } from "@avazal/schema/mail/sending/recipient";
 import { and, eq } from "drizzle-orm";
 import { Effect, Schema } from "effect";
-import { isFromOwner } from "../../domain/facts/stored-facts";
 import {
   knownContactThreads,
   type StoredMessage,

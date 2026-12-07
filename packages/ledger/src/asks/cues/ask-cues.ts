@@ -24,6 +24,17 @@ export const ASK_CUES: readonly AskCue[] = [
     judge: { _tag: "required", question: "asksAction" },
   },
   {
+    type: "gmail.message.received",
+    on: "any",
+    kind: "reply",
+    reason: "mention",
+    addressing: Addressing.Field({
+      path: path("$.data.addressee"),
+      template: "{$}",
+    }),
+    judge: { _tag: "required", question: "asksAction" },
+  },
+  {
     type: "github.pull_request.review_requested",
     on: "any",
     kind: "decide",

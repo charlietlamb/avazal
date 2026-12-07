@@ -124,6 +124,13 @@ const CATALOG: Readonly<Record<CatalogEntry["kind"], CatalogEntry>> = {
     connects: ["oauth"],
     target: "team",
   },
+  gmail: {
+    id: "cat_gmail",
+    kind: "gmail",
+    name: "Gmail",
+    connects: ["oauth"],
+    target: "label",
+  },
 };
 
 export const catalogOf = (...kinds: readonly CatalogEntry["kind"][]) => ({

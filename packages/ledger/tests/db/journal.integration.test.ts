@@ -37,6 +37,7 @@ const TABLES = [
   "github_install_intents",
   "github_install_notices",
   "github_installs",
+  "gmail_mailboxes",
   "identities",
   "identity_log",
   "inbox_marks",

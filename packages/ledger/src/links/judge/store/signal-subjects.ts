@@ -4,7 +4,7 @@ import type { StoreUnavailable } from "../../../schema/errors";
 import type { LedgerReader } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
 import { select } from "../../../store/store-call";
-import { visible } from "../../../store/visible";
+import { visible, wholeOrg } from "../../../store/visible";
 import type { LinkEvent } from "../../extract/link-event";
 import type { Signal } from "../../model/rows";
 import type { Linked } from "../shortlist";
@@ -77,7 +77,7 @@ const graph = (orgId: string, scope: SignalScope, signal: Signal) =>
     signal,
     sql`with recent as (
         select e.id as ref from ledger.events e
-        where e.org_id = ${orgId} and ${between(scope, signal)} and ${visible(orgId, LATEST)}
+        where e.org_id = ${orgId} and ${between(scope, signal)} and ${visible(wholeOrg(orgId), LATEST)}
       ),
       first_hop as (${touching(orgId, signal, sql`recent`)}),
       reached as (
@@ -104,7 +104,7 @@ const history = (orgId: string, scope: SignalScope, signal: Signal) =>
         and (e.actor = any(${textArray(scope.actors)})
           or substring(e.subject from '^(slack:[^:]+):') = any(${textArray(scope.containers)}))
         and not (e.id = any(${textArray(scope.ids)}))
-        and ${visible(orgId, LATEST)}
+        and ${visible(wholeOrg(orgId), LATEST)}
       group by x.to_ref`
   );
 

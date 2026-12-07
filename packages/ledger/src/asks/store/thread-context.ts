@@ -4,7 +4,7 @@ import { threadRows } from "../../links/jobs/store/job-repository";
 import { resolveRoots } from "../../links/jobs/thread-roots";
 import type { LedgerTx } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
-import { liveAt, visible } from "../../store/visible";
+import { liveAt, visible, wholeOrg } from "../../store/visible";
 import { txRows } from "../../work/store/tx-rows";
 import { THREAD_TYPES } from "../cues/ask-cues";
 
@@ -54,7 +54,7 @@ export const lastSpeakers = async (
                 select r.from_ref from ledger.edges r
                 where r.org_id = ${orgId} and r.rel = 'replies_to' and r.to_ref = t.root and ${liveAt("r", LATEST)}))
               and e.type = any(${textArray(THREAD_TYPES)}) and e.actor is not null and e.actor <> t.actor
-              and e.occurred_at < t.at::timestamptz and ${visible(orgId, LATEST)}
+              and e.occurred_at < t.at::timestamptz and ${visible(wholeOrg(orgId), LATEST)}
             order by e.occurred_at desc, e.seq desc limit 1) p`
       )
     ).map(({ id, actor }) => [id, actor])
@@ -71,7 +71,7 @@ export const rootAuthors = async (
         tx,
         Author,
         sql`select distinct on (e.subject) e.subject, e.actor from ledger.events e
-          where e.subject = any(${textArray(roots)}) and e.type = any(${textArray(THREAD_TYPES)}) and e.actor is not null and ${visible(orgId, LATEST)}
+          where e.subject = any(${textArray(roots)}) and e.type = any(${textArray(THREAD_TYPES)}) and e.actor is not null and ${visible(wholeOrg(orgId), LATEST)}
           order by e.subject, e.occurred_at, e.seq`
       )
     ).map(({ subject, actor }) => [subject, actor])

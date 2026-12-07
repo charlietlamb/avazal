@@ -49,7 +49,7 @@ const waitingOf = (org: string, root: string) =>
     )(
       chainAsks(
         db,
-        { orgId: org, asOfSeq: Number.MAX_SAFE_INTEGER },
+        { orgId: org, viewer: null, asOfSeq: Number.MAX_SAFE_INTEGER },
         [root],
         10
       )

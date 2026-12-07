@@ -385,7 +385,7 @@ An alias keeps the direction: a writer's `reply_to` from a reply to its parent i
 | `ticket` | `linear:*`, `github:*/issues/*` | yes | `data.key`, `data.state`, `data.assignee` | title, text |
 | `commit` | `github:*/commit/*` | no | `data.sha`, `data.repo`, `data.branch` | title, text |
 | `release` | `github:*/deployments/*` | no | `data.sha`, `data.repo`, `data.environment` | — |
-| `message` | `slack:*` | no | `data.ts`, `data.threadTs`, `data.channel` | text (author by actor) |
+| `message` | `slack:*`, `gmail:*` | no | `data.ts`, `data.threadTs`, `data.channel` | text (author by actor) |
 | `session` | `agent:*` | no | — | every field (`agent`) |
 
 **Patterns.** `url` (GitHub pull, issue and commit URLs and Linear issue URLs, `exact`), `repo-ref` (`owner/repo#N`, `exact`), `key` (ticket keys, `keyspace`), and `number` (`#N` and "PR N", `repo`).

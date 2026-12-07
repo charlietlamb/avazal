@@ -20,6 +20,7 @@ interface RoleChange {
 export interface AccountPort {
   readonly cancelInvitation: (id: string) => Promise<unknown>;
   readonly changeRole: (change: RoleChange) => Promise<unknown>;
+  readonly createWorkspace: (name: string) => Promise<unknown>;
   readonly currentSession: () => Promise<CurrentSession>;
   readonly invitations: () => Promise<readonly Invite[]>;
   readonly inviteMember: (input: InviteInput) => Promise<unknown>;
@@ -33,5 +34,5 @@ export interface AccountPort {
   readonly revokeSession: (token: string) => Promise<unknown>;
   readonly sessions: () => Promise<readonly AuthSession[]>;
   readonly setJoinByDomain: (enabled: boolean) => Promise<unknown>;
-  readonly switchWorkspace: (id: string) => void;
+  readonly switchWorkspace: (id: string) => Promise<unknown>;
 }

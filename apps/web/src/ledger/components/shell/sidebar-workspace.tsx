@@ -1,11 +1,16 @@
 import { useSidebar } from "@avazal/ui/components/ui/sidebar/sidebar-provider";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useAccount } from "@/ledger/api/account-context";
+import { showsSampleData } from "@/ledger/api/ledger";
 import {
   chevronDownGlyph,
   searchGlyph,
 } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 import { Menu } from "@/ledger/components/menu/menu";
+import { CreateWorkspaceDialog } from "@/ledger/components/shell/create-workspace-dialog";
 import { useSidebarSession } from "@/ledger/components/shell/use-sidebar-session";
 import { WorkspaceMenu } from "@/ledger/components/shell/workspace-menu";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
@@ -15,6 +20,13 @@ import { setDashboardMenuOpen } from "@/ledger/features/command-menu/dashboard-m
 export function SidebarWorkspace() {
   const { setOpenMobile } = useSidebar();
   const { session, loading } = useSidebarSession();
+  const account = useAccount();
+  const [creating, setCreating] = useState(false);
+  const { data: workspaces } = useQuery({
+    enabled: !showsSampleData,
+    queryKey: ["ledger", "workspace-memberships"],
+    queryFn: account.listWorkspaces,
+  });
   return (
     <div className="flex h-10 shrink-0 items-center gap-1 px-0.5">
       <SkeletonScope loading={loading}>
@@ -26,9 +38,14 @@ export function SidebarWorkspace() {
             </TruncatedText>
             <Icon className="text-icon" glyph={chevronDownGlyph} size={12} />
           </Menu.Trigger>
-          <WorkspaceMenu session={session} />
+          <WorkspaceMenu
+            activeId={session.workspace.id}
+            onCreate={() => setCreating(true)}
+            workspaces={workspaces ?? [session.workspace]}
+          />
         </Menu>
       </SkeletonScope>
+      <CreateWorkspaceDialog onOpenChange={setCreating} open={creating} />
       <span className="grow basis-0" />
       <button
         aria-label="Search"
