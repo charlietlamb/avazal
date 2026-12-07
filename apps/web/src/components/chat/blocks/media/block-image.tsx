@@ -20,10 +20,12 @@ const unsizedFrame = (phase: "loading" | "loaded" | "failed") =>
 
 export function BlockImage({
   alt,
+  onOpen,
   size,
   src,
 }: {
   readonly alt: string;
+  readonly onOpen: () => void;
   readonly size: AppImageSize | undefined;
   readonly src: string;
 }) {
@@ -34,7 +36,7 @@ export function BlockImage({
     <span
       className={cn(
         MEDIA_FRAME,
-        "block max-w-[min(100%,26.25rem)] rounded-md bg-raised",
+        "block max-w-[min(100%,26.25rem)] rounded-md bg-raised has-[button:focus-visible]:ring-2 has-[button:focus-visible]:ring-ring/30",
         box === undefined ? unsizedFrame(load.phase) : null
       )}
       style={
@@ -46,20 +48,28 @@ export function BlockImage({
       {load.phase === "failed" ? (
         <ImageUnavailable onRetry={load.retry} />
       ) : (
-        <img
-          alt={alt}
-          className={cn(
-            "block",
-            box === undefined
-              ? "h-auto max-h-65 w-auto max-w-full"
-              : "size-full object-cover"
-          )}
-          height={box?.height ?? BOX.height}
-          key={load.imageKey}
-          loading={loading}
-          width={box?.width ?? BOX.width}
-          {...load.image}
-        />
+        <>
+          <img
+            alt={alt}
+            className={cn(
+              "block",
+              box === undefined
+                ? "h-auto max-h-65 w-auto max-w-full"
+                : "size-full object-cover"
+            )}
+            height={box?.height ?? BOX.height}
+            key={load.imageKey}
+            loading={loading}
+            width={box?.width ?? BOX.width}
+            {...load.image}
+          />
+          <button
+            aria-label={`Open ${alt}`}
+            className="absolute inset-0 cursor-zoom-in outline-none"
+            onClick={onOpen}
+            type="button"
+          />
+        </>
       )}
     </span>
   );

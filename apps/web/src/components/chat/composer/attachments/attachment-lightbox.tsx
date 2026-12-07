@@ -39,9 +39,8 @@ function StageMedia({
     return <LocalVideo source={source} />;
   }
   return preview._tag === "Image" ? (
-    <img
+    <Lightbox.Image
       alt={attachment.name}
-      className={STAGE_MEDIA}
       height={preview.height}
       src={preview.url}
       width={preview.width}

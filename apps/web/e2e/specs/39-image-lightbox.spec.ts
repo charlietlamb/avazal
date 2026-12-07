@@ -8,6 +8,8 @@ const DOWNLOAD = /download=1/;
 const GRID = "And the exploration rounds:";
 const ORIGINAL = /variant=full/;
 const INLINE_BEHIND = /^url\("[^"]*variant=thumb[^"]*"\)/;
+const APP_IMAGE = "MRR, last 12 weeks";
+const APP_IMAGE_MESSAGE = "1792400580.000000";
 
 const openScene = async (page: Page) => {
   await page.goto(SCENE);
@@ -104,6 +106,22 @@ test("pressing the image keeps the lightbox; pressing outside it closes", async 
     .click({ position: { x: 8, y: 8 } });
   await expect(lightbox).toHaveCount(0);
   await expect(message(page, SINGLE)).toBeVisible();
+});
+
+test("an app's image block opens the lightbox from the thread pane", async ({
+  page,
+}) => {
+  await page.goto(`${SCENE}&thread=${APP_IMAGE_MESSAGE}`);
+  const open = page.getByRole("button", { name: `Open ${APP_IMAGE}` });
+  await expect(open).toHaveCount(2, { timeout: 60_000 });
+  await open.last().click();
+  const lightbox = page.locator("[data-lightbox]");
+  await expect(lightbox.locator("[data-lightbox-header]")).toContainText(
+    APP_IMAGE
+  );
+  await expect(lightbox.getByRole("img", { name: APP_IMAGE })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(lightbox).toHaveCount(0);
 });
 
 test("an image-only grid opens the lightbox at the pressed tile and steps", async ({
