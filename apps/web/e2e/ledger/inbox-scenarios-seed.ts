@@ -8,7 +8,7 @@ const run = promisify(execFile);
 const ROOT = fileURLToPath(new URL("../../../..", import.meta.url));
 const SEED = "packages/ledger/tests/scenarios/seed/seed-stack.ts";
 const SEED_MS = 300_000;
-const CONNECTED = /slack=connected/;
+const CONNECTED = /[?&]source=src_/;
 
 export interface Row {
   readonly ask: string;

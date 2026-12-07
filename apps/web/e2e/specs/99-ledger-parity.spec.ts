@@ -8,6 +8,7 @@ import {
   type Region,
   sideBySide,
 } from "../ledger/support/pixel-diff";
+import { mockOnly } from "../ledger/support/tier";
 
 const MAX_DIFF = 0.08;
 test.setTimeout(180_000);
@@ -27,10 +28,7 @@ const only = process.env.BOARD;
 
 let reference: Awaited<ReturnType<typeof startReference>>;
 
-test.skip(
-  Boolean(process.env.VITE_LEDGER_API_URL),
-  "reads the in-browser Ledger mock"
-);
+mockOnly();
 test.use({
   viewport: { width: 1440, height: 900 },
   deviceScaleFactor: 1,

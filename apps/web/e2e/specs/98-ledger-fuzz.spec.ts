@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { auditFocus, auditLayout } from "../ledger/support/layout-audit";
 import { openLedger } from "../ledger/support/ledger-page";
+import { mockOnly } from "../ledger/support/tier";
 
 const WIDTHS = [1440, 1024, 768, 375, 320] as const;
 const FOCUS_WIDTHS = [1440, 375] as const;
@@ -30,10 +31,7 @@ const PAGES: Readonly<Record<string, string>> = {
   "settings-data": "/settings/data",
 };
 
-test.skip(
-  Boolean(process.env.VITE_LEDGER_API_URL),
-  "seeds worst-case data through the in-browser Ledger mock"
-);
+mockOnly();
 test.setTimeout(240_000);
 
 const settle = (page: Page) =>

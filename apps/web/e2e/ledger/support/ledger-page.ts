@@ -28,6 +28,11 @@ export const openLedger = async (
   fixture: MockFixture = { bulk: false }
 ) => {
   await page.clock.setFixedTime(FROZEN_NOW);
+  await page.route(
+    ({ hostname }) =>
+      hostname !== "127.0.0.1" && !hostname.endsWith("localhost"),
+    (route) => route.abort()
+  );
   await page.addInitScript((value) => {
     window.__LEDGER_FIXTURE__ = value;
   }, fixture);

@@ -3,6 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { startReference } from "../ledger/reference/server";
 import { openBoard, openLedger } from "../ledger/support/ledger-page";
 import { sideBySide } from "../ledger/support/pixel-diff";
+import { mockOnly } from "../ledger/support/tier";
 
 const SHOTS = new URL(
   "../ledger/.parity/02i-pull-request-card/",
@@ -13,10 +14,7 @@ const EXTREME = "/chains/ENG-999999999999";
 
 let reference: Awaited<ReturnType<typeof startReference>>;
 
-test.skip(
-  Boolean(process.env.VITE_LEDGER_API_URL),
-  "reads the in-browser Ledger mock"
-);
+mockOnly();
 test.use({
   viewport: { width: 1440, height: 900 },
   deviceScaleFactor: 2,
