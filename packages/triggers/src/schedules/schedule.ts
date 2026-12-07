@@ -4,10 +4,11 @@ export const CATCH_UP_WINDOW = Duration.minutes(15);
 
 const UTC = DateTime.zoneUnsafeMakeNamed("UTC");
 
+export const namedZone = (name: string | null) =>
+  Option.flatMap(Option.fromNullable(name), DateTime.zoneMakeNamed);
+
 export const scheduleZone = (name: string | null) =>
-  Option.fromNullable(name).pipe(
-    Option.flatMap(DateTime.zoneMakeNamed),
-    Option.filter((zone) => DateTime.zoneToString(zone) === name),
+  namedZone(name).pipe(
     Option.match({
       onSome: Effect.succeed,
       onNone: () =>

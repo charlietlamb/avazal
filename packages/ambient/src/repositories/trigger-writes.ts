@@ -9,7 +9,7 @@ import {
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
-import { and, eq, isNull, lte, or } from "drizzle-orm";
+import { and, count, eq, isNull, lte, or, sql } from "drizzle-orm";
 import { Array as Arr, Effect, Option } from "effect";
 import { SealedTriggers } from "./sealed-rows";
 import {
@@ -101,17 +101,18 @@ export const makeTriggerWrites = (
       })
     );
 
-  const insert = Effect.fn("TriggerStore.insert")(function* (
+  const newRow = Effect.fn("TriggerStore.newRow")(function* (
     member: Member,
     draft: TriggerDraft,
-    enabled = true
+    enabled: boolean
   ) {
     const id = yield* makeBrandedId(TriggerId, "trg");
     const at = yield* now;
     const row = yield* cells(member.organizationId, id, draft);
     const nextRunAt = yield* firstSlot(member.userId, draft.when);
-    yield* Effect.promise(() =>
-      db.insert(trigger).values({
+    return {
+      id,
+      values: {
         ...row,
         ownerUserId: member.userId,
         nextRunAt,
@@ -119,11 +120,47 @@ export const makeTriggerWrites = (
         enabledAt: enabled ? at : null,
         createdAt: at,
         updatedAt: at,
+      },
+    };
+  });
+
+  const saved = (member: Member, id: TriggerId) =>
+    Effect.flatten(one(member.organizationId, id)).pipe(Effect.orDie);
+
+  const insert = Effect.fn("TriggerStore.insert")(function* (
+    member: Member,
+    draft: TriggerDraft,
+    enabled = true
+  ) {
+    const { id, values } = yield* newRow(member, draft, enabled);
+    yield* Effect.promise(() => db.insert(trigger).values(values));
+    return yield* saved(member, id);
+  });
+
+  const insertWithin = Effect.fn("TriggerStore.insertWithin")(function* (
+    member: Member,
+    draft: TriggerDraft,
+    enabled: boolean,
+    limit: number
+  ) {
+    const { id, values } = yield* newRow(member, draft, enabled);
+    const fits = yield* Effect.promise(() =>
+      db.transaction(async (tx) => {
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtext(${member.organizationId}))`
+        );
+        const [row] = await tx
+          .select({ total: count() })
+          .from(trigger)
+          .where(eq(trigger.organizationId, member.organizationId));
+        if ((row?.total ?? 0) >= limit) {
+          return false;
+        }
+        await tx.insert(trigger).values(values);
+        return true;
       })
     );
-    return yield* Effect.flatten(one(member.organizationId, id)).pipe(
-      Effect.orDie
-    );
+    return fits ? Option.some(yield* saved(member, id)) : Option.none();
   });
 
   const update = (
@@ -210,5 +247,5 @@ export const makeTriggerWrites = (
       db.delete(trigger).where(inOrg(organizationId, id))
     ).pipe(Effect.asVoid, Effect.withSpan("TriggerStore.remove"));
 
-  return { insert, pause, remove, repoint, setEnabled, update };
+  return { insert, insertWithin, pause, remove, repoint, setEnabled, update };
 };

@@ -46,6 +46,8 @@ const NO_FLAGS: Flags = { draft: false, external: false };
 
 export const PULL_ACTIONS = new Map<string, PullRequestEvent>([
   ["opened", "opened"],
+  ["reopened", "reopened"],
+  ["converted_to_draft", "drafted"],
   ["synchronize", "pushed"],
   ["ready_for_review", "ready"],
   ["review_requested", "review_requested"],
