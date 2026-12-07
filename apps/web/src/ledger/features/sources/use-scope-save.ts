@@ -1,33 +1,30 @@
 import { toast } from "@avazal/ui/components/toast/show-toast";
 import { plural } from "@avazal/ui/lib/text/plural";
-import {
-  type MutationKey,
-  type QueryKey,
-  type UseMutationOptions,
-  useMutation,
-  useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { sourceKeys } from "@/ledger/queries/source-queries";
+import { setTargetsMutation, targetKeys } from "@/ledger/queries/target-queries";
 
 export function useScopeSave({
-  mutation,
-  refresh,
+  sourceId,
   unit,
   onSaved,
 }: {
-  readonly mutation: UseMutationOptions<void, Error, readonly string[]> & {
-    readonly mutationKey: MutationKey;
-  };
-  readonly refresh: readonly QueryKey[];
+  readonly sourceId: string;
   readonly unit: readonly [singular: string, many: string];
   readonly onSaved: () => void;
 }) {
   const queryClient = useQueryClient();
+  const mutation = setTargetsMutation(sourceId);
   const id = `scope:${mutation.mutationKey.join(":")}`;
   return useMutation({
     ...mutation,
     onSuccess: async (_data, ids) => {
       await Promise.all(
-        refresh.map((queryKey) => queryClient.invalidateQueries({ queryKey }))
+        [
+          targetKeys.list(sourceId),
+          sourceKeys.detail(sourceId),
+          sourceKeys.list(),
+        ].map((queryKey) => queryClient.invalidateQueries({ queryKey }))
       );
       toast.success({
         id,

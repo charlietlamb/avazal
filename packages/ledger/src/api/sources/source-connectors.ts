@@ -1,0 +1,90 @@
+import { Context, type Effect, Option } from "effect";
+import type {
+  ProviderNotConfigured,
+  ProviderUnreachable,
+  SourceNotFound,
+} from "../../intake/intake-errors";
+import type { PersonRequired } from "../../schema/api-errors";
+import type { StoreUnavailable } from "../../schema/errors";
+import type { GithubScope } from "../../schema/github-scope";
+import type {
+  ChooseForbidden,
+  NotChoosable,
+} from "../../sources/slack/targets/choice";
+import type { CallerShape } from "../caller";
+import type {
+  ConnectableKind,
+  GithubDetail,
+  LinearDetail,
+  SlackDetail,
+  TargetPage,
+} from "./sources-schema";
+import type { SourceStatus } from "./wire-kinds";
+
+type TargetFailure =
+  | SourceNotFound
+  | ProviderUnreachable
+  | ChooseForbidden
+  | NotChoosable
+  | StoreUnavailable;
+
+export interface ConnectedDetail<D> {
+  readonly detail: D;
+  readonly status?: SourceStatus;
+}
+
+export interface SourceConnector<D> {
+  readonly available: boolean;
+  readonly connect: (
+    caller: CallerShape,
+    sourceId: string | undefined
+  ) => Effect.Effect<
+    string,
+    SourceNotFound | ProviderNotConfigured | PersonRequired | StoreUnavailable
+  >;
+  readonly details: (
+    orgId: string
+  ) => Effect.Effect<ReadonlyMap<string, ConnectedDetail<D>>, StoreUnavailable>;
+  readonly disconnect?: (
+    orgId: string,
+    sourceId: string
+  ) => Effect.Effect<boolean, StoreUnavailable>;
+  readonly targets: {
+    readonly adminOnly: boolean;
+    readonly list: (
+      orgId: string,
+      sourceId: string,
+      cursor: string | undefined
+    ) => Effect.Effect<TargetPage, TargetFailure>;
+    readonly set: (
+      caller: CallerShape,
+      sourceId: string,
+      ids: readonly string[]
+    ) => Effect.Effect<void, TargetFailure>;
+  };
+}
+
+export interface SourceConnectorsShape {
+  readonly github: SourceConnector<typeof GithubDetail.Type> & {
+    readonly setScope: (
+      orgId: string,
+      sourceId: string,
+      scope: GithubScope
+    ) => Effect.Effect<boolean, StoreUnavailable>;
+  };
+  readonly linear: SourceConnector<typeof LinearDetail.Type>;
+  readonly slack: SourceConnector<typeof SlackDetail.Type>;
+}
+
+export class SourceConnectors extends Context.Tag(
+  "@avazal/ledger/SourceConnectors"
+)<SourceConnectors, SourceConnectorsShape>() {}
+
+const CONNECTED_KINDS: Readonly<Record<string, ConnectableKind>> = {
+  slack: "slack",
+  github_app: "github",
+  linear_app: "linear",
+};
+
+export const connectedKind = (stored: string) =>
+  Option.fromNullable(CONNECTED_KINDS[stored]);

@@ -1,9 +1,9 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import type { Source } from "@/ledger/api/contract/source";
+import { isConnection, type Source } from "@/ledger/api/contract/source";
 import { chevronRightGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 import { Panel } from "@/ledger/components/panel/panel";
-import { isRemovable, SourceMenu } from "@/ledger/features/sources/source-menu";
+import { SourceMenu } from "@/ledger/features/sources/source-menu";
 
 export function SourceDetailHeader({ source }: { readonly source: Source }) {
   const navigate = useNavigate();
@@ -14,7 +14,7 @@ export function SourceDetailHeader({ source }: { readonly source: Source }) {
       </Link>
       <Icon className="text-ink-subtle" glyph={chevronRightGlyph} size={12} />
       <Panel.Title>{source.name}</Panel.Title>
-      {isRemovable(source) ? (
+      {!isConnection(source) ? (
         <div className="ml-auto shrink-0">
           <SourceMenu
             onRemoved={() => navigate({ to: "/sources" })}

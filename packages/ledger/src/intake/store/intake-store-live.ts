@@ -145,7 +145,7 @@ export const IntakeStoreLive = Layer.effect(
             );
             if (removed === "not_removable") {
               return yield* new SourceNotRemovable({
-                hint: "Uninstall the Slack app or disconnect the GitHub App to remove this source.",
+                hint: "Disconnect it with sources.disconnect instead, or uninstall the Avazal app in Slack.",
               });
             }
             return removed === "removed";

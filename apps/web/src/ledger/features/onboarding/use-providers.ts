@@ -1,37 +1,31 @@
 import { useQuery } from "@tanstack/react-query";
-import { isActiveInstallation } from "@/ledger/api/contract/github";
-import { isActiveLinear } from "@/ledger/api/contract/linear";
 import {
   PROVIDERS,
   type Provider,
 } from "@/ledger/features/onboarding/providers";
-import { useGitHubSetup } from "@/ledger/features/sources/use-github-setup";
-import { useLinearSetup } from "@/ledger/features/sources/use-linear-setup";
+import { holdsConnection } from "@/ledger/features/sources/connection-state";
+import { useManager } from "@/ledger/features/sources/use-manager";
 import {
   sourceCatalogOptions,
   sourcesOptions,
 } from "@/ledger/queries/source-queries";
 
 export function useProviders() {
+  const manager = useManager();
   const { data: catalog } = useQuery(sourceCatalogOptions());
   const { data: sources } = useQuery(sourcesOptions());
-  const github = useGitHubSetup();
-  const linear = useLinearSetup();
-  const available: Readonly<Record<Provider, boolean>> = {
-    slack:
-      linear.manager &&
-      (catalog?.items.some(({ kind }) => kind === "slack") ?? false),
-    github: github.block === undefined,
-    linear: linear.available,
-  };
-  const connected: Readonly<Record<Provider, boolean>> = {
-    slack: sources?.items.some(({ kind }) => kind === "slack") ?? false,
-    github: github.connections.some(isActiveInstallation),
-    linear: linear.connections.some(isActiveLinear),
-  };
+  const isAvailable = (kind: Provider) =>
+    manager &&
+    (catalog?.items.some((entry) => entry.kind === kind && entry.available) ??
+      false);
+  const isConnected = (kind: Provider) =>
+    sources?.items.some(
+      (source) => source.kind === kind && holdsConnection(source)
+    ) ?? false;
   return {
-    manager: linear.manager,
-
-    providers: PROVIDERS.filter((kind) => available[kind] && !connected[kind]),
+    manager,
+    providers: PROVIDERS.filter(
+      (kind) => isAvailable(kind) && !isConnected(kind)
+    ),
   };
 }

@@ -54,3 +54,21 @@ export class SourceNotRemovable extends Schema.TaggedError<SourceNotRemovable>()
   { hint: Schema.String },
   HttpApiSchema.annotations({ status: 409 })
 ) {}
+
+export class KindUnsupported extends Schema.TaggedError<KindUnsupported>()(
+  "KindUnsupported",
+  { hint: Schema.String },
+  HttpApiSchema.annotations({ status: 409 })
+) {}
+
+export class ProviderNotConfigured extends Schema.TaggedError<ProviderNotConfigured>()(
+  "ProviderNotConfigured",
+  { hint: Schema.String },
+  HttpApiSchema.annotations({ status: 409 })
+) {}
+
+export class ProviderUnreachable extends Schema.TaggedError<ProviderUnreachable>()(
+  "ProviderUnreachable",
+  { hint: Schema.String },
+  HttpApiSchema.annotations({ status: 502 })
+) {}
