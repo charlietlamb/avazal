@@ -2,8 +2,8 @@ import { cn } from "@avazal/ui/lib/utils";
 import type { SourceKind } from "@/ledger/api/contract/source";
 import type { Glyph } from "@/ledger/components/icon/glyph";
 import {
-  gmailGlyph,
   githubGlyph,
+  gmailGlyph,
   intercomGlyph,
   linearGlyph,
   notionGlyph,

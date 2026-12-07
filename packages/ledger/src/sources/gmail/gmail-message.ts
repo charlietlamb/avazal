@@ -4,7 +4,6 @@ const MailAddress = Schema.Struct({
   email: Schema.String,
   name: Schema.optional(Schema.String),
 });
-export type MailAddress = typeof MailAddress.Type;
 
 const Addresses = Schema.Array(MailAddress);
 

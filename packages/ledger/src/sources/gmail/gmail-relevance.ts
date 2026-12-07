@@ -7,8 +7,6 @@ import { stripQuotedAndSignature } from "@avazal/mail-rules/quoted";
 import { Option } from "effect";
 import type { FeedMessage, GmailDelivery } from "./gmail-message";
 
-const INBOX = "INBOX";
-
 const labelled = (message: FeedMessage) => ({
   providerLabels: message.labels,
 });
