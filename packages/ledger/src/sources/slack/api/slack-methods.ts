@@ -1,5 +1,6 @@
 import { Effect, type Redacted, Schema } from "effect";
-import { SlackApi, type SlackParams } from "./slack-api";
+import type { Holder } from "../store/slack-connections";
+import { PersonalWriteRefused, SlackApi, type SlackParams } from "./slack-api";
 
 const nullable = <A, I>(schema: Schema.Schema<A, I>) =>
   Schema.optionalWith(schema, { nullable: true });
@@ -90,17 +91,28 @@ const withToken = <A, I>(
     })
   );
 
+const botWrite = <A, E>(
+  method: string,
+  holder: Holder,
+  call: Effect.Effect<A, E, SlackApi>
+): Effect.Effect<A, E | PersonalWriteRefused, SlackApi> =>
+  holder.bot ? call : Effect.fail(new PersonalWriteRefused({ method }));
+
 export const chatPostMessage = (
   sourceId: string,
-  token: Redacted.Redacted,
+  holder: Holder,
   message: { readonly channel: string; readonly text: string }
 ) =>
-  withToken(
+  botWrite(
     "chat.postMessage",
-    sourceId,
-    token,
-    Schema.Struct({ channel: Schema.String, ts: Schema.String }),
-    { params: { ...message, unfurl_links: false } }
+    holder,
+    withToken(
+      "chat.postMessage",
+      sourceId,
+      holder.token,
+      Schema.Struct({ channel: Schema.String, ts: Schema.String }),
+      { params: { ...message, unfurl_links: false } }
+    )
   );
 
 export const usersLookupByEmail = (
@@ -167,12 +179,16 @@ export const conversationsList = channelPage(
 
 export const conversationsJoin = (
   sourceId: string,
-  token: Redacted.Redacted,
+  holder: Holder,
   channel: string
 ) =>
-  withToken("conversations.join", sourceId, token, Schema.Struct({}), {
-    params: { channel },
-  });
+  botWrite(
+    "conversations.join",
+    holder,
+    withToken("conversations.join", sourceId, holder.token, Schema.Struct({}), {
+      params: { channel },
+    })
+  );
 
 const Page = Schema.Struct({
   messages: Schema.Array(Schema.Unknown),

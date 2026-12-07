@@ -14,6 +14,7 @@ import { EventStore } from "../../../store/event-store";
 import {
   isAccessLost,
   isSlackFailure,
+  type PersonalWriteRefused,
   SlackApi,
   type SlackFailure,
 } from "../api/slack-api";
@@ -112,6 +113,8 @@ const CONNECT_FIRST = {
 const PUBLIC_ONLY =
   "The organization records only public channels that aren't archived or shared";
 
+const BOT_ONLY = "Only the organization connection can add Avazal to a channel";
+
 const pickOf = (userId: string, via: Via): HolderPick =>
   via === "organization" ? { bot: true } : { userId };
 
@@ -171,25 +174,27 @@ export const SlackTargetsLive = Layer.effect(
             (mine) => (row: TargetRow) => mine.has(row.target)
           );
 
-    const guarded = <A>(
+    const guarded = <A, E extends SlackFailure | PersonalWriteRefused>(
       orgId: string,
       sourceId: string,
       failed: { readonly channel?: string; readonly holder: Holder },
-      call: Effect.Effect<A, SlackFailure, SlackApi>
+      call: Effect.Effect<A, E, SlackApi>
     ) =>
       call.pipe(
         withApi,
         Effect.tapError((failure) =>
-          lifecycle.callFailed(
-            { orgId, sourceId },
-            {
-              slackUserId: failed.holder.slackUserId,
-              ...(failed.channel === undefined
-                ? {}
-                : { channel: failed.channel }),
-            },
-            failure
-          )
+          failure._tag === "PersonalWriteRefused"
+            ? Effect.void
+            : lifecycle.callFailed(
+                { orgId, sourceId },
+                {
+                  slackUserId: failed.holder.slackUserId,
+                  ...(failed.channel === undefined
+                    ? {}
+                    : { channel: failed.channel }),
+                },
+                failure
+              )
         )
       );
 
@@ -215,7 +220,12 @@ export const SlackTargetsLive = Layer.effect(
           orgId,
           sourceId,
           { holder, channel: info.id },
-          conversationsJoin(sourceId, holder.token, info.id)
+          conversationsJoin(sourceId, holder, info.id)
+        ).pipe(
+          Effect.catchTag(
+            "PersonalWriteRefused",
+            () => new NotChoosable({ hint: BOT_ONLY })
+          )
         );
         return holder.slackUserId;
       });

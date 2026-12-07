@@ -117,10 +117,16 @@ export const SlackBotDmLive = Layer.effect(
           const channel =
             route.value.slack_user_id ??
             (yield* recipient(orgId, personId, sourceId, token));
-          return yield* chatPostMessage(sourceId, token, {
+          return yield* chatPostMessage(sourceId, bot.value, {
             channel,
             text,
-          }).pipe(Effect.mapError(dmFailureOf));
+          }).pipe(
+            Effect.mapError((failure) =>
+              failure._tag === "PersonalWriteRefused"
+                ? refused(NO_BOT)
+                : dmFailureOf(failure)
+            )
+          );
         }).pipe(
           Effect.provideService(SlackApi, api),
           Effect.withSpan("SlackDmSender.send", { attributes: { orgId } })
