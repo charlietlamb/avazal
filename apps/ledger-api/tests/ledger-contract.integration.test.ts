@@ -29,6 +29,18 @@ const MCP_TOOLS = [
   "work_list",
 ];
 
+const ROOM = 3;
+const RACERS = 12;
+const SLOW_INSERTS = `
+  drop trigger if exists slow_key on ledger.keys;
+  create or replace function ledger.slow_key() returns trigger language plpgsql
+    as $$ begin perform pg_sleep(0.3); return new; end $$;
+  create trigger slow_key before insert on ledger.keys
+    for each row execute function ledger.slow_key();`;
+
+const FAST_INSERTS =
+  "drop trigger slow_key on ledger.keys; drop function ledger.slow_key();";
+
 const nested = (depth: number): unknown =>
   depth === 0 ? "deep" : { query: nested(depth - 1) };
 
@@ -167,19 +179,33 @@ it.live(Harness, 120_000)("ledger api contract", (it) => {
         admin.execute(
           sql`insert into ledger.keys (org_id, id, kind, name, prefix, hash, scopes, created_by, created_at)
             select ${own.orgId}, 'key_' || lpad(n::text, 26, '0'), 'api', 'k', 'p', decode(md5(${own.orgId} || n), 'hex'), '{ledger:read}', ${own.userId}, now()
-            from generate_series(1, ${MAX_KEYS}) n`
+            from generate_series(1, ${MAX_KEYS - ROOM}) n`
         )
       );
-      const capped = yield* call(
-        send,
-        "keys.create",
-        { name: "k", scopes: ["ledger:read"] },
-        own
+      const raced = yield* Effect.acquireUseRelease(
+        Effect.promise(() => admin.execute(sql.raw(SLOW_INSERTS))),
+        () =>
+          Effect.all(
+            Array.from({ length: RACERS }, () =>
+              call(
+                send,
+                "keys.create",
+                { name: "k", scopes: ["ledger:read"] },
+                own
+              )
+            ),
+            { concurrency: "unbounded" }
+          ),
+        () => Effect.promise(() => admin.execute(sql.raw(FAST_INSERTS)))
       );
-      expect([capped.status, capped.body._tag]).toEqual([
-        429,
-        "KeyQuotaReached",
+      expect(
+        raced.map(({ status, body }) => `${status} ${body._tag ?? "ok"}`).sort()
+      ).toEqual([
+        ...new Array<string>(ROOM).fill("200 ok"),
+        ...new Array<string>(RACERS - ROOM).fill("429 KeyQuotaReached"),
       ]);
+      const listed = yield* call(send, "keys.list", {}, own);
+      expect(listed.body.items.length).toBe(MAX_KEYS);
       yield* Effect.promise(() =>
         admin.execute(
           sql`update public.member set role = 'member' where user_id = ${own.userId}`
@@ -255,6 +281,41 @@ it.live(Harness, 120_000)("ledger api contract", (it) => {
         expect([listed.status, text.includes(own.actor)]).toEqual([200, true]);
         expect(text).not.toContain(other.actor);
         expect(text).not.toContain(personOf(other.userId));
+        for (const [operation, input] of [
+          [
+            "people.decide",
+            {
+              actor: other.actor,
+              personId: personOf(other.userId),
+              decision: "confirm",
+            },
+          ],
+          [
+            "people.link",
+            { actor: own.actor, personId: personOf(other.userId) },
+          ],
+          [
+            "people.link",
+            {
+              actor: "slack:user:T1:UNEVERSEEN",
+              personId: personOf(own.userId),
+            },
+          ],
+          [
+            "people.unlink",
+            { actor: other.actor, personId: personOf(own.userId) },
+          ],
+        ] as const) {
+          const foreign = yield* call(send, operation, input, own);
+          expect([operation, foreign.status, foreign.body._tag]).toEqual([
+            operation,
+            404,
+            "JoinNotFound",
+          ]);
+        }
+        const unchanged = yield* call(send, "people.list", {}, own);
+        expect(JSON.stringify(unchanged.body)).not.toContain(other.actor);
+        expect(JSON.stringify(unchanged.body)).not.toContain("UNEVERSEEN");
         const narrowed = yield* call(
           send,
           "keys.create",

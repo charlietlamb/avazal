@@ -1,6 +1,6 @@
 import type { LedgerTx } from "../../store/ledger-db";
 import type { MemberRow } from "../types";
-import { AUTO, edgesAround, type LinkEdge, SHARED } from "./bridges";
+import { AUTO_CLUSTER, edgesAround, type LinkEdge, SHARED } from "./bridges";
 import { partOfOf } from "./members-read";
 import { reconcileMembers } from "./members-write";
 import type { NextSeq } from "./tx-rows";
@@ -41,13 +41,13 @@ export const attachMembers = async (
 ) => {
   const near = [
     ...(await edgesAround(tx, orgId, asOfSeq, SHARED, affected)),
-    ...(await edgesAround(tx, orgId, asOfSeq, AUTO, affected)),
+    ...(await edgesAround(tx, orgId, asOfSeq, AUTO_CLUSTER, affected)),
   ];
   const holders = [
     ...new Set([...affected, ...near.flatMap((edge) => [edge.from, edge.to])]),
   ];
   const shared = await edgesAround(tx, orgId, asOfSeq, SHARED, holders);
-  const auto = await edgesAround(tx, orgId, asOfSeq, AUTO, holders);
+  const auto = await edgesAround(tx, orgId, asOfSeq, AUTO_CLUSTER, holders);
   const works = await partOfOf(tx, orgId, [
     ...new Set([...shared, ...auto].flatMap((edge) => [edge.from, edge.to])),
   ]);

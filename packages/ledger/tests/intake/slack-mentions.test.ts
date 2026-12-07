@@ -62,4 +62,14 @@ describe("slack mention labels", () => {
       )?.event.text
     ).toBe("<@UCHARLIE|Charlie> now?");
   });
+  test("a channel with no name or topic stores neither", () => {
+    const { data } = postOf(
+      { ...channel, name: "" },
+      { ts: "1.1", user: "UMAYA", text: "hi" },
+      people
+    ).event;
+    expect(data).toMatchObject({ channel: "C1" });
+    expect(Object.keys(data)).not.toContain("channelName");
+    expect(Object.keys(data)).not.toContain("channelTopic");
+  });
 });

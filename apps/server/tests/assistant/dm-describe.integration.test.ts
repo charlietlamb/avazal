@@ -15,6 +15,7 @@ import { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
 import { AssistantIntent } from "@avazal/schema/assistant/intent";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
+import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { SLACK_PROVIDER_ID } from "@avazal/slack/transport/wire";
 import type { Session } from "@avazal/testing/auth-session";
 import { TestQueue } from "@avazal/testing/aws/test-queue";
@@ -276,7 +277,7 @@ it.live(ChatApiHarness, 180_000)("DM describe", (it) => {
           buttonsOf(proposed.blocks).find(({ text }) => text?.text === "Edit")
             ?.url
         ).toBe(
-          `https://www.avazal.com/settings/triggers?describe=${encodeURIComponent(
+          `https://www.avazal.com${WORKSPACE_PATHS.triggers}?describe=${encodeURIComponent(
             "When a customer reports a bug in #general, draft a reply"
           )}`
         );

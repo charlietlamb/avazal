@@ -1,5 +1,6 @@
 import { HttpApiGroup } from "@effect/platform";
 import { PeopleDirectory } from "../../schema/people-directory";
+import { JoinNotFound } from "../../schema/people-errors";
 import { PeopleQuery, PeopleResult } from "../../schema/people-find";
 import {
   IdentityDecided,
@@ -75,6 +76,7 @@ export class PeopleApi extends HttpApiGroup.make("people")
     )
       .setPayload(PeopleDecide)
       .addSuccess(IdentityDecided)
+      .addError(JoinNotFound)
   )
   .add(
     admin(
@@ -84,6 +86,7 @@ export class PeopleApi extends HttpApiGroup.make("people")
     )
       .setPayload(PeopleLink)
       .addSuccess(IdentityDecided)
+      .addError(JoinNotFound)
   )
   .add(
     admin(
@@ -93,6 +96,7 @@ export class PeopleApi extends HttpApiGroup.make("people")
     )
       .setPayload(PeopleLink)
       .addSuccess(IdentityDecided)
+      .addError(JoinNotFound)
   )
   .add(
     admin(

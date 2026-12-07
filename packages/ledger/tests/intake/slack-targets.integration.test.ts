@@ -8,6 +8,7 @@ import { SlackTargets } from "../../src/sources/slack/targets/slack-targets";
 import { nowMillis } from "../support/test-intake";
 import {
   actors,
+  bodyOf,
   channelRow,
   chooseChannel,
   deliver,
@@ -118,6 +119,10 @@ it.live(slackLayer)("slack channel choice", (test) => {
           "avazal.source.target_added",
           "avazal.source.target_removed",
         ]);
+        expect(yield* bodyOf(org, "CCH2:removed:%")).toMatchObject({
+          title: "Slack channel #general stopped",
+          data: { target: "CCH2", name: "general" },
+        });
         expect(yield* channelRow(org, "CCH2")).toMatchObject({
           state: "stopped",
         });
