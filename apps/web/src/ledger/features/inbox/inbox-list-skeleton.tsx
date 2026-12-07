@@ -36,12 +36,8 @@ const placeholders: readonly InboxView[] = PLACEHOLDER_TITLES.map(
 
 export function InboxListSkeleton() {
   return (
-    <SkeletonScope>
-      <div
-        aria-label="Loading inbox"
-        className="flex flex-col gap-0.5 px-2 pb-2"
-        role="status"
-      >
+    <SkeletonScope label="Loading inbox">
+      <div className="flex flex-col gap-0.5 px-2 pb-2">
         <GroupHeader title="Needs you" />
         {placeholders.map((view) => (
           <InboxRow key={view.item.ask} selected={false} view={view} />

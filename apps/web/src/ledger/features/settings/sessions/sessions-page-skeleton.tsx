@@ -6,10 +6,8 @@ import { SessionsSection } from "@/ledger/features/settings/sessions/sessions-se
 export function SessionsPageSkeleton() {
   return (
     <SessionsPanel>
-      <SkeletonScope>
-        <div aria-label="Loading sessions" className="contents" role="status">
-          <SessionsSection sessions={SESSION_PLACEHOLDERS} />
-        </div>
+      <SkeletonScope label="Loading sessions">
+        <SessionsSection sessions={SESSION_PLACEHOLDERS} />
       </SkeletonScope>
     </SessionsPanel>
   );

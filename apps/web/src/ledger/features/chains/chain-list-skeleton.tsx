@@ -5,12 +5,10 @@ import { CHAIN_PLACEHOLDERS } from "@/ledger/features/chains/chain-placeholders"
 
 export function ChainListSkeleton() {
   return (
-    <SkeletonScope>
-      <div aria-label="Loading chains" className="contents" role="status">
-        <ChainListFrame>
-          <ChainGroup chains={CHAIN_PLACEHOLDERS} title="Open" />
-        </ChainListFrame>
-      </div>
+    <SkeletonScope label="Loading chains">
+      <ChainListFrame>
+        <ChainGroup chains={CHAIN_PLACEHOLDERS} title="Open" />
+      </ChainListFrame>
     </SkeletonScope>
   );
 }
