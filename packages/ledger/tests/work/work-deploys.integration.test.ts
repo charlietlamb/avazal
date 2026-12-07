@@ -167,4 +167,29 @@ it.live(deployLayer)("deploys of a merge commit", (test) => {
       ]);
     })
   );
+
+  test.effect("a staging deploy of the merge sha never ships the chain", () =>
+    Effect.gen(function* () {
+      const org = "org_deploy_staging";
+      yield* stamp(org, ticket(1), { state: "started" }, undefined, BEFORE);
+      yield* link(org, pull(1), ticket(1));
+      const github = yield* told(org);
+      yield* github("pull_request", merged(1, shaOf(1)));
+      for (const [id, environment] of [
+        [8, "Preview"],
+        [9, "staging"],
+      ] as const) {
+        yield* github(
+          "deployment_status",
+          deployed(id, shaOf(1), "success", environment)
+        );
+      }
+      yield* settle(org);
+      expect((yield* work(org, ticket(1))).board).not.toBe("shipped");
+      expect(yield* tellOf(org)).not.toContainEqual([
+        "tell",
+        expect.objectContaining({ news: "live" }),
+      ]);
+    })
+  );
 });

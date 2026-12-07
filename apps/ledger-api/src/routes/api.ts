@@ -10,6 +10,7 @@ import {
 } from "@effect/platform";
 import { Effect, Either, Layer } from "effect";
 import { LedgerAuthenticationLive } from "../auth/ledger-authentication-live";
+import { LedgerApiConfig } from "../config";
 import { compactDecodeError } from "./decode-error";
 import { checkBody } from "./request-body";
 
@@ -57,6 +58,9 @@ export const makeApi = Effect.gen(function* () {
   });
 });
 
-export const openApiDocument = HttpServerResponse.json(
-  OpenApi.fromApi(LedgerApi)
-).pipe(Effect.orDie);
+export const makeOpenApiDocument = Effect.map(LedgerApiConfig, ({ apiUrl }) =>
+  HttpServerResponse.json({
+    ...OpenApi.fromApi(LedgerApi),
+    servers: [{ url: apiUrl }],
+  }).pipe(Effect.orDie)
+);

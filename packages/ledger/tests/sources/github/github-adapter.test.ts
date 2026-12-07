@@ -228,6 +228,48 @@ describe("github adapter", () => {
     expect(created.event.refs).toEqual(done.event.refs);
   });
 
+  test("only a production environment deploys; the rest are previews", () => {
+    const typeOf = (environment: string, flags: Record<string, boolean> = {}) =>
+      String(
+        only("deployment_status", {
+          ...deploymentStatus,
+          deployment: { ...deploymentStatus.deployment, environment, ...flags },
+          deployment_status: {
+            ...deploymentStatus.deployment_status,
+            environment,
+          },
+        }).event.type
+      );
+    expect(
+      [
+        "production",
+        "Production – shop",
+        "prod_eu",
+        "production2",
+        "Preview",
+        "staging",
+        "productivity",
+      ].map((environment) => typeOf(environment))
+    ).toEqual([
+      "github.deployment.success",
+      "github.deployment.success",
+      "github.deployment.success",
+      "github.deployment.success",
+      "github.preview.success",
+      "github.preview.success",
+      "github.preview.success",
+    ]);
+    expect(typeOf("live", { production_environment: true })).toBe(
+      "github.deployment.success"
+    );
+    expect(typeOf("production", { production_environment: false })).toBe(
+      "github.preview.success"
+    );
+    expect(typeOf("production", { transient_environment: true })).toBe(
+      "github.preview.success"
+    );
+  });
+
   test("events from our own GitHub App are dropped before mapping", () => {
     expect(mapped("pull_request", opened, "ada")).toEqual([]);
     expect(mapped("pull_request", edited, "ada")).toEqual([]);

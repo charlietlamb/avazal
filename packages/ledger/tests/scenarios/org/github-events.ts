@@ -40,6 +40,7 @@ const envelope = (sender: Sender) => ({ repository, sender: senderOf(sender) });
 export interface PullFacts {
   readonly author: Who;
   readonly body: string;
+  readonly branch?: string;
   readonly reviewers: readonly Who[];
   readonly state: PullState;
 }
@@ -60,7 +61,7 @@ const pullOf = (pull: Pull, facts: PullFacts, at: string) => ({
   user: account(facts.author),
   labels: [],
   requested_reviewers: facts.reviewers.map(account),
-  head: { ref: `fix/${pull}`, sha: headSha(pull) },
+  head: { ref: facts.branch ?? `fix/${pull}`, sha: headSha(pull) },
   base: { ref: "main" },
 });
 

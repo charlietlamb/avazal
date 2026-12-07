@@ -32,6 +32,7 @@ export class SlackLifecycle extends Context.Tag(
       message: {
         readonly author: string | undefined;
         readonly channel: string;
+        readonly channelName: string;
         readonly teamId: string;
         readonly ts: string;
       },
@@ -128,6 +129,12 @@ export const SlackLifecycleLive = Layer.effect(
       deleteMessage: (install, message, deletedAt) =>
         Effect.gen(function* () {
           const key = messageKey(message.channel, message.ts);
+          const named = message.channelName
+            ? {
+                data: { channelName: message.channelName },
+                provenance: { "data.channelName": "human" },
+              }
+            : { data: {}, provenance: {} };
           yield* purge.eraseMessage(
             install.orgId,
             install.sourceId,
@@ -155,11 +162,13 @@ export const SlackLifecycleLive = Layer.effect(
                   data: {
                     ts: message.ts,
                     channel: message.channel,
+                    ...named.data,
                     teamId: message.teamId,
                     postedAt: isoOf(message.ts),
                     provenance: {
                       "data.ts": "owner",
                       "data.channel": "owner",
+                      ...named.provenance,
                       "data.teamId": "owner",
                       occurredAt: "owner",
                     },

@@ -16,6 +16,7 @@ import {
   makeQueryToastLedger,
   shouldRetryQuery,
 } from "@/errors/error-policy";
+import { isPermanent } from "@/ledger/api/ledger-error";
 import { shareDeep } from "@/lib/equal-deep";
 import {
   type Connectivity,
@@ -64,8 +65,12 @@ export const makeQueryClient = ({
     defaultOptions: {
       queries: {
         retry: (failures, error) =>
-          !(isTimedOut(error) || isAborted(error) || down()) &&
-          shouldRetryQuery(failures, toAppError(error)),
+          !(
+            isTimedOut(error) ||
+            isAborted(error) ||
+            isPermanent(error) ||
+            down()
+          ) && shouldRetryQuery(failures, toAppError(error)),
         retryDelay: (failures) => backoffDelay(failures),
         structuralSharing: shareDeep,
       },
