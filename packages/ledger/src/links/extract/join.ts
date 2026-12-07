@@ -66,19 +66,33 @@ const canMatch = (model: LinkModel, key: JoinKey, event: LinkEvent) =>
   isRole(model, key.from, event) &&
   !(key.unless ?? []).some((path) => textAt(event, path) !== undefined);
 
+const before = (left: LinkEvent, right: LinkEvent) =>
+  millisOf(left) - millisOf(right) || (left.id < right.id ? -1 : 1);
+
+const answers = (key: JoinKey, owner: LinkEvent, matcher: LinkEvent) =>
+  owner.subject !== matcher.subject &&
+  sameScope(key, owner, matcher) &&
+  inWindow(key, owner, matcher);
+
 const ownersOf = (
   key: JoinKey,
   owners: readonly LinkEvent[],
-  matcher: LinkEvent
+  matcher: LinkEvent,
+  matchable: readonly LinkEvent[]
 ) => {
   const value = tupleOf(matcher, key.match);
+  const earlier = key.earliest
+    ? matchable.filter(
+        (other) =>
+          before(other, matcher) < 0 && tupleOf(other, key.match) === value
+      )
+    : [];
   const found = owners.filter(
     (owner) =>
       value !== undefined &&
-      owner.subject !== matcher.subject &&
       claimsOf(owner, key.claim).includes(value) &&
-      sameScope(key, owner, matcher) &&
-      inWindow(key, owner, matcher) &&
+      answers(key, owner, matcher) &&
+      !earlier.some((other) => answers(key, owner, other)) &&
       (!key.live ||
         openAt(
           owners.filter((held) => held.subject === owner.subject),
@@ -113,9 +127,12 @@ const keyJoins = (
     ...(canMatch(model, key, event) ? [event] : []),
     ...waiting,
   ];
+  const matchable = key.earliest
+    ? context.filter((other) => canMatch(model, key, other))
+    : [];
   const pairs = matchers.map((matcher) => ({
     matcher,
-    found: ownersOf(key, owners, matcher),
+    found: ownersOf(key, owners, matcher, matchable),
   }));
   const conflicted = pairs.filter(
     ({ found }) => key.unique && found.length > 1
