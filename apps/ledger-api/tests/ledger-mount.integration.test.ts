@@ -52,6 +52,13 @@ it.live(Harness, 120_000)("ledger mount", (it) => {
           .map(({ path }) => path)
           .sort()
       );
+      const overCap = yield* send(`${API}/v1/events.search`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: new Blob([new Uint8Array(1_100_000)]).stream(),
+        duplex: "half",
+      } as RequestInit);
+      expect(overCap).toMatchObject({ status: 400 });
       const read = yield* send(`${API}/v1/events.search`, search);
       expect(read).toMatchObject({ status: 401 });
       expect(read !== "workspace" && JSON.parse(read.text)._tag).toBe(
@@ -104,6 +111,15 @@ it.live(Harness, 120_000)("ledger mount", (it) => {
       expect(
         challenge !== "workspace" && challenge.headers.get("www-authenticate")
       ).toBe(`Bearer resource_metadata="${RESOURCE_METADATA}"`);
+      const oversized = new Blob([new Uint8Array(1_100_000)]).stream();
+      expect(
+        yield* send(`${API}/mcp`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: oversized,
+          duplex: "half",
+        } as RequestInit)
+      ).toMatchObject({ status: 413 });
     })
   );
 
@@ -119,6 +135,10 @@ it.live(Harness, 120_000)("ledger mount", (it) => {
       expect(yield* send(`${LEGACY}/healthz`)).toMatchObject({ status: 200 });
       for (const retired of [
         "/mcp",
+        "/mcp/",
+        "//mcp",
+        "/MCP",
+        "/%6dcp",
         "/.well-known/oauth-protected-resource/mcp",
       ]) {
         expect(
