@@ -1,7 +1,7 @@
 import type { EventView } from "@/ledger/api/contract/event";
+import { EventText } from "@/ledger/features/event/event-text";
 import { SharedMessage } from "@/ledger/features/event/shared-message";
 import { ThreadParent } from "@/ledger/features/event/thread-parent";
-import { MessageText } from "@/ledger/features/timeline/message-text";
 
 const parentOf = (event: EventView) =>
   typeof event.data?.parent === "string" ? event.data.parent : undefined;
@@ -23,11 +23,7 @@ export function EventMessage({ event }: { readonly event: EventView }) {
   return (
     <section aria-label="Message" className="flex flex-col gap-3">
       {parent ? <ThreadParent subject={parent} /> : null}
-      {event.text ? (
-        <p className="wrap-anywhere whitespace-pre-line text-ink-body text-sm/5.25">
-          <MessageText text={event.text} />
-        </p>
-      ) : null}
+      {event.text ? <EventText event={event} text={event.text} /> : null}
       {event.shared?.map((message) => (
         <SharedMessage
           key={`${message.link}:${message.text}`}
