@@ -13,11 +13,19 @@ const Changed = Schema.Struct({
   seq: Schema.NumberFromString,
 });
 
-export const markedSeq = (db: LedgerDb, orgId: string) =>
+export const markedSeq = (db: LedgerDb, orgId: string, version: string) =>
   selectOne(
     db,
     Seq,
-    sql`select seq::text as seq from ledger.link_marks where org_id = ${orgId}`
+    sql`with rebuilt as (
+        insert into ledger.link_marks (org_id, linker_version) values (${orgId}, ${version})
+        on conflict (org_id) do update set seq = 0, linker_version = excluded.linker_version
+          where ledger.link_marks.linker_version is distinct from excluded.linker_version
+        returning seq)
+      select seq::text as seq from rebuilt
+      union all
+      select seq::text as seq from ledger.link_marks
+        where org_id = ${orgId} and not exists (select 1 from rebuilt)`
   ).pipe(
     Effect.map(Option.match({ onNone: () => 0, onSome: ({ seq }) => seq }))
   );

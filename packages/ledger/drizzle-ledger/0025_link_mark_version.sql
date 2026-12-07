@@ -1,0 +1,1 @@
+ALTER TABLE "ledger"."link_marks" ADD COLUMN "linker_version" text;
