@@ -12,7 +12,7 @@ import { peopleById } from "@/ledger/queries/log-people";
 import { type LogPages, mergeLogTail } from "@/ledger/queries/merge-log-tail";
 import { toEventView } from "@/ledger/queries/to-event-view";
 
-const PAGE_SIZE = 100;
+const PAGE_SIZE = 25;
 const TAIL_LIMIT = 100;
 const TAIL_INTERVAL_MS = 3000;
 

@@ -1,28 +1,35 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
+import { Suspense } from "react";
 import { DashboardGate } from "@/components/dashboard/dashboard-gate";
-import { AppSidebar } from "@/ledger/components/shell/app-sidebar";
-import { DashboardFrame } from "@/ledger/components/shell/dashboard-frame";
+import { LedgerNav } from "@/components/dashboard/ledger-nav";
+import { PanelPending } from "@/ledger/components/panel/panel-pending";
+import { DashboardLayout } from "@/ledger/components/shell/dashboard-layout";
+import { DashboardPending } from "@/ledger/components/shell/dashboard-pending";
 import { sessionOptions } from "@/ledger/queries/settings-queries";
 import { dashboardSession } from "@/lib/auth/dashboard-session";
-import { account } from "@/lib/ledger-account/account";
 import { queryClient } from "@/query-client";
 
 export const Route = createFileRoute("/_dashboard")({
   ssr: false,
   beforeLoad: () => dashboardSession(),
-  loader: ({ context }) =>
-    context.session === "signedIn" &&
-    queryClient.ensureQueryData(sessionOptions()),
-  component: DashboardLayout,
+  loader: ({ context }) => {
+    if (context.session === "signedIn") {
+      queryClient.prefetchQuery(sessionOptions());
+    }
+  },
+  pendingComponent: () => <DashboardPending nav={<LedgerNav />} />,
+  component: DashboardRoute,
 });
 
-function DashboardLayout() {
+function DashboardRoute() {
   const { session } = Route.useRouteContext();
   return (
     <DashboardGate session={session}>
-      <DashboardFrame nav={<AppSidebar account={account} />}>
-        <Outlet />
-      </DashboardFrame>
+      <DashboardLayout nav={<LedgerNav />}>
+        <Suspense fallback={<PanelPending />}>
+          <Outlet />
+        </Suspense>
+      </DashboardLayout>
     </DashboardGate>
   );
 }
