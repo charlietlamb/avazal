@@ -1,15 +1,15 @@
-import {
-  type EventWords,
-  ISSUE_WORDS,
-  PULL_REQUEST_WORDS,
-  pickedShort,
-  SLACK_EVENT_WORDS,
-} from "@avazal/schema/ambient/triggers/event-words";
+import { SLACK_EVENT_WORDS } from "@avazal/schema/ambient/triggers/slack-event-words";
 import type {
   MessageWhen,
   TriggerSource,
   WhenSources,
 } from "@avazal/schema/ambient/triggers/trigger";
+import {
+  type EventWords,
+  ISSUE_WORDS,
+  PULL_REQUEST_WORDS,
+  pickedShort,
+} from "@avazal/triggers/schema/event-words";
 import type { GithubRepositoryId } from "@avazal/triggers/schema/github-when";
 import { picked, type Selection } from "@avazal/triggers/schema/selection";
 import { wallClock } from "@avazal/ui/lib/time/time-label";

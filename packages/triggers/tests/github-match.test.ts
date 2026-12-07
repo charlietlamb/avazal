@@ -5,6 +5,7 @@ import { githubMatches } from "../src/github/github-match";
 import {
   filtersBranchlessEvents,
   GithubWhen,
+  LedgerGithubWhen,
   NEW_GITHUB,
 } from "../src/schema/github-when";
 
@@ -73,6 +74,37 @@ describe("bot senders", () => {
 
   test("people still fire", () => {
     expect(fires(NEW_GITHUB, pullEvent("opened"))).toBe(true);
+  });
+});
+
+describe("ledger sources", () => {
+  const ledger = (patch: object) =>
+    Schema.decodeUnknownSync(LedgerGithubWhen)({ ...NEW_GITHUB, ...patch });
+
+  test("a deploy-only source decodes", () => {
+    expect(
+      ledger({ pullRequests: undefined, deployments: only("production") })
+        .deployments
+    ).toEqual(only("production"));
+  });
+
+  test("a source with no event family is refused", () => {
+    expect(() => ledger({ pullRequests: undefined })).toThrow(
+      "Pick a GitHub event."
+    );
+  });
+
+  test("a blank chain label is refused", () => {
+    expect(() => ledger({ chain: { linearLabels: only(" ") } })).toThrow();
+  });
+
+  test("a workspace source has no deploys or chain", () => {
+    expect(() =>
+      when({
+        pullRequests: undefined,
+        deployments: only("production"),
+      } as Partial<GithubWhen>)
+    ).toThrow("Pick a GitHub event.");
   });
 });
 

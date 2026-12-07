@@ -170,7 +170,7 @@
     },
     "apps/web": {
       "name": "@avazal/web",
-      "version": "0.0.35",
+      "version": "0.0.39",
       "dependencies": {
         "@avazal/harnesses": "workspace:*",
         "@avazal/ledger": "workspace:*",
@@ -932,6 +932,7 @@
         "@avazal/crypto": "workspace:*",
         "@avazal/schema": "workspace:*",
         "@avazal/search": "workspace:*",
+        "@avazal/triggers": "workspace:*",
         "@effect/platform": "catalog:",
         "effect": "catalog:",
         "mdast-util-from-markdown": "2.0.2",
