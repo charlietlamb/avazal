@@ -309,6 +309,35 @@ test("the Sources grid picks unconnected providers and starts the same relay", a
   });
 });
 
+for (const scheme of ["light", "dark"] as const) {
+  test(`every source tile fits the dialog on a phone (${scheme})`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.addInitScript((theme) => {
+      localStorage.setItem("theme", theme);
+    }, scheme);
+    await useOnboardingFixture(page);
+    await page.goto("/");
+    const pick = dialog(page);
+    await expect(pick.getByRole("img", { name: "Jira soon" })).toBeVisible({
+      timeout: LOADED,
+    });
+    const frame = await pick.boundingBox();
+    const tiles = pick.locator("button[aria-pressed], [role=img]");
+    expect(await tiles.count()).toBe(6);
+    for (const box of await tiles.evaluateAll((all) =>
+      all.map((tile) => tile.getBoundingClientRect().toJSON())
+    )) {
+      expect(box.left).toBeGreaterThanOrEqual(frame?.x ?? 0);
+      expect(box.right).toBeLessThanOrEqual(
+        (frame?.x ?? 0) + (frame?.width ?? 0)
+      );
+    }
+    await page.screenshot({ path: info.outputPath(`o1-phone-${scheme}.png`) });
+  });
+}
+
 test("a member is asked to get an admin to connect sources", async ({
   page,
 }) => {
