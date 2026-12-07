@@ -1,6 +1,7 @@
 import { Context, Effect, Layer } from "effect";
 import { fakeRuntime, serveFake } from "../server/fake-server";
 import {
+  FAKE_LINEAR_USERS,
   type FakeLinearIssueInput,
   type LinearFakeState,
   makeLinearFakeState,
@@ -85,6 +86,18 @@ export const makeLinearFake = (options: LinearFakeOptions = {}) =>
     const operations: Readonly<
       Record<string, (variables: Record<string, unknown>) => unknown>
     > = {
+      Viewer: () => ({
+        viewer: FAKE_LINEAR_USERS.alice,
+        organization: state.workspace,
+        teams: {
+          nodes: state.teams().map(({ id, key, name }) => ({
+            id,
+            key,
+            name,
+            issueCount: state.issues({}).length,
+          })),
+        },
+      }),
       Workspace: () => ({ organization: state.workspace }),
       Teams: () => ({ teams: { nodes: state.teams() } }),
       Views: () => ({ customViews: { nodes: state.views() } }),
@@ -144,7 +157,7 @@ export const makeLinearFake = (options: LinearFakeOptions = {}) =>
         operationName?: string;
         variables?: Record<string, unknown>;
       };
-      const run = operations[body.operationName ?? ""];
+      const run = operations[body.operationName ?? "Viewer"];
       const data = run?.(body.variables ?? {});
       return data === undefined
         ? graphqlError("INPUT_ERROR")

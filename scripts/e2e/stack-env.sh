@@ -93,9 +93,23 @@ stack_github_env() {
   GITHUB_APP_PRIVATE_KEY="$(cat "$key")"
   export GITHUB_APP_PRIVATE_KEY
   export LEDGER_GITHUB_CLIENT_ID=e2e-ledger-github LEDGER_GITHUB_CLIENT_SECRET=e2e-ledger-github-secret
-  export LEDGER_GITHUB_API_ORIGIN="$GITHUB_API_ORIGIN" LEDGER_GITHUB_APP_ID="$GITHUB_APP_ID"
+  export LEDGER_GITHUB_API_ORIGIN="$GITHUB_API_ORIGIN" LEDGER_GITHUB_WEB_ORIGIN="$GITHUB_API_ORIGIN" LEDGER_GITHUB_APP_ID="$GITHUB_APP_ID"
   export LEDGER_GITHUB_APP_SLUG="$GITHUB_APP_SLUG" LEDGER_GITHUB_APP_PRIVATE_KEY="$GITHUB_APP_PRIVATE_KEY"
   export LEDGER_GITHUB_WEBHOOK_SECRET="$GITHUB_WEBHOOK_SECRET"
+}
+
+stack_linear_env() {
+  export E2E_LINEAR_URL="http://127.0.0.1:$LINEAR_PORT"
+  export LEDGER_LINEAR_WEB_ORIGIN="$E2E_LINEAR_URL" LEDGER_LINEAR_API_ORIGIN="$E2E_LINEAR_URL"
+  export LEDGER_LINEAR_CLIENT_ID=fake-linear-client LEDGER_LINEAR_CLIENT_SECRET=fake-linear-secret
+}
+
+start_linear_fake() {
+  offline bun run "$STACK_ROOT/apps/server/scripts/e2e/stack-linear-fake.ts" "$LINEAR_PORT" </dev/null >"$1/linear.log" 2>&1 &
+}
+
+wait_linear_fake() {
+  wait_for "linear fake" "curl -s -m 10 -o /dev/null $E2E_LINEAR_URL/" 30
 }
 
 start_github_fake() {
