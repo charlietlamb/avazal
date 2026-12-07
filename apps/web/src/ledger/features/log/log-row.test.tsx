@@ -46,6 +46,33 @@ test("a Slack message reads as Slack shows it, not its markup", () => {
   expect(html).toContain('title="@Owen can u check on this one ?"');
 });
 
+test("an inferred link reads as a suggestion with its confidence", () => {
+  const html = row({
+    ...pushed("slack:user:T1:U1"),
+    type: "slack.message.posted",
+    subject: "slack:C1:1.0",
+    suggestions: [
+      {
+        from: "slack:C1:1.0",
+        to: "github:useautumn/autumn/pull/6850",
+        rel: "discusses",
+        confidence: 0.75,
+      },
+    ],
+  });
+  expect(html).toContain(">autumn#6850<");
+  expect(html).toContain('title="Suggested link · 75% confidence"');
+});
+
+test("a settled link names the pull request, not its path", () => {
+  const html = row({
+    ...pushed("github:user:charlietlamb"),
+    refs: [{ rel: "fixes", to: "github:acme/shop/pull/12" }],
+  });
+  expect(html).toContain(">shop#12<");
+  expect(html).not.toContain("Suggested");
+});
+
 test("an unlinked GitHub user shows their GitHub avatar and login", () => {
   const html = row(pushed("github:user:charlietlamb"));
   expect(html).toContain('src="https://github.com/charlietlamb.png?size=64"');

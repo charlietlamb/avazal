@@ -1,11 +1,16 @@
 import type { EventView } from "@/ledger/api/contract/event";
 import { shortSha } from "@/ledger/features/chains/chain-facts";
 import { channelOf } from "@/ledger/features/log/event-channel";
+import {
+  confidenceOf,
+  refLabel,
+  suggestedTarget,
+} from "@/ledger/features/log/ref-label";
 import { capitalize } from "@/ledger/lib/capitalize";
 
 export interface EventField {
   readonly label: string;
-  readonly style: "text" | "mono" | "chip" | "flow";
+  readonly style: "text" | "mono" | "chip" | "flow" | "suggested";
   readonly values: readonly string[];
 }
 
@@ -23,8 +28,18 @@ const field = (
 
 const refField = (event: EventView) => {
   const ref = event.refs[0];
-  return ref
-    ? field(capitalize(ref.rel), "chip", ref.to.split(":").at(-1))
+  return ref ? field(capitalize(ref.rel), "chip", refLabel(ref.to)) : undefined;
+};
+
+const suggestedField = (event: EventView) => {
+  const link = event.suggestions?.[0];
+  return link
+    ? field(
+        "Suggested",
+        "suggested",
+        refLabel(suggestedTarget(event, link)),
+        confidenceOf(link) ?? ""
+      )
     : undefined;
 };
 
@@ -33,6 +48,7 @@ const BUILDERS: readonly ((event: EventView) => EventField | undefined)[] = [
   (event) =>
     field("Branch", "flow", data(event, "headRef"), data(event, "base")),
   refField,
+  suggestedField,
   (event) =>
     field(
       "Commit",
