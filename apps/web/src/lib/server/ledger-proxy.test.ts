@@ -7,18 +7,18 @@ import {
   proxyToLedgerSetup,
 } from "./ledger-proxy";
 
-const LEDGER = "http://127.0.0.1:3200";
+const LEDGER = "http://127.0.0.1:3200/ledger";
 const SITE = "https://www.avazal.com";
 const SESSION = "avazal.session_token=s";
-const previous = process.env.LEDGER_API_ORIGIN;
+const previous = process.env.LEDGER_API_URL;
 
 type Proxy = typeof proxyToLedger;
 
 afterEach(() => {
   if (previous === undefined) {
-    delete process.env.LEDGER_API_ORIGIN;
+    delete process.env.LEDGER_API_URL;
   } else {
-    process.env.LEDGER_API_ORIGIN = previous;
+    process.env.LEDGER_API_URL = previous;
   }
 });
 
@@ -30,7 +30,7 @@ const withCookies = (init: ResponseInit) => {
 };
 
 const proxied = async (proxy: Proxy, request: Request, upstream: Response) => {
-  process.env.LEDGER_API_ORIGIN = LEDGER;
+  process.env.LEDGER_API_URL = LEDGER;
   const fetchSpy = spyOn(globalThis, "fetch").mockResolvedValue(upstream);
   try {
     const response = await proxy({ request });
@@ -63,14 +63,23 @@ describe("ledgerProxyHandlers", () => {
     expect(response.headers.get("set-cookie")).toBeNull();
   });
 
-  test("fails closed when the ledger API is not configured", async () => {
-    delete process.env.LEDGER_API_ORIGIN;
-    const response = await proxyToLedger({
-      request: new Request(`${SITE}/api/ledger/auth/oauth2/token`, {
-        method: "POST",
-      }),
-    });
-    expect(response.status).toBe(500);
+  test("defaults the issuer upstream to the Ledger mounted on the API host", async () => {
+    delete process.env.LEDGER_API_URL;
+    const fetchSpy = spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response("{}")
+    );
+    try {
+      await proxyToLedger({
+        request: new Request(`${SITE}/api/ledger/auth/oauth2/token`, {
+          method: "POST",
+        }),
+      });
+      expect(String(fetchSpy.mock.calls[0]?.[0])).toBe(
+        "https://api.avazal.com/ledger/api/ledger/auth/oauth2/token"
+      );
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 });
 
@@ -294,7 +303,7 @@ describe("ledgerApiProxyHandlers", () => {
   });
 
   test("answers 502 without a cookie when the ledger API is unreachable", async () => {
-    process.env.LEDGER_API_ORIGIN = LEDGER;
+    process.env.LEDGER_API_URL = LEDGER;
     const fetchSpy = spyOn(globalThis, "fetch").mockRejectedValue(
       new TypeError("fetch failed")
     );
@@ -307,10 +316,19 @@ describe("ledgerApiProxyHandlers", () => {
     }
   });
 
-  test("fails closed when the ledger API is not configured", async () => {
-    delete process.env.LEDGER_API_ORIGIN;
-    const response = await proxyToLedgerApi({ request: search() });
-    expect(response.status).toBe(500);
+  test("defaults to the Ledger mounted on the API host", async () => {
+    delete process.env.LEDGER_API_URL;
+    const fetchSpy = spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response("{}")
+    );
+    try {
+      await proxyToLedgerApi({ request: search() });
+      expect(String(fetchSpy.mock.calls[0]?.[0])).toBe(
+        "https://api.avazal.com/ledger/v1/events.search?trace=1"
+      );
+    } finally {
+      fetchSpy.mockRestore();
+    }
   });
 });
 

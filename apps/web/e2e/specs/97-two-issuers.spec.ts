@@ -182,7 +182,7 @@ test("the ledger reads the Workspace session without writing it, and tokens outl
 
 test("neither issuer answers on the other's path", async () => {
   for (const [origin, path] of [
-    [process.env.LEDGER_API_ORIGIN, "/api/auth"],
+    [process.env.LEDGER_API_URL, "/api/auth"],
     [process.env.AUTH_SERVER_URL, "/api/ledger/auth"],
   ]) {
     for (const endpoint of ["/oauth2/register", "/oauth2/token"]) {
