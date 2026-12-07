@@ -385,7 +385,7 @@ it.live(Harness, 120_000)("intake routes", (it) => {
   );
 
   it.effect(
-    "webhook doors answer under /ledger on the API host and on the legacy host, never on the bare API host",
+    "webhook doors answer under /ledger on the API host, never on the bare API host or the retired ledger host",
     () =>
       Effect.gen(function* () {
         const { keyOf } = yield* signedIn("mount@ledger.test");
@@ -407,20 +407,15 @@ it.live(Harness, 120_000)("intake routes", (it) => {
         const payload = { service: "api", items: [{ id: "m1", sha: "abc" }] };
         const door = `/webhooks/in/${body.id}`;
         const slack = { method: "POST", body: "{}" };
-        for (const [host, id] of [
-          [API, "msg_new"],
-          [LEGACY, "msg_legacy"],
-        ] as const) {
-          expect(yield* status(`${host}${door}`, signed(payload, id))).toBe(
-            202
-          );
-          expect(yield* status(`${host}/webhooks/slack/events`, slack)).toBe(
-            401
-          );
+        expect(yield* status(`${API}${door}`, signed(payload, "msg_new"))).toBe(
+          202
+        );
+        expect(yield* status(`${API}/webhooks/slack/events`, slack)).toBe(401);
+        for (const host of [API_HOST, LEGACY]) {
+          expect(
+            yield* status(`${host}${door}`, signed(payload, "msg_bare"))
+          ).toBeUndefined();
         }
-        expect(
-          yield* status(`${API_HOST}${door}`, signed(payload, "msg_bare"))
-        ).toBeUndefined();
       })
   );
 });
