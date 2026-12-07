@@ -5,7 +5,7 @@ import { Viewer } from "@avazal/ledger/store/viewer";
 import { sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { Admin } from "./auth-tables";
-import { json, type Send } from "./harness";
+import { json, MCP, type Send } from "./harness";
 
 const SOURCE = "src_api";
 
@@ -23,7 +23,7 @@ export const call = (
 
 export const mcp = (send: Send, key: string, method: string, params: object) =>
   send(
-    "/mcp",
+    MCP,
     json(
       { jsonrpc: "2.0", id: 1, method, params },
       {

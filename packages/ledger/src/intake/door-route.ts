@@ -1,8 +1,4 @@
-import {
-  HttpRouter,
-  HttpServerRequest,
-  HttpServerResponse,
-} from "@effect/platform";
+import { HttpRouter, HttpServerResponse } from "@effect/platform";
 import { Effect, Schema } from "effect";
 import { Door } from "./door";
 
@@ -32,13 +28,8 @@ export const doorRefusals = {
 
 export const doorRoute = Effect.gen(function* () {
   const door = yield* Door;
-  const request = yield* HttpServerRequest.HttpServerRequest;
   const { sourceId } = yield* HttpRouter.schemaPathParams(Params);
-  const body = new Uint8Array(yield* request.arrayBuffer);
-  const result = yield* door.receive(sourceId, {
-    body,
-    headers: request.headers,
-  });
+  const result = yield* door.receive(sourceId, yield* door.read);
   return HttpServerResponse.unsafeJson(
     result._tag === "dropped" ? {} : { deliveryId: result.deliveryId },
     { status: 202 }

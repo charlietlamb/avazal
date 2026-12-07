@@ -18,6 +18,9 @@ import {
 
 const MESSAGE_ID = "<pricing-1@example.com>";
 
+const inDays = (days: number, minutes: number) =>
+  new Date(Date.now() + days * 86_400_000 + minutes * 60_000).toISOString();
+
 interface Summary {
   readonly _tag: string;
   readonly id: string;
@@ -51,8 +54,8 @@ it.live(ApiHarness, 90_000)("refs api", (it) => {
         );
         const event = yield* fake.calendar.addEvent(fake.emailAddress, {
           summary: "Pricing review",
-          start: { dateTime: "2026-11-05T16:00:00Z" },
-          end: { dateTime: "2026-11-05T16:30:00Z" },
+          start: { dateTime: inDays(1, 0) },
+          end: { dateTime: inDays(1, 30) },
         });
         yield* (yield* CalendarSync).backfill(accountId);
 

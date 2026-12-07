@@ -21,5 +21,6 @@ export const VerifiedKey = Schema.Struct({
   kind: KeyKind,
   scopes: KeyScopes,
   createdBy: Text(96),
+  createdAt: Schema.DateTimeUtc,
 });
 export type VerifiedKey = typeof VerifiedKey.Type;

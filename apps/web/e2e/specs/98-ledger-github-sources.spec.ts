@@ -12,6 +12,8 @@ test.setTimeout(120_000);
 
 const manualSourcePath = /sources\/src_fixture/;
 const sourcesPath = /\/sources\/?$/;
+const API = "**/api/ledger/v1";
+const SCRIPT_URL = "javascript:alert(document.domain)";
 
 const connect = (page: Page) =>
   page.getByRole("button", { name: "Connect GitHub", exact: true });
@@ -171,6 +173,39 @@ test("shows first-event failure and re-verifies access for the existing installa
   });
   await expect(page.getByText("GitHub · 3 repositories")).toBeVisible();
   await expect(page.getByText("Waiting", { exact: true })).toBeVisible();
+});
+
+test("a script URL from the server is never offered or followed", async ({
+  page,
+}) => {
+  const dialogs: string[] = [];
+  page.on("dialog", (dialog) => {
+    dialogs.push(dialog.message());
+    return dialog.dismiss();
+  });
+  await useGitHubSourcesFixture(page, {
+    connections: [{ ...GITHUB_INSTALLATION, status: "error" }],
+  });
+  await page.route(`${API}/github/start`, (route) =>
+    route.fulfill({ json: { url: SCRIPT_URL } })
+  );
+  await page.goto("/sources");
+  await installationActions(page, GITHUB_INSTALLATION.account).click();
+  await page.getByRole("menuitem", { name: "Re-verify access" }).click();
+  await expect(toast(page, "Couldn’t open GitHub")).toBeVisible();
+
+  await page.route(`${API}/github/status`, (route) =>
+    route.fulfill({
+      json: {
+        configured: true,
+        connections: [{ ...GITHUB_INSTALLATION, manageUrl: SCRIPT_URL }],
+      },
+    })
+  );
+  await page.goto("/sources");
+  await expect(toast(page, "Couldn’t check GitHub")).toBeVisible();
+  await expect(page.locator(`a[href^="javascript:"]`)).toHaveCount(0);
+  expect(dialogs).toEqual([]);
 });
 
 test("hides GitHub setup when the app isn’t configured", async ({ page }) => {

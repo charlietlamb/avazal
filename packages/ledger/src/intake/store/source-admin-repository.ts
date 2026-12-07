@@ -20,7 +20,7 @@ const swapSecret = (
     const current = yield* selectOne(
       db,
       SealedRow,
-      sql`select secrets from ledger.sources where org_id = ${orgId} and id = ${sourceId}`
+      sql`select secrets from ledger.sources where org_id = ${orgId} and id = ${sourceId} and kind in ('generic', 'github')`
     );
     if (Option.isNone(current)) {
       return "missing" as const;

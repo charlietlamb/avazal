@@ -1,9 +1,9 @@
 import { sql } from "drizzle-orm";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { LinkAssertion } from "../../../schema/link";
-import type { LedgerTx } from "../../../store/ledger-db";
+import type { LedgerReader, LedgerTx } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
-import { rowsOf } from "../../../store/store-call";
+import { rowsOf, select } from "../../../store/store-call";
 import type { LinkEvent } from "../../extract/link-event";
 import { LogRow } from "../../log-row";
 import { LOG_COLUMNS } from "../../store/edge-projection";
@@ -29,31 +29,54 @@ interface Scope {
 export const scopeOf = (
   job: LinkJob,
   { complete, events, snapshot }: Reading,
-  current: readonly LinkEvent[],
   asked: ReadonlySet<string> | undefined
 ): Scope | undefined => {
   if (!complete) {
     return;
   }
-  const revised = current.length !== events.length;
   return {
     job,
     snapshot,
     eventIds: events.map(({ id }) => id),
-    rejudged: (to) => asked !== undefined && (revised || asked.has(to)),
+    rejudged: (to) => asked?.has(to) === true,
   };
 };
 
-const standingLinks = async (tx: LedgerTx, scope: Scope) => {
-  const { rows } = await tx.execute(sql`
+const latestStanding = (
+  orgId: string,
+  eventIds: readonly string[],
+  snapshot: number
+) => sql`
     select * from (
       select distinct on (l.key) ${LOG_COLUMNS} from ledger.link_log l
-      where l.org_id = ${scope.job.orgId} and l.from_ref = any(${textArray(scope.eventIds)})
+      where l.org_id = ${orgId} and l.from_ref = any(${textArray(eventIds)})
         and l.decided_by is null and l.tier in ('extracted', 'inferred', 'auto')
       order by l.key, l.seq desc
-    ) latest where latest.op = 'assert' and latest.seq <= ${scope.snapshot}`);
+    ) latest where latest.op = 'assert' and latest.seq <= ${snapshot}`;
+
+const standingLinks = async (tx: LedgerTx, scope: Scope) => {
+  const { rows } = await tx.execute(
+    latestStanding(scope.job.orgId, scope.eventIds, scope.snapshot)
+  );
   return rowsOf(LogRow)(rows);
 };
+
+const Target = Schema.Struct({ to: Schema.String });
+
+export const judgedTargets = (
+  db: LedgerReader,
+  orgId: string,
+  { events, snapshot }: Reading
+) =>
+  select(
+    db,
+    Target,
+    sql`select distinct s."to" from (${latestStanding(
+      orgId,
+      events.map(({ id }) => id),
+      snapshot
+    )}) s where s.method like ${`${JUDGED}%`}`
+  ).pipe(Effect.map((rows) => new Set(rows.map(({ to }) => to))));
 
 const keyOf = ({
   from,

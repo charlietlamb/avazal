@@ -3,6 +3,7 @@ import { Cipher } from "@avazal/crypto/sealing/cipher";
 import { Effect, Option, Schema } from "effect";
 import { EventData } from "../schema/envelope";
 import { Text } from "../schema/text";
+import { WebUrl } from "../schema/web-url";
 
 export const EventBody = Schema.Struct({
   title: Text(300),
@@ -13,6 +14,10 @@ export const EventBody = Schema.Struct({
 export type EventBody = typeof EventBody.Type;
 
 const BodyJson = Schema.parseJson(EventBody);
+const isWebUrl = Schema.is(WebUrl);
+
+const withWebUrl = ({ url, ...body }: EventBody): EventBody =>
+  url !== undefined && isWebUrl(url) ? { ...body, url } : body;
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -39,6 +44,7 @@ export const openBody = (orgId: string, eventId: string, sealed: Uint8Array) =>
   ).pipe(
     Effect.map((bytes) => decoder.decode(bytes)),
     Effect.flatMap(Schema.decode(BodyJson)),
+    Effect.map(withWebUrl),
     Effect.map(Option.some),
     Effect.catchTag("KeyDestroyed", () => Effect.succeedNone),
     Effect.orDie

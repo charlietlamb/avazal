@@ -22,7 +22,7 @@ import {
   SlackActors,
 } from "@avazal/ledger/sources/slack/targets/choice";
 import { SlackTargets } from "@avazal/ledger/sources/slack/targets/slack-targets";
-import { HttpApp } from "@effect/platform";
+import { HttpApp, HttpServerRequest } from "@effect/platform";
 import { Effect, Layer, Option, Redacted } from "effect";
 import { Callers } from "../src/auth/callers";
 import {
@@ -53,7 +53,14 @@ const accepted = Effect.succeed({ _tag: "ack", outcome: "accepted" } as const);
 
 const door = (
   events: Effect.Effect<SlackReply, SignatureRejected | StoreUnavailable>
-) => Layer.succeed(SlackDoor, { events: () => events });
+) =>
+  Layer.succeed(SlackDoor, {
+    read: Effect.map(HttpServerRequest.HttpServerRequest, (request) => ({
+      body: new Uint8Array(),
+      headers: request.headers,
+    })),
+    events: () => events,
+  });
 
 const handlerOf = (doorLayer: ReturnType<typeof door>) => {
   const layer = Layer.mergeAll(

@@ -1,5 +1,6 @@
 import { githubWebhookSecret } from "@avazal/config/github-app";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
+import { makeDeliveryGuard } from "@avazal/ledger/intake/delivery-guard";
 import {
   badRequest,
   doorRefusals,
@@ -115,17 +116,14 @@ export const makeGithubRoutes = Effect.gen(function* () {
     return ports;
   }
   const receive = yield* makeGithubDoor(config.value.secret);
+  const guard = yield* makeDeliveryGuard;
   return ports.pipe(
     HttpRouter.post(
       "/github/events",
-      Effect.gen(function* () {
-        const request = yield* HttpServerRequest.HttpServerRequest;
-        yield* receive({
-          headers: request.headers,
-          body: new Uint8Array(yield* request.arrayBuffer),
-        });
-        return HttpServerResponse.empty({ status: 202 });
-      }).pipe(Effect.catchTags(doorRefusals))
+      Effect.flatMap(guard.read, receive).pipe(
+        Effect.as(HttpServerResponse.empty({ status: 202 })),
+        Effect.catchTags(doorRefusals)
+      )
     )
   );
 });
