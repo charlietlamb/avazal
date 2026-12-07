@@ -1,14 +1,14 @@
-import type { EventView, SuggestedRef } from "@/ledger/api/contract/event";
+import { refLabel } from "@avazal/ledger/schema/subject-label";
+import type { EventView } from "@/ledger/api/contract/event";
 
-const PULL = /^github:[^/]+\/([^/]+)\/(?:pull|issues)\/(\d+)$/;
+interface LabelledLink {
+  readonly from?: string;
+  readonly label?: string;
+  readonly to: string;
+}
 
-export const refLabel = (ref: string) => {
-  const pull = PULL.exec(ref);
-  return pull ? `${pull[1]}#${pull[2]}` : (ref.split(":").at(-1) ?? ref);
-};
-
-export const suggestedTarget = (event: EventView, link: SuggestedRef) =>
-  link.from === event.id || link.from === event.subject ? link.to : link.from;
+export const linkLabel = (event: EventView, link: LabelledLink) =>
+  link.label ?? refLabel(event, { from: link.from ?? event.id, to: link.to });
 
 interface Scored {
   readonly confidence?: number | undefined;
