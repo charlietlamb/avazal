@@ -11,6 +11,7 @@ import {
   checkedSha,
   checkState,
 } from "@/ledger/features/timeline/check-outcome";
+import { deployVerb } from "@/ledger/features/timeline/deploy-outcome";
 
 export type SummaryPart =
   | { readonly kind: "word"; readonly text: string }
@@ -52,6 +53,11 @@ const deployment = (verb: string) => (event: EventView) => ({
     word("to"),
     chip(text(event, "target"), workStateOf(event)),
   ],
+});
+
+const toProduction = (event: EventView) => ({
+  verb: deployVerb(event),
+  parts: [chip("production", workStateOf(event))],
 });
 
 const checkChip = (event: EventView) =>
@@ -118,6 +124,9 @@ const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
     }),
     "vercel.deployment.succeeded": deployment("deployed"),
     "vercel.deployment.failed": deployment("failed to deploy"),
+    "slack.deployment.started": toProduction,
+    "slack.deployment.succeeded": toProduction,
+    "slack.deployment.failed": toProduction,
     "capy.session.started": titled("started a session on"),
     "capy.session.finished": titled("finished a session on"),
   };

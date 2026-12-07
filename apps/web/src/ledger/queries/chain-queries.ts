@@ -1,4 +1,5 @@
 import {
+  type InfiniteData,
   infiniteQueryOptions,
   type QueryClient,
   queryOptions,
@@ -75,6 +76,20 @@ export const chainPagesOptions = (filter: ChainsFilter) =>
     ...(filter.q === undefined ? {} : { gcTime: undefined }),
     meta: { persistPages: PERSISTED_PAGES },
   });
+
+type ChainPages = InfiniteData<Awaited<ReturnType<typeof chainPage>>>;
+
+export const cachedChainLists = (client: QueryClient) =>
+  client
+    .getQueryCache()
+    .findAll({ queryKey: [...chainKeys.all, "pages"] })
+    .toSorted((one, two) => two.state.dataUpdatedAt - one.state.dataUpdatedAt)
+    .map(
+      ({ state }) =>
+        (state.data as ChainPages | undefined)?.pages.flatMap(
+          (page) => page.items
+        ) ?? []
+    );
 
 export const chainOptions = (id: string) =>
   queryOptions({

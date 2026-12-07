@@ -75,7 +75,7 @@ export function TriggersSection({
   }, [search.run]);
   if (!runsView && triggers.data?.length === 0) {
     return (
-      <TriggersFrame title="Triggers">
+      <TriggersFrame>
         <TriggersEmpty describe={search.describe} />
       </TriggersFrame>
     );
@@ -118,10 +118,7 @@ export function TriggersSection({
         }
         raised
       >
-        <TriggersFrame
-          raised={selected !== undefined || runPane !== null}
-          title="Triggers"
-        >
+        <TriggersFrame raised={selected !== undefined || runPane !== null}>
           <div
             className="no-scrollbar flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-6 pt-4 pb-6"
             data-design="triggers-body"

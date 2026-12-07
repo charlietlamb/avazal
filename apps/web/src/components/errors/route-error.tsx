@@ -1,12 +1,21 @@
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
-import { type ErrorComponentProps, useRouter } from "@tanstack/react-router";
-import { LandingFrame } from "@/components/landing/landing-frame";
+import {
+  type ErrorComponentProps,
+  Link,
+  useRouter,
+} from "@tanstack/react-router";
+import { RouteNotFound } from "@/components/errors/route-not-found";
+import { StatusPage } from "@/components/errors/status-page";
 import { toAppError } from "@/errors/app-error";
 import { errorToast } from "@/errors/error-copy";
 
 export function RouteError({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
-  const shown = errorToast(toAppError(error));
+  const appError = toAppError(error);
+  if (appError._tag === "NotFound") {
+    return <RouteNotFound />;
+  }
+  const shown = errorToast(appError);
   const retry = async () => {
     await router.invalidate();
     reset();
@@ -16,27 +25,20 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
       ? error.message
       : shown.details && `Reference ${shown.details}`;
   return (
-    <LandingFrame body={shown.description} title={shown.title}>
-      <div className="flex flex-wrap items-center gap-3">
-        <button
-          className={buttonVariants({ size: "xl" })}
-          onClick={retry}
-          type="button"
-        >
+    <StatusPage description={shown.description} title={shown.title}>
+      <div className="flex items-center gap-2">
+        <button className={buttonVariants()} onClick={retry} type="button">
           Try again
         </button>
-        <a
-          className={buttonVariants({ variant: "glass", size: "xl" })}
-          href="/"
-        >
-          Back to home
-        </a>
+        <Link className={buttonVariants({ variant: "line" })} to="/">
+          Back home
+        </Link>
       </div>
       {detail ? (
-        <p className="max-w-120 text-pretty break-words text-label text-muted-foreground">
+        <p className="max-w-80 text-pretty break-words text-ink-faint text-xs">
           {detail}
         </p>
       ) : null}
-    </LandingFrame>
+    </StatusPage>
   );
 }

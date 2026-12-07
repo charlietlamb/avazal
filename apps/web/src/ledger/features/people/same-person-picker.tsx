@@ -44,7 +44,7 @@ export function SamePersonPicker({ person }: { readonly person: Person }) {
       <Combobox.Trigger
         aria-busy={merge.isPending}
         aria-label="Same person as…"
-        className={cn(BUTTON_BASE, BUTTON_VARIANT.outline, "ml-auto grid")}
+        className={cn(BUTTON_BASE, BUTTON_VARIANT.outline, "grid")}
         disabled={merge.isPending}
       >
         <span

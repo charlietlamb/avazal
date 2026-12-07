@@ -39,9 +39,7 @@ export function PeopleSettingsPage() {
 
   return (
     <Panel>
-      <Panel.Header>
-        <Panel.Title>People</Panel.Title>
-      </Panel.Header>
+      <Panel.Header />
       <Settings>
         <Settings.Toolbar>
           <SearchBox

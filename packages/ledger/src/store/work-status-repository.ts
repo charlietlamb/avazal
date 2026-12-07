@@ -18,6 +18,8 @@ const MILESTONES = [
   "github.deployment.success",
   "github.deployment.failure",
   "github.deployment.error",
+  "slack.deployment.succeeded",
+  "slack.deployment.failed",
   "linear.issue.created",
   "linear.issue.moved",
   "vercel.deployment.succeeded",

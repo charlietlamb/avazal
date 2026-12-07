@@ -12,6 +12,7 @@ import {
   type SlackEvent,
 } from "../events/slack-events";
 import { type ChannelRecord, StoredSlack } from "../events/stored-slack";
+import { deployOf } from "./deploy-mapping";
 import { editOf } from "./edit-mapping";
 import { postOf } from "./message-mapping";
 import type { People } from "./message-people";
@@ -38,13 +39,25 @@ const ofEvent = (channel: ChannelRecord, event: SlackEvent, people: People) => {
     return [];
   }
   if (event.subtype === "message_changed") {
+    const { message } = event;
     const edited =
-      event.message === undefined || event.message.subtype === "tombstone"
+      message === undefined || message.subtype === "tombstone"
         ? undefined
-        : editOf(channel, event.message, event.previous_message, people);
-    return edited === undefined ? [] : [edited];
+        : editOf(channel, message, event.previous_message, people, event.ts);
+    return message === undefined || edited === undefined
+      ? []
+      : [edited, ...deployOf(channel, message, edited, event.previous_message)];
   }
-  return isPosted(event.subtype) ? [postOf(channel, event, people)] : [];
+  return isPosted(event.subtype) ? postsOf(channel, event, people) : [];
+};
+
+const postsOf = (
+  channel: ChannelRecord,
+  message: MessageCore,
+  people: People
+) => {
+  const posted = postOf(channel, message, people);
+  return [posted, ...deployOf(channel, message, posted)];
 };
 
 const ofPage = (
@@ -56,7 +69,7 @@ const ofPage = (
     Option.match(decodeCore(raw), {
       onNone: () => [],
       onSome: (message) =>
-        isPosted(message.subtype) ? [postOf(channel, message, people)] : [],
+        isPosted(message.subtype) ? postsOf(channel, message, people) : [],
     })
   );
 

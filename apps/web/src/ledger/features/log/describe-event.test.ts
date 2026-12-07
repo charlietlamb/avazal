@@ -28,6 +28,29 @@ test("a merged pull request's chip carries the merged state", () => {
   ]);
 });
 
+test("a Slack production deploy reads as deploying to production with its state", () => {
+  const deploy = (type: string) =>
+    describeEvent({ type, data: {}, refs: [] } as unknown as EventView);
+  expect(
+    ["started", "succeeded", "failed"].map((state) =>
+      deploy(`slack.deployment.${state}`)
+    )
+  ).toEqual([
+    {
+      verb: "started deploying to",
+      parts: [{ kind: "chip", text: "production", state: "doing" }],
+    },
+    {
+      verb: "deployed to",
+      parts: [{ kind: "chip", text: "production", state: "done" }],
+    },
+    {
+      verb: "failed to deploy to",
+      parts: [{ kind: "chip", text: "production", state: "blocked" }],
+    },
+  ]);
+});
+
 test("a pushed commit reads as pushed to its branch", () => {
   const pushed = {
     type: "github.commit.pushed",

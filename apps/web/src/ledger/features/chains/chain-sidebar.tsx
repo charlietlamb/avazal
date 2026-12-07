@@ -1,9 +1,10 @@
 import type { Chain } from "@/ledger/api/contract/chain";
-import { AsideSection } from "@/ledger/components/aside-section/aside-section";
 import { Panel } from "@/ledger/components/panel/panel";
 import { PersonStack } from "@/ledger/components/person-avatar/person-stack";
+import { chainDeploy } from "@/ledger/features/chains/chain-deploy";
+import { ChainDeployProperty } from "@/ledger/features/chains/chain-deploy-property";
 import { chainFacts } from "@/ledger/features/chains/chain-facts";
-import { ChainLinkRow } from "@/ledger/features/chains/chain-link-row";
+import { ChainLinked } from "@/ledger/features/chains/chain-linked";
 import { chainLinks } from "@/ledger/features/chains/chain-links";
 import { chainOrigin } from "@/ledger/features/chains/chain-origin";
 import { ChainOriginProperty } from "@/ledger/features/chains/chain-origin-property";
@@ -16,8 +17,8 @@ import { factStamp } from "@/ledger/features/timeline/timeline-time";
 
 export function ChainSidebar({ chain }: { readonly chain: Chain }) {
   const { started, ended } = chainFacts(chain);
-  const links = chainLinks(chain.items);
   const origin = chainOrigin(chain);
+  const deploy = chainDeploy(chain.items);
   return (
     <Panel.Aside>
       <ChainProperty label="State">
@@ -26,6 +27,7 @@ export function ChainSidebar({ chain }: { readonly chain: Chain }) {
           <ChainPropertyValue>{STATE_LABEL[chain.state]}</ChainPropertyValue>
         </div>
       </ChainProperty>
+      {deploy && <ChainDeployProperty deploy={deploy} />}
       {origin && <ChainOriginProperty origin={origin} />}
       {chain.people.length > 0 && (
         <ChainProperty label="People">
@@ -42,13 +44,7 @@ export function ChainSidebar({ chain }: { readonly chain: Chain }) {
           <ChainPropertyValue>{factStamp(ended.at)}</ChainPropertyValue>
         </ChainProperty>
       )}
-      {links.length > 0 && (
-        <AsideSection className="pt-5" count={links.length} label="Linked">
-          {links.map((link) => (
-            <ChainLinkRow key={link.id} link={link} />
-          ))}
-        </AsideSection>
-      )}
+      <ChainLinked key={chain.id} links={chainLinks(chain.items)} />
       <ChainWaiting rows={chain.waiting} />
     </Panel.Aside>
   );

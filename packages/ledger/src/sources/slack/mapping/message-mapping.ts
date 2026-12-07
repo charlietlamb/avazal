@@ -20,7 +20,7 @@ export const isoOf = (ts: string) => new Date(Number(ts) * 1000).toISOString();
 const permalink = (channel: ChannelRecord, ts: string) =>
   `https://slack.com/app_redirect?team=${channel.teamId}&channel=${channel.id}&message_ts=${ts}`;
 
-const isAgentMessage = (message: MessageCore) =>
+export const isAgentMessage = (message: MessageCore) =>
   message.bot_id !== undefined ||
   message.app_id !== undefined ||
   message.subtype === "bot_message";

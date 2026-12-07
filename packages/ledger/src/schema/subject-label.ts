@@ -13,7 +13,8 @@ type Rule = readonly [
 
 const SLACK_CHANNEL = /^slack:channel:/;
 const SLACK_MESSAGE = /^slack:([^:]+):\d+\.\d+$/;
-const FACTS_NEEDED = /^(?:slack|gmail):/;
+const SLACK_DEPLOY = /^slack-deploy:/;
+const FACTS_NEEDED = /^(?:slack|slack-deploy|gmail):/;
 const WHITESPACE = /\s+/;
 const SHORT_SHA = 7;
 
@@ -50,6 +51,11 @@ const RULES: readonly Rule[] = [
       channel === undefined ? "Slack channel" : `#${channel}`,
   ],
   [SLACK_MESSAGE, (_, facts) => threadLabel(facts)],
+  [
+    SLACK_DEPLOY,
+    (_, { channel }) =>
+      channel === undefined ? "Production deploy" : `Deploy in #${channel}`,
+  ],
   [/^gmail:/, (_, { title }) => title ?? "Email thread"],
 ];
 

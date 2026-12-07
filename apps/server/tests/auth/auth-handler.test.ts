@@ -83,6 +83,40 @@ test("a refused consent returns to the error page the link asked for", async () 
   );
 });
 
+test("a failed link returns to the error page it asked for with its code", async () => {
+  const sources = async (state: string) =>
+    state === "abc" ? "/sources?gmail=failed" : undefined;
+  const rejected = await handleAuth(
+    callback,
+    {
+      handler: () =>
+        Promise.reject({ body: { code: "no_organization", message: "no" } }),
+    },
+    sources
+  );
+  const failed = await handleAuth(
+    callback,
+    answering(new Response("boom", { status: 500 })),
+    sources
+  );
+  const stale = await handleAuth(
+    callback,
+    answering(
+      Response.redirect("http://localhost:3005/?error=state_mismatch", 302)
+    ),
+    sources
+  );
+  expect(rejected.headers.get("location")).toBe(
+    "/sources?gmail=failed&error=no_organization"
+  );
+  expect(failed.headers.get("location")).toBe(
+    "/sources?gmail=failed&error=setup_failed"
+  );
+  expect(stale.headers.get("location")).toBe(
+    "/sources?gmail=failed&error=state_mismatch"
+  );
+});
+
 test("successful callbacks and other auth routes pass through", async () => {
   const redirect = Response.redirect("http://localhost:3005/inbox", 302);
   const ok = await handleAuth(callback, answering(redirect));
