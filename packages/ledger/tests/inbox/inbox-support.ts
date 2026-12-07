@@ -44,6 +44,7 @@ export const join = (org: string, actor: string) =>
   ]);
 
 export interface Said {
+  readonly at?: string;
   readonly name?: string;
   readonly text?: string;
 }
@@ -52,7 +53,7 @@ export const post = (
   org: string,
   subject: string,
   actor = MAYA,
-  { name, text }: Said = {}
+  { at, name, text }: Said = {}
 ) =>
   Effect.gen(function* () {
     yield* seedSource(org, SLACK, "slack");
@@ -67,7 +68,11 @@ export const post = (
         ...(name === undefined ? {} : { actorName: name }),
       },
       SLACK,
-      { actor, ...(text === undefined ? {} : { text }) }
+      {
+        actor,
+        ...(at === undefined ? {} : { at }),
+        ...(text === undefined ? {} : { text }),
+      }
     );
     return createdIds(written)[0] ?? "";
   });

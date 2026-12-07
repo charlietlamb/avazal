@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
 import { createdIds } from "../support/test-store";
-import { message, pr, write } from "../work/work-support";
+import { link, message, pr, write } from "../work/work-support";
 import {
   ask,
   askId,
@@ -16,6 +16,8 @@ import {
   MAYA,
   post,
 } from "./inbox-support";
+
+const CHARLIE_ELSEWHERE = "slack:user:T2:UCHARLIE";
 
 const asked = (org: string) =>
   Effect.gen(function* () {
@@ -81,6 +83,52 @@ it.live(inboxLayer)("inbox resolve cues", (test) => {
       yield* asked(org);
       const answer = yield* post(org, message(1), DAN);
       yield* label(org, answer, "answers", 0.9, askId(2));
+      expect(yield* needsYou(org)).toEqual([askId(1)]);
+    })
+  );
+
+  test.effect(
+    "replies backfilled newest-first answer the ask before them",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_resolve_backfill";
+        yield* join(org, CHARLIE);
+        for (const minute of ["03", "02"]) {
+          yield* write(org, message(1), "slack.message.posted", {}, undefined, {
+            actor: CHARLIE,
+            at: `2026-12-06T09:${minute}:00Z`,
+          });
+        }
+        const [event = ""] = createdIds(
+          yield* write(org, message(1), "slack.message.posted", {}, undefined, {
+            actor: MAYA,
+            at: "2026-12-06T09:01:00Z",
+          })
+        );
+        yield* ask(org, { id: askId(1), root: message(1), event });
+        expect(yield* needsYou(org)).toEqual([]);
+      })
+  );
+
+  test.effect("the addressee answering from another account resolves it", () =>
+    Effect.gen(function* () {
+      const org = "org_resolve_other_account";
+      yield* asked(org);
+      yield* join(org, CHARLIE_ELSEWHERE);
+      yield* post(org, message(1), CHARLIE_ELSEWHERE);
+      expect(yield* needsYou(org)).toEqual([]);
+    })
+  );
+
+  test.effect("a reply through a rejected link never answers", () =>
+    Effect.gen(function* () {
+      const org = "org_resolve_rejected_reply";
+      yield* asked(org);
+      const reply = yield* post(org, message(2), CHARLIE);
+      yield* link(org, message(3), pr(3), "discusses", "rejected");
+      yield* link(org, reply, message(1), "replies_to");
+      expect(yield* needsYou(org)).toEqual([]);
+      yield* link(org, reply, message(1), "replies_to", "rejected");
       expect(yield* needsYou(org)).toEqual([askId(1)]);
     })
   );
