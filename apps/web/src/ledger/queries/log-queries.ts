@@ -6,6 +6,7 @@ import {
 import type { EventView } from "@/ledger/api/contract/event";
 import type { LogFilters, LogPage } from "@/ledger/api/contract/log";
 import { ledger } from "@/ledger/api/ledger";
+import { UNAVAILABLE_INLINE } from "@/ledger/api/ledger-error";
 import { chainsBySubject } from "@/ledger/queries/event-chains";
 import { peopleById } from "@/ledger/queries/log-people";
 import { type LogPages, mergeLogTail } from "@/ledger/queries/merge-log-tail";
@@ -90,6 +91,7 @@ export const logTailOptions = (
 export const eventOptions = (id: string, listed?: EventView) =>
   queryOptions({
     queryKey: logKeys.event(id),
+    meta: UNAVAILABLE_INLINE,
     queryFn: async ({ client }) =>
       toEventView(
         await ledger("events.get", { id, format: "detailed" }),

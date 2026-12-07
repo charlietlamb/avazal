@@ -98,5 +98,5 @@ start_web "$WORK"
 PIDS+=($!)
 wait_web
 
-echo "stack ready web=$E2E_WEB_URL server=$AUTH_SERVER_URL ledger=$LEDGER_API_ORIGIN db=$DATABASE"
+echo "stack ready web=$E2E_WEB_URL server=$AUTH_SERVER_URL ledger=$LEDGER_API_URL db=$DATABASE"
 "$@"
