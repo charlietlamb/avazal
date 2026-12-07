@@ -119,6 +119,7 @@ it.layer(layer)("MailThread policy", (it) => {
     Effect.gen(function* () {
       const db = yield* Database;
       const { owner, thread } = yield* seedWorld("left");
+      yield* seedMember(owner.organizationId, "left_heir", "owner");
       yield* Effect.promise(() =>
         db.delete(member).where(eq(member.id, owner.memberId))
       );

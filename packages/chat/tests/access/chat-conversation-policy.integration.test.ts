@@ -5,7 +5,7 @@ import { seedMember, seedOrganization } from "@avazal/db/testing/fixtures";
 import { toConversationId } from "@avazal/schema/chat/ids";
 import type { Member } from "@avazal/schema/principal";
 import { it } from "@avazal/testing/effect-test";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, ne, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { chatConversationPolicy } from "../../src/access/chat-conversation-policy";
 import type { ChatChange } from "../../src/domain/changes";
@@ -151,16 +151,16 @@ it.layer(ChatTestLive)("chatConversationPolicy", (test) => {
   test.effect("a member removed from the org keeps nothing", () =>
     Effect.gen(function* () {
       const { owner, judge, db } = yield* workspace("policy-removed");
-      yield* Effect.promise(() =>
-        db
+      const inOrg = eq(member.organizationId, owner.organizationId);
+      yield* Effect.promise(async () => {
+        await db
+          .update(member)
+          .set({ role: "owner" })
+          .where(and(inOrg, ne(member.userId, owner.userId)));
+        await db
           .delete(member)
-          .where(
-            and(
-              eq(member.userId, owner.userId),
-              eq(member.organizationId, owner.organizationId)
-            )
-          )
-      );
+          .where(and(inOrg, eq(member.userId, owner.userId)));
+      });
       expect(yield* judge(owner, GENERAL)).toMatchObject({
         view: false,
         reply: false,
