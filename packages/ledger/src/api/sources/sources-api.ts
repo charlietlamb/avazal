@@ -112,6 +112,7 @@ export class SourcesApi extends HttpApiGroup.make("sources")
       .addError(SourceNotFound)
       .addError(AdminRequired)
       .addError(ProviderNotConfigured)
+      .addError(KindUnsupported)
   )
   .add(
     managing(

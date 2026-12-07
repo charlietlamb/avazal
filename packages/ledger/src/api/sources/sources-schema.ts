@@ -81,7 +81,9 @@ const GithubWebhook = Schema.Struct({
 });
 
 export const GithubDetail = Schema.Union(GithubApp, GithubWebhook);
-export const SlackDetail = Schema.Struct({ teamId: Schema.String });
+export const SlackDetail = Schema.Struct({
+  teamId: Schema.optional(Schema.String),
+});
 export const LinearDetail = Schema.Struct({
   organizationId: Schema.String,
   urlKey: Schema.String,

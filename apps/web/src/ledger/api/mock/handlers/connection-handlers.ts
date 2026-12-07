@@ -9,22 +9,22 @@ import {
 
 export const connectionHandlers = {
   "sources.connect": (store, { kind, id }) => {
-    const source = found(
-      "sources.connect",
-      store.sources.find(
-        (candidate) =>
-          candidate.kind === kind &&
-          isConnection(candidate) &&
-          (id === undefined || candidate.id === id)
-      ),
-      id ?? kind
+    const source = store.sources.find(
+      (candidate) =>
+        candidate.kind === kind &&
+        isConnection(candidate) &&
+        (id === undefined || candidate.id === id)
     );
+    if (source === undefined && id === undefined) {
+      return { url: `/sources?${kind}=connected` };
+    }
+    const connection = found("sources.connect", source, id ?? kind);
     replaceSource(store, {
-      ...source,
+      ...connection,
       enabled: true,
-      status: source.lastEvent ? "live" : "waiting",
+      status: connection.lastEvent ? "live" : "waiting",
     });
-    return { url: `/sources?${kind}=connected&source=${source.id}` };
+    return { url: `/sources?${kind}=connected&source=${connection.id}` };
   },
   "sources.disconnect": (store, { id }) => {
     const source = findSource("sources.disconnect", store, id);
@@ -42,6 +42,10 @@ export const connectionHandlers = {
   },
   "targets.set": (store, { sourceId, ids }) => {
     const source = findSource("targets.set", store, sourceId);
+    const known = new Set((store.targets[sourceId] ?? []).map(({ id }) => id));
+    if (!ids.every((id) => known.has(id))) {
+      throw new LedgerError("targets.set", 422, { _tag: "NotChoosable" });
+    }
     const chosen = new Set(ids);
     const targets = (store.targets[sourceId] ?? []).map((target) => ({
       ...target,

@@ -1,19 +1,16 @@
 import { githubInstallationRepositories } from "@avazal/config/github-app";
 import { LEDGER_GITHUB_SETUP_PATH } from "@avazal/config/github-ledger-oauth";
 import type { SourceConnectorsShape } from "@avazal/ledger/api/sources/source-connectors";
-import { notFound } from "@avazal/ledger/api/sources/source-guards";
+import { found, notFound } from "@avazal/ledger/api/sources/source-guards";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
 import { ProviderUnreachable } from "@avazal/ledger/intake/intake-errors";
 import { PersonRequired } from "@avazal/ledger/schema/api-errors";
-import { githubScopeOf } from "@avazal/ledger/schema/github-scope";
 import {
   canReverifyGithub,
   disconnectGithub,
-  githubConnections,
   githubInstallationOf,
 } from "@avazal/ledger/sources/github/install/github-connections";
 import { issueGithubState } from "@avazal/ledger/sources/github/install/github-flow";
-import { backfillGithubIdentities } from "@avazal/ledger/sources/github/install/github-identity";
 import {
   recordingGithubRepos,
   saveGithubRepos,
@@ -22,14 +19,7 @@ import {
 import { NotChoosable } from "@avazal/ledger/sources/slack/targets/choice";
 import { Effect, Option } from "effect";
 import { githubSetupConfig } from "../routes/github-setup";
-
-const MANAGE_PATHS = {
-  User: () => "/settings/installations",
-  Organization: (account: string) =>
-    `/organizations/${encodeURIComponent(account)}/settings/installations`,
-  Enterprise: (account: string) =>
-    `/enterprises/${encodeURIComponent(account)}/settings/installations`,
-};
+import { githubDetails } from "./github-details";
 
 const unreachable = new ProviderUnreachable({
   hint: "GitHub didn't answer. Try again in a minute.",
@@ -39,12 +29,15 @@ export const makeGithubConnector = Effect.gen(function* () {
   const db = yield* LedgerDatabase;
   const setup = yield* githubSetupConfig;
   const installationOf = (orgId: string, sourceId: string) =>
-    Effect.flatMap(githubInstallationOf(db, orgId, sourceId), (found) =>
-      Option.match(found, {
-        onNone: () => Effect.fail(notFound),
-        onSome: Effect.succeed,
-      })
-    );
+    Effect.flatMap(githubInstallationOf(db, orgId, sourceId), found);
+  const withInstallation =
+    <A>(
+      run: (orgId: string, installationId: string) => Effect.Effect<boolean, A>
+    ) =>
+    (orgId: string, sourceId: string) =>
+      Effect.flatMap(githubInstallationOf(db, orgId, sourceId), (id) =>
+        Option.isSome(id) ? run(orgId, id.value) : Effect.succeed(false)
+      );
   const reachable = (installationId: string) =>
     Option.match(setup, {
       onNone: () => Effect.fail(unreachable),
@@ -95,44 +88,14 @@ export const makeGithubConnector = Effect.gen(function* () {
         install.searchParams.set("state", state);
         return install.href;
       }),
-    details: (orgId) =>
-      Effect.gen(function* () {
-        yield* backfillGithubIdentities(db, orgId).pipe(
-          Effect.catchAll((cause) =>
-            Effect.logWarning("ledger github identity backfill failed", cause)
-          )
-        );
-        const rows = yield* githubConnections(db, orgId);
-        return new Map(
-          rows.map((row) => [
-            row.source_id,
-            {
-              status: row.status,
-              detail: {
-                via: "app" as const,
-                installationId: row.installation_id,
-                account: row.account,
-                manageUrl: `https://github.com${MANAGE_PATHS[row.account_type](row.account)}/${row.installation_id}`,
-                repositories: row.repositories,
-                scope: githubScopeOf(row.scope),
-              },
-            },
-          ])
-        );
-      }),
-    disconnect: (orgId, sourceId) =>
-      Effect.flatMap(githubInstallationOf(db, orgId, sourceId), (found) =>
-        Option.match(found, {
-          onNone: () => Effect.succeed(false),
-          onSome: (id) => disconnectGithub(db, orgId, id),
-        })
-      ),
+    details: (orgId) => githubDetails(db, orgId),
+    disconnect: withInstallation((orgId, id) =>
+      disconnectGithub(db, orgId, id)
+    ),
     setScope: (orgId, sourceId, scope) =>
-      Effect.flatMap(githubInstallationOf(db, orgId, sourceId), (found) =>
-        Option.match(found, {
-          onNone: () => Effect.succeed(false),
-          onSome: (id) => setGithubScope(db, orgId, id, scope),
-        })
+      withInstallation((org, id) => setGithubScope(db, org, id, scope))(
+        orgId,
+        sourceId
       ),
     targets: {
       adminOnly: true,
@@ -141,11 +104,7 @@ export const makeGithubConnector = Effect.gen(function* () {
           const installationId = yield* installationOf(orgId, sourceId);
           const recording = yield* Effect.flatMap(
             recordingGithubRepos(db, orgId, installationId),
-            (found) =>
-              Option.match(found, {
-                onNone: () => Effect.fail(notFound),
-                onSome: Effect.succeed,
-              })
+            found
           );
           const repositories = yield* reachable(installationId);
           return {

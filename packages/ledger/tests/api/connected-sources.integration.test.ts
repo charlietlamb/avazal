@@ -212,10 +212,72 @@ it.live(intakeLayer)("connected sources and targets", (test) => {
         expect((yield* update(admin, "src_gh", { recordNew: 1 })).status).toBe(
           400
         );
+        expect(
+          outcome(
+            yield* api("sources.update", key, {
+              id: "src_gh",
+              name: "Renamed",
+              scope: quiet,
+            })
+          )
+        ).toEqual([403, "PersonRequired"]);
+        expect(
+          (yield* api("sources.get", key, { id: "src_gh" })).body.name
+        ).not.toBe("Renamed");
         const updated = yield* update(admin, "src_gh", quiet);
         expect((updated.body.github as { scope: unknown }).scope).toEqual(
           quiet
         );
       })
+  );
+
+  test.effect(
+    "another org's and unknown ids answer the same 404, malformed ones 400",
+    () =>
+      Effect.gen(function* () {
+        const { api, outsider } = yield* connected("foreign");
+        const calls = (id: string) =>
+          [
+            ["sources.get", { id }],
+            ["sources.update", { id, name: "x" }],
+            ["sources.update", { id, scope: DEFAULT_GITHUB_SCOPE }],
+            ["sources.disconnect", { id }],
+            ["sources.remove", { id }],
+            ["sources.rotateSecret", { id }],
+            ["sources.connect", { kind: "github", id }],
+            ["targets.list", { sourceId: id }],
+            ["targets.set", { sourceId: id, ids: [] }],
+          ] as const;
+        const expected = [
+          ["src_gh", 404, "SourceNotFound"],
+          ["src_missing", 404, "SourceNotFound"],
+          ["not a source id", 400, "HttpApiDecodeError"],
+        ] as const;
+        for (const [id, status, tag] of expected) {
+          for (const [operation, body] of calls(id)) {
+            const response = yield* api(operation, outsider, body);
+            expect([operation, id, ...outcome(response)]).toEqual([
+              operation,
+              id,
+              status,
+              tag,
+            ]);
+          }
+        }
+      })
+  );
+
+  test.effect("only GitHub reconnects by id", () =>
+    Effect.gen(function* () {
+      const { api, admin } = yield* connected("reconnect");
+      for (const [kind, id] of [
+        ["linear", "src_lin"],
+        ["slack", "src_slack"],
+      ]) {
+        expect(
+          outcome(yield* api("sources.connect", admin, { kind, id }))
+        ).toEqual([409, "KindUnsupported"]);
+      }
+    })
   );
 });

@@ -2,13 +2,9 @@ import type { SourceConnectorsShape } from "@avazal/ledger/api/sources/source-co
 import { notFound } from "@avazal/ledger/api/sources/source-guards";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
 import { ProviderUnreachable } from "@avazal/ledger/intake/intake-errors";
-import type { StoreUnavailable } from "@avazal/ledger/schema/errors";
-import type { SlackFailure } from "@avazal/ledger/sources/slack/api/slack-api";
 import { SlackOAuth } from "@avazal/ledger/sources/slack/install/slack-oauth";
 import {
   ChooseForbidden,
-  type InstallMissing,
-  type NotChoosable,
   SlackActors,
 } from "@avazal/ledger/sources/slack/targets/choice";
 import { SlackTargets } from "@avazal/ledger/sources/slack/targets/slack-targets";
@@ -23,23 +19,16 @@ const unreachable = () =>
     })
   );
 
-const failures = <A>(
-  effect: Effect.Effect<
-    A,
-    | StoreUnavailable
-    | SlackFailure
-    | ChooseForbidden
-    | NotChoosable
-    | InstallMissing
-  >
-) =>
-  Effect.catchTags(effect, {
-    InstallMissing: () => Effect.fail(notFound),
-    SlackApiError: unreachable,
-    SlackUnreachable: unreachable,
-  });
+const failures = {
+  InstallMissing: () => Effect.fail(notFound),
+  SlackApiError: unreachable,
+  SlackUnreachable: unreachable,
+};
 
-const Install = Schema.Struct({ id: Schema.String, team_id: Schema.String });
+const Install = Schema.Struct({
+  id: Schema.String,
+  team_id: Schema.NullOr(Schema.String),
+});
 
 export const makeSlackConnector = Effect.gen(function* () {
   const db = yield* LedgerDatabase;
@@ -60,13 +49,16 @@ export const makeSlackConnector = Effect.gen(function* () {
         select(
           db,
           Install,
-          sql`select s.id, coalesce(i.team_id, '') as team_id from ledger.sources s
+          sql`select s.id, i.team_id from ledger.sources s
             left join ledger.slack_installs i on i.org_id = s.org_id and i.source_id = s.id
             where s.org_id = ${orgId} and s.kind = 'slack'`
         ),
         (rows) =>
           new Map(
-            rows.map((row) => [row.id, { detail: { teamId: row.team_id } }])
+            rows.map((row) => [
+              row.id,
+              { detail: row.team_id === null ? {} : { teamId: row.team_id } },
+            ])
           )
       ),
     targets: {
@@ -88,11 +80,7 @@ export const makeSlackConnector = Effect.gen(function* () {
             })),
             nextCursor: page.nextCursor ?? null,
           })),
-          failures,
-          Effect.catchTags({
-            ChooseForbidden: Effect.die,
-            NotChoosable: Effect.die,
-          })
+          Effect.catchTags(failures)
         ),
       set: (caller, sourceId, ids) =>
         Effect.gen(function* () {
@@ -108,7 +96,7 @@ export const makeSlackConnector = Effect.gen(function* () {
             })
           );
           yield* targets.save(caller.orgId, sourceId, actor, ids);
-        }).pipe(failures),
+        }).pipe(Effect.catchTags(failures)),
     },
   };
   return connector;

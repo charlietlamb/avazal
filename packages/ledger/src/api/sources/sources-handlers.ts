@@ -29,6 +29,10 @@ import { makeSourceViews } from "./sources-view";
 
 const WEBHOOK_KINDS: ReadonlySet<string> = new Set(["generic", "github"]);
 
+const RECONNECTABLE: Partial<Record<string, string>> = {
+  github: "github_app",
+};
+
 const generateSecret = Effect.sync(
   () => `${SECRET_PREFIX}${randomBytes(24).toString("base64")}`
 );
@@ -65,23 +69,18 @@ export const SourcesLive = HttpApiBuilder.group(
               "Only webhook sources have a signing secret. Connected sources are managed with sources.connect and sources.disconnect."
             )
         );
-      const setScope = (
-        caller: CallerShape,
-        kind: string,
-        id: string,
-        scope: GithubScope
-      ) =>
-        Effect.gen(function* () {
-          if (kind !== "github_app") {
-            return yield* unsupported(
-              "Only GitHub App connections have a scope"
+      const requireScopable = (caller: CallerShape, kind: string) =>
+        kind === "github_app"
+          ? requireAdminSession(caller)
+          : Effect.fail(
+              unsupported("Only GitHub App connections have a scope")
             );
-          }
-          yield* requireAdminSession(caller);
-          if (!(yield* connectors.github.setScope(caller.orgId, id, scope))) {
-            return yield* notFound;
-          }
-        });
+      const setScope = (orgId: string, id: string, scope: GithubScope) =>
+        Effect.filterOrFail(
+          connectors.github.setScope(orgId, id, scope),
+          Boolean,
+          () => notFound
+        );
       return handlers
         .handle("catalog", () =>
           Effect.as(sourceCaller, { items: catalogOf(connectors) })
@@ -112,6 +111,15 @@ export const SourcesLive = HttpApiBuilder.group(
           Effect.gen(function* () {
             const caller = yield* sourceCaller;
             yield* requireAdmin(caller);
+            if (
+              payload.id !== undefined &&
+              (yield* sourceOf(caller.orgId, payload.id)).kind !==
+                RECONNECTABLE[payload.kind]
+            ) {
+              return yield* unsupported(
+                "Only a GitHub App source reconnects by id, with kind github. Connect Slack or Linear without an id."
+              );
+            }
             const connector = connectors[payload.kind];
             if (!connector.available) {
               return yield* new ProviderNotConfigured({
@@ -166,10 +174,13 @@ export const SourcesLive = HttpApiBuilder.group(
               yield* requireMappable(current.kind);
             }
             if (scope !== undefined) {
-              yield* setScope(caller, current.kind, id, scope);
+              yield* requireScopable(caller, current.kind);
             }
             if (!(yield* store.updateSource(caller.orgId, id, patch))) {
               return yield* notFound;
+            }
+            if (scope !== undefined) {
+              yield* setScope(caller.orgId, id, scope);
             }
             return yield* view(caller.orgId, id);
           })

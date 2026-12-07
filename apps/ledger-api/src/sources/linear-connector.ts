@@ -1,5 +1,5 @@
 import type { SourceConnectorsShape } from "@avazal/ledger/api/sources/source-connectors";
-import { notFound } from "@avazal/ledger/api/sources/source-guards";
+import { found, notFound } from "@avazal/ledger/api/sources/source-guards";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
 import {
   disconnectLinear,
@@ -46,21 +46,18 @@ export const makeLinearConnector = Effect.gen(function* () {
     targets: {
       adminOnly: true,
       list: (orgId, sourceId) =>
-        Effect.flatMap(linearTeams(db, orgId, sourceId), (teams) =>
-          Option.match(teams, {
-            onNone: () => Effect.succeed({ items: [], nextCursor: null }),
-            onSome: (items) =>
-              Effect.succeed({
-                items: items.map((team) => ({
-                  id: team.team_id,
-                  name: team.name,
-                  key: team.key,
-                  issues: team.issue_count,
-                  recorded: team.recording,
-                })),
-                nextCursor: null,
-              }),
-          })
+        linearTeams(db, orgId, sourceId).pipe(
+          Effect.flatMap(found),
+          Effect.map((teams) => ({
+            items: teams.map((team) => ({
+              id: team.team_id,
+              name: team.name,
+              key: team.key,
+              issues: team.issue_count,
+              recorded: team.recording,
+            })),
+            nextCursor: null,
+          }))
         ),
       set: (caller, sourceId, teamIds) =>
         Effect.flatMap(
