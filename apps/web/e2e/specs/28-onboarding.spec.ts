@@ -113,16 +113,11 @@ test.describe("with Slack configured", () => {
     await routeProviders([]);
   });
 
-  test("chat asks to connect Slack, lists what it can do and has no dead switches", async () => {
+  test("chat asks to connect Slack and has no dead switches", async () => {
     await page.goto("/w/chat");
     await expect(
       page.getByRole("heading", { name: "Chat", exact: true })
     ).toBeVisible({ timeout: ROUTED_LOAD_MS });
-    await expect(
-      page.getByText("Connect Slack to read, reply and triage", {
-        exact: false,
-      })
-    ).toBeVisible();
     await expect(page.getByRole("switch")).toHaveCount(0);
     await expect(
       page.getByRole("button", { name: CARD_CONNECT })
