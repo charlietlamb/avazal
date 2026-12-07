@@ -5,6 +5,7 @@ import type { LedgerReader, LedgerTx } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
 import { rowsOf, select } from "../../../store/store-call";
 import type { LinkEvent } from "../../extract/link-event";
+import { strongestJudged } from "../../judge/judged-pairs";
 import { LogRow } from "../../log-row";
 import { LOG_COLUMNS } from "../../store/edge-projection";
 import type { LinkJob } from "../link-job";
@@ -88,33 +89,83 @@ const keyOf = ({
   readonly to: string;
 }) => `${from}|${rel}|${to}`;
 
-export const vanishedLinks = async (
+const isJudged = ({ method }: { readonly method: string }) =>
+  method.startsWith(JUDGED);
+
+const retractionOf = (linkerVersion: string) => (row: LogRow) =>
+  retraction({
+    from: row.from,
+    to: row.to,
+    rel: row.rel,
+    tier: row.tier,
+    confidence: row.confidence,
+    method: row.method,
+    op: "retract",
+    linkerVersion,
+    evidence: [],
+  });
+
+const vanishedRows = async (
   tx: LedgerTx,
   scope: Scope | undefined,
   found: readonly LinkAssertion[]
-): Promise<LinkAssertion[]> => {
+) => {
   if (scope === undefined) {
     return [];
   }
   const kept = new Set(found.map(keyOf));
   const standing = await standingLinks(tx, scope);
-  return standing
-    .filter(
-      (row) =>
-        !kept.has(keyOf(row)) &&
-        (!row.method.startsWith(JUDGED) || scope.rejudged(row.to))
+  return standing.filter(
+    (row) =>
+      !(kept.has(keyOf(row)) || (isJudged(row) && !scope.rejudged(row.to)))
+  );
+};
+
+const standingJudged = async (
+  tx: LedgerTx,
+  orgId: string,
+  judged: readonly LinkAssertion[]
+) => {
+  if (judged.length === 0) {
+    return [];
+  }
+  const { rows } = await tx.execute(
+    latestStanding(
+      orgId,
+      [...new Set(judged.map(({ from }) => from))],
+      Number.MAX_SAFE_INTEGER
     )
-    .map((row) =>
-      retraction({
-        from: row.from,
-        to: row.to,
-        rel: row.rel,
-        tier: row.tier,
-        confidence: row.confidence,
-        method: row.method,
-        op: "retract",
-        linkerVersion: scope.job.linkerVersion,
-        evidence: [],
-      })
-    );
+  );
+  return rowsOf(LogRow)(rows).filter(isJudged);
+};
+
+export const settledLinks = async (
+  tx: LedgerTx,
+  job: LinkJob,
+  scope: Scope | undefined,
+  found: readonly LinkAssertion[]
+): Promise<LinkAssertion[]> => {
+  const vanished = await vanishedRows(tx, scope, found);
+  const gone = new Set(vanished.map(keyOf));
+  const judged = found.filter(isJudged);
+  const standing = (await standingJudged(tx, job.orgId, judged)).filter(
+    (row) => !gone.has(keyOf(row))
+  );
+  const fresh = new Set(judged.map(keyOf));
+  const { kept, retracted } = strongestJudged(
+    judged,
+    standing.filter((row) => !fresh.has(keyOf(row)))
+  );
+  const dropped = new Set(
+    judged.filter((link) => !kept.includes(link)).map(keyOf)
+  );
+  return [
+    ...found.filter((link) => !isJudged(link)),
+    ...kept,
+    ...[
+      ...vanished,
+      ...retracted,
+      ...standing.filter((row) => dropped.has(keyOf(row))),
+    ].map(retractionOf(job.linkerVersion)),
+  ];
 };

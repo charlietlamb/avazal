@@ -9,7 +9,11 @@ import {
 import { populationHash } from "../../src/links/model/population";
 import { canonical } from "../../src/links/model/relations";
 import { seed } from "../../src/links/model/seed";
-import { relationClass, seedModel } from "../../src/links/model/seed-model";
+import {
+  envelopeLinkOf,
+  relationClass,
+  seedModel,
+} from "../../src/links/model/seed-model";
 import { trusted } from "../../src/links/model/trust";
 
 const ruleOf = (method: string) => {
@@ -213,5 +217,28 @@ describe("link model", () => {
     expect(Either.isRight(changed) && changed.right.populationHash).not.toBe(
       hash
     );
+  });
+});
+
+describe("envelope refs", () => {
+  const pull = { id: "evt_pull", subject: "github:acme/app/pull/7" };
+  const commit = "github:acme/app/commit/abc123";
+
+  test("a PR naming its head commit makes the commit a child of the PR, not of its event", () => {
+    for (const rel of ["parent_of", "merged_as"]) {
+      expect(envelopeLinkOf(pull, commit, rel)).toEqual({
+        from: commit,
+        to: pull.subject,
+        rel: "child_of",
+      });
+    }
+  });
+
+  test("a forward ref still starts at the event", () => {
+    expect(envelopeLinkOf(pull, "linear:ENG-1", "implements")).toEqual({
+      from: pull.id,
+      to: "linear:ENG-1",
+      rel: "implements",
+    });
   });
 });

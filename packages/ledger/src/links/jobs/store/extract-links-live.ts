@@ -19,7 +19,7 @@ import {
   judgedTargets,
   type Reading,
   scopeOf,
-  vanishedLinks,
+  settledLinks,
 } from "./standing-links";
 import {
   firstSeen,
@@ -113,11 +113,11 @@ export const ExtractLinksLive = Layer.effect(
             if (!(await lockLeased(tx, job, token))) {
               return { seq: 0, result: floor };
             }
-            const vanished = await vanishedLinks(tx, scope, assertions);
-            const { seq } = await appendLinksTx(tx, job.orgId, [
-              ...assertions,
-              ...vanished,
-            ]);
+            const { seq } = await appendLinksTx(
+              tx,
+              job.orgId,
+              await settledLinks(tx, job, scope, assertions)
+            );
             const done = Math.max(seq, floor);
             await settleJob(tx, job, token, done, judged.skipped);
             return { seq, result: done };
