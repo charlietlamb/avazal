@@ -1,3 +1,4 @@
+import { LEDGER_API_URL } from "@avazal/ledger/api/endpoints";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { useState } from "react";
@@ -15,8 +16,8 @@ import { appsOptions, keysOptions } from "@/ledger/queries/settings-queries";
 
 const routeApi = getRouteApi("/settings/api-keys");
 
-const MCP_URL = "https://api.avazal.com/mcp";
-const API_URL = "https://api.avazal.com/v1";
+const MCP_URL = `${LEDGER_API_URL}/mcp`;
+const API_URL = `${LEDGER_API_URL}/v1`;
 
 export function ApiKeysPage() {
   const { data: keys } = useSuspenseQuery(keysOptions());
