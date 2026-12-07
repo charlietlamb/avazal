@@ -1,10 +1,15 @@
 import { Context, Effect, Layer, Option } from "effect";
 import type { StoreUnavailable } from "../../../schema/errors";
-import { SlackApi } from "../api/slack-api";
+import { SlackApi, SlackApiError, type SlackFailure } from "../api/slack-api";
 import { conversationsInfo, isSharedChannel } from "../api/slack-methods";
 import { SlackInstalls } from "../store/slack-installs";
 
 export type ChannelVerdict = "public" | "shared" | "private";
+
+const HIDDEN = new Set(["channel_not_found", "missing_scope"]);
+
+const isHidden = (failure: SlackFailure) =>
+  failure._tag === "SlackApiError" && HIDDEN.has(failure.code);
 
 export class ChannelCheck extends Context.Tag("@avazal/ledger/ChannelCheck")<
   ChannelCheck,
@@ -13,7 +18,7 @@ export class ChannelCheck extends Context.Tag("@avazal/ledger/ChannelCheck")<
       orgId: string,
       sourceId: string,
       channelId: string
-    ) => Effect.Effect<ChannelVerdict, StoreUnavailable>;
+    ) => Effect.Effect<ChannelVerdict, SlackFailure | StoreUnavailable>;
   }
 >() {}
 
@@ -27,7 +32,10 @@ export const ChannelCheckLive = Layer.effect(
         Effect.gen(function* () {
           const token = yield* installs.token(orgId, sourceId);
           if (Option.isNone(token)) {
-            return "private" as const;
+            return yield* new SlackApiError({
+              method: "conversations.info",
+              code: "not_authed",
+            });
           }
           return yield* conversationsInfo(
             sourceId,
@@ -41,7 +49,9 @@ export const ChannelCheckLive = Layer.effect(
               }
               return isSharedChannel(info) ? "shared" : "public";
             }),
-            Effect.catchAll(() => Effect.succeed<ChannelVerdict>("private"))
+            Effect.catchIf(isHidden, () =>
+              Effect.succeed<ChannelVerdict>("private")
+            )
           );
         }).pipe(
           Effect.annotateLogs({ sourceId, channelId }),
