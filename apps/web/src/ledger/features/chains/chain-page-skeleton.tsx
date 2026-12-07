@@ -9,17 +9,15 @@ const [PLACEHOLDER] = CHAIN_PLACEHOLDERS;
 export function ChainPageSkeleton() {
   return (
     <Panel>
-      <SkeletonScope>
-        <div aria-label="Loading chain" className="contents" role="status">
-          <PanelCrumbHeader parent="Chains" to="/chains">
-            {PLACEHOLDER?.key}
-          </PanelCrumbHeader>
-          <Panel.Split>
-            <Panel.Main>
-              {PLACEHOLDER ? <ChainHeading chain={PLACEHOLDER} /> : null}
-            </Panel.Main>
-          </Panel.Split>
-        </div>
+      <SkeletonScope label="Loading chain">
+        <PanelCrumbHeader parent="Chains" to="/chains">
+          {PLACEHOLDER?.key}
+        </PanelCrumbHeader>
+        <Panel.Split>
+          <Panel.Main>
+            {PLACEHOLDER ? <ChainHeading chain={PLACEHOLDER} /> : null}
+          </Panel.Main>
+        </Panel.Split>
       </SkeletonScope>
     </Panel>
   );

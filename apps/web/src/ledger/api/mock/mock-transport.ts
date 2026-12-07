@@ -19,13 +19,15 @@ const serve =
   <Operations extends Contract<Operations>>(
     handlers: HandlersOf<Operations>
   ): Transport<Operations> =>
-  (name, input) =>
-    sleep(readFixture().delay?.[String(name)] ?? 0).then(() => {
+  (name, input) => {
+    const { delay } = readFixture();
+    return sleep(delay?.[String(name)] ?? delay?.["*"] ?? 0).then(() => {
       if (readFixture().fail?.includes(String(name))) {
         throw new LedgerError(String(name), 500);
       }
       return structuredClone(handlers[name](store, input));
     });
+  };
 
 export const mockServerTransport = serve<DashboardOperations>(serverHandlers);
 
