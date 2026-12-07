@@ -69,6 +69,8 @@ const missedDeletes = (
       deletedAt,
     }));
 
+const HISTORY_START = { id: "", sentAt: new Date(0) };
+
 const THREAD_FETCHES_PER_RECONCILE = 5;
 
 const threadRoots = (changes: readonly ChatChange[]) =>
@@ -171,7 +173,11 @@ export const ReconcileLive = Layer.effect(
               onNone: () => Effect.succeed<readonly ChatChange[]>([]),
               onSome: ({ from, to, ids }) =>
                 Effect.map(
-                  queries.storedTopLevel(target.id, from, to),
+                  queries.storedTopLevel(
+                    target.id,
+                    Option.isSome(page.value.next) ? from : HISTORY_START,
+                    to
+                  ),
                   (stored) => missedDeletes(target.externalId, stored, ids, now)
                 ),
             });

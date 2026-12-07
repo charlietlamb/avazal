@@ -126,6 +126,24 @@ const historyOf = (channel: string) =>
     return response.messages.map((message) => message.ts).toSorted();
   });
 
+const reconcileGeneral = (workspaceId: string) =>
+  Effect.gen(function* () {
+    const db = yield* Database;
+    const [conversation] = yield* Effect.promise(() =>
+      db
+        .select({ id: chatConversation.id })
+        .from(chatConversation)
+        .where(
+          and(
+            eq(chatConversation.workspaceId, workspaceId),
+            eq(chatConversation.externalId, general)
+          )
+        )
+    );
+    yield* (yield* Reconcile).reconcile(toConversationId(conversation?.id));
+    return yield* messageIdsOf(workspaceId, general);
+  });
+
 const connected = (slug: string) =>
   Effect.gen(function* () {
     const linked = yield* connect(slug, alice);
@@ -355,30 +373,42 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
     })
   );
 
-  it.effect("reconcile tombstones a delete the events missed", () =>
-    Effect.gen(function* () {
-      const { workspaceId } = yield* connected("chatsync_reconcile");
-      const fake = yield* SlackFake;
-      const db = yield* Database;
-      const [target] = yield* historyOf(general);
-      yield* fake.setAutoEvents(false);
-      yield* fake.remove(general, target ?? "");
-      const [conversation] = yield* Effect.promise(() =>
-        db
-          .select({ id: chatConversation.id })
-          .from(chatConversation)
-          .where(
-            and(
-              eq(chatConversation.workspaceId, workspaceId),
-              eq(chatConversation.externalId, general)
-            )
-          )
-      );
-      yield* (yield* Reconcile).reconcile(toConversationId(conversation?.id));
-      const stored = yield* messageIdsOf(workspaceId, general);
-      const row = stored.find((message) => message.id === target);
-      expect(row?.deletedAt).not.toBeNull();
-    })
+  for (const [position, index] of [
+    ["inside the newest page", 1],
+    ["at the start of a complete history", 0],
+  ] as const) {
+    it.effect(`reconcile tombstones a missed delete ${position}`, () =>
+      Effect.gen(function* () {
+        const { workspaceId } = yield* connected(`chatsync_reconcile_${index}`);
+        const fake = yield* SlackFake;
+        const target = (yield* historyOf(general))[index] ?? "";
+        yield* fake.setAutoEvents(false);
+        yield* fake.remove(general, target);
+        const stored = yield* reconcileGeneral(workspaceId);
+        const row = stored.find((message) => message.id === target);
+        expect(row?.deletedAt).not.toBeNull();
+      })
+    );
+  }
+
+  it.effect(
+    "reconcile keeps messages before a newest page that has older history",
+    () =>
+      Effect.gen(function* () {
+        const { workspaceId } = yield* connected("chatsync_reconcile_bounded");
+        const fake = yield* SlackFake;
+        yield* fake.setAutoEvents(false);
+        yield* fake.setChaos({
+          methods: ["conversations.history"],
+          pageLimit: 1,
+        });
+        const stored = yield* reconcileGeneral(workspaceId).pipe(
+          Effect.ensuring(fake.setChaos({}))
+        );
+        expect(stored.filter((message) => message.deletedAt !== null)).toEqual(
+          []
+        );
+      })
   );
 
   it.effect("reconcile fetches thread replies the events missed", () =>
@@ -552,10 +582,10 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
               .map((job) => job._tag);
           });
 
-        const reconciles = Array.from(
-          { length: 3 },
-          () => "ChatReconcile" as const
-        );
+        const routine = [
+          "ChatPollPresence" as const,
+          ...Array.from({ length: 3 }, () => "ChatReconcile" as const),
+        ];
         const reopened = (
           set: Partial<typeof chatConversation.$inferInsert>,
           importMode: "all" | "selected" = "all"
@@ -580,29 +610,29 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
         expect(yield* receipts).toEqual(["current-receipt", "expired-receipt"]);
         expect(yield* sweptFor(stuckId, 0)).toEqual(["ChatWorkspaceSync"]);
         expect(yield* receipts).toEqual(["current-receipt"]);
-        expect(yield* sweptFor(workspaceId)).toEqual(reconciles);
+        expect(yield* sweptFor(workspaceId)).toEqual(routine);
         yield* reopened({
           backfillProgressAt: idleSince,
           backfillPageToken: null,
         });
-        expect(yield* sweptFor(workspaceId)).toEqual(reconciles);
+        expect(yield* sweptFor(workspaceId)).toEqual(routine);
         yield* reopened({
           backfillProgressAt: idleSince,
           backfillPageToken: "1.000000",
         });
         expect(yield* sweptFor(workspaceId)).toEqual([
           "ChatBackfill",
-          ...reconciles,
+          ...routine,
         ]);
         yield* reopened(
           { backfillProgressAt: null, importEnabled: false },
           "selected"
         );
-        expect(yield* sweptFor(workspaceId)).toEqual([]);
+        expect(yield* sweptFor(workspaceId)).toEqual(["ChatPollPresence"]);
         yield* reopened({ importEnabled: true });
         expect(yield* sweptFor(workspaceId)).toEqual([
           "ChatBackfill",
-          ...reconciles,
+          ...routine,
         ]);
         yield* Effect.promise(() =>
           db
