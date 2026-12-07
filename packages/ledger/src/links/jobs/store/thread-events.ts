@@ -10,6 +10,7 @@ const LATEST = Number.MAX_SAFE_INTEGER;
 
 const Member = Schema.Struct({ subject: Schema.String });
 const Scope = Schema.Struct({ scope: Schema.String });
+const Id = Schema.Struct({ id: Schema.String });
 
 export const threadMembers = (
   db: LedgerReader,
@@ -46,6 +47,18 @@ export const threadEvents = (
     sql`select ${eventColumns(wholeOrg(orgId), LATEST)} from ledger.events e
       where e.subject = any(${textArray(subjects)}) and ${visible(wholeOrg(orgId), LATEST)}
       order by e.occurred_at, e.id limit ${cap}`
+  );
+
+export const subjectEventIds = (
+  db: LedgerReader,
+  orgId: string,
+  subjects: readonly string[]
+) =>
+  select(
+    db,
+    Id,
+    sql`select e.id from ledger.events e
+      where e.org_id = ${orgId} and e.subject = any(${textArray(subjects)})`
   );
 
 export const nearbyEvents = (

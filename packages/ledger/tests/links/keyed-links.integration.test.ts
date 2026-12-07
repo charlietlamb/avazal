@@ -5,7 +5,13 @@ import { Effect, Layer } from "effect";
 import { EventStoreLive } from "../../src/store/event-store-live";
 import { live, type NoteOptions, note } from "../support/notes";
 import { linkerServices, linkUp } from "../support/test-linker";
-import { append, rows, seedSource, withStore } from "../support/test-store";
+import {
+  append,
+  execute,
+  rows,
+  seedSource,
+  withStore,
+} from "../support/test-store";
 
 const SOURCE = "src_keyed";
 const REPO = "acme/app";
@@ -107,11 +113,15 @@ it.live(linkerLayer)("keyed links", (test) => {
   test.effect("a deleted message drops the links it made", () =>
     Effect.gen(function* () {
       const org = "org_keyed_deleted";
+      const key = `C1:${TS}`;
       yield* seedSource(org, SOURCE);
       yield* ticket(org, -60);
-      yield* message(org, "cite", 0);
+      yield* message(org, `${SOURCE}:${key}`, 0);
       yield* linkUp(org);
       expect((yield* linksTo(org, TICKET)).length).toBe(1);
+      yield* execute(sql`
+        insert into ledger.erasures (org_id, scope, key, generation, source_id, erased_at)
+        values (${org}, 'message', ${key}, 1, ${SOURCE}, now())`);
       yield* message(org, "gone", 5, "slack.message.deleted");
       yield* linkUp(org);
       expect(yield* linksTo(org, TICKET)).toEqual([]);

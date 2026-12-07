@@ -5,7 +5,7 @@ import { Nullable } from "../../../store/event-columns";
 import type { LedgerReader, LedgerTx } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
 import { rowsOf, select } from "../../../store/store-call";
-import { deletedSubjects, type LinkEvent } from "../../extract/link-event";
+import type { LinkEvent } from "../../extract/link-event";
 import { type Asked, pairKey, settledJudged } from "../../judge/judged-pairs";
 import { LogRow } from "../../log-row";
 import { LOG_COLUMNS } from "../../store/edge-projection";
@@ -17,6 +17,7 @@ const retraction = Schema.decodeUnknownSync(LinkAssertion);
 
 export interface Reading {
   readonly complete: boolean;
+  readonly erased: readonly string[];
   readonly events: readonly LinkEvent[];
   readonly snapshot: number;
 }
@@ -30,19 +31,16 @@ interface Scope {
 
 export const scopeOf = (
   job: LinkJob,
-  { complete, events, snapshot }: Reading
+  { complete, erased, events, snapshot }: Reading
 ): Scope | undefined => {
   if (!complete) {
     return;
   }
-  const deleted = deletedSubjects(events);
   return {
     job,
     snapshot,
-    erased: new Set(
-      events.filter(({ subject }) => deleted.has(subject)).map(({ id }) => id)
-    ),
-    eventIds: events.map(({ id }) => id),
+    erased: new Set(erased),
+    eventIds: [...new Set([...events.map(({ id }) => id), ...erased])],
   };
 };
 
