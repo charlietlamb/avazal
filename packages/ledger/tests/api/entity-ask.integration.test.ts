@@ -30,7 +30,7 @@ it.live(inboxLayer)("entities.get ask", (test) => {
         expect(view).toMatchObject({
           entity: {
             ref,
-            uri: `avazal-ledger://organizations/${org}/entities/ask/${ref.id}`,
+            uri: `avazal://organizations/${org}/entities/ask/${ref.id}`,
             item: { ask: ref.id, stage: "needsYou" },
             thread: [expect.objectContaining({ id: event })],
             files: [{ name: "export.csv" }],
