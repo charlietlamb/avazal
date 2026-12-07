@@ -118,7 +118,7 @@ A source is one connection the ledger records from. Its `kind` says which provid
 | `targets.list { sourceId, cursor? }` | The source's channels, repos or teams, each with `recorded`; Slack pages with its provider cursor | `ledger:read` |
 | `targets.set { sourceId, ids }` | Replaces the recorded set | GitHub and Linear: signed-in admin. Slack: the workspace's who-may-choose rule |
 
-Errors follow the conventions above: a missing or foreign source is `SourceNotFound` (404) with no existence hint, a kind that can't do the operation is `KindUnsupported` (409), an unconfigured provider is `ProviderNotConfigured` (409), an unknown target is `NotChoosable` (422), a provider outage is `ProviderUnreachable` (502), and keys calling a session-only method get `PersonRequired` (403). Provider webhook receivers (`/ledger/{slack,github,linear}/events`, `/ledger/webhooks/in/<id>`), OAuth callbacks and setup pages are not RPC methods.
+Errors follow the conventions above: a missing or foreign source is `SourceNotFound` (404) with no existence hint, a kind that can't do the operation is `KindUnsupported` (409), changing the targets or scope of a disconnected or revoked connection is `SourceDisconnected` (409, reconnect with `sources.connect`), an unconfigured provider is `ProviderNotConfigured` (409), an unknown target is `NotChoosable` (422), a provider outage is `ProviderUnreachable` (502), and keys calling a session-only method get `PersonRequired` (403). Provider webhook receivers (`/ledger/{slack,github,linear}/events`, `/ledger/webhooks/in/<id>`), OAuth callbacks and setup pages are not RPC methods.
 
 ## The agent contract
 

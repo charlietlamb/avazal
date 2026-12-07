@@ -247,6 +247,7 @@ it.live(intakeLayer)("connected sources and targets", (test) => {
             ["sources.connect", { kind: "github", id }],
             ["targets.list", { sourceId: id }],
             ["targets.set", { sourceId: id, ids: [] }],
+            ["deliveries.list", { sourceId: id }],
           ] as const;
         const expected = [
           ["src_gh", 404, "SourceNotFound"],
@@ -264,6 +265,76 @@ it.live(intakeLayer)("connected sources and targets", (test) => {
             ]);
           }
         }
+      })
+  );
+
+  test.effect("every listed source lists its deliveries", () =>
+    Effect.gen(function* () {
+      const { api, reader, outsider } = yield* connected("deliveries");
+      const listed = (yield* api("sources.list", reader)).body.items as {
+        id: string;
+      }[];
+      for (const { id } of listed) {
+        const response = yield* api("deliveries.list", reader, {
+          sourceId: id,
+        });
+        expect([id, response.status, response.body.items]).toEqual([
+          id,
+          200,
+          [],
+        ]);
+      }
+      expect(
+        outcome(yield* api("deliveries.list", outsider, { sourceId: "src_gh" }))
+      ).toEqual([404, "SourceNotFound"]);
+      expect(
+        (yield* api("deliveries.list", undefined, { sourceId: "src_gh" }))
+          .status
+      ).toBe(401);
+    })
+  );
+
+  test.effect(
+    "a disconnected connection refuses changes and says to reconnect",
+    () =>
+      Effect.gen(function* () {
+        const { api, key, admin, member, outsider } =
+          yield* connected("disconnected");
+        for (const id of ["src_gh", "src_lin"]) {
+          expect((yield* api("sources.disconnect", admin, { id })).status).toBe(
+            200
+          );
+        }
+        yield* api("sources.update", key, { id: "src_slack", enabled: false });
+        const set = (caller: TestCaller, sourceId: string) =>
+          api("targets.set", caller, { sourceId, ids: [] });
+        const scope = (caller: TestCaller) =>
+          api("sources.update", caller, {
+            id: "src_gh",
+            scope: DEFAULT_GITHUB_SCOPE,
+          });
+        const expected = [
+          [set(admin, "src_gh"), 409, "SourceDisconnected"],
+          [set(admin, "src_lin"), 409, "SourceDisconnected"],
+          [set(key, "src_slack"), 409, "SourceDisconnected"],
+          [scope(admin), 409, "SourceDisconnected"],
+          [set(key, "src_gh"), 403, "PersonRequired"],
+          [set(member, "src_gh"), 403, "AdminRequired"],
+          [scope(key), 403, "PersonRequired"],
+          [scope(member), 403, "AdminRequired"],
+          [set(outsider, "src_gh"), 404, "SourceNotFound"],
+          [scope(outsider), 404, "SourceNotFound"],
+        ] as const;
+        for (const [call, status, tag] of expected) {
+          const response = yield* call;
+          expect(outcome(response)).toEqual([status, tag]);
+          if (tag === "SourceDisconnected") {
+            expect(response.body.hint).toContain("sources.connect");
+          }
+        }
+        expect(
+          (yield* api("sources.get", key, { id: "src_gh" })).body.status
+        ).toBe("revoked");
       })
   );
 

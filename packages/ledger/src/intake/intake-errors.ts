@@ -61,6 +61,12 @@ export class KindUnsupported extends Schema.TaggedError<KindUnsupported>()(
   HttpApiSchema.annotations({ status: 409 })
 ) {}
 
+export class SourceDisconnected extends Schema.TaggedError<SourceDisconnected>()(
+  "SourceDisconnected",
+  { hint: Schema.String },
+  HttpApiSchema.annotations({ status: 409 })
+) {}
+
 export class ProviderNotConfigured extends Schema.TaggedError<ProviderNotConfigured>()(
   "ProviderNotConfigured",
   { hint: Schema.String },

@@ -6,6 +6,7 @@ import {
   ProviderNotConfigured,
   ProviderUnreachable,
   SlackReinstallRequired,
+  SourceDisconnected,
   SourceNotFound,
   SourceNotRemovable,
   SourceQuotaReached,
@@ -143,6 +144,7 @@ export class SourcesApi extends HttpApiGroup.make("sources")
       .addError(SlackReinstallRequired)
       .addError(KindUnsupported)
       .addError(AdminRequired)
+      .addError(SourceDisconnected)
   )
   .add(
     managing(
@@ -213,6 +215,7 @@ export class TargetsApi extends HttpApiGroup.make("targets")
       .addError(AdminRequired)
       .addError(ChooseForbidden)
       .addError(NotChoosable)
+      .addError(SourceDisconnected)
       .addError(ProviderUnreachable)
   )
   .addError(CredentialRefused) {}
