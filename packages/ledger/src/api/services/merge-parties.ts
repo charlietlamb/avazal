@@ -54,8 +54,8 @@ const founded = (known: Known, actor: ActorKey) => {
 
 const target = (known: Known, party: Party) =>
   isPerson(party)
-    ? Effect.as(known.people([party]), party)
-    : Effect.flatMap(seen(known, party), (person) =>
+    ? Effect.as(known.people([party]), Effect.succeed(party))
+    : Effect.map(seen(known, party), (person) =>
         person === undefined ? founded(known, party) : Effect.succeed(person)
       );
 
@@ -65,8 +65,9 @@ export const mergeParties = (known: Known) =>
     into,
   }: PeopleMerge) {
     const current = yield* currentPerson(known, from);
+    const settle = yield* target(known, into);
     yield* movable(known, current);
-    const person = yield* target(known, into);
+    const person = yield* settle;
     if (current === person) {
       return { from, into: person, moved: 0 };
     }
