@@ -6,9 +6,9 @@ import {
   MemberAccounts,
   MemberLifecycleLive,
 } from "@avazal/auth/membership/member-lifecycle";
-import { OrganizationBrand } from "@avazal/auth/organizations/organization-brand";
 import { OrganizationDeletion } from "@avazal/auth/organizations/organization-deletion";
 import { BillingOff } from "@avazal/billing/ports/billing";
+import { BrandLookup } from "@avazal/brand/brand-lookup";
 import { Database, DatabaseLive } from "@avazal/db/client";
 import { WorkspaceCryptoLive } from "@avazal/db/keys/workspace-crypto";
 import { mailAccount } from "@avazal/db/schema";
@@ -50,7 +50,7 @@ const ProbeLive = GmailProviderLive.pipe(
           Layer.succeed(OrganizationDeletion, {
             beforeDelete: async () => undefined,
           }),
-          Layer.succeed(OrganizationBrand, {
+          Layer.succeed(BrandLookup, {
             lookup: () => Effect.succeedNone,
           }),
           MemberLifecycleLive.pipe(

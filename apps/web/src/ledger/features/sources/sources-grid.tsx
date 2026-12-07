@@ -33,7 +33,7 @@ const NOT_CONNECTED = (
 
 function ConnectedTile({ item }: { readonly item: SourceItem }) {
   const body = (
-    <TileBody kind={item.kind} name={item.name}>
+    <TileBody kind={item.kind} logo={item.logo} name={item.name}>
       <StatusLabel label={item.statusLabel} status={item.status} />
     </TileBody>
   );

@@ -14,6 +14,7 @@ import { SourceAdaptersLive } from "../../src/sources/source-adapters";
 import { EventStoreLive } from "../../src/store/event-store-live";
 import { DeadLettersLive } from "../../src/sweeper/dead-letters";
 import { SweeperLive } from "../../src/sweeper/sweeper";
+import { SenderNamesTest } from "./test-senders";
 import { withStore } from "./test-store";
 
 const SECRET = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw";
@@ -30,6 +31,7 @@ export const intakeLayer = withStore(
     SweeperLive,
     DeadLettersLive
   ).pipe(
+    Layer.provide(SenderNamesTest),
     Layer.provideMerge(IntakeRateLive),
     Layer.provideMerge(IntakeStoreAndLimits),
     Layer.provideMerge(SourceAdaptersLive),

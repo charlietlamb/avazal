@@ -136,6 +136,7 @@
   },
   "dependencies": {
     "@avazal/accounts": "workspace:*",
+    "@avazal/brand": "workspace:*",
     "@avazal/agent-api": "workspace:*",
     "@avazal/asks": "workspace:*",
     "@avazal/config": "workspace:*",

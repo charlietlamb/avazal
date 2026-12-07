@@ -10,9 +10,9 @@ import {
   MemberAccounts,
   MemberLifecycleLive,
 } from "@avazal/auth/membership/member-lifecycle";
-import { OrganizationBrand } from "@avazal/auth/organizations/organization-brand";
 import { OrganizationDeletion } from "@avazal/auth/organizations/organization-deletion";
 import { BillingOff } from "@avazal/billing/ports/billing";
+import { BrandLookup } from "@avazal/brand/brand-lookup";
 import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import { EmailLive } from "@avazal/email";
@@ -71,7 +71,7 @@ const AuthTest = AuthLive.pipe(
       Layer.succeed(OrganizationDeletion, {
         beforeDelete: async () => undefined,
       }),
-      Layer.succeed(OrganizationBrand, { lookup: () => Effect.succeedNone }),
+      Layer.succeed(BrandLookup, { lookup: () => Effect.succeedNone }),
       MemberLifecycleLive.pipe(
         Layer.provide(
           Layer.succeed(MemberAccounts, { deactivate: () => Effect.void })

@@ -34,6 +34,7 @@
   },
   "dependencies": {
     "@avazal/accounts": "workspace:*",
+    "@avazal/brand": "workspace:*",
     "@avazal/billing": "workspace:*",
     "@avazal/config": "workspace:*",
     "@avazal/crypto": "workspace:*",

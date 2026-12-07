@@ -21,6 +21,7 @@ on:
       - "packages/asks/**"
       - "packages/auth/**"
       - "packages/billing/**"
+      - "packages/brand/**"
       - "packages/calendar/**"
       - "packages/chat/**"
       - "packages/chat-sync/**"

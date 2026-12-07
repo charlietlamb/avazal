@@ -5,35 +5,30 @@ import {
   HttpClientResponse,
 } from "@effect/platform";
 import { Context, Duration, Effect, Layer, Option, Redacted } from "effect";
-import {
-  BrandResponse,
-  type WorkspaceBrand,
-  workspaceBrand,
-} from "./brand-profile";
+import { type Brand, BrandResponse, brandOf } from "./brand-profile";
 
 const API_URL = "https://api.context.dev/v1/brand/retrieve";
 const LOOKUP_DEADLINE = Duration.seconds(60);
 const REQUEST_TIMEOUT = Duration.seconds(75);
 
-export interface OrganizationBrandShape {
-  readonly lookup: (
-    domain: string
-  ) => Effect.Effect<Option.Option<WorkspaceBrand>>;
+export interface BrandLookupShape {
+  readonly lookup: (domain: string) => Effect.Effect<Option.Option<Brand>>;
 }
 
-export class OrganizationBrand extends Context.Tag(
-  "@avazal/auth/OrganizationBrand"
-)<OrganizationBrand, OrganizationBrandShape>() {}
+export class BrandLookup extends Context.Tag("@avazal/brand/BrandLookup")<
+  BrandLookup,
+  BrandLookupShape
+>() {}
 
-export const OrganizationBrandLive = Layer.effect(
-  OrganizationBrand,
+export const BrandLookupLive = Layer.effect(
+  BrandLookup,
   Effect.gen(function* () {
     const apiKey = yield* optionalRedacted("CONTEXT_API_KEY");
     if (Option.isNone(apiKey)) {
       yield* Effect.logWarning(
-        "Context.dev is not configured, workspaces are not branded"
+        "Context.dev is not configured, brands are not looked up"
       );
-      return OrganizationBrand.of({ lookup: () => Effect.succeedNone });
+      return BrandLookup.of({ lookup: () => Effect.succeedNone });
     }
     const http = (yield* HttpClient.HttpClient).pipe(HttpClient.filterStatusOk);
 
@@ -51,17 +46,17 @@ export const OrganizationBrandLive = Layer.effect(
         http.execute,
         Effect.flatMap(HttpClientResponse.schemaBodyJson(BrandResponse)),
         Effect.timeout(REQUEST_TIMEOUT),
-        Effect.map((response) => Option.fromNullable(workspaceBrand(response))),
+        Effect.map((response) => Option.fromNullable(brandOf(response))),
         Effect.catchAll((error) =>
-          Effect.logWarning("workspace brand lookup failed").pipe(
+          Effect.logWarning("brand lookup failed").pipe(
             Effect.annotateLogs({ reason: String(error) }),
-            Effect.as(Option.none<WorkspaceBrand>())
+            Effect.as(Option.none<Brand>())
           )
         ),
-        Effect.withSpan("OrganizationBrand.lookup"),
+        Effect.withSpan("BrandLookup.lookup"),
         Effect.annotateLogs({ domain })
       );
 
-    return OrganizationBrand.of({ lookup });
+    return BrandLookup.of({ lookup });
   })
 );

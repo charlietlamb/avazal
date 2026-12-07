@@ -43,6 +43,7 @@
   },
   "dependencies": {
     "@avazal/asks": "workspace:*",
+    "@avazal/brand": "workspace:*",
     "@avazal/jev": "workspace:*",
     "@avazal/access": "workspace:*",
     "@avazal/agent-api": "workspace:*",

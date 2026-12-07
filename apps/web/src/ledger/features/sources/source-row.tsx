@@ -10,7 +10,7 @@ export function SourceRow({ item }: { readonly item: SourceItem }) {
   return (
     <div className="relative flex h-12 shrink-0 items-center rounded-md px-2 hover:bg-alpha-4">
       <div className="flex w-9 shrink-0 items-center">
-        <SourceTile kind={item.kind} muted size={24} />
+        <SourceTile kind={item.kind} logo={item.logo} muted size={24} />
       </div>
       <SourceItemName
         className="min-w-0 flex-1 truncate font-medium text-ink text-label/4.5 lg:w-45 lg:flex-none"

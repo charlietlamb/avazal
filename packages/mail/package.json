@@ -70,6 +70,7 @@
   },
   "dependencies": {
     "@avazal/access": "workspace:*",
+    "@avazal/brand": "workspace:*",
     "@avazal/auth": "workspace:*",
     "@avazal/config": "workspace:*",
     "@avazal/crypto": "workspace:*",

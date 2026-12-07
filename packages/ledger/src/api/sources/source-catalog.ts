@@ -1,3 +1,4 @@
+import { WEBHOOK_NAME } from "../../sources/generic/webhook-name";
 import type { SourceConnectorsShape } from "./source-connectors";
 import type { SourceCatalog } from "./sources-schema";
 
@@ -14,7 +15,7 @@ export const catalogOf = ({
   {
     id: "cat_webhook",
     kind: "webhook",
-    name: "Webhook",
+    name: WEBHOOK_NAME,
     connects: ["webhook"],
   },
   {
