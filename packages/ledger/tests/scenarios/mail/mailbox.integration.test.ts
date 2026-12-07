@@ -18,7 +18,7 @@ import {
   GmailSyncLive,
 } from "../../../src/sources/gmail/gmail-sync";
 import { EventStore } from "../../../src/store/event-store";
-import { rows } from "../../support/test-store";
+import { atNextSeq, rows } from "../../support/test-store";
 import { asPerson } from "../harness/actors";
 import { eventsOf } from "../harness/reads";
 import { linkJudgeLayer } from "../harness/scenario-layer";
@@ -174,6 +174,10 @@ it.live(mailLayer, 90_000)("a realistic Gmail mailbox", (test) => {
           (yield* linksOf(org)).filter((link) => link.from === "gmail:m-bug")
         ).not.toEqual([]);
 
+        yield* atNextSeq(org.id, (seq) => [
+          sql`insert into ledger.edges (org_id, key, from_ref, to_ref, rel, rel_class, tier, origin, basis, seq)
+            values (${org.id}, 'linear-to-mail'::bytea, 'linear:ENG-409', 'gmail:m-bug', 'about', 'shared', 'confirmed', 'log', 'user', ${seq})`,
+        ]);
         expect(
           (yield* chainSeenBy(org, "charlie")).includes("gmail:m-bug")
         ).toBe(true);
