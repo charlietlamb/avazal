@@ -17,6 +17,8 @@ const PORTS = [
   "packages/ledger/src/sources/github/install/github-identity.ts",
   "packages/ledger/src/sources/github/install/github-ingress-store.ts",
   "packages/ledger/src/sources/github/install/github-repo-choice.ts",
+  "packages/ledger/src/sources/gmail/gmail-connections.ts",
+  "packages/ledger/src/sources/gmail/gmail-people.ts",
   "packages/ledger/src/sources/linear/install/linear-connections.ts",
   "packages/ledger/src/sources/linear/install/linear-teams.ts",
   "packages/ledger/src/sources/slack/store/",
