@@ -86,5 +86,5 @@ export const touchKey = (db: LedgerDb, hash: Buffer, now: DateTime.Utc) =>
     VerifiedKey,
     sql`update ledger.keys set last_used_at = ${instant(now)}
       where hash = ${hash} and revoked_at is null and (expires_at is null or expires_at > ${instant(now)})
-      returning org_id as "orgId", id, kind, scopes, created_by as "createdBy"`
+      returning org_id as "orgId", id, kind, scopes, created_by as "createdBy", ${iso("created_at")} as "createdAt"`
   );
