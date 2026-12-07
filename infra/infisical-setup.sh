@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+shopt -s inherit_errexit
 
 INFRA="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$INFRA/deploy-server.sh"
@@ -15,8 +16,16 @@ VALUES="$(mktemp -d)"
 trap 'rm -rf "$VALUES"' EXIT
 
 api() {
-  curl -sS --fail-with-body -X "$1" "$INFISICAL_API$2" \
-    -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' ${3:+--data "$3"}
+  local response status
+  response="$(curl -sS -X "$1" "$INFISICAL_API$2" -w '\n%{http_code}' \
+    -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' ${3:+--data "$3"})"
+  status="${response##*$'\n'}"
+  response="${response%$'\n'*}"
+  if [ "$status" -ge 400 ]; then
+    echo "infisical: $1 $2 returned $status: $(jq -r '.message // .' <<<"$response" 2>/dev/null || echo "$response")" >&2
+    return 1
+  fi
+  echo "$response"
 }
 
 token_org() {
@@ -80,8 +89,9 @@ ensure_identity() {
     | jq -r --arg name "$name" '[.identityMemberships[].identity | select(.name == $name) | .id][0] // empty')"
   if [ -z "$id" ]; then
     id="$(api POST /v1/identities "$(jq -cn --arg name "$name" --arg org "$ORG" '{name: $name, organizationId: $org}')" \
-      | jq -r .identity.id)"
+      | jq -r '.identity.id // empty')"
   fi
+  [ -n "$id" ] || fail "could not create the Infisical identity $name"
   note "identity $name $id"
   echo "$id"
 }
@@ -102,12 +112,18 @@ server_auth() {
     '{allowedAccountIds: $account, allowedPrincipalArns: $role}'
 }
 
+oidc_subject() {
+  local prefix
+  prefix="$(gh api "repos/$REPO/actions/oidc/customization/sub" --jq '.sub_claim_prefix // empty' 2>/dev/null)" || true
+  echo "${prefix:-repo:$REPO}:ref:refs/heads/main"
+}
+
 deploy_auth() {
-  jq -cn --arg url "$GITHUB_OIDC" --arg repo "$REPO" '{
+  jq -cn --arg url "$GITHUB_OIDC" --arg repo "$REPO" --arg subject "$(oidc_subject)" '{
     oidcDiscoveryUrl: $url,
     boundIssuer: $url,
     boundAudiences: ("https://github.com/" + ($repo | split("/")[0])),
-    boundSubject: ("repo:" + $repo + ":ref:refs/heads/main"),
+    boundSubject: $subject,
     boundClaims: {job_workflow_ref: ($repo + "/.github/workflows/deploy-server.yml@refs/heads/main")}
   }'
 }
@@ -129,7 +145,14 @@ main() {
   server="$(ensure_identity "$SERVER_IDENTITY")"
   ensure_auth "/v1/auth/aws-auth/identities/$server" "$(server_auth "$account")"
   ensure_membership "$server"
-  deploy="$(ensure_identity "$DEPLOY_IDENTITY")"
+  if deploy="$(ensure_identity "$DEPLOY_IDENTITY" 2>"$VALUES/deploy-error")"; then
+    cat "$VALUES/deploy-error" >&2
+  else
+    cat "$VALUES/deploy-error" >&2
+    grep -qi limit "$VALUES/deploy-error" || exit 1
+    note "Infisical plan has no room for $DEPLOY_IDENTITY; the deploy signs in as $SERVER_IDENTITY through GitHub OIDC"
+    deploy="$server"
+  fi
   ensure_auth "/v1/auth/oidc-auth/identities/$deploy" "$(deploy_auth)"
   ensure_membership "$deploy"
 

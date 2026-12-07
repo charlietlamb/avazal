@@ -38,6 +38,14 @@ const acmeAsked = (org: Org) =>
     { in: "support", at: { day: 12, hour: 10 } }
   );
 
+const routineAsked = (org: Org) =>
+  say(
+    org,
+    "maya",
+    `${mention("charlie")} no rush, can you update the handbook link for the new office?`,
+    { in: "support", at: { day: 12, hour: 11 } }
+  );
+
 const unlinked = (org: Org) =>
   Effect.gen(function* () {
     const ask = yield* say(
@@ -77,6 +85,7 @@ export const board = scenario({
       const northwind = yield* answeredByPriya(org);
       const review = yield* retriesReviewAsked(org, 11);
       const acme = yield* acmeAsked(org);
+      yield* routineAsked(org);
       const hooli = yield* hooliTold(org);
       const initech = yield* initechRollingOut(org);
       const umbrella = yield* umbrellaWontShip(org);

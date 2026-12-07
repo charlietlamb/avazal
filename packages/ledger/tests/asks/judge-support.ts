@@ -1,4 +1,5 @@
 import { makeJevMemory } from "@avazal/jev/jev-memory";
+import type { JevAnswers } from "@avazal/jev/jev-reply";
 import { sql } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer } from "effect";
 import { AskJudge } from "../../src/asks/ask-judge";
@@ -13,11 +14,14 @@ import { deriveAsks, post } from "./ask-support";
 
 type Answering = (request: {
   readonly state: unknown;
-}) => Readonly<Record<string, number>>;
+}) => ReturnType<JevAnswers>;
 
 let given: Answering = () => ({});
 
-export const jev = makeJevMemory((request) => given(request));
+export const jev = makeJevMemory((request) => ({
+  important: 0.9,
+  ...given(request),
+}));
 
 export const answerBy = (answering: Answering) => {
   given = answering;

@@ -44,11 +44,15 @@ it.live(judgeLayer)("ask judge", (test) => {
       expect(yield* asksOf(org)).toEqual([]);
       expect(jev.calls()).toHaveLength(1);
       expect(Object.keys(jev.calls()[0]?.questions ?? {}).sort()).toEqual([
+        "aboutCode",
         "asksAction",
+        "important",
         "requestsWork",
       ]);
       expect(yield* labelsOf(org)).toEqual([
+        expect.objectContaining({ question: "aboutCode" }),
         expect.objectContaining({ question: "asksAction", p: 0.1 }),
+        expect.objectContaining({ question: "important", p: 0.9 }),
         expect.objectContaining({ question: "requestsWork", p: 0.1 }),
       ]);
       expect(yield* jobsOf(org)).toEqual([{ state: "done", reason: null }]);

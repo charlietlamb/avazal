@@ -126,7 +126,7 @@ export const askFacts = (
             ({ event }) => (event.type === REOPENED ? [event] : [])
           )
         : [];
-      return factsOf(ask, {
+      const facts = factsOf(ask, {
         ...chained,
         addressee: actorsOf(ask.addressee.person),
         finishes: moved.finishes,
@@ -137,5 +137,6 @@ export const askFacts = (
           ? {}
           : { request: labels.request(ask.event.id) }),
       });
+      return { ...facts, rating: labels.rating(ask.event.id) };
     });
   });

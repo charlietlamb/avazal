@@ -61,9 +61,9 @@ const slackInstall = Effect.flatMap(
 
 const seed = Effect.gen(function* () {
   const config = yield* env;
-  yield* castInSlack(config.slackControl);
   const api = stackApi(config.webUrl, config.cookie);
   const workspace = yield* slackInstall;
+  yield* castInSlack(config.slackControl, workspace.slackUserId);
   yield* resetOrg(workspace.orgId);
   yield* api.call("targets.set", {
     sourceId: workspace.sourceId,

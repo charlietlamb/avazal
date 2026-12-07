@@ -11,6 +11,17 @@ import {
   requestedAreas,
 } from "@/oauth/oauth-request";
 
+export interface OAuthAnswer {
+  readonly outcome: "allowed" | "denied";
+  readonly url: string;
+}
+
+const answerOf = (
+  outcome: OAuthAnswer["outcome"],
+  redirect: { readonly url: string } | undefined
+): OAuthAnswer | undefined =>
+  redirect === undefined ? undefined : { outcome, url: redirect.url };
+
 interface Approval {
   readonly organizationId: string;
   readonly scopes: readonly AgentScope[];
@@ -47,6 +58,7 @@ export function useOAuthConsent(
     onSubmit: ({ value }) => approve.mutateAsync(value).catch(() => undefined),
   });
   return {
+    answer: answerOf("allowed", approve.data) ?? answerOf("denied", deny.data),
     areas,
     deny: () => deny.mutate(),
     failed: approve.isError || deny.isError,
