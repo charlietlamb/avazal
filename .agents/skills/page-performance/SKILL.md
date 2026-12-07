@@ -30,6 +30,10 @@ Knobs:
 
 Scenarios: shared helpers and the original list live in `scripts/perf/scenarios.ts`; each product area adds its own list in `scripts/perf/areas/<area>.ts`. "Ready" means the target is shown and no element matching `[data-skeleton], [aria-busy=true], .animate-pulse` is left. Slack canvas reads are stubbed with an 800 ms delay (`scripts/perf/slack-canvas-stub.ts`), since the e2e stack has no Slack.
 
+### Ledger dashboard
+
+`bun run perf:dashboard` benchmarks the Ledger dashboard (`scripts/perf/dashboard.ts`) at 4× CPU and 100 ms RTT: cold load of `/`, first and repeat navigation to each board, Log search, fast scroll and 15 s idle, and reloads of each board. Every row reports time to ready, blank and empty-panel time sampled every frame, TBT, long tasks, INP and CLS. `PERF_SEED=1` seeds `PERF_EVENTS` (default 3000) webhook events first; `PERF_RUNS`, `PERF_OUT`, `PERF_SHOTS`, `PERF_VIDEO`, `PERF_CPU`, `PERF_CLIENT_RTT_MS` and `PERF_TRANSPORT=h2` tune it. A non-zero `blankMs` means a frame painted without the dashboard shell.
+
 Each interaction reports two times:
 
 - **input→paint**: from the first input event to the frame that shows the result. It includes waiting for the next frame (up to 16.7 ms at 60 Hz in headless Chromium, 8.3 ms on a 120 Hz display), so it never reaches zero.

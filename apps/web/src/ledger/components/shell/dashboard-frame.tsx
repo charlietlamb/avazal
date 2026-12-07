@@ -3,8 +3,7 @@ import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
 import { SidebarProvider } from "@avazal/ui/components/ui/sidebar/sidebar-provider";
 import type { ReactNode } from "react";
 import { DashboardMain } from "@/ledger/components/shell/dashboard-main";
-import { DashboardCommandMenu } from "@/ledger/features/command-menu/dashboard-command-menu";
-import { OnboardingDialog } from "@/ledger/features/onboarding/onboarding-dialog";
+import { layoutStorage } from "@/ledger/lib/layout-storage";
 
 const SIDEBAR_WIDTH = 232;
 
@@ -19,6 +18,7 @@ export function DashboardFrame({
     id: "avazal:dashboard-sidebar",
     panelIds: ["sidebar", "main"],
     onlySaveAfterUserInteractions: true,
+    storage: layoutStorage,
   });
   return (
     <SidebarProvider
@@ -29,8 +29,6 @@ export function DashboardFrame({
     >
       <Sidebar>{nav}</Sidebar>
       <DashboardMain>{children}</DashboardMain>
-      <DashboardCommandMenu />
-      <OnboardingDialog />
     </SidebarProvider>
   );
 }

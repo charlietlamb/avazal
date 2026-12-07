@@ -4,10 +4,11 @@ import {
 } from "@avazal/schema/public/workspace-path";
 import { ClientOnly, createFileRoute, redirect } from "@tanstack/react-router";
 import { DashboardGate } from "@/components/dashboard/dashboard-gate";
+import { LedgerNav } from "@/components/dashboard/ledger-nav";
 import { Landing } from "@/components/landing/landing";
 import { showsSampleData } from "@/ledger/api/ledger";
-import { AppSidebar } from "@/ledger/components/shell/app-sidebar";
-import { DashboardFrame } from "@/ledger/components/shell/dashboard-frame";
+import { DashboardLayout } from "@/ledger/components/shell/dashboard-layout";
+import { DashboardPending } from "@/ledger/components/shell/dashboard-pending";
 import { LogPage } from "@/ledger/features/log/log-page";
 import {
   toLogFilters,
@@ -20,7 +21,6 @@ import { sourcesOptions } from "@/ledger/queries/source-queries";
 import { dashboardSession } from "@/lib/auth/dashboard-session";
 import { state } from "@/lib/auth/session-state";
 import { desktop } from "@/lib/desktop/desktop";
-import { account } from "@/lib/ledger-account/account";
 import { homeHead } from "@/lib/site/home-head";
 import { queryClient } from "@/query-client";
 
@@ -50,17 +50,21 @@ export const Route = createFileRoute("/")({
     return dashboardSession();
   },
   loaderDeps: ({ search }) => ({ search }),
-  loader: ({ context, deps }) =>
-    typeof window !== "undefined" &&
-    context.session === "signedIn" &&
-    Promise.all([
-      queryClient.ensureQueryData(sessionOptions()),
-      queryClient.ensureInfiniteQueryData(
-        logEventsOptions(toLogFilters(deps.search))
-      ),
-      showsSampleData && queryClient.ensureQueryData(sourcesOptions()),
-      showsSampleData && queryClient.ensureQueryData(peopleOptions()),
-    ]),
+  loader: ({ cause, context, deps }) => {
+    if (typeof window === "undefined" || context.session !== "signedIn") {
+      return;
+    }
+    queryClient.prefetchQuery(sessionOptions());
+    if (showsSampleData) {
+      queryClient.prefetchQuery(sourcesOptions());
+      queryClient.prefetchQuery(peopleOptions());
+    }
+    const events = logEventsOptions(toLogFilters(deps.search));
+    if (cause === "stay") {
+      return queryClient.ensureInfiniteQueryData(events);
+    }
+    queryClient.prefetchInfiniteQuery(events);
+  },
   component: Home,
 });
 
@@ -68,10 +72,10 @@ function Home() {
   const { session } = Route.useRouteContext();
   return (
     <DashboardGate session={session} signedOut={<Landing />}>
-      <ClientOnly>
-        <DashboardFrame nav={<AppSidebar account={account} />}>
+      <ClientOnly fallback={<DashboardPending nav={<LedgerNav />} />}>
+        <DashboardLayout nav={<LedgerNav />}>
           <LogPage />
-        </DashboardFrame>
+        </DashboardLayout>
       </ClientOnly>
     </DashboardGate>
   );
