@@ -1,3 +1,4 @@
+import { COMPANY } from "@avazal/fixtures/story";
 import { expect, test } from "@playwright/test";
 import {
   CHAT_STATE,
@@ -9,7 +10,7 @@ import {
 } from "../chat";
 
 const MESSAGE_PARAM = /message=/;
-const AUTUMN_PREVIEW = /Billing Infrastructure for AI Startups/;
+const SITE_PREVIEW = `${COMPANY.name}: Billing infrastructure for AI startups`;
 const COPY_LINK_ROW = /^Copy link\s*L$/;
 const OPEN_LINK_ROW = /^Open link\s*O$/;
 
@@ -93,6 +94,9 @@ test("a link pill or preview menu copies with L and opens with O", async ({
   context,
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await context.route(`${COMPANY.site}/**`, (route) =>
+    route.fulfill({ contentType: "text/html", body: COMPANY.name })
+  );
   await openChat(page);
   await sidebarLink(page, "eng").click();
   const checklist = message(page, "Release checklist");
@@ -108,13 +112,13 @@ test("a link pill or preview menu copies with L and opens with O", async ({
   await expect(menu).toHaveCount(0);
   await expect(page.getByText("Link copied")).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-    "https://useautumn.com"
+    `${COMPANY.docs}/runbook`
   );
   await checklist
-    .getByRole("link", { name: AUTUMN_PREVIEW })
+    .getByRole("link", { name: SITE_PREVIEW })
     .click({ button: "right" });
   const opened = context.waitForEvent("page");
   await expect(menu).toBeVisible();
   await page.keyboard.press("o");
-  expect((await opened).url()).toContain("useautumn.com");
+  expect((await opened).url()).toContain(COMPANY.domain);
 });
