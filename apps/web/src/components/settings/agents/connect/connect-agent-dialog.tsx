@@ -3,6 +3,7 @@ import { routeCopy } from "@avazal/schema/agents/connections/route-copy";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import { CONNECTABLE, routesOf } from "@avazal/schema/agents/runs/routes";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { LabelledSelect } from "@avazal/ui/components/form/labelled-select";
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { useQuery } from "@tanstack/react-query";
@@ -79,13 +80,12 @@ export function ConnectAgentDialog({
 }) {
   const routes = state === null ? [] : routesOf(state.harness);
   return (
-    <DialogFrame onClose={onClose} open={state !== null} width="form">
-      <DialogFrame.Header className="items-center">
-        <DialogFrame.Heading>
-          <DialogFrame.Title>Connect an agent</DialogFrame.Title>
-        </DialogFrame.Heading>
-        <DialogFrame.Close />
-      </DialogFrame.Header>
+    <DialogPanel
+      onClose={onClose}
+      open={state !== null}
+      title="Connect an agent"
+      width="form"
+    >
       {state === null ? null : (
         <div className="flex flex-col gap-3.5" data-connect={state.harness}>
           {state.failure === null ? null : (
@@ -133,6 +133,6 @@ export function ConnectAgentDialog({
           <RouteBody onClose={onClose} onState={onState} state={state} />
         </div>
       )}
-    </DialogFrame>
+    </DialogPanel>
   );
 }

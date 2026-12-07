@@ -1,90 +1,72 @@
-import { useState } from "react";
+import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
+import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
+import { useStore } from "@tanstack/react-form";
 import type { Role } from "@/ledger/api/contract/workspace";
-import { Button } from "@/ledger/components/controls/button";
-import { Dialog } from "@/ledger/components/dialog/dialog";
-import { plusGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
-import { Icon } from "@/ledger/components/icon/icon";
-import { DialogField } from "@/ledger/features/settings/layout/dialog-field";
 import { useInviteMutations } from "@/ledger/features/settings/members/use-invite-mutations";
 import { ROLE_OPTIONS } from "@/ledger/features/settings/role-options";
-import { useLedgerForm } from "@/ledger/hooks/form/use-ledger-form";
 
 const DEFAULT_ROLE: Role = "member";
 
-export function InviteDialog() {
-  const [open, setOpen] = useState(false);
+export function InviteDialog({ onClose }: { readonly onClose: () => void }) {
   const { invite } = useInviteMutations();
-  const form = useLedgerForm({
+  const form = useAppForm({
     defaultValues: { email: "", role: DEFAULT_ROLE },
-    onSubmit: ({ value, formApi }) =>
-      invite.mutate(value, {
-        onSuccess: () => {
-          formApi.reset();
-          setOpen(false);
-        },
-      }),
+    onSubmit: ({ value }) => invite.mutate(value, { onSuccess: onClose }),
   });
-
+  const ready = useStore(
+    form.store,
+    (state) => state.values.email.trim() !== ""
+  );
+  const submit = () => {
+    if (ready && !invite.isPending) {
+      form.handleSubmit().catch(() => undefined);
+    }
+  };
   return (
-    <Dialog onOpenChange={setOpen} open={open}>
-      <Dialog.Trigger render={<Button variant="primary" />}>
-        <Icon glyph={plusGlyph} size={12} />
-        Invite
-      </Dialog.Trigger>
-      <Dialog.Popup className="w-120">
-        <Dialog.Header>Invite member</Dialog.Header>
-        <form
-          className="contents"
-          onSubmit={(event) => {
-            event.preventDefault();
-            form.handleSubmit();
-          }}
-        >
-          <div className="flex flex-col gap-2">
-            <DialogField label="Email">
-              <form.AppField name="email">
-                {(field) => (
-                  <field.TextField
-                    aria-label="Email"
-                    className="w-auto grow basis-0"
-                    type="email"
-                  />
-                )}
-              </form.AppField>
-            </DialogField>
-            <DialogField label="Role">
-              <form.AppField name="role">
-                {(field) => (
-                  <field.SelectField
-                    aria-label="Role"
-                    className="w-auto grow basis-0"
-                    options={ROLE_OPTIONS}
-                    variant="raised"
-                  />
-                )}
-              </form.AppField>
-            </DialogField>
-          </div>
-          <div className="flex items-center justify-end gap-2 pt-1">
-            <Dialog.Close
-              render={<Button className="text-ink-secondary" variant="ghost" />}
-            >
-              Cancel
-            </Dialog.Close>
-            <form.Subscribe selector={(state) => state.values.email}>
-              {(email) => (
-                <Button
-                  disabled={email.trim().length === 0}
-                  type="submit"
-                  variant="primary"
-                >
-                  Send invite
-                </Button>
-              )}
-            </form.Subscribe>
-          </div>
-        </form>
-      </Dialog.Popup>
-    </Dialog>
+    <DialogPanel
+      onClose={onClose}
+      pending={invite.isPending}
+      title="Invite member"
+      width="form"
+    >
+      <form
+        className="contents"
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        <form.AppField name="email">
+          {(field) => (
+            <field.TextField
+              autoComplete="off"
+              label="Email"
+              placeholder="name@company.com"
+              size="default"
+              type="email"
+            />
+          )}
+        </form.AppField>
+        <form.AppField name="role">
+          {(field) => (
+            <field.SelectField
+              label="Role"
+              options={[...ROLE_OPTIONS]}
+              size="default"
+            />
+          )}
+        </form.AppField>
+        <DialogFooter
+          disabled={!ready}
+          label="Send invite"
+          onCancel={onClose}
+          onConfirm={submit}
+          pending={invite.isPending}
+          pendingLabel="Sending…"
+        />
+      </form>
+    </DialogPanel>
   );
 }

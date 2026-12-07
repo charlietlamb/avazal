@@ -87,8 +87,8 @@ const buttonNamed = (
   host: Awaited<ReturnType<typeof render>>,
   name: string
 ) => {
-  const button = [...host.querySelectorAll("button")].find(
-    (candidate) => candidate.textContent === name
+  const button = [...host.querySelectorAll("button")].find((candidate) =>
+    candidate.textContent?.startsWith(name)
   );
   if (!button) {
     throw new Error(`Missing ${name} button`);

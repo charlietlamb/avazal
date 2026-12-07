@@ -1,9 +1,9 @@
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { RecipientField } from "@avazal/ui/components/inputs/recipient-field";
 import { closeNewMessage } from "@/chat/channels/new-message-dialog";
 import { firstNames, MAX_RECIPIENTS } from "@/chat/channels/new-message-picker";
-import { ChatDialog } from "@/components/chat/chat-dialog";
 import { PickerResults } from "@/components/chat/new-message/picker-results";
 import { RecipientChip } from "@/components/chat/new-message/recipient-chip";
 import { useNewMessage } from "@/components/chat/new-message/use-new-message";
@@ -16,7 +16,7 @@ export function NewMessageForm({
 }) {
   const picker = useNewMessage(onClose);
   return (
-    <ChatDialog
+    <DialogPanel
       onClose={onClose}
       pending={picker.opening}
       title="New message"
@@ -94,6 +94,6 @@ export function NewMessageForm({
       >
         {picker.picked.length === 0 ? "Pick someone to message" : null}
       </DialogFooter>
-    </ChatDialog>
+    </DialogPanel>
   );
 }

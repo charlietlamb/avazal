@@ -2,6 +2,7 @@ import type { FileNode } from "@avazal/schema/documents/documents";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import {
   type FileDialog,
   useFileProperties,
@@ -36,22 +37,16 @@ export function FilePropertiesDialog({
     form.handleSubmit().catch(() => undefined);
   };
   return (
-    <DialogFrame
-      initialFocus={() => document.getElementById("name")}
+    <DialogPanel
       onClose={close}
       pending={pending}
+      title={
+        node === null
+          ? `New ${kind === "file" ? "document" : "folder"}`
+          : "Document properties"
+      }
       width="form"
     >
-      <DialogFrame.Header>
-        <DialogFrame.Heading>
-          <DialogFrame.Title>
-            {node === null
-              ? `New ${kind === "file" ? "document" : "folder"}`
-              : "Document properties"}
-          </DialogFrame.Title>
-        </DialogFrame.Heading>
-        <DialogFrame.Close disabled={pending} />
-      </DialogFrame.Header>
       <form
         className="contents"
         noValidate
@@ -122,6 +117,6 @@ export function FilePropertiesDialog({
           )}
         </form.Subscribe>
       </form>
-    </DialogFrame>
+    </DialogPanel>
   );
 }

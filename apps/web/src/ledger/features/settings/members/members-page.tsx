@@ -3,7 +3,7 @@ import { useState } from "react";
 import { SearchBox } from "@/ledger/components/controls/search-box";
 import { Panel } from "@/ledger/components/panel/panel";
 import { Settings } from "@/ledger/features/settings/layout/settings";
-import { InviteDialog } from "@/ledger/features/settings/members/invite-dialog";
+import { InviteButton } from "@/ledger/features/settings/members/invite-button";
 import { InvitedSection } from "@/ledger/features/settings/members/invited-section";
 import { MemberRow } from "@/ledger/features/settings/members/member-row";
 import {
@@ -36,7 +36,7 @@ export function MembersPage() {
             placeholder="Search members"
             value={query}
           />
-          {manager && <InviteDialog />}
+          {manager && <InviteButton />}
         </Settings.Toolbar>
         <Settings.Section title="Members">
           {visibleMembers.map((member) => (
