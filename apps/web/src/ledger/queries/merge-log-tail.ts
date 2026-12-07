@@ -2,7 +2,7 @@ import type { InfiniteData } from "@tanstack/react-query";
 import type { EventView } from "@/ledger/api/contract/event";
 import type { LogFilters, LogPage, LogTail } from "@/ledger/api/contract/log";
 
-export type LogPages = InfiniteData<LogPage, string | undefined>;
+export type LogPages = InfiniteData<LogPage, string>;
 
 const newestFirst = (a: EventView, b: EventView) =>
   b.occurredAt.localeCompare(a.occurredAt) || (a.id < b.id ? 1 : -1);
@@ -21,7 +21,10 @@ export const mergeLogTail = (
   filters: LogFilters
 ): LogPages | undefined => {
   const [head, ...older] = data?.pages ?? [];
-  if (!(data && head)) {
+  if (
+    !(data && head) ||
+    (tail.items.length === 0 && head.asOfSeq === tail.nextSeq)
+  ) {
     return data;
   }
   const known = new Set(

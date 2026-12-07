@@ -13,6 +13,9 @@ import { type LogPages, mergeLogTail } from "@/ledger/queries/merge-log-tail";
 import { toEventView } from "@/ledger/queries/to-event-view";
 
 const PAGE_SIZE = 25;
+const PERSISTED_PAGES = 4;
+const KEEP_ON_DEVICE_MS = 24 * 60 * 60_000;
+const DETAIL_STALE_MS = 60_000;
 const TAIL_LIMIT = 100;
 const TAIL_INTERVAL_MS = 3000;
 
@@ -30,8 +33,8 @@ export const logEventsOptions = (filters: LogFilters) =>
       const [page, people] = await Promise.all([
         ledger("events.search", {
           ...filters,
-          format: "detailed",
-          cursor: pageParam,
+          format: "preview",
+          cursor: pageParam || undefined,
           limit: PAGE_SIZE,
         }),
         peopleById(client),
@@ -43,10 +46,11 @@ export const logEventsOptions = (filters: LogFilters) =>
         asOfSeq: page.asOfSeq,
       };
     },
-    initialPageParam: undefined as string | undefined,
+    initialPageParam: "",
     getNextPageParam: (page) => page.nextCursor ?? undefined,
     staleTime: Number.POSITIVE_INFINITY,
-    meta: { inlineErrors: true },
+    gcTime: filters.query === undefined ? KEEP_ON_DEVICE_MS : undefined,
+    meta: { inlineErrors: true, persistPages: PERSISTED_PAGES },
   });
 
 export const logTailOptions = (
@@ -63,7 +67,7 @@ export const logTailOptions = (
               ledger("events.tail", {
                 afterSeq,
                 limit: TAIL_LIMIT,
-                format: "detailed",
+                format: "preview",
                 person: filters.person,
                 sourceKind: filters.sourceKind,
               }),
@@ -112,4 +116,6 @@ export const eventOptions = (id: string, listed?: EventView) =>
         await peopleById(client)
       ),
     initialData: listed,
+    initialDataUpdatedAt: 0,
+    staleTime: DETAIL_STALE_MS,
   });

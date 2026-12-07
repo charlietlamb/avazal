@@ -164,6 +164,33 @@ it.live(storeLayer())("event store log read", (test) => {
     })
   );
 
+  test.effect(
+    "preview keeps the first lines and flat data, detailed keeps everything",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_log_preview";
+        const text = `${"a".repeat(279)}😀 and the rest`;
+        const data = {
+          channel: "C1",
+          count: 2,
+          attachments: [{ text: "x" }],
+          raw: { nested: true },
+        };
+        yield* seedSource(org, "src_log_preview");
+        yield* append(org, live("src_log_preview", [note(1, { text, data })]));
+        const [preview] = (yield* search(org, { format: "preview" })).items;
+        const [detailed] = (yield* search(org, { format: "detailed" })).items;
+        expect(preview?.text).toBe("a".repeat(279));
+        expect(preview?.data).toEqual({
+          channel: "C1",
+          count: 2,
+          attachments: [{ text: "x" }],
+        });
+        expect(detailed?.text).toBe(text);
+        expect(detailed?.data).toEqual(data);
+      })
+  );
+
   test.effect("a cursor opens only for the filters it was issued under", () =>
     Effect.gen(function* () {
       const org = "org_log_cursor";

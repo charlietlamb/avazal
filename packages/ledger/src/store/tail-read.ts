@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import type { Format } from "../schema/ledger-event";
+import type { ListFormat } from "../schema/ledger-event";
 import type { LogFilter } from "../schema/log-filters";
 import { openEvents } from "./event-reader";
 import type { LedgerDb } from "./ledger-db";
@@ -9,7 +9,7 @@ import { readWatermark } from "./watermark";
 export interface TailRead {
   readonly db: LedgerDb;
   readonly filter: LogFilter;
-  readonly format: Format;
+  readonly format: ListFormat;
   readonly limit: number;
   readonly orgId: string;
   readonly viewer: string | null;
