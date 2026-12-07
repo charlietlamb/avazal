@@ -1,0 +1,40 @@
+import { Context, type Effect } from "effect";
+import type { StoreUnavailable } from "../schema/errors";
+import type { FireId, TriggerId } from "../schema/ids";
+import type {
+  LedgerTrigger,
+  LedgerTriggerDraft,
+  LedgerWhen,
+  TriggerUpdate,
+} from "../schema/trigger";
+import type {
+  RunNotFound,
+  RunNotRetryable,
+  TriggerNotFound,
+  TriggerQuotaReached,
+  TriggerUnsupported,
+} from "../schema/trigger-errors";
+import type { PastMatches, Run, RunsQuery } from "../schema/trigger-runs";
+import type { Viewer } from "../store/viewer";
+
+type Call<A, E = never> = Effect.Effect<A, E | StoreUnavailable, Viewer>;
+
+export class TriggerStore extends Context.Tag("@avazal/ledger/TriggerStore")<
+  TriggerStore,
+  {
+    readonly list: Call<readonly LedgerTrigger[]>;
+    readonly get: (id: TriggerId) => Call<LedgerTrigger, TriggerNotFound>;
+    readonly create: (
+      draft: LedgerTriggerDraft
+    ) => Call<LedgerTrigger, TriggerUnsupported | TriggerQuotaReached>;
+    readonly update: (
+      update: TriggerUpdate
+    ) => Call<LedgerTrigger, TriggerNotFound | TriggerUnsupported>;
+    readonly remove: (id: TriggerId) => Call<void, TriggerNotFound>;
+    readonly preview: (
+      when: LedgerWhen
+    ) => Call<PastMatches, TriggerUnsupported>;
+    readonly runs: (query: RunsQuery) => Call<readonly Run[]>;
+    readonly retry: (id: FireId) => Call<Run, RunNotFound | RunNotRetryable>;
+  }
+>() {}

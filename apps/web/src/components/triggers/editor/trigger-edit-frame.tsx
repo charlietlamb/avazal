@@ -21,6 +21,7 @@ import { TriggersCrumbs } from "@/components/triggers/triggers-crumbs";
 import { TriggersFrame } from "@/components/triggers/triggers-frame";
 import { pauseOf, titleState } from "@/triggers/trigger-list";
 import type { RunEntry } from "@/triggers/trigger-runs";
+import { useTriggersBackend } from "@/triggers/triggers-backend";
 import { useRunNow, useToggleTrigger } from "@/triggers/triggers-queries";
 import type { TriggerMeta } from "@/triggers/use-trigger-meta";
 
@@ -75,6 +76,7 @@ export function TriggerEditFrame({
   readonly tab: EditTab;
   readonly trigger: Trigger;
 }) {
+  const { paths } = useTriggersBackend();
   const now = useNow();
   const navigate = useNavigate();
   const runNow = useRunNow();
@@ -113,7 +115,7 @@ export function TriggerEditFrame({
                 <Link
                   params={{ triggerId: trigger.id }}
                   search={id === "runs" ? { tab: "runs" } : {}}
-                  to="/w/settings/triggers/$triggerId"
+                  to={paths.trigger}
                 />
               }
               role="tab"
@@ -141,7 +143,7 @@ export function TriggerEditFrame({
       {children}
       <DeleteTriggerDialog
         onClose={() => setRemoving(null)}
-        onDeleted={() => navigate({ to: "/w/settings/triggers" })}
+        onDeleted={() => navigate({ to: paths.list })}
         trigger={removing}
       />
     </TriggersFrame>

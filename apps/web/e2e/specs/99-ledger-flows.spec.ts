@@ -1,17 +1,23 @@
 import { expect, type Page, test } from "@playwright/test";
-import { fillNewTrigger } from "../ledger/support/new-trigger";
 import { mockOnly } from "../ledger/support/tier";
+import { pickWhen } from "../trigger-seed";
 
 mockOnly();
 
 const SOURCE_DETAIL = /\/sources\/src_/;
 const LOG_OPEN = /\/\?.*open=/;
 const CHAIN_DETAIL = /\/chains\/ENG-/;
-const TRIGGER_DETAIL = /\/triggers\/trg_/;
 const ENG_412 = /ENG-412/;
 const ENG_412_PAGE = /\/chains\/ENG-412$/;
 const SOURCES_PARAM = /sources=/;
-const DEPLOY_TRIAGE = /^Deploy failure triage/;
+const DEPLOY_TRIAGE = /Deploy failure triage/;
+const DEPLOY_PROMPT =
+  "Deploy failure triage. When a production deploy fails, DM me a short fix plan.";
+const CREATE = /^Create/;
+const TRIGGER_ACTIONS = /actions$/;
+const RUNS_TAB = /^Runs/;
+const RUNS_VIEW = /\/triggers\?view=runs/;
+const DEPLOY_RUN = /Deploy failure triage.*Run now/;
 
 const nav = (page: Page, name: string) =>
   page.getByRole("navigation").getByRole("link", { name, exact: true });
@@ -80,17 +86,26 @@ test("links a person", async ({ page }) => {
   await expect(suggestion).toBeHidden();
 });
 
-test("creates a trigger and sees its run history", async ({ page }) => {
+test("creates a trigger in the shared trigger UI and runs it", async ({
+  page,
+}) => {
   await page.goto("/triggers");
-  await page.getByRole("link", { name: "New trigger" }).click();
-  await fillNewTrigger(page);
-  await page.getByRole("button", { name: "Create", exact: true }).click();
-  await expect(page).toHaveURL(TRIGGER_DETAIL);
-  await page.getByRole("button", { name: "More" }).first().click();
+  const composer = page.locator('[data-design="trigger-composer"]');
+  await pickWhen(page, ["GitHub", "Pull requests", "Merged"], composer);
+  await composer
+    .getByRole("textbox", { name: "Describe a trigger" })
+    .pressSequentially(DEPLOY_PROMPT);
+  await composer.getByRole("button", { name: CREATE }).click();
+  const row = page
+    .locator('[data-design="trigger-row"]')
+    .filter({ hasText: DEPLOY_TRIAGE });
+  await expect(row).toBeVisible();
+  await row.click();
+  await page.getByRole("button", { name: TRIGGER_ACTIONS }).last().click();
   await page.getByRole("menuitem", { name: "Run now" }).click();
-  await expect(page.getByText("Test run").first()).toBeVisible();
-  await nav(page, "Triggers").click();
-  await expect(page.getByRole("link", { name: DEPLOY_TRIAGE })).toBeVisible();
+  await page.getByRole("tab", { name: RUNS_TAB }).click();
+  await expect(page).toHaveURL(RUNS_VIEW);
+  await expect(page.getByRole("button", { name: DEPLOY_RUN })).toBeVisible();
 });
 
 test("creates an API key", async ({ page }) => {

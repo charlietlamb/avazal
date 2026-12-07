@@ -8,7 +8,6 @@ import { authHandlers } from "@/ledger/api/mock/handlers/auth-handlers";
 import { peopleHandlers } from "@/ledger/api/mock/handlers/people-handlers";
 import { serverHandlers } from "@/ledger/api/mock/handlers/server-handlers";
 import { settingsHandlers } from "@/ledger/api/mock/handlers/settings-handlers";
-import { triggerHandlers } from "@/ledger/api/mock/handlers/trigger-handlers";
 import { createStore } from "@/ledger/api/mock/store";
 
 const store = createStore();
@@ -32,7 +31,6 @@ export const mockServerTransport = serve<DashboardOperations>(serverHandlers);
 
 export const mockTransport = serve<PendingOperations>({
   ...peopleHandlers,
-  ...triggerHandlers,
   ...settingsHandlers,
   ...authHandlers,
 });
