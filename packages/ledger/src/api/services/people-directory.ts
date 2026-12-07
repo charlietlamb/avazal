@@ -1,9 +1,6 @@
 import { Array as Arr, DateTime, Order } from "effect";
-import {
-  accountName,
-  isPersonActor,
-  UNKNOWN_NAME,
-} from "../../identity/person-actor";
+import { isPersonActor } from "../../identity/person-actor";
+import { NAME_MAX, personName, rankedActors } from "../../identity/person-name";
 import type {
   DirectoryPerson,
   PeopleDirectory,
@@ -14,24 +11,6 @@ import type { ActorSeen } from "../../store/actors-seen";
 import { githubImage } from "./linked-images";
 
 const GITHUB_LOGIN = /^github:(?:user|bot):(.+)$/;
-const NAME_MAX = 200;
-
-const handleOf = (actor: string) =>
-  (actor.split(":").at(-1) || actor).slice(0, NAME_MAX);
-
-const fallbackName = (actors: readonly string[]) =>
-  (
-    actors.map(accountName).find((name) => name !== UNKNOWN_NAME) ??
-    UNKNOWN_NAME
-  ).slice(0, NAME_MAX);
-
-const NAME_SOURCES = ["slack", "linear", "email", "github"];
-
-const rankOf = (actor: string, name: string | undefined) => {
-  const rank = NAME_SOURCES.indexOf(actor.split(":")[0] ?? "");
-  const isHandle = name === undefined || name === handleOf(actor);
-  return (isHandle ? NAME_SOURCES.length : 0) + (rank === -1 ? 0 : rank);
-};
 
 type Account = DirectoryPerson["accounts"][number];
 
@@ -70,9 +49,7 @@ export const peopleDirectory = (
     member: Member | undefined
   ): DirectoryPerson => {
     const accounts = Arr.map(actors, accountOf);
-    const ranked = actors.toSorted(
-      (a, b) => rankOf(a, nameOf(a)) - rankOf(b, nameOf(b))
-    );
+    const ranked = rankedActors(actors, nameOf);
     const lastSeen = actors.flatMap(
       (actor) => seenBy.get(actor)?.lastSeenAt ?? []
     );
@@ -82,10 +59,7 @@ export const peopleDirectory = (
         .map((actor) => seenBy.get(actor)?.image ?? githubImage(actor))
         .find(Boolean);
     return {
-      name:
-        member?.name ??
-        ranked.map(nameOf).find(Boolean) ??
-        fallbackName(ranked),
+      name: member?.name ?? personName(actors, nameOf),
       member: member !== undefined,
       accounts,
       ...(member ? { email: member.email } : {}),
