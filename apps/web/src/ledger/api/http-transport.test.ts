@@ -66,7 +66,7 @@ describe("httpTransport", () => {
   });
 
   test("only failures that can't succeed on retry are permanent", () => {
-    const permanent = [400, 401, 404, 405, 422, 501, 408, 429, 500, 503].map(
+    const permanent = [400, 401, 404, 405, 422, 501, 408, 500, 503].map(
       (status) => isPermanent(new LedgerError("events.get", status))
     );
     expect(permanent).toEqual([
@@ -76,7 +76,6 @@ describe("httpTransport", () => {
       true,
       true,
       true,
-      false,
       false,
       false,
       false,

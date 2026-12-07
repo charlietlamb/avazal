@@ -238,6 +238,30 @@ describe("makeQueryClient", () => {
     expect(counts).toEqual([1, 1, 1]);
   });
 
+  test("Ledger timeouts and server errors still retry", async () => {
+    const { client } = clientWith([]);
+    const counts: number[] = [];
+    for (const error of [
+      new LedgerError("events.get", 408),
+      new LedgerError("events.get", 500),
+      new ApiError("/v1/test", 501),
+    ]) {
+      let calls = 0;
+      await client
+        .fetchQuery({
+          queryKey: ["transient", counts.length],
+          queryFn: () => {
+            calls += 1;
+            return Promise.reject(error);
+          },
+          retryDelay: 0,
+        })
+        .catch(() => undefined);
+      counts.push(calls);
+    }
+    expect(counts).toEqual([4, 4, 4]);
+  });
+
   test("recovery refetches failed queries on screen, clearing inline errors", async () => {
     const { client, connectivity } = clientWith([]);
     let calls = 0;
