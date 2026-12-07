@@ -44,8 +44,15 @@ export interface SuggestedRef {
   readonly to: string;
 }
 
+export interface SharedMessage {
+  readonly author?: string;
+  readonly link?: string;
+  readonly text: string;
+}
+
 export interface EventView extends LedgerEvent {
   readonly chain?: EventChain;
   readonly person?: PersonRef;
+  readonly shared?: readonly SharedMessage[];
   readonly suggestions?: readonly SuggestedRef[];
 }
