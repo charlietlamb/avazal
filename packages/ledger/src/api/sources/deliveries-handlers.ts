@@ -6,7 +6,7 @@ import { CursorRejected } from "../../schema/errors";
 import { Position } from "../../store/cursor";
 import { LedgerApi } from "../ledger-api";
 import { sourceCaller } from "./source-caller";
-import { notFound } from "./sources-handlers";
+import { notFound } from "./source-guards";
 
 const PositionJson = Schema.parseJson(Position);
 

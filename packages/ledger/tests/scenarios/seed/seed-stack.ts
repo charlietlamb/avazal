@@ -62,9 +62,9 @@ const seed = Effect.gen(function* () {
   const api = stackApi(config.webUrl, config.cookie);
   const workspace = yield* slackInstall;
   yield* resetOrg(workspace.orgId);
-  yield* api.call("sources.slack.channels.save", {
+  yield* api.call("targets.set", {
     sourceId: workspace.sourceId,
-    channels: Object.values(channels).map(({ id }) => id),
+    ids: Object.values(channels).map(({ id }) => id),
   });
   const github = yield* api.read(
     "sources.create",

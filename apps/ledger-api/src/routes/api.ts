@@ -11,6 +11,7 @@ import {
 import { Effect, Either, Layer } from "effect";
 import { LedgerAuthenticationLive } from "../auth/ledger-authentication-live";
 import { LedgerApiConfig } from "../config";
+import { SourceConnectorsLive } from "../sources/source-connectors-live";
 import { compactDecodeError } from "./decode-error";
 import { checkBody } from "./request-body";
 
@@ -21,7 +22,9 @@ const ApiLive = Layer.mergeAll(
 ).pipe(
   Layer.provideMerge(
     HttpApiBuilder.api(LedgerApi).pipe(
-      Layer.provide(LedgerHandlersLive),
+      Layer.provide(
+        LedgerHandlersLive.pipe(Layer.provide(SourceConnectorsLive))
+      ),
       Layer.provide(LedgerAuthenticationLive)
     )
   )
