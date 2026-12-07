@@ -178,7 +178,7 @@ ci_policy() {
           "ecr:CompleteLayerUpload", "ecr:PutImage", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer",
           "ecr:DescribeImages", "ecr:GetLifecyclePolicy", "ecr:PutLifecyclePolicy", "ecr:BatchDeleteImage"]},
         {Effect: "Allow", Resource: $service, Action: ["apprunner:DescribeService", "apprunner:UpdateService",
-          "apprunner:StartDeployment", "apprunner:DescribeCustomDomains"]},
+          "apprunner:StartDeployment"]},
         {Effect: "Allow", Action: "iam:PassRole", Resource: [$access, $instance]},
         {Effect: "Allow", Action: "kms:DescribeKey", Resource: $key},
         {Effect: "Allow", Action: "secretsmanager:GetSecretValue",
