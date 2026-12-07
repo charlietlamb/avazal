@@ -22,7 +22,7 @@ export function DashboardMain({ children }: { readonly children: ReactNode }) {
       style={VISIBLE}
     >
       <PanelFrame
-        className="min-w-0 flex-col [--pane-edge:var(--color-border)] has-[footer]:[--toast-lift:3.5rem]"
+        className="min-w-0 flex-col [--pane-edge:var(--color-border)]"
         ref={claimToasts}
       >
         {children}

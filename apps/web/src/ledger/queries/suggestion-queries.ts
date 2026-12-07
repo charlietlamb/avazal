@@ -17,7 +17,7 @@ export interface Suggestion {
   readonly title: string;
 }
 
-const suggestionKeys = ["ledger", "suggestions"] as const;
+export const suggestionKeys = ["ledger", "suggestions"] as const;
 
 const kindOf = (subject: string) => {
   const prefix = subject.split(":")[0] ?? "";
