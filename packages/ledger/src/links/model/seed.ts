@@ -53,7 +53,7 @@ const scored = (
 const cued = ["closing", "linking", "key", "branch", "url"];
 
 export const seed = {
-  version: "1.3.3",
+  version: "1.3.4",
   relations: [
     relation(
       "implements",
@@ -395,7 +395,7 @@ export const seed = {
       kind: "history",
       hours: 30 * DAY,
       via: ["about", "discusses"],
-      limit: 5,
+      limit: 10,
     },
   ],
   nouls: [

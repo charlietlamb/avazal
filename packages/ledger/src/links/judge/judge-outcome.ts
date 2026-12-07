@@ -1,5 +1,7 @@
 import { emitMetrics } from "@avazal/jev/metrics";
 import { Effect } from "effect";
+import type { Ranked } from "./shortlist";
+import type { WorkDoc } from "./work-doc";
 
 export type JudgeOutcome =
   | "off"
@@ -15,6 +17,20 @@ const QUIET: ReadonlySet<JudgeOutcome> = new Set([
   "no_candidates",
   "called",
 ]);
+
+const rounded = (value: number) => Math.round(value * 1000) / 1000;
+
+export const shortlistFact = (
+  ranked: readonly Ranked[],
+  answers: ReadonlyMap<WorkDoc, number>
+) =>
+  JSON.stringify(
+    ranked.map(({ doc, score }) => ({
+      subject: doc.subject,
+      score: rounded(score),
+      answer: rounded(answers.get(doc) ?? 0),
+    }))
+  );
 
 export const judgeOutcome = (
   outcome: JudgeOutcome,

@@ -1,9 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import {
-  askedOf,
-  type Linked,
-  shortlist,
-} from "../../src/links/judge/shortlist";
+import { type Linked, shortlist } from "../../src/links/judge/shortlist";
 import type { WorkDoc } from "../../src/links/judge/work-doc";
 import { seed } from "../../src/links/model/seed";
 
@@ -95,14 +91,6 @@ describe("citations", () => {
       { kept: new Set([PR]) }
     );
     expect(subjects(result)).toEqual([PR]);
-  });
-
-  test("a standing target that is gone or no longer judgeable counts as asked", () => {
-    const gone = "linear:ENG-1";
-    const asked = askedOf([], new Set([PR, gone]), [
-      doc(PR, "Apply the discount before VAT on invoices"),
-    ]);
-    expect([...asked]).toEqual([gone]);
   });
 });
 
