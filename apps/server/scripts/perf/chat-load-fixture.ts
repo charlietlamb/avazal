@@ -3,9 +3,9 @@ import { ChatStore } from "@avazal/chat/repositories/chat-store";
 import { BOARD_ME } from "@avazal/fixtures/chat-boards";
 import type { MemberFields } from "@avazal/schema/chat/chat";
 import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
+import { percentile } from "@avazal/testing/percentile";
 import { Effect } from "effect";
 import { API_ORIGIN } from "../../tests/worker/worker-harness";
-import { percentile } from "./percentile";
 
 const TICK_MS = 5;
 const HEALTH_EVERY_MS = 20;

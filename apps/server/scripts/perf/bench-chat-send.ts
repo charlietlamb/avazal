@@ -1,7 +1,7 @@
+import { percentile } from "@avazal/testing/percentile";
 import { Effect } from "effect";
 import { ChatApiHarness } from "../../tests/chat/chat-read-harness";
 import { connectSlack, SLACK } from "../../tests/chat/chat-write-harness";
-import { percentile } from "./percentile";
 
 const WARMUP = Number(process.env.BENCH_WARMUP ?? 20);
 const RUNS = Number(process.env.BENCH_RUNS ?? 100);
