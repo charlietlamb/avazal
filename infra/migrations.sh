@@ -14,8 +14,8 @@ classify_migration() {
   previous="$MIGRATIONS_DIR/meta/$(printf '%04d' $((10#${tag%%_*} - 1)))_snapshot.json"
   [ -f "$previous" ] || previous=/dev/null
   jq -Rrs --arg tag "$tag" --slurpfile before "$previous" '
-    def dropped_required($table; $column):
-      ($before[0].tables["public." + $table].columns[$column] // {}) as $c
+      def dropped_required($schema; $table; $column):
+        ($before[0].tables["\($schema // "public").\($table)"].columns[$column] // {}) as $c
       | ($c.notNull // false) and ($c | has("default") | not) and ($c.generated == null);
     def kind:
       ascii_upcase as $s
@@ -25,9 +25,9 @@ classify_migration() {
           and ($s | test("\\bDEFAULT\\b|\\bGENERATED\\b") | not)
         then "breaking"
         elif $s | test("\\bDROP COLUMN\\b") then
-          (capture("(?i)ALTER TABLE \"(?<table>[^\"]+)\" DROP COLUMN (IF EXISTS )?\"(?<column>[^\"]+)\"")
-            // {table: "", column: ""}) as $d
-          | if dropped_required($d.table; $d.column) then "breaking" else "contract" end
+            (capture("(?i)ALTER TABLE (\"(?<schema>[^\"]+)\"\\.)?\"(?<table>[^\"]+)\" DROP COLUMN (IF EXISTS )?\"(?<column>[^\"]+)\"")
+              // {table: "", column: ""}) as $d
+            | if dropped_required($d.schema; $d.table; $d.column) then "breaking" else "contract" end
         elif $s | test("\\bDROP (TABLE|TYPE|VIEW|MATERIALIZED VIEW|FUNCTION|SEQUENCE|SCHEMA)\\b") then "contract"
         elif $s | test("^(ALTER TABLE \\S+ )?DROP (CONSTRAINT|INDEX)\\b|\\bDROP NOT NULL\\b|ADD CONSTRAINT \\S+ CHECK\\b|\\b(DIS|EN)ABLE ROW LEVEL SECURITY\\b|^(UPDATE|DELETE|INSERT|TRUNCATE)\\b")
         then "relax"
