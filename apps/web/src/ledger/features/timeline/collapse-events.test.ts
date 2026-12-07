@@ -3,6 +3,7 @@ import type { EventView } from "@/ledger/api/contract/event";
 import {
   type CollapseOptions,
   collapseEvents,
+  collapseRepeats,
   type TimelineEntry,
 } from "@/ledger/features/timeline/collapse-events";
 
@@ -63,4 +64,19 @@ for (const [name, options, expected] of cases) {
 
 test("an empty timeline has no entries", () => {
   expect(collapseEvents([], { keepFirst: 1, keepLast: 1 })).toEqual([]);
+});
+
+test("folds consecutive repeats and keeps one-offs as lines", () => {
+  const titles = ["a", "a", "a", "b", "a", "a", "c", "a"];
+  const titled = events.map((event, index) => ({
+    ...event,
+    title: titles[index] ?? "",
+  }));
+  expect(shape(collapseRepeats(titled, (event) => event.title))).toEqual([
+    [1, 2, 3],
+    4,
+    [5, 6],
+    7,
+    8,
+  ]);
 });
