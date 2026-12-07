@@ -46,18 +46,15 @@ export const deleteOwnedKey = async (db: Db, userId: string, keyId: string) => {
   return row;
 };
 
-export const deleteSessionKeys = async (
+type Metadata = typeof KeyMetadata.Type;
+
+const deleteKeysWhere = async (
   db: Db,
   userId: string,
-  sessionId: string
+  matches: (metadata: Metadata) => boolean
 ) => {
   const ids = (await keysOwnedBy(db, userId))
-    .filter((row) =>
-      Option.exists(
-        decodeMetadata(row.metadata),
-        (found) => found.sessionId === sessionId
-      )
-    )
+    .filter((row) => Option.exists(decodeMetadata(row.metadata), matches))
     .flatMap((row) => (row.id === null ? [] : [row.id]));
   if (ids.length > 0) {
     await db
@@ -65,3 +62,17 @@ export const deleteSessionKeys = async (
       .where(and(eq(apikey.referenceId, userId), inArray(apikey.id, ids)));
   }
 };
+
+export const deleteSessionKeys = (db: Db, userId: string, sessionId: string) =>
+  deleteKeysWhere(db, userId, (found) => found.sessionId === sessionId);
+
+export const deleteOrganizationKeys = (
+  db: Db,
+  userId: string,
+  organizationId: string
+) =>
+  deleteKeysWhere(
+    db,
+    userId,
+    (found) => found.organizationId === organizationId
+  );

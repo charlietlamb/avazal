@@ -53,6 +53,7 @@ const AuthConfigFromFake = Layer.effect(
     trustedOrigins: [WEB_URL],
     url: API_ORIGIN,
     origins: loopbackOrigins(API_ORIGIN),
+    passwordSignIn: true,
   }))
 );
 

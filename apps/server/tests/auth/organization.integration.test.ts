@@ -20,12 +20,24 @@ import {
   TEST_BRAND,
 } from "../worker/worker-harness";
 
-const signedUp = (email: string) =>
+const unverifiedSignUp = (email: string) =>
   Effect.gen(function* () {
     const session = yield* authSession;
     yield* signUpAndOpen(session, email);
     return session;
   });
+
+const signedUp = (email: string) =>
+  Effect.tap(unverifiedSignUp(email), () =>
+    Effect.flatMap(Database, (db) =>
+      Effect.promise(() =>
+        db
+          .update(user)
+          .set({ emailVerified: true })
+          .where(eq(user.email, email))
+      )
+    )
+  );
 
 const verifiedSignIn = (email: string, emailVerified: boolean) =>
   Effect.gen(function* () {
@@ -186,6 +198,20 @@ it.live(ApiHarness, 60_000)("organizations", (it) => {
       const lost = yield* Fiber.join(claim);
       expect(lost.status).toBe(409);
       expect(lost.body._tag).toBe("DomainTaken");
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("an unverified email cannot claim its company domain", () =>
+    Effect.gen(function* () {
+      const squatter = yield* unverifiedSignUp("ceo@fabrikam.test");
+      expect(
+        (yield* settings(yield* apiClient(squatter))).body.eligibleDomain
+      ).toBeNull();
+      const refused = yield* autoJoin(yield* apiClient(squatter), true);
+      expect(refused.status).toBe(409);
+      expect(refused.body._tag).toBe("DomainIneligible");
+      const [home] = yield* memberships("ceo@fabrikam.test");
+      expect(home?.autoJoinDomain).toBeNull();
     }).pipe(Effect.scoped)
   );
 
