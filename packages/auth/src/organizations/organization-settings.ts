@@ -51,6 +51,7 @@ export const OrganizationSettingsLive = Layer.effect(
             role: member.role,
             autoJoinDomain: organization.autoJoinDomain,
             email: user.email,
+            emailVerified: user.emailVerified,
           })
           .from(member)
           .innerJoin(organization, eq(organization.id, member.organizationId))
@@ -67,7 +68,9 @@ export const OrganizationSettingsLive = Layer.effect(
             ? Effect.succeed({
                 role: parseOrganizationRole(row.role),
                 autoJoinDomain: row.autoJoinDomain,
-                eligibleDomain: joinableDomain(row.email),
+                eligibleDomain: row.emailVerified
+                  ? joinableDomain(row.email)
+                  : null,
               } satisfies Settings)
             : Effect.dieMessage("session member missing")
         )

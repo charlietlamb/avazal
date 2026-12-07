@@ -162,6 +162,7 @@ const FakeConfigs = Layer.effectContext(
         trustedOrigins: [WEB_URL],
         url: API_ORIGIN,
         origins: loopbackOrigins(API_ORIGIN),
+        passwordSignIn: true,
       })
     )
   ).pipe(Effect.flatMap(Layer.build), Effect.scoped)

@@ -3,11 +3,6 @@ import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
 import { Resend } from "resend";
 import { EmailConfig } from "./config";
 
-interface MagicLinkEmail {
-  readonly email: string;
-  readonly url: string;
-}
-
 interface InvitationEmail {
   readonly email: string;
   readonly inviterName: string;
@@ -23,9 +18,6 @@ export class EmailSendFailed extends Schema.TaggedError<EmailSendFailed>()(
 interface EmailShape {
   readonly sendInvitation: (
     input: InvitationEmail
-  ) => Effect.Effect<void, EmailSendFailed>;
-  readonly sendMagicLink: (
-    input: MagicLinkEmail
   ) => Effect.Effect<void, EmailSendFailed>;
 }
 
@@ -44,21 +36,6 @@ interface Message {
 
 const errorName = (error: unknown) =>
   error instanceof Error ? error.name : typeof error;
-
-const magicLinkMessage = (
-  appName: string,
-  { email, url }: MagicLinkEmail
-): Message => ({
-  kind: "magic link",
-  to: email,
-  subject: `Sign in to ${appName}`,
-  text: `Sign in to ${appName}\n\nOpen this link to continue:\n${url}\n\nIf you did not request this, you can ignore this email.`,
-  html: `
-  <p>Open this link to sign in to ${escapeHtml(appName)}:</p>
-  <p><a href="${escapeHtml(url)}">Sign in to ${escapeHtml(appName)}</a></p>
-  <p>If you did not request this, you can ignore this email.</p>
-`,
-});
 
 const invitationMessage = (
   appName: string,
@@ -115,10 +92,6 @@ export const EmailLive = Layer.effect(
           );
 
     return {
-      sendMagicLink: (input) =>
-        send(magicLinkMessage(config.appName, input)).pipe(
-          Effect.withSpan("Email.sendMagicLink")
-        ),
       sendInvitation: (input) =>
         send(invitationMessage(config.appName, input)).pipe(
           Effect.withSpan("Email.sendInvitation")
