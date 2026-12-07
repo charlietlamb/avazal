@@ -44,6 +44,26 @@ test.each([
   expect(other.status).toBe(404);
 });
 
+test("denied features fail checks for that customer until cleared", async () => {
+  const autumn = makeAutumnFake();
+  const allowed = async (customer: string, feature: string) =>
+    (
+      await (
+        await autumn(
+          request("/v1/check", { customer_id: customer, feature_id: feature })
+        )
+      ).json()
+    ).allowed;
+  await autumn(
+    request("/e2e/deny", { customer_id: "org", feature_id: ["gmail"] })
+  );
+  expect(await allowed("org", "gmail")).toBe(false);
+  expect(await allowed("org", "chat")).toBe(true);
+  expect(await allowed("other", "gmail")).toBe(true);
+  await autumn(request("/e2e/deny", { customer_id: "org" }));
+  expect(await allowed("org", "gmail")).toBe(true);
+});
+
 test("entity creation validates its schema", async () => {
   const autumn = makeAutumnFake();
   await expect(
