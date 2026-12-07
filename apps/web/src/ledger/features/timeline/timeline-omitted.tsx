@@ -1,7 +1,10 @@
 import { cn } from "@avazal/ui/lib/utils";
 import { chevronRightGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
-import { TIMELINE_ROW } from "@/ledger/features/timeline/timeline-step";
+import {
+  TIMELINE_BODY,
+  TIMELINE_ROW,
+} from "@/ledger/features/timeline/timeline-step";
 
 const omittedLabel = (count: number, open: boolean) =>
   `${open ? "Hide" : "Show"} ${count} earlier ${count === 1 ? "event" : "events"}`;
@@ -25,7 +28,7 @@ export function TimelineOmitted({
       <div aria-hidden className="flex w-5 shrink-0 justify-center">
         <div className="w-px bg-line-strong" />
       </div>
-      <div className="flex min-w-0 pt-1.5 pb-4 pl-3.5">
+      <div className={TIMELINE_BODY}>
         <button
           aria-busy={loading}
           aria-expanded={open}

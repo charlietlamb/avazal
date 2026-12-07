@@ -1,4 +1,5 @@
 import type { EventView } from "@/ledger/api/contract/event";
+import { checkedSha } from "@/ledger/features/timeline/check-outcome";
 
 export type TimelineEntry =
   | { readonly kind: "event"; readonly event: EventView }
@@ -46,10 +47,12 @@ export const entryIndexOf = (
   );
 
 export const repeatKey = (event: EventView) =>
-  [event.actor, event.type, event.title, event.text].join("\n");
+  [event.actor, event.type, checkedSha(event) ?? event.title, event.text].join(
+    "\n"
+  );
 
 export const phraseKey = (event: EventView) =>
-  [event.actor, event.type, event.subject].join("\n");
+  [event.actor, event.type, checkedSha(event) ?? event.subject].join("\n");
 
 const splitAround = (
   events: readonly EventView[],

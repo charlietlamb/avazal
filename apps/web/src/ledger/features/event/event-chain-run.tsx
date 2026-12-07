@@ -3,7 +3,8 @@ import {
   CHAIN_STEP_ROW,
   EventChainLine,
 } from "@/ledger/features/event/event-chain-line";
-import { RunCount } from "@/ledger/features/timeline/run-count";
+import { runFace } from "@/ledger/features/timeline/check-outcome";
+import { RunBadge } from "@/ledger/features/timeline/run-badge";
 
 export function EventChainRun({
   run,
@@ -22,8 +23,8 @@ export function EventChainRun({
       onClick={onExpand}
       type="button"
     >
-      <EventChainLine event={latest} events={events}>
-        <RunCount count={run.length} />
+      <EventChainLine event={runFace(latest, run)} events={events}>
+        <RunBadge run={run} />
       </EventChainLine>
     </button>
   ) : null;

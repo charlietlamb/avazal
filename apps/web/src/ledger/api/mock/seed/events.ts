@@ -1,4 +1,5 @@
 import { at } from "@/ledger/api/mock/clock";
+import { CHECK_RUNS } from "@/ledger/api/mock/seed/check-runs";
 import { CHECKOUT_EMAIL } from "@/ledger/api/mock/seed/email-events";
 import {
   type EventSpec,
@@ -60,6 +61,7 @@ const [
 export const seedEventSpecs = (): EventSpec[] => [
   CHECKOUT_EMAIL,
   ...SLACK_THREAD,
+  ...CHECK_RUNS,
   {
     id: vercelApi,
     at: at(0, "10:51"),

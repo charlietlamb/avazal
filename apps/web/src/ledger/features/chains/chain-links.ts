@@ -10,6 +10,10 @@ import {
 } from "@/ledger/components/state-icon/work-state";
 import { shortSha } from "@/ledger/features/chains/chain-facts";
 import { channelOf } from "@/ledger/features/log/event-channel";
+import {
+  checkedSha,
+  checkOutcome,
+} from "@/ledger/features/timeline/check-outcome";
 import { pullRequestStatus } from "@/ledger/features/timeline/pull-request-history";
 import { eventSource } from "@/ledger/features/timeline/timeline-event-actor";
 
@@ -56,6 +60,8 @@ const threadLink = (label: string, events: readonly EventView[]) => {
 
 const messages = (count: number) =>
   count === 1 ? "1 message" : `${count} messages`;
+
+const runs = (count: number) => (count === 1 ? "1 run" : `${count} runs`);
 
 const fallbackLink = (events: readonly EventView[]) => {
   const last = events.at(-1);
@@ -107,7 +113,33 @@ const linkOf = (
   return fallbackLink(events);
 };
 
+const checksLink = (sha: string, events: readonly EventView[]) => {
+  const failed = events.filter(
+    (event) => checkOutcome(event) === "failed"
+  ).length;
+  return {
+    label: `Checks on ${sha}`,
+    detail: failed === 0 ? runs(events.length) : `${failed} failed`,
+    mono: false,
+  };
+};
+
+const linkFor = (first: EventView, events: readonly EventView[]) => {
+  const sha = checkedSha(first);
+  if (sha !== undefined) {
+    return checksLink(sha, events);
+  }
+  const channel = eventSource(first) === "slack" ? channelOf(first) : undefined;
+  return channel === undefined
+    ? linkOf(first.subject, events)
+    : { label: `# ${channel}`, detail: messages(events.length), mono: false };
+};
+
 const groupKey = (event: EventView) => {
+  const sha = checkedSha(event);
+  if (sha !== undefined) {
+    return `checks@${sha}`;
+  }
   const channel = eventSource(event) === "slack" ? channelOf(event) : undefined;
   return channel === undefined ? event.subject : `slack#${channel}`;
 };
@@ -118,16 +150,13 @@ export const chainLinks = (items: readonly EventView[]): ChainLink[] =>
     if (!first) {
       return [];
     }
-    const kind = eventSource(first);
-    const channel = kind === "slack" ? channelOf(first) : undefined;
     const url = events.findLast((event) => event.url)?.url;
-    const link =
-      channel === undefined
-        ? linkOf(first.subject, events)
-        : {
-            label: `# ${channel}`,
-            detail: messages(events.length),
-            mono: false,
-          };
-    return [{ id, kind, ...link, ...(url ? { url } : {}) }];
+    return [
+      {
+        id,
+        kind: eventSource(first),
+        ...linkFor(first, events),
+        ...(url ? { url } : {}),
+      },
+    ];
   });

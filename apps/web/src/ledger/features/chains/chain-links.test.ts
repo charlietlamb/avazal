@@ -46,6 +46,25 @@ describe("chainLinks", () => {
       ["slack", "# eng", "2 messages"],
     ]);
   });
+
+  test("lists every check suite on a commit as one link, failures first", () => {
+    const suite = (id: number, sha: string, conclusion: string) =>
+      event("github.check_suite.completed", `github:acme/app/checks/${id}`, {
+        sha,
+        conclusion,
+      });
+    const links = chainLinks([
+      suite(1, "02f29da7c4", "success"),
+      suite(2, "02f29da7c4", "failure"),
+      suite(3, "02f29da7c4", "skipped"),
+      suite(4, "e088093b5d", "success"),
+      suite(5, "e088093b5d", "success"),
+    ]);
+    expect(links.map(({ label, detail }) => [label, detail])).toEqual([
+      ["Checks on 02f29da", "1 failed"],
+      ["Checks on e088093", "2 runs"],
+    ]);
+  });
 });
 
 describe("chainLinks state", () => {

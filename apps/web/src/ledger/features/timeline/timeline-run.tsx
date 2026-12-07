@@ -2,7 +2,8 @@ import { cn } from "@avazal/ui/lib/utils";
 import type { ChainState } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
 import { useEventRow } from "@/ledger/features/event/use-event-row";
-import { RunCount } from "@/ledger/features/timeline/run-count";
+import { runFace } from "@/ledger/features/timeline/check-outcome";
+import { RunBadge } from "@/ledger/features/timeline/run-badge";
 import {
   TIMELINE_ROW,
   TimelineStep,
@@ -35,8 +36,8 @@ export function TimelineRun({
         ref={row.ref}
         type="button"
       >
-        <TimelineSummary event={latest} events={events} />
-        <RunCount count={run.length} />
+        <TimelineSummary event={runFace(latest, run)} events={events} />
+        <RunBadge run={run} />
       </button>
     </TimelineStep>
   );

@@ -5,6 +5,12 @@ import {
 } from "@/ledger/components/state-icon/work-state";
 import { eventTitle } from "@/ledger/features/event/event-title";
 import { channelOf } from "@/ledger/features/log/event-channel";
+import {
+  CHECKS,
+  type CheckOutcome,
+  checkedSha,
+  checkOutcome,
+} from "@/ledger/features/timeline/check-outcome";
 
 export type SummaryPart =
   | { readonly kind: "word"; readonly text: string }
@@ -48,6 +54,12 @@ const deployment = (verb: string) => (event: EventView) => ({
   ],
 });
 
+const CHECK_STATE: Readonly<Record<CheckOutcome, WorkState>> = {
+  passed: "done",
+  failed: "blocked",
+  skipped: "canceled",
+};
+
 const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
   {
     "slack.message.posted": (event) => ({
@@ -88,6 +100,17 @@ const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
         ...(text(event, "branch") === ""
           ? []
           : [word("to"), chip(text(event, "branch"))]),
+      ],
+    }),
+    [CHECKS]: (event) => ({
+      verb: "ran checks on",
+      parts: [
+        chip(
+          checkedSha(event) ?? "",
+          event.data?.conclusion === undefined
+            ? undefined
+            : CHECK_STATE[checkOutcome(event)]
+        ),
       ],
     }),
     "linear.issue.created": (event) => ({
