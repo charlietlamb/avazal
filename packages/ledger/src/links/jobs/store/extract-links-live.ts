@@ -19,7 +19,12 @@ import { appendLinksTx } from "../../store/link-repository";
 import type { LinkJob, Settled } from "../link-job";
 import { LinkJobHandler } from "../link-job-handler";
 import { lockLeased, settleJob } from "./job-repository";
-import { type Reading, scopeOf, vanishedLinks } from "./standing-links";
+import {
+  judgedTargets,
+  type Reading,
+  scopeOf,
+  vanishedLinks,
+} from "./standing-links";
 import { firstSeen, threadEvents, threadMembers } from "./thread-events";
 
 const MAX_MEMBERS = 500;
@@ -109,14 +114,18 @@ export const ExtractLinksLive = Layer.effect(
           assertionOf(link, job.linkerVersion).pipe(Effect.option)
         ).pipe(Effect.map((decoded) => decoded.flatMap(Option.toArray)));
         const judged: Judged & { readonly skipped: "safeguard" | null } =
-          yield* judgeStep(job, events, found.cited, openFor(job.orgId)).pipe(
+          yield* judgeStep(job, events, {
+            cited: found.cited,
+            standing: judgedTargets(db, job.orgId, reading),
+            open: openFor(job.orgId),
+          }).pipe(
             Effect.map((result) => ({ ...result, skipped: null })),
             Effect.catchTag("SafeguardReached", () =>
               Effect.succeed({ links: [], skipped: "safeguard" as const })
             )
           );
         const assertions = [...extracted, ...judged.links];
-        const scope = scopeOf(job, reading, current, judged.asked);
+        const scope = scopeOf(job, reading, judged.asked);
         const doneSeq = yield* storeCall(() =>
           seqWrite(db, job.orgId, async (tx, floor) => {
             if (!(await lockLeased(tx, job, token))) {
