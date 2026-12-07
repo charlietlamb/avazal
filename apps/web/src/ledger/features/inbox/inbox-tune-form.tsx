@@ -44,8 +44,13 @@ export function InboxTuneForm() {
         name="note"
       >
         {(field) => (
-          <label className="flex flex-col gap-2 p-3.5" htmlFor={field.name}>
-            <span className="font-medium text-ink text-label/4">Note</span>
+          <div className="flex flex-col gap-2 p-3.5">
+            <label
+              className="font-medium text-ink text-label/4"
+              htmlFor={field.name}
+            >
+              Note
+            </label>
             <Textarea
               className="min-h-16"
               id={field.name}
@@ -63,7 +68,7 @@ export function InboxTuneForm() {
                 {field.state.value.length}/{NOTE_MAX}
               </span>
             </span>
-          </label>
+          </div>
         )}
       </form.Field>
     </form>
