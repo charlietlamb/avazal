@@ -38,12 +38,8 @@ export const SHARED: EdgeScope = {
   classes: ["shared"],
   tiers: JOINING,
 };
-const AUTO_CLUSTER: EdgeScope = {
+export const AUTO_CLUSTER: EdgeScope = {
   classes: ["cluster"],
-  tiers: ["auto"],
-};
-export const AUTO: EdgeScope = {
-  classes: ["cluster", "shared"],
   tiers: ["auto"],
 };
 

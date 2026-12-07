@@ -50,7 +50,11 @@ const hashTicket = async (ticket: string) => {
 
 const HOPPED = "1";
 
-const reachedOrigin = (request: Request, baseURL: string) => {
+const reachedOrigin = (
+  request: Request,
+  baseURL: string,
+  known: ReadonlySet<string>
+) => {
   const url = new URL(request.url);
   const forwarded = request.headers
     .get("x-forwarded-proto")
@@ -60,7 +64,7 @@ const reachedOrigin = (request: Request, baseURL: string) => {
     forwarded === "http" || forwarded === "https"
       ? forwarded
       : new URL(baseURL).protocol;
-  return url.origin;
+  return known.has(url.origin) ? url.origin : new URL(baseURL).origin;
 };
 
 const decodeStartedLink = Schema.decodeUnknownOption(
@@ -86,10 +90,12 @@ export const desktopLink = ({
   linkOrigins = {},
   now,
   providerIds,
+  selfOrigins = [],
 }: {
   readonly linkOrigins?: Readonly<Record<string, string>>;
   readonly now: () => number;
   readonly providerIds: readonly [string, ...string[]];
+  readonly selfOrigins?: readonly string[];
 }) =>
   ({
     id: "desktop-link",
@@ -166,7 +172,16 @@ export const desktopLink = ({
           const self =
             ctx.request === undefined
               ? ctx.context.baseURL
-              : `${reachedOrigin(ctx.request, ctx.context.baseURL)}${new URL(ctx.context.baseURL).pathname}`;
+              : `${reachedOrigin(
+                  ctx.request,
+                  ctx.context.baseURL,
+                  new Set([
+                    appOrigin,
+                    ...ctx.context.trustedOrigins,
+                    ...Object.values(linkOrigins),
+                    ...selfOrigins,
+                  ])
+                )}${new URL(ctx.context.baseURL).pathname}`;
           const response = await fetch(`${self}/oauth2/link`, {
             method: "POST",
             headers: {

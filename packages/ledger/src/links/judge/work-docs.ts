@@ -1,14 +1,7 @@
 import { statedName } from "../../schema/stated-name";
 import type { LinkEvent } from "../extract/link-event";
 import { textAt } from "../extract/link-event";
-import type { ActorNames } from "./store/actor-names";
-import { docOf, type WorkDoc } from "./work-doc";
-
-export const threadDoc = (
-  root: string,
-  events: readonly LinkEvent[],
-  names: ActorNames
-) => docOf(root, events, names.nameOf, names.personOf);
+import { type ActorNames, docOf, type WorkDoc } from "./work-doc";
 
 export type ActorNamesInput = ReadonlyMap<string, string>;
 
@@ -32,6 +25,6 @@ export const docsOf = (
   names: ActorNames
 ): WorkDoc[] =>
   [...Map.groupBy(events, rootOf)].flatMap(([subject, group]) => {
-    const doc = docOf(subject, group, names.nameOf, names.personOf);
+    const doc = docOf(subject, group, names);
     return doc ? [doc] : [];
   });

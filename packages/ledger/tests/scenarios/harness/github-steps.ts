@@ -46,9 +46,16 @@ export const openPull = (
   pull: Pull,
   author: Who,
   body: string,
-  at: When
+  at: When,
+  branch?: string
 ) => {
-  org.pulls.set(pull, { author, body, reviewers: [], state: "open" });
+  org.pulls.set(pull, {
+    author,
+    body,
+    reviewers: [],
+    state: "open",
+    ...(branch === undefined ? {} : { branch }),
+  });
   return act(org, pull, "opened", author, at);
 };
 

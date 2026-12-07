@@ -25,6 +25,12 @@ export interface StackDoors {
 
 const encoder = new TextEncoder();
 
+const DECISIONS = {
+  confirmed: "confirm",
+  rejected: "reject",
+  retract: "undo",
+} as const;
+
 const Detail = Schema.Struct({
   thread: Schema.Array(Schema.Struct({ id: Schema.String })),
 });
@@ -126,13 +132,13 @@ export const stackTransport = (
               )
             : Effect.dieMessage(`the stack only knows the viewer, not ${who}`)
         ).pipe(Effect.asVoid),
-      decide: ({ from, to, rel, tier }) =>
+      decide: ({ from, to, rel, tier, op }) =>
         api
           .call("links.decide", {
             from,
             to,
             rel,
-            decision: tier === "confirmed" ? "confirm" : "reject",
+            decision: DECISIONS[op ?? tier],
           })
           .pipe(Effect.asVoid),
       links: (ask) =>
