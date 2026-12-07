@@ -1,6 +1,9 @@
+import type { ErrorComponentProps } from "@tanstack/react-router";
 import { inboxGlyph } from "@/ledger/components/icon/glyphs/nav-glyphs";
-import { PaneEmpty } from "@/ledger/components/pane-empty/pane-empty";
+import { PaneError } from "@/ledger/components/pane-empty/pane-error";
 
-export function InboxUnavailable() {
-  return <PaneEmpty glyph={inboxGlyph} title="This item isn’t available" />;
+export function InboxUnavailable({ error, reset }: ErrorComponentProps) {
+  return (
+    <PaneError error={error} glyph={inboxGlyph} noun="item" reset={reset} />
+  );
 }

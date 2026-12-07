@@ -23,4 +23,10 @@ describe("searchParams", () => {
       people: ["42", "ana"],
     });
   });
+
+  test("keeps booleans for boolean fields", () => {
+    expect(searchParams({ create: Schema.Boolean })({ create: true })).toEqual({
+      create: true,
+    });
+  });
 });

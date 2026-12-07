@@ -62,6 +62,24 @@ test("a bad open event keeps the Log and closes cleanly", async ({
   await expect(pane).toHaveCount(0);
 });
 
+test("a failing open event offers a retry that recovers", async ({
+  page,
+}, info) => {
+  await page.route("**/api/ledger/v1/events.get", (route) =>
+    route.fulfill({ status: 500, body: "{}" })
+  );
+  await page.goto("/?open=evt_down");
+  const pane = page.getByRole("complementary", { name: "Event" });
+  await expect(pane.getByText("Couldn’t load this event")).toBeVisible({
+    timeout: 30_000,
+  });
+  await page.screenshot({ path: info.outputPath("log-open-failed.png") });
+  await page.unroute("**/api/ledger/v1/events.get");
+  await pane.getByRole("button", { name: "Try again" }).click();
+  await expect(pane.getByText("This event isn’t available")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Log" })).toBeVisible();
+});
+
 test("a bad open inbox item answers at once", async ({ page }) => {
   const calls = countCalls(page, "inbox.get");
   await page.goto("/inbox?open=garbage");

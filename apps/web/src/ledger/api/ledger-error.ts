@@ -19,8 +19,11 @@ export class LedgerError extends Error {
   }
 }
 
+const UNAVAILABLE: ReadonlySet<number> = new Set([400, 403, 404]);
+
 export const isUnavailable = (error: unknown) =>
-  error instanceof LedgerError &&
-  error.status >= 400 &&
-  error.status < 500 &&
-  error.status !== 429;
+  error instanceof LedgerError && UNAVAILABLE.has(error.status);
+
+export const UNAVAILABLE_INLINE = {
+  inlineErrors: ["BadRequest", "Forbidden", "NotFound"],
+} as const;

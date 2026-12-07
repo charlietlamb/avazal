@@ -7,7 +7,7 @@ export type SearchOf<F extends Fields> = {
 };
 
 const asText = (value: unknown): unknown => {
-  if (typeof value === "number" || typeof value === "boolean") {
+  if (typeof value === "number") {
     return String(value);
   }
   return Array.isArray(value) ? value.map(asText) : value;

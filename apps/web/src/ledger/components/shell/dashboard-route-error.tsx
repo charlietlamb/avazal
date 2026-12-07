@@ -1,8 +1,6 @@
-import { type ErrorComponentProps, useRouter } from "@tanstack/react-router";
-import { isUnavailable } from "@/ledger/api/ledger-error";
-import { Button } from "@/ledger/components/controls/button";
+import type { ErrorComponentProps } from "@tanstack/react-router";
 import type { Glyph } from "@/ledger/components/icon/glyph";
-import { PaneEmpty } from "@/ledger/components/pane-empty/pane-empty";
+import { PaneError } from "@/ledger/components/pane-empty/pane-error";
 import { Panel } from "@/ledger/components/panel/panel";
 
 export function DashboardRouteError({
@@ -16,31 +14,12 @@ export function DashboardRouteError({
   readonly noun: string;
   readonly section: string;
 }) {
-  const router = useRouter();
-  const transient = !isUnavailable(error);
-  const retry = async () => {
-    await router.invalidate();
-    reset();
-  };
   return (
     <Panel>
       <Panel.Header>
         <Panel.Title>{section}</Panel.Title>
       </Panel.Header>
-      <PaneEmpty
-        glyph={glyph}
-        title={
-          transient
-            ? `Couldn’t load this ${noun}`
-            : `This ${noun} isn’t available`
-        }
-      >
-        {transient ? (
-          <Button onClick={retry} variant="outline">
-            Try again
-          </Button>
-        ) : null}
-      </PaneEmpty>
+      <PaneError error={error} glyph={glyph} noun={noun} reset={reset} />
     </Panel>
   );
 }

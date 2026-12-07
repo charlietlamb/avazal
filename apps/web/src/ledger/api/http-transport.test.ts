@@ -55,7 +55,8 @@ describe("httpTransport", () => {
     expect(isUnavailable(await failure(call()))).toBe(true);
   });
 
-  test("rate limits and network failures stay retryable", () => {
+  test("sessions, rate limits and network failures are not unavailable", () => {
+    expect(isUnavailable(new LedgerError("events.get", 401))).toBe(false);
     expect(isUnavailable(new LedgerError("events.get", 429))).toBe(false);
     expect(isUnavailable(new TypeError("fetch failed"))).toBe(false);
   });

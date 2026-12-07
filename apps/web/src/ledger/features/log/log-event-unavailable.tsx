@@ -1,10 +1,11 @@
+import type { ErrorComponentProps } from "@tanstack/react-router";
 import { IconButton } from "@/ledger/components/controls/icon-button";
 import { closeGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { logGlyph } from "@/ledger/components/icon/glyphs/nav-glyphs";
-import { PaneEmpty } from "@/ledger/components/pane-empty/pane-empty";
+import { PaneError } from "@/ledger/components/pane-empty/pane-error";
 import { useOpenEvent } from "@/ledger/features/log/use-log-search";
 
-export function LogEventUnavailable() {
+export function LogEventUnavailable({ error, reset }: ErrorComponentProps) {
   const open = useOpenEvent();
   return (
     <aside aria-label="Event" className="flex h-full w-full flex-col bg-panel">
@@ -16,7 +17,7 @@ export function LogEventUnavailable() {
           size={14}
         />
       </header>
-      <PaneEmpty glyph={logGlyph} title="This event isn’t available" />
+      <PaneError error={error} glyph={logGlyph} noun="event" reset={reset} />
     </aside>
   );
 }
