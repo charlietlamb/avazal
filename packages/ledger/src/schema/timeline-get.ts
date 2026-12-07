@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { ActorKey, SubjectKey } from "./envelope";
+import { Exclusive } from "./exclusive";
 import { PersonId } from "./ids";
 import { LedgerEvent } from "./ledger-event";
 import { Cursor, Page, PageLimit } from "./page";
@@ -14,8 +15,8 @@ const window = {
 };
 
 export const TimelineQuery = Schema.Union(
-  Schema.Struct({ person: PersonId, ...window }),
-  Schema.Struct({ actor: ActorKey, ...window })
+  Exclusive({ person: PersonId, ...window }),
+  Exclusive({ actor: ActorKey, ...window })
 );
 export type TimelineQuery = typeof TimelineQuery.Type;
 

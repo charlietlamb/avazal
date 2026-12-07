@@ -23,6 +23,7 @@
     "e2e:stack-gmail": "bun scripts/e2e/stack-gmail-fake.ts",
     "e2e:stack-slack": "bun scripts/e2e/stack-slack-fake.ts",
     "e2e:stack-github": "bun scripts/e2e/stack-github-fake.ts",
+    "e2e:stack-linear": "bun scripts/e2e/stack-linear-fake.ts",
     "perf:push": "bash scripts/perf/push-lane.sh",
     "perf:push-signer": "bun scripts/perf/push-signer.ts",
     "perf:push-probe": "bun scripts/perf/push-lane.ts",

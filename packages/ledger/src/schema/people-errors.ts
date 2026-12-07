@@ -8,3 +8,9 @@ export class JoinNotFound extends Schema.TaggedError<JoinNotFound>()(
   { actor: ActorKey, personId: PersonId, hint: Schema.String },
   HttpApiSchema.annotations({ status: 404 })
 ) {}
+
+export class PersonNotFound extends Schema.TaggedError<PersonNotFound>()(
+  "PersonNotFound",
+  { personId: PersonId, hint: Schema.String },
+  HttpApiSchema.annotations({ status: 404 })
+) {}
