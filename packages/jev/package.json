@@ -5,10 +5,12 @@
   "type": "module",
   "exports": {
     "./jev": "./src/jev.ts",
+    "./jev-health": "./src/jev-health.ts",
     "./jev-live": "./src/jev-live.ts",
     "./jev-memory": "./src/jev-memory.ts",
     "./jev-meter": "./src/jev-meter.ts",
     "./jev-reply": "./src/jev-reply.ts",
+    "./metrics": "./src/metrics.ts",
     "./probability": "./src/probability.ts",
     "./question": "./src/question.ts"
   },

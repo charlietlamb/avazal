@@ -37,6 +37,7 @@ export type DashboardOperations = Pick<
   | "people.decide"
   | "people.directory"
   | "people.suggestions"
+  | "people.unlink"
   | "settings.get"
   | "sources.catalog"
   | "sources.connect"

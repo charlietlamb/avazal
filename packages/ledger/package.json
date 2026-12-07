@@ -26,6 +26,11 @@
     "./db/ledger-schema": "./src/db/ledger-schema.ts",
     "./db/migrations": "./src/db/migrations.ts",
     "./db/tables/oauth": "./src/db/tables/oauth.ts",
+    "./identity/match/contacts/profile-contacts": "./src/identity/match/contacts/profile-contacts.ts",
+    "./identity/match/identity-matcher": "./src/identity/match/identity-matcher.ts",
+    "./identity/match/photo-reader": "./src/identity/match/photo-reader.ts",
+    "./identity/match/store/roster": "./src/identity/match/store/roster.ts",
+    "./identity/match/store/sealed-contact": "./src/identity/match/store/sealed-contact.ts",
     "./intake/delivery-guard": "./src/intake/delivery-guard.ts",
     "./intake/door": "./src/intake/door.ts",
     "./intake/door-route": "./src/intake/door-route.ts",
@@ -120,23 +125,26 @@
     "db:reproject": "bun scripts/reproject-edges.ts"
   },
   "dependencies": {
-    "@avazal/asks": "workspace:*",
-    "@avazal/jev": "workspace:*",
     "@avazal/accounts": "workspace:*",
     "@avazal/agent-api": "workspace:*",
+    "@avazal/asks": "workspace:*",
     "@avazal/config": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db-client": "workspace:*",
+    "@avazal/jev": "workspace:*",
     "@avazal/search": "workspace:*",
     "@avazal/triggers": "workspace:*",
     "@effect/platform": "catalog:",
     "drizzle-orm": "catalog:",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "jpeg-js": "^0.4.4",
+    "pngjs": "^7.0.0"
   },
   "devDependencies": {
     "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
+    "@types/pngjs": "^6.0.5",
     "drizzle-kit": "catalog:",
     "pg": "catalog:",
     "typescript": "catalog:"

@@ -1,7 +1,8 @@
 import { DropdownMenuSeparator } from "@avazal/ui/components/overlays/dropdown-menu";
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useAccount } from "@/ledger/api/account-context";
+import type { Session } from "@/ledger/api/contract/workspace";
 import { showsSampleData } from "@/ledger/api/ledger";
 import {
   peopleGlyph,
@@ -12,11 +13,9 @@ import { Menu } from "@/ledger/components/menu/menu";
 import { ChangeWorkspaceMenu } from "@/ledger/components/shell/change-workspace-menu";
 import { WorkspaceIcon } from "@/ledger/components/workspace-icon/workspace-icon";
 import { capitalize } from "@/ledger/lib/capitalize";
-import { sessionOptions } from "@/ledger/queries/settings-queries";
 
-export function WorkspaceMenu() {
+export function WorkspaceMenu({ session }: { readonly session: Session }) {
   const navigate = useNavigate();
-  const { data: session } = useSuspenseQuery(sessionOptions());
   const account = useAccount();
   const { data: workspaces } = useQuery({
     enabled: !showsSampleData,

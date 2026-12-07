@@ -1,5 +1,6 @@
 import { Context, Effect, Exit, Record, Schema } from "effect";
 import { type JevShape, jevCostUsd } from "./jev";
+import { recordJevCall } from "./jev-observe";
 import type { Questions } from "./question";
 
 const CHARS_PER_TOKEN = 3;
@@ -73,4 +74,10 @@ export const meteredAsk =
               Effect.logWarning("jev settle failed", error)
             )
           )
-    ).pipe(Effect.withSpan("JevMeter.ask"));
+    ).pipe(
+      Effect.tapErrorTag("SafeguardReached", () =>
+        recordJevCall("safeguard", 0)
+      ),
+      Effect.annotateLogs({ meter: account.meter, orgId: account.account }),
+      Effect.withSpan("JevMeter.ask")
+    );

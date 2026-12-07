@@ -58,8 +58,16 @@ describe("people directory", () => {
       image: "https://github.com/charlietlamb.png?size=64",
       lastSeenAt: DateTime.unsafeMake(Date.UTC(2026, 11, 6)),
       accounts: [
-        { actor: "github:user:charlietlamb" as never, name: "charlietlamb" },
-        { actor: "slack:user:T1:UCH" as never, name: "Charlie" },
+        {
+          actor: "github:user:charlietlamb" as never,
+          name: "charlietlamb",
+          tier: "verified",
+        },
+        {
+          actor: "slack:user:T1:UCH" as never,
+          name: "Charlie",
+          tier: "verified",
+        },
       ],
     });
   });

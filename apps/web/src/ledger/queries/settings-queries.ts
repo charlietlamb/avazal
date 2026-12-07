@@ -20,10 +20,10 @@ const settingsKeys = {
 export const sessionOptions = () =>
   queryOptions({
     queryKey: settingsKeys.session,
-    queryFn: async () => {
+    queryFn: async ({ client }) => {
       const [settings, members] = await Promise.all([
         ledger("settings.get", {}),
-        ledger("members.list", {}),
+        client.ensureQueryData(membersOptions()),
       ]);
       return composeSession(settings, members);
     },

@@ -3,7 +3,7 @@ import { Jev } from "@avazal/jev/jev";
 import { makeJevMemory } from "@avazal/jev/jev-memory";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
-import { Effect, Layer, Option } from "effect";
+import { Effect, Layer, Logger, Option } from "effect";
 import { Directory } from "../../src/api/directory";
 import { IntakeLimitsLive } from "../../src/intake/intake-limits";
 import { LinkJobs } from "../../src/links/jobs/link-jobs";
@@ -128,7 +128,23 @@ it.live(layer)("judge spend safeguard", (test) => {
       Effect.gen(function* () {
         const org = "org_safeguard_under";
         jev.reset();
-        yield* thread(org);
+        const logs: Record<string, unknown>[] = [];
+        yield* thread(org).pipe(
+          Effect.provide(
+            Logger.add(
+              Logger.make(({ message, annotations }) => {
+                logs.push({
+                  message: String(message),
+                  ...Object.fromEntries(annotations),
+                });
+              })
+            )
+          )
+        );
+        const calls = logs.filter(({ message }) => message === "jev call");
+        const steps = logs.filter(
+          ({ message }) => message === "ledger judge step"
+        );
         expect(jev.calls().length).toBeGreaterThan(0);
         expect((yield* jobsOf(org)).every((job) => job.state === "done")).toBe(
           true
@@ -137,6 +153,16 @@ it.live(layer)("judge spend safeguard", (test) => {
         expect(usage.quantity).toBe(jev.calls().length);
         expect(usage.reserved).toBe(0);
         expect(usage.spent).toBeGreaterThan(0);
+        expect(calls.map(({ outcome, meter }) => [outcome, meter])).toEqual(
+          jev.calls().map(() => ["ok", "links"])
+        );
+        expect(usage.spent).toBeCloseTo(
+          calls.reduce((sum, { costUsd }) => sum + Number(costUsd), 0),
+          6
+        );
+        expect(steps.filter(({ outcome }) => outcome === "called").length).toBe(
+          usage.quantity
+        );
       })
   );
 });

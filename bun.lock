@@ -77,6 +77,7 @@
         "@avazal/config": "workspace:*",
         "@avazal/crypto": "workspace:*",
         "@avazal/db-client": "workspace:*",
+        "@avazal/jev": "workspace:*",
         "@avazal/ledger": "workspace:*",
         "@better-auth/oauth-provider": "catalog:",
         "@effect/platform": "catalog:",
@@ -166,7 +167,7 @@
     },
     "apps/web": {
       "name": "@avazal/web",
-      "version": "0.0.27",
+      "version": "0.0.30",
       "dependencies": {
         "@avazal/harnesses": "workspace:*",
         "@avazal/ledger": "workspace:*",
@@ -790,11 +791,14 @@
         "@effect/platform": "catalog:",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
+        "jpeg-js": "^0.4.4",
+        "pngjs": "^7.0.0",
       },
       "devDependencies": {
         "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
+        "@types/pngjs": "^6.0.5",
         "drizzle-kit": "catalog:",
         "pg": "catalog:",
         "typescript": "catalog:",
@@ -3182,6 +3186,8 @@
     "jiti": ["jiti@2.7.0", "", { "bin": { "jiti": "lib/jiti-cli.mjs" } }, "sha512-AC/7JofJvZGrrneWNaEnJeOLUx+JlGt7tNa0wZiRPT4MY1wmfKjt2+6O2p2uz2+skll8OZZmJMNqeke7kKbNgQ=="],
 
     "jose": ["jose@6.2.12", "", {}, "sha512-9NiFmJEex0sy2Dk58j2UGBSHgUs2ypF9eZSu4L6vjOX3Dp96Sw1F3uL+H+D1sx02jZZdzUT0HgvCy59CuvXcWw=="],
+
+    "jpeg-js": ["jpeg-js@0.4.4", "", {}, "sha512-WZzeDOEtTOBK4Mdsar0IqEU5sMr3vSV2RqkAIzUEV2BHnUfKGyswWFPFwK5EeDo93K3FohSHbLAjj0s1Wzd+dg=="],
 
     "js-tokens": ["js-tokens@4.0.0", "", {}, "sha512-RdJUflcE3cUzKiMqQgsCu06FPu9UdIJO0beYbPhHN4k6apgJtifcoCtT9bcxOpYBtpD2kCM6Sbzg4CausW/PKQ=="],
 

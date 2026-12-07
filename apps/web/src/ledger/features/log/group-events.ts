@@ -3,11 +3,18 @@ import { dayLabel } from "@/ledger/lib/format-time";
 
 const DAY = 24 * 60 * 60_000;
 
-const label = (iso: string): string => {
+const labeller = () => {
   const yesterday = new Date(Date.now() - DAY).toDateString();
-  return new Date(iso).toDateString() === yesterday
-    ? "Yesterday"
-    : dayLabel(iso);
+  const labels = new Map<string, string>();
+  return (iso: string): string => {
+    const day = new Date(iso).toDateString();
+    let label = labels.get(day);
+    if (label === undefined) {
+      label = day === yesterday ? "Yesterday" : dayLabel(iso);
+      labels.set(day, label);
+    }
+    return label;
+  };
 };
 
 export type LogItem =
@@ -21,6 +28,7 @@ export type LogItem =
 
 export const groupEvents = (events: readonly EventView[]): LogItem[] => {
   const items: LogItem[] = [];
+  const label = labeller();
   let current = "";
   for (const event of events) {
     const next = label(event.occurredAt);

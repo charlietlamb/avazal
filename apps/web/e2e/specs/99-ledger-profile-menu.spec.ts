@@ -15,6 +15,15 @@ const openProfileMenu = async (page: Page) => {
   return page.getByRole("menu");
 };
 
+const focusProfileTrigger = async (page: Page) => {
+  await page.goto("/");
+  await expect(page.locator("[data-skeleton]")).toHaveCount(0);
+  const trigger = page.getByRole("button", { name: PROFILE_MENU });
+  await trigger.focus();
+  await expect(trigger).toBeFocused();
+  return trigger;
+};
+
 const openAccounts = async (page: Page) => {
   const accounts = page.locator("[data-design=accounts-menu]");
   await expect(async () => {
@@ -86,9 +95,7 @@ const switchTo = async (page: Page, email: string) => {
 test("opens Ledger profile actions with keyboard navigation", async ({
   page,
 }, testInfo) => {
-  await page.goto("/");
-  const trigger = page.getByRole("button", { name: PROFILE_MENU });
-  await trigger.focus();
+  const trigger = await focusProfileTrigger(page);
   await page.keyboard.press("Enter");
   const menu = page.getByRole("menu");
   await expect(menu).toBeVisible();
@@ -163,9 +170,7 @@ test("signs the current account out through the existing dashboard flow", async 
 test("opens Switch account from the keyboard and returns focus on Escape", async ({
   page,
 }) => {
-  await page.goto("/");
-  const trigger = page.getByRole("button", { name: PROFILE_MENU });
-  await trigger.focus();
+  const trigger = await focusProfileTrigger(page);
   await page.keyboard.press("Enter");
   const menu = page.getByRole("menu").first();
   const switchAccount = menu.getByRole("menuitem", { name: SWITCH_ACCOUNT });

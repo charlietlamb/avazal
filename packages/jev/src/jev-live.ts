@@ -10,12 +10,16 @@ import {
   Schema,
 } from "effect";
 import { Jev, type JevDecision, JevError, JevUsage } from "./jev";
+import { updateJevHealth } from "./jev-health";
+import { keyIdOf, keyPrefixOf } from "./jev-key";
+import { observeJevCall } from "./jev-observe";
 import type { AnswersOf, Questions } from "./question";
 
 export const JEV_URL = "https://api.typesafe.ai/v1/systemone";
 export const DEFAULT_JEV_MODEL = "jev-1.13.0";
 export const JEV_TIMEOUT = Duration.seconds(15);
 const OVERLOADED_STATUSES = new Set([429, 529]);
+const TYPESAFE_HEADER = "x-typesafe-";
 
 const JEV_RETRY = Schedule.exponential("200 millis").pipe(
   Schedule.intersect(Schedule.recurs(4))
@@ -52,6 +56,19 @@ const responseSchema = (questions: Questions) =>
 export const makeJev = (config: JevConfigShape) =>
   Effect.gen(function* () {
     const http = yield* HttpClient.HttpClient;
+    yield* Effect.logInfo("jev ready").pipe(
+      Effect.annotateLogs({
+        key: keyIdOf(config.apiKey),
+        model: config.model,
+        url: config.url,
+      })
+    );
+    yield* updateJevHealth((status) => ({
+      ...status,
+      configured: true,
+      keyPrefix: keyPrefixOf(config.apiKey),
+      model: config.model,
+    }));
 
     const post = (body: unknown) =>
       Effect.gen(function* () {
@@ -60,13 +77,22 @@ export const makeJev = (config: JevConfigShape) =>
           HttpClientRequest.bodyJson(body)
         );
         const response = yield* http.execute(request);
-        if (OVERLOADED_STATUSES.has(response.status)) {
-          return yield* new JevOverloaded({ status: response.status });
+        const typesafe = Object.fromEntries(
+          Object.entries(response.headers).filter(
+            (header): header is [string, string] =>
+              header[0].startsWith(TYPESAFE_HEADER) &&
+              typeof header[1] === "string"
+          )
+        );
+        if (response.status === 200) {
+          return { typesafe, json: yield* response.json };
         }
-        if (response.status !== 200) {
-          return yield* new JevError({ reason: `jev ${response.status}` });
-        }
-        return yield* response.json;
+        yield* Effect.logWarning("jev attempt failed").pipe(
+          Effect.annotateLogs({ status: response.status, ...typesafe })
+        );
+        return yield* OVERLOADED_STATUSES.has(response.status)
+          ? new JevOverloaded({ status: response.status })
+          : new JevError({ reason: `jev ${response.status}` });
       }).pipe(
         Effect.timeoutFail({
           duration: config.timeout,
@@ -89,24 +115,26 @@ export const makeJev = (config: JevConfigShape) =>
 
     const ask = <Q extends Questions>(questions: Q, input: unknown) =>
       Effect.gen(function* () {
-        const raw = yield* post({
+        const { typesafe, json } = yield* post({
           model: config.model,
           state: input,
           questions: Record.map(questions, (question) => question.wire),
         });
         const decoded = yield* Schema.decodeUnknown(responseSchema(questions))(
-          raw
+          json
         ).pipe(
           Effect.mapError(
             () => new JevError({ reason: "jev answer undecodable" })
           )
         );
-        return {
+        const decision: JevDecision<Q> = {
           model: decoded.model,
           answers: decoded.answers as AnswersOf<Q>,
           usage: decoded.usage,
-        } satisfies JevDecision<Q>;
+        };
+        return { decision, typesafe };
       }).pipe(
+        observeJevCall,
         Effect.withSpan("Jev.ask"),
         Effect.annotateLogs({ questions: Object.keys(questions).join(",") })
       );

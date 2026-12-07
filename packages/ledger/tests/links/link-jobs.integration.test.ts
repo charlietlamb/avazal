@@ -385,7 +385,7 @@ it.live(jobsLayer)("link jobs", (test) => {
   );
 
   test.effect(
-    "an interrupted mark holds the org lock until its transaction ends",
+    "an interrupted mark holds the org row lock, never a session lock, until its transaction ends",
     () =>
       Effect.gen(function* () {
         const org = "org_jobs_interrupted";
@@ -419,6 +419,12 @@ it.live(jobsLayer)("link jobs", (test) => {
           ),
           ([row]) => row?.free === 1
         );
+        const sessionLocks = Effect.map(
+          rows<{ held: number }>(
+            sql`select count(*)::int as held from pg_locks where locktype = 'advisory'`
+          ),
+          ([row]) => row?.held
+        );
         const mark = yield* Effect.fork(
           markDirty(paused, markOf(org, ["slack:C1/2.000"]), 10_000)
         );
@@ -426,11 +432,13 @@ it.live(jobsLayer)("link jobs", (test) => {
         const stopping = yield* Effect.fork(Fiber.interrupt(mark));
         yield* Effect.sleep("150 millis");
         const whileRunning = yield* free;
+        const advisoryLocks = yield* sessionLocks;
         const releasedEarly = released;
         resume();
         yield* Fiber.join(stopping);
-        expect({ whileRunning, releasedEarly }).toEqual({
+        expect({ whileRunning, advisoryLocks, releasedEarly }).toEqual({
           whileRunning: false,
+          advisoryLocks: 0,
           releasedEarly: false,
         });
         expect(released).toBe(true);

@@ -22,7 +22,9 @@ import {
   notFound,
   requireAdmin,
   requireAdminSession,
+  requireConnected,
   sourceOf,
+  sourceStateOf,
   unsupported,
 } from "./source-guards";
 import { makeSourceViews } from "./sources-view";
@@ -169,12 +171,16 @@ export const SourcesLive = HttpApiBuilder.group(
         .handle("update", ({ payload: { id, scope, ...patch } }) =>
           Effect.gen(function* () {
             const caller = yield* sourceCaller;
-            const current = yield* sourceOf(caller.orgId, id);
+            const { source: current, status } = yield* sourceStateOf(
+              caller.orgId,
+              id
+            );
             if (patch.mapping !== undefined) {
               yield* requireMappable(current.kind);
             }
             if (scope !== undefined) {
               yield* requireScopable(caller, current.kind);
+              yield* requireConnected(status);
             }
             if (!(yield* store.updateSource(caller.orgId, id, patch))) {
               return yield* notFound;

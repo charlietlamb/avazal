@@ -136,6 +136,56 @@ ensure_queue_alarms() {
     --threshold "$QUEUE_MAX_AGE" --comparison-operator GreaterThanThreshold --treat-missing-data notBreaching
 }
 
+custom_metric() {
+  local id="$1" namespace="$2" name="$3" period="$4" dimensions="${5:-[]}"
+  jq -cn --arg id "$id" --arg namespace "$namespace" --arg name "$name" --argjson period "$period" \
+    --argjson dimensions "$dimensions" '{
+    Id: $id, ReturnData: false,
+    MetricStat: {Period: $period, Stat: "Sum",
+      Metric: {Namespace: $namespace, MetricName: $name, Dimensions: $dimensions}}
+  }'
+}
+
+ensure_jev_alarms() {
+  local topic="$1" linked_ok='[{"Name": "Meter", "Value": "links"}, {"Name": "Outcome", "Value": "ok"}]'
+
+  alarm "$REGION" "$topic" "${APP}-jev-error-rate" \
+    "Over 10% of Jev calls failed for 15 minutes; filter the application log for \"jev call\" level=WARN" \
+    --evaluation-periods 3 --threshold 10 --comparison-operator GreaterThanThreshold --treat-missing-data notBreaching \
+    --metrics "$(jq -cn --argjson errors "$(custom_metric errors Avazal/Jev Errors 300)" \
+      --argjson calls "$(custom_metric calls Avazal/Jev Calls 300)" '[$errors, $calls,
+        {Id: "rate", Label: "Jev error %", ReturnData: true,
+          Expression: "IF(calls >= 5, 100 * FILL(errors, 0) / calls, 0)"}]')"
+
+  alarm "$REGION" "$topic" "${APP}-ledger-judge-silent" \
+    "20+ link jobs reached the judge in an hour but no Jev call succeeded; check \"ledger judge step\" outcomes and healthz/deep jev" \
+    --evaluation-periods 1 --threshold 1 --comparison-operator GreaterThanOrEqualToThreshold --treat-missing-data notBreaching \
+    --metrics "$(jq -cn --argjson steps "$(custom_metric steps Avazal/Ledger JudgeSteps 3600)" \
+      --argjson ok "$(custom_metric ok Avazal/Jev Calls 3600 "$linked_ok")" '[$steps, $ok,
+        {Id: "silent", Label: "judge silent", ReturnData: true,
+          Expression: "IF(FILL(steps, 0) >= 20 AND FILL(ok, 0) == 0, 1, 0)"}]')"
+}
+
+ensure_jev_dashboard() {
+  local name="${APP}-jev" meters='["links", "asks", "classify"]'
+  change "$REGION" cloudwatch put-dashboard --dashboard-name "$name" --dashboard-body "$(jq -cn \
+    --arg region "$REGION" --argjson meters "$meters" '
+    def graph($title; $namespace; $metric; $stat):
+      {type: "metric", width: 12, height: 6, properties: {title: $title, region: $region, stat: $stat, period: 300,
+        metrics: [$meters[] | [$namespace, $metric, "Meter", .]]}};
+    {widgets: [
+      graph("Jev calls by meter"; "Avazal/Jev"; "Calls"; "Sum"),
+      graph("Jev errors by meter"; "Avazal/Jev"; "Errors"; "Sum"),
+      graph("Jev latency p95 (ms)"; "Avazal/Jev"; "LatencyMs"; "p95"),
+      graph("Jev spend (USD)"; "Avazal/Jev"; "SpendUsd"; "Sum"),
+      graph("Jev input tokens"; "Avazal/Jev"; "InputTokens"; "Sum"),
+      {type: "metric", width: 12, height: 6, properties: {title: "Link judge funnel", region: $region, stat: "Sum",
+        period: 3600, metrics: [["off", "no_source", "no_candidates", "called", "failed", "unmetered", "safeguard"][]
+          | ["Avazal/Ledger", "JudgeSteps", "Outcome", .]]}}
+    ]}')" >/dev/null
+  log "dashboard $name"
+}
+
 ensure_uptime_check() {
   local host="$1" path="$2" name="$3" id
   id="$(aws route53 list-health-checks --query "HealthChecks[?HealthCheckConfig.FullyQualifiedDomainName=='$host' \
@@ -164,6 +214,8 @@ main() {
   ensure_service_alarms "$topic" "$service"
   ensure_crash_alarm "$topic" "$service"
   ensure_queue_alarms "$topic"
+  ensure_jev_alarms "$topic"
+  ensure_jev_dashboard
   if [ "$UPTIME_CHECK" = 1 ]; then
     ensure_uptime_check "$UPTIME_HOST" "$UPTIME_PATH" "${APP}-uptime"
     ensure_uptime_check "$UPTIME_HOST" "$LEDGER_UPTIME_PATH" "${APP}-ledger-uptime"
