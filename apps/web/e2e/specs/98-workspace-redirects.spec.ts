@@ -27,6 +27,7 @@ const KEPT = [
   "/settings/general",
   "/settings/members",
   "/settings/profile",
+  "/settings/sessions",
   "/settings/api-keys",
   "/settings/general/",
   "/settings/people",

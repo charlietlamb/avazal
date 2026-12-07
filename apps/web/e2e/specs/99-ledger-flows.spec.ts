@@ -106,25 +106,35 @@ test("creates an API key", async ({ page }) => {
   await expect(page.getByText("Release bot")).toBeVisible();
 });
 
-test("manages passkeys and sessions in profile", async ({ page }) => {
+test("manages passkeys and the name in profile", async ({ page }) => {
   await page.goto("/settings/profile");
   await page.getByRole("button", { name: "Add passkey" }).click();
   await expect(page.getByText("Passkey", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "1Password actions" }).click();
   await page.getByRole("menuitem", { name: "Remove passkey" }).click();
   await expect(page.getByText("1Password")).toBeHidden();
-  await page.getByRole("button", { name: "Safari on iOS actions" }).click();
-  await page.getByRole("menuitem", { name: "Sign out" }).click();
-  await expect(page.getByText("Safari on iOS")).toBeHidden();
-  await page.getByRole("button", { name: "Sign out other sessions" }).click();
-  await expect(page.getByText("Avazal for Mac")).toBeHidden();
-  await expect(page.getByText("This device")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Sign out other sessions" })
+  ).toHaveCount(0);
   const name = page.getByLabel("Name", { exact: true });
   await name.fill("Charlie L");
   await name.blur();
   await expect(
     page.getByRole("navigation").getByText("Charlie L")
   ).toBeVisible();
+});
+
+test("manages sessions on their own page", async ({ page }) => {
+  await page.goto("/settings/sessions");
+  await expect(
+    page.getByRole("heading", { name: "Sessions" }).first()
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Safari on iOS actions" }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page.getByText("Safari on iOS")).toBeHidden();
+  await page.getByRole("button", { name: "Sign out other sessions" }).click();
+  await expect(page.getByText("Avazal for Mac")).toBeHidden();
+  await expect(page.getByText("This device")).toBeVisible();
 });
 
 test("settings shows no buttons that do nothing", async ({ page }, info) => {
@@ -159,6 +169,7 @@ test("walks the settings pages", async ({ page }) => {
   await page.getByLabel("Join by domain").click();
   for (const [label, path] of [
     ["Profile", "/settings/profile"],
+    ["Sessions", "/settings/sessions"],
     ["Members", "/settings/members"],
     ["People", "/settings/people"],
     ["API keys", "/settings/api-keys"],
