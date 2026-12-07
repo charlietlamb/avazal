@@ -1,3 +1,4 @@
+import { liftToastsAbove } from "@avazal/ui/lib/notifications/toast-host";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { IconButton } from "@/ledger/components/controls/icon-button";
@@ -71,7 +72,10 @@ export function LogEventPane({ eventId }: { readonly eventId: string }) {
         <EventChain event={event} listed={pane.listed} />
         <EventSuggestions event={event} />
       </div>
-      <footer className="flex min-h-14 shrink-0 items-center px-5 py-3 shadow-[inset_0_0.5px_0_var(--color-border-subtle)]">
+      <footer
+        className="flex min-h-14 shrink-0 items-center px-5 py-3 shadow-[inset_0_0.5px_0_var(--color-border-subtle)]"
+        ref={liftToastsAbove}
+      >
         <EventActions event={event} source={source} />
       </footer>
     </aside>
