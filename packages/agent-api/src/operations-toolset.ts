@@ -1,6 +1,6 @@
 import type { ApiOperation } from "./api-operation";
 import { byName } from "./by-name";
-import { missing } from "./mcp-missing";
+import { missing, unknown } from "./mcp-missing";
 import type { Toolset } from "./mcp-toolset";
 import { toolHints } from "./risk";
 import type { Rpc } from "./rpc";
@@ -34,17 +34,21 @@ const describeOperation = (tool: ApiOperation<unknown>) => ({
   annotations: { title: tool.title, ...toolHints(tool.risk, tool.askFirst) },
 });
 
-export const operationsToolset = (
-  operations: readonly ApiOperation<unknown>[],
-  rpc: Rpc
+export const operationsToolset = <Scope>(
+  operations: readonly ApiOperation<Scope>[],
+  rpc: Rpc,
+  allows: (operation: ApiOperation<Scope>) => boolean = () => true
 ): Toolset => {
   const tools = byName(operations);
   return {
-    list: () => [...tools.values()].map(describeOperation),
+    list: () => operations.filter(allows).map(describeOperation),
     mention: (text) => text,
     call: async (toolName, args) => {
       const tool = tools.get(toolName);
       if (tool === undefined) {
+        throw unknown(`tool ${toolName}`);
+      }
+      if (!allows(tool)) {
         throw missing(`Tool ${toolName}`);
       }
       return await operationResult(tool, await rpc(tool.path, args));

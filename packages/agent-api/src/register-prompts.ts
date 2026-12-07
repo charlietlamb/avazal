@@ -6,7 +6,7 @@ import {
   McpError,
 } from "@modelcontextprotocol/sdk/types.js";
 import { byName } from "./by-name";
-import { missing } from "./mcp-missing";
+import { unknown } from "./mcp-missing";
 import type { McpPrompt } from "./mcp-prompt";
 
 export const registerPrompts = (
@@ -28,7 +28,7 @@ export const registerPrompts = (
   server.setRequestHandler(GetPromptRequestSchema, ({ params }) => {
     const prompt = promptsByName.get(params.name);
     if (prompt === undefined) {
-      throw missing(`Prompt ${params.name}`);
+      throw unknown(`prompt ${params.name}`);
     }
     const args = params.arguments ?? {};
     const absent = prompt.arguments.find(
