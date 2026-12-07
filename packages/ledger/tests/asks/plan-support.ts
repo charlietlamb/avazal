@@ -1,6 +1,6 @@
 import { Option } from "effect";
 import { verdictOf } from "../../src/asks/ask-batch";
-import { type OpenAsk, planAsks } from "../../src/asks/ask-plan";
+import { type OpenAsk, planAsks, type Verdict } from "../../src/asks/ask-plan";
 import type { CueEvent } from "../../src/asks/cues/addressees";
 
 export const ORG = "org_plan";
@@ -23,9 +23,11 @@ export const event = (fields: Partial<CueEvent>): CueEvent => ({
 
 interface Context {
   readonly judge?: boolean;
+  readonly lastSpeaker?: string;
   readonly open?: readonly OpenAsk[];
   readonly root?: string;
   readonly rootAuthor?: string;
+  readonly verdict?: Verdict;
 }
 
 export const plan = (input: CueEvent, context: Context = {}) =>
@@ -34,8 +36,9 @@ export const plan = (input: CueEvent, context: Context = {}) =>
     event: input,
     root: context.root ?? input.subject,
     rootAuthor: Option.fromNullable(context.rootAuthor),
+    lastSpeaker: Option.fromNullable(context.lastSpeaker),
     open: context.open ?? [],
-    verdict: verdictOf(context.judge ?? false),
+    verdict: context.verdict ?? verdictOf(context.judge ?? false),
   });
 
 export const addressees = (result: ReturnType<typeof plan>) =>
