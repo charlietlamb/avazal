@@ -13,6 +13,7 @@ const Label = Schema.Struct({ name: Schema.String });
 
 const Envelope = Schema.Struct({
   repository: Schema.Struct({
+    id: Schema.optional(Schema.Number),
     full_name: Schema.String,
     default_branch: Schema.optional(Schema.String),
   }),

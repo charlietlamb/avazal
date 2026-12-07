@@ -40,6 +40,8 @@ const deployed = (
       {
         owner: {
           "data.repo": repo,
+          "data.repositoryId":
+            repository.id === undefined ? undefined : String(repository.id),
           "data.sha": deployment.sha,
           "data.branch": deployment.ref,
           "data.environment": environment,

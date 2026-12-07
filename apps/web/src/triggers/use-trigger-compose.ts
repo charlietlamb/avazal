@@ -2,11 +2,9 @@ import type {
   DescribeInput,
   DescribeReply,
 } from "@avazal/schema/ambient/triggers/describe";
-import {
-  nameFrom,
-  type TriggerAgent,
-} from "@avazal/schema/ambient/triggers/trigger";
+import type { TriggerAgent } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { nameFrom } from "@avazal/triggers/schema/trigger-text";
 import { hashKey, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";

@@ -4,6 +4,10 @@ import {
   GithubWhen,
 } from "@avazal/triggers/schema/github-when";
 import { ANY, Selection, selectsOnly } from "@avazal/triggers/schema/selection";
+import {
+  TriggerName,
+  TriggerPrompt,
+} from "@avazal/triggers/schema/trigger-text";
 import { Option, Schema } from "effect";
 import { ModelPick } from "../../agents/runs/run";
 import { Weekday } from "../../calendar/scheduling";
@@ -340,29 +344,12 @@ export const TriggerPause = Schema.Struct({
 });
 export type TriggerPause = typeof TriggerPause.Type;
 
-export const TRIGGER_NAME_MAX = 60;
-
-export const TRIGGER_PROMPT_MAX = 2000;
-
-export const nameFrom = (text: string) => {
-  const line = text.trim().replace(/\s+/g, " ");
-  return line.length > TRIGGER_NAME_MAX
-    ? `${line.slice(0, TRIGGER_NAME_MAX - 1).trimEnd()}…`
-    : line;
-};
-
 const TriggerFields = Schema.Struct({
-  name: Schema.Trim.pipe(
-    Schema.minLength(1),
-    Schema.maxLength(TRIGGER_NAME_MAX)
-  ),
+  name: TriggerName,
   scope: TriggerScope,
   when: TriggerWhen,
   agent: TriggerAgent,
-  prompt: Schema.Trim.pipe(
-    Schema.minLength(1),
-    Schema.maxLength(TRIGGER_PROMPT_MAX)
-  ),
+  prompt: TriggerPrompt,
   refs: Schema.optional(PromptRefs),
   routes: Schema.optional(
     Schema.Array(ReportRoute).pipe(Schema.maxItems(MAX_TRIGGER_ROUTES))
