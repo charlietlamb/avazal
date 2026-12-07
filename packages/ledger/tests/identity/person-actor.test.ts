@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { isPersonActor, NOT_A_PERSON } from "../../src/identity/person-actor";
+import {
+  accountName,
+  isPersonActor,
+  NOT_A_PERSON,
+} from "../../src/identity/person-actor";
 import { isBot } from "../../src/sources/github/authored";
 import { actorOf } from "../../src/sources/slack/mapping/message-people";
 
@@ -58,6 +62,17 @@ describe("person actor", () => {
     expect(isBot({ login: "ghost", type: "User" })).toBe(true);
     expect(isBot({ login: "cursoragent", type: "User" })).toBe(true);
     expect(isBot({ login: "ada", type: "User" })).toBe(false);
+  });
+
+  test.each([
+    ["github:user:og2701", "og2701"],
+    ["github:bot:vercel[bot]", "vercel[bot]"],
+    ["email:user:owen@example.com", "owen@example.com"],
+    ["slack:user:T07NPTDCU69:U0AV9PNNMS7", "Unknown"],
+    ["linear:user:31294a88-2831-4f8c-b4f1-1f6d9bd03745", "Unknown"],
+    ["avazal:user:ChYEkyj4GgZhC52GTxVWauvwRiiWcupR", "Unknown"],
+  ])("an unnamed %s reads as %s, never as an opaque id", (actor, name) => {
+    expect(accountName(actor)).toBe(name);
   });
 
   test("a slack user Slack flags as a bot is a bot", () => {

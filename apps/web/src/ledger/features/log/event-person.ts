@@ -1,3 +1,4 @@
+import { accountName } from "@avazal/ledger/identity/person-actor";
 import type { EventView } from "@/ledger/api/contract/event";
 import type { ActorPerson, PersonRef } from "@/ledger/api/contract/person";
 
@@ -49,7 +50,4 @@ export const eventPerson = (event: ActorEvent): ActorPerson | undefined =>
 
 export const accountPerson = (actor: string, data?: Data): ActorPerson =>
   statedPerson({ actor, data }) ??
-  githubPerson({ actor, data }) ?? {
-    id: actor,
-    name: actor.split(":").at(-1) ?? actor,
-  };
+  githubPerson({ actor, data }) ?? { id: actor, name: accountName(actor) };

@@ -1,5 +1,9 @@
 import { Array as Arr, DateTime, Order } from "effect";
-import { isPersonActor } from "../../identity/person-actor";
+import {
+  accountName,
+  isPersonActor,
+  UNKNOWN_NAME,
+} from "../../identity/person-actor";
 import type {
   DirectoryPerson,
   PeopleDirectory,
@@ -14,6 +18,12 @@ const NAME_MAX = 200;
 
 const handleOf = (actor: string) =>
   (actor.split(":").at(-1) || actor).slice(0, NAME_MAX);
+
+const fallbackName = (actors: readonly string[]) =>
+  (
+    actors.map(accountName).find((name) => name !== UNKNOWN_NAME) ??
+    UNKNOWN_NAME
+  ).slice(0, NAME_MAX);
 
 const NAME_SOURCES = ["slack", "linear", "email", "github"];
 
@@ -75,7 +85,7 @@ export const peopleDirectory = (
       name:
         member?.name ??
         ranked.map(nameOf).find(Boolean) ??
-        handleOf(Arr.headNonEmpty(actors)),
+        fallbackName(ranked),
       member: member !== undefined,
       accounts,
       ...(member ? { email: member.email } : {}),

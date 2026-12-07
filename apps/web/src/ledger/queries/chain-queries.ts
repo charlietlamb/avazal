@@ -5,7 +5,6 @@ import {
 } from "@tanstack/react-query";
 import type { Chain, ChainState } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
-import type { ServerOutput } from "@/ledger/api/contract/server-operations";
 import { ledger } from "@/ledger/api/ledger";
 import { UNAVAILABLE_INLINE } from "@/ledger/api/ledger-error";
 import {
@@ -13,7 +12,8 @@ import {
   composeChainEvents,
   composeChainSummary,
 } from "@/ledger/queries/compose-chain";
-import { membersOptions } from "@/ledger/queries/settings-queries";
+import type { People } from "@/ledger/queries/compose-inbox";
+import { peopleById } from "@/ledger/queries/log-people";
 
 const chainKeys = {
   all: ["ledger", "chains"] as const,
@@ -40,16 +40,16 @@ const chainPage = async (
   filter: ChainsFilter,
   cursor?: string
 ) => {
-  const [work, members] = await Promise.all([
+  const [work, people] = await Promise.all([
     ledger("work.list", {
       ...filter,
       limit: PAGE_SIZE,
       ...(cursor === undefined ? {} : { cursor }),
     }),
-    client.ensureQueryData(membersOptions()),
+    peopleById(client),
   ]);
   return {
-    items: work.items.map((item) => composeChainSummary(item, members)),
+    items: work.items.map((item) => composeChainSummary(item, people)),
     nextCursor: work.nextCursor,
   };
 };
@@ -73,25 +73,23 @@ export const chainOptions = (id: string) =>
     queryKey: chainKeys.detail(id),
     meta: UNAVAILABLE_INLINE,
     queryFn: async ({ client }) => {
-      const [work, members] = await Promise.all([
+      const [work, people] = await Promise.all([
         ledger("work.get", { ref: refOf(id), format: "detailed" }),
-        client.ensureQueryData(membersOptions()),
+        peopleById(client),
       ]);
-      return composeChain(work, members);
+      return composeChain(work, people);
     },
   });
-
-type Members = ServerOutput<"members.list">;
 
 const earlierEvents = async (
   id: string,
   skip: number,
   count: number,
-  members: Members
+  people: People
 ): Promise<EventView[]> => {
   const events = composeChainEvents(
     await ledger("work.get", { ref: refOf(id), format: "detailed", skip }),
-    members
+    people
   ).slice(0, count);
   return events.length === 0 || events.length >= count
     ? events
@@ -101,7 +99,7 @@ const earlierEvents = async (
           id,
           skip + events.length,
           count - events.length,
-          members
+          people
         )),
       ];
 };
@@ -115,10 +113,5 @@ export const chainEarlierOptions = ({
     queryKey: chainKeys.earlier(id, leading, omitted),
     meta: UNAVAILABLE_INLINE,
     queryFn: async ({ client }) =>
-      earlierEvents(
-        id,
-        leading,
-        omitted,
-        await client.ensureQueryData(membersOptions())
-      ),
+      earlierEvents(id, leading, omitted, await peopleById(client)),
   });

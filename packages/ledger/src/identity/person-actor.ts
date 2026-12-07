@@ -54,6 +54,13 @@ export const NOT_A_PERSON = new RegExp(
     .join("|")
 );
 
+const OPAQUE_ID = /^(avazal|linear|slack):/;
+
+export const UNKNOWN_NAME = "Unknown";
+
+export const accountName = (actor: string) =>
+  (!OPAQUE_ID.test(actor) && actor.split(":").at(-1)) || UNKNOWN_NAME;
+
 const isNamedAgent = (actor: string, name: string | undefined) =>
   name !== undefined &&
   actor.startsWith("linear:user:") &&
