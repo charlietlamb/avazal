@@ -18,7 +18,7 @@ const decodeSender = Schema.decodeUnknownOption(
   Schema.Struct({ sender: Schema.Struct({ login: Schema.String }) })
 );
 
-const MAPPERS = new Map<string, Mapper>([
+export const GITHUB_MAPPERS: ReadonlyMap<string, Mapper> = new Map([
   ["pull_request", pullRequest],
   ["pull_request_review", review],
   ["issues", issue],
@@ -45,7 +45,7 @@ export const githubAdapter = (
     if (own || (name === "push" && isEmptyPush(delivery.body))) {
       return Effect.succeed([]);
     }
-    return Option.match(Option.fromNullable(MAPPERS.get(name)), {
+    return Option.match(Option.fromNullable(GITHUB_MAPPERS.get(name)), {
       onNone: () => Effect.succeed<readonly Draft[]>([]),
       onSome: (mapper) => mapper({ body: delivery.body }),
     }).pipe(
