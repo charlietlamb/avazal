@@ -135,6 +135,10 @@ it.live(slackLayer)("slack erasure", (test) => {
             .map((row) => row.type)
             .filter((type) => type === "slack.message.deleted")
         ).toEqual(["slack.message.deleted"]);
+        expect((yield* bodyOf(org, `CDEL:${ts}:deleted`)).data).toMatchObject({
+          channel: "CDEL",
+          channelName: "general",
+        });
       })
   );
 

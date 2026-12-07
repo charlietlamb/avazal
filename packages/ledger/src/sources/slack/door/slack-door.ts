@@ -93,6 +93,7 @@ export const SlackDoorLive = Layer.effect(
             {
               author: step.author,
               channel: step.channel,
+              channelName: record.name,
               teamId: record.teamId,
               ts: step.ts,
             },
