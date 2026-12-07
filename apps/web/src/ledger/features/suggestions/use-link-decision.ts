@@ -6,7 +6,8 @@ import {
   type LinkPair,
 } from "@/ledger/queries/suggestion-queries";
 
-const TOAST_ID = "link-decision";
+const toastId = (links: readonly LinkPair[]) =>
+  `link-decision:${links.map(({ from, to }) => `${from}>${to}`).join(",")}`;
 const CHAIN_SETTLE_MS = 2000;
 
 export interface LinkChoice {
@@ -21,19 +22,22 @@ const settled = () =>
 
 export function useLinkDecision() {
   const client = useQueryClient();
-  const refresh = () =>
-    settled().then(() => client.invalidateQueries({ queryKey: ["ledger"] }));
-  const failed = () =>
-    toast.error({ id: TOAST_ID, title: "Couldn’t save that" });
+  const invalidate = () => client.invalidateQueries({ queryKey: ["ledger"] });
+  const refresh = () => {
+    settled().then(invalidate);
+    return invalidate();
+  };
+  const failed = (links: readonly LinkPair[]) => () =>
+    toast.error({ id: toastId(links), title: "Couldn’t save that" });
   const undo = (links: readonly LinkPair[], restore: LinkDecision) =>
-    decideLinks(links, restore).then(refresh, failed);
+    decideLinks(links, restore).then(refresh, failed(links));
   const decide = useMutation({
     mutationFn: ({ links, decision }: LinkChoice) =>
       decideLinks(links, decision),
-    onError: failed,
+    onError: (_error, { links }) => failed(links)(),
     onSuccess: (_data, { links, restore, title }) =>
       toast.success({
-        id: TOAST_ID,
+        id: toastId(links),
         title,
         action: {
           label: "Undo",
