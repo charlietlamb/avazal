@@ -43,6 +43,10 @@ import { KeyStoreLive } from "@avazal/ledger/store/keys/key-store-live";
 import { JevMeterLive } from "@avazal/ledger/store/usage/jev-meter-live";
 import { UsageStoreLive } from "@avazal/ledger/store/usage/usage-store-live";
 import {
+  TriggerMatcherLive,
+  TriggerMatcherWorkersLive,
+} from "@avazal/ledger/triggers/store/trigger-matcher-live";
+import {
   WorkDeriverLive,
   WorkDeriverWorkersLive,
 } from "@avazal/ledger/work/store/work-deriver-live";
@@ -97,6 +101,7 @@ const storesLayer = <E, R>(
     ),
     WorkDeriverLive.pipe(Layer.provide(LinkModelLive)),
     AskDeriverLive,
+    TriggerMatcherLive,
     AskJudgeWorkersLive.pipe(
       Layer.provide(Layer.mergeAll(JevMeterLive, IntakeLimitsLive))
     )
@@ -120,6 +125,7 @@ export const ledgerApiLayer = <R, E, RIn, CE, CR>(
     LinkJobsWorkersLive,
     LinkMarkerWorkersLive,
     PublicOriginLive,
+    TriggerMatcherWorkersLive,
     IdentityMatcherWorkersLive.pipe(
       Layer.provide(IdentityMatcherLive),
       Layer.provide(Layer.merge(ProfileContactsLive, PhotoReaderLive)),

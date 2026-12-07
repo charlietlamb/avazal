@@ -34,6 +34,11 @@ export const isCheck = (event: EventView) =>
 export const checkOutcome = (event: EventView): CheckOutcome =>
   OUTCOME[String(event.data?.conclusion)] ?? "skipped";
 
+export const checkState = (event: EventView) =>
+  isCheck(event) && event.data?.conclusion !== undefined
+    ? CHECK_STATE[checkOutcome(event)]
+    : undefined;
+
 export const checkedSha = (event: EventView) =>
   isCheck(event) ? shortSha(event.data?.sha) : undefined;
 

@@ -48,10 +48,10 @@ const between = (scope: SignalScope, signal: Signal) =>
 
 const via = (signal: Signal) => textArray(signal.via ?? []);
 
-const ranked = (signal: Signal, scored: SQL) =>
+const ranked = (signal: Signal, scored: SQL, ties: SQL = sql`subject`) =>
   sql`select subject, weight::float8 as weight from (${scored}) s
     where ${judgedSubject(sql`s.subject`)}
-    order by weight desc, subject limit ${signal.limit}`;
+    order by weight desc, ${ties} limit ${signal.limit}`;
 
 const touching = (orgId: string, signal: Signal, refs: SQL) => {
   const side = (column: string) =>
@@ -96,7 +96,7 @@ const graph = (orgId: string, scope: SignalScope, signal: Signal) =>
 const history = (orgId: string, scope: SignalScope, signal: Signal) =>
   ranked(
     signal,
-    sql`select x.to_ref as subject, count(*) as weight
+    sql`select x.to_ref as subject, count(*) as weight, max(e.occurred_at) as latest
       from ledger.events e
       join ledger.edges x on x.org_id = e.org_id and x.from_ref = e.id and x.until_seq is null
       where e.org_id = ${orgId} and ${between(scope, signal)}
@@ -105,7 +105,8 @@ const history = (orgId: string, scope: SignalScope, signal: Signal) =>
           or substring(e.subject from '^(slack:[^:]+):') = any(${textArray(scope.containers)}))
         and not (e.id = any(${textArray(scope.ids)}))
         and ${visible(wholeOrg(orgId), LATEST)}
-      group by x.to_ref`
+      group by x.to_ref`,
+    sql`latest desc, subject`
   );
 
 const QUERIES: Partial<

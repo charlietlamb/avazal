@@ -6,6 +6,12 @@ import {
 import { shortSha } from "@/ledger/features/chains/chain-facts";
 import { channelOf } from "@/ledger/features/log/event-channel";
 import { confidenceOf, linkLabel } from "@/ledger/features/log/ref-label";
+import { checkApp } from "@/ledger/features/timeline/check-list";
+import {
+  checkOutcome,
+  checkState,
+  isCheck,
+} from "@/ledger/features/timeline/check-outcome";
 import { capitalize } from "@/ledger/lib/capitalize";
 
 export interface EventField {
@@ -32,6 +38,18 @@ const field = (
   values.every((value) => value !== undefined)
     ? { label, style, values: values as string[] }
     : undefined;
+
+const outcomeField = (event: EventView) => {
+  const state = checkState(event);
+  return (
+    state && {
+      label: "Outcome",
+      style: "text" as const,
+      values: [capitalize(checkOutcome(event))],
+      state,
+    }
+  );
+};
 
 const refField = (event: EventView) => {
   const ref = event.refs[0];
@@ -62,8 +80,14 @@ const BUILDERS: readonly ((event: EventView) => EventField | undefined)[] = [
     field(
       "Commit",
       "mono",
-      shortSha(event.data?.mergeCommitSha ?? event.data?.commit)
+      shortSha(
+        event.data?.mergeCommitSha ?? event.data?.commit ?? event.data?.sha
+      )
     ),
+  outcomeField,
+  (event) =>
+    field("Check", "text", isCheck(event) ? data(event, "name") : undefined),
+  (event) => field("App", "text", isCheck(event) ? checkApp(event) : undefined),
   (event) => field("Project", "text", data(event, "project")),
   (event) => field("Target", "text", data(event, "target")),
   (event) => field("Channel", "text", channelOf(event)),

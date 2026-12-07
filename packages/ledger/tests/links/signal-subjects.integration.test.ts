@@ -86,4 +86,40 @@ it.live(storeLayer())("signal subjects", (test) => {
         expect(keys(linked.get("usual"))).toEqual([pull(3)]);
       })
   );
+
+  test.effect(
+    "usual breaks equal counts by the most recent link, not by subject name",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_signal_ties";
+        yield* seedSource(org, SOURCE);
+        yield* post(org, "slack:C1:7.0", {
+          actor: "slack:user:T1:U2",
+          minutes: 600,
+          refs: [{ to: pull(5), rel: "discusses" }],
+        });
+        yield* post(org, "slack:C1:8.0", {
+          actor: "slack:user:T1:U2",
+          minutes: 120,
+          refs: [{ to: "linear:ENG-7", rel: "discusses" }],
+        });
+        const db = yield* LedgerDatabase;
+        const at = Date.parse(minutesAgo(0));
+        const linked = yield* signalSubjects(
+          db,
+          org,
+          seed.signals.map((signal) =>
+            signal.kind === "history" ? { ...signal, limit: 1 } : signal
+          ),
+          {
+            ids: [],
+            actors: [],
+            containers: ["slack:C1"],
+            start: at,
+            end: at,
+          }
+        );
+        expect(keys(linked.get("usual"))).toEqual(["linear:ENG-7"]);
+      })
+  );
 });

@@ -34,5 +34,6 @@ export const workMembers = ledger.table(
       .on(table.orgId, table.subject)
       .where(sql`${table.kind} = 'part_of' and ${isNull(table.untilSeq)}`),
     index("work_members_work_idx").on(table.orgId, table.workId, table.subject),
+    index("work_members_seq_idx").on(table.orgId, table.seq),
   ]
 );

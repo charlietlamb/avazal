@@ -124,6 +124,7 @@
     "./store/usage/usage-store-live": "./src/store/usage/usage-store-live.ts",
     "./store/viewer": "./src/store/viewer.ts",
     "./store/watermark": "./src/store/watermark.ts",
+    "./triggers/store/trigger-matcher-live": "./src/triggers/store/trigger-matcher-live.ts",
     "./work/store/work-deriver-live": "./src/work/store/work-deriver-live.ts"
   },
   "scripts": {

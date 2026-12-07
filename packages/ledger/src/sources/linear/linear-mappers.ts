@@ -26,6 +26,9 @@ const issueKind = (payload: typeof Envelope.Type) => {
   if (changed(payload, "assigneeId")) {
     return "assigned";
   }
+  if (changed(payload, "labelIds")) {
+    return "labeled";
+  }
   return;
 };
 
