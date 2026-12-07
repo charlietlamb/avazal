@@ -61,7 +61,25 @@ export const makeSearch = (db: LedgerDb, boxMs: number) => {
       return { head, taken, position };
     });
 
-  const fresh = (scope: Scope, from: Position | undefined) =>
+  const browse = (scope: Scope, from: Position | undefined) =>
+    Effect.gen(function* () {
+      const { limit } = scope.query;
+      const rows = yield* exactTail(
+        db,
+        scope,
+        from,
+        undefined,
+        limit + 1,
+        boxMs
+      );
+      if (Option.isNone(rows)) {
+        return yield* scanned(scope, from);
+      }
+      const taken = yield* takeChecked(rows.value, scope, limit);
+      return found(scope.asOfSeq, taken.items, taken.next);
+    });
+
+  const scanned = (scope: Scope, from: Position | undefined) =>
     Effect.gen(function* () {
       const { limit } = scope.query;
       const { head, taken, position } = yield* scanFrom(scope, from);
@@ -124,6 +142,9 @@ export const makeSearch = (db: LedgerDb, boxMs: number) => {
         { windowDays: Math.min(windowDays * 2, MAX_WINDOW_DAYS) }
       );
     });
+
+  const fresh = (scope: Scope, from: Position | undefined) =>
+    isBlankQuery(scope.terms) ? browse(scope, from) : scanned(scope, from);
 
   return (scope: Scope, resume: Resume) =>
     resume.windowDays !== undefined && resume.position !== undefined

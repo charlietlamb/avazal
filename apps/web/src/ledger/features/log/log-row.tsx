@@ -10,6 +10,7 @@ import { LogActorAvatar } from "@/ledger/features/log/log-actor-avatar";
 import { useLogChainFocus } from "@/ledger/features/log/log-chain-focus";
 import { LogRef } from "@/ledger/features/log/log-ref";
 import { LogSummary } from "@/ledger/features/log/log-summary";
+import { useHoverPrefetch } from "@/ledger/features/log/use-prefetch-event";
 import { clockTime } from "@/ledger/lib/format-time";
 
 export const LogRow = memo(function LogRow({
@@ -28,6 +29,7 @@ export const LogRow = memo(function LogRow({
   const actor = person?.name.split(" ")[0] ?? source.name;
   const chainFocus = useLogChainFocus();
   const chainId = event.chain?.id;
+  const prefetch = useHoverPrefetch(event.id);
   const faded =
     chainFocus?.focused !== undefined && chainFocus.focused !== chainId;
   return (
@@ -41,7 +43,11 @@ export const LogRow = memo(function LogRow({
           : "duration-enter"
       )}
       onClick={() => onOpen(selected ? undefined : event.id)}
-      onMouseEnter={() => chainFocus?.focus(chainId)}
+      onMouseEnter={() => {
+        chainFocus?.focus(chainId);
+        prefetch.onMouseEnter();
+      }}
+      onMouseLeave={prefetch.onMouseLeave}
       type="button"
     >
       <div

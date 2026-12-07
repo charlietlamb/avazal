@@ -82,47 +82,51 @@ const ungranted = (scope: KeyScope) =>
     })
   );
 
-const LedgerGrantOnly = Layer.effect(
-  KeyProvider,
-  Effect.map(KeyProvider, (memory) =>
-    KeyProvider.of({
-      generate: (scope) =>
-        isLedgerScope(scope) ? memory.generate(scope) : ungranted(scope),
-      unwrap: (scope, masterKeyId, wrapped) =>
-        isLedgerScope(scope)
-          ? memory.unwrap(scope, masterKeyId, wrapped)
-          : ungranted(scope),
-    })
-  )
-).pipe(Layer.provide(MemoryKeyProviderLive));
-
-export const Harness = ledgerApiLayer(
-  Layer.merge(RuntimeRole, DatabaseActivityLive),
-  cryptoWithProvider(LedgerGrantOnly)
-).pipe(
-  Layer.provideMerge(GmailFeedNone),
-  Layer.provideMerge(Layer.scope),
-  Layer.provideMerge(AuthTables),
-  Layer.provideMerge(DatabaseActivityLive),
-  Layer.provideMerge(TestDatabaseConfig),
-  Layer.provide(
-    Layer.setConfigProvider(
-      ConfigProvider.fromMap(
-        new Map([
-          ["BETTER_AUTH_SECRET", SECRET],
-          ["BETTER_AUTH_URL", SITE],
-          ["AUTH_TRUSTED_ORIGINS", SITE],
-          ["API_URL", API],
-          ["LEDGER_CURSOR_KEY", "test-cursor-key"],
-          ["LEDGER_SWEEP_SECONDS", "1"],
-          ["SLACK_CLIENT_ID", "slack-client"],
-          ["SLACK_CLIENT_SECRET", "slack-client-secret"],
-          ["SLACK_SIGNING_SECRET", SLACK_SIGNING_SECRET],
-        ])
-      ).pipe(ConfigProvider.orElse(() => ConfigProvider.fromEnv()))
+const ledgerGrantOnly = (provider: Layer.Layer<KeyProvider>) =>
+  Layer.effect(
+    KeyProvider,
+    Effect.map(KeyProvider, (memory) =>
+      KeyProvider.of({
+        generate: (scope) =>
+          isLedgerScope(scope) ? memory.generate(scope) : ungranted(scope),
+        unwrap: (scope, masterKeyId, wrapped) =>
+          isLedgerScope(scope)
+            ? memory.unwrap(scope, masterKeyId, wrapped)
+            : ungranted(scope),
+      })
     )
-  )
-);
+  ).pipe(Layer.provide(provider));
+
+export const harnessWith = (provider: Layer.Layer<KeyProvider>) =>
+  ledgerApiLayer(
+    Layer.merge(RuntimeRole, DatabaseActivityLive),
+    cryptoWithProvider(ledgerGrantOnly(provider))
+  ).pipe(
+    Layer.provideMerge(GmailFeedNone),
+    Layer.provideMerge(Layer.scope),
+    Layer.provideMerge(AuthTables),
+    Layer.provideMerge(DatabaseActivityLive),
+    Layer.provideMerge(TestDatabaseConfig),
+    Layer.provide(
+      Layer.setConfigProvider(
+        ConfigProvider.fromMap(
+          new Map([
+            ["BETTER_AUTH_SECRET", SECRET],
+            ["BETTER_AUTH_URL", SITE],
+            ["AUTH_TRUSTED_ORIGINS", SITE],
+            ["API_URL", API],
+            ["LEDGER_CURSOR_KEY", "test-cursor-key"],
+            ["LEDGER_SWEEP_SECONDS", "1"],
+            ["SLACK_CLIENT_ID", "slack-client"],
+            ["SLACK_CLIENT_SECRET", "slack-client-secret"],
+            ["SLACK_SIGNING_SECRET", SLACK_SIGNING_SECRET],
+          ])
+        ).pipe(ConfigProvider.orElse(() => ConfigProvider.fromEnv()))
+      )
+    )
+  );
+
+export const Harness = harnessWith(MemoryKeyProviderLive);
 
 const GITHUB_NAVIGATION =
   /^\/api\/ledger\/(github\/setup|linear\/(connect|setup)|auth\/oauth2\/callback\/(github|linear)-ledger)(\?|$)/;

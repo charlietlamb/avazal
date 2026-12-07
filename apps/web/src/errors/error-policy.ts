@@ -2,6 +2,7 @@ import type { AppError, AppErrorTag } from "@/errors/app-error";
 
 export interface ErrorMeta extends Record<string, unknown> {
   readonly inlineErrors?: true | readonly AppErrorTag[];
+  readonly persistPages?: number;
 }
 
 declare module "@tanstack/react-query" {

@@ -4,7 +4,7 @@ import { itemKey, type LogItem } from "@/ledger/features/log/group-events";
 import { useLogItems } from "@/ledger/features/log/use-log-events";
 import { useLogSearch } from "@/ledger/features/log/use-log-search";
 
-const FETCH_AHEAD_ROWS = 75;
+const FETCH_AHEAD_ROWS = 300;
 const ROW_HEIGHT = 34;
 const DAY_HEIGHT = 36;
 const DAY_GAP = 8;

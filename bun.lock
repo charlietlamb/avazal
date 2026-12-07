@@ -89,7 +89,9 @@
         "@avazal/testing": "workspace:*",
         "@types/bun": "catalog:",
         "@types/node": "catalog:",
+        "@types/pg": "catalog:",
         "drizzle-kit": "catalog:",
+        "pg": "catalog:",
         "typescript": "catalog:",
       },
     },
@@ -168,7 +170,7 @@
     },
     "apps/web": {
       "name": "@avazal/web",
-      "version": "0.0.30",
+      "version": "0.0.31",
       "dependencies": {
         "@avazal/harnesses": "workspace:*",
         "@avazal/ledger": "workspace:*",

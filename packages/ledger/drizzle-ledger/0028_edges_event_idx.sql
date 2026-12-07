@@ -1,0 +1,1 @@
+CREATE INDEX "edges_event_idx" ON "ledger"."edges" USING btree ("org_id","event_id") WHERE "ledger"."edges"."event_id" is not null;

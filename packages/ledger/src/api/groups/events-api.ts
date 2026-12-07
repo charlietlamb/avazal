@@ -15,7 +15,7 @@ export class EventsApi extends HttpApiGroup.make("events")
     operation("events", "search", {
       summary: "Search events",
       description:
-        'Events newest first. With a query every word must match; without one this reads the log. Filter by type, type prefix, subject, actor, source, source kind, person or a from/to time range. `asOfSeq` is the snapshot the page was read at; pass it to events.tail to catch up. `format: "detailed"` adds a trimmed body. When the time box is hit the page ends early with `older: "truncated"`; pass the cursor to search older.',
+        'Events newest first. With a query every word must match; without one this reads the log. Filter by type, type prefix, subject, actor, source, source kind, person or a from/to time range. `asOfSeq` is the snapshot the page was read at; pass it to events.tail to catch up. `format: "detailed"` adds a trimmed body; `format: "preview"` adds its first lines, URL and flat data for list views. When the time box is hit the page ends early with `older: "truncated"`; pass the cursor to search older.',
       scope: "ledger:read",
       risk: "read",
       paginated: true,
