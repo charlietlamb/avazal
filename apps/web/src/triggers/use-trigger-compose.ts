@@ -20,10 +20,11 @@ import {
   type TriggerValues,
   withScope,
 } from "@/triggers/trigger-draft";
+import { useTriggersBackend } from "@/triggers/triggers-backend";
 import {
-  describeQuery,
   saveFailure,
   useSavePrompt,
+  useTriggerQueries,
 } from "@/triggers/triggers-queries";
 import { usePromptSources } from "@/triggers/use-prompt-sources";
 import { useTriggerFields, useTriggerMeta } from "@/triggers/use-trigger-meta";
@@ -56,7 +57,7 @@ function useStructure(
   typed: DescribeInput | null,
   dismissed: ReadonlySet<string>
 ) {
-  const structure = useQuery(describeQuery(asked));
+  const structure = useQuery(useTriggerQueries().describe(asked));
   const reply = asked === null ? null : (structure.data ?? null);
   const fresh =
     asked === null
@@ -91,6 +92,7 @@ export function useTriggerCompose({
   values: saved,
 }: ComposeStart) {
   const navigate = useNavigate();
+  const { paths } = useTriggersBackend();
   const { credentials, zoneOf } = useTriggerMeta();
   const scope = saved?.scope ?? "personal";
   const [agentPin, setAgentPin] = useState<TriggerAgent | null>(null);
@@ -189,7 +191,7 @@ export function useTriggerCompose({
           navigate({
             replace: id === null,
             search: id === null ? {} : { trigger: trigger.id },
-            to: "/w/settings/triggers",
+            to: paths.list,
           });
         },
       }

@@ -13,22 +13,23 @@ import {
 import { TriggerEditor } from "@/components/triggers/editor/trigger-editor";
 import { TriggerRunTable } from "@/components/triggers/runs/trigger-run-table";
 import { valuesOf } from "@/triggers/trigger-draft";
-import { triggersQuery } from "@/triggers/triggers-queries";
+import type { EditTriggerSearch } from "@/triggers/trigger-search";
+import { useTriggerQueries } from "@/triggers/triggers-queries";
 import { useRunEntries } from "@/triggers/use-run-entries";
 import { useTriggerMeta } from "@/triggers/use-trigger-meta";
 
 const NOTE = "text-ink-muted text-label";
 
 export function EditTriggerPage({
-  detailed,
   id,
-  tab,
+  search,
 }: {
-  readonly detailed: boolean;
   readonly id: string;
-  readonly tab: EditTab;
+  readonly search: EditTriggerSearch;
 }) {
-  const triggers = useQuery(triggersQuery());
+  const detailed = search.detailed === true;
+  const tab: EditTab = search.tab ?? "trigger";
+  const triggers = useQuery(useTriggerQueries().triggers());
   const meta = useTriggerMeta();
   const runs = useRunEntries();
   const trigger = triggers.data?.find((candidate) => candidate.id === id);

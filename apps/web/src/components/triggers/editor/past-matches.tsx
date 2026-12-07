@@ -24,7 +24,7 @@ import { MessageCell } from "@/components/triggers/message-cell";
 import { personTime } from "@/mail/mail-time";
 import { channelName } from "@/triggers/past-matches";
 import { senderOf } from "@/triggers/senders";
-import { pastMatchesQuery } from "@/triggers/triggers-queries";
+import { useTriggerQueries } from "@/triggers/triggers-queries";
 
 const LANE = "flex h-full min-w-0 flex-1 items-center px-3";
 
@@ -50,7 +50,7 @@ export function PastMatches({
   readonly people: readonly Member[];
   readonly query: PastMatchesQuery;
 }) {
-  const matches = useQuery(pastMatchesQuery(query)).data;
+  const matches = useQuery(useTriggerQueries().pastMatches(query)).data;
   const now = useNow();
   const { triggerId } = query;
   if (matches === undefined) {

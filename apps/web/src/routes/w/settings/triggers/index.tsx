@@ -1,65 +1,35 @@
-import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { createFileRoute } from "@tanstack/react-router";
-import { Option, Schema } from "effect";
 import { credentialsQuery } from "@/agents/agents-queries";
-import {
-  type TriggersSearch,
-  TriggersSection,
-} from "@/components/triggers/triggers-section";
+import { TriggersSection } from "@/components/triggers/triggers-section";
 import { queryClient } from "@/query-client";
-import { CAUSE_LABEL, STATUS_LABEL } from "@/triggers/trigger-runs";
-import {
-  triggerRunsQuery,
-  triggerSkipsQuery,
-  triggersQuery,
-} from "@/triggers/triggers-queries";
+import { validateTriggersSearch } from "@/triggers/trigger-search";
+import { prefetchTriggers } from "@/triggers/triggers-queries";
+import { workspaceTriggers } from "@/triggers/workspace-triggers";
 import { workspaceFeaturesQuery } from "@/workspace-features/workspace-features-queries";
 
-const triggerIdOf = (value: unknown) =>
-  Option.getOrUndefined(Schema.decodeUnknownOption(TriggerId)(value));
-
-const keyOf = <Key extends string>(
-  labels: Readonly<Record<Key, string>>,
-  value: unknown
-) =>
-  typeof value === "string" && Object.hasOwn(labels, value)
-    ? (value as Key)
-    : undefined;
-
 export const Route = createFileRoute("/w/settings/triggers/")({
-  validateSearch: (search: Record<string, unknown>): TriggersSearch => ({
-    cause: keyOf(CAUSE_LABEL, search.cause),
-    status: keyOf(STATUS_LABEL, search.status),
-    describe:
-      typeof search.describe === "string" && search.describe.trim() !== ""
-        ? search.describe
-        : undefined,
-    of: triggerIdOf(search.of),
-    run: typeof search.run === "string" ? search.run : undefined,
-    trigger: triggerIdOf(search.trigger),
-    view: search.view === "runs" ? "runs" : undefined,
-  }),
+  validateSearch: validateTriggersSearch,
   loader: ({ context }) => {
     if (context.session !== "signedIn") {
       return;
     }
     const features = queryClient.getQueryData(workspaceFeaturesQuery.queryKey);
     if (features) {
-      return features.triggers ? prefetchTriggers() : undefined;
+      return features.triggers ? prefetchWorkspaceTriggers() : undefined;
     }
     queryClient
       .ensureQueryData(workspaceFeaturesQuery)
-      .then((loaded) => (loaded.triggers ? prefetchTriggers() : undefined))
+      .then((loaded) =>
+        loaded.triggers ? prefetchWorkspaceTriggers() : undefined
+      )
       .catch(() => undefined);
   },
   component: TriggersRoute,
 });
 
-function prefetchTriggers() {
+function prefetchWorkspaceTriggers() {
   return Promise.all([
-    queryClient.ensureQueryData(triggersQuery()),
-    queryClient.ensureQueryData(triggerRunsQuery()),
-    queryClient.ensureQueryData(triggerSkipsQuery()),
+    prefetchTriggers(queryClient, workspaceTriggers),
     queryClient.ensureQueryData(credentialsQuery()),
   ]).catch(() => undefined);
 }

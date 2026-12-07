@@ -32,6 +32,7 @@ import {
   type TriggerValues,
   withScope,
 } from "@/triggers/trigger-draft";
+import { useTriggersBackend } from "@/triggers/triggers-backend";
 import { useTriggerForm } from "@/triggers/use-trigger-form";
 import { useTriggerFields, useTriggerMeta } from "@/triggers/use-trigger-meta";
 import {
@@ -53,6 +54,7 @@ export function TriggerEditor({
   readonly ownerId: string | null;
   readonly values: TriggerValues;
 }) {
+  const { paths } = useTriggersBackend();
   const { admin, credentials, zoneOf } = useTriggerMeta();
   const zone = zoneOf(ownerId);
   const { failure, form } = useTriggerForm({ id, values });
@@ -220,7 +222,7 @@ export function TriggerEditor({
           </Button>
           <Link
             className={buttonVariants({ variant: "quiet", size: "mail" })}
-            to="/w/settings/triggers"
+            to={paths.list}
           >
             Cancel
           </Link>

@@ -16,6 +16,7 @@ import {
 import { cn } from "@avazal/ui/lib/utils";
 import { PlayIcon, TrashIcon } from "@phosphor-icons/react";
 import { useNavigate } from "@tanstack/react-router";
+import { useTriggersBackend } from "@/triggers/triggers-backend";
 
 export function TriggerMenu({
   onRemove,
@@ -26,6 +27,7 @@ export function TriggerMenu({
   readonly onRun: () => void;
   readonly trigger: Trigger;
 }) {
+  const { paths } = useTriggersBackend();
   const navigate = useNavigate();
   return (
     <DropdownMenu modal={false}>
@@ -46,7 +48,7 @@ export function TriggerMenu({
           onClick={() =>
             navigate({
               params: { triggerId: trigger.id },
-              to: "/w/settings/triggers/$triggerId",
+              to: paths.trigger,
             })
           }
         >
