@@ -133,6 +133,18 @@ describe("github adapter", () => {
     });
   });
 
+  test("an issue closed as not planned keeps GitHub's state reason", () => {
+    const notPlanned = {
+      ...issue,
+      action: "closed",
+      issue: { ...issue.issue, state: "closed", state_reason: "not_planned" },
+    };
+    expect(only("issues", notPlanned).event).toMatchObject({
+      type: "github.issue.closed",
+      data: { state: "closed", stateReason: "not_planned" },
+    });
+  });
+
   test("a push maps one event per commit, with message and changed file paths", () => {
     const events = mapped("push", push);
     expect(events.map((event) => event.eventKey)).toEqual([

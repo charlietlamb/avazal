@@ -35,6 +35,7 @@ export const issue: Mapper = ({ body }) =>
                   "data.repo": repo,
                   "data.number": found.number,
                   "data.state": found.state,
+                  "data.stateReason": found.state_reason,
                   "data.author": found.user?.login,
                   "data.createdAt": found.created_at,
                 },

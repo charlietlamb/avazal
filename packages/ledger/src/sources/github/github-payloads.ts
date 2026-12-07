@@ -71,6 +71,7 @@ const Issue = Schema.Struct({
   title: Schema.String,
   html_url: Schema.String,
   state: Schema.String,
+  state_reason: Maybe(Schema.String),
   body: Maybe(Schema.String),
   created_at: Maybe(Schema.String),
   updated_at: Maybe(Schema.String),
