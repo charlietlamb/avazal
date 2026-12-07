@@ -97,7 +97,11 @@ export const SameThingLive = Layer.effect(
           Effect.map(Option.some),
           Effect.catchAllCause(() => Effect.succeedNone),
           Effect.withSpan("SameThing.check"),
-          Effect.annotateLogs({ kind, messageId: message.id })
+          Effect.annotateLogs({
+            meter: "same_thing",
+            kind,
+            messageId: message.id,
+          })
         ),
     });
   })

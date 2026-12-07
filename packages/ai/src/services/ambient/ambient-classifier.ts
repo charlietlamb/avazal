@@ -200,6 +200,7 @@ export const AmbientClassifierLive = Layer.effect(
       }).pipe(
         Effect.withSpan("AmbientClassifier.classifyAttempt"),
         Effect.annotateLogs({
+          meter: "ambient",
           conversationId: job.conversationId,
           messageId: job.messageId,
           attempt,
