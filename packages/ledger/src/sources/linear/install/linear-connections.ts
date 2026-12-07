@@ -1,7 +1,5 @@
 import { sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
-import { IntakeStore } from "../../../intake/store/intake-store";
-import { lastEventJson } from "../../../intake/store/last-events";
 import { hashedId } from "../../../store/event-version";
 import type { LedgerDb, LedgerTx } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
@@ -41,7 +39,7 @@ const Connection = Schema.Struct({
   status: Schema.Literal("waiting", "live", "disconnected", "revoked"),
 });
 
-const connectionRows = (db: LedgerDb, org: string) =>
+export const linearConnections = (db: LedgerDb, org: string) =>
   select(
     db,
     Connection,
@@ -53,22 +51,6 @@ const connectionRows = (db: LedgerDb, org: string) =>
     from ledger.linear_installs i
     where i.org_id = ${org} order by i.name, i.organization_id`
   );
-
-export const makeLinearConnections = Effect.map(
-  IntakeStore,
-  (store) => (db: LedgerDb, org: string) =>
-    Effect.gen(function* () {
-      const rows = yield* connectionRows(db, org);
-      const lastEvents = yield* store.lastEvents(
-        org,
-        rows.map((row) => row.source_id)
-      );
-      return rows.map((row) => ({
-        ...row,
-        lastEvent: lastEventJson(lastEvents.get(row.source_id)),
-      }));
-    })
-);
 
 export const bindLinear = (
   db: LedgerDb,
@@ -106,15 +88,19 @@ export const bindLinear = (
         on conflict (org_id, source_id, team_id) do update set key = excluded.key,
           name = excluded.name, issue_count = excluded.issue_count`);
       }
-      return "connected" as const;
+      return { sourceId: source };
     })
   );
 
-export const disconnectLinear = (db: LedgerDb, orgId: string, id: string) =>
+export const disconnectLinear = (
+  db: LedgerDb,
+  orgId: string,
+  sourceId: string
+) =>
   storeCall(() =>
     db.execute(sql`
     update ledger.linear_installs set state = 'disconnected'
-    where org_id = ${orgId} and organization_id = ${id}
+    where org_id = ${orgId} and source_id = ${sourceId}
     returning organization_id`)
   ).pipe(Effect.map(({ rows }) => rows.length > 0));
 

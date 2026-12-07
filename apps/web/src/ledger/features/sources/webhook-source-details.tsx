@@ -1,4 +1,4 @@
-import type { Source } from "@/ledger/api/contract/source";
+import { endpointOf, type Source } from "@/ledger/api/contract/source";
 import { RevealedSecretDialog } from "@/ledger/features/sources/revealed-secret-dialog";
 import { WebhookDeliveries } from "@/ledger/features/sources/webhook-deliveries";
 import { WebhookEndpoint } from "@/ledger/features/sources/webhook-endpoint";
@@ -7,7 +7,10 @@ import { WebhookSample } from "@/ledger/features/sources/webhook-sample";
 import { WebhookSecret } from "@/ledger/features/sources/webhook-secret";
 
 export function WebhookSourceDetails({ source }: { readonly source: Source }) {
-  const { webhook } = source;
+  const webhook = endpointOf(source);
+  if (webhook === undefined) {
+    return null;
+  }
   return (
     <>
       <div className="mt-7 flex flex-col">

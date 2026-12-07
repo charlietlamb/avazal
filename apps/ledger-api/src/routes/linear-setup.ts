@@ -83,7 +83,7 @@ export const linearBrowserRoutes = (
         ...organization,
         teams: teams.nodes,
       });
-      if (result !== "connected") {
+      if (result === "conflict") {
         return finish(result);
       }
       yield* assertLinearIdentity(db, user.orgId, {
@@ -96,7 +96,7 @@ export const linearBrowserRoutes = (
       );
       return redirect(
         new URL(
-          `/sources?${new URLSearchParams({ linear: "connected", organization: organization.id })}`,
+          `/sources?${new URLSearchParams({ linear: "connected", source: result.sourceId })}`,
           siteOrigin
         ).href
       );

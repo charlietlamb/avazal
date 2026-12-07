@@ -9,24 +9,11 @@ export const recordRelayReturn = (search: SourcesSearch) => {
   if (readRelay()?.stage !== "relay") {
     return false;
   }
-  const ids = { slack: search.source, linear: search.organization };
   for (const provider of SETUP_PROVIDERS) {
     const outcome = search[provider];
     if (outcome !== undefined) {
-      resolveStep(
-        provider,
-        outcome,
-        provider === "github" ? undefined : ids[provider]
-      );
+      resolveStep(provider, outcome, search.source);
     }
   }
   return readRelay() !== undefined;
-};
-
-export const recordGitHubReturn = (installationId: string) => {
-  if (readRelay()?.stage !== "relay") {
-    return false;
-  }
-  resolveStep("github", "connected", installationId);
-  return true;
 };
