@@ -9,10 +9,13 @@ import {
   TestClock,
   TestContext,
 } from "effect";
+import { LedgerDatabase } from "../../src/db/ledger-database";
 import { FireId, OrganizationId, PersonId } from "../../src/schema/ids";
 import { personOf } from "../../src/schema/person-of";
 import { LedgerTriggerDraft, type LedgerWhen } from "../../src/schema/trigger";
 import { Viewer } from "../../src/store/viewer";
+import { requeueDead } from "../../src/sweeper/sweep-repository";
+import { INTERRUPTED } from "../../src/triggers/store/fires-repository";
 import { TriggerStoreLive } from "../../src/triggers/store/trigger-store-live";
 import { TriggerStore } from "../../src/triggers/trigger-store";
 import { execute } from "../support/test-store";
@@ -261,6 +264,36 @@ it.live(storeLayer)("trigger store", (test) => {
         expect(yield* store((s) => s.runs({}), org)).toEqual([
           expect.objectContaining({ id, status: "unknown" }),
         ]);
+      })
+  );
+
+  test.effect(
+    "a dead-lettered send that may have reached Slack is neither retried nor replayed",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_store_dead_unknown";
+        const trigger = yield* store((s) => s.create(draft()), org);
+        yield* execute(
+          sql`update ledger.triggers set enabled_at = '2026-11-01T00:00:00Z' where org_id = ${org}`
+        );
+        yield* shipped(org);
+        expect(yield* match(org)).toBe(1);
+        yield* execute(
+          sql`update ledger.fires set state = 'failed', outcome = 'unknown', reason = 'attempts', attempts = 5 where org_id = ${org}`
+        );
+        const [dead] = yield* store(
+          (s) => s.runs({ triggerId: trigger.id }),
+          org
+        );
+        expect(dead).toMatchObject({ status: "unknown", reason: INTERRUPTED });
+        const refused = yield* Effect.flip(
+          store((s) => s.retry(FireId.make(dead?.id ?? "")), org)
+        );
+        expect(refused._tag).toBe("RunNotRetryable");
+        const replayed = yield* Effect.flatMap(LedgerDatabase, (db) =>
+          Effect.promise(() => requeueDead(db, "fires", org, 5))
+        );
+        expect(replayed).toBe(0);
       })
   );
 });
