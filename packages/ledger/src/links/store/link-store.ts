@@ -18,7 +18,7 @@ import type { JoinQuery, PeopleResult } from "../../schema/people-find";
 import type {
   IdentityJoin,
   IdentityQuery,
-  PeopleMerge,
+  PersonPair,
 } from "../../schema/people-list";
 import type { Viewer } from "../../store/viewer";
 
@@ -40,7 +40,7 @@ export class LinkStore extends Context.Tag("@avazal/ledger/LinkStore")<
     ) => Effect.Effect<readonly LogWritten[], StoreUnavailable>;
     readonly merge: (
       orgId: OrganizationId,
-      pair: PeopleMerge,
+      pair: PersonPair,
       decision: Pick<IdentityAssertion, "method" | "decidedBy">
     ) => Effect.Effect<number, StoreUnavailable>;
     readonly evidence: (

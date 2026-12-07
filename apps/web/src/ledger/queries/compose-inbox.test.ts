@@ -21,16 +21,19 @@ test("an asker reads as their linked person, then their stated name, then the ke
   expect(personOf(people, { actor }).name).toBe("U07INES2KQ");
 });
 
-test("an asker linked to someone outside the team shows their stated name and photo in the row and the header", () => {
+test.each([
+  ["linked to someone outside the team", { person: "per_ayush" }],
+  ["with no person yet", {}],
+] as const)("an asker %s shows their stated name and photo in the row and the header", (_, linked) => {
   const image = "https://avatars.slack-edge.com/ayush.png";
   const view = composeInboxItem(
     {
-      asker: { actor, person: "per_ayush", name: "Ayush" },
+      asker: { actor, ...linked, name: "Ayush" },
       cause: {
         _tag: "asked",
         event: {
           actor,
-          person: "per_ayush",
+          ...linked,
           type: "slack.message.posted",
           data: { actorName: "Ayush Shah", actorImage: image },
         },

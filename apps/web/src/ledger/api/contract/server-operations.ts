@@ -40,6 +40,7 @@ export type DashboardOperations = Pick<
   | "members.list"
   | "people.decide"
   | "people.directory"
+  | "people.merge"
   | "people.suggestions"
   | "people.unlink"
   | "settings.get"

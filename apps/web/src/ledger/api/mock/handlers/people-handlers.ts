@@ -9,7 +9,11 @@ import type { MockStore } from "@/ledger/api/mock/store";
 
 type PeopleServerHandlers = Pick<
   HandlersOf<DashboardOperations>,
-  "people.decide" | "people.directory" | "people.suggestions" | "people.unlink"
+  | "people.decide"
+  | "people.directory"
+  | "people.merge"
+  | "people.suggestions"
+  | "people.unlink"
 >;
 
 const SUGGESTED_CONFIDENCE = 0.6;
@@ -162,6 +166,24 @@ export const peopleServerHandlers: PeopleServerHandlers = {
         : person
     );
     return { actor, personId, outcome: { _tag: "skipped" } };
+  },
+  "people.merge": (store, { from, into }) => {
+    const [source, target] = [from, into].map((id) =>
+      found(
+        "people.merge",
+        store.people.find((person) => person.id === id),
+        id
+      )
+    );
+    store.people = store.people.flatMap((person) => {
+      if (person === source) {
+        return [];
+      }
+      return person === target
+        ? [{ ...person, accounts: [...person.accounts, ...source.accounts] }]
+        : [person];
+    });
+    return { from, into: target.id, moved: source.accounts.length };
   },
   "people.decide": (store, { actor, personId, decision }) => {
     if (decision === "confirm") {

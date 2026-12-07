@@ -44,9 +44,12 @@ export const PeopleLink = Schema.Struct({
   personId: PersonId,
 });
 
-const mergePair = { from: PersonId, into: PersonId };
+export const PeopleParty = Schema.Union(PersonId, ActorKey);
 
-export const PeopleMerge = Schema.Struct(mergePair).pipe(
+export const PeopleMerge = Schema.Struct({
+  from: PeopleParty,
+  into: PeopleParty,
+}).pipe(
   Schema.filter(
     ({ from, into }) => from !== into || "Merge two different people"
   )
@@ -60,7 +63,13 @@ export const IdentityDecided = Schema.Struct({
   outcome: LogWritten,
 });
 
+export interface PersonPair {
+  readonly from: PersonId;
+  readonly into: PersonId;
+}
+
 export const PeopleMerged = Schema.Struct({
-  ...mergePair,
+  from: PeopleParty,
+  into: PersonId,
   moved: Schema.NonNegativeInt,
 });

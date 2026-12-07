@@ -24,14 +24,18 @@ const long = (token: string | undefined): token is string =>
 const spellsHandle = (name: readonly string[], login: readonly string[]) => {
   const [first, last] = [name[0], name.at(-1)];
   const [handle] = login;
+  if (
+    name.length < 2 ||
+    login.length !== 1 ||
+    !long(first) ||
+    !long(last) ||
+    handle?.startsWith(first) !== true
+  ) {
+    return false;
+  }
+  const gap = handle.indexOf(last, first.length) - first.length;
   return (
-    name.length > 1 &&
-    login.length === 1 &&
-    long(first) &&
-    long(last) &&
-    handle?.startsWith(first) === true &&
-    handle.endsWith(last) &&
-    handle.length - first.length - last.length <= 1
+    (gap === 0 || gap === 1) && handle.length - first.length - last.length <= 2
   );
 };
 

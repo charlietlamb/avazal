@@ -69,10 +69,10 @@ const causeOf = (
   event: ReturnType<typeof causeEvent>,
   asker: ActorPerson | undefined
 ) =>
-  event?.person === undefined || event.actor === undefined
+  asker ??
+  (event?.person === undefined || event.actor === undefined
     ? undefined
-    : (asker ??
-      personOf(
+    : personOf(
         people,
         { actor: event.actor, person: event.person },
         event.data
