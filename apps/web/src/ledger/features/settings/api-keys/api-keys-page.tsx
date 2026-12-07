@@ -14,9 +14,7 @@ export function ApiKeysPage() {
 
   return (
     <Panel>
-      <Panel.Header>
-        <Panel.Title>API keys</Panel.Title>
-      </Panel.Header>
+      <Panel.Header />
       <ApiKeysBody
         apps={apps.items}
         key={keys.items.length > 0 ? "keys" : "empty"}

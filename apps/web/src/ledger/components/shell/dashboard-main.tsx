@@ -21,12 +21,15 @@ export function DashboardMain({ children }: { readonly children: ReactNode }) {
       minSize={MAIN_MIN_WIDTH}
       style={VISIBLE}
     >
-      <PanelFrame
-        className="min-w-0 flex-col [--pane-edge:var(--color-border)]"
-        ref={claimToasts}
-      >
-        {children}
-      </PanelFrame>
+      <div className="flex min-h-0 min-w-0 flex-1" data-pane-card="dashboard">
+        <PanelFrame
+          className="min-w-0 flex-col [--pane-edge:var(--color-border)]"
+          data-card-surface=""
+          ref={claimToasts}
+        >
+          {children}
+        </PanelFrame>
+      </div>
     </ResizablePanel>
   );
 }
