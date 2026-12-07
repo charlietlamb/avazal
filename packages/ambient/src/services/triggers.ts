@@ -113,7 +113,11 @@ export interface TriggersShape {
     enabled: boolean
   ) => Effect.Effect<
     Trigger,
-    TriggerNotFound | SharedKeyRequired | AgentUnavailable | Forbidden
+    | TriggerNotFound
+    | SharedKeyRequired
+    | AgentUnavailable
+    | UnknownTimeZone
+    | Forbidden
   >;
   readonly update: (
     member: Member,
@@ -378,6 +382,7 @@ export const TriggersLive = Layer.effect(
         return yield* new HttpApiError.Forbidden();
       }
       const existing = yield* writable(member, id);
+      yield* requireZone(existing.ownerId);
       yield* requireAgent(member, existing.scope, pickOf(existing.agent));
       return yield* stored(store.setEnabled(member.organizationId, id, true));
     });

@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import { EventStore } from "../../store/event-store";
 import { LedgerApi } from "../ledger-api";
 import { asViewer } from "../services/viewer-of";
-import { latestWithin, pageWithin, trimmed } from "../services/within-budget";
+import { edgesWithin, pageWithin, trimmed } from "../services/within-budget";
 
 const OLDER_EVENTS =
   "search older events with events.search on a member subject.";
@@ -14,7 +14,7 @@ export const WorkLive = HttpApiBuilder.group(LedgerApi, "work", (handlers) =>
       .handle("get", ({ payload }) =>
         asViewer(
           Effect.map(store.work(payload), (view) =>
-            latestWithin(
+            edgesWithin(
               view.events.map(trimmed),
               (events) => ({ ...view, events }),
               OLDER_EVENTS

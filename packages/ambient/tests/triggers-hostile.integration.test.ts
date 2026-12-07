@@ -92,6 +92,9 @@ it.live(makeTriggersTestLive([["TRIGGERS_PER_ORG", String(LIMIT)]]))(
             triggers.update(admin, created.id, draftFor(key.id, "team"))
           )
         ).toBe("UnknownTimeZone");
+        expect(yield* tagOf(triggers.toggle(admin, created.id, true))).toBe(
+          "UnknownTimeZone"
+        );
         yield* zoneOf(admin, "europe/london");
         expect(
           (yield* triggers.update(admin, created.id, draftFor(key.id, "team")))

@@ -4,9 +4,9 @@ export const MAX_TRIGGER_ROUTES = 10;
 
 export const MAX_SCHEDULE_READS = 50;
 
-export const MAX_CONDITION_VALUES = 50;
+const MAX_CONDITION_VALUES = 50;
 
-export const MAX_CONDITION_TEXT = 200;
+const MAX_CONDITION_TEXT = 200;
 
 export const MAX_REF_ID = 200;
 

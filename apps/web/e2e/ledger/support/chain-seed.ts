@@ -54,7 +54,7 @@ const deliverBatch = async (
     .update(`${id}.${timestamp}.${body}`)
     .digest("base64");
   const response = await fetch(
-    `${process.env.LEDGER_API_ORIGIN}/webhooks/in/${sourceId}`,
+    `${process.env.LEDGER_API_URL}/webhooks/in/${sourceId}`,
     {
       method: "POST",
       headers: {

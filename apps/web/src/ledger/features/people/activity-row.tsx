@@ -28,7 +28,10 @@ export function ActivityRow({ event }: { readonly event: EventView }) {
         </span>
         {chip && <ActivityChip {...chip} />}
         {text && (
-          <span className="line-clamp-1 min-w-0 grow basis-0 text-ellipsis whitespace-pre text-ink-body text-label/4.5">
+          <span
+            className="line-clamp-1 min-w-0 grow basis-0 text-ellipsis whitespace-pre text-ink-body text-label/4.5"
+            title={text}
+          >
             {text}
           </span>
         )}

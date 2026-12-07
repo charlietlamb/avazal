@@ -65,7 +65,10 @@ export const firstWithin = within(
   "first"
 );
 
-export const latestWithin = within(
-  (items, count) => items.slice(items.length - count),
-  "latest"
+export const edgesWithin = within(
+  (items, count) =>
+    count === 0 || count >= items.length
+      ? items.slice(0, count)
+      : [...items.slice(0, 1), ...items.slice(items.length - count + 1)],
+  "first and latest"
 );

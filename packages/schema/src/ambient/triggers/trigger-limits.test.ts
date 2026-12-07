@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Either, Schema } from "effect";
-import { TriggerDraft } from "./trigger";
+import { ScheduleWhen, TriggerDraft } from "./trigger";
 
 const decode = Schema.decodeUnknownEither(TriggerDraft);
 
@@ -106,5 +106,14 @@ describe("TriggerDraft hostile sizes", () => {
         })
       )
     ).toBe(true);
+  });
+
+  test("a stored schedule over the draft limits still reads back", () => {
+    const reads = Array.from({ length: 80 }, (_, index) => channel(index));
+    const stored = { _tag: "Schedule", days: ["monday"], at: "09:00", reads };
+    expect(
+      Either.isRight(Schema.decodeUnknownEither(ScheduleWhen)(stored))
+    ).toBe(true);
+    expect(rejected({ ...base, when: { sources: [stored] } })).toBe(true);
   });
 });

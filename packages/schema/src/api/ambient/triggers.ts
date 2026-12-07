@@ -88,6 +88,7 @@ export class TriggersApi extends HttpApiGroup.make("triggers")
       .addError(TriggerNotFound)
       .addError(SharedKeyRequired)
       .addError(AgentUnavailable)
+      .addError(UnknownTimeZone)
       .addError(HttpApiError.Forbidden)
   )
   .add(

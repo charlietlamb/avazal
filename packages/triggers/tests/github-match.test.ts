@@ -44,7 +44,7 @@ describe("pull request lifecycle", () => {
     ["reopened", "reopened"],
     ["converted_to_draft", "drafted"],
     ["ready_for_review", "ready"],
-  ])("%s reads as %s", (action, expected) => {
+  ] as const)("%s reads as %s", (action, expected) => {
     expect(Option.map(pullEvent(action), ({ event }) => event)).toEqual(
       Option.some(expected)
     );
@@ -91,8 +91,8 @@ describe("branch filters", () => {
   });
 
   test("any branch never flags", () => {
-    expect(
-      filtersBranchlessEvents(when({ issues: only("opened") }))
-    ).toBe(false);
+    expect(filtersBranchlessEvents(when({ issues: only("opened") }))).toBe(
+      false
+    );
   });
 });

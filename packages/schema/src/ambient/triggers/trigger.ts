@@ -14,6 +14,7 @@ import { itemListKey, itemListOf } from "./item-list";
 import { PromptRefs, REFS_MISPLACED, refsPointAt } from "./prompt";
 import { TriggerId } from "./trigger-id";
 import {
+  MAX_REF_ID,
   MAX_SCHEDULE_READS,
   MAX_TRIGGER_ROUTES,
   withinBounds,
@@ -43,12 +44,7 @@ export type TriggerCondition = typeof TriggerCondition.Type;
 export const MAX_TRIGGER_CONDITIONS = 6;
 
 export const TriggerConditions = Schema.Array(TriggerCondition).pipe(
-  Schema.maxItems(MAX_TRIGGER_CONDITIONS),
-  Schema.filter(
-    (conditions) =>
-      conditions.every(withinBounds) ||
-      "A condition has too many values or too much text."
-  )
+  Schema.maxItems(MAX_TRIGGER_CONDITIONS)
 );
 export type TriggerConditions = typeof TriggerConditions.Type;
 
@@ -84,10 +80,9 @@ export type MessageWhen = typeof MessageWhen.Type;
 export const ScheduleWhen = Schema.TaggedStruct("Schedule", {
   days: Schema.NonEmptyArray(Weekday).pipe(Schema.maxItems(7)),
   at: ClockTime,
-  reads: Schema.optionalWith(
-    Schema.Array(ConversationId).pipe(Schema.maxItems(MAX_SCHEDULE_READS)),
-    { default: () => [] }
-  ),
+  reads: Schema.optionalWith(Schema.Array(ConversationId), {
+    default: () => [],
+  }),
 });
 export type ScheduleWhen = typeof ScheduleWhen.Type;
 
@@ -404,6 +399,13 @@ export const TriggerDraft = TriggerFields.pipe(
   ),
   Schema.filter(
     ({ prompt, refs = [] }) => refsPointAt(prompt, refs) || REFS_MISPLACED
+  ),
+  Schema.filter(
+    ({ when, refs = [] }) =>
+      (conditionsOf(when).every(withinBounds) &&
+        readsOf(when).length <= MAX_SCHEDULE_READS &&
+        refs.every(({ id }) => id.length <= MAX_REF_ID)) ||
+      "A condition, schedule or mention has too many values or too much text."
   ),
   Schema.filter(
     ({ when }) =>

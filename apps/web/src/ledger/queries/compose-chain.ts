@@ -91,7 +91,7 @@ export const composeChain = (work: Work, members: Members): Chain => {
         rel: link.rel,
         ...(link.confidence == null ? {} : { confidence: link.confidence }),
       })),
-    omitted: work.eventCount - work.events.length,
+    omitted: Math.max(0, work.eventCount - work.events.length),
     waiting: work.waiting.map((row) => ({
       id: row.ask,
       asker: personOf(people, row.asker),
