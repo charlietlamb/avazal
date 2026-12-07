@@ -104,7 +104,7 @@ test("worst-case pull requests and messages stay text and stay in their column",
   expect(overflow).toEqual([0, 0]);
 
   const [cardBox, listBox] = await Promise.all([
-    card.locator("div.rounded-md").first().boundingBox(),
+    card.locator(".rounded-md").first().boundingBox(),
     list.boundingBox(),
   ]);
   expect(cardBox && listBox).toBeTruthy();
