@@ -14,7 +14,7 @@ import type {
   LogWritten,
 } from "../../schema/link";
 import type { EventLink } from "../../schema/links-list";
-import type { PeopleQuery, PeopleResult } from "../../schema/people-find";
+import type { JoinQuery, PeopleResult } from "../../schema/people-find";
 import type {
   IdentityJoin,
   IdentityQuery,
@@ -57,7 +57,7 @@ export class LinkStore extends Context.Tag("@avazal/ledger/LinkStore")<
       query: IdentityQuery
     ) => Effect.Effect<readonly IdentityJoin[], StoreUnavailable, Viewer>;
     readonly people: (
-      query: PeopleQuery
+      query: JoinQuery
     ) => Effect.Effect<PeopleResult, StoreUnavailable, Viewer>;
   }
 >() {}

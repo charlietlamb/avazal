@@ -172,7 +172,7 @@ export const json = (body: unknown, headers: Record<string, string> = {}) => ({
 export const providerReturn = {
   headers: {
     "sec-fetch-dest": "document",
-    "sec-fetch-mode": "navigate",
+    "sec-fetch-mode": "cors",
     "sec-fetch-site": "cross-site",
   },
 };

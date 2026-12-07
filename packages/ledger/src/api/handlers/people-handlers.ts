@@ -14,6 +14,7 @@ import {
 } from "../services/identity-decisions";
 import { makeKnownJoin } from "../services/known-join";
 import { peopleDirectory } from "../services/people-directory";
+import { peopleNamed } from "../services/people-named";
 import { asViewer } from "../services/viewer-of";
 
 const byPerson = (joins: readonly IdentityJoin[]) =>
@@ -34,8 +35,26 @@ export const PeopleLive = HttpApiBuilder.group(
       const directory = yield* Directory;
       const withStore = Effect.provideService(LinkStore, store);
       const known = makeKnownJoin(store, events, directory);
+      const everyone = Effect.flatMap(Caller, ({ orgId }) =>
+        Effect.all(
+          [
+            directory.members(orgId),
+            asViewer(store.identities({})),
+            asViewer(events.actors()),
+          ],
+          { concurrency: "unbounded" }
+        )
+      ).pipe(
+        Effect.map(([members, joins, seen]) =>
+          peopleDirectory(members, joins, seen)
+        )
+      );
       return handlers
-        .handle("find", ({ payload }) => asViewer(store.people(payload)))
+        .handle("find", ({ payload }) =>
+          "name" in payload
+            ? Effect.map(everyone, (found) => peopleNamed(found, payload.name))
+            : asViewer(store.people(payload))
+        )
         .handle("list", () =>
           asViewer(
             Effect.map(store.identities({}), (joins) => ({
@@ -43,22 +62,7 @@ export const PeopleLive = HttpApiBuilder.group(
             }))
           )
         )
-        .handle("directory", () =>
-          Effect.flatMap(Caller, ({ orgId }) =>
-            Effect.all(
-              [
-                directory.members(orgId),
-                asViewer(store.identities({})),
-                asViewer(events.actors()),
-              ],
-              { concurrency: "unbounded" }
-            )
-          ).pipe(
-            Effect.map(([members, joins, seen]) =>
-              peopleDirectory(members, joins, seen)
-            )
-          )
-        )
+        .handle("directory", () => everyone)
         .handle("suggestions", () =>
           asViewer(
             Effect.map(store.identities({ suggested: true }), (items) => ({

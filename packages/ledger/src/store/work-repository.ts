@@ -101,7 +101,11 @@ export const findWork = (db: LedgerReader, scope: WorkScope, ref: string) =>
 export const findWorkById = (db: LedgerReader, scope: WorkScope, id: string) =>
   visibleWork(db, scope, sql`w.id = ${id}`, true);
 
-export const workMembers = (db: LedgerDb, scope: WorkScope, workId: string) =>
+export const workMembers = (
+  db: LedgerReader,
+  scope: WorkScope,
+  workId: string
+) =>
   select(
     db,
     MemberRow,

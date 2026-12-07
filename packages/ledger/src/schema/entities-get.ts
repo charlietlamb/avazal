@@ -2,6 +2,7 @@ import { HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
 import { PublicKind, SourceStatus } from "../api/sources/wire-kinds";
 import {
+  AskRef,
   EntityRef,
   EventRef,
   LinkEntityRef,
@@ -12,9 +13,12 @@ import {
 } from "./entity-ref";
 import { EventType } from "./envelope";
 import { EventId, Seq, SourceId, WorkId } from "./ids";
+import { InboxDetail } from "./inbox-get";
 import { Format } from "./ledger-event";
 import { EvidenceField, Link, MAX_QUOTE } from "./link";
 import { Text } from "./text";
+import { WorkHeadline, WorkMember, WorkState } from "./work";
+import { WorkView } from "./work-get";
 
 export const EntityQuery = Schema.Struct({
   ref: EntityRef,
@@ -70,10 +74,16 @@ const Entity = Schema.Union(
   Schema.Struct({
     ...Display,
     ref: WorkRef,
+    key: WorkHeadline.fields.key,
+    board: WorkHeadline.fields.board,
+    state: WorkState,
     anchor: Schema.optional(SubjectRef),
     mergedInto: Schema.optional(WorkId),
+    members: Schema.Array(WorkMember),
+    waiting: WorkView.fields.waiting,
   }),
   Schema.Struct({ ...Display, ref: PersonRef }),
+  Schema.Struct({ ...Display, ref: AskRef, ...InboxDetail.fields }),
   Schema.Struct({
     ...Display,
     ref: SourceEntityRef,

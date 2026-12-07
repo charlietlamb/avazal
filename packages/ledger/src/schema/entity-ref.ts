@@ -1,6 +1,6 @@
 import { Either, Encoding, Schema } from "effect";
 import { SubjectKey } from "./envelope";
-import { EventId, PersonId, SourceId, WorkId } from "./ids";
+import { AskId, EventId, PersonId, SourceId, WorkId } from "./ids";
 import { LinkKey } from "./link";
 
 const reference = <const K extends string, A, I>(
@@ -19,6 +19,7 @@ export const WorkRef = reference("work", WorkId);
 export const LinkEntityRef = reference("link", LinkKey);
 export const PersonRef = reference("person", PersonId);
 export const SourceEntityRef = reference("source", SourceId);
+export const AskRef = reference("ask", AskId);
 
 export const EntityRef = Schema.Union(
   EventRef,
@@ -26,7 +27,8 @@ export const EntityRef = Schema.Union(
   WorkRef,
   LinkEntityRef,
   PersonRef,
-  SourceEntityRef
+  SourceEntityRef,
+  AskRef
 );
 export type EntityRef = typeof EntityRef.Type;
 

@@ -34,7 +34,7 @@ export class PeopleApi extends HttpApiGroup.make("people")
     operation("people", "find", {
       summary: "Find a person",
       description:
-        'Who an actor key belongs to, or `me: true` for yourself. `match: "exact"` only for an applied join or `me`; otherwise up to 5 `candidates`, so ask before acting on one.',
+        'Who someone is, by `name` (name or email), an actor key, or `me: true` for yourself. `match: "exact"` only for an applied join, `me` or a member\'s exact email; otherwise up to 5 `candidates`, so ask before acting on one.',
       scope: "ledger:read",
       risk: "read",
     })

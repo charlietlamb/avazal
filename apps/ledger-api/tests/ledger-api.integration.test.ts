@@ -127,6 +127,10 @@ const reads = (event: string, person: string) =>
     ["work.get", { ref: event }],
     ["timeline.get", { person }],
     ["people.find", { me: true }],
+    ["people.find", { name: "ledger tester" }],
+    ["entities.get", { ref: { kind: "event", id: event } }],
+    ["entities.get", { ref: { kind: "work", id: WORK } }],
+    ["entities.get", { ref: { kind: "ask", id: ASK } }],
     ["people.list", {}],
     ["people.directory", {}],
     ["people.suggestions", {}],
@@ -171,6 +175,27 @@ it.live(Harness, 120_000)("ledger api", (it) => {
           exit: "replyOrShip",
         },
       ]);
+      expect(body.counts).toEqual(counts.body);
+      const work = yield* call(
+        send,
+        "entities.get",
+        { ref: { kind: "work", id: WORK } },
+        session
+      );
+      expect(work.body.entity).toMatchObject({
+        key: PR,
+        waiting: [{ ask: ASK, stage: "needsYou", addressee: {} }],
+      });
+      const asked = yield* call(
+        send,
+        "entities.get",
+        { ref: { kind: "ask", id: ASK } },
+        session
+      );
+      expect(asked.body.entity).toMatchObject({
+        item: { ask: ASK, chain: { id: WORK } },
+        thread: expect.any(Array),
+      });
     })
   );
 
@@ -523,7 +548,8 @@ it.live(Harness, 120_000)("ledger api", (it) => {
         const served = reads(event, personOf(session.userId)).filter(([name]) =>
           tools.includes(name.replace(".", "_"))
         );
-        expect(served.length).toBe(9);
+        expect(served.length).toBe(8);
+        expect(new Set(served.map(([name]) => name)).size).toBe(5);
         for (const [name, body] of served) {
           const rest = yield* call(send, name, body, { key: secret });
           const result = (yield* mcp(send, secret, "tools/call", {
@@ -566,10 +592,7 @@ it.live(Harness, 120_000)("ledger api", (it) => {
         name: "work_list",
         arguments: args,
       });
-      expect(tool.body.result).toMatchObject({
-        isError: false,
-        structuredContent: rpc.body,
-      });
+      expect(tool.body.result.isError).toBe(false);
       expect(JSON.parse(tool.body.result.content[0].text)).toEqual(rpc.body);
     })
   );

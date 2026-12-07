@@ -2,13 +2,15 @@ import { sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import type { StoreUnavailable } from "../../schema/errors";
 import { PersonMatch } from "../../schema/identity";
-import type { PeopleQuery, PeopleResult } from "../../schema/people-find";
+import {
+  type JoinQuery,
+  MAX_PEOPLE,
+  type PeopleResult,
+} from "../../schema/people-find";
 import type { LedgerDb } from "../../store/ledger-db";
 import { select } from "../../store/store-call";
 import type { ViewerShape } from "../../store/viewer";
 import { liveAt } from "../../store/visible";
-
-const MAX_PEOPLE = 5;
 
 const Joined = Schema.Struct({
   ...PersonMatch.fields,
@@ -31,7 +33,7 @@ export const findPeople = (
   db: LedgerDb,
   viewer: ViewerShape,
   asOfSeq: number,
-  query: PeopleQuery
+  query: JoinQuery
 ): Effect.Effect<PeopleResult, StoreUnavailable> => {
   if ("me" in query) {
     return Effect.succeed(

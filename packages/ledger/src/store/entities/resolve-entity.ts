@@ -72,7 +72,10 @@ export const resolveEntity = (
   db: LedgerReader,
   scope: WorkScope,
   viewer: ViewerShape,
-  { ref, format }: EntityQuery & { ref: Exclude<EntityRef, { kind: "link" }> }
+  {
+    ref,
+    format,
+  }: EntityQuery & { ref: Exclude<EntityRef, { kind: "link" | "ask" }> }
 ): Effect.Effect<
   Resolved,
   EntityNotFound | StoreUnavailable,
