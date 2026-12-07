@@ -1,28 +1,13 @@
-import type { Chain } from "@/ledger/api/contract/chain";
-import {
-  collapseRepeats,
-  entryKey,
-  repeatKey,
-} from "@/ledger/features/timeline/collapse-events";
-import { withoutMergeCommits } from "@/ledger/features/timeline/pull-request-history";
+import { entryKey } from "@/ledger/features/timeline/collapse-events";
 import { TimelineEntryLine } from "@/ledger/features/timeline/timeline-entry-line";
 import { TimelineOmitted } from "@/ledger/features/timeline/timeline-omitted";
-import { useEarlierEvents } from "@/ledger/features/timeline/use-earlier-events";
-import { useExpandedRuns } from "@/ledger/features/timeline/use-expanded-runs";
+import type { TimelineModel } from "@/ledger/features/timeline/use-timeline";
 
 export function Timeline({
-  chain,
+  timeline: { chain, earlier, entries, expand, shown },
 }: {
-  readonly chain: Pick<Chain, "id" | "items" | "omitted" | "state">;
+  readonly timeline: TimelineModel;
 }) {
-  const earlier = useEarlierEvents(chain);
-  const [head, ...tail] = chain.items;
-  const shown = withoutMergeCommits(
-    head ? [head, ...earlier.events, ...tail] : []
-  );
-  const { entries, expand } = useExpandedRuns(
-    collapseRepeats(shown, repeatKey)
-  );
   const end = entries.length - 1;
   return (
     <ol className="mt-4.5 flex flex-col">

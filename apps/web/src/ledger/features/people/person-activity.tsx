@@ -1,21 +1,11 @@
-import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
-import type { Person } from "@/ledger/api/contract/person";
 import { ActivityDay } from "@/ledger/features/people/activity-day";
-import {
-  collapseRepeats,
-  repeatKey,
-} from "@/ledger/features/timeline/collapse-events";
-import { useTimelineDays } from "@/ledger/features/timeline/use-timeline-days";
-import { personActivityOptions } from "@/ledger/queries/person-activity-queries";
+import type { PersonActivityModel } from "@/ledger/features/people/use-person-activity";
 
-export function PersonActivity({ person }: { readonly person: Person }) {
-  const { data } = useSuspenseInfiniteQuery(personActivityOptions(person));
-  const { days, expand } = useTimelineDays(
-    collapseRepeats(
-      data.pages.flatMap((page) => page.items),
-      repeatKey
-    )
-  );
+export function PersonActivity({
+  activity: { days, expand },
+}: {
+  readonly activity: PersonActivityModel;
+}) {
   return (
     <div className="-mx-2 flex flex-col pt-3 pb-9">
       {days.map(({ label, entries }) => (
