@@ -71,7 +71,7 @@ export function useLogList() {
     items.length - lastIndex < FETCH_AHEAD_ROWS;
   useEffect(() => {
     if (fetchAhead) {
-      fetchNextPage();
+      fetchNextPage({ cancelRefetch: false });
     }
   }, [fetchAhead, fetchNextPage]);
 

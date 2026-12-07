@@ -4,7 +4,7 @@ const SEARCH = "**/api/ledger/v1/events.search";
 const TAIL = "**/api/ledger/v1/events.tail";
 const TOTAL = 450;
 const GAP = "gap";
-const GAP_AT = 50;
+const GAP_AT = 125;
 const PAGE_DELAY_MS = 400;
 const LABEL = /event \d{4}/;
 const OPEN_PARAM = /open=/;

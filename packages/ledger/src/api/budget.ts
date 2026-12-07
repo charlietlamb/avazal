@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 
+export const BUDGET_HEADER = "x-avazal-budget";
 export const TOKEN_BUDGET = 8000;
 export const ITEM_BUDGET = TOKEN_BUDGET / 2;
 const CHARS_PER_TOKEN = 4;
