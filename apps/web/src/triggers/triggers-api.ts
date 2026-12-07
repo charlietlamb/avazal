@@ -31,72 +31,59 @@ import { jsonBody, request, requestJson } from "@/lib/network/api";
 const triggerPath = (id: TriggerId) =>
   `${TRIGGERS_PATH}/${encodeURIComponent(id)}`;
 
-export const fetchTriggers = (signal?: AbortSignal) =>
-  requestJson(Schema.Array(Trigger), TRIGGERS_PATH, { signal });
-
-export const createTrigger = (draft: TriggerDraft) =>
-  requestJson(Trigger, TRIGGERS_PATH, jsonBody("POST", draft));
-
-export const updateTrigger = (id: TriggerId, draft: TriggerDraft) =>
-  requestJson(Trigger, triggerPath(id), jsonBody("PUT", draft));
-
-export const toggleTrigger = (id: TriggerId, enabled: boolean) =>
-  requestJson(
-    Trigger,
-    `${triggerPath(id)}/enabled`,
-    jsonBody("PUT", { enabled })
-  );
-
-export const reconnectTrigger = (id: TriggerId, agent: AgentPick) =>
-  requestJson(Trigger, `${triggerPath(id)}/agent`, jsonBody("PUT", agent));
-
-export const removeTrigger = async (id: TriggerId) => {
-  await request(triggerPath(id), { method: "DELETE" });
+export const workspaceTriggersApi = {
+  list: (signal?: AbortSignal) =>
+    requestJson(Schema.Array(Trigger), TRIGGERS_PATH, { signal }),
+  create: (draft: TriggerDraft) =>
+    requestJson(Trigger, TRIGGERS_PATH, jsonBody("POST", draft)),
+  update: (id: TriggerId, draft: TriggerDraft) =>
+    requestJson(Trigger, triggerPath(id), jsonBody("PUT", draft)),
+  toggle: (id: TriggerId, enabled: boolean) =>
+    requestJson(
+      Trigger,
+      `${triggerPath(id)}/enabled`,
+      jsonBody("PUT", { enabled })
+    ),
+  reconnect: (id: TriggerId, agent: AgentPick) =>
+    requestJson(Trigger, `${triggerPath(id)}/agent`, jsonBody("PUT", agent)),
+  remove: async (id: TriggerId) => {
+    await request(triggerPath(id), { method: "DELETE" });
+  },
+  pastMatches: (query: PastMatchesQuery, signal?: AbortSignal) =>
+    requestJson(Schema.Array(PastMatch), PAST_MATCHES_PATH, {
+      ...jsonBody("POST", query),
+      signal,
+    }),
+  notAMatch: async (id: TriggerId, message: MessageRef) => {
+    await request(`${triggerPath(id)}/misses`, jsonBody("POST", { message }));
+  },
+  matchLevels: (query: PastMatchesQuery, signal?: AbortSignal) =>
+    requestJson(PastMatchLevels, PAST_MATCH_LEVELS_PATH, {
+      ...jsonBody("POST", query),
+      signal,
+    }),
+  runs: (signal?: AbortSignal) =>
+    requestJson(Schema.Array(RunView), TRIGGER_RUNS_PATH, { signal }),
+  skips: (signal?: AbortSignal) =>
+    requestJson(Schema.Array(TriggerSkip), TRIGGER_SKIPS_PATH, { signal }),
+  runNow: (id: TriggerId) =>
+    requestJson(TriggerRunStarted, `${triggerPath(id)}/run`, {
+      method: "POST",
+    }),
+  retry: (runId: AgentRunId) =>
+    requestJson(
+      TriggerRunStarted,
+      `${TRIGGER_RUNS_PATH}/${encodeURIComponent(runId)}/retry`,
+      { method: "POST" }
+    ),
+  undo: async (receiptId: string) => {
+    await request(
+      `/v1/ambient/receipts/${encodeURIComponent(receiptId)}/undo`,
+      { method: "POST" }
+    );
+  },
+  describe: (input: DescribeInput) =>
+    requestJson(DescribeReply, TRIGGER_DESCRIBE_PATH, jsonBody("POST", input)),
 };
 
-export const fetchPastMatches = (
-  query: PastMatchesQuery,
-  signal?: AbortSignal
-) =>
-  requestJson(Schema.Array(PastMatch), PAST_MATCHES_PATH, {
-    ...jsonBody("POST", query),
-    signal,
-  });
-
-export const markNotAMatch = async (id: TriggerId, message: MessageRef) => {
-  await request(`${triggerPath(id)}/misses`, jsonBody("POST", { message }));
-};
-
-export const fetchMatchLevels = (
-  query: PastMatchesQuery,
-  signal?: AbortSignal
-) =>
-  requestJson(PastMatchLevels, PAST_MATCH_LEVELS_PATH, {
-    ...jsonBody("POST", query),
-    signal,
-  });
-
-export const fetchTriggerRuns = (signal?: AbortSignal) =>
-  requestJson(Schema.Array(RunView), TRIGGER_RUNS_PATH, { signal });
-
-export const fetchTriggerSkips = (signal?: AbortSignal) =>
-  requestJson(Schema.Array(TriggerSkip), TRIGGER_SKIPS_PATH, { signal });
-
-export const runTriggerNow = (id: TriggerId) =>
-  requestJson(TriggerRunStarted, `${triggerPath(id)}/run`, { method: "POST" });
-
-export const retryTriggerRun = (runId: AgentRunId) =>
-  requestJson(
-    TriggerRunStarted,
-    `${TRIGGER_RUNS_PATH}/${encodeURIComponent(runId)}/retry`,
-    { method: "POST" }
-  );
-
-export const undoChange = async (receiptId: string) => {
-  await request(`/v1/ambient/receipts/${encodeURIComponent(receiptId)}/undo`, {
-    method: "POST",
-  });
-};
-
-export const describeTrigger = (input: DescribeInput) =>
-  requestJson(DescribeReply, TRIGGER_DESCRIBE_PATH, jsonBody("POST", input));
+export type TriggersApi = typeof workspaceTriggersApi;

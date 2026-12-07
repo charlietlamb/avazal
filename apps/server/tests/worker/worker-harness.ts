@@ -5,8 +5,8 @@ import { Auth } from "@avazal/auth";
 import { AgentAccessLive } from "@avazal/auth/agents/agent-access";
 import { AuthConfig } from "@avazal/auth/config";
 import { Membership, MembershipLive } from "@avazal/auth/membership/membership";
-import { OrganizationBrand } from "@avazal/auth/organizations/organization-brand";
 import { OrganizationSettingsLive } from "@avazal/auth/organizations/organization-settings";
+import { BrandLookup } from "@avazal/brand/brand-lookup";
 import { CalendarConfig } from "@avazal/calendar/services/calendar-config";
 import { CalendarSync } from "@avazal/calendar/services/calendar-sync";
 import { ContactJobsLive } from "@avazal/contacts/services/contact-jobs";
@@ -181,7 +181,7 @@ const Infrastructure = Layer.mergeAll(
       })
     )
   ),
-  Layer.succeed(OrganizationBrand, {
+  Layer.succeed(BrandLookup, {
     lookup: (domain) =>
       domain === BRANDED_DOMAIN
         ? Effect.succeedSome(TEST_BRAND)

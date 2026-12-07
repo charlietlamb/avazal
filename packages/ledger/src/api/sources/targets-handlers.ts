@@ -32,10 +32,14 @@ export const TargetsLive = HttpApiBuilder.group(
           Effect.gen(function* () {
             const caller = yield* sourceCaller;
             const { targets } = yield* targetsOf(caller, payload.sourceId);
+            if (payload.organization) {
+              yield* requireAdminSession(caller);
+            }
             return yield* targets.list(
-              caller.orgId,
+              caller,
               payload.sourceId,
-              payload.cursor
+              payload.cursor,
+              payload.organization === true
             );
           })
         )
@@ -46,11 +50,16 @@ export const TargetsLive = HttpApiBuilder.group(
               caller,
               payload.sourceId
             );
-            if (targets.adminOnly) {
+            if (targets.adminOnly || payload.organization) {
               yield* requireAdminSession(caller);
             }
             yield* requireConnected(status);
-            yield* targets.set(caller, payload.sourceId, payload.ids);
+            yield* targets.set(
+              caller,
+              payload.sourceId,
+              payload.ids,
+              payload.organization === true
+            );
             return payload;
           })
         );

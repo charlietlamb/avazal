@@ -11,8 +11,12 @@ import {
 import { shortSha } from "@/ledger/features/chains/chain-facts";
 import { channelOf } from "@/ledger/features/log/event-channel";
 import {
+  checkItems,
+  outcomeCounts,
+} from "@/ledger/features/timeline/check-list";
+import {
+  CHECK_STATE,
   checkedSha,
-  checkOutcome,
 } from "@/ledger/features/timeline/check-outcome";
 import { pullRequestStatus } from "@/ledger/features/timeline/pull-request-history";
 import { eventSource } from "@/ledger/features/timeline/timeline-event-actor";
@@ -60,8 +64,6 @@ const threadLink = (label: string, events: readonly EventView[]) => {
 
 const messages = (count: number) =>
   count === 1 ? "1 message" : `${count} messages`;
-
-const runs = (count: number) => (count === 1 ? "1 run" : `${count} runs`);
 
 const fallbackLink = (events: readonly EventView[]) => {
   const last = events.at(-1);
@@ -114,13 +116,18 @@ const linkOf = (
 };
 
 const checksLink = (sha: string, events: readonly EventView[]) => {
-  const failed = events.filter(
-    (event) => checkOutcome(event) === "failed"
-  ).length;
+  const [worst] = outcomeCounts(
+    checkItems(events).map(({ outcome }) => outcome)
+  );
   return {
-    label: `Checks on ${sha}`,
-    detail: failed === 0 ? runs(events.length) : `${failed} failed`,
-    mono: false,
+    label: sha,
+    mono: true,
+    ...(worst
+      ? {
+          state: CHECK_STATE[worst.outcome],
+          detail: `${worst.count} ${worst.outcome}`,
+        }
+      : {}),
   };
 };
 

@@ -30,14 +30,17 @@ export const TARGET_COPY = {
   },
 } as const;
 
-const SHARED_REASON = "Shared with another workspace, can’t be recorded";
-
 const metaOf = (target: Target) => {
-  if (target.shared) {
-    return "Shared";
-  }
   if (target.members !== undefined) {
-    return plural(target.members, "member");
+    return [
+      plural(target.members, "member"),
+      target.restricted ? "Members only" : undefined,
+    ]
+      .filter(Boolean)
+      .join(" · ");
+  }
+  if (target.restricted) {
+    return "Members only";
   }
   if (target.pushedAt !== undefined) {
     return `Pushed ${relativeDayLabel(target.pushedAt)}`;
@@ -58,16 +61,10 @@ const targetItem = (
     selected: target.recorded,
     ...(kind === "slack" ? { glyph: "#" } : {}),
     ...(meta === undefined ? {} : { meta }),
-    ...(target.shared ? { locked: SHARED_REASON } : {}),
   };
 };
 
 export const targetItems = (
   kind: ConnectionSource["kind"],
   targets: readonly Target[]
-) =>
-  targets
-    .map((target) => targetItem(kind, target))
-    .toSorted(
-      (a, b) => Number(a.locked !== undefined) - Number(b.locked !== undefined)
-    );
+) => targets.map((target) => targetItem(kind, target));

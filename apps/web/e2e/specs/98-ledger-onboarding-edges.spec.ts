@@ -427,7 +427,7 @@ test("deselecting every channel saves an empty selection", async ({ page }) => {
   ]);
 });
 
-test("Select all picks every internal channel and never a shared one", async ({
+test("Select all picks every channel, members-only ones included, and the default pick skips them", async ({
   page,
 }) => {
   const state = await fixture(page, {
@@ -438,7 +438,7 @@ test("Select all picks every internal channel and never a shared one", async ({
         name: "acme-partner",
         recorded: false,
         members: 40,
-        shared: true,
+        restricted: true,
       },
     ],
   });
@@ -446,18 +446,18 @@ test("Select all picks every internal channel and never a shared one", async ({
   await pickOnly(page, ["slack"]);
   const record = await recordStep(page);
   const slack = record.getByRole("region", { name: REGION.slack });
-  await expect(slack.getByText("4 of 7")).toBeVisible();
+  await expect(slack.getByText("4 of 8")).toBeVisible();
   await slack.getByRole("button", { name: "Add channel" }).click();
   await expect(
     page.getByRole("checkbox", { name: PARTNER_CHANNEL })
-  ).toBeDisabled();
+  ).toBeEnabled();
   await shot(page, "edge-select-partial");
   await page.getByRole("checkbox", { name: "Select all" }).click();
   await expect(
     page.getByRole("checkbox", { name: "Select all" })
   ).toBeChecked();
-  await expect(slack.getByText("7 of 7")).toBeVisible();
-  await expect(slack.getByText("+ 3 more")).toBeVisible();
+  await expect(slack.getByText("8 of 8")).toBeVisible();
+  await expect(slack.getByText("+ 4 more")).toBeVisible();
   await shot(page, "edge-select-all");
   await page.getByRole("searchbox", { name: "Search channels" }).fill("de");
   const matching = page.getByRole("checkbox", { name: "Select 3 matching" });
@@ -466,7 +466,7 @@ test("Select all picks every internal channel and never a shared one", async ({
   await expect(matching).not.toBeChecked();
   await shot(page, "edge-select-matching");
   await page.keyboard.press("Escape");
-  await expect(slack.getByText("4 of 7")).toBeVisible();
+  await expect(slack.getByText("4 of 8")).toBeVisible();
   await record.getByRole("button", { name: "Start recording" }).click();
   await expect(
     record.getByRole("heading", { name: "You’re live" })

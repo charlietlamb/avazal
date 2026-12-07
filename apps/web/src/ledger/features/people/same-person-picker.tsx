@@ -21,7 +21,7 @@ export function SamePersonPicker({ person }: { readonly person: Person }) {
   const others = suggestedFirst(
     person,
     data.items.filter(
-      (other) => other.id !== person.id && !(person.team && other.team)
+      (other) => other.id !== person.id && !(person.member && other.member)
     ),
     usePossibleMatches(data.items)
   );
@@ -33,7 +33,9 @@ export function SamePersonPicker({ person }: { readonly person: Person }) {
       itemToStringValue={(other) => other.id}
       onValueChange={(other) => {
         if (other) {
-          const [from, into] = person.team ? [other, person] : [person, other];
+          const [from, into] = person.member
+            ? [other, person]
+            : [person, other];
           merge.mutate({ from: from.id, into: into.id });
         }
       }}

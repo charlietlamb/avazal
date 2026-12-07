@@ -1,11 +1,19 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
-import { Duration, Effect, Redacted, TestClock, TestContext } from "effect";
+import { Duration, Effect, TestClock, TestContext } from "effect";
+import { personOf } from "../../src/schema/person-of";
 import { UninstallSweep } from "../../src/sources/slack/lifecycle/uninstall-sweep";
 import { WipeJobs } from "../../src/sources/slack/purge/wipe-jobs";
+import { SlackConnections } from "../../src/sources/slack/store/slack-connections";
 import { SlackInstalls } from "../../src/sources/slack/store/slack-installs";
 import { SlackPurgeStore } from "../../src/sources/slack/store/slack-purge-store";
+import {
+  type Audience,
+  audienceOf,
+  sharedOnly,
+  visible,
+} from "../../src/store/visible";
 import { nowMillis } from "../support/test-intake";
 import {
   channelRow,
@@ -14,7 +22,6 @@ import {
   deliveryRows,
   drain,
   eventRows,
-  fake,
   installWorkspace,
   message,
   RUN,
@@ -38,28 +45,32 @@ const post = (workspace: Workspace, at: number, event: object) =>
 
 const wipe = Effect.flatMap(WipeJobs, (jobs) => jobs.runOnce);
 
-const addChannel = (
-  channel: string,
-  fields: { isPrivate?: boolean; isShared?: boolean } = {}
-) =>
-  fake.channels.set(channel, {
-    id: channel,
-    name: "general",
-    topic: "",
-    isPrivate: fields.isPrivate ?? false,
-    isShared: fields.isShared ?? false,
-  });
+const tokenOf = (workspace: Workspace) =>
+  Effect.flatMap(SlackConnections, (connections) =>
+    connections.holder(workspace.orgId, workspace.sourceId, {
+      userId: workspace.userId,
+    })
+  );
+
+const viewersOf = (org: string, channel: string) =>
+  rows<{ viewers: string[] }>(
+    sql`select viewers from ledger.restricted_scopes where org_id = ${org} and key_scope like ${`%:${channel}`}`
+  ).pipe(Effect.map((found) => found[0]?.viewers));
 
 it.live(slackLayer)("slack channel lifecycle", (test) => {
   test.effect(
-    "The bot removed from a chosen channel shows removed and is not rejoined, and re-adding it resumes",
+    "The connected person leaving a chosen channel stops capture, and their return resumes it",
     () =>
       Effect.gen(function* () {
         const { org, workspace, at } = yield* setup("left", "CLEFT");
         yield* post(workspace, at, message("CLEFT", slackTs(at, 1), "before"));
         yield* deliver(
           workspace,
-          { type: "channel_left", channel: "CLEFT" },
+          {
+            type: "member_left_channel",
+            user: workspace.slackUserId,
+            channel: "CLEFT",
+          },
           { nowMillis: at }
         );
         const dropped = yield* deliver(
@@ -70,20 +81,13 @@ it.live(slackLayer)("slack channel lifecycle", (test) => {
         expect(dropped).toEqual({ _tag: "ack", outcome: "dropped" });
         expect(yield* channelRow(org, "CLEFT")).toMatchObject({
           state: "removed",
-          pause_reason: "bot_removed",
+          pause_reason: "no_member",
         });
-        expect(
-          fake.calls.filter(
-            (call) =>
-              call.method === "conversations.join" &&
-              call.params.get("channel") === "CLEFT"
-          )
-        ).toEqual([]);
         yield* deliver(
           workspace,
           {
             type: "member_joined_channel",
-            user: workspace.botUserId,
+            user: workspace.slackUserId,
             channel: "CLEFT",
             channel_type: "C",
           },
@@ -91,19 +95,19 @@ it.live(slackLayer)("slack channel lifecycle", (test) => {
         );
         expect(yield* channelRow(org, "CLEFT")).toMatchObject({
           state: "recording",
+          pause_reason: null,
         });
         expect((yield* eventRows(org)).length).toBe(1);
       })
   );
 
   test.effect(
-    "A channel made private by the message subtype stops recording and its scope is shredded",
+    "A channel made private keeps recording but only its connected members can see it",
     () =>
       Effect.gen(function* () {
         const { org, workspace, at } = yield* setup("private", "CPRIV");
-        addChannel("CPRIV", { isPrivate: true });
-        yield* post(workspace, at, message("CPRIV", slackTs(at, 1), "secret"));
-        expect(yield* readableCount(org)).toBe(1);
+        yield* post(workspace, at, message("CPRIV", slackTs(at, 1), "open"));
+        expect(yield* viewersOf(org, "CPRIV")).toBeUndefined();
         yield* deliver(
           workspace,
           {
@@ -116,114 +120,26 @@ it.live(slackLayer)("slack channel lifecycle", (test) => {
           },
           { nowMillis: at }
         );
-        yield* wipe;
+        expect(yield* viewersOf(org, "CPRIV")).toEqual([
+          personOf(workspace.userId),
+        ]);
+        const later = yield* post(
+          workspace,
+          at,
+          message("CPRIV", slackTs(at, 3), "later", { channel_type: "group" })
+        );
+        expect(later).toEqual({ _tag: "ack", outcome: "accepted" });
         expect(yield* channelRow(org, "CPRIV")).toMatchObject({
-          state: "stopped",
-          pause_reason: "shredded",
-        });
-        expect(yield* readableCount(org)).toBe(0);
-        const dropped = yield* deliver(
-          workspace,
-          message("CPRIV", slackTs(at, 3), "later"),
-          { nowMillis: at }
-        );
-        expect(dropped).toEqual({ _tag: "ack", outcome: "dropped" });
-      })
-  );
-
-  test.effect(
-    "A channel_deleted shreds the channel, and a member_joined_channel on a new id records nothing",
-    () =>
-      Effect.gen(function* () {
-        const { org, workspace, at } = yield* setup("deleted", "CDELD");
-        yield* post(workspace, at, message("CDELD", slackTs(at, 1), "gone"));
-        yield* deliver(
-          workspace,
-          { type: "channel_deleted", channel: "CDELD" },
-          { nowMillis: at }
-        );
-        const joined = yield* deliver(
-          workspace,
-          {
-            type: "member_joined_channel",
-            user: workspace.botUserId,
-            channel: "CNEWID",
-            channel_type: "C",
-          },
-          { nowMillis: at }
-        );
-        yield* wipe;
-        expect(joined).toEqual({ _tag: "ack", outcome: "dropped" });
-        expect(yield* readableCount(org)).toBe(0);
-        expect(yield* channelRow(org, "CDELD")).toMatchObject({
-          state: "stopped",
+          state: "recording",
         });
       })
   );
 
   test.effect(
-    "An event whose channel_type is not channel pauses it, and a conversations.info that still answers public keeps the data",
-    () =>
-      Effect.gen(function* () {
-        const { org, workspace, at } = yield* setup("type", "CTYPE");
-        addChannel("CTYPE");
-        yield* post(workspace, at, message("CTYPE", slackTs(at, 1), "kept"));
-        yield* deliver(
-          workspace,
-          message("CTYPE", slackTs(at, 2), "odd", { channel_type: "group" }),
-          { nowMillis: at }
-        );
-        yield* wipe;
-        expect(yield* channelRow(org, "CTYPE")).toMatchObject({
-          state: "removed",
-          pause_reason: "access_lost",
-        });
-        expect(yield* readableCount(org)).toBe(1);
-      })
-  );
-
-  test.effect(
-    "Any access error on a chosen channel pauses it, a transient conversations.info failure keeps it paused, and a private answer shreds it",
-    () =>
-      Effect.gen(function* () {
-        const { org, workspace, at } = yield* setup("access", "CACC");
-        addChannel("CACC");
-        yield* post(workspace, at, message("CACC", slackTs(at, 1), "kept"));
-        const accessLost = (index: number) =>
-          deliver(
-            workspace,
-            message("CACC", slackTs(at, index), "lost", {
-              channel_type: "group",
-            }),
-            { nowMillis: at }
-          ).pipe(Effect.zipRight(wipe));
-        fake.handlers.set("conversations.info", () => ({
-          body: { ok: false, error: "internal_error" },
-        }));
-        yield* accessLost(2).pipe(
-          Effect.ensuring(Effect.sync(() => fake.handlers.clear()))
-        );
-        expect(yield* channelRow(org, "CACC")).toMatchObject({
-          state: "paused",
-          pause_reason: "access_lost",
-        });
-        expect(yield* readableCount(org)).toBe(1);
-        addChannel("CACC", { isPrivate: true });
-        yield* accessLost(3);
-        expect(yield* channelRow(org, "CACC")).toMatchObject({
-          state: "stopped",
-          pause_reason: "shredded",
-        });
-        expect(yield* readableCount(org)).toBe(0);
-      })
-  );
-
-  test.effect(
-    "A shared channel is paused, new messages are dropped, and what was recorded stays",
+    "A channel shared with another org, by event or by message flag, is restricted to its members and keeps recording",
     () =>
       Effect.gen(function* () {
         const { org, workspace, at } = yield* setup("shared", "CSHARE");
-        yield* post(workspace, at, message("CSHARE", slackTs(at, 1), "before"));
         yield* deliver(
           workspace,
           {
@@ -233,7 +149,7 @@ it.live(slackLayer)("slack channel lifecycle", (test) => {
           },
           { nowMillis: at }
         );
-        const dropped = yield* deliver(
+        const after = yield* deliver(
           workspace,
           message("CSHARE", slackTs(at, 2), "after"),
           { nowMillis: at }
@@ -246,38 +162,165 @@ it.live(slackLayer)("slack channel lifecycle", (test) => {
           }),
           { nowMillis: at }
         );
-        expect([dropped, viaFlag]).toEqual([
-          { _tag: "ack", outcome: "dropped" },
-          { _tag: "ack", outcome: "handled" },
+        expect([after, viaFlag]).toEqual([
+          { _tag: "ack", outcome: "accepted" },
+          { _tag: "ack", outcome: "accepted" },
         ]);
-        expect(yield* channelRow(org, "CSHARE")).toMatchObject({
-          state: "paused",
-          pause_reason: "shared",
-        });
-        expect(yield* channelRow(flagged.org, "CFLAG")).toMatchObject({
-          state: "paused",
-          pause_reason: "shared",
-        });
-        expect(yield* readableCount(org)).toBe(1);
-        yield* deliver(
-          workspace,
-          { type: "channel_unshared", channel: "CSHARE" },
-          { nowMillis: at }
-        );
-        expect(yield* channelRow(org, "CSHARE")).toMatchObject({
-          state: "paused",
-          pause_reason: "unshared",
-        });
+        expect(yield* viewersOf(org, "CSHARE")).toEqual([
+          personOf(workspace.userId),
+        ]);
+        expect(yield* viewersOf(flagged.org, "CFLAG")).toEqual([
+          personOf(flagged.workspace.userId),
+        ]);
       })
   );
 
   test.effect(
-    "Uninstall stops intake at once and deletes the token, shredding follows after 30 days, and a reinstall cancels it",
+    "Private and Slack Connect messages are readable only by connected members of the channel, never by other people or org keys",
+    () =>
+      Effect.gen(function* () {
+        const { org, workspace, at } = yield* setup("readers", "CPUB");
+        const outsider = yield* installWorkspace(org, {
+          teamId: workspace.teamId,
+          userId: "usr_outsider",
+          slackUserId: "UOUTSIDER",
+        });
+        yield* chooseChannel(workspace, "CSECRET", { restricted: true });
+        yield* chooseChannel(workspace, "CPARTNER", { restricted: true });
+        yield* post(workspace, at, message("CPUB", slackTs(at, 1), "open"));
+        yield* post(
+          workspace,
+          at,
+          message("CSECRET", slackTs(at, 2), "secret", {
+            channel_type: "group",
+          })
+        );
+        yield* post(
+          workspace,
+          at,
+          message("CPARTNER", slackTs(at, 3), "partner", {
+            is_ext_shared_channel: true,
+          })
+        );
+        const readable = (audience: Audience) =>
+          rows<{ subject: string }>(
+            sql`select e.subject from ledger.events e where e.type = 'slack.message.posted' and ${visible(audience, Number.MAX_SAFE_INTEGER)} order by e.subject`
+          ).pipe(
+            Effect.map((found) =>
+              found.map(({ subject }) => subject.split(":")[1])
+            )
+          );
+        expect(
+          yield* readable(
+            audienceOf({ orgId: org, person: personOf(workspace.userId) })
+          )
+        ).toEqual(["CPARTNER", "CPUB", "CSECRET"]);
+        expect(
+          yield* readable(
+            audienceOf({ orgId: org, person: personOf(outsider.userId) })
+          )
+        ).toEqual(["CPUB"]);
+        expect(yield* readable(sharedOnly(org))).toEqual(["CPUB"]);
+        yield* deliver(
+          workspace,
+          {
+            type: "member_left_channel",
+            user: workspace.slackUserId,
+            channel: "CSECRET",
+          },
+          { nowMillis: at }
+        );
+        expect(
+          yield* readable(
+            audienceOf({ orgId: org, person: personOf(workspace.userId) })
+          )
+        ).toEqual(["CPARTNER", "CPUB"]);
+        expect(yield* channelRow(org, "CSECRET")).toMatchObject({
+          state: "removed",
+          pause_reason: "no_member",
+        });
+        const late = yield* deliver(
+          workspace,
+          message("CSECRET", slackTs(at, 4), "after leaving", {
+            channel_type: "group",
+          }),
+          { nowMillis: at }
+        );
+        expect(late).toEqual({ _tag: "ack", outcome: "dropped" });
+      })
+  );
+
+  test.effect(
+    "Direct and group messages are never captured, even in a chosen conversation",
+    () =>
+      Effect.gen(function* () {
+        const { org, workspace, at } = yield* setup("dms", "DDM1");
+        const results = yield* Effect.forEach(["im", "mpim"], (type, index) =>
+          deliver(
+            workspace,
+            message("DDM1", slackTs(at, index + 1), "private", {
+              channel_type: type,
+            }),
+            { nowMillis: at }
+          )
+        );
+        expect(results).toEqual([
+          { _tag: "ack", outcome: "ignored" },
+          { _tag: "ack", outcome: "ignored" },
+        ]);
+        expect(yield* deliveryRows(org)).toEqual([]);
+      })
+  );
+
+  test.effect("A channel_deleted shreds the channel's recorded messages", () =>
+    Effect.gen(function* () {
+      const { org, workspace, at } = yield* setup("deleted", "CDELD");
+      yield* post(workspace, at, message("CDELD", slackTs(at, 1), "gone"));
+      yield* deliver(
+        workspace,
+        { type: "channel_deleted", channel: "CDELD" },
+        { nowMillis: at }
+      );
+      yield* wipe;
+      expect(yield* readableCount(org)).toBe(0);
+      expect(yield* channelRow(org, "CDELD")).toMatchObject({
+        state: "stopped",
+      });
+    })
+  );
+
+  test.effect(
+    "A revoked user token drops that person's connection and stops channels nobody else connected is in",
+    () =>
+      Effect.gen(function* () {
+        const { org, workspace, at } = yield* setup("revoked", "CREV");
+        yield* deliver(
+          workspace,
+          {
+            type: "tokens_revoked",
+            tokens: { oauth: [workspace.slackUserId] },
+          },
+          { nowMillis: at }
+        );
+        expect((yield* tokenOf(workspace))._tag).toBe("None");
+        expect(yield* channelRow(org, "CREV")).toMatchObject({
+          state: "removed",
+          pause_reason: "no_member",
+        });
+        expect(
+          yield* rows<{ enabled: boolean }>(
+            sql`select enabled from ledger.sources where org_id = ${org} and id = ${workspace.sourceId}`
+          )
+        ).toEqual([{ enabled: true }]);
+      })
+  );
+
+  test.effect(
+    "Uninstall stops intake at once and deletes every token, shredding follows after 30 days, and a reinstall cancels it",
     () =>
       Effect.gen(function* () {
         yield* TestClock.setTime(Date.now());
         const sweep = yield* UninstallSweep;
-        const installs = yield* SlackInstalls;
         const { org, workspace } = yield* setup("uninstall", "CUN");
         const kept = yield* setup("uninstall_kept", "CUN2");
         yield* TestClock.adjust("1 minute");
@@ -298,10 +341,7 @@ it.live(slackLayer)("slack channel lifecycle", (test) => {
         );
         yield* deliver(
           kept.workspace,
-          {
-            type: "tokens_revoked",
-            tokens: { bot: [kept.workspace.botUserId], oauth: [] },
-          },
+          { type: "app_uninstalled" },
           { nowMillis: at }
         );
         const dropped = yield* deliver(
@@ -310,9 +350,7 @@ it.live(slackLayer)("slack channel lifecycle", (test) => {
           { nowMillis: at }
         );
         expect(dropped).toEqual({ _tag: "ack", outcome: "dropped" });
-        expect((yield* installs.token(org, workspace.sourceId))._tag).toBe(
-          "None"
-        );
+        expect((yield* tokenOf(workspace))._tag).toBe("None");
         expect((yield* deliveryRows(org)).map((row) => row.reason)).toEqual([
           null,
           "source_disabled",
@@ -415,7 +453,7 @@ it.live(slackLayer)("slack channel lifecycle", (test) => {
         yield* post(again, later, message("CWIPE", slackTs(later, 2), "new"));
         yield* wipe;
 
-        expect((yield* installs.token(org, again.sourceId))._tag).toBe("Some");
+        expect((yield* tokenOf(again))._tag).toBe("Some");
         expect(
           yield* rows(
             sql`select 1 from ledger.sources where org_id = ${org} and id = ${workspace.sourceId} and enabled`
@@ -436,12 +474,9 @@ it.live(slackLayer)("slack channel lifecycle", (test) => {
 
         const saved = yield* installs.save(org, workspace.sourceId, {
           apiAppId: workspace.appId,
-          botToken: Redacted.make("xoxb-late"),
-          botUserId: workspace.botUserId,
           enterpriseId: undefined,
           installedBy: "usr_admin",
           isEnterpriseInstall: false,
-          scopes: [],
           teamId: workspace.teamId,
           workspaceKey: workspace.teamId,
         });
@@ -452,14 +487,11 @@ it.live(slackLayer)("slack channel lifecycle", (test) => {
             sql`select 1 from ledger.sources where org_id = ${org} and id = ${workspace.sourceId} and enabled`
           )
         ).toEqual([]);
-        expect((yield* installs.token(org, workspace.sourceId))._tag).toBe(
-          "None"
-        );
       }).pipe(Effect.provide(TestContext.TestContext))
   );
 
   test.effect(
-    "A delayed tokens_revoked or app_uninstalled from an earlier install does not disable a reinstall",
+    "A delayed app_uninstalled from an earlier install does not disable a reinstall",
     () =>
       Effect.gen(function* () {
         const { org, workspace, at } = yield* setup("delayed", "CDLY");

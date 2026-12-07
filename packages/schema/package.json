@@ -22,7 +22,7 @@
     "./ambient/triggers/item-list": "./src/ambient/triggers/item-list.ts",
     "./ambient/triggers/skip": "./src/ambient/triggers/skip.ts",
     "./ambient/triggers/sources": "./src/ambient/triggers/sources.ts",
-    "./ambient/triggers/event-words": "./src/ambient/triggers/event-words.ts",
+    "./ambient/triggers/slack-event-words": "./src/ambient/triggers/slack-event-words.ts",
     "./public/accounts": "./src/public/accounts.ts",
     "./public/agent-authentication": "./src/public/agent-authentication.ts",
     "./public/applied-effect": "./src/public/applied-effect.ts",

@@ -338,17 +338,28 @@ it.live(intakeLayer)("connected sources and targets", (test) => {
       })
   );
 
-  test.effect("only GitHub reconnects by id", () =>
-    Effect.gen(function* () {
-      const { api, admin } = yield* connected("reconnect");
-      for (const [kind, id] of [
-        ["linear", "src_lin"],
-        ["slack", "src_slack"],
-      ]) {
+  test.effect(
+    "only GitHub and Slack connect by id, and only admins connect Slack for the organization",
+    () =>
+      Effect.gen(function* () {
+        const { api, admin, member } = yield* connected("reconnect");
+        const connect = (caller: TestCaller, payload: object) =>
+          Effect.map(api("sources.connect", caller, payload), outcome);
+        for (const [kind, id] of [
+          ["linear", "src_lin"],
+          ["slack", "src_gh"],
+        ]) {
+          expect(yield* connect(admin, { kind, id })).toEqual([
+            409,
+            "KindUnsupported",
+          ]);
+        }
         expect(
-          outcome(yield* api("sources.connect", admin, { kind, id }))
-        ).toEqual([409, "KindUnsupported"]);
-      }
-    })
+          yield* connect(admin, { kind: "slack", id: "src_slack" })
+        ).toEqual([409, "ProviderNotConfigured"]);
+        expect(
+          yield* connect(member, { kind: "slack", organization: true })
+        ).toEqual([403, "AdminRequired"]);
+      })
   );
 });

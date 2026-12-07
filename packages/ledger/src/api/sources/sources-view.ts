@@ -4,7 +4,7 @@ import { IntakeStore } from "../../intake/store/intake-store";
 import type { LastEvent } from "../../intake/store/last-events";
 import type { SourceRecord } from "../../intake/store/source-record";
 import type { StoreUnavailable } from "../../schema/errors";
-import { type OrganizationId, SourceId } from "../../schema/ids";
+import { SourceId } from "../../schema/ids";
 import { personOf } from "../../schema/person-of";
 import type { Member } from "../../schema/settings";
 import { Directory } from "../directory";
@@ -13,6 +13,7 @@ import {
   type ConnectedDetail,
   connectedKind,
   SourceConnectors,
+  type Viewer,
 } from "./source-connectors";
 import type { SourceView } from "./sources-schema";
 import { fieldsOf } from "./webhook-fields";
@@ -62,6 +63,7 @@ const kindOf = (
       webhook: {
         ...endpointOf(origin, source),
         fields: fieldsOf(source.mapping),
+        ...(source.sender === undefined ? {} : { sender: source.sender }),
       },
     });
   }
@@ -85,7 +87,7 @@ export const makeSourceViews = Effect.gen(function* () {
   const directory = yield* Directory;
   const origin = yield* PublicOrigin;
   const connectors = yield* SourceConnectors;
-  const detailsOf = (orgId: string, sources: readonly SourceRecord[]) =>
+  const detailsOf = (viewer: Viewer, sources: readonly SourceRecord[]) =>
     Effect.map(
       Effect.forEach(
         [
@@ -96,15 +98,16 @@ export const makeSourceViews = Effect.gen(function* () {
           ),
         ],
         (kind): Effect.Effect<Details, StoreUnavailable> =>
-          connectors[kind].details(orgId)
+          connectors[kind].details(viewer)
       ),
       (maps): Details => new Map(maps.flatMap((map) => [...map]))
     );
-  return (orgId: OrganizationId, sources: readonly SourceRecord[]) =>
+  return (viewer: Viewer, sources: readonly SourceRecord[]) =>
     Effect.gen(function* () {
+      const { orgId } = viewer;
       const [{ items }, details, lastEvents] = yield* Effect.all([
         directory.members(orgId),
-        detailsOf(orgId, sources),
+        detailsOf(viewer, sources),
         store.lastEvents(
           orgId,
           sources.map(({ id }) => id)

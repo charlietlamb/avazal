@@ -21,6 +21,7 @@ on:
       - "packages/asks/**"
       - "packages/auth/**"
       - "packages/billing/**"
+      - "packages/brand/**"
       - "packages/calendar/**"
       - "packages/chat/**"
       - "packages/chat-sync/**"
@@ -73,12 +74,37 @@ jobs:
     timeout-minutes: 75
     permissions:
       contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
 
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
+
+      - name: Read the Infisical project
+        id: infisical
+        run: echo "project=$(jq -r .workspaceId .infisical.json)" >> "$GITHUB_OUTPUT"
+
+      - name: Read the database URL from Infisical prod
+        uses: Infisical/secrets-action@v1.0.18
+        with:
+          method: oidc
+          identity-id: ${{ vars.INFISICAL_CI_IDENTITY_ID }}
+          project-id: ${{ steps.infisical.outputs.project }}
+          env-slug: prod
+          secret-path: /app
+          secret-name: DATABASE_URL
+
+      - name: Read the ledger migrator URL from Infisical prod
+        uses: Infisical/secrets-action@v1.0.18
+        with:
+          method: oidc
+          identity-id: ${{ vars.INFISICAL_CI_IDENTITY_ID }}
+          project-id: ${{ steps.infisical.outputs.project }}
+          env-slug: prod
+          secret-path: /deploy
+          secret-name: LEDGER_MIGRATOR_DATABASE_URL
 
       - uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -89,6 +115,7 @@ jobs:
       - name: Build, migrate workspace and ledger, roll App Runner and check health
         env:
           API_URL: ${{ vars.AVAZAL_API_URL || 'https://api.avazal.com' }}
+          INFISICAL_MACHINE_IDENTITY_ID: ${{ vars.INFISICAL_MACHINE_IDENTITY_ID }}
         run: bash infra/deploy-server.sh
 
       - name: Converge alarms and the Jev dashboard

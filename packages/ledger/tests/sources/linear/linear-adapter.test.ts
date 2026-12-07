@@ -87,7 +87,7 @@ describe("linear adapter", () => {
     });
   });
 
-  test("a state change is a move and an assignee change is an assignment", () => {
+  test("a state change is a move, an assignee change an assignment and a label change a labelling", () => {
     const update = (updatedFrom: object) =>
       mapped("Issue", {
         action: "update",
@@ -99,6 +99,10 @@ describe("linear adapter", () => {
       }).map(({ event }) => String(event.type));
     expect(update({ stateId: "s0" })).toEqual(["linear.issue.moved"]);
     expect(update({ assigneeId: null })).toEqual(["linear.issue.assigned"]);
+    expect(update({ labelIds: [] })).toEqual(["linear.issue.labeled"]);
+    expect(update({ stateId: "s0", labelIds: [] })).toEqual([
+      "linear.issue.moved",
+    ]);
     expect(update({ title: "Old" })).toEqual([]);
   });
 

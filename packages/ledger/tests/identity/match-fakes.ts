@@ -31,6 +31,7 @@ export const FakeContacts = Layer.succeed(ProfileContacts, {
                   Option.some({
                     names: found.profileNames ?? [],
                     emails: found.emails ?? [],
+                    team: !found.outside,
                   }),
                 ] as const,
               ]

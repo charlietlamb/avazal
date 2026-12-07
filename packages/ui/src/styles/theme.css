@@ -34,6 +34,7 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-success: var(--success);
+  --color-merged: var(--merged);
   --color-action-primary: var(--action-primary);
   --color-action-danger: var(--action-danger);
   --color-warning: var(--warning);
@@ -291,6 +292,8 @@
   --transition-duration-linger: 1200ms;
   --transition-duration-typing: 1200ms;
   --transition-duration-shimmer: 2s;
+  --transition-duration-skeleton-wait: 200ms;
+  --transition-duration-skeleton-pulse: 2.4s;
   --typing-dot-stagger: 160ms;
   --typing-delay: 300ms;
   --send-grace: 1s;
@@ -793,6 +796,7 @@
   --sidebar-border: var(--border-line);
   --sidebar-ring: color-mix(in oklch, var(--foreground) 45%, transparent);
   --success: var(--category-customers);
+  --merged: #8250df;
   --action-primary: #047857;
   --action-danger: #dc2626;
   --warning: var(--category-needs-reply);
@@ -955,6 +959,7 @@
   --background: #000000;
   --primary-foreground: #ffffff;
   --destructive: oklch(0.704 0.191 22.216);
+  --merged: #a371f7;
   --input: var(--ring-line);
   --sidebar-accent: rgb(255 255 255 / 5%);
   --alpha-4: rgb(255 255 255 / 4%);
@@ -1016,4 +1021,10 @@
     --divider-subtle: rgb(from var(--border-subtle) r g b / calc(alpha * 1.5));
     --panel-edge-line: rgb(from var(--panel-edge) r g b / calc(alpha * 1.6));
   }
+}
+
+@property --skeleton-phase {
+  syntax: "<time>";
+  inherits: true;
+  initial-value: 0s;
 }

@@ -3,6 +3,7 @@ import type { RequestError } from "@effect/platform/HttpServerError";
 import { Context, DateTime, Effect, Layer, Option, Schema } from "effect";
 import type { StoreUnavailable } from "../schema/errors";
 import { SourceId } from "../schema/ids";
+import { SenderNames } from "../sources/generic/sender/sender-names";
 import { SourceAdapters } from "../sources/source-adapters";
 import { SourceKind } from "../sources/source-kind";
 import type { DoorResult } from "./delivery";
@@ -72,6 +73,7 @@ export const DoorLive = Layer.effect(
     const adapters = yield* SourceAdapters;
     const rate = yield* IntakeRate;
     const guard = yield* makeDeliveryGuard;
+    const senders = yield* SenderNames;
 
     return Door.of({
       read: guard.read,
@@ -94,7 +96,7 @@ export const DoorLive = Layer.effect(
             secrets.map(({ value }) => value)
           );
           yield* rate.take(orgId, DOOR_CHARGE);
-          return yield* store.store(orgId, {
+          const result = yield* store.store(orgId, {
             sourceId,
             deliveryKey,
             payload: {
@@ -102,6 +104,16 @@ export const DoorLive = Layer.effect(
               body: decoder.decode(delivery.body),
             },
           });
+          if (
+            result._tag === "accepted" &&
+            source.kind === "generic" &&
+            source.sender === undefined
+          ) {
+            yield* Effect.forkDaemon(
+              senders.name({ orgId, sourceId }, delivery)
+            );
+          }
+          return result;
         }).pipe(
           Effect.annotateLogs({ sourceId }),
           Effect.withSpan("Door.receive", { attributes: { sourceId } })

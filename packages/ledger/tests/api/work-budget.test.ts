@@ -59,6 +59,32 @@ test("the omitted events sit contiguously after the leading ones", () => {
   expect(omitted).toEqual(all.slice(leading, leading + omitted.length));
 });
 
+test("a commit's checks never straddle the cut, so its row is whole", () => {
+  const run = (n: number, sha: string) => ({
+    ...event(
+      n,
+      `github:acme/autumn/check_run/${n}`,
+      "github.check_run.completed"
+    ),
+    data: { sha },
+  });
+  const chain = viewOf([
+    event(0, ANCHOR, "github.pull_request.opened"),
+    ...Array.from({ length: 12 }, (_, n) => run(n + 1, "aaa1111")),
+    ...Array.from({ length: 12 }, (_, n) => run(n + 13, "bbb2222")),
+  ]);
+  const view = workWithin(chain, undefined);
+  const kept = view.events.slice(view.leading ?? 0);
+  expect(kept.length).toBeGreaterThan(0);
+  expect(
+    kept.every((event) => (event.data as { sha: string }).sha === "bbb2222")
+  ).toBe(true);
+  const omitted = chain.events.length - view.events.length;
+  expect(idsOf(view.events).slice(view.leading)).toEqual(
+    idsOf(chain.events).slice((view.leading ?? 0) + omitted)
+  );
+});
+
 test("a chain without an anchor event keeps only its first event before the cut", () => {
   const view = workWithin(viewOf(checks(0, 22)), undefined);
   expect(idsOf(view.events)[0]).toBe("evt_0");
@@ -73,6 +99,23 @@ test("a chain within budget is whole and names no gap", () => {
   expect(idsOf(view.events)).toEqual(["evt_0", "evt_1"]);
   expect(view.leading).toBeUndefined();
   expect(view.hint).toBeUndefined();
+});
+
+test("an unbudgeted read keeps every stored event with no hint", () => {
+  const view = workWithin(pullRequestChain, undefined, false);
+  expect(idsOf(view.events)).toEqual(idsOf(pullRequestChain.events));
+  expect(view.leading).toBeUndefined();
+  expect("hint" in view).toBe(false);
+});
+
+test("an unbudgeted read of a chain past the store window still names its lead", () => {
+  const view = workWithin(
+    { ...pullRequestChain, eventCount: 900 },
+    undefined,
+    false
+  );
+  expect(view.events).toHaveLength(pullRequestChain.events.length);
+  expect(view.leading).toBe(2);
 });
 
 test("a skip page reads on in time order", () => {

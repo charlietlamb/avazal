@@ -38,6 +38,11 @@ export const providerOrigin = (name: string, production: string) =>
     })
   );
 
+export const ledgerSiteOrigin = providerOrigin(
+  "LEDGER_SITE_ORIGIN",
+  "https://www.avazal.com"
+);
+
 const awsRegion = Config.string("AWS_REGION").pipe(
   Config.withDefault("us-east-2")
 );

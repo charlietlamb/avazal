@@ -8,8 +8,8 @@ const sourceRank = (kind: string) => {
   return rank === -1 ? 0 : rank;
 };
 
-const rank = ({ team, name, accounts }: Person) => {
-  if (team) {
+const rank = ({ member, name, accounts }: Person) => {
+  if (member) {
     return -1;
   }
   const isHandle = accounts.some(({ handle }) => handle === name);
@@ -35,6 +35,7 @@ export const mergedPerson = (
   return {
     id,
     name: best.name,
+    member: source.member || target.member,
     team: source.team || target.team,
     accounts: bySource([...target.accounts, ...source.accounts]),
     ...(personId ? { personId } : {}),

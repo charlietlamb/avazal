@@ -1,4 +1,4 @@
-import { providerOrigin } from "@avazal/config";
+import { ledgerSiteOrigin } from "@avazal/config";
 import type { SourceConnectorsShape } from "@avazal/ledger/api/sources/source-connectors";
 import { notFound } from "@avazal/ledger/api/sources/source-guards";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
@@ -26,9 +26,7 @@ const sourcesUrl = (origin: string, outcome: string, source?: string) =>
 export const makeGmailConnector = Effect.gen(function* () {
   const db = yield* LedgerDatabase;
   const feed = yield* GmailFeed;
-  const origin = yield* Effect.orDie(
-    providerOrigin("LEDGER_SITE_ORIGIN", "https://www.avazal.com")
-  );
+  const origin = yield* Effect.orDie(ledgerSiteOrigin);
   const labelsOf = (orgId: string, sourceId: string) =>
     Effect.flatMap(gmailConnections(db, orgId), (rows) =>
       Option.match(
@@ -64,7 +62,7 @@ export const makeGmailConnector = Effect.gen(function* () {
           ? sourcesUrl(origin, "link")
           : sourcesUrl(origin, "connected", bound[0]);
       }),
-    details: (orgId) =>
+    details: ({ orgId }) =>
       Effect.map(
         gmailConnections(db, orgId),
         (rows) =>
@@ -80,10 +78,10 @@ export const makeGmailConnector = Effect.gen(function* () {
             ])
           )
       ),
-    disconnect: (orgId, sourceId) => disconnectGmail(db, orgId, sourceId),
+    disconnect: ({ orgId }, sourceId) => disconnectGmail(db, orgId, sourceId),
     targets: {
       adminOnly: false,
-      list: (orgId, sourceId) =>
+      list: ({ orgId }, sourceId) =>
         Effect.map(labelsOf(orgId, sourceId), ({ labels }) => ({
           items: GMAIL_LABELS.map(({ id, name }) => ({
             id,

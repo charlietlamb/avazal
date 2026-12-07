@@ -5,6 +5,7 @@ import { InboxLive } from "./handlers/inbox-handlers";
 import { LinksLive } from "./handlers/links-handlers";
 import { OrganizationLive } from "./handlers/organization-handlers";
 import { PeopleLive } from "./handlers/people-handlers";
+import { RunsLive, TriggersLive } from "./handlers/triggers-handlers";
 import { WorkLive } from "./handlers/work-handlers";
 import { DeliveriesLive } from "./sources/deliveries-handlers";
 import { SourcesLive } from "./sources/sources-handlers";
@@ -16,6 +17,8 @@ export const LedgerHandlersLive = Layer.mergeAll(
   TimelineLive,
   WorkLive,
   InboxLive,
+  TriggersLive,
+  RunsLive,
   LinksLive,
   PeopleLive,
   OrganizationLive,

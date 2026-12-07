@@ -1,3 +1,12 @@
+export const USER_SCOPES = [
+  "channels:read",
+  "channels:history",
+  "groups:read",
+  "groups:history",
+  "users:read",
+  "users:read.email",
+] as const;
+
 export const BOT_SCOPES = [
   "channels:read",
   "channels:history",

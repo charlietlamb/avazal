@@ -2,11 +2,9 @@ import type {
   DescribeInput,
   DescribeReply,
 } from "@avazal/schema/ambient/triggers/describe";
-import {
-  nameFrom,
-  type TriggerAgent,
-} from "@avazal/schema/ambient/triggers/trigger";
+import type { TriggerAgent } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { nameFrom } from "@avazal/triggers/schema/trigger-text";
 import { hashKey, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -16,16 +14,16 @@ import { hasStatus } from "@/lib/network/api";
 import { EMPTY_PROMPT, type PromptValue } from "@/prompt/prompt-dom";
 import { usePromptInput } from "@/prompt/use-prompt-input";
 import {
-  draftOf,
   newValues,
   runnableAgent,
   type TriggerValues,
   withScope,
 } from "@/triggers/trigger-draft";
+import { useTriggersBackend } from "@/triggers/triggers-backend";
 import {
-  describeQuery,
   saveFailure,
   useSavePrompt,
+  useTriggerQueries,
 } from "@/triggers/triggers-queries";
 import { usePromptSources } from "@/triggers/use-prompt-sources";
 import { useTriggerFields, useTriggerMeta } from "@/triggers/use-trigger-meta";
@@ -58,7 +56,7 @@ function useStructure(
   typed: DescribeInput | null,
   dismissed: ReadonlySet<string>
 ) {
-  const structure = useQuery(describeQuery(asked));
+  const structure = useQuery(useTriggerQueries().describe(asked));
   const reply = asked === null ? null : (structure.data ?? null);
   const fresh =
     asked === null
@@ -93,6 +91,7 @@ export function useTriggerCompose({
   values: saved,
 }: ComposeStart) {
   const navigate = useNavigate();
+  const { draftOf, paths } = useTriggersBackend();
   const { credentials, zoneOf } = useTriggerMeta();
   const scope = saved?.scope ?? "personal";
   const [agentPin, setAgentPin] = useState<TriggerAgent | null>(null);
@@ -191,7 +190,7 @@ export function useTriggerCompose({
           navigate({
             replace: id === null,
             search: id === null ? {} : { trigger: trigger.id },
-            to: "/w/settings/triggers",
+            to: paths.list,
           });
         },
       }

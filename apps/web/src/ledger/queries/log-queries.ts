@@ -92,20 +92,6 @@ export const logTailOptions = (
     meta: { inlineErrors: true },
   });
 
-export const subjectEventOptions = (subject: string) =>
-  queryOptions({
-    queryKey: [...logKeys.all, "subject", subject] as const,
-    queryFn: async ({ client }) => {
-      const [page, people] = await Promise.all([
-        ledger("events.search", { subject, limit: 1, format: "detailed" }),
-        peopleById(client),
-      ]);
-      const [first] = page.items;
-      return first === undefined ? null : toEventView(first, people);
-    },
-    staleTime: 60_000,
-  });
-
 export const eventOptions = (id: string, listed?: EventView) =>
   queryOptions({
     queryKey: logKeys.event(id),

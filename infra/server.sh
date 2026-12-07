@@ -19,12 +19,9 @@ KEY_ADMIN_ROLE="${KEY_ADMIN_ROLE:-avazal-key-admin}"
 TASK_ROLE="${TASK_ROLE:-AppRunnerAvazalInstanceRole}"
 TASK_ROLE_SERVICE="${TASK_ROLE_SERVICE:-tasks.apprunner.amazonaws.com}"
 LEDGER_KEYS_ROLE="${LEDGER_KEYS_ROLE:-avazal-ledger-keys}"
-LEDGER_SECRETS_PREFIX="${LEDGER_SECRETS_PREFIX:-avazal/ledger}"
-LEDGER_MIGRATOR_PARAMETER="${LEDGER_MIGRATOR_PARAMETER:-/avazal/ledger-migrator/DATABASE_URL}"
 CI_USER="${CI_USER:-avazal-ci}"
 ECR_ACCESS_ROLE="${ECR_ACCESS_ROLE:-AppRunnerECRAccessRole}"
 ROTATE_KMS="${ROTATE_KMS:-0}"
-SECRETS_PREFIX="${SECRETS_PREFIX:-avazal/server/core}"
 IMAGE_TAG="${IMAGE_TAG:-latest}"
 CONTAINER_PORT=3003
 TASK_CPU=512
@@ -164,10 +161,8 @@ ensure_ledger_keys_role() {
 ci_policy() {
   local account="$1" data_key="$2"
   jq -cn --arg region "$REGION" --arg uptime us-east-1 --arg account "$account" --arg app "$APP" --arg key "$data_key" \
-    --arg core "$SECRETS_PREFIX" --arg ledger "$LEDGER_SECRETS_PREFIX" --arg migrator "$LEDGER_MIGRATOR_PARAMETER" \
     --arg access "arn:aws:iam::${account}:role/${ECR_ACCESS_ROLE}" --arg instance "arn:aws:iam::${account}:role/${TASK_ROLE}" '
-    ("arn:aws:ssm:" + $region + ":" + $account + ":parameter") as $parameters
-    | ("arn:aws:apprunner:" + $region + ":" + $account + ":service/" + $app + "/*") as $service
+    ("arn:aws:apprunner:" + $region + ":" + $account + ":service/" + $app + "/*") as $service
     | {
       Version: "2012-10-17",
       Statement: [
@@ -181,15 +176,6 @@ ci_policy() {
           "apprunner:StartDeployment"]},
         {Effect: "Allow", Action: "iam:PassRole", Resource: [$access, $instance]},
         {Effect: "Allow", Action: "kms:DescribeKey", Resource: $key},
-        {Effect: "Allow", Action: "secretsmanager:GetSecretValue",
-          Resource: ("arn:aws:secretsmanager:" + $region + ":" + $account + ":secret:" + $core + "/DATABASE_URL-*")},
-        {Effect: "Allow", Action: "ssm:GetParametersByPath",
-          Resource: [($parameters + "/" + $core), ($parameters + "/" + $core + "/"),
-            ($parameters + "/" + $ledger), ($parameters + "/" + $ledger + "/")]},
-        {Effect: "Allow", Action: "ssm:GetParameter",
-          Resource: [($parameters + "/" + $core + "/DATABASE_URL"), ($parameters + $migrator)]},
-        {Effect: "Allow", Action: "kms:Decrypt", Resource: "*",
-          Condition: {StringEquals: {"kms:ViaService": ("ssm." + $region + ".amazonaws.com")}}},
         {Effect: "Allow", Action: ["logs:PutRetentionPolicy", "logs:GetLogEvents", "logs:FilterLogEvents",
           "logs:PutMetricFilter"],
           Resource: ("arn:aws:logs:" + $region + ":" + $account + ":log-group:/aws/apprunner/" + $app + "/*")},
@@ -315,18 +301,6 @@ ensure_inline_policy() {
   change iam put-role-policy --role-name "$role" --policy-name "$name" --policy-document "$document"
 }
 
-parameters_policy() {
-  jq -cn --arg parameters "arn:aws:ssm:${REGION}:$1:parameter/" --arg core "$SECRETS_PREFIX" \
-    --arg ledger "$LEDGER_SECRETS_PREFIX" --arg ssm "ssm.${REGION}.amazonaws.com" '{
-    Version: "2012-10-17",
-    Statement: [
-      {Effect: "Allow", Action: "ssm:GetParameters",
-        Resource: [($parameters + $core + "/*"), ($parameters + $ledger + "/*")]},
-      {Effect: "Allow", Action: "kms:Decrypt", Resource: "*", Condition: {StringEquals: {"kms:ViaService": $ssm}}}
-    ]
-  }'
-}
-
 ensure_managed_policy() {
   local role="$1" arn="$2"
   if aws_ iam list-attached-role-policies --role-name "$role" --query "AttachedPolicies[?PolicyArn=='$arn'] | length(@)" --output text 2>/dev/null | grep -qx 1; then
@@ -450,7 +424,6 @@ ensure_compute() {
   local vpc subnets alb_sg task_sg cert_arn alb_arn tg_arn
   ensure_role "${APP}-execution" ecs-tasks.amazonaws.com
   ensure_managed_policy "${APP}-execution" arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
-  ensure_inline_policy "${APP}-execution" read-parameters "$(parameters_policy "$account")"
   ensure_log_group
   vpc="$(aws_ ec2 describe-vpcs --filters Name=isDefault,Values=true --query 'Vpcs[0].VpcId' --output text)"
   subnets="$(aws_ ec2 describe-subnets --filters "Name=vpc-id,Values=$vpc" Name=default-for-az,Values=true --query 'Subnets[].SubnetId' --output text | tr '\t' ',')"
@@ -505,17 +478,14 @@ ensure_compute() {
     change ecs create-cluster --cluster-name "$CLUSTER" >/dev/null
   fi
 
-  local secrets image task_definition
-  secrets="$(aws_ ssm get-parameters-by-path --path "/${SECRETS_PREFIX}/" \
-    --query 'Parameters[].{name: Name, arn: ARN}' --output json \
-    | jq -c --arg prefix "/${SECRETS_PREFIX}/" '[.[] | {name: (.name | ltrimstr($prefix)), valueFrom: .arn}]')"
+  local image task_definition
   image="${account}.dkr.ecr.${REGION}.amazonaws.com/${APP}:${IMAGE_TAG}"
   task_definition="$(jq -n \
     --arg family "$APP" --arg image "$image" --arg queue "$queue_url" --arg ai_queue "$ai_queue_url" \
     --arg outbox_queue "$outbox_queue_url" --arg region "$REGION" --arg bucket "$bucket" --arg data_key "$data_key" \
     --arg logs "$LOG_GROUP" --arg execution "$execution_role" --arg task "$task_role" \
     --arg cpu "$TASK_CPU" --arg memory "$TASK_MEMORY" --argjson port "$CONTAINER_PORT" \
-    --argjson secrets "$secrets" '{
+    --arg identity "${INFISICAL_MACHINE_IDENTITY_ID:-}" '{
       family: $family, networkMode: "awsvpc", requiresCompatibilities: ["FARGATE"],
       cpu: $cpu, memory: $memory, executionRoleArn: $execution, taskRoleArn: $task,
       runtimePlatform: {cpuArchitecture: "ARM64", operatingSystemFamily: "LINUX"},
@@ -529,9 +499,9 @@ ensure_compute() {
           {name: "OUTBOX_QUEUE_URL", value: $outbox_queue},
           {name: "ATTACHMENTS_BUCKET", value: $bucket},
           {name: "DATA_KMS_KEY_ID", value: $data_key},
-          {name: "AWS_REGION", value: $region}
+          {name: "AWS_REGION", value: $region},
+          {name: "INFISICAL_MACHINE_IDENTITY_ID", value: $identity}
         ],
-        secrets: $secrets,
         logConfiguration: {logDriver: "awslogs", options: {
           "awslogs-group": $logs, "awslogs-region": $region, "awslogs-stream-prefix": "server"}}
       }]
@@ -613,10 +583,6 @@ main() {
       "sqs:SendMessage", "sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:ChangeMessageVisibility"
     ]}]
   }')"
-
-  if [ "$TASK_ROLE_SERVICE" = tasks.apprunner.amazonaws.com ]; then
-    ensure_inline_policy "$TASK_ROLE" read-parameters "$(parameters_policy "$account")"
-  fi
 
   ensure_bucket "$ATTACHMENTS_BUCKET"
   ensure_inline_policy "$TASK_ROLE" attachments "$(jq -cn --arg objects "arn:aws:s3:::${ATTACHMENTS_BUCKET}/org/*" \

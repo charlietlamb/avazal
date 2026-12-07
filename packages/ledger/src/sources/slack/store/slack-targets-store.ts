@@ -1,6 +1,6 @@
 import { Keyring } from "@avazal/crypto/keys/keyring";
 import { ledgerScope } from "@avazal/crypto/scopes/scope";
-import { Clock, Context, Duration, Effect, Layer } from "effect";
+import { Clock, Context, Effect, Layer } from "effect";
 import { LedgerDatabase } from "../../../db/ledger-database";
 import type { StoreUnavailable } from "../../../schema/errors";
 import { hashedId } from "../../../store/event-version";
@@ -16,9 +16,7 @@ import {
 import {
   type ChosenChannel,
   chooseTarget,
-  type DueCheck,
   deselectTarget,
-  dueChecks,
   listTargets,
   type TargetRow,
 } from "./targets-repository";
@@ -45,10 +43,6 @@ export class SlackTargetsStore extends Context.Tag(
       orgId: string,
       sourceId: string
     ) => Effect.Effect<readonly TargetRow[], Failure>;
-    readonly dueChecks: (
-      age: Duration.Duration,
-      limit: number
-    ) => Effect.Effect<readonly DueCheck[], Failure>;
     readonly startBackfill: (
       orgId: string,
       sourceId: string,
@@ -103,11 +97,6 @@ export const SlackTargetsStoreLive = Layer.effect(
         listTargets(db, orgId, sourceId).pipe(
           Effect.withSpan("SlackTargetsStore.list")
         ),
-
-      dueChecks: (age, limit) =>
-        Effect.flatMap(now, (at) =>
-          dueChecks(db, new Date(at.getTime() - Duration.toMillis(age)), limit)
-        ).pipe(Effect.withSpan("SlackTargetsStore.dueChecks")),
 
       startBackfill: (orgId, sourceId, channelId, generation, depthDays) =>
         Effect.gen(function* () {

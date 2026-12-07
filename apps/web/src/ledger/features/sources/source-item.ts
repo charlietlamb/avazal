@@ -9,6 +9,7 @@ export interface SourceItem {
   readonly kind: SourceKind;
   readonly lastEvent?: { readonly at: string; readonly title: string };
   readonly link?: Pick<LinkOptions, "params" | "to">;
+  readonly logo?: string;
   readonly name: string;
   readonly status: SourceStatus;
   readonly statusLabel?: string;

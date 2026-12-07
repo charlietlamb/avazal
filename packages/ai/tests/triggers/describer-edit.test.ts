@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { nameFrom } from "@avazal/schema/ambient/triggers/trigger";
+import { nameFrom } from "@avazal/triggers/schema/trigger-text";
 import { EVAL_DIRECTORY } from "../../evals/trigger-describe/directory";
 import { describeCurrent } from "../../src/domain/triggers/describe-current";
 import {

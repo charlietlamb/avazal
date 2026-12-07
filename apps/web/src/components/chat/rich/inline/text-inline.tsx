@@ -1,6 +1,6 @@
+import { styleClass } from "@avazal/ui/lib/text/text-style";
 import { Fragment } from "react";
 import type { InlineProps } from "@/components/chat/rich/inline/inline-props";
-import { styleClass } from "@/components/chat/rich/inline/text-style";
 import { LinkInline } from "@/components/chat/rich/links/link-inline";
 import { linkSegments } from "@/lib/links/linkify";
 import { refOf } from "@/objects/ref-queries";

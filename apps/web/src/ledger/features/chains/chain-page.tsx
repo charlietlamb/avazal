@@ -3,9 +3,9 @@ import { Suspense } from "react";
 import { showsSampleData } from "@/ledger/api/ledger";
 import { Panel } from "@/ledger/components/panel/panel";
 import { PanelCrumbHeader } from "@/ledger/components/panel/panel-crumb-header";
-import { AutoJoins } from "@/ledger/features/chains/auto-joins";
 import { ChainHeading } from "@/ledger/features/chains/chain-heading";
 import { ChainSidebar } from "@/ledger/features/chains/chain-sidebar";
+import { LinkedByYou } from "@/ledger/features/chains/linked-by-you";
 import { EventPaneContext } from "@/ledger/features/event/event-pane-context";
 import { EventPaneLayout } from "@/ledger/features/event/event-pane-layout";
 import { usePeekEvent } from "@/ledger/features/event/use-peek-event";
@@ -21,7 +21,7 @@ export function ChainPage({ chainId }: { readonly chainId: string }) {
   const peek = usePeekEvent();
   return (
     <EventPaneContext
-      value={{ ...peek, chainId: chain.id, events: timeline.shown }}
+      value={{ ...peek, chainId: chain.id, events: timeline.events }}
     >
       <Panel>
         <EventPaneLayout eventId={peek.openId}>
@@ -34,7 +34,7 @@ export function ChainPage({ chainId }: { readonly chainId: string }) {
               <Timeline timeline={timeline} />
               {showsSampleData ? null : (
                 <div className="flex flex-col gap-5 pt-5 pb-9 sm:ml-28 sm:max-w-140">
-                  <AutoJoins chain={chain} />
+                  <LinkedByYou chain={chain} />
                   <Suspense>
                     <SuggestedLinks query={chainSuggestionsOptions(chain.id)} />
                   </Suspense>

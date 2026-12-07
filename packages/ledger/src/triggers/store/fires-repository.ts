@@ -1,0 +1,121 @@
+import { sql } from "drizzle-orm";
+import { Schema } from "effect";
+import { reclaimable } from "../../db/lease-sql";
+import { Nullable } from "../../store/event-columns";
+import { hashedId } from "../../store/event-version";
+import type { LedgerDb, LedgerReader } from "../../store/ledger-db";
+import { rowsOf } from "../../store/store-call";
+import { sweepTables } from "../../sweeper/sweep-job";
+import type { Settlement } from "../delivery";
+
+export const FIRES_CHANNEL = sweepTables.fires.channel;
+
+export interface NewFire {
+  readonly cause: string;
+  readonly eventId: string;
+  readonly triggerId: string;
+  readonly workId: string;
+}
+
+const Cursor = Schema.Struct({ seq: Schema.NumberFromString });
+
+const fireIdOf = (orgId: string, fire: NewFire) =>
+  hashedId("fir", orgId, fire.triggerId, fire.workId, fire.cause);
+
+export const matchedSeq = async (db: LedgerReader, orgId: string) =>
+  rowsOf(Cursor)(
+    (
+      await db.execute(
+        sql`select seq::text as seq from ledger.trigger_cursors where org_id = ${orgId}`
+      )
+    ).rows
+  )[0]?.seq ?? 0;
+
+const insertFire = (orgId: string, fire: NewFire, now: Date) => sql`
+  insert into ledger.fires (org_id, id, trigger_id, work_id, cause, event_id, created_at)
+  select ${orgId}, ${fireIdOf(orgId, fire)}, ${fire.triggerId}, ${fire.workId}, ${fire.cause}, ${fire.eventId}, ${now}
+  where not exists (
+    select 1 from ledger.fires f
+    join ledger.work_items w on w.org_id = f.org_id and w.id = f.work_id
+    where f.org_id = ${orgId} and f.trigger_id = ${fire.triggerId} and f.cause = ${fire.cause}
+      and w.merged_into = ${fire.workId})
+  on conflict do nothing
+  returning id`;
+
+export const saveFires = (
+  db: LedgerDb,
+  orgId: string,
+  fires: readonly NewFire[],
+  upTo: number,
+  now: Date
+) =>
+  db.transaction(async (tx) => {
+    let inserted = 0;
+    for (const fire of fires) {
+      inserted += (await tx.execute(insertFire(orgId, fire, now))).rows.length;
+    }
+    await tx.execute(sql`
+      insert into ledger.trigger_cursors (org_id, seq) values (${orgId}, ${upTo})
+      on conflict (org_id) do update set seq = greatest(ledger.trigger_cursors.seq, excluded.seq)`);
+    if (inserted > 0) {
+      await tx.execute(sql`select pg_notify(${FIRES_CHANNEL}, ${orgId})`);
+    }
+    return inserted;
+  });
+
+export const ClaimedFire = Schema.Struct({
+  orgId: Schema.String,
+  id: Schema.String,
+  triggerId: Schema.String,
+  workId: Schema.String,
+  cause: Schema.String,
+  eventId: Schema.String,
+  seq: Nullable(Schema.NumberFromString),
+  type: Nullable(Schema.String),
+});
+export type ClaimedFire = typeof ClaimedFire.Type;
+
+export interface FireLease {
+  readonly maxAttempts: number;
+  readonly now: Date;
+  readonly token: string;
+  readonly until: Date;
+}
+
+export const claimFires = async (
+  db: LedgerDb,
+  limit: number,
+  lease: FireLease
+) => {
+  const { rows } = await db.execute(sql`
+    with claimed as (
+      update ledger.fires f
+      set state = 'leased', lease_until = ${lease.until}, lease_token = ${lease.token}, attempts = f.attempts + 1
+      where (f.org_id, f.id) in (
+        select org_id, id from ledger.fires
+        where ${reclaimable(lease.now, lease.maxAttempts)}
+        order by created_at limit ${limit}
+        for update skip locked
+      )
+      returning f.org_id, f.id, f.trigger_id, f.work_id, f.cause, f.event_id
+    )
+    select c.org_id as "orgId", c.id, c.trigger_id as "triggerId", c.work_id as "workId",
+      c.cause, c.event_id as "eventId", e.seq::text as seq, e.type
+    from claimed c
+    left join ledger.events e on e.org_id = c.org_id and e.id = c.event_id`);
+  return rowsOf(ClaimedFire)(rows);
+};
+
+export const settleFire = (
+  db: LedgerDb,
+  fire: ClaimedFire,
+  token: string,
+  { outcome, reason, delivery }: Settlement,
+  now: Date
+) =>
+  db.execute(sql`
+    update ledger.fires
+    set state = 'done', outcome = ${outcome}, reason = ${reason ?? null},
+      delivery = ${delivery === undefined ? null : JSON.stringify(delivery)}::jsonb,
+      settled_at = ${now}, lease_until = null, lease_token = null
+    where org_id = ${fire.orgId} and id = ${fire.id} and lease_token = ${token}`);

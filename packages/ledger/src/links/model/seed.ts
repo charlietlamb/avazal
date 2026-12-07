@@ -53,7 +53,7 @@ const scored = (
 const cued = ["closing", "linking", "key", "branch", "url"];
 
 export const seed = {
-  version: "1.3.2",
+  version: "1.3.6",
   relations: [
     relation(
       "implements",
@@ -164,7 +164,7 @@ export const seed = {
     },
     {
       name: "check",
-      subject: "github:*/check_suite/*",
+      subject: "github:*/check_suite/* | github:*/check_run/*",
       anchor: false,
       fields: fields("owner", ["title", "data"]),
     },
@@ -287,6 +287,19 @@ export const seed = {
       earliest: true,
     },
     {
+      name: "resumed",
+      owner: "message",
+      claim: ["data.author"],
+      match: ["data.author"],
+      from: ["message"],
+      unique: true,
+      same: ["channel"],
+      live: false,
+      within: 5 * MINUTE,
+      unless: ["data.parent"],
+      after: "addressed",
+    },
+    {
       name: "branch",
       owner: "change",
       claim: ["data.headRef"],
@@ -382,7 +395,7 @@ export const seed = {
       kind: "history",
       hours: 30 * DAY,
       via: ["about", "discusses"],
-      limit: 5,
+      limit: 10,
     },
   ],
   nouls: [
@@ -464,7 +477,7 @@ export const seed = {
     {
       method: "addressed",
       kind: "structure",
-      key: ["addressed"],
+      key: ["addressed", "resumed"],
       from: ["message"],
       to: ["message"],
       rel: "replies_to",

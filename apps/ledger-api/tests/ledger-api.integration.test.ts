@@ -370,7 +370,10 @@ it.live(Harness, 120_000)("ledger api", (it) => {
             operation.path,
             json({}, { authorization: `Bearer ${key.secret}` })
           );
-          expect([operation.name, exact.status]).toEqual([operation.name, 403]);
+          expect([operation.name, exact.status]).toEqual([
+            operation.name,
+            operation.scope === "triggers:write" ? 400 : 403,
+          ]);
         }
       })
   );

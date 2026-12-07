@@ -42,10 +42,18 @@ const sharedWith = (viewer: string | null) =>
     ? sql``
     : sql` and (s.private_to is null or s.private_to = ${viewer})`;
 
+const scopeOpenTo = (viewer: string | null) =>
+  viewer === null
+    ? sql``
+    : sql` and not exists (
+  select 1 from ledger.restricted_scopes r
+  where r.org_id = e.org_id and r.key_scope = e.key_scope and not (${viewer} = any(r.viewers))
+)`;
+
 const sourceVisible = (viewer: string | null) => sql`exists (
   select 1 from ledger.sources s
   where s.org_id = e.org_id and s.id = e.source_id and s.enabled${sharedWith(viewer)}
-)`;
+)${scopeOpenTo(viewer)}`;
 
 const currentAt = (asOfSeq: number) => sql`exists (
   select 1 from ledger.current_versions v

@@ -17,12 +17,9 @@ export const linkerWith = (judge: Layer.Layer<LinkJudge | Directory>) =>
     Layer.provideMerge(
       LinkJobsLive.pipe(
         Layer.provide(
-          Layer.mergeAll(
-            ExtractLinksLive.pipe(
-              Layer.provide(Layer.mergeAll(LinkModelLive, judge))
-            ),
-            LinkModelLive,
-            IntakeLimitsLive
+          ExtractLinksLive.pipe(
+            Layer.provide(judge),
+            Layer.provideMerge(Layer.mergeAll(LinkModelLive, IntakeLimitsLive))
           )
         )
       )

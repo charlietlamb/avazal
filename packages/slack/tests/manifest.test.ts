@@ -45,7 +45,18 @@ const UNUSED_SCOPES = ["team.billing:read", "team.preferences:read"] as const;
 const UNUSED_BOT_SCOPES = ["emoji:read"] as const;
 
 const LEDGER_BOT_SCOPES = ["channels:join"] as const;
-const LEDGER_BOT_EVENTS = ["message.channels"] as const;
+const LEDGER_BOT_EVENTS = [
+  "message.channels",
+  "member_joined_channel",
+  "member_left_channel",
+  "channel_left",
+  "channel_rename",
+  "channel_archive",
+  "channel_unarchive",
+  "channel_deleted",
+  "channel_shared",
+  "channel_unshared",
+] as const;
 const LEDGER_CALLBACK_PATH = "/api/ledger/slack/callback";
 
 const manifestOf = async (name: string) =>

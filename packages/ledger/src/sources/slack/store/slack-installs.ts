@@ -1,21 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
-import { Keyring } from "@avazal/crypto/keys/keyring";
-import { ledgerScope } from "@avazal/crypto/scopes/scope";
-import { Cipher } from "@avazal/crypto/sealing/cipher";
-import {
-  Clock,
-  Context,
-  Duration,
-  Effect,
-  Layer,
-  Option,
-  Redacted,
-  Runtime,
-} from "effect";
+import { Clock, Context, Duration, Effect, Layer, Option } from "effect";
 import { LedgerDatabase } from "../../../db/ledger-database";
 import type { StoreUnavailable } from "../../../schema/errors";
 import type { OrganizationId } from "../../../schema/ids";
-import { makeStoreMethods } from "../../../store/store-methods";
 import {
   disableInstall,
   dueShreds,
@@ -28,22 +15,13 @@ import {
   routeInstall,
   upsertInstall,
 } from "./install-repository";
-import { consumeState, insertState } from "./state-repository";
+import { consumeState, insertState, type StateGrant } from "./state-repository";
 
 const STATE_LIFETIME = Duration.minutes(10);
 const STATE_BYTES = 24;
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
-
-const aadOf = (orgId: string, sourceId: string) =>
-  `ledger.slack_installs:${orgId}:${sourceId}`;
 
 const hashState = (state: string) =>
   createHash("sha256").update(state).digest("base64url");
-
-export interface InstallInput extends InstallFields {
-  readonly botToken: Redacted.Redacted;
-}
 
 export interface DueShred {
   readonly disabledAt: Date;
@@ -67,12 +45,8 @@ export class SlackInstalls extends Context.Tag("@avazal/ledger/SlackInstalls")<
     readonly save: (
       orgId: string,
       sourceId: string,
-      input: InstallInput
+      fields: InstallFields
     ) => Effect.Effect<boolean, StoreUnavailable>;
-    readonly token: (
-      orgId: string,
-      sourceId: string
-    ) => Effect.Effect<Option.Option<Redacted.Redacted>, StoreUnavailable>;
     readonly disable: (
       orgId: string,
       sourceId: string,
@@ -83,13 +57,12 @@ export class SlackInstalls extends Context.Tag("@avazal/ledger/SlackInstalls")<
     ) => Effect.Effect<readonly DueShred[], StoreUnavailable>;
     readonly issueState: (
       orgId: string,
-      adminId: string
+      grant: StateGrant
     ) => Effect.Effect<string, StoreUnavailable>;
-    readonly consumeState: (state: string) => Effect.Effect<
-      Option.Option<{
-        readonly orgId: OrganizationId;
-        readonly adminId: string;
-      }>,
+    readonly consumeState: (
+      state: string
+    ) => Effect.Effect<
+      Option.Option<StateGrant & { readonly orgId: OrganizationId }>,
       StoreUnavailable
     >;
   }
@@ -101,20 +74,6 @@ export const SlackInstallsLive = Layer.effect(
   SlackInstalls,
   Effect.gen(function* () {
     const db = yield* LedgerDatabase;
-    const keyring = yield* Keyring;
-    const { forOrg } = yield* makeStoreMethods("SlackInstalls");
-
-    const sealToken = (orgId: string, sourceId: string, token: string) =>
-      Effect.gen(function* () {
-        const scope = ledgerScope(orgId, sourceId);
-        yield* keyring.create(scope);
-        const cipher = yield* Cipher;
-        return yield* cipher.seal(
-          scope,
-          aadOf(orgId, sourceId),
-          encoder.encode(token)
-        );
-      }).pipe(Effect.orDie);
 
     return SlackInstalls.of({
       route: (query) =>
@@ -130,46 +89,10 @@ export const SlackInstallsLive = Layer.effect(
           Effect.withSpan("SlackInstalls.owner")
         ),
 
-      save: (orgId, sourceId, input) =>
-        forOrg(
-          "save",
-          orgId
-        )(
-          Effect.gen(function* () {
-            const run = Runtime.runPromise(yield* Effect.runtime<Cipher>());
-            return yield* upsertInstall(
-              db,
-              orgId,
-              sourceId,
-              input,
-              yield* now,
-              () =>
-                run(sealToken(orgId, sourceId, Redacted.value(input.botToken)))
-            );
-          })
-        ),
-
-      token: (orgId, sourceId) =>
-        forOrg(
-          "token",
-          orgId
-        )(
-          Effect.gen(function* () {
-            const install = yield* readInstall(db, orgId, sourceId);
-            const sealed = Option.flatMapNullable(
-              install,
-              (row) => row.bot_token
-            );
-            if (Option.isNone(sealed)) {
-              return Option.none<Redacted.Redacted>();
-            }
-            const cipher = yield* Cipher;
-            const bytes = yield* cipher
-              .open(aadOf(orgId, sourceId), sealed.value)
-              .pipe(Effect.orDie);
-            return Option.some(Redacted.make(decoder.decode(bytes)));
-          })
-        ),
+      save: (orgId, sourceId, fields) =>
+        Effect.flatMap(now, (at) =>
+          upsertInstall(db, orgId, sourceId, fields, at)
+        ).pipe(Effect.withSpan("SlackInstalls.save")),
 
       disable: (orgId, sourceId, noticeSeconds) =>
         Effect.gen(function* () {
@@ -196,14 +119,14 @@ export const SlackInstallsLive = Layer.effect(
           }));
         }).pipe(Effect.withSpan("SlackInstalls.dueShreds")),
 
-      issueState: (orgId, adminId) =>
+      issueState: (orgId, grant) =>
         Effect.gen(function* () {
           const at = yield* now;
           const state = randomBytes(STATE_BYTES).toString("base64url");
           yield* insertState(
             db,
             orgId,
-            adminId,
+            grant,
             hashState(state),
             at,
             new Date(at.getTime() + Duration.toMillis(STATE_LIFETIME))
@@ -217,6 +140,7 @@ export const SlackInstallsLive = Layer.effect(
           return Option.map(Option.fromNullable(rows[0]), (row) => ({
             orgId: row.org_id,
             adminId: row.admin_id,
+            bot: row.bot,
           }));
         }).pipe(Effect.withSpan("SlackInstalls.consumeState")),
     });

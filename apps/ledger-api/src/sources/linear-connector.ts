@@ -25,7 +25,7 @@ export const makeLinearConnector = Effect.gen(function* () {
         Effect.orDie(config),
         ({ siteOrigin }) => new URL(LEDGER_LINEAR_CONNECT_PATH, siteOrigin).href
       ),
-    details: (orgId) =>
+    details: ({ orgId }) =>
       Effect.map(
         linearConnections(db, orgId),
         (rows) =>
@@ -42,10 +42,10 @@ export const makeLinearConnector = Effect.gen(function* () {
             ])
           )
       ),
-    disconnect: (orgId, sourceId) => disconnectLinear(db, orgId, sourceId),
+    disconnect: ({ orgId }, sourceId) => disconnectLinear(db, orgId, sourceId),
     targets: {
       adminOnly: true,
-      list: (orgId, sourceId) =>
+      list: ({ orgId }, sourceId) =>
         linearTeams(db, orgId, sourceId).pipe(
           Effect.map((teams) => ({
             items: Option.getOrElse(teams, () => []).map((team) => ({

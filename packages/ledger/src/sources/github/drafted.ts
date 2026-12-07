@@ -41,6 +41,23 @@ export const deploymentSubject = (repo: string, id: number) =>
 export const checkSuiteSubject = (repo: string, id: number) =>
   `github:${repo}/check_suite/${id}`;
 
+export const checkRunSubject = (repo: string, id: number) =>
+  `github:${repo}/check_run/${id}`;
+
+export const checkRefs = (
+  repo: string,
+  sha: string,
+  pulls: readonly { readonly number: number }[] = []
+) => [
+  { to: commitSubject(repo, sha), rel: "checks" },
+  ...(pulls.length === 1
+    ? pulls.map(({ number }) => ({
+        to: pullSubject(repo, number),
+        rel: "child_of",
+      }))
+    : []),
+];
+
 export const actorKey = (actor: Account) =>
   `github:${isBot(actor) ? "bot" : "user"}:${actor.login}`;
 

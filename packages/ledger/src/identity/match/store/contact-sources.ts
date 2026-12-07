@@ -11,6 +11,7 @@ const TeamSource = Schema.Struct({
 const Install = Schema.Struct({
   installationId: Schema.String,
   account: Schema.String,
+  accountType: Schema.String,
 });
 
 export const slackTeamSources = (db: LedgerDb, orgId: string) =>
@@ -30,6 +31,6 @@ export const activeGithubInstall = (db: LedgerDb, orgId: string) =>
   selectOne(
     db,
     Install,
-    sql`select installation_id as "installationId", account from ledger.github_installs
+    sql`select installation_id as "installationId", account, account_type as "accountType" from ledger.github_installs
       where org_id = ${orgId} and state = 'active' order by installation_id limit 1`
   );

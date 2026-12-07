@@ -83,6 +83,15 @@ it.live(layer)("identity matcher", (test) => {
         );
         expect(items.map((person) => person.name)).toContain("John Smith");
         expect(items.map((person) => person.name)).toContain("Sam");
+        const team = (name: string) =>
+          items.find((person) => person.name === name)?.team;
+        expect(["Ayush", "John", "Owen", "Tanvir Ahmed"].map(team)).toEqual([
+          true,
+          true,
+          true,
+          true,
+        ]);
+        expect(team("John Smith")).toBe(false);
 
         const pending = yield* suggestions;
         const suggestedFor: Record<string, string> = {
@@ -134,6 +143,7 @@ it.live(layer)("identity matcher", (test) => {
         expect(row?.contact).toEqual(before?.contact ?? new Uint8Array());
         expect(row?.photo).toBe(before?.photo ?? null);
         expect(row?.photo).not.toBeNull();
+        expect(row?.team).toBe(true);
         expect(row?.checkedAt.getTime()).toBe(later.getTime() - 29 * DAY_MS);
 
         yield* saveRoster(db, ORG, "linear", []);

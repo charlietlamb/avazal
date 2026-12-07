@@ -13,13 +13,15 @@ const owen: PersonRef = {
 export const seedOwenPair = (): SeedPerson[] => [
   {
     ...ogrant,
-    team: false,
+    team: true,
+    member: false,
     lastSeenAt: at(2, "11:05"),
     accounts: [{ kind: "github", handle: "ogrant", key: "github:user:ogrant" }],
   },
   {
     ...owen,
-    team: false,
+    team: true,
+    member: false,
     lastSeenAt: at(2, "09:30"),
     accounts: [
       { kind: "slack", handle: "Owen Grant", key: "slack:user:T03:U21" },

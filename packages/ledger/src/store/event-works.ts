@@ -1,6 +1,6 @@
 import { Array as Arr, Effect, Schema } from "effect";
 import { EventWorks } from "../schema/work";
-import { eventWorkRows } from "./event-works-repository";
+import { type EventRef, eventWorkRows } from "./event-works-repository";
 import type { LedgerDb } from "./ledger-db";
 import { headlineOf } from "./work-headline";
 import type { WorkScope } from "./work-repository";
@@ -8,14 +8,12 @@ import type { WorkScope } from "./work-repository";
 const decodeWorks = Schema.decodeUnknown(EventWorks);
 
 export const makeEventWorks =
-  (db: LedgerDb) =>
-  (scope: WorkScope, events: ReadonlyArray<{ readonly subject: string }>) =>
+  (db: LedgerDb) => (scope: WorkScope, events: readonly EventRef[]) =>
     Effect.gen(function* () {
-      const subjects = Arr.dedupe(events.map((event) => event.subject));
-      if (subjects.length === 0) {
+      if (events.length === 0) {
         return [];
       }
-      const rows = yield* eventWorkRows(db, scope, subjects);
+      const rows = yield* eventWorkRows(db, scope, events);
       const works = yield* Effect.forEach(
         Object.values(Arr.groupBy(rows, (row) => row.id)),
         (group) =>

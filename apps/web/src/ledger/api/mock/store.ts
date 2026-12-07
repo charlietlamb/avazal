@@ -18,11 +18,7 @@ import { withExtreme } from "@/ledger/api/mock/seed/extreme";
 import { seedPeople } from "@/ledger/api/mock/seed/people";
 import { SOURCE_CATALOG, seedSources } from "@/ledger/api/mock/seed/sources";
 import { seedTargets } from "@/ledger/api/mock/seed/targets";
-import {
-  seedRuns,
-  seedTriggers,
-  TRIGGER_EVENTS,
-} from "@/ledger/api/mock/seed/triggers";
+import { seedRuns, seedTriggers } from "@/ledger/api/mock/seed/triggers";
 import {
   seedApps,
   seedInvites,
@@ -76,9 +72,6 @@ const seedStore = () => ({
   waiting: seedChainWaiting(),
   asks: seedAsks(),
   marks: new Map<string, ServerInput<"inbox.mark">>(),
-  triggers: seedTriggers(),
-  triggerEvents: TRIGGER_EVENTS,
-  runs: seedRuns(),
   keys: seedKeys(),
   apps: seedApps(),
   members: seedMembers(),
@@ -87,6 +80,8 @@ const seedStore = () => ({
   workspace: seedWorkspace(),
   identities: seedIdentities(),
   usage: seedUsage(),
+  triggers: seedTriggers(),
+  runs: seedRuns(),
   auth: {
     user: seedAuthUser(),
     sessions: seedSessions(),

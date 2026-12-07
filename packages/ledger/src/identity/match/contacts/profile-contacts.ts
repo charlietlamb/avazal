@@ -4,8 +4,8 @@ import { LedgerDatabase } from "../../../db/ledger-database";
 import { SlackPeople } from "../../../sources/slack/api/slack-people";
 import type { LedgerDb } from "../../../store/ledger-db";
 import { slackTeamSources } from "../store/contact-sources";
-import type { Contact } from "../store/sealed-contact";
 import { githubContacts } from "./github-contacts";
+import type { FoundContact } from "./team-account";
 
 export class ProfileContacts extends Context.Tag(
   "@avazal/ledger/ProfileContacts"
@@ -15,7 +15,7 @@ export class ProfileContacts extends Context.Tag(
     readonly read: (
       orgId: string,
       actors: readonly string[]
-    ) => Effect.Effect<ReadonlyMap<string, Option.Option<Contact>>>;
+    ) => Effect.Effect<ReadonlyMap<string, Option.Option<FoundContact>>>;
   }
 >() {}
 
@@ -34,11 +34,11 @@ const slackContacts = (
       actors.flatMap((actor) => {
         const [, team = "", user = ""] = SLACK_USER.exec(actor) ?? [];
         const sourceId = sources.get(team);
-        return sourceId ? [{ actor, sourceId, user }] : [];
+        return sourceId ? [{ actor, sourceId, team, user }] : [];
       }),
-      ({ actor, sourceId, user }) =>
+      ({ actor, sourceId, team, user }) =>
         Effect.map(
-          people.contact(orgId, sourceId, user),
+          people.contact(orgId, sourceId, team, user),
           (contact) => [actor, contact] as const
         ),
       { concurrency: 4 }
@@ -60,7 +60,7 @@ export const ProfileContactsLive = Layer.effect(
           }),
           Option.match(github, {
             onNone: () =>
-              Effect.succeed(new Map<string, Option.Option<Contact>>()),
+              Effect.succeed(new Map<string, Option.Option<FoundContact>>()),
             onSome: (app) =>
               Effect.map(
                 githubContacts(

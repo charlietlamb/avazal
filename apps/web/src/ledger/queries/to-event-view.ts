@@ -7,6 +7,7 @@ import type {
 import type { WireEvent } from "@/ledger/api/contract/log";
 import type { PersonRef } from "@/ledger/api/contract/person";
 import { webUrl } from "@/ledger/lib/web-url";
+import { checksUrl } from "@/ledger/queries/checks-url";
 import { sharedMessages } from "@/ledger/queries/shared-messages";
 
 const SUGGESTED = "inferred";
@@ -46,7 +47,7 @@ export const toEventView = (
     })),
   shared: sharedMessages(event.data?.attachments),
   text: event.text,
-  url: webUrl(event.url),
+  url: webUrl(event.url) ?? checksUrl(event.subject, event.data?.sha),
   data: Object.fromEntries(
     Object.entries(event.data ?? {}).filter(([, value]) => isPrimitive(value))
   ) as EventData,

@@ -1,3 +1,5 @@
+import { tailStart } from "@avazal/ledger/api/services/check-groups";
+import { MAX_WORK_EVENTS } from "@avazal/ledger/schema/work-get";
 import type { ChainSummary } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
 import type {
@@ -40,17 +42,20 @@ const summaryOf = (chain: ChainSummary): WorkSummary => ({
   ...(chain.url ? { url: chain.url } : {}),
 });
 
-const WORK_EVENTS = 20;
-
 const windowOf = (events: readonly EventView[], skip: number | undefined) => {
   const ordered = events.toSorted((a, b) =>
     a.occurredAt.localeCompare(b.occurredAt)
   );
   if (skip !== undefined) {
-    return ordered.slice(skip, skip + WORK_EVENTS);
+    return ordered.slice(skip, skip + MAX_WORK_EVENTS);
   }
-  return ordered.length > WORK_EVENTS
-    ? [...ordered.slice(0, 1), ...ordered.slice(1 - WORK_EVENTS)]
+  return ordered.length > MAX_WORK_EVENTS
+    ? [
+        ...ordered.slice(0, 1),
+        ...ordered.slice(
+          tailStart(ordered, 1, ordered.length - MAX_WORK_EVENTS + 1)
+        ),
+      ]
     : ordered;
 };
 

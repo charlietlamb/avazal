@@ -1,16 +1,20 @@
-import {
-  type EventWords,
-  ISSUE_WORDS,
-  PULL_REQUEST_WORDS,
-  pickedShort,
-  SLACK_EVENT_WORDS,
-} from "@avazal/schema/ambient/triggers/event-words";
+import { SLACK_EVENT_WORDS } from "@avazal/schema/ambient/triggers/slack-event-words";
 import type {
   MessageWhen,
   TriggerSource,
   WhenSources,
 } from "@avazal/schema/ambient/triggers/trigger";
-import type { GithubRepositoryId } from "@avazal/triggers/schema/github-when";
+import {
+  DEPLOYMENT_WORDS,
+  type EventWords,
+  ISSUE_WORDS,
+  PULL_REQUEST_WORDS,
+  pickedShort,
+} from "@avazal/triggers/schema/event-words";
+import type {
+  GithubRepositoryId,
+  LedgerGithubWhen,
+} from "@avazal/triggers/schema/github-when";
 import { picked, type Selection } from "@avazal/triggers/schema/selection";
 import { wallClock } from "@avazal/ui/lib/time/time-label";
 import { daysLabel } from "@/triggers/schedule-days";
@@ -51,6 +55,13 @@ export const repositoriesOf = (
   names: WhenNames
 ) => picked(repositories).map(names.repository);
 
+const githubLabel = (source: LedgerGithubWhen, names: WhenNames) =>
+  `${[
+    ...family(source.pullRequests, PULL_REQUEST_WORDS, "Pull requests", "PRs"),
+    ...family(source.issues, ISSUE_WORDS, "Issues", "issues"),
+    ...family(source.deployments, DEPLOYMENT_WORDS, "Deploys", "deploys"),
+  ].join(", ")}${placed(repositoriesOf(source.repositories, names), "repos")}`;
+
 const sourceLabel = (source: TriggerSource, names: WhenNames) => {
   switch (source._tag) {
     case "Message":
@@ -60,17 +71,7 @@ const sourceLabel = (source: TriggerSource, names: WhenNames) => {
           : pickedShort(source.events, SLACK_EVENT_WORDS)
       }${placed(channelsOf(source, names), "channels")}`;
     case "Github":
-      return `${[
-        ...family(
-          source.pullRequests,
-          PULL_REQUEST_WORDS,
-          "Pull requests",
-          "PRs"
-        ),
-        ...family(source.issues, ISSUE_WORDS, "Issues", "issues"),
-      ].join(
-        ", "
-      )}${placed(repositoriesOf(source.repositories, names), "repos")}`;
+      return githubLabel(source, names);
     case "Schedule":
       return `${daysLabel(source.days)} at ${wallClock(source.at)}`;
     default:

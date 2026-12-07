@@ -1,5 +1,5 @@
 import { Listener } from "@avazal/db-client/listener";
-import { Duration, Effect, Layer } from "effect";
+import { Cause, Duration, Effect, Layer, Option } from "effect";
 import { holdLease, later, now } from "../../../db/lease-clock";
 import { LedgerDatabase } from "../../../db/ledger-database";
 import { IntakeLimits } from "../../../intake/intake-limits";
@@ -13,6 +13,7 @@ import { LinkJobs } from "../link-jobs";
 import {
   claimJobs,
   finishJob,
+  noteFailure,
   stillLeased,
   supersedeOlderJobs,
 } from "./job-repository";
@@ -66,7 +67,20 @@ export const LinkJobsLive = Layer.effect(
           storeCall(() => stillLeased(db, job, held.token)).pipe(
             Effect.flatMap((owned) => (owned ? dispatch(job) : Effect.void)),
             Effect.catchAllCause((cause) =>
-              Effect.logWarning("link job failed", cause)
+              Effect.zipRight(
+                Effect.logWarning("link job failed", cause),
+                storeCall(() =>
+                  noteFailure(
+                    db,
+                    job,
+                    held.token,
+                    Option.match(Cause.failureOption(cause), {
+                      onNone: () => "defect",
+                      onSome: (error) => error._tag,
+                    })
+                  )
+                ).pipe(Effect.ignore)
+              )
             ),
             Effect.annotateLogs({ root: job.root }),
             Effect.withSpan("LinkJobs.handle", {

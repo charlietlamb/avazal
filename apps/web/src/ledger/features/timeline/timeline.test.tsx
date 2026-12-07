@@ -35,6 +35,23 @@ const linear = (name: string, day: number, title = `Event ${name}`) =>
 
 const events = [linear("first", 1), linear("second", 2), linear("third", 3)];
 
+const EARLIER = /^Show (\d+) earlier events$/;
+
+const numbered = (count: number, title = (n: number) => `Step ${n}`) =>
+  Array.from({ length: count }, (_, n) =>
+    buildEvent(
+      {
+        id: `evt_n${n}` as EventId,
+        at: new Date(Date.UTC(2026, 11, 1, 10, n)).toISOString(),
+        sourceId: "src_linear",
+        subject: "linear:ENG-1",
+        title: title(n),
+        type: "linear.issue.updated",
+      },
+      n
+    )
+  );
+
 const render = async (
   chain: Pick<Chain, "id" | "items" | "leading" | "omitted" | "state">,
   client = new QueryClient()
@@ -141,7 +158,7 @@ test("back-to-back identical events fold into one counted row that expands", asy
     items: [...events, ...repeats],
   });
   expect(rowsOf(container)).toHaveLength(4);
-  expect(rowsOf(container)[3]).toContain("3×");
+  expect(rowsOf(container)[3]).toContain("3 events");
   await act(() => click(container, "ol > li:last-child button"));
   expect(rowsOf(container)).toHaveLength(6);
 });
@@ -156,14 +173,46 @@ test("the control reveals the hidden events in place and hides them again", asyn
       await new Promise((resolve) => setTimeout(resolve, 50));
     });
   const collapsed = rowsOf(container);
-  expect(collapsed[1]).toBe(`Show ${chain.omitted} earlier events`);
+  const count = EARLIER.exec(collapsed[1] ?? "")?.[1];
+  expect(count).toBeDefined();
   await toggle();
   const expanded = rowsOf(container);
-  expect(expanded[1]).toBe(`Hide ${chain.omitted} earlier events`);
+  expect(expanded[1]).toBe(`Hide ${count} earlier events`);
   expect(expanded.length).toBeGreaterThan(collapsed.length);
   expect(
     expanded.some((row) => row.includes("Charge seat licenses once, step 1"))
   ).toBe(true);
   await toggle();
   expect(rowsOf(container)).toEqual(collapsed);
+});
+
+test("a long chain shows its first event and the five latest, and expands without a fetch", async () => {
+  const container = await render({ ...chainOf(0), items: numbered(20) });
+  const rows = rowsOf(container);
+  expect(rows).toHaveLength(7);
+  expect(rows[0]).toContain("Step 0");
+  expect(rows[1]).toBe("Show 14 earlier events");
+  expect(rows.slice(2).map((row) => row.includes("Step 1"))).not.toContain(
+    false
+  );
+  expect(rows[6]).toContain("Step 19");
+  await act(() => click(container, "button[aria-busy]"));
+  expect(rowsOf(container)).toHaveLength(21);
+  expect(rowsOf(container)[1]).toBe("Hide 14 earlier events");
+});
+
+test("nothing hides when hiding would save fewer than three rows", async () => {
+  expect(
+    rowsOf(await render({ ...chainOf(0), items: numbered(8) }))
+  ).toHaveLength(8);
+  expect(rowsOf(await render({ ...chainOf(0), items: numbered(10) }))[1]).toBe(
+    "Show 4 earlier events"
+  );
+});
+
+test("repeated runs fold before the latest rows are counted", async () => {
+  const items = numbered(16, (n) => (n > 0 && n <= 10 ? "Same" : `Step ${n}`));
+  const rows = rowsOf(await render({ ...chainOf(0), items }));
+  expect(rows).toHaveLength(7);
+  expect(rows[1]).toContain("10 events");
 });

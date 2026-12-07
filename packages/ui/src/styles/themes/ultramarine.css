@@ -134,6 +134,7 @@
   --sidebar-border: var(--border-line);
   --sidebar-ring: color-mix(in oklch, var(--foreground) 45%, transparent);
   --success: var(--category-customers);
+  --merged: var(--label-violet);
   --action-primary: #007a5a;
   --action-danger: #d6003c;
   --warning: var(--category-needs-reply);

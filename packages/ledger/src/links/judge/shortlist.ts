@@ -147,15 +147,3 @@ export const shortlist = (
     ].map(({ qualifies: _, ...item }) => item),
   };
 };
-
-export const askedOf = (
-  ranked: readonly Ranked[],
-  standing: ReadonlySet<string>,
-  candidates: readonly WorkDoc[]
-) => {
-  const present = new Set(candidates.map(({ subject }) => subject));
-  return new Set([
-    ...ranked.map(({ doc }) => doc.subject),
-    ...[...standing].filter((subject) => !present.has(subject)),
-  ]);
-};

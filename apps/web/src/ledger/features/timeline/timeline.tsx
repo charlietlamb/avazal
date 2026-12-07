@@ -4,7 +4,7 @@ import { TimelineOmitted } from "@/ledger/features/timeline/timeline-omitted";
 import type { TimelineModel } from "@/ledger/features/timeline/use-timeline";
 
 export function Timeline({
-  timeline: { chain, earlier, entries, expand, gap, shown },
+  timeline: { chain, earlier, entries, events, expand, gap, hidden },
 }: {
   readonly timeline: TimelineModel;
 }) {
@@ -15,7 +15,7 @@ export function Timeline({
         const line = (
           <TimelineEntryLine
             entry={entry}
-            events={shown}
+            events={events}
             first={index === 0}
             key={entryKey(entry)}
             last={index === end}
@@ -23,14 +23,13 @@ export function Timeline({
             terminal={index === end ? chain.state : undefined}
           />
         );
-        return index === gap && chain.omitted > 0
+        return index === gap && hidden > 0
           ? [
               line,
               <TimelineOmitted
-                count={chain.omitted}
+                count={hidden}
                 key="omitted"
                 loading={earlier.loading}
-                onIntent={earlier.prefetch}
                 onToggle={earlier.toggle}
                 open={earlier.open}
               />,

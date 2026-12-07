@@ -71,6 +71,7 @@
     "@avazal/crypto": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@avazal/search": "workspace:*",
+    "@avazal/triggers": "workspace:*",
     "@effect/platform": "catalog:",
     "effect": "catalog:",
     "mdast-util-from-markdown": "2.0.2",

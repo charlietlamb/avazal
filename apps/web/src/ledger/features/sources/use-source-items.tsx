@@ -13,10 +13,14 @@ import { filterSources } from "@/ledger/features/sources/filter-sources";
 import { SourceConnectionActions } from "@/ledger/features/sources/source-connection-actions";
 import type { SourceItem } from "@/ledger/features/sources/source-item";
 import { SOURCE_KIND_LABEL } from "@/ledger/features/sources/source-kind-label";
+import { senderLabel, senderOf } from "@/ledger/features/sources/source-sender";
 import { useSourcesSearch } from "@/ledger/features/sources/use-sources-search";
 import { sourcesOptions } from "@/ledger/queries/source-queries";
 
 const detailOf = (source: Source) => {
+  if (source.kind === "webhook") {
+    return senderLabel(source);
+  }
   if (source.kind === "gmail") {
     return source.gmail.email;
   }
@@ -45,6 +49,7 @@ const sourceItem = (source: Source): SourceItem => ({
   link: linkable(source)
     ? { to: "/sources/$sourceId", params: { sourceId: source.id } }
     : undefined,
+  logo: senderOf(source)?.logo,
   name: source.name,
   status: CONNECTION_STATE[source.status].status,
   statusLabel: CONNECTION_STATE[source.status].label,

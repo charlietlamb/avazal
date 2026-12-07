@@ -2,6 +2,7 @@ import { Effect, Layer } from "effect";
 import {
   SourceConnectors,
   type SourceConnectorsShape,
+  type Viewer,
 } from "../../src/api/sources/source-connectors";
 import { IntakeStore } from "../../src/intake/store/intake-store";
 import {
@@ -26,7 +27,7 @@ export const SourceConnectorsTest = Layer.effect(
     const scopes = new Map<string, GithubScope>();
     const detailsOf =
       <D>(stored: string, detail: (id: string) => D) =>
-      (orgId: string) =>
+      ({ orgId }: Viewer) =>
         Effect.map(
           store.sources(orgId),
           (sources) =>
@@ -46,7 +47,7 @@ export const SourceConnectorsTest = Layer.effect(
         );
     const targets = (adminOnly: boolean, names: readonly string[]) => ({
       adminOnly,
-      list: (_orgId: string, sourceId: string) =>
+      list: (_caller: unknown, sourceId: string) =>
         Effect.succeed({
           items: names.map((name) => ({
             id: name,
@@ -64,7 +65,7 @@ export const SourceConnectorsTest = Layer.effect(
     });
     const connect = (kind: string) => () =>
       Effect.succeed(`https://${kind}.test/start`);
-    const disconnect = (_orgId: string, sourceId: string) =>
+    const disconnect = (_caller: unknown, sourceId: string) =>
       Effect.sync(() => revoked.add(sourceId).has(sourceId));
     const connectors: SourceConnectorsShape = {
       github: {
@@ -96,7 +97,12 @@ export const SourceConnectorsTest = Layer.effect(
       slack: {
         available: false,
         connect: connect("slack"),
-        details: detailsOf("slack", () => ({ teamId: "T1" })),
+        details: detailsOf("slack", () => ({
+          teamId: "T1",
+          connected: true,
+          people: 1,
+          organization: false,
+        })),
         targets: targets(false, TARGET_NAMES.slack),
       },
       gmail: {

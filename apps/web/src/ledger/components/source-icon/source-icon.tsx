@@ -38,20 +38,22 @@ const webhookStroke = (size: number) => (size > 14 ? 1.3 : 1.4);
 
 export function SourceIcon({
   kind,
+  logo,
   size = 16,
   className,
 }: {
   readonly kind: SourceKind;
+  readonly logo?: string;
   readonly size?: number;
   readonly className?: string;
 }) {
-  if (kind === "capy") {
+  if (kind === "capy" || logo) {
     return (
       <img
         alt=""
         className={cn("shrink-0 object-cover", className)}
         height={size}
-        src={CAPY_LOGO}
+        src={kind === "capy" ? CAPY_LOGO : logo}
         width={size}
       />
     );

@@ -3,11 +3,14 @@ import { Schema } from "effect";
 import type { LedgerDb } from "../../../store/ledger-db";
 import { select, storeCall } from "../../../store/store-call";
 import { lockTarget } from "./channel-repository";
+import { settle } from "./connection-repository";
 
 export interface ChosenChannel {
   readonly backfillDays: number;
   readonly chosenBy: string;
+  readonly member: string;
   readonly name: string;
+  readonly restricted: boolean;
   readonly teamId: string;
   readonly topic: string;
 }
@@ -36,10 +39,16 @@ export const chooseTarget = (
         return;
       }
       await tx.execute(sql`
-        insert into ledger.slack_channels (org_id, source_id, channel_id, team_id, name, topic)
-        values (${orgId}, ${sourceId}, ${channelId}, ${chosen.teamId}, ${chosen.name}, ${chosen.topic})
+        insert into ledger.slack_channels (org_id, source_id, channel_id, team_id, name, topic, restricted)
+        values (${orgId}, ${sourceId}, ${channelId}, ${chosen.teamId}, ${chosen.name}, ${chosen.topic}, ${chosen.restricted})
         on conflict (org_id, source_id, channel_id) do update set
-          team_id = excluded.team_id, name = excluded.name, topic = excluded.topic, pause_reason = null, checked_at = null`);
+          team_id = excluded.team_id, name = excluded.name, topic = excluded.topic, pause_reason = null,
+          restricted = ledger.slack_channels.restricted or excluded.restricted`);
+      await tx.execute(sql`
+        insert into ledger.slack_memberships (org_id, source_id, channel_id, slack_user_id)
+        values (${orgId}, ${sourceId}, ${channelId}, ${chosen.member})
+        on conflict do nothing`);
+      await settle(tx, orgId, sourceId);
       return Number((rows[0] as { generation: number }).generation);
     })
   );
@@ -74,6 +83,7 @@ const TargetRow = Schema.Struct({
   backfill_days: Schema.Number,
   generation: Schema.Number,
   name: Schema.NullOr(Schema.String),
+  restricted: Schema.Boolean,
   pause_reason: Schema.NullOr(Schema.String),
   backfill_state: Schema.NullOr(Schema.String),
   backfill_pages: Schema.NullOr(Schema.Number),
@@ -84,32 +94,11 @@ export const listTargets = (db: LedgerDb, orgId: string, sourceId: string) =>
   select(
     db,
     TargetRow,
-    sql`select t.target, t.state, t.backfill_days, t.generation, c.name, c.pause_reason,
+    sql`select t.target, t.state, t.backfill_days, t.generation, c.name, coalesce(c.restricted, true) as restricted, c.pause_reason,
         b.state as backfill_state, b.pages as backfill_pages
       from ledger.source_targets t
       left join ledger.slack_channels c on c.org_id = t.org_id and c.source_id = t.source_id and c.channel_id = t.target
       left join ledger.slack_backfills b on b.org_id = t.org_id and b.batch_id = t.backfill_batch_id
       where t.org_id = ${orgId} and t.source_id = ${sourceId}
       order by t.target`
-  );
-
-const DueCheck = Schema.Struct({
-  org_id: Schema.String,
-  source_id: Schema.String,
-  channel_id: Schema.String,
-});
-export type DueCheck = typeof DueCheck.Type;
-
-export const dueChecks = (db: LedgerDb, cutoff: Date, limit: number) =>
-  select(
-    db,
-    DueCheck,
-    sql`select c.org_id, c.source_id, c.channel_id
-      from ledger.slack_channels c
-      join ledger.source_targets t
-        on t.org_id = c.org_id and t.source_id = c.source_id and t.target = c.channel_id
-      join ledger.sources s on s.org_id = c.org_id and s.id = c.source_id
-      where t.state <> 'stopped' and s.enabled
-        and (c.checked_at is null or c.checked_at < ${cutoff})
-      order by c.checked_at nulls first limit ${limit}`
   );

@@ -1,7 +1,7 @@
 import {
   ISSUE_WORDS,
   PULL_REQUEST_WORDS,
-} from "@avazal/schema/ambient/triggers/event-words";
+} from "@avazal/triggers/schema/event-words";
 import type { GithubEvent } from "@avazal/triggers/schema/github-event";
 import { truncate } from "../facts/excerpt";
 import { neutralizeChat } from "../prompts/neutralize";

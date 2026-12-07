@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import type { LedgerEvent } from "../../schema/ledger-event";
 import { fits, ITEM_BUDGET, TRIMMED_TEXT, tokensOf } from "../budget";
+import { tailStart } from "./check-groups";
 
 type Hinted<A> = A & { readonly hint?: string };
 
@@ -73,5 +74,8 @@ export const edgesWithin = (lead: number) =>
     const head = leadOf(count, lead);
     return count === 0 || count >= items.length
       ? items.slice(0, count)
-      : [...items.slice(0, head), ...items.slice(items.length - count + head)];
+      : [
+          ...items.slice(0, head),
+          ...items.slice(tailStart(items, head, items.length - count + head)),
+        ];
   }, "first and latest");

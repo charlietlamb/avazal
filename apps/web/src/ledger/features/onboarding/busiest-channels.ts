@@ -8,7 +8,9 @@ export const busiestChannels = (channels: readonly Target[]) => {
     recording.length > 0
       ? recording
       : channels
-          .filter((channel) => !channel.shared && channel.members !== undefined)
+          .filter(
+            (channel) => !channel.restricted && channel.members !== undefined
+          )
           .toSorted((a, b) => (b.members ?? 0) - (a.members ?? 0))
           .slice(0, BUSIEST);
   return picked.map(({ id }) => id);

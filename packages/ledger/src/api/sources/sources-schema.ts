@@ -6,6 +6,7 @@ import { SourceId } from "../../schema/ids";
 import { Cursor, PageLimit } from "../../schema/page";
 import { Text } from "../../schema/text";
 import { Mapping } from "../../sources/generic/mapping";
+import { WebhookSender } from "../../sources/generic/sender/webhook-sender";
 import { CreatableKind, PublicKind, SourceStatus } from "./wire-kinds";
 
 const SecretText = Text(200).pipe(
@@ -46,9 +47,17 @@ export const ConnectableKind = Schema.Literal(
 );
 export type ConnectableKind = typeof ConnectableKind.Type;
 
+const Organization = { organization: Schema.optional(Schema.Boolean) };
+
 export const ConnectSource = Schema.Struct({
   kind: ConnectableKind,
   id: Schema.optional(SourceId),
+  ...Organization,
+});
+
+export const DisconnectSource = Schema.Struct({
+  id: SourceId,
+  ...Organization,
 });
 
 export const Connecting = Schema.Struct({ url: Text(2048) });
@@ -69,6 +78,7 @@ const WebhookConfig = Schema.Struct({
   fields: Schema.Array(
     Schema.Struct({ label: Schema.String, path: Schema.String })
   ),
+  sender: Schema.optional(WebhookSender),
 });
 
 const GithubApp = Schema.Struct({
@@ -88,6 +98,9 @@ const GithubWebhook = Schema.Struct({
 export const GithubDetail = Schema.Union(GithubApp, GithubWebhook);
 export const SlackDetail = Schema.Struct({
   teamId: Schema.optional(Schema.String),
+  connected: Schema.Boolean,
+  people: Schema.Number,
+  organization: Schema.Boolean,
 });
 export const LinearDetail = Schema.Struct({
   organizationId: Schema.String,
@@ -166,6 +179,7 @@ export const SourceCatalog = Schema.Struct({
 export const TargetsQuery = Schema.Struct({
   sourceId: SourceId,
   cursor: Schema.optional(Cursor),
+  ...Organization,
 });
 
 export const TargetView = Schema.Struct({
@@ -173,7 +187,7 @@ export const TargetView = Schema.Struct({
   name: Schema.String,
   recorded: Schema.Boolean,
   paused: Schema.optional(Schema.Boolean),
-  shared: Schema.optional(Schema.Boolean),
+  restricted: Schema.optional(Schema.Boolean),
   key: Schema.optional(Schema.String),
   members: Schema.optional(Schema.NonNegativeInt),
   issues: Schema.optional(Schema.NonNegativeInt),
@@ -190,6 +204,7 @@ export type TargetPage = typeof TargetPage.Type;
 export const SetTargets = Schema.Struct({
   sourceId: SourceId,
   ids: Schema.Array(Text(100)).pipe(Schema.maxItems(1000)),
+  ...Organization,
 });
 
 export const DeliveriesQuery = Schema.Struct({
