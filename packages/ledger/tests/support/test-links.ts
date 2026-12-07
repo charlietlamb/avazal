@@ -4,7 +4,7 @@ import { LinkStoreLive } from "../../src/links/store/link-store-live";
 import { IdentityAssertion } from "../../src/schema/identity";
 import { OrganizationId, PersonId } from "../../src/schema/ids";
 import { EvidenceQuote, LinkAssertion, LinkRef } from "../../src/schema/link";
-import { PeopleQuery, PeopleResult } from "../../src/schema/people-find";
+import { JoinQuery, PeopleResult } from "../../src/schema/people-find";
 import { EventStoreLive } from "../../src/store/event-store-live";
 import { Viewer } from "../../src/store/viewer";
 import { withStore } from "./test-store";
@@ -72,9 +72,9 @@ export const evidenceOf = (
 
 export const people = (
   org: string,
-  query: Schema.Schema.Encoded<typeof PeopleQuery>,
+  query: Schema.Schema.Encoded<typeof JoinQuery>,
   person?: string
 ) =>
-  Effect.flatMap(decode(PeopleQuery, query), (decoded) =>
+  Effect.flatMap(decode(JoinQuery, query), (decoded) =>
     Effect.flatMap(LinkStore, (store) => store.people(decoded))
   ).pipe(encoded(PeopleResult), asPerson(org, person), Effect.orDie);

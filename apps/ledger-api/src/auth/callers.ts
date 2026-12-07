@@ -82,10 +82,7 @@ export const CallersLive = Layer.effect(
             )
       );
 
-    const isForged = (headers: Headers, navigation: boolean) => {
-      if (navigation && headers.get("sec-fetch-mode") === "navigate") {
-        return false;
-      }
+    const isForged = (headers: Headers) => {
       const origin = headers.get("origin");
       return (
         (origin !== null && !trustedOrigins.includes(origin)) ||
@@ -93,15 +90,34 @@ export const CallersLive = Layer.effect(
       );
     };
 
+    const traceReturn = (headers: Headers, session: boolean, org: boolean) =>
+      Effect.logInfo("ledger provider return caller").pipe(
+        Effect.annotateLogs({
+          cookieSent: headers.has("cookie"),
+          sessionCookie: (headers.get("cookie") ?? "").includes(
+            "avazal.session_token"
+          ),
+          origin: headers.has("origin"),
+          site: headers.get("sec-fetch-site") ?? "none",
+          mode: headers.get("sec-fetch-mode") ?? "none",
+          dest: headers.get("sec-fetch-dest") ?? "none",
+          session,
+          org,
+        })
+      );
+
     const fromSession = (headers: Headers, navigation: boolean) =>
       Effect.gen(function* () {
-        if (isForged(headers, navigation)) {
+        if (!navigation && isForged(headers)) {
           return Option.none<Claim>();
         }
         const found = yield* Effect.promise(() =>
           auth.api.getSession({ headers })
         );
         if (found === null) {
+          if (navigation) {
+            yield* traceReturn(headers, false, false);
+          }
           return Option.none<Claim>();
         }
         const [row] = yield* storeCall(() =>
@@ -111,6 +127,9 @@ export const CallersLive = Layer.effect(
             .where(eq(session.id, found.session.id))
             .limit(1)
         );
+        if (navigation) {
+          yield* traceReturn(headers, true, Boolean(row?.orgId));
+        }
         return Option.map(
           Option.fromNullable(row?.orgId),
           (orgId): Claim => ({

@@ -7,12 +7,13 @@ import {
   HttpServer,
   HttpServerRequest,
 } from "@effect/platform";
-import { Effect, Layer, Schema } from "effect";
+import { ConfigProvider, Effect, Layer, Schema } from "effect";
 import { CallerShape, type Credential } from "../../src/api/caller";
 import { EntitiesApi } from "../../src/api/groups/entities-api";
 import { EntitiesLive } from "../../src/api/handlers/entities-handlers";
 import { LedgerAuthentication } from "../../src/api/ledger-authentication";
 import type { LedgerDatabase } from "../../src/db/ledger-database";
+import { InboxStoreLive } from "../../src/inbox/store/inbox-store-live";
 import { KeyRequired } from "../../src/schema/api-errors";
 import { type EntityQuery, EntityView } from "../../src/schema/entities-get";
 import { live, type note } from "./notes";
@@ -38,7 +39,15 @@ export const entitiesApi = Effect.gen(function* () {
         Layer.mergeAll(
           HttpApiBuilder.api(EntitiesOnly).pipe(
             Layer.provide(EntitiesLive),
+            Layer.provide(InboxStoreLive),
             Layer.provide(Layer.succeedContext(services)),
+            Layer.provide(
+              Layer.setConfigProvider(
+                ConfigProvider.fromMap(
+                  new Map([["LEDGER_CURSOR_KEY", "test-cursor-key"]])
+                )
+              )
+            ),
             Layer.provide(authentication)
           ),
           HttpServer.layerContext
@@ -53,9 +62,11 @@ export const entitiesApi = Effect.gen(function* () {
     {
       format,
       credential = "key",
+      person = "per_key_test",
     }: {
       format?: (typeof EntityQuery.Encoded)["format"];
       credential?: Credential;
+      person?: string;
     } = {}
   ) =>
     Effect.promise(async () => {
@@ -69,7 +80,7 @@ export const entitiesApi = Effect.gen(function* () {
               orgId,
               credential,
               principal: "key_test",
-              person: "per_key_test",
+              person,
               role: "member",
               scopes: ["ledger:read"],
             }),

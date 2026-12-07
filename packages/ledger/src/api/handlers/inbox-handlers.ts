@@ -2,35 +2,29 @@ import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
 import { InboxStore } from "../../inbox/inbox-store";
 import { LedgerApi } from "../ledger-api";
+import { askDetail } from "../services/ask-detail";
 import { asViewer } from "../services/viewer-of";
-import { firstWithin, pageWithin, trimmed } from "../services/within-budget";
+import { pageWithin } from "../services/within-budget";
 
 const DONE = {};
-
-const OLDER_EVENTS = "open the thread in its source for the rest.";
 
 export const InboxLive = HttpApiBuilder.group(LedgerApi, "inbox", (handlers) =>
   Effect.map(InboxStore, (store) =>
     handlers
       .handle("list", ({ payload }) =>
         asViewer(
-          pageWithin(payload.limit, (limit) =>
-            store.list({ ...payload, limit })
+          Effect.zipWith(
+            pageWithin(payload.limit, (limit) =>
+              store.list({ ...payload, limit })
+            ),
+            store.counts,
+            (page, counts) => ({ ...page, counts }),
+            { concurrent: true }
           )
         )
       )
       .handle("counts", () => asViewer(store.counts))
-      .handle("get", ({ payload }) =>
-        asViewer(
-          Effect.map(store.get(payload.ask), (detail) =>
-            firstWithin(
-              detail.thread.map(trimmed),
-              (thread) => ({ ...detail, thread }),
-              OLDER_EVENTS
-            )
-          )
-        )
-      )
+      .handle("get", ({ payload }) => askDetail(store, payload.ask))
       .handle("mark", ({ payload }) =>
         asViewer(Effect.as(store.mark(payload), DONE))
       )

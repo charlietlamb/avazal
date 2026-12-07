@@ -18,15 +18,10 @@ import { addSource, appendEvents, call, mcp } from "./support/ledger-calls";
 
 const MCP_TOOLS = [
   "entities_get",
-  "events_get",
   "events_search",
-  "inbox_counts",
-  "inbox_get",
   "inbox_list",
-  "links_list",
   "people_find",
   "timeline_get",
-  "work_get",
   "work_list",
 ];
 

@@ -39,14 +39,17 @@ const doneItem = ({ shownAs, exit, ...item }: MockAsk["item"]) => ({
 const listed = (store: MockStore, ask: MockAsk) =>
   stageOf(store, ask) === "done" ? doneItem(ask.item) : ask.item;
 
+const countsOf = (store: MockStore) => ({
+  needsYou: inStage(store, "needsYou").length,
+  waiting: inStage(store, "waiting").length,
+});
+
 export const inboxHandlers: InboxHandlers = {
-  "inbox.counts": (store) => ({
-    needsYou: inStage(store, "needsYou").length,
-    waiting: inStage(store, "waiting").length,
-  }),
+  "inbox.counts": countsOf,
   "inbox.list": (store, { group }) => ({
     items: inStage(store, group).map((ask) => listed(store, ask)),
     nextCursor: null,
+    counts: countsOf(store),
   }),
   "inbox.get": (store, { ask }) => {
     const found = askOf(store, ask);
