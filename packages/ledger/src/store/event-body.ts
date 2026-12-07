@@ -1,6 +1,6 @@
 import type { KeyScope } from "@avazal/crypto/scopes/scope";
-import { Cipher } from "@avazal/crypto/sealing/cipher";
-import { Effect, Option, Schema } from "effect";
+import { Cipher, type Opened } from "@avazal/crypto/sealing/cipher";
+import { Effect, Either, Option, Schema } from "effect";
 import { EventData } from "../schema/envelope";
 import { Text } from "../schema/text";
 import { WebUrl } from "../schema/web-url";
@@ -38,14 +38,34 @@ export const sealBody = (
     )
   ).pipe(Effect.orDie);
 
-export const openBody = (orgId: string, eventId: string, sealed: Uint8Array) =>
+export interface SealedBody {
+  readonly body: Uint8Array;
+  readonly id: string;
+  readonly org_id: string;
+}
+
+const decodeBody = Schema.decodeEither(BodyJson);
+
+const bodyOf = (opened: Opened) =>
+  Either.match(opened, {
+    onLeft: (error) =>
+      error._tag === "KeyDestroyed" ? Effect.succeedNone : Effect.die(error),
+    onRight: (bytes) =>
+      Either.match(decodeBody(decoder.decode(bytes)), {
+        onLeft: Effect.die,
+        onRight: (body) => Effect.succeed(Option.some(withWebUrl(body))),
+      }),
+  });
+
+export const openBodies = (rows: readonly SealedBody[]) =>
   Effect.flatMap(Cipher, (cipher) =>
-    cipher.open(aadOf(orgId, eventId), sealed)
-  ).pipe(
-    Effect.map((bytes) => decoder.decode(bytes)),
-    Effect.flatMap(Schema.decode(BodyJson)),
-    Effect.map(withWebUrl),
-    Effect.map(Option.some),
-    Effect.catchTag("KeyDestroyed", () => Effect.succeedNone),
-    Effect.orDie
+    cipher.openAll(
+      rows.map((row) => ({ aad: aadOf(row.org_id, row.id), sealed: row.body }))
+    )
+  ).pipe(Effect.orDie, Effect.flatMap(Effect.forEach(bodyOf)));
+
+export const openBody = (orgId: string, eventId: string, sealed: Uint8Array) =>
+  Effect.map(
+    openBodies([{ org_id: orgId, id: eventId, body: sealed }]),
+    (bodies) => bodies[0] ?? Option.none<EventBody>()
   );

@@ -71,13 +71,19 @@ export const InboxStoreLive = Layer.effect(
               query.cursor === undefined
                 ? yield* scopeOf(viewer)
                 : yield* cursors.open(query.cursor, viewer, filter);
-            const { items } = yield* inWindow(viewer, {
+            const shown = yield* inWindow(viewer, {
               ...audienceOf(viewer),
               asOfSeq,
             });
-            const page = groupPage(items, query.group, query.limit, position);
+            const page = groupPage(
+              shown.items,
+              query.group,
+              query.limit,
+              position
+            );
             return {
               items: page.items,
+              counts: countsOf(shown),
               nextCursor: page.next
                 ? cursors.sign(viewer, filter, { asOfSeq, position: page.next })
                 : null,
@@ -87,10 +93,7 @@ export const InboxStoreLive = Layer.effect(
 
       counts: asViewer("counts", (viewer) =>
         Effect.flatMap(scopeOf(viewer), (scope) =>
-          Effect.map(inWindow(viewer, scope), ({ items, hidden }) => ({
-            ...countsOf(items),
-            hidden,
-          }))
+          Effect.map(inWindow(viewer, scope), countsOf)
         )
       ),
 

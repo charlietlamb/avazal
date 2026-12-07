@@ -71,28 +71,51 @@ const notErased = sql`not exists (
   )}
 )`;
 
-export const visible = ({ orgId, viewer }: Audience, asOfSeq: number): SQL =>
-  sql`e.org_id = ${orgId} and e.seq <= ${asOfSeq} and ${sourceVisible(viewer)} and ${currentAt(asOfSeq)} and ${notErased}`;
+export const holds = (condition: SQL): SQL =>
+  sql`(select 1 where ${condition}) is not null`;
 
-const visibleEvent = (audience: Audience, asOfSeq: number, ref: SQL) =>
-  sql`exists (select 1 from ledger.events e where e.org_id = ${audience.orgId} and e.id = ${ref} and ${visible(audience, asOfSeq)})`;
+const visibility = (wrap: (condition: SQL) => SQL) => {
+  const visible = ({ orgId, viewer }: Audience, asOfSeq: number): SQL =>
+    sql`e.org_id = ${orgId} and e.seq <= ${asOfSeq} and ${wrap(sourceVisible(viewer))} and ${wrap(currentAt(asOfSeq))} and ${wrap(notErased)}`;
 
-export const visibleSubject = (audience: Audience, asOfSeq: number, ref: SQL) =>
-  sql`exists (select 1 from ledger.events e where e.org_id = ${audience.orgId} and e.subject = ${ref} and ${visible(audience, asOfSeq)})`;
+  const visibleEvent = (audience: Audience, asOfSeq: number, ref: SQL) =>
+    wrap(
+      sql`exists (select 1 from ledger.events e where e.org_id = ${audience.orgId} and e.id = ${ref} and ${visible(audience, asOfSeq)})`
+    );
 
-export const visibleAnchor = (
-  audience: Audience,
-  asOfSeq: number,
-  anchor: SQL
-): SQL =>
-  sql`case when ${visibleSubject(audience, asOfSeq, anchor)} then ${anchor} end`;
+  const visibleSubject = (audience: Audience, asOfSeq: number, ref: SQL) =>
+    wrap(
+      sql`exists (select 1 from ledger.events e where e.org_id = ${audience.orgId} and e.subject = ${ref} and ${visible(audience, asOfSeq)})`
+    );
 
-export const visibleRef = (audience: Audience, asOfSeq: number, ref: SQL) =>
-  sql`(case when ${ref} like 'evt\\_%' then ${visibleEvent(audience, asOfSeq, ref)} when ${ref} like 'gmail:%' then ${visibleSubject(audience, asOfSeq, ref)} else true end)`;
+  const visibleAnchor = (
+    audience: Audience,
+    asOfSeq: number,
+    anchor: SQL
+  ): SQL =>
+    sql`case when ${visibleSubject(audience, asOfSeq, anchor)} then ${anchor} end`;
 
-export const visibleEntityEndpoint = (
-  audience: Audience,
-  asOfSeq: number,
-  ref: SQL
-) =>
-  sql`(case when ${ref} like 'evt\\_%' then ${visibleEvent(audience, asOfSeq, ref)} else ${visibleSubject(audience, asOfSeq, ref)} end)`;
+  const visibleRef = (audience: Audience, asOfSeq: number, ref: SQL) =>
+    sql`(case when ${ref} like 'evt\\_%' then ${visibleEvent(audience, asOfSeq, ref)} when ${ref} like 'gmail:%' then ${visibleSubject(audience, asOfSeq, ref)} else true end)`;
+
+  const visibleEntityEndpoint = (
+    audience: Audience,
+    asOfSeq: number,
+    ref: SQL
+  ) =>
+    sql`(case when ${ref} like 'evt\\_%' then ${visibleEvent(audience, asOfSeq, ref)} else ${visibleSubject(audience, asOfSeq, ref)} end)`;
+
+  return {
+    visible,
+    visibleSubject,
+    visibleAnchor,
+    visibleRef,
+    visibleEntityEndpoint,
+  };
+};
+
+export const { visible, visibleSubject, visibleRef } = visibility(
+  (condition) => condition
+);
+
+export const probe = visibility(holds);

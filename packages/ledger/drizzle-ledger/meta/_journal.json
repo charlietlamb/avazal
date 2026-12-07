@@ -267,6 +267,13 @@
       "when": 1796681125676,
       "tag": "0037_inbox_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1796682676120,
+      "tag": "0038_perf_indexes",
+      "breakpoints": true
     }
   ]
 }

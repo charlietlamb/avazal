@@ -13,7 +13,7 @@ import type { LedgerDb } from "./ledger-db";
 import { personActors } from "./person-actors";
 import { select } from "./store-call";
 import { inWindow } from "./time-window";
-import { type Audience, visible, visibleAnchor } from "./visible";
+import { type Audience, probe, visible } from "./visible";
 
 export interface TimelineScope extends Audience {
   readonly actor?: string;
@@ -69,7 +69,7 @@ export const timelineGroups = (
       order by e.group_id, e.occurred_at desc, e.id desc
     )
     select ${eventColumns(scope, asOfSeq)}, g.group_id, g.work_id,
-      w.state as work_state, ${visibleAnchor(scope, asOfSeq, sql`w.anchor`)} as work_anchor, w.merged_into as work_merged_into,
+      w.state as work_state, ${probe.visibleAnchor(scope, asOfSeq, sql`w.anchor`)} as work_anchor, w.merged_into as work_merged_into,
       w.opened_at as work_opened_at, w.last_at as work_last_at
     from latest g
     join ledger.events e on e.org_id = g.org_id and e.id = g.id

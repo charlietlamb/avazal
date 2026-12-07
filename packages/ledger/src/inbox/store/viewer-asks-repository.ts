@@ -7,7 +7,7 @@ import { AskKind, AskReason } from "../../schema/inbox";
 import { statedName } from "../../schema/stated-name";
 import { StoredSourceKind } from "../../sources/source-kind";
 import { EventRow, eventColumns, Nullable } from "../../store/event-columns";
-import { type OpenedEvent, openEvent } from "../../store/event-reader";
+import { type OpenedEvent, openRows } from "../../store/event-reader";
 import type { LedgerReader } from "../../store/ledger-db";
 import { personActors } from "../../store/person-actors";
 import { textArray } from "../../store/pg-array";
@@ -75,10 +75,16 @@ interface OpenedAsk extends OpenedEvent {
   readonly row: AskRow;
 }
 
-const openAsk = (row: AskRow) =>
-  Effect.map(
-    openEvent(row, "concise"),
-    Option.map((opened): OpenedAsk => ({ ...opened, row }))
+const openAsks = (rows: readonly AskRow[]) =>
+  Effect.map(openRows(rows, "concise"), (opened) =>
+    opened.flatMap((maybe, index) => {
+      const row = rows[index];
+      return row === undefined
+        ? []
+        : Option.toArray(
+            Option.map(maybe, (event): OpenedAsk => ({ ...event, row }))
+          );
+    })
   );
 
 const askedByPerson = ({ row, body }: OpenedAsk) =>
@@ -156,16 +162,12 @@ const askRows = (
         and ${narrowed(filter)}`
   ).pipe(
     Effect.flatMap((rows) =>
-      Effect.all(
-        [
-          Effect.forEach(rows, openAsk, { concurrency: "unbounded" }),
-          linkedAccounts(db, scope, personsOf(rows)),
-        ],
-        { concurrency: "unbounded" }
-      )
+      Effect.all([openAsks(rows), linkedAccounts(db, scope, personsOf(rows))], {
+        concurrency: "unbounded",
+      })
     ),
-    Effect.flatMap(([maybeOpened, accounts]) => {
-      const opened = maybeOpened.flatMap(Option.toArray).filter(askedByPerson);
+    Effect.flatMap(([allOpened, accounts]) => {
+      const opened = allOpened.filter(askedByPerson);
       const actors = [
         ...opened.flatMap(unnamed),
         ...accounts.map(({ actor }) => actor),

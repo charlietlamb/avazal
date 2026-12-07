@@ -1,17 +1,23 @@
 import { sql } from "drizzle-orm";
-import { Effect } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { statedName } from "../../schema/stated-name";
-import { EventRow, eventColumns } from "../../store/event-columns";
-import { openEvents } from "../../store/event-reader";
+import { openBodies } from "../../store/event-body";
 import type { LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { select } from "../../store/store-call";
-import { visible } from "../../store/visible";
+import { probe } from "../../store/visible";
 import type { WorkScope } from "../../store/work-repository";
 
 const RECENT = 5;
 
 export type StatedNames = ReadonlyMap<string, string>;
+
+const NameRow = Schema.Struct({
+  id: Schema.String,
+  org_id: Schema.String,
+  actor: Schema.String,
+  body: Schema.Uint8ArrayFromSelf,
+});
 
 export const statedNames = (
   db: LedgerReader,
@@ -22,25 +28,28 @@ export const statedNames = (
     ? Effect.succeed<StatedNames>(new Map())
     : select(
         db,
-        EventRow,
-        sql`select ${eventColumns(scope, scope.asOfSeq)}
+        NameRow,
+        sql`select e.id, e.org_id, e.actor, e.body
           from unnest(${textArray(actors)}) as t(actor)
           cross join lateral (
             select e.* from ledger.events e
-            where e.actor = t.actor and ${visible(scope, scope.asOfSeq)}
+            where e.org_id = ${scope.orgId} and e.actor = t.actor and ${probe.visible(scope, scope.asOfSeq)}
             order by e.occurred_at desc, e.id desc limit ${RECENT}
           ) e
           order by e.actor, e.occurred_at desc, e.id desc`
       ).pipe(
-        Effect.flatMap((rows) => openEvents(rows, "concise")),
-        Effect.map((opened) => {
-          const names = new Map<string, string>();
-          for (const { event, body } of opened) {
-            const name = statedName(body.data);
-            if (event.actor && name && !names.has(event.actor)) {
-              names.set(event.actor, name);
-            }
-          }
-          return names as StatedNames;
-        })
+        Effect.flatMap((rows) =>
+          Effect.map(openBodies(rows), (bodies) => {
+            const names = new Map<string, string>();
+            rows.forEach((row, index) => {
+              const name = statedName(
+                Option.getOrUndefined(bodies[index] ?? Option.none())?.data
+              );
+              if (name && !names.has(row.actor)) {
+                names.set(row.actor, name);
+              }
+            });
+            return names as StatedNames;
+          })
+        )
       );
