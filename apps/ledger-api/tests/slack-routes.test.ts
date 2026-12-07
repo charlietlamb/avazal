@@ -17,23 +17,10 @@ import {
 } from "@avazal/ledger/sources/slack/install/slack-oauth";
 import { SlackApp } from "@avazal/ledger/sources/slack/slack-app";
 import { EVENTS_PATH } from "@avazal/ledger/sources/slack/slack-scopes";
-import {
-  ChooseForbidden,
-  SlackActors,
-} from "@avazal/ledger/sources/slack/targets/choice";
-import { SlackTargets } from "@avazal/ledger/sources/slack/targets/slack-targets";
 import { HttpApp, HttpServerRequest } from "@effect/platform";
 import { Effect, Layer, Option, Redacted } from "effect";
 import { Callers } from "../src/auth/callers";
-import {
-  SLACK_CALLBACK_PATH,
-  SLACK_START_PATH,
-  slackRoutes,
-} from "../src/routes/slack";
-import {
-  CHANNELS_LIST_PATH,
-  CHANNELS_SAVE_PATH,
-} from "../src/routes/slack-channels";
+import { SLACK_CALLBACK_PATH, slackRoutes } from "../src/routes/slack";
 
 const CALLERS: Record<
   string,
@@ -108,33 +95,7 @@ const handlerOf = (doorLayer: ReturnType<typeof door>) => {
       redirectUri: `https://www.avazal.test${SLACK_CALLBACK_PATH}`,
       signingSecrets: [],
     }),
-    Layer.succeed(Callers, { resolve: callerOf, navigation: callerOf }),
-    Layer.succeed(SlackActors, {
-      fromSlack: () => Effect.succeed(Option.none()),
-      fromUser: (_org, user) =>
-        Effect.succeed(
-          user === "usr_1"
-            ? Option.some({
-                userId: "usr_1",
-                label: "@one",
-                role: "member" as const,
-              })
-            : Option.none()
-        ),
-    }),
-    Layer.succeed(SlackTargets, {
-      list: () =>
-        Effect.succeed({ items: [], estimates: {}, nextCursor: undefined }),
-      choose: (_org, _source, actor) =>
-        actor.role === "admin"
-          ? Effect.void
-          : Effect.fail(new ChooseForbidden({ hint: "admins only" })),
-      deselect: () => Effect.void,
-      save: (_org, _source, actor, channels) =>
-        channels.length === 0 || actor.role === "admin"
-          ? Effect.void
-          : Effect.fail(new ChooseForbidden({ hint: "admins only" })),
-    })
+    Layer.succeed(Callers, { resolve: callerOf, navigation: callerOf })
   );
   return HttpApp.toWebHandlerLayer(slackRoutes, layer).handler;
 };
@@ -179,28 +140,6 @@ test("the Slack doors answer the challenge, 202, 401 and 503", async () => {
   ).toBe(503);
 });
 
-test("the install start needs a signed-in admin session", async () => {
-  const handler = handlerOf(door(accepted));
-  const as = (token: string) => ({
-    headers: { authorization: `Bearer ${token}` },
-  });
-  expect((await call(handler, SLACK_START_PATH))[0]).toBe(401);
-  expect(await call(handler, SLACK_START_PATH, as("avl_session"))).toEqual([
-    200,
-    { url: "https://slack.test/authorize?org=org_1&admin=usr_1" },
-  ]);
-  expect(await call(handler, SLACK_START_PATH, as("avl_at_good"))).toEqual([
-    403,
-    { error: "session_admin_required" },
-  ]);
-  expect(await call(handler, SLACK_START_PATH, as("avl_at_member"))).toEqual([
-    403,
-    { error: "forbidden", hint: "Needs an org admin" },
-  ]);
-  const run = await call(handler, SLACK_START_PATH, as("avl_run"));
-  expect([run[0], run[1]._tag]).toEqual([403, "CredentialRefused"]);
-});
-
 test("the callback returns to Sources with the install result", async () => {
   const handler = handlerOf(door(accepted));
   const land = async (query: string, token = "avl_session") => {
@@ -225,28 +164,4 @@ test("the callback returns to Sources with the install result", async () => {
   expect(await land("error=access_denied&state=good")).toEqual(
     sources("cancelled")
   );
-});
-
-test("the channel routes need ledger:write and refuse a member when only admins may choose", async () => {
-  const handler = handlerOf(door(accepted));
-  const headers = { authorization: "Bearer avl_at_good" };
-  const body = (channels: readonly string[]) =>
-    JSON.stringify({ sourceId: "src_1", channels });
-  expect((await call(handler, CHANNELS_LIST_PATH, { body: "{}" }))[0]).toBe(
-    401
-  );
-  expect(
-    await call(handler, CHANNELS_LIST_PATH, {
-      headers,
-      body: JSON.stringify({ sourceId: "src_1" }),
-    })
-  ).toEqual([200, { items: [], estimates: {} }]);
-  expect(
-    (
-      await call(handler, CHANNELS_SAVE_PATH, { headers, body: body(["C1"]) })
-    )[0]
-  ).toBe(403);
-  expect(
-    await call(handler, CHANNELS_SAVE_PATH, { headers, body: body([]) })
-  ).toEqual([200, {}]);
 });

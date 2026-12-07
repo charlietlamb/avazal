@@ -1,4 +1,3 @@
-import type { SourceKind } from "@/ledger/api/contract/source";
 import {
   gmailGlyph,
   jiraGlyph,
@@ -14,6 +13,3 @@ export const SOON = [
   { name: "Gmail", glyph: gmailGlyph },
   { name: "Jira", glyph: jiraGlyph },
 ] as const;
-
-export const isProvider = (kind: SourceKind): kind is Provider =>
-  (PROVIDERS as readonly SourceKind[]).includes(kind);

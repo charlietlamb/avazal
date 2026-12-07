@@ -1,19 +1,15 @@
 import { pillClass } from "@avazal/ui/lib/pill";
 import { useQuery } from "@tanstack/react-query";
 import { GitHubManageLink } from "@/ledger/features/sources/github-manage-link";
-import { githubStatusOptions } from "@/ledger/queries/github-queries";
+import { sourceOptions } from "@/ledger/queries/source-queries";
 
-export function ManageOnGitHub({
-  installationId,
-}: {
-  readonly installationId: string;
-}) {
+export function ManageOnGitHub({ sourceId }: { readonly sourceId: string }) {
   const { data: href } = useQuery({
-    ...githubStatusOptions(),
-    select: ({ connections }) =>
-      connections.find(
-        (connection) => connection.installationId === installationId
-      )?.manageUrl,
+    ...sourceOptions(sourceId),
+    select: (source) =>
+      source.kind === "github" && source.github.via === "app"
+        ? source.github.manageUrl
+        : undefined,
   });
   return href === undefined ? null : (
     <GitHubManageLink

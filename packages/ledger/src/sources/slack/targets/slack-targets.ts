@@ -54,12 +54,9 @@ export interface ChannelList {
   readonly nextCursor: string | undefined;
 }
 
-type Failure =
-  | StoreUnavailable
-  | SlackFailure
-  | ChooseForbidden
-  | NotChoosable
-  | InstallMissing;
+type ListFailure = StoreUnavailable | SlackFailure | InstallMissing;
+
+type Failure = ListFailure | ChooseForbidden | NotChoosable;
 
 export class SlackTargets extends Context.Tag("@avazal/ledger/SlackTargets")<
   SlackTargets,
@@ -68,7 +65,7 @@ export class SlackTargets extends Context.Tag("@avazal/ledger/SlackTargets")<
       orgId: string,
       sourceId: string,
       cursor: string | undefined
-    ) => Effect.Effect<ChannelList, Failure>;
+    ) => Effect.Effect<ChannelList, ListFailure>;
     readonly choose: (
       orgId: string,
       sourceId: string,

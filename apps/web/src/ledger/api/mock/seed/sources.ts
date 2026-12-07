@@ -1,65 +1,98 @@
+import { DEFAULT_GITHUB_SCOPE } from "@avazal/ledger/schema/github-scope";
 import type { CatalogEntry, Source } from "@/ledger/api/contract/source";
 import { at } from "@/ledger/api/mock/clock";
 import { charlie } from "@/ledger/api/mock/seed/people";
 
 const WEBHOOK_ORIGIN = "https://in.avazal.com/w/autumn";
 
-type Base = Pick<
-  Source,
-  "createdAt" | "id" | "kind" | "name" | "owner" | "visibility" | "webhook"
->;
-
-const base = (
-  slug: string,
-  name: string,
-  kind: Source["kind"],
-  fields: Source["webhook"]["fields"] = []
-): Base => ({
+const common = (slug: string, name: string) => ({
   id: `src_${slug.replaceAll("-", "_")}`,
-  kind,
   name,
   owner: charlie,
-  visibility: "workspace",
+  visibility: "workspace" as const,
   createdAt: at(40, "09:00"),
-  webhook: {
-    url: `${WEBHOOK_ORIGIN}/${slug}`,
-    secretHint: "3f9a",
-    fields,
-  },
+  enabled: true,
 });
 
 export const seedSources = (): Source[] => [
   {
-    ...base("slack", "Slack", "slack"),
+    ...common("slack", "Slack"),
+    kind: "slack",
+    slack: { teamId: "T_AUTUMN" },
     status: "disconnected",
     enabled: false,
     lastEvent: { at: at(0, "09:44"), title: "Priya posted in # releases" },
   },
   {
-    ...base("github", "GitHub", "github"),
+    ...common("github", "GitHub"),
+    kind: "github",
+    github: {
+      via: "app",
+      installationId: "1",
+      account: "autumn",
+      manageUrl:
+        "https://github.com/organizations/autumn/settings/installations/1",
+      repositories: 3,
+      scope: DEFAULT_GITHUB_SCOPE,
+    },
     status: "live",
-    enabled: true,
     lastEvent: {
       at: at(0, "10:42"),
       title: "Charlie merged #1184 Ledger ingest for Linear",
     },
   },
   {
-    ...base("support-desk", "Support desk", "webhook", [
-      { label: "Person", path: "requester.email" },
-      { label: "Action", path: "event" },
-      { label: "Subject", path: "ticket.subject" },
-      { label: "Linked to", path: "ticket.linear_id" },
-      { label: "Time", path: "created_at" },
-    ]),
+    ...common("support-desk", "Support desk"),
+    kind: "webhook",
+    webhook: {
+      url: `${WEBHOOK_ORIGIN}/support-desk`,
+      secretHint: "3f9a",
+      fields: [
+        { label: "Person", path: "requester.email" },
+        { label: "Action", path: "event" },
+        { label: "Subject", path: "ticket.subject" },
+        { label: "Linked to", path: "ticket.linear_id" },
+        { label: "Time", path: "created_at" },
+      ],
+    },
     createdAt: at(0, "11:02"),
     status: "waiting",
-    enabled: true,
+  },
+  {
+    ...common("linear", "Linear"),
+    kind: "linear",
+    linear: { organizationId: "lin_autumn", urlKey: "autumn" },
+    status: "live",
+    lastEvent: { at: at(0, "10:20"), title: "Dana moved AVA-212 to In review" },
   },
 ];
 
 export const SOURCE_CATALOG: readonly CatalogEntry[] = [
-  { id: "cat_webhook", kind: "webhook", name: "Webhook" },
-  { id: "cat_github", kind: "github", name: "GitHub" },
-  { id: "cat_slack", kind: "slack", name: "Slack" },
+  {
+    id: "cat_webhook",
+    kind: "webhook",
+    name: "Webhook",
+    connects: ["webhook"],
+  },
+  {
+    id: "cat_github",
+    kind: "github",
+    name: "GitHub",
+    connects: ["oauth", "webhook"],
+    target: "repo",
+  },
+  {
+    id: "cat_slack",
+    kind: "slack",
+    name: "Slack",
+    connects: ["oauth"],
+    target: "channel",
+  },
+  {
+    id: "cat_linear",
+    kind: "linear",
+    name: "Linear",
+    connects: ["oauth"],
+    target: "team",
+  },
 ];

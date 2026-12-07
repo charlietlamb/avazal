@@ -26,15 +26,22 @@ it.live(storeLayer())("linear connector lifecycle", (test) => {
         const org = `org_linear_qa_${RUN}`;
         const id = `linear-qa-${RUN}`;
         const actor = { orgId: org, userId: "usr_admin" };
-        yield* bindLinear(db, actor, workspace(id, "Acme")).pipe(Effect.orDie);
-        expect(yield* disconnectLinear(db, org, id)).toBe(true);
-        expect(yield* disconnectLinear(db, org, id)).toBe(true);
-        expect(yield* disconnectLinear(db, org, `${id}-other`)).toBe(false);
+        const bound = yield* bindLinear(db, actor, workspace(id, "Acme")).pipe(
+          Effect.orDie
+        );
+        if (bound === "conflict") {
+          throw new Error("expected a connection");
+        }
+        expect(yield* disconnectLinear(db, org, bound.sourceId)).toBe(true);
+        expect(yield* disconnectLinear(db, org, bound.sourceId)).toBe(true);
+        expect(yield* disconnectLinear(db, org, `${bound.sourceId}x`)).toBe(
+          false
+        );
         expect(
           yield* bindLinear(db, actor, workspace(id, "Acme Inc")).pipe(
             Effect.orDie
           )
-        ).toBe("connected");
+        ).toEqual(bound);
         expect(
           yield* rows(
             sql`select i.state, s.name from ledger.linear_installs i

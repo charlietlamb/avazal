@@ -8,15 +8,15 @@ test.setTimeout(120_000);
 
 const LOADED = 60_000;
 
-const started = (operation: string) => async (page: Page) => {
-  const start = await page.evaluate(async (path) => {
-    const response = await fetch(path, {
+const connect = (kind: string) => async (page: Page) => {
+  const start = await page.evaluate(async (body) => {
+    const response = await fetch("/api/ledger/v1/sources.connect", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: "{}",
+      body,
     });
     return { status: response.status, body: await response.json() };
-  }, `/api/ledger/v1/${operation}`);
+  }, JSON.stringify({ kind }));
   expect(start.status).toBe(200);
   return String(start.body.url);
 };
@@ -25,23 +25,23 @@ const providers = [
   {
     name: "Slack",
     fake: "E2E_SLACK_CONTROL_URL",
-    open: started("slack/start"),
+    open: connect("slack"),
     returnPath: "/api/ledger/slack/callback",
     connected: /\/sources\?slack=connected&source=src_/,
   },
   {
     name: "GitHub",
     fake: "E2E_GITHUB_CONTROL_URL",
-    open: started("github/start"),
+    open: connect("github"),
     returnPath: "/api/ledger/github/setup",
-    connected: /\/sources\/github\/\d+\?github=connected$/,
+    connected: /\/sources\?(github=connected&)?source=src_/,
   },
   {
     name: "Linear",
     fake: "E2E_LINEAR_URL",
-    open: () => Promise.resolve("/api/ledger/linear/connect"),
+    open: connect("linear"),
     returnPath: "/api/ledger/auth/oauth2/callback/linear-ledger",
-    connected: /\/sources\?linear=connected&organization=/,
+    connected: /\/sources\?(linear=connected&)?source=src_/,
   },
 ];
 

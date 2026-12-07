@@ -110,7 +110,7 @@ for (const kinds of [
     await expect(
       record.getByRole("heading", { name: "You’re live" })
     ).toBeVisible({ timeout: LOADED });
-    expect(state.saved.map(({ path }) => path.split(".")[1]).sort()).toEqual(
+    expect(state.saved.map(({ kind }) => kind).sort()).toEqual(
       [...kinds].sort()
     );
   });
@@ -218,7 +218,7 @@ test("a replayed or stale return neither double-counts nor reopens the dialog", 
     { kind: "slack", outcome: "connected", id: "src_slack" },
     { kind: "github" },
   ]);
-  await page.goto("/sources?linear=connected&organization=lin_other");
+  await page.goto("/sources?linear=connected&source=src_lin_other");
   await opening(page, "GitHub");
   await page.keyboard.press("Escape");
   await expect(dialog(page)).toHaveCount(0);
@@ -286,10 +286,10 @@ test("double clicks start one relay and save once", async ({ page }) => {
   await expect(
     record.getByRole("heading", { name: "You’re live" })
   ).toBeVisible({ timeout: LOADED });
-  expect(state.saved.map(({ path }) => path)).toEqual([
-    "sources.slack.channels.save",
-    "sources.github.repos.save",
-    "sources.linear.teams.save",
+  expect(state.saved.map(({ kind }) => kind)).toEqual([
+    "slack",
+    "github",
+    "linear",
   ]);
 });
 
@@ -377,7 +377,8 @@ test("Slack with many channels searches the whole list", async ({ page }) => {
   const channels = Array.from({ length: 600 }, (_, index) => ({
     id: `C_${index}`,
     name: `channel-${index}`,
-    memberCount: index,
+    members: index,
+    recorded: false,
   }));
   const state = await fixture(page, { channels });
   await page.goto("/");
@@ -399,7 +400,7 @@ test("Slack with many channels searches the whole list", async ({ page }) => {
   ).toBeVisible({ timeout: LOADED });
   expect(state.saved[0]?.body).toEqual({
     sourceId: "src_slack",
-    channels: ["C_599", "C_598", "C_597", "C_596", "C_17"],
+    ids: ["C_599", "C_598", "C_597", "C_596", "C_17"],
   });
 });
 
@@ -420,8 +421,8 @@ test("deselecting every channel saves an empty selection", async ({ page }) => {
   ).toBeVisible({ timeout: LOADED });
   expect(state.saved).toEqual([
     {
-      path: "sources.slack.channels.save",
-      body: { sourceId: "src_slack", channels: [] },
+      kind: "slack",
+      body: { sourceId: "src_slack", ids: [] },
     },
   ]);
 });
@@ -432,7 +433,13 @@ test("Select all picks every internal channel and never a shared one", async ({
   const state = await fixture(page, {
     channels: [
       ...CHANNELS,
-      { id: "C_PARTNER", name: "acme-partner", memberCount: 40, shared: true },
+      {
+        id: "C_PARTNER",
+        name: "acme-partner",
+        recorded: false,
+        members: 40,
+        shared: true,
+      },
     ],
   });
   await page.goto("/");
@@ -464,8 +471,8 @@ test("Select all picks every internal channel and never a shared one", async ({
   await expect(
     record.getByRole("heading", { name: "You’re live" })
   ).toBeVisible({ timeout: LOADED });
-  const saved = state.saved[0]?.body as { channels: string[] };
-  expect(saved.channels.toSorted()).toEqual([
+  const saved = state.saved[0]?.body as { ids: string[] };
+  expect(saved.ids.toSorted()).toEqual([
     "C_ENG",
     "C_GENERAL",
     "C_RANDOM",
@@ -544,7 +551,7 @@ test("a single Linear team and a reconnected Slack keep their scopes", async ({
   const state = await fixture(page, {
     teams: TEAMS.slice(0, 1),
     channels: CHANNELS.map((channel) =>
-      channel.id === "C_DESIGN" ? { ...channel, state: "recording" } : channel
+      channel.id === "C_DESIGN" ? { ...channel, recorded: true } : channel
     ),
   });
   await page.goto("/");
@@ -561,8 +568,8 @@ test("a single Linear team and a reconnected Slack keep their scopes", async ({
     record.getByRole("heading", { name: "You’re live" })
   ).toBeVisible({ timeout: LOADED });
   expect(state.saved.map(({ body }) => body)).toEqual([
-    { sourceId: "src_slack", channels: ["C_DESIGN"] },
-    { organizationId: "lin_acme", teamIds: ["t_ava"] },
+    { sourceId: "src_slack", ids: ["C_DESIGN"] },
+    { sourceId: "src_lin_acme", ids: ["t_ava"] },
   ]);
 });
 
@@ -661,7 +668,7 @@ test("a stale source or organization link leaves Sources usable", async ({
 }) => {
   await fixture(page);
   await skipOnboarding(page);
-  await page.goto("/sources?source=src_gone&organization=lin_gone");
+  await page.goto("/sources?source=src_gone");
   await expect(page.getByRole("heading", { name: "Sources" })).toBeVisible({
     timeout: LOADED,
   });
