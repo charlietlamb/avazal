@@ -5,7 +5,6 @@ INFRA="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$INFRA/deploy-server.sh"
 source "$INFRA/server.sh"
 
-SOURCE_TAG=avazal:source
 VALUES="$(mktemp -d)"
 trap 'rm -rf "$VALUES"' EXIT
 
@@ -19,13 +18,8 @@ service_secrets() {
     | jq -cS '. // {}'
 }
 
-secret_source() {
-  aws_ ssm list-tags-for-resource --resource-type Parameter --resource-id "$(parameter_name "$1")" \
-    --query "TagList[?Key=='$SOURCE_TAG'].Value | [0]" --output text 2>/dev/null || echo None
-}
-
 copy_secret() {
-  local name="$1" secret="$2" parameter="/${SECRETS_PREFIX}/$1" value="$VALUES/$1"
+  local name="$1" secret="$2" value="$VALUES/$1"
   if ! aws_ secretsmanager get-secret-value --secret-id "$secret" --query SecretString --output json 2>/dev/null \
     | jq -j . >"$value"; then
     [ "$DRY_RUN" = 1 ] || fail "could not read $secret"
@@ -35,17 +29,7 @@ copy_secret() {
   elif [ "$(wc -c <"$value")" -gt 4096 ]; then
     fail "$secret is over the 4 KB limit of a Standard parameter"
   fi
-  if aws_ ssm get-parameter --name "$parameter" --with-decryption --query Parameter.Value --output json 2>/dev/null \
-    | jq -j . >"$value.current" && [ -s "$value" ] && cmp -s "$value" "$value.current"; then
-    note "parameter $parameter matches $secret"
-  else
-    change ssm put-parameter --name "$parameter" --type SecureString --tier Standard --overwrite \
-      --value "file://$value" >/dev/null
-  fi
-  if [ "$(secret_source "$name")" != "$secret" ]; then
-    change ssm add-tags-to-resource --resource-type Parameter --resource-id "$parameter" \
-      --tags "Key=$SOURCE_TAG,Value=$secret" >/dev/null
-  fi
+  ensure_secret_parameter "$(parameter_name "$name")" "$value" "$secret"
 }
 
 point_service() {
@@ -97,7 +81,7 @@ rollback() {
   local arn="$1" secrets name secret
   secrets="$(service_secrets "$arn")"
   for name in $(jq -r 'to_entries[] | select(.value | startswith("arn:aws:ssm:")) | .key' <<<"$secrets"); do
-    secret="$(secret_source "$name")"
+    secret="$(parameter_source "$(parameter_name "$name")")"
     [ "$secret" != None ] || fail "parameter $(parameter_name "$name") has no $SOURCE_TAG tag; set its Secrets Manager ARN by hand"
     if [ "$(deleted_on "$secret")" != None ]; then
       change secretsmanager restore-secret --secret-id "$secret" >/dev/null
@@ -113,7 +97,7 @@ retire() {
   jq -e 'all(.[]; startswith("arn:aws:ssm:"))' <<<"$secrets" >/dev/null \
     || fail "$APP still references Secrets Manager; run migrate first"
   for name in $(jq -r 'keys[]' <<<"$secrets"); do
-    secret="$(secret_source "$name")"
+    secret="$(parameter_source "$(parameter_name "$name")")"
     if [ "$secret" = None ]; then
       note "parameter $(parameter_name "$name") has no Secrets Manager source"
     elif [ "$(deleted_on "$secret" 2>/dev/null || echo gone)" != None ]; then

@@ -67,7 +67,7 @@ bash infra/secrets-to-ssm.sh retire
 
 Refuses to run while the service still references Secrets Manager. Schedules each source secret for deletion with a 30 day recovery window. Secrets Manager does not bill secrets scheduled for deletion, so the $6 a month stops here. After the window, drop the now unused `read-avazal-secrets` policy from the instance role. Before running it, give any other reader of these secrets `ssm:GetParameter` on the parameters instead: the `avazal-ci` policy `deploy-avazal-server` (not in this repository) reads `avazal/server/core/DATABASE_URL` for the [`Deploy server` workflow](deploy-server.md#deploy).
 
-From then on, add or change a server secret with `aws ssm put-parameter --type SecureString --overwrite --name /avazal/server/core/<NAME> --value <value>`. The next deploy attaches a new name; a changed value needs a deploy to reach running instances.
+From then on, add or change a server secret in Infisical `prod` and deploy; see [Secrets](deploy-server.md#secrets). Each deploy syncs Infisical into these parameters, so `rollback` above only works for parameters the sync has not taken over yet.
 
 ## 6. Leftovers (optional)
 

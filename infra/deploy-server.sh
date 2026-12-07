@@ -13,6 +13,7 @@ PLATFORM="${PLATFORM:-linux/amd64}"
 DOCKERFILE="${DOCKERFILE:-apps/server/Dockerfile}"
 SKIP_BUILD="${SKIP_BUILD:-0}"
 SKIP_MIGRATE="${SKIP_MIGRATE:-0}"
+SKIP_SECRETS="${SKIP_SECRETS:-0}"
 ROLLBACK_ON_FAILURE="${ROLLBACK_ON_FAILURE:-1}"
 PROVISION_RETRIES="${PROVISION_RETRIES:-5}"
 PROVISION_RETRY_SECONDS="${PROVISION_RETRY_SECONDS:-120}"
@@ -240,14 +241,25 @@ parameter_secrets() {
   local path="$1" key="$2"
   aws_ ssm get-parameters-by-path --path "/${path}/" \
     --query 'Parameters[].{name: Name, arn: ARN}' --output json \
-    | jq -c --arg prefix "/${path}/" --arg key "$key" \
-      'map({key: (.name | ltrimstr($prefix) | if startswith($key) then . else $key + . end), value: .arn}) | from_entries' \
-    || { log "could not list /${path} parameters; keeping the service's secret references"; echo '{}'; }
+    | jq -c --arg prefix "/${path}/" --arg key "$key" '
+      map((.name | ltrimstr($prefix)) as $name | {exact: ($name | startswith($key)),
+        key: (if ($name | startswith($key)) then $name else $key + $name end), value: .arn})
+      | sort_by(.exact) | map({key, value}) | from_entries'
 }
 
 server_secrets() {
-  jq -cs 'add | del(.LEDGER_BETTER_AUTH_SECRET)' \
-    <(parameter_secrets "$SECRETS_PREFIX" "") <(parameter_secrets "$LEDGER_SECRETS_PREFIX" LEDGER_)
+  local core ledger
+  core="$(parameter_secrets "$SECRETS_PREFIX" "")" && ledger="$(parameter_secrets "$LEDGER_SECRETS_PREFIX" LEDGER_)" \
+    || { log "could not list the secret parameters"; return 1; }
+  jq -cn --argjson core "$core" --argjson ledger "$ledger" '$core + $ledger | del(.LEDGER_BETTER_AUTH_SECRET)'
+}
+
+sync_secrets() {
+  if [ "$SKIP_SECRETS" = 1 ]; then
+    log "secrets sync from Infisical skipped"
+    return
+  fi
+  bash "$ROOT/infra/infisical-to-ssm.sh" || fail "could not sync secrets from Infisical; $APP not updated"
 }
 
 start_command() {
@@ -256,10 +268,13 @@ start_command() {
 }
 
 with_image() {
-  jq --arg image "$1" --arg key "$2" --argjson secrets "$3" --arg start "$4" --arg ledger_role "$5" '
+  jq --arg image "$1" --arg key "$2" --argjson secrets "$3" --arg start "$4" --arg ledger_role "$5" \
+    --arg managed ":parameter/(${SECRETS_PREFIX}|${LEDGER_SECRETS_PREFIX})/[^/]+\$" '
     .ImageRepository.ImageIdentifier = $image
-    | .ImageRepository.ImageConfiguration.RuntimeEnvironmentSecrets =
-        ($secrets + (.ImageRepository.ImageConfiguration.RuntimeEnvironmentSecrets // {}))
+    | .ImageRepository.ImageConfiguration.RuntimeEnvironmentSecrets |=
+        ((. // {}) | with_entries(select(.value | test($managed) | not))) + $secrets
+    | .ImageRepository.ImageConfiguration.RuntimeEnvironmentVariables |=
+        ((. // {}) | with_entries(select(.key as $name | $secrets | has($name) | not)))
     | .ImageRepository.ImageConfiguration.RuntimeEnvironmentVariables.DATA_KMS_KEY_ID = $key
     | .ImageRepository.ImageConfiguration.RuntimeEnvironmentVariables.LEDGER_DATA_KMS_ROLE_ARN = $ledger_role
     | .ImageRepository.ImageConfiguration.RuntimeEnvironmentVariables.WORKER_ENABLED = "true"
@@ -268,7 +283,7 @@ with_image() {
 }
 
 update_service() {
-  local arn="$1" image="$2" data_key="$3" ledger_role="$4" start source instance
+  local arn="$1" image="$2" data_key="$3" ledger_role="$4" start secrets source instance
   start="$(start_command "${image##*:}")" || start=""
   if [ -z "$start" ]; then
     if git -C "$ROOT" cat-file -e "${image##*:}^{commit}" 2>/dev/null; then
@@ -277,8 +292,9 @@ update_service() {
       log "${image##*:} is not in this checkout; keeping the service's start command"
     fi
   fi
+  secrets="$(server_secrets)" || return 1
   source="$(aws_ apprunner describe-service --service-arn "$arn" --query Service.SourceConfiguration --output json \
-    | with_image "$image" "$data_key" "$(server_secrets)" "$start" "$ledger_role")"
+    | with_image "$image" "$data_key" "$secrets" "$start" "$ledger_role")"
   instance="$(aws_ apprunner describe-service --service-arn "$arn" --query Service.InstanceConfiguration --output json \
     | jq -c --arg cpu "$INSTANCE_CPU" --arg memory "$INSTANCE_MEMORY" '.Cpu = $cpu | .Memory = $memory')"
   aws_ apprunner update-service --service-arn "$arn" --source-configuration "$source" \
@@ -445,7 +461,7 @@ roll_to() {
   while :; do
     wait_until_idle "$arn" || return 1
     wait_for_instance_room "$arn"
-    operation="$(update_service "$@")"
+    operation="$(update_service "$@")" || return 1
     if [ -z "$operation" ] || [ "$operation" = None ]; then
       if [ "$(current_image "$arn")" = "$image" ]; then
         log "App Runner started no update; the service already runs ${image##*:}"
@@ -488,6 +504,7 @@ main() {
   image="${registry}/${APP}:${tag}"
   arn="$(service_arn)"
   [ -n "$arn" ] && [ "$arn" != "None" ] || fail "App Runner service $APP not found"
+  sync_secrets
   previous="$(current_image "$arn")"
   data_key="$(aws_ kms describe-key --key-id "$DATA_KEY_ALIAS" --query KeyMetadata.Arn --output text)"
   ledger_role="arn:aws:iam::${account}:role/${LEDGER_KEYS_ROLE}"

@@ -87,7 +87,9 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: us-east-2
 
-      - name: Build, migrate workspace and ledger, roll App Runner and check health
+      - name: Sync secrets from Infisical, build, migrate workspace and ledger, roll App Runner and check health
         env:
           API_URL: ${{ vars.AVAZAL_API_URL || 'https://api.avazal.com' }}
+          INFISICAL_CLIENT_ID: ${{ secrets.INFISICAL_CLIENT_ID }}
+          INFISICAL_CLIENT_SECRET: ${{ secrets.INFISICAL_CLIENT_SECRET }}
         run: bash infra/deploy-server.sh

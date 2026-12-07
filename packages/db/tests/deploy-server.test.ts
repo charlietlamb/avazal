@@ -140,3 +140,20 @@ describe("deploy retries", () => {
     ).toBe("App Runner kept serving old; no rollback needed");
   });
 });
+
+describe("deploy scenarios", () => {
+  test(
+    "infra/deploy-server.test.sh passes",
+    () => {
+      const result = Bun.spawnSync([
+        "bash",
+        fileURLToPath(
+          new URL("../../../infra/deploy-server.test.sh", import.meta.url)
+        ),
+      ]);
+      expect(result.stderr.toString()).not.toContain(":\n");
+      expect(result.exitCode).toBe(0);
+    },
+    { timeout: 300_000 }
+  );
+});

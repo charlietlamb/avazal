@@ -6,7 +6,7 @@ tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 REAL_GIT="$(command -v git)"
 export PATH="$tmp:$PATH" AWS_REGION=us-east-2 STATE="$tmp/service.json" ORIGINAL="$tmp/original.json" BUN_CALLS="$tmp/bun-calls" REAL_GIT
-export SKIP_BUILD=1 LEDGER_MIGRATIONS="$tmp/migrations"
+export SKIP_BUILD=1 SKIP_SECRETS=1 LEDGER_MIGRATIONS="$tmp/migrations"
 WORKSPACE_APPLIED="$(jq '.entries | length' "$(dirname "${BASH_SOURCE[0]}")/../packages/db/drizzle/meta/_journal.json")"
 export WORKSPACE_APPLIED
 
@@ -24,7 +24,8 @@ jq -n '{
     ImageRepository: {
       ImageIdentifier: "000000000000.dkr.ecr.us-east-2.amazonaws.com/avazal-server:old",
       ImageRepositoryType: "ECR",
-      ImageConfiguration: {Port: "3003", StartCommand: "bun old.js", RuntimeEnvironmentSecrets: {}, RuntimeEnvironmentVariables: {}}
+      ImageConfiguration: {Port: "3003", StartCommand: "bun old.js", RuntimeEnvironmentSecrets: {RETIRED: "arn:aws:ssm:us-east-2:000000000000:parameter/avazal/server/core/RETIRED", ROUTINE: "arn:aws:secretsmanager:us-east-2:000000000000:secret:routine"},
+        RuntimeEnvironmentVariables: {CONTEXT_API_KEY: "plain", PORT: "3003"}}
     }
   },
   HealthCheckConfiguration: {Protocol: "TCP", Path: "/", Interval: 10, Timeout: 2, HealthyThreshold: 1, UnhealthyThreshold: 5},
@@ -36,6 +37,17 @@ cat >"$tmp/aws" <<'AWS'
 set -euo pipefail
 [ "$1 $2" = '--region us-east-2' ]
 shift 2
+arg() {
+  local flag="$1"
+  shift
+  while [ $# -gt 1 ]; do
+    [ "$1" != "$flag" ] || { echo "$2"; return; }
+    shift
+  done
+}
+stored() {
+  find "$SSM_STORE$1" -maxdepth 1 -type f ! -name '*.tag' 2>/dev/null | sed "s|^$SSM_STORE||" | sort
+}
 case "$1 $2" in
   'sts get-caller-identity') echo 000000000000 ;;
   'apprunner list-services') echo arn:aws:apprunner:us-east-2:000000000000:service/avazal-server/x ;;
@@ -84,13 +96,38 @@ case "$1 $2" in
   'ecr get-lifecycle-policy') exit 254 ;;
   'ecr put-lifecycle-policy' | 'ecr describe-images') echo '{}' ;;
   'ssm get-parameters-by-path')
-    if [[ $* == *avazal/ledger/* ]]; then
-      echo '[{"name":"/avazal/ledger/DATABASE_URL","arn":"arn:ledger-db"},{"name":"/avazal/ledger/LEDGER_CURSOR_KEY","arn":"arn:cursor"},{"name":"/avazal/ledger/BETTER_AUTH_SECRET","arn":"arn:auth"},{"name":"/avazal/ledger/GITHUB_CLIENT_ID","arn":"arn:github-client"},{"name":"/avazal/ledger/GITHUB_CLIENT_SECRET","arn":"arn:github-secret"}]'
+    if [ -n "${SSM_STORE:-}" ]; then
+      stored "$(arg --path "$@")" | paste -sd '\t' -
+    elif [[ $* == *avazal/ledger/* ]]; then
+      echo '[{"name":"/avazal/ledger/DATABASE_URL","arn":"arn:ledger-db"},{"name":"/avazal/ledger/LEDGER_CURSOR_KEY","arn":"arn:cursor"},{"name":"/avazal/ledger/BETTER_AUTH_SECRET","arn":"arn:auth"},{"name":"/avazal/ledger/GITHUB_CLIENT_ID","arn":"arn:github-client"},{"name":"/avazal/ledger/GITHUB_CLIENT_SECRET","arn":"arn:github-secret"},{"name":"/avazal/ledger/LEDGER_GITHUB_CLIENT_SECRET","arn":"arn:github-secret-managed"}]'
     else
-      echo '[{"name":"/avazal/server/core/DATABASE_URL","arn":"arn:server-db"}]'
+      echo '[{"name":"/avazal/server/core/DATABASE_URL","arn":"arn:server-db"},{"name":"/avazal/server/core/CONTEXT_API_KEY","arn":"arn:context"}]'
     fi
     ;;
-  'ssm get-parameter') echo postgres://migrator@db.example.invalid/ledger ;;
+  'ssm get-parameter')
+    if [ -z "${SSM_STORE:-}" ]; then
+      echo postgres://migrator@db.example.invalid/ledger
+    else
+      [ -f "$SSM_STORE$(arg --name "$@")" ] || exit 254
+      jq -Rs . "$SSM_STORE$(arg --name "$@")"
+    fi
+    ;;
+  'ssm put-parameter')
+    name="$(arg --name "$@")" value="$(arg --value "$@")"
+    mkdir -p "$SSM_STORE${name%/*}"
+    cp "${value#file://}" "$SSM_STORE$name"
+    echo "put $name" >>"$SSM_STORE.log"
+    ;;
+  'ssm add-tags-to-resource')
+    name="$(arg --resource-id "$@")" tags="$(arg --tags "$@")"
+    printf '%s' "${tags#*,Value=}" >"$SSM_STORE$name.tag"
+    echo "tag $name ${tags#*,Value=}" >>"$SSM_STORE.log"
+    ;;
+  'ssm list-tags-for-resource') cat "$SSM_STORE$(arg --resource-id "$@").tag" 2>/dev/null || echo None ;;
+  'ssm delete-parameter')
+    rm "$SSM_STORE$(arg --name "$@")" "$SSM_STORE$(arg --name "$@").tag" 2>/dev/null || true
+    echo "delete $(arg --name "$@")" >>"$SSM_STORE.log"
+    ;;
   *) exit 97 ;;
 esac
 AWS
@@ -124,6 +161,12 @@ cat >"$tmp/bun" <<'BUN'
 #!/usr/bin/env bash
 case "$1" in
   -e) echo "migrate $(jq -r '.entries[-1].tag' "$MIGRATIONS_FOLDER/meta/_journal.json")" >>"$BUN_CALLS" ;;
+  *infisical-export.ts)
+    while IFS=$'\t' read -r key folder; do
+      cp "$INFISICAL_FIXTURE/$key" "$2/$key"
+      printf '%s\t%s\n' "$key" "$folder"
+    done <"$INFISICAL_FIXTURE/listing"
+    ;;
   run)
     [ -e "$STATE.history" ] && echo "reproject after update" >>"$BUN_CALLS" || echo "$* as $DATABASE_URL" >>"$BUN_CALLS"
     [ "${REPROJECT_FAILS:-}" != 1 ]
@@ -216,9 +259,11 @@ deploy
 jq -e '.SourceConfiguration.ImageRepository.ImageConfiguration
   | .StartCommand == "bun new.js"
     and .RuntimeEnvironmentVariables.LEDGER_DATA_KMS_ROLE_ARN == "arn:aws:iam::000000000000:role/avazal-ledger-keys"
-    and .RuntimeEnvironmentSecrets == {DATABASE_URL: "arn:server-db", LEDGER_DATABASE_URL: "arn:ledger-db", LEDGER_CURSOR_KEY: "arn:cursor", LEDGER_GITHUB_CLIENT_ID: "arn:github-client", LEDGER_GITHUB_CLIENT_SECRET: "arn:github-secret"}' \
+    and .RuntimeEnvironmentSecrets == {DATABASE_URL: "arn:server-db", CONTEXT_API_KEY: "arn:context", LEDGER_DATABASE_URL: "arn:ledger-db", LEDGER_CURSOR_KEY: "arn:cursor",
+      LEDGER_GITHUB_CLIENT_ID: "arn:github-client", LEDGER_GITHUB_CLIENT_SECRET: "arn:github-secret-managed", ROUTINE: "arn:aws:secretsmanager:us-east-2:000000000000:secret:routine"}
+    and .RuntimeEnvironmentVariables.PORT == "3003" and (.RuntimeEnvironmentVariables | has("CONTEXT_API_KEY") | not)' \
   <<<"$(head -n 1 "$STATE.history")" >/dev/null \
-  || fail_test 'The update did not carry the start command, the ledger KMS role and the LEDGER_ secrets'
+  || fail_test 'The update did not carry the start command, the ledger KMS role and the current secret parameters in place of retired ones and plain variables'
 jq -e '.InstanceConfiguration == {Cpu: "1024", Memory: "2048", InstanceRoleArn: "arn:aws:iam::000000000000:role/server"}' \
   <<<"$(head -n 1 "$STATE.history")" >/dev/null \
   || fail_test 'The update did not size the service for both APIs or kept the wrong instance role'
@@ -266,4 +311,64 @@ UPDATE_NOOP=1 deploy
 [[ $output == *'App Runner kept serving old; no rollback needed'* && $output != *'rollback operation did not succeed'* ]] \
   || fail_test 'A rollback to the image App Runner already restored did not finish at once'
 
-echo 'a database ahead of either journal is refused, even with SKIP_MIGRATE; non-additive ledger migrations are refused before any change; ledger links are re-projected before the update; ledger secrets and the ledger KMS role ride along; a failed deploy restores the previous image'
+SKIP_SECRETS=0 GITHUB_ACTIONS=true deploy
+[[ $output == *'INFISICAL_CLIENT_ID and INFISICAL_CLIENT_SECRET are not set'* ]] || fail_test 'A deploy without the Infisical identity did not say so'
+if [ -e "$BUN_CALLS" ] || [ -e "$STATE.history" ]; then
+  fail_test 'A deploy that could not sync secrets still migrated or updated the service'
+fi
+
+sync="$(dirname "$script")/infisical-to-ssm.sh"
+export SSM_STORE="$tmp/ssm" INFISICAL_FIXTURE="$tmp/infisical" INFISICAL_TOKEN=token
+core="$SSM_STORE/avazal/server/core" ledger="$SSM_STORE/avazal/ledger"
+
+stage() {
+  rm -rf "$SSM_STORE" "$SSM_STORE.log" "$INFISICAL_FIXTURE"
+  mkdir -p "$core" "$ledger" "$INFISICAL_FIXTURE"
+  printf old >"$core/CONTEXT_API_KEY" && printf infisical:prod/context >"$core/CONTEXT_API_KEY.tag"
+  printf same >"$core/AXIOM_TOKEN" && printf infisical:prod/observability >"$core/AXIOM_TOKEN.tag"
+  printf gone >"$core/GONE" && printf infisical:prod/ai >"$core/GONE.tag"
+  printf legacy >"$core/LEGACY" && printf arn:aws:secretsmanager:legacy >"$core/LEGACY.tag"
+  printf generated >"$ledger/DATABASE_URL"
+  printf 'CONTEXT_API_KEY\tcontext\nAXIOM_TOKEN\tobservability\nLEDGER_GITHUB_CLIENT_ID\tledger\nAWS_ACCESS_KEY_ID\tapp\nWORKER_ENABLED\tapp\nEMPTY\temail\n' \
+    >"$INFISICAL_FIXTURE/listing"
+  printf new-context >"$INFISICAL_FIXTURE/CONTEXT_API_KEY"
+  printf same >"$INFISICAL_FIXTURE/AXIOM_TOKEN"
+  printf ledger-github >"$INFISICAL_FIXTURE/LEDGER_GITHUB_CLIENT_ID"
+  printf operator-key >"$INFISICAL_FIXTURE/AWS_ACCESS_KEY_ID"
+  printf false >"$INFISICAL_FIXTURE/WORKER_ENABLED"
+  : >"$INFISICAL_FIXTURE/EMPTY"
+}
+
+stage
+output="$(DRY_RUN=1 bash "$sync" 2>&1)" || fail_test 'A dry run sync failed'
+[ ! -e "$SSM_STORE.log" ] && [ "$(cat "$core/CONTEXT_API_KEY")" = old ] || fail_test 'A dry run sync changed SSM'
+[[ $output == *'change: ssm put-parameter --name /avazal/server/core/CONTEXT_API_KEY'* && $output == *'change: ssm delete-parameter --name /avazal/server/core/GONE'* ]] \
+  || fail_test 'A dry run sync did not plan the changes'
+
+stage
+output="$(bash "$sync" 2>&1)" || fail_test 'The sync failed'
+[ "$(cat "$SSM_STORE.log")" = "put /avazal/server/core/CONTEXT_API_KEY
+put /avazal/ledger/LEDGER_GITHUB_CLIENT_ID
+tag /avazal/ledger/LEDGER_GITHUB_CLIENT_ID infisical:prod/ledger
+delete /avazal/server/core/GONE" ] || fail_test 'The sync did not write only changed values, tag new ones and delete only Infisical-managed leftovers'
+[ "$(cat "$core/CONTEXT_API_KEY")" = new-context ] && [ "$(cat "$ledger/LEDGER_GITHUB_CLIENT_ID")" = ledger-github ] \
+  || fail_test 'The sync did not store the Infisical values'
+[ -e "$core/LEGACY" ] && [ -e "$ledger/DATABASE_URL" ] || fail_test 'The sync deleted parameters it does not manage'
+[[ $output == *'/avazal/server/core/LEGACY is not in Infisical prod; kept'* && $output == *'skipping AWS_ACCESS_KEY_ID'* \
+  && $output == *'skipping WORKER_ENABLED'* && $output == *'skipping EMPTY from /email: empty'* ]] || fail_test 'The sync did not report what it kept and skipped'
+for value in new-context ledger-github operator-key; do
+  [[ $output != *"$value"* ]] || fail_test "The sync printed a secret value: $value"
+done
+
+stage
+output="$(PRUNE_UNMANAGED=1 bash "$sync" 2>&1)" || fail_test 'The sync with PRUNE_UNMANAGED failed'
+[ ! -e "$core/LEGACY" ] && [ ! -e "$ledger/DATABASE_URL" ] || fail_test 'PRUNE_UNMANAGED did not delete parameters missing from Infisical'
+
+stage
+: >"$INFISICAL_FIXTURE/listing"
+if output="$(bash "$sync" 2>&1)"; then
+  fail_test 'An empty Infisical read was synced'
+fi
+[ ! -e "$SSM_STORE.log" ] || fail_test 'An empty Infisical read changed SSM'
+
+echo 'a database ahead of either journal is refused, even with SKIP_MIGRATE; non-additive ledger migrations are refused before any change; ledger links are re-projected before the update; ledger secrets and the ledger KMS role ride along; a failed deploy restores the previous image; secrets sync from Infisical before the deploy, writing only changed values and deleting only Infisical-managed leftovers'

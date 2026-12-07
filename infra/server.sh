@@ -33,6 +33,7 @@ LOG_GROUP="/ecs/${APP}"
 SKIP_COMPUTE="${SKIP_COMPUTE:-1}"
 DRY_RUN="${DRY_RUN:-0}"
 CHANGE_LOG="${CHANGE_LOG:-/dev/null}"
+SOURCE_TAG=avazal:source
 
 aws_() {
   aws --region "$REGION" ${AWS_ENDPOINT_URL:+--endpoint-url "$AWS_ENDPOINT_URL"} "$@"
@@ -186,9 +187,11 @@ ci_policy() {
         {Effect: "Allow", Action: "ssm:GetParametersByPath",
           Resource: [($parameters + "/" + $core), ($parameters + "/" + $core + "/"),
             ($parameters + "/" + $ledger), ($parameters + "/" + $ledger + "/")]},
-        {Effect: "Allow", Action: "ssm:GetParameter",
-          Resource: [($parameters + "/" + $core + "/DATABASE_URL"), ($parameters + $migrator)]},
-        {Effect: "Allow", Action: "kms:Decrypt", Resource: "*",
+        {Effect: "Allow", Action: ["ssm:GetParameter", "ssm:PutParameter", "ssm:DeleteParameter",
+          "ssm:AddTagsToResource", "ssm:ListTagsForResource"],
+          Resource: [($parameters + "/" + $core + "/*"), ($parameters + "/" + $ledger + "/*")]},
+        {Effect: "Allow", Action: "ssm:GetParameter", Resource: ($parameters + $migrator)},
+        {Effect: "Allow", Action: ["kms:Decrypt", "kms:Encrypt"], Resource: "*",
           Condition: {StringEquals: {"kms:ViaService": ("ssm." + $region + ".amazonaws.com")}}},
         {Effect: "Allow", Action: ["logs:PutRetentionPolicy", "logs:GetLogEvents", "logs:FilterLogEvents"],
           Resource: ("arn:aws:logs:" + $region + ":" + $account + ":log-group:/aws/apprunner/" + $app + "/*")}
@@ -303,6 +306,27 @@ ensure_inline_policy() {
     return
   fi
   change iam put-role-policy --role-name "$role" --policy-name "$name" --policy-document "$document"
+}
+
+parameter_source() {
+  aws_ ssm list-tags-for-resource --resource-type Parameter --resource-id "$1" \
+    --query "TagList[?Key=='$SOURCE_TAG'].Value | [0]" --output text 2>/dev/null || echo None
+}
+
+ensure_secret_parameter() {
+  local name="$1" value="$2" source="$3"
+  if aws_ ssm get-parameter --name "$name" --with-decryption --query Parameter.Value --output json 2>/dev/null \
+    | jq -j . >"$value.current" && [ -s "$value" ] && cmp -s "$value" "$value.current"; then
+    note "parameter $name unchanged"
+  else
+    change ssm put-parameter --name "$name" --type SecureString --tier Standard --overwrite \
+      --value "file://$value" >/dev/null
+  fi
+  rm -f "$value.current"
+  if [ "$(parameter_source "$name")" != "$source" ]; then
+    change ssm add-tags-to-resource --resource-type Parameter --resource-id "$name" \
+      --tags "Key=$SOURCE_TAG,Value=$source" >/dev/null
+  fi
 }
 
 parameters_policy() {
