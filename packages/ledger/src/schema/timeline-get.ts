@@ -3,11 +3,12 @@ import { ActorKey, SubjectKey } from "./envelope";
 import { PersonId } from "./ids";
 import { LedgerEvent } from "./ledger-event";
 import { Cursor, Page, PageLimit } from "./page";
+import { QueryTime } from "./query-time";
 import { WorkItem } from "./work";
 
 const window = {
-  from: Schema.optional(Schema.DateTimeUtc),
-  to: Schema.optional(Schema.DateTimeUtc),
+  from: Schema.optional(QueryTime),
+  to: Schema.optional(QueryTime),
   limit: PageLimit,
   cursor: Schema.optional(Cursor),
 };

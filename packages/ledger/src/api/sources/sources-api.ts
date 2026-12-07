@@ -6,7 +6,7 @@ import {
   SourceNotRemovable,
   SourceQuotaReached,
 } from "../../intake/intake-errors";
-import { CredentialRefused } from "../../schema/api-errors";
+import { AdminRequired, CredentialRefused } from "../../schema/api-errors";
 import { CursorRejected } from "../../schema/errors";
 import { Page } from "../../schema/page";
 import { operation } from "../operation";
@@ -97,12 +97,13 @@ export class SourcesApi extends HttpApiGroup.make("sources")
     managing(
       "remove",
       "Remove a source",
-      "Deletes a webhook or manual GitHub source with its signing secret, queued deliveries and every event it recorded, and destroys its keys. This can't be undone. Slack sources are removed by uninstalling the app, and the GitHub App by disconnecting it."
+      "Deletes a webhook or manual GitHub source with its signing secret, queued deliveries and every event it recorded, and destroys its keys. Only its creator or an organization admin can, and it can't be undone. Slack sources are removed by uninstalling the app, and the GitHub App by disconnecting it."
     )
       .setPayload(SourceRef)
       .addSuccess(SourceRef)
       .addError(SourceNotFound)
       .addError(SourceNotRemovable)
+      .addError(AdminRequired)
   )
   .add(
     managing(

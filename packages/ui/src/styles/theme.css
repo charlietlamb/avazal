@@ -190,6 +190,7 @@
   --shadow-hairline: inset 0 0 0 1px var(--hairline);
   --shadow-action: inset 0 1px 0 rgb(255 255 255 / 12%);
   --shadow-underline: inset 0 -1.5px 0 var(--ink);
+  --shadow-pick: inset 0 0 0 1.5px var(--ink);
   --shadow-dialog: inset 0 0 0 1px var(--border), var(--dialog-drop);
   --shadow-rule: inset 0 calc(var(--line-width) * -1) 0 var(--divider-subtle);
   --shadow-head-rule: inset 0 calc(var(--line-width) * -1) 0 var(--divider);

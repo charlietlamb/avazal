@@ -55,7 +55,7 @@ export function LogEmpty({
         {kind === "setup" && (
           <Link
             className={cn(BUTTON_BASE, BUTTON_VARIANT.primary)}
-            search={{ add: true }}
+            search={{ view: "grid" }}
             to="/sources"
           >
             Connect a source

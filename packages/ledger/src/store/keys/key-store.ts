@@ -1,6 +1,10 @@
 import { Context, type Effect, type Option } from "effect";
 import type { StoreUnavailable } from "../../schema/errors";
-import type { KeyNotFound, VerifiedKey } from "../../schema/key-errors";
+import type {
+  KeyNotFound,
+  KeyQuotaReached,
+  VerifiedKey,
+} from "../../schema/key-errors";
 import type {
   ApiKey,
   CreatedKey,
@@ -17,7 +21,7 @@ export class KeyStore extends Context.Tag("@avazal/ledger/KeyStore")<
       createdBy: string,
       kind: KeyKind,
       input: KeyCreate
-    ) => Effect.Effect<CreatedKey, StoreUnavailable>;
+    ) => Effect.Effect<CreatedKey, StoreUnavailable | KeyQuotaReached>;
     readonly list: (
       orgId: string,
       createdBy: string

@@ -24,16 +24,22 @@ export type EventLinks = typeof EventLinks.Type;
 export const LinkDecision = Schema.Literal("confirm", "reject", "undo");
 export type LinkDecision = typeof LinkDecision.Type;
 
-export const LinkDecide = Schema.Struct({
+const decideFields = {
   from: RefTarget,
   to: RefTarget,
   rel: Link.fields.rel,
   decision: LinkDecision,
-});
+};
+
+export const LinkDecide = Schema.Struct(decideFields).pipe(
+  Schema.filter(
+    ({ from, to }) => from !== to || "A link joins two different ends"
+  )
+);
 export type LinkDecide = typeof LinkDecide.Type;
 
 export const LinkDecided = Schema.Struct({
-  ...LinkDecide.fields,
+  ...decideFields,
   outcome: LinkWritten,
 });
 export type LinkDecided = typeof LinkDecided.Type;
