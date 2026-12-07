@@ -1,3 +1,4 @@
+export const LEDGER_NAME = "avazal-org";
 export const LEDGER_API_URL = "https://api.avazal.com/ledger";
 export const API_PATH = "/v1";
 export const MCP_PATH = "/mcp";

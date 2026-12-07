@@ -97,7 +97,7 @@
       "name": "@avazal/ledger-cli",
       "version": "0.0.0",
       "bin": {
-        "avazal-ledger": "./src/main.ts",
+        "avazal-org": "./src/main.ts",
       },
       "dependencies": {
         "@avazal/agent-api": "workspace:*",

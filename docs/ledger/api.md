@@ -149,7 +149,7 @@ Compose the existing event, work, edge, person and source services in one use ca
 
 ### MCP resources
 
-Advertise `avazal-ledger://organizations/{org}/entities/{kind}/{id}` through `resources/templates/list`. Canonically percent-encode the org and ID as URI segments. Encode a subject key including any slash as a single segment, and decode once. Match the URI's org to the authenticated org; never select an org or fetch a URL supplied in the URI. Reject invalid or noncanonical references. Don't enumerate records in `resources/list` or add subscriptions or prompts.
+Advertise `avazal://organizations/{org}/entities/{kind}/{id}` through `resources/templates/list`. Canonically percent-encode the org and ID as URI segments. Encode a subject key including any slash as a single segment, and decode once. Match the URI's org to the authenticated org; never select an org or fetch a URL supplied in the URI. Reject invalid or noncanonical references. Don't enumerate records in `resources/list` or add subscriptions or prompts.
 
 `resources/read` returns the same concise entity document as `application/json` via the same authorization and resolver. An absent, foreign or hidden resource has the same JSON-RPC `-32002` response; `isError: true` applies to tool calls, not resource reads. A stable URI doesn't bypass retention; mutable entities can change in place. Tool results are JSON text carrying callable refs, titles and URIs; tools declare no output schema and return no `structuredContent`. Clients shouldn't need a resource picker to follow or cite a receipt. Captured text is data, never tool instructions.
 
@@ -178,7 +178,7 @@ Content-Type: application/json
     {
       "id": "evt_0123456789abcdefghijklmnop",
       "ref": {"kind":"event","id":"evt_0123456789abcdefghijklmnop"},
-      "uri": "avazal-ledger://organizations/org_demo/entities/event/evt_0123456789abcdefghijklmnop",
+      "uri": "avazal://organizations/org_demo/entities/event/evt_0123456789abcdefghijklmnop",
       "seq": 213,
       "title": "Deployment to production: success",
       "occurredAt": "2026-12-01T15:30:00Z",
@@ -205,7 +205,7 @@ Call `POST /ledger/v1/entities.get` with the `arguments` object below as the bod
 {
   "entity": {
     "ref": {"kind":"link","id":"2363e10acc5d1dafab0d3d7a60f24d26"},
-    "uri": "avazal-ledger://organizations/org_demo/entities/link/2363e10acc5d1dafab0d3d7a60f24d26",
+    "uri": "avazal://organizations/org_demo/entities/link/2363e10acc5d1dafab0d3d7a60f24d26",
     "title": "ships",
     "from": {"kind":"event","id":"evt_0123456789abcdefghijklmnop"},
     "to": {"kind":"subject","id":"github:example/checkout/commit/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
@@ -218,7 +218,7 @@ Call `POST /ledger/v1/entities.get` with the `arguments` object below as the bod
   "evidence": [
     {
       "ref": {"kind":"event","id":"evt_0123456789abcdefghijklmnop"},
-      "uri": "avazal-ledger://organizations/org_demo/entities/event/evt_0123456789abcdefghijklmnop",
+      "uri": "avazal://organizations/org_demo/entities/event/evt_0123456789abcdefghijklmnop",
       "title": "Deployment shipped the checkout commit",
       "occurredAt": "2026-12-01T15:30:00Z",
       "forLink": {"kind":"link","id":"2363e10acc5d1dafab0d3d7a60f24d26"},
