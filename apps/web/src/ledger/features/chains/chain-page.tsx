@@ -11,6 +11,7 @@ import { EventPaneContext } from "@/ledger/features/event/event-pane-context";
 import { EventPaneLayout } from "@/ledger/features/event/event-pane-layout";
 import { usePeekEvent } from "@/ledger/features/event/use-peek-event";
 import { SuggestedLinks } from "@/ledger/features/suggestions/suggested-links";
+import { TimelineSuggestionRow } from "@/ledger/features/suggestions/timeline-suggestion-row";
 import { Timeline } from "@/ledger/features/timeline/timeline";
 import { useTimeline } from "@/ledger/features/timeline/use-timeline";
 import { chainOptions } from "@/ledger/queries/chain-queries";
@@ -39,10 +40,13 @@ export function ChainPage({ chainId }: { readonly chainId: string }) {
               <ChainHeading chain={chain} titleRef={titleRef} />
               <Timeline timeline={timeline} />
               {showsSampleData ? null : (
-                <div className="flex flex-col gap-5 pt-5 pb-9 sm:ml-28 sm:max-w-140">
+                <div className="flex flex-col gap-5 pt-2 pb-9 pl-8.5 sm:pl-29.5">
                   <LinkedByYou chain={chain} />
                   <Suspense>
-                    <SuggestedLinks query={chainSuggestionsOptions(chain.id)} />
+                    <SuggestedLinks
+                      query={chainSuggestionsOptions(chain.id)}
+                      Row={TimelineSuggestionRow}
+                    />
                   </Suspense>
                 </div>
               )}
