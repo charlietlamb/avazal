@@ -78,7 +78,8 @@
         "scripts/*.ts",
         "bench/corpus/*.ts",
         "bench/eval/run.ts",
-        "tests/scenarios/seed/seed-stack.ts"
+        "tests/scenarios/seed/seed-stack.ts",
+        "tests/scenarios/seed/seed-deploys.ts"
       ]
     }
   },

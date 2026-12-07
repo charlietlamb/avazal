@@ -32,7 +32,7 @@ export const ledger = async <A>(page: Page, operation: string, body = {}) => {
   return { status: response.status(), body: (await response.json()) as A };
 };
 
-const connectSlack = async (page: Page) => {
+export const connectSlack = async (page: Page) => {
   const { body } = await ledger<{ url: string }>(page, "sources.connect", {
     kind: "slack",
   });
@@ -40,10 +40,13 @@ const connectSlack = async (page: Page) => {
   await expect(page).toHaveURL(CONNECTED);
 };
 
-export const seedBoard = async (page: Page): Promise<Seeded> => {
-  await connectSlack(page);
+export const seedWith = async <A>(
+  page: Page,
+  script: string,
+  ...args: readonly string[]
+): Promise<A> => {
   const cookies = await page.context().cookies(page.url());
-  const { stdout } = await run("bun", ["run", SEED], {
+  const { stdout } = await run("bun", ["run", script, ...args], {
     cwd: ROOT,
     timeout: SEED_MS,
     env: {
@@ -53,5 +56,10 @@ export const seedBoard = async (page: Page): Promise<Seeded> => {
         .join("; "),
     },
   });
-  return JSON.parse(stdout) as Seeded;
+  return JSON.parse(stdout) as A;
+};
+
+export const seedBoard = async (page: Page): Promise<Seeded> => {
+  await connectSlack(page);
+  return seedWith<Seeded>(page, SEED);
 };
