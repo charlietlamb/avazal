@@ -1,4 +1,4 @@
-import { doorRefusals, refusal } from "@avazal/ledger/intake/door-route";
+import { doorRefusals } from "@avazal/ledger/intake/door-route";
 import {
   SlackDoor,
   type SlackReply,
@@ -13,10 +13,7 @@ import {
 } from "@effect/platform";
 import { Effect, Option, Schema } from "effect";
 import { Callers } from "../auth/callers";
-import { asAdmin } from "./ledger-writer";
-import { slackChannelRoutes } from "./slack-channels";
 
-export const SLACK_START_PATH = "/v1/slack/start";
 export const SLACK_CALLBACK_PATH = "/api/ledger/slack/callback";
 
 const Callback = Schema.Struct({
@@ -40,19 +37,6 @@ const replyOf = (reply: SlackReply) =>
 const eventsRoute = Effect.flatMap(SlackDoor, (door) =>
   Effect.flatMap(door.read, door.events)
 ).pipe(Effect.map(replyOf), Effect.catchTags(doorRefusals));
-
-const startRoute = asAdmin((caller) =>
-  caller.credential === "session"
-    ? Effect.flatMap(SlackOAuth, (oauth) =>
-        oauth.start(caller.orgId, caller.principal)
-      ).pipe(
-        Effect.map((url) =>
-          HttpServerResponse.unsafeJson({ url }, { headers: navigationHeaders })
-        ),
-        Effect.catchTag("StoreUnavailable", doorRefusals.StoreUnavailable)
-      )
-    : Effect.succeed(refusal(403, { error: "session_admin_required" }))
-);
 
 const sessionCaller = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
@@ -103,7 +87,5 @@ const callbackRoute = Effect.gen(function* () {
 
 export const slackRoutes = HttpRouter.empty.pipe(
   HttpRouter.post(EVENTS_PATH, eventsRoute),
-  HttpRouter.post(SLACK_START_PATH, startRoute),
-  HttpRouter.get(SLACK_CALLBACK_PATH, callbackRoute),
-  HttpRouter.concat(slackChannelRoutes)
+  HttpRouter.get(SLACK_CALLBACK_PATH, callbackRoute)
 );

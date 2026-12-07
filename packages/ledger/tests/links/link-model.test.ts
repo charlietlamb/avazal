@@ -63,11 +63,11 @@ describe("link model", () => {
   test("the seed loads with the approved rows", () => {
     expect(Either.isRight(load(seed))).toBe(true);
     expect(seedModel.relations).toHaveLength(10);
-    expect(seedModel.roles).toHaveLength(6);
+    expect(seedModel.roles).toHaveLength(7);
     expect(seedModel.producers).toHaveLength(4);
     expect(seedModel.keys).toHaveLength(4);
     expect(seedModel.cues).toHaveLength(3);
-    expect(seedModel.patterns).toHaveLength(4);
+    expect(seedModel.patterns).toHaveLength(5);
     expect(seedModel.signals).toHaveLength(7);
     expect(seedModel.nouls).toHaveLength(7);
     expect(seedModel.rules).toHaveLength(25);

@@ -102,6 +102,7 @@ export const Pattern = Schema.Struct({
   regex: Text(500),
   subject: Text(200),
   scope: PatternScope,
+  fields: Schema.optional(Paths),
 });
 export type Pattern = typeof Pattern.Type;
 

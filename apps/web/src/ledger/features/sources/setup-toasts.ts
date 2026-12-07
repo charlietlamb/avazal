@@ -62,10 +62,3 @@ export const showSetupToasts = (search: SourcesSearch) => {
     }
   }
 };
-
-export const showGitHubStatusFailure = (retry: () => void) =>
-  toast.error({
-    action: { label: "Retry", run: retry },
-    id: "github-status",
-    title: "Couldn’t check GitHub",
-  });

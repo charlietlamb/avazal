@@ -60,10 +60,13 @@ describe("github adapter", () => {
         requestedReviewers: ["grace"],
         commits: 2,
         changedFiles: 3,
+        createdAt: "2026-12-01T09:00:00Z",
       },
     });
     expect(at(result)).toBe("2026-12-01T09:00:00.000Z");
-    expect(result.event.refs).toEqual([]);
+    expect(result.event).toMatchObject({
+      refs: [{ to: "github:acme/shop/commit/aaa1111", rel: "parent_of" }],
+    });
   });
 
   test("a merge is keyed pr:{repo}:{n}:merged:{merge_commit_sha} and the merge commit is a verified merged_as edge", () => {
@@ -73,7 +76,10 @@ describe("github adapter", () => {
     expect(result.event).toMatchObject({
       type: "github.pull_request.merged",
       actor: "github:user:grace",
-      refs: [{ to: "github:acme/shop/commit/bbb2222", rel: "merged_as" }],
+      refs: [
+        { to: "github:acme/shop/commit/aaa1111", rel: "parent_of" },
+        { to: "github:acme/shop/commit/bbb2222", rel: "merged_as" },
+      ],
       data: { state: "merged", mergeCommitSha: "bbb2222" },
     });
     expect(at(result)).toBe("2026-12-02T10:00:00.000Z");
@@ -123,7 +129,7 @@ describe("github adapter", () => {
       subject: "github:acme/shop/issues/40",
       title: "Totals are off by a cent",
       text: "Seen on carts over 100 items",
-      data: { labels: ["bug"] },
+      data: { labels: ["bug"], createdAt: "2026-11-30T09:00:00Z" },
     });
   });
 
@@ -208,6 +214,20 @@ describe("github adapter", () => {
     expect(result.event).toMatchObject({
       type: "github.check_suite.completed",
       data: { sha: "bbb2222", conclusion: "failure", pullRequests: [12] },
+      refs: [
+        { to: "github:acme/shop/commit/bbb2222", rel: "checks" },
+        { to: "github:acme/shop/pull/12", rel: "child_of" },
+      ],
+    });
+    const shared = only("check_suite", {
+      ...checkSuite,
+      check_suite: {
+        ...checkSuite.check_suite,
+        pull_requests: [{ number: 12 }, { number: 13 }],
+      },
+    });
+    expect(shared.event).toMatchObject({
+      refs: [{ to: "github:acme/shop/commit/bbb2222", rel: "checks" }],
     });
     expect(
       types(mapped("check_suite", { ...checkSuite, action: "requested" }))

@@ -265,8 +265,85 @@ describe("extract", () => {
   test("owner-authored fields are never scanned for references", () => {
     const own = linkEvent(5, {
       subject: "github:acme/app/pull/9",
-      data: { repo: "acme/app", headRef: "ENG-12-fix" },
+      data: { repo: "acme/app", base: "ENG-12-fix", mergeCommitSha: "#7" },
     });
     expect(extract(seedModel, own, seen, []).links).toEqual([]);
+    const checks = linkEvent(5, {
+      subject: "github:acme/app/check_suite/70",
+      title: "Checks success on abc1234",
+      data: { repo: "acme/app", branch: "eng-12-fix", sha: "abc1234" },
+    });
+    expect(extract(seedModel, checks, seen, []).links).toEqual([]);
+  });
+
+  const branched = (headRef: string) =>
+    linkEvent(5, {
+      subject: "github:acme/app/pull/9",
+      title: "Retry deliveries",
+      data: { repo: "acme/app", headRef },
+    });
+
+  test("a key in a PR's branch name, in any case and separator, cites its ticket", () => {
+    for (const headRef of [
+      "eng-12-retry-webhooks",
+      "charlie/ENG-12",
+      "feature/eng_12_retry",
+      "fix-eng-12",
+    ]) {
+      const result = extract(seedModel, branched(headRef), seen, []);
+      expect(pairs(result.links)).toEqual([`mentions>${TICKET}`]);
+      expect(result.links[0]?.evidence[0]).toMatchObject({
+        path: "data.headRef",
+        pattern: "branch",
+      });
+      expect(result.candidates.map(({ to }) => to)).toEqual([TICKET]);
+    }
+  });
+
+  test("a branch name without a known ticket key cites nothing", () => {
+    for (const headRef of [
+      "utf-8-fix",
+      "release-2024",
+      "eng-123",
+      "eng-12x",
+      "xyz-12",
+      "beng-12",
+    ]) {
+      expect(extract(seedModel, branched(headRef), seen, []).links).toEqual([]);
+    }
+  });
+
+  test("a key in any case, inside a path or followed by a dash, resolves to a seen ticket", () => {
+    for (const text of [
+      "fixed in eng-12 now",
+      "see docs/ENG-12/notes",
+      "branch ENG-12-retry is up",
+      "(Eng-12)",
+    ]) {
+      expect(
+        pairs(extract(seedModel, message(5, text), seen, []).links)
+      ).toEqual([`mentions>${TICKET}`]);
+    }
+  });
+
+  test("key-shaped words that name no seen ticket are not keys", () => {
+    const text =
+      "UTF-8 and utf-8, GPT-4, covid-19, SHA-256, ISO-8601, x-1, XYZ-12, ENG-120, ENG-12a, ENG-12_1";
+    expect(extract(seedModel, message(5, text), seen, []).links).toEqual([]);
+  });
+
+  test("text a bot put in a message attachment is scanned", () => {
+    const unfurl = linkEvent(5, {
+      subject: "slack:C1/5.0",
+      title: "Message in #eng",
+      data: {
+        channel: "C1",
+        ts: "5.0",
+        attachments: [{ title: "Deploy", text: "Resolves ENG-12\nacme/app#7" }],
+      },
+    });
+    expect(
+      pairs(extract(seedModel, unfurl, seen, []).links).toSorted()
+    ).toEqual([`mentions>${PR}`, `mentions>${TICKET}`]);
   });
 });

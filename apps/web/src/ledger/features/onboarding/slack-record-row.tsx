@@ -4,7 +4,7 @@ import {
   PopoverTrigger,
 } from "@avazal/ui/components/overlays/popover";
 import { pillClass } from "@avazal/ui/lib/pill";
-import type { SlackChannel } from "@/ledger/api/contract/slack";
+import type { Target } from "@/ledger/api/contract/source";
 import { plusGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 import {
@@ -14,7 +14,7 @@ import {
 import { RecordRow } from "@/ledger/features/onboarding/record-row";
 import { ScopeList } from "@/ledger/features/sources/scope-list";
 import { withToggled } from "@/ledger/features/sources/scope-selection";
-import { slackScopeItems } from "@/ledger/features/sources/slack-scope-item";
+import { targetItems } from "@/ledger/features/sources/target-item";
 
 const CHIP_LIMIT = 6;
 const CHIPS_SHOWN = 4;
@@ -24,7 +24,7 @@ export function SlackRecordRow({
   chosen,
   onChange,
 }: {
-  readonly channels?: readonly SlackChannel[];
+  readonly channels?: readonly Target[];
   readonly chosen: readonly string[];
   readonly onChange: (ids: readonly string[]) => void;
 }) {
@@ -64,7 +64,7 @@ export function SlackRecordRow({
             chosen={picked}
             dense
             disabled={false}
-            items={slackScopeItems(channels)}
+            items={targetItems("slack", channels)}
             noun="channels"
             onToggle={(ids, selected) =>
               onChange([...withToggled(chosen, ids, selected)])

@@ -7,7 +7,7 @@ import { askedSeq, saveCursor } from "./ask-cursor-repository";
 import { enqueueJobs, storedJobs } from "./ask-jobs-repository";
 import { openAsks, writeAsks } from "./asks-repository";
 import { storedLabels } from "./stored-labels";
-import { rootAuthors, rootsOf } from "./thread-context";
+import { lastSpeakers, rootAuthors, rootsOf } from "./thread-context";
 
 export interface Walk {
   readonly cursor: number;
@@ -38,12 +38,19 @@ export const askPass =
     const ids = events.map(({ event }) => event.id);
     const rootOf = await rootsOf(tx, orgId, subjects, threadCap);
     const roots = [...new Set(subjects.map(rootOf))];
+    const replies = events.flatMap(
+      ({ event: { id, subject, actor, occurredAt } }) =>
+        actor === undefined || rootOf(subject) === subject
+          ? []
+          : [{ id, actor, at: occurredAt, root: rootOf(subject) }]
+    );
     const batch = planBatch({
       orgId,
       events,
       rootOf,
       held: walk.held,
       authors: await rootAuthors(tx, orgId, roots),
+      speakers: await lastSpeakers(tx, orgId, replies),
       open: await openAsks(tx, orgId, roots),
       labels: judge ? await storedLabels(tx, orgId, ids) : new Map(),
       jobs: judge ? await storedJobs(tx, orgId, ids) : new Map(),

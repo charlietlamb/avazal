@@ -1,10 +1,23 @@
-import { Array as Arr, Schema } from "effect";
+import { Schema } from "effect";
 import { SourceKind } from "../../sources/source-kind";
 
-type WireOf<Kind extends string> = Kind extends "generic" ? "webhook" : Kind;
-type KindOf<Wire extends string> = Wire extends "webhook" ? "generic" : Wire;
+export const PublicKind = Schema.Literal(
+  "webhook",
+  "github",
+  "slack",
+  "linear"
+);
+export type PublicKind = typeof PublicKind.Type;
 
-export const SourceStatus = Schema.Literal("live", "disconnected", "waiting");
+export const SourceStatus = Schema.Literal(
+  "live",
+  "waiting",
+  "paused",
+  "error",
+  "disconnected",
+  "revoked"
+);
+export type SourceStatus = typeof SourceStatus.Type;
 
 export const sourceStatus = ({
   enabled,
@@ -12,39 +25,35 @@ export const sourceStatus = ({
 }: {
   readonly enabled: boolean;
   readonly received: boolean;
-}): typeof SourceStatus.Type => {
+}): SourceStatus => {
   if (!enabled) {
     return "disconnected";
   }
   return received ? "live" : "waiting";
 };
 
-const KIND_NAMES: Readonly<Record<string, string>> = {
-  webhook: "Webhook",
-  github: "GitHub",
-  slack: "Slack",
+const PUBLIC_KINDS: Readonly<Record<string, PublicKind>> = {
+  generic: "webhook",
+  github: "github",
+  github_app: "github",
+  slack: "slack",
+  linear_app: "linear",
 };
 
-export const toWire = <Kind extends string>(kind: Kind) =>
-  (kind === "generic" ? "webhook" : kind) as WireOf<Kind>;
+export const publicKind = (stored: string): PublicKind =>
+  PUBLIC_KINDS[stored] ?? "webhook";
 
-export const fromWire = <Wire extends string>(wire: Wire) =>
-  (wire === "webhook" ? "generic" : wire) as KindOf<Wire>;
+export const storedKinds = (kinds: readonly PublicKind[]) =>
+  Object.keys(PUBLIC_KINDS).filter((stored) =>
+    kinds.includes(publicKind(stored))
+  );
 
-export const WireKind = Schema.Literal(
-  ...Arr.map(SourceKind.literals, (kind) => toWire(kind))
+export const CreatableKind = Schema.transform(
+  Schema.Literal("webhook", "github"),
+  SourceKind,
+  {
+    strict: false,
+    decode: (wire) => (wire === "webhook" ? "generic" : wire),
+    encode: (kind) => publicKind(kind),
+  }
 );
-
-export const ApiKind = Schema.transform(WireKind, SourceKind, {
-  strict: true,
-  decode: (wire) => fromWire(wire),
-  encode: (kind) => toWire(kind),
-});
-
-export const catalogOf = <Kind extends string>(
-  registry: Readonly<Record<Kind, unknown>>
-) =>
-  (Object.keys(registry) as Kind[]).map((kind) => {
-    const wire = toWire(kind);
-    return { id: `cat_${wire}`, kind: wire, name: KIND_NAMES[wire] ?? wire };
-  });

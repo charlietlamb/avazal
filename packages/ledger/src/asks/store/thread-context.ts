@@ -4,7 +4,7 @@ import { threadRows } from "../../links/jobs/store/job-repository";
 import { resolveRoots } from "../../links/jobs/thread-roots";
 import type { LedgerTx } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
-import { visible, wholeOrg } from "../../store/visible";
+import { liveAt, visible, wholeOrg } from "../../store/visible";
 import { txRows } from "../../work/store/tx-rows";
 import { THREAD_TYPES } from "../cues/ask-cues";
 
@@ -24,6 +24,41 @@ export const rootsOf = async (
   );
   return (subject: string) => rootOf.get(subject) ?? subject;
 };
+
+const Speaker = Schema.Struct({ id: Schema.String, actor: Schema.String });
+
+export interface Reply {
+  readonly actor: string;
+  readonly at: Date;
+  readonly id: string;
+  readonly root: string;
+}
+
+export const lastSpeakers = async (
+  tx: LedgerTx,
+  orgId: string,
+  replies: readonly Reply[]
+) =>
+  new Map(
+    (
+      await txRows(
+        tx,
+        Speaker,
+        sql`select t.id, p.actor
+          from unnest(${textArray(replies.map(({ id }) => id))}, ${textArray(replies.map(({ root }) => root))},
+            ${textArray(replies.map(({ actor }) => actor))}, ${textArray(replies.map(({ at }) => at.toISOString()))})
+            as t(id, root, actor, at)
+          cross join lateral (
+            select e.actor from ledger.events e
+            where (e.subject = t.root or e.id in (
+                select r.from_ref from ledger.edges r
+                where r.org_id = ${orgId} and r.rel = 'replies_to' and r.to_ref = t.root and ${liveAt("r", LATEST)}))
+              and e.type = any(${textArray(THREAD_TYPES)}) and e.actor is not null and e.actor <> t.actor
+              and e.occurred_at < t.at::timestamptz and ${visible(wholeOrg(orgId), LATEST)}
+            order by e.occurred_at desc, e.seq desc limit 1) p`
+      )
+    ).map(({ id, actor }) => [id, actor])
+  );
 
 export const rootAuthors = async (
   tx: LedgerTx,

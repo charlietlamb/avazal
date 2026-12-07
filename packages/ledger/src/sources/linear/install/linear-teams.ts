@@ -32,8 +32,8 @@ export const linearTarget = (db: LedgerDb, id: string, scope: TeamScope) =>
 
 const Install = Schema.Struct({ source_id: SourceId });
 
-const activeInstall = (org: string, organizationId: string) =>
-  sql`org_id = ${org} and organization_id = ${organizationId} and state = 'active'`;
+const activeInstall = (org: string, sourceId: string) =>
+  sql`org_id = ${org} and source_id = ${sourceId} and state = 'active'`;
 
 const Team = Schema.Struct({
   team_id: Schema.String,
@@ -43,16 +43,12 @@ const Team = Schema.Struct({
   recording: Schema.Boolean,
 });
 
-export const linearTeams = (
-  db: LedgerDb,
-  org: string,
-  organizationId: string
-) =>
+export const linearTeams = (db: LedgerDb, org: string, sourceId: string) =>
   Effect.gen(function* () {
     const install = yield* selectOne(
       db,
       Install,
-      sql`select source_id from ledger.linear_installs where ${activeInstall(org, organizationId)}`
+      sql`select source_id from ledger.linear_installs where ${activeInstall(org, sourceId)}`
     );
     if (Option.isNone(install)) {
       return Option.none<readonly (typeof Team.Type)[]>();
@@ -66,21 +62,21 @@ export const linearTeams = (
       from ledger.linear_teams t
       left join ledger.source_targets target on target.org_id = t.org_id
         and target.source_id = t.source_id and target.target = t.team_id
-      where t.org_id = ${org} and t.source_id = ${install.value.source_id}
+      where t.org_id = ${org} and t.source_id = ${sourceId}
       order by t.issue_count desc, t.key`
     );
     return Option.some(teams);
   });
 
 export interface LinearTeamChoice {
-  readonly organizationId: string;
+  readonly sourceId: string;
   readonly teamIds: readonly string[];
 }
 
 export const chooseLinearTeams = (
   db: LedgerDb,
   actor: { readonly orgId: string; readonly userId: string },
-  { organizationId, teamIds }: LinearTeamChoice
+  { sourceId, teamIds }: LinearTeamChoice
 ) =>
   storeCall(() =>
     db.transaction(async (tx) => {
@@ -88,7 +84,7 @@ export const chooseLinearTeams = (
       const {
         rows: [install],
       } = await tx.execute<{ source_id: string }>(sql`
-      select source_id from ledger.linear_installs where ${activeInstall(org, organizationId)}
+      select source_id from ledger.linear_installs where ${activeInstall(org, sourceId)}
       for update`);
       if (!install) {
         return false;

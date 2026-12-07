@@ -49,10 +49,10 @@ const scored = (
   };
 };
 
-const cued = ["closing", "linking", "key", "url"];
+const cued = ["closing", "linking", "key", "branch", "url"];
 
 export const seed = {
-  version: "1.0.0",
+  version: "1.1.0",
   relations: [
     relation(
       "implements",
@@ -128,6 +128,8 @@ export const seed = {
       fields: [
         ...fields("owner", [
           "data.headRef",
+          "data.headSha",
+          "data.createdAt",
           "data.base",
           "data.mergeCommitSha",
           "data.repo",
@@ -141,7 +143,12 @@ export const seed = {
       subject: "linear:* | github:*/issues/*",
       anchor: true,
       fields: [
-        ...fields("owner", ["data.key", "data.state", "data.assignee"]),
+        ...fields("owner", [
+          "data.key",
+          "data.state",
+          "data.assignee",
+          "data.createdAt",
+        ]),
         ...fields("human", ["title", "text"]),
       ],
     },
@@ -153,6 +160,12 @@ export const seed = {
         ...fields("owner", ["data.sha", "data.repo", "data.branch"]),
         ...fields("human", ["title", "text"]),
       ],
+    },
+    {
+      name: "check",
+      subject: "github:*/check_suite/*",
+      anchor: false,
+      fields: fields("owner", ["title", "data"]),
     },
     {
       name: "release",
@@ -199,8 +212,15 @@ export const seed = {
     {
       name: "key",
       scope: "keyspace",
-      regex: String.raw`(?<![\w/.-])(?<key>[A-Z][A-Z0-9]{1,9}-\d{1,7})(?![\w-])`,
-      subject: "linear:$<key>",
+      regex: String.raw`(?<!\w)(?<space>[A-Za-z][A-Za-z0-9]{1,9})-(?<n>\d{1,7})(?!\w)`,
+      subject: "linear:$<space:upper>-$<n>",
+    },
+    {
+      name: "branch",
+      scope: "keyspace",
+      regex: String.raw`(?<![A-Za-z0-9])(?<space>[A-Za-z][A-Za-z0-9]{1,9})[-_](?<n>\d{1,7})(?![A-Za-z0-9])`,
+      subject: "linear:$<space:upper>-$<n>",
+      fields: ["data.headRef"],
     },
     {
       name: "number",

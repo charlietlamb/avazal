@@ -5,7 +5,7 @@ import { PATTERN_FLAGS, type Pattern } from "../model/rows";
 import { cueOf } from "./cues";
 import type { Span } from "./extraction";
 import { textFields } from "./fields";
-import { attributeOf, type LinkEvent, millisOf } from "./link-event";
+import { attributeOf, type LinkEvent, millisOf, textAt } from "./link-event";
 
 export interface Lookup {
   readonly firstSeen: (subject: string) => number | undefined;
@@ -67,14 +67,22 @@ const resolveTarget = (
   );
 };
 
+const scanned = (model: LinkModel, event: LinkEvent, pattern: Pattern) =>
+  pattern.fields === undefined
+    ? textFields(model, event)
+    : pattern.fields.flatMap((path) => {
+        const value = textAt(event, path);
+        return value === undefined ? [] : [{ path, value }];
+      });
+
 export const references = (
   model: LinkModel,
   event: LinkEvent,
   lookup: Lookup
 ): Reference[] => {
   const repo = attributeOf(event, "repo");
-  const found = textFields(model, event).flatMap((field) =>
-    compiled(model).flatMap(([pattern, regex]) =>
+  const found = compiled(model).flatMap(([pattern, regex]) =>
+    scanned(model, event, pattern).flatMap((field) =>
       [...field.value.matchAll(regex)].flatMap((match): Reference[] => {
         const target = resolveTarget(
           pattern,

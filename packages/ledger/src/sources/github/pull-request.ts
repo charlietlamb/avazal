@@ -44,6 +44,7 @@ const pullFields = (repo: string, pull: Pull) => ({
   "data.changedFiles": pull.changed_files,
   "data.additions": pull.additions,
   "data.deletions": pull.deletions,
+  "data.createdAt": pull.created_at,
 });
 
 export const pullRequest: Mapper = ({ body }) =>
@@ -71,12 +72,15 @@ export const pullRequest: Mapper = ({ body }) =>
             actor: actorKey(sender),
             url: pull.html_url,
             ...occurred(occurredAt(value, pull)),
-            refs: Option.match(merged, {
-              onNone: () => [],
-              onSome: (sha) => [
-                { to: commitSubject(repo, sha), rel: "merged_as" },
-              ],
-            }),
+            refs: [
+              { to: commitSubject(repo, pull.head.sha), rel: "parent_of" },
+              ...Option.match(merged, {
+                onNone: () => [],
+                onSome: (sha) => [
+                  { to: commitSubject(repo, sha), rel: "merged_as" },
+                ],
+              }),
+            ],
             ...authored(
               sender,
               {

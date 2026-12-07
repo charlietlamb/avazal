@@ -68,6 +68,7 @@ describe("linear adapter", () => {
         stateType: "started",
         assignee: "Grace",
         labels: ["bug"],
+        createdAt: issue.createdAt,
         actorName: "Ada",
         actorImage: "https://linear.app/ada.png",
       },
