@@ -26,7 +26,7 @@ export type DashboardOperations = Pick<
   | "deliveries.list"
   | "events.get"
   | "events.search"
-  | "events.tail"
+  | "events.watch"
   | "inbox.counts"
   | "inbox.get"
   | "inbox.list"

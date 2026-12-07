@@ -15,7 +15,7 @@ import {
 import type { People } from "@/ledger/queries/compose-inbox";
 import { peopleById } from "@/ledger/queries/log-people";
 
-const chainKeys = {
+export const chainKeys = {
   all: ["ledger", "chains"] as const,
   list: () => [...chainKeys.all, "list"] as const,
   pages: (filter: ChainsFilter) => [...chainKeys.all, "pages", filter] as const,

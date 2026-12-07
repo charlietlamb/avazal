@@ -60,6 +60,10 @@ export class EventStore extends Context.Tag("@avazal/ledger/EventStore")<
       StoreUnavailable,
       Viewer
     >;
+    readonly watch: (
+      afterSeq: number,
+      waitMs: number
+    ) => Effect.Effect<number, StoreUnavailable, Viewer>;
     readonly tail: (
       afterSeq: number,
       format: Format

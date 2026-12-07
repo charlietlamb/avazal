@@ -59,24 +59,14 @@ describe("mock transport", () => {
     expect(older.items.every((event) => event.occurredAt < cut)).toBe(true);
   });
 
-  test("tails events after a sequence number, oldest first", async () => {
+  test("watches the latest sequence number the log was read at", async () => {
     const { asOfSeq = 0 } = await mockServerTransport("events.search", {
       limit: 1,
     });
     expect(asOfSeq).toBeGreaterThan(0);
-    const idle = await mockServerTransport("events.tail", {
-      afterSeq: asOfSeq,
+    expect(await mockServerTransport("events.watch", { afterSeq: 0 })).toEqual({
+      seq: asOfSeq,
     });
-    expect(idle).toEqual({ items: [], nextSeq: asOfSeq });
-    const behind = await mockServerTransport("events.tail", {
-      afterSeq: asOfSeq - 3,
-    });
-    expect(behind.items.map((event) => event.seq)).toEqual([
-      asOfSeq - 2,
-      asOfSeq - 1,
-      asOfSeq,
-    ]);
-    expect(behind.nextSeq).toBe(asOfSeq);
   });
 
   test("returns a chain with its linked items and ref basis", async () => {
