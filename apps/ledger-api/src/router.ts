@@ -21,7 +21,7 @@ import {
   MCP_PATH,
   PROTECTED_RESOURCE_PATH,
 } from "./config";
-import { makeApi, openApiDocument } from "./routes/api";
+import { makeApi, makeOpenApiDocument } from "./routes/api";
 import { makeDiscovery } from "./routes/discovery";
 import { makeGithubRoutes } from "./routes/github";
 import { makeDeepHealth } from "./routes/health";
@@ -74,7 +74,7 @@ export const makeRouter = Effect.gen(function* () {
     HttpRouter.get(AUTH_SERVER_METADATA_PATH, discovery.authorizationServer),
     HttpRouter.get(PROTECTED_RESOURCE_PATH, discovery.protectedResource),
     HttpRouter.post(MCP_PATH, mcp),
-    HttpRouter.get(OPENAPI_PATH, openApiDocument),
+    HttpRouter.get(OPENAPI_PATH, yield* makeOpenApiDocument),
     HttpRouter.all("/v1/*", withoutCookies(api)),
     HttpRouter.post(DOOR_PATH, door),
     HttpRouter.get("/healthz", HttpServerResponse.text("ok")),

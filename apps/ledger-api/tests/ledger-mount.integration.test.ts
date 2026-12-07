@@ -46,6 +46,7 @@ it.live(Harness, 120_000)("ledger mount", (it) => {
         throw new Error("openapi stayed on the workspace");
       }
       expect(openapi.status).toBe(200);
+      expect(JSON.parse(openapi.text).servers).toEqual([{ url: API }]);
       expect(Object.keys(JSON.parse(openapi.text).paths).sort()).toEqual(
         publicOperations()
           .map(({ path }) => path)
