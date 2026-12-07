@@ -1,5 +1,11 @@
 import { LEDGER_MCP_URL, LEDGER_REST_URL } from "@avazal/ledger/api/endpoints";
-import { expect, type Locator, type Page, test } from "@playwright/test";
+import {
+  expect,
+  type Locator,
+  type Page,
+  request,
+  test,
+} from "@playwright/test";
 import { shoot } from "../oauth-shots";
 import { sessionToken, signInWithTestOrg, stackQuery } from "../support";
 import { grant, ledger, register } from "../two-issuers";
@@ -110,7 +116,9 @@ test("creates a key, uses it, lists it with a connected app, and revokes it", as
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await signInWithNoAccess(page);
-  await grant(page.request, ledger, await register(page.request, ledger));
+  const api = await request.newContext();
+  await grant(page.request, ledger, await register(api, ledger));
+  await api.dispose();
   await page.goto("/settings/api-keys");
   await expect(panelOf(page)).toBeVisible({ timeout: LOADED });
 
