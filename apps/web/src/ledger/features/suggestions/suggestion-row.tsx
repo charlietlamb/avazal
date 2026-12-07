@@ -1,27 +1,28 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { IconButton } from "@/ledger/components/controls/icon-button";
 import { closeGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { checkGlyph } from "@/ledger/components/icon/glyphs/log-glyphs";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
-import {
-  decideLinkMutation,
-  type Suggestion,
-} from "@/ledger/queries/suggestion-queries";
+import { useLinkDecision } from "@/ledger/features/suggestions/use-link-decision";
+import type { Suggestion } from "@/ledger/queries/suggestion-queries";
 
 export function SuggestionRow({
   suggestion,
 }: {
   readonly suggestion: Suggestion;
 }) {
-  const client = useQueryClient();
-  const decide = useMutation({
-    ...decideLinkMutation(),
-    onSuccess: () => client.invalidateQueries({ queryKey: ["ledger"] }),
-  });
-  const choose = (decision: "confirm" | "reject") =>
-    decide.mutate({ ...suggestion.decide, decision });
+  const { choose, pending } = useLinkDecision();
+  const decide = (decision: "confirm" | "reject") =>
+    choose({
+      decision,
+      links: [suggestion.decide],
+      restore: "undo",
+      title:
+        decision === "confirm"
+          ? `Linked ${suggestion.key}`
+          : `Marked ${suggestion.key} not related`,
+    });
   return (
     <div className="group flex h-8 shrink-0 items-center gap-2.5 rounded-[7px] pr-1 pl-1.5 text-label/4.5 hover:bg-alpha-4 has-focus-visible:bg-alpha-4">
       <div className="size-2.25 shrink-0 rounded-full border-[1.5px] border-ink-subtle border-dashed" />
@@ -46,17 +47,17 @@ export function SuggestionRow({
         <IconButton
           aria-label={`Link ${suggestion.key}`}
           className="size-6"
-          disabled={decide.isPending}
+          disabled={pending}
           glyph={checkGlyph}
-          onClick={() => choose("confirm")}
+          onClick={() => decide("confirm")}
           size={14}
         />
         <IconButton
           aria-label={`Not related to ${suggestion.key}`}
           className="size-6"
-          disabled={decide.isPending}
+          disabled={pending}
           glyph={closeGlyph}
-          onClick={() => choose("reject")}
+          onClick={() => decide("reject")}
           size={14}
         />
       </div>

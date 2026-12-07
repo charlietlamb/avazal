@@ -1,8 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { Duration, Effect, Schedule, Schema } from "effect";
-import type { LedgerDatabase } from "../../../src/db/ledger-database";
+import { LedgerDatabase } from "../../../src/db/ledger-database";
 import { signLinear } from "../../../src/intake/schemes/linear";
+import { appendIdentities } from "../../../src/links/store/identity-repository";
+import { IdentityAssertion } from "../../../src/schema/identity";
 import { signedGithub } from "../../support/test-github";
 import {
   envelope,
@@ -86,6 +88,7 @@ export const stackTransport = (
     const deliver = (...args: Parameters<typeof send>) =>
       Effect.zipRight(send(...args), landed);
     const me = yield* api.me;
+    const db = yield* LedgerDatabase;
     return {
       slack: (event) => {
         const now = Date.now();
@@ -124,11 +127,22 @@ export const stackTransport = (
       confirm: (members) =>
         Effect.forEach(members, (who) =>
           who === "charlie"
-            ? Effect.forEach(accounts, (account) =>
-                api.call("people.link", {
-                  actor: actorOf(doors.slack.workspace, who, account),
-                  personId: me,
-                })
+            ? Effect.promise(() =>
+                appendIdentities(
+                  db,
+                  orgId,
+                  accounts.map((account) =>
+                    Schema.decodeSync(IdentityAssertion)({
+                      op: "assert",
+                      method: "admin",
+                      actor: actorOf(doors.slack.workspace, who, account),
+                      personId: me,
+                      tier: "confirmed",
+                      confidence: 1,
+                      decidedBy: me,
+                    })
+                  )
+                )
               )
             : Effect.dieMessage(`the stack only knows the viewer, not ${who}`)
         ).pipe(Effect.asVoid),

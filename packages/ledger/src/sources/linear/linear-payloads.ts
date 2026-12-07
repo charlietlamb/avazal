@@ -44,11 +44,14 @@ export const Comment = Schema.Struct({
   id: Schema.String,
   body: Maybe(Schema.String),
   createdAt: Schema.String,
-  issue: Schema.Struct({
-    id: Schema.String,
-    identifier: Schema.String,
-    title: Schema.optional(Schema.String),
-  }),
+  issue: Maybe(
+    Schema.Struct({
+      id: Schema.String,
+      identifier: Schema.String,
+      title: Schema.optional(Schema.String),
+      url: Schema.optional(Schema.String),
+    })
+  ),
 });
 
 export const Project = Schema.Struct({

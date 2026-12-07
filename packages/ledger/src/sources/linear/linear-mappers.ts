@@ -73,24 +73,25 @@ const issue: Mapper = (body) =>
 
 const comment: Mapper = (body) =>
   Effect.map(Schema.decodeUnknown(withData(Comment))(body), (payload) => {
-    if (payload.action !== "create") {
+    const { data } = payload;
+    const { issue: on } = data;
+    if (payload.action !== "create" || on == null) {
       return [];
     }
-    const { data } = payload;
     return [
       drafted(
         `comment:${data.id}`,
         {
           type: "linear.comment.created",
-          subject: issueSubject(data.issue.identifier),
-          title: clip(300)(data.issue.title) ?? data.issue.identifier,
+          subject: issueSubject(on.identifier),
+          title: clip(300)(on.title) ?? on.identifier,
           occurredAt: data.createdAt,
-          url: payload.url,
+          url: payload.url ?? on.url,
           actor: payload.actor,
         },
         {
           owner: {
-            "data.key": data.issue.identifier,
+            "data.key": on.identifier,
             "data.commentId": data.id,
           },
           human: { text: clip(65_536)(data.body) },
