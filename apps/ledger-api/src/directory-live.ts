@@ -6,6 +6,8 @@ import { oauthClient, oauthConsent } from "@avazal/ledger/db/tables/oauth";
 import { personOf } from "@avazal/ledger/schema/person-of";
 import {
   ConnectedApps,
+  MAX_APPS,
+  MAX_MEMBERS,
   Members,
   OrgSettings,
   Role,
@@ -14,9 +16,6 @@ import { storeCall } from "@avazal/ledger/store/store-call";
 import { and, asc, desc, eq, lte } from "drizzle-orm";
 import { DateTime, Effect, Layer, Option, Schema } from "effect";
 import { AuthDatabase } from "./auth/auth-database";
-
-const MAX_MEMBERS = 500;
-const MAX_APPS = 100;
 
 const decoded =
   <A, I>(schema: Schema.Schema<A, I>) =>

@@ -24,12 +24,14 @@ export const WorkStatus = Schema.Struct({
 });
 export type WorkStatus = typeof WorkStatus;
 
+export const MAX_SUMMARY = 8;
+
 export const WorkSummary = Schema.Struct({
   item: WorkItem,
   ...WorkHeadline.fields,
   status: Schema.optional(WorkStatus),
-  kinds: Schema.Array(Text(100)).pipe(Schema.maxItems(8)),
-  people: Schema.Array(PersonId).pipe(Schema.maxItems(8)),
+  kinds: Schema.Array(Text(100)).pipe(Schema.maxItems(MAX_SUMMARY)),
+  people: Schema.Array(PersonId).pipe(Schema.maxItems(MAX_SUMMARY)),
 });
 export type WorkSummary = typeof WorkSummary.Type;
 
