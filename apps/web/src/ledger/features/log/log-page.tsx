@@ -3,8 +3,8 @@ import { Panel } from "@/ledger/components/panel/panel";
 import { EventPaneLayout } from "@/ledger/features/event/event-pane-layout";
 import { LogEventNav } from "@/ledger/features/log/log-event-nav";
 import { LogList } from "@/ledger/features/log/log-list";
+import { LogListSkeleton } from "@/ledger/features/log/log-list-skeleton";
 import { LogLiveIndicator } from "@/ledger/features/log/log-live-indicator";
-import { LogRowsSkeleton } from "@/ledger/features/log/log-rows-skeleton";
 import { LogToolbar } from "@/ledger/features/log/log-toolbar";
 import {
   useLogRequest,
@@ -24,13 +24,7 @@ export function LogPage() {
           <LogLiveIndicator />
         </Panel.Header>
         <LogToolbar onQueryChange={onChange} query={value} />
-        <Suspense
-          fallback={
-            <div className="min-h-0 grow basis-0 overflow-hidden px-6 pt-1">
-              <LogRowsSkeleton count={24} label="Loading events" />
-            </div>
-          }
-        >
+        <Suspense fallback={<LogListSkeleton />}>
           <LogList key={filters} onClearFilters={clearFilters} />
         </Suspense>
       </EventPaneLayout>
