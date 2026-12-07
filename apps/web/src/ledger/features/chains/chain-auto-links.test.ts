@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import type { Chain } from "@/ledger/api/contract/chain";
-import { autoJoins } from "@/ledger/features/chains/chain-auto-links";
+import { joinsOf } from "@/ledger/features/chains/chain-auto-links";
 
 const chain = {
   autoLinks: [
@@ -18,17 +18,17 @@ const chain = {
       type: "slack.message.posted",
       subject: "slack:C1:1.0",
       title: "Message in #eng",
-      text: "VAT is a few cents high on discounted orders\nsecond line",
+      text: "<@U07CHARLIE|Charlie> VAT is a few cents high in <#C1|eng>\nsecond line",
       refs: [],
     },
   ],
 } as unknown as Chain;
 
 test("an auto link names the message that joined and what it joined", () => {
-  expect(autoJoins(chain)).toMatchObject([
+  expect(joinsOf(chain, chain.autoLinks)).toMatchObject([
     {
       kind: "slack",
-      label: "VAT is a few cents high on discounted orders",
+      label: "@Charlie VAT is a few cents high in #eng",
       reason: "discusses #1418, AVA-6",
     },
   ]);

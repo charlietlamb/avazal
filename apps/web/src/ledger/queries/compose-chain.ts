@@ -1,4 +1,5 @@
 import type {
+  AutoLink,
   Chain,
   ChainRef,
   ChainSummary,
@@ -59,6 +60,16 @@ export const composeChainSummary = (
   };
 };
 
+const linksOf = (work: Work, tier: WorkLink["tier"]): AutoLink[] =>
+  work.links
+    .filter((link) => link.tier === tier)
+    .map((link) => ({
+      from: link.from,
+      to: link.to,
+      rel: link.rel,
+      ...(link.confidence == null ? {} : { confidence: link.confidence }),
+    }));
+
 export const composeChain = (work: Work, members: Members): Chain => {
   const people = membersById(members);
   const items = work.events
@@ -83,14 +94,8 @@ export const composeChain = (work: Work, members: Members): Chain => {
     lastEventAt: work.item.lastAt,
     items,
     refs: work.links.map(refOf),
-    autoLinks: work.links
-      .filter((link) => link.tier === "auto")
-      .map((link) => ({
-        from: link.from,
-        to: link.to,
-        rel: link.rel,
-        ...(link.confidence == null ? {} : { confidence: link.confidence }),
-      })),
+    autoLinks: linksOf(work, "auto"),
+    confirmedLinks: linksOf(work, "confirmed"),
     omitted: Math.max(0, work.eventCount - work.events.length),
     waiting: work.waiting.map((row) => ({
       id: row.ask,

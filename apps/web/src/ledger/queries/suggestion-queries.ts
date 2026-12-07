@@ -1,15 +1,17 @@
-import { mutationOptions, queryOptions } from "@tanstack/react-query";
+import { queryOptions } from "@tanstack/react-query";
 import type { SuggestedRef } from "@/ledger/api/contract/event";
 import type { ServerInput } from "@/ledger/api/contract/server-operations";
 import { SOURCE_KINDS, type SourceKind } from "@/ledger/api/contract/source";
 import { ledger } from "@/ledger/api/ledger";
 
 type Decide = ServerInput<"links.decide">;
+export type LinkPair = Omit<Decide, "decision">;
+export type LinkDecision = Decide["decision"];
 
 export interface Suggestion {
   readonly chainId: string;
   readonly confidence: number | undefined;
-  readonly decide: Omit<Decide, "decision">;
+  readonly decide: LinkPair;
   readonly key: string;
   readonly kind: SourceKind | undefined;
   readonly title: string;
@@ -87,24 +89,12 @@ export const eventSuggestionsOptions = (
     staleTime: 30_000,
   });
 
-export const decideLinkMutation = () =>
-  mutationOptions({
-    mutationFn: (input: Decide) => ledger("links.decide", input),
-  });
-
-const CHAIN_SETTLE_MS = 2000;
-
-const settled = () =>
-  new Promise((resolve) => setTimeout(resolve, CHAIN_SETTLE_MS));
-
-export const rejectLinksMutation = () =>
-  mutationOptions({
-    mutationFn: async (links: readonly Omit<Decide, "decision">[]) => {
-      await Promise.all(
-        links.map(({ from, to, rel }) =>
-          ledger("links.decide", { from, to, rel, decision: "reject" })
-        )
-      );
-      await settled();
-    },
-  });
+export const decideLinks = (
+  links: readonly LinkPair[],
+  decision: LinkDecision
+) =>
+  Promise.all(
+    links.map(({ from, to, rel }) =>
+      ledger("links.decide", { from, to, rel, decision })
+    )
+  );
