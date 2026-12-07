@@ -1,22 +1,39 @@
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { Source } from "@/ledger/api/contract/source";
 import { Button } from "@/ledger/components/controls/button";
+import { startSlack } from "@/ledger/queries/slack-queries";
 import {
   reconnectSourceMutation,
   sourceKeys,
 } from "@/ledger/queries/source-queries";
 
-export function ReconnectButton({ sourceId }: { readonly sourceId: string }) {
+const failed = () =>
+  toast.error({
+    id: "source-reconnect",
+    title: "Couldn’t reconnect. Try again.",
+  });
+
+export function ReconnectButton({ source }: { readonly source: Source }) {
   const queryClient = useQueryClient();
-  const reconnect = useMutation({
+  const enable = useMutation({
     ...reconnectSourceMutation(),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: sourceKeys.all }),
+    onError: failed,
+  });
+  const reinstall = useMutation({
+    mutationFn: startSlack,
+    onSuccess: ({ url }) => window.location.assign(url),
+    onError: failed,
   });
   return (
     <Button
       className="rounded-md"
-      disabled={reconnect.isPending}
-      onClick={() => reconnect.mutate(sourceId)}
+      disabled={enable.isPending || reinstall.isPending || reinstall.isSuccess}
+      onClick={() =>
+        source.kind === "slack" ? reinstall.mutate() : enable.mutate(source.id)
+      }
       variant="outline"
     >
       Reconnect

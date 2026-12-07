@@ -1,4 +1,5 @@
 import { bearerToken } from "@avazal/ledger/api/bearer-token";
+import { LEDGER_API_URL } from "@avazal/ledger/api/endpoints";
 import { SITE_ORIGIN } from "@avazal/schema/public/endpoints";
 import { LEDGER_AUTH_PATH, LEDGER_PATH } from "@/oauth/ledger-auth-path";
 import { forward, type Upstream } from "./proxy";
@@ -7,8 +8,8 @@ const MAX_BODY_BYTES = 1_048_576;
 
 const issuer: Upstream = {
   authBasePath: LEDGER_AUTH_PATH,
-  setting: "LEDGER_API_ORIGIN",
-  url: () => process.env.LEDGER_API_ORIGIN ?? "",
+  setting: "LEDGER_API_URL",
+  url: () => process.env.LEDGER_API_URL ?? LEDGER_API_URL,
 };
 
 const trustedOrigins = () =>

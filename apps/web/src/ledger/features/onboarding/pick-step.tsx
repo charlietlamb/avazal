@@ -30,7 +30,7 @@ export function PickStep({
         {providers.map((kind) => (
           <PickTile
             aria-label={SOURCE_KIND_LABEL[kind]}
-            className="h-24 w-full items-center justify-center"
+            className="h-24 items-center justify-center"
             key={kind}
             onClick={() => toggle(kind)}
             picked={set.has(kind)}
@@ -42,7 +42,7 @@ export function PickStep({
           <div
             aria-label={`${name} soon`}
             className={cn(
-              "flex h-24 w-full items-center justify-center rounded-panel ring-1 ring-border-subtle ring-inset",
+              "flex h-24 items-center justify-center rounded-panel ring-1 ring-border-subtle ring-inset",
               index === 0 && "col-start-1"
             )}
             key={name}

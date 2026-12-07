@@ -1,6 +1,7 @@
 import type { ActorPerson, PersonRef } from "@/ledger/api/contract/person";
 import type { ServerOutput } from "@/ledger/api/contract/server-operations";
 import type { SourceKind } from "@/ledger/api/contract/source";
+import { webUrl } from "@/ledger/lib/web-url";
 
 export type InboxItem = ServerOutput<"inbox.list">["items"][number];
 export type People = ReadonlyMap<string, PersonRef>;
@@ -66,7 +67,7 @@ export const composeInboxItem = (
       ? undefined
       : personOf(people, { actor: event.actor, person: event.person });
   return {
-    item,
+    item: { ...item, openUrl: webUrl(item.openUrl) },
     asker,
     cause,
     face: faceOf(item, asker, cause),

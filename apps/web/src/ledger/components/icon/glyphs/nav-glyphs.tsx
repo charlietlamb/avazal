@@ -114,17 +114,6 @@ export const signOutGlyph: Glyph = {
   ),
 };
 
-export const notificationsGlyph: Glyph = {
-  body: (
-    <path
-      d="M4.2 10.8V7.2a3.8 3.8 0 0 1 7.6 0v3.6l1.2 1.6H3l1.2-1.6ZM6.6 14.2h2.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth="1.4"
-    />
-  ),
-};
-
 export const generalGlyph: Glyph = {
   body: (
     <>

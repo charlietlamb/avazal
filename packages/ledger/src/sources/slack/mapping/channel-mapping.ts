@@ -19,8 +19,8 @@ export const channelChangeOf = (
 ) => {
   const data = compact({
     channel: channel.id,
-    channelName: channel.name,
-    channelTopic: channel.topic,
+    channelName: channel.name || undefined,
+    channelTopic: channel.topic || undefined,
     teamId: channel.teamId,
     author: user,
   });

@@ -171,6 +171,25 @@ test("a provider outside the allowed list gets no ticket", async () => {
   expect(response.status).toBe(400);
 });
 
+test("a forged Host never receives the session the link replays", async () => {
+  const received: string[] = [];
+  const elsewhere = Bun.serve({
+    port: 0,
+    fetch: (request) => {
+      received.push(request.headers.get("cookie") ?? "");
+      return Response.json({ url: "https://elsewhere.test" });
+    },
+  });
+  const ticket = await ticketFor({ providerId: "slack" });
+  const response = await fetch(
+    `${origin}/api/auth/desktop/link?ticket=${ticket}`,
+    { redirect: "manual", headers: { host: `127.0.0.1:${elsewhere.port}` } }
+  );
+  elsewhere.stop(true);
+  expect(received).toEqual([]);
+  expect(authorizeHost(response)).toBe("slack.test");
+});
+
 test("a ticket links only once", async () => {
   const ticket = await ticketFor({ providerId: "slack" });
   expect((await openLink(ticket)).status).toBe(302);

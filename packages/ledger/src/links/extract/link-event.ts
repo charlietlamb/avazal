@@ -49,3 +49,23 @@ export const attributeOf = (event: LinkEvent, name: string) =>
 
 export const millisOf = (event: LinkEvent) =>
   DateTime.toEpochMillis(event.occurredAt);
+
+const EDITED = "slack.message.edited";
+const DELETED = "slack.message.deleted";
+const VERSIONS = new Set(["slack.message.posted", EDITED]);
+
+export const currentVersions = (events: readonly LinkEvent[]) => {
+  const edited = new Map<string, number>();
+  for (const event of events.filter(({ type }) => type === EDITED)) {
+    edited.set(
+      event.subject,
+      Math.max(edited.get(event.subject) ?? 0, millisOf(event))
+    );
+  }
+  return events.filter(
+    (event) =>
+      event.type !== DELETED &&
+      (!VERSIONS.has(event.type) ||
+        millisOf(event) >= (edited.get(event.subject) ?? 0))
+  );
+};

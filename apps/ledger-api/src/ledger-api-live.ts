@@ -50,7 +50,7 @@ import { SlackAppLive } from "./slack-live";
 
 const ledgerAuthLayer = <R, E, RIn>(database: Layer.Layer<R, E, RIn>) =>
   Layer.mergeAll(LedgerAuthLive, LedgerGrantsLive).pipe(
-    Layer.provide(LedgerAccountsConfigLive),
+    Layer.provideMerge(LedgerAccountsConfigLive),
     Layer.provideMerge(AuthDatabaseLive),
     Layer.provideMerge(LedgerApiConfigLive),
     Layer.provide(database)
@@ -58,7 +58,7 @@ const ledgerAuthLayer = <R, E, RIn>(database: Layer.Layer<R, E, RIn>) =>
 
 const PublicOriginLive = Layer.effect(
   PublicOrigin,
-  Effect.map(LedgerApiConfig, (config) => config.apiOrigin)
+  Effect.map(LedgerApiConfig, (config) => config.apiUrl)
 );
 
 const storesLayer = <E, R>(

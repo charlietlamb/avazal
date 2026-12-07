@@ -48,27 +48,26 @@ export const judgedLinks = (
   const chosen = [...answers]
     .filter(([, p]) => p >= SHOW)
     .sort(([, a], [, b]) => b - a)
-    .slice(0, MAX_LINKS);
+    .slice(0, MAX_LINKS)
+    .flatMap(([target, p]) => {
+      const pair = pairOf(source, target);
+      return pair ? [{ target, p, pair }] : [];
+    });
+  const fanned = chosen.filter(({ pair }) => pair.from === source);
   const crowded =
-    source.kind === "thread" &&
-    chosen.length > 1 &&
-    (several(source) >= SHOW || spread(chosen.map(([target]) => target)));
-  return chosen.flatMap(([target, p]) => {
-    const pair = pairOf(source, target);
-    if (pair === undefined) {
-      return [];
-    }
-    const shared = crowded || several(pair.from) >= SHOW;
-    const rel = shared && pair.rel === "discusses" ? "touches" : pair.rel;
-    return [
-      {
-        from: pair.from.firstEvent,
-        to: pair.to.subject,
-        rel,
-        method: methodOf(rel, cited.has(target.subject)),
-        confidence: Math.round(p * 100) / 100,
-        evidence: [source.firstEvent, target.firstEvent],
-      },
-    ];
+    fanned.length > 1 &&
+    (several(source) >= SHOW || spread(fanned.map(({ target }) => target)));
+  return chosen.map(({ target, p, pair }) => {
+    const shared =
+      (crowded && pair.from === source) || several(pair.from) >= SHOW;
+    const rel = shared ? "touches" : pair.rel;
+    return {
+      from: pair.from.firstEvent,
+      to: pair.to.subject,
+      rel,
+      method: methodOf(rel, cited.has(target.subject)),
+      confidence: Math.round(p * 100) / 100,
+      evidence: [source.firstEvent, target.firstEvent],
+    };
   });
 };

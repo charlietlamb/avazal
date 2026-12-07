@@ -1,4 +1,4 @@
-import { Context, type Effect, type Option } from "effect";
+import { Context, type DateTime, type Effect, type Option } from "effect";
 import type { StoreUnavailable } from "../schema/errors";
 import type { OrganizationId } from "../schema/ids";
 import type {
@@ -13,7 +13,8 @@ export class Directory extends Context.Tag("@avazal/ledger/Directory")<
   {
     readonly role: (
       orgId: string,
-      userId: string
+      userId: string,
+      memberSince?: DateTime.Utc
     ) => Effect.Effect<Option.Option<Role>, StoreUnavailable>;
     readonly members: (
       orgId: OrganizationId

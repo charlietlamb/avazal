@@ -21,11 +21,22 @@ selected() {
   fi
 }
 
+groups="$(git ls-files '*.integration.test.ts' | cut -d/ -f1-2 | sort -u)"
+for wanted in "$@"; do
+  if ! grep -Fxq "${wanted%/}" <<<"$groups"; then
+    echo "no integration tests in $wanted" >&2
+    exit 1
+  fi
+done
+
 failed=()
-for group in $(git ls-files '*.integration.test.ts' | cut -d/ -f1-2 | sort -u); do
-  if [ -n "${1:-}" ] && [ "$group" != "$1" ]; then continue; fi
+for group in $groups; do
+  if [ "$#" -gt 0 ] && ! printf '%s\n' "${@%/}" | grep -Fxq "$group"; then continue; fi
   files="$(selected "$group")"
-  if [ -z "$files" ]; then continue; fi
+  if [ -z "$files" ]; then
+    if [ "$#" -gt 0 ]; then echo "--- $group: every file is quarantined" >&2; fi
+    continue
+  fi
   echo "--- $group"
   if ! bun test --timeout 30000 $(sed 's|^|./|' <<<"$files"); then
     failed+=("$group")

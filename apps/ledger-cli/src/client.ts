@@ -1,6 +1,6 @@
 import { makeCliClient } from "@avazal/agent-api/cli-client";
 import {
-  LEDGER_API_ORIGIN,
+  LEDGER_API_URL,
   LEDGER_KEY_ENV,
   LEDGER_URL_ENV,
 } from "@avazal/ledger/api/endpoints";
@@ -10,6 +10,6 @@ export const callOperation = makeCliClient({
   bin: "avazal-ledger",
   keyEnv: LEDGER_KEY_ENV,
   keyHint: "an avl_ API key from your Ledger settings",
-  origin: LEDGER_API_ORIGIN,
+  baseUrl: LEDGER_API_URL,
   urlEnv: LEDGER_URL_ENV,
 });

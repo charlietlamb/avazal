@@ -655,18 +655,23 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
             yield* callback(yield* authorize(reconnect.body.url))
           ).toEndWith("?github=connected");
           expect(yield* linkedTokens()).toEqual([]);
-          for (const [action, expected] of [
-            ["suspend", "paused"],
-            ["deleted", "revoked"],
+          for (const [action, expected, repositories] of [
+            ["suspend", "paused", 1],
+            ["unsuspend", "live", 1],
+            ["suspend", "paused", 1],
+            ["deleted", "revoked", 0],
           ] as const) {
             expect(
               (yield* send(
                 "/github/events",
-                signed("installation", action, notice(action))
+                signed("installation", action, {
+                  ...notice(action),
+                  updated_at: `${expected}-${repositories}-${action}-${Math.random()}`,
+                })
               )).status
             ).toBe(202);
             expect(yield* status()).toMatchObject([
-              { repositories: 0, status: expected },
+              { repositories, status: expected },
             ]);
             expect((yield* deliver()).status).toBe(202);
             expect(yield* deliveries()).toHaveLength(1);

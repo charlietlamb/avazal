@@ -34,7 +34,7 @@ export const workspace: Issuer = {
 export const ledger: Issuer = {
   name: "Ledger",
   issuer: `${WEB}/api/ledger/auth`,
-  resource: `${process.env.LEDGER_API_ORIGIN ?? ""}/mcp`,
+  resource: `${process.env.LEDGER_API_URL ?? ""}/mcp`,
   scope: "ledger:read offline_access",
   access: "avl_at_",
   client: "avl_ci_",

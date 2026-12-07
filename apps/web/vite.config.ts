@@ -31,8 +31,15 @@ const SERVER_ROOTS = [...API_PREFIXES, "/mcp", "/.well-known"];
 const toSite = (path: string) => ({
   redirect: { to: `${SITE_ORIGIN}${path}`, statusCode: 307 },
 });
+const SECURITY_HEADERS = {
+  "content-security-policy": "frame-ancestors 'self'",
+  "x-frame-options": "SAMEORIGIN",
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "strict-origin-when-cross-origin",
+};
+const siteRules = { "/**": { headers: SECURITY_HEADERS } };
 const demoRules = {
-  "/**": { headers: { "x-robots-tag": "noindex" } },
+  "/**": { headers: { ...SECURITY_HEADERS, "x-robots-tag": "noindex" } },
   ...Object.fromEntries(
     SERVER_ROOTS.flatMap((root) => [
       [root, toSite(root)],
@@ -85,7 +92,7 @@ export default defineConfig(({ command }) => ({
     tanstackStart(desktop ? { spa: { enabled: true } } : {}),
     nitro({
       compressPublicAssets: !desktop,
-      ...(demoSite ? { routeRules: demoRules } : {}),
+      routeRules: demoSite ? demoRules : siteRules,
       ...(proxiesApi
         ? {
             vercel: {

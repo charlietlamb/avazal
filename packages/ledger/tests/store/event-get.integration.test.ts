@@ -5,6 +5,7 @@ import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { EventQuery } from "../../src/schema/events-get";
+import { sealBody } from "../../src/store/event-body";
 import { EventStore } from "../../src/store/event-store";
 import { live, note } from "../support/notes";
 import {
@@ -79,6 +80,31 @@ it.live(storeLayer())("events.get", (test) => {
       expect((yield* getEvent(org, id, "detailed")).text).toBe(
         "Body of the note"
       );
+    })
+  );
+
+  test.effect("drops a stored link that is not http or https", () =>
+    Effect.gen(function* () {
+      const org = "org_event_get_url";
+      const id = yield* seed(org);
+      const storeUrl = (url: string) =>
+        Effect.flatMap(
+          sealBody(ledgerScope(org, SOURCE), org, id, { title: "Fix", url }),
+          (sealed) =>
+            execute(
+              sql`update ledger.events set body = ${sealed} where org_id = ${org} and id = ${id}`
+            )
+        );
+      const detailedUrl = Effect.map(
+        getEvent(org, id, "detailed"),
+        (event) => event.url
+      );
+      yield* storeUrl("javascript:alert(1)");
+      expect(yield* detailedUrl).toBeUndefined();
+      yield* storeUrl("data:text/html,<script>1</script>");
+      expect(yield* detailedUrl).toBeUndefined();
+      yield* storeUrl("https://github.com/acme/app/pull/1");
+      expect(yield* detailedUrl).toBe("https://github.com/acme/app/pull/1");
     })
   );
 

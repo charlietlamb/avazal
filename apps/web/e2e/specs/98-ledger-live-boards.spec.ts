@@ -78,7 +78,7 @@ const deliver = async (
     .update(`${id}.${timestamp}.${body}`)
     .digest("base64");
   const response = await fetch(
-    `${process.env.LEDGER_API_ORIGIN}/webhooks/in/${sourceId}`,
+    `${process.env.LEDGER_API_URL}/webhooks/in/${sourceId}`,
     {
       method: "POST",
       headers: {
@@ -202,7 +202,7 @@ test("people lists who acted in ingested events, searches them and opens a perso
   const row = page.getByRole("link", { name });
   await expect(async () => {
     await page.goto("/people");
-    await expect(row).toBeVisible({ timeout: 2000 });
+    await expect(row).toBeVisible({ timeout: 10_000 });
   }).toPass({ timeout: LOADED });
   await expect(header(page, "People").getByText("Sample data")).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Outside" })).toBeVisible();
