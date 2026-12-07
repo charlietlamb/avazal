@@ -16,6 +16,7 @@ GMAIL_CONTROL_PORT="${E2E_GMAIL_CONTROL_PORT:-$(free_port)}"
 AUTUMN_PORT="${E2E_AUTUMN_PORT:-$(free_port)}"
 SLACK_PORT="${E2E_SLACK_PORT:-}"
 GITHUB_PORT="${E2E_GITHUB_PORT:-}"
+LINEAR_PORT="${E2E_LINEAR_PORT:-}"
 SLACK_CONTROL_PORT="${E2E_SLACK_CONTROL_PORT:-$((${SLACK_PORT:-0} + 1))}"
 WEB_HOST="${E2E_WEB_HOST:-www.localhost}"
 API_HOST=api.localhost
@@ -25,7 +26,7 @@ PIDS=()
 cleanup() {
   local code=$?
   if [ "$code" -ne 0 ]; then
-    tail_logs "$WORK" 40 migrate autumn seed-chat gmail slack github server web
+    tail_logs "$WORK" 40 migrate autumn seed-chat gmail slack github linear server web
   fi
   stop_pids ${PIDS[@]+"${PIDS[@]}"}
   if [ -n "${LOCALSTACK_URL:-}" ]; then
@@ -43,7 +44,7 @@ cleanup() {
 trap cleanup EXIT
 
 ports_free "$SERVER_PORT" "$WEB_PORT" "$GMAIL_PORT" "$GMAIL_CONTROL_PORT" "$AUTUMN_PORT" \
-  ${SLACK_PORT:+"$SLACK_PORT" "$SLACK_CONTROL_PORT"} ${GITHUB_PORT:+"$GITHUB_PORT"}
+  ${SLACK_PORT:+"$SLACK_PORT" "$SLACK_CONTROL_PORT"} ${GITHUB_PORT:+"$GITHUB_PORT"} ${LINEAR_PORT:+"$LINEAR_PORT"}
 
 cd "$ROOT"
 services_up
@@ -86,6 +87,13 @@ if [ -n "$GITHUB_PORT" ]; then
   start_github_fake "$WORK"
   PIDS+=($!)
   wait_github_fake
+fi
+
+if [ -n "$LINEAR_PORT" ]; then
+  stack_linear_env
+  start_linear_fake "$WORK"
+  PIDS+=($!)
+  wait_linear_fake
 fi
 
 start_server "$WORK"

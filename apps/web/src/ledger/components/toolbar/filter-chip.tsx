@@ -12,12 +12,18 @@ export interface FilterOption<Value extends string> {
   readonly value: Value;
 }
 
-function FilterIcon({ icon }: { readonly icon?: ReactNode }) {
-  return icon ? (
-    <span aria-hidden="true" className="contents" data-slot="filter-icon">
+function FilterIcon({
+  icon,
+  className = "contents",
+}: {
+  readonly icon?: ReactNode;
+  readonly className?: string;
+}) {
+  return (
+    <span aria-hidden="true" className={className} data-slot="filter-icon">
       {icon}
     </span>
-  ) : null;
+  );
 }
 
 export function FilterChip<Value extends string>({
@@ -38,6 +44,7 @@ export function FilterChip<Value extends string>({
   readonly variant?: ButtonVariant;
 }) {
   const selected = options.find((option) => option.value === value);
+  const iconSlot = options.some((option) => option.icon);
   return (
     <Menu>
       <Menu.Trigger
@@ -69,7 +76,12 @@ export function FilterChip<Value extends string>({
               key={option.value}
               value={option.value}
             >
-              <FilterIcon icon={option.icon} />
+              {iconSlot && (
+                <FilterIcon
+                  className="flex w-4 shrink-0 justify-center"
+                  icon={option.icon}
+                />
+              )}
               {option.label}
             </BaseMenu.RadioItem>
           ))}
