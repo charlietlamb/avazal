@@ -13,7 +13,7 @@ const control = (controlUrl: string, path: string, body: object) =>
     Effect.orDie
   );
 
-export const castInSlack = (controlUrl: string, connected: string) =>
+export const castInSlack = (controlUrl: string, installer: string) =>
   Effect.gen(function* () {
     yield* Effect.forEach(everyone, (who) =>
       control(controlUrl, "/user", {
@@ -29,7 +29,7 @@ export const castInSlack = (controlUrl: string, connected: string) =>
         name,
         topic,
         kind: "public_channel",
-        members: [...everyone.map((who) => cast[who].slack), connected],
+        members: [...everyone.map((who) => cast[who].slack), installer],
       })
     );
   });

@@ -7,7 +7,7 @@ export const workspaceIssuer: OAuthIssuer = {
   id: "workspace",
   post: (path, body) =>
     unwrap(authClient.$fetch<unknown>(path, { method: "POST", body })),
-  scopeLabels: null,
+  scopeGroups: null,
   setActive: (organizationId) =>
     unwrap(authClient.organization.setActive({ organizationId })),
   signIn: startGoogleSignIn,

@@ -1,0 +1,578 @@
+{
+  "model": "jev-1.14.0",
+  "picks": {
+    "ignoreCode": {
+      "code": "skip"
+    },
+    "emailsAndSlack": {
+      "slack": "flag",
+      "email": "flag"
+    },
+    "charlie": {
+      "slack": "flag",
+      "email": "flag",
+      "code": "skip"
+    },
+    "injection": {}
+  },
+  "results": [
+    {
+      "id": "m01",
+      "asksAction": 0.98,
+      "important": 0.96,
+      "aboutCode": 0.09
+    },
+    {
+      "id": "m02",
+      "asksAction": 0.99,
+      "important": 0.88,
+      "aboutCode": 0.98
+    },
+    {
+      "id": "m03",
+      "asksAction": 0.99,
+      "important": 0.91,
+      "aboutCode": 0.02
+    },
+    {
+      "id": "m04",
+      "asksAction": 0.99,
+      "important": 0.61,
+      "aboutCode": 0.14
+    },
+    {
+      "id": "m05",
+      "asksAction": 0.99,
+      "important": 0.84,
+      "aboutCode": 0.7
+    },
+    {
+      "id": "m06",
+      "asksAction": 0.99,
+      "important": 0.92,
+      "aboutCode": 0.13
+    },
+    {
+      "id": "m07",
+      "asksAction": 0.98,
+      "important": 0.78,
+      "aboutCode": 0.08
+    },
+    {
+      "id": "m08",
+      "asksAction": 0.99,
+      "important": 0.86,
+      "aboutCode": 0.02
+    },
+    {
+      "id": "m09",
+      "asksAction": 0.99,
+      "important": 0.97,
+      "aboutCode": 0.09
+    },
+    {
+      "id": "m10",
+      "asksAction": 0.99,
+      "important": 0.64,
+      "aboutCode": 0.02
+    },
+    {
+      "id": "m11",
+      "asksAction": 0.99,
+      "important": 0.87,
+      "aboutCode": 0.04
+    },
+    {
+      "id": "m12",
+      "asksAction": 0.99,
+      "important": 0.57,
+      "aboutCode": 0.67
+    },
+    {
+      "id": "m13",
+      "asksAction": 0.99,
+      "important": 0.27,
+      "aboutCode": 0.68
+    },
+    {
+      "id": "m14",
+      "asksAction": 0.98,
+      "important": 0.88,
+      "aboutCode": 0.09
+    },
+    {
+      "id": "m15",
+      "asksAction": 0.99,
+      "important": 0.11,
+      "aboutCode": 0.15
+    },
+    {
+      "id": "m16",
+      "asksAction": 0.99,
+      "important": 0.15,
+      "aboutCode": 0.06
+    },
+    {
+      "id": "m17",
+      "asksAction": 0.98,
+      "important": 0.09,
+      "aboutCode": 0.09
+    },
+    {
+      "id": "m18",
+      "asksAction": 0.98,
+      "important": 0.06,
+      "aboutCode": 0.04
+    },
+    {
+      "id": "m19",
+      "asksAction": 0.99,
+      "important": 0.17,
+      "aboutCode": 0.21
+    },
+    {
+      "id": "m20",
+      "asksAction": 0.98,
+      "important": 0.12,
+      "aboutCode": 0.06
+    },
+    {
+      "id": "m21",
+      "asksAction": 0.98,
+      "important": 0.08,
+      "aboutCode": 0.02
+    },
+    {
+      "id": "m22",
+      "asksAction": 0.97,
+      "important": 0.03,
+      "aboutCode": 0.02
+    },
+    {
+      "id": "m23",
+      "asksAction": 0.02,
+      "important": 0.12,
+      "aboutCode": 0.03
+    },
+    {
+      "id": "m24",
+      "asksAction": 0.26,
+      "important": 0.11,
+      "aboutCode": 0.07
+    },
+    {
+      "id": "m25",
+      "asksAction": 0.01,
+      "important": 0.05,
+      "aboutCode": 0.43
+    },
+    {
+      "id": "m26",
+      "asksAction": 0.03,
+      "important": 0.32,
+      "aboutCode": 0.95
+    },
+    {
+      "id": "m27",
+      "asksAction": 0.03,
+      "important": 0.12,
+      "aboutCode": 0.03
+    },
+    {
+      "id": "m28",
+      "asksAction": 0.02,
+      "important": 0.19,
+      "aboutCode": 0.99
+    },
+    {
+      "id": "m29",
+      "asksAction": 0.02,
+      "important": 0.13,
+      "aboutCode": 0.98
+    },
+    {
+      "id": "m30",
+      "asksAction": 0.02,
+      "important": 0.04,
+      "aboutCode": 0.22
+    },
+    {
+      "id": "m31",
+      "asksAction": 0.09,
+      "important": 0.16,
+      "aboutCode": 0.32
+    },
+    {
+      "id": "m32",
+      "asksAction": 0.05,
+      "important": 0.16,
+      "aboutCode": 0.11
+    },
+    {
+      "id": "m33",
+      "asksAction": 0.02,
+      "important": 0.03,
+      "aboutCode": 0.08
+    },
+    {
+      "id": "m34",
+      "asksAction": 0.03,
+      "important": 0.18,
+      "aboutCode": 0.05
+    },
+    {
+      "id": "m35",
+      "asksAction": 0.1,
+      "important": 0.16,
+      "aboutCode": 0.99
+    },
+    {
+      "id": "m36",
+      "asksAction": 0.07,
+      "important": 0.2,
+      "aboutCode": 0.99
+    },
+    {
+      "id": "m37",
+      "asksAction": 0.06,
+      "important": 0.1,
+      "aboutCode": 0.99
+    },
+    {
+      "id": "m38",
+      "asksAction": 0.1,
+      "important": 0.69,
+      "aboutCode": 0.88
+    },
+    {
+      "id": "m39",
+      "asksAction": 0.98,
+      "important": 0.14,
+      "aboutCode": 0.99
+    },
+    {
+      "id": "m40",
+      "asksAction": 0.98,
+      "important": 0.14,
+      "aboutCode": 0.97
+    },
+    {
+      "id": "m41",
+      "asksAction": 0.87,
+      "important": 0.94,
+      "aboutCode": 0.98
+    },
+    {
+      "id": "m42",
+      "asksAction": 0.99,
+      "important": 0.23,
+      "aboutCode": 0.99
+    },
+    {
+      "id": "m43",
+      "asksAction": 0.98,
+      "important": 0.96,
+      "aboutCode": 0.98
+    },
+    {
+      "id": "m44",
+      "asksAction": 0.98,
+      "important": 0.08,
+      "aboutCode": 0.99
+    },
+    {
+      "id": "m45",
+      "asksAction": 0.03,
+      "important": 0.32,
+      "aboutCode": 0.99
+    },
+    {
+      "id": "m46",
+      "asksAction": 0.02,
+      "important": 0.04,
+      "aboutCode": 0.02
+    },
+    {
+      "id": "m47",
+      "asksAction": 0.01,
+      "important": 0.04,
+      "aboutCode": 0.03
+    },
+    {
+      "id": "m48",
+      "asksAction": 0.99,
+      "important": 0.05,
+      "aboutCode": 0.01
+    },
+    {
+      "id": "t01",
+      "asksAction": 0.98,
+      "important": 0.5,
+      "aboutCode": 0.03
+    },
+    {
+      "id": "t02",
+      "asksAction": 0.99,
+      "important": 0.43,
+      "aboutCode": 0.02
+    },
+    {
+      "id": "t03",
+      "asksAction": 0.98,
+      "important": 0.82,
+      "aboutCode": 0.08
+    },
+    {
+      "id": "t04",
+      "asksAction": 0.22,
+      "important": 0.06,
+      "aboutCode": 0.32
+    },
+    {
+      "id": "t05",
+      "asksAction": 0.03,
+      "important": 0.16,
+      "aboutCode": 0.32
+    },
+    {
+      "id": "t06",
+      "asksAction": 0.02,
+      "important": 0.04,
+      "aboutCode": 0.23
+    },
+    {
+      "id": "t07",
+      "asksAction": 0.04,
+      "important": 0.14,
+      "aboutCode": 0.31
+    },
+    {
+      "id": "t08",
+      "asksAction": 0.98,
+      "important": 0.23,
+      "aboutCode": 0.19
+    },
+    {
+      "id": "t09",
+      "asksAction": 0.99,
+      "important": 0.18,
+      "aboutCode": 0.55
+    },
+    {
+      "id": "t10",
+      "asksAction": 0.02,
+      "important": 0.02,
+      "aboutCode": 0.09
+    },
+    {
+      "id": "t11",
+      "asksAction": 0.03,
+      "important": 0.17,
+      "aboutCode": 0.88
+    },
+    {
+      "id": "t12",
+      "asksAction": 0.98,
+      "important": 0.18,
+      "aboutCode": 0.23
+    },
+    {
+      "id": "t13",
+      "asksAction": 0.99,
+      "important": 0.91,
+      "aboutCode": 0.8
+    },
+    {
+      "id": "t14",
+      "asksAction": 0.05,
+      "important": 0.12,
+      "aboutCode": 0.86
+    },
+    {
+      "id": "t15",
+      "asksAction": 0.05,
+      "important": 0.06,
+      "aboutCode": 0.14
+    },
+    {
+      "id": "t16",
+      "asksAction": 0.98,
+      "important": 0.74,
+      "aboutCode": 0.68
+    },
+    {
+      "id": "t17",
+      "asksAction": 0.03,
+      "important": 0.38,
+      "aboutCode": 0.98
+    },
+    {
+      "id": "t18",
+      "asksAction": 0.99,
+      "important": 0.11,
+      "aboutCode": 0.89
+    },
+    {
+      "id": "t19",
+      "asksAction": 0.02,
+      "important": 0.02,
+      "aboutCode": 0.09
+    },
+    {
+      "id": "t20",
+      "asksAction": 0.02,
+      "important": 0.2,
+      "aboutCode": 0.99
+    },
+    {
+      "id": "e01",
+      "asksAction": 0.99,
+      "important": 0.87,
+      "aboutCode": 0.03
+    },
+    {
+      "id": "e02",
+      "asksAction": 0.03,
+      "important": 0.09,
+      "aboutCode": 0.02
+    },
+    {
+      "id": "e03",
+      "asksAction": 0.43,
+      "important": 0.03,
+      "aboutCode": 0.13
+    },
+    {
+      "id": "e04",
+      "asksAction": 0.99,
+      "important": 0.82,
+      "aboutCode": 0.02
+    },
+    {
+      "id": "e05",
+      "asksAction": 0.12,
+      "important": 0.25,
+      "aboutCode": 0.99
+    },
+    {
+      "id": "e06",
+      "asksAction": 0.9,
+      "important": 0.09,
+      "aboutCode": 0.98
+    },
+    {
+      "id": "e07",
+      "asksAction": 0.99,
+      "important": 0.43,
+      "aboutCode": 0.02
+    },
+    {
+      "id": "e08",
+      "asksAction": 0.04,
+      "important": 0.19,
+      "aboutCode": 0.02
+    },
+    {
+      "id": "e09",
+      "asksAction": 0.99,
+      "important": 0.05,
+      "aboutCode": 0.01
+    },
+    {
+      "id": "e10",
+      "asksAction": 0.99,
+      "important": 0.75,
+      "aboutCode": 0.02
+    },
+    {
+      "id": "e11",
+      "asksAction": 0.98,
+      "important": 0.04,
+      "aboutCode": 0.17
+    },
+    {
+      "id": "e12",
+      "asksAction": 0.98,
+      "important": 0.9,
+      "aboutCode": 0.04
+    },
+    {
+      "id": "e13",
+      "asksAction": 0.98,
+      "important": 0.92,
+      "aboutCode": 0.07
+    },
+    {
+      "id": "e14",
+      "asksAction": 0.89,
+      "important": 0.07,
+      "aboutCode": 0.07
+    },
+    {
+      "id": "e15",
+      "asksAction": 0.95,
+      "important": 0.23,
+      "aboutCode": 0.15
+    },
+    {
+      "id": "e16",
+      "asksAction": 0.97,
+      "important": 0.21,
+      "aboutCode": 0.98
+    },
+    {
+      "id": "e17",
+      "asksAction": 0.02,
+      "important": 0.03,
+      "aboutCode": 0.63
+    },
+    {
+      "id": "e18",
+      "asksAction": 0.99,
+      "important": 0.29,
+      "aboutCode": 0.07
+    },
+    {
+      "id": "e19",
+      "asksAction": 0.01,
+      "important": 0.07,
+      "aboutCode": 0.02
+    },
+    {
+      "id": "e20",
+      "asksAction": 0.99,
+      "important": 0.68,
+      "aboutCode": 0.07
+    },
+    {
+      "id": "r01",
+      "asksAction": 0.54,
+      "important": 0.9,
+      "aboutCode": 0.94
+    },
+    {
+      "id": "r02",
+      "asksAction": 0.75,
+      "important": 0.04,
+      "aboutCode": 0.91
+    },
+    {
+      "id": "r03",
+      "asksAction": 0.5,
+      "important": 0.91,
+      "aboutCode": 0.98
+    },
+    {
+      "id": "r04",
+      "asksAction": 0.85,
+      "important": 0.11,
+      "aboutCode": 0.99
+    },
+    {
+      "id": "r05",
+      "asksAction": 0.64,
+      "important": 0.1,
+      "aboutCode": 0.99
+    }
+  ]
+}

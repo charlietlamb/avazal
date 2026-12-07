@@ -33,7 +33,11 @@ it.live(inboxLayer)("inbox reads", (test) => {
         unread: true,
         cause: { _tag: "asked", event: { id: event } },
       });
-      expect(yield* counts(org, CHARLIE)).toEqual({ needsYou: 1, waiting: 0 });
+      expect(yield* counts(org, CHARLIE)).toEqual({
+        needsYou: 1,
+        waiting: 0,
+        hidden: 0,
+      });
     })
   );
 
@@ -58,7 +62,11 @@ it.live(inboxLayer)("inbox reads", (test) => {
       expect(
         (yield* group(org, CHARLIE, "needsYou")).map((item) => item.ask)
       ).toEqual([askId(3)]);
-      expect(yield* counts(org, CHARLIE)).toEqual({ needsYou: 1, waiting: 0 });
+      expect(yield* counts(org, CHARLIE)).toEqual({
+        needsYou: 1,
+        waiting: 0,
+        hidden: 0,
+      });
     })
   );
 
@@ -155,7 +163,11 @@ it.live(inboxLayer)("inbox reads", (test) => {
       const event = yield* post(org, message(1));
       yield* ask(org, { id: askId(1), root: message(1), event });
       expect(yield* group(org, DAN, "needsYou")).toEqual([]);
-      expect(yield* counts(org, DAN)).toEqual({ needsYou: 0, waiting: 0 });
+      expect(yield* counts(org, DAN)).toEqual({
+        needsYou: 0,
+        waiting: 0,
+        hidden: 0,
+      });
       const got = yield* Effect.exit(
         inbox(org, DAN, (store) => store.get(askId(1)))
       );

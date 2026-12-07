@@ -23,10 +23,6 @@ export const LEVEL_HINT: Readonly<Record<TriggerSensitivity, string>> = {
   relaxed: "Runs on looser matches and posts them as drafts",
 };
 
-export const levelAt = (index: number): TriggerSensitivity =>
-  LEVELS[Math.min(LEVELS.length - 1, Math.max(0, Math.round(index)))] ??
-  "standard";
-
 export const caughtCount = (
   levels: PastMatchLevels,
   level: TriggerSensitivity
