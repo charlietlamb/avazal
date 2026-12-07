@@ -117,6 +117,9 @@ it.live(Harness, 120_000)("ledger mount", (it) => {
         "/mcp/",
         "/%6dcp",
         "/%6Dcp",
+        "/mcp;",
+        "/mcp;x=1",
+        "/v1/events.search;x",
         "/V1/events.search",
         "/v1//events.search",
         "/%761/events.search",
@@ -134,6 +137,9 @@ it.live(Harness, 120_000)("ledger mount", (it) => {
           variant
         ).toMatchObject({ status: 404 });
       }
+      expect(yield* send(`${API}/v1/openapi.json;x`)).toMatchObject({
+        status: 404,
+      });
       const oversized = new Blob([new Uint8Array(1_100_000)]).stream();
       expect(
         yield* send(`${API}/mcp`, {

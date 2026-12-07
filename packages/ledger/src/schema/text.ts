@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-const BLANK = /^[\s\p{Cf}\u3164]*$/u;
+const BLANK = /^[\s\p{Cf}\p{M}\u115F\u1160\u2800\u3164\uFFA0]*$/u;
 const BIDI_CONTROLS = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/;
 
 export const Text = (max: number) =>
