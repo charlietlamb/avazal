@@ -1,0 +1,580 @@
+import { expect, type Page, test } from "@playwright/test";
+import {
+  CHANNELS,
+  dialog,
+  freshOnboarding,
+  LIVE_GITHUB,
+  LOADED,
+  type Provider,
+  pickOnly,
+  relayState,
+  SLACK_SOURCE,
+  shot,
+  TEAMS,
+  useOnboardingFixture,
+} from "../ledger/support/onboarding-fixture";
+import { skipOnboarding } from "../support";
+
+test.skip(
+  !process.env.VITE_LEDGER_API_URL,
+  "needs a stack started with E2E_LEDGER_LIVE=1"
+);
+test.setTimeout(150_000);
+
+const GITHUB_PAGE = /github\.com/;
+const SOURCES = /\/sources$/;
+const ACME_GITHUB = /acme-inc/;
+const ACME_SLACK = /Acme Slack/;
+const CHANNEL_17 = /channel-17\b/;
+const API_FAILED = /^Something went wrong \(\w+ [\w./]+ failed\)$/;
+
+const REGION: Record<Provider, string> = {
+  slack: "Slack channels",
+  github: "GitHub repositories",
+  linear: "Linear teams",
+};
+
+const ALL_CONNECTED = {
+  outcomes: { slack: "connected", github: "connected", linear: "connected" },
+};
+
+test.use({ colorScheme: "dark", viewport: { width: 1440, height: 900 } });
+
+let errors: string[] = [];
+let allowed: RegExp | undefined;
+
+test.beforeEach(async ({ page }) => {
+  errors = [];
+  allowed = undefined;
+  await freshOnboarding(page);
+});
+
+test.afterEach(() => {
+  expect(errors.filter((error) => !allowed?.test(error))).toEqual([]);
+});
+
+const fixture = async (
+  page: Page,
+  options: Parameters<typeof useOnboardingFixture>[1] = {}
+) => {
+  const state = await useOnboardingFixture(page, options);
+  errors = state.errors;
+  return state;
+};
+
+const recordStep = async (page: Page) => {
+  const record = dialog(page);
+  await expect(
+    record.getByRole("heading", { name: "What to record" })
+  ).toBeVisible({ timeout: LOADED });
+  return record;
+};
+
+const opening = (page: Page, name: string) =>
+  expect(dialog(page).getByText(`Opening ${name}`)).toBeVisible({
+    timeout: LOADED,
+  });
+
+for (const kinds of [
+  ["slack"],
+  ["github"],
+  ["linear"],
+  ["slack", "github"],
+  ["slack", "linear"],
+  ["github", "linear"],
+] as const satisfies readonly (readonly Provider[])[]) {
+  test(`connecting only ${kinds.join(" and ")} records exactly those`, async ({
+    page,
+  }) => {
+    const state = await fixture(page, ALL_CONNECTED);
+    await page.goto("/");
+    await pickOnly(page, kinds);
+    const record = await recordStep(page);
+    for (const kind of ["slack", "github", "linear"] as const) {
+      await expect(
+        record.getByRole("region", { name: REGION[kind] })
+      ).toHaveCount((kinds as readonly Provider[]).includes(kind) ? 1 : 0);
+    }
+    if ((kinds as readonly Provider[]).includes("github")) {
+      const github = record.getByRole("region", { name: REGION.github });
+      await expect(github.getByText("12", { exact: true })).toBeVisible();
+      await expect(github.getByText("+ 9 more")).toBeVisible();
+    }
+    await record.getByRole("button", { name: "Start recording" }).click();
+    await expect(
+      record.getByRole("heading", { name: "You’re live" })
+    ).toBeVisible({ timeout: LOADED });
+    expect(state.saved.map(({ path }) => path.split(".")[1]).sort()).toEqual(
+      [...kinds].sort()
+    );
+  });
+}
+
+test("cancelled and owner-only returns mark the step and the relay keeps going", async ({
+  page,
+}) => {
+  await fixture(page, { outcomes: { slack: "cancelled", github: "owner" } });
+  await page.goto("/");
+  await pickOnly(page, ["slack", "github", "linear"]);
+  await opening(page, "GitHub");
+  await expect(
+    dialog(page).getByText("Slack setup was cancelled")
+  ).toBeVisible();
+  await page.keyboard.press("Enter");
+  await opening(page, "Linear");
+  await expect(
+    dialog(page).getByText(
+      "Only the GitHub account or organization owner can connect it"
+    )
+  ).toBeVisible();
+  await shot(page, "edge-relay-owner");
+  await page.keyboard.press("Enter");
+  const record = await recordStep(page);
+  await expect(record.getByRole("region")).toHaveCount(1);
+  await expect(
+    record.getByRole("region", { name: REGION.linear })
+  ).toBeVisible();
+});
+
+test("a relay where nothing connects closes with the provider's error", async ({
+  page,
+}) => {
+  await fixture(page, { outcomes: { slack: "failed" } });
+  await page.goto("/");
+  await pickOnly(page, ["slack"]);
+  await expect(page.getByText("Couldn’t finish Slack setup")).toBeVisible({
+    timeout: LOADED,
+  });
+  await expect(dialog(page)).toHaveCount(0);
+  expect(await relayState(page)).toBeNull();
+});
+
+test("a failed provider start marks the step failed and moves on", async ({
+  page,
+}) => {
+  allowed = API_FAILED;
+  await fixture(page, { slackStartStatus: 500 });
+  await page.goto("/");
+  await pickOnly(page, ["slack", "github"]);
+  await opening(page, "GitHub");
+  await expect(
+    dialog(page).getByText("Couldn’t finish Slack setup")
+  ).toBeVisible();
+});
+
+test("a replayed or stale return neither double-counts nor reopens the dialog", async ({
+  page,
+}) => {
+  await fixture(page, { githubPage: true });
+  await page.goto("/");
+  await pickOnly(page, ["slack", "github"]);
+  await opening(page, "GitHub");
+  await page.goto("/sources?slack=connected&source=src_slack");
+  await opening(page, "GitHub");
+  await expect(page).toHaveURL(SOURCES);
+  const relay = JSON.parse((await relayState(page)) ?? "{}");
+  expect(relay.steps).toEqual([
+    { kind: "slack", outcome: "connected", id: "src_slack", opened: true },
+    { kind: "github" },
+  ]);
+  await page.goto("/sources?linear=connected&organization=lin_other");
+  await opening(page, "GitHub");
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toHaveCount(0);
+  expect(await relayState(page)).toBeNull();
+  await page.goto("/sources?slack=connected&source=src_slack");
+  await expect(page.getByText("Slack connected")).toBeVisible();
+  await expect(dialog(page)).toHaveAccessibleName("Choose channels");
+  expect(await relayState(page)).toBeNull();
+});
+
+test("a refresh mid-queue keeps the queue and its progress", async ({
+  page,
+}) => {
+  await fixture(page);
+  await page.goto("/");
+  await pickOnly(page, ["slack", "github", "linear"]);
+  await opening(page, "GitHub");
+  await page.reload();
+  await opening(page, "GitHub");
+  await expect(
+    dialog(page).getByRole("listitem", { name: "Slack" })
+  ).toBeVisible();
+  await opening(page, "Linear");
+  await recordStep(page);
+  await page.reload();
+  const record = await recordStep(page);
+  await expect(
+    record.getByRole("region", { name: REGION.slack }).getByText("4 of 7")
+  ).toBeVisible();
+});
+
+test("going back from a provider page doesn't bounce you back to it", async ({
+  page,
+}) => {
+  await fixture(page, { githubPage: true });
+  await page.goto("/");
+  await pickOnly(page, ["slack", "github", "linear"]);
+  await expect(page).toHaveURL(GITHUB_PAGE, { timeout: LOADED });
+  await page.goBack();
+  await opening(page, "GitHub");
+  await page.waitForTimeout(4500);
+  await expect(page).toHaveURL(SOURCES);
+  await expect(
+    dialog(page).getByRole("button", { name: "Open now" })
+  ).toBeEnabled();
+  await page.goForward();
+  await expect(page).toHaveURL(GITHUB_PAGE);
+  await page.goBack();
+  await dialog(page)
+    .getByRole("button", { name: "Skip GitHub" })
+    .click({ timeout: LOADED });
+  await recordStep(page);
+});
+
+test("double clicks start one relay and save once", async ({ page }) => {
+  const state = await fixture(page, { outcomes: { github: "connected" } });
+  await page.goto("/");
+  await expect(
+    dialog(page).getByRole("heading", { name: "Pick your sources" })
+  ).toBeVisible({ timeout: LOADED });
+  await dialog(page).getByRole("button", { name: "Connect 3" }).dblclick();
+  const record = await recordStep(page);
+  expect(JSON.parse((await relayState(page)) ?? "{}").steps).toHaveLength(3);
+  await record.getByRole("button", { name: "Start recording" }).dblclick();
+  await expect(
+    record.getByRole("heading", { name: "You’re live" })
+  ).toBeVisible({ timeout: LOADED });
+  expect(state.saved.map(({ path }) => path)).toEqual([
+    "sources.slack.channels.save",
+    "sources.github.repos.save",
+    "sources.linear.teams.save",
+  ]);
+});
+
+test("GitHub approval arriving later, and a skipped source added from Sources", async ({
+  page,
+}) => {
+  const state = await fixture(page);
+  await page.goto("/");
+  await pickOnly(page, ["slack", "github", "linear"]);
+  await opening(page, "GitHub");
+  await page.keyboard.press("Enter");
+  await opening(page, "Linear");
+  await dialog(page).getByRole("button", { name: "Skip Linear" }).click();
+  const record = await recordStep(page);
+  await expect(record.getByRole("region", { name: REGION.linear })).toHaveCount(
+    0
+  );
+  await record.getByRole("button", { name: "Start recording" }).click();
+  await expect(record.getByText("Waiting on owner")).toBeVisible({
+    timeout: LOADED,
+  });
+  await record.getByRole("button", { name: "Open inbox" }).click();
+  await expect(dialog(page)).toHaveCount(0);
+
+  state.github = [LIVE_GITHUB];
+  await page.goto("/sources?view=grid");
+  await expect(page.getByRole("link", { name: ACME_GITHUB })).toBeVisible({
+    timeout: LOADED,
+  });
+  await expect(
+    page.getByRole("button", { name: "GitHub", exact: true })
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Linear", exact: true }).click();
+  await page.getByRole("button", { name: "Connect 1" }).click();
+  const added = await recordStep(page);
+  await expect(added.getByRole("region")).toHaveCount(1);
+  await expect(
+    added.getByRole("region", { name: REGION.linear }).getByText("All 3")
+  ).toBeVisible();
+});
+
+test("already-connected sources skip first run, and a disconnected one can reconnect", async ({
+  page,
+}) => {
+  await fixture(page, {
+    sources: [{ ...SLACK_SOURCE, status: "live" }],
+    github: [{ ...LIVE_GITHUB, status: "disconnected" }],
+    outcomes: { github: "connected" },
+  });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "Log" })).toBeVisible({
+    timeout: LOADED,
+  });
+  await expect(dialog(page)).toHaveCount(0);
+  await page.goto("/sources?view=grid");
+  await expect(page.getByRole("link", { name: ACME_SLACK })).toBeVisible({
+    timeout: LOADED,
+  });
+  await expect(
+    page.getByRole("button", { name: "Slack", exact: true })
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "GitHub", exact: true }).click();
+  await page.getByRole("button", { name: "Connect 1" }).click();
+  const record = await recordStep(page);
+  await expect(
+    record.getByRole("region", { name: REGION.github }).getByText("12")
+  ).toBeVisible();
+});
+
+test("Slack with no channels shows 0 of 0 and an empty picker", async ({
+  page,
+}) => {
+  await fixture(page, { channels: [] });
+  await page.goto("/");
+  await pickOnly(page, ["slack"]);
+  const slack = (await recordStep(page)).getByRole("region", {
+    name: REGION.slack,
+  });
+  await expect(slack.getByText("0 of 0")).toBeVisible();
+  await slack.getByRole("button", { name: "Add channel" }).click();
+  await expect(page.getByText("No channels", { exact: true })).toBeVisible();
+});
+
+test("Slack with many channels searches the whole list", async ({ page }) => {
+  const channels = Array.from({ length: 600 }, (_, index) => ({
+    id: `C_${index}`,
+    name: `channel-${index}`,
+    memberCount: index,
+  }));
+  const state = await fixture(page, { channels });
+  await page.goto("/");
+  await pickOnly(page, ["slack"]);
+  const record = await recordStep(page);
+  const slack = record.getByRole("region", { name: REGION.slack });
+  await expect(slack.getByText("4 of 600")).toBeVisible();
+  await slack.getByRole("button", { name: "Add channel" }).click();
+  await page
+    .getByRole("searchbox", { name: "Search channels" })
+    .fill("channel-17");
+  await page.getByRole("checkbox", { name: CHANNEL_17 }).first().click();
+  await page.keyboard.press("Escape");
+  await expect(slack.getByText("5 of 600")).toBeVisible();
+  await shot(page, "edge-many-channels");
+  await record.getByRole("button", { name: "Start recording" }).click();
+  await expect(
+    record.getByRole("heading", { name: "You’re live" })
+  ).toBeVisible({ timeout: LOADED });
+  expect(state.saved[0]?.body).toEqual({
+    sourceId: "src_slack",
+    channels: ["C_599", "C_598", "C_597", "C_596", "C_17"],
+  });
+});
+
+test("deselecting every channel saves an empty selection", async ({ page }) => {
+  const state = await fixture(page);
+  await page.goto("/");
+  await pickOnly(page, ["slack"]);
+  const record = await recordStep(page);
+  const slack = record.getByRole("region", { name: REGION.slack });
+  for (const name of ["general", "random", "eng", "incidents"]) {
+    await slack.getByRole("button", { name: `Remove #${name}` }).click();
+  }
+  await expect(slack.getByText("0 of 7")).toBeVisible();
+  await shot(page, "edge-no-channels-picked");
+  await record.getByRole("button", { name: "Start recording" }).click();
+  await expect(
+    record.getByRole("heading", { name: "You’re live" })
+  ).toBeVisible({ timeout: LOADED });
+  expect(state.saved).toEqual([
+    {
+      path: "sources.slack.channels.save",
+      body: { sourceId: "src_slack", channels: [] },
+    },
+  ]);
+});
+
+test("a slow channel list reserves its row and holds the primary button", async ({
+  page,
+}) => {
+  await fixture(page, { channelDelayMs: 2500 });
+  await page.goto("/");
+  await pickOnly(page, ["slack"]);
+  const record = await recordStep(page);
+  const slack = record.getByRole("region", { name: REGION.slack });
+  await expect(slack).toHaveAttribute("aria-busy", "true");
+  await expect(
+    record.getByRole("button", { name: "Start recording" })
+  ).toBeDisabled();
+  await shot(page, "edge-channels-loading");
+  const loadingBox = await slack.boundingBox();
+  await expect(slack.getByText("4 of 7")).toBeVisible({ timeout: LOADED });
+  expect((await slack.boundingBox())?.height).toBe(loadingBox?.height);
+  await expect(
+    record.getByRole("button", { name: "Start recording" })
+  ).toBeEnabled();
+});
+
+test("a failed channel list offers a retry and doesn't block the others", async ({
+  page,
+}) => {
+  allowed = API_FAILED;
+  const state = await fixture(page, { channelFailures: 100 });
+  await page.goto("/");
+  await pickOnly(page, ["slack", "linear"]);
+  const record = await recordStep(page);
+  const slack = record.getByRole("region", { name: REGION.slack });
+  await expect(slack.getByText("Couldn’t load")).toBeVisible({
+    timeout: LOADED,
+  });
+  await shot(page, "edge-channels-failed");
+  state.channelFailures = 0;
+  await slack.getByRole("button", { name: "Retry" }).click();
+  await expect(slack.getByText("4 of 7")).toBeVisible({ timeout: LOADED });
+  await record.getByRole("button", { name: "Start recording" }).click();
+  await expect(
+    record.getByRole("heading", { name: "You’re live" })
+  ).toBeVisible({ timeout: LOADED });
+  expect(state.saved).toHaveLength(2);
+});
+
+test("a failed save keeps the choices and succeeds on retry", async ({
+  page,
+}) => {
+  allowed = API_FAILED;
+  const state = await fixture(page, { saveFailures: 1 });
+  await page.goto("/");
+  await pickOnly(page, ["slack"]);
+  const record = await recordStep(page);
+  await record.getByRole("button", { name: "Start recording" }).click();
+  await expect(page.getByText("Couldn’t save. Try again.")).toBeVisible();
+  await expect(
+    record.getByRole("heading", { name: "What to record" })
+  ).toBeVisible();
+  await record.getByRole("button", { name: "Start recording" }).click();
+  await expect(
+    record.getByRole("heading", { name: "You’re live" })
+  ).toBeVisible({ timeout: LOADED });
+  expect(state.saved).toHaveLength(1);
+});
+
+test("a single Linear team and a reconnected Slack keep their scopes", async ({
+  page,
+}) => {
+  const state = await fixture(page, {
+    teams: TEAMS.slice(0, 1),
+    channels: CHANNELS.map((channel) =>
+      channel.id === "C_DESIGN" ? { ...channel, state: "recording" } : channel
+    ),
+  });
+  await page.goto("/");
+  await pickOnly(page, ["slack", "linear"]);
+  const record = await recordStep(page);
+  await expect(
+    record.getByRole("region", { name: REGION.linear }).getByText("All 1")
+  ).toBeVisible();
+  const slack = record.getByRole("region", { name: REGION.slack });
+  await expect(slack.getByText("1 of 7")).toBeVisible();
+  await expect(slack.getByText("# design")).toBeVisible();
+  await record.getByRole("button", { name: "Start recording" }).click();
+  await expect(
+    record.getByRole("heading", { name: "You’re live" })
+  ).toBeVisible({ timeout: LOADED });
+  expect(state.saved.map(({ body }) => body)).toEqual([
+    { sourceId: "src_slack", channels: ["C_DESIGN"] },
+    { organizationId: "lin_acme", teamIds: ["t_ava"] },
+  ]);
+});
+
+test("keyboard only: Tab and Space pick, Enter connects, Esc closes", async ({
+  page,
+}) => {
+  await fixture(page, { githubPage: true });
+  await page.goto("/");
+  const pick = dialog(page);
+  await expect(
+    pick.getByRole("heading", { name: "Pick your sources" })
+  ).toBeVisible({ timeout: LOADED });
+  await page.keyboard.press("Tab");
+  await expect(pick.getByRole("button", { name: "Slack" })).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(pick.getByRole("button", { name: "Slack" })).toHaveAttribute(
+    "aria-pressed",
+    "false"
+  );
+  await page.keyboard.press("Tab");
+  await expect(pick.getByRole("button", { name: "GitHub" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(pick.getByRole("button", { name: "Later" })).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(pick.getByRole("button", { name: "Connect 2" })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Log" })).toBeVisible({
+    timeout: LOADED,
+  });
+  await expect(dialog(page)).toHaveCount(0);
+
+  await page.goto("/sources?view=grid");
+  await page
+    .getByRole("button", { name: "Linear", exact: true })
+    .click({ timeout: LOADED });
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(SOURCES, {
+    timeout: LOADED,
+  });
+  await recordStep(page);
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toHaveCount(0);
+  expect(await relayState(page)).toBeNull();
+});
+
+for (const theme of ["light", "dark"] as const) {
+  test(`fits a 375px viewport in ${theme}`, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await freshOnboarding(page, theme);
+    await fixture(page, { githubPage: true });
+    await page.goto("/");
+    const pick = dialog(page);
+    await expect(
+      pick.getByRole("heading", { name: "Pick your sources" })
+    ).toBeVisible({ timeout: LOADED });
+    const fits = () =>
+      pick.evaluate((node) => node.scrollWidth <= node.clientWidth);
+    expect(await fits()).toBe(true);
+    await shot(page, `edge-375-${theme}-pick`);
+    await pick.getByRole("button", { name: "Linear" }).click();
+    await pick.getByRole("button", { name: "Connect 2" }).click();
+    await expect(page).toHaveURL(GITHUB_PAGE, { timeout: LOADED });
+    await page.goBack();
+    await opening(page, "GitHub");
+    expect(await fits()).toBe(true);
+    await shot(page, `edge-375-${theme}-relay`);
+    await dialog(page).getByRole("button", { name: "Skip GitHub" }).click();
+    await recordStep(page);
+    expect(await fits()).toBe(true);
+    await shot(page, `edge-375-${theme}-record`);
+  });
+}
+
+test("the Sources grid holds its layout when the relay is cleared", async ({
+  page,
+}) => {
+  await fixture(page);
+  await skipOnboarding(page);
+  await page.goto("/sources?view=grid");
+  await page
+    .getByRole("button", { name: "Slack", exact: true })
+    .click({ timeout: LOADED });
+  await expect(page.getByText("1 picked")).toBeVisible();
+  await page.getByRole("button", { name: "Clear" }).click();
+  await expect(page.getByText("1 picked")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Slack", exact: true })
+  ).toHaveAttribute("aria-pressed", "false");
+});
+
+test("a stale source or organization link leaves Sources usable", async ({
+  page,
+}) => {
+  await fixture(page);
+  await skipOnboarding(page);
+  await page.goto("/sources?source=src_gone&organization=lin_gone");
+  await expect(page.getByRole("heading", { name: "Sources" })).toBeVisible({
+    timeout: LOADED,
+  });
+  await expect(dialog(page)).toHaveCount(0);
+});

@@ -20,62 +20,8 @@ import { and, eq, inArray } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import { ApiHarness } from "../api-client";
 import { linkSlack } from "../chat/chat-write-harness";
-import {
-  authSession,
-  openWorkspace,
-  signUpAndOpen,
-} from "../worker/worker-harness";
-
-const userIdOf = (email: string) =>
-  Effect.flatMap(Database, (db) =>
-    Effect.promise(() =>
-      db
-        .select({ id: user.id })
-        .from(user)
-        .where(eq(user.email, email))
-        .then(([row]) => row?.id ?? "")
-    )
-  );
-
-const owned = (email: string) =>
-  Effect.gen(function* () {
-    const session = yield* authSession;
-    const opened = yield* signUpAndOpen(session, email);
-    const organizationId = Option.match(opened, {
-      onNone: () => "",
-      onSome: (found): string => found.organizationId,
-    });
-    return { session, organizationId };
-  });
-
-const joined = (
-  organizationId: string,
-  email: string,
-  role: "admin" | "member"
-) =>
-  Effect.gen(function* () {
-    const auth = yield* Auth;
-    const session = yield* authSession;
-    yield* signUp(session, email);
-    const userId = yield* userIdOf(email);
-    const added = yield* Effect.promise(() =>
-      auth.api.addMember({ body: { userId, organizationId, role } })
-    );
-    yield* post(session, "/api/auth/organization/set-active", {
-      organizationId,
-    });
-    return { session, userId, memberId: added?.id ?? "" };
-  });
-
-const post = (session: Session, path: string, body: unknown) =>
-  Effect.promise(async () => {
-    const response = await session.post(path, body);
-    const text = await response.text();
-    return {
-      status: response.status,
-      body: text === "" ? undefined : JSON.parse(text),
-    };
-  });
+import { authSession, openWorkspace } from "../worker/worker-harness";
+import { joined, owned, post, userIdOf } from "./membership-harness";
 
 const departures = (organizationId: string) =>
   Effect.flatMap(Database, (db) =>

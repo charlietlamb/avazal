@@ -20,7 +20,7 @@ export const recordRelayReturn = (search: SourcesSearch) => {
       );
     }
   }
-  return true;
+  return readRelay() !== undefined;
 };
 
 export const recordGitHubReturn = (installationId: string) => {

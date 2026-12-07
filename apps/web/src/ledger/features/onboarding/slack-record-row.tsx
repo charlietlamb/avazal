@@ -12,8 +12,6 @@ import { RecordRow } from "@/ledger/features/onboarding/record-row";
 import { ScopeList } from "@/ledger/features/sources/scope-list";
 import { slackScopeItem } from "@/ledger/features/sources/slack-scope-item";
 
-const TITLE = "Slack channels";
-
 export function SlackRecordRow({
   channels,
   chosen,
@@ -24,15 +22,11 @@ export function SlackRecordRow({
   readonly onChange: (ids: readonly string[]) => void;
 }) {
   if (channels === undefined) {
-    return <RecordRow kind="slack" loading title={TITLE} />;
+    return <RecordRow kind="slack" loading />;
   }
   const picked = new Set(chosen);
   return (
-    <RecordRow
-      kind="slack"
-      meta={`${chosen.length} of ${channels.length}`}
-      title={TITLE}
-    >
+    <RecordRow kind="slack" meta={`${chosen.length} of ${channels.length}`}>
       {channels
         .filter(({ id }) => picked.has(id))
         .map((channel) => (
