@@ -1,4 +1,5 @@
 import { Array as Arr, DateTime, Order } from "effect";
+import { isPersonActor } from "../../identity/person-actor";
 import type {
   DirectoryPerson,
   PeopleDirectory,
@@ -8,7 +9,6 @@ import type { Member, Members } from "../../schema/settings";
 import type { ActorSeen } from "../../store/actors-seen";
 import { githubImage } from "./linked-images";
 
-const NOT_A_PERSON = /^(avazal:|[^:]+:(bot|app):)/;
 const GITHUB_LOGIN = /^github:(?:user|bot):(.+)$/;
 const NAME_MAX = 200;
 
@@ -32,9 +32,18 @@ export const peopleDirectory = (
       0,
       NAME_MAX
     );
+  const applied = joins.filter((join) => join.applied);
+  const tiers = new Map(
+    applied.map((join) => [join.actor as string, join.tier])
+  );
   const accountOf = (actor: string): Account => {
     const name = nameOf(actor);
-    return { actor: actor as Account["actor"], ...(name ? { name } : {}) };
+    const tier = tiers.get(actor);
+    return {
+      actor: actor as Account["actor"],
+      ...(name ? { name } : {}),
+      ...(tier ? { tier } : {}),
+    };
   };
 
   const entry = (
@@ -64,8 +73,7 @@ export const peopleDirectory = (
     };
   };
 
-  const applied = joins.filter((join) => join.applied);
-  const linked = new Set(applied.map((join) => join.actor as string));
+  const linked = new Set(tiers.keys());
   const membersById = new Map(
     members.items.map((member) => [member.personId as string, member])
   );
@@ -82,7 +90,7 @@ export const peopleDirectory = (
     };
   });
   const outside = seen
-    .filter(({ actor }) => !(linked.has(actor) || NOT_A_PERSON.test(actor)))
+    .filter(({ actor }) => !linked.has(actor) && isPersonActor(actor))
     .map(({ actor }) => entry([actor], undefined));
   return { items: Arr.sort([...people, ...outside], byName) };
 };

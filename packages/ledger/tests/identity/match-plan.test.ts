@@ -1,0 +1,115 @@
+import { describe, expect, test } from "bun:test";
+import {
+  anchorPerson,
+  type CurrentJoin,
+  matchPlan,
+} from "../../src/identity/match/match-plan";
+import type { MatchProfile } from "../../src/identity/match/pair-score";
+import { FIXTURE, precisionRecall } from "./match-fixtures";
+
+const PROFILES: MatchProfile[] = FIXTURE.map((actor) => ({
+  actor: actor.actor,
+  emails: actor.emails ?? [],
+  names: [actor.name, ...(actor.profileNames ?? [])],
+  ...(actor.photo ? { photo: actor.photo } : {}),
+}));
+
+type Row = ReturnType<typeof matchPlan>[number];
+
+const groupsOf = (rows: readonly Row[], keep: (row: Row) => boolean) =>
+  [...Map.groupBy(rows.filter(keep), (row) => row.personId as string).values()]
+    .map((group) => group.map((row) => row.actor as string))
+    .filter((group) => group.length > 1);
+
+const linked = (row: Row) => row.tier === "verified" || row.confidence >= 0.9;
+
+describe("match plan", () => {
+  const plan = matchPlan(PROFILES, []);
+
+  test("links the four real pairs, Linear included, and suggests nothing wrong", () => {
+    expect(groupsOf(plan, linked).map((group) => group.toSorted())).toEqual([
+      ["github:user:ay-rod", "linear:user:L-AY", "slack:user:T1:UAY"],
+      ["github:user:johnyeocx", "slack:user:T1:UJY"],
+      ["github:user:og2701", "slack:user:T1:UOW"],
+    ]);
+    const suggested = plan.filter(
+      (row) => row.tier === "inferred" && row.confidence < 0.9
+    );
+    expect(suggested.map((row) => [row.actor, row.method])).toEqual([
+      ["github:user:SirTenzin", "match-nearphoto"],
+    ]);
+  });
+
+  test("scores 100% precision and recall on the fixture once suggestions are accepted", () => {
+    expect(precisionRecall(groupsOf(plan, () => true))).toEqual({
+      precision: 1,
+      recall: 1,
+    });
+    expect(precisionRecall(groupsOf(plan, linked))).toEqual({
+      precision: 1,
+      recall: 5 / 6,
+    });
+  });
+
+  test("leaves two different Johns and two default avatars apart", () => {
+    const touched = new Set(plan.map((row) => row.actor as string));
+    for (const actor of [
+      "slack:user:T1:UJS",
+      "github:user:johnd",
+      "slack:user:T1:USA",
+      "github:user:sam",
+    ]) {
+      expect(touched.has(actor)).toBe(false);
+    }
+  });
+
+  test("joins an existing person rather than minting a new one", () => {
+    const joins: CurrentJoin[] = [
+      {
+        actor: "slack:user:T1:UJY",
+        personId: "per_john",
+        tier: "verified",
+        applied: true,
+      },
+    ];
+    const rows = matchPlan(PROFILES, joins).filter(
+      (row) => row.actor === "github:user:johnyeocx"
+    );
+    expect(rows.map((row) => row.personId)).toEqual(["per_john" as never]);
+  });
+
+  test("never re-suggests a dismissed pair", () => {
+    const person = anchorPerson("slack:user:T1:UTA");
+    const joins: CurrentJoin[] = [
+      {
+        actor: "slack:user:T1:UTA",
+        personId: person,
+        tier: "verified",
+        applied: true,
+      },
+      {
+        actor: "github:user:SirTenzin",
+        personId: person,
+        tier: "rejected",
+        applied: false,
+      },
+    ];
+    expect(
+      matchPlan(PROFILES, joins).some(
+        (row) => row.actor === "github:user:SirTenzin"
+      )
+    ).toBe(false);
+  });
+
+  test("is idempotent once its rows are written", () => {
+    const joins = plan.map(
+      (row): CurrentJoin => ({
+        actor: row.actor,
+        personId: row.personId,
+        tier: row.tier,
+        applied: linked(row),
+      })
+    );
+    expect(matchPlan(PROFILES, joins)).toEqual([]);
+  });
+});

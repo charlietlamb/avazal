@@ -20,6 +20,7 @@ import { TestLedger } from "../support/test-ledger";
 
 const TABLES = [
   "account",
+  "actor_profiles",
   "ask_cursors",
   "ask_jobs",
   "ask_labels",

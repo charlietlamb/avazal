@@ -11,7 +11,7 @@ import type { WorkScope } from "./work-repository";
 export interface ActorSeen {
   readonly actor: string;
   readonly image?: string;
-  readonly lastSeenAt: Date;
+  readonly lastSeenAt?: Date;
   readonly name?: string;
 }
 
