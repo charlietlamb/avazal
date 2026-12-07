@@ -169,7 +169,8 @@ export const workLinks = (
       and (
         ((g.from_ref = any(${textArray(subjects)}) or ${memberEvent(sql`g.from_ref`)})
           and ${visibleRef(scope, asOfSeq, sql`g.to_ref`)})
-        or (g.event_id = g.to_ref and ${memberEvent(sql`g.to_ref`)}
+        or (g.origin = 'envelope' and g.from_ref <> g.event_id
+          and (g.to_ref = any(${textArray(subjects)}) or ${memberEvent(sql`g.to_ref`)})
           and ${visibleRef(scope, asOfSeq, sql`g.from_ref`)}))
     order by g.seq, g.key`
   );

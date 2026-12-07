@@ -1,6 +1,7 @@
-import { Config, Context, Layer, type Redacted } from "effect";
+import { Config, Context, Layer, Option, type Redacted } from "effect";
 
 interface DatabaseConfigShape {
+  readonly applicationName?: string;
   readonly poolMax?: number;
   readonly url: Redacted.Redacted<string>;
 }
@@ -14,5 +15,8 @@ export const DatabaseConfigLive = Layer.effect(
   Config.all({
     url: Config.redacted("DATABASE_URL"),
     poolMax: Config.integer("DATABASE_POOL_MAX").pipe(Config.withDefault(30)),
+    applicationName: Config.option(Config.string("BUILD_REVISION")).pipe(
+      Config.map(Option.getOrUndefined)
+    ),
   })
 );

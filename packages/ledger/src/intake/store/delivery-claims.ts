@@ -109,8 +109,7 @@ export const recordOutputs = async (
   db: LedgerDb,
   orgId: string,
   deliveryId: string,
-  outputs: readonly Output[],
-  at: Date
+  outputs: readonly Output[]
 ) =>
   outputs.length === 0
     ? Promise.resolve()
@@ -125,13 +124,8 @@ export const recordOutputs = async (
         }
         const slots = textArray(outputs.map((output) => output.slot));
         const logical = textArray(outputs.map((output) => output.logicalId));
-        const events = textArray(outputs.map((output) => output.eventId));
         await tx.execute(sql`
           insert into ledger.delivery_events (org_id, delivery_id, slot, logical_id)
           select ${orgId}, ${deliveryId}, s, l from unnest(${slots}, ${logical}) as o(s, l)
-          on conflict do nothing`);
-        await tx.execute(sql`
-          insert into ledger.match_queue (org_id, event_id, due_at)
-          select distinct ${orgId}, e, ${at}::timestamptz from unnest(${events}) as o(e)
           on conflict do nothing`);
       });

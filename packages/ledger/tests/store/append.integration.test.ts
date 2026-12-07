@@ -143,7 +143,7 @@ it.live(storeLayer())("event store append", (test) => {
         );
         const canonical = [
           `${id} implements ticket:5`,
-          `ticket:6 implements ${id}`,
+          "ticket:6 implements note:a",
         ];
         expect(
           (yield* rows<{ link: string }>(
@@ -222,7 +222,7 @@ it.live(storeLayer())("event store append", (test) => {
           new Array(4).fill(
             [
               `${id} implements ${forward}`,
-              `${backward} implements ${id}`,
+              `${backward} implements note:e`,
             ].toSorted()
           )
         );

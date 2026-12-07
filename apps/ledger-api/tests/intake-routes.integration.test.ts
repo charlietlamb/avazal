@@ -288,7 +288,6 @@ it.live(Harness, 120_000)("intake routes", (it) => {
             + (select count(*) from ledger.dedupe where source_id = ${created.body.id})
             + (select count(*) from ledger.batches where source_id = ${created.body.id})
             + (select count(*) from ledger.current_versions where event_id in (${eventIds}))
-            + (select count(*) from ledger.match_queue where event_id in (${eventIds}))
             + (select count(*) from ledger.sources where id = ${created.body.id})
             + (select count(*) from ledger.data_keys where scope like ${`%:${created.body.id}%`} and wrapped_key is not null) as rows`)
         );

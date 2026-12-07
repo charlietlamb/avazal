@@ -15,6 +15,7 @@ const acquirePool = Effect.gen(function* () {
         connectionString: Redacted.value(config.url),
         ...connectionOptions,
         max: config.poolMax,
+        application_name: config.applicationName,
         idleTimeoutMillis: 30_000,
         query_timeout: 60_000,
       });

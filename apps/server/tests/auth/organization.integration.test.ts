@@ -8,8 +8,9 @@ import {
   session as sessionTable,
   user,
 } from "@avazal/db/schema";
+import { workspaceSlug } from "@avazal/schema/workspace-slug";
 import { it } from "@avazal/testing/effect-test";
-import { asc, eq } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { Deferred, Effect, Fiber, Option } from "effect";
 import { type ApiCall, ApiHarness, apiClient } from "../api-client";
 import {
@@ -108,6 +109,71 @@ it.live(ApiHarness, 60_000)("organizations", (it) => {
         }))
       ).toEqual([{ role: "owner", name: "pat's workspace" }]);
     })
+  );
+
+  it.effect("lets a member create another workspace and makes it active", () =>
+    Effect.gen(function* () {
+      const founder = yield* signedUp("founder@second.test");
+      const [home] = yield* memberships("founder@second.test");
+      const created = yield* Effect.promise(() =>
+        founder.post("/api/auth/organization/create", {
+          name: "Side Project",
+          slug: workspaceSlug("Side Project"),
+        })
+      );
+      expect(created.status).toBe(200);
+      const rows = yield* memberships("founder@second.test");
+      expect(rows.map(({ name, role }) => ({ name, role }))).toEqual([
+        { name: home?.name ?? "", role: "owner" },
+        { name: "Side Project", role: "owner" },
+      ]);
+      const [active] = yield* Effect.flatMap(Database, (db) =>
+        Effect.promise(() =>
+          db
+            .select({ id: sessionTable.activeOrganizationId })
+            .from(sessionTable)
+            .innerJoin(user, eq(user.id, sessionTable.userId))
+            .where(eq(user.email, "founder@second.test"))
+        )
+      );
+      expect(active?.id).toBe(rows[1]?.organizationId);
+
+      const back = yield* Effect.promise(() =>
+        founder.post("/api/auth/organization/set-active", {
+          organizationId: home?.organizationId,
+        })
+      );
+      expect(back.status).toBe(200);
+    }).pipe(Effect.scoped)
+  );
+
+  it.effect("refuses workspace creation to a user without a workspace", () =>
+    Effect.gen(function* () {
+      const guest = yield* signedUp("guest@second.test");
+      yield* Effect.flatMap(Database, (db) =>
+        Effect.promise(() =>
+          db
+            .delete(member)
+            .where(
+              inArray(
+                member.userId,
+                db
+                  .select({ id: user.id })
+                  .from(user)
+                  .where(eq(user.email, "guest@second.test"))
+              )
+            )
+        )
+      );
+      const refused = yield* Effect.promise(() =>
+        guest.post("/api/auth/organization/create", {
+          name: "Sneaky",
+          slug: workspaceSlug("Sneaky"),
+        })
+      );
+      expect(refused.status).toBe(403);
+      expect(yield* memberships("guest@second.test")).toEqual([]);
+    }).pipe(Effect.scoped)
   );
 
   it.effect(

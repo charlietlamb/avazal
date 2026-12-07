@@ -47,7 +47,6 @@ const TABLES = [
   "link_jobs",
   "link_log",
   "link_marks",
-  "match_queue",
   "oauth_access_token",
   "oauth_client",
   "oauth_consent",

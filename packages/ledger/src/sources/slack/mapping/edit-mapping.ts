@@ -33,7 +33,7 @@ export const editOf = (
       editedTs,
       editor: message.edited?.user,
       previousTs: previous?.edited?.ts,
-      ...personFields(people, editor),
+      ...personFields(people, editor, message.bot_profile),
     }
   );
   return {

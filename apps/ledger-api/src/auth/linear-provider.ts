@@ -5,19 +5,49 @@ import {
 } from "@avazal/config";
 import { getOAuthState } from "better-auth/api";
 import type { GenericOAuthConfig } from "better-auth/plugins";
-import { Config, Effect, Option, Redacted, Schema } from "effect";
+import {
+  Config,
+  ConfigError,
+  Effect,
+  Either,
+  Option,
+  Record,
+  Redacted,
+  Schema,
+} from "effect";
 
 export const LEDGER_LINEAR_PROVIDER_ID = "linear-ledger";
 export const LEDGER_LINEAR_CALLBACK_PATH = `/oauth2/callback/${LEDGER_LINEAR_PROVIDER_ID}`;
 export const LEDGER_LINEAR_SETUP_PATH = "/api/ledger/linear/setup";
 export const LEDGER_LINEAR_CONNECT_PATH = "/api/ledger/linear/connect";
 
+const LINEAR_KEYS = {
+  clientId: "LEDGER_LINEAR_CLIENT_ID",
+  clientSecret: "LEDGER_LINEAR_CLIENT_SECRET",
+  webhookSecret: "LEDGER_LINEAR_WEBHOOK_SECRET",
+} as const;
+
+const linearCredentials = Config.all({
+  clientId: optionalString(LINEAR_KEYS.clientId),
+  clientSecret: optionalRedacted(LINEAR_KEYS.clientSecret),
+  webhookSecret: optionalRedacted(LINEAR_KEYS.webhookSecret),
+}).pipe(
+  Config.mapOrFail((found) => {
+    const missing = Object.values(
+      Record.filterMap(found, (value: Option.Option<unknown>, key) =>
+        Option.isNone(value) ? Option.some(LINEAR_KEYS[key]) : Option.none()
+      )
+    );
+    return missing.length > 0 && missing.length < Record.size(LINEAR_KEYS)
+      ? Either.left(
+          ConfigError.MissingData([], `Missing ${missing.join(", ")}`)
+        )
+      : Either.right(Option.all(found));
+  })
+);
+
 export const ledgerLinearConfig = Config.all({
-  credentials: Config.all({
-    clientId: optionalString("LEDGER_LINEAR_CLIENT_ID"),
-    clientSecret: optionalRedacted("LEDGER_LINEAR_CLIENT_SECRET"),
-    webhookSecret: optionalRedacted("LEDGER_LINEAR_WEBHOOK_SECRET"),
-  }).pipe(Config.map(Option.all)),
+  credentials: linearCredentials,
   siteOrigin: providerOrigin("LEDGER_SITE_ORIGIN", "https://www.avazal.com"),
   webOrigin: providerOrigin("LEDGER_LINEAR_WEB_ORIGIN", "https://linear.app"),
   apiOrigin: providerOrigin(
@@ -27,6 +57,11 @@ export const ledgerLinearConfig = Config.all({
 }).pipe(
   Config.map(({ credentials, ...origins }) =>
     Option.map(credentials, (found) => ({ ...found, ...origins }))
+  ),
+  Effect.tapError((error) =>
+    Effect.logError("Ledger Linear is off: its config is incomplete").pipe(
+      Effect.annotateLogs({ error: String(error) })
+    )
   ),
   Effect.orElseSucceed(() => Option.none())
 );

@@ -42,6 +42,20 @@ describe("slack actor", () => {
     ).toBe("slack:bot:T1:B1");
   });
 
+  test("a bot message with no known person is named from its bot profile", () => {
+    const { data } = postOf(channel, {
+      ts: "1.6",
+      bot_id: "B2",
+      subtype: "bot_message",
+      bot_profile: { name: "Sentry", icons: { image_72: "https://img/s.png" } },
+      text: "x",
+    }).event;
+    expect(data).toMatchObject({
+      actorName: "Sentry",
+      actorImage: "https://img/s.png",
+    });
+  });
+
   test("an edit by a bot user is a bot's edit", () => {
     const edit = editOf(
       channel,
