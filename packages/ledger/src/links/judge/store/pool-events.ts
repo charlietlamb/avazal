@@ -7,6 +7,7 @@ import { select } from "../../../store/store-call";
 import { visible } from "../../../store/visible";
 
 const LATEST = Number.MAX_SAFE_INTEGER;
+const PER_SUBJECT = 50;
 
 const windowEvents = (
   db: LedgerReader,
@@ -34,9 +35,13 @@ const subjectEvents = (
   select(
     db,
     EventRow,
-    sql`select ${eventColumns(orgId, LATEST)} from ledger.events e
-      where e.org_id = ${orgId} and e.subject = any(${textArray([...subjects])})
-        and ${visible(orgId, LATEST)}`
+    sql`select * from (
+        select ${eventColumns(orgId, LATEST)},
+          row_number() over (partition by e.subject order by e.occurred_at desc, e.id) as rank
+        from ledger.events e
+        where e.org_id = ${orgId} and e.subject = any(${textArray([...subjects])})
+          and ${visible(orgId, LATEST)}
+      ) ranked where ranked.rank <= ${PER_SUBJECT}`
   );
 
 export const poolEvents = (
