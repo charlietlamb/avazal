@@ -123,6 +123,31 @@ it.live(Harness, 120_000)("ledger mount", (it) => {
     })
   );
 
+  it.effect("refuses webhook bodies over 1 MB on both hosts", () =>
+    Effect.gen(function* () {
+      const send = yield* mounted;
+      const huge = new Uint8Array(1_100_000);
+      for (const base of [API, LEGACY]) {
+        for (const path of [
+          "/webhooks/in/src_huge",
+          "/webhooks/slack/events",
+        ]) {
+          for (const body of [huge, new Blob([huge]).stream()]) {
+            expect(
+              yield* send(`${base}${path}`, {
+                method: "POST",
+                headers: { "content-type": "application/json" },
+                body,
+                duplex: "half",
+              } as RequestInit),
+              `${base}${path}`
+            ).toMatchObject({ status: 413 });
+          }
+        }
+      }
+    })
+  );
+
   it.effect("keeps the legacy host serving everything but the old MCP", () =>
     Effect.gen(function* () {
       const send = yield* mounted;
