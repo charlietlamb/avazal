@@ -53,6 +53,7 @@ export interface BatchInput {
   readonly orgId: string;
   readonly rootOf: (subject: string) => string;
   readonly since: Date;
+  readonly speakers: ReadonlyMap<string, string>;
 }
 
 export interface Batch {
@@ -112,6 +113,7 @@ export const planBatch = (input: BatchInput): Batch => {
         event,
         root,
         rootAuthor: Option.fromNullable(input.authors.get(root)),
+        lastSpeaker: Option.fromNullable(input.speakers.get(event.id)),
         open: [...open.values()].filter((ask) => ask.root === root),
         verdict,
       })
