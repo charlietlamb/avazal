@@ -1,12 +1,9 @@
-import type {
-  Attachment,
-  ChatMessage,
-} from "@avazal/schema/chat/messages/message";
+import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { APP_CONTENT } from "@/chat/app-content/decoders";
+import type { CardAttachment } from "@/chat/messages/attachment-runs";
 import { AppCard } from "@/components/chat/blocks/app-card";
 import { LegacyCard } from "@/components/chat/blocks/legacy/legacy-card";
 import { TaskPreviewCard } from "@/components/chat/blocks/task-preview-card";
-import { UnfurlCard } from "@/components/chat/blocks/unfurl-card";
 import { WorkObjectCard } from "@/components/chat/blocks/work-objects/work-object-card";
 import { MessageShare } from "@/components/chat/message/message-share";
 
@@ -15,7 +12,7 @@ export function ChatAttachment({
   message,
   sourceUrl,
 }: {
-  readonly attachment: Attachment;
+  readonly attachment: CardAttachment;
   readonly message: ChatMessage;
   readonly sourceUrl?: string;
 }) {
@@ -27,8 +24,6 @@ export function ChatAttachment({
           preview={attachment}
         />
       );
-    case "Unfurl":
-      return <UnfurlCard unfurl={attachment} />;
     case "Card":
       return (
         <LegacyCard
