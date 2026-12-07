@@ -1,15 +1,19 @@
+import { isGithubApp, type Source } from "@/ledger/api/contract/source";
 import { useSettingsSave } from "@/ledger/features/settings/save/use-settings-save";
 import {
-  githubReposOptions,
-  setGitHubScopeMutation,
-} from "@/ledger/queries/github-queries";
+  githubScopeMutation,
+  sourceOptions,
+} from "@/ledger/queries/source-queries";
 
-export function useGitHubScopeSave(installationId: string) {
+export function useGitHubScopeSave(sourceId: string) {
   return useSettingsSave({
-    mutation: setGitHubScopeMutation(installationId),
+    mutation: githubScopeMutation(sourceId),
     cache: {
-      queryKey: githubReposOptions(installationId).queryKey,
-      apply: (current, scope) => ({ ...current, scope }),
+      queryKey: sourceOptions(sourceId).queryKey,
+      apply: (current: Source, scope) =>
+        isGithubApp(current)
+          ? { ...current, github: { ...current.github, scope } }
+          : current,
     },
     refresh: [],
     saved: "GitHub activity saved",

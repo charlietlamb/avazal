@@ -1,12 +1,15 @@
-import type { Source } from "@/ledger/api/contract/source";
+import { isConnection, type Source } from "@/ledger/api/contract/source";
 import { Panel } from "@/ledger/components/panel/panel";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
+import { ConnectionScopeDialog } from "@/ledger/features/sources/connection-scope-dialog";
 import { EditScopeButton } from "@/ledger/features/sources/edit-scope-button";
-import { SlackScopeDialog } from "@/ledger/features/sources/slack-scope-dialog";
 import { SOURCE_KIND_LABEL } from "@/ledger/features/sources/source-kind-label";
+import { TARGET_COPY } from "@/ledger/features/sources/target-item";
+import { useManager } from "@/ledger/features/sources/use-manager";
 import { WebhookSourceDetails } from "@/ledger/features/sources/webhook-source-details";
 
 export function SourceOverview({ source }: { readonly source: Source }) {
+  const manager = useManager();
   return (
     <Panel.Main>
       <div className="flex items-center gap-2">
@@ -18,18 +21,20 @@ export function SourceOverview({ source }: { readonly source: Source }) {
       <h2 className="wrap-anywhere mt-2.5 min-w-0 font-semibold text-heading/7.5 text-ink tracking-[-0.02em]">
         {source.name}
       </h2>
-      {source.kind === "slack" ? (
-        <EditScopeButton
-          dialog={(open, onOpenChange) => (
-            <SlackScopeDialog
-              confirmLabel="Save"
-              onOpenChange={onOpenChange}
-              open={open}
-              sourceId={source.id}
-            />
-          )}
-          label="Edit channels"
-        />
+      {isConnection(source) ? (
+        manager && (
+          <EditScopeButton
+            dialog={(open, onOpenChange) => (
+              <ConnectionScopeDialog
+                confirmLabel="Save"
+                onOpenChange={onOpenChange}
+                open={open}
+                source={source}
+              />
+            )}
+            label={TARGET_COPY[source.kind].edit}
+          />
+        )
       ) : (
         <WebhookSourceDetails source={source} />
       )}

@@ -5,7 +5,6 @@ import type { CatalogEntry } from "@/ledger/api/contract/source";
 import { StatusLabel } from "@/ledger/components/status/status-label";
 import { PickBar } from "@/ledger/features/onboarding/pick-bar";
 import { PickTile } from "@/ledger/features/onboarding/pick-tile";
-import { isProvider } from "@/ledger/features/onboarding/providers";
 import { TileBody } from "@/ledger/features/onboarding/tile-body";
 import {
   TILE,
@@ -47,7 +46,7 @@ function WebhookTile({ entry }: { readonly entry: CatalogEntry }) {
       aria-label={entry.name}
       className={cn(TILE, TILE_CARD, TILE_IDLE)}
       disabled={create.isPending || create.isSuccess}
-      onClick={() => create.mutate({ kind: entry.kind, name: entry.name })}
+      onClick={() => create.mutate({ kind: "webhook", name: entry.name })}
       type="button"
     >
       <TileBody kind={entry.kind} name={entry.name}>
@@ -62,7 +61,7 @@ export function SourcesGrid() {
   const items = useSourceItems();
   const { providers } = useProviders();
   const { set, toggle, clear } = useToggleSet<(typeof providers)[number]>();
-  const webhooks = catalog.items.filter(({ kind }) => !isProvider(kind));
+  const webhooks = catalog.items.filter(({ kind }) => kind === "webhook");
   const picked = providers.filter((kind) => set.has(kind));
   return (
     <div className="flex grow flex-col pt-3 pb-7">

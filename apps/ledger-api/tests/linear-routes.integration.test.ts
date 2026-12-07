@@ -139,10 +139,12 @@ it.live(Harness, 120_000)("Ledger Linear connector", (test) => {
                   .join("; "),
               };
             });
-          const status = (cookie = org.cookie) =>
+          const call = (operation: string, body: object, cookie = org.cookie) =>
+            send(`/v1/${operation}`, json(body), cookie);
+          const connection = () =>
             Effect.map(
-              send("/v1/linear/status", json({}), cookie),
-              ({ body }) => body
+              call("sources.list", { kind: "linear" }),
+              ({ body }) => body.items[0]
             );
 
           const member = yield* workspaceSession("linear-member@ledger.test");
@@ -152,12 +154,20 @@ it.live(Harness, 120_000)("Ledger Linear connector", (test) => {
             )
           );
           expect(
+            (yield* call("sources.connect", { kind: "linear" }, member.cookie))
+              .body._tag
+          ).toBe("AdminRequired");
+          const started = yield* call("sources.connect", { kind: "linear" });
+          expect(started.body.url).toBe(
+            "https://www.avazal.com/api/ledger/linear/connect"
+          );
+          expect(
             (yield* navigate("/api/ledger/linear/connect", member.cookie))
               .location
           ).toEndWith("/sources?linear=failed");
 
           const connect = yield* navigate(
-            "/api/ledger/linear/connect",
+            new URL(started.body.url).pathname,
             org.cookie
           );
           const authorize = new URL(connect.location);
@@ -176,48 +186,47 @@ it.live(Harness, 120_000)("Ledger Linear connector", (test) => {
           );
           const setup = new URL(returned.location);
           expect(setup.pathname).toBe(SETUP);
-          expect(
+          const landed = new URL(
             (yield* navigate(`${setup.pathname}${setup.search}`, org.cookie))
               .location
-          ).toBe(
-            `https://www.avazal.com/sources?linear=connected&organization=${ORGANIZATION}`
+          );
+          const sourceId = landed.searchParams.get("source") ?? "";
+          expect(landed.href).toBe(
+            `https://www.avazal.com/sources?linear=connected&source=${sourceId}`
           );
 
-          expect(yield* status()).toEqual({
-            configured: true,
-            connections: [
-              {
-                organizationId: ORGANIZATION,
-                name: "Acme",
-                urlKey: "acme",
-                status: "waiting",
-              },
-            ],
+          expect(yield* connection()).toMatchObject({
+            id: sourceId,
+            kind: "linear",
+            name: "Acme",
+            status: "waiting",
+            linear: { organizationId: ORGANIZATION, urlKey: "acme" },
           });
+          expect(
+            (yield* call("sources.get", { id: sourceId })).body.linear
+          ).toEqual({ organizationId: ORGANIZATION, urlKey: "acme" });
           const teams = (cookie = org.cookie) =>
-            send(
-              "/v1/sources.linear.teams.list",
-              json({ organizationId: ORGANIZATION }),
-              cookie
-            );
+            call("targets.list", { sourceId }, cookie);
           expect((yield* teams()).body).toEqual({
             items: [
               {
                 id: ENG,
                 key: "ENG",
                 name: "Engineering",
-                issueCount: 142,
-                selected: false,
+                issues: 142,
+                recorded: false,
               },
               {
                 id: OPS,
                 key: "OPS",
                 name: "Operations",
-                issueCount: 9,
-                selected: false,
+                issues: 9,
+                recorded: false,
               },
             ],
+            nextCursor: null,
           });
+          expect((yield* teams(member.cookie)).status).toBe(200);
           const { rows: identities } = yield* Effect.promise(() =>
             db.execute(sql`
             select i.actor, i.person_id, i.tier from ledger.identities i
@@ -257,18 +266,17 @@ it.live(Harness, 120_000)("Ledger Linear connector", (test) => {
               .status
           ).toBe(202);
           expect(yield* deliveries()).toHaveLength(0);
-          const choose = (teamIds: string[], cookie = org.cookie) =>
-            send(
-              "/v1/sources.linear.teams.save",
-              json({ organizationId: ORGANIZATION, teamIds }),
-              cookie
-            );
+          const choose = (ids: string[], cookie = org.cookie) =>
+            call("targets.set", { sourceId, ids }, cookie);
           expect((yield* choose([ENG], member.cookie)).status).toBe(403);
-          expect((yield* choose([OPS])).status).toBe(204);
-          expect((yield* choose([ENG, "team-unknown"])).status).toBe(204);
+          expect((yield* choose([OPS])).status).toBe(200);
+          expect((yield* choose([ENG, "team-unknown"])).body).toEqual({
+            sourceId,
+            ids: [ENG, "team-unknown"],
+          });
           expect(
             (yield* teams()).body.items.map(
-              (team: { selected: boolean }) => team.selected
+              (team: { recorded: boolean }) => team.recorded
             )
           ).toEqual([true, false]);
           expect(
@@ -294,10 +302,8 @@ it.live(Harness, 120_000)("Ledger Linear connector", (test) => {
             (yield* send("/linear/events", signed("first", issueCreated)))
               .status
           ).toBe(202);
-          yield* status().pipe(
-            Effect.filterOrFail(
-              (body) => body.connections[0]?.status === "live"
-            ),
+          yield* connection().pipe(
+            Effect.filterOrFail((source) => source?.status === "live"),
             Effect.retry(Schedule.spaced("100 millis")),
             Effect.timeout("15 seconds"),
             Effect.orDie
@@ -312,19 +318,14 @@ it.live(Harness, 120_000)("Ledger Linear connector", (test) => {
           ]);
 
           expect(
-            (yield* send(
-              "/v1/linear/disconnect",
-              json({ organizationId: ORGANIZATION }),
-              member.cookie
-            )).status
+            (yield* call("sources.disconnect", { id: sourceId }, member.cookie))
+              .status
           ).toBe(403);
           expect(
-            (yield* send(
-              "/v1/linear/disconnect",
-              json({ organizationId: ORGANIZATION }),
-              org.cookie
-            )).status
-          ).toBe(204);
+            (yield* call("sources.disconnect", { id: sourceId })).body
+          ).toEqual({ id: sourceId });
+          expect((yield* connection()).status).toBe("revoked");
+          expect((yield* teams()).body.items).toHaveLength(2);
           expect(
             (yield* send(
               "/linear/events",

@@ -14,14 +14,14 @@ import { useGitHubScopeSave } from "@/ledger/features/sources/use-github-scope-s
 type ScopeTab = "repositories" | "activity";
 
 export function GitHubScope({
-  installationId,
+  sourceId,
   scope,
   items,
   chosen,
   manager,
   onToggle,
 }: {
-  readonly installationId: string;
+  readonly sourceId: string;
   readonly scope: GithubScope;
   readonly items: readonly ScopeItem[];
   readonly chosen: ReadonlySet<string>;
@@ -29,7 +29,7 @@ export function GitHubScope({
   readonly onToggle: (item: ScopeItem, selected: boolean) => void;
 }) {
   const [tab, setTab] = useState<ScopeTab>("repositories");
-  const scopeSave = useGitHubScopeSave(installationId);
+  const scopeSave = useGitHubScopeSave(sourceId);
   return (
     <>
       <Tabs className="w-full shrink-0" size="md" variant="segmented">

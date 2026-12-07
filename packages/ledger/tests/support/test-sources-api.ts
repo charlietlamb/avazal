@@ -12,17 +12,29 @@ import { Directory } from "../../src/api/directory";
 import { LedgerAuthentication } from "../../src/api/ledger-authentication";
 import { DeliveriesLive } from "../../src/api/sources/deliveries-handlers";
 import { PublicOrigin } from "../../src/api/sources/public-origin";
-import { DeliveriesApi, SourcesApi } from "../../src/api/sources/sources-api";
+import {
+  DeliveriesApi,
+  SourcesApi,
+  TargetsApi,
+} from "../../src/api/sources/sources-api";
 import { SourcesLive } from "../../src/api/sources/sources-handlers";
+import { TargetsLive } from "../../src/api/sources/targets-handlers";
 import { IntakeStore } from "../../src/intake/store/intake-store";
-import { KeyRequired, ScopeRequired } from "../../src/schema/api-errors";
+import {
+  KeyRequired,
+  PersonRequired,
+  ScopeRequired,
+} from "../../src/schema/api-errors";
 import { OrganizationId } from "../../src/schema/ids";
 import { LedgerScope } from "../../src/schema/oauth-scopes";
 import { personOf } from "../../src/schema/person-of";
+import { Role } from "../../src/schema/settings";
 import { SourceAdapters } from "../../src/sources/source-adapters";
+import { SourceConnectorsTest } from "./test-source-connectors";
 
 class SourcesOnly extends HttpApi.make("ledger")
   .add(SourcesApi)
+  .add(TargetsApi)
   .add(DeliveriesApi) {}
 
 const CallerHeader = Schema.parseJson(
@@ -30,6 +42,7 @@ const CallerHeader = Schema.parseJson(
     credential: Credential,
     orgId: OrganizationId,
     principal: Schema.String,
+    role: Role,
     scopes: Schema.Array(LedgerScope),
   })
 );
@@ -44,17 +57,16 @@ const AuthenticationTest = Layer.succeed(
     const caller = yield* Schema.decodeUnknown(CallerHeader)(
       request.headers[HEADER]
     ).pipe(Effect.mapError(() => new KeyRequired({ hint: "No caller" })));
-    const { scope } = yield* Effect.orDie(
+    const { scope, personOnly } = yield* Effect.orDie(
       operationNamed(operationName(route.path))
     );
+    if (personOnly && caller.credential !== "session") {
+      return yield* new PersonRequired({ hint: "Sign in" });
+    }
     if (scope !== null && !caller.scopes.includes(scope)) {
       return yield* new ScopeRequired({ scope, hint: `Needs ${scope}` });
     }
-    return {
-      ...caller,
-      person: personOf(caller.principal),
-      role: "admin" as const,
-    };
+    return { ...caller, person: personOf(caller.principal) };
   })
 );
 
@@ -88,6 +100,7 @@ export interface TestCaller {
   readonly credential?: Credential;
   readonly org: string;
   readonly principal?: string;
+  readonly role?: Role;
   readonly scopes?: readonly LedgerScope[];
 }
 
@@ -100,6 +113,8 @@ export const sourcesApi = Effect.gen(function* () {
       HttpApiBuilder.api(SourcesOnly).pipe(
         Layer.provide(SourcesLive),
         Layer.provide(DeliveriesLive),
+        Layer.provide(TargetsLive),
+        Layer.provide(SourceConnectorsTest),
         Layer.provide(AuthenticationTest),
         Layer.provide(Layer.succeed(IntakeStore, store)),
         Layer.provide(Layer.succeed(SourceAdapters, adapters)),
@@ -125,6 +140,7 @@ export const sourcesApi = Effect.gen(function* () {
                     credential: caller.credential ?? "key",
                     orgId: caller.org,
                     principal: caller.principal ?? "key_test",
+                    role: caller.role ?? "admin",
                     scopes: caller.scopes ?? ["ledger:read", "ledger:write"],
                   }),
                 }),

@@ -1,61 +1,76 @@
-import { DEFAULT_GITHUB_SCOPE } from "@avazal/ledger/schema/github-scope";
-import { expect, type Page, type Route, test } from "@playwright/test";
-import type { GitHubConnection } from "@/ledger/api/contract/github";
-import type { LinearTeam } from "@/ledger/api/contract/linear";
-import type { SlackChannel } from "@/ledger/api/contract/slack";
+import { expect, type Page, test } from "@playwright/test";
+import type { Source, Target } from "@/ledger/api/contract/source";
 import { GITHUB_INSTALLATION } from "./github-sources-fixture";
+import {
+  appSource,
+  catalogOf,
+  type GitHubInstallation,
+  githubSourceId,
+  linearSource,
+  slackSource,
+  targetPage,
+} from "./source-fixtures";
 
 const API = "**/api/ledger/v1";
 const SLACK_AUTHORIZE = "https://slack.com/oauth/v2/authorize?state=e2e";
 const GITHUB_INSTALL =
   "https://github.com/apps/avazal/installations/new?state=e2e";
 const LINEAR_CONNECT = "**/api/ledger/linear/connect";
+const LINEAR_PATH = "/api/ledger/linear/connect";
 const RESOURCE_ERROR = /Failed to load resource/;
 
 export const LOADED = 60_000;
 
-export const CHANNELS: readonly SlackChannel[] = [
-  { id: "C_ENG", name: "eng", memberCount: 14 },
-  { id: "C_RELEASES", name: "releases", memberCount: 9 },
-  { id: "C_DEPLOYS", name: "deploys", memberCount: 6 },
-  { id: "C_INCIDENTS", name: "incidents", memberCount: 11 },
-  { id: "C_GENERAL", name: "general", memberCount: 31 },
-  { id: "C_RANDOM", name: "random", memberCount: 29 },
-  { id: "C_DESIGN", name: "design", memberCount: 3 },
+const channel = (id: string, name: string, members: number): Target => ({
+  id: `C_${id}`,
+  name,
+  members,
+  recorded: false,
+});
+
+export const CHANNELS: readonly Target[] = [
+  channel("ENG", "eng", 14),
+  channel("RELEASES", "releases", 9),
+  channel("DEPLOYS", "deploys", 6),
+  channel("INCIDENTS", "incidents", 11),
+  channel("GENERAL", "general", 31),
+  channel("RANDOM", "random", 29),
+  channel("DESIGN", "design", 3),
 ];
 
-export const TEAMS: readonly LinearTeam[] = [
-  { id: "t_ava", key: "AVA", name: "Avazal", issueCount: 12, selected: true },
-  { id: "t_des", key: "DES", name: "Design", issueCount: 4, selected: true },
-  { id: "t_led", key: "LED", name: "Ledger", issueCount: 9, selected: true },
+const team = (key: string, name: string, issues: number): Target => ({
+  id: `t_${key.toLowerCase().slice(0, 3)}`,
+  key,
+  name,
+  issues,
+  recorded: true,
+});
+
+export const TEAMS: readonly Target[] = [
+  team("AVA", "Avazal", 12),
+  team("DES", "Design", 4),
+  team("LED", "Ledger", 9),
 ];
 
-const REPOS = Array.from({ length: 12 }, (_, index) => ({
+const REPOS: readonly Target[] = Array.from({ length: 12 }, (_, index) => ({
   id: `r_${index}`,
   name: `acme/repo-${index}`,
-  selected: true,
+  recorded: true,
 }));
 
-export const SLACK_SOURCE = {
+export const SLACK_SOURCE = slackSource({
   id: "src_slack",
   name: "Acme Slack",
-  kind: "slack",
   status: "waiting",
-  enabled: true,
-  owner: { name: "Fixture Admin", id: "per_fixture" },
-  visibility: "workspace",
-  createdAt: "2026-12-06T10:00:00.000Z",
-  webhook: { url: "https://example.invalid/slack", fields: [], secretHint: "" },
-};
+});
 
-const LINEAR_CONNECTION = {
+const LINEAR_SOURCE = linearSource({
   organizationId: "lin_acme",
   name: "Acme",
-  urlKey: "acme",
   status: "waiting",
-};
+});
 
-export const LIVE_GITHUB: GitHubConnection = {
+export const LIVE_GITHUB: GitHubInstallation = {
   ...GITHUB_INSTALLATION,
   account: "acme-inc",
   status: "live",
@@ -65,32 +80,22 @@ export type Provider = "slack" | "github" | "linear";
 
 interface Saved {
   readonly body: unknown;
-  readonly path: string;
+  readonly kind: Provider;
 }
 
 export interface OnboardingOptions {
   readonly channelDelayMs?: number;
   readonly channelFailures?: number;
-  readonly channels?: readonly SlackChannel[];
-  readonly github?: readonly GitHubConnection[];
+  readonly channels?: readonly Target[];
+  readonly github?: readonly GitHubInstallation[];
   readonly githubPage?: boolean;
   readonly member?: boolean;
   readonly outcomes?: Partial<Record<Provider, string>>;
   readonly saveFailures?: number;
   readonly slackStartStatus?: number;
-  readonly sources?: readonly unknown[];
-  readonly teams?: readonly LinearTeam[];
+  readonly sources?: readonly Source[];
+  readonly teams?: readonly Target[];
 }
-
-const catalogOf = async (
-  route: Route,
-  attempts = 3
-): Promise<{ items: unknown[] }> => {
-  const response = await route.fetch();
-  return response.ok() || attempts <= 1
-    ? response.json()
-    : catalogOf(route, attempts - 1);
-};
 
 const back = (page: Page, path: string) =>
   `${new URL(page.url()).origin}${path}`;
@@ -101,6 +106,13 @@ const DEFAULT_OUTCOMES: Record<Provider, string> = {
   linear: "connected",
 };
 
+const providerOf = (sourceId: string): Provider => {
+  if (sourceId === SLACK_SOURCE.id) {
+    return "slack";
+  }
+  return sourceId.startsWith("src_gh_") ? "github" : "linear";
+};
+
 export async function useOnboardingFixture(
   page: Page,
   options: OnboardingOptions = {}
@@ -109,12 +121,17 @@ export async function useOnboardingFixture(
   const state = {
     sources: [...(options.sources ?? [])],
     github: [...(options.github ?? [])],
-    linear: [] as unknown[],
+    linear: [] as Source[],
     saved: [] as Saved[],
     errors: [] as string[],
     channelFailures: options.channelFailures ?? 0,
     saveFailures: options.saveFailures ?? 0,
   };
+  const everySource = () => [
+    ...state.sources,
+    ...state.github.map(appSource),
+    ...state.linear,
+  ];
   page.on("pageerror", (error) => state.errors.push(error.message));
   page.on("console", (message) => {
     if (message.type() === "error" && !RESOURCE_ERROR.test(message.text())) {
@@ -122,40 +139,31 @@ export async function useOnboardingFixture(
     }
   });
   await page.route(`${API}/sources.list`, (route) =>
-    route.fulfill({ json: { items: state.sources } })
+    route.fulfill({ json: { items: everySource() } })
   );
-  await page.route(`${API}/sources.catalog`, async (route) => {
-    const { items } = await catalogOf(route);
-    const slack = { id: "cat_slack", kind: "slack", name: "Slack" };
-    await route.fulfill({
-      json: { items: [...items, { ...slack, description: "" }] },
-    });
-  });
+  await page.route(`${API}/sources.catalog`, (route) =>
+    route.fulfill({
+      json: catalogOf("webhook", "github", "slack", "linear"),
+    })
+  );
   await page.route(`${API}/sources.get`, (route) => {
     const { id } = route.request().postDataJSON();
-    const source = state.sources.find(
-      (item) => (item as { id: string }).id === id
-    );
+    const source = everySource().find((item) => item.id === id);
     return source === undefined
       ? route.fulfill({ status: 404, json: {} })
       : route.fulfill({ json: source });
   });
-  await page.route(`${API}/github/status`, (route) =>
-    route.fulfill({
-      json: { configured: true, connections: state.github },
-    })
-  );
-  await page.route(`${API}/linear/status`, (route) =>
-    route.fulfill({ json: { configured: true, connections: state.linear } })
-  );
-  await page.route(`${API}/slack/start`, (route) =>
-    options.slackStartStatus === undefined
-      ? route.fulfill({ json: { url: SLACK_AUTHORIZE } })
-      : route.fulfill({ status: options.slackStartStatus, json: {} })
-  );
-  await page.route(`${API}/github/start`, (route) =>
-    route.fulfill({ json: { url: GITHUB_INSTALL } })
-  );
+  await page.route(`${API}/sources.connect`, (route) => {
+    const { kind } = route.request().postDataJSON();
+    if (kind === "slack") {
+      return options.slackStartStatus === undefined
+        ? route.fulfill({ json: { url: SLACK_AUTHORIZE } })
+        : route.fulfill({ status: options.slackStartStatus, json: {} });
+    }
+    return route.fulfill({
+      json: { url: kind === "github" ? GITHUB_INSTALL : LINEAR_PATH },
+    });
+  });
   await page.route(SLACK_AUTHORIZE, (route) => {
     if (outcomes.slack === "connected") {
       state.sources = [...state.sources, SLACK_SOURCE];
@@ -165,7 +173,7 @@ export async function useOnboardingFixture(
       headers: {
         location: back(
           page,
-          `/sources?slack=${outcomes.slack}&source=src_slack`
+          `/sources?slack=${outcomes.slack}&source=${SLACK_SOURCE.id}`
         ),
       },
     });
@@ -187,7 +195,7 @@ export async function useOnboardingFixture(
     }
     const path =
       outcomes.github === "connected"
-        ? `/sources/github/${LIVE_GITHUB.installationId}?github=connected`
+        ? `/sources?github=connected&source=${githubSourceId(LIVE_GITHUB.installationId)}`
         : `/sources?github=${outcomes.github}`;
     return route.fulfill({
       status: 303,
@@ -196,50 +204,48 @@ export async function useOnboardingFixture(
   });
   await page.route(LINEAR_CONNECT, (route) => {
     if (outcomes.linear === "connected") {
-      state.linear = [LINEAR_CONNECTION];
+      state.linear = [LINEAR_SOURCE];
     }
     return route.fulfill({
       status: 303,
       headers: {
         location: back(
           page,
-          `/sources?linear=${outcomes.linear}&organization=lin_acme`
+          `/sources?linear=${outcomes.linear}&source=${LINEAR_SOURCE.id}`
         ),
       },
     });
   });
-  await page.route(`${API}/sources.slack.channels.list`, async (route) => {
-    if (options.channelDelayMs !== undefined) {
-      await new Promise((resolve) =>
-        setTimeout(resolve, options.channelDelayMs)
-      );
-    }
-    if (state.channelFailures > 0) {
-      state.channelFailures -= 1;
-      return route.fulfill({ status: 500, json: {} });
-    }
-    return route.fulfill({ json: { items: options.channels ?? CHANNELS } });
-  });
-  await page.route(`${API}/sources.linear.teams.list`, (route) =>
-    route.fulfill({ json: { items: options.teams ?? TEAMS } })
-  );
-  await page.route(`${API}/sources.github.repos.list`, (route) =>
-    route.fulfill({ json: { items: REPOS, scope: DEFAULT_GITHUB_SCOPE } })
-  );
-  for (const path of [
-    "sources.slack.channels.save",
-    "sources.linear.teams.save",
-    "sources.github.repos.save",
-  ]) {
-    await page.route(`${API}/${path}`, (route) => {
-      if (state.saveFailures > 0) {
-        state.saveFailures -= 1;
+  await page.route(`${API}/targets.list`, async (route) => {
+    const { sourceId } = route.request().postDataJSON();
+    const provider = providerOf(sourceId);
+    if (provider === "slack") {
+      if (options.channelDelayMs !== undefined) {
+        await new Promise((resolve) =>
+          setTimeout(resolve, options.channelDelayMs)
+        );
+      }
+      if (state.channelFailures > 0) {
+        state.channelFailures -= 1;
         return route.fulfill({ status: 500, json: {} });
       }
-      state.saved.push({ path, body: route.request().postDataJSON() });
-      return route.fulfill({ json: {} });
-    });
-  }
+    }
+    const items = {
+      slack: options.channels ?? CHANNELS,
+      github: REPOS,
+      linear: options.teams ?? TEAMS,
+    }[provider];
+    return route.fulfill({ json: targetPage(items) });
+  });
+  await page.route(`${API}/targets.set`, (route) => {
+    if (state.saveFailures > 0) {
+      state.saveFailures -= 1;
+      return route.fulfill({ status: 500, json: {} });
+    }
+    const body = route.request().postDataJSON();
+    state.saved.push({ kind: providerOf(body.sourceId), body });
+    return route.fulfill({ json: body });
+  });
   if (options.member) {
     await page.route(`${API}/settings.get`, async (route) => {
       const response = await route.fetch();
