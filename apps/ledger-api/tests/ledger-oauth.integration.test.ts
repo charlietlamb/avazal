@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 import { createHash, randomBytes } from "node:crypto";
 import { session } from "@avazal/accounts/tables/sessions";
 import { user } from "@avazal/accounts/tables/users";
-import { agentOperations } from "@avazal/ledger/api/catalog";
+import { mcpOperations } from "@avazal/ledger/api/catalog";
 import { it } from "@avazal/testing/effect-test";
 import { resignContinuation } from "@avazal/testing/oauth-continuation";
 import { eq, sql } from "drizzle-orm";
@@ -456,7 +456,7 @@ it.live(Harness, 120_000)("ledger oauth", (it) => {
           tools: { name: string }[];
         };
         expect(listed.tools.map(({ name }) => name).sort()).toEqual(
-          agentOperations()
+          mcpOperations()
             .filter(({ scope }) => scope === null || scope === "ledger:read")
             .map(({ name }) => name)
             .sort()

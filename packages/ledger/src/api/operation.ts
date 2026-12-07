@@ -8,6 +8,7 @@ import type { Risk } from "@avazal/agent-api/risk";
 import { HttpApiEndpoint, OpenApi } from "@effect/platform";
 import { Context, Option } from "effect";
 import {
+  BodyRejected,
   KeyRequired,
   PersonRequired,
   ScopeRequired,
@@ -61,6 +62,7 @@ export const operation = <const R extends string, const A extends string>(
     .annotate(PersonOnly, docs.personOnly ?? false)
     .annotate(OpenApi.Summary, docs.summary)
     .annotate(OpenApi.Description, `${docs.description}\n\n${scopeDocs(docs)}`)
+    .addError(BodyRejected)
     .addError(KeyRequired)
     .addError(ScopeRequired)
     .addError(PersonRequired)
