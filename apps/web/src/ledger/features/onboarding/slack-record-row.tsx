@@ -7,10 +7,17 @@ import { pillClass } from "@avazal/ui/lib/pill";
 import type { Target } from "@/ledger/api/contract/source";
 import { plusGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
-import { RecordChip } from "@/ledger/features/onboarding/record-chip";
+import {
+  MoreCount,
+  RecordChip,
+} from "@/ledger/features/onboarding/record-chip";
 import { RecordRow } from "@/ledger/features/onboarding/record-row";
 import { ScopeList } from "@/ledger/features/sources/scope-list";
-import { targetItem } from "@/ledger/features/sources/target-item";
+import { withToggled } from "@/ledger/features/sources/scope-selection";
+import { targetItems } from "@/ledger/features/sources/target-item";
+
+const CHIP_LIMIT = 6;
+const CHIPS_SHOWN = 4;
 
 export function SlackRecordRow({
   channels,
@@ -25,19 +32,24 @@ export function SlackRecordRow({
     return <RecordRow kind="slack" loading />;
   }
   const picked = new Set(chosen);
+  const pickedChannels = channels.filter(({ id }) => picked.has(id));
+  const shown =
+    pickedChannels.length > CHIP_LIMIT
+      ? pickedChannels.slice(0, CHIPS_SHOWN)
+      : pickedChannels;
+  const selectable = channels.filter((channel) => !channel.shared).length;
   return (
-    <RecordRow kind="slack" meta={`${chosen.length} of ${channels.length}`}>
-      {channels
-        .filter(({ id }) => picked.has(id))
-        .map((channel) => (
-          <RecordChip
-            key={channel.id}
-            onRemove={() => onChange(chosen.filter((id) => id !== channel.id))}
-            removeLabel={`Remove #${channel.name}`}
-          >
-            # {channel.name}
-          </RecordChip>
-        ))}
+    <RecordRow kind="slack" meta={`${chosen.length} of ${selectable}`}>
+      {shown.map((channel) => (
+        <RecordChip
+          key={channel.id}
+          onRemove={() => onChange(chosen.filter((id) => id !== channel.id))}
+          removeLabel={`Remove #${channel.name}`}
+        >
+          # {channel.name}
+        </RecordChip>
+      ))}
+      <MoreCount count={pickedChannels.length - shown.length} />
       <Popover>
         <PopoverTrigger className={pillClass({ variant: "action" })}>
           <Icon glyph={plusGlyph} size={10} />
@@ -52,12 +64,10 @@ export function SlackRecordRow({
             chosen={picked}
             dense
             disabled={false}
-            items={channels.map((channel) => targetItem("slack", channel))}
+            items={targetItems("slack", channels)}
             noun="channels"
-            onToggle={({ id }, selected) =>
-              onChange(
-                selected ? [...chosen, id] : chosen.filter((c) => c !== id)
-              )
+            onToggle={(ids, selected) =>
+              onChange([...withToggled(chosen, ids, selected)])
             }
           />
         </PopoverContent>

@@ -24,7 +24,12 @@ export const TARGET_COPY = {
   },
 } as const;
 
+const SHARED_REASON = "Shared with another workspace, can’t be recorded";
+
 const metaOf = (target: Target) => {
+  if (target.shared) {
+    return "Shared";
+  }
   if (target.members !== undefined) {
     return plural(target.members, "member");
   }
@@ -36,7 +41,7 @@ const metaOf = (target: Target) => {
     : [target.key, plural(target.issues, "issue")].filter(Boolean).join(" · ");
 };
 
-export const targetItem = (
+const targetItem = (
   kind: ConnectionSource["kind"],
   target: Target
 ): ScopeItem => {
@@ -47,5 +52,16 @@ export const targetItem = (
     selected: target.recorded,
     ...(kind === "slack" ? { glyph: "#" } : {}),
     ...(meta === undefined ? {} : { meta }),
+    ...(target.shared ? { locked: SHARED_REASON } : {}),
   };
 };
+
+export const targetItems = (
+  kind: ConnectionSource["kind"],
+  targets: readonly Target[]
+) =>
+  targets
+    .map((target) => targetItem(kind, target))
+    .toSorted(
+      (a, b) => Number(a.locked !== undefined) - Number(b.locked !== undefined)
+    );

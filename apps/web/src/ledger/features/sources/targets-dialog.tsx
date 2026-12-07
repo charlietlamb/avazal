@@ -3,7 +3,10 @@ import type { ConnectionSource } from "@/ledger/api/contract/source";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { ScopeChooser } from "@/ledger/features/sources/scope-chooser";
 import { ScopeDialog } from "@/ledger/features/sources/scope-dialog";
-import { TARGET_COPY, targetItem } from "@/ledger/features/sources/target-item";
+import {
+  TARGET_COPY,
+  targetItems,
+} from "@/ledger/features/sources/target-item";
 import { useManager } from "@/ledger/features/sources/use-manager";
 import { useScopeSave } from "@/ledger/features/sources/use-scope-save";
 import { targetsOptions } from "@/ledger/queries/target-queries";
@@ -25,7 +28,7 @@ function TargetsChooser({
     <ScopeChooser
       confirmLabel={confirmLabel}
       disabled={!manager}
-      items={data.map((target) => targetItem(source.kind, target))}
+      items={targetItems(source.kind, data)}
       noun={noun}
       onLater={onSaved}
       onSave={(ids) => save.mutate(ids)}

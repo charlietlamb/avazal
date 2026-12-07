@@ -106,7 +106,9 @@ export function RecordForm({
         )}
       </form.Field>
     ),
-    github: <GitHubRecordRow key="github" repos={repos} />,
+    github: (
+      <GitHubRecordRow key="github" repos={repos} sourceId={targets.github} />
+    ),
     linear: <LinearRecordRow key="linear" teams={teams} />,
   };
   return (

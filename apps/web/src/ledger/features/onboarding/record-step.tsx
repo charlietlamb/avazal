@@ -11,17 +11,18 @@ const INLINE = { inlineErrors: true } as const;
 const retryOf = (query: UseQueryResult) =>
   query.isError ? () => query.refetch() : undefined;
 
-const useTargets = (sourceId: string | undefined) =>
+const useTargets = (sourceId: string | undefined, refetchOnFocus = false) =>
   useQuery({
     ...targetsOptions(sourceId ?? ""),
     enabled: sourceId !== undefined,
     meta: INLINE,
+    ...(refetchOnFocus ? { refetchOnWindowFocus: "always" as const } : {}),
   });
 
 export function RecordStep({ relay }: { readonly relay: Relay }) {
   const targets = useRelayTargets(relay);
   const channels = useTargets(targets.slack);
-  const repos = useTargets(targets.github);
+  const repos = useTargets(targets.github, true);
   const teams = useTargets(targets.linear);
   const retry: Partial<Record<Provider, () => void>> = {
     slack: retryOf(channels),

@@ -1,4 +1,5 @@
 import type { Target } from "@/ledger/api/contract/source";
+import { ManageOnGitHub } from "@/ledger/features/onboarding/manage-on-github";
 import {
   MoreCount,
   RecordChip,
@@ -12,10 +13,12 @@ import {
 const SHOWN = 3;
 
 export function GitHubRecordRow({
+  sourceId,
   repos,
   waiting = false,
 }: {
   readonly repos?: readonly Target[];
+  readonly sourceId?: string;
   readonly waiting?: boolean;
 }) {
   if (waiting) {
@@ -36,6 +39,7 @@ export function GitHubRecordRow({
         </RecordChip>
       ))}
       <MoreCount count={repos.length - SHOWN} />
+      {sourceId === undefined ? null : <ManageOnGitHub sourceId={sourceId} />}
     </RecordRow>
   );
 }

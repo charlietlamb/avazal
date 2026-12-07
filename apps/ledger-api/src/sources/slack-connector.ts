@@ -3,14 +3,13 @@ import { notFound } from "@avazal/ledger/api/sources/source-guards";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
 import { ProviderUnreachable } from "@avazal/ledger/intake/intake-errors";
 import { SlackOAuth } from "@avazal/ledger/sources/slack/install/slack-oauth";
+import { slackTeams } from "@avazal/ledger/sources/slack/store/slack-teams";
 import {
   ChooseForbidden,
   SlackActors,
 } from "@avazal/ledger/sources/slack/targets/choice";
 import { SlackTargets } from "@avazal/ledger/sources/slack/targets/slack-targets";
-import { select } from "@avazal/ledger/store/store-call";
-import { sql } from "drizzle-orm";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Option } from "effect";
 
 const unreachable = () =>
   Effect.fail(
@@ -24,11 +23,6 @@ const failures = {
   SlackApiError: unreachable,
   SlackUnreachable: unreachable,
 };
-
-const Install = Schema.Struct({
-  id: Schema.String,
-  team_id: Schema.NullOr(Schema.String),
-});
 
 export const makeSlackConnector = Effect.gen(function* () {
   const db = yield* LedgerDatabase;
@@ -46,13 +40,7 @@ export const makeSlackConnector = Effect.gen(function* () {
       ),
     details: (orgId) =>
       Effect.map(
-        select(
-          db,
-          Install,
-          sql`select s.id, i.team_id from ledger.sources s
-            left join ledger.slack_installs i on i.org_id = s.org_id and i.source_id = s.id
-            where s.org_id = ${orgId} and s.kind = 'slack'`
-        ),
+        slackTeams(db, orgId),
         (rows) =>
           new Map(
             rows.map((row) => [
@@ -74,6 +62,7 @@ export const makeSlackConnector = Effect.gen(function* () {
               recorded:
                 channel.state === "recording" || channel.state === "paused",
               ...(channel.state === "paused" ? { paused: true } : {}),
+              ...(channel.shared ? { shared: true } : {}),
               ...(channel.memberCount === undefined
                 ? {}
                 : { members: channel.memberCount }),

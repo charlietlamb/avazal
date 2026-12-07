@@ -98,6 +98,7 @@
     "./sources/slack/slack-app": "./src/sources/slack/slack-app.ts",
     "./sources/slack/slack-live": "./src/sources/slack/slack-live.ts",
     "./sources/slack/store/slack-installs": "./src/sources/slack/store/slack-installs.ts",
+    "./sources/slack/store/slack-teams": "./src/sources/slack/store/slack-teams.ts",
     "./sources/slack/targets/choice": "./src/sources/slack/targets/choice.ts",
     "./sources/slack/targets/slack-targets": "./src/sources/slack/targets/slack-targets.ts",
     "./store/append-request": "./src/store/append-request.ts",

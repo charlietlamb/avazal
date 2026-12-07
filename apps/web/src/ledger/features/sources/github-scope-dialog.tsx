@@ -8,7 +8,7 @@ import { GitHubManageLink } from "@/ledger/features/sources/github-manage-link";
 import { GitHubScope } from "@/ledger/features/sources/github-scope";
 import { ScopeDialog } from "@/ledger/features/sources/scope-dialog";
 import { ScopeFooter } from "@/ledger/features/sources/scope-footer";
-import { targetItem } from "@/ledger/features/sources/target-item";
+import { targetItems } from "@/ledger/features/sources/target-item";
 import { useManager } from "@/ledger/features/sources/use-manager";
 import { useScopeChoice } from "@/ledger/features/sources/use-scope-choice";
 import { useScopeSave } from "@/ledger/features/sources/use-scope-save";
@@ -30,7 +30,7 @@ function GitHubChooser({
   const manager = useManager();
   const { data: fresh } = useSuspenseQuery(sourceOptions(source.id));
   const { data } = useSuspenseQuery(targetsOptions(source.id));
-  const items = data.map((target) => targetItem("github", target));
+  const items = targetItems("github", data);
   const { chosen, toggle } = useScopeChoice(items);
   const save = useScopeSave({
     sourceId: source.id,
