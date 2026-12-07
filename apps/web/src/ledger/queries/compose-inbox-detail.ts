@@ -2,6 +2,7 @@ import type { EventView } from "@/ledger/api/contract/event";
 import type { ServerOutput } from "@/ledger/api/contract/server-operations";
 import type { SourceKind } from "@/ledger/api/contract/source";
 import { anchorKind } from "@/ledger/features/chains/chain-anchor";
+import { webUrl } from "@/ledger/lib/web-url";
 import { isSourceKind } from "@/ledger/queries/compose-chain";
 import {
   causeEvent,
@@ -93,7 +94,10 @@ export const composeInboxDetail = (
     chips: chipsOf(work, shown),
     eventCount: all.length,
     events: shown,
-    files: detail.files,
+    files: detail.files.flatMap((file) => {
+      const link = webUrl(file.link);
+      return link === undefined ? [] : [{ ...file, link }];
+    }),
     linked: shown.filter(({ id }) => !inThread.has(id)),
     subject: event?.subject ?? detail.thread[0]?.subject,
     thread: shown.filter(({ id }) => inThread.has(id)),

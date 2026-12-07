@@ -1,0 +1,130 @@
+import { expect } from "bun:test";
+import { publicOperations } from "@avazal/ledger/api/catalog";
+import { it } from "@avazal/testing/effect-test";
+import { HttpApp } from "@effect/platform";
+import { Effect } from "effect";
+import { AUTH_PATH, LedgerApiConfig } from "../src/config";
+import { routeLedger } from "../src/ledger-mount";
+import { makeRouter } from "../src/router";
+import {
+  API,
+  API_HOST,
+  Harness,
+  RESOURCE_METADATA,
+  SITE,
+} from "./support/harness";
+
+const ISSUER = `${SITE}${AUTH_PATH}`;
+const LEGACY = "https://ledger.avazal.com";
+
+const mounted = Effect.gen(function* () {
+  const handle = HttpApp.toWebHandlerRuntime(yield* Effect.runtime<never>())(
+    yield* makeRouter
+  );
+  const route = routeLedger(yield* LedgerApiConfig, handle);
+  return (url: string, init: RequestInit = {}) =>
+    Effect.promise(async () => {
+      const response = await route(new Request(url, init));
+      return response === undefined
+        ? ("workspace" as const)
+        : {
+            status: response.status,
+            headers: response.headers,
+            text: await response.text(),
+          };
+    });
+});
+
+const search = { method: "POST", body: "{}" };
+
+it.live(Harness, 120_000)("ledger mount", (it) => {
+  it.effect("serves the Ledger catalog under /ledger on the API host", () =>
+    Effect.gen(function* () {
+      const send = yield* mounted;
+      const openapi = yield* send(`${API}/v1/openapi.json`);
+      if (openapi === "workspace") {
+        throw new Error("openapi stayed on the workspace");
+      }
+      expect(openapi.status).toBe(200);
+      expect(Object.keys(JSON.parse(openapi.text).paths).sort()).toEqual(
+        publicOperations()
+          .map(({ path }) => path)
+          .sort()
+      );
+      const read = yield* send(`${API}/v1/events.search`, search);
+      expect(read).toMatchObject({ status: 401 });
+      expect(read !== "workspace" && JSON.parse(read.text)._tag).toBe(
+        "KeyRequired"
+      );
+      expect(yield* send(`${API}/healthz`)).toMatchObject({
+        status: 200,
+        text: "ok",
+      });
+    })
+  );
+
+  it.effect("leaves bare Workspace paths on the API host alone", () =>
+    Effect.gen(function* () {
+      const send = yield* mounted;
+      for (const path of [
+        "/v1/events.search",
+        "/mcp",
+        "/webhooks/in/src_x",
+        "/webhooks/slack/events",
+        "/healthz/deep",
+        "/.well-known/oauth-protected-resource/mcp",
+        "/.well-known/oauth-protected-resource",
+        "/ledgers/v1/events.search",
+      ]) {
+        expect(yield* send(`${API_HOST}${path}`, search), path).toBe(
+          "workspace"
+        );
+      }
+    })
+  );
+
+  it.effect("advertises only the Ledger MCP resource and issuer", () =>
+    Effect.gen(function* () {
+      const send = yield* mounted;
+      const metadata = yield* send(RESOURCE_METADATA);
+      if (metadata === "workspace") {
+        throw new Error("metadata stayed on the workspace");
+      }
+      expect(JSON.parse(metadata.text)).toMatchObject({
+        resource: `${API}/mcp`,
+        authorization_servers: [ISSUER],
+      });
+      const challenge = yield* send(`${API}/mcp`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+      });
+      expect(challenge).toMatchObject({ status: 401 });
+      expect(
+        challenge !== "workspace" && challenge.headers.get("www-authenticate")
+      ).toBe(`Bearer resource_metadata="${RESOURCE_METADATA}"`);
+    })
+  );
+
+  it.effect("keeps the legacy host serving everything but the old MCP", () =>
+    Effect.gen(function* () {
+      const send = yield* mounted;
+      expect(yield* send(`${LEGACY}/v1/openapi.json`)).toMatchObject({
+        status: 200,
+      });
+      expect(yield* send(`${LEGACY}/v1/events.search`, search)).toMatchObject({
+        status: 401,
+      });
+      expect(yield* send(`${LEGACY}/healthz`)).toMatchObject({ status: 200 });
+      for (const retired of [
+        "/mcp",
+        "/.well-known/oauth-protected-resource/mcp",
+      ]) {
+        expect(
+          yield* send(`${LEGACY}${retired}`, search),
+          retired
+        ).toMatchObject({ status: 404 });
+      }
+    })
+  );
+});

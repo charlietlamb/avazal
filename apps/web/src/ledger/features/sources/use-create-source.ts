@@ -1,3 +1,4 @@
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { revealSecret } from "@/ledger/features/sources/revealed-secret";
@@ -19,5 +20,10 @@ export function useCreateSource() {
         params: { sourceId: source.id },
       });
     },
+    onError: () =>
+      toast.error({
+        id: "source-create",
+        title: "Couldn’t add the source. Try again.",
+      }),
   });
 }

@@ -76,7 +76,55 @@ test("reconnecting a Slack source Slack uninstalled goes through Slack's install
   expect(calls).toEqual(["slack/start"]);
 });
 
-test("a double click on Webhook in Add source creates one source", async ({
+test("a script URL from Slack's start is refused with a clear error", async ({
+  page,
+}) => {
+  const dialogs: string[] = [];
+  page.on("dialog", (dialog) => {
+    dialogs.push(dialog.message());
+    return dialog.dismiss();
+  });
+  await useSlackFixture(page);
+  await page.route(`${API}/slack/start`, (route) =>
+    route.fulfill({ json: { url: "javascript:alert(document.domain)" } })
+  );
+  await page.goto("/sources");
+  const reconnect = page.getByRole("button", {
+    name: "Reconnect",
+    exact: true,
+  });
+  await reconnect.click();
+  await expect(
+    page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Couldn’t reconnect. Try again." })
+  ).toBeVisible();
+  await expect(reconnect).toBeEnabled();
+  expect(dialogs).toEqual([]);
+});
+
+test("a failed Webhook create says so and lets you try again", async ({
+  page,
+}) => {
+  await page.route(`${API}/sources.list`, (route) =>
+    route.fulfill({ json: { items: [] } })
+  );
+  await page.route(`${API}/sources.create`, (route) =>
+    route.fulfill({ status: 500, json: { _tag: "StoreUnavailable" } })
+  );
+  await page.goto("/sources");
+  await page.getByRole("button", { name: "Add source" }).click();
+  const tile = page.getByRole("button", { name: "Webhook", exact: true });
+  await tile.click();
+  await expect(
+    page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Couldn’t add the source. Try again." })
+  ).toBeVisible();
+  await expect(tile).toBeEnabled();
+});
+
+test("a double click on the Webhook tile creates one source", async ({
   page,
 }) => {
   const created: unknown[] = [];
@@ -106,10 +154,7 @@ test("a double click on Webhook in Add source creates one source", async ({
   });
   await page.goto("/sources");
   await page.getByRole("button", { name: "Add source" }).click();
-  await page
-    .getByRole("dialog")
-    .getByRole("button", { name: "Webhook", exact: true })
-    .dblclick();
+  await page.getByRole("button", { name: "Webhook", exact: true }).dblclick();
   await expect(page).toHaveURL(MADE_SOURCE_URL);
   expect(created).toHaveLength(1);
 });

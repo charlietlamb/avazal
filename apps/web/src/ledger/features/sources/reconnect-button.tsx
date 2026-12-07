@@ -2,6 +2,7 @@ import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Source } from "@/ledger/api/contract/source";
 import { Button } from "@/ledger/components/controls/button";
+import { leaveTo } from "@/ledger/features/sources/leave-to";
 import { startSlack } from "@/ledger/queries/slack-queries";
 import {
   reconnectSourceMutation,
@@ -24,7 +25,7 @@ export function ReconnectButton({ source }: { readonly source: Source }) {
   });
   const reinstall = useMutation({
     mutationFn: startSlack,
-    onSuccess: ({ url }) => window.location.assign(url),
+    onSuccess: leaveTo,
     onError: failed,
   });
   return (

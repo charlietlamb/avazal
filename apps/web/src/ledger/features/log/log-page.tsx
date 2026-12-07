@@ -1,7 +1,9 @@
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
+import { CatchBoundary } from "@tanstack/react-router";
 import { Suspense } from "react";
 import { Panel } from "@/ledger/components/panel/panel";
 import { LogEventPane } from "@/ledger/features/log/log-event-pane";
+import { LogEventUnavailable } from "@/ledger/features/log/log-event-unavailable";
 import { LogList } from "@/ledger/features/log/log-list";
 import { LogLiveIndicator } from "@/ledger/features/log/log-live-indicator";
 import { LogToolbar } from "@/ledger/features/log/log-toolbar";
@@ -22,9 +24,14 @@ export function LogPage() {
         id="avazal:log-event-pane"
         pane={
           search.open ? (
-            <Suspense>
-              <LogEventPane eventId={search.open} />
-            </Suspense>
+            <CatchBoundary
+              errorComponent={LogEventUnavailable}
+              getResetKey={() => search.open ?? ""}
+            >
+              <Suspense>
+                <LogEventPane eventId={search.open} />
+              </Suspense>
+            </CatchBoundary>
           ) : null
         }
       >

@@ -10,6 +10,6 @@ export const callOperation = makeCliClient({
   bin: "avazal",
   keyEnv: API_KEY_ENV,
   keyHint: "a key from Settings → API keys in Avazal",
-  origin: API_ORIGIN,
+  baseUrl: API_ORIGIN,
   urlEnv: API_URL_ENV,
 });

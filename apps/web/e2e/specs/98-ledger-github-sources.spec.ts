@@ -12,6 +12,8 @@ test.setTimeout(120_000);
 
 const manualSourcePath = /sources\/src_fixture/;
 const sourcesPath = /\/sources\/?$/;
+const API = "**/api/ledger/v1";
+const SCRIPT_URL = "javascript:alert(document.domain)";
 
 const connect = (page: Page) =>
   page.getByRole("button", { name: "Connect GitHub", exact: true });
@@ -20,10 +22,10 @@ const installationActions = (page: Page, account: string) =>
 const toast = (page: Page, text: string) =>
   page.locator("[data-sonner-toast]").filter({ hasText: text });
 
-const addSourceTile = (page: Page, name: string) =>
-  page.getByRole("dialog").getByRole("button", { name, exact: true });
+const sourceTile = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true });
 
-test("connects GitHub from Add source alongside manual webhooks, then disconnects without removing the app on GitHub", async ({
+test("connects GitHub from the Sources grid alongside manual webhooks, then disconnects without removing the app on GitHub", async ({
   page,
 }) => {
   const disconnections = await useGitHubSourcesFixture(page, {
@@ -33,12 +35,21 @@ test("connects GitHub from Add source alongside manual webhooks, then disconnect
   await expect(connect(page)).toHaveCount(0);
 
   await page.getByRole("button", { name: "Add source" }).click();
-  await expect(addSourceTile(page, "GitHub webhook")).toHaveCount(0);
-  await addSourceTile(page, "GitHub").click();
-  await expect(toast(page, "GitHub connected")).toBeVisible({
-    timeout: 60_000,
-  });
-  await expect(page).toHaveURL(sourcesPath);
+  await expect(sourceTile(page, "GitHub webhook")).toHaveCount(0);
+  await sourceTile(page, "GitHub").click();
+  await page.getByRole("button", { name: "Connect 1" }).click();
+  const record = page.getByRole("dialog");
+  await expect(
+    record.getByRole("heading", { name: "What to record" })
+  ).toBeVisible({ timeout: 60_000 });
+  await expect(record.getByText("GitHub repositories")).toBeVisible();
+  await record.getByRole("button", { name: "Start recording" }).click();
+  await expect(
+    record.getByRole("heading", { name: "You’re live" })
+  ).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(record).toHaveCount(0);
+  await page.goto("/sources");
   await expect(page.getByText("GitHub · 2 repositories")).toBeVisible();
   await expect(page.getByText("Engineering events")).toBeVisible();
 
@@ -164,13 +175,43 @@ test("shows first-event failure and re-verifies access for the existing installa
   await expect(page.getByText("Waiting", { exact: true })).toBeVisible();
 });
 
+test("a script URL from the server is never offered or followed", async ({
+  page,
+}) => {
+  const dialogs: string[] = [];
+  page.on("dialog", (dialog) => {
+    dialogs.push(dialog.message());
+    return dialog.dismiss();
+  });
+  await useGitHubSourcesFixture(page, {
+    connections: [
+      {
+        ...GITHUB_INSTALLATION,
+        status: "error",
+        manageUrl: SCRIPT_URL,
+      },
+    ],
+  });
+  await page.route(`${API}/github/start`, (route) =>
+    route.fulfill({ json: { url: SCRIPT_URL } })
+  );
+  await page.goto("/sources");
+  await installationActions(page, GITHUB_INSTALLATION.account).click();
+  await expect(
+    page.getByRole("menuitem", { name: "Manage on GitHub" })
+  ).toHaveCount(0);
+  await page.getByRole("menuitem", { name: "Re-verify access" }).click();
+  await expect(toast(page, "Couldn’t open GitHub")).toBeVisible();
+  expect(dialogs).toEqual([]);
+});
+
 test("hides GitHub setup when the app isn’t configured", async ({ page }) => {
   await useGitHubSourcesFixture(page, { configured: false });
   await page.goto("/sources");
   await expect(connect(page)).toHaveCount(0);
   await page.getByRole("button", { name: "Add source" }).click();
-  await expect(addSourceTile(page, "Webhook")).toBeVisible();
-  await expect(addSourceTile(page, "GitHub")).toHaveCount(0);
+  await expect(sourceTile(page, "Webhook")).toBeVisible();
+  await expect(sourceTile(page, "GitHub")).toHaveCount(0);
 });
 
 for (const theme of ["light", "dark"] as const) {
@@ -233,14 +274,15 @@ for (const theme of ["light", "dark"] as const) {
       await expect(page.locator("html")).toHaveClass(
         new RegExp(`\\b${theme}\\b`)
       );
-      await expect(
-        page.getByRole("button", { name: "Add source" })
-      ).toBeInViewport();
+      await expect(page.getByPlaceholder("Search sources")).toBeInViewport();
       await page.evaluate(() => document.fonts.ready);
       const name = `github-sources-${device}-${theme}`;
       const path = testInfo.outputPath(`${name}.png`);
       await page.screenshot({ path, animations: "disabled" });
       await testInfo.attach(name, { path, contentType: "image/png" });
+      if (theme === "dark") {
+        await page.goto("/sources");
+      }
       await installationActions(page, GITHUB_INSTALLATION.account).click();
       await expect(
         page.getByRole("menuitem", { name: "Disconnect…" })
