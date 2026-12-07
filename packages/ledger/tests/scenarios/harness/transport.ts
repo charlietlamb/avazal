@@ -4,6 +4,7 @@ import type { Who } from "../org/cast";
 interface LinkDecision {
   readonly decidedBy: string;
   readonly from: string;
+  readonly op?: "retract";
   readonly rel: string;
   readonly tier: "confirmed" | "rejected";
   readonly to: string;

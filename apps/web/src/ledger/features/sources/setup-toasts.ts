@@ -39,6 +39,9 @@ const TITLES: Readonly<
   Record<SetupProvider, Readonly<Record<string, string>>>
 > = OUTCOMES;
 
+export const outcomeTitle = (provider: SetupProvider, outcome: string) =>
+  TITLES[provider][outcome];
+
 const SETUP_TOAST = "source-setup";
 
 const VARIANTS: Readonly<Record<string, "success" | "info">> = {

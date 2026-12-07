@@ -2,8 +2,9 @@ import { expect, test } from "@playwright/test";
 
 const SOURCES_LIST = "**/api/ledger/v1/sources.list";
 const EMPTY_EVENTS = "**/api/ledger/v1/events.search";
+const EVENT_TAIL = "**/api/ledger/v1/events.tail";
 const FILTER_PARAMS = /[?&](q|sources|people)=/;
-const SOURCES_PICKER = /\/sources\?add=true$/;
+const SOURCES_GRID = /\/sources\?view=grid$/;
 
 test.skip(
   process.env.VITE_LEDGER_API_URL !== "/api/ledger",
@@ -11,14 +12,15 @@ test.skip(
 );
 
 test.beforeEach(async ({ page }) => {
+  await page.route(EVENT_TAIL, (route) =>
+    route.fulfill({ json: { items: [], nextSeq: 0 } })
+  );
   await page.route(EMPTY_EVENTS, (route) =>
     route.fulfill({ json: { items: [], nextCursor: null, asOfSeq: 0 } })
   );
 });
 
-test("an empty workspace can open the existing Sources picker", async ({
-  page,
-}, info) => {
+test("an empty workspace can open the Sources grid", async ({ page }, info) => {
   await page.route(SOURCES_LIST, (route) =>
     route.fulfill({ json: { items: [] } })
   );
@@ -29,8 +31,10 @@ test("an empty workspace can open the existing Sources picker", async ({
   ).toBeVisible();
   await page.screenshot({ path: info.outputPath("log-setup-dark.png") });
   await page.getByRole("link", { name: "Connect a source" }).click();
-  await expect(page).toHaveURL(SOURCES_PICKER);
-  await expect(page.getByRole("dialog", { name: "Add source" })).toBeVisible();
+  await expect(page).toHaveURL(SOURCES_GRID);
+  await expect(
+    page.getByRole("button", { name: "Webhook", exact: true })
+  ).toBeVisible();
 });
 
 test("a quiet Log can widen the date range", async ({ page }, info) => {

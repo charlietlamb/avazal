@@ -1,72 +1,18 @@
 import { expect } from "bun:test";
-import { Auth, AuthLive } from "@avazal/auth";
-import { AccountHooks } from "@avazal/auth/account-hooks";
-import { AuthConfig } from "@avazal/auth/config";
-import {
-  MemberAccounts,
-  MemberLifecycleLive,
-} from "@avazal/auth/membership/member-lifecycle";
-import { Membership, MembershipLive } from "@avazal/auth/membership/membership";
-import { OrganizationBrand } from "@avazal/auth/organizations/organization-brand";
-import { OrganizationDeletion } from "@avazal/auth/organizations/organization-deletion";
-import { BillingOff } from "@avazal/billing/ports/billing";
+import { Auth } from "@avazal/auth";
+import { Membership } from "@avazal/auth/membership/membership";
 import { Database } from "@avazal/db/client";
 import { session as sessionTable } from "@avazal/db/schema";
-import { TestDatabase } from "@avazal/db/testing/test-database";
 import { queriesSoFar } from "@avazal/db-client/database-activity";
-import { EmailLive } from "@avazal/email";
-import { EmailConfig } from "@avazal/email/config";
 import { OrganizationId, UserId } from "@avazal/schema/principal";
-import { loopbackOrigins } from "@avazal/schema/public/loopback-origins";
 import { browserSession, signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
-import { Effect, Layer, Option, Redacted, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
+import { API_ORIGIN, authHarness, WEB_ORIGIN } from "./auth-test-layer";
 
-const API_ORIGIN = "http://127.0.0.1:3003";
-const WEB_ORIGIN = "http://localhost:3005";
 const REQUESTS = 5;
 
-const AuthTest = AuthLive.pipe(
-  Layer.provide(EmailLive),
-  Layer.provide(
-    Layer.mergeAll(
-      Layer.succeed(AuthConfig, {
-        github: undefined,
-        gmail: undefined,
-        google: undefined,
-        secret: Redacted.make("test-secret-at-least-32-characters-long"),
-        trustedOrigins: [WEB_ORIGIN],
-        url: API_ORIGIN,
-        origins: loopbackOrigins(API_ORIGIN),
-      }),
-      Layer.succeed(EmailConfig, {
-        apiKey: Option.none(),
-        appName: "Avazal",
-        from: "Avazal <test@example.com>",
-      }),
-      Layer.succeed(AccountHooks, {
-        onLinked: () => Promise.resolve(),
-        onUnlinking: () => Promise.resolve(),
-        onUpdated: () => Promise.resolve(),
-      }),
-      BillingOff,
-      Layer.succeed(OrganizationDeletion, {
-        beforeDelete: () => Promise.resolve(),
-      }),
-      Layer.succeed(OrganizationBrand, { lookup: () => Effect.succeedNone }),
-      MemberLifecycleLive.pipe(
-        Layer.provide(
-          Layer.succeed(MemberAccounts, { deactivate: () => Effect.void })
-        )
-      )
-    )
-  )
-);
-
-const Harness = MembershipLive.pipe(
-  Layer.provideMerge(AuthTest),
-  Layer.provideMerge(TestDatabase)
-);
+const Harness = authHarness({ passwordSignIn: true });
 
 const decodeUserId = Schema.decodeUnknownSync(UserId);
 const decodeOrganizationId = Schema.decodeUnknownOption(OrganizationId);

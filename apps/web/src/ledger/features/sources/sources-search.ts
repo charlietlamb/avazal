@@ -5,7 +5,6 @@ const fields = {
   q: Schema.String,
   status: Schema.Literal("live", "disconnected", "waiting"),
   view: Schema.Literal("list", "grid"),
-  add: Schema.Boolean,
   github: Schema.Literal(
     "connected",
     "updated",

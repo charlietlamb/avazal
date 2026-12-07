@@ -20,6 +20,7 @@ import { DomainIneligible, DomainTaken } from "@avazal/schema/organization";
 import { FeatureOff } from "@avazal/schema/workspace-features";
 import { Option, Schema } from "effect";
 import { fromStatus, type Received } from "@/errors/app-error-status";
+import { LedgerError } from "@/ledger/api/ledger-error";
 import { AuthRequestError } from "@/lib/auth/auth-result";
 import { SlackRequestFailed } from "@/lib/desktop/ask-slack";
 import { ApiError } from "@/lib/network/api";
@@ -199,7 +200,7 @@ const unknownError = (message: string | null): AppError => ({
 });
 
 export const toAppError = (error: unknown): AppError => {
-  if (error instanceof ApiError) {
+  if (error instanceof ApiError || error instanceof LedgerError) {
     const byStatus = () =>
       fromStatus(error.status, { message: null, traceId: error.traceId });
     const fromServer = Option.getOrElse(

@@ -283,6 +283,9 @@ export const SlackTargetsLive = Layer.effect(
         Effect.gen(function* () {
           const { install } = yield* connection(orgId, sourceId);
           yield* authorize(install, actor);
+          const known = (yield* store.list(orgId, sourceId)).find(
+            ({ target }) => target === channel
+          );
           const generation = yield* store.deselect(orgId, sourceId, channel);
           if (generation === undefined) {
             return;
@@ -290,7 +293,7 @@ export const SlackTargetsLive = Layer.effect(
           yield* record(orgId, sourceId, "removed", actor, {
             channel,
             generation,
-            name: channel,
+            name: known?.name || channel,
           });
         }).pipe(
           Effect.annotateLogs({ sourceId }),

@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 import { Auth } from "@avazal/auth";
 import { Database } from "@avazal/db/client";
 import {
+  apikey,
   chatAccount,
   invitation,
   mailAccount,
@@ -104,6 +105,31 @@ const membershipsOf = (userId: string) =>
         .select({ organizationId: member.organizationId })
         .from(member)
         .where(eq(member.userId, userId))
+    )
+  );
+
+const seedKey = (userId: string, organizationId: string, id: string) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db.insert(apikey).values({
+        id,
+        key: `hash_${id}`,
+        referenceId: userId,
+        metadata: JSON.stringify({ organizationId }),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      })
+    )
+  );
+
+const keysOf = (userId: string) =>
+  Effect.flatMap(Database, (db) =>
+    Effect.promise(() =>
+      db
+        .select({ id: apikey.id })
+        .from(apikey)
+        .where(eq(apikey.referenceId, userId))
+        .then((rows) => rows.map((row) => row.id))
     )
   );
 
@@ -286,6 +312,8 @@ it.live(ApiHarness, 60_000)("membership", (it) => {
           "member"
         );
         yield* verifyEmail(returning.session, "ret@back.test");
+        yield* seedKey(returning.userId, boss.organizationId, "key_here");
+        yield* seedKey(returning.userId, "org_elsewhere", "key_elsewhere");
         yield* post(boss.session, "/api/auth/organization/remove-member", {
           memberIdOrEmail: returning.memberId,
           organizationId: boss.organizationId,
@@ -309,7 +337,8 @@ it.live(ApiHarness, 60_000)("membership", (it) => {
         expect({
           accepted: accepted.status,
           departures: yield* departures(boss.organizationId),
-        }).toEqual({ accepted: 200, departures: [] });
+          keys: yield* keysOf(returning.userId),
+        }).toEqual({ accepted: 200, departures: [], keys: ["key_elsewhere"] });
       }).pipe(Effect.scoped)
   );
 

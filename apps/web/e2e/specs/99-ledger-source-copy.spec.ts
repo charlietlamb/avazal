@@ -5,9 +5,7 @@ const WEBHOOK_URL = "https://in.avazal.com/w/autumn/webhook";
 async function openWebhook(page: Page) {
   await page.goto("/sources");
   await page.getByRole("button", { name: "Add source" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByPlaceholder("Search sources").fill("web");
-  await dialog.getByRole("button", { name: "Webhook", exact: true }).click();
+  await page.getByRole("button", { name: "Webhook", exact: true }).click();
   await page.getByRole("button", { name: "Done", exact: true }).click();
 }
 

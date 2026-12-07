@@ -4,6 +4,7 @@ import { setCookies } from "../two-issuers";
 
 const PROXY = "/api/ledger/v1";
 const READ = `${PROXY}/people.list`;
+const UNKNOWN = `${PROXY}/not.an.operation`;
 const GET_SESSION = "/api/auth/get-session";
 const SESSION_CACHE = /session_data$/;
 const LOADED = 60_000;
@@ -60,11 +61,16 @@ test("one Workspace sign-in gives the dashboard a session through the proxy, and
   await signInWithTestOrg(page);
   await openDashboard(page);
   expect(await read(page)).toBe(200);
-  expect(await post(page, `${PROXY}/not.an.operation`)).toBe(404);
+  expect(await post(page, UNKNOWN)).toBe(404);
 
-  expect(responses.map((response) => response.status())).toEqual([
-    401, 200, 404,
-  ]);
+  const own = responses.filter((response) =>
+    [READ, UNKNOWN].includes(new URL(response.url()).pathname)
+  );
+  expect(own.map((response) => response.status())).toEqual([401, 200, 404]);
+  const failedDashboardReads = responses
+    .filter((response) => !own.includes(response) && response.status() >= 400)
+    .map((response) => `${response.status()} ${response.url()}`);
+  expect(failedDashboardReads).toEqual([]);
   for (const response of responses) {
     expect(setCookies(await response.headersArray()), response.url()).toEqual(
       []

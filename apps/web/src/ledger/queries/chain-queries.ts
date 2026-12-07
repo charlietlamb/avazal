@@ -2,6 +2,7 @@ import { queryOptions } from "@tanstack/react-query";
 import type { ChainState } from "@/ledger/api/contract/chain";
 import type { ServerOutput } from "@/ledger/api/contract/server-operations";
 import { ledger } from "@/ledger/api/ledger";
+import { UNAVAILABLE_INLINE } from "@/ledger/api/ledger-error";
 import {
   composeChain,
   composeChainSummary,
@@ -63,6 +64,7 @@ export const chainsOptions = (filter: ChainsFilter = {}) =>
 export const chainOptions = (id: string) =>
   queryOptions({
     queryKey: chainKeys.detail(id),
+    meta: UNAVAILABLE_INLINE,
     queryFn: async () => {
       const [work, members] = await Promise.all([
         ledger("work.get", { ref: refOf(id), format: "detailed" }),

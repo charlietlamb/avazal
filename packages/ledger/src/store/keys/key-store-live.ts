@@ -1,7 +1,12 @@
 import { DateTime, Effect, Layer, Option } from "effect";
 import { LedgerDatabase } from "../../db/ledger-database";
-import { KeyNotFound } from "../../schema/key-errors";
-import type { KeyCreate, KeyId, KeyKind } from "../../schema/keys";
+import { KeyNotFound, KeyQuotaReached } from "../../schema/key-errors";
+import {
+  type KeyCreate,
+  type KeyId,
+  type KeyKind,
+  MAX_KEYS,
+} from "../../schema/keys";
 import { insertKey, listKeys, revokeKey, touchKey } from "./key-repository";
 import {
   displayPrefix,
@@ -44,7 +49,12 @@ export const KeyStoreLive = Layer.effect(
           prefix: displayPrefix(secret),
           scopes: input.scopes,
         });
-        return { key, secret };
+        if (Option.isNone(key)) {
+          return yield* new KeyQuotaReached({
+            hint: `You have ${MAX_KEYS} active keys. Revoke one you no longer use with keys.revoke.`,
+          });
+        }
+        return { key: key.value, secret };
       }).pipe(span("create", orgId));
 
     const revoke = (orgId: string, createdBy: string, id: KeyId) =>

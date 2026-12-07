@@ -21,7 +21,7 @@ const LINEAR_ORGANIZATION = "lin-org-avazal";
 
 const env = Config.all({
   cookie: Config.string("SCENARIO_COOKIE"),
-  ledgerUrl: Config.string("LEDGER_API_ORIGIN"),
+  ledgerUrl: Config.string("LEDGER_API_URL"),
   linearSecret: Config.string("LEDGER_LINEAR_WEBHOOK_SECRET"),
   serverUrl: Config.string("AUTH_SERVER_URL"),
   slackControl: Config.string("E2E_SLACK_CONTROL_URL"),

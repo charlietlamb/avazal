@@ -12,6 +12,7 @@ import {
   mergePeople,
   unlinkJoin,
 } from "../services/identity-decisions";
+import { makeKnownJoin } from "../services/known-join";
 import { peopleDirectory } from "../services/people-directory";
 import { asViewer } from "../services/viewer-of";
 
@@ -32,6 +33,7 @@ export const PeopleLive = HttpApiBuilder.group(
       const events = yield* EventStore;
       const directory = yield* Directory;
       const withStore = Effect.provideService(LinkStore, store);
+      const known = makeKnownJoin(store, events, directory);
       return handlers
         .handle("find", ({ payload }) => asViewer(store.people(payload)))
         .handle("list", () =>
@@ -64,9 +66,15 @@ export const PeopleLive = HttpApiBuilder.group(
             }))
           )
         )
-        .handle("decide", ({ payload }) => withStore(decideJoin(payload)))
-        .handle("link", ({ payload }) => withStore(linkJoin(payload)))
-        .handle("unlink", ({ payload }) => withStore(unlinkJoin(payload)))
+        .handle("decide", ({ payload }) =>
+          Effect.flatMap(known(payload), (join) => withStore(decideJoin(join)))
+        )
+        .handle("link", ({ payload }) =>
+          Effect.flatMap(known(payload), (join) => withStore(linkJoin(join)))
+        )
+        .handle("unlink", ({ payload }) =>
+          Effect.flatMap(known(payload), (join) => withStore(unlinkJoin(join)))
+        )
         .handle("merge", ({ payload }) => withStore(mergePeople(payload)));
     })
 );

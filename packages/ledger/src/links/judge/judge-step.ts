@@ -13,7 +13,8 @@ import { LinkJudge } from "./link-judge";
 import { shortlist } from "./shortlist";
 import { actorNames } from "./store/actor-names";
 import { poolEvents } from "./store/pool-events";
-import { docsOf, statedNames, threadDoc } from "./work-docs";
+import { docOf } from "./work-doc";
+import { docsOf, statedNames } from "./work-docs";
 
 const DAY = 86_400_000;
 const BEFORE = 21 * DAY;
@@ -28,6 +29,13 @@ const JOIN = 0.85;
 export type Opener = (
   rows: readonly EventRow[]
 ) => Effect.Effect<LinkEvent[], StoreUnavailable>;
+
+export interface Judged {
+  readonly asked?: ReadonlySet<string>;
+  readonly links: readonly LinkAssertion[];
+}
+
+const NONE: Judged = { links: [] };
 
 export const makeJudgeStep = Effect.gen(function* () {
   const judge = yield* LinkJudge;
@@ -54,12 +62,12 @@ export const makeJudgeStep = Effect.gen(function* () {
     open: Opener
   ) =>
     Option.match(judge, {
-      onNone: () => Effect.succeed<LinkAssertion[]>([]),
+      onNone: () => Effect.succeed(NONE),
       onSome: (jev) =>
         Effect.gen(function* () {
           const times = events.map((event) => event.occurredAt.epochMillis);
           if (times.length === 0) {
-            return [];
+            return NONE;
           }
           const window = {
             from: new Date(Math.min(...times) - BEFORE),
@@ -75,12 +83,12 @@ export const makeJudgeStep = Effect.gen(function* () {
             job.orgId,
             statedNames([...events, ...pool])
           );
-          const source = threadDoc(job.root, events, names);
+          const source = docOf(job.root, events, names);
           if (source === undefined) {
             yield* Effect.logInfo("ledger judge skipped", {
               kind: "no source",
             });
-            return [];
+            return NONE;
           }
           const candidates = docsOf(pool, names).filter(
             (doc) => doc.subject !== source.subject && judgeable(source, doc)
@@ -92,7 +100,7 @@ export const makeJudgeStep = Effect.gen(function* () {
             shortlisted: ranked.length,
           });
           if (ranked.length === 0) {
-            return [];
+            return { asked: new Set(), links: [] } satisfies Judged;
           }
           const prompt = packed(source, ranked);
           const decision = yield* jev.decide(
@@ -100,44 +108,47 @@ export const makeJudgeStep = Effect.gen(function* () {
             prompt.questions,
             job.orgId
           );
-          const answers = new Map(
-            [...prompt.targets].map(([name, doc]) => [
-              doc,
-              decision.answers[name] ?? 0,
-            ])
+          const links = judgedLinks(
+            source,
+            new Map(
+              [...prompt.targets].map(([name, doc]) => [
+                doc,
+                decision.answers[name] ?? 0,
+              ])
+            ),
+            {
+              cited,
+              several: (doc) =>
+                decision.answers[prompt.several.get(doc) ?? ""] ?? 0,
+            }
           );
-          const links = judgedLinks(source, answers, {
-            cited,
-            several: (doc) =>
-              decision.answers[prompt.several.get(doc) ?? ""] ?? 0,
-          });
           yield* Effect.logInfo("ledger judged", {
             candidates: ranked.length,
             linked: links.length,
             model: decision.model,
           });
-          return yield* Effect.forEach(links, (link) =>
+          const decoded = yield* Effect.forEach(links, (link) =>
             Schema.decodeUnknown(LinkAssertion)({
-              from: link.from,
-              to: link.to,
-              rel: link.rel,
+              ...link,
               op: "assert",
               tier: tierOf(link.method, link.confidence),
-              confidence: link.confidence,
-              method: link.method,
               linkerVersion: job.linkerVersion,
               evidence: link.evidence.map((eventId) => ({ eventId })),
             }).pipe(Effect.option)
-          ).pipe(Effect.map((decoded) => decoded.flatMap(Option.toArray)));
+          );
+          return {
+            asked: new Set(ranked.map(({ doc }) => doc.subject)),
+            links: decoded.flatMap(Option.toArray),
+          } satisfies Judged;
         }).pipe(
           Effect.catchTags({
             JevError: (error) =>
               Effect.as(
                 Effect.logWarning("ledger judge failed", error.reason),
-                []
+                NONE
               ),
             MeterUnavailable: () =>
-              Effect.as(Effect.logWarning("ledger judge unmetered"), []),
+              Effect.as(Effect.logWarning("ledger judge unmetered"), NONE),
           }),
           Effect.annotateLogs({ orgId: job.orgId, root: job.root }),
           Effect.withSpan("JudgeStep.judge")

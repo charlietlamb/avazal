@@ -1,13 +1,11 @@
 import { type SQL, sql } from "drizzle-orm";
-import { type DateTime, Effect, Schema } from "effect";
+import { type DateTime, Option, Schema } from "effect";
 import { VerifiedKey } from "../../schema/key-errors";
-import { ApiKey, type KeyKind } from "../../schema/keys";
+import { ApiKey, type KeyKind, MAX_KEYS } from "../../schema/keys";
 import { Nullable } from "../event-columns";
 import type { LedgerDb } from "../ledger-db";
 import { textArray } from "../pg-array";
-import { select, selectOne } from "../store-call";
-
-const MAX_KEYS = 100;
+import { rowsOf, select, selectOne, storeCall } from "../store-call";
 
 const KeyRow = Schema.Struct({
   ...ApiKey.fields,
@@ -39,14 +37,24 @@ const instant = (value: DateTime.Utc | undefined): SQL =>
     : sql`${new Date(value.epochMillis).toISOString()}::timestamptz`;
 
 export const insertKey = (db: LedgerDb, key: NewKey) =>
-  select(
-    db,
-    KeyRow,
-    sql`insert into ledger.keys (org_id, id, kind, name, prefix, hash, scopes, created_by, created_at, expires_at)
-      values (${key.orgId}, ${key.id}, ${key.kind}, ${key.name}, ${key.prefix}, ${key.hash}, ${textArray(key.scopes)},
-        ${key.createdBy}, ${instant(key.createdAt)}, ${instant(key.expiresAt)})
-      returning ${columns}`
-  ).pipe(Effect.map((rows) => rows[0] as ApiKey));
+  storeCall(() =>
+    db.transaction(async (tx) => {
+      if (key.kind === "api") {
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtextextended(${`keys:${key.orgId}:${key.createdBy}`}, 0))`
+        );
+      }
+      const { rows } = await tx.execute(
+        sql`insert into ledger.keys (org_id, id, kind, name, prefix, hash, scopes, created_by, created_at, expires_at)
+          select ${key.orgId}, ${key.id}, ${key.kind}, ${key.name}, ${key.prefix}, ${key.hash}, ${textArray(key.scopes)},
+            ${key.createdBy}, ${instant(key.createdAt)}, ${instant(key.expiresAt)}
+          where ${key.kind} <> 'api' or (select count(*) from ledger.keys
+            where org_id = ${key.orgId} and created_by = ${key.createdBy} and kind = 'api' and revoked_at is null) < ${MAX_KEYS}
+          returning ${columns}`
+      );
+      return Option.fromNullable(rowsOf(KeyRow)(rows)[0] as ApiKey | undefined);
+    })
+  );
 
 export const listKeys = (db: LedgerDb, orgId: string, createdBy: string) =>
   select(

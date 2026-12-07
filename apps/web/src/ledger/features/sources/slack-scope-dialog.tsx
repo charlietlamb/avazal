@@ -1,10 +1,8 @@
-import { plural } from "@avazal/ui/lib/text/plural";
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { isRecording, type SlackChannel } from "@/ledger/api/contract/slack";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { ScopeChooser } from "@/ledger/features/sources/scope-chooser";
 import { ScopeDialog } from "@/ledger/features/sources/scope-dialog";
-import type { ScopeItem } from "@/ledger/features/sources/scope-item";
+import { slackScopeItem } from "@/ledger/features/sources/slack-scope-item";
 import { useScopeSave } from "@/ledger/features/sources/use-scope-save";
 import { sessionOptions } from "@/ledger/queries/settings-queries";
 import {
@@ -12,16 +10,6 @@ import {
   slackChannelsOptions,
 } from "@/ledger/queries/slack-queries";
 import { sourceKeys, sourceOptions } from "@/ledger/queries/source-queries";
-
-const itemOf = (channel: SlackChannel): ScopeItem => ({
-  id: channel.id,
-  name: channel.name,
-  glyph: "#",
-  selected: isRecording(channel),
-  ...(channel.memberCount === undefined
-    ? {}
-    : { meta: plural(channel.memberCount, "member") }),
-});
 
 function SlackMeta({ sourceId }: { readonly sourceId: string }) {
   const { data: source } = useSuspenseQuery(sourceOptions(sourceId));
@@ -60,7 +48,7 @@ function SlackChooser({
     <ScopeChooser
       confirmLabel={confirmLabel}
       disabled={session.role === "member"}
-      items={data.items.map(itemOf)}
+      items={data.items.map(slackScopeItem)}
       noun="channels"
       onLater={onSaved}
       onSave={(ids) => save.mutate(ids)}

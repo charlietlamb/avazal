@@ -22,6 +22,56 @@ export const labelled = (
       : `<@${user}|${name.replace(MARKUP, "")}>`;
   });
 
+const TOKEN = /<([@#!]?)([^>|]+)(?:\|([^>]*))?>/g;
+const BROADCASTS = new Set(["here", "channel", "everyone"]);
+const STYLE = /(^|[\s(])([*_~`])(\S(?:.*?\S)?)\2(?=$|[\s.,!?:;)])/g;
+const ENTITY = /&(amp|lt|gt);/g;
+const ENTITIES: Readonly<Record<string, string>> = {
+  amp: "&",
+  lt: "<",
+  gt: ">",
+};
+const SPACE = /\s+/g;
+
+type UserName = (user: string) => string | undefined;
+
+const linkText = (target: string, label: string | undefined, urls: boolean) => {
+  if (label === undefined || label === target) {
+    return target;
+  }
+  return urls ? `${label} (${target})` : label;
+};
+
+const tokenText =
+  (nameOf: UserName, urls: boolean) =>
+  (_: string, sigil: string, target: string, written?: string) => {
+    const label = written === "" ? undefined : written;
+    switch (sigil) {
+      case "@": {
+        const name = label ?? nameOf(target);
+        return name === undefined ? "" : `@${name}`;
+      }
+      case "#":
+        return label === undefined ? "" : `#${label}`;
+      case "!":
+        return label ?? (BROADCASTS.has(target) ? `@${target}` : "");
+      default:
+        return linkText(target, label, urls);
+    }
+  };
+
+export const plainText = (
+  text: string,
+  nameOf: UserName,
+  { urls = false }: { readonly urls?: boolean } = {}
+) =>
+  text
+    .replace(TOKEN, tokenText(nameOf, urls))
+    .replace(STYLE, "$1$3")
+    .replace(ENTITY, (_, name: string) => ENTITIES[name] ?? "")
+    .replace(SPACE, " ")
+    .trim();
+
 export const linksOf = (text: string) =>
   distinct(Array.from(text.matchAll(LINK), (match) => match[1]));
 

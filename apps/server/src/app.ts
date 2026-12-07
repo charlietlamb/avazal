@@ -22,6 +22,7 @@ import { unhandledResponse } from "./http/error-envelope";
 import { revalidate } from "./http/etag";
 import { MemoryGate, MemoryGateLive } from "./http/memory-gate";
 import { withRetryAfter } from "./http/retry-after";
+import { withSecurityHeaders } from "./http/security-headers";
 import type { Fetch } from "./http/server-busy";
 import { AppLive } from "./layers/app";
 import { ObservabilityLive } from "./observability/observability";
@@ -108,9 +109,7 @@ const makeHostedFetch = Effect.gen(function* () {
     ? withSlackLedger(withGithub, ledger.handle)
     : withGithub;
   const fetch: Fetch = (request) =>
-    new URL(request.url).hostname === ledger.hostname
-      ? ledger.handle(request)
-      : handleWorkspace(request);
+    ledger.route(request) ?? handleWorkspace(request);
   return fetch;
 });
 
@@ -120,9 +119,11 @@ const servedFetch = <E, R>(makeHandler: Effect.Effect<Fetch, E, R>) =>
     const { admit } = yield* Admission;
     const { track, drain, shutdown } = yield* makeDrain();
     const fetch = track(
-      withRetryAfter(
-        guard(
-          admit(yield* Effect.provideService(makeHandler, Shutdown, shutdown))
+      withSecurityHeaders(
+        withRetryAfter(
+          guard(
+            admit(yield* Effect.provideService(makeHandler, Shutdown, shutdown))
+          )
         )
       )
     );

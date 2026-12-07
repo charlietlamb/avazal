@@ -56,6 +56,20 @@ describe("envelope bounds", () => {
     );
   });
 
+  test("accepts only absolute web URLs", () => {
+    for (const url of [
+      "javascript:alert(1)",
+      "data:text/html,<script>alert(1)</script>",
+      "/relative",
+      "file:///etc/passwd",
+    ]) {
+      expect([url, event({ ...envelope, url })]).toEqual([url, false]);
+    }
+    expect(
+      event({ ...envelope, url: "https://github.com/acme/api/pull/7" })
+    ).toBe(true);
+  });
+
   test("rejects a subject under the reserved work namespace", () => {
     expect(event({ ...envelope, subject: "work:wrk_1" })).toBe(false);
   });

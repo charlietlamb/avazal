@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { PersonId } from "./ids";
 import { Cursor, Page, PageLimit } from "./page";
+import { QueryTime } from "./query-time";
 import { Text } from "./text";
 import { BoardState, WorkHeadline, WorkItem } from "./work";
 
@@ -8,8 +9,8 @@ export const WorkListQuery = Schema.Struct({
   board: Schema.optional(BoardState),
   person: Schema.optional(PersonId),
   q: Schema.optional(Text(200)),
-  from: Schema.optional(Schema.DateTimeUtc),
-  to: Schema.optional(Schema.DateTimeUtc),
+  from: Schema.optional(QueryTime),
+  to: Schema.optional(QueryTime),
   limit: PageLimit,
   cursor: Schema.optional(Cursor),
 });

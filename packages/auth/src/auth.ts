@@ -12,17 +12,13 @@ import {
 } from "@avazal/schema/desktop/bridge";
 import { SIGN_IN_RESULT_PATH } from "@avazal/schema/errors";
 import { scopesFor } from "@avazal/schema/providers/capability";
+import { apiOriginsOf } from "@avazal/schema/public/origins";
 import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { apiKey } from "@better-auth/api-key";
 import { electron } from "@better-auth/electron";
 import type { BetterAuthOptions } from "better-auth";
 import { APIError } from "better-auth/api";
-import {
-  genericOAuth,
-  magicLink,
-  multiSession,
-  organization,
-} from "better-auth/plugins";
+import { genericOAuth, multiSession, organization } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
 import {
   Context,
@@ -239,7 +235,7 @@ const makeAuth = Effect.gen(function* () {
       disabledPaths: [...AGENT_KEY_PATHS],
       hooks: { before: githubLinkOnly },
       onAPIError: { errorURL: new URL(SIGN_IN_RESULT_PATH, config.url).href },
-      emailAndPassword: { enabled: true },
+      emailAndPassword: { enabled: config.passwordSignIn === true },
       socialProviders: socialSignIn(config),
       databaseHooks: {
         user: {
@@ -308,7 +304,6 @@ const makeAuth = Effect.gen(function* () {
     },
     plugins: [
       organizations,
-      magicLink({ sendMagicLink: (link) => run(email.sendMagicLink(link)) }),
       genericOAuth({
         config: [
           ...(config.gmail ? [gmailProvider(config.gmail)] : []),
@@ -330,6 +325,7 @@ const makeAuth = Effect.gen(function* () {
       desktopLink({
         linkOrigins,
         now: () => clock.unsafeCurrentTimeMillis(),
+        selfOrigins: apiOriginsOf(config.origins),
         providerIds: [
           GMAIL_PROVIDER_ID,
           GITHUB_CONNECT_PROVIDER_ID,
