@@ -32,6 +32,12 @@ export const collapseRepeats = (
     }, [])
     .flatMap(hiddenEntries);
 
+export const entryKey = (entry: TimelineEntry) =>
+  entry.kind === "event" ? entry.event.id : `run:${entry.events[0]?.id}`;
+
+export const repeatKey = (event: EventView) =>
+  [event.actor, event.type, event.title, event.text].join("\n");
+
 export const collapseEvents = (
   events: readonly EventView[],
   { keepFirst, keepLast }: CollapseOptions

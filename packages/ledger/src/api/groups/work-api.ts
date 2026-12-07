@@ -12,7 +12,7 @@ export class WorkApi extends HttpApiGroup.make("work")
     operation("work", "get", {
       summary: "Get a work item",
       description:
-        'One work item from an event id, subject or work id: its members (overlay members marked `auto` with their score), events in time order, links with their tier, suggestions and pending judgements. Use it to answer whether something shipped. `format: "detailed"` adds each event\'s trimmed text, URL and data.',
+        'One work item from an event id, subject or work id: its members (overlay members marked `auto` with their score), events in time order, links with their tier, suggestions and pending judgements. Use it to answer whether something shipped. `format: "detailed"` adds each event\'s trimmed text, URL and data. It holds the first event and the latest ones; pass `skip` to read events in time order after skipping that many of the earliest.',
       scope: "ledger:read",
       risk: "read",
     })

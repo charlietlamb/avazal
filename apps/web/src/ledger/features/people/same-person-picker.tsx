@@ -16,6 +16,8 @@ import { searchGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 import { MENU_PANEL, MENU_ROW } from "@/ledger/components/menu/menu-row";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
+import { usePossibleMatches } from "@/ledger/features/people/possible-matches";
+import { suggestedFirst } from "@/ledger/features/people/suggested-matches";
 import {
   mergePeopleMutation,
   peopleOptions,
@@ -34,8 +36,12 @@ export function SamePersonPicker({ person }: { readonly person: Person }) {
       await navigate({ to: "/people/$personId", params: { personId: into } });
     },
   });
-  const others = data.items.filter(
-    (other) => other.id !== person.id && !(person.team && other.team)
+  const others = suggestedFirst(
+    person,
+    data.items.filter(
+      (other) => other.id !== person.id && !(person.team && other.team)
+    ),
+    usePossibleMatches(data.items)
   );
   return (
     <Combobox.Root<Person>

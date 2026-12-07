@@ -1,3 +1,4 @@
+import { factsOf, refLabel } from "@avazal/ledger/schema/subject-label";
 import type { EventView } from "@/ledger/api/contract/event";
 import type {
   DashboardOperations,
@@ -52,30 +53,38 @@ const matches = (store: MockStore, filters: Filters) => {
   };
 };
 
-const wireEvent = ({
-  person,
-  refs,
-  suggestions = [],
-  ...event
-}: EventView) => ({
-  ...event,
-  logicalId: event.id,
-  timeSource: "occurred" as const,
-  person: person?.id,
-  refs: [
-    ...refs.map((ref) => ({
-      ...ref,
-      from: event.subject,
-      tier: "verified" as const,
-      basis: "mock",
-    })),
-    ...suggestions.map((link) => ({
+const wireEvents = (store: MockStore) => {
+  const roots = new Map(
+    store.events
+      .toSorted((a, b) => b.occurredAt.localeCompare(a.occurredAt))
+      .map((event) => [event.subject, factsOf(event.data, event.title)])
+  );
+  return ({ person, refs, suggestions = [], ...event }: EventView) => {
+    const labelled = <L extends { from: string; to: string }>(link: L) => ({
       ...link,
-      tier: "inferred" as const,
-      basis: "mock",
-    })),
-  ],
-});
+      label: refLabel(event, link, roots),
+    });
+    return {
+      ...event,
+      logicalId: event.id,
+      timeSource: "occurred" as const,
+      person: person?.id,
+      refs: [
+        ...refs.map((ref) =>
+          labelled({
+            ...ref,
+            from: event.subject,
+            tier: "verified" as const,
+            basis: "mock",
+          })
+        ),
+        ...suggestions.map((link) =>
+          labelled({ ...link, tier: "inferred" as const, basis: "mock" })
+        ),
+      ],
+    };
+  };
+};
 
 const worksOf = (store: MockStore, events: readonly EventView[]) =>
   [...new Map(events.map((event) => [event.subject, event])).values()].flatMap(
@@ -104,7 +113,7 @@ const latestSeq = (store: MockStore) =>
 
 export const logHandlers: LogHandlers = {
   "events.get": (store, { id }) =>
-    wireEvent(
+    wireEvents(store)(
       found(
         "events.get",
         store.events.find((event) => event.id === id),
@@ -118,7 +127,7 @@ export const logHandlers: LogHandlers = {
       limit
     );
     return {
-      items: page.items.map(wireEvent),
+      items: page.items.map(wireEvents(store)),
       nextCursor: page.nextCursor,
       asOfSeq: latestSeq(store),
       works: worksOf(store, page.items),
@@ -131,7 +140,7 @@ export const logHandlers: LogHandlers = {
       .toSorted((a, b) => a.seq - b.seq)
       .slice(0, limit ?? DEFAULT_TAIL_LIMIT);
     return {
-      items: items.map(wireEvent),
+      items: items.map(wireEvents(store)),
       nextSeq: items.at(-1)?.seq ?? afterSeq,
       ...(items.length > 0 ? { works: worksOf(store, items) } : {}),
     };

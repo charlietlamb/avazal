@@ -1,3 +1,4 @@
+import { DateTime, Order } from "effect";
 import type { News } from "../schema/inbox";
 import type { LedgerEvent } from "../schema/ledger-event";
 import type { BoardState } from "../schema/work";
@@ -35,12 +36,18 @@ export interface Telling {
 }
 
 type Moment =
-  | { readonly _tag: "finish"; readonly finish: Finish; readonly seq: number }
-  | {
-      readonly _tag: "post" | "reopen";
-      readonly event: LedgerEvent;
-      readonly seq: number;
-    };
+  | { readonly _tag: "finish"; readonly finish: Finish }
+  | { readonly _tag: "post" | "reopen"; readonly event: LedgerEvent };
+
+const byTime: Order.Order<LedgerEvent> = Order.combine(
+  Order.mapInput(DateTime.Order, (event: LedgerEvent) => event.occurredAt),
+  Order.mapInput(Order.number, (event: LedgerEvent) => event.seq)
+);
+
+const eventOf = (moment: Moment) =>
+  moment._tag === "finish" ? moment.finish.event : moment.event;
+
+const inTime = Order.mapInput(byTime, eventOf);
 
 const keepsLive = (state: Telling, next: Finish) =>
   state.told === undefined &&
@@ -67,24 +74,16 @@ const step = (state: Telling, next: Moment): Telling => {
 };
 
 export const tellingOf = (
-  after: number,
+  after: LedgerEvent,
   finishes: readonly Finish[],
   reopens: readonly LedgerEvent[],
   posts: readonly LedgerEvent[]
 ): Telling =>
   [
-    ...finishes.map((finish) => ({
-      _tag: "finish" as const,
-      finish,
-      seq: finish.event.seq,
-    })),
-    ...reopens.map((event) => ({
-      _tag: "reopen" as const,
-      event,
-      seq: event.seq,
-    })),
-    ...posts.map((event) => ({ _tag: "post" as const, event, seq: event.seq })),
+    ...finishes.map((finish): Moment => ({ _tag: "finish", finish })),
+    ...reopens.map((event): Moment => ({ _tag: "reopen", event })),
+    ...posts.map((event): Moment => ({ _tag: "post", event })),
   ]
-    .filter(({ seq }) => seq > after)
-    .sort((a, b) => a.seq - b.seq)
+    .filter((moment) => Order.greaterThan(byTime)(eventOf(moment), after))
+    .sort(inTime)
     .reduce(step, {});

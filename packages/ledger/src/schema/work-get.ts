@@ -13,6 +13,7 @@ export const MAX_WAITING_ROWS = 100;
 export const WorkQuery = Schema.Struct({
   ref: Schema.Union(EventId, WorkId, SubjectKey),
   format: Schema.optionalWith(Format, { default: () => "concise" }),
+  skip: Schema.optional(Schema.NonNegativeInt),
 });
 export type WorkQuery = typeof WorkQuery.Type;
 

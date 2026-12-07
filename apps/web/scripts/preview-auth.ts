@@ -12,7 +12,8 @@ const loopback = (value: string) => {
   const url = new URL(value);
   return (
     url.protocol === "http:" &&
-    ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname)
+    (["127.0.0.1", "localhost", "[::1]"].includes(url.hostname) ||
+      url.hostname.endsWith(".localhost"))
   );
 };
 

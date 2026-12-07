@@ -75,6 +75,25 @@ it.live(askLayer)("ask deriver", (test) => {
     })
   );
 
+  test.effect("a rebuild prunes marks on asks it no longer derives", () =>
+    Effect.gen(function* () {
+      const org = "org_asks_prune_marks";
+      yield* request(org, ADA, GRACE, "2026-12-06T10:00:00Z");
+      yield* deriveAsks(org);
+      const [kept] = yield* asksOf(org);
+      yield* execute(sql`insert into ledger.inbox_marks (org_id, person_id, ask_id, done_seq, updated_at)
+        values (${org}, 'per_grace', ${kept?.id}, 1, now()), (${org}, 'per_grace', 'ask_gone', 1, now())`);
+      yield* execute(
+        sql`update ledger.ask_cursors set epoch = 0 where org_id = ${org}`
+      );
+      yield* deriveAsks(org);
+      const marks = yield* rows<{ ask_id: string }>(
+        sql`select ask_id from ledger.inbox_marks where org_id = ${org}`
+      );
+      expect(marks.map((mark) => mark.ask_id)).toEqual([kept?.id]);
+    })
+  );
+
   test.effect("a self-request and a bot's request make no ask", () =>
     Effect.gen(function* () {
       const org = "org_asks_self";

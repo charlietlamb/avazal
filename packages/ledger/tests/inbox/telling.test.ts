@@ -21,7 +21,7 @@ const tellingAfter = (after: number, history: string) => {
     news: NEWS[kind] ?? "live",
   }));
   const telling = tellingOf(
-    after,
+    event(after),
     finishes,
     of("R").map(({ seq }) => event(seq, "avazal.work.reopened")),
     of("T").map(({ seq }) => event(seq))
@@ -126,5 +126,27 @@ describe("tellingOf reads F, T and R from the chain's history after A", () => {
     ],
   ] as const)("%s", (_, after, history, expected) => {
     expect(tellingAfter(after, history)).toEqual([...expected]);
+  });
+});
+
+describe("tellingOf orders a newest-first backfill by when things happened", () => {
+  test("a post stored before the finish but sent after it tells", () => {
+    const telling = tellingOf(
+      event(10),
+      [{ event: event(30), news: "live" }],
+      [],
+      [event(25, "slack.message.posted", 40)]
+    );
+    expect([telling.finish?.news, telling.told?.seq]).toEqual(["live", 25]);
+  });
+
+  test("a finish stored before the answer but after it in time counts", () => {
+    const telling = tellingOf(
+      event(50, "slack.message.posted", 20),
+      [{ event: event(30), news: "live" }],
+      [],
+      []
+    );
+    expect(telling.finish?.news).toBe("live");
   });
 });
