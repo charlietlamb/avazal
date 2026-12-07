@@ -8,6 +8,8 @@ test.use({ viewport: { width: 1440, height: 900 } });
 
 const HEAD_OPEN = /[?&]open=evt_checks_head/;
 const SELECTED = /bg-selected/;
+const CI_LINT = /CI \/ lint/;
+const EVENTS_BADGE = /^\d+ events$/;
 const CHECKS_URL =
   /^https:\/\/github\.com\/avazal\/avazal\/commit\/02f29da7c41e8b9d3f6a5c2e1b0d9f8e7a6c5b4d\/checks\?check_suite_id=/;
 
@@ -130,7 +132,7 @@ test("the chain timeline's checks row opens its latest check and each listed che
 
   const lint = checks
     .getByRole("list", { name: "Checks" })
-    .getByRole("button", { name: /CI \/ lint/ });
+    .getByRole("button", { name: CI_LINT });
   await lint.click();
   await expect(page).toHaveURL(opened("evt_checkrun_8200"));
   await expect(lint).toHaveClass(SELECTED);
@@ -153,7 +155,7 @@ test("the event pane's chain card opens a folded check and its expanded rows in 
   await openLedger(page, "/?open=evt_checks_late1");
   const card = paneOf(page).getByRole("region", { name: "Chain" });
   const run = card
-    .locator("button", { has: page.getByTitle(/^\d+ events$/) })
+    .locator("button", { has: page.getByTitle(EVENTS_BADGE) })
     .first();
   await expect(run).not.toContainText("×");
   await page.screenshot({ path: info.outputPath("pane-mini-folded.png") });
