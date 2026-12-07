@@ -1,4 +1,5 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
+import { ownerSession } from "../share";
 import { gmailControl } from "../support";
 
 test.skip(
@@ -13,6 +14,18 @@ const MAILBOX = `owner.${STAMP}@northwind.example`;
 const BUG = `Checkout is broken since yesterday ${STAMP}`;
 const DIGEST = `Weekly digest ${STAMP}`;
 const SYNCED = 180_000;
+const SOURCES = /\/sources(\?|$)/;
+
+let organizationId: string | undefined;
+
+const denyWorkspaceFeatures = (features: readonly string[]) =>
+  fetch(`${process.env.E2E_AUTUMN_URL}/e2e/deny`, {
+    method: "POST",
+    body: JSON.stringify({
+      customer_id: organizationId,
+      feature_id: features,
+    }),
+  });
 
 const deliver = (subject: string, input: Record<string, unknown>) =>
   gmailControl("/deliver", {
@@ -22,9 +35,42 @@ const deliver = (subject: string, input: Record<string, unknown>) =>
     ...input,
   });
 
-test.afterAll(() => gmailControl("/sign-in-as", { email: null }));
+const connectGmail = async (page: Page) => {
+  await page.goto("/sources?view=grid");
+  await page.getByRole("button", { name: "Gmail", exact: true }).click();
+};
 
-test("a member connects Gmail from Sources and only the customer's mail is recorded", async ({
+test.beforeEach(async ({ page }) => {
+  await page.goto("/sources");
+  organizationId = (await ownerSession(page)).session.activeOrganizationId;
+  await denyWorkspaceFeatures(["gmail", "calendar"]);
+  await expect
+    .poll(async () => (await page.request.get("/v1/features")).json(), {
+      timeout: 90_000,
+      intervals: [5000],
+    })
+    .toMatchObject({ gmail: false, calendar: false });
+});
+
+test.afterAll(async () => {
+  await gmailControl("/sign-in-as", { email: null });
+  await denyWorkspaceFeatures([]);
+});
+
+test("refusing Google consent returns to Sources with an error", async ({
+  page,
+}) => {
+  await gmailControl("/sign-in-as", { email: MAILBOX });
+  await gmailControl("/refuse-consent", {});
+  await connectGmail(page);
+  await expect(page.getByText("Couldn’t connect Gmail")).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(page).toHaveURL(SOURCES);
+  await page.screenshot({ path: test.info().outputPath("refused.png") });
+});
+
+test("a member connects Gmail from Sources without Workspace Gmail and only the customer's mail is recorded", async ({
   page,
 }) => {
   await gmailControl("/sign-in-as", { email: MAILBOX });
@@ -40,13 +86,15 @@ test("a member connects Gmail from Sources and only the customer's mail is recor
     headers: { "List-Unsubscribe": "<https://substack.example/u>" },
   });
 
-  await page.goto("/sources?view=grid");
-  await page.getByRole("button", { name: "Gmail", exact: true }).click();
+  await connectGmail(page);
   await expect(page.getByText("Gmail connected")).toBeVisible({
     timeout: 60_000,
   });
+  await expect(page).toHaveURL(SOURCES);
+  await page.screenshot({ path: test.info().outputPath("connected.png") });
   await page.goto("/sources?view=list");
   await expect(page.getByText(MAILBOX).first()).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath("sources-list.png") });
 
   await expect(async () => {
     await page.goto("/");

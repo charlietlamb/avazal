@@ -17,31 +17,27 @@ const decodeThrownCode = Schema.decodeUnknownOption(
   Schema.Struct({ body: Schema.Struct({ code: Schema.String }) })
 );
 
-const failedAt = (providerId: string, code: string) =>
-  new Response(null, {
+const failedAt = (errorUrl: string, code: string) => {
+  const [path, query = ""] = errorUrl.split("?");
+  const params = new URLSearchParams(query);
+  params.set("error", code);
+  return new Response(null, {
     status: 302,
-    headers: {
-      location: `${connectResultPath(providerId)}?${new URLSearchParams({ error: code })}`,
-    },
+    headers: { location: `${path}?${params}` },
+  });
+};
+
+const responseCode = async (response: Response) =>
+  Option.match(decodeFailureCode(await response.text()), {
+    onNone: () => UNKNOWN_FAILURE,
+    onSome: (body) => body.code.toLowerCase(),
   });
 
-const connectFailed = async (providerId: string, response: Response) =>
-  failedAt(
-    providerId,
-    Option.match(decodeFailureCode(await response.text()), {
-      onNone: () => UNKNOWN_FAILURE,
-      onSome: (body) => body.code.toLowerCase(),
-    })
-  );
-
-const thrownFailure = (providerId: string, error: unknown) =>
-  failedAt(
-    providerId,
-    Option.match(decodeThrownCode(error), {
-      onNone: () => UNKNOWN_FAILURE,
-      onSome: ({ body }) => body.code.toLowerCase(),
-    })
-  );
+const thrownCode = (error: unknown) =>
+  Option.match(decodeThrownCode(error), {
+    onNone: () => UNKNOWN_FAILURE,
+    onSome: ({ body }) => body.code.toLowerCase(),
+  });
 
 const signInFailureCode = (response: Response) => {
   const location = response.headers.get("location");
@@ -56,23 +52,9 @@ const signInFailureCode = (response: Response) => {
 
 export type ErrorUrlOf = (state: string) => Promise<string | undefined>;
 
-const consentRefused = async (url: URL, errorUrlOf: ErrorUrlOf) => {
-  const code = url.searchParams.get("error");
+const linkErrorUrl = async (url: URL, errorUrlOf: ErrorUrlOf) => {
   const state = url.searchParams.get("state");
-  if (!(code && state)) {
-    return;
-  }
-  const errorUrl = await errorUrlOf(state);
-  if (errorUrl === undefined) {
-    return;
-  }
-  const [path, query = ""] = errorUrl.split("?");
-  const params = new URLSearchParams(query);
-  params.set("error", code);
-  return new Response(null, {
-    status: 302,
-    headers: { location: `${path}?${params}` },
-  });
+  return state ? await errorUrlOf(state) : undefined;
 };
 
 export const handleAuth = async (
@@ -85,22 +67,23 @@ export const handleAuth = async (
     return auth.handler(request);
   }
   const providerId = url.pathname.slice(OAUTH_CALLBACK_PREFIX.length);
-  const refused = await consentRefused(url, errorUrlOf);
-  if (refused) {
-    return refused;
+  const errorUrl = await linkErrorUrl(url, errorUrlOf);
+  const refused = url.searchParams.get("error");
+  if (refused && errorUrl !== undefined) {
+    return failedAt(errorUrl, refused);
   }
+  const failed = (code: string) =>
+    failedAt(errorUrl ?? connectResultPath(providerId), code);
   const outcome = await auth.handler(request).then(
     (response) => ({ response }),
     (error: unknown) => ({ error })
   );
   if ("error" in outcome) {
-    return thrownFailure(providerId, outcome.error);
+    return failed(thrownCode(outcome.error));
   }
   if (outcome.response.status >= 400) {
-    return connectFailed(providerId, outcome.response);
+    return failed(await responseCode(outcome.response));
   }
   const misrouted = signInFailureCode(outcome.response);
-  return misrouted === undefined
-    ? outcome.response
-    : failedAt(providerId, misrouted);
+  return misrouted === undefined ? outcome.response : failed(misrouted);
 };
