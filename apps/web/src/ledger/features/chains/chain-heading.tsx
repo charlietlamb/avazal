@@ -1,9 +1,9 @@
-import type { Chain } from "@/ledger/api/contract/chain";
+import type { ChainSummary } from "@/ledger/api/contract/chain";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { anchorKind } from "@/ledger/features/chains/chain-anchor";
 import { ChainStateChip } from "@/ledger/features/chains/chain-state-chip";
 
-export function ChainHeading({ chain }: { readonly chain: Chain }) {
+export function ChainHeading({ chain }: { readonly chain: ChainSummary }) {
   const anchor = anchorKind(chain.key, chain.sources);
   return (
     <>
