@@ -1,10 +1,10 @@
 import { titleFrom } from "@avazal/agents/services/run-title";
 import type { AgentPick, RunDraft } from "@avazal/schema/agents/runs/run";
+import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import {
   ISSUE_WORDS,
   PULL_REQUEST_WORDS,
-} from "@avazal/schema/ambient/triggers/event-words";
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
+} from "@avazal/triggers/schema/event-words";
 import type { GithubEvent } from "@avazal/triggers/schema/github-event";
 import { directDraft } from "./trigger-packet";
 

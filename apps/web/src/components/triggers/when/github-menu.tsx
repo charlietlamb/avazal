@@ -1,7 +1,7 @@
 import {
   ISSUE_WORDS,
   PULL_REQUEST_WORDS,
-} from "@avazal/schema/ambient/triggers/event-words";
+} from "@avazal/triggers/schema/event-words";
 import {
   type GithubWhen,
   IssueEvent,
