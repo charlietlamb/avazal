@@ -184,24 +184,27 @@ test("a script URL from the server is never offered or followed", async ({
     return dialog.dismiss();
   });
   await useGitHubSourcesFixture(page, {
-    connections: [
-      {
-        ...GITHUB_INSTALLATION,
-        status: "error",
-        manageUrl: SCRIPT_URL,
-      },
-    ],
+    connections: [{ ...GITHUB_INSTALLATION, status: "error" }],
   });
   await page.route(`${API}/github/start`, (route) =>
     route.fulfill({ json: { url: SCRIPT_URL } })
   );
   await page.goto("/sources");
   await installationActions(page, GITHUB_INSTALLATION.account).click();
-  await expect(
-    page.getByRole("menuitem", { name: "Manage on GitHub" })
-  ).toHaveCount(0);
   await page.getByRole("menuitem", { name: "Re-verify access" }).click();
   await expect(toast(page, "Couldn’t open GitHub")).toBeVisible();
+
+  await page.route(`${API}/github/status`, (route) =>
+    route.fulfill({
+      json: {
+        configured: true,
+        connections: [{ ...GITHUB_INSTALLATION, manageUrl: SCRIPT_URL }],
+      },
+    })
+  );
+  await page.goto("/sources");
+  await expect(toast(page, "Couldn’t check GitHub")).toBeVisible();
+  await expect(page.locator(`a[href^="javascript:"]`)).toHaveCount(0);
   expect(dialogs).toEqual([]);
 });
 

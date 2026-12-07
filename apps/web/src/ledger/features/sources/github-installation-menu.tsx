@@ -6,7 +6,6 @@ import {
 import { Menu } from "@/ledger/components/menu/menu";
 import { ConnectionMenu } from "@/ledger/features/sources/connection-menu";
 import { useStartGitHub } from "@/ledger/features/sources/use-start-github";
-import { webUrl } from "@/ledger/lib/web-url";
 import {
   disconnectGitHubMutation,
   githubStatusOptions,
@@ -29,7 +28,6 @@ export function GitHubInstallationMenu({
       }),
   });
   const active = isActiveInstallation(connection);
-  const manageUrl = webUrl(connection.manageUrl);
   return (
     <ConnectionMenu
       consequence="This won’t uninstall the app on GitHub or delete past events."
@@ -40,15 +38,13 @@ export function GitHubInstallationMenu({
           : undefined
       }
     >
-      {manageUrl ? (
-        <Menu.Item
-          render={
-            <a href={manageUrl} rel="noreferrer" target="_blank">
-              Manage on GitHub
-            </a>
-          }
-        />
-      ) : null}
+      <Menu.Item
+        render={
+          <a href={connection.manageUrl} rel="noreferrer" target="_blank">
+            Manage on GitHub
+          </a>
+        }
+      />
       {active && canReverify ? (
         <Menu.Item
           disabled={reverify.isPending || reverify.isSuccess}
