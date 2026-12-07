@@ -1,5 +1,6 @@
 import { expect } from "bun:test";
 import { publicOperations } from "@avazal/ledger/api/catalog";
+import { LedgerApi } from "@avazal/ledger/api/ledger-api";
 import { it } from "@avazal/testing/effect-test";
 import { HttpApp } from "@effect/platform";
 import { Effect } from "effect";
@@ -158,7 +159,31 @@ it.live(Harness, 120_000)("ledger mount", (it) => {
   );
 
   it.effect(
-    "redirects old /ledger reads and takes only provider webhooks there",
+    "serves every operation at /v1 and the old /ledger/v1 for proxies and clients still on it",
+    () =>
+      Effect.gen(function* () {
+        const send = yield* mounted;
+        const paths = Object.values(LedgerApi.groups).flatMap((group) =>
+          Object.values(group.endpoints).map(({ path }) => path)
+        );
+        expect(paths.length).toBeGreaterThan(30);
+        for (const path of paths.flatMap((path) => [path, `/ledger${path}`])) {
+          const response = yield* send(`${API}${path}`, search);
+          expect(response, path).toMatchObject({ status: 401 });
+          expect(
+            response !== "workspace" && JSON.parse(response.text)._tag
+          ).toBe("KeyRequired");
+        }
+        const legacyMcp = yield* send(`${API}/ledger/mcp`, toolsList);
+        expect(legacyMcp).toMatchObject({ status: 401 });
+        expect(
+          legacyMcp !== "workspace" && legacyMcp.headers.get("www-authenticate")
+        ).toBe(`Bearer resource_metadata="${RESOURCE_METADATA}"`);
+      })
+  );
+
+  it.effect(
+    "redirects old /ledger reads and takes API, MCP and webhook writes there",
     () =>
       Effect.gen(function* () {
         const send = yield* mounted;
@@ -168,13 +193,15 @@ it.live(Harness, 120_000)("ledger mount", (it) => {
           "/v1/openapi.json?x=1"
         );
         for (const path of [
-          "/ledger/v1/events.search",
-          "/ledger/mcp",
           "/ledger/healthz/deep",
+          "/ledger/workspace/v1/me.get",
+          "/ledger/mcp/",
         ]) {
           expect(yield* send(`${API}${path}`, search), path).toBe("workspace");
         }
         for (const path of [
+          "/ledger/v1/events.search",
+          "/ledger/mcp",
           "/ledger/github/events",
           "/ledger/linear/events",
           "/ledger/webhooks/slack/events",

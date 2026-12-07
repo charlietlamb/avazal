@@ -24,7 +24,7 @@ export function SuggestedLinks<Key extends readonly unknown[]>({
     <AsideSection count={suggestions.length} label="Suggested">
       <ul className="flex flex-col">
         {suggestions.map((suggestion) => (
-          <li key={suggestion.chainId}>
+          <li key={suggestion.id}>
             <SuggestionRow suggestion={suggestion} />
           </li>
         ))}

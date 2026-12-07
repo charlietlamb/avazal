@@ -26,9 +26,7 @@
   --icon: #85858d;
   --panel: #ffffff;
   --raised: #ffffff;
-  --border: rgb(0 0 0 / 8%);
-  --border-subtle: rgb(0 0 0 / 6%);
-  --hairline: rgb(0 0 0 / 10%);
+  --hairline: rgb(0 0 0 / 7%);
   --line-strong: rgb(0 0 0 / 14%);
   --tab-active: rgb(0 0 0 / 5.5%);
   --chip: rgb(0 0 0 / 4.5%);
@@ -63,11 +61,9 @@
   --ink-faint: #8a8a8f;
   --ink-subtle: #6a6a6c;
   --icon: #8a8a8f;
-  --panel: #141415;
-  --raised: #1c1c1e;
-  --border: rgb(255 255 255 / 8%);
-  --border-subtle: rgb(255 255 255 / 6%);
-  --hairline: rgb(255 255 255 / 9%);
+  --panel: #0e0e0f;
+  --raised: #141415;
+  --hairline: rgb(255 255 255 / 6%);
   --line-strong: rgb(255 255 255 / 14%);
   --tab-active: rgb(255 255 255 / 7%);
   --chip: rgb(255 255 255 / 6%);
@@ -93,18 +89,15 @@
   --mint-token-link: #67e8f9;
 }
 
-#footer a[href*="mintlify.com"] {
+#footer {
   display: none;
 }
 
-.almond-layout > div,
 #content-container {
-  border-radius: 12px;
-}
-
-#content-container {
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-width: thin;
   background-color: var(--panel);
-  border-color: var(--hairline);
+  border-color: transparent;
 }
 
 #navbar a:has(> .nav-logo) {
@@ -195,13 +188,51 @@ html:has(.tryit-button) #navbar a[href="https://www.avazal.com/"] * {
   color: var(--ink);
 }
 
+#page-context-menu {
+  min-width: 0;
+}
+
+#page-context-menu > button {
+  height: 32px;
+  background-color: transparent;
+  border-color: var(--line-strong);
+}
+
+#page-context-menu-button {
+  width: 34px;
+  padding-inline: 0;
+  border-radius: 8px 0 0 8px;
+}
+
+#page-context-menu-button > div {
+  justify-content: center;
+}
+
+#page-context-menu-button span.grid {
+  display: none;
+}
+
+#page-context-menu > button:last-child {
+  border-radius: 0 8px 8px 0;
+}
+
+@media (min-width: 1024px) {
+  #header > #page-context-menu {
+    display: none;
+  }
+
+  #page-title + #page-context-menu {
+    display: flex;
+  }
+}
+
 #pagination {
   display: flex;
   column-gap: 16px;
   align-items: center;
   justify-content: space-between;
   padding-top: 20px;
-  border-top: 1px solid var(--border);
+  border-top: 1px solid var(--hairline);
 }
 
 #pagination a {
@@ -336,7 +367,7 @@ html:has(.tryit-button) #navbar a[href="https://www.avazal.com/"] * {
 
 div:has(> div > .tryit-button) {
   background-color: var(--raised);
-  border-color: var(--border);
+  border-color: var(--hairline);
   border-radius: 10px;
 }
 
@@ -380,44 +411,6 @@ div:has(> div > .tryit-button) > div:first-child {
   color: var(--ink);
 }
 
-#page-context-menu {
-  min-width: 0;
-}
-
-#page-context-menu > button {
-  height: 32px;
-  background-color: transparent;
-  border-color: var(--line-strong);
-}
-
-#page-context-menu-button {
-  width: 34px;
-  padding-inline: 0;
-  border-radius: 8px 0 0 8px;
-}
-
-#page-context-menu-button > div {
-  justify-content: center;
-}
-
-#page-context-menu-button span.grid {
-  display: none;
-}
-
-#page-context-menu > button:last-child {
-  border-radius: 0 8px 8px 0;
-}
-
-@media (min-width: 1024px) {
-  #header > #page-context-menu {
-    display: none;
-  }
-
-  #page-title + #page-context-menu {
-    display: flex;
-  }
-}
-
 .mdx-content {
   font-size: 15px;
   line-height: 26px;
@@ -453,7 +446,7 @@ div:has(> div > .tryit-button) > div:first-child {
 .code-block {
   background-color: var(--raised);
   border-radius: 10px;
-  box-shadow: inset 0 0 0 1px var(--border);
+  box-shadow: inset 0 0 0 1px var(--hairline);
 }
 
 [data-component-part="code-block-root"] {
@@ -462,7 +455,7 @@ div:has(> div > .tryit-button) > div:first-child {
 
 .code-group {
   background-color: var(--raised);
-  border-color: var(--border);
+  border-color: var(--hairline);
   border-radius: 10px;
 }
 
@@ -484,7 +477,7 @@ div:has(> div > .tryit-button) > div:first-child {
 
 .card {
   background-color: var(--fill-card);
-  border-color: var(--border);
+  border-color: var(--hairline);
   border-radius: 10px;
 }
 
@@ -531,7 +524,7 @@ div:has(> div > .tryit-button) > div:first-child {
   overflow: clip;
   background-color: var(--raised);
   border-radius: 10px;
-  box-shadow: inset 0 0 0 1px var(--border);
+  box-shadow: inset 0 0 0 1px var(--hairline);
 }
 
 .columns[style*="--cols:1"] > .card {
@@ -542,7 +535,7 @@ div:has(> div > .tryit-button) > div:first-child {
 }
 
 .columns[style*="--cols:1"] > .card + .card {
-  border-top: 1px solid var(--border-subtle);
+  border-top: 1px solid var(--hairline);
 }
 
 .columns[style*="--cols:1"] > .card:hover {

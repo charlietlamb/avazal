@@ -1,5 +1,7 @@
 import { Effect, Layer, Option } from "effect";
+import { now } from "../../../db/lease-clock";
 import { LedgerDatabase } from "../../../db/ledger-database";
+import { IntakeLimits } from "../../../intake/intake-limits";
 import { storeCall } from "../../../store/store-call";
 import { readWatermark, seqWrite } from "../../../store/watermark";
 import { assertionOf } from "../../extract/assertion";
@@ -19,10 +21,11 @@ import { subjectPatterns } from "../../model/roles";
 import { appendLinksTx } from "../../store/link-repository";
 import type { LinkJob, Settled } from "../link-job";
 import { LinkJobHandler } from "../link-job-handler";
+import { settlementOf } from "../settlement";
 import { lockLeased, settleJob } from "./job-repository";
 import { makeLinkOpener } from "./link-opener";
 import {
-  judgedTargets,
+  judgedStanding,
   type Reading,
   scopeOf,
   settledLinks,
@@ -48,7 +51,13 @@ export const ExtractLinksLive = Layer.effect(
     const { open: openFor } = yield* makeLinkOpener("ExtractLinks");
     const { model } = yield* CurrentLinkModel;
     const judgeStep = yield* makeJudgeStep;
-    const window = Math.max(0, ...model.keys.map((key) => key.within ?? 0));
+    const { maxAttempts } = yield* IntakeLimits;
+    const withinOf = (name: string | undefined) =>
+      model.keys.find((key) => key.name === name)?.within ?? 0;
+    const window = Math.max(
+      0,
+      ...model.keys.map((key) => withinOf(key.name) + withinOf(key.after))
+    );
     const joinable = subjectPatterns(
       model,
       model.keys
@@ -127,31 +136,46 @@ export const ExtractLinksLive = Layer.effect(
         const extracted = yield* Effect.forEach(found.links, (link) =>
           assertionOf(link, job.linkerVersion).pipe(Effect.option)
         ).pipe(Effect.map((decoded) => decoded.flatMap(Option.toArray)));
-        const judged: Judged & { readonly skipped: "safeguard" | null } =
-          yield* judgeStep(job, events, {
+        const judged: Judged & { readonly skipped: boolean } = yield* judgeStep(
+          job,
+          events,
+          {
             cited: found.cited,
-            standing: judgedTargets(db, job.orgId, reading),
+            standing: judgedStanding(db, job.orgId, reading),
             open: openFor(job.orgId),
-          }).pipe(
-            Effect.map((result) => ({ ...result, skipped: null })),
-            Effect.catchTag("SafeguardReached", () =>
-              Effect.succeed({ links: [], skipped: "safeguard" as const })
-            )
-          );
-        const assertions = [...extracted, ...judged.links];
-        const scope = scopeOf(job, reading, judged.asked);
+          }
+        ).pipe(
+          Effect.map((result) => ({ ...result, skipped: false })),
+          Effect.catchTag("SafeguardReached", () =>
+            Effect.succeed({ links: [], skipped: true })
+          )
+        );
+        const at = yield* now;
         const doneSeq = yield* storeCall(() =>
           seqWrite(db, job.orgId, async (tx, floor) => {
-            if (!(await lockLeased(tx, job, token))) {
+            const attempts = await lockLeased(tx, job, token);
+            if (attempts === undefined) {
               return { seq: 0, result: floor };
             }
             const { seq } = await appendLinksTx(
               tx,
               job.orgId,
-              await settledLinks(tx, job, scope, assertions)
+              await settledLinks(
+                tx,
+                job,
+                scopeOf(job, reading),
+                [...extracted, ...judged.links],
+                judged.asked
+              )
             );
             const done = Math.max(seq, floor);
-            await settleJob(tx, job, token, done, judged.skipped);
+            await settleJob(
+              tx,
+              job,
+              token,
+              done,
+              settlementOf(judged, { attempts, maxAttempts, now: at })
+            );
             return { seq, result: done };
           })
         );

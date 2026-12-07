@@ -1,5 +1,5 @@
 {
-  "id": "153c24f4-9a2a-4f63-b7c2-4383599a1e7c",
+  "id": "09269b25-0e8d-47c5-9e94-eea4d5aa92d0",
   "prevId": "84146fea-d53c-40ef-8f7f-571dbd9a694d",
   "version": "7",
   "dialect": "postgresql",
@@ -2863,6 +2863,24 @@
           "primaryKey": false,
           "notNull": false
         },
+        "started_at": {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finished_at": {
+          "name": "finished_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "error": {
+          "name": "error",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "state": {
           "name": "state",
           "type": "text",
@@ -4026,46 +4044,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "ledger.restricted_scopes": {
-      "name": "restricted_scopes",
-      "schema": "ledger",
-      "columns": {
-        "org_id": {
-          "name": "org_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "key_scope": {
-          "name": "key_scope",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "viewers": {
-          "name": "viewers",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{}'::text[]"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "restricted_scopes_org_id_key_scope_pk": {
-          "name": "restricted_scopes_org_id_key_scope_pk",
-          "columns": [
-            "org_id",
-            "key_scope"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "ledger.slack_backfills": {
       "name": "slack_backfills",
       "schema": "ledger",
@@ -4243,16 +4221,15 @@
           "notNull": true,
           "default": "''"
         },
-        "restricted": {
-          "name": "restricted",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
         "pause_reason": {
           "name": "pause_reason",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "checked_at": {
+          "name": "checked_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         }
@@ -4283,142 +4260,6 @@
             "org_id",
             "source_id",
             "channel_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "ledger.slack_connections": {
-      "name": "slack_connections",
-      "schema": "ledger",
-      "columns": {
-        "org_id": {
-          "name": "org_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source_id": {
-          "name": "source_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "slack_user_id": {
-          "name": "slack_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "person_id": {
-          "name": "person_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "token": {
-          "name": "token",
-          "type": "bytea",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "scopes": {
-          "name": "scopes",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "connected_at": {
-          "name": "connected_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "synced_at": {
-          "name": "synced_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        }
-      },
-      "indexes": {
-        "slack_connections_user_idx": {
-          "name": "slack_connections_user_idx",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "source_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "user_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "slack_connections_synced_idx": {
-          "name": "slack_connections_synced_idx",
-          "columns": [
-            {
-              "expression": "synced_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "slack_connections_source_fk": {
-          "name": "slack_connections_source_fk",
-          "tableFrom": "slack_connections",
-          "tableTo": "sources",
-          "schemaTo": "ledger",
-          "columnsFrom": [
-            "org_id",
-            "source_id"
-          ],
-          "columnsTo": [
-            "org_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "slack_connections_org_id_source_id_slack_user_id_pk": {
-          "name": "slack_connections_org_id_source_id_slack_user_id_pk",
-          "columns": [
-            "org_id",
-            "source_id",
-            "slack_user_id"
           ]
         }
       },
@@ -4473,6 +4314,24 @@
           "primaryKey": false,
           "notNull": true
         },
+        "bot_user_id": {
+          "name": "bot_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "scopes": {
+          "name": "scopes",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bot_token": {
+          "name": "bot_token",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": false
+        },
         "installed_by": {
           "name": "installed_by",
           "type": "text",
@@ -4490,6 +4349,13 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "members_may_choose": {
+          "name": "members_may_choose",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         }
       },
       "indexes": {},
@@ -4529,70 +4395,6 @@
           ]
         }
       },
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "ledger.slack_memberships": {
-      "name": "slack_memberships",
-      "schema": "ledger",
-      "columns": {
-        "org_id": {
-          "name": "org_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source_id": {
-          "name": "source_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "channel_id": {
-          "name": "channel_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "slack_user_id": {
-          "name": "slack_user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "slack_memberships_source_fk": {
-          "name": "slack_memberships_source_fk",
-          "tableFrom": "slack_memberships",
-          "tableTo": "sources",
-          "schemaTo": "ledger",
-          "columnsFrom": [
-            "org_id",
-            "source_id"
-          ],
-          "columnsTo": [
-            "org_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "slack_memberships_org_id_source_id_channel_id_slack_user_id_pk": {
-          "name": "slack_memberships_org_id_source_id_channel_id_slack_user_id_pk",
-          "columns": [
-            "org_id",
-            "source_id",
-            "channel_id",
-            "slack_user_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false

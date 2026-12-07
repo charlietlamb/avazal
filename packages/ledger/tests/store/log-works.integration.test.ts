@@ -2,10 +2,11 @@ import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
 import { MAX_PAGE } from "../../src/schema/page";
-import { search, tailAfter } from "../support/test-store";
+import { search, tailAfter, timeline } from "../support/test-store";
 import {
   derive,
   idOf,
+  link,
   message,
   pr,
   stamp,
@@ -59,6 +60,40 @@ it.live(workLayer)("log chains", (test) => {
         [pr(1), "app#1"],
       ]);
     })
+  );
+
+  test.effect(
+    "a reply to a chain's root message takes the root's chain in search, tail and timeline",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_reply_works";
+        const actor = "slack:user:U1";
+        yield* stamp(org, pr(1), { state: "open" });
+        yield* write(org, message(1), "slack.message.posted", {}, undefined, {
+          actor,
+        });
+        yield* link(org, message(1), pr(1), "implements", "extracted");
+        yield* write(org, message(2), "slack.message.posted", {}, undefined, {
+          actor,
+          refs: [{ to: message(1), rel: "replies_to" }],
+        });
+        yield* derive(org, 0);
+        const chained = (works: readonly { subject: string; id: string }[]) =>
+          works
+            .filter((work) => work.subject.startsWith("slack:"))
+            .map((work) => [work.subject, work.id])
+            .toSorted();
+        const expected = [
+          [message(1), idOf(org, pr(1))],
+          [message(2), idOf(org, pr(1))],
+        ];
+        expect(chained((yield* search(org, {})).works ?? [])).toEqual(expected);
+        expect(
+          chained((yield* tailAfter(org, { afterSeq: 0 })).works ?? [])
+        ).toEqual(expected);
+        const groups = (yield* timeline(org, { actor, limit: 10 })).items;
+        expect(groups.map((group) => group._tag)).toEqual(["work"]);
+      })
   );
 
   test.effect(

@@ -10,6 +10,7 @@ import { append, rows, seedSource, withStore } from "../support/test-store";
 const SOURCE = "src_addressed";
 const ASKER = "U0ASKER";
 const ADDRESSEE = "U0ADDRESSEE";
+const OTHER = "U0OTHER";
 const AT = Date.parse("2026-12-01T12:31:00Z");
 
 const linkerLayer = withStore(Layer.merge(EventStoreLive, linkerServices));
@@ -38,6 +39,9 @@ const post = (
     ])
   ).pipe(Effect.as(subject));
 };
+
+const bySubject = <T extends { from_subject: string }>(edges: T[]) =>
+  edges.toSorted((a, b) => (a.from_subject < b.from_subject ? -1 : 1));
 
 const repliesOf = (org: string) =>
   rows<{ from_subject: string; to_ref: string }>(sql`
@@ -77,6 +81,57 @@ it.live(linkerLayer)("addressed replies", (test) => {
         yield* post(org, "C1", 900, ADDRESSEE);
         yield* linkUp(org);
         expect(yield* repliesOf(org)).toEqual([]);
+      })
+  );
+
+  test.effect(
+    "the asker's next message after the addressed reply joins the request's conversation",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_addressed_resumed";
+        yield* seedSource(org, SOURCE);
+        const request = yield* post(org, "C1", 0, ASKER, [ADDRESSEE]);
+        yield* linkUp(org);
+        const reply = yield* post(org, "C1", 34, ADDRESSEE);
+        yield* linkUp(org);
+        const resumed = yield* post(org, "C1", 66, ASKER);
+        yield* linkUp(org);
+        expect(yield* repliesOf(org)).toEqual(
+          bySubject([
+            { from_subject: reply, to_ref: request },
+            { from_subject: resumed, to_ref: request },
+          ])
+        );
+      })
+  );
+
+  test.effect(
+    "the asker's message stays apart after a third person, past the window, elsewhere or without an addressed reply",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_addressed_resumed_apart";
+        yield* seedSource(org, SOURCE);
+        const replied = (channel: string) =>
+          Effect.gen(function* () {
+            const request = yield* post(org, channel, 0, ASKER, [ADDRESSEE]);
+            const reply = yield* post(org, channel, 30, ADDRESSEE);
+            return { from_subject: reply, to_ref: request };
+          });
+        const interrupted = yield* replied("C1");
+        yield* post(org, "C1", 40, OTHER);
+        yield* post(org, "C1", 60, ASKER);
+        const late = yield* replied("C2");
+        yield* post(org, "C2", 331, ASKER);
+        const elsewhere = yield* replied("C3");
+        yield* post(org, "C4", 60, ASKER);
+        const someoneElse = yield* replied("C5");
+        yield* post(org, "C5", 60, OTHER);
+        yield* post(org, "C6", 0, ASKER, [ADDRESSEE]);
+        yield* post(org, "C6", 60, ASKER);
+        yield* linkUp(org);
+        expect(yield* repliesOf(org)).toEqual(
+          bySubject([interrupted, late, elsewhere, someoneElse])
+        );
       })
   );
 });

@@ -1,21 +1,23 @@
-import { queryOptions } from "@tanstack/react-query";
+import { type QueryClient, queryOptions } from "@tanstack/react-query";
 import type { SuggestedRef } from "@/ledger/api/contract/event";
 import type { ServerInput } from "@/ledger/api/contract/server-operations";
 import { SOURCE_KINDS, type SourceKind } from "@/ledger/api/contract/source";
 import { ledger } from "@/ledger/api/ledger";
+import { eventLine } from "@/ledger/features/event/event-line";
+import { channelOf } from "@/ledger/features/log/event-channel";
+import { eventSource } from "@/ledger/features/timeline/timeline-event-actor";
+import { eventOptions } from "@/ledger/queries/log-queries";
+import {
+  type LinkPair,
+  resolveSuggestions,
+  type SuggestionPlace,
+} from "@/ledger/queries/resolve-suggestions";
 
-type Decide = ServerInput<"links.decide">;
-export type LinkPair = Omit<Decide, "decision">;
-export type LinkDecision = Decide["decision"];
-
-export interface Suggestion {
-  readonly chainId: string;
-  readonly confidence: number | undefined;
-  readonly decide: LinkPair;
-  readonly key: string;
-  readonly kind: SourceKind | undefined;
-  readonly title: string;
-}
+export type {
+  LinkPair,
+  Suggestion,
+} from "@/ledger/queries/resolve-suggestions";
+export type LinkDecision = ServerInput<"links.decide">["decision"];
 
 export const suggestionKeys = ["ledger", "suggestions"] as const;
 
@@ -29,43 +31,59 @@ const kindOf = (subject: string) => {
 const workOf = (ref: string) =>
   ledger("work.get", { ref, format: "concise" }).catch(() => undefined);
 
-const resolved = async (
-  links: readonly SuggestedRef[],
-  mine: ReadonlySet<string>
-): Promise<readonly Suggestion[]> => {
-  const others = new Map(
-    links.map((link) => [mine.has(link.from) ? link.to : link.from, link])
+const chainPlace = async (
+  ref: string
+): Promise<SuggestionPlace | undefined> => {
+  const work = await workOf(ref);
+  return (
+    work && {
+      id: work.item.id,
+      key: work.key,
+      kind: kindOf(ref),
+      link: { to: "/chains/$chainId", params: { chainId: work.item.id } },
+      title: work.title,
+    }
   );
-  const found = await Promise.all(
-    [...others].map(async ([other, link]) => {
-      const target = await workOf(other);
-      return target === undefined
-        ? []
-        : [
-            {
-              chainId: target.item.id,
-              confidence: link.confidence,
-              decide: { from: link.from, to: link.to, rel: link.rel },
-              key: target.key,
-              kind: kindOf(other),
-              title: target.title,
-            },
-          ];
-    })
-  );
-  return found.flat();
 };
+
+const eventPlace = async (
+  client: QueryClient,
+  ref: string
+): Promise<SuggestionPlace | undefined> => {
+  const event = await client
+    .fetchQuery(eventOptions(ref))
+    .catch(() => undefined);
+  if (event === undefined) {
+    return;
+  }
+  const channel = channelOf(event);
+  return {
+    id: event.id,
+    key: channel === undefined ? event.subject : `#${channel}`,
+    kind: eventSource(event),
+    link: { to: "/events/$eventId", params: { eventId: event.id } },
+    title: eventLine(event),
+  };
+};
+
+const placeOf = (client: QueryClient) => async (ref: string) =>
+  (await chainPlace(ref)) ??
+  (ref.startsWith("evt_") ? eventPlace(client, ref) : undefined);
 
 export const chainSuggestionsOptions = (chainId: string) =>
   queryOptions({
     queryKey: [...suggestionKeys, "chain", chainId],
-    queryFn: async (): Promise<readonly Suggestion[]> => {
+    queryFn: async ({ client }) => {
       const work = await workOf(chainId);
       return work === undefined
         ? []
-        : resolved(
+        : resolveSuggestions(
             work.suggestions,
-            new Set(work.members.map((member) => member.subject))
+            new Set([
+              ...work.members.map((member) => member.subject),
+              ...work.events.map((event) => event.id),
+            ]),
+            placeOf(client)
           );
     },
     staleTime: 30_000,
@@ -81,10 +99,11 @@ export const eventSuggestionsOptions = (
 ) =>
   queryOptions({
     queryKey: [...suggestionKeys, "event", event.id, event.suggestions],
-    queryFn: () =>
-      resolved(
+    queryFn: ({ client }) =>
+      resolveSuggestions(
         event.suggestions ?? [],
-        new Set([event.id, event.subject, thread])
+        new Set([event.id, event.subject, thread]),
+        placeOf(client)
       ),
     staleTime: 30_000,
   });

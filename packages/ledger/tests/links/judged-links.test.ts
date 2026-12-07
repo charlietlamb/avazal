@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { packed } from "../../src/links/judge/judge-prompt";
-import { judgedLinks } from "../../src/links/judge/judged-links";
+import { judgeable, judgedLinks } from "../../src/links/judge/judged-links";
 import type { DocKind, WorkDoc } from "../../src/links/judge/work-doc";
 
 const doc = (subject: string, kind: DocKind): WorkDoc => ({
@@ -84,6 +84,33 @@ describe("judged links", () => {
 
   test("answers below one half are not suggested", () => {
     expect(judgedLinks(thread, new Map([[pullA, 0.4]]))).toEqual([]);
+  });
+});
+
+describe("targets that did not exist yet", () => {
+  const HOUR = 3_600_000;
+  const at = (item: WorkDoc, first: number) => ({
+    ...item,
+    first,
+    last: first,
+  });
+
+  test("a message is not linked to a pull request opened days later", () => {
+    const later = at(pullA, 4 * 24 * HOUR);
+    expect(judgeable(thread, later)).toBe(false);
+    expect(judgedLinks(thread, new Map([[later, 0.9]]))).toEqual([]);
+  });
+
+  test("a pull request does not link back to a thread from before it existed", () => {
+    expect(judgeable(at(pullA, 2 * HOUR), thread)).toBe(false);
+  });
+
+  test("a ticket opened just after the message still counts", () => {
+    expect(judgeable(thread, at(ticket, HOUR / 2))).toBe(true);
+  });
+
+  test("a ticket opened before the pull request can be implemented by it", () => {
+    expect(judgeable(at(pullA, 3 * HOUR), ticket)).toBe(true);
   });
 });
 

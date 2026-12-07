@@ -1,11 +1,12 @@
 import { sql } from "drizzle-orm";
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
 import { LinkAssertion } from "../../../schema/link";
+import { Nullable } from "../../../store/event-columns";
 import type { LedgerReader, LedgerTx } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
 import { rowsOf, select } from "../../../store/store-call";
 import { deletedSubjects, type LinkEvent } from "../../extract/link-event";
-import { strongestJudged } from "../../judge/judged-pairs";
+import { type Asked, pairKey, settledJudged } from "../../judge/judged-pairs";
 import { LogRow } from "../../log-row";
 import { LOG_COLUMNS } from "../../store/edge-projection";
 import type { LinkJob } from "../link-job";
@@ -24,14 +25,12 @@ interface Scope {
   readonly erased: ReadonlySet<string>;
   readonly eventIds: readonly string[];
   readonly job: LinkJob;
-  readonly rejudged: (to: string) => boolean;
   readonly snapshot: number;
 }
 
 export const scopeOf = (
   job: LinkJob,
-  { complete, events, snapshot }: Reading,
-  asked: ReadonlySet<string> | undefined
+  { complete, events, snapshot }: Reading
 ): Scope | undefined => {
   if (!complete) {
     return;
@@ -44,7 +43,6 @@ export const scopeOf = (
       events.filter(({ subject }) => deleted.has(subject)).map(({ id }) => id)
     ),
     eventIds: events.map(({ id }) => id),
-    rejudged: (to) => asked?.has(to) === true,
   };
 };
 
@@ -54,35 +52,44 @@ const latestStanding = (
   snapshot: number
 ) => sql`
     select * from (
-      select distinct on (l.key) ${LOG_COLUMNS} from ledger.link_log l
+      select distinct on (l.key) ${LOG_COLUMNS}, l.evidence->0->>'eventId' as decider
+      from ledger.link_log l
       where l.org_id = ${orgId} and l.from_ref = any(${textArray(eventIds)})
         and l.decided_by is null and l.tier in ('extracted', 'inferred', 'auto')
       order by l.key, l.seq desc
     ) latest where latest.op = 'assert' and latest.seq <= ${snapshot}`;
 
-const standingLinks = async (tx: LedgerTx, scope: Scope) => {
-  const { rows } = await tx.execute(
-    latestStanding(scope.job.orgId, scope.eventIds, scope.snapshot)
-  );
-  return rowsOf(LogRow)(rows);
+const StandingRow = Schema.Struct({
+  ...LogRow.fields,
+  decider: Nullable(Schema.String),
+});
+
+const standingRows = async (
+  tx: LedgerTx,
+  orgId: string,
+  eventIds: readonly string[],
+  snapshot: number
+) => {
+  const { rows } = await tx.execute(latestStanding(orgId, eventIds, snapshot));
+  return rowsOf(StandingRow)(rows);
 };
 
-const Target = Schema.Struct({ to: Schema.String });
+const Pair = Schema.Struct({ from: Schema.String, to: Schema.String });
 
-export const judgedTargets = (
+export const judgedStanding = (
   db: LedgerReader,
   orgId: string,
   { events, snapshot }: Reading
 ) =>
   select(
     db,
-    Target,
-    sql`select distinct s."to" from (${latestStanding(
+    Pair,
+    sql`select distinct s."from", s."to" from (${latestStanding(
       orgId,
       events.map(({ id }) => id),
       snapshot
     )}) s where s.method like ${`${JUDGED}%`}`
-  ).pipe(Effect.map((rows) => new Set(rows.map(({ to }) => to))));
+  );
 
 const keyOf = ({
   from,
@@ -119,59 +126,63 @@ const vanishedRows = async (
     return [];
   }
   const kept = new Set(found.map(keyOf));
-  const standing = await standingLinks(tx, scope);
+  const standing = await standingRows(
+    tx,
+    scope.job.orgId,
+    scope.eventIds,
+    scope.snapshot
+  );
   return standing.filter(
     (row) =>
-      scope.erased.has(row.from) ||
-      !(kept.has(keyOf(row)) || (isJudged(row) && !scope.rejudged(row.to)))
+      scope.erased.has(row.from) || !(kept.has(keyOf(row)) || isJudged(row))
   );
 };
 
-const standingJudged = async (
+const judgedRows = async (
   tx: LedgerTx,
   orgId: string,
-  judged: readonly LinkAssertion[]
+  pairs: ReadonlySet<string>
 ) => {
-  if (judged.length === 0) {
+  if (pairs.size === 0) {
     return [];
   }
-  const { rows } = await tx.execute(
-    latestStanding(
-      orgId,
-      [...new Set(judged.map(({ from }) => from))],
-      Number.MAX_SAFE_INTEGER
-    )
+  const froms = [...pairs].map((pair) => pair.slice(0, pair.indexOf("|")));
+  const rows = await standingRows(
+    tx,
+    orgId,
+    [...new Set(froms)],
+    Number.MAX_SAFE_INTEGER
   );
-  return rowsOf(LogRow)(rows).filter(isJudged);
+  return rows.filter((row) => isJudged(row) && pairs.has(pairKey(row)));
 };
+
+const NOT_ASKED: Asked = { asked: new Set(), gone: new Set(), decider: "" };
 
 export const settledLinks = async (
   tx: LedgerTx,
   job: LinkJob,
   scope: Scope | undefined,
-  found: readonly LinkAssertion[]
+  found: readonly LinkAssertion[],
+  asked: Asked = NOT_ASKED
 ): Promise<LinkAssertion[]> => {
+  const judged = found.filter(isJudged);
+  const pairs = new Set([
+    ...judged.map(pairKey),
+    ...asked.asked,
+    ...asked.gone,
+  ]);
+  const { kept, retracted } = settledJudged(
+    judged,
+    await judgedRows(tx, job.orgId, pairs),
+    asked
+  );
   const vanished = await vanishedRows(tx, scope, found);
   const gone = new Set(vanished.map(keyOf));
-  const judged = found.filter(isJudged);
-  const standing = (await standingJudged(tx, job.orgId, judged)).filter(
-    (row) => !gone.has(keyOf(row))
-  );
-  const fresh = new Set(judged.map(keyOf));
-  const { kept, retracted } = strongestJudged(
-    judged,
-    standing.filter((row) => !fresh.has(keyOf(row)))
-  );
-  const dropped = new Set(
-    judged.filter((link) => !kept.includes(link)).map(keyOf)
-  );
   return [
     ...found.filter((link) => !isJudged(link)),
     ...kept,
-    ...[
-      ...vanished,
-      ...retracted,
-      ...standing.filter((row) => dropped.has(keyOf(row))),
-    ].map(retractionOf(job.linkerVersion)),
+    ...[...vanished, ...retracted.filter((row) => !gone.has(keyOf(row)))].map(
+      retractionOf(job.linkerVersion)
+    ),
   ];
 };
