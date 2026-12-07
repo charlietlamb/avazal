@@ -58,6 +58,7 @@ jobs:
     if: needs.version.outputs.deploy == 'true' && (github.event_name != 'workflow_dispatch' || inputs.api)
     permissions:
       contents: read
+      id-token: write
     uses: ./.github/workflows/deploy-server.yml
     with:
       release: true
