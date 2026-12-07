@@ -1,13 +1,14 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
-import { work } from "../support/test-store";
-import { derive, link, message, pr, stamp } from "../work/work-support";
+import { createdIds, seedSource, work } from "../support/test-store";
+import { derive, link, message, pr, stamp, write } from "../work/work-support";
 import {
   ask,
   askId,
   CHARLIE,
   DAN,
+  group,
   inbox,
   inboxLayer,
   join,
@@ -119,6 +120,36 @@ it.live(inboxLayer)("chain waiting rows", (test) => {
       expect(
         view.waiting.map(({ addressee }) => [addressee.actor, addressee.name])
       ).toEqual([[MAYA, "Maya Patel"]]);
+    })
+  );
+
+  test.effect("a review ask from the GitHub App reads as GitHub", () =>
+    Effect.gen(function* () {
+      const org = "org_waiting_github_app";
+      const source = "src_github_app";
+      yield* join(org, DAN);
+      yield* stamp(org, pr(1), { state: "open" });
+      yield* derive(org, 0);
+      yield* seedSource(org, source, "github_app");
+      const requested = yield* write(
+        org,
+        pr(1),
+        "github.pull_request.review_requested",
+        {},
+        source,
+        { actor: "github:user:maya" }
+      );
+      yield* ask(org, {
+        id: askId(1),
+        root: pr(1),
+        event: createdIds(requested)[0] ?? "",
+        addressee: DAN,
+        kind: "decide",
+        reason: "review",
+      });
+      expect(yield* waiting(org, pr(1))).toEqual([[askId(1), "needsYou", DAN]]);
+      const [item] = yield* group(org, DAN, "needsYou");
+      expect(item?.place).toEqual({ source: "github", name: "acme/app" });
     })
   );
 

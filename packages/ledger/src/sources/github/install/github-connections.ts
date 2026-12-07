@@ -5,14 +5,13 @@ import { hashedId } from "../../../store/event-version";
 import type { LedgerDb, LedgerTx } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
 import { select, selectOne, storeCall } from "../../../store/store-call";
+import { GITHUB_APP_KIND } from "../../source-kind";
 import type { GithubInstallActor } from "./github-flow";
 import {
   githubRevision,
   lockGithubInstallation,
   stopGithubTargets,
 } from "./github-ingress-store";
-
-export const GITHUB_APP_KIND = "github_app";
 
 const CONNECTED: ReadonlySet<string> = new Set(["active", "paused"]);
 
