@@ -110,25 +110,37 @@ for (const kinds of [
   });
 }
 
-test("cancelled and owner-only returns mark the step and the relay keeps going", async ({
+const halted = async (page: Page, name: string, reason: string) => {
+  await expect(
+    dialog(page).getByRole("heading", { name: `Connect ${name}` })
+  ).toBeVisible({ timeout: LOADED });
+  await expect(dialog(page).getByText(reason)).toBeVisible();
+  const url = page.url();
+  await page.waitForTimeout(4500);
+  expect(page.url()).toBe(url);
+  await expect(
+    dialog(page).getByRole("heading", { name: `Connect ${name}` })
+  ).toBeVisible();
+  await expect(
+    dialog(page).getByRole("button", { name: "Try again" })
+  ).toBeEnabled();
+};
+
+test("cancelled and owner-only returns stop the relay until you skip", async ({
   page,
 }) => {
   await fixture(page, { outcomes: { slack: "cancelled", github: "owner" } });
   await page.goto("/");
   await pickOnly(page, ["slack", "github", "linear"]);
-  await opening(page, "GitHub");
-  await expect(
-    dialog(page).getByText("Slack setup was cancelled")
-  ).toBeVisible();
-  await page.keyboard.press("Enter");
-  await opening(page, "Linear");
-  await expect(
-    dialog(page).getByText(
-      "Only the GitHub account or organization owner can connect it"
-    )
-  ).toBeVisible();
+  await halted(page, "Slack", "Slack setup was cancelled");
+  await dialog(page).getByRole("button", { name: "Skip Slack" }).click();
+  await halted(
+    page,
+    "GitHub",
+    "Only the GitHub account or organization owner can connect it"
+  );
   await shot(page, "edge-relay-owner");
-  await page.keyboard.press("Enter");
+  await dialog(page).getByRole("button", { name: "Skip GitHub" }).click();
   const record = await recordStep(page);
   await expect(record.getByRole("region")).toHaveCount(1);
   await expect(
@@ -136,30 +148,53 @@ test("cancelled and owner-only returns mark the step and the relay keeps going",
   ).toBeVisible();
 });
 
-test("a relay where nothing connects closes with the provider's error", async ({
+test("a failed return holds the relay on that provider with a retry", async ({
+  page,
+}) => {
+  const state = await fixture(page, {
+    outcomes: { slack: "failed", github: "connected" },
+  });
+  await page.goto("/");
+  await pickOnly(page, ["slack", "github"]);
+  await halted(page, "Slack", "Couldn’t finish Slack setup");
+  await shot(page, "edge-relay-failed");
+  expect(JSON.parse((await relayState(page)) ?? "{}").steps).toEqual([
+    { kind: "slack", error: "failed" },
+    { kind: "github" },
+  ]);
+  await page.keyboard.press("Enter");
+  await halted(page, "Slack", "Couldn’t finish Slack setup");
+  await dialog(page).getByRole("button", { name: "Skip Slack" }).click();
+  const record = await recordStep(page);
+  await expect(record.getByRole("region")).toHaveCount(1);
+  await expect(
+    record.getByRole("region", { name: REGION.github })
+  ).toBeVisible();
+  expect(state.saved).toEqual([]);
+});
+
+test("a relay where nothing connects closes once the failure is skipped", async ({
   page,
 }) => {
   await fixture(page, { outcomes: { slack: "failed" } });
   await page.goto("/");
   await pickOnly(page, ["slack"]);
-  await expect(page.getByText("Couldn’t finish Slack setup")).toBeVisible({
-    timeout: LOADED,
-  });
+  await halted(page, "Slack", "Couldn’t finish Slack setup");
+  await dialog(page).getByRole("button", { name: "Skip Slack" }).click();
   await expect(dialog(page)).toHaveCount(0);
   expect(await relayState(page)).toBeNull();
 });
 
-test("a failed provider start marks the step failed and moves on", async ({
+test("a failed provider start stops the relay instead of opening the next one", async ({
   page,
 }) => {
   allowed = API_FAILED;
   await fixture(page, { slackStartStatus: 500 });
   await page.goto("/");
   await pickOnly(page, ["slack", "github"]);
+  await halted(page, "Slack", "Couldn’t finish Slack setup");
+  await dialog(page).getByRole("button", { name: "Skip Slack" }).click();
   await opening(page, "GitHub");
-  await expect(
-    dialog(page).getByText("Couldn’t finish Slack setup")
-  ).toBeVisible();
 });
 
 test("a replayed or stale return neither double-counts nor reopens the dialog", async ({
@@ -174,7 +209,7 @@ test("a replayed or stale return neither double-counts nor reopens the dialog", 
   await expect(page).toHaveURL(SOURCES);
   const relay = JSON.parse((await relayState(page)) ?? "{}");
   expect(relay.steps).toEqual([
-    { kind: "slack", outcome: "connected", id: "src_slack", opened: true },
+    { kind: "slack", outcome: "connected", id: "src_slack" },
     { kind: "github" },
   ]);
   await page.goto("/sources?linear=connected&organization=lin_other");
