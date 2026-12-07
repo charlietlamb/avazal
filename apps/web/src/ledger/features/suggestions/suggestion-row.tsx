@@ -38,8 +38,7 @@ export function SuggestionRow({
       )}
       <Link
         className="flex min-w-0 grow basis-0 cursor-default items-center gap-2 outline-none"
-        params={{ chainId: suggestion.chainId }}
-        to="/chains/$chainId"
+        {...suggestion.link}
       >
         <TruncatedText className="max-w-28 shrink-0 font-medium text-ink-body">
           {suggestion.key}

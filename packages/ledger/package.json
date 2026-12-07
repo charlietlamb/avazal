@@ -110,6 +110,7 @@
     "./sources/slack/purge/shredder": "./src/sources/slack/purge/shredder.ts",
     "./sources/slack/slack-app": "./src/sources/slack/slack-app.ts",
     "./sources/slack/slack-live": "./src/sources/slack/slack-live.ts",
+    "./sources/slack/store/slack-connections": "./src/sources/slack/store/slack-connections.ts",
     "./sources/slack/store/slack-installs": "./src/sources/slack/store/slack-installs.ts",
     "./sources/slack/store/slack-teams": "./src/sources/slack/store/slack-teams.ts",
     "./sources/slack/targets/choice": "./src/sources/slack/targets/choice.ts",

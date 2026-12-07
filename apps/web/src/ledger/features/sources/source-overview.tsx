@@ -2,6 +2,7 @@ import { isConnection, type Source } from "@/ledger/api/contract/source";
 import { Panel } from "@/ledger/components/panel/panel";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { ConnectionScopeDialog } from "@/ledger/features/sources/connection-scope-dialog";
+import { ownsConnection } from "@/ledger/features/sources/connection-state";
 import { EditScopeButton } from "@/ledger/features/sources/edit-scope-button";
 import { SOURCE_KIND_LABEL } from "@/ledger/features/sources/source-kind-label";
 import { TARGET_COPY } from "@/ledger/features/sources/target-item";
@@ -23,7 +24,8 @@ export function SourceOverview({ source }: { readonly source: Source }) {
         {source.name}
       </h2>
       {isConnection(source) ? (
-        (manager || isPersonal(source.kind)) && (
+        (manager || isPersonal(source.kind)) &&
+        ownsConnection(source) && (
           <EditScopeButton
             dialog={(open, onOpenChange) => (
               <ConnectionScopeDialog

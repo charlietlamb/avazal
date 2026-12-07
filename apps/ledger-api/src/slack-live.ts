@@ -7,7 +7,6 @@ import {
 import { Shredder } from "@avazal/ledger/sources/slack/purge/shredder";
 import { SlackApp } from "@avazal/ledger/sources/slack/slack-app";
 import { SlackRuntimeLive } from "@avazal/ledger/sources/slack/slack-live";
-import { SlackInstallsLive } from "@avazal/ledger/sources/slack/store/slack-installs";
 import { FetchHttpClient } from "@effect/platform";
 import { Config, Effect, Layer, Option } from "effect";
 import { SlackActorsLive } from "./auth/slack-actors";
@@ -48,7 +47,7 @@ const SlackApiHttpLive = SlackBudgetLive.pipe(
 
 const slackRuntime = (app: typeof SlackApp.Service) =>
   SlackRuntimeLive.pipe(
-    Layer.provideMerge(SlackActorsLive.pipe(Layer.provide(SlackInstallsLive))),
+    Layer.provideMerge(SlackActorsLive),
     Layer.provideMerge(Layer.succeed(SlackApp, app)),
     Layer.provide(SlackApiHttpLive),
     Layer.provide(ShredderLive)

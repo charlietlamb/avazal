@@ -51,13 +51,41 @@ test("a shared message shows who wrote it and what it said", () => {
   expect(html).toContain('href="https://acme.slack.com/archives/C1/p1"');
 });
 
-test("a thread root counts its replies", () => {
+test("a Slack message renders links, code, styles, quotes and lists like Slack", () => {
   const html = renderToStaticMarkup(
     <EventMessage
-      event={posted({ text: "ship it?", data: { replyCount: 3 } })}
+      event={posted({
+        text: "*fix* in <https://github.com/acme/app/pull/1190|#1190>, checks `plan_changed_at` in <#C07TEAM|team> <!here>\n```const reset = once(job);```\n&gt; quoted\n• first\n• second",
+      })}
     />
   );
-  expect(html).toContain("3 replies");
+  expect(html).toContain('class="font-bold text-ink">fix</span>');
+  expect(html).toContain('href="https://github.com/acme/app/pull/1190"');
+  expect(html).toContain(">#1190</a>");
+  expect(html).toContain('class="code-inline">plan_changed_at</span>');
+  expect(html).toContain(">#team</span>");
+  expect(html).toContain(">@here</span>");
+  expect(html).toContain("data-code-block");
+  expect(html).toContain("const reset = once(job);");
+  expect(html).toContain("<span>quoted</span></blockquote>");
+  expect(html).toContain("<span>• first\n• second</span>");
+  expect(html).not.toContain("```");
+  expect(html).not.toContain("C07TEAM");
+});
+
+test("the message sits alone in its card, without reply counts", () => {
+  const html = renderToStaticMarkup(
+    <EventMessage
+      event={posted({
+        text: "ship it?",
+        data: { replyCount: 3, parent: "slack:C1:0.9" },
+      })}
+    />
+  );
+  expect(html).toContain('aria-label="Message"');
+  expect(html).toContain("bg-fill-card");
+  expect(html).not.toContain("replies");
+  expect(html).not.toContain("Reply to");
 });
 
 test("an event without text or shares shows nothing", () => {

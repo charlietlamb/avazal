@@ -64,7 +64,7 @@ export const makeGmailConnector = Effect.gen(function* () {
           ? sourcesUrl(origin, "link")
           : sourcesUrl(origin, "connected", bound[0]);
       }),
-    details: (orgId) =>
+    details: ({ orgId }) =>
       Effect.map(
         gmailConnections(db, orgId),
         (rows) =>
@@ -80,10 +80,10 @@ export const makeGmailConnector = Effect.gen(function* () {
             ])
           )
       ),
-    disconnect: (orgId, sourceId) => disconnectGmail(db, orgId, sourceId),
+    disconnect: ({ orgId }, sourceId) => disconnectGmail(db, orgId, sourceId),
     targets: {
       adminOnly: false,
-      list: (orgId, sourceId) =>
+      list: ({ orgId }, sourceId) =>
         Effect.map(labelsOf(orgId, sourceId), ({ labels }) => ({
           items: GMAIL_LABELS.map(({ id, name }) => ({
             id,

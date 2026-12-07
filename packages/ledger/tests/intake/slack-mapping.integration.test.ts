@@ -326,8 +326,8 @@ it.live(slackLayer)("slack mapping", (test) => {
         );
         expect(channel).toEqual({
           name: "new",
-          pause_reason: "archived",
-          state: "paused",
+          pause_reason: null,
+          state: "recording",
         });
       })
   );

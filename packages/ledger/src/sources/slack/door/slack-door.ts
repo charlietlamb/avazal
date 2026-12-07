@@ -36,11 +36,19 @@ const encodeStored = Schema.encodeSync(StoredSlackJson);
 const whileDisabled: ReadonlySet<Control["_tag"]> = new Set([
   "delete",
   "shred",
-  "failClosed",
+  "restrict",
+  "membership",
   "pause",
-  "botRemoved",
+  "revoke",
   "uninstall",
 ]);
+
+const authorizedUsers = (callback: EventCallback) =>
+  (callback.authorizations ?? []).flatMap((authorization) =>
+    authorization.is_bot === true || authorization.user_id == null
+      ? []
+      : [authorization.user_id]
+  );
 
 export type SlackOutcome =
   | "accepted"
@@ -116,14 +124,16 @@ export const SlackDoorLive = Layer.effect(
           );
         case "shred":
           return lifecycle.shredChannel(install, step.channel);
-        case "failClosed":
-          return lifecycle.failClosed(install, step.channel);
+        case "restrict":
+          return lifecycle.restrict(install, step.channel);
         case "pause":
-          return lifecycle.pause(install, step.channel, step.reason);
-        case "botRemoved":
-          return lifecycle.botRemoved(install, step.channel);
-        case "botJoined":
-          return lifecycle.botJoined(install, step.channel);
+          return lifecycle.pause(install, step.channel);
+        case "resume":
+          return lifecycle.resume(install, step.channel);
+        case "membership":
+          return lifecycle.membership(install, step);
+        case "revoke":
+          return lifecycle.revoke(install, step.users);
         case "change":
           return Effect.zipRight(
             step.name === undefined
@@ -180,10 +190,7 @@ export const SlackDoorLive = Layer.effect(
       event: SlackEvent
     ) =>
       Effect.gen(function* () {
-        const plan = planOf(event, {
-          apiAppId: route.api_app_id,
-          botUserId: route.bot_user_id,
-        });
+        const plan = planOf(event, authorizedUsers(callback));
         if (plan.controls.length === 0 && plan.messageKeys === undefined) {
           return "ignored" as const;
         }

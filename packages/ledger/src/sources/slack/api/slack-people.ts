@@ -2,7 +2,7 @@ import { Cache, Context, Data, Duration, Effect, Layer, Option } from "effect";
 import type { Contact } from "../../../identity/match/store/sealed-contact";
 import type { SlackPerson } from "../events/stored-slack";
 import type { People } from "../mapping/message-people";
-import { SlackInstalls } from "../store/slack-installs";
+import { SlackConnections } from "../store/slack-connections";
 import { SlackApi } from "./slack-api";
 import { usersInfo } from "./slack-methods";
 
@@ -33,16 +33,20 @@ const MAX_USERS = 50;
 export const SlackPeopleLive = Layer.effect(
   SlackPeople,
   Effect.gen(function* () {
-    const installs = yield* SlackInstalls;
+    const connections = yield* SlackConnections;
     const api = yield* SlackApi;
 
     const lookup = (key: PersonKey) =>
       Effect.gen(function* () {
-        const token = yield* installs.token(key.orgId, key.sourceId);
-        if (Option.isNone(token)) {
+        const holder = yield* connections.holder(key.orgId, key.sourceId, {});
+        if (Option.isNone(holder)) {
           return Option.none<SlackPerson>();
         }
-        const found = yield* usersInfo(key.sourceId, token.value, key.user);
+        const found = yield* usersInfo(
+          key.sourceId,
+          holder.value.token,
+          key.user
+        );
         return found.name === undefined
           ? Option.none<SlackPerson>()
           : Option.some<SlackPerson>({
@@ -63,11 +67,11 @@ export const SlackPeopleLive = Layer.effect(
 
     const contact = (orgId: string, sourceId: string, user: string) =>
       Effect.gen(function* () {
-        const token = yield* installs.token(orgId, sourceId);
-        if (Option.isNone(token)) {
+        const holder = yield* connections.holder(orgId, sourceId, {});
+        if (Option.isNone(holder)) {
           return Option.none<Contact>();
         }
-        const found = yield* usersInfo(sourceId, token.value, user);
+        const found = yield* usersInfo(sourceId, holder.value.token, user);
         return Option.some<Contact>({
           emails: found.email ? [found.email] : [],
           names: [found.name, found.realName].filter(

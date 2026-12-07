@@ -33,7 +33,7 @@ export const TargetsLive = HttpApiBuilder.group(
             const caller = yield* sourceCaller;
             const { targets } = yield* targetsOf(caller, payload.sourceId);
             return yield* targets.list(
-              caller.orgId,
+              caller,
               payload.sourceId,
               payload.cursor
             );

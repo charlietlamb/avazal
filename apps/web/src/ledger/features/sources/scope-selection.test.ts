@@ -2,19 +2,9 @@ import { describe, expect, test } from "bun:test";
 import type { ScopeItem } from "@/ledger/features/sources/scope-item";
 import { bulkOf, withToggled } from "@/ledger/features/sources/scope-selection";
 
-const item = (id: string, locked?: string): ScopeItem => ({
-  id,
-  name: id,
-  selected: false,
-  ...(locked === undefined ? {} : { locked }),
-});
+const item = (id: string): ScopeItem => ({ id, name: id, selected: false });
 
-const ITEMS = [
-  item("eng"),
-  item("design"),
-  item("deploys"),
-  item("ext", "Shared"),
-];
+const ITEMS = [item("eng"), item("design"), item("deploys")];
 
 describe("bulkOf", () => {
   test("none selected", () => {
@@ -30,7 +20,7 @@ describe("bulkOf", () => {
     expect(bulkOf(ITEMS, new Set(["eng"])).check).toBe("some");
   });
 
-  test("all internal channels counts as all, ignoring the locked shared one", () => {
+  test("every channel picked counts as all", () => {
     const bulk = bulkOf(ITEMS, new Set(["eng", "design", "deploys"]));
     expect(bulk.check).toBe("all");
     expect(bulk.picked).toBe(3);
@@ -45,14 +35,10 @@ describe("bulkOf", () => {
       check: "some",
     });
   });
-
-  test("a list of only locked items has nothing to select", () => {
-    expect(bulkOf([item("ext", "Shared")], new Set()).total).toBe(0);
-  });
 });
 
 describe("withToggled", () => {
-  test("select all adds every internal id and keeps earlier picks", () => {
+  test("select all adds every id and keeps earlier picks", () => {
     const { ids } = bulkOf(ITEMS, new Set());
     expect([...withToggled(["other"], ids, true)]).toEqual([
       "other",
@@ -60,11 +46,6 @@ describe("withToggled", () => {
       "design",
       "deploys",
     ]);
-  });
-
-  test("select all never adds a locked shared channel", () => {
-    const { ids } = bulkOf(ITEMS, new Set());
-    expect(withToggled([], ids, true).has("ext")).toBe(false);
   });
 
   test("filtered select only touches the matches", () => {

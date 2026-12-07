@@ -38,10 +38,12 @@ const slackInstall = Effect.flatMap(
     source_id: string;
     team_id: string;
     api_app_id: string;
-    bot_user_id: string;
+    slack_user_id: string;
+    user_id: string;
   }>(
-    sql`select org_id, source_id, team_id, api_app_id, bot_user_id from ledger.slack_installs
-      where disabled_at is null order by installed_at desc limit 1`
+    sql`select i.org_id, i.source_id, i.team_id, i.api_app_id, k.slack_user_id, k.user_id from ledger.slack_installs i
+      join ledger.slack_connections k on k.org_id = i.org_id and k.source_id = i.source_id and k.token is not null
+      where i.disabled_at is null order by i.installed_at desc, k.connected_at desc limit 1`
   ),
   ([row]) =>
     row === undefined
@@ -51,7 +53,8 @@ const slackInstall = Effect.flatMap(
           sourceId: row.source_id,
           teamId: row.team_id,
           appId: row.api_app_id,
-          botUserId: row.bot_user_id,
+          slackUserId: row.slack_user_id,
+          userId: row.user_id,
           enterpriseId: undefined,
         })
 );

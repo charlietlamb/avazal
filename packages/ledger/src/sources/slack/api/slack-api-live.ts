@@ -25,7 +25,7 @@ const decodeReply = Schema.decodeUnknownEither(Reply);
 const requestOf = <A, I>(baseUrl: string, request: SlackRequest<A, I>) => {
   const post = HttpClientRequest.post(`${baseUrl}/${request.method}`);
   const authed =
-    request.auth._tag === "bot"
+    request.auth._tag === "user"
       ? HttpClientRequest.bearerToken(post, request.auth.token)
       : HttpClientRequest.basicAuth(post, request.auth.id, request.auth.secret);
   return request.json === undefined

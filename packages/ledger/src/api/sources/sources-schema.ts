@@ -88,6 +88,8 @@ const GithubWebhook = Schema.Struct({
 export const GithubDetail = Schema.Union(GithubApp, GithubWebhook);
 export const SlackDetail = Schema.Struct({
   teamId: Schema.optional(Schema.String),
+  connected: Schema.Boolean,
+  people: Schema.Number,
 });
 export const LinearDetail = Schema.Struct({
   organizationId: Schema.String,
@@ -173,7 +175,7 @@ export const TargetView = Schema.Struct({
   name: Schema.String,
   recorded: Schema.Boolean,
   paused: Schema.optional(Schema.Boolean),
-  shared: Schema.optional(Schema.Boolean),
+  restricted: Schema.optional(Schema.Boolean),
   key: Schema.optional(Schema.String),
   members: Schema.optional(Schema.NonNegativeInt),
   issues: Schema.optional(Schema.NonNegativeInt),

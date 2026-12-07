@@ -50,6 +50,6 @@ export const SLACK_THREAD: readonly EventSpec[] = [
     "11:08",
     "1796655300.008200",
     { person: priya, user: "U02" },
-    "I have a fix up, will link it here"
+    "<@U07AYUSH|Ayush> <@U04|Maya> fix is up in <https://github.com/avazal/avazal/pull/1190|#1190>, it skips the reset when `plan_changed_at` is already set"
   ),
 ];

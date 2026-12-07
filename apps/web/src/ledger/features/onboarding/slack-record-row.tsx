@@ -37,7 +37,7 @@ export function SlackRecordRow({
     pickedChannels.length > CHIP_LIMIT
       ? pickedChannels.slice(0, CHIPS_SHOWN)
       : pickedChannels;
-  const selectable = channels.filter((channel) => !channel.shared).length;
+  const selectable = channels.length;
   return (
     <RecordRow kind="slack" meta={`${chosen.length} of ${selectable}`}>
       {shown.map((channel) => (

@@ -12,6 +12,9 @@ export const linkJobs = ledger.table(
     reason: text("reason"),
     dueAt: instant("due_at").notNull(),
     doneSeq: bigint("done_seq", { mode: "number" }),
+    startedAt: instant("started_at"),
+    finishedAt: instant("finished_at"),
+    error: text("error"),
     ...lease(),
   },
   (table) => [

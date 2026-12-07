@@ -6,12 +6,13 @@ import type { LinkAssertion } from "../../schema/link";
 import type { EventRow } from "../../store/event-columns";
 import type { LinkEvent } from "../extract/link-event";
 import { CurrentLinkModel } from "../model/link-model-live";
-import { judgeOutcome } from "./judge-outcome";
+import { judgeOutcome, shortlistFact } from "./judge-outcome";
 import { packed } from "./judge-prompt";
 import { judgedAssertions } from "./judged-assertions";
-import { judgeable, judgedLinks } from "./judged-links";
+import { judgeable, judgedLinks, judgedPair } from "./judged-links";
+import { type Asked, pairKey, standingGone } from "./judged-pairs";
 import { LinkJudge } from "./link-judge";
-import { askedOf, shortlist } from "./shortlist";
+import { shortlist } from "./shortlist";
 import { actorNames } from "./store/actor-names";
 import { poolEvents } from "./store/pool-events";
 import {
@@ -32,12 +33,20 @@ export type Opener = (
   rows: readonly EventRow[]
 ) => Effect.Effect<LinkEvent[], StoreUnavailable>;
 
+interface Pair {
+  readonly from: string;
+  readonly to: string;
+}
+
 export interface Judged {
-  readonly asked?: ReadonlySet<string>;
+  readonly asked?: Asked;
+  readonly failed?: string;
   readonly links: readonly LinkAssertion[];
 }
 
 const NONE: Judged = { links: [] };
+
+const failed = (reason: string): Judged => ({ links: [], failed: reason });
 
 export const makeJudgeStep = Effect.gen(function* () {
   const judge = yield* LinkJudge;
@@ -59,7 +68,7 @@ export const makeJudgeStep = Effect.gen(function* () {
     }: {
       readonly cited: ReadonlySet<string>;
       readonly open: Opener;
-      readonly standing: Effect.Effect<ReadonlySet<string>, StoreUnavailable>;
+      readonly standing: Effect.Effect<readonly Pair[], StoreUnavailable>;
     }
   ) => {
     const times = events.map((event) => event.occurredAt.epochMillis);
@@ -75,6 +84,7 @@ export const makeJudgeStep = Effect.gen(function* () {
             to: new Date(Math.max(...times) + AFTER),
           };
           const standing = yield* readStanding;
+          const kept = new Set(standing.map(({ to }) => to));
           const linked = yield* signalSubjects(
             db,
             job.orgId,
@@ -87,7 +97,7 @@ export const makeJudgeStep = Effect.gen(function* () {
               job.orgId,
               {
                 ...window,
-                subjects: new Set([...standing, ...subjectsOf(linked)]),
+                subjects: new Set([...kept, ...subjectsOf(linked)]),
               },
               POOL
             ),
@@ -109,7 +119,7 @@ export const makeJudgeStep = Effect.gen(function* () {
           );
           const { ranked, best } = shortlist(source, candidates, {
             cited,
-            kept: standing,
+            kept,
             linked,
             signals: model.signals,
             size: SHORTLIST,
@@ -119,7 +129,18 @@ export const makeJudgeStep = Effect.gen(function* () {
             candidates: candidates.length,
             shortlisted: ranked.length,
           };
-          const asked = askedOf(ranked, standing, candidates);
+          const asked: Asked = {
+            decider: source.firstEvent,
+            asked: new Set(
+              ranked
+                .flatMap(({ doc }) => judgedPair(source, doc) ?? [])
+                .map(pairKey)
+            ),
+            gone: standingGone(
+              standing,
+              new Set(candidates.map(({ subject }) => subject))
+            ),
+          };
           if (ranked.length === 0) {
             yield* judgeOutcome("no_candidates", {
               ...sizes,
@@ -135,30 +156,22 @@ export const makeJudgeStep = Effect.gen(function* () {
             prompt.questions,
             job.orgId
           );
-          const links = judgedLinks(
-            source,
-            new Map(
-              [...prompt.targets].map(([name, doc]) => [
-                doc,
-                decision.answers[name] ?? 0,
-              ])
-            ),
-            {
-              cited,
-              several: (doc) =>
-                decision.answers[prompt.several.get(doc) ?? ""] ?? 0,
-            }
+          const answers = new Map(
+            [...prompt.targets].map(([name, doc]) => [
+              doc,
+              decision.answers[name] ?? 0,
+            ])
           );
+          const links = judgedLinks(source, answers, {
+            cited,
+            several: (doc) =>
+              decision.answers[prompt.several.get(doc) ?? ""] ?? 0,
+          });
           yield* judgeOutcome("called", {
             ...sizes,
             linked: links.length,
-            top: Math.max(
-              0,
-              ...[...prompt.targets.keys()].map(
-                (name) =>
-                  Math.round((decision.answers[name] ?? 0) * 1000) / 1000
-              )
-            ),
+            top: Math.round(Math.max(0, ...answers.values()) * 1000) / 1000,
+            shortlist: shortlistFact(ranked, answers),
             model: decision.model,
           });
           return {
@@ -167,9 +180,10 @@ export const makeJudgeStep = Effect.gen(function* () {
           } satisfies Judged;
         }).pipe(
           Effect.catchTags({
-            JevError: (error) =>
-              Effect.as(judgeOutcome("failed", { reason: error.reason }), NONE),
-            MeterUnavailable: () => Effect.as(judgeOutcome("unmetered"), NONE),
+            JevError: ({ reason }) =>
+              Effect.as(judgeOutcome("failed", { reason }), failed(reason)),
+            MeterUnavailable: () =>
+              Effect.as(judgeOutcome("unmetered"), failed("meter unavailable")),
           }),
           Effect.tapErrorTag("SafeguardReached", () =>
             judgeOutcome("safeguard")

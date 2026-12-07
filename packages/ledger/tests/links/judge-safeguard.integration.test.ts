@@ -54,12 +54,11 @@ const layer = withStore(
       Layer.provideMerge(
         LinkJobsLive.pipe(
           Layer.provide(
-            Layer.mergeAll(
-              ExtractLinksLive.pipe(
-                Layer.provide(Layer.mergeAll(LinkModelLive, judge, NoDirectory))
-              ),
-              LinkModelLive,
-              IntakeLimitsLive
+            ExtractLinksLive.pipe(
+              Layer.provide(Layer.merge(judge, NoDirectory)),
+              Layer.provideMerge(
+                Layer.mergeAll(LinkModelLive, IntakeLimitsLive)
+              )
             )
           )
         )

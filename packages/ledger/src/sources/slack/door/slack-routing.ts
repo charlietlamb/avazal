@@ -2,11 +2,6 @@ import type { SlackEvent } from "../events/slack-events";
 import { messageKey } from "../mapping/message-mapping";
 import { isPosted } from "../mapping/slack-adapter";
 
-export interface Own {
-  readonly apiAppId: string;
-  readonly botUserId: string;
-}
-
 export type Control =
   | {
       readonly _tag: "delete";
@@ -15,14 +10,15 @@ export type Control =
       readonly ts: string;
     }
   | { readonly _tag: "shred"; readonly channel: string }
-  | { readonly _tag: "failClosed"; readonly channel: string }
+  | { readonly _tag: "restrict"; readonly channel: string }
+  | { readonly _tag: "pause"; readonly channel: string }
+  | { readonly _tag: "resume"; readonly channel: string }
   | {
-      readonly _tag: "pause";
+      readonly _tag: "membership";
       readonly channel: string;
-      readonly reason: "shared" | "unshared" | "archived";
+      readonly joined: boolean;
+      readonly users: readonly string[];
     }
-  | { readonly _tag: "botRemoved"; readonly channel: string }
-  | { readonly _tag: "botJoined"; readonly channel: string }
   | {
       readonly _tag: "change";
       readonly change: "renamed" | "archived" | "unarchived";
@@ -30,6 +26,7 @@ export type Control =
       readonly name: string | undefined;
       readonly user: string | undefined;
     }
+  | { readonly _tag: "revoke"; readonly users: readonly string[] }
   | { readonly _tag: "uninstall" };
 
 export interface Plan {
@@ -37,6 +34,8 @@ export interface Plan {
   readonly controls: readonly Control[];
   readonly messageKeys: readonly string[] | undefined;
 }
+
+const CAPTURED_TYPES: ReadonlySet<string> = new Set(["channel", "group"]);
 
 const nothing: Plan = {
   channel: undefined,
@@ -56,16 +55,14 @@ const stored = (
   ...controls: Control[]
 ): Plan => ({ channel, controls, messageKeys });
 
-const isOwn = (
-  message: { readonly user?: string; readonly app_id?: string },
-  own: Own
-) => message.user === own.botUserId || message.app_id === own.apiAppId;
-
-const planMessage = (
-  event: Extract<SlackEvent, { type: "message" }>,
-  own: Own
-): Plan => {
+const planMessage = (event: Extract<SlackEvent, { type: "message" }>): Plan => {
   const { channel } = event;
+  if (
+    event.channel_type !== undefined &&
+    !CAPTURED_TYPES.has(event.channel_type)
+  ) {
+    return nothing;
+  }
   if (event.subtype === "message_deleted") {
     return event.deleted_ts === undefined
       ? nothing
@@ -77,17 +74,15 @@ const planMessage = (
         });
   }
   if (event.subtype === "channel_convert_to_private") {
-    return control(channel, { _tag: "failClosed", channel });
+    return control(channel, { _tag: "restrict", channel });
   }
-  if (event.channel_type !== undefined && event.channel_type !== "channel") {
-    return control(channel, { _tag: "failClosed", channel });
-  }
-  if (event.is_ext_shared_channel === true) {
-    return control(channel, { _tag: "pause", channel, reason: "shared" });
-  }
+  const restricted: Control[] =
+    event.is_ext_shared_channel === true || event.channel_type === "group"
+      ? [{ _tag: "restrict", channel }]
+      : [];
   if (event.subtype === "message_changed") {
     const edited = event.message;
-    if (edited === undefined || isOwn(edited, own)) {
+    if (edited === undefined) {
       return nothing;
     }
     return edited.subtype === "tombstone"
@@ -97,77 +92,84 @@ const planMessage = (
           ts: edited.ts,
           author: event.previous_message?.user ?? edited.user,
         })
-      : stored(channel, [messageKey(channel, edited.ts)]);
+      : stored(channel, [messageKey(channel, edited.ts)], ...restricted);
   }
-  return isPosted(event.subtype) && !isOwn(event, own)
-    ? stored(channel, [messageKey(channel, event.ts)])
+  return isPosted(event.subtype)
+    ? stored(channel, [messageKey(channel, event.ts)], ...restricted)
     : nothing;
 };
 
-export const planOf = (event: SlackEvent, own: Own): Plan => {
+const membership = (
+  channel: string,
+  users: readonly string[],
+  joined: boolean
+): Plan =>
+  users.length === 0
+    ? nothing
+    : control(channel, { _tag: "membership", channel, joined, users });
+
+const change = (
+  channel: string,
+  kind: "renamed" | "archived" | "unarchived",
+  fields: { readonly name?: string; readonly user?: string | undefined }
+): Control => ({
+  _tag: "change",
+  change: kind,
+  channel,
+  name: fields.name,
+  user: fields.user,
+});
+
+export const planOf = (
+  event: SlackEvent,
+  authorized: readonly string[]
+): Plan => {
   switch (event.type) {
     case "message":
-      return planMessage(event, own);
+      return planMessage(event);
     case "channel_rename":
-      return control(event.channel.id, {
-        _tag: "change",
-        change: "renamed",
-        channel: event.channel.id,
-        name: event.channel.name,
-        user: undefined,
-      });
+    case "group_rename":
+      return control(
+        event.channel.id,
+        change(event.channel.id, "renamed", { name: event.channel.name })
+      );
     case "channel_archive":
+    case "group_archive":
       return control(
         event.channel,
-        {
-          _tag: "change",
-          change: "archived",
-          channel: event.channel,
-          name: undefined,
-          user: event.user,
-        },
-        { _tag: "pause", channel: event.channel, reason: "archived" }
+        change(event.channel, "archived", { user: event.user }),
+        { _tag: "pause", channel: event.channel }
       );
     case "channel_unarchive":
-      return control(event.channel, {
-        _tag: "change",
-        change: "unarchived",
-        channel: event.channel,
-        name: undefined,
-        user: event.user,
-      });
+    case "group_unarchive":
+      return control(
+        event.channel,
+        change(event.channel, "unarchived", { user: event.user }),
+        { _tag: "resume", channel: event.channel }
+      );
     case "channel_deleted":
+    case "group_deleted":
       return control(event.channel, { _tag: "shred", channel: event.channel });
-    case "channel_left":
-      return control(event.channel, {
-        _tag: "botRemoved",
-        channel: event.channel,
-      });
     case "channel_shared":
       return control(event.channel, {
-        _tag: "pause",
+        _tag: "restrict",
         channel: event.channel,
-        reason: "shared",
       });
-    case "channel_unshared":
-      return control(event.channel, {
-        _tag: "pause",
-        channel: event.channel,
-        reason: "unshared",
-      });
+    case "channel_left":
+    case "group_left":
+      return membership(event.channel, authorized, false);
     case "member_joined_channel":
-      return event.user === own.botUserId
-        ? control(event.channel, {
-            _tag: "botJoined",
-            channel: event.channel,
-          })
-        : nothing;
+      return membership(event.channel, [event.user], true);
+    case "member_left_channel":
+      return membership(event.channel, [event.user], false);
     case "app_uninstalled":
       return { ...nothing, controls: [{ _tag: "uninstall" }] };
-    case "tokens_revoked":
-      return event.tokens.bot?.includes(own.botUserId)
-        ? { ...nothing, controls: [{ _tag: "uninstall" }] }
-        : nothing;
+    case "tokens_revoked": {
+      const users = event.tokens.oauth ?? [];
+      return users.length === 0
+        ? nothing
+        : { ...nothing, controls: [{ _tag: "revoke", users }] };
+    }
     default:
       return nothing;
   }

@@ -18,7 +18,7 @@ export function useConnect() {
   return useMutation({
     ...connectSourceMutation(),
     onSuccess: ({ url }, { kind }: ConnectInput) => {
-      if (isPersonal(kind)) {
+      if (kind === "gmail") {
         startGmail();
       }
       window.location.assign(url);
@@ -39,7 +39,10 @@ export const connectsViaOauth = (
     (entry) => entry.kind === kind && entry.connects.includes("oauth")
   ) ?? false;
 
-export const isPersonal = (kind: string): kind is "gmail" => kind === "gmail";
+export type PersonalKind = "gmail" | "slack";
+
+export const isPersonal = (kind: string): kind is PersonalKind =>
+  kind === "gmail" || kind === "slack";
 
 export function useConnectable(kind: ConnectInput["kind"]) {
   const { data: session } = useQuery(sessionOptions());

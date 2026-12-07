@@ -1,8 +1,8 @@
-export const BOT_SCOPES = [
+export const USER_SCOPES = [
   "channels:read",
   "channels:history",
-  "channels:join",
-  "chat:write",
+  "groups:read",
+  "groups:history",
   "users:read",
   "users:read.email",
 ] as const;

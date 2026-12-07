@@ -108,6 +108,59 @@ describe("an addressed request and its quick reply", () => {
   });
 });
 
+describe("the asker's next message after an addressed reply", () => {
+  const linksOf = (event: ReturnType<typeof post>, context: (typeof event)[]) =>
+    triples(extract(seedModel, event, none, context).links);
+
+  test("joins the request's conversation, even after the addressee says more", () => {
+    const request = ask(10);
+    const reply = post(11, ADDRESSEE, "sure");
+    const more = post(12, ADDRESSEE, "on it");
+    expect(linksOf(post(16, ASKER, "will do"), [request, reply])).toEqual([
+      [eventId(16), "replies_to", request.subject],
+    ]);
+    expect(linksOf(post(13, ASKER, "will do"), [request, reply, more])).toEqual(
+      [[eventId(13), "replies_to", request.subject]]
+    );
+  });
+
+  test("stays apart after a third person, past the window, in another channel or without an addressed reply", () => {
+    const request = ask(10);
+    const reply = post(11, ADDRESSEE, "sure");
+    const elsewhere = linkEvent(12, {
+      subject: "slack:C9:12.0",
+      text: "will do",
+      data: { channel: "C9", ts: "12.0", author: ASKER },
+    });
+    expect(
+      linksOf(post(13, ASKER, "will do"), [
+        request,
+        reply,
+        post(12, OTHER, "hi"),
+      ])
+    ).toEqual([]);
+    expect(linksOf(post(17, ASKER, "will do"), [request, reply])).toEqual([]);
+    expect(linksOf(elsewhere, [request, reply])).toEqual([]);
+    expect(linksOf(post(12, ASKER, "will do"), [request])).toEqual([]);
+  });
+
+  test("only the asker's first message joins, and nobody else's", () => {
+    const request = ask(10);
+    const reply = post(11, ADDRESSEE, "sure");
+    expect(linksOf(post(12, OTHER, "will do"), [request, reply])).toEqual([]);
+    const thread = [
+      request,
+      reply,
+      post(12, ASKER, "will do"),
+      post(13, ASKER, "also"),
+    ];
+    expect(triples(extractThread(seedModel, thread, none).links)).toEqual([
+      [eventId(11), "replies_to", request.subject],
+      [eventId(12), "replies_to", request.subject],
+    ]);
+  });
+});
+
 describe("a shared Slack message", () => {
   const sharing = (n: number) =>
     post(n, ASKER, `<@${ADDRESSEE}> can you check on this one?`, {

@@ -1,4 +1,5 @@
 import { type SQL, sql } from "drizzle-orm";
+import { Schema } from "effect";
 import { reclaimable } from "../../../db/lease-sql";
 import type { LedgerDb, LedgerTx } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
@@ -10,6 +11,7 @@ import {
   wholeOrg,
 } from "../../../store/visible";
 import { LinkJob, type Settled } from "../link-job";
+import type { Settlement } from "../settlement";
 import { ThreadRow } from "../thread-roots";
 import { versionBefore } from "./version-order";
 
@@ -126,7 +128,7 @@ const upsertJobs = (
     order by r.root
     on conflict (org_id, root, linker_version) do update
     set due_at = greatest(ledger.link_jobs.due_at, excluded.due_at), state = excluded.state,
-      reason = excluded.reason, attempts = 0, lease_until = null, lease_token = null`);
+      reason = excluded.reason, error = null, attempts = 0, lease_until = null, lease_token = null`);
 
 export const writeJobs = async (tx: LedgerTx, write: JobWrite) => {
   await tx.execute(sql`
@@ -148,7 +150,8 @@ export const claimJobs = async (
 ) => {
   const { rows } = await db.execute(sql`
     update ledger.link_jobs j
-    set state = 'leased', lease_until = ${lease.until}, lease_token = ${lease.token}, attempts = j.attempts + 1
+    set state = 'leased', lease_until = ${lease.until}, lease_token = ${lease.token}, attempts = j.attempts + 1,
+      started_at = ${lease.now}, finished_at = null
     where (j.org_id, j.root, j.linker_version) in (
       select org_id, root, linker_version from ledger.link_jobs
       where linker_version = ${version} and ${reclaimable(lease.now, lease.maxAttempts)} and due_at <= ${lease.now}
@@ -177,7 +180,7 @@ export const finishJob = (
     update ledger.link_jobs
     set state = ${settled._tag},
       reason = ${settled._tag === "skipped" ? settled.reason : null},
-      done_seq = ${settled._tag === "done" ? settled.doneSeq : null},
+      done_seq = ${settled._tag === "done" ? settled.doneSeq : null}, error = null, finished_at = now(),
       lease_until = null, lease_token = null
     where org_id = ${job.orgId} and root = ${job.root}
       and linker_version = ${job.linkerVersion} and lease_token = ${token}`);
@@ -185,11 +188,13 @@ export const finishJob = (
 const ofJob = (job: LinkJob, token: string) =>
   sql`org_id = ${job.orgId} and root = ${job.root} and linker_version = ${job.linkerVersion} and lease_token = ${token}`;
 
+const Attempts = Schema.Struct({ attempts: Schema.Number });
+
 export const lockLeased = async (tx: LedgerTx, job: LinkJob, token: string) => {
   const { rows } = await tx.execute(
-    sql`select 1 from ledger.link_jobs where ${ofJob(job, token)} for update`
+    sql`select attempts from ledger.link_jobs where ${ofJob(job, token)} for update`
   );
-  return rows.length > 0;
+  return rowsOf(Attempts)(rows)[0]?.attempts;
 };
 
 export const settleJob = (
@@ -197,9 +202,21 @@ export const settleJob = (
   job: LinkJob,
   token: string,
   doneSeq: number,
-  skipped: "safeguard" | null
+  { state, reason, error, dueAt }: Settlement
 ) =>
   tx.execute(sql`
     update ledger.link_jobs
-    set state = ${skipped === null ? "done" : "skipped"}, reason = ${skipped}, done_seq = ${doneSeq}, lease_until = null, lease_token = null
+    set state = ${state}, reason = ${reason}, error = ${error}, done_seq = ${doneSeq},
+      due_at = coalesce(${dueAt ?? null}::timestamptz, due_at), finished_at = now(),
+      lease_until = null, lease_token = null
+    where ${ofJob(job, token)}`);
+
+export const noteFailure = (
+  db: LedgerDb,
+  job: LinkJob,
+  token: string,
+  error: string
+) =>
+  db.execute(sql`
+    update ledger.link_jobs set error = ${error}, finished_at = now()
     where ${ofJob(job, token)}`);

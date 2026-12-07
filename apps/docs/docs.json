@@ -88,11 +88,6 @@
       }
     ]
   },
-  "footer": {
-    "socials": {
-      "website": "https://www.avazal.com"
-    }
-  },
   "seo": {
     "metatags": {
       "canonical": "https://docs.avazal.com"

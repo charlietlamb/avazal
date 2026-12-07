@@ -2,7 +2,9 @@ import type { SourceConnectorsShape } from "@avazal/ledger/api/sources/source-co
 import { notFound } from "@avazal/ledger/api/sources/source-guards";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
 import { ProviderUnreachable } from "@avazal/ledger/intake/intake-errors";
+import { PersonRequired } from "@avazal/ledger/schema/api-errors";
 import { SlackOAuth } from "@avazal/ledger/sources/slack/install/slack-oauth";
+import { SlackConnections } from "@avazal/ledger/sources/slack/store/slack-connections";
 import { slackTeams } from "@avazal/ledger/sources/slack/store/slack-teams";
 import {
   ChooseForbidden,
@@ -30,30 +32,50 @@ export const makeSlackConnector = Effect.gen(function* () {
     oauth: yield* Effect.serviceOption(SlackOAuth),
     targets: yield* Effect.serviceOption(SlackTargets),
     actors: yield* Effect.serviceOption(SlackActors),
+    connections: yield* Effect.serviceOption(SlackConnections),
   });
   const slack = Effect.orDie(services);
   const connector: SourceConnectorsShape["slack"] = {
     available: Option.isSome(services),
+    personal: true,
     connect: (caller) =>
-      Effect.flatMap(slack, ({ oauth }) =>
-        oauth.start(caller.orgId, caller.principal)
-      ),
-    details: (orgId) =>
+      caller.sessionId === undefined
+        ? Effect.fail(
+            new PersonRequired({
+              hint: "Connect Slack from Sources in the Avazal web app.",
+            })
+          )
+        : Effect.flatMap(slack, ({ oauth }) =>
+            oauth.start(caller.orgId, caller.principal)
+          ),
+    details: ({ orgId, person }) =>
       Effect.map(
-        slackTeams(db, orgId),
+        slackTeams(db, orgId, person),
         (rows) =>
           new Map(
             rows.map((row) => [
               row.id,
-              { detail: row.team_id === null ? {} : { teamId: row.team_id } },
+              {
+                detail: {
+                  ...(row.team_id === null ? {} : { teamId: row.team_id }),
+                  connected: row.connected,
+                  people: row.people,
+                },
+              },
             ])
           )
       ),
+    disconnect: (caller, sourceId) =>
+      Effect.flatMap(slack, ({ connections }) =>
+        connections.revoke(caller.orgId, sourceId, {
+          userId: caller.principal,
+        })
+      ),
     targets: {
       adminOnly: false,
-      list: (orgId, sourceId, cursor) =>
+      list: (caller, sourceId, cursor) =>
         Effect.flatMap(slack, ({ targets }) =>
-          targets.list(orgId, sourceId, cursor)
+          targets.list(caller.orgId, sourceId, caller.principal, cursor)
         ).pipe(
           Effect.map((page) => ({
             items: page.items.map((channel) => ({
@@ -62,7 +84,7 @@ export const makeSlackConnector = Effect.gen(function* () {
               recorded:
                 channel.state === "recording" || channel.state === "paused",
               ...(channel.state === "paused" ? { paused: true } : {}),
-              ...(channel.shared ? { shared: true } : {}),
+              ...(channel.restricted ? { restricted: true } : {}),
               ...(channel.memberCount === undefined
                 ? {}
                 : { members: channel.memberCount }),

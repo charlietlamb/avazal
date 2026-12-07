@@ -1,4 +1,5 @@
 import {
+  type ConnectionSource,
   isConnection,
   type ServerStatus,
   type Source,
@@ -23,6 +24,9 @@ export const CONNECTION_STATE = {
 const DEAD: ReadonlySet<ServerStatus> = new Set(["disconnected", "revoked"]);
 
 export const isActive = (status: ServerStatus) => !DEAD.has(status);
+
+export const ownsConnection = (source: ConnectionSource) =>
+  source.kind !== "slack" || source.slack.connected;
 
 export const holdsConnection = (source: Source) =>
   isConnection(source) && (source.kind === "slack" || isActive(source.status));
