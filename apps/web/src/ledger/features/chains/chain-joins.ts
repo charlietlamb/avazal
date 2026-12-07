@@ -1,15 +1,15 @@
 import { subjectLabel } from "@avazal/ledger/schema/subject-label";
-import type { AutoLink, Chain } from "@/ledger/api/contract/chain";
+import type { Chain, ConfirmedLink } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
 import type { SourceKind } from "@/ledger/api/contract/source";
 import { eventLine } from "@/ledger/features/event/event-line";
 import { eventSource } from "@/ledger/features/timeline/timeline-event-actor";
 
-export interface AutoJoin {
+export interface ChainJoin {
   readonly id: string;
   readonly kind: SourceKind | undefined;
   readonly label: string;
-  readonly links: readonly AutoLink[];
+  readonly links: readonly ConfirmedLink[];
   readonly reason: string;
 }
 
@@ -24,23 +24,22 @@ const rank = (rel: string) => {
   return index === -1 ? STRENGTH.length : index;
 };
 
-const reasonOf = (links: readonly AutoLink[]) => {
+const reasonOf = (links: readonly ConfirmedLink[]) => {
   const strongest = links.toSorted((a, b) => rank(a.rel) - rank(b.rel))[0];
   const targets = [...new Set(links.map((link) => subjectLabel(link.to)))];
   return `${strongest?.rel.replaceAll("_", " ") ?? ""} ${targets.join(", ")}`;
 };
 
-export const joinsOf = (
-  chain: Chain,
-  joined: readonly AutoLink[]
-): AutoJoin[] =>
-  [...Map.groupBy(joined, (link) => link.from)].map(([ref, links]) => {
-    const from = eventOf(chain.items, ref);
-    return {
-      id: ref,
-      kind: from ? eventSource(from) : undefined,
-      label: from ? eventLine(from) : ref,
-      links,
-      reason: reasonOf(links),
-    };
-  });
+export const joinsOf = (chain: Chain): ChainJoin[] =>
+  [...Map.groupBy(chain.confirmedLinks, (link) => link.from)].map(
+    ([ref, links]) => {
+      const from = eventOf(chain.items, ref);
+      return {
+        id: ref,
+        kind: from ? eventSource(from) : undefined,
+        label: from ? eventLine(from) : "Linked event",
+        links,
+        reason: reasonOf(links),
+      };
+    }
+  );
