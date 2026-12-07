@@ -1,7 +1,8 @@
 import { sql } from "drizzle-orm";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { Instant } from "../../store/event-columns";
 import type { LedgerDb } from "../../store/ledger-db";
+import { textArray } from "../../store/pg-array";
 import { select, storeCall } from "../../store/store-call";
 import type { FeedCursor } from "./gmail-feed";
 
@@ -36,9 +37,14 @@ export const activeMailboxes = (db: LedgerDb) =>
 export const advanceMailbox = (
   db: LedgerDb,
   row: BoundMailbox,
+  from: FeedCursor | null,
   next: FeedCursor
 ) =>
   storeCall(() =>
     db.execute(sql`update ledger.gmail_mailboxes set cursor_at = ${next.at}, cursor_id = ${next.id}
-      where org_id = ${row.org_id} and source_id = ${row.source_id}`)
-  );
+      where org_id = ${row.org_id} and source_id = ${row.source_id} and state = 'active'
+        and labels = ${textArray(row.labels)}
+        and cursor_at is not distinct from ${from?.at ?? null}::text
+        and cursor_id is not distinct from ${from?.id ?? null}::text
+      returning source_id`)
+  ).pipe(Effect.map(({ rows }) => rows.length > 0));

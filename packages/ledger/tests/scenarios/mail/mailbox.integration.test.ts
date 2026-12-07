@@ -12,7 +12,14 @@ import { emailActor } from "../../../src/sources/gmail/gmail-adapter";
 import {
   bindGmail,
   disconnectGmail,
+  setGmailLabels,
 } from "../../../src/sources/gmail/gmail-connections";
+import {
+  activeMailboxes,
+  advanceMailbox,
+  type BoundMailbox,
+  cursorOf,
+} from "../../../src/sources/gmail/gmail-mailboxes";
 import {
   GmailSync,
   GmailSyncLive,
@@ -200,6 +207,39 @@ it.live(mailLayer, 90_000)("a realistic Gmail mailbox", (test) => {
             and actor = ${emailActor("maya@avazal.dev")} and applied and until_seq is null`
         );
         expect(joined.map((row) => row.person_id)).toEqual([cast.maya.person]);
+      })
+  );
+
+  test.effect(
+    "a pass that started before a label change does not skip the new labels' backfill",
+    () =>
+      Effect.gen(function* () {
+        const org = yield* syntheticOrg("mail-labels");
+        const db = yield* LedgerDatabase;
+        const source = yield* bindGmail(
+          db,
+          {
+            orgId: org.id,
+            person: PersonId.make(cast.charlie.person),
+            userId: "usr_charlie",
+          },
+          { id: "mbx_labels", email: OWNER },
+          new Date()
+        );
+        const mine = (rows: readonly BoundMailbox[]) =>
+          rows.filter((row) => row.source_id === source);
+        const [stale] = mine(yield* activeMailboxes(db));
+        if (stale === undefined) {
+          return yield* Effect.die("mailbox missing");
+        }
+        const next = { at: "2026-12-01 00:00:00+00", id: "mmsg_next" };
+        yield* setGmailLabels(db, org.id, source, ["STARRED"]);
+        expect(yield* advanceMailbox(db, stale, null, next)).toBe(false);
+        const [fresh] = mine(yield* activeMailboxes(db));
+        expect(fresh && cursorOf(fresh)).toBeNull();
+        expect(fresh && (yield* advanceMailbox(db, fresh, null, next))).toBe(
+          true
+        );
       })
   );
 

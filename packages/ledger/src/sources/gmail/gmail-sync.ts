@@ -77,8 +77,8 @@ export const GmailSyncLive = Layer.effect(
         if (page.next === null || page.next === after) {
           return recorded + kept.length;
         }
-        yield* advanceMailbox(db, row, page.next);
-        return page.messages.length < PAGE
+        const advanced = yield* advanceMailbox(db, row, after, page.next);
+        return !advanced || page.messages.length < PAGE
           ? recorded + kept.length
           : yield* syncFrom(row, page.next, recorded + kept.length);
       });
@@ -86,6 +86,9 @@ export const GmailSyncLive = Layer.effect(
     const syncMailbox = (row: BoundMailbox) =>
       syncFrom(row, cursorOf(row), 0).pipe(
         Effect.catchTag("RateLimited", () => Effect.succeed(0)),
+        Effect.catchTag("StoreUnavailable", (error) =>
+          Effect.as(Effect.logWarning("gmail mailbox sync failed", error), 0)
+        ),
         Effect.annotateLogs({ sourceId: row.source_id }),
         Effect.withSpan("GmailSync.mailbox", {
           attributes: { orgId: row.org_id },

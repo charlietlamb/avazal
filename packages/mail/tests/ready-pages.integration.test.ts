@@ -151,6 +151,13 @@ it.layer(Harness)("ready pages", (it) => {
             messages.map(({ id }) => id)
           )
         ).toEqual([["a1"], ["a2"], []]);
+
+        yield* Effect.promise(() =>
+          db.execute(
+            sql`update mail_accounts set status = 'Disconnected' where id = ${accountId}`
+          )
+        );
+        expect((yield* page(at(101), null)).messages).toEqual([]);
       })
   );
 

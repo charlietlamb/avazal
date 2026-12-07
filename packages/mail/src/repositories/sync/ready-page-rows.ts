@@ -5,7 +5,8 @@ import {
   mailMessageBody,
   mailThread,
 } from "@avazal/db/schema";
-import { and, asc, eq, gte, lt, or, sql } from "drizzle-orm";
+import { and, asc, eq, gte, lt, notInArray, or, sql } from "drizzle-orm";
+import { INACTIVE_STATUSES } from "../../domain/account";
 import { notDraft } from "../messages/provider-labels";
 
 const SETTLE_MS = 30_000;
@@ -70,6 +71,7 @@ export const pageRows = (
     .where(
       and(
         eq(mailMessage.accountId, accountId),
+        notInArray(mailAccount.status, [...INACTIVE_STATUSES]),
         gte(mailMessage.internalDate, since),
         lt(mailMessage.syncedAt, new Date(now.getTime() - SETTLE_MS)),
         notDraft(mailMessage.providerLabels),
