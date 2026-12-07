@@ -1,71 +1,40 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
-import { Effect, Layer, Option } from "effect";
+import { Effect, Layer } from "effect";
 import { peopleDirectory } from "../../src/api/services/people-directory";
 import { LedgerDatabase } from "../../src/db/ledger-database";
-import { ProfileContacts } from "../../src/identity/match/contacts/profile-contacts";
 import {
   IdentityMatcher,
   IdentityMatcherLive,
 } from "../../src/identity/match/identity-matcher";
-import { PhotoReader } from "../../src/identity/match/photo-reader";
-import { saveRoster } from "../../src/identity/match/store/roster";
+import {
+  refreshProfiles,
+  staleBefore,
+} from "../../src/identity/match/refresh-profiles";
+import {
+  dueOrgs,
+  readProfiles,
+} from "../../src/identity/match/store/actor-profiles";
+import {
+  readKnownActors,
+  saveRoster,
+} from "../../src/identity/match/store/roster";
 import { LinkStore } from "../../src/links/store/link-store";
 import { LinkStoreLive } from "../../src/links/store/link-store-live";
 import { EventStore } from "../../src/store/event-store";
 import { EventStoreLive } from "../../src/store/event-store-live";
-import { live, note } from "../support/notes";
-import { append, asViewer, seedSource, withStore } from "../support/test-store";
-import { FIXTURE, precisionRecall } from "./match-fixtures";
-
-const ORG = "org_identity_matcher";
-const SOURCE = "src_people";
-const byId = new Map(
-  FIXTURE.map((actor) => [actor.actor.split(":").at(-1), actor])
-);
-
-const imageOf = (actor: string) => {
-  const id = actor.split(":").at(-1);
-  return actor.startsWith("slack:")
-    ? `https://avatars.slack-edge.com/${id}.jpg`
-    : `https://avatars.githubusercontent.com/${id}`;
-};
-
-const FakeContacts = Layer.succeed(ProfileContacts, {
-  read: (_orgId, actors) =>
-    Effect.succeed(
-      new Map(
-        actors.flatMap((actor) => {
-          const found = FIXTURE.find((one) => one.actor === actor);
-          return found && !actor.startsWith("linear:")
-            ? [
-                [
-                  actor,
-                  {
-                    names: found.profileNames ?? [],
-                    emails: found.emails ?? [],
-                  },
-                ] as const,
-              ]
-            : [];
-        })
-      )
-    ),
-});
-
-const FakePhotos = Layer.succeed(PhotoReader, {
-  print: (url) => {
-    const id = new URL(url).pathname.split("/").at(-1)?.replace(".jpg", "");
-    const photo = byId.get(id)?.photo;
-    return Effect.succeed(
-      Option.some(
-        photo
-          ? { kind: "custom" as const, hash: photo }
-          : { kind: "generic" as const }
-      )
-    );
-  },
-});
+import { readWatermark } from "../../src/store/watermark";
+import { asViewer, withStore } from "../support/test-store";
+import {
+  DAY_MS,
+  FailingContacts,
+  FailingPhotos,
+  FakeContacts,
+  FakePhotos,
+  ORG,
+  seed,
+} from "./match-fakes";
+import { precisionRecall } from "./match-fixtures";
 
 const layer = withStore(
   Layer.mergeAll(
@@ -76,32 +45,6 @@ const layer = withStore(
     )
   )
 );
-
-const seed = Effect.gen(function* () {
-  yield* seedSource(ORG, SOURCE);
-  const events = FIXTURE.filter(
-    ({ actor }) => !actor.startsWith("linear:")
-  ).map(({ actor, name }, index) => {
-    const item = note(index, { actor });
-    return {
-      ...item,
-      event: {
-        ...item.event,
-        data: { actorName: name, actorImage: imageOf(actor) },
-      },
-    };
-  });
-  yield* append(ORG, live(SOURCE, events));
-  const linear = FIXTURE.filter(({ actor }) => actor.startsWith("linear:"));
-  yield* saveRoster(
-    yield* LedgerDatabase,
-    ORG,
-    linear.map(({ actor, name, emails }) => ({
-      actor,
-      contact: { names: [name], emails: emails ?? [] },
-    }))
-  );
-});
 
 const directory = Effect.gen(function* () {
   const joins = yield* (yield* LinkStore).identities({});
@@ -151,6 +94,39 @@ it.live(layer)("identity matcher", (test) => {
         expect(precisionRecall(all)).toEqual({ precision: 1, recall: 1 });
 
         expect(yield* matcher.match(ORG)).toBe(0);
+      })
+  );
+
+  test.effect(
+    "a stale org is due again, and a failed lookup keeps what we knew and retries in a day",
+    () =>
+      Effect.gen(function* () {
+        const db = yield* LedgerDatabase;
+        const later = new Date(Date.now() + 31 * DAY_MS);
+        const due = yield* dueOrgs(db, staleBefore(later));
+        expect(due.map(({ orgId }) => orgId)).toContain(ORG);
+
+        const scope = { orgId: ORG, asOfSeq: yield* readWatermark(db, ORG) };
+        const stored = yield* readProfiles(db, ORG);
+        const seen = (yield* readKnownActors(db, scope)).filter(
+          ({ actor }) => actor === "slack:user:T1:UAY"
+        );
+        const [row] = yield* refreshProfiles(ORG, seen, stored, later).pipe(
+          Effect.provide(Layer.merge(FailingContacts, FailingPhotos))
+        );
+        const before = stored.find(
+          ({ actor }) => actor === "slack:user:T1:UAY"
+        );
+        expect(row?.contact).toEqual(before?.contact ?? new Uint8Array());
+        expect(row?.photo).toBe(before?.photo ?? null);
+        expect(row?.photo).not.toBeNull();
+        expect(row?.checkedAt.getTime()).toBe(later.getTime() - 29 * DAY_MS);
+
+        yield* saveRoster(db, ORG, "linear", []);
+        const known = yield* readKnownActors(db, scope);
+        expect(known.map(({ actor }) => actor)).not.toContain(
+          "linear:user:L-AY"
+        );
       })
   );
 });

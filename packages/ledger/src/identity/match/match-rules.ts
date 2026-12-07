@@ -17,6 +17,7 @@ export const MATCH_RULES = {
   strong: ["email", "photo", "nearphoto"],
   minToken: 3,
   refreshDays: 30,
+  retryDays: 1,
 } as const;
 
 export type MatchSignal = keyof typeof MATCH_RULES.weights;

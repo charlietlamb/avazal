@@ -67,14 +67,15 @@ export const currentJoins = (db: LedgerDb, orgId: string) =>
       where org_id = ${orgId} and until_seq is null`
   );
 
-export const unprofiledOrgs = (db: LedgerDb) =>
+export const dueOrgs = (db: LedgerDb, staleBefore: Date) =>
   select(
     db,
     OrgRow,
-    sql`select distinct e.org_id as "orgId" from ledger.events e
-      where e.actor is not null and e.actor !~ ${NOT_A_PERSON.source} and not exists (
-        select 1 from ledger.actor_profiles p where p.org_id = e.org_id and p.actor = e.actor)
-      union
-      select distinct org_id from ledger.actor_profiles where checked_at = ${UNCHECKED}
-      limit ${MAX_ORGS}`
+    sql`select "orgId" from (
+        select e.org_id as "orgId", ${UNCHECKED}::timestamptz as due from ledger.events e
+        where e.actor is not null and e.actor !~ ${NOT_A_PERSON.source} and not exists (
+          select 1 from ledger.actor_profiles p where p.org_id = e.org_id and p.actor = e.actor)
+        union all
+        select org_id, checked_at from ledger.actor_profiles where checked_at < ${staleBefore}
+      ) due group by "orgId" order by min(due) limit ${MAX_ORGS}`
   );

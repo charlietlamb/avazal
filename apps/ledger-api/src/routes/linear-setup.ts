@@ -99,7 +99,9 @@ export const linearBrowserRoutes = (
         )
       );
       yield* linearMembers(Redacted.value(token), apiOrigin).pipe(
-        Effect.flatMap((roster) => saveRoster(db, user.orgId, roster)),
+        Effect.flatMap((roster) =>
+          saveRoster(db, user.orgId, "linear", roster)
+        ),
         Effect.provide(sealed),
         Effect.catchAllCause((cause) =>
           Effect.logWarning("ledger linear members failed", cause)

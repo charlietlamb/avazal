@@ -3,6 +3,7 @@ import { Effect, Schema } from "effect";
 import { actorProfiles } from "../../../db/tables/actor-profiles";
 import { readActorsSeen } from "../../../store/actors-seen";
 import type { LedgerDb } from "../../../store/ledger-db";
+import { textArray } from "../../../store/pg-array";
 import { select, storeCall } from "../../../store/store-call";
 import type { WorkScope } from "../../../store/work-repository";
 import { type Contact, openContact, sealContact } from "./sealed-contact";
@@ -22,6 +23,7 @@ const Listed = Schema.Struct({
 export const saveRoster = (
   db: LedgerDb,
   orgId: string,
+  provider: string,
   roster: readonly RosterEntry[]
 ) =>
   Effect.gen(function* () {
@@ -33,6 +35,13 @@ export const saveRoster = (
         listed: true,
         checkedAt: UNCHECKED,
       }))
+    );
+    yield* storeCall(() =>
+      db.execute(
+        sql`update ledger.actor_profiles set listed = false
+          where org_id = ${orgId} and listed and split_part(actor, ':', 1) = ${provider}
+            and not (actor = any(${textArray(rows.map(({ actor }) => actor))}))`
+      )
     );
     if (rows.length === 0) {
       return;

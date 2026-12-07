@@ -15,7 +15,7 @@ export class ProfileContacts extends Context.Tag(
     readonly read: (
       orgId: string,
       actors: readonly string[]
-    ) => Effect.Effect<ReadonlyMap<string, Contact>>;
+    ) => Effect.Effect<ReadonlyMap<string, Option.Option<Contact>>>;
   }
 >() {}
 
@@ -59,7 +59,8 @@ export const ProfileContactsLive = Layer.effect(
             onSome: (people) => slackContacts(people, db, orgId, actors),
           }),
           Option.match(github, {
-            onNone: () => Effect.succeed(new Map<string, Contact>()),
+            onNone: () =>
+              Effect.succeed(new Map<string, Option.Option<Contact>>()),
             onSome: (app) =>
               Effect.map(
                 githubContacts(

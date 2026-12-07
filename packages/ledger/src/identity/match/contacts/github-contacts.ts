@@ -6,7 +6,7 @@ import { githubRequest } from "@avazal/config/github-http";
 import { Effect, Option, Redacted, Schema } from "effect";
 import type { LedgerDb } from "../../../store/ledger-db";
 import { activeGithubInstall } from "../store/contact-sources";
-import { type Contact, NO_CONTACT } from "../store/sealed-contact";
+import type { Contact } from "../store/sealed-contact";
 
 export interface GithubApp {
   readonly apiOrigin: string;
@@ -43,7 +43,7 @@ export const githubContacts = (
   Effect.gen(function* () {
     const install = yield* activeGithubInstall(db, orgId);
     if (logins.length === 0 || Option.isNone(install)) {
-      return new Map<string, Contact>();
+      return new Map<string, Option.Option<Contact>>();
     }
     const { installationId, account } = install.value;
     const token = Redacted.value(
@@ -77,13 +77,16 @@ export const githubContacts = (
             ]),
           })
         ),
-        Effect.orElseSucceed(() => NO_CONTACT),
+        Effect.option,
         Effect.map((contact) => [login, contact] as const)
       );
     return new Map(
       yield* Effect.forEach(logins, contactOf, { concurrency: 4 })
     );
   }).pipe(
-    Effect.orElseSucceed(() => new Map<string, Contact>()),
+    Effect.orElseSucceed(
+      () =>
+        new Map(logins.map((login) => [login, Option.none<Contact>()] as const))
+    ),
     Effect.withSpan("GithubContacts.read")
   );

@@ -37,7 +37,31 @@ export const matchPlan = (
     joins.filter((join) => join.applied).map((j) => [j.actor, j.personId])
   );
   const known = new Set(joins.map((join) => `${join.actor} ${join.personId}`));
-  const pairs = scoredPairs(profiles);
+  const members = Map.groupBy(
+    [
+      ...applied,
+      ...profiles.map(({ actor }) => [actor, anchorPerson(actor)] as const),
+    ],
+    ([, personId]) => personId as string
+  );
+  const rejected = new Set(
+    joins
+      .filter((join) => join.tier === "rejected")
+      .flatMap((join) =>
+        (members.get(join.personId) ?? []).flatMap(([actor]) => [
+          `${join.actor} ${actor}`,
+          `${actor} ${join.actor}`,
+        ])
+      )
+  );
+  const pending = new Set(
+    joins
+      .filter((join) => join.tier === "inferred" && !join.applied)
+      .map((join) => join.actor)
+  );
+  const pairs = scoredPairs(profiles).filter(
+    (pair) => !rejected.has(`${pair.left} ${pair.right}`)
+  );
   const target = new Map(applied);
   const out: IdentityAssertion[] = [];
   const join = (actor: string, personId: string, score?: PairScore) => {
@@ -88,7 +112,11 @@ export const matchPlan = (
     const [anchor, other] = [pair.left, pair.right].toSorted(
       (a, b) => Number(target.has(b)) - Number(target.has(a)) || byRank(a, b)
     );
-    if (target.has(other) || out.some((row) => row.actor === other)) {
+    if (
+      target.has(other) ||
+      pending.has(other) ||
+      out.some((row) => row.actor === other)
+    ) {
       continue;
     }
     const personId = personFor(anchor);

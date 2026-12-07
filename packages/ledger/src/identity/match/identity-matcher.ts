@@ -9,12 +9,12 @@ import type { ProfileContacts } from "./contacts/profile-contacts";
 import { matchPlan } from "./match-plan";
 import { matchProfiles } from "./match-profiles";
 import type { PhotoReader } from "./photo-reader";
-import { refreshProfiles } from "./refresh-profiles";
+import { refreshProfiles, staleBefore } from "./refresh-profiles";
 import {
   currentJoins,
+  dueOrgs,
   readProfiles,
   saveProfiles,
-  unprofiledOrgs,
 } from "./store/actor-profiles";
 import { readKnownActors } from "./store/roster";
 import type { Sealing } from "./store/sealed-contact";
@@ -68,7 +68,11 @@ export const IdentityMatcherLive = Layer.effect(
         Effect.withSpan("IdentityMatcher.match", { attributes: { orgId } })
       );
 
-    const pass = Effect.flatMap(unprofiledOrgs(db), (orgs) =>
+    const due = Effect.flatMap(Clock.currentTimeMillis, (now) =>
+      dueOrgs(db, staleBefore(new Date(now)))
+    );
+
+    const pass = Effect.flatMap(due, (orgs) =>
       Effect.forEach(orgs, ({ orgId }) =>
         match(orgId).pipe(
           Effect.catchAll((error) =>
