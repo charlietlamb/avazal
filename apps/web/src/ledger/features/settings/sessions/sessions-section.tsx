@@ -1,11 +1,9 @@
 import { Button } from "@/ledger/components/controls/button";
 import { Settings } from "@/ledger/features/settings/layout/settings";
-import { SessionRow } from "@/ledger/features/settings/profile/session-row";
-import { useSessions } from "@/ledger/features/settings/profile/use-sessions";
+import { SessionRow } from "@/ledger/features/settings/sessions/session-row";
+import type { Sessions } from "@/ledger/features/settings/sessions/use-sessions";
 
-export function SessionsSection() {
-  const sessions = useSessions();
-
+export function SessionsSection({ sessions }: { readonly sessions: Sessions }) {
   return (
     <Settings.Section
       aside={

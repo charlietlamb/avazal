@@ -103,6 +103,15 @@ export const profileGlyph: Glyph = {
   ),
 };
 
+export const sessionsGlyph: Glyph = {
+  body: (
+    <>
+      <rect height="7.2" rx="1" strokeWidth="1.4" width="10" x="3" y="3" />
+      <path d="M1.8 13h12.4" strokeLinecap="round" strokeWidth="1.4" />
+    </>
+  ),
+};
+
 export const signOutGlyph: Glyph = {
   body: (
     <path
