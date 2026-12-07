@@ -6,6 +6,7 @@ import type {
 } from "@/ledger/api/contract/event";
 import type { WireEvent } from "@/ledger/api/contract/log";
 import type { PersonRef } from "@/ledger/api/contract/person";
+import { webUrl } from "@/ledger/lib/web-url";
 
 const SUGGESTED = "inferred";
 
@@ -37,7 +38,7 @@ export const toEventView = (
     .filter(({ tier }) => tier === SUGGESTED)
     .map(({ from, rel, to, confidence }) => ({ from, rel, to, confidence })),
   text: event.text,
-  url: event.url,
+  url: webUrl(event.url),
   data: Object.fromEntries(
     Object.entries(event.data ?? {}).filter(([, value]) => isPrimitive(value))
   ) as EventData,

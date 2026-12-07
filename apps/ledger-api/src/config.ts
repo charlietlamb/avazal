@@ -1,13 +1,15 @@
 import { accountsConfigLayer } from "@avazal/accounts/accounts-config";
+import { LEDGER_API_URL } from "@avazal/ledger/api/endpoints";
 import { Config, ConfigProvider, Context, Effect, Layer } from "effect";
 
 export const SITE_ORIGIN = "https://www.avazal.com";
-const API_ORIGIN = "https://ledger.avazal.com";
+const LEGACY_HOST = "ledger.avazal.com";
+const WELL_KNOWN_RESOURCE = "/.well-known/oauth-protected-resource";
 
 export const AUTH_PATH = "/api/ledger/auth";
 export const MCP_PATH = "/mcp";
 export const AUTH_SERVER_METADATA_PATH = `/.well-known/oauth-authorization-server${AUTH_PATH}`;
-export const PROTECTED_RESOURCE_PATH = `/.well-known/oauth-protected-resource${MCP_PATH}`;
+export const PROTECTED_RESOURCE_PATH = `${WELL_KNOWN_RESOURCE}${MCP_PATH}`;
 
 const SHARED_KEYS: ReadonlySet<string> = new Set([
   "BETTER_AUTH_SECRET",
@@ -35,22 +37,45 @@ export const withLedgerConfig = <A, E, R>(layer: Layer.Layer<A, E, R>) =>
   );
 
 export interface LedgerApiConfigShape {
-  readonly apiOrigin: string;
+  readonly apiUrl: string;
+  readonly legacyHost: string;
+  readonly mount: string;
   readonly resource: string;
+  readonly resourceMetadata: string;
 }
 
 export class LedgerApiConfig extends Context.Tag(
   "@avazal/ledger-api/LedgerApiConfig"
 )<LedgerApiConfig, LedgerApiConfigShape>() {}
 
-const ledgerApiConfig = Config.url("API_ORIGIN").pipe(
-  Config.withDefault(new URL(API_ORIGIN)),
-  Config.map(
-    ({ origin }): LedgerApiConfigShape => ({
-      apiOrigin: origin,
-      resource: `${origin}${MCP_PATH}`,
+const TRAILING_SLASHES = /\/+$/;
+
+const mountOf = (url: URL) => url.pathname.replace(TRAILING_SLASHES, "");
+
+const ledgerApiConfig = Config.all({
+  url: Config.url("API_URL").pipe(
+    Config.withDefault(new URL(LEDGER_API_URL)),
+    Config.validate({
+      message:
+        "LEDGER_API_URL needs a path, like https://api.avazal.com/ledger",
+      validation: (url) => mountOf(url) !== "",
     })
-  )
+  ),
+  legacyHost: Config.string("LEGACY_HOST").pipe(
+    Config.withDefault(LEGACY_HOST)
+  ),
+}).pipe(
+  Config.map(({ url, legacyHost }): LedgerApiConfigShape => {
+    const mount = mountOf(url);
+    const apiUrl = `${url.origin}${mount}`;
+    return {
+      apiUrl,
+      legacyHost,
+      mount,
+      resource: `${apiUrl}${MCP_PATH}`,
+      resourceMetadata: `${url.origin}${WELL_KNOWN_RESOURCE}${mount}${MCP_PATH}`,
+    };
+  })
 );
 
 export const LedgerApiConfigLive = Layer.effect(

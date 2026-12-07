@@ -1,0 +1,36 @@
+import { useQuery } from "@tanstack/react-query";
+import { RecordForm } from "@/ledger/features/onboarding/record-form";
+import type { Relay } from "@/ledger/features/onboarding/relay-store";
+import { StepTitle } from "@/ledger/features/onboarding/step-title";
+import { useRelayTargets } from "@/ledger/features/onboarding/use-relay-targets";
+import { githubReposOptions } from "@/ledger/queries/github-queries";
+import { linearTeamsOptions } from "@/ledger/queries/linear-queries";
+import { slackChannelsOptions } from "@/ledger/queries/slack-queries";
+
+export function RecordStep({ relay }: { readonly relay: Relay }) {
+  const targets = useRelayTargets(relay);
+  const channels = useQuery({
+    ...slackChannelsOptions(targets.slack ?? ""),
+    enabled: targets.slack !== undefined,
+  });
+  const repos = useQuery({
+    ...githubReposOptions(targets.github ?? ""),
+    enabled: targets.github !== undefined,
+  });
+  const teams = useQuery({
+    ...linearTeamsOptions(targets.linear ?? ""),
+    enabled: targets.linear !== undefined,
+  });
+  return (
+    <>
+      <StepTitle>What to record</StepTitle>
+      <RecordForm
+        channels={channels.data?.items}
+        relay={relay}
+        repos={repos.data?.items}
+        targets={targets}
+        teams={teams.data?.items}
+      />
+    </>
+  );
+}

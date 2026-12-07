@@ -14,6 +14,8 @@ const LONG_URL = `https://example.com/${"deeply/nested/path/".repeat(8)}?q=${"x"
 const BROKEN_IMAGE = "/missing-avatar.png";
 const CHAIN_KEY = `ENG-${"9".repeat(12)}`;
 const BULK_EVENTS = 30;
+const HOSTILE =
+  '<img src=x onerror="window.__xss=1"><script>window.__xss=1</script>';
 
 const people = [
   {
@@ -56,7 +58,7 @@ const specs = (): EventSpec[] => [
     person: unbroken,
     subject: "slack:T01/C99/1",
     title: "Message",
-    text: `${UNBROKEN} ${MIXED} ${LONG_URL}`,
+    text: `${UNBROKEN} ${MIXED} ${LONG_URL} ${HOSTILE}`,
     refs: [{ to: `linear:${CHAIN_KEY}`, rel: "mentions" }],
     chain,
     data: { channel: `${MIXED}-${UNBROKEN}` },
@@ -88,6 +90,40 @@ const specs = (): EventSpec[] => [
     person: blank,
     subject: "",
     title: "",
+  },
+  {
+    id: "evt_xopened",
+    at: at(0, "10:50"),
+    sourceId: "src_github",
+    type: "github.pull_request.opened",
+    actor: `github:user:${UNBROKEN}`,
+    subject: "github:pr/avazal/avazal/1369",
+    title: `${HOSTILE} ${LONG_TITLE}`,
+    url: LONG_URL,
+    refs: [{ to: `linear:${CHAIN_KEY}`, rel: "fixes" }],
+    chain,
+    text: HOSTILE,
+    data: {
+      repo: `${UNBROKEN}/${UNBROKEN}`,
+      number: 9_876_543_210,
+      state: "open",
+      draft: true,
+      headRef: `${UNBROKEN}/${MIXED}`,
+      base: UNBROKEN,
+      changedFiles: 9_876_543_210,
+      additions: 9_876_543_210,
+      deletions: 9_876_543_210,
+    },
+  },
+  {
+    id: "evt_xwebhook",
+    at: at(0, "10:49"),
+    sourceId: "src_extreme",
+    type: "deploy.finished",
+    subject: "service:api",
+    title: `Deployed ${UNBROKEN}`,
+    refs: [{ to: `linear:${CHAIN_KEY}`, rel: "about" }],
+    chain,
   },
   {
     id: "evt_xold",

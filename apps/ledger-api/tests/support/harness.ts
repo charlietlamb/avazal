@@ -24,7 +24,9 @@ import { makeRouter } from "../../src/router";
 import { Admin, AuthTables } from "./auth-tables";
 
 export const SITE = "http://www.localhost:3105";
-export const API = "http://ledger.localhost:3200";
+export const API_HOST = "http://api.localhost:3200";
+export const API = `${API_HOST}/ledger`;
+export const RESOURCE_METADATA = `${API_HOST}/.well-known/oauth-protected-resource/ledger/mcp`;
 export const SECRET = "test-secret-at-least-32-characters-long";
 export const SLACK_SIGNING_SECRET = "slack-signing-secret-for-tests";
 const DAY_MS = 86_400_000;
@@ -105,7 +107,7 @@ export const Harness = ledgerApiLayer(
           ["BETTER_AUTH_SECRET", SECRET],
           ["BETTER_AUTH_URL", SITE],
           ["AUTH_TRUSTED_ORIGINS", SITE],
-          ["API_ORIGIN", API],
+          ["API_URL", API],
           ["LEDGER_CURSOR_KEY", "test-cursor-key"],
           ["LEDGER_SWEEP_SECONDS", "1"],
           ["SLACK_CLIENT_ID", "slack-client"],
@@ -138,7 +140,7 @@ export const client = Effect.gen(function* () {
         headers.set("cookie", cookie);
       }
       const response = await handler(
-        new Request(path.startsWith("http") ? path : `${API}${path}`, {
+        new Request(path.startsWith("http") ? path : `${API_HOST}${path}`, {
           redirect: "manual",
           ...init,
           headers,

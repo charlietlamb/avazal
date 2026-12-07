@@ -17,7 +17,7 @@ const PAGES: Readonly<Record<string, string>> = {
   sources: "/sources",
   "source-extreme": "/sources/src_extreme",
   "source-deliveries": "/sources/src_github",
-  "add-source": "/sources?add=true",
+  "sources-grid": "/sources?view=grid",
   chains: "/chains",
   chain: `/chains/${CHAIN}`,
   people: "/people",

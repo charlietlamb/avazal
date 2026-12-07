@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 import { createHash, randomBytes } from "node:crypto";
 import { session } from "@avazal/accounts/tables/sessions";
 import { user } from "@avazal/accounts/tables/users";
-import { agentOperations } from "@avazal/ledger/api/catalog";
+import { mcpOperations } from "@avazal/ledger/api/catalog";
 import { it } from "@avazal/testing/effect-test";
 import { resignContinuation } from "@avazal/testing/oauth-continuation";
 import { eq, sql } from "drizzle-orm";
@@ -17,6 +17,7 @@ import {
   Harness,
   json,
   MIGRATOR_ROLE,
+  RESOURCE_METADATA,
   RUNTIME_ROLE,
   SECRET,
   type Send,
@@ -416,7 +417,7 @@ it.live(Harness, 120_000)("ledger oauth", (it) => {
         const refused = yield* toolsList(send, token);
         expect(refused.status).toBe(401);
         expect(refused.headers.get("www-authenticate")).toBe(
-          `Bearer resource_metadata="${API}/.well-known/oauth-protected-resource/mcp"`
+          `Bearer resource_metadata="${RESOURCE_METADATA}"`
         );
       }
     })
@@ -456,7 +457,7 @@ it.live(Harness, 120_000)("ledger oauth", (it) => {
           tools: { name: string }[];
         };
         expect(listed.tools.map(({ name }) => name).sort()).toEqual(
-          agentOperations()
+          mcpOperations()
             .filter(({ scope }) => scope === null || scope === "ledger:read")
             .map(({ name }) => name)
             .sort()
