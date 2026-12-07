@@ -7,6 +7,7 @@ import { personOf } from "../../src/schema/person-of";
 import { SlackBotDmLive } from "../../src/sources/slack/api/slack-bot-dm";
 import { FireDispatch } from "../../src/triggers/fire-dispatch";
 import { FireDispatchLive } from "../../src/triggers/store/fire-dispatch-live";
+import { INTERRUPTED } from "../../src/triggers/store/fires-repository";
 import { type Call, postAsBot } from "../support/slack-fake";
 import { fake, installWorkspace, uniqueId } from "../support/test-slack";
 import { execute, rows } from "../support/test-store";
@@ -260,5 +261,31 @@ it.live(dispatchLayer)("fire dispatch", (test) => {
         reason: "trigger_off",
       });
     })
+  );
+
+  test.effect(
+    "a send cut off mid-flight settles as maybe sent and never DMs again",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_dm_interrupted";
+        const user = yield* connect(org);
+        yield* firedAndShipped(org);
+        yield* execute(
+          sql`update ledger.fires set state = 'leased', outcome = 'unknown', attempts = 1,
+            lease_token = 'crashed', lease_until = now() - interval '1 minute'
+            where org_id = ${org}`
+        );
+        yield* dispatch;
+        yield* dispatch;
+        expect(dmsTo(user)).toHaveLength(0);
+        expect(yield* outcomes(org)).toEqual([
+          {
+            state: "done",
+            outcome: "unknown",
+            reason: INTERRUPTED,
+            delivery: null,
+          },
+        ]);
+      })
   );
 });

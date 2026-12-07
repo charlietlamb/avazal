@@ -3,11 +3,7 @@ import { RunFix } from "@/components/triggers/run-fix";
 import { StatusDot } from "@/components/triggers/status-dot";
 import { messageTime } from "@/mail/mail-time";
 import { type SourceNames, sourceLine } from "@/triggers/run-source";
-import {
-  durationOf,
-  type RunEntry,
-  STATUS_LABEL,
-} from "@/triggers/trigger-runs";
+import { durationOf, type RunEntry } from "@/triggers/trigger-runs";
 
 export function PaneProblemRun({
   editable,
@@ -31,7 +27,7 @@ export function PaneProblemRun({
       <span className="flex items-center gap-2">
         <StatusDot tone={entry.status} />
         <span className="flex-1 font-medium text-ink text-label leading-4">
-          {STATUS_LABEL[entry.status]}
+          {entry.label}
         </span>
         <span className="text-ink-secondary text-xs leading-4">
           {messageTime(entry.at, now)} · {durationOf(entry, now)}

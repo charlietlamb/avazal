@@ -31,9 +31,9 @@ export interface TriggerState {
   readonly tone: StatusTone;
 }
 
-const entryLabel = ({ fix, result, status }: RunEntry) =>
+const entryLabel = ({ fix, label, result, status }: RunEntry) =>
   status === "running"
-    ? `Running · ${result.toLowerCase()}`
+    ? `${label} · ${result.toLowerCase()}`
     : (fix?.cause ?? result);
 
 export const triggerState = (

@@ -76,6 +76,9 @@ export const triggerView = (trigger: LedgerTrigger): Trigger => ({
 });
 
 const REASONS: Readonly<Record<string, string>> = {
+  attempts_exhausted: "Gave up after several tries",
+  event_gone: "The event it matched is gone",
+  no_longer_matches: "The chain no longer matches",
   no_slack_connection: "Connect Slack to get trigger DMs",
   slack_bot_not_connected: "Reconnect the Avazal bot in Slack",
   slack_reinstall_needed: "Reinstall the Avazal bot in Slack",
@@ -84,11 +87,12 @@ const REASONS: Readonly<Record<string, string>> = {
 
 const SLACK_ERROR = "slack:";
 
-const reasonText = ({ reason, status }: Pick<Run, "reason" | "status">) => {
+const MAYBE_SENT =
+  "Slack didn’t confirm the DM, so it won’t be sent again in case it arrived";
+
+const reasonText = (reason: string | null) => {
   if (reason === null) {
-    return status === "unknown"
-      ? "Couldn’t confirm the DM was sent"
-      : "The DM wasn’t sent";
+    return "The DM wasn’t sent";
   }
   return reason.startsWith(SLACK_ERROR)
     ? `Slack refused the DM (${reason.slice(SLACK_ERROR.length)})`
@@ -105,13 +109,20 @@ const reportOf = (run: Run, at: Date): RunReport | undefined => {
         ...report,
         deliveries: [{ route: "Me", ok: true, reason: null, at }],
       };
+    case "unknown":
+      return {
+        ...report,
+        failure: { reason: MAYBE_SENT, detail: null, uncertain: true },
+      };
     default:
       return {
         ...report,
-        failure: { reason: reasonText(run), detail: null },
+        failure: { reason: reasonText(run.reason), detail: null },
       };
   }
 };
+
+const CHAIN_PATH = "/chains/";
 
 const STATE = {
   pending: "queued",
@@ -132,7 +143,7 @@ export const runView = (run: Run): RunView => {
     title: `${run.chain.key} · ${run.chain.title}`,
     target: null,
     state: STATE[run.status],
-    externalUrl: null,
+    externalUrl: `${CHAIN_PATH}${run.chain.id}`,
     replyId: null,
     source: { _tag: "Direct" },
     bound: false,
@@ -147,3 +158,8 @@ export const runView = (run: Run): RunView => {
 };
 
 export const fireIdOf = (runId: AgentRunId) => runId.slice(RUN_PREFIX.length);
+
+export const chainIdOf = ({ externalUrl }: RunView) =>
+  externalUrl?.startsWith(CHAIN_PATH)
+    ? externalUrl.slice(CHAIN_PATH.length)
+    : null;
