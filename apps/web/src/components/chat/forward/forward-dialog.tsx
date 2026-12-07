@@ -1,5 +1,5 @@
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
-import { ChatDialog } from "@/components/chat/chat-dialog";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { useForward } from "@/components/chat/composer/forward/forward-context";
 import { ForwardFooter } from "@/components/chat/forward/forward-footer";
 import { ForwardNote } from "@/components/chat/forward/forward-note";
@@ -11,7 +11,7 @@ export function ForwardDialog() {
   const { actions, state } = useForward();
   const service = useServiceLabel() ?? "Slack";
   return (
-    <ChatDialog
+    <DialogPanel
       onClose={actions.close}
       pending={state.submitting}
       title="Forward message"
@@ -36,6 +36,6 @@ export function ForwardDialog() {
         />
       )}
       <ForwardFooter />
-    </ChatDialog>
+    </DialogPanel>
   );
 }

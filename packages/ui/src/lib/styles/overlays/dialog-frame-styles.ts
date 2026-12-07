@@ -15,7 +15,7 @@ export const DIALOG_FRAME = {
   root: `flex flex-col gap-4 rounded-panel border-0 bg-menu p-5 text-ink shadow-dialog ${SCRIM_BACKDROP}`,
   header: "flex items-start gap-3",
   heading: "flex min-w-0 flex-1 basis-0 flex-col gap-1",
-  title: "font-semibold text-ink text-title",
+  title: "font-medium text-ink text-message",
   description: "text-ink-muted text-label",
   close: `-m-1 flex size-7 shrink-0 items-center justify-center rounded-sm text-ink-faint outline-none hover:text-ink ${FOCUS_RING} [&_svg]:size-3.5`,
   note: "text-ink-subtle text-xs leading-4",

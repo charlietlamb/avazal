@@ -5,7 +5,7 @@ import { SelectField } from "@/ledger/components/form/select-field";
 import { SwitchField } from "@/ledger/components/form/switch-field";
 import { TextField } from "@/ledger/components/form/text-field";
 
-export const { useAppForm: useLedgerForm, withForm } = createFormHook({
+export const { useAppForm: useLedgerForm } = createFormHook({
   fieldComponents: { SegmentedField, SelectField, SwitchField, TextField },
   fieldContext,
   formContext,

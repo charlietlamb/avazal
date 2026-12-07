@@ -1,9 +1,6 @@
+import { FIELD_SURFACE } from "@avazal/ui/lib/field";
 import { cn } from "@avazal/ui/lib/utils";
-import {
-  FIELD,
-  FIELD_INPUT,
-  FIELD_LABEL,
-} from "@/components/chat/field-styles";
+import { FIELD_INPUT, FIELD_LABEL } from "@/components/chat/field-styles";
 
 export function BookmarkField({
   autoFocus = false,
@@ -23,7 +20,7 @@ export function BookmarkField({
   return (
     <label className="flex flex-col gap-1.5" htmlFor={id}>
       <span className={FIELD_LABEL}>{label}</span>
-      <span className={cn(FIELD, "flex h-8 items-center px-2.5")}>
+      <span className={cn(FIELD_SURFACE, "flex h-8 items-center px-2.5")}>
         <input
           autoComplete="off"
           autoFocus={autoFocus}

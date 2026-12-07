@@ -2,6 +2,7 @@ import type { AgentIdentity } from "@avazal/schema/agents/identity";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { useStore } from "@tanstack/react-form";
 import { AudienceField } from "@/components/settings/agents/identities/audience-field";
 import { CanField } from "@/components/settings/agents/identities/can-field";
@@ -40,21 +41,14 @@ export function IdentityDialog({
     form.handleSubmit().catch(() => undefined);
   };
   return (
-    <DialogFrame
+    <DialogPanel
       initialFocus={() => document.getElementById("name")}
       onClose={onClose}
       open={open}
       pending={submitting}
+      title={identity === undefined ? "New identity" : `Edit ${identity.name}`}
       width="wide"
     >
-      <DialogFrame.Header>
-        <DialogFrame.Heading>
-          <DialogFrame.Title>
-            {identity === undefined ? "New identity" : `Edit ${identity.name}`}
-          </DialogFrame.Title>
-        </DialogFrame.Heading>
-        <DialogFrame.Close disabled={submitting} />
-      </DialogFrame.Header>
       <form
         className="contents"
         noValidate
@@ -114,6 +108,6 @@ export function IdentityDialog({
           )}
         </DialogFooter>
       </form>
-    </DialogFrame>
+    </DialogPanel>
   );
 }

@@ -1,5 +1,6 @@
-import { Button } from "@/ledger/components/controls/button";
-import { Dialog } from "@/ledger/components/dialog/dialog";
+import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
+import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { CopyBox } from "@/ledger/features/settings/api-keys/copy-box";
 import { useRevealedSecret } from "@/ledger/features/sources/revealed-secret";
 
@@ -10,29 +11,18 @@ export function RevealedSecretDialog({
 }) {
   const { secret, dismiss } = useRevealedSecret(sourceId);
   return (
-    <Dialog
-      onOpenChange={(open) => {
-        if (!open) {
-          dismiss();
-        }
-      }}
-      open={secret !== undefined}
-    >
-      <Dialog.Popup className="w-120">
-        <Dialog.Header>
-          Copy the signing secret. It won't be shown again
-        </Dialog.Header>
-        <CopyBox
-          className="w-full"
-          label="signing secret"
-          value={secret ?? ""}
-        />
-        <div className="flex items-center justify-end pt-1">
-          <Dialog.Close render={<Button variant="primary" />}>
-            Done
-          </Dialog.Close>
-        </div>
-      </Dialog.Popup>
-    </Dialog>
+    <DialogPresence value={secret}>
+      {(value) => (
+        <DialogPanel
+          description="It won't be shown again."
+          onClose={dismiss}
+          title="Copy the signing secret"
+          width="form"
+        >
+          <CopyBox className="w-full" label="signing secret" value={value} />
+          <DialogFooter label="Done" onConfirm={dismiss} />
+        </DialogPanel>
+      )}
+    </DialogPresence>
   );
 }

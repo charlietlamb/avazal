@@ -1,7 +1,7 @@
 import type { TaskField } from "@avazal/schema/tasks/tasks";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
-import { ChatDialog } from "@/components/chat/chat-dialog";
 import { useTasks } from "@/components/tasks/tasks-context";
 import {
   choiceOf,
@@ -29,7 +29,7 @@ function FieldSyncDialog({
     { label: "Afterwards", value: "Edits sync both ways" },
   ].filter((row) => row.value !== "");
   return (
-    <ChatDialog
+    <DialogPanel
       description={`Adds a ${choiceOf(field.type).label} column called ${field.name} to the ${source.title} list${valuesLabel(values)}. Everyone in the list sees it in Slack.`}
       onClose={onClose}
       title={`Sync ${field.name} to Slack?`}
@@ -57,7 +57,7 @@ function FieldSyncDialog({
           onClose();
         }}
       />
-    </ChatDialog>
+    </DialogPanel>
   );
 }
 

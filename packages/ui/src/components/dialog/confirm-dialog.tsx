@@ -1,5 +1,6 @@
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { useState } from "react";
 
 export interface ConfirmDialogProps {
@@ -47,18 +48,14 @@ export function ConfirmDialog({
       );
   };
   return (
-    <DialogFrame
+    <DialogPanel
+      description={description}
       onClose={onClose}
       open={open}
       pending={state.pending}
+      title={title}
       width="confirm"
     >
-      <DialogFrame.Header>
-        <DialogFrame.Heading>
-          <DialogFrame.Title>{title}</DialogFrame.Title>
-          <DialogFrame.Description>{description}</DialogFrame.Description>
-        </DialogFrame.Heading>
-      </DialogFrame.Header>
       {state.error === null ? null : (
         <DialogFrame.Failure
           reason={state.error}
@@ -73,6 +70,6 @@ export function ConfirmDialog({
         pending={state.pending}
         tone={tone}
       />
-    </DialogFrame>
+    </DialogPanel>
   );
 }

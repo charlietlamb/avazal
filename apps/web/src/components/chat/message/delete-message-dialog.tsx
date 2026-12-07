@@ -1,9 +1,9 @@
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { useMutation } from "@tanstack/react-query";
 import { failureReason } from "@/chat/composer/sending/send-failure";
-import { ChatDialog } from "@/components/chat/chat-dialog";
 import { MessageQuote } from "@/components/chat/message/message-quote";
 import { useServiceLabel } from "@/components/chat/shell/chat-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
@@ -27,7 +27,7 @@ export function DeleteMessageDialog({
     onSuccess: onClose,
   });
   return (
-    <ChatDialog
+    <DialogPanel
       description={`It's removed for everyone${label === null ? "" : ` in ${label}`}. This can't be undone.`}
       onClose={onClose}
       pending={remove.isPending}
@@ -49,6 +49,6 @@ export function DeleteMessageDialog({
         pendingLabel="Deleting…"
         tone="destructive"
       />
-    </ChatDialog>
+    </DialogPanel>
   );
 }

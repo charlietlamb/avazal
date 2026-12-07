@@ -88,7 +88,7 @@ const buttonNamed = (
   name: string
 ) => {
   const button = [...host.querySelectorAll("button")].find(
-    (candidate) => candidate.textContent === name
+    (candidate) => candidate.textContent?.startsWith(name)
   );
   if (!button) {
     throw new Error(`Missing ${name} button`);

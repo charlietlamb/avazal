@@ -1,9 +1,9 @@
 import type { BookmarkRequest } from "@avazal/schema/chat/surfaces";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import {
   type BookmarkDialog as DialogState,
   setSurfacesUi,
 } from "@/chat/surfaces/surfaces-ui";
-import { ChatDialog } from "@/components/chat/chat-dialog";
 import { useServiceLabel } from "@/components/chat/shell/chat-context";
 import { BookmarkForm } from "@/components/chat/tabs/bookmarks/bookmark-form";
 
@@ -18,7 +18,7 @@ export function BookmarkDialog({
 }) {
   const label = useServiceLabel();
   return (
-    <ChatDialog
+    <DialogPanel
       description={
         label === null
           ? "Pinned in the bar under the channel name."
@@ -29,6 +29,6 @@ export function BookmarkDialog({
       width="form"
     >
       <BookmarkForm dialog={dialog} onClose={close} onSave={onSave} />
-    </ChatDialog>
+    </DialogPanel>
   );
 }

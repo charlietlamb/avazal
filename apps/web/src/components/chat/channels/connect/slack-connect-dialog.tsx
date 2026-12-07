@@ -1,12 +1,12 @@
 import type { Workspace } from "@avazal/schema/chat/chat";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import type { ConnectBackend } from "@/chat/api/slack-connect-api";
 import { failureReason } from "@/chat/composer/sending/send-failure";
 import { useSlackConnectDialog } from "@/chat/connect/use-slack-connect-dialog";
 import { ConnectInvitationDetails } from "@/components/chat/channels/connect/connect-invitation-details";
 import { ConnectInviteReview } from "@/components/chat/channels/connect/connect-invite-review";
 import { ConnectOverview } from "@/components/chat/channels/connect/connect-overview";
-import { ChatDialog } from "@/components/chat/chat-dialog";
 import { OperationFailure } from "@/components/chat/feedback/operation-failure";
 
 const outcomeCopy = {
@@ -67,7 +67,7 @@ export function SlackConnectDialog({
   const dialog = useSlackConnectDialog(workspace, backend);
   const { save, install } = dialog;
   return (
-    <ChatDialog
+    <DialogPanel
       description={workspace.name}
       onClose={onClose}
       pending={save.isPending || install.isPending}
@@ -98,6 +98,6 @@ export function SlackConnectDialog({
           title="Could not open Slack installation"
         />
       ) : null}
-    </ChatDialog>
+    </DialogPanel>
   );
 }
