@@ -14,7 +14,13 @@ import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { Admin } from "./support/auth-tables";
-import { client, Harness, json, workspaceSession } from "./support/harness";
+import {
+  client,
+  Harness,
+  json,
+  SITE,
+  workspaceSession,
+} from "./support/harness";
 import { addSource, appendEvents, call, mcp } from "./support/ledger-calls";
 
 const PR = "pr:acme/app:1";
@@ -460,6 +466,47 @@ it.live(Harness, 120_000)("ledger api", (it) => {
       );
       const linked = yield* call(send, "people.merge", {}, { key: secret });
       expect(linked.status).toBe(403);
+    })
+  );
+
+  it.effect("refuses a session cookie sent from another site", () =>
+    Effect.gen(function* () {
+      const send = yield* client;
+      const { cookie } = yield* workspaceSession("forged@ledger.test");
+      const search = (headers: Record<string, string>) =>
+        Effect.map(
+          send("/v1/events.search", json({ query: "x" }, headers), cookie),
+          ({ status }) => status
+        );
+      expect(yield* search({ origin: "https://evil.example" })).toBe(401);
+      expect(yield* search({ "sec-fetch-site": "cross-site" })).toBe(401);
+      expect(yield* search({ "sec-fetch-site": "same-site" })).toBe(401);
+      expect(yield* search({ origin: SITE })).toBe(200);
+      expect(yield* search({})).toBe(200);
+    })
+  );
+
+  it.effect("keeps a removed member's keys dead after a re-invite", () =>
+    Effect.gen(function* () {
+      const { send, session, keyOf } = yield* signedIn("rejoin@ledger.test");
+      const admin = yield* Admin;
+      const { secret } = yield* keyOf(["ledger:read"]);
+      const search = (key: string) =>
+        Effect.map(
+          call(send, "events.search", { query: "rejoin" }, { key }),
+          ({ status }) => status
+        );
+      expect(yield* search(secret)).toBe(200);
+      yield* Effect.promise(() =>
+        admin.execute(
+          sql`with removed as (delete from member where user_id = ${session.userId} returning organization_id, user_id, role)
+            insert into member (id, organization_id, user_id, role, created_at)
+            select 'mem_rejoin', organization_id, user_id, role, now() from removed`
+        )
+      );
+      expect(yield* search(secret)).toBe(401);
+      const fresh = yield* keyOf(["ledger:read"]);
+      expect(yield* search(fresh.secret)).toBe(200);
     })
   );
 

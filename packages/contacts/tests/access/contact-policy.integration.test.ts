@@ -51,11 +51,15 @@ const truth = (predicate: SQL) =>
 const manages = (viewer: Member, id: string) =>
   truth(contactPolicy.native(viewer, sql`${id}`).manage);
 
-const removeMember = (removed: Member) =>
+const removeOwner = (removed: Member, successor: Member) =>
   Effect.flatMap(Database, (db) =>
-    Effect.promise(() =>
-      db.delete(member).where(eq(member.id, removed.memberId))
-    )
+    Effect.promise(async () => {
+      await db
+        .update(member)
+        .set({ role: "owner" })
+        .where(eq(member.id, successor.memberId));
+      await db.delete(member).where(eq(member.id, removed.memberId));
+    })
   );
 
 it.layer(Harness)("contact policy", (test) => {
@@ -90,7 +94,7 @@ it.layer(Harness)("contact policy", (test) => {
       Effect.gen(function* () {
         const { owner, peer, mine, peers } = yield* seed("left");
         expect(yield* truth(contactPolicy.live(sql`${mine}`))).toBe(true);
-        yield* removeMember(owner);
+        yield* removeOwner(owner, peer);
         expect(yield* truth(contactPolicy.live(sql`${mine}`))).toBe(false);
         expect(yield* manages(owner, mine)).toBe(false);
         expect(yield* truth(contactPolicy.live(sql`${peers}`))).toBe(true);

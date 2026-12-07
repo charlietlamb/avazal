@@ -103,6 +103,22 @@ const signed = (delivery: string, payload: object, key = SECRET) => {
 };
 
 it.live(Harness, 120_000)("Ledger Linear connector", (test) => {
+  test.effect("refuses a webhook body over 1 MB, sized or chunked", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const send = yield* linearClient;
+        const huge = signed("lin-huge", { pad: "a".repeat(1_100_000) });
+        const sized = yield* send("/linear/events", huge);
+        const chunked = yield* send("/linear/events", {
+          ...huge,
+          body: new Blob([huge.body]).stream(),
+          duplex: "half",
+        } as RequestInit);
+        expect([sized.status, chunked.status]).toEqual([413, 413]);
+      })
+    )
+  );
+
   test.effect(
     "connects through OAuth, asserts the installer's identity and records signed issue events",
     () =>

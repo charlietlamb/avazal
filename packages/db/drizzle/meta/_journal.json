@@ -1030,6 +1030,13 @@
       "when": 1796503156254,
       "tag": "0146_schema_cleanup_contract",
       "breakpoints": true
+    },
+    {
+      "idx": 147,
+      "version": "7",
+      "when": 1796604110655,
+      "tag": "0147_member_keeps_an_owner",
+      "breakpoints": true
     }
   ]
 }

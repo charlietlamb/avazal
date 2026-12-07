@@ -1,4 +1,5 @@
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
+import { makeDeliveryGuard } from "@avazal/ledger/intake/delivery-guard";
 import {
   badRequest,
   doorRefusals,
@@ -80,20 +81,17 @@ export const makeLinearRoutes = Effect.gen(function* () {
     return ports.pipe(HttpRouter.provideService(Callers, callers));
   }
   const receive = yield* makeLinearDoor(config.value.webhookSecret);
+  const guard = yield* makeDeliveryGuard;
   return linearBrowserRoutes(config.value, auth).pipe(
     HttpRouter.provideService(LedgerDatabase, db),
     HttpRouter.concat(ports),
     HttpRouter.provideService(Callers, callers),
     HttpRouter.post(
       "/linear/events",
-      Effect.gen(function* () {
-        const request = yield* HttpServerRequest.HttpServerRequest;
-        yield* receive({
-          headers: request.headers,
-          body: new Uint8Array(yield* request.arrayBuffer),
-        });
-        return HttpServerResponse.empty({ status: 202 });
-      }).pipe(Effect.catchTags(doorRefusals))
+      Effect.flatMap(guard.read, receive).pipe(
+        Effect.as(HttpServerResponse.empty({ status: 202 })),
+        Effect.catchTags(doorRefusals)
+      )
     )
   );
 });

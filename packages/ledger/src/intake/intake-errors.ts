@@ -43,6 +43,12 @@ export class GithubAppActive extends Schema.TaggedError<GithubAppActive>()(
   HttpApiSchema.annotations({ status: 409 })
 ) {}
 
+export class SlackReinstallRequired extends Schema.TaggedError<SlackReinstallRequired>()(
+  "SlackReinstallRequired",
+  { hint: Schema.String },
+  HttpApiSchema.annotations({ status: 409 })
+) {}
+
 export class SourceNotRemovable extends Schema.TaggedError<SourceNotRemovable>()(
   "SourceNotRemovable",
   { hint: Schema.String },
