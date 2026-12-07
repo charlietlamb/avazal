@@ -1,10 +1,12 @@
-import type { ReactNode } from "react";
+import { cn } from "@avazal/ui/lib/utils";
+import type { ComponentProps } from "react";
 import { SettingsItem } from "@/ledger/features/settings/layout/settings-item";
 
-export function SettingsEmpty({ children }: { readonly children: ReactNode }) {
+export function SettingsEmpty({ className, ...props }: ComponentProps<"div">) {
   return (
-    <SettingsItem className="text-ink-secondary text-label/4.5">
-      {children}
-    </SettingsItem>
+    <SettingsItem
+      className={cn("text-ink-secondary text-label/4.5", className)}
+      {...props}
+    />
   );
 }
