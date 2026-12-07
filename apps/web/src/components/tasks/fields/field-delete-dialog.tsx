@@ -1,10 +1,10 @@
 import type { TaskField } from "@avazal/schema/tasks/tasks";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { useMutation } from "@tanstack/react-query";
 import { failureReason } from "@/chat/composer/sending/send-failure";
-import { ChatDialog } from "@/components/chat/chat-dialog";
 import { useTasks } from "@/components/tasks/tasks-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { deleteNotice, valueCount } from "@/tasks/fields/todo-fields";
@@ -23,7 +23,7 @@ function FieldDeleteDialog({
     onSuccess: onClose,
   });
   return (
-    <ChatDialog
+    <DialogPanel
       description={deleteNotice(field, valueCount(source, field))}
       onClose={onClose}
       pending={remove.isPending}
@@ -44,7 +44,7 @@ function FieldDeleteDialog({
         pendingLabel="Deleting…"
         tone="destructive"
       />
-    </ChatDialog>
+    </DialogPanel>
   );
 }
 

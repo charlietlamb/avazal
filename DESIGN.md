@@ -175,6 +175,8 @@ Weights `font-book` (450) and `font-strong` (560). Tracking `tracking-control` (
 
 Mail reading surfaces keep their own sizes from the Paper mail screens: 14 / 22 message bodies and 22 / 28 semibold thread subjects.
 
+The docs site (`apps/docs`, Mintlify) has two docs-only roles that app screens never use: the doc title, 40 / 44, 600, tracking -0.04em, `ink` (32 / 36 below 640px), and long-form body, 15 / 26, `ink-body`. Both are in the system font, never Inter. Paper "Avazal · Design system", page "Docs · Premium", direction A "Shell" (boards `1EN-0`, `1IH-0`, `29M-0`, `29N-0`) and Foundations → Type. `apps/docs/style.css` copies the token values it needs, because Mintlify can't import `theme.css`; change both together. It also defines the docs-only HTTP method colours, each an alias of an existing token and drawn as a 16% tint with coloured text: `method-get` (`code-string`), `method-post` (`mention`), `method-put` for PUT and PATCH (`attention`) and `method-delete` (`destructive`). Brand blue stays on the one primary action per view (Sign in, or Try it on endpoint pages, where Sign in drops to a `line-strong` outline).
+
 ## Spacing
 
 The grid is 2px, and most values are multiples of 4. Sizes use the spacing scale (`h-4.5` is 18px, `size-1.75` is 7px, `w-90` is 360px), never `h-[18px]`. Hairlines are `border-thin`, `border-t-thin` and `border-b-thin` (0.5px), and `h-hairline` for a 0.5px rule; `border-medium` is the 1.5px dashed drop target ring.

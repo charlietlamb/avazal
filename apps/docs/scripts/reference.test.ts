@@ -22,7 +22,7 @@ describe("published docs", () => {
     expect(config.api.openapi).toBeUndefined();
     expect(
       config.navigation.tabs.map((tab: { tab: string }) => tab.tab)
-    ).toEqual(["Documentation", "API Reference"]);
+    ).toEqual(["Guides", "API reference"]);
     expect(
       config.navigation.tabs
         .filter((tab: { openapi?: string }) => tab.openapi)
@@ -31,7 +31,7 @@ describe("published docs", () => {
           openapi,
         }))
     ).toEqual([
-      { tab: "API Reference", openapi: "api-reference/openapi.json" },
+      { tab: "API reference", openapi: "api-reference/openapi.json" },
     ]);
     expect(config.seo.metatags.canonical).toBe(DOCS_URL);
   });

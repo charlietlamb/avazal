@@ -26,9 +26,6 @@ export function LogList({
       <div className="relative w-full" style={{ height: size }}>
         {rows.map((virtual) => {
           const item = items[virtual.index];
-          if (!item) {
-            return null;
-          }
           return (
             <div
               className="absolute top-0 left-0 w-full"
@@ -37,19 +34,22 @@ export function LogList({
               ref={measure}
               style={{ transform: `translateY(${virtual.start}px)` }}
             >
-              <LogListItem
-                chains={chains}
-                first={virtual.index === 0}
-                item={item}
-                onOpen={onOpen}
-                openId={open}
-                sourceOf={sourceOf}
-              />
+              {item ? (
+                <LogListItem
+                  chains={chains}
+                  first={virtual.index === 0}
+                  item={item}
+                  onOpen={onOpen}
+                  openId={open}
+                  sourceOf={sourceOf}
+                />
+              ) : (
+                <LogListEnd onRetry={retry} state={end} />
+              )}
             </div>
           );
         })}
       </div>
-      <LogListEnd onRetry={retry} state={end} />
     </LogScroll>
   );
 

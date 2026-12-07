@@ -1,3 +1,4 @@
+import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { useSidebar } from "@avazal/ui/components/ui/sidebar/sidebar-provider";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useQuery } from "@tanstack/react-query";
@@ -45,7 +46,9 @@ export function SidebarWorkspace() {
           />
         </Menu>
       </SkeletonScope>
-      <CreateWorkspaceDialog onOpenChange={setCreating} open={creating} />
+      <DialogPresence value={creating || null}>
+        {() => <CreateWorkspaceDialog onClose={() => setCreating(false)} />}
+      </DialogPresence>
       <span className="grow basis-0" />
       <button
         aria-label="Search"

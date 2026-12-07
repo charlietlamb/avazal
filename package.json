@@ -115,6 +115,7 @@
     "bench:desktop": "bash apps/desktop/bench/run.sh",
     "bench:api": "bun run db:up && bun apps/server/scripts/perf/bench-api.ts",
     "bench:ledger": "bash scripts/e2e/services.sh bun apps/ledger-api/bench/bench-ledger.ts",
+    "bench:log": "bash scripts/e2e/services.sh bun apps/ledger-api/bench/bench-log.ts",
     "bench:ledger:remote": "bun apps/ledger-api/bench/bench-ledger-remote.ts",
     "bench:draft": "bun run db:up && bun packages/ai/bench/draft.ts",
     "bench:availability": "bun --cwd packages/scheduling bench:availability",

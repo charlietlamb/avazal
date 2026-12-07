@@ -7,6 +7,7 @@ import { describeEvent } from "@/ledger/features/log/describe-event";
 import { eventPerson } from "@/ledger/features/log/event-person";
 import { LogActorAvatar } from "@/ledger/features/log/log-actor-avatar";
 import { LogSummary } from "@/ledger/features/log/log-summary";
+import { useHoverPrefetch } from "@/ledger/features/log/use-prefetch-event";
 import { clockTime } from "@/ledger/lib/format-time";
 
 export const LogChainEventRow = memo(function LogChainEventRow({
@@ -22,6 +23,7 @@ export const LogChainEventRow = memo(function LogChainEventRow({
 }) {
   const summary = describeEvent(event);
   const person = eventPerson(event);
+  const prefetch = useHoverPrefetch(event.id);
   return (
     <button
       aria-expanded={selected}
@@ -31,6 +33,7 @@ export const LogChainEventRow = memo(function LogChainEventRow({
       )}
       onClick={() => onOpen(selected ? undefined : event.id)}
       type="button"
+      {...prefetch}
     >
       <LogActorAvatar person={person} />
       <div className="flex min-w-0 grow basis-0 items-center gap-1.5 overflow-clip">

@@ -1,34 +1,14 @@
-import type { Chain } from "@/ledger/api/contract/chain";
-import {
-  collapseRepeats,
-  entryIndexOf,
-  entryKey,
-  repeatKey,
-} from "@/ledger/features/timeline/collapse-events";
-import { withoutMergeCommits } from "@/ledger/features/timeline/pull-request-history";
+import { entryKey } from "@/ledger/features/timeline/collapse-events";
 import { TimelineEntryLine } from "@/ledger/features/timeline/timeline-entry-line";
 import { TimelineOmitted } from "@/ledger/features/timeline/timeline-omitted";
-import { useEarlierEvents } from "@/ledger/features/timeline/use-earlier-events";
-import { useExpandedRuns } from "@/ledger/features/timeline/use-expanded-runs";
+import type { TimelineModel } from "@/ledger/features/timeline/use-timeline";
 
 export function Timeline({
-  chain,
+  timeline: { chain, earlier, entries, expand, gap, shown },
 }: {
-  readonly chain: Pick<Chain, "id" | "items" | "leading" | "omitted" | "state">;
+  readonly timeline: TimelineModel;
 }) {
-  const earlier = useEarlierEvents(chain);
-  const head = chain.items.slice(0, chain.leading);
-  const shown = withoutMergeCommits([
-    ...head,
-    ...earlier.events,
-    ...chain.items.slice(chain.leading),
-  ]);
-  const { entries, expand } = useExpandedRuns(
-    collapseRepeats(shown, repeatKey)
-  );
   const end = entries.length - 1;
-  const lastLead = head.findLast((event) => shown.includes(event));
-  const gap = Math.max(entryIndexOf(entries, lastLead?.id), 0);
   return (
     <ol className="mt-4.5 flex flex-col">
       {entries.map((entry, index) => {

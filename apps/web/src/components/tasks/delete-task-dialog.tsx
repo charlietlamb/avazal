@@ -2,10 +2,10 @@ import type { ExternalId } from "@avazal/schema/chat/ids";
 import { fieldWithRole } from "@avazal/schema/tasks/tasks";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { useMutation } from "@tanstack/react-query";
 import { useRef } from "react";
 import { failureReason } from "@/chat/composer/sending/send-failure";
-import { ChatDialog } from "@/components/chat/chat-dialog";
 import { useTasks } from "@/components/tasks/tasks-context";
 import {
   deletedTaskFocus,
@@ -43,7 +43,7 @@ export function DeleteTaskDialog({
     },
   });
   return (
-    <ChatDialog
+    <DialogPanel
       description="This issue will be deleted for everyone in Slack. This can't be undone."
       finalFocus={() => {
         if (removed.current) {
@@ -81,6 +81,6 @@ export function DeleteTaskDialog({
           tone="destructive"
         />
       </div>
-    </ChatDialog>
+    </DialogPanel>
   );
 }

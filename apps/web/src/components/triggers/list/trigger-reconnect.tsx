@@ -1,6 +1,6 @@
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
-import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { useState } from "react";
 import { AgentMark } from "@/components/agents/agent-mark";
@@ -28,15 +28,11 @@ export function TriggerReconnect({
       </TriggerRowButton>
       <DialogPresence value={open || null}>
         {() => (
-          <DialogFrame onClose={close} width="form">
-            <DialogFrame.Header>
-              <DialogFrame.Heading>
-                <DialogFrame.Title>
-                  Reconnect {HARNESS_INFO[harness].name}
-                </DialogFrame.Title>
-              </DialogFrame.Heading>
-              <DialogFrame.Close />
-            </DialogFrame.Header>
+          <DialogPanel
+            onClose={close}
+            title={`Reconnect ${HARNESS_INFO[harness].name}`}
+            width="form"
+          >
             <KeyForm
               harness={harness}
               onConnected={async (key) => {
@@ -45,7 +41,7 @@ export function TriggerReconnect({
               }}
               shared={trigger.scope === "team"}
             />
-          </DialogFrame>
+          </DialogPanel>
         )}
       </DialogPresence>
     </>

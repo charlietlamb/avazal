@@ -2,7 +2,7 @@ import type {
   DocumentId,
   DocumentRevisionId,
 } from "@avazal/schema/documents/documents";
-import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { useState } from "react";
 import { DocumentRevisionPreview } from "@/documents/document/document-revision-preview";
 import { DocumentHistoryList } from "@/documents/document/history/document-history-list";
@@ -16,13 +16,7 @@ export function DocumentHistory({
 }) {
   const [selected, setSelected] = useState<DocumentRevisionId | null>(null);
   return (
-    <DialogFrame onClose={onClose} width="details">
-      <DialogFrame.Header>
-        <DialogFrame.Heading>
-          <DialogFrame.Title>Version history</DialogFrame.Title>
-        </DialogFrame.Heading>
-        <DialogFrame.Close />
-      </DialogFrame.Header>
+    <DialogPanel onClose={onClose} title="Version history" width="details">
       {selected === null ? (
         <div className="h-80 overflow-y-auto">
           <DocumentHistoryList id={id} onOpen={setSelected} />
@@ -35,6 +29,6 @@ export function DocumentHistory({
           revisionId={selected}
         />
       )}
-    </DialogFrame>
+    </DialogPanel>
   );
 }

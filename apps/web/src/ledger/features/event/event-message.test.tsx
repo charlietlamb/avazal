@@ -63,3 +63,21 @@ test("a thread root counts its replies", () => {
 test("an event without text or shares shows nothing", () => {
   expect(renderToStaticMarkup(<EventMessage event={posted({})} />)).toBe("");
 });
+
+test("a Linear comment renders its markdown", () => {
+  const html = renderToStaticMarkup(
+    <EventMessage
+      event={posted({
+        type: "linear.comment.created",
+        text: "Two copies:\n\n- **17 Aug, #autumn-tana:** [Updated DPA](https://acme.slack.com/archives/C1/p1)\n- **25 Feb:** the older one",
+      })}
+    />
+  );
+  expect(html).toContain("<strong");
+  expect(html).toContain(">17 Aug, #autumn-tana:</strong>");
+  expect(html).toContain('href="https://acme.slack.com/archives/C1/p1"');
+  expect(html).toContain('target="_blank"');
+  expect(html).toContain(">Updated DPA</a>");
+  expect(html).toContain("<ul");
+  expect(html).not.toContain("**");
+});

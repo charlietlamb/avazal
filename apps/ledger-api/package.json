@@ -28,6 +28,8 @@
     "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
+    "@types/pg": "catalog:",
+    "pg": "catalog:",
     "drizzle-kit": "catalog:",
     "typescript": "catalog:"
   }
