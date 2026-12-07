@@ -17,6 +17,7 @@ import { seedEventSpecs } from "@/ledger/api/mock/seed/events";
 import { withExtreme } from "@/ledger/api/mock/seed/extreme";
 import { seedPeople } from "@/ledger/api/mock/seed/people";
 import { SOURCE_CATALOG, seedSources } from "@/ledger/api/mock/seed/sources";
+import { seedTargets } from "@/ledger/api/mock/seed/targets";
 import {
   seedRuns,
   seedTriggers,
@@ -68,6 +69,7 @@ const seedStore = () => ({
   events: seedEvents(),
   people: seedPeople(),
   sources: seedSources(),
+  targets: seedTargets(),
   deliveries: [] as Delivery[],
   catalog: SOURCE_CATALOG,
   chains: seedChains(),

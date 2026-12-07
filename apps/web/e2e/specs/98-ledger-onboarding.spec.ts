@@ -6,6 +6,7 @@ import {
   shot,
   useOnboardingFixture,
 } from "../ledger/support/onboarding-fixture";
+import { catalogOf } from "../ledger/support/source-fixtures";
 import { skipOnboarding } from "../support";
 
 test.skip(
@@ -103,18 +104,15 @@ test("a manager picks Slack, GitHub and Linear, relays through each sign-in and 
   await shot(page, "o4-live");
   expect(saved).toEqual([
     {
-      path: "sources.slack.channels.save",
+      kind: "slack",
       body: {
         sourceId: "src_slack",
-        channels: ["C_GENERAL", "C_ENG", "C_INCIDENTS", "C_RELEASES"],
+        ids: ["C_GENERAL", "C_ENG", "C_INCIDENTS", "C_RELEASES"],
       },
     },
     {
-      path: "sources.linear.teams.save",
-      body: {
-        organizationId: "lin_acme",
-        teamIds: ["t_ava", "t_des", "t_led"],
-      },
+      kind: "linear",
+      body: { sourceId: "src_lin_acme", ids: ["t_ava", "t_des", "t_led"] },
     },
   ]);
   await record.getByRole("button", { name: "Open inbox" }).click();
@@ -199,8 +197,8 @@ test("with two sources to pick, the soon row still starts on its own line", asyn
   page,
 }) => {
   await useOnboardingFixture(page);
-  await page.route("**/api/ledger/v1/linear/status", (route) =>
-    route.fulfill({ json: { configured: false, connections: [] } })
+  await page.route("**/api/ledger/v1/sources.catalog", (route) =>
+    route.fulfill({ json: catalogOf("webhook", "github", "slack") })
   );
   await page.goto("/");
   const pick = dialog(page);
