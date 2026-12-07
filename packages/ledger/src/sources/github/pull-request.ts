@@ -73,7 +73,14 @@ export const pullRequest: Mapper = ({ body }) =>
             url: pull.html_url,
             ...occurred(occurredAt(value, pull)),
             refs: [
-              { to: commitSubject(repo, pull.head.sha), rel: "parent_of" },
+              ...(pull.head.ref === repository.default_branch
+                ? []
+                : [
+                    {
+                      to: commitSubject(repo, pull.head.sha),
+                      rel: "parent_of",
+                    },
+                  ]),
               ...Option.match(merged, {
                 onNone: () => [],
                 onSome: (sha) => [

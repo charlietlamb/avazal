@@ -4,7 +4,7 @@ import { LinkAssertion } from "../../../schema/link";
 import type { LedgerReader, LedgerTx } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
 import { rowsOf, select } from "../../../store/store-call";
-import type { LinkEvent } from "../../extract/link-event";
+import { deletedSubjects, type LinkEvent } from "../../extract/link-event";
 import { strongestJudged } from "../../judge/judged-pairs";
 import { LogRow } from "../../log-row";
 import { LOG_COLUMNS } from "../../store/edge-projection";
@@ -21,6 +21,7 @@ export interface Reading {
 }
 
 interface Scope {
+  readonly erased: ReadonlySet<string>;
   readonly eventIds: readonly string[];
   readonly job: LinkJob;
   readonly rejudged: (to: string) => boolean;
@@ -35,9 +36,13 @@ export const scopeOf = (
   if (!complete) {
     return;
   }
+  const deleted = deletedSubjects(events);
   return {
     job,
     snapshot,
+    erased: new Set(
+      events.filter(({ subject }) => deleted.has(subject)).map(({ id }) => id)
+    ),
     eventIds: events.map(({ id }) => id),
     rejudged: (to) => asked?.has(to) === true,
   };
@@ -117,6 +122,7 @@ const vanishedRows = async (
   const standing = await standingLinks(tx, scope);
   return standing.filter(
     (row) =>
+      scope.erased.has(row.from) ||
       !(kept.has(keyOf(row)) || (isJudged(row) && !scope.rejudged(row.to)))
   );
 };

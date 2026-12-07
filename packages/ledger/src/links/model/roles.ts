@@ -27,6 +27,18 @@ export const inRoles = (
   (role !== undefined &&
     (names.includes(role.name) || (role.anchor && names.includes("anchor"))));
 
+export const subjectPatterns = (model: LinkModel, names: readonly string[]) =>
+  model.roles
+    .filter((role) => inRoles(names, role))
+    .flatMap((role) =>
+      role.subject.split(ALTERNATIVE).map((glob) =>
+        glob
+          .trim()
+          .replaceAll(/[\\%_]/gu, "\\$&")
+          .replaceAll("*", "%")
+      )
+    );
+
 const covers = (field: string, path: string) =>
   path === field || path.startsWith(`${field}.`);
 

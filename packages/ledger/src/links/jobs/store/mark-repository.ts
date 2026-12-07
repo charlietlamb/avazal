@@ -70,10 +70,10 @@ export const citingEvents = (
     db,
     EventRow,
     sql`with arrival as (
-        select min(seq) as seq, min(occurred_at) as at from ledger.events
+        select min(seq) as seq from ledger.events
         where org_id = ${orgId} and subject = ${arrival.subject})
       select ${eventColumns(wholeOrg(orgId), LATEST)} from ledger.events e, arrival a
-      where a.seq > ${arrival.after} and e.seq < a.seq and e.occurred_at >= a.at
+      where a.seq > ${arrival.after} and e.seq < a.seq
         and e.subject <> ${arrival.subject} and ${visible(wholeOrg(orgId), LATEST)} and ${terms}
       order by e.seq desc limit ${limit}`
   );

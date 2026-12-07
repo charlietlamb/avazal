@@ -12,7 +12,10 @@ const Account = Schema.Struct({
 const Label = Schema.Struct({ name: Schema.String });
 
 const Envelope = Schema.Struct({
-  repository: Schema.Struct({ full_name: Schema.String }),
+  repository: Schema.Struct({
+    full_name: Schema.String,
+    default_branch: Schema.optional(Schema.String),
+  }),
   sender: Account,
 });
 
@@ -118,6 +121,7 @@ export const PushPayload = Schema.extend(
   Envelope,
   Schema.Struct({
     ref: Schema.String,
+    after: Schema.optional(Schema.String),
     deleted: Schema.optional(Schema.Boolean),
     commits: Schema.Array(Commit),
   })

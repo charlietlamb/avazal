@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { LinkEvent } from "../../src/links/extract/link-event";
-import type { Lookup } from "../../src/links/extract/resolve";
+import { keyspaceOf, type Lookup } from "../../src/links/extract/resolve";
 
 type EventInput = Partial<typeof LinkEvent.Encoded> & {
   readonly subject: string;
@@ -26,4 +26,10 @@ export const linkEvent = (n: number, input: EventInput) =>
 export const seenAt = (seen: Record<string, number>): Lookup => ({
   firstSeen: (subject) =>
     seen[subject] === undefined ? undefined : Date.parse(at(seen[subject])),
+  keyspaceSeen: (subject) =>
+    Object.keys(seen).some(
+      (known) =>
+        keyspaceOf(known) !== undefined &&
+        keyspaceOf(known) === keyspaceOf(subject)
+    ),
 });

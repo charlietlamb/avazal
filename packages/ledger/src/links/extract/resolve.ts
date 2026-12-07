@@ -9,7 +9,12 @@ import { attributeOf, type LinkEvent, millisOf, textAt } from "./link-event";
 
 export interface Lookup {
   readonly firstSeen: (subject: string) => number | undefined;
+  readonly keyspaceSeen: (subject: string) => boolean;
 }
+
+const SCOPE = /^[a-z]+:(?:[^/]+\/[^/]+\/|[A-Za-z][A-Za-z0-9]*-)/u;
+
+export const keyspaceOf = (subject: string) => SCOPE.exec(subject)?.[0];
 
 export interface Reference {
   readonly cue: string | undefined;
@@ -61,9 +66,12 @@ const resolveTarget = (
   if (pattern.scope !== "exact") {
     return seenBy(at);
   }
+  const [only, ...others] = subjects;
   return (
     seenBy(Number.POSITIVE_INFINITY) ??
-    (subjects.length === 1 ? subjects[0] : undefined)
+    (only !== undefined && others.length === 0 && lookup.keyspaceSeen(only)
+      ? only
+      : undefined)
   );
 };
 

@@ -59,11 +59,17 @@ export const push: Mapper = ({ body }) =>
     const repo = repository.full_name;
     const branch = ref.slice(BRANCH_PREFIX.length);
     const keyBranch = keyBranchOf(branch);
+    const merged =
+      branch === repository.default_branch ? payload.after : undefined;
     return commits.slice(0, MAX_OUTPUTS).map((commit) =>
       drafted(`commit:${repo}:${keyBranch}:${commit.id}`, {
         type: "github.commit.pushed",
         subject: commitSubject(repo, commit.id),
         actor: actorKey(sender),
+        refs:
+          merged === undefined || merged === commit.id
+            ? []
+            : [{ to: commitSubject(repo, merged), rel: "child_of" }],
         ...(commit.url === undefined ? {} : { url: commit.url }),
         ...occurred(commit.timestamp),
         ...authored(

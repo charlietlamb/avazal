@@ -14,6 +14,7 @@ export const referencedSubjects = (
       asked.set(subject, undefined);
       return asked.get(subject);
     },
+    keyspaceSeen: () => false,
   };
   for (const event of events) {
     references(model, event, probe);
