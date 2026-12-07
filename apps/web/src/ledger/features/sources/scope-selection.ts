@@ -13,9 +13,7 @@ export const bulkOf = (
   items: readonly ScopeItem[],
   chosen: ReadonlySet<string>
 ) => {
-  const ids = items
-    .filter((item) => item.locked === undefined)
-    .map(({ id }) => id);
+  const ids = items.map(({ id }) => id);
   const picked = ids.filter((id) => chosen.has(id)).length;
   return { ids, picked, total: ids.length, check: checkOf(picked, ids.length) };
 };

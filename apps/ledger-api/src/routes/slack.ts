@@ -45,9 +45,7 @@ const sessionCaller = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
   const callers = yield* Callers;
   const caller = yield* callers.navigation(new Headers(request.headers));
-  return caller.credential === "session" && caller.role !== "member"
-    ? Option.some(caller)
-    : Option.none();
+  return caller.credential === "session" ? Option.some(caller) : Option.none();
 });
 
 const callbackRoute = Effect.gen(function* () {

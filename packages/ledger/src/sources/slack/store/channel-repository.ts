@@ -63,6 +63,7 @@ export interface Transition {
   readonly from: readonly string[];
   readonly reason: string | null;
   readonly state: string;
+  readonly whenReason?: string;
 }
 
 export const transitionChannel = (
@@ -81,6 +82,13 @@ export const transitionChannel = (
         update ledger.source_targets set state = ${transition.state}
         where org_id = ${orgId} and source_id = ${sourceId} and target = ${channelId}
           and state = any(${sql.param(transition.from)}::text[])
+          ${
+            transition.whenReason === undefined
+              ? sql``
+              : sql`and exists (select 1 from ledger.slack_channels c
+                where c.org_id = ${orgId} and c.source_id = ${sourceId} and c.channel_id = ${channelId}
+                  and c.pause_reason = ${transition.whenReason})`
+          }
         returning target`);
       if (rows.length === 0) {
         return false;
@@ -90,17 +98,4 @@ export const transitionChannel = (
       );
       return true;
     })
-  );
-
-export const stampChecked = (
-  db: LedgerDb,
-  orgId: string,
-  sourceId: string,
-  channelId: string,
-  at: Date
-) =>
-  storeCall(() =>
-    db.execute(
-      sql`update ledger.slack_channels set checked_at = ${at} where org_id = ${orgId} and source_id = ${sourceId} and channel_id = ${channelId}`
-    )
   );

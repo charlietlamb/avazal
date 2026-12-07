@@ -20,7 +20,7 @@ export type SlackParams = Readonly<Record<string, string | number | boolean>>;
 
 export interface SlackRequest<A, I> {
   readonly auth:
-    | { readonly _tag: "bot"; readonly token: Redacted.Redacted }
+    | { readonly _tag: "user"; readonly token: Redacted.Redacted }
     | {
         readonly _tag: "client";
         readonly id: string;

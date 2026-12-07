@@ -18,7 +18,7 @@ export const seedSources = (): Source[] => [
   {
     ...common("slack", "Slack"),
     kind: "slack",
-    slack: { teamId: "T_AUTUMN" },
+    slack: { teamId: "T_TEST", connected: false, people: 3 },
     status: "disconnected",
     enabled: false,
     lastEvent: { at: at(0, "09:44"), title: "Priya posted in # releases" },

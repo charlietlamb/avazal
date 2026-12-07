@@ -31,29 +31,45 @@ const door = (body: unknown, at: number, extra: Record<string, string> = {}) =>
 
 it.live(slackLayer)("slack install and door", (test) => {
   test.effect(
-    "A Slack install stores the sealed token and records nothing",
+    "Connecting Slack stores the person's sealed user token and records nothing",
     () =>
       Effect.gen(function* () {
         const org = `org_slack_install_${RUN}`;
         const workspace = yield* installWorkspace(org);
         const [install] = yield* rows<{
-          bot_token: Uint8Array;
+          token: Uint8Array;
           scopes: string[];
+          user_id: string;
           workspace_key: string;
-          is_enterprise_install: boolean;
         }>(
-          sql`select bot_token, scopes, workspace_key, is_enterprise_install from ledger.slack_installs where org_id = ${org}`
+          sql`select k.token, k.scopes, k.user_id, i.workspace_key from ledger.slack_connections k
+            join ledger.slack_installs i on i.org_id = k.org_id and i.source_id = k.source_id where k.org_id = ${org}`
         );
         const token = fake.grants
           .values()
           .toArray()
           .find((grant) => grant.teamId === workspace.teamId)?.token;
-        expect(install?.bot_token.byteLength).toBeGreaterThan(0);
-        expect(
-          Buffer.from(install?.bot_token ?? []).includes(token ?? "")
-        ).toBe(false);
+        expect(install?.token.byteLength).toBeGreaterThan(0);
+        expect(Buffer.from(install?.token ?? []).includes(token ?? "")).toBe(
+          false
+        );
         expect(install?.workspace_key).toBe(workspace.teamId);
-        expect(install?.scopes).toHaveLength(6);
+        expect(install?.user_id).toBe(workspace.userId);
+        expect(install?.scopes).toEqual([
+          "channels:read",
+          "channels:history",
+          "groups:read",
+          "groups:history",
+          "users:read",
+          "users:read.email",
+        ]);
+        expect(
+          new URL(
+            yield* Effect.flatMap(SlackOAuth, (oauth) =>
+              oauth.start(org, workspace.userId)
+            )
+          ).searchParams.get("scope")
+        ).toBeNull();
         expect(
           yield* rows<{ actor: string; person_id: string; tier: string }>(
             sql`select actor, person_id, tier from ledger.identity_log where org_id = ${org}`
@@ -99,9 +115,9 @@ it.live(slackLayer)("slack install and door", (test) => {
         const code = uniqueId("code");
         fake.grants.set(code, {
           appId: workspace.appId,
-          botUserId: "UOTHER",
+          userId: "UOTHER",
           teamId: workspace.teamId,
-          token: "xoxb-other",
+          token: "xoxp-other",
         });
         const grant = {
           code,
@@ -125,7 +141,7 @@ it.live(slackLayer)("slack install and door", (test) => {
   );
 
   test.effect(
-    "A message in a channel the bot was invited to, but nobody chose, stores no delivery",
+    "A message in a channel the connected person joined, but nobody chose, stores no delivery",
     () =>
       Effect.gen(function* () {
         const org = `org_slack_unchosen_${RUN}`;
@@ -135,7 +151,7 @@ it.live(slackLayer)("slack install and door", (test) => {
           workspace,
           {
             type: "member_joined_channel",
-            user: workspace.botUserId,
+            user: workspace.slackUserId,
             channel: "CINVITED",
             channel_type: "C",
           },

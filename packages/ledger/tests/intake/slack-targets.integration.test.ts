@@ -2,44 +2,32 @@ import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Effect, Either } from "effect";
-import { WipeJobs } from "../../src/sources/slack/purge/wipe-jobs";
-import { DailyCheck } from "../../src/sources/slack/targets/daily-check";
+import { personOf } from "../../src/schema/person-of";
 import { SlackTargets } from "../../src/sources/slack/targets/slack-targets";
-import type { Reply } from "../support/slack-fake";
+import { APP_BOT_USER, writesOf } from "../support/slack-fake";
 import { nowMillis } from "../support/test-intake";
 import {
-  actors,
   bodyOf,
   channelRow,
-  chooseChannel,
   deliver,
+  drain,
   eventRows,
   fake,
   installWorkspace,
   message,
   RUN,
+  slackChannel,
   slackLayer,
   slackTs,
 } from "../support/test-slack";
-import { execute, rows } from "../support/test-store";
+import { rows } from "../support/test-store";
 
 const ADMIN = { label: "@ada", role: "admin", userId: "usr_admin" } as const;
 const MEMBER = { label: "@max", role: "member", userId: "usr_member" } as const;
 
-const publicChannel = (id: string, name = "general") =>
-  fake.channels.set(id, {
-    id,
-    name,
-    topic: "",
-    isPrivate: false,
-    isShared: false,
-  });
-
 const setup = (name: string) =>
   Effect.gen(function* () {
     fake.calls.length = 0;
-    actors.set("UADMIN", ADMIN);
-    actors.set("UMEMBER", MEMBER);
     const org = `org_slack_${name}_${RUN}`;
     const workspace = yield* installWorkspace(org);
     return { org, workspace, targets: yield* SlackTargets };
@@ -47,21 +35,23 @@ const setup = (name: string) =>
 
 const methods = () => fake.calls.map((call) => call.method);
 
+const failureOf = <A, E extends { readonly _tag: string }>(
+  result: Either.Either<A, E>
+) => (Either.isLeft(result) ? result.left._tag : "ok");
+
 it.live(slackLayer)("slack channel choice", (test) => {
   test.effect(
-    "Choosing a channel joins it silently, appends avazal.source.target_added and starts its backfill batch",
+    "Choosing a channel records it with the person's own token, without joining or posting, and starts its backfill",
     () =>
       Effect.gen(function* () {
         const { org, workspace, targets } = yield* setup("choose");
-        publicChannel("CCH1", "checkout");
+        slackChannel("CCH1", { name: "checkout" });
         yield* targets.choose(org, workspace.sourceId, ADMIN, {
           channel: "CCH1",
           backfillDays: 7,
         });
-        expect(
-          methods().filter((m) => m === "conversations.join")
-        ).toHaveLength(1);
-        expect(methods()).not.toContain("chat.postMessage");
+        expect(writesOf(fake)).toEqual([]);
+        expect(fake.channels.get("CCH1")?.members).not.toContain(APP_BOT_USER);
         expect(
           (yield* eventRows(org)).map(({ type, subject, actor }) => [
             type,
@@ -87,9 +77,7 @@ it.live(slackLayer)("slack channel choice", (test) => {
         const live = yield* deliver(
           workspace,
           message("CCH1", slackTs(at, 1), "hi"),
-          {
-            nowMillis: at,
-          }
+          { nowMillis: at }
         );
         expect(live).toEqual({ _tag: "ack", outcome: "accepted" });
       })
@@ -100,7 +88,7 @@ it.live(slackLayer)("slack channel choice", (test) => {
     () =>
       Effect.gen(function* () {
         const { org, workspace, targets } = yield* setup("deselect");
-        publicChannel("CCH2");
+        slackChannel("CCH2", { name: "general" });
         yield* targets.choose(org, workspace.sourceId, ADMIN, {
           channel: "CCH2",
           backfillDays: 0,
@@ -110,12 +98,10 @@ it.live(slackLayer)("slack channel choice", (test) => {
         const after = yield* deliver(
           workspace,
           message("CCH2", slackTs(at, 1), "late"),
-          {
-            nowMillis: at,
-          }
+          { nowMillis: at }
         );
         expect(after).toEqual({ _tag: "ack", outcome: "dropped" });
-        expect(methods()).not.toContain("chat.postMessage");
+        expect(writesOf(fake)).toEqual([]);
         expect((yield* eventRows(org)).map((row) => row.type)).toEqual([
           "avazal.source.target_added",
           "avazal.source.target_removed",
@@ -135,67 +121,99 @@ it.live(slackLayer)("slack channel choice", (test) => {
       })
   );
 
-  test.effect("Only admins choose channels", () =>
-    Effect.gen(function* () {
-      const { org, workspace, targets } = yield* setup("role");
-      publicChannel("CCH3");
-      const choice = { channel: "CCH3", backfillDays: 0 };
-      const refused = yield* Effect.either(
-        targets.choose(org, workspace.sourceId, MEMBER, choice)
-      );
-      const allowed = yield* Effect.either(
-        targets.choose(org, workspace.sourceId, ADMIN, choice)
-      );
-      expect(Either.isLeft(refused) ? refused.left._tag : "ok").toBe(
-        "ChooseForbidden"
-      );
-      expect(Either.isRight(allowed)).toBe(true);
-    })
-  );
-
-  test.effect("Private, archived and shared channels cannot be chosen", () =>
-    Effect.gen(function* () {
-      const { org, workspace, targets } = yield* setup("refuse");
-      fake.channels.set("CPRIVATE", {
-        id: "CPRIVATE",
-        name: "secret",
-        topic: "",
-        isPrivate: true,
-        isShared: false,
-      });
-      const refused = yield* Effect.either(
-        targets.choose(org, workspace.sourceId, ADMIN, {
-          channel: "CPRIVATE",
-          backfillDays: 0,
-        })
-      );
-      expect(Either.isLeft(refused) && refused.left._tag).toBe("NotChoosable");
-      expect(methods()).not.toContain("conversations.join");
-    })
+  test.effect(
+    "Anyone may choose a channel once they connect their own Slack, but only one they are in",
+    () =>
+      Effect.gen(function* () {
+        const { org, workspace, targets } = yield* setup("who");
+        slackChannel("CMINE");
+        slackChannel("CNOTMINE", { members: ["USOMEONE"] });
+        const choice = (channel: string) => ({ channel, backfillDays: 0 });
+        const unconnected = yield* Effect.either(
+          targets.choose(org, workspace.sourceId, MEMBER, choice("CMINE"))
+        );
+        yield* installWorkspace(org, {
+          teamId: workspace.teamId,
+          userId: MEMBER.userId,
+          slackUserId: "UMEMBER",
+        });
+        slackChannel("CMINE", { members: ["UADMIN", "UMEMBER"] });
+        const connected = yield* Effect.either(
+          targets.choose(org, workspace.sourceId, MEMBER, choice("CMINE"))
+        );
+        const outside = yield* Effect.either(
+          targets.choose(org, workspace.sourceId, ADMIN, choice("CNOTMINE"))
+        );
+        expect([unconnected, connected, outside].map(failureOf)).toEqual([
+          "InstallMissing",
+          "ok",
+          "NotChoosable",
+        ]);
+        expect(writesOf(fake)).toEqual([]);
+      })
   );
 
   test.effect(
-    "The channel list shows every public channel with its state and a backfill estimate from the install's tier",
+    "Private and Slack Connect channels the person is in are recorded under a member-only scope, and archived ones are refused",
+    () =>
+      Effect.gen(function* () {
+        const { org, workspace, targets } = yield* setup("restricted");
+        slackChannel("CPRIVATE", { name: "secret", isPrivate: true });
+        slackChannel("CCONNECT", { name: "partners", isExtShared: true });
+        slackChannel("CARCHIVED", { isArchived: true });
+        for (const channel of ["CPRIVATE", "CCONNECT"]) {
+          yield* targets.choose(org, workspace.sourceId, ADMIN, {
+            channel,
+            backfillDays: 0,
+          });
+        }
+        const archived = yield* Effect.either(
+          targets.choose(org, workspace.sourceId, ADMIN, {
+            channel: "CARCHIVED",
+            backfillDays: 0,
+          })
+        );
+        expect(failureOf(archived)).toBe("NotChoosable");
+        expect(
+          yield* rows<{ key_scope: string; viewers: string[] }>(
+            sql`select key_scope, viewers from ledger.restricted_scopes where org_id = ${org} order by key_scope`
+          )
+        ).toEqual(
+          ["CCONNECT", "CPRIVATE"].map((channel) => ({
+            key_scope: `ledger:${org}:${workspace.sourceId}:${channel}`,
+            viewers: [personOf(ADMIN.userId)],
+          }))
+        );
+        expect(yield* bodyOf(org, "CPRIVATE:added:%")).toMatchObject({
+          title: "A private Slack channel recorded",
+          data: { target: "CPRIVATE" },
+        });
+        expect(writesOf(fake)).toEqual([]);
+      })
+  );
+
+  test.effect(
+    "The channel list shows only channels the person is in, with their state and a backfill estimate",
     () =>
       Effect.gen(function* () {
         const { org, workspace, targets } = yield* setup("list");
         fake.channels.clear();
-        publicChannel("CLIST1", "one");
-        publicChannel("CLIST2", "two");
-        fake.channels.set("CLIST3", {
-          id: "CLIST3",
-          name: "partners",
-          topic: "",
-          isPrivate: false,
-          isShared: true,
-        });
+        slackChannel("CLIST1", { name: "one" });
+        slackChannel("CLIST2", { name: "two" });
+        slackChannel("CLIST3", { name: "partners", isExtShared: true });
+        slackChannel("CLIST4", { name: "elsewhere", members: ["USOMEONE"] });
         yield* targets.choose(org, workspace.sourceId, ADMIN, {
           channel: "CLIST1",
           backfillDays: 0,
         });
-        const listed = yield* targets.list(org, workspace.sourceId, undefined);
+        const listed = yield* targets.list(
+          org,
+          workspace.sourceId,
+          ADMIN.userId,
+          undefined
+        );
         expect(
-          listed.items.map((item) => [item.id, item.state, item.shared])
+          listed.items.map((item) => [item.id, item.state, item.restricted])
         ).toEqual([
           ["CLIST1", "recording", false],
           ["CLIST2", undefined, false],
@@ -215,9 +233,9 @@ it.live(slackLayer)("slack channel choice", (test) => {
       Effect.gen(function* () {
         const { org, workspace, targets } = yield* setup("save");
         fake.channels.clear();
-        publicChannel("CSAVE1", "one");
-        publicChannel("CSAVE2", "two");
-        publicChannel("CSAVE3", "three");
+        slackChannel("CSAVE1");
+        slackChannel("CSAVE2");
+        slackChannel("CSAVE3");
         yield* targets.save(org, workspace.sourceId, ADMIN, [
           "CSAVE1",
           "CSAVE2",
@@ -226,7 +244,12 @@ it.live(slackLayer)("slack channel choice", (test) => {
           "CSAVE2",
           "CSAVE3",
         ]);
-        const listed = yield* targets.list(org, workspace.sourceId, undefined);
+        const listed = yield* targets.list(
+          org,
+          workspace.sourceId,
+          ADMIN.userId,
+          undefined
+        );
         expect(listed.items.map((item) => [item.id, item.state])).toEqual([
           ["CSAVE1", "stopped"],
           ["CSAVE2", "recording"],
@@ -238,7 +261,7 @@ it.live(slackLayer)("slack channel choice", (test) => {
   test.effect("Choosing a recording channel again changes nothing", () =>
     Effect.gen(function* () {
       const { org, workspace, targets } = yield* setup("rechoose");
-      publicChannel("CTWICE");
+      slackChannel("CTWICE");
       const choose = targets.choose(org, workspace.sourceId, ADMIN, {
         channel: "CTWICE",
         backfillDays: 7,
@@ -263,170 +286,11 @@ it.live(slackLayer)("slack channel choice", (test) => {
   );
 
   test.effect(
-    "The daily conversations.info check shreds a private or not-found channel, pauses a shared one and stamps a public one",
-    () =>
-      Effect.gen(function* () {
-        const { org, workspace, targets } = yield* setup("daily");
-        const check = yield* DailyCheck;
-        const wipe = yield* WipeJobs;
-        for (const id of ["CD_PUB", "CD_PRIV", "CD_SHARED", "CD_GONE"]) {
-          publicChannel(id);
-          yield* targets.choose(org, workspace.sourceId, ADMIN, {
-            channel: id,
-            backfillDays: 0,
-          });
-        }
-        fake.channels.set("CD_PRIV", {
-          id: "CD_PRIV",
-          name: "p",
-          topic: "",
-          isPrivate: true,
-          isShared: false,
-        });
-        fake.channels.set("CD_SHARED", {
-          id: "CD_SHARED",
-          name: "s",
-          topic: "",
-          isPrivate: false,
-          isShared: true,
-        });
-        fake.channels.delete("CD_GONE");
-        yield* check.runOnce;
-        yield* wipe.runOnce;
-        const states = yield* Effect.forEach(
-          ["CD_PUB", "CD_PRIV", "CD_SHARED", "CD_GONE"],
-          (id) => channelRow(org, id)
-        );
-        expect(states.map((row) => [row?.state, row?.pause_reason])).toEqual([
-          ["recording", null],
-          ["stopped", "shredded"],
-          ["paused", "shared"],
-          ["stopped", "shredded"],
-        ]);
-        expect(
-          yield* rows<{ stamped: boolean }>(
-            sql`select checked_at is not null as stamped from ledger.slack_channels where org_id = ${org} and channel_id = 'CD_PUB'`
-          )
-        ).toEqual([{ stamped: true }]);
-        expect(yield* check.runOnce).toBe(0);
-      })
-  );
-
-  test.effect(
-    "The daily check never shreds on a transient conversations.info failure and retries it on the next sweep",
-    () =>
-      Effect.gen(function* () {
-        const { org, workspace, targets } = yield* setup("dailytransient");
-        const check = yield* DailyCheck;
-        const wipe = yield* WipeJobs;
-        const replies: Record<string, Reply> = {
-          CT_RATE: {
-            status: 429,
-            headers: { "retry-after": "0.001" },
-            body: { ok: false, error: "ratelimited" },
-          },
-          CT_DOWN: { status: 502, body: {} },
-          CT_INTERNAL: { body: { ok: false, error: "internal_error" } },
-          CT_FATAL: { body: { ok: false, error: "fatal_error" } },
-          CT_UNAVAILABLE: { body: { ok: false, error: "service_unavailable" } },
-          CT_NOPERM: { body: { ok: false, error: "no_permission" } },
-          CT_NOTIN: { body: { ok: false, error: "not_in_channel" } },
-          CT_SCOPE: { body: { ok: false, error: "missing_scope" } },
-        };
-        const ids = Object.keys(replies);
-        for (const id of ids) {
-          publicChannel(id);
-          yield* targets.choose(org, workspace.sourceId, ADMIN, {
-            channel: id,
-            backfillDays: 0,
-          });
-        }
-        fake.handlers.set(
-          "conversations.info",
-          (call) => replies[call.params.get("channel") ?? ""] ?? { body: {} }
-        );
-        const sweep = Effect.zipRight(check.runOnce, wipe.runOnce);
-        yield* sweep.pipe(
-          Effect.ensuring(Effect.sync(() => fake.handlers.clear()))
-        );
-        const states = yield* Effect.forEach(ids, (id) => channelRow(org, id));
-        expect(states.map((row) => [row?.state, row?.pause_reason])).toEqual([
-          ...ids.slice(0, -1).map(() => ["recording", null]),
-          ["stopped", "shredded"],
-        ]);
-        expect(yield* check.runOnce).toBe(ids.length - 1);
-        expect(yield* check.runOnce).toBe(0);
-      })
-  );
-
-  test.effect(
-    "A revoked token in the daily check disables the install and shreds nothing",
-    () =>
-      Effect.gen(function* () {
-        const { org, workspace, targets } = yield* setup("dailyrevoked");
-        const check = yield* DailyCheck;
-        publicChannel("CR_PUB");
-        yield* targets.choose(org, workspace.sourceId, ADMIN, {
-          channel: "CR_PUB",
-          backfillDays: 0,
-        });
-        fake.handlers.set("conversations.info", () => ({
-          body: { ok: false, error: "token_revoked" },
-        }));
-        yield* check.runOnce.pipe(
-          Effect.ensuring(Effect.sync(() => fake.handlers.clear()))
-        );
-        expect(yield* channelRow(org, "CR_PUB")).toMatchObject({
-          state: "recording",
-        });
-        expect(
-          yield* rows<{ enabled: boolean }>(
-            sql`select enabled from ledger.sources where org_id = ${org} and id = ${workspace.sourceId}`
-          )
-        ).toEqual([{ enabled: false }]);
-      })
-  );
-
-  test.effect(
-    "Shared channels that fill a whole daily batch do not starve the checks behind them",
-    () =>
-      Effect.gen(function* () {
-        const { org, workspace } = yield* setup("dailyshared");
-        const check = yield* DailyCheck;
-        const shared = Array.from({ length: 51 }, (_, index) => `CS_${index}`);
-        for (const id of shared) {
-          fake.channels.set(id, {
-            id,
-            name: id,
-            topic: "",
-            isPrivate: false,
-            isShared: true,
-          });
-          yield* chooseChannel(workspace, id);
-        }
-        publicChannel("CS_PUB");
-        yield* chooseChannel(workspace, "CS_PUB");
-        yield* execute(
-          sql`update ledger.slack_channels set checked_at = now() - interval '3 days' where org_id = ${org} and channel_id like 'CS\\_%' and channel_id <> 'CS_PUB'`
-        );
-        yield* execute(
-          sql`update ledger.slack_channels set checked_at = now() - interval '2 days' where org_id = ${org} and channel_id = 'CS_PUB'`
-        );
-        yield* Effect.repeatN(check.runOnce, 4);
-        expect(
-          yield* rows<{ fresh: boolean }>(
-            sql`select checked_at > now() - interval '1 day' as fresh from ledger.slack_channels where org_id = ${org} and channel_id = 'CS_PUB'`
-          )
-        ).toEqual([{ fresh: true }]);
-      })
-  );
-
-  test.effect(
     "A re-chosen channel starts a new generation and never reopens shredded data",
     () =>
       Effect.gen(function* () {
         const { org, workspace, targets } = yield* setup("regen");
-        publicChannel("CREGEN");
+        slackChannel("CREGEN");
         yield* targets.choose(org, workspace.sourceId, ADMIN, {
           channel: "CREGEN",
           backfillDays: 0,
@@ -438,6 +302,75 @@ it.live(slackLayer)("slack channel choice", (test) => {
         });
         const row = yield* channelRow(org, "CREGEN");
         expect(row?.generation).toBe(3);
+      })
+  );
+
+  test.effect(
+    "A Slack Connect channel the app is not in is captured, and Slack shows no sign of the app",
+    () =>
+      Effect.gen(function* () {
+        const { org, workspace, targets } = yield* setup("nojoin");
+        const at = yield* nowMillis;
+        const history = [
+          {
+            type: "message",
+            ts: slackTs(at, 1),
+            user: "UPARTNER",
+            text: "partner alert",
+          },
+          {
+            type: "message",
+            subtype: "bot_message",
+            ts: slackTs(at, 2),
+            bot_id: "BALERTS",
+            text: "pager: checkout down",
+          },
+        ];
+        slackChannel("CEXT", {
+          name: "acme-partners",
+          isExtShared: true,
+          members: ["UADMIN", "UPARTNER"],
+          messages: history,
+        });
+        yield* targets.choose(org, workspace.sourceId, ADMIN, {
+          channel: "CEXT",
+          backfillDays: 7,
+        });
+        const live = yield* deliver(
+          workspace,
+          message("CEXT", slackTs(at, 3), "live from partner", {
+            user: "UPARTNER",
+            is_ext_shared_channel: true,
+          }),
+          { nowMillis: at }
+        );
+        expect(live).toEqual({ _tag: "ack", outcome: "accepted" });
+        yield* drain;
+        expect(
+          (yield* eventRows(org))
+            .filter((row) => row.type === "slack.message.posted")
+            .map((row) => row.subject)
+        ).toContain(`slack:CEXT:${slackTs(at, 3)}`);
+        expect(writesOf(fake)).toEqual([]);
+        expect(methods()).not.toContain("conversations.join");
+        const channel = fake.channels.get("CEXT");
+        expect(channel?.members).toEqual(["UADMIN", "UPARTNER"]);
+        expect(
+          (channel?.messages ?? []).filter(
+            (posted) =>
+              "subtype" in posted &&
+              ["channel_join", "bot_add", "group_join"].includes(
+                String(posted.subtype)
+              )
+          )
+        ).toEqual([]);
+        expect(
+          new Set(
+            fake.calls
+              .filter((call) => call.method !== "oauth.v2.access")
+              .map((call) => fake.tokens.get(call.token ?? ""))
+          )
+        ).toEqual(new Set(["UADMIN"]));
       })
   );
 });

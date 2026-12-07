@@ -1,0 +1,282 @@
+import { sql } from "drizzle-orm";
+import { Schema } from "effect";
+import type { LedgerDb, LedgerTx } from "../../../store/ledger-db";
+import { textArray } from "../../../store/pg-array";
+import { select, selectOne, storeCall } from "../../../store/store-call";
+
+export interface ConnectionFields {
+  readonly personId: string;
+  readonly scopes: readonly string[];
+  readonly slackUserId: string;
+  readonly userId: string;
+}
+
+export interface Membership {
+  readonly id: string;
+  readonly name: string;
+  readonly restricted: boolean;
+}
+
+const HolderRow = Schema.Struct({
+  slack_user_id: Schema.String,
+  token: Schema.Uint8ArrayFromSelf,
+});
+
+export type HolderPick =
+  | { readonly channel: string }
+  | { readonly userId: string }
+  | { readonly slackUserId: string }
+  | Record<string, never>;
+
+const pickOf = (pick: HolderPick) => {
+  if ("channel" in pick) {
+    return sql`and exists (select 1 from ledger.slack_memberships m
+      where m.org_id = k.org_id and m.source_id = k.source_id and m.slack_user_id = k.slack_user_id and m.channel_id = ${pick.channel})`;
+  }
+  if ("slackUserId" in pick) {
+    return sql`and k.slack_user_id = ${pick.slackUserId}`;
+  }
+  return "userId" in pick ? sql`and k.user_id = ${pick.userId}` : sql``;
+};
+
+export const readHolder = (
+  db: LedgerDb,
+  orgId: string,
+  sourceId: string,
+  pick: HolderPick
+) =>
+  selectOne(
+    db,
+    HolderRow,
+    sql`select k.slack_user_id, k.token from ledger.slack_connections k
+      where k.org_id = ${orgId} and k.source_id = ${sourceId} and k.token is not null ${pickOf(pick)}
+      order by k.synced_at desc nulls last, k.connected_at desc limit 1`
+  );
+
+const member = sql`exists (select 1 from ledger.slack_memberships m
+    join ledger.slack_connections k on k.org_id = m.org_id and k.source_id = m.source_id and k.slack_user_id = m.slack_user_id
+    where m.org_id = t.org_id and m.source_id = t.source_id and m.channel_id = t.target and k.token is not null)`;
+
+export const settle = async (tx: LedgerTx, orgId: string, sourceId: string) => {
+  const prefix = `ledger:${orgId}:${sourceId}:`;
+  await tx.execute(
+    sql`select 1 from ledger.sources where org_id = ${orgId} and id = ${sourceId} for share`
+  );
+  await tx.execute(sql`insert into ledger.restricted_scopes (org_id, key_scope, viewers)
+    select c.org_id, ${prefix}::text || c.channel_id, coalesce((select array_agg(distinct k.person_id order by k.person_id)
+      from ledger.slack_memberships m
+      join ledger.slack_connections k on k.org_id = m.org_id and k.source_id = m.source_id and k.slack_user_id = m.slack_user_id
+      where m.org_id = c.org_id and m.source_id = c.source_id and m.channel_id = c.channel_id and k.token is not null), '{}')
+    from ledger.slack_channels c
+    where c.org_id = ${orgId} and c.source_id = ${sourceId} and c.restricted
+    on conflict (org_id, key_scope) do update set viewers = excluded.viewers`);
+  await tx.execute(sql`delete from ledger.restricted_scopes r
+    where r.org_id = ${orgId} and starts_with(r.key_scope, ${prefix})
+      and not exists (select 1 from ledger.slack_channels c
+        where c.org_id = r.org_id and c.source_id = ${sourceId} and c.restricted and ${prefix}::text || c.channel_id = r.key_scope)`);
+  await tx.execute(sql`with gone as (
+      update ledger.source_targets t set state = 'removed'
+      where t.org_id = ${orgId} and t.source_id = ${sourceId} and t.state = 'recording' and not ${member}
+      returning t.target)
+    update ledger.slack_channels c set pause_reason = 'no_member'
+    from gone where c.org_id = ${orgId} and c.source_id = ${sourceId} and c.channel_id = gone.target`);
+  await tx.execute(sql`with back as (
+      update ledger.source_targets t set state = 'recording'
+      from ledger.slack_channels c
+      where t.org_id = ${orgId} and t.source_id = ${sourceId} and t.state = 'removed'
+        and c.org_id = t.org_id and c.source_id = t.source_id and c.channel_id = t.target
+        and c.pause_reason = 'no_member' and ${member}
+      returning t.target)
+    update ledger.slack_channels c set pause_reason = null
+    from back where c.org_id = ${orgId} and c.source_id = ${sourceId} and c.channel_id = back.target`);
+};
+
+const settled =
+  (db: LedgerDb, orgId: string, sourceId: string) =>
+  (write: (tx: LedgerTx) => Promise<boolean>) =>
+    storeCall(() =>
+      db.transaction(async (tx) => {
+        const done = await write(tx);
+        if (done) {
+          await settle(tx, orgId, sourceId);
+        }
+        return done;
+      })
+    );
+
+const changed = (result: { readonly rowCount?: number | null }) =>
+  (result.rowCount ?? 0) > 0;
+
+export const upsertConnection = (
+  db: LedgerDb,
+  orgId: string,
+  sourceId: string,
+  fields: ConnectionFields,
+  token: Uint8Array,
+  at: Date
+) =>
+  settled(
+    db,
+    orgId,
+    sourceId
+  )(async (tx) => {
+    await tx.execute(sql`insert into ledger.slack_connections (org_id, source_id, slack_user_id, user_id, person_id, token, scopes, connected_at)
+      values (${orgId}, ${sourceId}, ${fields.slackUserId}, ${fields.userId}, ${fields.personId}, ${token}, ${textArray(fields.scopes)}, ${at})
+      on conflict (org_id, source_id, slack_user_id) do update set
+        user_id = excluded.user_id, person_id = excluded.person_id, token = excluded.token,
+        scopes = excluded.scopes, connected_at = excluded.connected_at, synced_at = null`);
+    return true;
+  });
+
+export type Revoked =
+  | { readonly slackUserIds: readonly string[] }
+  | { readonly userId: string };
+
+export const revokeConnections = (
+  db: LedgerDb,
+  orgId: string,
+  sourceId: string,
+  revoked: Revoked
+) => {
+  const which =
+    "userId" in revoked
+      ? sql`k.user_id = ${revoked.userId}`
+      : sql`k.slack_user_id = any(${textArray(revoked.slackUserIds)})`;
+  return settled(
+    db,
+    orgId,
+    sourceId
+  )(async (tx) => {
+    const { rows } =
+      await tx.execute(sql`update ledger.slack_connections k set token = null
+      where k.org_id = ${orgId} and k.source_id = ${sourceId} and k.token is not null and ${which}
+      returning k.slack_user_id`);
+    const users = rows.map((row) => String(row.slack_user_id));
+    await tx.execute(sql`delete from ledger.slack_memberships
+      where org_id = ${orgId} and source_id = ${sourceId} and slack_user_id = any(${textArray(users)})`);
+    return users.length > 0;
+  });
+};
+
+export const replaceMemberships = (
+  db: LedgerDb,
+  orgId: string,
+  sourceId: string,
+  slackUserId: string,
+  channels: readonly Membership[],
+  at: Date
+) =>
+  settled(
+    db,
+    orgId,
+    sourceId
+  )(async (tx) => {
+    const ids = textArray(channels.map(({ id }) => id));
+    await tx.execute(sql`delete from ledger.slack_memberships
+      where org_id = ${orgId} and source_id = ${sourceId} and slack_user_id = ${slackUserId} and not (channel_id = any(${ids}))`);
+    await tx.execute(sql`insert into ledger.slack_memberships (org_id, source_id, channel_id, slack_user_id)
+      select ${orgId}, ${sourceId}, unnest(${ids}), ${slackUserId}
+      on conflict do nothing`);
+    await tx.execute(sql`update ledger.slack_channels c
+      set restricted = c.restricted or seen.restricted, name = case when seen.name = '' then c.name else seen.name end
+      from unnest(${ids}, ${textArray(channels.map(({ name }) => name))}, ${sql.param(channels.map(({ restricted }) => restricted))}::boolean[])
+        as seen(id, name, restricted)
+      where c.org_id = ${orgId} and c.source_id = ${sourceId} and c.channel_id = seen.id`);
+    await tx.execute(sql`update ledger.slack_connections set synced_at = ${at}
+      where org_id = ${orgId} and source_id = ${sourceId} and slack_user_id = ${slackUserId}`);
+    return true;
+  });
+
+export const changeMembership = (
+  db: LedgerDb,
+  orgId: string,
+  sourceId: string,
+  change: {
+    readonly channel: string;
+    readonly joined: boolean;
+    readonly users: readonly string[];
+  }
+) =>
+  settled(
+    db,
+    orgId,
+    sourceId
+  )(async (tx) => {
+    const users = textArray(change.users);
+    return changed(
+      await tx.execute(
+        change.joined
+          ? sql`insert into ledger.slack_memberships (org_id, source_id, channel_id, slack_user_id)
+          select org_id, source_id, ${change.channel}, slack_user_id from ledger.slack_connections
+          where org_id = ${orgId} and source_id = ${sourceId} and slack_user_id = any(${users}) and token is not null
+          on conflict do nothing`
+          : sql`delete from ledger.slack_memberships
+          where org_id = ${orgId} and source_id = ${sourceId} and channel_id = ${change.channel} and slack_user_id = any(${users})`
+      )
+    );
+  });
+
+export const restrictChannel = (
+  db: LedgerDb,
+  orgId: string,
+  sourceId: string,
+  channelId: string
+) =>
+  settled(
+    db,
+    orgId,
+    sourceId
+  )(async (tx) =>
+    changed(
+      await tx.execute(sql`update ledger.slack_channels c set restricted = true
+        where c.org_id = ${orgId} and c.source_id = ${sourceId} and c.channel_id = ${channelId}
+          and (not c.restricted or not exists (select 1 from ledger.restricted_scopes r
+            where r.org_id = c.org_id and r.key_scope = ${`ledger:${orgId}:${sourceId}:`}::text || c.channel_id))`)
+    )
+  );
+
+const DueSync = Schema.Struct({
+  org_id: Schema.String,
+  source_id: Schema.String,
+  slack_user_id: Schema.String,
+});
+export type DueSync = typeof DueSync.Type;
+
+export const dueSyncs = (db: LedgerDb, cutoff: Date, limit: number) =>
+  select(
+    db,
+    DueSync,
+    sql`select k.org_id, k.source_id, k.slack_user_id from ledger.slack_connections k
+      join ledger.sources s on s.org_id = k.org_id and s.id = k.source_id
+      where k.token is not null and s.enabled and (k.synced_at is null or k.synced_at < ${cutoff})
+      order by k.synced_at nulls first limit ${limit}`
+  );
+
+const ChannelId = Schema.Struct({ channel_id: Schema.String });
+
+export const channelsOf = (
+  db: LedgerDb,
+  orgId: string,
+  sourceId: string,
+  userId: string
+) =>
+  select(
+    db,
+    ChannelId,
+    sql`select m.channel_id from ledger.slack_memberships m
+      join ledger.slack_connections k on k.org_id = m.org_id and k.source_id = m.source_id and k.slack_user_id = m.slack_user_id
+      where m.org_id = ${orgId} and m.source_id = ${sourceId} and k.user_id = ${userId} and k.token is not null`
+  );
+
+const Connected = Schema.Struct({
+  source_id: Schema.String,
+  person_id: Schema.String,
+});
+
+export const connectedPeople = (db: LedgerDb, orgId: string) =>
+  select(
+    db,
+    Connected,
+    sql`select distinct source_id, person_id from ledger.slack_connections
+      where org_id = ${orgId} and token is not null order by source_id, person_id`
+  );

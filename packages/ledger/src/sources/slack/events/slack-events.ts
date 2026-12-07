@@ -79,11 +79,12 @@ const Message = Schema.Struct({
   previous_message: maybe(MessageCore),
 });
 
-const ChannelRename = Schema.Struct({
-  type: Schema.Literal("channel_rename"),
-  channel: Schema.Struct({ id: Schema.String, name: Schema.String }),
-  event_ts: maybe(Schema.String),
-});
+const renameEvent = <const T extends string>(type: T) =>
+  Schema.Struct({
+    type: Schema.Literal(type),
+    channel: Schema.Struct({ id: Schema.String, name: Schema.String }),
+    event_ts: maybe(Schema.String),
+  });
 
 const channelEvent = <const T extends string>(type: T) =>
   Schema.Struct({
@@ -93,13 +94,14 @@ const channelEvent = <const T extends string>(type: T) =>
     event_ts: maybe(Schema.String),
   });
 
-const MemberJoined = Schema.Struct({
-  type: Schema.Literal("member_joined_channel"),
-  user: Schema.String,
-  channel: Schema.String,
-  channel_type: maybe(Schema.String),
-  event_ts: maybe(Schema.String),
-});
+const memberEvent = <const T extends string>(type: T) =>
+  Schema.Struct({
+    type: Schema.Literal(type),
+    user: Schema.String,
+    channel: Schema.String,
+    channel_type: maybe(Schema.String),
+    event_ts: maybe(Schema.String),
+  });
 
 const TokensRevoked = Schema.Struct({
   type: Schema.Literal("tokens_revoked"),
@@ -115,14 +117,19 @@ const AppUninstalled = Schema.Struct({
 
 export const SlackEvent = Schema.Union(
   Message,
-  ChannelRename,
+  renameEvent("channel_rename"),
+  renameEvent("group_rename"),
   channelEvent("channel_archive"),
+  channelEvent("group_archive"),
   channelEvent("channel_unarchive"),
+  channelEvent("group_unarchive"),
   channelEvent("channel_deleted"),
+  channelEvent("group_deleted"),
   channelEvent("channel_left"),
+  channelEvent("group_left"),
   channelEvent("channel_shared"),
-  channelEvent("channel_unshared"),
-  MemberJoined,
+  memberEvent("member_joined_channel"),
+  memberEvent("member_left_channel"),
   TokensRevoked,
   AppUninstalled
 );
@@ -135,6 +142,14 @@ export const EventCallback = Schema.Struct({
   enterprise_id: maybe(Schema.String),
   event_id: Schema.String,
   event_time: Schema.Number,
+  authorizations: maybe(
+    Schema.Array(
+      Schema.Struct({
+        user_id: maybe(Schema.String),
+        is_bot: maybe(Schema.Boolean),
+      })
+    )
+  ),
   event: Schema.Unknown,
 });
 export type EventCallback = typeof EventCallback.Type;
