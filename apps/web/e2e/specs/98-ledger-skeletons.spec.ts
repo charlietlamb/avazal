@@ -22,7 +22,6 @@ const FIRST_LOAD = BUSY.split(", ")
 
 const PAGES = [
   ["log", "/"],
-  ["log-chains", "/?view=chains"],
   ["event-pane", "/?open=evt_01log1042githubmerged1184"],
   ["inbox", "/inbox"],
   ["chains", "/chains"],

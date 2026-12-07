@@ -154,24 +154,22 @@ test("scrolling fast to the bottom loads every event once", async ({
   expect(labels).toHaveLength(TOTAL);
 });
 
-for (const view of ["events", "chains"] as const) {
-  for (const scheme of ["light", "dark"] as const) {
-    test(`the ${view} Log ends with its footer below the last row in ${scheme}`, async ({
-      page,
-    }, info) => {
-      await serveEvents(page, { pages: 0 });
-      await page.emulateMedia({ colorScheme: scheme });
-      await page.goto(view === "chains" ? "/?view=chains" : "/");
-      await expect(page.getByText("event 0000")).toBeVisible({
-        timeout: 60_000,
-      });
-      await flingToEnd(page);
-      await expect.poll(() => rowsBelowEnd(page)).toEqual([]);
-      await page.screenshot({
-        path: info.outputPath(`log-end-${view}-${scheme}.png`),
-      });
+for (const scheme of ["light", "dark"] as const) {
+  test(`the Log ends with its footer below the last row in ${scheme}`, async ({
+    page,
+  }, info) => {
+    await serveEvents(page, { pages: 0 });
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto("/");
+    await expect(page.getByText("event 0000")).toBeVisible({
+      timeout: 60_000,
     });
-  }
+    await flingToEnd(page);
+    await expect.poll(() => rowsBelowEnd(page)).toEqual([]);
+    await page.screenshot({
+      path: info.outputPath(`log-end-${scheme}.png`),
+    });
+  });
 }
 
 test("a narrow light Log prefetches ahead and shows skeletons only while a page is pending", async ({

@@ -11,7 +11,6 @@ const CHAIN = `ENG-${"9".repeat(12)}`;
 
 const PAGES: Readonly<Record<string, string>> = {
   log: "/?range=month",
-  "log-chains": "/?range=month&view=chains",
   "log-pane": "/?range=month&open=evt_xmerged",
   event: "/events/evt_xmerged",
   "event-sparse": "/events/evt_xblank",

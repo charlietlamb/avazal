@@ -13,8 +13,6 @@ const FETCH_AHEAD_ROWS = 300;
 const ROW_HEIGHT = 34;
 const DAY_HEIGHT = 36;
 const DAY_GAP = 8;
-const FIRST_CHAIN_HEIGHT = 40;
-const CHAIN_HEIGHT = 52;
 const END_KEY = "end";
 
 export type LogListEndState = "loading" | "error" | "done";
@@ -22,9 +20,6 @@ export type LogListEndState = "loading" | "error" | "done";
 const sizeOf = (item: LogItem, first: boolean) => {
   if (item.kind === "day") {
     return first ? DAY_HEIGHT : DAY_HEIGHT + DAY_GAP;
-  }
-  if (item.kind === "chain") {
-    return first ? FIRST_CHAIN_HEIGHT : CHAIN_HEIGHT;
   }
   return ROW_HEIGHT;
 };
@@ -92,7 +87,6 @@ export function useLogList() {
     scrollRef,
     end,
     open: search.open,
-    chains: search.view === "chains",
     retry: () => fetchNextPage(),
   };
 }
