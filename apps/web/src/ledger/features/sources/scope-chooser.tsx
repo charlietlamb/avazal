@@ -1,6 +1,7 @@
 import { ScopeFooter } from "@/ledger/features/sources/scope-footer";
 import type { ScopeItem } from "@/ledger/features/sources/scope-item";
 import { ScopeList } from "@/ledger/features/sources/scope-list";
+import { bulkOf } from "@/ledger/features/sources/scope-selection";
 import { useScopeChoice } from "@/ledger/features/sources/use-scope-choice";
 
 export function ScopeChooser({
@@ -21,6 +22,7 @@ export function ScopeChooser({
   readonly onLater: () => void;
 }) {
   const { chosen, toggle } = useScopeChoice(items);
+  const bulk = bulkOf(items, chosen);
   return (
     <>
       <ScopeList
@@ -32,11 +34,11 @@ export function ScopeChooser({
       />
       <ScopeFooter
         confirmLabel={confirmLabel}
-        count={chosen.size}
+        count={bulk.picked}
         disabled={disabled || pending}
         onConfirm={() => onSave([...chosen])}
         onLater={onLater}
-        total={items.length}
+        total={bulk.total}
       />
     </>
   );

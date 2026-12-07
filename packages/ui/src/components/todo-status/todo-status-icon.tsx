@@ -1,12 +1,13 @@
 import type { ChoiceGroup } from "@avazal/search/tasks/choice-group";
 import { cn } from "@avazal/ui/lib/utils";
 
-type TodoStatus = ChoiceGroup | "blocked";
+export type TodoStatus = ChoiceGroup | "review" | "blocked";
 
 const TONE = {
   backlog: "text-ink-muted",
   todo: "text-ink-secondary",
   doing: "text-attention",
+  review: "text-success",
   done: "text-success",
   canceled: "text-ink-faint",
   blocked: "text-destructive",
@@ -47,6 +48,9 @@ export function TodoStatusIcon({
       )}
       {status === "doing" && (
         <path d="M7 3.4A3.6 3.6 0 0 1 7 10.6Z" fill="currentColor" />
+      )}
+      {status === "review" && (
+        <path d="M7 7V3.4A3.6 3.6 0 1 1 3.4 7Z" fill="currentColor" />
       )}
       {status === "done" && (
         <path

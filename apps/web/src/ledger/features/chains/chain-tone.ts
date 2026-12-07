@@ -1,3 +1,4 @@
+import type { TodoStatus } from "@avazal/ui/components/todo-status/todo-status-icon";
 import type { ChainState } from "@/ledger/api/contract/chain";
 
 export const CHAIN_TONES = [
@@ -18,22 +19,18 @@ export const TONE_LABEL: Readonly<Record<ChainTone, string>> = {
   stopped: "Stopped",
 };
 
-const TONE_OF: Readonly<Record<ChainState, ChainTone>> = {
-  deploy_failed: "blocked",
-  in_progress: "moving",
-  in_review: "moving",
-  todo: "waiting",
-  shipped: "done",
-  closed: "stopped",
-  canceled: "stopped",
+const STATE_VIEW: Readonly<
+  Record<ChainState, { readonly tone: ChainTone; readonly icon: TodoStatus }>
+> = {
+  deploy_failed: { tone: "blocked", icon: "blocked" },
+  in_progress: { tone: "moving", icon: "doing" },
+  in_review: { tone: "moving", icon: "review" },
+  todo: { tone: "waiting", icon: "todo" },
+  shipped: { tone: "done", icon: "done" },
+  closed: { tone: "stopped", icon: "canceled" },
+  canceled: { tone: "stopped", icon: "canceled" },
 };
 
-export const toneOf = (state: ChainState): ChainTone => TONE_OF[state];
+export const toneOf = (state: ChainState): ChainTone => STATE_VIEW[state].tone;
 
-export const TONE_ICON = {
-  blocked: "blocked",
-  moving: "doing",
-  waiting: "todo",
-  done: "done",
-  stopped: "canceled",
-} as const satisfies Record<ChainTone, string>;
+export const iconOf = (state: ChainState): TodoStatus => STATE_VIEW[state].icon;
