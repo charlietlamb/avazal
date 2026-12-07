@@ -1,12 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
-import { Effect, Schema } from "effect";
-import { IntakeStore } from "../../../intake/store/intake-store";
-import { lastEventJson } from "../../../intake/store/last-events";
+import { Effect, Option, Schema } from "effect";
 import { hashedId } from "../../../store/event-version";
 import type { LedgerDb, LedgerTx } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
-import { select, storeCall } from "../../../store/store-call";
+import { select, selectOne, storeCall } from "../../../store/store-call";
 import type { GithubInstallActor } from "./github-flow";
 import {
   githubRevision,
@@ -34,12 +32,28 @@ export const canReverifyGithub = (db: LedgerDb, orgId: string, id: string) =>
       where installation_id = ${id} and org_id = ${orgId} and state <> 'revoked'`)
   ).pipe(Effect.map(({ rows }) => rows.length > 0));
 
+export const githubInstallationOf = (
+  db: LedgerDb,
+  orgId: string,
+  sourceId: string
+) =>
+  Effect.map(
+    selectOne(
+      db,
+      Schema.Struct({ installation_id: Schema.String }),
+      sql`select installation_id from ledger.github_installs
+        where org_id = ${orgId} and source_id = ${sourceId}`
+    ),
+    Option.map(({ installation_id }) => installation_id)
+  );
+
 const Connection = Schema.Struct({
   installation_id: Schema.String,
   source_id: Schema.String,
   account: Schema.String,
   account_type: Schema.Literal("User", "Organization", "Enterprise"),
   repositories: Schema.Int,
+  scope: Schema.Unknown,
   status: Schema.Literal(
     "waiting",
     "live",
@@ -50,12 +64,12 @@ const Connection = Schema.Struct({
   ),
 });
 
-const connectionRows = (db: LedgerDb, org: string) =>
+export const githubConnections = (db: LedgerDb, org: string) =>
   select(
     db,
     Connection,
     sql`
-    select i.installation_id, i.source_id, i.account, i.account_type, t.repositories,
+    select i.installation_id, i.source_id, i.account, i.account_type, i.scope, t.repositories,
       case when i.state <> 'active' then i.state
         when t.repositories = 0 then 'paused'
         when exists (select 1 from ledger.events e where e.org_id = i.org_id and e.source_id = i.source_id) then 'live'
@@ -74,22 +88,6 @@ const connectionRows = (db: LedgerDb, org: string) =>
     ) t
     where i.org_id = ${org} order by i.account, i.installation_id`
   );
-
-export const makeGithubConnections = Effect.map(
-  IntakeStore,
-  (store) => (db: LedgerDb, org: string) =>
-    Effect.gen(function* () {
-      const rows = yield* connectionRows(db, org);
-      const lastEvents = yield* store.lastEvents(
-        org,
-        rows.map((row) => row.source_id)
-      );
-      return rows.map((row) => ({
-        ...row,
-        lastEvent: lastEventJson(lastEvents.get(row.source_id)),
-      }));
-    })
-);
 
 interface Grant {
   readonly githubOwnerId: string;
@@ -161,7 +159,7 @@ export const bindGithub = (
         on conflict (org_id, source_id, target) do update set state = 'recording',
           chosen_by = excluded.chosen_by, chosen_at = excluded.chosen_at`);
       }
-      return "connected" as const;
+      return { sourceId: source };
     })
   );
 

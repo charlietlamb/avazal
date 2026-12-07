@@ -1,6 +1,6 @@
 import { HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
-import { ApiKind, SourceStatus } from "../api/sources/wire-kinds";
+import { PublicKind, SourceStatus } from "../api/sources/wire-kinds";
 import {
   EntityRef,
   EventRef,
@@ -77,7 +77,7 @@ const Entity = Schema.Union(
   Schema.Struct({
     ...Display,
     ref: SourceEntityRef,
-    sourceKind: ApiKind,
+    sourceKind: PublicKind,
     status: SourceStatus,
     lastEvent: Schema.optional(EventRef),
   })

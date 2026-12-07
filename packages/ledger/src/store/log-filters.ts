@@ -1,5 +1,5 @@
 import { and, type SQL, sql } from "drizzle-orm";
-import { fromWire } from "../api/sources/wire-kinds";
+import { storedKinds } from "../api/sources/wire-kinds";
 import type { LogFilter } from "../schema/log-filters";
 import { textArray } from "./pg-array";
 import { appliedIdentity } from "./visible";
@@ -15,7 +15,7 @@ const byKind = (kinds: NonNullable<LogFilter["sourceKind"]>) =>
   sql`exists (
     select 1 from ledger.sources s
     where s.org_id = e.org_id and s.id = e.source_id
-      and s.kind = any(${textArray(kinds.map(fromWire))})
+      and s.kind = any(${textArray(storedKinds(kinds))})
   )`;
 
 export const notWorkLifecycle = sql`not starts_with(e.type, 'avazal.work.')`;

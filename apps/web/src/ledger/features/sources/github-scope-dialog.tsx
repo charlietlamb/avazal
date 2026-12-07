@@ -1,64 +1,44 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import type {
-  GitHubConnection,
-  GitHubRepo,
-} from "@/ledger/api/contract/github";
+import { type GithubAppSource, isGithubApp } from "@/ledger/api/contract/source";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { GitHubManageLink } from "@/ledger/features/sources/github-manage-link";
 import { GitHubScope } from "@/ledger/features/sources/github-scope";
 import { ScopeDialog } from "@/ledger/features/sources/scope-dialog";
 import { ScopeFooter } from "@/ledger/features/sources/scope-footer";
-import type { ScopeItem } from "@/ledger/features/sources/scope-item";
+import { targetItem } from "@/ledger/features/sources/target-item";
+import { useManager } from "@/ledger/features/sources/use-manager";
 import { useScopeChoice } from "@/ledger/features/sources/use-scope-choice";
 import { useScopeSave } from "@/ledger/features/sources/use-scope-save";
-import { relativeDayLabel } from "@/ledger/lib/format-time";
-import {
-  githubReposOptions,
-  githubStatusOptions,
-  saveGitHubReposMutation,
-} from "@/ledger/queries/github-queries";
+import { sourceOptions } from "@/ledger/queries/source-queries";
+import { targetsOptions } from "@/ledger/queries/target-queries";
 
-const itemOf = (repo: GitHubRepo): ScopeItem => ({
-  id: repo.id,
-  name: repo.name,
-  selected: repo.selected,
-  ...(repo.pushedAt === undefined
-    ? {}
-    : { meta: `Pushed ${relativeDayLabel(repo.pushedAt)}` }),
-});
+const UNIT = ["repository", "repositories"] as const;
 
 function GitHubChooser({
-  installationId,
-  manager,
   confirmLabel,
   onDone,
+  source,
 }: {
-  readonly installationId: string;
-  readonly manager: boolean;
   readonly confirmLabel: string;
   readonly onDone: () => void;
+  readonly source: GithubAppSource;
 }) {
-  const { data } = useSuspenseQuery(githubReposOptions(installationId));
-  const items = data.items.map(itemOf);
+  const manager = useManager();
+  const { data: fresh } = useSuspenseQuery(sourceOptions(source.id));
+  const { data } = useSuspenseQuery(targetsOptions(source.id));
+  const items = data.map((target) => targetItem("github", target));
   const { chosen, toggle } = useScopeChoice(items);
-  const save = useScopeSave({
-    mutation: saveGitHubReposMutation(installationId),
-    refresh: [
-      githubReposOptions(installationId).queryKey,
-      githubStatusOptions().queryKey,
-    ],
-    unit: ["repository", "repositories"],
-    onSaved: onDone,
-  });
+  const save = useScopeSave({ sourceId: source.id, unit: UNIT, onSaved: onDone });
+  const { scope } = (isGithubApp(fresh) ? fresh : source).github;
   return (
     <>
       <GitHubScope
         chosen={chosen}
-        installationId={installationId}
         items={items}
         manager={manager}
         onToggle={toggle}
-        scope={data.scope}
+        scope={scope}
+        sourceId={source.id}
       />
       <ScopeFooter
         confirmLabel={confirmLabel}
@@ -73,27 +53,26 @@ function GitHubChooser({
 }
 
 export function GitHubScopeDialog({
-  connection,
-  manager,
-  open,
-  onOpenChange,
   confirmLabel,
+  onOpenChange,
+  open,
+  source,
 }: {
-  readonly connection: GitHubConnection;
-  readonly manager: boolean;
-  readonly open: boolean;
-  readonly onOpenChange: (open: boolean) => void;
   readonly confirmLabel: string;
+  readonly onOpenChange: (open: boolean) => void;
+  readonly open: boolean;
+  readonly source: GithubAppSource;
 }) {
+  const manager = useManager();
   return (
     <ScopeDialog
       meta={
         <>
           <SourceIcon className="text-icon" kind="github" size={14} />
           <div className="min-w-0 grow truncate font-medium text-ink-muted text-label/4.5">
-            {connection.account}
+            {source.github.account}
           </div>
-          {manager ? <GitHubManageLink href={connection.manageUrl} /> : null}
+          {manager ? <GitHubManageLink href={source.github.manageUrl} /> : null}
         </>
       }
       onOpenChange={onOpenChange}
@@ -102,9 +81,8 @@ export function GitHubScopeDialog({
     >
       <GitHubChooser
         confirmLabel={confirmLabel}
-        installationId={connection.installationId}
-        manager={manager}
         onDone={() => onOpenChange(false)}
+        source={source}
       />
     </ScopeDialog>
   );

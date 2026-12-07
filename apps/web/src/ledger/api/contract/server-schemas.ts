@@ -1,5 +1,7 @@
 import { Hinted } from "@avazal/ledger/api/budget";
 import {
+  ConnectSource,
+  Connecting,
   CreateSource,
   DeliveriesQuery,
   DeliveryView,
@@ -7,7 +9,11 @@ import {
   SourceList,
   SourceRef,
   SourceView,
+  SetTargets,
+  SourcesQuery,
   SourceWithSecret,
+  TargetPage,
+  TargetsQuery,
   UpdateSource,
 } from "@avazal/ledger/api/sources/sources-schema";
 import { EventQuery } from "@avazal/ledger/schema/events-get";
@@ -91,12 +97,16 @@ export const serverSchemas = {
   "people.unlink": [PeopleLink, IdentityDecided],
   "settings.get": [null, OrgSettings],
   "sources.catalog": [null, SourceCatalog],
+  "sources.connect": [ConnectSource, Connecting],
   "sources.create": [CreateSource, SourceWithSecret],
+  "sources.disconnect": [SourceRef, SourceRef],
   "sources.get": [SourceRef, SourceView],
-  "sources.list": [null, SourceList],
+  "sources.list": [SourcesQuery, SourceList],
   "sources.remove": [SourceRef, SourceRef],
   "sources.rotateSecret": [SourceRef, SourceWithSecret],
   "sources.update": [UpdateSource, SourceView],
+  "targets.list": [TargetsQuery, TargetPage],
+  "targets.set": [SetTargets, SetTargets],
   "timeline.get": [TimelineQuery, Hinted(TimelineResult)],
   "usage.get": [null, Usage],
   "work.get": [WorkQuery, Hinted(WorkView)],
