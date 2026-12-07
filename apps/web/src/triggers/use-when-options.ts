@@ -1,9 +1,7 @@
 import type { TriggerScope } from "@avazal/schema/ambient/triggers/trigger";
-import type { GithubRepositoryId } from "@avazal/triggers/schema/github-when";
-import { useQuery } from "@tanstack/react-query";
-import { githubRepositoriesQuery } from "@/tasks/api/github-connection";
 import { isPlaceToken, PLACES } from "@/triggers/places";
 import { personOptions } from "@/triggers/trigger-fields";
+import { useTriggersBackend } from "@/triggers/triggers-backend";
 import { useTriggerFields } from "@/triggers/use-trigger-meta";
 import type { WhenNames } from "@/triggers/when-labels";
 
@@ -14,16 +12,9 @@ export interface WhenOption<Id extends string = string> {
   readonly locked?: boolean;
 }
 
-const NO_REPOSITORIES: readonly WhenOption<GithubRepositoryId>[] = [];
-
 export function useWhenOptions(scope: TriggerScope) {
   const { channels, people } = useTriggerFields(scope);
-  const repositories =
-    useQuery({
-      ...githubRepositoriesQuery,
-      select: (choices): readonly WhenOption<GithubRepositoryId>[] =>
-        choices.map(({ id, name }) => ({ id, label: name })),
-    }).data ?? NO_REPOSITORIES;
+  const repositories = useTriggersBackend().useRepositories();
   const channelOptions = channels.map(
     (channel): WhenOption => ({
       id: channel.id,

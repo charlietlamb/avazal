@@ -2,6 +2,7 @@ import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useNavigate } from "@tanstack/react-router";
 import { draftOf, type TriggerValues } from "@/triggers/trigger-draft";
+import { useTriggersBackend } from "@/triggers/triggers-backend";
 import { saveFailure, useSaveTrigger } from "@/triggers/triggers-queries";
 
 export function useTriggerForm({
@@ -11,6 +12,7 @@ export function useTriggerForm({
   readonly id: TriggerId | null;
   readonly values: TriggerValues;
 }) {
+  const { paths } = useTriggersBackend();
   const navigate = useNavigate();
   const save = useSaveTrigger(id);
   const form = useAppForm({
@@ -23,7 +25,7 @@ export function useTriggerForm({
       await save.mutateAsync(draft).then(
         () => {
           formApi.reset(value);
-          return navigate({ to: "/w/settings/triggers" });
+          return navigate({ to: paths.list });
         },
         () => undefined
       );

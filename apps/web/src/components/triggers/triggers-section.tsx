@@ -1,6 +1,4 @@
-import type { TriggerCause } from "@avazal/schema/agents/runs/run";
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
-import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { useQuery } from "@tanstack/react-query";
@@ -19,31 +17,23 @@ import { TriggersFrame } from "@/components/triggers/triggers-frame";
 import { sourceLine } from "@/triggers/run-source";
 import { triggerGroups } from "@/triggers/trigger-list";
 import {
-  type EntryStatus,
   type RunFilters as Filters,
   filterEntries,
   latestRuns,
 } from "@/triggers/trigger-runs";
-import { triggersQuery } from "@/triggers/triggers-queries";
+import type { TriggersSearch } from "@/triggers/trigger-search";
+import { useTriggersBackend } from "@/triggers/triggers-backend";
+import { useTriggerQueries } from "@/triggers/triggers-queries";
 import { useRunEntries, useSourceNames } from "@/triggers/use-run-entries";
 import { useTriggerMeta } from "@/triggers/use-trigger-meta";
-
-export interface TriggersSearch {
-  readonly cause?: TriggerCause;
-  readonly describe?: string;
-  readonly of?: TriggerId;
-  readonly run?: string;
-  readonly status?: EntryStatus;
-  readonly trigger?: TriggerId;
-  readonly view?: "runs";
-}
 
 export function TriggersSection({
   search,
 }: {
   readonly search: TriggersSearch;
 }) {
-  const triggers = useQuery(triggersQuery());
+  const { paths } = useTriggersBackend();
+  const triggers = useQuery(useTriggerQueries().triggers());
   const meta = useTriggerMeta();
   const runs = useRunEntries();
   const names = useSourceNames(meta);
@@ -68,7 +58,7 @@ export function TriggersSection({
   const selectedRun = visibleRuns.find(({ key }) => key === search.run);
   const runTrigger = list.find(({ id }) => id === selectedRun?.triggerId);
   const open = (change: TriggersSearch) =>
-    navigate({ search: change, to: "/w/settings/triggers" });
+    navigate({ search: change, to: paths.list });
   useLayoutEffect(() => {
     const target = restoreFocus.current;
     if (search.run !== undefined || target === null) {

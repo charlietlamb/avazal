@@ -4,8 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { SensitivitySlider } from "@/components/triggers/sensitivity-slider";
 import { CAUGHT_SPAN, caughtCount } from "@/triggers/sensitivity";
 import {
-  matchLevelsQuery,
   useSetSensitivity,
+  useTriggerQueries,
 } from "@/triggers/triggers-queries";
 
 export function PaneSensitivity({
@@ -18,7 +18,7 @@ export function PaneSensitivity({
   readonly trigger: Trigger;
 }) {
   const set = useSetSensitivity(trigger);
-  const levels = useQuery(matchLevelsQuery(query)).data;
+  const levels = useQuery(useTriggerQueries().matchLevels(query)).data;
   return (
     <section className="flex flex-col gap-2.5 px-5 pt-6">
       <SensitivitySlider
