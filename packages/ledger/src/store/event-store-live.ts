@@ -3,6 +3,7 @@ import { isBlankQuery, parseSearchQuery } from "@avazal/search/search/query";
 import { sql } from "drizzle-orm";
 import { Config, Effect, Layer, Stream } from "effect";
 import { LedgerDatabase } from "../db/ledger-database";
+import { readActorsSeen } from "./actors-seen";
 import { makeAppend } from "./append";
 import { filterOf, makeCursors, type Resume } from "./cursor";
 import { makeEvent } from "./event-get";
@@ -155,6 +156,13 @@ export const makeEventStore = (searchBoxMs: number) =>
                 works: yield* eventWorks({ orgId, asOfSeq }, page.items),
               };
             })
+          ),
+
+        actors: () =>
+          asViewer("actors", (viewer) =>
+            Effect.flatMap(readWatermark(db, viewer.orgId), (asOfSeq) =>
+              readActorsSeen(db, { orgId: viewer.orgId, asOfSeq })
+            )
           ),
 
         tail: (afterSeq, format) =>

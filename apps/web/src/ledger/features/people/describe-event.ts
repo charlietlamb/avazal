@@ -1,5 +1,4 @@
 import type { EventView } from "@/ledger/api/contract/event";
-import type { SourceKind } from "@/ledger/api/contract/source";
 import { channelOf } from "@/ledger/features/log/event-channel";
 
 export interface EventDescription {
@@ -20,9 +19,6 @@ const PULL_REQUEST_VERB: Readonly<Record<string, string>> = {
   merged: "Merged",
   commented: "Commented on",
 };
-
-export const eventSourceKind = (event: EventView) =>
-  event.type.split(".")[0] as SourceKind;
 
 export const describeEvent = (event: EventView): EventDescription => {
   const verb = PULL_REQUEST_VERB[event.type.slice(PULL_REQUEST_PREFIX.length)];

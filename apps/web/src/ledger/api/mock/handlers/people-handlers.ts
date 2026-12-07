@@ -1,26 +1,82 @@
-import type { Identities } from "@/ledger/api/contract/person";
-import { found, type Handlers } from "@/ledger/api/mock/handler";
+import type { Account, Identities } from "@/ledger/api/contract/person";
+import type { DashboardOperations } from "@/ledger/api/contract/server-operations";
+import {
+  found,
+  type Handlers,
+  type HandlersOf,
+} from "@/ledger/api/mock/handler";
 import type { MockStore } from "@/ledger/api/mock/store";
+
+type PeopleServerHandlers = Pick<
+  HandlersOf<DashboardOperations>,
+  "people.decide" | "people.directory" | "people.suggestions"
+>;
+
+const SUGGESTED_CONFIDENCE = 0.6;
+
+const toEntry = ({ key, handle }: Account) => ({ actor: key, name: handle });
 
 const replaceIdentities = (store: MockStore, identities: Identities) => {
   store.identities = identities;
   return identities;
 };
 
+const dropSuggestion = (store: MockStore, accountKey: string) =>
+  replaceIdentities(store, {
+    ...store.identities,
+    suggestions: store.identities.suggestions.filter(
+      (suggestion) => suggestion.account.key !== accountKey
+    ),
+  });
+
+const linkAccount = (
+  store: MockStore,
+  { accountKey, personId }: { accountKey: string; personId: string }
+) => {
+  const { identities } = store;
+  const account = found(
+    "identities.link",
+    [
+      ...identities.unlinked,
+      ...identities.suggestions.map((suggestion) => suggestion.account),
+    ].find((candidate) => candidate.key === accountKey),
+    accountKey
+  );
+  const person = found(
+    "identities.link",
+    store.people.find((candidate) => candidate.id === personId),
+    personId
+  );
+  const existing = identities.linked.find(
+    (entry) => entry.person.id === personId
+  );
+  const linked = existing
+    ? identities.linked.map((entry) =>
+        entry === existing
+          ? { ...entry, accounts: [...entry.accounts, account] }
+          : entry
+      )
+    : [
+        ...identities.linked,
+        { person: { id: person.id, name: person.name }, accounts: [account] },
+      ];
+  store.people = store.people.map((candidate) =>
+    candidate.id === personId
+      ? { ...candidate, accounts: [...candidate.accounts, account] }
+      : candidate
+  );
+  return replaceIdentities(store, {
+    linked,
+    suggestions: identities.suggestions.filter(
+      (suggestion) => suggestion.account.key !== accountKey
+    ),
+    unlinked: identities.unlinked.filter(
+      (candidate) => candidate.key !== accountKey
+    ),
+  });
+};
+
 export const peopleHandlers = {
-  "people.list": (store, { q }) => ({
-    items: store.people.filter(
-      (person) =>
-        person.accounts.length > 0 &&
-        (q === undefined || person.name.toLowerCase().includes(q.toLowerCase()))
-    ),
-  }),
-  "people.get": (store, { id }) =>
-    found(
-      "people.get",
-      store.people.find((person) => person.id === id),
-      id
-    ),
   "identities.list": (store) => store.identities,
   "identities.dismiss": (store, { id }) =>
     replaceIdentities(store, {
@@ -29,47 +85,43 @@ export const peopleHandlers = {
         (suggestion) => suggestion.id !== id
       ),
     }),
-  "people.link": (store, { accountKey, personId }) => {
-    const { identities } = store;
-    const account = found(
-      "people.link",
-      [
-        ...identities.unlinked,
-        ...identities.suggestions.map((suggestion) => suggestion.account),
-      ].find((candidate) => candidate.key === accountKey),
-      accountKey
-    );
-    const person = found(
-      "people.link",
-      store.people.find((candidate) => candidate.id === personId),
-      personId
-    );
-    const existing = identities.linked.find(
-      (entry) => entry.person.id === personId
-    );
-    const linked = existing
-      ? identities.linked.map((entry) =>
-          entry === existing
-            ? { ...entry, accounts: [...entry.accounts, account] }
-            : entry
-        )
-      : [
-          ...identities.linked,
-          { person: { id: person.id, name: person.name }, accounts: [account] },
-        ];
-    store.people = store.people.map((candidate) =>
-      candidate.id === personId
-        ? { ...candidate, accounts: [...candidate.accounts, account] }
-        : candidate
-    );
-    return replaceIdentities(store, {
-      linked,
-      suggestions: identities.suggestions.filter(
-        (suggestion) => suggestion.account.key !== accountKey
-      ),
-      unlinked: identities.unlinked.filter(
-        (candidate) => candidate.key !== accountKey
-      ),
-    });
-  },
+  "identities.link": linkAccount,
 } satisfies Partial<Handlers>;
+
+export const peopleServerHandlers: PeopleServerHandlers = {
+  "people.directory": (store) => ({
+    items: store.people.flatMap(
+      ({ accounts: [first, ...rest], email, image, lastSeenAt, ...person }) =>
+        first
+          ? [
+              {
+                personId: person.id,
+                name: person.name,
+                member: person.team,
+                accounts: [toEntry(first), ...rest.map(toEntry)] as const,
+                ...(email ? { email } : {}),
+                ...(image ? { image } : {}),
+                ...(lastSeenAt ? { lastSeenAt } : {}),
+              },
+            ]
+          : []
+    ),
+  }),
+  "people.suggestions": (store) => ({
+    items: store.identities.suggestions.map(({ account, person }) => ({
+      actor: account.key,
+      personId: person.id,
+      tier: "inferred",
+      confidence: SUGGESTED_CONFIDENCE,
+      applied: false,
+    })),
+  }),
+  "people.decide": (store, { actor, personId, decision }) => {
+    if (decision === "confirm") {
+      linkAccount(store, { accountKey: actor, personId });
+    } else {
+      dropSuggestion(store, actor);
+    }
+    return { actor, personId, outcome: { _tag: "skipped" } };
+  },
+};

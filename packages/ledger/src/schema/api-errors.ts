@@ -20,6 +20,18 @@ export class CredentialRefused extends Schema.TaggedError<CredentialRefused>()(
   HttpApiSchema.annotations({ status: 403 })
 ) {}
 
+export class BodyRejected extends Schema.TaggedError<BodyRejected>()(
+  "BodyRejected",
+  { hint: Schema.String },
+  HttpApiSchema.annotations({ status: 400 })
+) {}
+
+export class AdminRequired extends Schema.TaggedError<AdminRequired>()(
+  "AdminRequired",
+  { hint: Schema.String },
+  HttpApiSchema.annotations({ status: 403 })
+) {}
+
 export class PersonRequired extends Schema.TaggedError<PersonRequired>()(
   "PersonRequired",
   { hint: Schema.String },
