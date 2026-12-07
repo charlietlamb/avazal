@@ -121,7 +121,8 @@ export const makeSourceViews = Effect.gen(function* () {
                 name: source.name,
                 status: sourceStatus(source),
                 owner: ownerOf(members, source.createdBy),
-                visibility: "workspace",
+                visibility:
+                  source.privateTo === undefined ? "workspace" : "private",
                 createdAt: DateTime.unsafeMake(source.createdMicros / 1000),
                 enabled: source.enabled,
                 mapping: source.mapping,

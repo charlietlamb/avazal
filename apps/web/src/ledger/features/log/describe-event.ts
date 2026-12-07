@@ -40,6 +40,14 @@ const session = (verb: string) => (event: EventView) => ({
   parts: [chip(eventTitle(event))],
 });
 
+const email = (verb: string) => (event: EventView) => ({
+  verb,
+  parts: [
+    chip(event.title),
+    { kind: "message" as const, text: event.text ?? "" },
+  ],
+});
+
 const STATE_LEAD: Readonly<Record<string, Lead>> = {
   done: "success",
   "in progress": "warning",
@@ -63,6 +71,8 @@ const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
         { kind: "message", text: event.text ?? "" },
       ],
     }),
+    "gmail.message.received": email("emailed"),
+    "gmail.message.sent": email("replied to"),
     "github.pull_request.opened": pullRequest("opened", "pr-open"),
     "github.pull_request.merged": pullRequest("merged", "pr-merged"),
     "github.review.approved": pullRequest("approved", "pr-merged"),

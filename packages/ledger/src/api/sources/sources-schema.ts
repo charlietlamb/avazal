@@ -38,7 +38,12 @@ export const UpdateSource = Schema.Struct({
   scope: Schema.optional(GithubScope),
 });
 
-export const ConnectableKind = Schema.Literal("slack", "github", "linear");
+export const ConnectableKind = Schema.Literal(
+  "slack",
+  "github",
+  "linear",
+  "gmail"
+);
 export type ConnectableKind = typeof ConnectableKind.Type;
 
 export const ConnectSource = Schema.Struct({
@@ -88,13 +93,17 @@ export const LinearDetail = Schema.Struct({
   organizationId: Schema.String,
   urlKey: Schema.String,
 });
+export const GmailDetail = Schema.Struct({
+  email: Schema.String,
+  labels: Schema.Array(Schema.String),
+});
 
 const Common = {
   id: SourceId,
   name: Text(200),
   status: SourceStatus,
   owner: PersonRef,
-  visibility: Schema.Literal("workspace"),
+  visibility: Schema.Literal("workspace", "private"),
   createdAt: Schema.DateTimeUtc,
   enabled: Schema.Boolean,
   mapping: Schema.optional(Mapping),
@@ -123,6 +132,11 @@ export const SourceView = Schema.Union(
     ...Common,
     kind: Schema.Literal("linear"),
     linear: LinearDetail,
+  }),
+  Schema.Struct({
+    ...Common,
+    kind: Schema.Literal("gmail"),
+    gmail: GmailDetail,
   })
 );
 export type SourceView = typeof SourceView.Type;
@@ -142,7 +156,9 @@ export const SourceCatalog = Schema.Struct({
       kind: PublicKind,
       name: Schema.String,
       connects: Schema.Array(Schema.Literal("oauth", "webhook")),
-      target: Schema.optional(Schema.Literal("channel", "repo", "team")),
+      target: Schema.optional(
+        Schema.Literal("channel", "repo", "team", "label")
+      ),
     })
   ),
 });

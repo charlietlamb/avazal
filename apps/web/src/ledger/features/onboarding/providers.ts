@@ -1,5 +1,4 @@
 import {
-  gmailGlyph,
   jiraGlyph,
   notionGlyph,
 } from "@/ledger/components/icon/glyphs/source-glyphs";
@@ -10,6 +9,5 @@ export type Provider = (typeof PROVIDERS)[number];
 
 export const SOON = [
   { name: "Notion", glyph: notionGlyph },
-  { name: "Gmail", glyph: gmailGlyph },
   { name: "Jira", glyph: jiraGlyph },
 ] as const;

@@ -258,6 +258,13 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
               connects: ["oauth"],
               target: "team",
             },
+            {
+              id: "cat_gmail",
+              kind: "gmail",
+              name: "Gmail",
+              connects: ["oauth"],
+              target: "label",
+            },
           ],
         });
       })

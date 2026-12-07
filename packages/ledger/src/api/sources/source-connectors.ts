@@ -15,6 +15,7 @@ import type { CallerShape } from "../caller";
 import type {
   ConnectableKind,
   GithubDetail,
+  GmailDetail,
   LinearDetail,
   SlackDetail,
   TargetPage,
@@ -46,6 +47,7 @@ export interface SourceConnector<D> {
     orgId: string,
     sourceId: string
   ) => Effect.Effect<boolean, StoreUnavailable>;
+  readonly personal?: boolean;
   readonly targets: {
     readonly adminOnly: boolean;
     readonly list: (
@@ -69,6 +71,7 @@ export interface SourceConnectorsShape {
       scope: GithubScope
     ) => Effect.Effect<boolean, StoreUnavailable>;
   };
+  readonly gmail: SourceConnector<typeof GmailDetail.Type>;
   readonly linear: SourceConnector<typeof LinearDetail.Type>;
   readonly slack: SourceConnector<typeof SlackDetail.Type>;
 }
@@ -81,6 +84,7 @@ const CONNECTED_KINDS: Readonly<Record<string, ConnectableKind>> = {
   slack: "slack",
   github_app: "github",
   linear_app: "linear",
+  gmail: "gmail",
 };
 
 export const connectedKind = (stored: string) =>

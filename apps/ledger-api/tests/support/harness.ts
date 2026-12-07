@@ -12,6 +12,7 @@ import { cryptoWithProvider } from "@avazal/crypto/layers";
 import { isLedgerScope, type KeyScope } from "@avazal/crypto/scopes/scope";
 import { DatabaseActivityLive } from "@avazal/db-client/database-activity";
 import { DatabaseConfig } from "@avazal/db-client/database-config";
+import { GmailFeedNone } from "@avazal/ledger/sources/gmail/gmail-feed";
 import { TestDatabaseConfig } from "@avazal/testing/test-database-config";
 import { HttpApp } from "@effect/platform";
 import { getCookieCache } from "better-auth/cookies";
@@ -99,6 +100,7 @@ export const Harness = ledgerApiLayer(
   Layer.merge(RuntimeRole, DatabaseActivityLive),
   cryptoWithProvider(LedgerGrantOnly)
 ).pipe(
+  Layer.provideMerge(GmailFeedNone),
   Layer.provideMerge(Layer.scope),
   Layer.provideMerge(AuthTables),
   Layer.provideMerge(DatabaseActivityLive),

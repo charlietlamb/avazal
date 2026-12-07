@@ -12,6 +12,7 @@ import { RedactedLoggerLive } from "@avazal/crypto/log-redaction";
 import { LedgerHttp, LedgerHttpLive } from "@avazal/ledger-api/ledger-http";
 import { Context, Effect, Layer, Option, Record, Runtime } from "effect";
 import { GrantFollowUpsLive } from "./adapters/grant-follow-ups";
+import { LedgerGmailFeedLive } from "./adapters/ledger-gmail-feed";
 import { AssistantCallsLive } from "./assistant/run-assistant-call";
 import { ServerConfig } from "./config";
 import { DevSandbox } from "./dev/dev-sandbox";
@@ -164,7 +165,10 @@ const HttpServerLive = Layer.scoped(
 
 export const main = Layer.launch(
   Layer.mergeAll(
-    HttpServerLive.pipe(Layer.provide(LedgerHttpLive)),
+    HttpServerLive.pipe(
+      Layer.provide(LedgerHttpLive),
+      Layer.provide(LedgerGmailFeedLive)
+    ),
     WorkerLive.pipe(Layer.provide(AssistantCallsLive)),
     GrantFollowUpsLive,
     DocumentWorkerLive,

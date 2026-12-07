@@ -9,6 +9,7 @@ export const catalogOf = ({
   github,
   linear,
   slack,
+  gmail,
 }: SourceConnectorsShape): readonly Entry[] => [
   {
     id: "cat_webhook",
@@ -36,5 +37,12 @@ export const catalogOf = ({
     name: "Linear",
     connects: oauth(linear.available),
     target: "team",
+  },
+  {
+    id: "cat_gmail",
+    kind: "gmail",
+    name: "Gmail",
+    connects: oauth(gmail.available),
+    target: "label",
   },
 ];

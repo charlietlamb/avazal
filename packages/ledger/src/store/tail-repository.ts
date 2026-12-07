@@ -4,13 +4,13 @@ import { EventRow, eventColumns } from "./event-columns";
 import type { LedgerDb } from "./ledger-db";
 import { feedOnly, logFilters } from "./log-filters";
 import { select } from "./store-call";
-import { visible } from "./visible";
+import { type Audience, visible } from "./visible";
 
 export const TAIL_PAGE = 500;
 
 export const tailPage = (
   db: LedgerDb,
-  orgId: string,
+  audience: Audience,
   after: number,
   watermark: number,
   limit: number,
@@ -20,8 +20,8 @@ export const tailPage = (
     db,
     EventRow,
     sql`
-    select ${eventColumns(orgId, watermark)} from ledger.events e
-    where e.org_id = ${orgId} and e.seq > ${after} and e.seq <= ${watermark}
-      and ${visible(orgId, watermark)} and ${logFilters(filter, watermark)} and ${feedOnly}
+    select ${eventColumns(audience, watermark)} from ledger.events e
+    where e.org_id = ${audience.orgId} and e.seq > ${after} and e.seq <= ${watermark}
+      and ${visible(audience, watermark)} and ${logFilters(filter, watermark)} and ${feedOnly}
     order by e.seq limit ${limit}`
   );

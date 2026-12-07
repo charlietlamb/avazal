@@ -6,7 +6,7 @@ import { openBody } from "../../store/event-body";
 import { Instant } from "../../store/event-columns";
 import type { LedgerTx } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
-import { visible } from "../../store/visible";
+import { visible, wholeOrg } from "../../store/visible";
 import {
   lifecycleState,
   STATED_TYPE_PREFIX,
@@ -60,7 +60,7 @@ export const anchorsOf = async (
     AnchorRow,
     sql`select e.subject, min(e.seq) as first_seq, min(e.occurred_at) as first_at, max(e.occurred_at) as last_at
       from ledger.events e
-      where e.subject = any(${textArray([...roles.keys()])}) and ${visible(orgId, asOfSeq)}
+      where e.subject = any(${textArray([...roles.keys()])}) and ${visible(wholeOrg(orgId), asOfSeq)}
       group by e.subject`
   );
   return new Map(
@@ -89,7 +89,7 @@ export const statesOf = async (
     LifecycleRow,
     sql`select e.id, e.seq::text as seq, e.subject, e.type, e.body
         from ledger.events e
-        where e.subject = any(${textArray(subjects)}) and ${visible(orgId, asOfSeq)}
+        where e.subject = any(${textArray(subjects)}) and ${visible(wholeOrg(orgId), asOfSeq)}
           and (e.type = any(${textArray(typedLifecycle)}) or starts_with(e.type, ${STATED_TYPE_PREFIX}))
         order by e.subject, e.occurred_at desc, e.seq desc`
   );

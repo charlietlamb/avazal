@@ -1,4 +1,5 @@
 import type { EventView } from "@/ledger/api/contract/event";
+import { isEmail } from "@/ledger/features/log/event-channel";
 import type { TimelineEntry } from "@/ledger/features/timeline/collapse-events";
 import { ThreadAskLine } from "@/ledger/features/timeline/thread-ask-line";
 import { ThreadEventLine } from "@/ledger/features/timeline/thread-event-line";
@@ -36,7 +37,7 @@ export function ThreadEntry({
       <ThreadPullRequestLine checks={checks.get(event.subject)} event={event} />
     );
   }
-  if (event.type === "slack.message.posted") {
+  if (event.type === "slack.message.posted" || isEmail(event)) {
     return <ThreadMessageLine event={event} />;
   }
   return <ThreadEventLine event={event} events={events} />;
