@@ -1,6 +1,7 @@
 import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseActivityLive } from "@avazal/db-client/database-activity";
 import { DatabaseConfigLive } from "@avazal/db-client/database-config";
+import { JevHealthLive } from "@avazal/jev/jev-health";
 import { PublicOrigin } from "@avazal/ledger/api/sources/public-origin";
 import {
   AskDeriverLive,
@@ -97,6 +98,7 @@ const storesLayer = <E, R>(
     )
   ).pipe(
     Layer.provideMerge(EventStoreLive),
+    Layer.provideMerge(JevHealthLive),
     Layer.provideMerge(crypto),
     Layer.provide(LedgerDataKeyStoreLive),
     Layer.provideMerge(LedgerDatabaseLive)

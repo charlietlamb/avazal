@@ -114,7 +114,11 @@ const judgeWorkers = (config: JevConfigShape) =>
 export const AskJudgeWorkersLive = Layer.unwrapEffect(
   Effect.flatMap(LedgerJevConfig, (config) =>
     Option.match(config, {
-      onNone: () => Effect.as(Effect.logInfo("ask judge off"), Layer.empty),
+      onNone: () =>
+        Effect.as(
+          Effect.logWarning("ask judge off: TYPESAFE_API_KEY is unset"),
+          Layer.empty
+        ),
       onSome: (found) => Effect.succeed(judgeWorkers(found)),
     })
   )
