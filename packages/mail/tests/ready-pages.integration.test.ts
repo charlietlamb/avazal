@@ -6,6 +6,7 @@ import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import { MailAccountId, MailMessageId } from "@avazal/schema/mail/events";
 import { it } from "@avazal/testing/effect-test";
+import { sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import type { ProviderMessage } from "../src/ports/mail-provider";
 import { MailStore, MailStoreLive } from "../src/repositories/mail-store";
@@ -127,6 +128,29 @@ it.layer(Harness)("ready pages", (it) => {
         ]);
         expect((yield* page(at(101), ready.next)).messages).toEqual([]);
         expect((yield* page(at(100), null)).messages).toEqual([]);
+
+        yield* Effect.promise(() =>
+          db.execute(sql`update mail_messages set synced_at = case provider_message_id
+              when 'a1' then '2026-01-01 01:40:00.000100+00'::timestamptz
+              else '2026-01-01 01:40:00.000900+00'::timestamptz end
+            where account_id = ${accountId}`)
+        );
+        const one = (after: { at: string; id: string } | null) =>
+          pages.page({
+            accountId,
+            after,
+            limit: 1,
+            now: at(101),
+            since: EPOCH,
+          });
+        const first = yield* one(null);
+        const second = yield* one(first.next);
+        const third = yield* one(second.next);
+        expect(
+          [first, second, third].map(({ messages }) =>
+            messages.map(({ id }) => id)
+          )
+        ).toEqual([["a1"], ["a2"], []]);
       })
   );
 });

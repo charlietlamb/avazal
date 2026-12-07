@@ -218,10 +218,17 @@ it.live(mailLayer, 90_000)("a realistic Gmail mailbox", (test) => {
         ).toBe(false);
         yield* deliverMail(box.id, [second]);
         expect(yield* sync).toBe(0);
+        yield* org.transport.settle;
+        expect(yield* gmailSeenBy(org, "charlie")).toEqual([]);
 
         yield* bindGmail(db, actor, box, new Date());
         expect(yield* sync).toBe(1);
         expect(yield* sync).toBe(0);
+        yield* org.transport.settle;
+        expect((yield* gmailSeenBy(org, "charlie")).toSorted()).toEqual([
+          "gmail:m-bug",
+          "gmail:m-decision",
+        ]);
       })
   );
 });

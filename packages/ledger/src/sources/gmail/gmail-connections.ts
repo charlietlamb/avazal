@@ -53,7 +53,7 @@ export const bindGmail = (
         on conflict (org_id, id) do update set enabled = true, name = excluded.name, private_to = excluded.private_to`);
       await tx.execute(sql`insert into ledger.gmail_mailboxes (org_id, source_id, mailbox_id, user_id, email, since, state)
         values (${orgId}, ${source}, ${mailbox.id}, ${userId}, ${mailbox.email.toLowerCase()}, ${since.toISOString()}::timestamptz, 'active')
-        on conflict (org_id, source_id) do update set state = 'active', email = excluded.email`);
+        on conflict (org_id, source_id) do update set state = 'active', email = excluded.email, user_id = excluded.user_id`);
       return source;
     })
   ).pipe(
@@ -81,9 +81,14 @@ export const disconnectGmail = (
   sourceId: string
 ) =>
   storeCall(() =>
-    db.execute(sql`update ledger.gmail_mailboxes set state = 'disconnected'
-      where org_id = ${orgId} and source_id = ${sourceId} and user_id = ${userId}
-      returning source_id`)
+    db.execute(sql`with gone as (
+        update ledger.gmail_mailboxes set state = 'disconnected'
+        where org_id = ${orgId} and source_id = ${sourceId} and user_id = ${userId}
+        returning org_id, source_id
+      )
+      update ledger.sources s set enabled = false
+      from gone where s.org_id = gone.org_id and s.id = gone.source_id
+      returning s.id`)
   ).pipe(
     Effect.map(({ rows }) => rows.length > 0),
     Effect.withSpan("GmailConnections.disconnect")

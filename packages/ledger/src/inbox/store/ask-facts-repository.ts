@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { DateTime, Effect, Schema } from "effect";
+import { Effect, Schema } from "effect";
 import { WorkId } from "../../schema/ids";
 import { Nullable } from "../../store/event-columns";
 import type { LedgerReader } from "../../store/ledger-db";
@@ -105,11 +105,7 @@ export const askFacts = (
     const [events, moves] = yield* Effect.all(
       [
         threadEvents(db, scope, [
-          ...asks.map(({ ask, root }) => ({
-            root,
-            at: DateTime.formatIso(ask.event.occurredAt),
-            seq: ask.event.seq,
-          })),
+          ...asks.map(({ ask, root }) => ({ root, afterEvent: ask.event.id })),
           ...chainIds.map((id) => wholeThread(chainSubject(id))),
         ]),
         chainMoves(db, scope, chainIds),

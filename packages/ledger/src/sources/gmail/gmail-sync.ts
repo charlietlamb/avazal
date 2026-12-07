@@ -74,7 +74,7 @@ export const GmailSyncLive = Layer.effect(
         );
         yield* joinMembers(db, directory, row.org_id, kept);
         yield* Effect.forEach(kept, record(row), { discard: true });
-        if (page.next === null) {
+        if (page.next === null || page.next === after) {
           return recorded + kept.length;
         }
         yield* advanceMailbox(db, row, page.next);

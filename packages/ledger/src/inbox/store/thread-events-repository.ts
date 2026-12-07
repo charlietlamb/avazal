@@ -5,7 +5,7 @@ import { RESOLVE_CUES } from "../../asks/cues/resolve-cues";
 import { EventRow, eventColumns } from "../../store/event-columns";
 import { openEvent } from "../../store/event-reader";
 import type { LedgerReader } from "../../store/ledger-db";
-import { int8Array, textArray } from "../../store/pg-array";
+import { textArray } from "../../store/pg-array";
 import { select } from "../../store/store-call";
 import { liveAt, visible } from "../../store/visible";
 import type { WorkScope } from "../../store/work-repository";
@@ -25,16 +25,11 @@ const TYPES = [
 const RootedRow = Schema.Struct({ root: Schema.String, ...EventRow.fields });
 
 export interface After {
-  readonly at: string;
+  readonly afterEvent: string;
   readonly root: string;
-  readonly seq: number;
 }
 
-export const wholeThread = (root: string): After => ({
-  root,
-  at: "-infinity",
-  seq: 0,
-});
+export const wholeThread = (root: string): After => ({ root, afterEvent: "" });
 
 export const threadEvents = (
   db: LedgerReader,
@@ -45,7 +40,8 @@ export const threadEvents = (
     db,
     RootedRow,
     sql`select t.root, ${eventColumns(scope, scope.asOfSeq)}
-      from unnest(${textArray(threads.map(({ root }) => root))}, ${textArray(threads.map(({ at }) => at))}, ${int8Array(threads.map(({ seq }) => seq))}) as t(root, at, seq)
+      from unnest(${textArray(threads.map(({ root }) => root))}, ${textArray(threads.map(({ afterEvent }) => afterEvent))}) as t(root, after_event)
+      left join ledger.events a on a.org_id = ${scope.orgId} and a.id = t.after_event
       join lateral (
         select s.id from ledger.events s where s.org_id = ${scope.orgId} and s.subject = t.root
         union
@@ -53,7 +49,7 @@ export const threadEvents = (
         where r.org_id = ${scope.orgId} and r.rel = 'replies_to' and r.to_ref = t.root and ${liveAt("r", scope.asOfSeq)}
       ) m on true
       join ledger.events e on e.org_id = ${scope.orgId} and e.id = m.id
-        and (e.occurred_at, e.seq) > (t.at::timestamptz, t.seq)
+        and (a.id is null or (e.occurred_at, e.seq) > (a.occurred_at, a.seq))
       where e.type = any(${textArray(TYPES)}) and ${visible(scope, scope.asOfSeq)}
       order by e.occurred_at, e.seq`
   ).pipe(
