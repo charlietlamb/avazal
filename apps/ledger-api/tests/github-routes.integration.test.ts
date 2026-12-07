@@ -266,25 +266,32 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
               return response.headers.get("location");
             });
           const authorize = (url: string, cookie = org.cookie) =>
-            Effect.map(send(localPath(url), providerReturn, cookie), (response) => {
-              expect(response.status, JSON.stringify(response.body)).toBe(302);
-              const location = new URL(response.headers.get("location") ?? "");
-              expect(location.pathname).toBe("/login/oauth/authorize");
-              expect(location.searchParams.get("code_challenge_method")).toBe(
-                "S256"
-              );
-              expect(
-                new URL(location.searchParams.get("redirect_uri") ?? "")
-                  .pathname
-              ).toBe(CALLBACK);
-              return {
-                state: location.searchParams.get("state") ?? "",
-                cookie: response.headers
-                  .getSetCookie()
-                  .map((set) => set.split(";")[0])
-                  .join("; "),
-              };
-            });
+            Effect.map(
+              send(localPath(url), providerReturn, cookie),
+              (response) => {
+                expect(response.status, JSON.stringify(response.body)).toBe(
+                  302
+                );
+                const location = new URL(
+                  response.headers.get("location") ?? ""
+                );
+                expect(location.pathname).toBe("/login/oauth/authorize");
+                expect(location.searchParams.get("code_challenge_method")).toBe(
+                  "S256"
+                );
+                expect(
+                  new URL(location.searchParams.get("redirect_uri") ?? "")
+                    .pathname
+                ).toBe(CALLBACK);
+                return {
+                  state: location.searchParams.get("state") ?? "",
+                  cookie: response.headers
+                    .getSetCookie()
+                    .map((set) => set.split(";")[0])
+                    .join("; "),
+                };
+              }
+            );
           const callback = (
             pending: { readonly state: string; readonly cookie: string },
             result = "code=fixture-code",
@@ -439,7 +446,9 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
             verified(other.userId)
           );
           expect(yield* identities(org.orgId)).toEqual([]);
-          expect(yield* callback(step)).toContain("?github=connected&source=src_");
+          expect(yield* callback(step)).toContain(
+            "?github=connected&source=src_"
+          );
           expect(yield* identities(org.orgId)).toEqual(verified(org.userId));
           expect(yield* linkedTokens()).toEqual([]);
           expect(yield* callback(step)).toEndWith("?github=failed");

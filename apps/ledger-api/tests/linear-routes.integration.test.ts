@@ -243,8 +243,11 @@ it.live(Harness, 120_000)("Ledger Linear connector", (test) => {
             )).status
           ).toBe(404);
           expect(
-            (yield* call("sources.disconnect", { id: sourceId }, outsider.cookie))
-              .status
+            (yield* call(
+              "sources.disconnect",
+              { id: sourceId },
+              outsider.cookie
+            )).status
           ).toBe(404);
           const { rows: identities } = yield* Effect.promise(() =>
             db.execute(sql`
@@ -344,7 +347,10 @@ it.live(Harness, 120_000)("Ledger Linear connector", (test) => {
             (yield* call("sources.disconnect", { id: sourceId })).body
           ).toEqual({ id: sourceId });
           expect((yield* connection()).status).toBe("disconnected");
-          expect((yield* teams()).body).toEqual({ items: [], nextCursor: null });
+          expect((yield* teams()).body).toEqual({
+            items: [],
+            nextCursor: null,
+          });
           expect(
             (yield* send(
               "/linear/events",
