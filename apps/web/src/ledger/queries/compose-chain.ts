@@ -51,7 +51,11 @@ export const composeChainSummary = (
 
 const chainPerson = (event: EventView) =>
   linkedPerson(event) ??
-  (event.actor !== undefined && isPersonActor(event.actor)
+  (event.actor !== undefined &&
+  isPersonActor(
+    event.actor,
+    typeof event.data?.actorName === "string" ? event.data.actorName : undefined
+  )
     ? accountPerson(event.actor, event.data)
     : undefined);
 

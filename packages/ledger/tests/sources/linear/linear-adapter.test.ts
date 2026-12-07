@@ -46,6 +46,18 @@ const mapped = (event: string, body: unknown) =>
   Either.getOrThrow(map(event, body));
 
 describe("linear adapter", () => {
+  test("an agent app posing as a user is stored as an app", () => {
+    const [created] = mapped("Issue", {
+      action: "create",
+      type: "Issue",
+      actor: { id: "c1", type: "user", name: "Capy" },
+      url,
+      data: issue,
+    });
+    expect(String(created?.event.actor)).toBe("linear:app:c1");
+    expect(created?.event.data).toMatchObject({ actorName: "Capy" });
+  });
+
   test("an issue created keeps its key, state and author", () => {
     const [created] = mapped("Issue", {
       action: "create",

@@ -16,11 +16,22 @@ import { githubImage } from "./linked-images";
 const GITHUB_LOGIN = /^github:(?:user|bot):(.+)$/;
 const NAME_MAX = 200;
 
-const handleOf = (actors: readonly string[]) =>
+const handleOf = (actor: string) =>
+  (actor.split(":").at(-1) || actor).slice(0, NAME_MAX);
+
+const fallbackName = (actors: readonly string[]) =>
   (
     actors.map(accountName).find((name) => name !== UNKNOWN_NAME) ??
     UNKNOWN_NAME
   ).slice(0, NAME_MAX);
+
+const NAME_SOURCES = ["slack", "linear", "email", "github"];
+
+const rankOf = (actor: string, name: string | undefined) => {
+  const rank = NAME_SOURCES.indexOf(actor.split(":")[0] ?? "");
+  const isHandle = name === undefined || name === handleOf(actor);
+  return (isHandle ? NAME_SOURCES.length : 0) + (rank === -1 ? 0 : rank);
+};
 
 type Account = DirectoryPerson["accounts"][number];
 
@@ -39,7 +50,8 @@ export const peopleDirectory = (
       0,
       NAME_MAX
     );
-  const applied = joins.filter((join) => join.applied);
+  const isPerson = (actor: string) => isPersonActor(actor, nameOf(actor));
+  const applied = joins.filter((join) => join.applied && isPerson(join.actor));
   const tiers = new Map(
     applied.map((join) => [join.actor as string, join.tier])
   );
@@ -58,18 +70,22 @@ export const peopleDirectory = (
     member: Member | undefined
   ): DirectoryPerson => {
     const accounts = Arr.map(actors, accountOf);
+    const ranked = actors.toSorted(
+      (a, b) => rankOf(a, nameOf(a)) - rankOf(b, nameOf(b))
+    );
     const lastSeen = actors.flatMap(
       (actor) => seenBy.get(actor)?.lastSeenAt ?? []
     );
     const image =
-      actors.map(githubImage).find(Boolean) ??
       member?.image ??
-      actors.map((actor) => seenBy.get(actor)?.image).find(Boolean);
+      ranked
+        .map((actor) => seenBy.get(actor)?.image ?? githubImage(actor))
+        .find(Boolean);
     return {
       name:
         member?.name ??
-        accounts.find((account) => account.name)?.name ??
-        handleOf(actors),
+        ranked.map(nameOf).find(Boolean) ??
+        fallbackName(ranked),
       member: member !== undefined,
       accounts,
       ...(member ? { email: member.email } : {}),
@@ -97,7 +113,7 @@ export const peopleDirectory = (
     };
   });
   const outside = seen
-    .filter(({ actor }) => !linked.has(actor) && isPersonActor(actor))
+    .filter(({ actor }) => !linked.has(actor) && isPerson(actor))
     .map(({ actor }) => entry([actor], undefined));
   return { items: Arr.sort([...people, ...outside], byName) };
 };

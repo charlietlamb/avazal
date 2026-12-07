@@ -1,5 +1,5 @@
 import { MATCH_RULES, type MatchSignal } from "./match-rules";
-import { nameSignal } from "./name-match";
+import { nameMatch } from "./name-match";
 import { photoDistance } from "./photo-print";
 
 export interface MatchProfile {
@@ -13,6 +13,12 @@ export interface PairScore {
   readonly confidence: number;
   readonly signals: readonly MatchSignal[];
 }
+
+export type UniqueName = (
+  key: string,
+  left: MatchProfile,
+  right: MatchProfile
+) => boolean;
 
 const NOREPLY = /@users\.noreply\.github\.com$/;
 
@@ -33,16 +39,21 @@ const photoSignal = (left?: string, right?: string) => {
 
 export const pairScore = (
   left: MatchProfile,
-  right: MatchProfile
+  right: MatchProfile,
+  unique: UniqueName = () => false
 ): PairScore | undefined => {
   if (providerOf(left.actor) === providerOf(right.actor)) {
     return;
   }
   const shared = left.emails.some((email) => right.emails.includes(email));
+  const name = nameMatch(left.names, right.names);
   const signals = [
     shared ? "email" : undefined,
     photoSignal(left.photo, right.photo),
-    nameSignal(left.names, right.names),
+    name?.signal,
+    name?.key !== undefined && unique(name.key, left, right)
+      ? "unique"
+      : undefined,
   ].filter((signal): signal is MatchSignal => signal !== undefined);
   const confidence =
     1 -

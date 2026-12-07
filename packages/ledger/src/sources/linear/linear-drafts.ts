@@ -1,3 +1,4 @@
+import { isPersonActor } from "../../identity/person-actor";
 import type { Draft } from "../github/drafted";
 import type { Actor } from "./linear-payloads";
 
@@ -11,9 +12,12 @@ export const issueSubject = (identifier: string) => `linear:${identifier}`;
 
 type LinearActor = typeof Actor.Type | null | undefined;
 
+const isLinearPerson = (actor: NonNullable<LinearActor>) =>
+  actor.type === "user" && isPersonActor(`linear:user:${actor.id}`, actor.name);
+
 const actorKey = (actor: LinearActor) =>
   actor
-    ? `linear:${actor.type === "user" ? "user" : "app"}:${actor.id}`
+    ? `linear:${isLinearPerson(actor) ? "user" : "app"}:${actor.id}`
     : undefined;
 
 const actorFields = (actor: LinearActor) => ({

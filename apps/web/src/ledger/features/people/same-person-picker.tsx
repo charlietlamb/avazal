@@ -1,12 +1,6 @@
-import { toast } from "@avazal/ui/components/toast/show-toast";
 import { cn } from "@avazal/ui/lib/utils";
 import { Combobox } from "@base-ui/react/combobox";
-import {
-  useMutation,
-  useQueryClient,
-  useSuspenseQuery,
-} from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import type { Person } from "@/ledger/api/contract/person";
 import {
   BUTTON_BASE,
@@ -18,24 +12,12 @@ import { MENU_PANEL, MENU_ROW } from "@/ledger/components/menu/menu-row";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
 import { usePossibleMatches } from "@/ledger/features/people/possible-matches";
 import { suggestedFirst } from "@/ledger/features/people/suggested-matches";
-import {
-  mergePeopleMutation,
-  peopleOptions,
-} from "@/ledger/queries/people-queries";
+import { useMergePeople } from "@/ledger/features/people/use-merge-people";
+import { peopleOptions } from "@/ledger/queries/people-queries";
 
 export function SamePersonPicker({ person }: { readonly person: Person }) {
   const { data } = useSuspenseQuery(peopleOptions());
-  const queryClient = useQueryClient();
-  const navigate = useNavigate();
-  const merge = useMutation({
-    ...mergePeopleMutation(),
-    onError: () =>
-      toast.error({ id: "people-merge", title: "Couldn’t link those people" }),
-    onSuccess: async ({ into }) => {
-      await queryClient.invalidateQueries({ queryKey: ["ledger"] });
-      await navigate({ to: "/people/$personId", params: { personId: into } });
-    },
-  });
+  const merge = useMergePeople(person);
   const others = suggestedFirst(
     person,
     data.items.filter(
@@ -58,11 +40,23 @@ export function SamePersonPicker({ person }: { readonly person: Person }) {
       value={null}
     >
       <Combobox.Trigger
+        aria-busy={merge.isPending}
         aria-label="Same person as…"
-        className={cn(BUTTON_BASE, BUTTON_VARIANT.outline, "ml-auto")}
+        className={cn(BUTTON_BASE, BUTTON_VARIANT.outline, "ml-auto grid")}
         disabled={merge.isPending}
       >
-        Same person as…
+        <span
+          aria-hidden={merge.isPending}
+          className={cn(
+            "col-start-1 row-start-1",
+            merge.isPending && "invisible"
+          )}
+        >
+          Same person as…
+        </span>
+        {merge.isPending && (
+          <span className="col-start-1 row-start-1">Linking…</span>
+        )}
       </Combobox.Trigger>
       <Combobox.Portal>
         <Combobox.Positioner align="end" sideOffset={6}>

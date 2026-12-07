@@ -4,6 +4,7 @@ import {
   type CurrentJoin,
   matchPlan,
 } from "../../src/identity/match/match-plan";
+import { autoLinks } from "../../src/identity/match/match-rules";
 import type { MatchProfile } from "../../src/identity/match/pair-score";
 
 const TANVIR: MatchProfile = {
@@ -44,6 +45,65 @@ describe("match guards", () => {
       join(TENZIN.actor, anchorPerson(TANVIR.actor), "rejected", false),
     ];
     expect(matchPlan([TANVIR, TENZIN], joins)).toEqual([]);
+  });
+
+  test("a pending suggestion becomes a link once the evidence is strong", () => {
+    const owen: MatchProfile = {
+      actor: "slack:user:T1:UOW",
+      emails: [],
+      names: ["Owen", "Owen Greenhalgh"],
+    };
+    const og: MatchProfile = {
+      actor: "github:user:og2701",
+      emails: [],
+      names: ["og2701", "Owen Greenhalgh"],
+    };
+    const person = anchorPerson(owen.actor);
+    const rows = matchPlan(
+      [owen, og],
+      [
+        join(owen.actor, person, "verified", true),
+        join(og.actor, person, "inferred", false),
+      ]
+    );
+    expect(rows.map((row) => [row.actor, row.method])).toEqual([
+      [og.actor, "match-fullname-unique"],
+    ]);
+  });
+
+  test("a first name alone, or a full name two people share, is never linked", () => {
+    const github: MatchProfile = {
+      actor: "github:user:og2701",
+      emails: [],
+      names: ["og2701", "Owen Greenhalgh"],
+    };
+    const owens: MatchProfile[][] = [
+      [{ actor: "slack:user:T1:UOW", emails: [], names: ["Owen"] }],
+      ["UO1", "UO2"].map((id) => ({
+        actor: `slack:user:T1:${id}`,
+        emails: [],
+        names: ["Owen Greenhalgh"],
+      })),
+    ];
+    for (const slack of owens) {
+      expect(
+        matchPlan([...slack, github], []).filter(
+          (row) => row.actor === github.actor && autoLinks(row.confidence)
+        )
+      ).toEqual([]);
+    }
+  });
+
+  test("an account a person linked by hand is never moved", () => {
+    const joins = [
+      join(TANVIR.actor, "per_someone", "confirmed", true),
+      join(TENZIN.actor, anchorPerson(TENZIN.actor), "verified", true),
+    ];
+    expect(
+      matchPlan([TANVIR, TENZIN], joins).some(
+        (row) => row.actor === TANVIR.actor
+      )
+    ).toBe(false);
   });
 
   test("an account with a pending suggestion gets no second one", () => {

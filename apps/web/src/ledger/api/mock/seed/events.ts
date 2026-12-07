@@ -5,6 +5,7 @@ import {
   ticketRef,
 } from "@/ledger/api/mock/seed/event-builder";
 import { seedLongChain } from "@/ledger/api/mock/seed/long-chain";
+import { owenPairEvents } from "@/ledger/api/mock/seed/owen-pair";
 import { capy, charlie, dan, maya, priya } from "@/ledger/api/mock/seed/people";
 import { SLACK_THREAD } from "@/ledger/api/mock/seed/slack-thread";
 
@@ -339,4 +340,5 @@ export const seedEventSpecs = (): EventSpec[] => [
     ...pr(1187, "Backfill Slack history", "ENG-418"),
   },
   ...seedLongChain(),
+  ...owenPairEvents,
 ];

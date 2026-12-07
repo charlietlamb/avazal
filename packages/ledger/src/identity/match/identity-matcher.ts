@@ -14,6 +14,7 @@ import { refreshProfiles, staleBefore } from "./refresh-profiles";
 import {
   currentJoins,
   dueOrgs,
+  matchedOrgs,
   readProfiles,
   saveProfiles,
 } from "./store/actor-profiles";
@@ -49,7 +50,7 @@ export const IdentityMatcherLive = Layer.effect(
         const seen = (yield* readKnownActors(db, {
           ...sharedOnly(orgId),
           asOfSeq,
-        })).filter(({ actor }) => isPersonActor(actor));
+        })).filter(({ actor, name }) => isPersonActor(actor, name));
         const now = new Date(yield* Clock.currentTimeMillis);
         const stored = yield* readProfiles(db, orgId);
         const fresh = yield* refreshProfiles(orgId, seen, stored, now);
@@ -74,24 +75,29 @@ export const IdentityMatcherLive = Layer.effect(
       dueOrgs(db, staleBefore(new Date(now)))
     );
 
-    const pass = Effect.flatMap(due, (orgs) =>
-      Effect.forEach(orgs, ({ orgId }) =>
-        match(orgId).pipe(
-          Effect.catchAll((error) =>
-            Effect.logWarning("identity match failed", error)
+    const passOver = <E>(
+      orgs: Effect.Effect<readonly { orgId: string }[], E>
+    ) =>
+      Effect.flatMap(orgs, (found) =>
+        Effect.forEach(found, ({ orgId }) =>
+          match(orgId).pipe(
+            Effect.catchAllCause((cause) =>
+              Effect.logWarning("identity match failed", cause)
+            )
           )
         )
-      )
-    );
+      ).pipe(
+        Effect.catchAllCause((cause) =>
+          Effect.logWarning("identity match pass failed", cause)
+        )
+      );
 
-    const run = Effect.forever(
-      pass.pipe(
-        Effect.catchAll((error) =>
-          Effect.logWarning("identity match pass failed", error)
-        ),
-        Effect.zipRight(Effect.sleep(every))
-      )
-    ).pipe(Effect.withSpan("IdentityMatcher.run"));
+    const run = passOver(matchedOrgs(db)).pipe(
+      Effect.zipRight(
+        Effect.forever(passOver(due).pipe(Effect.zipRight(Effect.sleep(every))))
+      ),
+      Effect.withSpan("IdentityMatcher.run")
+    );
 
     return IdentityMatcher.of({ match, run });
   })

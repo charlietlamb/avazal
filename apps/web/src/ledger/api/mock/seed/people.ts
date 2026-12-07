@@ -1,5 +1,6 @@
 import type { Person, PersonRef } from "@/ledger/api/contract/person";
 import { at } from "@/ledger/api/mock/clock";
+import { seedOwenPair } from "@/ledger/api/mock/seed/owen-pair";
 
 const CAPY_IMAGE = "/sources/capy.png";
 
@@ -108,4 +109,5 @@ export const seedPeople = (): SeedPerson[] => [
     email: "sam@autumn.dev",
     accounts: [],
   },
+  ...seedOwenPair(),
 ];

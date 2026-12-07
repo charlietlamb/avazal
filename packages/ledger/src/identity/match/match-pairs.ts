@@ -1,9 +1,11 @@
 import { MATCH_RULES } from "./match-rules";
+import { holdsName } from "./name-match";
 import {
   type MatchProfile,
   type PairScore,
   pairScore,
   providerOf,
+  type UniqueName,
 } from "./pair-score";
 import { photoDistance } from "./photo-print";
 
@@ -38,13 +40,34 @@ const personalPhotos = (profiles: readonly MatchProfile[]) =>
     isShared({ photo, ...rest }, profiles) ? rest : { photo, ...rest }
   );
 
-export const scoredPairs = (all: readonly MatchProfile[]) =>
-  personalPhotos(all).flatMap((left, index, profiles) =>
+const uniqueIn = (profiles: readonly MatchProfile[]): UniqueName => {
+  const holders = new Map<string, number>();
+  const count = (provider: string, key: string) => {
+    const cacheKey = `${provider} ${key}`;
+    const known = holders.get(cacheKey);
+    if (known !== undefined) {
+      return known;
+    }
+    const found = profiles.filter(
+      (other) =>
+        providerOf(other.actor) === provider && holdsName(other.names, key)
+    ).length;
+    holders.set(cacheKey, found);
+    return found;
+  };
+  return (key, left, right) =>
+    [left, right].every((side) => count(providerOf(side.actor), key) === 1);
+};
+
+export const scoredPairs = (all: readonly MatchProfile[]) => {
+  const unique = uniqueIn(all);
+  return personalPhotos(all).flatMap((left, index, profiles) =>
     profiles.slice(index + 1).flatMap((right): Pair[] => {
-      const score = pairScore(left, right);
+      const score = pairScore(left, right, unique);
       return score ? [{ ...score, left: left.actor, right: right.actor }] : [];
     })
   );
+};
 
 export const clustersOf = (pairs: readonly Pair[]) => {
   const parent = new Map<string, string>();
