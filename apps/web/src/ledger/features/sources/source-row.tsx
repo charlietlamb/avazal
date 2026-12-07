@@ -27,7 +27,7 @@ export function SourceRow({ item }: { readonly item: SourceItem }) {
       <div className="hidden w-18 shrink-0 font-mono text-ink-faint text-xs/4 lg:block">
         {item.lastEvent ? clockTime(item.lastEvent.at) : null}
       </div>
-      <div className="relative grid shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,max-content)_1.75rem] items-center gap-2 pl-2 lg:w-55">
+      <div className="relative grid shrink-0 grid-cols-[minmax(0,1fr)_minmax(0,max-content)_1.75rem] items-center gap-2 pl-2 lg:w-60">
         <div className="col-start-2 row-start-1 min-w-0">
           <StatusLabel
             label={item.statusLabel}
