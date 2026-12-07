@@ -5,7 +5,7 @@
   "description": "Build with the Avazal Ledger API and connect agents to the Ledger MCP server.",
   "colors": {
     "primary": "#1200FF",
-    "light": "#8F89FF",
+    "light": "#1200FF",
     "dark": "#1200FF"
   },
   "background": {
