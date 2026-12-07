@@ -32,7 +32,7 @@ export function LogRowsSkeleton({
             index % PLACEHOLDER_EVENTS.length
           ] as (typeof PLACEHOLDER_EVENTS)[number];
           return (
-            <div data-testid="log-row-skeleton" key={index}>
+            <div data-testid="log-row-skeleton" inert key={index}>
               <Row
                 event={event}
                 onOpen={ignore}
