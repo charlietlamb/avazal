@@ -9,6 +9,7 @@ import {
   type FilterOption,
 } from "@/ledger/components/toolbar/filter-chip";
 import { Toolbar } from "@/ledger/components/toolbar/toolbar";
+import { ChainStateIcon } from "@/ledger/features/chains/chain-state-icon";
 import { STATE_LABEL } from "@/ledger/features/chains/chain-states";
 import { CHAIN_STATES } from "@/ledger/features/chains/chains-search";
 import { useChainsSearch } from "@/ledger/features/chains/use-chains-search";
@@ -25,7 +26,11 @@ const RANGE_OPTIONS = [
 
 const STATE_OPTIONS: readonly FilterOption<ChainState | typeof ANY>[] = [
   { value: ANY, label: "Any" },
-  ...CHAIN_STATES.map((state) => ({ value: state, label: STATE_LABEL[state] })),
+  ...CHAIN_STATES.map((state) => ({
+    value: state,
+    label: STATE_LABEL[state],
+    icon: <ChainStateIcon state={state} />,
+  })),
 ];
 
 export function ChainsToolbar() {
