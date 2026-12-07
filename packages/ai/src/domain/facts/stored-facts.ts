@@ -1,3 +1,4 @@
+import { isFromOwner } from "@avazal/schema/mail/automated";
 import {
   parseAddress,
   parseAddressList,
@@ -24,16 +25,6 @@ export interface FactsSource {
   readonly texts: ReadonlyMap<string, string>;
   readonly thread: readonly FactsMessage[];
 }
-
-export const isFromOwner = (message: {
-  readonly providerLabels: readonly string[];
-}) => message.providerLabels.includes("SENT");
-
-const SPAM_OR_TRASH = ["SPAM", "TRASH"];
-
-export const inSpamOrTrash = (message: {
-  readonly providerLabels: readonly string[];
-}) => message.providerLabels.some((label) => SPAM_OR_TRASH.includes(label));
 
 const textOf = (source: FactsSource, message: FactsMessage) =>
   source.texts.get(message.id) ?? message.snippet;

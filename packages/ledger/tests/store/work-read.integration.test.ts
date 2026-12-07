@@ -33,7 +33,7 @@ const pin = (org: string) =>
 
 const workAt = (org: string, ref: string, asOfSeq: number) =>
   Effect.flatMap(LedgerDatabase, (db) =>
-    makeWork(db)({ orgId: org, asOfSeq }, WorkId.make(ref), "concise")
+    makeWork(db)({ orgId: org, viewer: null, asOfSeq }, WorkId.make(ref), "concise")
   );
 
 it.live(workLayer)("work reads", (test) => {

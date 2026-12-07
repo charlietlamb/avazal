@@ -31,22 +31,22 @@ export interface After {
 
 export const threadEvents = (
   db: LedgerReader,
-  { orgId, asOfSeq }: WorkScope,
+  scope: WorkScope,
   threads: readonly After[]
 ) =>
   select(
     db,
     RootedRow,
-    sql`select t.root, ${eventColumns(orgId, asOfSeq)}
+    sql`select t.root, ${eventColumns(scope, scope.asOfSeq)}
       from unnest(${textArray(threads.map(({ root }) => root))}, ${int8Array(threads.map(({ after }) => after))}) as t(root, after)
       join lateral (
-        select s.id from ledger.events s where s.org_id = ${orgId} and s.subject = t.root
+        select s.id from ledger.events s where s.org_id = ${scope.orgId} and s.subject = t.root
         union
         select r.from_ref from ledger.edges r
-        where r.org_id = ${orgId} and r.rel = 'replies_to' and r.to_ref = t.root and ${liveAt("r", asOfSeq)}
+        where r.org_id = ${scope.orgId} and r.rel = 'replies_to' and r.to_ref = t.root and ${liveAt("r", scope.asOfSeq)}
       ) m on true
-      join ledger.events e on e.org_id = ${orgId} and e.id = m.id and e.seq > t.after
-      where e.type = any(${textArray(TYPES)}) and ${visible(orgId, asOfSeq)}
+      join ledger.events e on e.org_id = ${scope.orgId} and e.id = m.id and e.seq > t.after
+      where e.type = any(${textArray(TYPES)}) and ${visible(scope, scope.asOfSeq)}
       order by e.seq`
   ).pipe(
     Effect.flatMap((rows) =>

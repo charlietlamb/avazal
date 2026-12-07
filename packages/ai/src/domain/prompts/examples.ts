@@ -1,5 +1,6 @@
 import { parseAddressList } from "@avazal/schema/mail/sending/recipient";
-import { stripQuotedAndSignature, truncate } from "../facts/excerpt";
+import { stripQuotedAndSignature } from "@avazal/schema/mail/content/quoted";
+import { truncate } from "../facts/excerpt";
 
 const EXAMPLE_LIMIT = 5;
 const SAME_SENDER_LIMIT = 4;

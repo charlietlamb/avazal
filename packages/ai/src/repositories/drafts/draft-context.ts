@@ -19,7 +19,7 @@ import type { HeldReason } from "@avazal/schema/mail/sending/outbox";
 import { parseAddress } from "@avazal/schema/mail/sending/recipient";
 import { and, eq } from "drizzle-orm";
 import { Effect, Schema } from "effect";
-import { isFromOwner } from "../../domain/facts/stored-facts";
+import { isFromOwner } from "@avazal/schema/mail/automated";
 import {
   knownContactThreads,
   type StoredMessage,

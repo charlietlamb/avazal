@@ -245,6 +245,7 @@ it.live(storeLayer(1))("event store search under a forced time box", (test) => {
         sql`explain ${exactTailQuery(
           {
             orgId: ORG,
+            viewer: null,
             asOfSeq: Number.MAX_SAFE_INTEGER,
             matches: yield* searchMatch(ORG, terms),
             query,

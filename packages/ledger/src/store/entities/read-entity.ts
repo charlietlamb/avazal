@@ -12,6 +12,7 @@ import { edgeWithEvidence } from "./edge-evidence";
 import { entityEdges } from "./edge-repository";
 import { citationOf, missing, RELATED_LIMIT } from "./entity-shape";
 import { resolveEntity } from "./resolve-entity";
+import { audienceOf } from "../visible";
 
 type StoredQuery = EntityQuery & {
   ref: Exclude<EntityRef, { kind: "ask" }>;
@@ -54,7 +55,7 @@ const readEntity = (
   Effect.gen(function* () {
     const { orgId } = viewer;
     const asOfSeq = yield* readWatermark(db, orgId);
-    const scope = { orgId, asOfSeq };
+    const scope = { ...audienceOf(viewer), asOfSeq };
     if (ref.kind === "link") {
       const [edge] = yield* entityEdges(
         db,

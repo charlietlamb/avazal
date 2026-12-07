@@ -26,11 +26,12 @@ export interface ActorNames {
   readonly personOf: PersonOf;
 }
 
+export const CONVERSATION = /^(?:slack|gmail):/;
 const PULL = /^github:[^/]+\/[^/]+\/pull\/\d+$/;
 const ISSUE = /^github:[^/]+\/[^/]+\/issues\/\d+$/;
 
 const kindOf = (subject: string): DocKind | undefined => {
-  if (subject.startsWith("slack:")) {
+  if (CONVERSATION.test(subject)) {
     return "thread";
   }
   if (subject.startsWith("linear:")) {
@@ -96,7 +97,7 @@ const headlineOf = (
   first: LinkEvent,
   lines: readonly string[]
 ) =>
-  kind === "thread"
+  kind === "thread" && first.producer !== "gmail"
     ? (lines[0]?.slice(lines[0].indexOf(": ") + 2).slice(0, 160) ?? "")
     : first.title;
 

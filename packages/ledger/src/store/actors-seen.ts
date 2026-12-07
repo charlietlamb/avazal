@@ -55,7 +55,7 @@ const seenOf =
       }
     );
 
-export const readActorsSeen = (db: LedgerDb, { orgId, asOfSeq }: WorkScope) =>
+export const readActorsSeen = (db: LedgerDb, scope: WorkScope) =>
   select(
     db,
     SeenRow,
@@ -63,7 +63,7 @@ export const readActorsSeen = (db: LedgerDb, { orgId, asOfSeq }: WorkScope) =>
         select e.id, e.actor, e.occurred_at, e.body,
           row_number() over (partition by e.actor order by e.occurred_at desc, e.id desc) as recent
         from ledger.events e
-        where e.actor is not null and ${visible(orgId, asOfSeq)}
+        where e.actor is not null and ${visible(scope, scope.asOfSeq)}
       ), latest as (
         select actor from seen where recent = 1
         order by occurred_at desc, actor
@@ -77,7 +77,7 @@ export const readActorsSeen = (db: LedgerDb, { orgId, asOfSeq }: WorkScope) =>
     Effect.flatMap((rows) =>
       Effect.forEach(
         Object.values(Arr.groupBy(rows, (row) => row.actor)),
-        seenOf(orgId),
+        seenOf(scope.orgId),
         { concurrency: DECRYPT_CONCURRENCY }
       )
     )

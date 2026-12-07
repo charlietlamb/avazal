@@ -22,7 +22,11 @@ export interface AskParties {
   readonly kind: AskKind;
 }
 
-const POSTED = ["slack.message.posted"];
+const POSTED = [
+  "slack.message.posted",
+  "gmail.message.sent",
+  "gmail.message.received",
+];
 
 export const RESOLVE_CUES: readonly ResolveCue[] = [
   {

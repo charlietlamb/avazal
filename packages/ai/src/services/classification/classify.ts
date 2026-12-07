@@ -26,7 +26,7 @@ import {
 } from "../../domain/ambient/label";
 import { isDecided } from "../../domain/classification-source";
 import { CostWindowsConfig, windowStart } from "../../domain/cost-windows";
-import { inSpamOrTrash, isFromOwner } from "../../domain/facts/stored-facts";
+import { inSpamOrTrash, isFromOwner } from "@avazal/schema/mail/automated";
 import { type ClassifyJob, laneOf } from "../../domain/jobs";
 import { AiStore, type LoadedFacts } from "../../repositories/ai-store";
 import { DraftTrigger } from "../drafts/draft-trigger";

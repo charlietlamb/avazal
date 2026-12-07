@@ -8,7 +8,7 @@ import {
   reactivateBatch,
 } from "../../src/intake/versions/batch-change";
 import { TAIL_PAGE, tailPage } from "../../src/store/tail-repository";
-import { visible } from "../../src/store/visible";
+import { visible, wholeOrg } from "../../src/store/visible";
 import { live, note, replay } from "../support/notes";
 import {
   append,
@@ -58,7 +58,7 @@ const watermark = (org: string) =>
 const visibleIds = (org: string, asOfSeq: number) =>
   Effect.map(
     rows<{ id: string }>(
-      sql`select e.id from ledger.events e where ${visible(org, asOfSeq)} and e.type = 'note.added' order by e.seq`
+      sql`select e.id from ledger.events e where ${visible(wholeOrg(org), asOfSeq)} and e.type = 'note.added' order by e.seq`
     ),
     (found) => found.map(({ id }) => id)
   );
@@ -543,7 +543,7 @@ it.live(storeLayer())("versions on append and reads", (test) => {
         expect(logged).toHaveLength(1);
         expect(logged[0]?.seq).toBeLessThanOrEqual(after);
         const tail = yield* withDb((db) =>
-          Effect.orDie(tailPage(db, org, pinned, after, TAIL_PAGE, {}))
+          Effect.orDie(tailPage(db, wholeOrg(org), pinned, after, TAIL_PAGE, {}))
         );
         expect(tail.map(({ type }) => type)).toEqual([
           "avazal.batch.quarantined",

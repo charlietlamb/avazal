@@ -14,11 +14,11 @@ import {
 import type { LedgerDb } from "./ledger-db";
 import { logFilters, notWorkLifecycle } from "./log-filters";
 import { boxedCall, rowsOf, select, selectOne } from "./store-call";
-import { visible } from "./visible";
+import { type Audience, visible } from "./visible";
 
 export const HEAD_ROWS = 2000;
 
-export interface Scope {
+export interface Scope extends Audience {
   readonly asOfSeq: number;
   readonly matches: SQL;
   readonly orgId: string;
@@ -70,7 +70,7 @@ const since = (micros: number | undefined) =>
   micros === undefined ? sql`true` : sql`e.occurred_at >= ${atMicros(micros)}`;
 
 const kept = (scope: Scope) =>
-  sql`${scope.matches} and ${filters(scope)} and ${visible(scope.orgId, scope.asOfSeq)}`;
+  sql`${scope.matches} and ${filters(scope)} and ${visible(scope, scope.asOfSeq)}`;
 
 export const headScan = (
   db: LedgerDb,
@@ -91,7 +91,7 @@ export const headScan = (
       from head e order by e.occurred_at, e.id limit 1
     )
     select b.*, m.* from bounds b left join lateral (
-      select ${eventColumns(scope.orgId, scope.asOfSeq)} from head e
+      select ${eventColumns(scope, scope.asOfSeq)} from head e
       where ${kept(scope)} order by ${newestFirst} limit ${limit}
     ) m on true`
   ).pipe(
@@ -138,7 +138,7 @@ export const exactTailQuery = (
   sinceMicros: number | undefined,
   limit: number
 ) => sql`
-  select ${eventColumns(scope.orgId, scope.asOfSeq)} from ledger.events e
+  select ${eventColumns(scope, scope.asOfSeq)} from ledger.events e
   where e.org_id = ${scope.orgId} and ${olderThan(from)}
     and ${since(sinceMicros)} and ${window(scope)}
     and ${kept(scope)}

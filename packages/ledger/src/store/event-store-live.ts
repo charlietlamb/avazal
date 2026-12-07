@@ -16,6 +16,7 @@ import { makeTail } from "./tail";
 import { readTailAfter } from "./tail-read";
 import { makeTimeline } from "./timeline";
 import { Viewer, type ViewerShape } from "./viewer";
+import { audienceOf } from "./visible";
 import { readWatermark } from "./watermark";
 import { makeWork } from "./work";
 import { makeWorkList } from "./work-list";
@@ -61,7 +62,7 @@ export const makeEventStore = (searchBoxMs: number) =>
             Effect.gen(function* () {
               const resume = yield* resumeOf(viewer, query);
               const page = yield* timeline(
-                viewer.orgId,
+                audienceOf(viewer),
                 resume.asOfSeq,
                 query,
                 resume.position
@@ -80,14 +81,14 @@ export const makeEventStore = (searchBoxMs: number) =>
         event: (query) =>
           asViewer("event", (viewer) =>
             Effect.flatMap(readWatermark(db, viewer.orgId), (asOfSeq) =>
-              event({ orgId: viewer.orgId, asOfSeq }, query)
+              event({ ...audienceOf(viewer), asOfSeq }, query)
             )
           ),
 
         work: (query) =>
           asViewer("work", (viewer) =>
             Effect.flatMap(readWatermark(db, viewer.orgId), (asOfSeq) =>
-              work({ orgId: viewer.orgId, asOfSeq }, query.ref, query.format)
+              work({ ...audienceOf(viewer), asOfSeq }, query.ref, query.format)
             )
           ),
 
@@ -96,7 +97,7 @@ export const makeEventStore = (searchBoxMs: number) =>
             Effect.gen(function* () {
               const resume = yield* resumeOf(viewer, query);
               const page = yield* workList(
-                viewer.orgId,
+                audienceOf(viewer),
                 resume.asOfSeq,
                 query,
                 resume.position
@@ -123,10 +124,10 @@ export const makeEventStore = (searchBoxMs: number) =>
               const matches = isBlankQuery(terms)
                 ? sql`true`
                 : yield* searchMatch(viewer.orgId, terms);
-              const { orgId } = viewer;
+              const audience = audienceOf(viewer);
               const { asOfSeq } = resume;
               const found = yield* search(
-                { orgId, asOfSeq, matches, query, terms },
+                { ...audience, asOfSeq, matches, query, terms },
                 resume
               );
               const items = found.items.map(({ event }) => event);
@@ -134,26 +135,26 @@ export const makeEventStore = (searchBoxMs: number) =>
                 items,
                 nextCursor: signed(viewer, query, found.next),
                 asOfSeq,
-                works: yield* eventWorks({ orgId, asOfSeq }, items),
+                works: yield* eventWorks({ ...audience, asOfSeq }, items),
                 ...(found.truncated ? { older: "truncated" as const } : {}),
               };
             })
           ),
 
         tailAfter: (afterSeq, limit, format, filter) =>
-          asViewer("tailAfter", ({ orgId }) =>
+          asViewer("tailAfter", (viewer) =>
             Effect.gen(function* () {
               const page = yield* readTailAfter(
-                { db, orgId, limit, format, filter },
+                { db, ...audienceOf(viewer), limit, format, filter },
                 afterSeq
               );
               if (page.items.length === 0) {
                 return page;
               }
-              const asOfSeq = yield* readWatermark(db, orgId);
+              const asOfSeq = yield* readWatermark(db, viewer.orgId);
               return {
                 ...page,
-                works: yield* eventWorks({ orgId, asOfSeq }, page.items),
+                works: yield* eventWorks({ ...audienceOf(viewer), asOfSeq }, page.items),
               };
             })
           ),
@@ -161,14 +162,14 @@ export const makeEventStore = (searchBoxMs: number) =>
         actors: () =>
           asViewer("actors", (viewer) =>
             Effect.flatMap(readWatermark(db, viewer.orgId), (asOfSeq) =>
-              readActorsSeen(db, { orgId: viewer.orgId, asOfSeq })
+              readActorsSeen(db, { ...audienceOf(viewer), asOfSeq })
             )
           ),
 
         tail: (afterSeq, format) =>
           Stream.unwrap(
             Effect.map(Viewer, (viewer) =>
-              tail(viewer.orgId, afterSeq, format).pipe(
+              tail(audienceOf(viewer), afterSeq, format).pipe(
                 Stream.provideSomeContext(services),
                 Stream.withSpan("EventStore.tail", {
                   attributes: { orgId: viewer.orgId },

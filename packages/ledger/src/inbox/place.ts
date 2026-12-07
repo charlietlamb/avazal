@@ -15,6 +15,7 @@ const NAMES: Record<
 > = {
   slack: (_, data) => channelOf(data),
   github: (subject) => REPOSITORY.exec(subject)?.[1],
+  gmail: () => "Email",
   generic: () => undefined,
 };
 

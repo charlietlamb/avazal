@@ -11,6 +11,7 @@ import { readIdentities } from "./identities-repository";
 import { appendIdentities, mergeIdentities } from "./identity-repository";
 import { appendLinks } from "./link-repository";
 import { LinkStore, MAX_LINK_BATCH } from "./link-store";
+import { audienceOf } from "../../store/visible";
 import { findPeople } from "./people-repository";
 
 export const LinkStoreLive = Layer.effect(
@@ -57,7 +58,7 @@ export const LinkStoreLive = Layer.effect(
           Effect.flatMap(readWatermark(db, viewer.orgId), (asOfSeq) =>
             readEvidence(
               db,
-              { orgId: viewer.orgId, asOfSeq },
+              { ...audienceOf(viewer), asOfSeq },
               canonicalOf(link)
             )
           )
@@ -66,14 +67,14 @@ export const LinkStoreLive = Layer.effect(
       eventLinks: (event) =>
         asViewer("eventLinks", (viewer) =>
           Effect.flatMap(readWatermark(db, viewer.orgId), (asOfSeq) =>
-            readEventLinks(db, { orgId: viewer.orgId, asOfSeq }, event)
+            readEventLinks(db, { ...audienceOf(viewer), asOfSeq }, event)
           )
         ),
 
       identities: (query) =>
         asViewer("identities", (viewer) =>
           Effect.flatMap(readWatermark(db, viewer.orgId), (asOfSeq) =>
-            readIdentities(db, { orgId: viewer.orgId, asOfSeq }, query)
+            readIdentities(db, { ...audienceOf(viewer), asOfSeq }, query)
           )
         ),
 

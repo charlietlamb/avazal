@@ -162,7 +162,7 @@ export const seed = {
     },
     {
       name: "message",
-      subject: "slack:*",
+      subject: "slack:* | gmail:*",
       anchor: false,
       fields: [
         ...fields("owner", ["data.ts", "data.threadTs", "data.channel"]),
@@ -179,6 +179,7 @@ export const seed = {
   producers: [
     { name: "github", signed: true },
     { name: "slack", signed: true },
+    { name: "gmail", signed: true },
     { name: "agent", signed: false },
   ],
   patterns: [

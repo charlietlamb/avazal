@@ -7,6 +7,7 @@ import {
   effectiveEdge,
   visibleRef,
   visibleSubject,
+  wholeOrg,
 } from "../../../store/visible";
 import { LinkJob, type Settled } from "../link-job";
 import { ThreadRow } from "../thread-roots";
@@ -39,16 +40,16 @@ const subjectOf = (orgId: string, ref: SQL) =>
 
 const currentReply = (orgId: string) =>
   sql`g.org_id = ${orgId} and g.rel = 'replies_to' and g.until_seq is null
-    and ${effectiveEdge("g", LATEST)} and ${visibleRef(orgId, LATEST, sql`g.from_ref`)}`;
+    and ${effectiveEdge("g", LATEST)} and ${visibleRef(wholeOrg(orgId), LATEST, sql`g.from_ref`)}`;
 
 const shownSubject = (orgId: string, subject: SQL) =>
-  sql`(select ${visibleSubject(orgId, LATEST, subject)} as shown)`;
+  sql`(select ${visibleSubject(wholeOrg(orgId), LATEST, subject)} as shown)`;
 
 const stepOf = (orgId: string, node: SQL) => sql`(
   select case when x.shown then x.target end as parent, case when not x.shown then x.target end as dangling
   from (
     select t.subject as target,
-      ${visibleRef(orgId, LATEST, sql`g.to_ref`)} and ${visibleSubject(orgId, LATEST, sql`t.subject`)} as shown, g.seq
+      ${visibleRef(wholeOrg(orgId), LATEST, sql`g.to_ref`)} and ${visibleSubject(wholeOrg(orgId), LATEST, sql`t.subject`)} as shown, g.seq
     from ${refsOf(orgId, node)} f
     join ledger.edges g on g.org_id = ${orgId} and g.from_ref = f.ref
     cross join lateral (select ${subjectOf(orgId, sql`g.to_ref`)} as subject) t
@@ -78,7 +79,7 @@ export const threadRows = async (
     siblings as (
       select c.subject as node, d.dangling, not d.shown as gone
       from (
-        select distinct s.dangling, ${visibleSubject(orgId, LATEST, sql`s.dangling`)} as shown
+        select distinct s.dangling, ${visibleSubject(wholeOrg(orgId), LATEST, sql`s.dangling`)} as shown
         from steps s where s.dangling is not null
       ) d
       cross join lateral ${refsOf(orgId, sql`d.dangling`)} f

@@ -21,7 +21,7 @@ const ReceiptRow = Schema.Struct({
 
 const receiptRows = (
   db: LedgerReader,
-  { orgId, asOfSeq }: WorkScope,
+  scope: WorkScope,
   where: SQL,
   limit: number
 ) =>
@@ -29,7 +29,7 @@ const receiptRows = (
     db,
     ReceiptRow,
     sql`select e.id, e.seq, e.source_id, e.subject, e.type, e.occurred_at, e.body
-      from ledger.events e where ${visible(orgId, asOfSeq)} and (${where})
+      from ledger.events e where ${visible(scope, scope.asOfSeq)} and (${where})
       order by ${newestFirst} limit ${limit}`
   );
 

@@ -5,7 +5,7 @@ import { Effect } from "effect";
 import { ambientQuestions } from "../../domain/ambient/questions";
 import type { MessageFacts } from "../../domain/facts/facts";
 import { fromPerson, needsReply } from "../../domain/questions";
-import { automatedRule } from "../../domain/rules";
+import { automatedRule } from "@avazal/schema/mail/automated";
 import { jevState } from "../../domain/state";
 import { tabOf } from "../../domain/tabs";
 

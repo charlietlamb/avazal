@@ -4,7 +4,7 @@ import { threadRows } from "../../links/jobs/store/job-repository";
 import { resolveRoots } from "../../links/jobs/thread-roots";
 import type { LedgerTx } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
-import { visible } from "../../store/visible";
+import { visible, wholeOrg } from "../../store/visible";
 import { txRows } from "../../work/store/tx-rows";
 import { THREAD_TYPES } from "../cues/ask-cues";
 
@@ -36,7 +36,7 @@ export const rootAuthors = async (
         tx,
         Author,
         sql`select distinct on (e.subject) e.subject, e.actor from ledger.events e
-          where e.subject = any(${textArray(roots)}) and e.type = any(${textArray(THREAD_TYPES)}) and e.actor is not null and ${visible(orgId, LATEST)}
+          where e.subject = any(${textArray(roots)}) and e.type = any(${textArray(THREAD_TYPES)}) and e.actor is not null and ${visible(wholeOrg(orgId), LATEST)}
           order by e.subject, e.occurred_at, e.seq`
       )
     ).map(({ subject, actor }) => [subject, actor])

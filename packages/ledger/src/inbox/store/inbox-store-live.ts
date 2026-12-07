@@ -12,6 +12,7 @@ import { countsOf, groupPage } from "../page";
 import { makeInboxItems } from "./inbox-items";
 import { type Marker, writeMark, writeSeen } from "./marks-repository";
 import { threadOf } from "./thread-repository";
+import { audienceOf } from "../../store/visible";
 
 const notFound = (ask: AskId) =>
   new AskNotFound({ ask, hint: "Pass an open ask addressed to you" });
@@ -33,7 +34,7 @@ export const InboxStoreLive = Layer.effect(
     const scopeOf = (viewer: ViewerShape) =>
       Effect.map(
         readWatermark(db, viewer.orgId),
-        (asOfSeq): WorkScope => ({ orgId: viewer.orgId, asOfSeq })
+        (asOfSeq): WorkScope => ({ ...audienceOf(viewer), asOfSeq })
       );
 
     const markerOf = (viewer: ViewerShape) =>
@@ -71,7 +72,7 @@ export const InboxStoreLive = Layer.effect(
                 ? yield* scopeOf(viewer)
                 : yield* cursors.open(query.cursor, viewer, filter);
             const items = yield* inWindow(viewer, {
-              orgId: viewer.orgId,
+              ...audienceOf(viewer),
               asOfSeq,
             });
             const page = groupPage(items, query.group, query.limit, position);

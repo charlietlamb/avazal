@@ -39,14 +39,14 @@ const rangeRows = (db: LedgerReader, scope: WorkScope, roots: string[]) =>
     db,
     RangeRow,
     sql`select m.subject as root, m.seq::text as member_seq, m.until_seq::text as member_until,
-        w.id, w.state, ${visibleAnchor(scope.orgId, scope.asOfSeq, sql`w.anchor`)} as anchor,
+        w.id, w.state, ${visibleAnchor(scope, scope.asOfSeq, sql`w.anchor`)} as anchor,
         w.merged_into, w.opened_at, w.last_at, ${headlineColumns}
       from ledger.work_members m
       join ${pinnedItems(scope)} w on w.org_id = m.org_id and w.id = m.work_id
-      ${headlineJoin(scope.orgId, scope.asOfSeq)}
+      ${headlineJoin(scope, scope.asOfSeq)}
       where m.org_id = ${scope.orgId} and m.subject = any(${textArray(roots)})
         and m.kind = 'part_of' and m.seq <= ${scope.asOfSeq}
-        and ${visibleSubject(scope.orgId, scope.asOfSeq, sql`m.subject`)}`
+        and ${visibleSubject(scope, scope.asOfSeq, sql`m.subject`)}`
   );
 
 const isLive = (scope: WorkScope, row: RangeRow) =>
