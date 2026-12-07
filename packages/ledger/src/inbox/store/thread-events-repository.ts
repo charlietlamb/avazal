@@ -25,9 +25,16 @@ const TYPES = [
 const RootedRow = Schema.Struct({ root: Schema.String, ...EventRow.fields });
 
 export interface After {
-  readonly after: number;
+  readonly at: string;
   readonly root: string;
+  readonly seq: number;
 }
+
+export const wholeThread = (root: string): After => ({
+  root,
+  at: "-infinity",
+  seq: 0,
+});
 
 export const threadEvents = (
   db: LedgerReader,
@@ -38,16 +45,17 @@ export const threadEvents = (
     db,
     RootedRow,
     sql`select t.root, ${eventColumns(scope, scope.asOfSeq)}
-      from unnest(${textArray(threads.map(({ root }) => root))}, ${int8Array(threads.map(({ after }) => after))}) as t(root, after)
+      from unnest(${textArray(threads.map(({ root }) => root))}, ${textArray(threads.map(({ at }) => at))}, ${int8Array(threads.map(({ seq }) => seq))}) as t(root, at, seq)
       join lateral (
         select s.id from ledger.events s where s.org_id = ${scope.orgId} and s.subject = t.root
         union
         select r.from_ref from ledger.edges r
         where r.org_id = ${scope.orgId} and r.rel = 'replies_to' and r.to_ref = t.root and ${liveAt("r", scope.asOfSeq)}
       ) m on true
-      join ledger.events e on e.org_id = ${scope.orgId} and e.id = m.id and e.seq > t.after
+      join ledger.events e on e.org_id = ${scope.orgId} and e.id = m.id
+        and (e.occurred_at, e.seq) > (t.at::timestamptz, t.seq)
       where e.type = any(${textArray(TYPES)}) and ${visible(scope, scope.asOfSeq)}
-      order by e.seq`
+      order by e.occurred_at, e.seq`
   ).pipe(
     Effect.flatMap((rows) =>
       Effect.forEach(
