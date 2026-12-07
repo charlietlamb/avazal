@@ -1484,6 +1484,33 @@ it.live(DispatchTestLive)("trigger dispatch", (it) => {
   );
 
   it.effect(
+    "the tightest schedule, a slot every day for a week delivered twice each, starts one run per slot",
+    () =>
+      Effect.gen(function* () {
+        const { admin, trigger: target } = yield* scheduled("dsp-tightest");
+        const week = Array.from(
+          { length: 7 },
+          (_, day) =>
+            new Date(SLOT.getTime() + Duration.toMillis(Duration.days(day)))
+        );
+        yield* Effect.forEach(week, (slot) =>
+          Effect.all([due(target, slot), due(target, slot)], {
+            concurrency: 2,
+          }).pipe(
+            Effect.zipRight(setRuns(target, { state: "done", createdAt: slot }))
+          )
+        );
+        const runs = yield* runsOf(target);
+        expect(runs.map(({ id }) => id).sort()).toEqual(
+          week
+            .map((slot) => scheduleRunId(admin.organizationId, target.id, slot))
+            .sort()
+        );
+        expect(yield* skipReasonsOf(target)).toEqual([]);
+      })
+  );
+
+  it.effect(
     "SC-19: a due slot is refused while a run younger than 6 hours is open",
     () =>
       Effect.gen(function* () {

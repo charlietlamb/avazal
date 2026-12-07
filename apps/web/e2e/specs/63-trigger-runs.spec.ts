@@ -32,23 +32,6 @@ const details = (page: Page) =>
 const paneRuns = (page: Page) =>
   triggerPane(page).locator('[data-design="pane-run"]');
 
-const loadedResources = (page: Page) =>
-  page.evaluate(() => performance.getEntriesByType("resource").length);
-
-const reloadSettled = async (page: Page) => {
-  await expect
-    .poll(
-      async () => {
-        const before = await loadedResources(page);
-        await page.waitForTimeout(500);
-        return (await loadedResources(page)) - before;
-      },
-      { timeout: 20_000 }
-    )
-    .toBe(0);
-  await page.reload();
-};
-
 const seeded = async (page: Page) => {
   const seed = await seedTriggers(page);
   await expect
@@ -61,7 +44,7 @@ const seeded = async (page: Page) => {
       ).map(({ state }) => state)
     )
     .toEqual(["failed", "review"]);
-  await reloadSettled(page);
+  await page.reload();
   return seed;
 };
 
@@ -230,7 +213,7 @@ test("channel remediation is distinct from agent retry and opens the existing ed
     "UPDATE agent_runs SET deliveries = jsonb_set(deliveries, '{0,at}', to_jsonb(now())) WHERE id = $1",
     [seededRuns.done]
   );
-  await reloadSettled(page);
+  await page.reload();
   await expect(pane).toBeVisible();
   await expect(retry).toBeVisible();
   await expect(delivery).toHaveCount(0);
@@ -239,7 +222,7 @@ test("channel remediation is distinct from agent retry and opens the existing ed
     "UPDATE agent_runs SET deliveries = jsonb_set(deliveries, '{0,at}', to_jsonb(now())) WHERE id = $1",
     [seededRuns.undelivered]
   );
-  await reloadSettled(page);
+  await page.reload();
   await expect(delivery).toBeVisible();
   await page.getByRole("tab", { name: "Runs" }).click();
   await runs(page)
