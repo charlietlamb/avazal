@@ -4,6 +4,7 @@ import {
   type CollapseOptions,
   collapseEvents,
   collapseRepeats,
+  keepVisible,
   type TimelineEntry,
 } from "@/ledger/features/timeline/collapse-events";
 
@@ -79,4 +80,15 @@ test("folds consecutive repeats and keeps one-offs as lines", () => {
     7,
     8,
   ]);
+});
+
+test("keeps the current event out of a folded run", () => {
+  const run: TimelineEntry[] = [{ kind: "run", events }];
+  expect(shape(keepVisible(run, "evt_6"))).toEqual([
+    [1, 2, 3, 4, 5],
+    6,
+    [7, 8],
+  ]);
+  expect(shape(keepVisible(run, "evt_2"))).toEqual([1, 2, [3, 4, 5, 6, 7, 8]]);
+  expect(shape(keepVisible(run, "evt_9"))).toEqual([[1, 2, 3, 4, 5, 6, 7, 8]]);
 });

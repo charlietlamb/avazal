@@ -117,6 +117,16 @@ export const externalGlyph: Glyph = {
   ),
 };
 
+export const copyGlyph: Glyph = {
+  body: (
+    <path
+      d="M5.5 5.5V4a1.5 1.5 0 0 1 1.5-1.5h5A1.5 1.5 0 0 1 13.5 4v5a1.5 1.5 0 0 1-1.5 1.5h-1.5M4 5.5h5A1.5 1.5 0 0 1 10.5 7v5A1.5 1.5 0 0 1 9 13.5H4A1.5 1.5 0 0 1 2.5 12V7A1.5 1.5 0 0 1 4 5.5Z"
+      strokeLinejoin="round"
+      strokeWidth="1.5"
+    />
+  ),
+};
+
 export const mailGlyph: Glyph = {
   body: (
     <>
