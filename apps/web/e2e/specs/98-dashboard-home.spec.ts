@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { mockOnly } from "../ledger/support/tier";
 import { signInWithTestOrg } from "../support";
 
 const LOADED = 60_000;
@@ -18,7 +19,7 @@ test.describe("signed out", () => {
   test("/ is the landing page", async ({ page }) => {
     await page.goto("/");
     await expect(
-      page.getByRole("button", { name: "Use test org" })
+      page.getByRole("button", { name: "Request access" })
     ).toBeVisible({ timeout: LOADED });
     await expect(nav(page)).toHaveCount(0);
   });
@@ -63,20 +64,26 @@ test.describe("signed in", () => {
     );
   });
 
-  test("the user menu opens the profile and signs out", async ({ page }) => {
-    await page.goto("/");
-    const user = nav(page).getByRole("button", { name: "Charlie Lamb" });
-    await user.click({ timeout: LOADED });
-    await page.getByRole("menuitem", { name: "Profile" }).click();
-    await expect(page).toHaveURL((url) => url.pathname === "/settings/profile");
-    await page.goto("/");
-    await nav(page).getByRole("button", { name: "Charlie Lamb" }).click({
-      timeout: LOADED,
+  test.describe("with its own session", () => {
+    test.use({ storageState: { cookies: [], origins: [] } });
+
+    test("the user menu opens the profile and signs out", async ({ page }) => {
+      await page.goto("/");
+      const user = nav(page).getByRole("button", { name: "Charlie Lamb" });
+      await user.click({ timeout: LOADED });
+      await page.getByRole("menuitem", { name: "Profile" }).click();
+      await expect(page).toHaveURL(
+        (url) => url.pathname === "/settings/profile"
+      );
+      await page.goto("/");
+      await nav(page).getByRole("button", { name: "Charlie Lamb" }).click({
+        timeout: LOADED,
+      });
+      await page.getByRole("menuitem", { name: "Sign out" }).click();
+      await expect(
+        page.getByRole("button", { name: "Request access" })
+      ).toBeVisible({ timeout: LOADED });
     });
-    await page.getByRole("menuitem", { name: "Sign out" }).click();
-    await expect(
-      page.getByRole("button", { name: "Use test org" })
-    ).toBeVisible({ timeout: LOADED });
   });
 
   test("the Chains person filter shows each member's avatar", async ({
@@ -99,6 +106,7 @@ test.describe("signed in", () => {
   test("the sidebar reaches every dashboard page and has no Workspace button", async ({
     page,
   }) => {
+    mockOnly();
     await page.goto("/");
     for (const [link, heading, path] of [
       ["Chains", "Chains", "/chains"],
@@ -121,6 +129,7 @@ test.describe("signed in", () => {
   test("the dashboard's settings pages open on the old Workspace paths", async ({
     page,
   }) => {
+    mockOnly();
     for (const path of [
       "/settings/members",
       "/settings/profile",
@@ -149,6 +158,7 @@ test.describe("signed in", () => {
   test("on a phone the Log and an open event fit the screen", async ({
     page,
   }) => {
+    mockOnly();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/");
     await expect(dashboardHeading(page, "Log")).toBeVisible({

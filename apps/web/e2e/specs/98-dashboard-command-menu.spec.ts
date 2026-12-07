@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { mockOnly } from "../ledger/support/tier";
 import { signInWithTestOrg } from "../support";
 
 const LOADED = 60_000;
@@ -25,6 +26,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("⌘K opens the menu and jumps to a page", async ({ page }) => {
+  mockOnly();
   await openWithKeys(page);
   await expect(
     menu(page).getByRole("option", { name: "Chains" })
@@ -45,6 +47,7 @@ test("⌘K opens the menu and jumps to a page", async ({ page }) => {
 });
 
 test("searching finds a chain and searches events", async ({ page }) => {
+  mockOnly();
   await openWithKeys(page);
   await page.keyboard.type("backfill slack");
   const chain = menu(page).getByRole("option", {
