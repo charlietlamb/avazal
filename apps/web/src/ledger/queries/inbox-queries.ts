@@ -99,6 +99,7 @@ export const inboxItemOptions = (ask: string) =>
 export const markMutation = () =>
   mutationOptions({
     mutationKey: [...inboxKeys.all, "mark"],
+    meta: { inlineErrors: true },
     mutationFn: ({ input }: InboxMarked) => ledger("inbox.mark", input),
   });
 

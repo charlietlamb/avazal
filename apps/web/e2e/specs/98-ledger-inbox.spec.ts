@@ -79,6 +79,21 @@ test("Done turns off as soon as it is pressed, so a second E marks nothing", asy
   await expect(counts).toContainText("7");
 });
 
+test("the Undo toast sits above the footer's actions", async ({ page }) => {
+  await openLedger(page, `/inbox?open=${ACME}`);
+  await expect(needsYouCount(page)).toContainText("7");
+  await page.keyboard.press("e");
+  const toast = page.locator("[data-sonner-toast]");
+  await expect(toast.getByRole("button", { name: "Undo" })).toBeVisible();
+  const footerTop = (await detail(page).locator("footer").boundingBox())?.y;
+  await expect
+    .poll(async () => {
+      const box = await toast.boundingBox();
+      return box === null ? Number.POSITIVE_INFINITY : box.y + box.height;
+    })
+    .toBeLessThanOrEqual(footerTop ?? 0);
+});
+
 test("+ links the thread to a chain", async ({ page }) => {
   await openLedger(page, `/inbox?open=${ACME}`);
   await detail(page).getByRole("button", { name: "Link to a chain" }).click();
