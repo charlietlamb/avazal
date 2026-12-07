@@ -110,7 +110,7 @@ export default defineConfig(({ command }) => ({
       ...(desktop ? { spa: { enabled: true } } : {}),
       router: {
         codeSplittingOptions: {
-          defaultBehavior: [["component"]],
+          defaultBehavior: [["loader", "component"]],
         },
       },
     }),

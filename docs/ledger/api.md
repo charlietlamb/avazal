@@ -128,7 +128,7 @@ Ledger MCP is six read-only tools, one per question an agent asks, in the order 
 | --- | --- | --- |
 | `people_find` → `people.find` | Who is this? Pass a name or email, an actor key, or `me: true`. | `exact` only for an applied join, yourself or one member's exact email; otherwise up to five candidates from the People directory (name, email, accounts, `personId` when linked). Bots, hidden and other-org people never appear. Never a fuzzy exact. |
 | `timeline_get` → `timeline.get` | What is this person working on? Use a person ID or actor key and optional dates. | Latest event per work item or ungrouped subject, and continuation. |
-| `work_list` → `work.list` | What's open, in review or shipped? Filter by board state, person, text in the key or title, and time. | Work ID, title/key, derived board label, source kinds, people and continuation. Open the work and cite its visible evidence rather than treating a board label as proof of deployment. |
+| `work_list` → `work.list` | What's open, in review or shipped? Filter by board state, person, text in the key or title, and time. | Work ID, title/key, derived board label, source kinds, people (each an actor key, with its `personId` when linked; an unlinked author appears as their account, bots never) and continuation. Open the work and cite its visible evidence rather than treating a board label as proof of deployment. |
 | `events_search` → `events.search` | What changed across tools? Use text and/or structured filters. | Newest event receipts, snapshot sequence and continuation; open a receipt or page older. |
 | `inbox_list` → `inbox.list` | What needs me? | Your asks in one group with why and where to answer, plus `counts: { needsYou, waiting }`. Open an item with its `ask` ref. |
 | `entities_get` → `entities.get` | Open anything another tool returned. | One entity, related links and evidence. Work refs carry what `work.get` gives agents; event and link refs carry tiers, basis and evidence; ask refs carry the inbox item, its thread and files. |
@@ -251,6 +251,37 @@ Land the design before changing routing; start implementation only after the com
 Contract tests pin mounted RPCs, generated examples and CLI parity, exact MCP allowlist/output, scope/role boundaries, cross-org and source visibility, snapshot/cursor behavior and budgets. Cover old/new MCP grants on cutover and rollback, unchanged issuer and provider callback URLs, and session proxy behavior. Exercise direct and nested reads of unseen and hidden subjects, a sole deployment receipt that is hidden or linked only through `auto` and must not yield a shipped state, and a run credential reading an event but not its source record. The synthetic staging MCP smoke test covers OAuth discovery, initialize, list/call and resource read. A Workspace token cannot read a Ledger URI and a Ledger read grant cannot invoke an admin method. Score the P5 question set on correct work/tier and citeable receipts, including ambiguous identity and incomplete coverage.
 
 **Deferred:** arbitrary query syntax, graph traversal, raw-payload search, new ranking and cross-org aggregation carry additional exposure, cost or storage without improving the first investigation loop. Provider/backfill and trigger capabilities remain subject to their own phase gates. New mutation replay storage, if needed, is a Phase 2 decision.
+
+## Benchmarks
+
+`bun run bench:ledger` seeds one org in a private Postgres (no Docker or secrets) with people, Slack threads, Linear tickets, PRs and deploys, waits for the linker to settle, then times every core read and each MCP tool through the real HTTP stack. It prints p50/p95/p99 and response tokens (bytes / 4) per read, marks each against the [§7.2](plan.md#72-targets-and-measurements) p95 targets and the 8k-token budget (3k for `tools/list`), writes `.e2e/ledger-bench-local.json` with a sample of each response, and exits 1 on any miss. Flags: `--events` (default 10,000; `--events 1000000` for the plan scale), `--runs`, `--warmup`, `--query`, `--out`.
+
+`bun run bench:ledger:remote` runs the same reads, read-only, against `https://api.avazal.com/ledger` (or `--url`, or `LEDGER_API_URL`) with `AVAZAL_LEDGER_API_KEY`, an `avl_` key with `ledger:read`. Without a key it exits 2 and sends nothing. It picks its work item and person from the org the key reads.
+
+`apps/ledger-api/tests/mcp-budgets.integration.test.ts` runs in `bun run test:integration`: on a 400-event seeded org every MCP tool result and `tools/list` must fit its token budget, and `tools/list` must name six tools. It asserts no timings.
+
+Measured on 2026-12-07 at 10,000 events, 100 runs each, in a 16-core gVisor cloud sandbox. Seeding and settling took 261 s, so 100k takes about 45 minutes here and 1M was not run. These are end-to-end HTTP times including auth and serialisation, not the single-query SQL times §7.2 records, so a miss here is a lead, not a verdict on the plan's numbers.
+
+| Read | p50 ms | p95 ms | Target p95 | Tokens |
+|---|---|---|---|---|
+| `events.search` browse | 47.8 | 52.9 | — | 3,857 |
+| `events.search` "checkout timeout" | 46.0 | 54.2 | < 200 ✓ | 3,377 |
+| `events.search` type prefix | 50.8 | 55.2 | < 20 ✗ | 3,532 |
+| `work.list` | 120.4 | 125.7 | — | 2,857 |
+| `work.get` | 112.8 | 119.6 | < 50 ✗ | 1,482 |
+| `entities.get` work | 198.3 | 208.1 | < 50 ✗ | 1,440 |
+| `timeline.get` | 32.5 | 38.2 | < 20 ✗ | 3,885 |
+| `people.find` | 88.0 | 97.2 | — | 367 |
+| `inbox.list` | 77.0 | 87.4 | — | 5,921 |
+| MCP `initialize` | 2.0 | 6.5 | — | 193 |
+| MCP `tools/list` | 1.8 | 5.7 | — | 2,599 of 3,000 ✓ |
+| MCP `work_list`, limit 100 | 264.6 | 279.0 | — | 5,664 ✓ |
+| MCP `events_search`, limit 100 detailed | 322.4 | 332.5 | — | 4,489 ✓ |
+| MCP `inbox_list` | 80.3 | 86.0 | — | 5,921 ✓ |
+
+Each MCP tool call costs its RPC plus 2–8 ms. Every response fits 8k tokens. `work.get` and `entities.get` grew from 39 and 118 ms at 2,000 events to 120 and 208 ms at 10,000, so they are not yet bounded by work-item size as §7.2 assumes; they are the first reads to profile. Pages over the token budget are refetched at half the limit, so a 100-item detailed search costs three searches.
+
+The benchmark found two defects, both fixed. With JIT on, Postgres spent about 813 ms compiling one 5 ms ledger query, so `ledger_runtime` now runs with `jit = off`. And once the linker had stamped 2,000 newer `avazal.work.*` lifecycle events, a browse with no type filter scanned only those, skipped all of them, and fell through to the time-boxed tail: a 100-item page came back empty with `older: "truncated"`. The head scan now applies the feed filter itself, so lifecycle events and deliveries no longer use up its 2,000 rows.
 
 ## Reference decisions
 

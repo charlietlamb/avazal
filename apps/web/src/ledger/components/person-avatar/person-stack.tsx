@@ -1,5 +1,5 @@
 import { cn } from "@avazal/ui/lib/utils";
-import type { PersonRef } from "@/ledger/api/contract/person";
+import type { ActorPerson } from "@/ledger/api/contract/person";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
 
 const MAX_SHOWN = 3;
@@ -8,7 +8,7 @@ export function PersonStack({
   people,
   className,
 }: {
-  readonly people: readonly PersonRef[];
+  readonly people: readonly ActorPerson[];
   readonly className?: string;
 }) {
   const hidden = people.slice(MAX_SHOWN);

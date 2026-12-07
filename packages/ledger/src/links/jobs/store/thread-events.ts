@@ -51,6 +51,28 @@ export const threadEvents = (
       order by e.occurred_at, e.id limit ${cap}`
   );
 
+export const nearbyEvents = (
+  db: LedgerReader,
+  orgId: string,
+  subjects: readonly string[],
+  seconds: number,
+  cap: number
+) =>
+  select(
+    db,
+    EventRow,
+    sql`select ${eventColumns(wholeOrg(orgId), LATEST)} from ledger.events e
+      where ${visible(wholeOrg(orgId), LATEST)}
+        and not e.subject = any(${textArray(subjects)})
+        and exists (
+          select 1 from ledger.events t
+          where t.org_id = ${orgId} and t.subject = any(${textArray(subjects)})
+            and t.key_scope = e.key_scope
+            and e.occurred_at between t.occurred_at - ${seconds} * interval '1 second'
+              and t.occurred_at + ${seconds} * interval '1 second')
+      order by e.occurred_at, e.id limit ${cap}`
+  );
+
 export const firstSeen = (
   db: LedgerReader,
   orgId: string,

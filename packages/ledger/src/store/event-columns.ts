@@ -58,7 +58,8 @@ const refs = (audience: Audience, asOfSeq: number) => sql`coalesce((
   select jsonb_agg(jsonb_build_object('from', g.from_ref, 'to', g.to_ref, 'rel', g.rel, 'tier', g.tier, 'basis', g.basis, 'confidence', g.confidence) order by g.seq, g.to_ref)
   from (
     select g.* from ledger.edges g
-    where g.org_id = e.org_id and (g.from_ref = e.id or g.event_id = e.id)
+    where g.org_id = e.org_id and (g.from_ref = e.id or g.event_id = e.id
+        or (g.tier = 'inferred' and g.from_ref = e.subject))
       and ${liveAt("g", asOfSeq)} and ${effectiveEdge("g", asOfSeq)}
       and ((g.from_ref = e.id and ${visibleRef(audience, asOfSeq, sql`g.to_ref`)})
         or (g.from_ref <> e.id and ${visibleRef(audience, asOfSeq, sql`g.from_ref`)}))

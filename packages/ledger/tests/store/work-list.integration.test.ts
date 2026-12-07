@@ -1,6 +1,8 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
+import { ActorKey } from "../../src/schema/envelope";
+import { PersonId } from "../../src/schema/ids";
 import type { WorkListResult } from "../../src/schema/work-list";
 import { assignActor } from "../support/graph";
 import { minutesAgo } from "../support/notes";
@@ -203,9 +205,64 @@ it.live(workLayer)("work list", (test) => {
       ).toEqual(["app#2"]);
       const summary = (yield* workList(org, { person: "per_alex", limit: 10 }))
         .items[0];
-      expect(summary?.people.map(String)).toEqual(["per_alex"]);
+      expect(summary?.people).toEqual([
+        { actor: ActorKey.make(alex), person: PersonId.make("per_alex") },
+      ]);
       expect(summary?.kinds).toEqual(["work"]);
     })
+  );
+
+  test.effect(
+    "an unlinked author stands in as their account until linked",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_list_unlinked";
+        const author = ActorKey.make("github:user:og2701");
+        yield* stamp(org, pr(1), { state: "open" }, undefined, {
+          actor: author,
+        });
+        yield* write(org, pr(1), "github.check.completed", {}, undefined, {
+          actor: "github:bot:vercel",
+        });
+        yield* derive(org, 0);
+        const people = workList(org, { limit: 10 }).pipe(
+          Effect.map((page) => page.items[0]?.people)
+        );
+        expect(yield* people).toEqual([{ actor: author }]);
+        yield* assignActor(org, author, "per_og");
+        expect(yield* people).toEqual([
+          { actor: author, person: PersonId.make("per_og") },
+        ]);
+      })
+  );
+
+  test.effect(
+    "a person's accounts collapse into one entry, busiest first",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_list_collapse";
+        const [slack, github, guest] = [
+          "slack:user:T1:U1",
+          "github:user:jo",
+          "github:user:guest",
+        ].map((actor) => ActorKey.make(actor));
+        yield* assignActor(org, slack, "per_jo");
+        yield* assignActor(org, github, "per_jo");
+        yield* stamp(org, pr(1), { state: "open" }, undefined, {
+          actor: guest,
+        });
+        for (const actor of [slack, github, github]) {
+          yield* write(org, pr(1), "github.review.submitted", {}, undefined, {
+            actor,
+          });
+        }
+        yield* derive(org, 0);
+        const page = yield* workList(org, { limit: 10 });
+        expect(page.items[0]?.people).toEqual([
+          { actor: github, person: PersonId.make("per_jo") },
+          { actor: guest },
+        ]);
+      })
   );
 
   test.effect("a board filter pages through sparse matches", () =>

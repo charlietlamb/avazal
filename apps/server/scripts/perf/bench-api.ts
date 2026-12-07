@@ -2,10 +2,10 @@ import { contactsList } from "@avazal/contacts/bench/contacts-list";
 import { contactsSearch } from "@avazal/contacts/bench/contacts-search";
 import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
 import { DAY, MINUTE, QUARTER } from "@avazal/scheduling/domain/interval";
+import { percentile } from "@avazal/testing/percentile";
 import { Effect } from "effect";
 import { ApiHarness, apiClient } from "../../tests/api-client";
 import { connectWithCalendar } from "../../tests/worker/worker-harness";
-import { percentile } from "./percentile";
 import { threadDetails } from "./thread-details";
 
 const WARMUP = 30;

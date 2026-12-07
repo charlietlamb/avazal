@@ -1,9 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import type { PersonRef } from "@/ledger/api/contract/person";
+import type { ActorPerson } from "@/ledger/api/contract/person";
 import { chainPeopleLabel } from "@/ledger/features/chains/chain-people-label";
 
 const people = (...names: string[]) =>
-  names.map((name, index) => ({ id: `p${index}`, name }) as PersonRef);
+  names.map((name, index): ActorPerson => ({ id: `p${index}`, name }));
 
 describe("chainPeopleLabel", () => {
   test("names one person by first name", () => {

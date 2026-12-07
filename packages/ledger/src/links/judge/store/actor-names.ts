@@ -4,11 +4,12 @@ import type { Directory } from "../../../api/directory";
 import type { OrganizationId } from "../../../schema/ids";
 import type { LedgerReader } from "../../../store/ledger-db";
 import { select } from "../../../store/store-call";
-import type { ActorNames, NameOf, PersonOf } from "../work-doc";
+import type { ActorNames, NameOf } from "../work-doc";
 
 const IdentityRow = Schema.Struct({
   actor: Schema.String,
   person_id: Schema.String,
+  applied: Schema.Boolean,
 });
 
 const GITHUB = /^github:(?:user|bot):(.+)$/u;
@@ -25,6 +26,24 @@ export const botLabel = (actor: string, name: string | undefined) => {
   return LABELLED.test(name) ? name : `${name} (bot)`;
 };
 
+export const actorPeople = (rows: readonly (typeof IdentityRow.Type)[]) => {
+  const applied = new Map(
+    rows.filter((row) => row.applied).map((row) => [row.actor, row.person_id])
+  );
+  const suggested = Map.groupBy(
+    rows.filter((row) => !row.applied),
+    (row) => row.actor
+  );
+  const personOf = (actor: string) => applied.get(actor) ?? actor;
+  const peopleOf = (actor: string) => [
+    ...new Set([
+      personOf(actor),
+      ...(suggested.get(actor) ?? []).map((row) => row.person_id),
+    ]),
+  ];
+  return { personOf, peopleOf };
+};
+
 export const actorNames = (
   db: LedgerReader,
   directory: typeof Directory.Service,
@@ -37,15 +56,15 @@ export const actorNames = (
         select(
           db,
           IdentityRow,
-          sql`select actor, person_id from ledger.identities
-            where org_id = ${orgId} and applied and until_seq is null`
+          sql`select actor, person_id, applied from ledger.identities
+            where org_id = ${orgId} and until_seq is null
+              and (applied or tier = 'inferred')`
         ),
         directory.members(orgId as OrganizationId),
       ],
       { concurrency: 2 }
     );
-    const person = new Map(identities.map((row) => [row.actor, row.person_id]));
-    const personOf: PersonOf = (actor) => person.get(actor) ?? actor;
+    const { personOf, peopleOf } = actorPeople(identities);
     const memberName = new Map(
       members.items.map((member) => [member.personId as string, member.name])
     );
@@ -62,5 +81,5 @@ export const actorNames = (
               personName.get(personOf(actor)) ??
               GITHUB.exec(actor)?.[1]
           );
-    return { nameOf, personOf } satisfies ActorNames;
+    return { nameOf, peopleOf } satisfies ActorNames;
   });

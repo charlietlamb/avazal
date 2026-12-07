@@ -23,7 +23,7 @@ const names = {
     ({ [`slack:user:${TEAM}:U1`]: "Ines", [`slack:user:${TEAM}:U7`]: "Dan" })[
       actor ?? ""
     ],
-  personOf: (actor: string) => actor,
+  peopleOf: (actor: string) => [actor],
 };
 
 describe("current versions", () => {
@@ -148,7 +148,7 @@ describe("work doc", () => {
           data: { headRef: "eng-1-fix" },
         }),
       ],
-      { nameOf: () => "Maya", personOf: (actor) => actor }
+      { nameOf: () => "Maya", peopleOf: (actor) => [actor] }
     );
     expect(doc?.lines).toEqual(["Maya: Fixes ENG-1", "Maya: merged"]);
     expect(doc?.branch).toBe("eng-1-fix");

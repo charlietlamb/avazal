@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
+import { NOT_A_PERSON } from "../identity/person-actor";
 import { MAX_SUMMARY } from "../schema/work-list";
 import type { LedgerDb } from "./ledger-db";
 import { textArray } from "./pg-array";
@@ -14,7 +15,12 @@ import {
 export const MemberSummaryRow = Schema.Struct({
   id: Schema.String,
   kinds: Schema.Array(Schema.String),
-  people: Schema.Array(Schema.String),
+  people: Schema.Array(
+    Schema.Struct({
+      actor: Schema.String,
+      person: Schema.optional(Schema.String),
+    })
+  ),
 });
 export type MemberSummaryRow = typeof MemberSummaryRow.Type;
 
@@ -23,10 +29,14 @@ const kinds = (scope: MemberScope) =>
     where ${memberScope(scope)} order by kind limit ${MAX_SUMMARY})`;
 
 const people = (scope: MemberScope) =>
-  sql`array(select i.person_id from ${memberEvents}
-    join ledger.identities i on i.org_id = e.org_id and i.actor = e.actor and ${appliedIdentity(scope.asOfSeq)}
-    where ${memberScope(scope)}
-    group by i.person_id order by count(*) desc, i.person_id limit ${MAX_SUMMARY})`;
+  sql`coalesce((select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('actor', p.actor, 'person', p.person_id)) order by p.n desc, p.actor)
+    from (
+      select i.person_id, mode() within group (order by e.actor) as actor, count(*) as n from ${memberEvents}
+      left join ledger.identities i on i.org_id = e.org_id and i.actor = e.actor and ${appliedIdentity(scope.asOfSeq)}
+      where ${memberScope(scope)} and (i.person_id is not null or e.actor !~ ${NOT_A_PERSON.source})
+      group by i.person_id, case when i.person_id is null then e.actor end
+      order by n desc, actor limit ${MAX_SUMMARY}
+    ) p), '[]'::jsonb)`;
 
 export const memberSummaries = (
   db: LedgerDb,
