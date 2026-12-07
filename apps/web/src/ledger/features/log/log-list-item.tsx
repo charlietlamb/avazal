@@ -53,7 +53,12 @@ export function LogListItem({
     <Row
       event={runFace(latest, item.events)}
       expanded={item.open ?? false}
-      onOpen={() => toggle(item.events)}
+      onOpen={() => {
+        toggle(item.events);
+        if (!item.open) {
+          onOpen(latest.id);
+        }
+      }}
       selected={itemHolds(item, openId)}
       source={sourceOf(latest)}
     >

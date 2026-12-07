@@ -16,6 +16,7 @@ import {
 
 export interface CheckItem {
   readonly app: string | undefined;
+  readonly id: string;
   readonly key: string;
   readonly name: string;
   readonly outcome: CheckOutcome;
@@ -31,7 +32,7 @@ const APP_NAME: Readonly<Record<string, string>> = {
 const textOf = (value: unknown) =>
   typeof value === "string" && value !== "" ? value : undefined;
 
-const appOf = (event: EventView) => {
+export const checkApp = (event: EventView) => {
   const slug = textOf(event.data?.app);
   return textOf(event.data?.appName) ?? (slug && (APP_NAME[slug] ?? slug));
 };
@@ -55,13 +56,14 @@ const isRun = (event: EventView) => event.type === CHECK_RUN;
 
 const keyOf = (event: EventView) =>
   isRun(event)
-    ? [appOf(event), textOf(event.data?.name)].join("\n")
+    ? [checkApp(event), textOf(event.data?.name)].join("\n")
     : event.subject;
 
 export const checkItem = (event: EventView, runs = 1): CheckItem => ({
+  id: event.id,
   key: keyOf(event),
-  name: textOf(event.data?.name) ?? appOf(event) ?? "Checks",
-  app: isRun(event) ? appOf(event) : undefined,
+  name: textOf(event.data?.name) ?? checkApp(event) ?? "Checks",
+  app: isRun(event) ? checkApp(event) : undefined,
   outcome: checkOutcome(event),
   runs,
   took: tookBetween(event.data?.startedAt, event.data?.completedAt),

@@ -20,6 +20,7 @@ export interface Person extends ActorPerson {
   readonly accounts: readonly Account[];
   readonly email?: string;
   readonly lastSeenAt?: string;
+  readonly member: boolean;
   readonly personId?: PersonId;
   readonly team: boolean;
 }

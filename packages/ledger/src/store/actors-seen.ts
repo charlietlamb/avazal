@@ -13,6 +13,7 @@ export interface ActorSeen {
   readonly image?: string;
   readonly lastSeenAt?: Date;
   readonly name?: string;
+  readonly team?: boolean;
 }
 
 const RECENT_PER_ACTOR = 5;

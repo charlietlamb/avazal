@@ -23,6 +23,7 @@ export const seedPeople = (): SeedPerson[] => [
   {
     ...charlie,
     team: true,
+    member: true,
     email: "charlie@autumn.dev",
     lastSeenAt: at(0, "10:42"),
     accounts: [
@@ -38,6 +39,7 @@ export const seedPeople = (): SeedPerson[] => [
   {
     ...priya,
     team: true,
+    member: true,
     email: "priya@autumn.dev",
     lastSeenAt: at(0, "10:37"),
     accounts: [
@@ -49,6 +51,7 @@ export const seedPeople = (): SeedPerson[] => [
   {
     ...dan,
     team: true,
+    member: true,
     email: "dan@autumn.dev",
     lastSeenAt: at(0, "10:20"),
     accounts: [
@@ -60,6 +63,7 @@ export const seedPeople = (): SeedPerson[] => [
   {
     ...maya,
     team: true,
+    member: true,
     email: "maya@autumn.dev",
     lastSeenAt: at(0, "10:48"),
     accounts: [
@@ -70,6 +74,7 @@ export const seedPeople = (): SeedPerson[] => [
   {
     ...capy,
     team: true,
+    member: false,
     lastSeenAt: at(0, "10:04"),
     accounts: [
       { kind: "github", handle: "capy-agent", key: "github:bot:capy" },
@@ -79,6 +84,7 @@ export const seedPeople = (): SeedPerson[] => [
   {
     ...jo,
     team: false,
+    member: false,
     email: "jo@acme.com",
     lastSeenAt: at(1, "16:10"),
     accounts: [
@@ -93,6 +99,7 @@ export const seedPeople = (): SeedPerson[] => [
   {
     ...samReid,
     team: false,
+    member: false,
     email: "sam@globex.io",
     lastSeenAt: at(3, "12:40"),
     accounts: [
@@ -106,6 +113,7 @@ export const seedPeople = (): SeedPerson[] => [
   {
     ...sam,
     team: true,
+    member: true,
     email: "sam@autumn.dev",
     accounts: [],
   },
