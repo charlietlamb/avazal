@@ -3,9 +3,7 @@ set -euo pipefail
 
 REGION="${AWS_REGION:-us-east-2}"
 APP="${APP:-avazal-server}"
-SECRETS_PREFIX="${SECRETS_PREFIX:-avazal/server/core}"
-LEDGER_SECRETS_PREFIX="${LEDGER_SECRETS_PREFIX:-avazal/ledger}"
-LEDGER_MIGRATOR_PARAMETER="${LEDGER_MIGRATOR_PARAMETER:-/avazal/ledger-migrator/DATABASE_URL}"
+INFISICAL_ENV="${INFISICAL_ENV:-prod}"
 LEDGER_KEYS_ROLE="${LEDGER_KEYS_ROLE:-avazal-ledger-keys}"
 DATA_KEY_ALIAS="${DATA_KEY_ALIAS:-alias/avazal-data}"
 API_URL="${API_URL:-https://api.avazal.com}"
@@ -13,7 +11,6 @@ PLATFORM="${PLATFORM:-linux/amd64}"
 DOCKERFILE="${DOCKERFILE:-apps/server/Dockerfile}"
 SKIP_BUILD="${SKIP_BUILD:-0}"
 SKIP_MIGRATE="${SKIP_MIGRATE:-0}"
-SKIP_SECRETS="${SKIP_SECRETS:-0}"
 ROLLBACK_ON_FAILURE="${ROLLBACK_ON_FAILURE:-1}"
 PROVISION_RETRIES="${PROVISION_RETRIES:-5}"
 PROVISION_RETRY_SECONDS="${PROVISION_RETRY_SECONDS:-120}"
@@ -86,15 +83,24 @@ build_and_push() {
   docker push "$image"
 }
 
-secret_value() {
-  aws_ ssm get-parameter --name "/${SECRETS_PREFIX}/$1" --with-decryption \
-    --query Parameter.Value --output text 2>/dev/null \
-    || aws_ secretsmanager get-secret-value --secret-id "${SECRETS_PREFIX}/$1" --query SecretString --output text
+infisical_cli() {
+  infisical "$@" --env "$INFISICAL_ENV" --projectId "$(jq -r .workspaceId "$ROOT/.infisical.json")" --silent
+}
+
+infisical_secret() {
+  local name="$1" path="$2" value
+  if [ -n "${GITHUB_ACTIONS:-}" ]; then
+    value="${!name:-}"
+  else
+    value="$(infisical_cli secrets get "$name" --path "$path" --plain)" || return 1
+  fi
+  [ -n "$value" ] || { log "$name is not set in Infisical $INFISICAL_ENV $path"; return 1; }
+  echo "$value"
 }
 
 direct_database_url() {
   local url
-  url="$(secret_value DATABASE_URL)" || return 1
+  url="$(infisical_secret DATABASE_URL /app)" || return 1
   [ -n "$url" ] || { log "DATABASE_URL is empty"; return 1; }
   echo "${url/-pooler./.}"
 }
@@ -156,8 +162,7 @@ applied_ledger_migrations() {
 }
 
 ledger_database_url() {
-  aws_ ssm get-parameter --name "$LEDGER_MIGRATOR_PARAMETER" --with-decryption \
-    --query Parameter.Value --output text
+  infisical_secret LEDGER_MIGRATOR_DATABASE_URL /deploy
 }
 
 refuse_ahead() {
@@ -232,34 +237,21 @@ restore_worker() {
   log "could not turn the worker back on; set WORKER_ENABLED=true on $APP"
 }
 
-current_image() {
+image_config() {
   aws_ apprunner describe-service --service-arn "$1" \
-    --query Service.SourceConfiguration.ImageRepository.ImageIdentifier --output text
+    --query "Service.SourceConfiguration.ImageRepository.$2" --output "${3:-text}"
 }
 
-parameter_secrets() {
-  local path="$1" key="$2"
-  aws_ ssm get-parameters-by-path --path "/${path}/" \
-    --query 'Parameters[].{name: Name, arn: ARN}' --output json \
-    | jq -c --arg prefix "/${path}/" --arg key "$key" '
-      map((.name | ltrimstr($prefix)) as $name | {exact: ($name | startswith($key)),
-        key: (if ($name | startswith($key)) then $name else $key + $name end), value: .arn})
-      | sort_by(.exact) | map({key, value}) | from_entries'
+current_image() {
+  image_config "$1" ImageIdentifier
 }
 
-server_secrets() {
-  local core ledger
-  core="$(parameter_secrets "$SECRETS_PREFIX" "")" && ledger="$(parameter_secrets "$LEDGER_SECRETS_PREFIX" LEDGER_)" \
-    || { log "could not list the secret parameters"; return 1; }
-  jq -cn --argjson core "$core" --argjson ledger "$ledger" '$core + $ledger | del(.LEDGER_BETTER_AUTH_SECRET)'
-}
-
-sync_secrets() {
-  if [ "$SKIP_SECRETS" = 1 ]; then
-    log "secrets sync from Infisical skipped"
-    return
-  fi
-  bash "$ROOT/infra/infisical-to-ssm.sh" || fail "could not sync secrets from Infisical; $APP not updated"
+infisical_identity() {
+  local identity="${INFISICAL_MACHINE_IDENTITY_ID:-}"
+  [ -n "$identity" ] || identity="$(image_config "$1" ImageConfiguration.RuntimeEnvironmentVariables.INFISICAL_MACHINE_IDENTITY_ID)"
+  [ -n "$identity" ] && [ "$identity" != None ] \
+    || fail "set INFISICAL_MACHINE_IDENTITY_ID to the server's Infisical AWS Auth identity; $APP does not have one yet"
+  echo "$identity"
 }
 
 start_command() {
@@ -268,13 +260,10 @@ start_command() {
 }
 
 with_image() {
-  jq --arg image "$1" --arg key "$2" --argjson secrets "$3" --arg start "$4" --arg ledger_role "$5" \
-    --arg managed ":parameter/(${SECRETS_PREFIX}|${LEDGER_SECRETS_PREFIX})/[^/]+\$" '
+  jq --arg image "$1" --arg key "$2" --argjson secrets "$3" --arg start "$4" --arg ledger_role "$5" --arg identity "$6" '
     .ImageRepository.ImageIdentifier = $image
-    | .ImageRepository.ImageConfiguration.RuntimeEnvironmentSecrets |=
-        ((. // {}) | with_entries(select(.value | test($managed) | not))) + $secrets
-    | .ImageRepository.ImageConfiguration.RuntimeEnvironmentVariables |=
-        ((. // {}) | with_entries(select(.key as $name | $secrets | has($name) | not)))
+    | .ImageRepository.ImageConfiguration.RuntimeEnvironmentSecrets = $secrets
+    | .ImageRepository.ImageConfiguration.RuntimeEnvironmentVariables.INFISICAL_MACHINE_IDENTITY_ID = $identity
     | .ImageRepository.ImageConfiguration.RuntimeEnvironmentVariables.DATA_KMS_KEY_ID = $key
     | .ImageRepository.ImageConfiguration.RuntimeEnvironmentVariables.LEDGER_DATA_KMS_ROLE_ARN = $ledger_role
     | .ImageRepository.ImageConfiguration.RuntimeEnvironmentVariables.WORKER_ENABLED = "true"
@@ -283,7 +272,7 @@ with_image() {
 }
 
 update_service() {
-  local arn="$1" image="$2" data_key="$3" ledger_role="$4" start secrets source instance
+  local arn="$1" image="$2" data_key="$3" ledger_role="$4" secrets="$5" identity="$6" start source instance
   start="$(start_command "${image##*:}")" || start=""
   if [ -z "$start" ]; then
     if git -C "$ROOT" cat-file -e "${image##*:}^{commit}" 2>/dev/null; then
@@ -292,9 +281,8 @@ update_service() {
       log "${image##*:} is not in this checkout; keeping the service's start command"
     fi
   fi
-  secrets="$(server_secrets)" || return 1
   source="$(aws_ apprunner describe-service --service-arn "$arn" --query Service.SourceConfiguration --output json \
-    | with_image "$image" "$data_key" "$secrets" "$start" "$ledger_role")"
+    | with_image "$image" "$data_key" "$secrets" "$start" "$ledger_role" "$identity")"
   instance="$(aws_ apprunner describe-service --service-arn "$arn" --query Service.InstanceConfiguration --output json \
     | jq -c --arg cpu "$INSTANCE_CPU" --arg memory "$INSTANCE_MEMORY" '.Cpu = $cpu | .Memory = $memory')"
   aws_ apprunner update-service --service-arn "$arn" --source-configuration "$source" \
@@ -461,7 +449,7 @@ roll_to() {
   while :; do
     wait_until_idle "$arn" || return 1
     wait_for_instance_room "$arn"
-    operation="$(update_service "$@")" || return 1
+    operation="$(update_service "$@")"
     if [ -z "$operation" ] || [ "$operation" = None ]; then
       if [ "$(current_image "$arn")" = "$image" ]; then
         log "App Runner started no update; the service already runs ${image##*:}"
@@ -481,13 +469,13 @@ roll_to() {
 }
 
 roll_back() {
-  local arn="$1" previous="$2" data_key="$3" ledger_role="$4"
+  local arn="$1" previous="$2"
   if [ -z "$WORKER_STOPPED_ON" ] && [ "$(current_image "$arn")" = "$previous" ]; then
     log "App Runner kept serving ${previous##*:}; no rollback needed"
     return 0
   fi
   log "rolling back to $previous"
-  if roll_to "$arn" "$previous" "$data_key" "$ledger_role"; then
+  if roll_to "$@"; then
     WORKER_STOPPED_ON=""
   else
     log "rollback operation did not succeed; check the App Runner console"
@@ -495,7 +483,7 @@ roll_back() {
 }
 
 main() {
-  local account registry tag image arn previous data_key ledger_role ledger_url operation applied before total
+  local account registry tag image arn previous previous_secrets identity data_key ledger_role ledger_url operation applied before total
   trap restore_worker EXIT
   trap 'exit 130' INT TERM
   account="$(aws_ sts get-caller-identity --query Account --output text)"
@@ -504,8 +492,9 @@ main() {
   image="${registry}/${APP}:${tag}"
   arn="$(service_arn)"
   [ -n "$arn" ] && [ "$arn" != "None" ] || fail "App Runner service $APP not found"
-  sync_secrets
   previous="$(current_image "$arn")"
+  previous_secrets="$(image_config "$arn" ImageConfiguration.RuntimeEnvironmentSecrets json | jq -c '. // {}')"
+  identity="$(infisical_identity "$arn")"
   data_key="$(aws_ kms describe-key --key-id "$DATA_KEY_ALIAS" --query KeyMetadata.Arn --output text)"
   ledger_role="arn:aws:iam::${account}:role/${LEDGER_KEYS_ROLE}"
   applied="$(applied_migrations)"
@@ -539,7 +528,7 @@ main() {
     migrate_to "$before" || fail "migrations failed; $tag is not deployed"
   fi
 
-  if roll_to "$arn" "$image" "$data_key" "$ledger_role" && healthy_at "$tag"; then
+  if roll_to "$arn" "$image" "$data_key" "$ledger_role" '{}' "$identity" && healthy_at "$tag"; then
     WORKER_STOPPED_ON=""
     log "deployed $tag"
     prune_images "$tag ${previous##*:}"
@@ -552,7 +541,7 @@ main() {
   fi
 
   if [ "$ROLLBACK_ON_FAILURE" = 1 ] && [ "$previous" != "$image" ]; then
-    roll_back "$arn" "$previous" "$data_key" "$ledger_role"
+    roll_back "$arn" "$previous" "$data_key" "$ledger_role" "$previous_secrets" "$identity"
   fi
   fail "deploy of $tag failed"
 }

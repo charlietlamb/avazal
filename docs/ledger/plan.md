@@ -748,7 +748,7 @@ B's cost: two Better Auth issuers on shared tables (phase 0), three app renames,
 What stays separate inside the process:
 
 - **Code.** H3 holds at package level: `packages/ledger` and `apps/ledger-api` import no workspace package (the transitive allowlist, Biome rules and the bundle check over `apps/ledger-api/src/ledger-http.ts`). Only `apps/server` composes both.
-- **Settings.** The ledger reads its config through a provider that prefixes every key with `LEDGER_` (`LEDGER_DATABASE_URL`, `LEDGER_CURSOR_KEY`, `LEDGER_API_URL`, the ledger Slack and GitHub app keys), except the shared `DATA_KMS_KEY_ID`, `BETTER_AUTH_SECRET`, `BUILD_REVISION`, `NODE_ENV` and `AWS_*`. SSM `avazal/ledger/*` maps to `LEDGER_<name>`.
+- **Settings.** The ledger reads its config through a provider that prefixes every key with `LEDGER_` (`LEDGER_DATABASE_URL`, `LEDGER_CURSOR_KEY`, `LEDGER_API_URL`, the ledger Slack and GitHub app keys), except the shared `DATA_KMS_KEY_ID`, `BETTER_AUTH_SECRET`, `BUILD_REVISION`, `NODE_ENV` and `AWS_*`. Infisical `/ledger` holds them under those `LEDGER_` names in every environment.
 - **Database.** The ledger has its own pool as `ledger_runtime`, with the 9.1 grant contract. Workspace code uses its own pool and role.
 - **Keys.** The ledger's KMS client assumes `avazal-ledger-keys`, which the data key's policy lets use only `ledger:*` scopes; the server's role may use only `chat:*`, `mail:*` and `org:*`. Neither client can open the other's rows.
 

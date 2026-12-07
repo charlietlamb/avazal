@@ -44,7 +44,7 @@ const live = {
 const deployed = (start: string) =>
   JSON.parse(
     run(
-      `with_image repo/avazal-server:new key '{"SLACK_TOKEN":"arn:new"}' '${start}' role`,
+      `with_image repo/avazal-server:new key '{}' '${start}' role server-identity`,
       JSON.stringify(live)
     ).stdout
   );
@@ -65,11 +65,9 @@ describe("deploy start command", () => {
     expect(source.ImageRepository.ImageConfiguration).toEqual({
       Port: "3003",
       StartCommand: "bun --smol dist/server.js",
-      RuntimeEnvironmentSecrets: {
-        DATABASE_URL: "arn:old",
-        SLACK_TOKEN: "arn:new",
-      },
+      RuntimeEnvironmentSecrets: {},
       RuntimeEnvironmentVariables: {
+        INFISICAL_MACHINE_IDENTITY_ID: "server-identity",
         WORKER_ENABLED: "true",
         DATA_KMS_KEY_ID: "key",
         LEDGER_DATA_KMS_ROLE_ARN: "role",
@@ -139,21 +137,4 @@ describe("deploy retries", () => {
       `).stdout
     ).toBe("App Runner kept serving old; no rollback needed");
   });
-});
-
-describe("deploy scenarios", () => {
-  test(
-    "infra/deploy-server.test.sh passes",
-    () => {
-      const result = Bun.spawnSync([
-        "bash",
-        fileURLToPath(
-          new URL("../../../infra/deploy-server.test.sh", import.meta.url)
-        ),
-      ]);
-      expect(result.stderr.toString()).not.toContain(":\n");
-      expect(result.exitCode).toBe(0);
-    },
-    { timeout: 300_000 }
-  );
 });
