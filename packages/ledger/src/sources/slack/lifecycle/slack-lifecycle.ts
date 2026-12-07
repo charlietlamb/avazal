@@ -165,7 +165,7 @@ export const SlackLifecycleLive = Layer.effect(
                       "data.ts": "owner",
                       "data.channel": "owner",
                       ...(message.channelName
-                        ? { "data.channelName": "owner" }
+                        ? { "data.channelName": "human" }
                         : {}),
                       "data.teamId": "owner",
                       occurredAt: "owner",
