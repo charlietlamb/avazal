@@ -5,6 +5,7 @@ import { resultOf } from "@avazal/schema/desktop/slack/slack-request";
 import { AlreadySent } from "@avazal/schema/mail/api/outbox";
 import { Exit, Schema } from "effect";
 import { toAppError } from "@/errors/app-error";
+import { LedgerError } from "@/ledger/api/ledger-error";
 import { AuthRequestError } from "@/lib/auth/auth-result";
 import { askSlack } from "@/lib/desktop/ask-slack";
 import { ApiError } from "@/lib/network/api";
@@ -304,6 +305,27 @@ describe("toAppError", () => {
       message: "Session expired",
       traceId: null,
     });
+  });
+
+  test("reads a Ledger failure by its status and body", () => {
+    expect(
+      toAppError(
+        new LedgerError("events.get", 400, {
+          _tag: "HttpApiDecodeError",
+          message: "Expected evt_",
+        })
+      )._tag
+    ).toBe("BadRequest");
+    expect(toAppError(new LedgerError("events.get", 404))._tag).toBe(
+      "NotFound"
+    );
+    expect(
+      toAppError(new LedgerError("inbox.list", 401, { _tag: "KeyRequired" }))
+        ._tag
+    ).toBe("Unauthorized");
+    expect(toAppError(new LedgerError("work.get", 502))._tag).toBe(
+      "ServerUnreachable"
+    );
   });
 
   test("decodes a tagged error that was already thrown as a class", () => {

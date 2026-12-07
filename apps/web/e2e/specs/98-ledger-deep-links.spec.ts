@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
 const CRASHED = "Something went wrong";
+const OPEN_PARAM = /open=/;
 
 test.skip(
   process.env.VITE_LEDGER_API_URL !== "/api/ledger",
@@ -57,7 +58,7 @@ test("a bad open event keeps the Log and closes cleanly", async ({
   await expect(page.getByRole("heading", { name: "Log" })).toBeVisible();
   await page.screenshot({ path: info.outputPath("log-open-garbage.png") });
   await pane.getByRole("button", { name: "Close" }).click();
-  await expect(page).not.toHaveURL(/open=/);
+  await expect(page).not.toHaveURL(OPEN_PARAM);
   await expect(pane).toHaveCount(0);
 });
 

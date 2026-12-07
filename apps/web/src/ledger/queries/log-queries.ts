@@ -3,7 +3,6 @@ import {
   queryOptions,
   skipToken,
 } from "@tanstack/react-query";
-import { INLINE_ERRORS } from "@/errors/error-policy";
 import type { EventView } from "@/ledger/api/contract/event";
 import type { LogFilters, LogPage } from "@/ledger/api/contract/log";
 import { ledger } from "@/ledger/api/ledger";
@@ -91,7 +90,7 @@ export const logTailOptions = (
 export const eventOptions = (id: string, listed?: EventView) =>
   queryOptions({
     queryKey: logKeys.event(id),
-    meta: INLINE_ERRORS,
+    meta: { inlineErrors: true },
     queryFn: async ({ client }) =>
       toEventView(
         await ledger("events.get", { id, format: "detailed" }),

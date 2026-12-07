@@ -1,6 +1,5 @@
-import { TRACE_ID_HEADER } from "@avazal/schema/errors";
 import type { Contract, Transport } from "@/ledger/api/contract/transport";
-import { ApiError } from "@/lib/network/api";
+import { LedgerError } from "@/ledger/api/ledger-error";
 
 const errorBody = (response: Response): Promise<unknown> =>
   response.json().catch(() => null);
@@ -10,19 +9,18 @@ export const httpTransport =
     baseUrl: string
   ): Transport<Operations> =>
   async (name, input) => {
-    const path = `${baseUrl}/v1/${String(name)}`;
-    const response = await fetch(path, {
+    const response = await fetch(`${baseUrl}/v1/${String(name)}`, {
       method: "POST",
       credentials: "include",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(input),
     });
     if (!response.ok) {
-      throw new ApiError(
-        path,
+      throw new LedgerError(
+        String(name),
         response.status,
         await errorBody(response),
-        response.headers.get(TRACE_ID_HEADER)
+        response.headers.get("x-trace-id")
       );
     }
     return response.json();

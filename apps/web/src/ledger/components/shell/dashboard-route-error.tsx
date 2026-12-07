@@ -1,6 +1,5 @@
 import { type ErrorComponentProps, useRouter } from "@tanstack/react-router";
-import { toAppError } from "@/errors/app-error";
-import { shouldRetryQuery } from "@/errors/error-policy";
+import { isUnavailable } from "@/ledger/api/ledger-error";
 import { Button } from "@/ledger/components/controls/button";
 import type { Glyph } from "@/ledger/components/icon/glyph";
 import { PaneEmpty } from "@/ledger/components/pane-empty/pane-empty";
@@ -18,7 +17,7 @@ export function DashboardRouteError({
   readonly section: string;
 }) {
   const router = useRouter();
-  const transient = shouldRetryQuery(0, toAppError(error));
+  const transient = !isUnavailable(error);
   const retry = async () => {
     await router.invalidate();
     reset();
