@@ -1,4 +1,5 @@
 import { createFileRoute, notFound } from "@tanstack/react-router";
+import { validateEventSearch } from "@/ledger/features/event/event-search";
 import { PersonPage } from "@/ledger/features/people/person-page";
 import {
   peopleOptions,
@@ -23,6 +24,7 @@ const loadPerson = async (personId: string) => {
 };
 
 export const Route = createFileRoute("/_dashboard/people/$personId")({
+  validateSearch: validateEventSearch,
   loader: ({ context, params }) =>
     context.session === "signedIn" && loadPerson(params.personId),
   component: PersonPage,

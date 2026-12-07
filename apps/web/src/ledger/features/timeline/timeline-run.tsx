@@ -1,5 +1,7 @@
+import { cn } from "@avazal/ui/lib/utils";
 import type { ChainState } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
+import { useEventRow } from "@/ledger/features/event/use-event-row";
 import { RunCount } from "@/ledger/features/timeline/run-count";
 import {
   TIMELINE_ROW,
@@ -23,12 +25,14 @@ export function TimelineRun({
   readonly onExpand: () => void;
 }) {
   const latest = run.at(-1) ?? run[0];
+  const row = useEventRow(run.map(({ id }) => id));
   return (
     <TimelineStep event={latest} first={first} last={last} terminal={terminal}>
       <button
         aria-expanded={false}
-        className={TIMELINE_ROW}
+        className={cn(TIMELINE_ROW, row.className)}
         onClick={onExpand}
+        ref={row.ref}
         type="button"
       >
         <TimelineSummary event={latest} events={events} />
