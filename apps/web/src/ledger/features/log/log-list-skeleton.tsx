@@ -8,7 +8,7 @@ const ROWS = 24;
 export function LogListSkeleton() {
   const { search } = useLogSearch();
   return (
-    <div className="min-h-0 grow basis-0 overflow-hidden px-6 pt-1">
+    <div className="skeleton-fade min-h-0 grow basis-0 overflow-hidden px-6 pt-1">
       <LogRowsSkeleton count={ROWS} label="Loading events">
         {search.view === "chains" ? (
           <LogChainHeader count={ROWS} first />
