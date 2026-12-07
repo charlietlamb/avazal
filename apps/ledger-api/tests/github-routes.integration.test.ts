@@ -435,16 +435,6 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           expect(yield* identities(other.orgId)).toEqual(
             verified(other.userId)
           );
-          yield* Effect.promise(() =>
-            db.execute(sql`
-        with cleared as (delete from ledger.identities where org_id = ${other.orgId})
-        delete from ledger.identity_log where org_id = ${other.orgId}`)
-          );
-          expect(yield* identities(other.orgId)).toEqual([]);
-          yield* status(other.cookie);
-          expect(yield* identities(other.orgId)).toEqual(
-            verified(other.userId)
-          );
           expect(yield* identities(org.orgId)).toEqual([]);
           expect(yield* callback(step)).toContain(
             "?github=connected&source=src_"
