@@ -13,12 +13,15 @@ import { createStore } from "@/ledger/api/mock/store";
 
 const store = createStore();
 
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
+
 const serve =
   <Operations extends Contract<Operations>>(
     handlers: HandlersOf<Operations>
   ): Transport<Operations> =>
   (name, input) =>
-    Promise.resolve().then(() => {
+    sleep(readFixture().delay?.[String(name)] ?? 0).then(() => {
       if (readFixture().fail?.includes(String(name))) {
         throw new LedgerError(String(name), 500);
       }

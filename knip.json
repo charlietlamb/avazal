@@ -56,6 +56,13 @@
       ],
       "project": ["scripts/**/*.ts"]
     },
+    "apps/ledger-api": {
+      "entry": [
+        "bench/bench-ledger.ts",
+        "bench/bench-ledger-remote.ts",
+        "bench/bench-log.ts"
+      ]
+    },
     "packages/slack": {
       "entry": ["scripts/*.ts"]
     },

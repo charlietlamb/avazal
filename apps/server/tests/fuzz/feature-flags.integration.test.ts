@@ -187,15 +187,15 @@ it.live(apiWithoutWorker(), 120_000)("feature flags over the api", (it) => {
       Effect.gen(function* () {
         const { key, organizationId } = yield* memberWithKey("pd03-public");
 
-        expect((yield* key("/v1/asks.list", {})).status).toBe(200);
+        expect((yield* key("/workspace/v1/asks.list", {})).status).toBe(200);
         yield* withholdAll(organizationId, ["assistant"]);
 
-        const list = yield* key("/v1/asks.list", {});
-        const mark = yield* key("/v1/asks.update", {
+        const list = yield* key("/workspace/v1/asks.list", {});
+        const mark = yield* key("/workspace/v1/asks.update", {
           id: "chcv_forged@1.000100",
           mark: "done",
         });
-        const claim = yield* key("/v1/asks.update", {
+        const claim = yield* key("/workspace/v1/asks.update", {
           id: "chcv_forged@1.000100",
           claimed: true,
         });
@@ -223,8 +223,8 @@ describe("public triggers api with triggers off", () => {
           const { key, organizationId } = yield* memberWithKey("ff02-public");
           yield* withholdAll(organizationId, ["triggers"]);
 
-          const list = yield* key("/v1/triggers.list", {});
-          const get = yield* key("/v1/triggers.get", {
+          const list = yield* key("/workspace/v1/triggers.list", {});
+          const get = yield* key("/workspace/v1/triggers.get", {
             id: "trg_forged",
           });
 

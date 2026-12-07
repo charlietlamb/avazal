@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { HttpApp, HttpRouter } from "@effect/platform";
-import { Effect } from "effect";
+import { Effect, Logger } from "effect";
 import type { Door } from "../../src/intake/door";
 import { DOOR_PATH, doorRoute } from "../../src/intake/door-route";
 import {
@@ -10,6 +10,7 @@ import {
   nowMillis,
   signed,
 } from "../support/test-intake";
+import { setSourceEnabled } from "../support/test-store";
 
 const DELIVERY_ID = /^dlv_/;
 const ORG = `org_door_http_${Date.now().toString(36)}`;
@@ -55,5 +56,54 @@ it.live(intakeLayer)("raw door over HTTP", (test) => {
         expect(unknown[0]).toBe(404);
         expect(malformed).toEqual([unknown, unknown, unknown]);
       })
+  );
+
+  test.effect("logs refused and dropped deliveries with the reason", () =>
+    Effect.gen(function* () {
+      const source = yield* genericSource(`${ORG}_logs`);
+      yield* setSourceEnabled(`${ORG}_logs`, source, false);
+      const logs: Record<string, unknown>[] = [];
+      const handler = HttpApp.toWebHandlerRuntime(
+        yield* Effect.runtime<Door>().pipe(
+          Effect.provide(
+            Logger.add(
+              Logger.make(({ message, annotations }) => {
+                logs.push({
+                  message: [message].flat().join(" "),
+                  ...Object.fromEntries(annotations),
+                });
+              })
+            )
+          )
+        )
+      )(HttpRouter.empty.pipe(HttpRouter.post(DOOR_PATH, doorRoute)));
+      const delivery = signed({ a: 1 }, "msg_logs", yield* nowMillis);
+      const post = (headers: HeadersInit) =>
+        Effect.promise(() =>
+          handler(
+            new Request(`http://ledger.test/webhooks/in/${source}`, {
+              method: "POST",
+              body: delivery.body,
+              headers,
+            })
+          )
+        );
+      yield* post({});
+      yield* post(delivery.headers);
+      expect(logs).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            message: "Delivery refused",
+            reason: "SignatureRejected: unsigned",
+            sourceId: source,
+          }),
+          expect.objectContaining({
+            message: "Delivery dropped",
+            reason: "source_disabled",
+            sourceId: source,
+          }),
+        ])
+      );
+    })
   );
 });

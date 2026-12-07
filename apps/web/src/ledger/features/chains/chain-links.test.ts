@@ -46,6 +46,70 @@ describe("chainLinks", () => {
       ["slack", "# eng", "2 messages"],
     ]);
   });
+
+  test("lists every check suite on a commit as one link, failures first", () => {
+    const suite = (id: number, sha: string, conclusion: string) =>
+      event("github.check_suite.completed", `github:acme/app/checks/${id}`, {
+        sha,
+        conclusion,
+      });
+    const links = chainLinks([
+      suite(1, "02f29da7c4", "success"),
+      suite(2, "02f29da7c4", "failure"),
+      suite(3, "02f29da7c4", "skipped"),
+      suite(4, "e088093b5d", "success"),
+      suite(5, "e088093b5d", "success"),
+    ]);
+    expect(links.map(({ label, detail }) => [label, detail])).toEqual([
+      ["Checks on 02f29da", "1 failed"],
+      ["Checks on e088093", "2 runs"],
+    ]);
+  });
+});
+
+describe("chainLinks state", () => {
+  const stateOf = (events: EventView[]) => {
+    const [link] = chainLinks(events);
+    return [link?.state, link?.detail];
+  };
+
+  test("a merged pull request stays merged after a later stateless event", () => {
+    expect(
+      stateOf([
+        event("github.pull_request.opened", PR, { state: "open" }),
+        event("github.pull_request.merged", PR, { state: "merged" }),
+        event("github.pull_request.edited", PR),
+      ])
+    ).toEqual(["pr-merged", "Merged"]);
+  });
+
+  test("a draft pull request reads as a draft, not open", () => {
+    expect(
+      stateOf([event("github.pull_request.opened", PR, { draft: true })])
+    ).toEqual(["pr-draft", "Draft"]);
+  });
+
+  test("an issue closed as not planned says so", () => {
+    expect(
+      stateOf([
+        event("github.issue.opened", "github:acme/app/issues/7"),
+        event("github.issue.closed", "github:acme/app/issues/7", {
+          stateReason: "not_planned",
+        }),
+      ])
+    ).toEqual(["issue-not-planned", "Not planned"]);
+  });
+
+  test("a Linear ticket carries its state type's icon", () => {
+    expect(
+      stateOf([
+        event("linear.issue.moved", "linear:ENG-1", {
+          state: "In Review",
+          stateType: "started",
+        }),
+      ])
+    ).toEqual(["doing", "In Review"]);
+  });
 });
 
 describe("anchorKind", () => {

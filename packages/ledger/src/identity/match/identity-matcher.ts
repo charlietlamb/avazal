@@ -3,6 +3,7 @@ import { LedgerDatabase } from "../../db/ledger-database";
 import { appendIdentities } from "../../links/store/identity-repository";
 import type { StoreUnavailable } from "../../schema/errors";
 import { storeCall } from "../../store/store-call";
+import { sharedOnly } from "../../store/visible";
 import { readWatermark } from "../../store/watermark";
 import { isPersonActor } from "../person-actor";
 import type { ProfileContacts } from "./contacts/profile-contacts";
@@ -13,6 +14,7 @@ import { refreshProfiles, staleBefore } from "./refresh-profiles";
 import {
   currentJoins,
   dueOrgs,
+  matchedOrgs,
   readProfiles,
   saveProfiles,
 } from "./store/actor-profiles";
@@ -45,9 +47,10 @@ export const IdentityMatcherLive = Layer.effect(
     const match = (orgId: string) =>
       Effect.gen(function* () {
         const asOfSeq = yield* readWatermark(db, orgId);
-        const seen = (yield* readKnownActors(db, { orgId, asOfSeq })).filter(
-          ({ actor }) => isPersonActor(actor)
-        );
+        const seen = (yield* readKnownActors(db, {
+          ...sharedOnly(orgId),
+          asOfSeq,
+        })).filter(({ actor, name }) => isPersonActor(actor, name));
         const now = new Date(yield* Clock.currentTimeMillis);
         const stored = yield* readProfiles(db, orgId);
         const fresh = yield* refreshProfiles(orgId, seen, stored, now);
@@ -72,24 +75,29 @@ export const IdentityMatcherLive = Layer.effect(
       dueOrgs(db, staleBefore(new Date(now)))
     );
 
-    const pass = Effect.flatMap(due, (orgs) =>
-      Effect.forEach(orgs, ({ orgId }) =>
-        match(orgId).pipe(
-          Effect.catchAll((error) =>
-            Effect.logWarning("identity match failed", error)
+    const passOver = <E>(
+      orgs: Effect.Effect<readonly { orgId: string }[], E>
+    ) =>
+      Effect.flatMap(orgs, (found) =>
+        Effect.forEach(found, ({ orgId }) =>
+          match(orgId).pipe(
+            Effect.catchAllCause((cause) =>
+              Effect.logWarning("identity match failed", cause)
+            )
           )
         )
-      )
-    );
+      ).pipe(
+        Effect.catchAllCause((cause) =>
+          Effect.logWarning("identity match pass failed", cause)
+        )
+      );
 
-    const run = Effect.forever(
-      pass.pipe(
-        Effect.catchAll((error) =>
-          Effect.logWarning("identity match pass failed", error)
-        ),
-        Effect.zipRight(Effect.sleep(every))
-      )
-    ).pipe(Effect.withSpan("IdentityMatcher.run"));
+    const run = passOver(matchedOrgs(db)).pipe(
+      Effect.zipRight(
+        Effect.forever(passOver(due).pipe(Effect.zipRight(Effect.sleep(every))))
+      ),
+      Effect.withSpan("IdentityMatcher.run")
+    );
 
     return IdentityMatcher.of({ match, run });
   })

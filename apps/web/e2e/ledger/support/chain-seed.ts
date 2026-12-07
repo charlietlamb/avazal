@@ -15,12 +15,19 @@ const MAPPING = {
 };
 
 export interface SeedChain {
+  readonly actorImage?: string;
+  readonly actorName?: string;
   readonly by: string;
   readonly id: string;
+  readonly subject?: string;
   readonly title: string;
+  readonly url?: string;
 }
 
-export const createChainSource = (page: Page) =>
+export const createChainSource = (
+  page: Page,
+  overrides: Partial<typeof MAPPING & { url: string }> = {}
+) =>
   page.evaluate(
     async ({ mapping, secret }) => {
       const response = await fetch("/api/ledger/v1/sources.create", {
@@ -35,7 +42,7 @@ export const createChainSource = (page: Page) =>
       });
       return (await response.json()).id as string;
     },
-    { mapping: MAPPING, secret: SECRET }
+    { mapping: { ...MAPPING, ...overrides }, secret: SECRET }
   );
 
 const BATCH = 50;

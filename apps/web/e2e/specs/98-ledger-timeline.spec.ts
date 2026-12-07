@@ -45,7 +45,7 @@ test("the pull request card says what it is and shows the PR's own state", async
   await expect(card.getByText("charlie/ledger-linear → main")).toBeVisible();
   await expect(card.getByText("23 files · +412 −38")).toBeVisible();
   await expect(
-    card.getByRole("link", { name: "Open on GitHub" })
+    card.getByRole("link", { name: "Ledger ingest for Linear" })
   ).toHaveAttribute("href", "https://github.com/avazal/avazal/pull/1184");
 
   await expect(list.getByText("pushed 2 commits to")).toBeVisible();
@@ -104,7 +104,7 @@ test("worst-case pull requests and messages stay text and stay in their column",
   expect(overflow).toEqual([0, 0]);
 
   const [cardBox, listBox] = await Promise.all([
-    card.locator("div.rounded-md").first().boundingBox(),
+    card.locator(".rounded-md").first().boundingBox(),
     list.boundingBox(),
   ]);
   expect(cardBox && listBox).toBeTruthy();

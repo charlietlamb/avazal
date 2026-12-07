@@ -1,6 +1,7 @@
 import { Listener } from "@avazal/db-client/listener";
 import { Clock, Effect, Layer, Option } from "effect";
 import { LedgerDatabase } from "../../db/ledger-database";
+import { pruneMarks } from "../../inbox/store/marks-repository";
 import { OrganizationId } from "../../schema/ids";
 import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
@@ -72,10 +73,14 @@ export const AskDeriverLive = Layer.effect(
             held: new Set(),
             holdAt: Option.none(),
           };
-          return yield* Effect.iterate(walk, {
+          const { cursor: reached } = yield* Effect.iterate(walk, {
             while: ({ scan }) => scan < upTo,
             body: (at) => step(orgId, at, upTo),
-          }).pipe(Effect.map(({ cursor: reached }) => reached));
+          });
+          if (cursor === 0 && reached === upTo) {
+            yield* pruneMarks(db, orgId);
+          }
+          return reached;
         })
       );
 

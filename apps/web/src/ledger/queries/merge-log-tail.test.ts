@@ -11,7 +11,7 @@ const event = (id: string, seq: number, occurredAt: string) =>
   ({ id, seq, occurredAt }) as unknown as EventView;
 
 const pages = (...items: EventView[]): LogPages => ({
-  pageParams: [undefined],
+  pageParams: [""],
   pages: [{ items, nextCursor: null, asOfSeq: 5 } as LogPage],
 });
 
@@ -58,7 +58,7 @@ describe("mergeLogTail", () => {
 
   test("flattens pages newest first without repeating an event two pages share", () => {
     const data: LogPages = {
-      pageParams: [undefined, "next"],
+      pageParams: ["", "next"],
       pages: [
         {
           items: [
@@ -82,6 +82,11 @@ describe("mergeLogTail", () => {
       "evt_a",
       "evt_new",
     ]);
+  });
+
+  test("keeps the same data when the tail brings nothing new", () => {
+    const data = pages(event("evt_a", 5, "2026-12-05T10:00:00.000Z"));
+    expect(mergeLogTail(data, { items: [], nextSeq: 5 }, {})).toBe(data);
   });
 
   test("does nothing without cached data", () => {

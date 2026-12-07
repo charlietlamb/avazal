@@ -12,6 +12,7 @@ import { RedactedLoggerLive } from "@avazal/crypto/log-redaction";
 import { LedgerHttp, LedgerHttpLive } from "@avazal/ledger-api/ledger-http";
 import { Context, Effect, Layer, Option, Record, Runtime } from "effect";
 import { GrantFollowUpsLive } from "./adapters/grant-follow-ups";
+import { LedgerGmailFeedLive } from "./adapters/ledger-gmail-feed";
 import { AssistantCallsLive } from "./assistant/run-assistant-call";
 import { ServerConfig } from "./config";
 import { DevSandbox } from "./dev/dev-sandbox";
@@ -35,6 +36,7 @@ import { makeDiscovery } from "./routes/auth/discovery";
 import { onlyFromLoopback } from "./routes/dev/loopback-guard";
 import { withGithubLedger } from "./routes/github-ledger";
 import { makeDeepHealth } from "./routes/health/deep";
+import { withLedgerHealth } from "./routes/ledger-health";
 import { withSlackLedger } from "./routes/slack-ledger";
 import { DocumentWorkerLive } from "./worker/document-worker";
 import { WorkerLive } from "./worker/worker-live";
@@ -108,9 +110,10 @@ const makeHostedFetch = Effect.gen(function* () {
   const handleWorkspace = slackEnabled
     ? withSlackLedger(withGithub, ledger.handle)
     : withGithub;
-  const fetch: Fetch = (request) =>
-    ledger.route(request) ?? handleWorkspace(request);
-  return fetch;
+  return withLedgerHealth(
+    (request) => ledger.route(request) ?? handleWorkspace(request),
+    ledger.handle
+  );
 });
 
 const servedFetch = <E, R>(makeHandler: Effect.Effect<Fetch, E, R>) =>
@@ -164,7 +167,10 @@ const HttpServerLive = Layer.scoped(
 
 export const main = Layer.launch(
   Layer.mergeAll(
-    HttpServerLive.pipe(Layer.provide(LedgerHttpLive)),
+    HttpServerLive.pipe(
+      Layer.provide(LedgerHttpLive),
+      Layer.provide(LedgerGmailFeedLive)
+    ),
     WorkerLive.pipe(Layer.provide(AssistantCallsLive)),
     GrantFollowUpsLive,
     DocumentWorkerLive,

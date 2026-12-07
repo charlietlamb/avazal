@@ -4,6 +4,8 @@ import { refLinkGlyph } from "@/ledger/components/icon/glyphs/log-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { useLogChainFocus } from "@/ledger/features/log/log-chain-focus";
+import { linkLabel, suggestedTitle } from "@/ledger/features/log/ref-label";
+import { SuggestedDot } from "@/ledger/features/suggestions/suggested-dot";
 
 function LogRefLabel({
   focused = false,
@@ -27,6 +29,21 @@ function LogRefLabel({
   );
 }
 
+function LogRefSuggested({
+  label,
+  title,
+}: {
+  readonly label: string;
+  readonly title: string;
+}) {
+  return (
+    <span className="flex min-w-0 items-center gap-1.5" title={title}>
+      <SuggestedDot />
+      <span className="min-w-0 truncate text-ink-faint text-xs/4">{label}</span>
+    </span>
+  );
+}
+
 function LogRefContent({ event }: { readonly event: EventView }) {
   const chainFocus = useLogChainFocus();
   if (chainFocus && event.chain) {
@@ -38,12 +55,21 @@ function LogRefContent({ event }: { readonly event: EventView }) {
     );
   }
   const ref = event.refs[0];
-  return ref ? <LogRefLabel label={ref.to.split(":").at(-1) ?? ""} /> : null;
+  if (ref) {
+    return <LogRefLabel label={linkLabel(event, ref)} />;
+  }
+  const suggestion = event.suggestions?.[0];
+  return suggestion ? (
+    <LogRefSuggested
+      label={linkLabel(event, suggestion)}
+      title={suggestedTitle(suggestion)}
+    />
+  ) : null;
 }
 
 export function LogRef({ event }: { readonly event: EventView }) {
   return (
-    <div className="flex w-37.5 shrink-0 items-center justify-end gap-1.5 max-sm:h-4.5 max-sm:w-auto max-sm:max-w-24 max-sm:pl-2">
+    <div className="flex w-48 shrink-0 items-center justify-end gap-1.5 max-sm:h-4.5 max-sm:w-auto max-sm:max-w-24 max-sm:pl-2">
       <LogRefContent event={event} />
     </div>
   );

@@ -8,6 +8,7 @@ import { RouteError } from "@/components/errors/route-error";
 import { RouteNotFound } from "@/components/errors/route-not-found";
 import { RootDocument } from "@/components/layout/root-document";
 import { leavePendingBoard } from "@/ledger/lib/pending-boards";
+import { hasSessionCookie } from "@/lib/auth/session-cookie";
 import { FONT_FACES, FONT_PRELOADS } from "@/lib/fonts";
 import { leaveDemo } from "@/lib/site/demo-site";
 import { PRODUCT_DESCRIPTION } from "@/lib/site/public-site";
@@ -35,6 +36,8 @@ export const Route = createRootRouteWithContext<{
       });
     }
   },
+  loader: () => ({ sessionCookie: hasSessionCookie() }),
+  shouldReload: false,
   head: () => ({
     meta: [
       { charSet: "utf-8" },

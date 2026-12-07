@@ -2,6 +2,7 @@ import { localDateTime } from "@avazal/schema/time/zoned-time";
 import { Calendar } from "@avazal/ui/components/calendar";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import {
   calendarDay,
   useSendTimeForm,
@@ -23,22 +24,15 @@ export function SendTimeDialog({
     form.handleSubmit().catch(() => undefined);
   };
   return (
-    <DialogFrame
+    <DialogPanel
       className="sm:max-w-76"
+      description={`Times are in ${timeZone.replaceAll("_", " ")}.`}
       initialFocus={() => document.getElementById("time")}
       onClose={onClose}
       open={open}
+      title="Pick a time"
       width="confirm"
     >
-      <DialogFrame.Header>
-        <DialogFrame.Heading>
-          <DialogFrame.Title>Pick a time</DialogFrame.Title>
-          <DialogFrame.Description>
-            Times are in {timeZone.replaceAll("_", " ")}.
-          </DialogFrame.Description>
-        </DialogFrame.Heading>
-        <DialogFrame.Close />
-      </DialogFrame.Header>
       <form
         className="contents"
         noValidate
@@ -85,6 +79,6 @@ export function SendTimeDialog({
           onConfirm={submit}
         />
       </form>
-    </DialogFrame>
+    </DialogPanel>
   );
 }

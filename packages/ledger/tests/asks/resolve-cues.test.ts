@@ -56,10 +56,10 @@ describe("resolve cues", () => {
   });
 
   test("a bot's merge or close still settles a review request", () => {
-    for (const type of [
-      "github.pull_request.merged",
-      "github.pull_request.closed",
-    ]) {
+    for (const [type, by] of [
+      ["github.pull_request.merged", "answered"],
+      ["github.pull_request.closed", "withdrawn"],
+    ] as const) {
       expect(
         resolved(
           decide,
@@ -67,7 +67,7 @@ describe("resolve cues", () => {
             provenance: { text: "agent" },
           })
         )
-      ).toEqual(Option.some({ by: "answered", judge: "none" }));
+      ).toEqual(Option.some({ by, judge: "none" }));
     }
   });
 
@@ -86,13 +86,16 @@ describe("resolve cues", () => {
     ).toEqual(Option.none());
   });
 
-  test("a merge or close by anyone ends a review request", () => {
+  test("a merge by anyone answers a review request", () => {
     expect(resolved(decide, event("github.pull_request.merged", ADA))).toEqual(
       Option.some({ by: "answered", judge: "none" })
     );
-    expect(
-      Option.isSome(resolved(decide, event("github.pull_request.closed", ADA)))
-    ).toBe(true);
+  });
+
+  test("closing the PR unmerged withdraws a review request", () => {
+    expect(resolved(decide, event("github.pull_request.closed", ADA))).toEqual(
+      Option.some({ by: "withdrawn", judge: "none" })
+    );
   });
 
   test("removing the review request withdraws only that reviewer's ask", () => {

@@ -1,8 +1,7 @@
 import { Effect, Option, Schema } from "effect";
 import { waitingRows } from "../inbox/store/waiting-repository";
 import { WorkNotFound } from "../schema/errors";
-import type { Format } from "../schema/ledger-event";
-import { WorkView } from "../schema/work-get";
+import { type WorkQuery, WorkView } from "../schema/work-get";
 import { openEvents } from "./event-reader";
 import type { LedgerDb } from "./ledger-db";
 import { headlineOf } from "./work-headline";
@@ -25,7 +24,8 @@ const notFound = (ref: string) =>
   });
 
 export const makeWork =
-  (db: LedgerDb) => (scope: WorkScope, ref: string, format: Format) =>
+  (db: LedgerDb) =>
+  (scope: WorkScope, { ref, format, skip }: WorkQuery) =>
     Effect.gen(function* () {
       const item = yield* Effect.flatMap(findWork(db, scope, ref), (found) =>
         Option.match(found, {
@@ -38,7 +38,7 @@ export const makeWork =
       const subjects = [...new Set(members.map((member) => member.subject))];
       const [events, links, pending, waiting] = yield* Effect.all(
         [
-          workEvents(db, scope, subjects),
+          workEvents(db, scope, subjects, { skip, anchor: item.anchor }),
           workLinks(db, scope, subjects),
           pendingJudgements(db, scope, subjects),
           waitingRows(db, scope, subjects),

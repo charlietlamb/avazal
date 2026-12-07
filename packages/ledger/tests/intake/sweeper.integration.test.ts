@@ -62,12 +62,12 @@ const counts = (org: string) =>
     attempts: number;
     events: number;
     backing: number;
-    matches: number;
+    recorded: number;
   }>(sql`
     select d.state, d.attempts,
       (select count(*)::int from ledger.events where org_id = ${org}) as events,
       (select count(*)::int from ledger.version_backing where org_id = ${org}) as backing,
-      (select count(*)::int from ledger.match_queue where org_id = ${org}) as matches
+      (select count(*)::int from ledger.delivery_events where org_id = ${org}) as recorded
     from ledger.deliveries d where d.org_id = ${org}`);
 
 const finishedOnce = (org: string, attempts: number) =>
@@ -75,13 +75,9 @@ const finishedOnce = (org: string, attempts: number) =>
     expect(yield* sweep).toBeGreaterThan(0);
     expect(yield* drain).toBe(1);
     expect(yield* counts(org)).toEqual([
-      { state: "done", attempts, events: 1, backing: 1, matches: 1 },
+      { state: "done", attempts, events: 1, backing: 1, recorded: 1 },
     ]);
     yield* lapse;
-    expect(yield* sweep).toBe(1);
-    yield* execute(
-      sql`update ledger.match_queue set state = 'done' where org_id = ${org}`
-    );
     expect(yield* sweep).toBe(0);
     expect(yield* drain).toBe(0);
   });
@@ -111,14 +107,14 @@ it.live(intakeLayer)("sweeper", (test) => {
   );
 
   test.effect(
-    "a worker killed between append and the match row is finished once",
+    "a worker killed between append and recording its slots is finished once",
     () =>
       Effect.gen(function* () {
         const org = yield* setup("post_append");
         const exit = yield* runWith({ record: () => died });
         expect(Exit.isFailure(exit)).toBe(true);
         expect(yield* counts(org)).toEqual([
-          { state: "leased", attempts: 1, events: 1, backing: 1, matches: 0 },
+          { state: "leased", attempts: 1, events: 1, backing: 1, recorded: 0 },
         ]);
         yield* lapse;
         yield* finishedOnce(org, 2);
@@ -126,14 +122,14 @@ it.live(intakeLayer)("sweeper", (test) => {
   );
 
   test.effect(
-    "a worker killed before finishing leaves one backing and match row",
+    "a worker killed before finishing leaves one backing and recorded slot",
     () =>
       Effect.gen(function* () {
         const org = yield* setup("pre_finish");
         const exit = yield* runWith({ finish: () => died });
         expect(Exit.isFailure(exit)).toBe(true);
         expect(yield* counts(org)).toEqual([
-          { state: "leased", attempts: 1, events: 1, backing: 1, matches: 1 },
+          { state: "leased", attempts: 1, events: 1, backing: 1, recorded: 1 },
         ]);
         yield* lapse;
         yield* finishedOnce(org, 2);
@@ -157,7 +153,7 @@ it.live(intakeLayer)("sweeper", (test) => {
             attempts: MAX_ATTEMPTS,
             events: 0,
             backing: 0,
-            matches: 0,
+            recorded: 0,
           },
         ]);
         expect(yield* drain).toBe(0);
@@ -166,27 +162,23 @@ it.live(intakeLayer)("sweeper", (test) => {
         expect(yield* deadLetters.replay("deliveries", org)).toBe(0);
         expect(yield* drain).toBe(1);
         expect(yield* counts(org)).toEqual([
-          { state: "done", attempts: 1, events: 1, backing: 1, matches: 1 },
+          { state: "done", attempts: 1, events: 1, backing: 1, recorded: 1 },
         ]);
       }).pipe(Effect.provide(TestContext.TestContext))
   );
 
-  test.effect("dead link jobs and match rows replay as pending", () =>
+  test.effect("dead link jobs replay as pending", () =>
     Effect.gen(function* () {
       const org = OrganizationId.make(`org_sweep_other_${RUN}`);
       yield* TestClock.setTime(Date.now());
       const now = new Date(yield* TestClock.currentTimeMillis);
       yield* rows(sql`
-        insert into ledger.match_queue (org_id, event_id, due_at, state, attempts, lease_until)
-        values (${org}, 'evt_a', ${new Date(now.getTime() - 600_000)}, 'leased', ${MAX_ATTEMPTS}, ${new Date(now.getTime() - 300_000)})`);
-      yield* rows(sql`
         insert into ledger.link_jobs (org_id, root, linker_version, due_at, state, attempts)
         values (${org}, 'root_a', 'v1', ${new Date(now.getTime() - 600_000)}, 'failed', ${MAX_ATTEMPTS})`);
       expect(yield* sweep).toBe(0);
       const deadLetters = yield* DeadLetters;
-      expect(yield* deadLetters.replay("match_queue", org)).toBe(1);
       expect(yield* deadLetters.replay("link_jobs", org)).toBe(1);
-      expect(yield* sweep).toBe(2);
+      expect(yield* sweep).toBe(1);
     }).pipe(Effect.provide(TestContext.TestContext))
   );
 });

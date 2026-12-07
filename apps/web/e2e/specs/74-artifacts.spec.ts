@@ -122,7 +122,7 @@ test.beforeAll(async ({ browser }) => {
   expect(key.status()).toBeLessThan(300);
   const { secret } = (await key.json()) as { readonly secret: string };
   for (const kind of KINDS) {
-    const saved = await page.request.post("/v1/documents.save", {
+    const saved = await page.request.post("/workspace/v1/documents.save", {
       headers: { "x-api-key": secret, [RUN_HEADER]: runId },
       data: { kind, title: TITLES[kind], files: files[kind] },
     });
@@ -147,7 +147,7 @@ test("an artifact the run saves rejects a page that is not HTML", async ({
     data: { name: `Artifacts bad ${RUN}`, scopes: ["messages:read"] },
   });
   const { secret } = (await key.json()) as { readonly secret: string };
-  const saved = await page.request.post("/v1/documents.save", {
+  const saved = await page.request.post("/workspace/v1/documents.save", {
     headers: { "x-api-key": secret, [RUN_HEADER]: runId },
     data: { kind: "page", title: "Nope", files: files.images },
   });
@@ -174,22 +174,24 @@ test("what the run saved lists, reads and searches as documents", async ({
   };
   const idsOf = ({ items }: Listed) => items.map(({ id }) => id);
 
-  const byRun = await call<Listed>("/v1/documents.list", { run: runId });
+  const byRun = await call<Listed>("/workspace/v1/documents.list", {
+    run: runId,
+  });
   expect(byRun.items.map(({ kind }) => kind).sort()).toEqual([...KINDS].sort());
-  const reports = await call<Listed>("/v1/documents.list", {
+  const reports = await call<Listed>("/workspace/v1/documents.list", {
     run: runId,
     kind: "report",
   });
   expect(idsOf(reports)).toEqual([idOf("report")]);
-  const named = await call<Listed>("/v1/documents.list", {
+  const named = await call<Listed>("/workspace/v1/documents.list", {
     query: TITLES.page,
   });
   expect(idsOf(named)).toContain(idOf("page"));
-  const report = await call<object>("/v1/documents.get", {
+  const report = await call<object>("/workspace/v1/documents.get", {
     id: idOf("report"),
   });
   expect(report).toMatchObject({ markdown: REPORT, run: runId });
-  const found = await call<Listed>("/v1/search.query", {
+  const found = await call<Listed>("/workspace/v1/search.query", {
     q: TITLES.report,
     types: ["document"],
   });

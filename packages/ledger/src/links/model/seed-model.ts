@@ -13,5 +13,14 @@ export const canonicalOf = <
   link: L
 ) => canonical<End, L>(seedModel, link);
 
+export const envelopeLinkOf = (
+  event: { readonly id: string; readonly subject: string },
+  target: string,
+  rel: string
+) => {
+  const link = canonicalOf({ from: event.id, to: target, rel });
+  return link.to === event.id ? { ...link, to: event.subject } : link;
+};
+
 export const relationClass = (rel: string): RelationClass =>
   behaviourOf(seedModel, rel);

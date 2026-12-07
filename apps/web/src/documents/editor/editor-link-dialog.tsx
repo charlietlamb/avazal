@@ -1,5 +1,5 @@
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
-import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 
 const SAFE_LINK = /^(https?:\/\/|mailto:)/i;
@@ -22,17 +22,7 @@ export function EditorLinkDialog({
     form.handleSubmit().catch(() => undefined);
   };
   return (
-    <DialogFrame
-      initialFocus={() => document.getElementById("href")}
-      onClose={onClose}
-      width="form"
-    >
-      <DialogFrame.Header>
-        <DialogFrame.Heading>
-          <DialogFrame.Title>Add link</DialogFrame.Title>
-        </DialogFrame.Heading>
-        <DialogFrame.Close />
-      </DialogFrame.Header>
+    <DialogPanel onClose={onClose} title="Add link" width="form">
       <form
         className="contents"
         noValidate
@@ -60,6 +50,6 @@ export function EditorLinkDialog({
         </form.AppField>
         <DialogFooter label="Add link" onCancel={onClose} onConfirm={submit} />
       </form>
-    </DialogFrame>
+    </DialogPanel>
   );
 }

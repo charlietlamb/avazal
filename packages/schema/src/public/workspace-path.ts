@@ -41,12 +41,14 @@ const RESERVED_ROOTS = [
   "/oauth",
   "/share",
   "/v1",
+  "/workspace",
 ];
 
 const DASHBOARD_ONLY_PATHS = [
   "/settings/data",
   "/settings/general",
   "/settings/people",
+  "/settings/sessions",
 ];
 
 const DESKTOP_KEPT_PATHS = new Set([...DASHBOARD_ONLY_PATHS, "/inbox"]);

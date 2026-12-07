@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { Effect, Layer, Logger, Redacted } from "effect";
+import { ConfigProvider, Effect, Layer, Logger, Redacted } from "effect";
 import { DatabaseActivityLive } from "../src/database-activity";
-import { DatabaseConfig } from "../src/database-config";
+import { DatabaseConfig, DatabaseConfigLive } from "../src/database-config";
 import { makeDatabase } from "../src/make-database";
 
 const dependencies = Layer.merge(
@@ -47,5 +47,24 @@ describe("database pool", () => {
     );
 
     expect(max).toBe(30);
+  });
+
+  test("names its connections after the build revision", async () => {
+    const name = await pgPool.pipe(
+      Effect.map((pool) => pool.options.application_name),
+      Effect.provide(Layer.merge(DatabaseConfigLive, DatabaseActivityLive)),
+      Effect.withConfigProvider(
+        ConfigProvider.fromMap(
+          new Map([
+            ["DATABASE_URL", "postgres://localhost:1/unused"],
+            ["BUILD_REVISION", "c8230d628e41b973d081c535d93cd80bb62bb090"],
+          ])
+        )
+      ),
+      Effect.scoped,
+      Effect.runPromise
+    );
+
+    expect(name).toBe("c8230d628e41b973d081c535d93cd80bb62bb090");
   });
 });

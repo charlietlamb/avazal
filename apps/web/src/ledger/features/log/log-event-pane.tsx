@@ -1,3 +1,4 @@
+import { liftToastsAbove } from "@avazal/ui/lib/notifications/toast-host";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { IconButton } from "@/ledger/components/controls/icon-button";
@@ -13,6 +14,7 @@ import { EventActions } from "@/ledger/features/event/event-actions";
 import { EventChain } from "@/ledger/features/event/event-chain";
 import { EventFields } from "@/ledger/features/event/event-fields";
 import { EventHeading } from "@/ledger/features/event/event-heading";
+import { EventMessage } from "@/ledger/features/event/event-message";
 import { EventSuggestions } from "@/ledger/features/event/event-suggestions";
 import { eventKind } from "@/ledger/features/event/event-title";
 import { useEventPane } from "@/ledger/features/log/use-event-pane";
@@ -24,8 +26,8 @@ export function LogEventPane({ eventId }: { readonly eventId: string }) {
   const source = pane.sourceOf(event);
   return (
     <aside aria-label="Event" className="flex h-full w-full flex-col bg-panel">
-      <header className="flex h-13 shrink-0 items-center gap-2 pr-3 pl-5 shadow-[inset_0_-0.5px_0_var(--color-border-subtle)]">
-        <SourceIcon kind={source.kind} size={14} />
+      <header className="flex h-13 shrink-0 items-center gap-0.5 pr-3 pl-5 shadow-[inset_0_-0.5px_0_var(--color-border-subtle)]">
+        <SourceIcon className="mr-2" kind={source.kind} size={14} />
         <TruncatedText className="font-medium text-ink text-label/4.5">
           {eventKind(event)}
         </TruncatedText>
@@ -44,6 +46,7 @@ export function LogEventPane({ eventId }: { readonly eventId: string }) {
           onClick={pane.next}
           size={14}
         />
+        <div className="mx-1 h-3.5 w-px shrink-0 bg-line-strong" />
         <IconButton
           aria-label="Open event"
           glyph={expandGlyph}
@@ -63,13 +66,17 @@ export function LogEventPane({ eventId }: { readonly eventId: string }) {
           className="text-page/6.5 tracking-[-0.01em]"
           event={event}
         />
+        <EventMessage event={event} />
         <div className="flex flex-col">
           <EventFields event={event} />
         </div>
         <EventChain event={event} listed={pane.listed} />
         <EventSuggestions event={event} />
       </div>
-      <footer className="flex min-h-14 shrink-0 items-center px-5 py-3 shadow-[inset_0_0.5px_0_var(--color-border-subtle)]">
+      <footer
+        className="flex min-h-14 shrink-0 items-center px-5 py-3 shadow-[inset_0_0.5px_0_var(--color-border-subtle)]"
+        ref={liftToastsAbove}
+      >
         <EventActions event={event} source={source} />
       </footer>
     </aside>

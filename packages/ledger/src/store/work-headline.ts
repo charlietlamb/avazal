@@ -72,7 +72,10 @@ const boardOf = (row: HeadlineRow, state: string | undefined): BoardState => {
   return IN_PROGRESS.has(stated) ? "in_progress" : "todo";
 };
 
-export const headlineOf = (orgId: string, row: WorkRow) =>
+export const headlineOf = (
+  orgId: string,
+  row: Pick<WorkRow, "id" | "anchor"> & HeadlineRow
+) =>
   Effect.gen(function* () {
     const key = row.anchor === undefined ? row.id : keyOf(row.anchor);
     const body =
@@ -83,6 +86,7 @@ export const headlineOf = (orgId: string, row: WorkRow) =>
       row.head_type,
       Option.getOrUndefined(body)?.data
     );
+    const url = Option.getOrUndefined(body)?.url;
     return {
       key,
       title: Option.match(body, {
@@ -90,5 +94,6 @@ export const headlineOf = (orgId: string, row: WorkRow) =>
         onSome: ({ title }) => title,
       }),
       board: boardOf(row, state),
+      ...(url === undefined ? {} : { url }),
     } satisfies WorkHeadline;
   });

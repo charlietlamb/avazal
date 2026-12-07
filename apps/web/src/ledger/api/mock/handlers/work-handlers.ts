@@ -32,8 +32,27 @@ const summaryOf = (chain: ChainSummary): WorkSummary => ({
   title: chain.title,
   board: chain.state,
   kinds: chain.sources,
-  people: chain.people.map((person) => person.id),
+  people: chain.people.map(({ id }) =>
+    id.startsWith("per_")
+      ? { actor: `mock:user:${id}`, person: id }
+      : { actor: id }
+  ),
+  ...(chain.url ? { url: chain.url } : {}),
 });
+
+const WORK_EVENTS = 20;
+
+const windowOf = (events: readonly EventView[], skip: number | undefined) => {
+  const ordered = events.toSorted((a, b) =>
+    a.occurredAt.localeCompare(b.occurredAt)
+  );
+  if (skip !== undefined) {
+    return ordered.slice(skip, skip + WORK_EVENTS);
+  }
+  return ordered.length > WORK_EVENTS
+    ? [...ordered.slice(0, 1), ...ordered.slice(1 - WORK_EVENTS)]
+    : ordered;
+};
 
 const touches = (subject: string) => (event: EventView) =>
   event.subject === subject ||
@@ -86,22 +105,23 @@ export const workHandlers: WorkHandlers = {
       cursor,
       limit
     ),
-  "work.get": (store, { ref }) => {
+  "work.get": (store, { ref, skip }) => {
     const { chain, events } = found(
       "work.get",
       seededChain(store, ref) ?? askChain(store, ref),
       ref
     );
     const subject = `linear:${chain.key}`;
-    const { item, key, title, board } = summaryOf(chain);
+    const { item, key, title, board, url } = summaryOf(chain);
     return {
       asOfSeq: store.events.length,
       item,
       key,
       title,
       board,
+      ...(url ? { url } : {}),
       members: [],
-      events: events.map(wireEvent),
+      events: windowOf(events, skip).map(wireEvent),
       eventCount: events.length,
       links: events.flatMap((event) =>
         event.refs

@@ -5,6 +5,8 @@ import { PersonStack } from "@/ledger/components/person-avatar/person-stack";
 import { chainFacts } from "@/ledger/features/chains/chain-facts";
 import { ChainLinkRow } from "@/ledger/features/chains/chain-link-row";
 import { chainLinks } from "@/ledger/features/chains/chain-links";
+import { chainOrigin } from "@/ledger/features/chains/chain-origin";
+import { ChainOriginProperty } from "@/ledger/features/chains/chain-origin-property";
 import { ChainProperty } from "@/ledger/features/chains/chain-property";
 import { ChainPropertyValue } from "@/ledger/features/chains/chain-property-value";
 import { ChainStateIcon } from "@/ledger/features/chains/chain-state-icon";
@@ -15,6 +17,7 @@ import { factStamp } from "@/ledger/features/timeline/timeline-time";
 export function ChainSidebar({ chain }: { readonly chain: Chain }) {
   const { started, ended } = chainFacts(chain);
   const links = chainLinks(chain.items);
+  const origin = chainOrigin(chain);
   return (
     <Panel.Aside>
       <ChainProperty label="State">
@@ -23,6 +26,7 @@ export function ChainSidebar({ chain }: { readonly chain: Chain }) {
           <ChainPropertyValue>{STATE_LABEL[chain.state]}</ChainPropertyValue>
         </div>
       </ChainProperty>
+      {origin && <ChainOriginProperty origin={origin} />}
       {chain.people.length > 0 && (
         <ChainProperty label="People">
           <PersonStack people={chain.people} />

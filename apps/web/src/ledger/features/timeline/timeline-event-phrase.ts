@@ -1,4 +1,5 @@
 import type { EventView } from "@/ledger/api/contract/event";
+import { workStateOf } from "@/ledger/components/state-icon/work-state";
 import { channelOf } from "@/ledger/features/log/event-channel";
 import { eventPerson } from "@/ledger/features/log/event-person";
 import { GITHUB_PHRASES } from "@/ledger/features/timeline/github-phrases";
@@ -51,7 +52,7 @@ const PHRASES: Readonly<Record<string, Phrase>> = {
   "linear.issue.created": () => [muted("created the ticket")],
   "linear.issue.moved": (event) => [
     muted("moved it to"),
-    ink(event.data?.state),
+    { ...ink(event.data?.state), state: workStateOf(event) },
   ],
   "linear.issue.assigned": assigned,
   "linear.comment.created": () => [muted("commented on the ticket")],
@@ -64,6 +65,8 @@ const PHRASES: Readonly<Record<string, Phrase>> = {
   "linear.cycle.completed": named("completed"),
   "capy.session.started": () => [muted("picked it up in a session")],
   "capy.session.finished": () => [muted("finished the session")],
+  "gmail.message.received": named("emailed about"),
+  "gmail.message.sent": named("replied about"),
   "slack.message.posted": (event) => inChannel(slackVerb(event))(event, []),
   "slack.message.edited": inChannel("edited a message in"),
   "slack.message.deleted": () => [muted("deleted a message")],

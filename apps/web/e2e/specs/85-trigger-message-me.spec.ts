@@ -171,7 +171,7 @@ const finishRun = async (page: Page, runId: string, summary: string) => {
     )
     .toBe("needs_input");
   const secret = await mintKey(page, ["tasks:read"]);
-  const reported = await page.request.post("/v1/runs.update", {
+  const reported = await page.request.post("/workspace/v1/runs.update", {
     headers: { "x-api-key": secret, [RUN_HEADER]: runId },
     data: { summary, status: "done", outcomes: [] },
   });

@@ -310,7 +310,7 @@ it.live(ApiHarness, 120_000)("mcp oauth", (it) => {
       const resources = yield* Effect.all(
         [
           "/.well-known/oauth-protected-resource",
-          "/.well-known/oauth-protected-resource/mcp",
+          "/.well-known/oauth-protected-resource/workspace/mcp",
         ].map((path) => send(path))
       );
       const servers = yield* Effect.all(
@@ -399,7 +399,7 @@ it.live(ApiHarness, 120_000)("mcp oauth", (it) => {
         );
 
         const me = yield* send(
-          "/v1/me.get",
+          "/workspace/v1/me.get",
           json({}, { authorization: `Bearer ${tokens.access_token}` })
         );
         expect(me.status).toBe(200);
@@ -439,7 +439,7 @@ it.live(ApiHarness, 120_000)("mcp oauth", (it) => {
         expect(search.body.result.isError).toBeFalsy();
 
         const write = yield* send(
-          "/v1/messages.create",
+          "/workspace/v1/messages.create",
           json(
             { to: ["a@b.test"], subject: "Hi", draft: true },
             { authorization: `Bearer ${tokens.access_token}` }
@@ -502,7 +502,7 @@ it.live(ApiHarness, 120_000)("mcp oauth", (it) => {
         );
         const bearer = `${OAUTH_ACCESS_TOKEN_PREFIX}${foreign}`;
         const me = yield* send(
-          "/v1/me.get",
+          "/workspace/v1/me.get",
           json({}, { authorization: `Bearer ${bearer}` })
         );
         const tools = yield* mcp(send, bearer, {
@@ -515,7 +515,7 @@ it.live(ApiHarness, 120_000)("mcp oauth", (it) => {
         expect(tools.status).toBe(401);
         expect(
           (yield* send(
-            "/v1/me.get",
+            "/workspace/v1/me.get",
             json({}, { authorization: `Bearer ${tokens.access_token}` })
           )).status
         ).toBe(200);
@@ -554,7 +554,10 @@ it.live(ApiHarness, 120_000)("mcp oauth", (it) => {
         );
       const me = (token: string) =>
         Effect.map(
-          send("/v1/me.get", json({}, { authorization: `Bearer ${token}` })),
+          send(
+            "/workspace/v1/me.get",
+            json({}, { authorization: `Bearer ${token}` })
+          ),
           (sent) => sent.status
         );
       const second = tokensOf(yield* refresh(first.refresh_token));
@@ -577,7 +580,10 @@ it.live(ApiHarness, 120_000)("mcp oauth", (it) => {
         );
         const tokens = tokensOf(yield* exchange(verifier));
         const me = (token: string) =>
-          send("/v1/me.get", json({}, { authorization: `Bearer ${token}` }));
+          send(
+            "/workspace/v1/me.get",
+            json({}, { authorization: `Bearer ${token}` })
+          );
         expect((yield* me(tokens.access_token)).status).toBe(200);
 
         const listed = yield* call("/v1/agents/apps");
@@ -624,15 +630,15 @@ it.live(ApiHarness, 120_000)("mcp oauth", (it) => {
       });
       const secret = created.body.secret as string;
       const bearer = yield* send(
-        "/v1/me.get",
+        "/workspace/v1/me.get",
         json({}, { authorization: `Bearer ${secret}` })
       );
       const header = yield* send(
-        "/v1/me.get",
+        "/workspace/v1/me.get",
         json({}, { "x-api-key": secret })
       );
       const fake = yield* send(
-        "/v1/me.get",
+        "/workspace/v1/me.get",
         json({}, { authorization: "Bearer avz_at_not-a-token" })
       );
 
@@ -651,7 +657,7 @@ it.live(ApiHarness, 120_000)("mcp oauth", (it) => {
       const tokens = tokensOf(yield* exchange(verifier));
       const me = () =>
         send(
-          "/v1/me.get",
+          "/workspace/v1/me.get",
           json({}, { authorization: `Bearer ${tokens.access_token}` })
         );
       const identity = yield* me();

@@ -296,11 +296,7 @@ export const IntakeStoreLive = Layer.effect(
         forOrg(
           "record",
           orgId
-        )(
-          Effect.flatMap(now, (at) =>
-            storeCall(() => recordOutputs(db, orgId, deliveryId, outputs, at))
-          )
-        ),
+        )(storeCall(() => recordOutputs(db, orgId, deliveryId, outputs))),
     });
   })
 );

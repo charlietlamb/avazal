@@ -14,7 +14,7 @@ import {
 } from "./catalog";
 import { PublicConversation } from "./conversations";
 import { PublicDocument } from "./documents";
-import { RUN_STATUS_PATH } from "./endpoints";
+import { operationOf, RUN_STATUS_PATH } from "./endpoints";
 import { PublicEvent } from "./events";
 import { PublicList } from "./lists";
 import { PublicMessage } from "./messages";
@@ -279,7 +279,9 @@ describe("public catalog", () => {
     expect(namesOf(publicOperations())).toEqual(OPERATIONS);
     expect(OPERATIONS).toHaveLength(72);
     expect(
-      new Set(publicOperations().map(({ path }) => path.slice(4).split(".")[0]))
+      new Set(
+        publicOperations().map(({ path }) => operationOf(path).split(".")[0])
+      )
     ).toEqual(new Set(CONCEPTS));
     expect(CONCEPTS).toHaveLength(22);
   });

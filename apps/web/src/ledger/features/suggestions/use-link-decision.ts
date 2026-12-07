@@ -4,6 +4,7 @@ import {
   decideLinks,
   type LinkDecision,
   type LinkPair,
+  suggestionKeys,
 } from "@/ledger/queries/suggestion-queries";
 
 const toastId = (links: readonly LinkPair[]) =>
@@ -32,6 +33,7 @@ export function useLinkDecision() {
   const undo = (links: readonly LinkPair[], restore: LinkDecision) =>
     decideLinks(links, restore).then(refresh, failed(links));
   const decide = useMutation({
+    mutationKey: [...suggestionKeys, "decide"],
     mutationFn: ({ links, decision }: LinkChoice) =>
       decideLinks(links, decision),
     onError: (_error, { links }) => failed(links)(),

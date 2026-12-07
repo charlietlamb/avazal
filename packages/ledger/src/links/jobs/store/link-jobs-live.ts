@@ -10,7 +10,12 @@ import { CurrentLinkModel } from "../../model/link-model-live";
 import type { LinkJob } from "../link-job";
 import { LinkJobHandler } from "../link-job-handler";
 import { LinkJobs } from "../link-jobs";
-import { claimJobs, finishJob, stillLeased } from "./job-repository";
+import {
+  claimJobs,
+  finishJob,
+  stillLeased,
+  supersedeOlderJobs,
+} from "./job-repository";
 import { keepCanonical, markDirty } from "./mark-dirty";
 
 const DEBOUNCE = Duration.minutes(2);
@@ -42,7 +47,10 @@ export const LinkJobsLive = Layer.effect(
 
     const runOnce = Effect.gen(function* () {
       const held = yield* holdLease(lease, maxAttempts);
-      const jobs = yield* storeCall(() => claimJobs(db, CLAIM_BATCH, held));
+      yield* storeCall(() => supersedeOlderJobs(db, model.version, held.now));
+      const jobs = yield* storeCall(() =>
+        claimJobs(db, CLAIM_BATCH, model.version, held)
+      );
       const kept = yield* keepCanonical(db, jobs, held.now, MAX_WALK);
       const dispatch = (job: LinkJob) =>
         handler

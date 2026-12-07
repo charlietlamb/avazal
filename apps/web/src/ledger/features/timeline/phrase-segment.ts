@@ -1,8 +1,10 @@
 import type { EventView } from "@/ledger/api/contract/event";
+import type { WorkState } from "@/ledger/components/state-icon/work-state";
 
 export type PhraseTone = "muted" | "ink" | "mono";
 
 export interface PhraseSegment {
+  readonly state?: WorkState;
   readonly text: string;
   readonly tone: PhraseTone;
 }

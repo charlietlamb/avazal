@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { ActorKey } from "./envelope";
 import { PersonId } from "./ids";
 import { Cursor, Page, PageLimit } from "./page";
 import { QueryTime } from "./query-time";
@@ -26,12 +27,18 @@ export type WorkStatus = typeof WorkStatus;
 
 export const MAX_SUMMARY = 8;
 
+export const WorkPerson = Schema.Struct({
+  actor: ActorKey,
+  person: Schema.optional(PersonId),
+});
+export type WorkPerson = typeof WorkPerson.Type;
+
 export const WorkSummary = Schema.Struct({
   item: WorkItem,
   ...WorkHeadline.fields,
   status: Schema.optional(WorkStatus),
   kinds: Schema.Array(Text(100)).pipe(Schema.maxItems(MAX_SUMMARY)),
-  people: Schema.Array(PersonId).pipe(Schema.maxItems(MAX_SUMMARY)),
+  people: Schema.Array(WorkPerson).pipe(Schema.maxItems(MAX_SUMMARY)),
 });
 export type WorkSummary = typeof WorkSummary.Type;
 

@@ -1,7 +1,10 @@
+import { StateIcon } from "@/ledger/components/state-icon/state-icon";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import type { SummaryPart } from "@/ledger/features/log/describe-event";
 import { LogChip } from "@/ledger/features/log/log-chip";
-import { LogLead } from "@/ledger/features/log/log-lead";
+import { TruncatedMessage } from "@/ledger/features/timeline/truncated-message";
+
+const TEXT = "grow basis-0 text-ink-body text-label/4.5 max-sm:basis-full";
 
 export function LogSummary({ part }: { readonly part: SummaryPart }) {
   if (part.kind === "word") {
@@ -12,15 +15,14 @@ export function LogSummary({ part }: { readonly part: SummaryPart }) {
     );
   }
   if (part.kind === "message") {
-    return (
-      <TruncatedText className="grow basis-0 text-ink-body text-label/4.5 max-sm:basis-full">
-        {part.text}
-      </TruncatedText>
-    );
+    return <TruncatedMessage className={TEXT} text={part.text} />;
+  }
+  if (part.kind === "title") {
+    return <TruncatedText className={TEXT}>{part.text}</TruncatedText>;
   }
   return (
     <LogChip>
-      {part.lead ? <LogLead lead={part.lead} /> : null}
+      {part.state ? <StateIcon className="-ml-0.5" state={part.state} /> : null}
       <TruncatedText>{part.text}</TruncatedText>
     </LogChip>
   );

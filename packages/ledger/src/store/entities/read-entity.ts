@@ -7,6 +7,7 @@ import type { LedgerDb, LedgerReader } from "../ledger-db";
 import { unavailable } from "../store-call";
 import { makeStoreMethods } from "../store-methods";
 import type { ViewerShape } from "../viewer";
+import { audienceOf } from "../visible";
 import { readWatermark } from "../watermark";
 import { edgeWithEvidence } from "./edge-evidence";
 import { entityEdges } from "./edge-repository";
@@ -54,7 +55,7 @@ const readEntity = (
   Effect.gen(function* () {
     const { orgId } = viewer;
     const asOfSeq = yield* readWatermark(db, orgId);
-    const scope = { orgId, asOfSeq };
+    const scope = { ...audienceOf(viewer), asOfSeq };
     if (ref.kind === "link") {
       const [edge] = yield* entityEdges(
         db,

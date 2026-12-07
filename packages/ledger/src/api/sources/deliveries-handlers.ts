@@ -41,7 +41,7 @@ export const DeliveriesLive = HttpApiBuilder.group(
       return handlers.handle("list", ({ payload }) =>
         Effect.gen(function* () {
           const caller = yield* sourceCaller;
-          yield* sourceStateOf(caller.orgId, payload.sourceId);
+          yield* sourceStateOf(caller, payload.sourceId);
           const after = yield* openCursor(payload.cursor);
           const page = yield* store.deliveries(caller.orgId, payload.sourceId, {
             after,

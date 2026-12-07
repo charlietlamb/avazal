@@ -3,6 +3,7 @@ import { LedgerDatabase } from "../../db/ledger-database";
 import { BatchTooLarge } from "../../schema/errors";
 import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
+import { audienceOf } from "../../store/visible";
 import { readWatermark } from "../../store/watermark";
 import { canonicalOf } from "../model/seed-model";
 import { readEventLinks } from "./event-links-repository";
@@ -57,7 +58,7 @@ export const LinkStoreLive = Layer.effect(
           Effect.flatMap(readWatermark(db, viewer.orgId), (asOfSeq) =>
             readEvidence(
               db,
-              { orgId: viewer.orgId, asOfSeq },
+              { ...audienceOf(viewer), asOfSeq },
               canonicalOf(link)
             )
           )
@@ -66,14 +67,14 @@ export const LinkStoreLive = Layer.effect(
       eventLinks: (event) =>
         asViewer("eventLinks", (viewer) =>
           Effect.flatMap(readWatermark(db, viewer.orgId), (asOfSeq) =>
-            readEventLinks(db, { orgId: viewer.orgId, asOfSeq }, event)
+            readEventLinks(db, { ...audienceOf(viewer), asOfSeq }, event)
           )
         ),
 
       identities: (query) =>
         asViewer("identities", (viewer) =>
           Effect.flatMap(readWatermark(db, viewer.orgId), (asOfSeq) =>
-            readIdentities(db, { orgId: viewer.orgId, asOfSeq }, query)
+            readIdentities(db, { ...audienceOf(viewer), asOfSeq }, query)
           )
         ),
 

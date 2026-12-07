@@ -12,9 +12,9 @@ Use [OAuth](https://docs.avazal.com/connect) for a user-present MCP connection o
 
 ## Register, approve and exchange
 
-Add `https://api.avazal.com/mcp` to an OAuth-capable MCP client. Follow the `WWW-Authenticate` challenge to the [protected resource metadata](https://api.avazal.com/.well-known/oauth-protected-resource). It identifies the issuer, `https://www.avazal.com/api/auth`, whose [OAuth authorization server metadata](https://www.avazal.com/.well-known/oauth-authorization-server/api/auth) lists the registration, authorization and token endpoints.
+Add `https://api.avazal.com/workspace/mcp` to an OAuth-capable MCP client. Follow the `WWW-Authenticate` challenge to the [protected resource metadata](https://api.avazal.com/.well-known/oauth-protected-resource). It identifies the issuer, `https://www.avazal.com/api/auth`, whose [OAuth authorization server metadata](https://www.avazal.com/.well-known/oauth-authorization-server/api/auth) lists the registration, authorization and token endpoints.
 
-The client registers using the metadata’s `registration_endpoint`, then starts an authorization-code flow with S256 PKCE at the `authorization_endpoint`. A workspace member signs in and approves the workspace and scopes. The client exchanges the returned code at the `token_endpoint` using the PKCE verifier and the MCP resource `https://api.avazal.com/mcp`. Avazal does not offer anonymous workspace access or a separate agent identity exchange.
+The client registers using the metadata’s `registration_endpoint`, then starts an authorization-code flow with S256 PKCE at the `authorization_endpoint`. A workspace member signs in and approves the workspace and scopes. The client exchanges the returned code at the `token_endpoint` using the PKCE verifier and the MCP resource `https://api.avazal.com/workspace/mcp`. Avazal does not offer anonymous workspace access or a separate agent identity exchange.
 
 For an API key, have a workspace member create one under **Settings → API keys** with only the scopes needed for your operations. Store credentials outside source control.
 

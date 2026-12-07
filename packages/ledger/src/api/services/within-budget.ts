@@ -65,10 +65,13 @@ export const firstWithin = within(
   "first"
 );
 
-export const edgesWithin = within(
-  (items, count) =>
-    count === 0 || count >= items.length
+export const leadOf = (count: number, lead: number) =>
+  Math.min(Math.max(lead, 1), count);
+
+export const edgesWithin = (lead: number) =>
+  within((items, count) => {
+    const head = leadOf(count, lead);
+    return count === 0 || count >= items.length
       ? items.slice(0, count)
-      : [...items.slice(0, 1), ...items.slice(items.length - count + 1)],
-  "first and latest"
-);
+      : [...items.slice(0, head), ...items.slice(items.length - count + head)];
+  }, "first and latest");

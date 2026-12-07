@@ -4,15 +4,12 @@ import { EventRow, eventColumns } from "../../../store/event-columns";
 import type { LedgerReader } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
 import { select } from "../../../store/store-call";
-import { effectiveEdge, visible } from "../../../store/visible";
+import { effectiveEdge, visible, wholeOrg } from "../../../store/visible";
 
 const LATEST = Number.MAX_SAFE_INTEGER;
 
 const Member = Schema.Struct({ subject: Schema.String });
-const Seen = Schema.Struct({
-  subject: Schema.String,
-  at: Schema.NumberFromString,
-});
+const Scope = Schema.Struct({ scope: Schema.String });
 
 export const threadMembers = (
   db: LedgerReader,
@@ -46,21 +43,88 @@ export const threadEvents = (
   select(
     db,
     EventRow,
-    sql`select ${eventColumns(orgId, LATEST)} from ledger.events e
-      where e.subject = any(${textArray(subjects)}) and ${visible(orgId, LATEST)}
+    sql`select ${eventColumns(wholeOrg(orgId), LATEST)} from ledger.events e
+      where e.subject = any(${textArray(subjects)}) and ${visible(wholeOrg(orgId), LATEST)}
       order by e.occurred_at, e.id limit ${cap}`
   );
 
-export const firstSeen = (
+export const nearbyEvents = (
+  db: LedgerReader,
+  orgId: string,
+  subjects: readonly string[],
+  seconds: number,
+  cap: number
+) =>
+  select(
+    db,
+    EventRow,
+    sql`select ${eventColumns(wholeOrg(orgId), LATEST)} from ledger.events e
+      where ${visible(wholeOrg(orgId), LATEST)}
+        and not e.subject = any(${textArray(subjects)})
+        and exists (
+          select 1 from ledger.events t
+          where t.org_id = ${orgId} and t.subject = any(${textArray(subjects)})
+            and t.key_scope = e.key_scope
+            and e.occurred_at between t.occurred_at - ${seconds} * interval '1 second'
+              and t.occurred_at + ${seconds} * interval '1 second')
+      order by e.occurred_at, e.id limit ${cap}`
+  );
+
+export const keyedEvents = (
+  db: LedgerReader,
+  orgId: string,
+  subjects: readonly string[],
+  patterns: readonly string[],
+  cap: number
+) => {
+  const envelope = sql`g.org_id = ${orgId} and g.origin = 'envelope' and g.until_seq is null`;
+  return select(
+    db,
+    EventRow,
+    sql`with keys(ref) as (
+        select unnest(${textArray(subjects)})
+        union
+        select v.ref from ledger.events t
+        join ledger.edges g on ${envelope} and g.event_id = t.id
+        cross join lateral (values (g.from_ref), (g.to_ref)) v(ref)
+        where t.org_id = ${orgId} and t.subject = any(${textArray(subjects)})),
+      sharing(id) as (
+        select g.event_id from keys k join ledger.edges g on ${envelope} and g.from_ref = k.ref
+        union
+        select g.event_id from keys k join ledger.edges g on ${envelope} and g.to_ref = k.ref)
+      select ${eventColumns(wholeOrg(orgId), LATEST)} from ledger.events e
+      where ${visible(wholeOrg(orgId), LATEST)}
+        and not e.subject = any(${textArray(subjects)})
+        and e.subject like any(${textArray(patterns)})
+        and (e.subject in (select ref from keys) or e.id in (select id from sharing))
+      order by e.occurred_at desc, e.id limit ${cap}`
+  );
+};
+
+export const firstEvents = (
   db: LedgerReader,
   orgId: string,
   subjects: readonly string[]
 ) =>
   select(
     db,
-    Seen,
-    sql`select e.subject, (extract(epoch from min(e.occurred_at)) * 1000)::int8::text as at
-      from ledger.events e
-      where e.subject = any(${textArray(subjects)}) and ${visible(orgId, LATEST)}
-      group by e.subject`
+    EventRow,
+    sql`select distinct on (e.subject) ${eventColumns(wholeOrg(orgId), LATEST)} from ledger.events e
+      where e.subject = any(${textArray(subjects)}) and ${visible(wholeOrg(orgId), LATEST)}
+      order by e.subject, e.occurred_at, e.id`
+  );
+
+export const seenScopes = (
+  db: LedgerReader,
+  orgId: string,
+  scopes: readonly string[]
+) =>
+  select(
+    db,
+    Scope,
+    sql`select s.scope from unnest(${textArray(scopes)}) as s(scope)
+      where exists (
+        select 1 from ledger.events e
+        where e.org_id = ${orgId} and e.subject >= s.scope and e.subject < s.scope || chr(1114111)
+          and starts_with(e.subject, s.scope))`
   );

@@ -28,7 +28,7 @@ const demoSite = process.env.VITE_DEMO_SITE === "true";
 const apiOrigin = process.env.AUTH_SERVER_URL ?? "";
 const proxiesApi = !(desktop || demoSite) && apiOrigin.startsWith("https://");
 
-const SERVER_ROOTS = [...API_PREFIXES, "/mcp", "/.well-known"];
+const SERVER_ROOTS = [...API_PREFIXES, "/.well-known"];
 const toSite = (path: string) => ({
   redirect: { to: `${SITE_ORIGIN}${path}`, statusCode: 307 },
 });
@@ -110,7 +110,7 @@ export default defineConfig(({ command }) => ({
       ...(desktop ? { spa: { enabled: true } } : {}),
       router: {
         codeSplittingOptions: {
-          defaultBehavior: [["component"]],
+          defaultBehavior: [["loader", "component"]],
         },
       },
     }),

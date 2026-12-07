@@ -79,7 +79,7 @@ test("copies the API endpoint and a panel link", async ({ context, page }) => {
   ).toBeVisible();
   await expect
     .poll(() => readClipboard(page))
-    .toBe("https://api.avazal.com/ledger/v1");
+    .toBe("https://api.avazal.com/v1");
 
   await page.goto("/chains/ENG-412");
   await page.getByRole("button", { name: "Copy link", exact: true }).click();

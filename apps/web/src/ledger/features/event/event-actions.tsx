@@ -1,20 +1,22 @@
+import { useCopy } from "@avazal/ui/hooks/use-copy";
 import { formatJson } from "@avazal/ui/lib/text/format-json";
 import { cn } from "@avazal/ui/lib/utils";
-import { Link } from "@tanstack/react-router";
 import type { EventView } from "@/ledger/api/contract/event";
 import type { SourceSummary } from "@/ledger/api/contract/source";
-import { showsSampleData } from "@/ledger/api/ledger";
 import { Button } from "@/ledger/components/controls/button";
 import {
   BUTTON_BASE,
   BUTTON_VARIANT,
 } from "@/ledger/components/controls/button-styles";
-import { refLinkGlyph } from "@/ledger/components/icon/glyphs/log-glyphs";
+import {
+  copyGlyph,
+  externalGlyph,
+} from "@/ledger/components/icon/glyphs/common-glyphs";
+import { checkGlyph } from "@/ledger/components/icon/glyphs/log-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
-import { chainKeyOf } from "@/ledger/features/chains/chain-key-of";
 
-const copyJson = (event: EventView) =>
-  navigator.clipboard.writeText(formatJson(event).code);
+const ACTION = cn(BUTTON_BASE, BUTTON_VARIANT.ghost, "group/action pl-2");
+const ACTION_ICON = "text-icon group-hover/action:text-ink";
 
 export function EventActions({
   event,
@@ -23,35 +25,26 @@ export function EventActions({
   readonly event: EventView;
   readonly source: SourceSummary;
 }) {
-  const chainId = showsSampleData ? chainKeyOf(event) : undefined;
+  const { copied, copy } = useCopy();
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      {chainId ? (
-        <Link
-          className={cn(BUTTON_BASE, BUTTON_VARIANT.outline, "rounded-md")}
-          params={{ chainId }}
-          to="/chains/$chainId"
-        >
-          <Icon className="text-ink-muted" glyph={refLinkGlyph} size={13} />
-          Open chain
-        </Link>
-      ) : null}
+    <div className="flex flex-wrap items-center gap-1">
       {event.url ? (
-        <a
-          className={cn(BUTTON_BASE, BUTTON_VARIANT.ghost, "rounded-md")}
-          href={event.url}
-          rel="noreferrer"
-          target="_blank"
-        >
+        <a className={ACTION} href={event.url} rel="noreferrer" target="_blank">
+          <Icon className={ACTION_ICON} glyph={externalGlyph} size={14} />
           View on {source.name}
         </a>
       ) : null}
       <Button
-        className="rounded-md"
-        onClick={() => copyJson(event)}
+        className={ACTION}
+        onClick={() => copy(formatJson(event).code)}
         variant="ghost"
       >
-        Copy JSON
+        <Icon
+          className={ACTION_ICON}
+          glyph={copied ? checkGlyph : copyGlyph}
+          size={14}
+        />
+        {copied ? "Copied" : "Copy JSON"}
       </Button>
     </div>
   );

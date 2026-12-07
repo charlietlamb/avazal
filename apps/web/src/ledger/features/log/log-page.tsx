@@ -1,58 +1,38 @@
-import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
-import { CatchBoundary } from "@tanstack/react-router";
 import { Suspense } from "react";
 import { Panel } from "@/ledger/components/panel/panel";
-import { LogEventPane } from "@/ledger/features/log/log-event-pane";
-import { LogEventUnavailable } from "@/ledger/features/log/log-event-unavailable";
+import { EventPaneLayout } from "@/ledger/features/event/event-pane-layout";
+import { LogEventNav } from "@/ledger/features/log/log-event-nav";
 import { LogList } from "@/ledger/features/log/log-list";
+import { LogListSkeleton } from "@/ledger/features/log/log-list-skeleton";
 import { LogLiveIndicator } from "@/ledger/features/log/log-live-indicator";
-import { LogRowsSkeleton } from "@/ledger/features/log/log-rows-skeleton";
+import { LogRunsContext } from "@/ledger/features/log/log-runs-context";
 import { LogToolbar } from "@/ledger/features/log/log-toolbar";
 import {
   useLogRequest,
   useLogSearch,
 } from "@/ledger/features/log/use-log-search";
 import { useLogSearchBox } from "@/ledger/features/log/use-log-search-box";
+import { useOpenRuns } from "@/ledger/features/timeline/use-open-runs";
 
 export function LogPage() {
   const { search } = useLogSearch();
   const { value, onChange, clearFilters } = useLogSearchBox();
   const filters = JSON.stringify(useLogRequest());
+  const runs = useOpenRuns();
   return (
     <Panel>
-      <SidePane.Layout
-        defaultSize={440}
-        id="avazal:log-event-pane"
-        pane={
-          search.open ? (
-            <CatchBoundary
-              errorComponent={LogEventUnavailable}
-              getResetKey={() => search.open ?? ""}
-            >
-              <Suspense>
-                <LogEventPane eventId={search.open} />
-              </Suspense>
-            </CatchBoundary>
-          ) : null
-        }
-      >
-        <div className="flex min-w-0 grow basis-0 flex-col">
+      <LogRunsContext value={runs}>
+        <EventPaneLayout eventId={search.open} nav={LogEventNav}>
           <Panel.Header>
             <Panel.Title>Log</Panel.Title>
             <LogLiveIndicator />
           </Panel.Header>
           <LogToolbar onQueryChange={onChange} query={value} />
-          <Suspense
-            fallback={
-              <div className="min-h-0 grow basis-0 overflow-hidden px-6 pt-1">
-                <LogRowsSkeleton count={24} label="Loading events" />
-              </div>
-            }
-          >
+          <Suspense fallback={<LogListSkeleton />}>
             <LogList key={filters} onClearFilters={clearFilters} />
           </Suspense>
-        </div>
-      </SidePane.Layout>
+        </EventPaneLayout>
+      </LogRunsContext>
     </Panel>
   );
 }

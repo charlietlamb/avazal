@@ -13,6 +13,7 @@ import {
   inboxLayer,
   join,
   MAYA,
+  personOf,
   post,
 } from "./inbox-support";
 
@@ -36,6 +37,31 @@ it.live(inboxLayer)("inbox reads", (test) => {
     })
   );
 
+  test.effect("asks a bot stored before bots were classified stay out", () =>
+    Effect.gen(function* () {
+      const org = "org_inbox_bot_askers";
+      yield* join(org, CHARLIE);
+      const askers = [
+        { actor: "github:user:ghost", name: "ghost" },
+        { actor: "linear:user:capy-id", name: "Capy" },
+        { actor: MAYA, name: "Maya" },
+      ];
+      for (const [n, { actor, name }] of askers.entries()) {
+        const event = yield* post(org, message(n + 1), actor, { name });
+        yield* ask(org, {
+          id: askId(n + 1),
+          root: message(n + 1),
+          event,
+          asker: actor,
+        });
+      }
+      expect(
+        (yield* group(org, CHARLIE, "needsYou")).map((item) => item.ask)
+      ).toEqual([askId(3)]);
+      expect(yield* counts(org, CHARLIE)).toEqual({ needsYou: 1, waiting: 0 });
+    })
+  );
+
   test.effect("a Slack ask names its asker and reads as its own words", () =>
     Effect.gen(function* () {
       const org = "org_inbox_words";
@@ -51,6 +77,44 @@ it.live(inboxLayer)("inbox reads", (test) => {
         asker: { actor: MAYA, name: "Maya Patel" },
       });
     })
+  );
+
+  test.effect(
+    "a linked asker is named like the people directory names them",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_inbox_linked_names";
+        yield* join(org, CHARLIE);
+        yield* join(org, MAYA);
+        yield* post(org, message(1), MAYA, { name: "Maya Patel" });
+        const event = yield* post(org, message(2), MAYA);
+        yield* ask(org, { id: askId(1), root: message(2), event });
+        const [item] = yield* group(org, CHARLIE, "needsYou");
+        expect(item?.asker).toMatchObject({
+          actor: MAYA,
+          person: personOf(MAYA),
+          name: "Maya Patel",
+        });
+        const detail = yield* inbox(org, CHARLIE, (store) =>
+          store.get(askId(1))
+        ).pipe(Effect.orDie);
+        expect(detail.item.asker.name).toBe("Maya Patel");
+      })
+  );
+
+  test.effect(
+    "a linked asker with no stated name falls back to a readable account",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_inbox_linked_fallback";
+        yield* join(org, CHARLIE);
+        yield* join(org, MAYA);
+        yield* join(org, "github:user:mayap", personOf(MAYA));
+        const event = yield* post(org, message(1), MAYA);
+        yield* ask(org, { id: askId(1), root: message(1), event });
+        const [item] = yield* group(org, CHARLIE, "needsYou");
+        expect(item?.asker.name).toBe("mayap");
+      })
   );
 
   test.effect("decide ranks first, then the newest ask, paged by cursor", () =>

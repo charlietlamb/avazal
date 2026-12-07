@@ -110,6 +110,7 @@ const rowsBelowEnd = (page: Page) =>
     );
     const top = footer?.getBoundingClientRect().top ?? 0;
     return [...node.querySelectorAll("[data-index]")]
+      .filter((row) => !(footer && row.contains(footer)))
       .filter((row) => row.getBoundingClientRect().bottom > top + 0.5)
       .map((row) => row.textContent);
   }, END);

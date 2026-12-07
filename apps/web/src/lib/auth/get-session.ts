@@ -17,6 +17,8 @@ import { queryClient } from "@/query-client";
 const SESSION_PATH = "/api/auth/get-session";
 const ACCESS_PATH = "/v1/access";
 
+const RETRY_DELAYS_MS = [250, 750, 1500];
+
 const SIGNED_IN = state("signedIn");
 let signedInHere = false;
 let starting: Promise<SessionResult> | null = null;
@@ -43,8 +45,20 @@ const getDesktopSession = () =>
       sessionOf(response, () => fetch(ACCESS_PATH).catch(() => null))
     );
 
-const fetchSession = (): Promise<SessionResult> =>
+const fetchSessionOnce = (): Promise<SessionResult> =>
   desktop ? getDesktopSession() : getSession();
+
+const fetchSession = async (): Promise<SessionResult> => {
+  let result = await fetchSessionOnce();
+  for (const delay of RETRY_DELAYS_MS) {
+    if (result.session !== "unreachable") {
+      return result;
+    }
+    await new Promise((resolve) => setTimeout(resolve, delay));
+    result = await fetchSessionOnce();
+  }
+  return result;
+};
 
 const confirmRemembered = (userId: string) =>
   fetchSession().then((result) => {

@@ -67,6 +67,13 @@ export const currentJoins = (db: LedgerDb, orgId: string) =>
       where org_id = ${orgId} and until_seq is null`
   );
 
+export const matchedOrgs = (db: LedgerDb) =>
+  select(
+    db,
+    OrgRow,
+    sql`select distinct org_id as "orgId" from ledger.actor_profiles`
+  );
+
 export const dueOrgs = (db: LedgerDb, staleBefore: Date) =>
   select(
     db,

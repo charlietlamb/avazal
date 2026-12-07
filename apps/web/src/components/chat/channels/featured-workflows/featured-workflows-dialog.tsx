@@ -1,10 +1,10 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { useIsMutating, useQuery } from "@tanstack/react-query";
 import { fetchFeaturedWorkflows } from "@/chat/api/featured-workflows-api";
 import { FeaturedWorkflowsEditor } from "@/components/chat/channels/featured-workflows/featured-workflows-editor";
 import { featuredWorkflowsKey } from "@/components/chat/channels/featured-workflows/featured-workflows-key";
 import { FeaturedWorkflowsStatus } from "@/components/chat/channels/featured-workflows/featured-workflows-status";
-import { ChatDialog } from "@/components/chat/chat-dialog";
 
 export function FeaturedWorkflowsDialog({
   conversation,
@@ -20,7 +20,7 @@ export function FeaturedWorkflowsDialog({
   });
   const saving = useIsMutating({ mutationKey: key }) > 0;
   return (
-    <ChatDialog
+    <DialogPanel
       onClose={onClose}
       pending={saving}
       title="Featured workflows"
@@ -40,6 +40,6 @@ export function FeaturedWorkflowsDialog({
           }}
         />
       )}
-    </ChatDialog>
+    </DialogPanel>
   );
 }

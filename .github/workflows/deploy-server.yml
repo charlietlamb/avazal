@@ -40,6 +40,7 @@ on:
       - "packages/ledger/**"
       - "packages/linear/**"
       - "packages/mail/**"
+      - "packages/mail-rules/**"
       - "packages/scheduling/**"
       - "packages/schema/**"
       - "packages/search/**"
@@ -69,7 +70,7 @@ jobs:
   deploy:
     if: github.event_name == 'workflow_dispatch' || inputs.release || vars.SERVER_DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 75
     permissions:
       contents: read
     steps:

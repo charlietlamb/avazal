@@ -1,0 +1,195 @@
+import { expect } from "bun:test";
+import { Database } from "@avazal/db/client";
+import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
+import { mailAccount } from "@avazal/db/schema";
+import { seedOrganization } from "@avazal/db/testing/fixtures";
+import { TestDatabase } from "@avazal/db/testing/test-database";
+import { MailAccountId, MailMessageId } from "@avazal/schema/mail/events";
+import { it } from "@avazal/testing/effect-test";
+import { sql } from "drizzle-orm";
+import { Effect, Layer } from "effect";
+import type { ProviderMessage } from "../src/ports/mail-provider";
+import { MailStore, MailStoreLive } from "../src/repositories/mail-store";
+import {
+  ReadyPages,
+  ReadyPagesLive,
+} from "../src/repositories/sync/ready-pages";
+
+const EPOCH = new Date(0);
+const accountId = MailAccountId.make("macc_ready");
+const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 0, minute));
+
+const header = (
+  id: string,
+  minute: number,
+  labelIds: readonly string[],
+  from = "Ada <ada@example.com>"
+): ProviderMessage => ({
+  providerMessageId: id,
+  providerThreadId: "t1",
+  from,
+  to: "owner@example.com",
+  cc: "Bo <bo@example.com>, cy@example.com",
+  headers: { "list-id": "x" },
+  labelIds,
+  subject: "Checkout broken",
+  snippet: `snippet ${id}`,
+  internalDate: at(minute),
+});
+
+const messageId = (id: string) => MailMessageId.make(`mmsg_${id}`);
+
+const Harness = Layer.mergeAll(MailStoreLive, ReadyPagesLive).pipe(
+  Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
+  Layer.provideMerge(TestDatabase)
+);
+
+it.layer(Harness)("ready pages", (it) => {
+  it.effect(
+    "page synced Gmail messages once their bodies land, oldest sync first",
+    () =>
+      Effect.gen(function* () {
+        const db = yield* Database;
+        const store = yield* MailStore;
+        const pages = yield* ReadyPages;
+        const viewer = yield* seedOrganization("ready");
+        yield* Effect.promise(() =>
+          db.insert(mailAccount).values({
+            id: accountId,
+            organizationId: viewer.organizationId,
+            userId: viewer.userId,
+            provider: "gmail",
+            email: "owner@example.com",
+            status: "Live",
+            createdAt: EPOCH,
+            updatedAt: EPOCH,
+          })
+        );
+        const account = yield* store.load(accountId);
+        if (account === undefined) {
+          return yield* Effect.die("account missing");
+        }
+        const messages = [
+          header("a1", 1, ["INBOX"]),
+          header("a2", 2, ["SENT"], "Owner <owner@example.com>"),
+          header("a3", 3, ["DRAFT"]),
+        ];
+        yield* store.applyChanges(
+          account,
+          {
+            headers: messages,
+            relabeled: [],
+            deleted: [],
+            cursor: undefined,
+            synced: "all",
+          },
+          messages.map((message) => ({
+            threadId: "mthr_t1",
+            messageId: messageId(message.providerMessageId),
+          })),
+          at(100)
+        );
+        const page = (now: Date, after: { at: string; id: string } | null) =>
+          pages.page({ accountId, after, limit: 10, now, since: EPOCH });
+
+        expect(
+          yield* pages.mailboxes(viewer.organizationId, viewer.userId)
+        ).toEqual([{ id: accountId, email: "owner@example.com" }]);
+        expect((yield* page(at(101), null)).messages).toEqual([]);
+
+        yield* store.storeBodies(
+          account,
+          ["a1", "a2"].map((id) => ({
+            messageId: messageId(id),
+            text: `body ${id}`,
+            html: null,
+            attachments: [],
+          })),
+          at(100)
+        );
+        const ready = yield* page(at(101), null);
+        expect(ready.messages).toEqual([
+          expect.objectContaining({
+            id: "a1",
+            threadId: "t1",
+            rootId: "a1",
+            from: { email: "ada@example.com", name: "Ada" },
+            to: [{ email: "owner@example.com" }],
+            cc: [
+              { email: "bo@example.com", name: "Bo" },
+              { email: "cy@example.com" },
+            ],
+            body: "body a1",
+            headers: { "list-id": "x" },
+            labels: ["INBOX"],
+            url: "https://mail.google.com/mail/u/owner@example.com/#all/t1",
+          }),
+          expect.objectContaining({ id: "a2", rootId: "a1", body: "body a2" }),
+        ]);
+        expect((yield* page(at(101), ready.next)).messages).toEqual([]);
+        expect((yield* page(at(100), null)).messages).toEqual([]);
+
+        yield* Effect.promise(() =>
+          db.execute(sql`update mail_messages set synced_at = case provider_message_id
+              when 'a1' then '2026-01-01 01:40:00.000100+00'::timestamptz
+              else '2026-01-01 01:40:00.000900+00'::timestamptz end
+            where account_id = ${accountId}`)
+        );
+        const one = (after: { at: string; id: string } | null) =>
+          pages.page({
+            accountId,
+            after,
+            limit: 1,
+            now: at(101),
+            since: EPOCH,
+          });
+        const first = yield* one(null);
+        const second = yield* one(first.next);
+        const third = yield* one(second.next);
+        expect(
+          [first, second, third].map(({ messages }) =>
+            messages.map(({ id }) => id)
+          )
+        ).toEqual([["a1"], ["a2"], []]);
+
+        yield* Effect.promise(() =>
+          db.execute(
+            sql`update mail_accounts set status = 'Disconnected' where id = ${accountId}`
+          )
+        );
+        expect((yield* page(at(101), null)).messages).toEqual([]);
+      })
+  );
+
+  it.effect("a just-linked mailbox is listed, a disconnected one is not", () =>
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const pages = yield* ReadyPages;
+      const viewer = yield* seedOrganization("ready-status");
+      yield* Effect.promise(() =>
+        db.insert(mailAccount).values(
+          (["Connecting", "Disconnected", "ReauthRequired"] as const).map(
+            (status) => ({
+              id: MailAccountId.make(`macc_${status}_${viewer.organizationId}`),
+              organizationId: viewer.organizationId,
+              userId: viewer.userId,
+              provider: "gmail",
+              email: `${status}@example.com`,
+              status,
+              createdAt: EPOCH,
+              updatedAt: EPOCH,
+            })
+          )
+        )
+      );
+      expect(
+        yield* pages.mailboxes(viewer.organizationId, viewer.userId)
+      ).toEqual([
+        {
+          id: `macc_Connecting_${viewer.organizationId}`,
+          email: "Connecting@example.com",
+        },
+      ]);
+    })
+  );
+});

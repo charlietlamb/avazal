@@ -5,6 +5,7 @@ import type { AskId } from "../../schema/ids";
 import { filterOf, makeCursors, type Resume } from "../../store/cursor";
 import { makeStoreMethods, type Sealed } from "../../store/store-methods";
 import type { ViewerShape } from "../../store/viewer";
+import { audienceOf } from "../../store/visible";
 import { readWatermark } from "../../store/watermark";
 import type { WorkScope } from "../../store/work-repository";
 import { InboxStore } from "../inbox-store";
@@ -33,7 +34,7 @@ export const InboxStoreLive = Layer.effect(
     const scopeOf = (viewer: ViewerShape) =>
       Effect.map(
         readWatermark(db, viewer.orgId),
-        (asOfSeq): WorkScope => ({ orgId: viewer.orgId, asOfSeq })
+        (asOfSeq): WorkScope => ({ ...audienceOf(viewer), asOfSeq })
       );
 
     const markerOf = (viewer: ViewerShape) =>
@@ -71,7 +72,7 @@ export const InboxStoreLive = Layer.effect(
                 ? yield* scopeOf(viewer)
                 : yield* cursors.open(query.cursor, viewer, filter);
             const items = yield* inWindow(viewer, {
-              orgId: viewer.orgId,
+              ...audienceOf(viewer),
               asOfSeq,
             });
             const page = groupPage(items, query.group, query.limit, position);

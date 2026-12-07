@@ -20,9 +20,10 @@ export const judgeOutcome = (
   outcome: JudgeOutcome,
   facts: Record<string, string | number> = {}
 ) =>
-  Effect.zipRight(
+  Effect.all([
+    Effect.annotateCurrentSpan({ outcome, ...facts }),
     (QUIET.has(outcome) ? Effect.logInfo : Effect.logWarning)(
       "ledger judge step"
     ).pipe(Effect.annotateLogs({ outcome, ...facts })),
-    emitMetrics("Avazal/Ledger", { Outcome: outcome }, { JudgeSteps: 1 })
-  );
+    emitMetrics("Avazal/Ledger", { Outcome: outcome }, { JudgeSteps: 1 }),
+  ]);

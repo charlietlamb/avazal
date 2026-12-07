@@ -1,17 +1,26 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
+  "theme": "almond",
   "name": "Avazal",
-  "description": "Build with the Avazal Ledger API and connect agents to the Ledger MCP server.",
+  "description": "Build with the Avazal API and connect agents to the Avazal MCP server.",
   "colors": {
     "primary": "#1200FF",
-    "light": "#8F89FF",
+    "light": "#ECECEE",
     "dark": "#1200FF"
+  },
+  "appearance": {
+    "default": "system",
+    "strict": true
   },
   "background": {
     "color": {
-      "light": "#FCFCFC",
-      "dark": "#141415"
+      "light": "#F7F7F8",
+      "dark": "#000000"
+    }
+  },
+  "styling": {
+    "codeblocks": {
+      "theme": "css-variables"
     }
   },
   "contextual": {
@@ -38,22 +47,20 @@
   "navigation": {
     "tabs": [
       {
-        "tab": "Documentation",
-        "icon": "book-open",
+        "tab": "Guides",
         "groups": [
           {
             "group": "Get started",
-            "pages": ["introduction", "ledger-quickstart", "security"]
+            "pages": ["introduction", "quickstart", "security"]
           },
           {
             "group": "MCP",
-            "pages": ["ledger-mcp"]
+            "pages": ["connect-mcp"]
           }
         ]
       },
       {
-        "tab": "API Reference",
-        "icon": "book-open-check",
+        "tab": "API reference",
         "openapi": "api-reference/openapi.json",
         "groups": [
           {
@@ -64,6 +71,10 @@
       }
     ]
   },
+  "redirects": [
+    { "source": "/ledger-quickstart", "destination": "/quickstart" },
+    { "source": "/ledger-mcp", "destination": "/connect-mcp" }
+  ],
   "navbar": {
     "primary": {
       "type": "button",

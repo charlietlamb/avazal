@@ -19,18 +19,19 @@ export interface WorkDoc {
 }
 
 export type NameOf = (actor: string | undefined) => string | undefined;
-export type PersonOf = (actor: string) => string;
+type PeopleOf = (actor: string) => readonly string[];
 
 export interface ActorNames {
   readonly nameOf: NameOf;
-  readonly personOf: PersonOf;
+  readonly peopleOf: PeopleOf;
 }
 
+export const CONVERSATION = /^(?:slack|gmail):/;
 const PULL = /^github:[^/]+\/[^/]+\/pull\/\d+$/;
 const ISSUE = /^github:[^/]+\/[^/]+\/issues\/\d+$/;
 
 const kindOf = (subject: string): DocKind | undefined => {
-  if (subject.startsWith("slack:")) {
+  if (CONVERSATION.test(subject)) {
     return "thread";
   }
   if (subject.startsWith("linear:")) {
@@ -107,7 +108,7 @@ const headlineOf = (
   first: LinkEvent,
   lines: readonly string[]
 ) =>
-  kind === "thread"
+  kind === "thread" && first.producer !== "gmail"
     ? (lines[0]?.slice(lines[0].indexOf(": ") + 2).slice(0, 160) ?? "")
     : first.title;
 
@@ -136,7 +137,7 @@ export const docOf = (
     lines,
     people: new Set(
       current.flatMap((event) =>
-        event.actor ? [names.personOf(event.actor)] : []
+        event.actor ? names.peopleOf(event.actor) : []
       )
     ),
     first: startOf(current, first),

@@ -1,6 +1,7 @@
 import type { Conversation, Member } from "@avazal/schema/chat/chat";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { plural } from "@avazal/ui/lib/text/plural";
 import { useStore } from "@tanstack/react-form";
@@ -13,7 +14,6 @@ import { useDirectoryBackend } from "@/chat/directory/directory-backend";
 import { conversationMembersQuery } from "@/chat/directory/directory-queries";
 import { LinkOutNote } from "@/components/chat/channels/link-out-note";
 import { MemberPicker } from "@/components/chat/channels/members/member-picker";
-import { ChatDialog } from "@/components/chat/chat-dialog";
 import { OperationFailure } from "@/components/chat/feedback/operation-failure";
 import {
   useChatDirectory,
@@ -74,7 +74,7 @@ export function AddPeopleDialog({
     form.handleSubmit().catch(() => undefined);
   };
   return (
-    <ChatDialog
+    <DialogPanel
       description={copy.description}
       finalFocus={restoreChannelDialogFocus}
       onClose={onClose}
@@ -141,6 +141,6 @@ export function AddPeopleDialog({
           {step}
         </DialogFooter>
       </form>
-    </ChatDialog>
+    </DialogPanel>
   );
 }

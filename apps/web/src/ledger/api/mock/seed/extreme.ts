@@ -16,6 +16,7 @@ const CHAIN_KEY = `ENG-${"9".repeat(12)}`;
 const BULK_EVENTS = 30;
 const HOSTILE =
   '<img src=x onerror="window.__xss=1"><script>window.__xss=1</script>';
+const SLACK_HOSTILE = HOSTILE.replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 const people = [
   {
@@ -58,7 +59,7 @@ const specs = (): EventSpec[] => [
     person: unbroken,
     subject: "slack:T01/C99/1",
     title: "Message",
-    text: `${UNBROKEN} ${MIXED} ${LONG_URL} ${HOSTILE}`,
+    text: `${UNBROKEN} ${MIXED} ${LONG_URL} ${SLACK_HOSTILE}`,
     refs: [{ to: `linear:${CHAIN_KEY}`, rel: "mentions" }],
     chain,
     data: { channel: `${MIXED}-${UNBROKEN}` },
@@ -71,7 +72,11 @@ const specs = (): EventSpec[] => [
     person: mixed,
     subject: `linear:${CHAIN_KEY}`,
     title: LONG_TITLE,
-    data: { key: CHAIN_KEY, state: `Waiting on ${UNBROKEN}` },
+    data: {
+      key: CHAIN_KEY,
+      state: `Waiting on ${UNBROKEN}`,
+      stateType: "started",
+    },
   },
   {
     id: "evt_xvercel",

@@ -23,7 +23,7 @@ const names = {
     ({ [`slack:user:${TEAM}:U1`]: "Ines", [`slack:user:${TEAM}:U7`]: "Dan" })[
       actor ?? ""
     ],
-  personOf: (actor: string) => actor,
+  peopleOf: (actor: string) => [actor],
 };
 
 describe("current versions", () => {
@@ -32,10 +32,7 @@ describe("current versions", () => {
     const reply = slack(2, "slack.message.posted", "on it", "slack:C1:2.0");
     const edited = slack(3, "slack.message.edited", "never mind");
     const deleted = slack(4, "slack.message.deleted", "gone", "slack:C1:2.0");
-    expect(currentVersions([posted, reply, edited, deleted])).toEqual([
-      reply,
-      edited,
-    ]);
+    expect(currentVersions([posted, reply, edited, deleted])).toEqual([edited]);
   });
 
   test("a pull request edit keeps its earlier merge", () => {
@@ -148,7 +145,7 @@ describe("work doc", () => {
           data: { headRef: "eng-1-fix" },
         }),
       ],
-      { nameOf: () => "Maya", personOf: (actor) => actor }
+      { nameOf: () => "Maya", peopleOf: (actor) => [actor] }
     );
     expect(doc?.lines).toEqual(["Maya: Fixes ENG-1", "Maya: merged"]);
     expect(doc?.branch).toBe("eng-1-fix");

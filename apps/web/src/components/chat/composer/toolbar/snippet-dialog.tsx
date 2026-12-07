@@ -1,5 +1,6 @@
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { FieldShell } from "@avazal/ui/components/form/field-shell";
 import { Textarea } from "@avazal/ui/components/inputs/textarea";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
@@ -8,7 +9,6 @@ import {
   type Snippet,
 } from "@/chat/composer/attachments/use-share-snippet";
 import { CODE_LANGUAGES } from "@/chat/composer/editor/editor-commands";
-import { ChatDialog } from "@/components/chat/chat-dialog";
 
 const TYPES = CODE_LANGUAGES.map((language) => ({
   label: language.label,
@@ -44,7 +44,7 @@ export function SnippetDialog({
     },
   });
   return (
-    <ChatDialog
+    <DialogPanel
       className="[&_[data-slot=select-trigger]]:h-8 [&_input]:h-8"
       onClose={onClose}
       open={open}
@@ -130,6 +130,6 @@ export function SnippetDialog({
           pendingLabel="Sharing…"
         />
       </form>
-    </ChatDialog>
+    </DialogPanel>
   );
 }

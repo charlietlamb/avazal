@@ -4,6 +4,7 @@ import {
   type MemberRow,
 } from "@avazal/accounts/organizations/member-rows";
 import { advisoryXactLock } from "@avazal/db/advisory-lock";
+import { workspaceSlug } from "@avazal/schema/workspace-slug";
 import { SLACK_SIGNIN_PROVIDER_ID } from "@avazal/slack/auth/scopes";
 import { Effect, Runtime } from "effect";
 import { runUnwrapped } from "../run-unwrapped";
@@ -21,7 +22,6 @@ import {
   type MembershipPlan,
   planMembership,
   workspaceName,
-  workspaceSlug,
 } from "./membership-plan";
 
 interface MembershipApi {
@@ -42,8 +42,6 @@ interface MembershipApi {
     readonly members: readonly (MemberRow | undefined)[];
   } | null>;
 }
-
-const SLUG_SUFFIX_LENGTH = 6;
 
 const LOCK_HOLDERS = Effect.unsafeMakeSemaphore(3);
 
@@ -91,10 +89,7 @@ const settleMembership = async (
       const created = await api().createOrganization({
         body: {
           name,
-          slug: workspaceSlug(
-            name,
-            crypto.randomUUID().slice(0, SLUG_SUFFIX_LENGTH)
-          ),
+          slug: workspaceSlug(name),
           userId,
         },
       });

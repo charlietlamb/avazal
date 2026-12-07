@@ -1,12 +1,13 @@
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
+import { LabelledField } from "@avazal/ui/components/form/labelled-field";
+import { Input } from "@avazal/ui/components/inputs/input";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { closeChannelDialog } from "@/chat/channels/channel-dialogs";
 import { failureReason } from "@/chat/composer/sending/send-failure";
-import { ChatDialog } from "@/components/chat/chat-dialog";
-import { ChatTextField } from "@/components/chat/chat-text-field";
 import { useServiceName } from "@/components/chat/shell/chat-context";
 import { sectionNameReady } from "@/components/chat/sidebar/sections/section-name-ready";
 import { INLINE_ERRORS } from "@/errors/error-policy";
@@ -44,7 +45,7 @@ export function SectionNameDialog({
     form.handleSubmit().catch(() => undefined);
   };
   return (
-    <ChatDialog
+    <DialogPanel
       onClose={closeChannelDialog}
       pending={save.isPending}
       title={title}
@@ -59,16 +60,15 @@ export function SectionNameDialog({
       >
         <form.Field name="name">
           {(field) => (
-            <ChatTextField
-              autoFocus
-              boxClassName="h-8 px-2.5"
-              id="section-name"
-              label="Name"
-              maxLength={NAME_MAX}
-              onValue={field.handleChange}
-              placeholder="e.g. Projects"
-              value={field.state.value}
-            />
+            <LabelledField htmlFor="section-name" label="Name">
+              <Input
+                id="section-name"
+                maxLength={NAME_MAX}
+                onChange={(event) => field.handleChange(event.target.value)}
+                placeholder="e.g. Projects"
+                value={field.state.value}
+              />
+            </LabelledField>
           )}
         </form.Field>
         {save.isError ? (
@@ -86,6 +86,6 @@ export function SectionNameDialog({
           pendingLabel="Saving…"
         />
       </form>
-    </ChatDialog>
+    </DialogPanel>
   );
 }

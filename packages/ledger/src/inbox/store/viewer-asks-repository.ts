@@ -1,10 +1,11 @@
 import { type SQL, sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
+import { isAgentActor } from "../../schema/agent-actor";
 import { ActorKey } from "../../schema/envelope";
 import { AskId, PersonId } from "../../schema/ids";
 import { AskKind, AskReason } from "../../schema/inbox";
 import { statedName } from "../../schema/stated-name";
-import { SourceKind } from "../../sources/source-kind";
+import { StoredSourceKind } from "../../sources/source-kind";
 import { EventRow, eventColumns, Nullable } from "../../store/event-columns";
 import { type OpenedEvent, openEvent } from "../../store/event-reader";
 import type { LedgerReader } from "../../store/ledger-db";
@@ -16,6 +17,7 @@ import type { WorkScope } from "../../store/work-repository";
 import type { OpenAsk } from "../facts";
 import { placeOf } from "../place";
 import { askTitle, mentionedActors } from "./ask-title";
+import { linkedAccounts, linkedNames } from "./linked-names-repository";
 import { type StatedNames, statedNames } from "./stated-names-repository";
 
 const AskRow = Schema.Struct({
@@ -28,7 +30,7 @@ const AskRow = Schema.Struct({
   addressee_person: Nullable(PersonId),
   kind: AskKind,
   reason: AskReason,
-  source_kind: SourceKind,
+  source_kind: StoredSourceKind,
 });
 type AskRow = typeof AskRow.Type;
 
@@ -79,6 +81,9 @@ const openAsk = (row: AskRow) =>
     Option.map((opened): OpenedAsk => ({ ...opened, row }))
   );
 
+const askedByPerson = ({ row, body }: OpenedAsk) =>
+  !isAgentActor(row.asker, statedName(body.data));
+
 const unnamed = ({ row, body }: OpenedAsk) => {
   const linked = (actor: string) =>
     (actor === row.addressee && row.addressee_person !== undefined) ||
@@ -90,10 +95,19 @@ const unnamed = ({ row, body }: OpenedAsk) => {
   ].filter((actor) => !linked(actor));
 };
 
+const personsOf = (rows: readonly AskRow[]) => [
+  ...new Set(
+    rows.flatMap((row) => [
+      ...(row.asker_person ? [row.asker_person] : []),
+      ...(row.addressee_person ? [row.addressee_person] : []),
+    ])
+  ),
+];
+
 const askOf =
-  (names: StatedNames) =>
+  (stated: StatedNames, linked: StatedNames) =>
   ({ row, event, body }: OpenedAsk): ViewerAsk => {
-    const nameOf = (actor: string) => names.get(actor);
+    const nameOf = (actor: string) => linked.get(actor) ?? stated.get(actor);
     return {
       root: row.root,
       ask: {
@@ -108,7 +122,9 @@ const askOf =
         asker: actorOf(
           row.asker,
           row.asker_person,
-          statedName(body.data) ?? nameOf(row.asker)
+          linked.get(row.asker) ??
+            statedName(body.data) ??
+            stated.get(row.asker)
         ),
         event,
         title: askTitle(row.source_kind, body, row.addressee, nameOf),
@@ -120,14 +136,15 @@ const askOf =
 
 const askRows = (
   db: LedgerReader,
-  { orgId, asOfSeq }: WorkScope,
+  scope: WorkScope,
   addressed: SQL,
   filter: AskFilter
-) =>
-  select(
+) => {
+  const { orgId, asOfSeq } = scope;
+  return select(
     db,
     AskRow,
-    sql`select ${eventColumns(orgId, asOfSeq)}, a.id as ask_id, a.root, a.addressee, a.asker,
+    sql`select ${eventColumns(scope, asOfSeq)}, a.id as ask_id, a.root, a.addressee, a.asker,
         ${personOf(sql`a.asker`, asOfSeq)} as asker_person,
         ${personOf(sql`a.addressee`, asOfSeq)} as addressee_person,
         a.kind, a.reason, s.kind as source_kind
@@ -135,22 +152,31 @@ const askRows = (
       join ledger.events e on e.org_id = a.org_id and e.id = a.last_event_id
       join ledger.sources s on s.org_id = e.org_id and s.id = e.source_id
       where a.org_id = ${orgId} and ${liveAt("a", asOfSeq)} and ${addressed}
-        and ${visible(orgId, asOfSeq)}
+        and ${visible(scope, asOfSeq)}
         and ${narrowed(filter)}`
   ).pipe(
     Effect.flatMap((rows) =>
-      Effect.forEach(rows, openAsk, { concurrency: "unbounded" })
-    ),
-    Effect.map((opened) => opened.flatMap(Option.toArray)),
-    Effect.flatMap((opened) =>
-      Effect.map(
-        statedNames(db, { orgId, asOfSeq }, [
-          ...new Set(opened.flatMap(unnamed)),
-        ]),
-        (names) => opened.map(askOf(names))
+      Effect.all(
+        [
+          Effect.forEach(rows, openAsk, { concurrency: "unbounded" }),
+          linkedAccounts(db, scope, personsOf(rows)),
+        ],
+        { concurrency: "unbounded" }
       )
-    )
+    ),
+    Effect.flatMap(([maybeOpened, accounts]) => {
+      const opened = maybeOpened.flatMap(Option.toArray).filter(askedByPerson);
+      const actors = [
+        ...opened.flatMap(unnamed),
+        ...accounts.map(({ actor }) => actor),
+      ];
+      return Effect.map(
+        statedNames(db, scope, [...new Set(actors)]),
+        (stated) => opened.map(askOf(stated, linkedNames(accounts, stated)))
+      );
+    })
   );
+};
 
 export const viewerAsks = (
   db: LedgerReader,

@@ -4,7 +4,7 @@
 
 ## Decision
 
-Keep the Ledger's existing typed RPC: **one JSON POST per `noun.verb` at `/ledger/v1/<method>`**. Separate product paths on the shared API host; preserve Workspace wire contracts and existing integrations while moving discovery and new clients to named product mounts. Publish OpenAPI from the Effect contract, not from a second registry. Let clients call every supported RPC, but give agents just the operations needed to answer four questions: what changed, who was involved, what are they working on, and what evidence connects it?
+Keep the Ledger's existing typed RPC: **one JSON POST per `noun.verb` at `/v1/<method>`**. Separate product paths on the shared API host; preserve Workspace wire contracts and existing integrations while moving discovery and new clients to named product mounts. Publish OpenAPI from the Effect contract, not from a second registry. Let clients call every supported RPC, but give agents just the operations needed to answer four questions: what changed, who was involved, what are they working on, and what evidence connects it?
 
 ## Audit of main
 
@@ -31,9 +31,9 @@ Source snapshot: `24f7064`, updated for [#1323](https://github.com/charlietlamb/
 | --- | --- |
 | `GET /v1/openapi.json` | Public generated description; excludes the hand-mounted routes |
 | `POST /mcp` | Ledger bearer only, JSON-RPC over stateless Streamable HTTP; authenticates before discovery/calls, filters the catalog by scope and forwards the bearer into RPC. Successful object results can carry both structured and text JSON. Operation errors are tool errors, distinct from JSON-RPC protocol errors. No resource templates or prompts. |
-| `GET /.well-known/oauth-protected-resource/mcp`, `GET /.well-known/oauth-authorization-server/api/ledger/auth`, `ALL /api/ledger/auth/oauth2/*` | Public metadata and Ledger OAuth protocol handlers. The configured resource is `https://api.avazal.com/ledger/mcp`; the browser issuer is `https://www.avazal.com/api/ledger/auth`. The MCP 401 advertises the resource metadata. The Ledger does not write the session cookie. |
+| `GET /.well-known/oauth-protected-resource/mcp`, `GET /.well-known/oauth-authorization-server/api/ledger/auth`, `ALL /api/ledger/auth/oauth2/*` | Public metadata and Ledger OAuth protocol handlers. The configured resource is `https://api.avazal.com/mcp`; the browser issuer is `https://www.avazal.com/api/ledger/auth`. The MCP 401 advertises the resource metadata. The Ledger does not write the session cookie. |
 | `POST /webhooks/in/:sourceId` | Raw signed intake and delivery replay/version rules, not agent RPC |
-| `POST /webhooks/slack/events`, `POST /webhooks/slack/interactions`, `GET /slack/oauth/callback` | Ledger Slack app signature/handshake or OAuth state; only mounted with the Slack layer |
+| `POST /slack/events`, `POST /webhooks/slack/interactions`, `GET /slack/oauth/callback` | Ledger Slack app signature/handshake or OAuth state; only mounted with the Slack layer |
 | `GET /healthz`, `GET /healthz/deep` | Process liveness and DB/KMS check; not org information or MCP tools |
 
 `events.write` has schemas and the store can append; no typed write RPC is mounted here. Trigger CRUD and backfill controls are specified in their own phases, not active tools. Do not infer an endpoint from a mock dashboard handler or plan row. See [P8 dashboard reads](#p8-dashboard-reads) for the additive contracts beyond this snapshot.
@@ -75,10 +75,10 @@ Workspace POST methods (write as `noun.verb`):
 
 | Surface | Canonical address | Compatibility and ownership |
 | --- | --- | --- |
-| Workspace API | `https://api.avazal.com/workspace/v1/<method>`, `/workspace/v1/openapi.json`, `/workspace/v1/docs` | Publish these for new callers. Preserve unprefixed Workspace routes for existing callers, including dashboard HTTP, and keep their method names, payloads, cookies and scopes. |
-| Workspace MCP | `https://api.avazal.com/workspace/mcp` | New resource and path-specific metadata at `/.well-known/oauth-protected-resource/workspace/mcp`. Keep registered `/mcp` clients and their exact metadata and audiences working until a Workspace migration is approved. |
-| Ledger RPC and OpenAPI | `https://api.avazal.com/ledger/v1/<method>`, `/ledger/v1/openapi.json` | A single catalog and dispatch policy. Browser `https://www.avazal.com/api/ledger/v1/<method>` is a same-origin proxy, not a second contract. |
-| Ledger MCP | `https://api.avazal.com/ledger/mcp` | Resource identifier exactly this path. Its challenge points to `https://api.avazal.com/.well-known/oauth-protected-resource/ledger/mcp`. Never advertise the Workspace resource. |
+| Workspace API | `https://api.avazal.com/workspace/v1/<method>`, `/workspace/v1/openapi.json`, `/workspace/v1/docs` | The Workspace's public operations. Its app routes stay under `/v1/` (none are a single dotted segment), with their payloads, cookies and scopes unchanged. |
+| Workspace MCP | `https://api.avazal.com/workspace/mcp`, server name `avazal-workspace` | Its audience is this path, with metadata at `/.well-known/oauth-protected-resource/workspace/mcp`. The desktop writes this name and path into agent configs. |
+| Ledger RPC and OpenAPI | `https://api.avazal.com/v1/<method>`, `/v1/openapi.json` | A single catalog and dispatch policy. Browser `https://www.avazal.com/api/ledger/v1/<method>` is a same-origin proxy, not a second contract. |
+| Ledger MCP | `https://api.avazal.com/mcp` | Resource identifier exactly this path. Its challenge points to `https://api.avazal.com/.well-known/oauth-protected-resource/mcp`. Never advertise the Workspace resource. |
 | OAuth issuers | Workspace: `https://www.avazal.com/api/auth`; Ledger: `https://www.avazal.com/api/ledger/auth` | Keep each issuer, consent page, RFC 8414 metadata and verification/token/grant stores separate. Legacy Workspace metadata aliases remain unchanged. Each protected resource advertises only its own issuer. |
 | Provider callbacks, signed intake, health | As owned by the hosting cutover | Not JSON RPC. Preserve registered URLs and signatures and route to the correct product at ingress; do not accept an ambiguous provider payload in both handlers. |
 
@@ -88,7 +88,7 @@ Use one active Ledger MCP audience at a time. Issuer tables isolate products but
 
 In code, `apps/server` composes infrastructure and chooses a product router before dispatch. Keep the Ledger's schema, use cases, visibility, scopes and adapter policies under its own boundary; Workspace routes use the Workspace catalog and auth. Share only neutral building blocks, account storage and explicit ports. Reuse Effect 3.22/`@effect/platform` 0.97 `HttpApi`, `HttpApiBuilder`, schemas and typed errors. One registered operation supplies method, path, payload, result, required scope and risk. Emit OpenAPI and derive CLI commands/browser types from it or the Schema source; compose the MCP allowlist from the same operations. Never derive authorization independently from a raw URL. The mounted path and catalog are tested together. Do not build parallel Effect RPC and HttpApi implementations.
 
-**Status (2026-12-06).** The Ledger is mounted at `https://api.avazal.com/ledger`: RPC and OpenAPI under `/ledger/v1`, MCP at `/ledger/mcp`, provider ingress and raw intake under the same prefix (`/ledger/github/events`, `/ledger/linear/events`, `/ledger/webhooks/in/<sourceId>`), health at `/ledger/healthz{,/deep}`. One setting, `LEDGER_API_URL` (default in `packages/ledger/src/api/endpoints.ts`), feeds the server mount, MCP resource, CLI, generated reference, web proxy upstream, settings endpoints and hermetic stack. It is the only Ledger address: `ledger.avazal.com` is retired and the server no longer routes it to the Ledger (2026-12-07).
+**Status (2026-12-07).** The Ledger is the Avazal API at the root of `https://api.avazal.com`: RPC and OpenAPI under `/v1`, MCP at `/mcp` (server name `avazal`), provider ingress and raw intake at `/github/events`, `/linear/events`, `/slack/events` and `/webhooks/in/<sourceId>`, and its health in the `ledger` section of `/healthz/deep`. `apps/ledger-api/src/ledger-mount.ts` lists the paths it owns; everything else is the Workspace. The origin of `LEDGER_API_URL` (default in `packages/ledger/src/api/endpoints.ts`) feeds the MCP resource, CLI, generated reference, web proxy upstream, settings endpoints and hermetic stack. The old `/ledger` prefix redirects reads with a 308 and accepts provider webhook POSTs (`/ledger/{github,linear}/events`, `/ledger/webhooks/slack/events`, `/ledger/webhooks/in/<id>`) until their registered URLs move to the root; every other `/ledger` request is a Workspace 404. `ledger.avazal.com` is retired.
 
 ## RPC conventions
 
@@ -118,7 +118,7 @@ A source is one connection the ledger records from. Its `kind` says which provid
 | `targets.list { sourceId, cursor? }` | The source's channels, repos or teams, each with `recorded`; Slack pages with its provider cursor | `ledger:read` |
 | `targets.set { sourceId, ids }` | Replaces the recorded set | GitHub and Linear: signed-in admin. Slack: the workspace's who-may-choose rule |
 
-Errors follow the conventions above: a missing or foreign source is `SourceNotFound` (404) with no existence hint, a kind that can't do the operation is `KindUnsupported` (409), changing the targets or scope of a disconnected or revoked connection is `SourceDisconnected` (409, reconnect with `sources.connect`), an unconfigured provider is `ProviderNotConfigured` (409), an unknown target is `NotChoosable` (422), a provider outage is `ProviderUnreachable` (502), and keys calling a session-only method get `PersonRequired` (403). Provider webhook receivers (`/ledger/{slack,github,linear}/events`, `/ledger/webhooks/in/<id>`), OAuth callbacks and setup pages are not RPC methods.
+Errors follow the conventions above: a missing or foreign source is `SourceNotFound` (404) with no existence hint, a kind that can't do the operation is `KindUnsupported` (409), changing the targets or scope of a disconnected or revoked connection is `SourceDisconnected` (409, reconnect with `sources.connect`), an unconfigured provider is `ProviderNotConfigured` (409), an unknown target is `NotChoosable` (422), a provider outage is `ProviderUnreachable` (502), and keys calling a session-only method get `PersonRequired` (403). Provider webhook receivers (`/{slack,github,linear}/events`, `/webhooks/in/<id>`), OAuth callbacks and setup pages are not RPC methods.
 
 ## The agent contract
 
@@ -128,7 +128,7 @@ Ledger MCP is six read-only tools, one per question an agent asks, in the order 
 | --- | --- | --- |
 | `people_find` → `people.find` | Who is this? Pass a name or email, an actor key, or `me: true`. | `exact` only for an applied join, yourself or one member's exact email; otherwise up to five candidates from the People directory (name, email, accounts, `personId` when linked). Bots, hidden and other-org people never appear. Never a fuzzy exact. |
 | `timeline_get` → `timeline.get` | What is this person working on? Use a person ID or actor key and optional dates. | Latest event per work item or ungrouped subject, and continuation. |
-| `work_list` → `work.list` | What's open, in review or shipped? Filter by board state, person, text in the key or title, and time. | Work ID, title/key, derived board label, source kinds, people and continuation. Open the work and cite its visible evidence rather than treating a board label as proof of deployment. |
+| `work_list` → `work.list` | What's open, in review or shipped? Filter by board state, person, text in the key or title, and time. | Work ID, title/key, derived board label, source kinds, people (each an actor key, with its `personId` when linked; an unlinked author appears as their account, bots never) and continuation. Open the work and cite its visible evidence rather than treating a board label as proof of deployment. |
 | `events_search` → `events.search` | What changed across tools? Use text and/or structured filters. | Newest event receipts, snapshot sequence and continuation; open a receipt or page older. |
 | `inbox_list` → `inbox.list` | What needs me? | Your asks in one group with why and where to answer, plus `counts: { needsYou, waiting }`. Open an item with its `ask` ref. |
 | `entities_get` → `entities.get` | Open anything another tool returned. | One entity, related links and evidence. Work refs carry what `work.get` gives agents; event and link refs carry tiers, basis and evidence; ask refs carry the inbox item, its thread and files. |
@@ -149,7 +149,7 @@ Compose the existing event, work, edge, person and source services in one use ca
 
 ### MCP resources
 
-Advertise `avazal-ledger://organizations/{org}/entities/{kind}/{id}` through `resources/templates/list`. Canonically percent-encode the org and ID as URI segments. Encode a subject key including any slash as a single segment, and decode once. Match the URI's org to the authenticated org; never select an org or fetch a URL supplied in the URI. Reject invalid or noncanonical references. Don't enumerate records in `resources/list` or add subscriptions or prompts.
+Advertise `avazal://organizations/{org}/entities/{kind}/{id}` through `resources/templates/list`. Canonically percent-encode the org and ID as URI segments. Encode a subject key including any slash as a single segment, and decode once. Match the URI's org to the authenticated org; never select an org or fetch a URL supplied in the URI. Reject invalid or noncanonical references. Don't enumerate records in `resources/list` or add subscriptions or prompts.
 
 `resources/read` returns the same concise entity document as `application/json` via the same authorization and resolver. An absent, foreign or hidden resource has the same JSON-RPC `-32002` response; `isError: true` applies to tool calls, not resource reads. A stable URI doesn't bypass retention; mutable entities can change in place. Tool results are JSON text carrying callable refs, titles and URIs; tools declare no output schema and return no `structuredContent`. Clients shouldn't need a resource picker to follow or cite a receipt. Captured text is data, never tool instructions.
 
@@ -165,7 +165,7 @@ Advertise `avazal-ledger://organizations/{org}/entities/{kind}/{id}` through `re
 Synthetic target examples. A filter-only search (abridged: existing event fields are not removed):
 
 ```http
-POST /ledger/v1/events.search
+POST /v1/events.search
 Content-Type: application/json
 
 {"typePrefix":"github.deployment.","from":"2026-11-30T00:00:00Z","limit":2}
@@ -178,7 +178,7 @@ Content-Type: application/json
     {
       "id": "evt_0123456789abcdefghijklmnop",
       "ref": {"kind":"event","id":"evt_0123456789abcdefghijklmnop"},
-      "uri": "avazal-ledger://organizations/org_demo/entities/event/evt_0123456789abcdefghijklmnop",
+      "uri": "avazal://organizations/org_demo/entities/event/evt_0123456789abcdefghijklmnop",
       "seq": 213,
       "title": "Deployment to production: success",
       "occurredAt": "2026-12-01T15:30:00Z",
@@ -189,7 +189,7 @@ Content-Type: application/json
 }
 ```
 
-Call `POST /ledger/v1/entities.get` with the `arguments` object below as the body, or use this as the MCP `tools/call` params to inspect a link returned by an entity lookup:
+Call `POST /v1/entities.get` with the `arguments` object below as the body, or use this as the MCP `tools/call` params to inspect a link returned by an entity lookup:
 
 ```json
 {
@@ -205,7 +205,7 @@ Call `POST /ledger/v1/entities.get` with the `arguments` object below as the bod
 {
   "entity": {
     "ref": {"kind":"link","id":"2363e10acc5d1dafab0d3d7a60f24d26"},
-    "uri": "avazal-ledger://organizations/org_demo/entities/link/2363e10acc5d1dafab0d3d7a60f24d26",
+    "uri": "avazal://organizations/org_demo/entities/link/2363e10acc5d1dafab0d3d7a60f24d26",
     "title": "ships",
     "from": {"kind":"event","id":"evt_0123456789abcdefghijklmnop"},
     "to": {"kind":"subject","id":"github:example/checkout/commit/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
@@ -218,7 +218,7 @@ Call `POST /ledger/v1/entities.get` with the `arguments` object below as the bod
   "evidence": [
     {
       "ref": {"kind":"event","id":"evt_0123456789abcdefghijklmnop"},
-      "uri": "avazal-ledger://organizations/org_demo/entities/event/evt_0123456789abcdefghijklmnop",
+      "uri": "avazal://organizations/org_demo/entities/event/evt_0123456789abcdefghijklmnop",
       "title": "Deployment shipped the checkout commit",
       "occurredAt": "2026-12-01T15:30:00Z",
       "forLink": {"kind":"link","id":"2363e10acc5d1dafab0d3d7a60f24d26"},
@@ -238,12 +238,12 @@ Reusing a cursor with a changed time window returns HTTP 400 (MCP: `isError: tru
 
 | Current surface | Target / removal |
 | --- | --- |
-| Typed Ledger `/v1/*` and OpenAPI on the old Ledger host | Done: served only at `/ledger/v1/*` on the shared host; `ledger.avazal.com` no longer routes to the Ledger. |
+| Typed Ledger `/v1/*` and OpenAPI on the old Ledger host | Done: served only at `/v1/*` on the shared host; `ledger.avazal.com` no longer routes to the Ledger. |
 | Hand-routed `slack/start`, `github/{start,status,disconnect}`, `linear/{status,disconnect}`, `sources.{slack.channels,github.repos,linear.teams}.{list,save}`, `sources.github.scope.set` | Done: replaced by typed `sources.connect`, `sources.disconnect`, `sources.update { scope }`, `targets.list` and `targets.set`, and deleted. Slack role/credential rules and cursor semantics kept. Provider webhooks, OAuth callbacks and setup pages stay. |
 | Ledger MCP `events_search`, `people_find`, `timeline_get`, `work_list`, `inbox_list`, `entities_get` | Done: the six tools and the resource template. |
 | Ledger MCP `events_get`, `work_get`, `links_list`, `inbox_get`, `inbox_counts` | Done: replaced by `entities_get` refs and `inbox_list` counts. The RPCs stay for existing clients. |
 | Other tools in the Ledger mirror | Remove from discovery **and** invocation, not RPC: `links_decide`, `people_{list,suggestions,decide,link,unlink,merge}`, `members_list`, `settings_get`, `usage_get`, `sources_{catalog,list,get,create,update,rotateSecret}`, `deliveries_list`. |
-| Ledger MCP and protected-resource metadata on `ledger.avazal.com` | Done: one canonical resource, `https://api.avazal.com/ledger/mcp`. Ledger migration `0024_mcp_audience_cutover` deleted the old grants and codes; the legacy host itself is retired. |
+| Ledger MCP and protected-resource metadata on `ledger.avazal.com` | Done: one canonical resource, `https://api.avazal.com/mcp`. Ledger migration `0024_mcp_audience_cutover` deleted the old grants and codes; the legacy host itself is retired. |
 | Workspace and browser Ledger proxy | Add named Workspace mounts, keep old Workspace contracts/address compatibility, and move generated discovery/defaults only after parity. Keep the Ledger browser proxy URL; move its data upstream only. Update web callers in the same PR as a rename and preserve session behavior. |
 
 Land the design before changing routing; start implementation only after the combined service lands. P8.4 owns `work.list`; the API/MCP follow-up owns `entities.get` and resources. Keep the existing MCP detail tools until both replacement operations pass the contract suite and staging smoke test. Do not hold up the existing P5 gate or P8 board wiring for the catalog switch. Use direct host-qualified legacy RPC compatibility only while known callers need it; remove obsolete mounts after migration. This is not authorization to deploy or change DNS, secrets, or production data.
@@ -251,6 +251,37 @@ Land the design before changing routing; start implementation only after the com
 Contract tests pin mounted RPCs, generated examples and CLI parity, exact MCP allowlist/output, scope/role boundaries, cross-org and source visibility, snapshot/cursor behavior and budgets. Cover old/new MCP grants on cutover and rollback, unchanged issuer and provider callback URLs, and session proxy behavior. Exercise direct and nested reads of unseen and hidden subjects, a sole deployment receipt that is hidden or linked only through `auto` and must not yield a shipped state, and a run credential reading an event but not its source record. The synthetic staging MCP smoke test covers OAuth discovery, initialize, list/call and resource read. A Workspace token cannot read a Ledger URI and a Ledger read grant cannot invoke an admin method. Score the P5 question set on correct work/tier and citeable receipts, including ambiguous identity and incomplete coverage.
 
 **Deferred:** arbitrary query syntax, graph traversal, raw-payload search, new ranking and cross-org aggregation carry additional exposure, cost or storage without improving the first investigation loop. Provider/backfill and trigger capabilities remain subject to their own phase gates. New mutation replay storage, if needed, is a Phase 2 decision.
+
+## Benchmarks
+
+`bun run bench:ledger` seeds one org in a private Postgres (no Docker or secrets) with people, Slack threads, Linear tickets, PRs and deploys, waits for the linker to settle, then times every core read and each MCP tool through the real HTTP stack. It prints p50/p95/p99 and response tokens (bytes / 4) per read, marks each against the [§7.2](plan.md#72-targets-and-measurements) p95 targets and the 8k-token budget (3k for `tools/list`), writes `.e2e/ledger-bench-local.json` with a sample of each response, and exits 1 on any miss. Flags: `--events` (default 10,000; `--events 1000000` for the plan scale), `--runs`, `--warmup`, `--query`, `--out`.
+
+`bun run bench:ledger:remote` runs the same reads, read-only, against `https://api.avazal.com` (or `--url`, or `LEDGER_API_URL`) with `AVAZAL_LEDGER_API_KEY`, an `avl_` key with `ledger:read`. Without a key it exits 2 and sends nothing. It picks its work item and person from the org the key reads.
+
+`apps/ledger-api/tests/mcp-budgets.integration.test.ts` runs in `bun run test:integration`: on a 400-event seeded org every MCP tool result and `tools/list` must fit its token budget, and `tools/list` must name six tools. It asserts no timings.
+
+Measured on 2026-12-07 at 10,000 events, 100 runs each, in a 16-core gVisor cloud sandbox. Seeding and settling took 261 s, so 100k takes about 45 minutes here and 1M was not run. These are end-to-end HTTP times including auth and serialisation, not the single-query SQL times §7.2 records, so a miss here is a lead, not a verdict on the plan's numbers.
+
+| Read | p50 ms | p95 ms | Target p95 | Tokens |
+|---|---|---|---|---|
+| `events.search` browse | 47.8 | 52.9 | — | 3,857 |
+| `events.search` "checkout timeout" | 46.0 | 54.2 | < 200 ✓ | 3,377 |
+| `events.search` type prefix | 50.8 | 55.2 | < 20 ✗ | 3,532 |
+| `work.list` | 120.4 | 125.7 | — | 2,857 |
+| `work.get` | 112.8 | 119.6 | < 50 ✗ | 1,482 |
+| `entities.get` work | 198.3 | 208.1 | < 50 ✗ | 1,440 |
+| `timeline.get` | 32.5 | 38.2 | < 20 ✗ | 3,885 |
+| `people.find` | 88.0 | 97.2 | — | 367 |
+| `inbox.list` | 77.0 | 87.4 | — | 5,921 |
+| MCP `initialize` | 2.0 | 6.5 | — | 193 |
+| MCP `tools/list` | 1.8 | 5.7 | — | 2,599 of 3,000 ✓ |
+| MCP `work_list`, limit 100 | 264.6 | 279.0 | — | 5,664 ✓ |
+| MCP `events_search`, limit 100 detailed | 322.4 | 332.5 | — | 4,489 ✓ |
+| MCP `inbox_list` | 80.3 | 86.0 | — | 5,921 ✓ |
+
+Each MCP tool call costs its RPC plus 2–8 ms. Every response fits 8k tokens. `work.get` and `entities.get` grew from 39 and 118 ms at 2,000 events to 120 and 208 ms at 10,000, so they are not yet bounded by work-item size as §7.2 assumes; they are the first reads to profile. Pages over the token budget are refetched at half the limit, so a 100-item detailed search costs three searches.
+
+The benchmark found two defects, both fixed. With JIT on, Postgres spent about 813 ms compiling one 5 ms ledger query, so `ledger_runtime` now runs with `jit = off`. And once the linker had stamped 2,000 newer `avazal.work.*` lifecycle events, a browse with no type filter scanned only those, skipped all of them, and fell through to the time-boxed tail: a 100-item page came back empty with `older: "truncated"`. The head scan now applies the feed filter itself, so lifecycle events and deliveries no longer use up its 2,000 rows.
 
 ## Reference decisions
 

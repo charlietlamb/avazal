@@ -1,5 +1,6 @@
 import { queriesSoFar } from "@avazal/db-client/database-activity";
 import { FileNode } from "@avazal/schema/documents/documents";
+import { percentile } from "@avazal/testing/percentile";
 import { Effect, Layer, Random, Schema } from "effect";
 import { makeServedFetch } from "../../src/app";
 import { PerfTracerLive } from "../../src/dev/perf-tracer";
@@ -11,7 +12,6 @@ import {
   signUpWithSession,
 } from "../../tests/worker/worker-harness";
 import { monitor, setting } from "./chat-load-fixture";
-import { percentile } from "./percentile";
 
 const SCALE = {
   documents: setting("DOCUMENTS", 72),

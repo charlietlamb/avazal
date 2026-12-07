@@ -144,7 +144,7 @@ it.live(apiWithoutWorker(), 120_000)("removed members", (it) => {
         const guestKey = yield* bearerCall(decodeSecret(created.body).secret);
 
         const listed = yield* guest.call("/v1/triggers");
-        const keyed = yield* guestKey("/v1/triggers.list", {});
+        const keyed = yield* guestKey("/workspace/v1/triggers.list", {});
         expect(decodeIds(listed.body).map(({ id }) => id)).toEqual([
           trigger.id,
         ]);
@@ -162,11 +162,11 @@ it.live(apiWithoutWorker(), 120_000)("removed members", (it) => {
           `/v1/triggers/${trigger.id}/enabled`,
           { method: "PUT", body: JSON.stringify({ enabled: false }) }
         );
-        const keyList = yield* guestKey("/v1/triggers.list", {});
-        const keyGet = yield* guestKey("/v1/triggers.get", {
+        const keyList = yield* guestKey("/workspace/v1/triggers.list", {});
+        const keyGet = yield* guestKey("/workspace/v1/triggers.get", {
           triggerId: trigger.id,
         });
-        const keyRemove = yield* guestKey("/v1/triggers.remove", {
+        const keyRemove = yield* guestKey("/workspace/v1/triggers.remove", {
           triggerId: trigger.id,
         });
 

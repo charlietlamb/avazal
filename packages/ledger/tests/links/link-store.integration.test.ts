@@ -79,7 +79,7 @@ const ranges = (org: string) =>
 
 const readsAt = (org: string, asOfSeq: number, subjects = [SUBJECT]) =>
   Effect.flatMap(LedgerDatabase, (db) => {
-    const scope = { orgId: org, asOfSeq };
+    const scope = { orgId: org, viewer: null, asOfSeq };
     return Effect.all({
       links: workLinks(db, scope, subjects),
       events: workEvents(db, scope, subjects),
