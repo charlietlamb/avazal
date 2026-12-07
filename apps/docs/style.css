@@ -107,6 +107,47 @@
   border-color: var(--hairline);
 }
 
+#navbar a:has(> .nav-logo) {
+  display: flex;
+  column-gap: 8px;
+  align-items: center;
+  font-size: 15px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+#navbar a:has(> .nav-logo) .nav-logo {
+  height: 20px;
+}
+
+#navbar a:has(> .nav-logo)::after {
+  order: 1;
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+  content: "Avazal";
+}
+
+#navbar a:has(> .nav-logo)::before {
+  order: 2;
+  color: var(--ink-faint);
+  content: "Docs";
+}
+
+@media (min-width: 1024px) {
+  #navbar div:has(> a > .nav-logo) {
+    flex: 0 0 228px;
+  }
+
+  #navbar div:has(> div > div > .nav-tabs) {
+    flex: 1;
+  }
+
+  #navbar div:has(> .nav-tabs) + nav {
+    margin-left: auto;
+  }
+}
+
 #navbar .nav-tabs {
   column-gap: 4px;
   align-items: center;
@@ -154,10 +195,74 @@ html:has(.tryit-button) #navbar a[href="https://www.avazal.com/"] * {
   color: var(--ink);
 }
 
+#pagination {
+  display: flex;
+  column-gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
 #pagination a {
-  background-color: var(--fill-card);
-  border-color: var(--border);
-  border-radius: 10px;
+  padding: 0;
+  background-color: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+#pagination a[rel="next"] {
+  margin-left: auto;
+}
+
+#pagination a > div {
+  display: flex;
+  column-gap: 8px;
+  align-items: center;
+}
+
+#pagination a > div > div:has([data-component-part="pagination-label"]) {
+  display: contents;
+}
+
+[data-component-part="pagination-title"] {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--ink);
+}
+
+[data-component-part="pagination-label"] {
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 20px;
+  color: var(--ink-faint);
+}
+
+[data-component-part="pagination-chevron"] {
+  width: 12px;
+  height: 12px;
+  color: var(--ink);
+}
+
+[data-component-part="pagination-prev"]
+  [data-component-part="pagination-title"] {
+  order: 2;
+}
+
+[data-component-part="pagination-prev"]
+  [data-component-part="pagination-label"] {
+  order: 1;
+}
+
+[data-component-part="pagination-next"]
+  [data-component-part="pagination-label"] {
+  order: -1;
+}
+
+[data-component-part="pagination-next"]
+  [data-component-part="pagination-chevron"] {
+  order: 2;
 }
 
 .sidebar-group-header {
@@ -267,10 +372,50 @@ div:has(> div > .tryit-button) > div:first-child {
   color: var(--ink-muted);
 }
 
-#page-context-menu-button,
-#page-context-menu button[aria-label="More actions"] {
+#table-of-contents-content a {
+  color: var(--ink-faint);
+}
+
+#table-of-contents-content a:is(.text-primary, :hover) {
+  color: var(--ink);
+}
+
+#page-context-menu {
+  min-width: 0;
+}
+
+#page-context-menu > button {
+  height: 32px;
   background-color: transparent;
   border-color: var(--line-strong);
+}
+
+#page-context-menu-button {
+  width: 34px;
+  padding-inline: 0;
+  border-radius: 8px 0 0 8px;
+}
+
+#page-context-menu-button > div {
+  justify-content: center;
+}
+
+#page-context-menu-button span.grid {
+  display: none;
+}
+
+#page-context-menu > button:last-child {
+  border-radius: 0 8px 8px 0;
+}
+
+@media (min-width: 1024px) {
+  #header > #page-context-menu {
+    display: none;
+  }
+
+  #page-title + #page-context-menu {
+    display: flex;
+  }
 }
 
 .mdx-content {
@@ -379,6 +524,43 @@ div:has(> div > .tryit-button) > div:first-child {
 
 [data-component-part="card-content-container"] {
   padding: 16px;
+}
+
+.columns[style*="--cols:1"]:has(> .card) {
+  row-gap: 0;
+  overflow: clip;
+  background-color: var(--raised);
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.columns[style*="--cols:1"] > .card {
+  margin: 0;
+  background-color: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.columns[style*="--cols:1"] > .card + .card {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.columns[style*="--cols:1"] > .card:hover {
+  background-color: var(--alpha-4);
+}
+
+.columns[style*="--cols:1"] [data-component-part="card-content-container"] {
+  padding: 14px 16px;
+}
+
+.columns[style*="--cols:1"] [data-component-part="card-icon"] {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+
+.columns[style*="--cols:1"] [data-component-part="card-title"] {
+  margin-top: 0;
 }
 
 .mdx-content [class*="callout"],
