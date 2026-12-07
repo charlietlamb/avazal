@@ -1,6 +1,14 @@
+import { HttpServerRequest } from "@effect/platform";
 import { Effect } from "effect";
 import type { LedgerEvent } from "../../schema/ledger-event";
-import { fits, ITEM_BUDGET, TRIMMED_TEXT, tokensOf } from "../budget";
+import {
+  BUDGET_HEADER,
+  BUDGET_TOKENS,
+  fits,
+  ITEM_BUDGET,
+  TRIMMED_TEXT,
+  tokensOf,
+} from "../budget";
 import { tailStart } from "./check-groups";
 
 type Hinted<A> = A & { readonly hint?: string };
@@ -26,7 +34,7 @@ export const trimmedOne = (event: LedgerEvent): Hinted<LedgerEvent> => {
   return short.data === event.data ? short : { ...short, hint: DATA_OMITTED };
 };
 
-export const pageWithin = <P extends object, E, R>(
+const cutWithin = <P extends object, E, R>(
   limit: number,
   fetch: (limit: number) => Effect.Effect<P, E, R>
 ): Effect.Effect<Hinted<P>, E, R> =>
@@ -34,9 +42,21 @@ export const pageWithin = <P extends object, E, R>(
     fits(page) || limit <= 1
       ? Effect.succeed(page)
       : Effect.map(
-          pageWithin(Math.floor(limit / 2), fetch),
+          cutWithin(Math.floor(limit / 2), fetch),
           (smaller): Hinted<P> => ({ ...smaller, hint: PAGE_CUT })
         )
+  );
+
+export const pageWithin = <P extends object, E, R>(
+  limit: number,
+  fetch: (limit: number) => Effect.Effect<P, E, R>
+) =>
+  Effect.flatMap(
+    HttpServerRequest.HttpServerRequest,
+    ({ headers }): Effect.Effect<Hinted<P>, E, R> =>
+      headers[BUDGET_HEADER] === BUDGET_TOKENS
+        ? cutWithin(limit, fetch)
+        : fetch(limit)
   );
 
 type Take = <A>(items: readonly A[], count: number) => readonly A[];

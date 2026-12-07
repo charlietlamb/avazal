@@ -14,7 +14,6 @@ import { hasStatus } from "@/lib/network/api";
 import { EMPTY_PROMPT, type PromptValue } from "@/prompt/prompt-dom";
 import { usePromptInput } from "@/prompt/use-prompt-input";
 import {
-  draftOf,
   newValues,
   runnableAgent,
   type TriggerValues,
@@ -92,7 +91,7 @@ export function useTriggerCompose({
   values: saved,
 }: ComposeStart) {
   const navigate = useNavigate();
-  const { paths } = useTriggersBackend();
+  const { draftOf, paths } = useTriggersBackend();
   const { credentials, zoneOf } = useTriggerMeta();
   const scope = saved?.scope ?? "personal";
   const [agentPin, setAgentPin] = useState<TriggerAgent | null>(null);

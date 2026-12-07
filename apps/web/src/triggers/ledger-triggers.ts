@@ -1,126 +1,107 @@
-import { AgentRunId } from "@avazal/schema/agents/runs/ids";
-import type { AgentPick, RunView } from "@avazal/schema/agents/runs/run";
 import type { DescribeReply } from "@avazal/schema/ambient/triggers/describe";
-import type {
-  Trigger,
-  TriggerDraft,
-} from "@avazal/schema/ambient/triggers/trigger";
-import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import type { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
+import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { NEW_GITHUB } from "@avazal/triggers/schema/github-when";
 import { nameFrom } from "@avazal/triggers/schema/trigger-text";
-import { queryOptions, useQuery } from "@tanstack/react-query";
-import type { LedgerTriggerSample } from "@/triggers/ledger-sample";
+import { useQuery } from "@tanstack/react-query";
+import { Option, Schema } from "effect";
+import { ledger } from "@/ledger/api/ledger";
+import { LedgerError } from "@/ledger/api/ledger-error";
+import { sessionOptions } from "@/ledger/queries/settings-queries";
+import { ApiError } from "@/lib/network/api";
+import {
+  decodeRun,
+  decodeTrigger,
+  encodeDraft,
+  fireIdOf,
+  ledgerDraftOf,
+  requireLedgerDraft,
+  runView,
+  triggerView,
+  viewDraft,
+} from "@/triggers/ledger-trigger-view";
 import { AVAZAL } from "@/triggers/trigger-draft";
 import type { TriggersApi } from "@/triggers/triggers-api";
-import type {
-  TriggerAccess,
-  TriggerPlaces,
-  TriggersBackend,
+import {
+  type TriggerAccess,
+  type TriggersBackend,
+  triggerPaths,
 } from "@/triggers/triggers-backend";
 
-let store: Promise<LedgerTriggerSample> | undefined;
-
-const sample = () => {
-  store ??= import("@/triggers/ledger-sample").then(({ seedLedgerTriggers }) =>
-    seedLedgerTriggers()
-  );
-  return store;
-};
-
-const nextId = () => Date.now().toString(36);
-
-const change = async (
-  id: TriggerId,
-  edit: (trigger: Trigger) => Trigger | null
-) => {
-  const data = await sample();
-  const current = data.triggers.find((trigger) => trigger.id === id);
-  if (current === undefined) {
-    throw new Error("This trigger was deleted.");
-  }
-  const next = edit(current);
-  data.triggers = data.triggers.flatMap((trigger) => {
-    if (trigger.id !== id) {
-      return [trigger];
-    }
-    return next === null ? [] : [next];
-  });
-  return next ?? current;
-};
-
-const fromDraft = (draft: TriggerDraft) => ({
-  ...draft,
-  routes: draft.routes ?? [],
-  sensitivity: draft.sensitivity ?? "standard",
+const Refusal = Schema.Struct({
+  hint: Schema.String,
+  problems: Schema.optional(Schema.Array(Schema.String)),
 });
 
-const startRun = async (triggerId: TriggerId, cause: RunView["cause"]) => {
-  const data = await sample();
-  const at = new Date();
-  const run: RunView = {
-    ...(data.runs[0] as RunView),
-    id: AgentRunId.make(`arun_ledger_${nextId()}`),
-    title: "Run now",
-    state: "working",
-    triggerId,
-    cause,
-    report: undefined,
-    createdAt: at,
-    updatedAt: at,
-  };
-  data.runs = [run, ...data.runs];
-  return { runId: run.id };
+const refusalOf = Schema.decodeUnknownOption(Refusal);
+
+const explained = (error: unknown) => {
+  if (!(error instanceof LedgerError)) {
+    throw error;
+  }
+  throw Option.match(refusalOf(error.body), {
+    onNone: () => error,
+    onSome: ({ hint, problems = [] }) =>
+      new ApiError(error.operation, error.status, {
+        message: [...problems, hint].join(" "),
+      }),
+  });
+};
+
+const saved = (pending: Promise<unknown>) =>
+  pending.then((trigger) => triggerView(decodeTrigger(trigger)), explained);
+
+const draftInput = (draft: TriggerDraft) =>
+  encodeDraft(requireLedgerDraft(draft));
+
+const unsupported = () =>
+  Promise.reject(
+    new Error("Ledger triggers send you a DM; they have no agent.")
+  );
+
+const update = async (id: TriggerId, draft: TriggerDraft) => {
+  const { origin } = await ledger("triggers.get", { id });
+  return saved(
+    ledger("triggers.update", {
+      id,
+      draft: {
+        ...draftInput(draft),
+        ...(origin === undefined ? {} : { origin }),
+      },
+    })
+  );
 };
 
 const describe = async ({
   current,
-  scope = "personal",
   text,
-}: Parameters<TriggersApi["describe"]>[0]): Promise<DescribeReply> => {
-  const [model] = (await sample()).triggers;
-  const starter: TriggerDraft = {
-    name: nameFrom(text),
-    scope,
-    when: model?.when ?? { sources: [NEW_GITHUB], fitsPrompt: false },
-    agent: model?.agent ?? AVAZAL,
+}: Parameters<TriggersApi["describe"]>[0]): Promise<DescribeReply> => ({
+  _tag: "Drafted",
+  draft: {
+    ...(current ?? {
+      agent: AVAZAL,
+      name: nameFrom(text),
+      routes: [{ _tag: "Me" }],
+      scope: "personal",
+      when: { sources: [NEW_GITHUB], fitsPrompt: false },
+    }),
     prompt: text,
-    routes: [{ _tag: "Me" }],
-  };
-  return {
-    _tag: "Drafted",
-    draft: { ...(current ?? starter), prompt: text },
-    notes: [],
-    unsupported: [],
-  };
-};
+  },
+  notes: [],
+  unsupported: [],
+});
 
 const ledgerTriggersApi: TriggersApi = {
-  list: async () => (await sample()).triggers,
-  create: async (draft) => {
-    const data = await sample();
-    const created: Trigger = {
-      ...fromDraft(draft),
-      id: TriggerId.make(`trg_ledger_${nextId()}`),
-      ownerId: data.viewer,
-      agent: draft.agent,
-      enabled: true,
-      paused: null,
-      lastRunAt: null,
-      suggested: false,
-    };
-    data.triggers = [...data.triggers, created];
-    return created;
-  },
-  update: (id, draft) =>
-    change(id, (trigger) => ({ ...trigger, ...fromDraft(draft) })),
-  toggle: (id, enabled) => change(id, (trigger) => ({ ...trigger, enabled })),
-  reconnect: (id, agent: AgentPick) =>
-    change(id, (trigger) => ({
-      ...trigger,
-      agent: { _tag: "Connected", ...agent },
-    })),
+  list: async () =>
+    (await ledger("triggers.list", {})).items.map((trigger) =>
+      triggerView(decodeTrigger(trigger))
+    ),
+  create: (draft) => saved(ledger("triggers.create", draftInput(draft))),
+  update,
+  toggle: (id, enabled) => saved(ledger("triggers.update", { id, enabled })),
+  reconnect: unsupported,
   remove: async (id) => {
-    await change(id, () => null);
+    await ledger("triggers.delete", { id });
   },
   pastMatches: async () => [],
   notAMatch: async () => undefined,
@@ -130,54 +111,44 @@ const ledgerTriggersApi: TriggersApi = {
     relaxed: 0,
     unscored: 0,
   }),
-  runs: async () => (await sample()).runs,
-  skips: async () => (await sample()).skips,
-  runNow: (id) => startRun(id, "manual"),
+  runs: async () =>
+    (await ledger("runs.list", {})).items.map((run) => runView(decodeRun(run))),
+  skips: async () => [],
+  runNow: unsupported,
   retry: async (runId) => {
-    const data = await sample();
-    const failed = data.runs.find(({ id }) => id === runId);
-    if (failed?.triggerId === undefined) {
-      throw new Error("That run is gone.");
-    }
-    return startRun(failed.triggerId, "retry");
+    const run = await ledger("runs.retry", { id: fireIdOf(runId) }).catch(
+      explained
+    );
+    return { runId: runView(decodeRun(run)).id };
   },
   undo: async () => undefined,
   describe,
 };
 
-const directoryQuery = queryOptions({
-  queryKey: ["trigger-directory", "ledger"],
-  queryFn: sample,
-  staleTime: Number.POSITIVE_INFINITY,
-});
-
 const NOTHING: readonly never[] = [];
 
 function useLedgerAccess(): TriggerAccess {
-  const { data, isPending } = useQuery(directoryQuery);
+  const { data, isPending } = useQuery(sessionOptions());
+  const viewer = data?.person ?? null;
   return {
-    admin: true,
-    credentials: data?.credentials ?? NOTHING,
+    admin: data !== undefined && data.role !== "member",
+    credentials: NOTHING,
     loading: isPending,
-    ownerOf: (userId) => data?.owners.get(userId) ?? null,
-    userId: data?.viewer ?? null,
-  };
-}
-
-function useLedgerPlaces(): TriggerPlaces {
-  const { data } = useQuery(directoryQuery);
-  return {
-    channels: data?.channels ?? NOTHING,
-    lists: NOTHING,
-    people: data?.people ?? NOTHING,
+    ownerOf: (userId) => (userId === viewer?.id ? viewer : null),
+    userId: viewer?.id ?? null,
   };
 }
 
 export const ledgerTriggers: TriggersBackend = {
   api: ledgerTriggersApi,
+  draftOf: ({ name, prompt, when }) =>
+    Option.getOrNull(
+      Option.map(ledgerDraftOf({ name, prompt: prompt.text, when }), viewDraft)
+    ),
+  features: new Set(["chain"]),
   key: "ledger",
-  paths: { list: "/triggers", trigger: "/triggers/$triggerId" },
+  paths: triggerPaths("/triggers"),
   useAccess: useLedgerAccess,
-  usePlaces: useLedgerPlaces,
+  usePlaces: () => ({ channels: NOTHING, lists: NOTHING, people: NOTHING }),
   useRepositories: () => NOTHING,
 };

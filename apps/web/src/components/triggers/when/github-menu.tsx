@@ -1,13 +1,20 @@
 import {
+  DEPLOYMENT_WORDS,
   ISSUE_WORDS,
   PULL_REQUEST_WORDS,
 } from "@avazal/triggers/schema/event-words";
 import {
-  type GithubWhen,
+  DeploymentEvent,
   IssueEvent,
+  type LedgerGithubWhen,
   PullRequestEvent,
 } from "@avazal/triggers/schema/github-when";
-import { ANY, picked, toggle } from "@avazal/triggers/schema/selection";
+import {
+  ANY,
+  picked,
+  type Selection,
+  toggle,
+} from "@avazal/triggers/schema/selection";
 import { DropdownMenuSeparator } from "@avazal/ui/components/overlays/dropdown-menu";
 import { FamilyMenu } from "@/components/triggers/when/family-menu";
 import { PickItem } from "@/components/triggers/when/pick-item";
@@ -19,29 +26,45 @@ import { useWhen } from "@/components/triggers/when/when-context";
 import {
   BotGlyph,
   BranchGlyph,
+  DeployGlyph,
   IssueGlyph,
+  LabelGlyph,
   PullRequestGlyph,
   RepositoryGlyph,
 } from "@/components/triggers/when/when-icons";
+import { useTriggerFeature } from "@/triggers/triggers-backend";
 import { listHint, repositoriesOf } from "@/triggers/when-labels";
 import { findSource } from "@/triggers/when-values";
 
-const UNWATCHED: GithubWhen = {
+const UNWATCHED: LedgerGithubWhen = {
   _tag: "Github",
   repositories: ANY,
   branches: ANY,
 };
 
-const withBots = ({ bots: _, ...when }: GithubWhen, bots: boolean) =>
+const withBots = ({ bots: _, ...when }: LedgerGithubWhen, bots: boolean) =>
   bots ? { ...when, bots } : when;
+
+const withLabels = (
+  { chain: _, ...when }: LedgerGithubWhen,
+  linearLabels: Selection<string>
+): LedgerGithubWhen =>
+  linearLabels._tag === "Any" ? when : { ...when, chain: { linearLabels } };
+
+const named = (names: readonly string[]) =>
+  names.map((name) => ({ id: name, label: name }));
 
 export function GithubMenu() {
   const { actions, meta, state } = useWhen();
+  const chained = useTriggerFeature("chain");
   const { names, repositories } = meta.options;
   const github = findSource(state.when, "Github");
-  const current = github ?? UNWATCHED;
+  const current: LedgerGithubWhen = github ?? UNWATCHED;
+  const put = (next: LedgerGithubWhen) => actions.put(next);
   const repos = repositoriesOf(current.repositories, names);
   const branches = picked(current.branches);
+  const labels = current.chain?.linearLabels ?? ANY;
+  const labelNames = picked(labels);
   return (
     <PickSub
       className="w-64"
@@ -54,7 +77,7 @@ export function GithubMenu() {
         events={PullRequestEvent.literals}
         icon={<PullRequestGlyph />}
         label="Pull requests"
-        onChange={(pullRequests) => actions.put({ ...current, pullRequests })}
+        onChange={(pullRequests) => put({ ...current, pullRequests })}
         selection={current.pullRequests}
         words={PULL_REQUEST_WORDS}
       />
@@ -63,10 +86,21 @@ export function GithubMenu() {
         events={IssueEvent.literals}
         icon={<IssueGlyph />}
         label="Issues"
-        onChange={(issues) => actions.put({ ...current, issues })}
+        onChange={(issues) => put({ ...current, issues })}
         selection={current.issues}
         words={ISSUE_WORDS}
       />
+      {chained ? (
+        <FamilyMenu
+          all="Any deploy"
+          events={DeploymentEvent.literals}
+          icon={<DeployGlyph />}
+          label="Deploys"
+          onChange={(deployments) => put({ ...current, deployments })}
+          selection={current.deployments}
+          words={DEPLOYMENT_WORDS}
+        />
+      ) : null}
       <DropdownMenuSeparator />
       <PickSub
         className="w-62"
@@ -81,12 +115,9 @@ export function GithubMenu() {
             label: "All repositories",
           }}
           iconOf={() => <RepositoryGlyph />}
-          onAny={() => actions.put({ ...current, repositories: ANY })}
+          onAny={() => put({ ...current, repositories: ANY })}
           onToggle={(id) =>
-            actions.put({
-              ...current,
-              repositories: toggle(current.repositories, id),
-            })
+            put({ ...current, repositories: toggle(current.repositories, id) })
           }
           options={repositories}
           picked={picked(current.repositories)}
@@ -106,23 +137,42 @@ export function GithubMenu() {
           }}
           creates={(name) => ({ id: name, label: name })}
           iconOf={() => <BranchGlyph />}
-          onAny={() => actions.put({ ...current, branches: ANY })}
+          onAny={() => put({ ...current, branches: ANY })}
           onToggle={(name) =>
-            actions.put({
-              ...current,
-              branches: toggle(current.branches, name),
-            })
+            put({ ...current, branches: toggle(current.branches, name) })
           }
-          options={branches.map((name) => ({ id: name, label: name }))}
+          options={named(branches)}
           picked={branches}
           search="Branch name"
         />
       </PickSub>
+      {chained ? (
+        <PickSub
+          className="w-62"
+          hint={github === undefined ? "" : listHint(labelNames, "Any")}
+          icon={<LabelGlyph />}
+          label="Linear labels"
+        >
+          <PickList
+            any={{
+              checked: github !== undefined && labels._tag === "Any",
+              label: "Any label",
+            }}
+            creates={(name) => ({ id: name, label: name })}
+            iconOf={() => <LabelGlyph />}
+            onAny={() => put(withLabels(current, ANY))}
+            onToggle={(name) => put(withLabels(current, toggle(labels, name)))}
+            options={named(labelNames)}
+            picked={labelNames}
+            search="Linear label"
+          />
+        </PickSub>
+      ) : null}
       <PickItem
         checked={current.bots === true}
         icon={<BotGlyph />}
         label="Include bots"
-        onToggle={() => actions.put(withBots(current, current.bots !== true))}
+        onToggle={() => put(withBots(current, current.bots !== true))}
       />
       <RemoveSource label="Remove GitHub trigger" tag="Github" />
     </PickSub>

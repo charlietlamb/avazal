@@ -10,24 +10,38 @@ import { workspaceTriggers } from "@/triggers/workspace-triggers";
 
 function ShownBackend() {
   const { key, paths } = useTriggersBackend();
-  return <span>{`${key} ${paths.list}`}</span>;
+  return <span>{`${key} ${paths.list} ${paths.trigger}`}</span>;
 }
 
 describe("triggers backend seam", () => {
-  test("the Workspace backend is the default", () => {
-    expect(renderToStaticMarkup(<ShownBackend />)).toContain(
-      "workspace /w/settings/triggers"
+  test("trigger screens need a backend", () => {
+    expect(() => renderToStaticMarkup(<ShownBackend />)).toThrow(
+      "TriggersBackendContext"
     );
   });
 
-  test("the Ledger mount swaps in its own backend and paths", () => {
+  test("each mount provides its own backend and paths", () => {
+    expect(
+      renderToStaticMarkup(
+        <TriggersBackendContext value={workspaceTriggers}>
+          <ShownBackend />
+        </TriggersBackendContext>
+      )
+    ).toContain(
+      "workspace /w/settings/triggers /w/settings/triggers/$triggerId"
+    );
     expect(
       renderToStaticMarkup(
         <TriggersBackendContext value={ledgerTriggers}>
           <ShownBackend />
         </TriggersBackendContext>
       )
-    ).toContain("ledger /triggers");
+    ).toContain("ledger /triggers /triggers/$triggerId");
+  });
+
+  test("only the Ledger offers deploys and chain labels", () => {
+    expect(ledgerTriggers.features.has("chain")).toBe(true);
+    expect(workspaceTriggers.features.has("chain")).toBe(false);
   });
 
   test("each backend caches its triggers and runs apart", () => {

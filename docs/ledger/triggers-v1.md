@@ -29,7 +29,7 @@ The first shippable slice of phase 6 ([plan §11](plan.md#11-triggers)): event-s
 | The work deriver attaches a deploy to its commit's chain as `touches` | `work/store/attachments.ts`, `tests/work/work-deploys.integration.test.ts` |
 | The inbox's "this chain is live" join: a `DEPLOYED` event on a live `part_of`/`touches` member | `inbox/store/finish-repository.ts:38-42` |
 | Linear issue events carry `data.labels`; only create, state and assignee changes emit an event | `sources/linear/linear-mappers.ts:19-49` |
-| `vercel.deployment.*` appear only in a milestone list and the web mock | `store/work-status-repository.ts:23-24`, `apps/web/src/ledger/api/mock/seed/triggers.ts` |
+| `vercel.deployment.*` appear only in a milestone list | `store/work-status-repository.ts:23-24` |
 | Cursor consumers: `followTail`, per-org passes that read past a cursor up to the watermark and save it in the same `seqWrite` | `store/tail-follower.ts`, `asks/store/ask-deriver-live.ts`, `asks/store/ask-pass.ts` |
 | Leased jobs: `lease()` columns, `reclaimable`, `followChannel` workers, the Sweeper over `makeTriggerBacklog` | `db/columns.ts`, `db/lease-sql.ts`, `asks/store/ask-judge-live.ts`, `sweeper/sweep-job.ts` |
 | The Slack connect asks only `user_scope`; each person's Slack user is on `slack_connections` | `sources/slack/install/slack-oauth.ts:111`, `db/tables/slack-connections.ts` |

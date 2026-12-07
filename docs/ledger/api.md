@@ -279,7 +279,7 @@ Measured on 2026-12-07 at 10,000 events, 100 runs each, in a 16-core gVisor clou
 | MCP `events_search`, limit 100 detailed | 322.4 | 332.5 | — | 4,489 ✓ |
 | MCP `inbox_list` | 80.3 | 86.0 | — | 5,921 ✓ |
 
-Each MCP tool call costs its RPC plus 2–8 ms. Every response fits 8k tokens. `work.get` and `entities.get` grew from 39 and 118 ms at 2,000 events to 120 and 208 ms at 10,000, so they are not yet bounded by work-item size as §7.2 assumes; they are the first reads to profile. Pages over the token budget are refetched at half the limit, so a 100-item detailed search costs three searches.
+Each MCP tool call costs its RPC plus 2–8 ms. Every response fits 8k tokens. `work.get` and `entities.get` grew from 39 and 118 ms at 2,000 events to 120 and 208 ms at 10,000, so they are not yet bounded by work-item size as §7.2 assumes; they are the first reads to profile. MCP requests carry `x-avazal-budget`, and only those pages are refetched at half the limit when over the token budget, so a 100-item detailed search through MCP costs three searches. Dashboard and API-key reads get the page they asked for, up to 100 items.
 
 The benchmark found two defects, both fixed. With JIT on, Postgres spent about 813 ms compiling one 5 ms ledger query, so `ledger_runtime` now runs with `jit = off`. And once the linker had stamped 2,000 newer `avazal.work.*` lifecycle events, a browse with no type filter scanned only those, skipped all of them, and fell through to the time-boxed tail: a 100-item page came back empty with `older: "truncated"`. The head scan now applies the feed filter itself, so lifecycle events and deliveries no longer use up its 2,000 rows.
 

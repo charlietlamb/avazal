@@ -1,0 +1,1 @@
+CREATE INDEX "events_feed_idx" ON "ledger"."events" USING btree ("org_id","occurred_at","id") WHERE not starts_with("ledger"."events"."type", 'avazal.work.') and not starts_with("ledger"."events"."subject", 'delivery:');
