@@ -16,6 +16,22 @@ export const hiddenEntries = (hidden: readonly EventView[]): TimelineEntry[] =>
     ? [{ kind: "run", events: hidden }]
     : hidden.map((event) => ({ kind: "event", event }));
 
+export const collapseRepeats = (
+  events: readonly EventView[],
+  keyOf: (event: EventView) => string
+): TimelineEntry[] =>
+  events
+    .reduce<EventView[][]>((runs, event) => {
+      const last = runs.at(-1);
+      if (last?.[0] && keyOf(last[0]) === keyOf(event)) {
+        last.push(event);
+      } else {
+        runs.push([event]);
+      }
+      return runs;
+    }, [])
+    .flatMap(hiddenEntries);
+
 export const collapseEvents = (
   events: readonly EventView[],
   { keepFirst, keepLast }: CollapseOptions
