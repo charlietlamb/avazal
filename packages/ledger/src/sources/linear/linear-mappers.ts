@@ -40,6 +40,7 @@ const issueFields = (issue: Issue) => ({
     "data.priority": issue.priorityLabel,
     "data.project": issue.project?.name,
     "data.cycle": issue.cycle?.number,
+    "data.createdAt": issue.createdAt,
   },
   human: {
     text: clip(65_536)(issue.description),

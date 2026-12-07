@@ -13,7 +13,7 @@ import { LinkJudge } from "./link-judge";
 import { askedOf, shortlist } from "./shortlist";
 import { actorNames } from "./store/actor-names";
 import { poolEvents } from "./store/pool-events";
-import { docOf } from "./work-doc";
+import { docOf, isJudged } from "./work-doc";
 import { docsOf, statedNames } from "./work-docs";
 
 const DAY = 86_400_000;
@@ -61,7 +61,7 @@ export const makeJudgeStep = Effect.gen(function* () {
       onSome: (jev) =>
         Effect.gen(function* () {
           const times = events.map((event) => event.occurredAt.epochMillis);
-          if (times.length === 0) {
+          if (times.length === 0 || !isJudged(job.root)) {
             return NONE;
           }
           const window = {
@@ -89,7 +89,7 @@ export const makeJudgeStep = Effect.gen(function* () {
           const candidates = docsOf(pool, names).filter(
             (doc) => doc.subject !== source.subject && judgeable(source, doc)
           );
-          const ranked = shortlist(source, candidates, {
+          const { ranked, best } = shortlist(source, candidates, {
             cited,
             kept: standing,
             size: SHORTLIST,
@@ -98,6 +98,9 @@ export const makeJudgeStep = Effect.gen(function* () {
             pool: pool.length,
             candidates: candidates.length,
             shortlisted: ranked.length,
+            ...(ranked.length === 0 && best !== undefined
+              ? { best: Math.round(best * 1000) / 1000 }
+              : {}),
           });
           const asked = askedOf(ranked, standing, candidates);
           if (ranked.length === 0) {

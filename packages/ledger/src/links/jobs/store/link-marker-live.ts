@@ -1,14 +1,29 @@
 import { Listener } from "@avazal/db-client/listener";
+import { parseSearchQuery } from "@avazal/search/search/query";
+import { normalise } from "@avazal/search/search/text";
 import { Effect, Layer } from "effect";
 import { LedgerDatabase } from "../../../db/ledger-database";
 import { OrganizationId } from "../../../schema/ids";
+import { searchMatch } from "../../../store/search-keys";
 import { followTail } from "../../../store/tail-follower";
 import { watermarks } from "../../../work/store/cursor-repository";
+import { referencedSubjects } from "../../extract/extract-thread";
+import { CurrentLinkModel, LinkModelLive } from "../../model/link-model-live";
+import { roleOf } from "../../model/roles";
 import { LinkJobs } from "../link-jobs";
 import { LinkMarker } from "../link-marker";
-import { changedSubjects, markedSeq, saveMark } from "./mark-repository";
+import { makeLinkOpener } from "./link-opener";
+import {
+  changedSubjects,
+  citingEvents,
+  markedSeq,
+  saveMark,
+} from "./mark-repository";
 
 const BATCH = 500;
+const MAX_CITERS = 200;
+const CITING_CONCURRENCY = 4;
+const TAIL = /[:/]/u;
 
 const isWork = (subject: string) => subject.startsWith("work:");
 
@@ -18,13 +33,47 @@ export const LinkMarkerLive = Layer.effect(
     const db = yield* LedgerDatabase;
     const listener = yield* Listener;
     const jobs = yield* LinkJobs;
+    const { model } = yield* CurrentLinkModel;
+    const { forOrg, open } = yield* makeLinkOpener("LinkMarker");
+
+    const citersOf = (orgId: string, after: number, subject: string) =>
+      forOrg(
+        "citers",
+        orgId
+      )(
+        Effect.flatMap(
+          searchMatch(
+            orgId,
+            parseSearchQuery(
+              normalise(subject.split(TAIL).at(-1) ?? "").join(" ")
+            )
+          ),
+          (terms) =>
+            citingEvents(db, orgId, { subject, after }, terms, MAX_CITERS)
+        )
+      ).pipe(
+        Effect.flatMap(open(orgId)),
+        Effect.map((events) =>
+          events
+            .filter((event) =>
+              referencedSubjects(model, [event]).includes(subject)
+            )
+            .map((event) => event.subject)
+        )
+      );
 
     const step = (orgId: string, after: number, upTo: number) =>
       Effect.gen(function* () {
         const changed = yield* changedSubjects(db, orgId, after, upTo, BATCH);
-        const subjects = [
+        const touched = [
           ...new Set(changed.map(({ subject }) => subject)),
         ].filter((subject) => !isWork(subject));
+        const citers = yield* Effect.forEach(
+          touched.filter((subject) => roleOf(model, subject)?.anchor),
+          (subject) => citersOf(orgId, after, subject),
+          { concurrency: CITING_CONCURRENCY }
+        );
+        const subjects = [...new Set([...touched, ...citers.flat()])];
         if (subjects.length > 0) {
           yield* jobs.markDirty(OrganizationId.make(orgId), subjects);
         }
@@ -61,7 +110,7 @@ export const LinkMarkerLive = Layer.effect(
 
     return LinkMarker.of({ catchUp, run });
   })
-);
+).pipe(Layer.provide(LinkModelLive));
 
 export const LinkMarkerWorkersLive = Layer.scopedDiscard(
   Effect.flatMap(LinkMarker, (marker) => Effect.forkScoped(marker.run))

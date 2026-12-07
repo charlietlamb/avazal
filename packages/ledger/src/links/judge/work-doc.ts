@@ -42,6 +42,8 @@ const kindOf = (subject: string): DocKind | undefined => {
   return ISSUE.test(subject) ? "issue" : undefined;
 };
 
+export const isJudged = (subject: string) => kindOf(subject) !== undefined;
+
 const MAX_LINES = 40;
 
 const textOf = (event: LinkEvent, { nameOf }: ActorNames) => {
@@ -80,6 +82,15 @@ const latestAt = (events: readonly LinkEvent[], path: string) =>
     .map((event) => textAt(event, path))
     .filter((value) => value !== undefined)
     .at(-1);
+
+const startOf = (events: readonly LinkEvent[], first: LinkEvent) =>
+  Math.min(
+    millisOf(first),
+    ...events.flatMap((event) => {
+      const created = Date.parse(textAt(event, "data.createdAt") ?? "");
+      return Number.isNaN(created) ? [] : [created];
+    })
+  );
 
 const stateOf = (events: readonly LinkEvent[]) =>
   events
@@ -128,7 +139,7 @@ export const docOf = (
         event.actor ? [names.personOf(event.actor)] : []
       )
     ),
-    first: millisOf(first),
+    first: startOf(current, first),
     last: millisOf(current.at(-1) as LinkEvent),
     ...(state ? { state } : {}),
     ...(branch ? { branch } : {}),
