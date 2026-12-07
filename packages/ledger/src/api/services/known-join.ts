@@ -23,27 +23,24 @@ export const makeKnown = (
   events: EventStore["Type"],
   directory: Directory["Type"]
 ) => {
-  const personOf = (personId: PersonId) =>
-    Effect.gen(function* () {
-      const { orgId } = yield* Caller;
-      const [members, joins] = yield* Effect.all(
-        [
-          directory.members(orgId),
-          asViewer(store.identities({ person: personId })),
-        ],
-        { concurrency: "unbounded" }
-      );
-      const known =
-        joins.length > 0 ||
-        members.items.some((member) => member.personId === personId);
-      return { known, joins };
-    });
+  const roster = Effect.flatMap(Caller, ({ orgId }) =>
+    directory.members(orgId)
+  );
+
+  const isMember = (
+    members: Effect.Effect.Success<typeof roster>,
+    personId: PersonId
+  ) => members.items.some((member) => member.personId === personId);
+
+  const joinsOf = (personId: PersonId) =>
+    asViewer(store.identities({ person: personId }));
 
   const join = <J extends Join>(wanted: J) =>
     Effect.gen(function* () {
-      const [person, seen] = yield* Effect.all(
+      const [members, joins, seen] = yield* Effect.all(
         [
-          personOf(wanted.personId),
+          roster,
+          joinsOf(wanted.personId),
           asViewer(
             events
               .search({ actor: wanted.actor, limit: 1, format: "concise" })
@@ -52,30 +49,34 @@ export const makeKnown = (
         ],
         { concurrency: "unbounded" }
       );
+      const known = joins.length > 0 || isMember(members, wanted.personId);
       const actor =
         seen.items.length > 0 ||
-        person.joins.some((known) => known.actor === wanted.actor);
-      if (person.known && actor) {
+        joins.some((joined) => joined.actor === wanted.actor);
+      if (known && actor) {
         return wanted;
       }
       return yield* new JoinNotFound({
         actor: wanted.actor,
         personId: wanted.personId,
-        hint: person.known ? UNSEEN_ACTOR : UNKNOWN_PERSON,
+        hint: known ? UNSEEN_ACTOR : UNKNOWN_PERSON,
       });
     }).pipe(Effect.withSpan("Known.join"));
 
   const people = (ids: readonly PersonId[]) =>
-    Effect.forEach(
-      ids,
-      (personId) =>
-        Effect.flatMap(personOf(personId), ({ known }) =>
-          known
-            ? Effect.void
-            : new PersonNotFound({ personId, hint: UNKNOWN_PERSON })
-        ),
-      { concurrency: "unbounded", discard: true }
-    ).pipe(Effect.withSpan("Known.people"));
+    Effect.gen(function* () {
+      const members = yield* roster;
+      yield* Effect.forEach(
+        ids.filter((personId) => !isMember(members, personId)),
+        (personId) =>
+          Effect.flatMap(joinsOf(personId), (joins) =>
+            joins.length > 0
+              ? Effect.void
+              : new PersonNotFound({ personId, hint: UNKNOWN_PERSON })
+          ),
+        { concurrency: "unbounded", discard: true }
+      );
+    }).pipe(Effect.withSpan("Known.people"));
 
   return { join, people };
 };
