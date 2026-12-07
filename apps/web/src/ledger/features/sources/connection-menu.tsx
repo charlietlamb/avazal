@@ -4,18 +4,23 @@ import { IconButton } from "@/ledger/components/controls/icon-button";
 import { moreGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Menu } from "@/ledger/components/menu/menu";
 
+export interface Disconnect {
+  readonly label: string;
+  readonly title: string;
+  readonly consequence: string;
+  readonly run: () => Promise<unknown>;
+}
+
 export function ConnectionMenu({
   children,
-  consequence,
+  disconnects,
   name,
-  onDisconnect,
 }: {
   readonly children?: ReactNode;
-  readonly consequence: string;
+  readonly disconnects: readonly Disconnect[];
   readonly name: string;
-  readonly onDisconnect?: () => Promise<void>;
 }) {
-  const [confirming, setConfirming] = useState(false);
+  const [confirming, setConfirming] = useState<Disconnect>();
   return (
     <>
       <Menu>
@@ -26,24 +31,27 @@ export function ConnectionMenu({
         />
         <Menu.Popup>
           {children}
-          {onDisconnect ? (
+          {disconnects.map((disconnect) => (
             <Menu.Item
               className="text-destructive"
-              onClick={() => setConfirming(true)}
+              key={disconnect.label}
+              onClick={() => setConfirming(disconnect)}
             >
-              Disconnect…
+              {`${disconnect.label}…`}
             </Menu.Item>
-          ) : null}
+          ))}
         </Menu.Popup>
       </Menu>
-      {confirming && onDisconnect ? (
+      {confirming ? (
         <ConfirmDialog
           confirmLabel="Disconnect"
-          description={`Avazal will stop receiving events from ${name}. ${consequence}`}
-          onClose={() => setConfirming(false)}
-          onConfirm={onDisconnect}
+          description={`Avazal will stop receiving events from ${name}. ${confirming.consequence}`}
+          onClose={() => setConfirming(undefined)}
+          onConfirm={async () => {
+            await confirming.run();
+          }}
           open
-          title={`Disconnect ${name}?`}
+          title={confirming.title}
           tone="destructive"
         />
       ) : null}

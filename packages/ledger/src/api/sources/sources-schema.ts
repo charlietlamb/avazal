@@ -46,9 +46,17 @@ export const ConnectableKind = Schema.Literal(
 );
 export type ConnectableKind = typeof ConnectableKind.Type;
 
+const Organization = { organization: Schema.optional(Schema.Boolean) };
+
 export const ConnectSource = Schema.Struct({
   kind: ConnectableKind,
   id: Schema.optional(SourceId),
+  ...Organization,
+});
+
+export const DisconnectSource = Schema.Struct({
+  id: SourceId,
+  ...Organization,
 });
 
 export const Connecting = Schema.Struct({ url: Text(2048) });
@@ -90,6 +98,7 @@ export const SlackDetail = Schema.Struct({
   teamId: Schema.optional(Schema.String),
   connected: Schema.Boolean,
   people: Schema.Number,
+  organization: Schema.Boolean,
 });
 export const LinearDetail = Schema.Struct({
   organizationId: Schema.String,
@@ -168,6 +177,7 @@ export const SourceCatalog = Schema.Struct({
 export const TargetsQuery = Schema.Struct({
   sourceId: SourceId,
   cursor: Schema.optional(Cursor),
+  ...Organization,
 });
 
 export const TargetView = Schema.Struct({
@@ -192,6 +202,7 @@ export type TargetPage = typeof TargetPage.Type;
 export const SetTargets = Schema.Struct({
   sourceId: SourceId,
   ids: Schema.Array(Text(100)).pipe(Schema.maxItems(1000)),
+  ...Organization,
 });
 
 export const DeliveriesQuery = Schema.Struct({

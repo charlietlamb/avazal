@@ -45,9 +45,7 @@ const whileDisabled: ReadonlySet<Control["_tag"]> = new Set([
 
 const authorizedUsers = (callback: EventCallback) =>
   (callback.authorizations ?? []).flatMap((authorization) =>
-    authorization.is_bot === true || authorization.user_id == null
-      ? []
-      : [authorization.user_id]
+    authorization.user_id == null ? [] : [authorization.user_id]
   );
 
 export type SlackOutcome =

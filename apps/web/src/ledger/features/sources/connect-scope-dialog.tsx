@@ -17,8 +17,11 @@ export function ConnectScopeDialog() {
   return (
     <ConnectionScopeDialog
       confirmLabel="Start recording"
-      onOpenChange={(open) => open || update({ source: undefined }, true)}
+      onOpenChange={(open) =>
+        open || update({ source: undefined, via: undefined }, true)
+      }
       open
+      organization={search.via === "organization"}
       source={source}
     />
   );

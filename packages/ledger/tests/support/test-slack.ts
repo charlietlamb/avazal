@@ -33,6 +33,8 @@ const SIGNING_SECRET = "slack-signing-secret-for-tests";
 export const RUN = Date.now().toString(36);
 export const fake = makeFakeSlack();
 
+export const PERSONAL = { bot: false, teamId: undefined } as const;
+
 const encoder = new TextEncoder();
 
 export const actors = new Map<string, Actor>();
@@ -126,6 +128,7 @@ export interface Workspace {
 
 export interface WorkspaceOptions {
   readonly appId?: string;
+  readonly bot?: string;
   readonly enterpriseId?: string;
   readonly isEnterpriseInstall?: boolean;
   readonly orgWide?: boolean;
@@ -145,6 +148,7 @@ export const installWorkspace = (
     const grant = {
       appId: options.appId ?? "A_LEDGER",
       userId: options.slackUserId ?? "UADMIN",
+      ...(options.bot === undefined ? {} : { bot: options.bot }),
       ...(options.orgWide === true ? {} : { teamId }),
       token: `xoxp-${uniqueId("tok")}`,
       ...(options.enterpriseId === undefined
@@ -156,7 +160,10 @@ export const installWorkspace = (
     };
     const code = uniqueId("code");
     fake.grants.set(code, grant);
-    const url = yield* oauth.start(orgId, userId);
+    const url = yield* oauth.start(orgId, userId, {
+      bot: options.bot !== undefined,
+      teamId: undefined,
+    });
     const state = new URL(url).searchParams.get("state") ?? "";
     const installed = yield* oauth.callback({ code, state, orgId, userId });
     return {
@@ -164,7 +171,7 @@ export const installWorkspace = (
       sourceId: installed.sourceId,
       teamId,
       appId: grant.appId,
-      slackUserId: grant.userId,
+      slackUserId: options.bot ?? grant.userId,
       userId,
       enterpriseId: options.enterpriseId,
     } satisfies Workspace;

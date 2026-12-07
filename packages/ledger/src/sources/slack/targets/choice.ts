@@ -7,6 +7,8 @@ export const DEFAULT_BACKFILL_DAYS = 7;
 export const Role = Schema.Literal("admin", "member");
 export type Role = typeof Role.Type;
 
+export type Via = "personal" | "organization";
+
 export interface Actor {
   readonly label: string;
   readonly role: Role;

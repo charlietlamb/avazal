@@ -8,10 +8,13 @@ const flag = Schema.optionalWith(Schema.Boolean, { default: () => false });
 
 const OAuthAccess = Schema.Struct({
   app_id: Schema.String,
+  access_token: nullable(Schema.String),
+  scope: nullable(Schema.String),
+  bot_user_id: nullable(Schema.String),
   authed_user: Schema.Struct({
     id: Schema.String,
-    scope: Schema.String,
-    access_token: Schema.String,
+    scope: nullable(Schema.String),
+    access_token: nullable(Schema.String),
   }),
   team: nullable(
     Schema.Struct({ id: Schema.String, name: nullable(Schema.String) })
@@ -99,33 +102,50 @@ export const conversationsInfo = (
     { params: { channel } }
   ).pipe(Effect.map((reply) => reply.channel));
 
-export const usersConversations = (
+const channelPage =
+  (method: string, types: string) =>
+  (sourceId: string, token: Redacted.Redacted, cursor: string | undefined) =>
+    withToken(
+      method,
+      sourceId,
+      token,
+      Schema.Struct({
+        channels: Schema.Array(Channel),
+        response_metadata: Cursor,
+      }),
+      {
+        params: {
+          types,
+          exclude_archived: true,
+          limit: 200,
+          ...(cursor === undefined ? {} : { cursor }),
+        },
+      }
+    ).pipe(
+      Effect.map((reply) => ({
+        channels: reply.channels,
+        nextCursor: reply.response_metadata.next_cursor || undefined,
+      }))
+    );
+
+export const usersConversations = channelPage(
+  "users.conversations",
+  "public_channel,private_channel"
+);
+
+export const conversationsList = channelPage(
+  "conversations.list",
+  "public_channel"
+);
+
+export const conversationsJoin = (
   sourceId: string,
   token: Redacted.Redacted,
-  cursor: string | undefined
+  channel: string
 ) =>
-  withToken(
-    "users.conversations",
-    sourceId,
-    token,
-    Schema.Struct({
-      channels: Schema.Array(Channel),
-      response_metadata: Cursor,
-    }),
-    {
-      params: {
-        types: "public_channel,private_channel",
-        exclude_archived: true,
-        limit: 200,
-        ...(cursor === undefined ? {} : { cursor }),
-      },
-    }
-  ).pipe(
-    Effect.map((reply) => ({
-      channels: reply.channels,
-      nextCursor: reply.response_metadata.next_cursor || undefined,
-    }))
-  );
+  withToken("conversations.join", sourceId, token, Schema.Struct({}), {
+    params: { channel },
+  });
 
 const Page = Schema.Struct({
   messages: Schema.Array(Schema.Unknown),

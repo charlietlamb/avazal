@@ -15,6 +15,11 @@ export function SlackProperties({ slack }: { readonly slack: SlackDetail }) {
           {slack.connected ? "Connected" : "Not connected"}
         </PropertyValue>
       </PropertyRow>
+      <PropertyRow label="Organization">
+        <PropertyValue>
+          {slack.organization ? "Connected" : "Not connected"}
+        </PropertyValue>
+      </PropertyRow>
       <PropertyRow label="Connected">
         <PropertyValue>
           {plural(slack.people, "person", "people")}

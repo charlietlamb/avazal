@@ -101,6 +101,7 @@ export const SourceConnectorsTest = Layer.effect(
           teamId: "T1",
           connected: true,
           people: 1,
+          organization: false,
         })),
         targets: targets(false, TARGET_NAMES.slack),
       },

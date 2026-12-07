@@ -91,14 +91,11 @@ export const connectSourceMutation = () =>
     mutationFn: connectSource,
   });
 
-export const disconnectSourceMutation = (kind: SourceKind) =>
+export const disconnectSourceMutation = () =>
   mutationOptions({
     mutationKey: [...sourceKeys.all, "disconnect"],
-    mutationFn: async (id: string) => {
-      await (kind === "slack"
-        ? ledger("sources.update", { id, enabled: false })
-        : ledger("sources.disconnect", { id }));
-    },
+    mutationFn: (input: ServerInput<"sources.disconnect">) =>
+      ledger("sources.disconnect", input),
   });
 
 export const githubScopeMutation = (id: string) =>

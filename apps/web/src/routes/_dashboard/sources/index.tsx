@@ -47,7 +47,8 @@ export const Route = createFileRoute("/_dashboard/sources/")({
           github: undefined,
           slack: undefined,
           linear: undefined,
-          ...(relayed ? { source: undefined } : {}),
+          team: undefined,
+          ...(relayed ? { source: undefined, via: undefined } : {}),
         },
         replace: true,
       });

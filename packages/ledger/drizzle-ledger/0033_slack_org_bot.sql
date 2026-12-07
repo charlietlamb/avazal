@@ -1,0 +1,2 @@
+ALTER TABLE "ledger"."slack_connections" ADD COLUMN "bot" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "ledger"."slack_oauth_states" ADD COLUMN "bot" boolean DEFAULT false NOT NULL;

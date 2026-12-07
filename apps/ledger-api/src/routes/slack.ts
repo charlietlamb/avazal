@@ -25,7 +25,7 @@ const Callback = Schema.Struct({
   error: Schema.optional(Schema.String),
 });
 
-type Result = "cancelled" | "failed" | "conflict";
+type Result = "connected" | "cancelled" | "failed" | "conflict";
 
 const navigationHeaders = {
   "cache-control": "no-store",
@@ -50,11 +50,14 @@ const sessionCaller = Effect.gen(function* () {
 
 const callbackRoute = Effect.gen(function* () {
   const app = yield* SlackApp;
-  const land = (path: string) =>
-    HttpServerResponse.redirect(new URL(path, app.redirectUri).href, {
-      headers: navigationHeaders,
-    });
-  const finish = (result: Result) => land(`/sources?slack=${result}`);
+  const finish = (result: Result, extra: Record<string, string> = {}) =>
+    HttpServerResponse.redirect(
+      new URL(
+        `/sources?${new URLSearchParams({ slack: result, ...extra })}`,
+        app.redirectUri
+      ).href,
+      { headers: navigationHeaders }
+    );
   return yield* Effect.gen(function* () {
     const { state, code, error } =
       yield* HttpServerRequest.schemaSearchParams(Callback);
@@ -72,12 +75,23 @@ const callbackRoute = Effect.gen(function* () {
       orgId: caller.value.orgId,
       userId: caller.value.principal,
     });
-    return land(
-      `/sources?${new URLSearchParams({ slack: "connected", source: installed.sourceId })}`
-    );
+    return finish("connected", {
+      source: installed.sourceId,
+      ...(installed.organization ? { via: "organization" } : {}),
+    });
   }).pipe(
-    Effect.catchTag("WorkspaceClaimed", () =>
-      Effect.succeed(finish("conflict"))
+    Effect.catchTag("WorkspaceClaimed", (claimed) =>
+      Effect.as(
+        Effect.logWarning("ledger slack workspace claimed by another org").pipe(
+          Effect.annotateLogs({
+            orgId: claimed.orgId,
+            claimedBy: claimed.claimedBy,
+            workspaceKey: claimed.workspaceKey,
+            team: claimed.team,
+          })
+        ),
+        finish("conflict", { team: claimed.team })
+      )
     ),
     Effect.tapErrorCause((cause) =>
       Effect.logWarning("ledger slack setup failed", cause)

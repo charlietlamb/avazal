@@ -34,6 +34,7 @@ const WEBHOOK_KINDS: ReadonlySet<string> = new Set(["generic", "github"]);
 
 const RECONNECTABLE: Partial<Record<string, string>> = {
   github: "github_app",
+  slack: "slack",
 };
 
 const generateSecret = Effect.sync(
@@ -112,7 +113,9 @@ export const SourcesLive = HttpApiBuilder.group(
           Effect.gen(function* () {
             const caller = yield* sourceCaller;
             const connector = connectors[payload.kind];
-            if (!connector.personal) {
+            if (payload.organization) {
+              yield* requireAdminSession(caller);
+            } else if (!connector.personal) {
               yield* requireAdmin(caller);
             }
             if (
@@ -121,7 +124,7 @@ export const SourcesLive = HttpApiBuilder.group(
                 RECONNECTABLE[payload.kind]
             ) {
               return yield* unsupported(
-                "Only a GitHub App source reconnects by id, with kind github. Connect Slack or Linear without an id."
+                "Only GitHub App and Slack sources connect by id, with their own kind. Connect Linear without an id."
               );
             }
             if (!connector.available) {
@@ -129,7 +132,13 @@ export const SourcesLive = HttpApiBuilder.group(
                 hint: "This server isn't set up to connect that provider. Use a webhook source instead.",
               });
             }
-            return { url: yield* connector.connect(caller, payload.id) };
+            return {
+              url: yield* connector.connect(
+                caller,
+                payload.id,
+                payload.organization === true
+              ),
+            };
           })
         )
         .handle("disconnect", ({ payload }) =>
@@ -139,13 +148,21 @@ export const SourcesLive = HttpApiBuilder.group(
             const hint =
               "Only connected sources disconnect here. Remove a webhook source with sources.remove.";
             const connector = connectors[yield* connectedOf(source, hint)];
-            if (!connector.personal) {
+            if (payload.organization) {
+              yield* requireAdminSession(caller);
+            } else if (!connector.personal) {
               yield* requireManager(caller, source);
             }
             if (connector.disconnect === undefined) {
               return yield* unsupported(hint);
             }
-            if (!(yield* connector.disconnect(caller, source.id))) {
+            if (
+              !(yield* connector.disconnect(
+                caller,
+                source.id,
+                payload.organization === true
+              ))
+            ) {
               return yield* notFound;
             }
             return payload;

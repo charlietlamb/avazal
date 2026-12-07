@@ -165,7 +165,7 @@ export const planOf = (
     case "app_uninstalled":
       return { ...nothing, controls: [{ _tag: "uninstall" }] };
     case "tokens_revoked": {
-      const users = event.tokens.oauth ?? [];
+      const users = [...(event.tokens.oauth ?? []), ...(event.tokens.bot ?? [])];
       return users.length === 0
         ? nothing
         : { ...nothing, controls: [{ _tag: "revoke", users }] };

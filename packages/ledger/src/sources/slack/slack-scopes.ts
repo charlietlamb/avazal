@@ -7,5 +7,13 @@ export const USER_SCOPES = [
   "users:read.email",
 ] as const;
 
+export const BOT_SCOPES = [
+  "channels:read",
+  "channels:history",
+  "channels:join",
+  "users:read",
+  "users:read.email",
+] as const;
+
 export const EVENTS_PATH = "/slack/events";
 export const SHARED_EVENTS_PATH = "/webhooks/slack/events";

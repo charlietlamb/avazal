@@ -16,6 +16,7 @@ import {
   fake,
   installWorkspace,
   message,
+  PERSONAL,
   RUN,
   signedSlack,
   slackLayer,
@@ -66,7 +67,7 @@ it.live(slackLayer)("slack install and door", (test) => {
         expect(
           new URL(
             yield* Effect.flatMap(SlackOAuth, (oauth) =>
-              oauth.start(org, workspace.userId)
+              oauth.start(org, workspace.userId, PERSONAL)
             )
           ).searchParams.get("scope")
         ).toBeNull();
@@ -93,7 +94,7 @@ it.live(slackLayer)("slack install and door", (test) => {
         const oauth = yield* SlackOAuth;
         const org = `org_slack_claim_${RUN}`;
         const workspace = yield* installWorkspace(org);
-        const stranger = yield* oauth.start(org, "usr_admin");
+        const stranger = yield* oauth.start(org, "usr_admin", PERSONAL);
         const hijacked = yield* Effect.either(
           oauth.callback({
             code: "x",
@@ -110,13 +111,14 @@ it.live(slackLayer)("slack install and door", (test) => {
             userId: "usr_admin",
           })
         );
-        const url = yield* oauth.start(`${org}_other`, "usr_admin");
+        const url = yield* oauth.start(`${org}_other`, "usr_admin", PERSONAL);
         const state = new URL(url).searchParams.get("state") ?? "";
         const code = uniqueId("code");
         fake.grants.set(code, {
           appId: workspace.appId,
           userId: "UOTHER",
           teamId: workspace.teamId,
+          teamName: "Autumn",
           token: "xoxp-other",
         });
         const grant = {
@@ -136,6 +138,53 @@ it.live(slackLayer)("slack install and door", (test) => {
           "StateRejected",
           "WorkspaceClaimed",
           "StateRejected",
+        ]);
+        expect(Either.isLeft(claimed) ? claimed.left : undefined).toMatchObject(
+          {
+            team: "Autumn",
+            workspaceKey: workspace.teamId,
+            orgId: `${org}_other`,
+            claimedBy: org,
+          }
+        );
+      })
+  );
+
+  test.effect(
+    "Connecting to a known Slack source asks Slack for that workspace, and the organization asks for bot scopes",
+    () =>
+      Effect.gen(function* () {
+        const oauth = yield* SlackOAuth;
+        const org = `org_slack_team_${RUN}`;
+        const personal = new URL(
+          yield* oauth.start(org, "usr_admin", {
+            bot: false,
+            teamId: "TAUTUMN",
+          })
+        ).searchParams;
+        const organization = new URL(
+          yield* oauth.start(org, "usr_admin", {
+            bot: true,
+            teamId: "TAUTUMN",
+          })
+        ).searchParams;
+        expect([
+          personal.get("team"),
+          personal.get("user_scope"),
+          personal.get("scope"),
+        ]).toEqual([
+          "TAUTUMN",
+          "channels:read,channels:history,groups:read,groups:history,users:read,users:read.email",
+          null,
+        ]);
+        expect([
+          organization.get("team"),
+          organization.get("scope"),
+          organization.get("user_scope"),
+        ]).toEqual([
+          "TAUTUMN",
+          "channels:read,channels:history,channels:join,users:read,users:read.email",
+          null,
         ]);
       })
   );

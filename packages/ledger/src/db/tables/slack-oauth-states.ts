@@ -1,5 +1,5 @@
 import { instant } from "@avazal/accounts/tables/columns";
-import { index, primaryKey, text } from "drizzle-orm/pg-core";
+import { boolean, index, primaryKey, text } from "drizzle-orm/pg-core";
 import { orgId } from "../columns";
 import { ledger } from "../ledger-schema";
 
@@ -9,6 +9,7 @@ export const slackOauthStates = ledger.table(
     orgId: orgId(),
     stateHash: text("state_hash").notNull(),
     adminId: text("admin_id").notNull(),
+    bot: boolean("bot").notNull().default(false),
     createdAt: instant("created_at").notNull(),
     expiresAt: instant("expires_at").notNull(),
   },

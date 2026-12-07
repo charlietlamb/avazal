@@ -68,7 +68,13 @@ export const slackSource = (
   ...fields,
   kind: "slack",
   enabled: enabledOf(fields.status),
-  slack: { teamId: "T_FIXTURE", connected: true, people: 1, ...slack },
+  slack: {
+    teamId: "T_FIXTURE",
+    connected: true,
+    people: 1,
+    organization: false,
+    ...slack,
+  },
 });
 
 export const linearSource = (fields: {
