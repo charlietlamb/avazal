@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import type { ChainState } from "@/ledger/api/contract/chain";
 import { SearchBox } from "@/ledger/components/controls/search-box";
+import { useSearchBox } from "@/ledger/components/controls/use-search-box";
 import { chevronDownGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
@@ -36,6 +37,7 @@ const STATE_OPTIONS: readonly FilterOption<ChainState | typeof ANY>[] = [
 export function ChainsToolbar() {
   const { data } = useSuspenseQuery(membersOptions());
   const { search, update } = useChainsSearch();
+  const box = useSearchBox(search.q, (q) => update({ q }, true));
   const personOptions = [
     { value: ANY, label: "Anyone" },
     ...data.items.map((member) => ({
@@ -57,11 +59,9 @@ export function ChainsToolbar() {
     <Toolbar>
       <SearchBox
         className="mr-1 w-65 rounded-md"
-        onChange={(event) =>
-          update({ q: event.target.value || undefined }, true)
-        }
+        onChange={(event) => box.onChange(event.target.value)}
         placeholder="Search chains"
-        value={search.q ?? ""}
+        value={box.value}
       />
       <FilterChip
         className="rounded-md"
