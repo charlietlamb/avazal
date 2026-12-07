@@ -1,7 +1,10 @@
 import { HttpApiGroup } from "@effect/platform";
 import {
   GithubAppActive,
+  KindUnsupported,
   MappingUnsupported,
+  ProviderNotConfigured,
+  ProviderUnreachable,
   SlackReinstallRequired,
   SourceNotFound,
   SourceNotRemovable,
@@ -10,83 +13,127 @@ import {
 import { AdminRequired, CredentialRefused } from "../../schema/api-errors";
 import { CursorRejected } from "../../schema/errors";
 import { Page } from "../../schema/page";
+import {
+  ChooseForbidden,
+  NotChoosable,
+} from "../../sources/slack/targets/choice";
 import { operation } from "../operation";
 import {
+  Connecting,
+  ConnectSource,
+  CreatedSource,
   CreateSource,
   DeliveriesQuery,
   DeliveryView,
+  SetTargets,
   SourceCatalog,
   SourceList,
   SourceRef,
+  SourcesQuery,
   SourceView,
   SourceWithSecret,
+  TargetPage,
+  TargetsQuery,
   UpdateSource,
 } from "./sources-schema";
 
-const reading = <const A extends string>(
+const ADMIN_SESSION =
+  "Only an organization admin, signed in to the Avazal web app, can call this.";
+
+const reading = <const R extends string, const A extends string>(
+  resource: R,
   action: A,
   summary: string,
   description: string
 ) =>
-  operation("sources", action, {
+  operation(resource, action, {
     summary,
     description,
     scope: "ledger:read",
     risk: "read",
   });
 
-const managing = <const A extends string>(
+const managing = <const R extends string, const A extends string>(
+  resource: R,
   action: A,
   summary: string,
-  description: string
+  description: string,
+  personOnly = false
 ) =>
-  operation("sources", action, {
+  operation(resource, action, {
     summary,
     description,
-    scope: "ledger:write",
+    scope: personOnly ? null : "ledger:write",
     risk: "inApp",
     askFirst: true,
+    personOnly,
   });
 
 export class SourcesApi extends HttpApiGroup.make("sources")
   .add(
-    managing(
-      "create",
-      "Create a source",
-      "A webhook source with its own signing secret. The secret is shown once."
-    )
-      .setPayload(CreateSource)
-      .addSuccess(SourceWithSecret, { status: 201 })
-      .addError(SourceQuotaReached)
-      .addError(SourceNotFound)
-      .addError(MappingUnsupported)
-      .addError(GithubAppActive)
-  )
-  .add(
     reading(
-      "list",
-      "List sources",
-      "Every source in this organization."
-    ).addSuccess(SourceList)
-  )
-  .add(
-    reading(
+      "sources",
       "catalog",
       "List source kinds",
-      "The kinds of source this ledger can record."
+      "Every kind of source: `webhook`, `github`, `slack` and `linear`. `connects` lists the ways this server can add one (`oauth` through sources.connect, `webhook` through sources.create; empty when the provider isn't set up), and `target` what its targets are called (channel, repo or team)."
     ).addSuccess(SourceCatalog)
   )
   .add(
-    reading("get", "Get a source", "One source by id.")
+    reading(
+      "sources",
+      "list",
+      "List sources",
+      "Every source in this organization, including Slack, GitHub App and Linear connections, optionally filtered by `kind` and `status`."
+    )
+      .setPayload(SourcesQuery)
+      .addSuccess(SourceList)
+  )
+  .add(
+    reading(
+      "sources",
+      "get",
+      "Get a source",
+      "One source by id: the common fields plus one object named after its kind. `webhook` has the endpoint and mapped fields, `github` has `via: app` (installation, account, repositories, scope) or `via: webhook` (endpoint), `slack` the workspace and `linear` the Linear organization."
+    )
       .setPayload(SourceRef)
       .addSuccess(SourceView)
       .addError(SourceNotFound)
   )
   .add(
     managing(
+      "sources",
+      "connect",
+      "Connect a source",
+      `Starts signing in to Slack, GitHub or Linear and returns the \`url\` the person opens to grant access. Pass \`id\` to reconnect an existing GitHub connection. ${ADMIN_SESSION}`,
+      true
+    )
+      .setPayload(ConnectSource)
+      .addSuccess(Connecting)
+      .addError(SourceNotFound)
+      .addError(AdminRequired)
+      .addError(ProviderNotConfigured)
+      .addError(KindUnsupported)
+  )
+  .add(
+    managing(
+      "sources",
+      "create",
+      "Create a source",
+      "A webhook source (`kind: webhook`, or `github` for a manually added GitHub webhook) with its own signing secret. The secret is shown once."
+    )
+      .setPayload(CreateSource)
+      .addSuccess(CreatedSource, { status: 201 })
+      .addError(SourceQuotaReached)
+      .addError(SourceNotFound)
+      .addError(MappingUnsupported)
+      .addError(GithubAppActive)
+  )
+  .add(
+    managing(
+      "sources",
       "update",
       "Update a source",
-      "Renames a source, turns it on or off, or changes its mapping."
+      `Renames a source, turns it on or off, changes a webhook's mapping, or sets a GitHub App connection's \`scope\`. Setting \`scope\` is for organization admins in the Avazal web app.`
     )
       .setPayload(UpdateSource)
       .addSuccess(SourceView)
@@ -94,12 +141,29 @@ export class SourcesApi extends HttpApiGroup.make("sources")
       .addError(MappingUnsupported)
       .addError(GithubAppActive)
       .addError(SlackReinstallRequired)
+      .addError(KindUnsupported)
+      .addError(AdminRequired)
   )
   .add(
     managing(
+      "sources",
+      "disconnect",
+      "Disconnect a source",
+      `Revokes Avazal's access to a GitHub App or Linear connection and stops recording. Everything it recorded stays. Slack is disconnected by uninstalling the app in Slack. ${ADMIN_SESSION}`,
+      true
+    )
+      .setPayload(SourceRef)
+      .addSuccess(SourceRef)
+      .addError(SourceNotFound)
+      .addError(AdminRequired)
+      .addError(KindUnsupported)
+  )
+  .add(
+    managing(
+      "sources",
       "remove",
       "Remove a source",
-      "Deletes a webhook or manual GitHub source with its signing secret, queued deliveries and every event it recorded, and destroys its keys. Only its creator or an organization admin can, and it can't be undone. Slack sources are removed by uninstalling the app, and the GitHub App by disconnecting it."
+      "Deletes a webhook source with its signing secret, queued deliveries and every event it recorded, and destroys its keys. Only its creator or an organization admin can, and it can't be undone. Slack, GitHub App and Linear connections are disconnected instead."
     )
       .setPayload(SourceRef)
       .addSuccess(SourceRef)
@@ -109,13 +173,47 @@ export class SourcesApi extends HttpApiGroup.make("sources")
   )
   .add(
     managing(
+      "sources",
       "rotateSecret",
       "Rotate a source's secret",
-      "A new signing secret, shown once. The old one keeps working for 24 hours."
+      "A new signing secret for a webhook source, shown once. The old one keeps working for 24 hours."
     )
       .setPayload(SourceRef)
       .addSuccess(SourceWithSecret)
       .addError(SourceNotFound)
+      .addError(KindUnsupported)
+  )
+  .addError(CredentialRefused) {}
+
+export class TargetsApi extends HttpApiGroup.make("targets")
+  .add(
+    reading(
+      "targets",
+      "list",
+      "List a source's targets",
+      "The Slack channels, GitHub repos or Linear teams a source can record, with `recorded` for the ones it does. Slack pages with `nextCursor`; GitHub and Linear return everything at once."
+    )
+      .setPayload(TargetsQuery)
+      .addSuccess(TargetPage)
+      .addError(SourceNotFound)
+      .addError(KindUnsupported)
+      .addError(ProviderUnreachable)
+  )
+  .add(
+    managing(
+      "targets",
+      "set",
+      "Choose a source's targets",
+      "Replaces the set of channels, repos or teams a source records with `ids`. Stopped targets keep what they recorded. GitHub and Linear need an organization admin in the Avazal web app; Slack follows the workspace's who-may-choose setting."
+    )
+      .setPayload(SetTargets)
+      .addSuccess(SetTargets)
+      .addError(SourceNotFound)
+      .addError(KindUnsupported)
+      .addError(AdminRequired)
+      .addError(ChooseForbidden)
+      .addError(NotChoosable)
+      .addError(ProviderUnreachable)
   )
   .addError(CredentialRefused) {}
 

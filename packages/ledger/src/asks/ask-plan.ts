@@ -29,6 +29,7 @@ export type Verdict = (cue: AskCue) => boolean | "judge";
 
 export interface PlanInput {
   readonly event: CueEvent;
+  readonly lastSpeaker: Option.Option<string>;
   readonly open: readonly OpenAsk[];
   readonly orgId: string;
   readonly root: string;
@@ -55,11 +56,20 @@ const NOTHING: AskPlan = {
   judge: false,
 };
 
+const implicit = (cue: AskCue) => cue.addressing._tag === "RootAuthor";
+
 const targetsOf = (input: PlanInput, asker: string) => {
-  const { event, root, rootAuthor } = input;
+  const { event, root, rootAuthor, lastSpeaker } = input;
   const seen = new Set([asker]);
-  return askCuesFor(event.type, root !== event.subject).flatMap((cue) =>
-    addresseesOf(event, cue.addressing, rootAuthor)
+  const named = askCuesFor(event.type, root !== event.subject).map((cue) => ({
+    cue,
+    found: addresseesOf(event, cue.addressing, rootAuthor),
+  }));
+  const directed =
+    Option.exists(lastSpeaker, isAgentActor) ||
+    named.some(({ cue, found }) => !implicit(cue) && found.length > 0);
+  return named.flatMap(({ cue, found }) =>
+    (directed && implicit(cue) ? [] : found)
       .filter((addressee) => !(seen.has(addressee) || isAgentActor(addressee)))
       .map((addressee) => {
         seen.add(addressee);

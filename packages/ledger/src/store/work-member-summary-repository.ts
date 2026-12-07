@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
+import { MAX_SUMMARY } from "../schema/work-list";
 import type { LedgerDb } from "./ledger-db";
 import { textArray } from "./pg-array";
 import { select } from "./store-call";
@@ -9,8 +10,6 @@ import {
   memberEvents,
   memberScope,
 } from "./work-member-events";
-
-const MAX_SUMMARY = 8;
 
 export const MemberSummaryRow = Schema.Struct({
   id: Schema.String,

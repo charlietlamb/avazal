@@ -3,7 +3,12 @@ import type { StoreUnavailable } from "../../../schema/errors";
 import { OrganizationId } from "../../../schema/ids";
 import { AppendRequest } from "../../../store/append-request";
 import { EventStore } from "../../../store/event-store";
-import { isAccessLost, isRevoked, type SlackFailure } from "../api/slack-api";
+import {
+  isAccessLost,
+  isRevoked,
+  isSlackFailure,
+  type SlackFailure,
+} from "../api/slack-api";
 import type { ChannelRecord } from "../events/stored-slack";
 import {
   type ChannelChange,
@@ -80,6 +85,10 @@ export class SlackLifecycle extends Context.Tag(
       channelId: string | undefined,
       failure: SlackFailure
     ) => Effect.Effect<void, StoreUnavailable>;
+    readonly unsettled: (
+      install: Installed,
+      failure: SlackFailure
+    ) => Effect.Effect<void, StoreUnavailable>;
   }
 >() {}
 
@@ -96,6 +105,16 @@ export const SlackLifecycleLive = Layer.effect(
 
     const shredChannel = (install: Installed, channelId: string) =>
       purge.shredChannel(install.orgId, install.sourceId, channelId);
+
+    const revoke = (install: Installed) =>
+      Effect.flatMap(Clock.currentTimeMillis, (millis) =>
+        installs.disable(install.orgId, install.sourceId, millis / 1000)
+      ).pipe(Effect.asVoid);
+
+    const unsettled = (install: Installed, failure: SlackFailure) =>
+      isRevoked(failure)
+        ? revoke(install)
+        : Effect.logWarning("channel check unsettled", failure);
 
     const failClosed = (install: Installed, channelId: string) =>
       Effect.gen(function* () {
@@ -121,6 +140,9 @@ export const SlackLifecycleLive = Layer.effect(
             );
       }).pipe(
         Effect.asVoid,
+        Effect.catchIf(isSlackFailure, (failure) =>
+          unsettled(install, failure)
+        ),
         Effect.annotateLogs({ sourceId: install.sourceId }),
         Effect.withSpan("SlackLifecycle.failClosed")
       );
@@ -270,14 +292,13 @@ export const SlackLifecycleLive = Layer.effect(
 
       callFailed: (install, channelId, failure) => {
         if (isRevoked(failure)) {
-          return Effect.flatMap(Clock.currentTimeMillis, (millis) =>
-            installs.disable(install.orgId, install.sourceId, millis / 1000)
-          ).pipe(Effect.asVoid);
+          return revoke(install);
         }
         return isAccessLost(failure) && channelId !== undefined
           ? failClosed(install, channelId)
           : Effect.void;
       },
+      unsettled,
     });
   })
 );

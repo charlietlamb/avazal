@@ -11,20 +11,11 @@ import {
   ledgerGithubOAuthConfig,
 } from "@avazal/config/github-ledger-oauth";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
-import {
-  badRequest,
-  doorRefusals,
-  refusal,
-} from "@avazal/ledger/intake/door-route";
-import {
-  bindGithub,
-  canReverifyGithub,
-} from "@avazal/ledger/sources/github/install/github-connections";
+import { bindGithub } from "@avazal/ledger/sources/github/install/github-connections";
 import {
   advanceGithubState,
   consumeGithubState,
   type GithubInstallActor,
-  issueGithubState,
 } from "@avazal/ledger/sources/github/install/github-flow";
 import { assertGithubIdentities } from "@avazal/ledger/sources/github/install/github-identity";
 import {
@@ -42,14 +33,8 @@ import { githubLink } from "../auth/github-link";
 import { LEDGER_GITHUB_CALLBACK_PATH } from "../auth/github-provider";
 import type { LedgerAuth } from "../auth/ledger-auth";
 import { AUTH_PATH } from "../config";
-import { asAdmin } from "./ledger-writer";
 
-export const InstallationId = Schema.String.pipe(
-  Schema.pattern(/^[1-9]\d{0,18}$/)
-);
-const Start = Schema.Struct({
-  installationId: Schema.optional(InstallationId),
-});
+const InstallationId = Schema.String.pipe(Schema.pattern(/^[1-9]\d{0,18}$/));
 const Setup = Schema.Struct({
   state: Schema.String.pipe(Schema.pattern(/^ledger_[\w-]{43}$/)),
   installation_id: Schema.optional(InstallationId),
@@ -91,12 +76,18 @@ export const githubSetupConfig = Effect.gen(function* () {
     app: yield* githubAppConfig,
     oauth: yield* ledgerGithubOAuthConfig,
   });
-});
+}).pipe(
+  Effect.catchAll(() =>
+    Effect.as(
+      Effect.logWarning("Ledger GitHub setup configuration is invalid"),
+      Option.none()
+    )
+  )
+);
 
-type Config = Option.Option.Value<
+export type GithubSetupConfig = Option.Option.Value<
   Effect.Effect.Success<typeof githubSetupConfig>
 >;
-const forbidden = refusal(403, { error: "session_admin_required" });
 
 const actor = Effect.gen(function* () {
   const callers = yield* Callers;
@@ -116,7 +107,7 @@ const actor = Effect.gen(function* () {
 });
 
 export const githubBrowserRoutes = (
-  { app, oauth }: Config,
+  { app, oauth }: GithubSetupConfig,
   auth: typeof LedgerAuth.Service
 ) => {
   const link = githubLink(auth);
@@ -208,18 +199,18 @@ export const githubBrowserRoutes = (
         return finish("failed");
       }
       return yield* bindGithub(db, user, installation_id, revision, grant).pipe(
-        Effect.tap((result) =>
-          Effect.when(
-            verifiedIdentity(db, user, token),
-            () => result === "connected"
-          )
-        ),
-        Effect.map((result) =>
-          result === "connected"
-            ? redirect(
-                site(`/sources/github/${installation_id}`, { github: result })
+        Effect.flatMap((result) =>
+          typeof result === "string"
+            ? Effect.succeed(finish(result))
+            : Effect.as(
+                verifiedIdentity(db, user, token),
+                redirect(
+                  site("/sources", {
+                    github: "connected",
+                    source: result.sourceId,
+                  })
+                )
               )
-            : finish(result)
         )
       );
     });
@@ -347,52 +338,6 @@ export const githubBrowserRoutes = (
   }).pipe(failed);
 
   return HttpRouter.empty.pipe(
-    HttpRouter.post(
-      "/v1/github/start",
-      asAdmin((caller) =>
-        Effect.gen(function* () {
-          if (caller.credential !== "session" || !caller.sessionId) {
-            return forbidden;
-          }
-          const { installationId } =
-            yield* HttpServerRequest.schemaBodyJson(Start);
-          const db = yield* LedgerDatabase;
-          if (
-            installationId &&
-            !(yield* canReverifyGithub(db, caller.orgId, installationId))
-          ) {
-            return refusal(404, { error: "not_found" });
-          }
-          const state = yield* issueGithubState(db, {
-            orgId: caller.orgId,
-            userId: caller.principal,
-            sessionId: caller.sessionId,
-          });
-          const install = new URL(
-            `/apps/${app.slug}/installations/new`,
-            oauth.webOrigin
-          );
-          install.searchParams.set("state", state);
-          return HttpServerResponse.unsafeJson(
-            {
-              url: installationId
-                ? `${LEDGER_GITHUB_SETUP_PATH}?${new URLSearchParams({
-                    state,
-                    installation_id: installationId,
-                  })}`
-                : install.href,
-            },
-            { headers: navigationHeaders }
-          );
-        }).pipe(
-          Effect.catchTags({
-            ParseError: badRequest,
-            RequestError: doorRefusals.RequestError,
-            StoreUnavailable: doorRefusals.StoreUnavailable,
-          })
-        )
-      )
-    ),
     HttpRouter.get(LEDGER_GITHUB_SETUP_PATH, orUpdate(setup)),
     HttpRouter.get(
       `${AUTH_PATH}${LEDGER_GITHUB_CALLBACK_PATH}`,

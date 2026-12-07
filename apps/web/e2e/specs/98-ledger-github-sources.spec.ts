@@ -3,6 +3,11 @@ import {
   GITHUB_INSTALLATION,
   useGitHubSourcesFixture,
 } from "../ledger/support/github-sources-fixture";
+import {
+  appSource,
+  githubSourceId,
+  linearSource,
+} from "../ledger/support/source-fixtures";
 
 test.skip(
   !process.env.VITE_LEDGER_API_URL,
@@ -65,7 +70,7 @@ test("connects GitHub from the Sources grid alongside manual webhooks, then disc
   await expect(page.getByText("GitHub · 0 repositories")).toBeVisible();
   await expect(page.getByText("Disconnected", { exact: true })).toBeVisible();
   expect(disconnections).toEqual([
-    { installationId: GITHUB_INSTALLATION.installationId },
+    { id: githubSourceId(GITHUB_INSTALLATION.installationId) },
   ]);
   await page.getByRole("button", { name: "Reconnect", exact: true }).click();
   await expect(page.getByText("GitHub · 3 repositories")).toBeVisible({
@@ -186,7 +191,7 @@ test("a script URL from the server is never offered or followed", async ({
   await useGitHubSourcesFixture(page, {
     connections: [{ ...GITHUB_INSTALLATION, status: "error" }],
   });
-  await page.route(`${API}/github/start`, (route) =>
+  await page.route(`${API}/sources.connect`, (route) =>
     route.fulfill({ json: { url: SCRIPT_URL } })
   );
   await page.goto("/sources");
@@ -194,16 +199,27 @@ test("a script URL from the server is never offered or followed", async ({
   await page.getByRole("menuitem", { name: "Re-verify access" }).click();
   await expect(toast(page, "Couldn’t open GitHub")).toBeVisible();
 
-  await page.route(`${API}/github/status`, (route) =>
+  await page.route(`${API}/sources.list`, (route) =>
     route.fulfill({
       json: {
-        configured: true,
-        connections: [{ ...GITHUB_INSTALLATION, manageUrl: SCRIPT_URL }],
+        items: [
+          appSource({
+            ...GITHUB_INSTALLATION,
+            manageUrl: SCRIPT_URL,
+            status: "error",
+          }),
+        ],
       },
     })
   );
   await page.goto("/sources");
-  await expect(toast(page, "Couldn’t check GitHub")).toBeVisible();
+  await installationActions(page, GITHUB_INSTALLATION.account).click();
+  await expect(
+    page.getByRole("menuitem", { name: "Disconnect…" })
+  ).toBeVisible();
+  await expect(
+    page.getByRole("menuitem", { name: "Manage on GitHub" })
+  ).toHaveCount(0);
   await expect(page.locator(`a[href^="javascript:"]`)).toHaveCount(0);
   expect(dialogs).toEqual([]);
 });
@@ -255,22 +271,14 @@ for (const theme of ["light", "dark"] as const) {
             status: "disconnected",
           },
         ],
+        extra: [
+          linearSource({
+            organizationId: "lin_fixture",
+            name: "Example product",
+            status: "waiting",
+          }),
+        ],
       });
-      await page.route("**/api/ledger/v1/linear/status", (route) =>
-        route.fulfill({
-          json: {
-            configured: true,
-            connections: [
-              {
-                organizationId: "lin_fixture",
-                name: "Example product",
-                urlKey: "example",
-                status: "waiting",
-              },
-            ],
-          },
-        })
-      );
       await page.goto(theme === "dark" ? "/sources?view=grid" : "/sources");
       await expect(page.getByText("example-ops")).toBeVisible();
       await expect(page.getByText("Example product")).toBeVisible();

@@ -341,7 +341,7 @@ The phase 9 load test adds one backfill-shaped run: 100,000 events through the r
 - GitHub App setup is a separate Sources action (§5.1), not a backfill operation.
 - `sources.credentials.set { sourceId, linearKey }` seals a Linear key (§5.3).
 
-Slack keeps choosing depth per channel in `sources.slack.channels.set`, which calls `backfills.start` internally and now takes the optional `mapsTo`; its progress comes from `backfills.list`.
+Slack keeps choosing depth per channel in `targets.set`, which calls `backfills.start` internally and now takes the optional `mapsTo`; its progress comes from `backfills.list`.
 
 **Dashboard** (phase 8.6, Sources). Each source row shows one depth picker (0, 7, 30 or 90; Slack per channel) with the estimate before confirming. While it runs it shows progress ("12 of 30 days, 4,200 events", or "18 of 40 threads" in Slack's replies phase) and Cancel. When done it offers Roll back (quarantine) and Restore. A `failed` row shows its reason ("Access lost: the GitHub App was uninstalled"). The GitHub row has Connect, the Linear row a key field, and the Slack picker the optional "Maps to". 8.6 already owns the Slack picker with depth, estimate and progress (plan §16), so these controls join it there, on the Sources board first (plan §15), with light and dark screenshots.
 
@@ -361,7 +361,7 @@ Run order for Avazal: GitHub, then Linear, then Slack. Any order gives the same 
 | PR | Owns | Contents | Depends on |
 |---|---|---|---|
 | 4.10 | `packages/ledger/src/backfill/*` (new), `sources/slack/backfill/*`, `sources/slack/store/{backfill-repository,targets-repository}.ts`, `src/db/tables/backfills.ts`, `intake/store/remap-repository.ts` (batch filter), `intake/versions/{batch-control,batch-change}.ts` (`completed`), the Slack lines of `links/model/seed.ts`, the tests in §3.3, `drizzle-ledger/00nn_backfills.sql` (`backfills` and `source_targets.maps_to`) | The runner, the `Reader` port and registry, `depths.ts`, the generic estimate, `ledger.backfills`, `avazal.batch.completed { window, earliest }`, the batch-scoped replay and its dry run, and the Slack reader: `latest` on both calls, topic and purpose, and `users.list` into `identity_log`. Deletes the Slack-specific runner and estimate | 4.9 |
-| 4.11 | `packages/ledger/src/api/backfills/*`, `sources.slack.channels.set` (`mapsTo`) | The seven `backfills.*` operations; no UI | 4.10 |
+| 4.11 | `packages/ledger/src/api/backfills/*`, `targets.set` (`mapsTo`) | The seven `backfills.*` operations; no UI | 4.10 |
 | 4.12 | `sources/github/{api,backfill}/*`, `sources/github/{codeowners,member}.ts`, `github-adapter.ts` (`MAPPERS`), `github/issue.ts`, the GitHub lines of `seed.ts`, `drizzle-ledger/00nn_source_credentials.sql` | The verified live App binding, the installation token, the GraphQL and REST client with its budget, the as-of wrappers and anchors, commit files, CODEOWNERS versions, members into `identity_log`, and the issue `closed` key and time on `closed_at` | 4.10 |
 | 4.13 | `intake/schemes/linear.ts`, `sources/generic/{mapping,generic-adapter}.ts` (`when`, every match), `sources/source-adapters.ts`, `sources/source-kind.ts` and the source record schema, `sources/presets/linear.ts`, `sources/linear/*`, `sources.credentials.set` | The Linear scheme, kind, preset and reader, and users into `identity_log`. Replaces 11.6 if Charlie agrees (§10) | 4.10, 4.12 (`source_credentials`) |
 | 8.6 (addition) | 8.6's own files | The dashboard controls above | 4.11, 4.12, 4.13 |

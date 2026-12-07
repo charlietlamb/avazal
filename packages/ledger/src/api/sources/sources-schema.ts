@@ -1,11 +1,12 @@
 import { Option, Schema } from "effect";
 import { DeliveryReason, DeliveryState } from "../../intake/delivery";
 import { decodeSigningKey } from "../../intake/schemes/signing-key";
+import { GithubScope } from "../../schema/github-scope";
 import { SourceId } from "../../schema/ids";
 import { Cursor, PageLimit } from "../../schema/page";
 import { Text } from "../../schema/text";
 import { Mapping } from "../../sources/generic/mapping";
-import { ApiKind, SourceStatus, WireKind } from "./wire-kinds";
+import { CreatableKind, PublicKind, SourceStatus } from "./wire-kinds";
 
 const SecretText = Text(200).pipe(
   Schema.filter(
@@ -17,11 +18,10 @@ const SecretText = Text(200).pipe(
 
 export const SourceRef = Schema.Struct({ id: SourceId });
 
-const CreatableKind = ApiKind.pipe(
-  Schema.filter(
-    (kind) => kind !== "slack" || "Connect Slack with Add source in Sources"
-  )
-);
+export const SourcesQuery = Schema.Struct({
+  kind: Schema.optional(PublicKind),
+  status: Schema.optional(SourceStatus),
+});
 
 export const CreateSource = Schema.Struct({
   name: Text(200),
@@ -35,7 +35,18 @@ export const UpdateSource = Schema.Struct({
   name: Schema.optional(Text(200)),
   mapping: Schema.optional(Mapping),
   enabled: Schema.optional(Schema.Boolean),
+  scope: Schema.optional(GithubScope),
 });
+
+export const ConnectableKind = Schema.Literal("slack", "github", "linear");
+export type ConnectableKind = typeof ConnectableKind.Type;
+
+export const ConnectSource = Schema.Struct({
+  kind: ConnectableKind,
+  id: Schema.optional(SourceId),
+});
+
+export const Connecting = Schema.Struct({ url: Text(2048) });
 
 const PersonRef = Schema.Struct({
   id: Schema.TemplateLiteral("per_", Schema.String),
@@ -43,41 +54,126 @@ const PersonRef = Schema.Struct({
   image: Schema.optional(Text(2048)),
 });
 
-const WebhookConfig = Schema.Struct({
+const Endpoint = {
   url: Schema.String,
   secretHint: Schema.String,
+};
+
+const WebhookConfig = Schema.Struct({
+  ...Endpoint,
   fields: Schema.Array(
     Schema.Struct({ label: Schema.String, path: Schema.String })
   ),
 });
 
-export const SourceView = Schema.Struct({
+const GithubApp = Schema.Struct({
+  via: Schema.Literal("app"),
+  installationId: Schema.String,
+  account: Schema.String,
+  manageUrl: Schema.String,
+  repositories: Schema.NonNegativeInt,
+  scope: GithubScope,
+});
+
+const GithubWebhook = Schema.Struct({
+  via: Schema.Literal("webhook"),
+  ...Endpoint,
+});
+
+export const GithubDetail = Schema.Union(GithubApp, GithubWebhook);
+export const SlackDetail = Schema.Struct({
+  teamId: Schema.optional(Schema.String),
+});
+export const LinearDetail = Schema.Struct({
+  organizationId: Schema.String,
+  urlKey: Schema.String,
+});
+
+const Common = {
   id: SourceId,
-  kind: ApiKind,
   name: Text(200),
   status: SourceStatus,
   owner: PersonRef,
   visibility: Schema.Literal("workspace"),
   createdAt: Schema.DateTimeUtc,
-  webhook: WebhookConfig,
   enabled: Schema.Boolean,
   mapping: Schema.optional(Mapping),
   lastEvent: Schema.optional(
     Schema.Struct({ at: Schema.DateTimeUtc, title: Text(300) })
   ),
-});
+};
+
+export const SourceView = Schema.Union(
+  Schema.Struct({
+    ...Common,
+    kind: Schema.Literal("webhook"),
+    webhook: WebhookConfig,
+  }),
+  Schema.Struct({
+    ...Common,
+    kind: Schema.Literal("github"),
+    github: GithubDetail,
+  }),
+  Schema.Struct({
+    ...Common,
+    kind: Schema.Literal("slack"),
+    slack: SlackDetail,
+  }),
+  Schema.Struct({
+    ...Common,
+    kind: Schema.Literal("linear"),
+    linear: LinearDetail,
+  })
+);
+export type SourceView = typeof SourceView.Type;
 
 export const SourceList = Schema.Struct({ items: Schema.Array(SourceView) });
 
-export const SourceWithSecret = Schema.extend(
-  SourceView,
-  Schema.Struct({ secret: SecretText })
-);
+const withSecret = () =>
+  Schema.extend(SourceView, Schema.Struct({ secret: SecretText }));
+
+export const SourceWithSecret = withSecret();
+export const CreatedSource = withSecret();
 
 export const SourceCatalog = Schema.Struct({
   items: Schema.Array(
-    Schema.Struct({ id: Schema.String, kind: WireKind, name: Schema.String })
+    Schema.Struct({
+      id: Schema.String,
+      kind: PublicKind,
+      name: Schema.String,
+      connects: Schema.Array(Schema.Literal("oauth", "webhook")),
+      target: Schema.optional(Schema.Literal("channel", "repo", "team")),
+    })
   ),
+});
+
+export const TargetsQuery = Schema.Struct({
+  sourceId: SourceId,
+  cursor: Schema.optional(Cursor),
+});
+
+export const TargetView = Schema.Struct({
+  id: Schema.String,
+  name: Schema.String,
+  recorded: Schema.Boolean,
+  paused: Schema.optional(Schema.Boolean),
+  shared: Schema.optional(Schema.Boolean),
+  key: Schema.optional(Schema.String),
+  members: Schema.optional(Schema.NonNegativeInt),
+  issues: Schema.optional(Schema.NonNegativeInt),
+  pushedAt: Schema.optional(Schema.String),
+});
+export type TargetView = typeof TargetView.Type;
+
+export const TargetPage = Schema.Struct({
+  items: Schema.Array(TargetView),
+  nextCursor: Schema.NullOr(Cursor),
+});
+export type TargetPage = typeof TargetPage.Type;
+
+export const SetTargets = Schema.Struct({
+  sourceId: SourceId,
+  ids: Schema.Array(Text(100)).pipe(Schema.maxItems(1000)),
 });
 
 export const DeliveriesQuery = Schema.Struct({

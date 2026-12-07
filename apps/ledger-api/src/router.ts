@@ -4,8 +4,6 @@ import { DOOR_PATH, doorRoute } from "@avazal/ledger/intake/door-route";
 import { SlackDoor } from "@avazal/ledger/sources/slack/door/slack-door";
 import { SlackOAuth } from "@avazal/ledger/sources/slack/install/slack-oauth";
 import { SlackApp } from "@avazal/ledger/sources/slack/slack-app";
-import { SlackActors } from "@avazal/ledger/sources/slack/targets/choice";
-import { SlackTargets } from "@avazal/ledger/sources/slack/targets/slack-targets";
 import {
   Cookies,
   HttpRouter,
@@ -40,10 +38,15 @@ const EXACT_PATHS = {
 const ESCAPE = /%([0-9a-f]{2})/gi;
 const UNRESERVED = /^[\w.~-]$/;
 
-const isCanonical = (url: string) =>
-  ![...url.split("?")[0].matchAll(ESCAPE)].some(([, hex]) =>
-    UNRESERVED.test(String.fromCharCode(Number.parseInt(hex, 16)))
+const isCanonical = (url: string) => {
+  const path = url.split("?")[0];
+  return !(
+    path.includes(";") ||
+    [...path.matchAll(ESCAPE)].some(([, hex]) =>
+      UNRESERVED.test(String.fromCharCode(Number.parseInt(hex, 16)))
+    )
   );
+};
 
 const withoutCookies = Effect.map(
   HttpServerResponse.updateCookies(() => Cookies.empty)
@@ -62,18 +65,14 @@ export const makeRouter = Effect.gen(function* () {
       slackDoor: yield* Effect.serviceOption(SlackDoor),
       oauth: yield* Effect.serviceOption(SlackOAuth),
       app: yield* Effect.serviceOption(SlackApp),
-      targets: yield* Effect.serviceOption(SlackTargets),
-      actors: yield* Effect.serviceOption(SlackActors),
     }),
     {
       onNone: () => HttpRouter.empty,
-      onSome: ({ slackDoor, oauth, app, targets, actors }) =>
+      onSome: ({ slackDoor, oauth, app }) =>
         slackRoutes.pipe(
           HttpRouter.provideService(SlackDoor, slackDoor),
           HttpRouter.provideService(SlackOAuth, oauth),
           HttpRouter.provideService(SlackApp, app),
-          HttpRouter.provideService(SlackTargets, targets),
-          HttpRouter.provideService(SlackActors, actors),
           HttpRouter.provideService(Callers, callers)
         ),
     }

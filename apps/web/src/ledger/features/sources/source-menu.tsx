@@ -6,9 +6,6 @@ import { moreGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Menu } from "@/ledger/components/menu/menu";
 import { useRemoveSource } from "@/ledger/features/sources/use-remove-source";
 
-export const isRemovable = (source: Source) =>
-  source.kind === "webhook" || source.kind === "github";
-
 export function SourceMenu({
   onRemoved,
   source,

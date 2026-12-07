@@ -347,8 +347,14 @@ it.live(Harness, 120_000)("intake routes", (it) => {
           "v0=00"
         );
         expect(interaction.status).toBe(404);
-        const install = yield* send("/v1/slack/start", { method: "POST" });
-        expect(install.status).toBe(401);
+        const install = yield* send(
+          "/v1/sources.connect",
+          json({ kind: "slack" })
+        );
+        expect([install.status, install.body._tag]).toEqual([
+          401,
+          "KeyRequired",
+        ]);
         const callback = yield* send(
           "/api/ledger/slack/callback?code=c&state=nope"
         );
@@ -357,18 +363,23 @@ it.live(Harness, 120_000)("intake routes", (it) => {
           "https://www.avazal.com/sources?slack=failed",
         ]);
         const anonymous = yield* send(
-          "/v1/sources.slack.channels.list",
+          "/v1/targets.list",
           json({ sourceId: "src_missing" })
         );
         expect(anonymous.status).toBe(401);
         const { keyOf } = yield* signedIn("slack-routes@ledger.test");
-        const writer = yield* keyOf(["ledger:read", "ledger:write"]);
-        const missing = yield* writer("sources.slack.channels.list", {
+        const reader = yield* keyOf(["ledger:read"]);
+        const missing = yield* reader("targets.list", {
           sourceId: "src_missing",
         });
         expect([missing.status, missing.body._tag]).toEqual([
           404,
-          "InstallMissing",
+          "SourceNotFound",
+        ]);
+        const connect = yield* reader("sources.connect", { kind: "slack" });
+        expect([connect.status, connect.body._tag]).toEqual([
+          403,
+          "PersonRequired",
         ]);
       })
   );

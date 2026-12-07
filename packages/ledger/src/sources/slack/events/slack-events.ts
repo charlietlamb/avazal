@@ -19,6 +19,16 @@ export const SlackAttachment = Schema.Struct({
   original_url: maybe(Schema.String),
   service_name: maybe(Schema.String),
   text: maybe(Schema.String),
+  pretext: maybe(Schema.String),
+  fields: maybe(
+    Schema.Array(
+      Schema.Struct({
+        title: maybe(Schema.String),
+        value: maybe(Schema.String),
+      })
+    )
+  ),
+  blocks: maybe(Schema.Unknown),
 });
 export type SlackAttachment = typeof SlackAttachment.Type;
 

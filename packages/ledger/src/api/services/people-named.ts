@@ -42,11 +42,14 @@ export const peopleNamed = (
   query: string
 ): NamedResult => {
   const wanted = folded(query);
-  const words = wanted.split(WHITESPACE);
-  const found = items.filter((person) => {
-    const haystack = haystackOf(person);
-    return words.every((word) => haystack.includes(word));
-  });
+  const words = wanted.split(WHITESPACE).filter(Boolean);
+  const found =
+    words.length === 0
+      ? []
+      : items.filter((person) => {
+          const haystack = haystackOf(person);
+          return words.every((word) => haystack.includes(word));
+        });
   const byEmail = found.filter(
     (person) =>
       person.member &&

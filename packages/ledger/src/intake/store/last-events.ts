@@ -21,12 +21,6 @@ export interface LastEvent {
   readonly title: string;
 }
 
-export const lastEventJson = (last: LastEvent | undefined) =>
-  last && {
-    at: new Date(last.atMicros / 1000).toISOString(),
-    title: last.title,
-  };
-
 export const readLastEvents = (
   db: LedgerDb,
   orgId: string,
