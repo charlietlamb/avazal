@@ -112,12 +112,18 @@ server_auth() {
     '{allowedAccountIds: $account, allowedPrincipalArns: $role}'
 }
 
+oidc_subject() {
+  local prefix
+  prefix="$(gh api "repos/$REPO/actions/oidc/customization/sub" --jq '.sub_claim_prefix // empty' 2>/dev/null)" || true
+  echo "${prefix:-repo:$REPO}:ref:refs/heads/main"
+}
+
 deploy_auth() {
-  jq -cn --arg url "$GITHUB_OIDC" --arg repo "$REPO" '{
+  jq -cn --arg url "$GITHUB_OIDC" --arg repo "$REPO" --arg subject "$(oidc_subject)" '{
     oidcDiscoveryUrl: $url,
     boundIssuer: $url,
     boundAudiences: ("https://github.com/" + ($repo | split("/")[0])),
-    boundSubject: ("repo:" + $repo + ":ref:refs/heads/main"),
+    boundSubject: $subject,
     boundClaims: {job_workflow_ref: ($repo + "/.github/workflows/deploy-server.yml@refs/heads/main")}
   }'
 }
