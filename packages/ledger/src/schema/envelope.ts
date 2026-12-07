@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { EventId } from "./ids";
 import { Rel } from "./relation";
 import { Text } from "./text";
+import { WebUrl } from "./web-url";
 
 const MAX_DATA_DEPTH = 32;
 const MAX_DATA_BYTES = 65_536;
@@ -73,7 +74,7 @@ export const EventInput = Schema.Struct({
     default: () => [],
   }),
   text: Schema.optional(Text(65_536)),
-  url: Schema.optional(Text(2048)),
+  url: Schema.optional(WebUrl),
   data: Schema.optional(EventData),
   idempotencyKey: Schema.optional(Text(200)),
 });

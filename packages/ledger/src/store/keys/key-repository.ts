@@ -1,13 +1,11 @@
 import { type SQL, sql } from "drizzle-orm";
-import { type DateTime, Effect, Schema } from "effect";
+import { type DateTime, Effect, Option, Schema } from "effect";
 import { VerifiedKey } from "../../schema/key-errors";
-import { ApiKey, type KeyKind } from "../../schema/keys";
+import { ApiKey, type KeyKind, MAX_KEYS } from "../../schema/keys";
 import { Nullable } from "../event-columns";
 import type { LedgerDb } from "../ledger-db";
 import { textArray } from "../pg-array";
 import { select, selectOne } from "../store-call";
-
-const MAX_KEYS = 100;
 
 const KeyRow = Schema.Struct({
   ...ApiKey.fields,
@@ -39,14 +37,16 @@ const instant = (value: DateTime.Utc | undefined): SQL =>
     : sql`${new Date(value.epochMillis).toISOString()}::timestamptz`;
 
 export const insertKey = (db: LedgerDb, key: NewKey) =>
-  select(
+  selectOne(
     db,
     KeyRow,
     sql`insert into ledger.keys (org_id, id, kind, name, prefix, hash, scopes, created_by, created_at, expires_at)
-      values (${key.orgId}, ${key.id}, ${key.kind}, ${key.name}, ${key.prefix}, ${key.hash}, ${textArray(key.scopes)},
-        ${key.createdBy}, ${instant(key.createdAt)}, ${instant(key.expiresAt)})
+      select ${key.orgId}, ${key.id}, ${key.kind}, ${key.name}, ${key.prefix}, ${key.hash}, ${textArray(key.scopes)},
+        ${key.createdBy}, ${instant(key.createdAt)}, ${instant(key.expiresAt)}
+      where ${key.kind} <> 'api' or (select count(*) from ledger.keys
+        where org_id = ${key.orgId} and created_by = ${key.createdBy} and kind = 'api' and revoked_at is null) < ${MAX_KEYS}
       returning ${columns}`
-  ).pipe(Effect.map((rows) => rows[0] as ApiKey));
+  ).pipe(Effect.map(Option.map((row) => row as ApiKey)));
 
 export const listKeys = (db: LedgerDb, orgId: string, createdBy: string) =>
   select(

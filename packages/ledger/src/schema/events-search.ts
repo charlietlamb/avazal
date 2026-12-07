@@ -4,6 +4,7 @@ import { Seq, SourceId } from "./ids";
 import { Format, LedgerEvent } from "./ledger-event";
 import { LogFilters } from "./log-filters";
 import { Cursor, Page, PageLimit } from "./page";
+import { QueryTime } from "./query-time";
 import { Text } from "./text";
 import { EventWorks } from "./work";
 
@@ -17,8 +18,8 @@ export const SearchQuery = Schema.Struct({
   subject: Schema.optional(SubjectKey),
   actor: Schema.optional(ActorKey),
   source: Schema.optional(SourceId),
-  from: Schema.optional(Schema.DateTimeUtc),
-  to: Schema.optional(Schema.DateTimeUtc),
+  from: Schema.optional(QueryTime),
+  to: Schema.optional(QueryTime),
   ...LogFilters,
 });
 export type SearchQuery = typeof SearchQuery.Type;
