@@ -17,6 +17,7 @@ import {
   conversationsInfo,
   conversationsJoin,
   conversationsList,
+  isSharedChannel,
 } from "../api/slack-methods";
 import { type BackfillEstimate, estimateBackfill } from "../backfill/estimate";
 import { SlackLifecycle } from "../lifecycle/slack-lifecycle";
@@ -43,6 +44,7 @@ export interface ChannelItem {
   readonly memberCount: number | undefined;
   readonly name: string;
   readonly pauseReason: string | undefined;
+  readonly shared: boolean;
   readonly state: string | undefined;
 }
 
@@ -207,6 +209,7 @@ export const SlackTargetsLive = Layer.effect(
                 id: channel.id,
                 name: channel.name,
                 memberCount: channel.num_members ?? undefined,
+                shared: isSharedChannel(channel),
                 state: target?.state,
                 backfillDays: target?.backfill_days,
                 pauseReason: target?.pause_reason ?? undefined,
@@ -232,13 +235,7 @@ export const SlackTargetsLive = Layer.effect(
             channel,
             conversationsInfo(sourceId, token, channel)
           );
-          if (
-            info.is_private ||
-            info.is_archived ||
-            info.is_shared ||
-            info.is_ext_shared ||
-            info.is_org_shared
-          ) {
+          if (info.is_private || info.is_archived || isSharedChannel(info)) {
             return yield* new NotChoosable({
               hint: "Only public channels that are not archived or shared can be recorded",
             });

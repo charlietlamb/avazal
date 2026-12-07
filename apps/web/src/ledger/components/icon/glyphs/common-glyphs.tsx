@@ -77,6 +77,10 @@ export const plusGlyph: Glyph = {
   body: <path d="M8 3.5v9M3.5 8h9" strokeLinecap="round" strokeWidth="1.6" />,
 };
 
+export const dashGlyph: Glyph = {
+  body: <path d="M4.5 8h7" strokeLinecap="round" strokeWidth="2" />,
+};
+
 export const closeGlyph: Glyph = {
   body: <path d="m4 4 8 8M12 4l-8 8" strokeLinecap="round" strokeWidth="1.5" />,
 };

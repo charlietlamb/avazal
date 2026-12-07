@@ -8,7 +8,9 @@ export const busiestChannels = (channels: readonly SlackChannel[]) => {
     recording.length > 0
       ? recording
       : channels
-          .filter((channel) => channel.memberCount !== undefined)
+          .filter(
+            (channel) => !channel.shared && channel.memberCount !== undefined
+          )
           .toSorted((a, b) => (b.memberCount ?? 0) - (a.memberCount ?? 0))
           .slice(0, BUSIEST);
   return picked.map(({ id }) => id);

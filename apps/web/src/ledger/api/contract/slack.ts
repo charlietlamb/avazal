@@ -16,6 +16,7 @@ const SlackChannel = Schema.Struct({
   id: Schema.String,
   name: Schema.String,
   memberCount: Schema.optional(Schema.Number),
+  shared: Schema.optional(Schema.Boolean),
   state: Schema.optional(Schema.String),
 });
 

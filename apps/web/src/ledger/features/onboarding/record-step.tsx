@@ -24,6 +24,7 @@ export function RecordStep({ relay }: { readonly relay: Relay }) {
     ...githubReposOptions(targets.github ?? ""),
     enabled: targets.github !== undefined,
     meta: INLINE,
+    refetchOnWindowFocus: "always",
   });
   const teams = useQuery({
     ...linearTeamsOptions(targets.linear ?? ""),
