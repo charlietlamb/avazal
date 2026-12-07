@@ -67,7 +67,11 @@ it.live(inboxLayer)("inbox chains", (test) => {
         _tag: "resolved",
         by: "answered",
       });
-      expect(yield* counts(org, CHARLIE)).toEqual({ needsYou: 0, waiting: 1 });
+      expect(yield* counts(org, CHARLIE)).toEqual({
+        needsYou: 0,
+        waiting: 1,
+        hidden: 0,
+      });
       yield* shipped(org);
       const [tell] = yield* group(org, CHARLIE, "needsYou");
       expect([tell?.shownAs, tell?.cause?._tag]).toEqual(["tell", "finished"]);
@@ -103,6 +107,7 @@ it.live(inboxLayer)("inbox chains", (test) => {
         expect(yield* counts(org, CHARLIE)).toEqual({
           needsYou: 0,
           waiting: 1,
+          hidden: 0,
         });
         yield* link(org, message(1), pr(1), "implements", "rejected");
         yield* derive(org, linked);

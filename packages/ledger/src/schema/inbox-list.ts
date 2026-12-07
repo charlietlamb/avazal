@@ -15,6 +15,7 @@ export type InboxPage = typeof InboxPage.Type;
 export const InboxCounts = Schema.Struct({
   needsYou: Schema.NonNegativeInt,
   waiting: Schema.NonNegativeInt,
+  hidden: Schema.NonNegativeInt,
 });
 export type InboxCounts = typeof InboxCounts.Type;
 

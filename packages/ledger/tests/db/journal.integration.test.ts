@@ -42,6 +42,7 @@ const TABLES = [
   "identities",
   "identity_log",
   "inbox_marks",
+  "inbox_settings",
   "keys",
   "linear_installs",
   "linear_teams",

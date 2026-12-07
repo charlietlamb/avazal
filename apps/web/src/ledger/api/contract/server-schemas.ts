@@ -32,6 +32,10 @@ import {
   InboxSeen,
 } from "@avazal/ledger/schema/inbox-mark";
 import {
+  InboxSettings,
+  InboxSettingsInput,
+} from "@avazal/ledger/schema/inbox-settings";
+import {
   ApiKey,
   CreatedKey,
   KeyCreate,
@@ -97,6 +101,8 @@ export const serverSchemas = {
   "inbox.list": [InboxQuery, Hinted(InboxListed)],
   "inbox.mark": [InboxMarkInput, InboxDone],
   "inbox.seen": [InboxSeen, InboxDone],
+  "inbox.settings": [null, InboxSettings],
+  "inbox.tune": [InboxSettingsInput, InboxSettings],
   "inbox.unmark": [InboxRef, InboxDone],
   "keys.create": [KeyCreate, CreatedKey],
   "keys.list": [null, Keys],

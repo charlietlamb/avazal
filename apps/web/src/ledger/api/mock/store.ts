@@ -1,6 +1,9 @@
 import type { EventView } from "@/ledger/api/contract/event";
 import type { Identities } from "@/ledger/api/contract/person";
-import type { ServerInput } from "@/ledger/api/contract/server-operations";
+import type {
+  ServerInput,
+  ServerOutput,
+} from "@/ledger/api/contract/server-operations";
 import type { Delivery } from "@/ledger/api/contract/source";
 import { readFixture } from "@/ledger/api/mock/fixture";
 import { seedAsks } from "@/ledger/api/mock/seed/asks";
@@ -71,6 +74,11 @@ const seedStore = () => ({
   waiting: seedChainWaiting(),
   asks: seedAsks(),
   marks: new Map<string, ServerInput<"inbox.mark">>(),
+  inboxSettings: <ServerOutput<"inbox.settings">>{
+    sensitivity: "quiet",
+    note: "",
+    picks: {},
+  },
   keys: seedKeys(),
   apps: seedApps(),
   members: seedMembers(),
