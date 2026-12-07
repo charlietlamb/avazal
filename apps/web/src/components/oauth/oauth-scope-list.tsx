@@ -1,27 +1,39 @@
-import { CheckIcon } from "@phosphor-icons/react";
+import type { OAuthScopeGroup } from "@/oauth/oauth-issuer";
 
 export function OAuthScopeList({
-  labels,
+  groups,
   requested,
 }: {
-  readonly labels: Readonly<Record<string, string>>;
+  readonly groups: readonly OAuthScopeGroup[];
   readonly requested: readonly string[];
 }) {
-  const shown = requested.map((scope) => labels[scope] ?? scope);
+  const shown = groups
+    .map((group) => ({
+      ...group,
+      scopes: group.scopes.filter((scope) => requested.includes(scope.id)),
+    }))
+    .filter((group) => group.scopes.length > 0);
   return (
-    <fieldset className="flex min-w-0 flex-col gap-2">
-      <legend className="mb-2 font-medium text-ink text-label">Access</legend>
-      <ul className="flex flex-col divide-y divide-border-subtle rounded-lg border border-border-subtle">
-        {shown.map((label) => (
-          <li
-            className="flex items-center gap-2 px-3 py-2 text-ink text-label"
-            key={label}
-          >
-            <CheckIcon className="size-4 shrink-0 text-ink-faint" />
-            {label}
-          </li>
-        ))}
-      </ul>
+    <fieldset className="flex min-w-0 flex-col gap-4">
+      <legend className="sr-only">Access</legend>
+      {shown.map((group) => (
+        <section aria-label={group.label} key={group.label}>
+          <h2 className="pb-1 font-medium text-ink-muted text-xs leading-4">
+            {group.label}
+          </h2>
+          <ul>
+            {group.scopes.map(({ icon: ScopeIcon, id, label }) => (
+              <li
+                className="flex h-8 items-center gap-2.5 text-ink text-label"
+                key={id}
+              >
+                <ScopeIcon className="size-4 shrink-0 text-ink-faint" />
+                {label}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </fieldset>
   );
 }
