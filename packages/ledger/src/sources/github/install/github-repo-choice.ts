@@ -125,7 +125,7 @@ export const saveGithubRepos = (
       await tx.execute(sql`
       insert into ledger.source_targets (org_id, source_id, target, state, backfill_days, chosen_by, chosen_at)
       select ${binding.org_id}, ${binding.source_id}, repo, 'recording', 0, ${actor.userId}, now()
-      from unnest(${textArray(repos)}) as repo
+      from unnest(${textArray([...new Set(repos)])}) as repo
       on conflict (org_id, source_id, target) do update set state = 'recording',
         chosen_by = excluded.chosen_by, chosen_at = excluded.chosen_at`);
       return true;
