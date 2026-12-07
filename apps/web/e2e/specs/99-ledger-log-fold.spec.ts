@@ -9,7 +9,8 @@ test.use({ viewport: { width: 1440, height: 900 } });
 const HEAD_OPEN = /[?&]open=evt_checks_head/;
 const SELECTED = /bg-selected/;
 const CI_LINT = /CI \/ lint/;
-const EVENTS_BADGE = /^\d+ events$/;
+const CHECKS_BADGE = /^\d+ checks$/;
+const TALLY = /1 failed\W+9 passed\W+1 skipped/;
 const CHECKS_URL =
   /^https:\/\/github\.com\/avazal\/avazal\/commit\/02f29da7c41e8b9d3f6a5c2e1b0d9f8e7a6c5b4d\/checks\?check_suite_id=/;
 
@@ -23,7 +24,7 @@ const checkRows = (page: Page) =>
 
 const fold = (page: Page, count: number) =>
   scrollOf(page).locator("button", {
-    has: page.getByTitle(`${count} events`, { exact: true }),
+    has: page.getByTitle(`${count} checks`, { exact: true }),
   });
 
 const opened = (id: string) => new RegExp(`[?&]open=${id}(&|$)`);
@@ -47,9 +48,8 @@ test("repeated checks fold into one counted row that opens its latest check and 
   await expect(big.getByTitle("1 failed")).toBeVisible();
   await expect(big.getByTitle("9 passed")).toBeVisible();
   await expect(big.getByTitle("1 skipped")).toBeVisible();
-  await expect(big.getByTitle("11 events").locator("[aria-hidden]")).toHaveText(
-    "11"
-  );
+  await expect(big).toContainText(TALLY);
+  await expect(big.getByTitle("11 events")).toHaveCount(0);
   await expect(big).not.toContainText("×");
   await expect(fold(page, 2)).toBeVisible();
   await expect(checkRows(page)).toHaveCount(4);
@@ -158,7 +158,7 @@ test("the event pane's chain card opens a folded check and its expanded rows in 
   await openLedger(page, "/?open=evt_checks_late1");
   const card = paneOf(page).getByRole("region", { name: "Chain" });
   const run = card
-    .locator("button", { has: page.getByTitle(EVENTS_BADGE) })
+    .locator("button", { has: page.getByTitle(CHECKS_BADGE) })
     .first();
   await expect(run).not.toContainText("×");
   await page.screenshot({ path: info.outputPath("pane-mini-folded.png") });

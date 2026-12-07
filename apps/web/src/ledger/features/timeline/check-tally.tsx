@@ -1,10 +1,7 @@
 import { cn } from "@avazal/ui/lib/utils";
-import { StateIcon } from "@/ledger/components/state-icon/state-icon";
+import { Fragment } from "react";
 import { outcomeCounts } from "@/ledger/features/timeline/check-list";
-import {
-  CHECK_STATE,
-  type CheckOutcome,
-} from "@/ledger/features/timeline/check-outcome";
+import type { CheckOutcome } from "@/ledger/features/timeline/check-outcome";
 
 export function CheckTally({
   outcomes,
@@ -12,19 +9,30 @@ export function CheckTally({
   readonly outcomes: readonly CheckOutcome[];
 }) {
   return (
-    <span className="flex shrink-0 items-center gap-2 text-ink-faint text-xs/4 tabular-nums">
-      {outcomeCounts(outcomes).map(({ outcome, count }) => (
-        <span
-          className={cn(
-            "flex items-center gap-1",
-            outcome === "failed" && "font-medium text-destructive"
-          )}
-          key={outcome}
-          title={`${count} ${outcome}`}
-        >
-          <StateIcon className="size-3" state={CHECK_STATE[outcome]} />
-          {count}
-        </span>
+    <span
+      className="flex h-5 shrink-0 items-center gap-1.5 whitespace-pre text-ink-faint text-xs/4 tabular-nums"
+      title={`${outcomes.length} checks`}
+    >
+      {outcomeCounts(outcomes).map(({ outcome, count }, index) => (
+        <Fragment key={outcome}>
+          {index > 0 ? (
+            <span aria-hidden className="text-ink-subtle">
+              ·
+            </span>
+          ) : null}
+          <span
+            className={cn(
+              "flex items-center gap-1.25",
+              outcome === "failed" && "font-medium text-destructive"
+            )}
+            title={`${count} ${outcome}`}
+          >
+            {outcome === "failed" ? (
+              <span aria-hidden className="size-1.5 rounded-full bg-current" />
+            ) : null}
+            {count} {outcome}
+          </span>
+        </Fragment>
       ))}
     </span>
   );
