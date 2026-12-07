@@ -81,6 +81,8 @@ describe("names", () => {
     [["Charlie Lamb"], ["charlietlamb"], "handle"],
     [["Owen Gray"], ["owengray"], "handle"],
     [["Owen Gray"], ["owenxygray"], "nameprefix"],
+    [["John Yeo"], ["johnyeocx"], "handle"],
+    [["John Yeo"], ["johnyeoabc"], "nameprefix"],
   ] as const)("%p and %p → %p", (left, right, signal) => {
     expect(nameSignal(left, right)).toBe(signal);
   });
