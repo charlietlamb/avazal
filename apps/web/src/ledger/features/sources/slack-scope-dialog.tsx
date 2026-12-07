@@ -2,7 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { ScopeChooser } from "@/ledger/features/sources/scope-chooser";
 import { ScopeDialog } from "@/ledger/features/sources/scope-dialog";
-import { slackScopeItem } from "@/ledger/features/sources/slack-scope-item";
+import { slackScopeItems } from "@/ledger/features/sources/slack-scope-item";
 import { useScopeSave } from "@/ledger/features/sources/use-scope-save";
 import { sessionOptions } from "@/ledger/queries/settings-queries";
 import {
@@ -48,7 +48,7 @@ function SlackChooser({
     <ScopeChooser
       confirmLabel={confirmLabel}
       disabled={session.role === "member"}
-      items={data.items.map(slackScopeItem)}
+      items={slackScopeItems(data.items)}
       noun="channels"
       onLater={onSaved}
       onSave={(ids) => save.mutate(ids)}

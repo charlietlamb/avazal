@@ -2,14 +2,20 @@ import { BodyRejected } from "@avazal/ledger/schema/api-errors";
 import { HttpServerRequest, HttpServerResponse } from "@effect/platform";
 import { Effect, Either, Option, Schema } from "effect";
 import { boundedText, MAX_BODY_BYTES, withText } from "./bounded-body";
+import { duplicateKey } from "./duplicate-key";
 
 const MAX_DEPTH = 32;
 
-const rejected = (hint: string) =>
-  HttpServerResponse.json(
-    Schema.encodeSync(BodyRejected)(new BodyRejected({ hint })),
-    { status: 400 }
-  ).pipe(Effect.orDie, Effect.map(Either.left));
+export interface BodyProblem {
+  readonly hint: string;
+  readonly kind: "size" | "syntax" | "content";
+}
+
+const problem = (kind: BodyProblem["kind"], hint: string) =>
+  Effect.succeed(Either.left<BodyProblem>({ kind, hint }));
+
+const tooLarge = () =>
+  problem("size", `Send at most ${MAX_BODY_BYTES} bytes of JSON.`);
 
 const problemOf = (value: unknown, depth: number): string | undefined => {
   if (typeof value === "string") {
@@ -24,11 +30,18 @@ const problemOf = (value: unknown, depth: number): string | undefined => {
     return `Nest the body at most ${MAX_DEPTH} levels deep.`;
   }
   for (const item of Object.values(value)) {
-    const problem = problemOf(item, depth + 1);
-    if (problem !== undefined) {
-      return problem;
+    const found = problemOf(item, depth + 1);
+    if (found !== undefined) {
+      return found;
     }
   }
+};
+
+const contentProblem = (value: unknown, text: string) => {
+  const repeated = duplicateKey(text);
+  return repeated === undefined
+    ? problemOf(value, 0)
+    : `Send each key once; "${repeated.slice(0, 64)}" repeats.`;
 };
 
 const parsed = (text: string) => {
@@ -43,26 +56,41 @@ const isJson = (type: string | undefined) =>
   type === undefined ||
   type.split(";")[0]?.trim().toLowerCase() === "application/json";
 
-export const checkBody = Effect.gen(function* () {
+export const guardBody: Effect.Effect<
+  Either.Either<HttpServerRequest.HttpServerRequest, BodyProblem>,
+  never,
+  HttpServerRequest.HttpServerRequest
+> = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
   if (!isJson(request.headers["content-type"])) {
-    return yield* rejected("Send the body as application/json.");
+    return yield* problem("content", "Send the body as application/json.");
   }
   if (Number(request.headers["content-length"] ?? 0) > MAX_BODY_BYTES) {
-    return yield* rejected(`Send at most ${MAX_BODY_BYTES} bytes of JSON.`);
+    return yield* tooLarge();
   }
   const text = yield* boundedText(request);
   if (Option.isNone(text)) {
-    return yield* rejected(`Send at most ${MAX_BODY_BYTES} bytes of JSON.`);
+    return yield* tooLarge();
   }
   const body = parsed(text.value);
   if (Option.isNone(body)) {
-    return yield* rejected(
+    return yield* problem(
+      "syntax",
       "Send one JSON object, `{}` when there's nothing to pass."
     );
   }
-  const problem = problemOf(body.value, 0);
-  return problem === undefined
+  const found = contentProblem(body.value, text.value);
+  return found === undefined
     ? Either.right(withText(request, text.value))
-    : yield* rejected(problem);
-}).pipe(Effect.withSpan("LedgerApi.checkBody"));
+    : yield* problem("content", found);
+}).pipe(Effect.withSpan("LedgerApi.guardBody"));
+
+export const checkBody = Effect.map(
+  guardBody,
+  Either.mapLeft(({ hint }) =>
+    HttpServerResponse.unsafeJson(
+      Schema.encodeSync(BodyRejected)(new BodyRejected({ hint })),
+      { status: 400 }
+    )
+  )
+);

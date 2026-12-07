@@ -53,6 +53,13 @@ const Channel = Schema.Struct({
   topic: Topic,
 });
 
+export const isSharedChannel = (
+  channel: Pick<
+    typeof Channel.Type,
+    "is_shared" | "is_ext_shared" | "is_org_shared"
+  >
+) => channel.is_shared || channel.is_ext_shared || channel.is_org_shared;
+
 const Cursor = Schema.optionalWith(
   Schema.Struct({ next_cursor: nullable(Schema.String) }),
   { default: () => ({ next_cursor: undefined }) }

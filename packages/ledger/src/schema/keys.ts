@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { LedgerScope } from "./oauth-scopes";
-import { Text } from "./text";
+import { Text, TypedName } from "./text";
 
 export const KEY_PREFIXES = { api: "avl_", run: "avr_" } as const;
 
@@ -36,7 +36,7 @@ export type ApiKey = typeof ApiKey.Type;
 export const MAX_KEYS = 100;
 
 export const KeyCreate = Schema.Struct({
-  name: Text(100),
+  name: TypedName(100),
   scopes: KeyScopes.pipe(
     Schema.filter(
       (scopes) =>

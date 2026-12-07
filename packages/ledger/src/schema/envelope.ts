@@ -64,13 +64,15 @@ export const EventData = Schema.Record({
 );
 export type EventData = typeof EventData.Type;
 
+export const MAX_REFS = 50;
+
 export const EventInput = Schema.Struct({
   type: EventType,
   subject: WriterSubject,
   title: Text(300),
   occurredAt: Schema.optional(Schema.DateTimeUtc),
   actor: Schema.optional(ActorKey),
-  refs: Schema.optionalWith(Schema.Array(Ref).pipe(Schema.maxItems(50)), {
+  refs: Schema.optionalWith(Schema.Array(Ref).pipe(Schema.maxItems(MAX_REFS)), {
     default: () => [],
   }),
   text: Schema.optional(Text(65_536)),

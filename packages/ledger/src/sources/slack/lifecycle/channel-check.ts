@@ -1,7 +1,7 @@
 import { Context, Effect, Layer, Option } from "effect";
 import type { StoreUnavailable } from "../../../schema/errors";
 import { SlackApi } from "../api/slack-api";
-import { conversationsInfo } from "../api/slack-methods";
+import { conversationsInfo, isSharedChannel } from "../api/slack-methods";
 import { SlackInstalls } from "../store/slack-installs";
 
 export type ChannelVerdict = "public" | "shared" | "private";
@@ -39,9 +39,7 @@ export const ChannelCheckLive = Layer.effect(
               if (info.is_private) {
                 return "private";
               }
-              return info.is_shared || info.is_ext_shared || info.is_org_shared
-                ? "shared"
-                : "public";
+              return isSharedChannel(info) ? "shared" : "public";
             }),
             Effect.catchAll(() => Effect.succeed<ChannelVerdict>("private"))
           );
