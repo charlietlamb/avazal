@@ -58,6 +58,7 @@ export const ledgerTriggers: TriggersBackend = {
   features: new Set(),
   githubEvents: LEDGER_GITHUB,
   key: "ledger",
+  layout: "dialog",
   paths: triggerPaths("/triggers"),
   runLink: (run) => {
     const chainId = chainIdOf(run);
