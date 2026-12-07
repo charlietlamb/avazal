@@ -1,3 +1,4 @@
+import { isPersonActor } from "../../identity/person-actor";
 import type { Account } from "./github-payloads";
 
 type Author = "owner" | "human" | "agent";
@@ -10,7 +11,7 @@ const imageOf = ({ avatar_url: url }: Account) =>
   url?.startsWith(AVATAR_ORIGIN) ? { actorImage: url } : {};
 
 export const isBot = ({ login, type }: Account) =>
-  type === "Bot" || login.endsWith("[bot]");
+  type === "Bot" || !isPersonActor(`github:user:${login}`);
 
 export const clip = (max: number) => (value: string | null | undefined) =>
   value === undefined || value === null || value === ""

@@ -35,8 +35,9 @@ describe("match plan", () => {
     const suggested = plan.filter(
       (row) => row.tier === "inferred" && row.confidence < 0.9
     );
-    expect(suggested.map((row) => [row.actor, row.method])).toEqual([
+    expect(suggested.map((row) => [row.actor, row.method]).toSorted()).toEqual([
       ["github:user:SirTenzin", "match-nearphoto"],
+      ["github:user:sam", "match-firstname-unique"],
     ]);
   });
 
@@ -47,31 +48,36 @@ describe("match plan", () => {
     });
     expect(precisionRecall(groupsOf(plan, linked))).toEqual({
       precision: 1,
-      recall: 5 / 6,
+      recall: 5 / 7,
     });
   });
 
-  test("leaves two different Johns and two default avatars apart", () => {
+  test("leaves two different Johns apart", () => {
     const touched = new Set(plan.map((row) => row.actor as string));
-    for (const actor of [
-      "slack:user:T1:UJS",
-      "github:user:johnd",
-      "slack:user:T1:USA",
-      "github:user:sam",
-    ]) {
+    for (const actor of ["slack:user:T1:UJS", "github:user:johnd"]) {
       expect(touched.has(actor)).toBe(false);
     }
   });
 
-  test("a Slack name its GitHub login spells is suggested, never linked", () => {
+  const CHARLIE: MatchProfile[] = [
+    { actor: "slack:user:T1:UCL", emails: [], names: ["Charlie Lamb"] },
+    { actor: "github:user:charlietlamb", emails: [], names: ["charlietlamb"] },
+  ];
+
+  test("a GitHub login spelling the only Slack person with that name links", () => {
+    expect(
+      matchPlan(CHARLIE, []).map((row) => [row.actor, row.method])
+    ).toEqual([
+      ["slack:user:T1:UCL", "match-anchor"],
+      ["github:user:charlietlamb", "match-handle-unique"],
+    ]);
+  });
+
+  test("a login spelling a name two Slack people share is only suggested", () => {
     const rows = matchPlan(
       [
-        { actor: "slack:user:T1:UCL", emails: [], names: ["Charlie Lamb"] },
-        {
-          actor: "github:user:charlietlamb",
-          emails: [],
-          names: ["charlietlamb"],
-        },
+        ...CHARLIE,
+        { actor: "slack:user:T1:UCL2", emails: [], names: ["Charlie Lamb"] },
       ],
       []
     );

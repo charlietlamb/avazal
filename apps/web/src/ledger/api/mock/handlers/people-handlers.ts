@@ -6,6 +6,7 @@ import {
   type HandlersOf,
 } from "@/ledger/api/mock/handler";
 import type { MockStore } from "@/ledger/api/mock/store";
+import { mergedPerson } from "@/ledger/queries/merge-people";
 
 type PeopleServerHandlers = Pick<
   HandlersOf<DashboardOperations>,
@@ -175,14 +176,18 @@ export const peopleServerHandlers: PeopleServerHandlers = {
         id
       )
     );
+    const merged = { ...mergedPerson(source, target), id: target.id };
     store.people = store.people.flatMap((person) => {
       if (person === source) {
         return [];
       }
-      return person === target
-        ? [{ ...person, accounts: [...person.accounts, ...source.accounts] }]
-        : [person];
+      return person === target ? [merged] : [person];
     });
+    store.events = store.events.map((event) =>
+      event.person?.id === source.id
+        ? { ...event, person: { id: target.id, name: merged.name } }
+        : event
+    );
     return { from, into: target.id, moved: source.accounts.length };
   },
   "people.decide": (store, { actor, personId, decision }) => {

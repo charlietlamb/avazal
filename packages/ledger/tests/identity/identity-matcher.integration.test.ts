@@ -85,12 +85,22 @@ it.live(layer)("identity matcher", (test) => {
         expect(items.map((person) => person.name)).toContain("Sam");
 
         const pending = yield* suggestions;
-        expect(pending.map((row) => [row.actor, row.method])).toEqual([
+        const suggestedFor: Record<string, string> = {
+          "github:user:SirTenzin": "slack:user:T1:UTA",
+          "github:user:sam": "slack:user:T1:USA",
+        };
+        expect(
+          pending.map((row) => [row.actor, row.method]).toSorted()
+        ).toEqual([
           ["github:user:SirTenzin", "match-nearphoto"],
+          ["github:user:sam", "match-firstname-unique"],
         ]);
         const all = [
           ...groups,
-          ...pending.map((row) => [row.actor as string, "slack:user:T1:UTA"]),
+          ...pending.map((row) => [
+            row.actor as string,
+            suggestedFor[row.actor] ?? "",
+          ]),
         ];
         expect(precisionRecall(all)).toEqual({ precision: 1, recall: 1 });
 

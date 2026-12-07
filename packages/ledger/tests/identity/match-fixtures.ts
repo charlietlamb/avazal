@@ -64,6 +64,7 @@ const SAME_PERSON: readonly (readonly string[])[] = [
   ["slack:user:T1:UJY", "github:user:johnyeocx"],
   ["slack:user:T1:UOW", "github:user:og2701"],
   ["slack:user:T1:UTA", "github:user:SirTenzin"],
+  ["slack:user:T1:USA", "github:user:sam"],
 ];
 
 const pairsOf = (actors: readonly string[]) =>
