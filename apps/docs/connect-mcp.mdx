@@ -7,7 +7,7 @@ icon: plug
 Add `https://api.avazal.com/ledger/mcp` as a remote **Streamable HTTP** server in your MCP client. Choose OAuth, then sign in to Avazal and approve the organization and scopes the client needs. For example, in Claude Code:
 
 ```bash
-claude mcp add --transport http avazal-ledger https://api.avazal.com/ledger/mcp
+claude mcp add --transport http avazal-org https://api.avazal.com/ledger/mcp
 ```
 
 For an unattended client that supports request headers, send an [API key](/quickstart) as `Authorization: Bearer <key>`. Give the key only the scopes the integration needs.
@@ -20,7 +20,7 @@ Each tool is an API operation named `<resource>_<verb>`, such as `events_search`
 
 ## Resources
 
-Tool results return entity URIs of the form `avazal-ledger://organizations/{org}/entities/{kind}/{id}`. Read one with `resources/read` to get the same entity and evidence as `entities_get`.
+Tool results return entity URIs of the form `avazal://organizations/{org}/entities/{kind}/{id}`. Read one with `resources/read` to get the same entity and evidence as `entities_get`.
 
 ## Documentation server
 
