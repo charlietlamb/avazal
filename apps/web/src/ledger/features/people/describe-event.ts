@@ -1,5 +1,4 @@
 import type { EventView } from "@/ledger/api/contract/event";
-import { channelOf } from "@/ledger/features/log/event-channel";
 
 export interface EventDescription {
   readonly chip?: { readonly label: string; readonly pullRequest: boolean };
@@ -20,22 +19,32 @@ const PULL_REQUEST_VERB: Readonly<Record<string, string>> = {
   commented: "Commented on",
 };
 
+const shown = (value: unknown) =>
+  typeof value === "number" || (typeof value === "string" && value !== "")
+    ? String(value)
+    : undefined;
+
 export const describeEvent = (event: EventView): EventDescription => {
   const verb = PULL_REQUEST_VERB[event.type.slice(PULL_REQUEST_PREFIX.length)];
   if (event.type.startsWith(PULL_REQUEST_PREFIX) && verb) {
+    const number = shown(event.data?.number);
+    const ticket = shown(event.data?.key);
     return {
       verb,
       chip: {
-        label: `#${event.data?.number} ${event.title}`,
+        label: number ? `#${number} ${event.title}` : event.title,
         pullRequest: true,
       },
-      ticket: String(event.data?.key),
+      ...(ticket ? { ticket } : {}),
     };
   }
   if (event.type === SLACK_MESSAGE) {
+    const channel = shown(event.data?.channelName);
     return {
-      verb: "Posted in",
-      chip: { label: `# ${channelOf(event) ?? ""}`, pullRequest: false },
+      verb: channel ? "Posted in" : "Posted",
+      ...(channel
+        ? { chip: { label: `# ${channel}`, pullRequest: false } }
+        : {}),
       text: event.text,
     };
   }

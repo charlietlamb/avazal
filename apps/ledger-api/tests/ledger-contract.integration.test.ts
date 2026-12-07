@@ -255,6 +255,41 @@ it.live(Harness, 120_000)("ledger api contract", (it) => {
         expect([listed.status, text.includes(own.actor)]).toEqual([200, true]);
         expect(text).not.toContain(other.actor);
         expect(text).not.toContain(personOf(other.userId));
+        for (const [operation, input] of [
+          [
+            "people.decide",
+            {
+              actor: other.actor,
+              personId: personOf(other.userId),
+              decision: "confirm",
+            },
+          ],
+          [
+            "people.link",
+            { actor: own.actor, personId: personOf(other.userId) },
+          ],
+          [
+            "people.link",
+            {
+              actor: "slack:user:T1:UNEVERSEEN",
+              personId: personOf(own.userId),
+            },
+          ],
+          [
+            "people.unlink",
+            { actor: other.actor, personId: personOf(own.userId) },
+          ],
+        ] as const) {
+          const foreign = yield* call(send, operation, input, own);
+          expect([operation, foreign.status, foreign.body._tag]).toEqual([
+            operation,
+            404,
+            "JoinNotFound",
+          ]);
+        }
+        const unchanged = yield* call(send, "people.list", {}, own);
+        expect(JSON.stringify(unchanged.body)).not.toContain(other.actor);
+        expect(JSON.stringify(unchanged.body)).not.toContain("UNEVERSEEN");
         const narrowed = yield* call(
           send,
           "keys.create",
