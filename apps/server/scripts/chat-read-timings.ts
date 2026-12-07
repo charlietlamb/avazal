@@ -9,11 +9,11 @@ import {
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
+import { percentile } from "@avazal/testing/percentile";
 import { BunRuntime } from "@effect/platform-bun";
 import { and, desc, eq } from "drizzle-orm";
 import { Console, Duration, Effect, Layer, Option, Schema } from "effect";
 import { TEST_OWNER } from "../src/dev/seed/people";
-import { percentile } from "./perf/percentile";
 
 const BUDGET_MS = 20;
 const RUNS = 5;

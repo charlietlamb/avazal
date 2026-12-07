@@ -5,6 +5,7 @@ import { Database } from "@avazal/db/client";
 import { chatDelivery, chatMessage } from "@avazal/db/schema";
 import { queueBacklog, TestQueue } from "@avazal/testing/aws/test-queue";
 import { eventually } from "@avazal/testing/eventually";
+import { percentile } from "@avazal/testing/percentile";
 import { and, eq, inArray, like } from "drizzle-orm";
 import { Effect, Layer, Logger, Random } from "effect";
 import { makeServedFetch } from "../../src/app";
@@ -20,7 +21,6 @@ import {
   TEST_SLACK_SIGNING_SECRET,
 } from "../../tests/worker/worker-harness";
 import { monitor, setting } from "./chat-load-fixture";
-import { percentile } from "./percentile";
 
 const SCALE = {
   events: setting("EVENTS", 500),

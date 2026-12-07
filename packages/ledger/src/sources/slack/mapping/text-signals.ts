@@ -163,7 +163,6 @@ export const attachmentsOf = (attachments: readonly SlackAttachment[]) =>
     service: attachment.service_name,
     text: attachmentText(attachment),
     shared: attachment.is_share,
-    author: attachment.author_name,
     authorId: attachment.author_id,
     channel: attachment.channel_name,
     channelId: attachment.channel_id,
