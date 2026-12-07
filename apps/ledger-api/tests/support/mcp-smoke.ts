@@ -4,6 +4,14 @@ import { json, MCP, RESOURCE_METADATA, type Send } from "./harness";
 import { hideMcpEvent, MCP_SUBJECT, seedMcpEvent } from "./mcp-event-fixture";
 
 const PROTOCOL = "2025-11-25";
+const MCP_TOOLS = [
+  "people_find",
+  "timeline_get",
+  "work_list",
+  "events_search",
+  "inbox_list",
+  "entities_get",
+];
 const TEMPLATE = "avazal-ledger://organizations/{org}/entities/{kind}/{id}";
 const NOT_FOUND = {
   code: -32_002,
@@ -51,45 +59,38 @@ export const mcpSmoke = (
     const listed = yield* mcp("tools/list");
     const tools = listed.body.result.tools as {
       name: string;
+      description: string;
       inputSchema: object;
       outputSchema?: object;
     }[];
-    expect(tools.map(({ name }) => name)).toEqual(
-      expect.arrayContaining([
-        "entities_get",
-        "events_get",
-        "work_get",
-        "work_list",
-        "links_list",
-      ])
-    );
+    expect(tools.map(({ name }) => name)).toEqual(MCP_TOOLS);
+    for (const tool of tools) {
+      expect(tool.outputSchema).toBeUndefined();
+      expect(tool.description).not.toContain("scope");
+      expect(tool).toMatchObject({ annotations: { readOnlyHint: true } });
+    }
     expect(tools.find(({ name }) => name === "entities_get")).toMatchObject({
       inputSchema: { required: ["ref"] },
-      outputSchema: { type: "object" },
     });
     expect(tools.find(({ name }) => name === "work_list")).toMatchObject({
       inputSchema: { properties: { board: {}, cursor: {} } },
-      outputSchema: {
-        required: expect.arrayContaining(["items", "nextCursor"]),
-      },
-      annotations: { readOnlyHint: true },
     });
     const work = yield* mcp("tools/call", {
       name: "work_list",
       arguments: { board: "shipped", limit: 1 },
     });
-    expect(work.body.result).toMatchObject({
-      isError: false,
-      structuredContent: { items: [], nextCursor: null },
+    expect(work.body.result.isError).toBe(false);
+    expect(work.body.result.structuredContent).toBeUndefined();
+    expect(JSON.parse(work.body.result.content[0]?.text)).toMatchObject({
+      items: [],
+      nextCursor: null,
     });
-    expect(
-      (yield* mcp("tools/call", { name: "links_decide", arguments: {} })).body
-        .error.code
-    ).toBe(-32_602);
-    expect(
-      (yield* mcp("tools/call", { name: "events_get", arguments: { id } })).body
-        .result.isError
-    ).toBe(false);
+    for (const gone of ["links_decide", "events_get", "inbox_counts"]) {
+      expect(
+        (yield* mcp("tools/call", { name: gone, arguments: {} })).body.error
+          .code
+      ).toBe(-32_602);
+    }
 
     expect(
       (yield* mcp("resources/templates/list")).body.result.resourceTemplates
@@ -114,20 +115,18 @@ export const mcpSmoke = (
       });
       const result = called.body.result;
       expect(result.isError).toBe(false);
-      expect(result.structuredContent).toMatchObject({
+      const view = JSON.parse(result.content[0]?.text);
+      expect(view).toMatchObject({
         entity: { ref, uri: entityUri },
         links: expect.any(Array),
         evidence: expect.any(Array),
       });
-      expect(JSON.parse(result.content[0]?.text)).toEqual(
-        result.structuredContent
-      );
       const direct = yield* send(
         "/v1/entities.get",
         json({ ref }, { authorization: `Bearer ${access}` })
       );
       expect(direct.status).toBe(200);
-      expect(direct.body).toEqual(result.structuredContent);
+      expect(direct.body).toEqual(view);
       const read = yield* mcp("resources/read", { uri: entityUri });
       expect(read.body.result.contents).toEqual([
         {

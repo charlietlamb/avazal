@@ -101,7 +101,17 @@ it.live(linkLayer)("entities.get work", (test) => {
           },
         ]);
         const withOverlay = opened(yield* get(org, work));
-        expect(withOverlay.entity.title).toBe("note 1");
+        expect(withOverlay.entity).toMatchObject({
+          title: "note 1",
+          key: subject.id,
+          board: "todo",
+          state: "open",
+          members: expect.arrayContaining([
+            { subject: deploy, kind: "auto" },
+            expect.objectContaining({ subject: subject.id, kind: "part_of" }),
+          ]),
+          waiting: [],
+        });
         expect(withOverlay.links.map(({ tier }) => tier)).toEqual(["auto"]);
         expect(opened(yield* get(org, autoOnly)).links).toContainEqual(
           expect.objectContaining({ tier: "confirmed", to: unrelated })
