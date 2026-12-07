@@ -4,6 +4,7 @@ const CLUSTER_BAR = 0.97;
 const SHARED_BAR = 0.95;
 const SHOW = 0.5;
 const DAY = 24;
+const MINUTE = 60;
 
 const relation = (
   name: string,
@@ -52,7 +53,7 @@ const scored = (
 const cued = ["closing", "linking", "key", "branch", "url"];
 
 export const seed = {
-  version: "1.1.0",
+  version: "1.3.0",
   relations: [
     relation(
       "implements",
@@ -175,10 +176,16 @@ export const seed = {
     },
     {
       name: "message",
-      subject: "slack:*",
+      subject: "slack:* | gmail:*",
       anchor: false,
       fields: [
-        ...fields("owner", ["data.ts", "data.threadTs", "data.channel"]),
+        ...fields("owner", [
+          "data.ts",
+          "data.threadTs",
+          "data.channel",
+          "data.author",
+          "data.mentions",
+        ]),
         ...fields("human", ["title", "text"]),
       ],
     },
@@ -192,6 +199,7 @@ export const seed = {
   producers: [
     { name: "github", signed: true },
     { name: "slack", signed: true },
+    { name: "gmail", signed: true },
     { name: "agent", signed: false },
   ],
   patterns: [
@@ -200,6 +208,12 @@ export const seed = {
       scope: "exact",
       regex: String.raw`https?://(?:github\.com/(?<owner>[\w.-]+)/(?<repo>[\w.-]+)/(?<kind>pull|issues|commit)/(?<id>[0-9a-f]{1,40})|linear\.app/[\w-]+/issue/(?<key>[A-Za-z][A-Za-z0-9]*-\d+))`,
       subject: "github:$<owner>/$<repo>/$<kind>/$<id> | linear:$<key:upper>",
+    },
+    {
+      name: "slack-permalink",
+      scope: "keyspace",
+      regex: String.raw`https?://[\w.-]+\.slack\.com/archives/(?<channel>[A-Z0-9]+)/p(?<s>\d{10})(?<us>\d{6})`,
+      subject: "slack:$<channel>:$<s>.$<us>",
     },
     {
       name: "repo-ref",
@@ -258,6 +272,19 @@ export const seed = {
       unique: true,
       same: ["channel"],
       live: false,
+    },
+    {
+      name: "addressed",
+      owner: "message",
+      claim: ["data.mentions"],
+      match: ["data.author"],
+      from: ["message"],
+      unique: true,
+      same: ["channel"],
+      live: false,
+      within: 5 * MINUTE,
+      unless: ["data.parent"],
+      earliest: true,
     },
     {
       name: "branch",
@@ -429,6 +456,15 @@ export const seed = {
       method: "thread",
       kind: "structure",
       key: ["thread"],
+      from: ["message"],
+      to: ["message"],
+      rel: "replies_to",
+      status: "candidate",
+    },
+    {
+      method: "addressed",
+      kind: "structure",
+      key: ["addressed"],
       from: ["message"],
       to: ["message"],
       rel: "replies_to",

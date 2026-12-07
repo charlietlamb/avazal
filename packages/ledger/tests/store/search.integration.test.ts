@@ -233,6 +233,35 @@ it.live(storeLayer(1))("event store search under a forced time box", (test) => {
       })
   );
 
+  test.effect(
+    "a browse behind a burst of newer work lifecycle events still fills its page",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_lifecycle_burst";
+        yield* seedSource(org, SOURCE);
+        const older = yield* seedNotes(
+          org,
+          SOURCE,
+          Array.from({ length: 30 }, (_, n) =>
+            note(`older-${n}`, { occurredAt: minutesAgo(FRESH + 10 + n) })
+          )
+        );
+        yield* seedNotes(
+          org,
+          SOURCE,
+          Array.from({ length: FRESH }, (_, n) =>
+            note(`burst-${n}`, { occurredAt: minutesAgo(n) })
+          )
+        );
+        yield* execute(
+          sql`update ledger.events set type = 'avazal.work.opened' where org_id = ${org} and subject like 'note:burst-%'`
+        );
+        const page = yield* search(org, { limit: 20 });
+        expect(page.older).toBeUndefined();
+        expect(ids(page)).toEqual(older.slice(0, 20));
+      })
+  );
+
   test.effect("the type-prefix search tail plans on the type index", () =>
     Effect.gen(function* () {
       yield* execute(sql`analyze`);
@@ -245,6 +274,7 @@ it.live(storeLayer(1))("event store search under a forced time box", (test) => {
         sql`explain ${exactTailQuery(
           {
             orgId: ORG,
+            viewer: null,
             asOfSeq: Number.MAX_SAFE_INTEGER,
             matches: yield* searchMatch(ORG, terms),
             query,

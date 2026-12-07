@@ -32,7 +32,7 @@ const candidateRows = (
         select e.id as head_id, e.type as head_type, e.body as head_body,
           null::text as deploy_id, null::text as deploy_type, e.seq
         from ledger.events e
-        where e.subject = w.anchor and ${visible(scope.orgId, scope.asOfSeq)}
+        where e.subject = w.anchor and ${visible(scope, scope.asOfSeq)}
           and (e.type = any(${textArray(typedLifecycle)}) or starts_with(e.type, ${STATED_TYPE_PREFIX}))
         union all
         select null, null, null, e.id, e.type, e.seq
@@ -40,7 +40,7 @@ const candidateRows = (
         join ledger.events e on e.org_id = m.org_id and e.subject = m.subject
         where m.org_id = w.org_id and m.work_id = w.id and m.kind in ('part_of', 'touches')
           and ${liveAt("m", scope.asOfSeq)} and e.type = ${DEPLOYED}
-          and ${visible(scope.orgId, scope.asOfSeq)}
+          and ${visible(scope, scope.asOfSeq)}
       ) c on true
       where w.id = any(${textArray(chains)})
       order by c.seq`

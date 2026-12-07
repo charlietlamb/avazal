@@ -1,5 +1,5 @@
 import type { Place } from "../schema/inbox";
-import type { SourceKind } from "../sources/source-kind";
+import type { IntakeKind } from "../sources/source-kind";
 
 const MAX_NAME = 300;
 const REPOSITORY = /^github:([^/]+\/[^/]+)\//;
@@ -10,16 +10,17 @@ const channelOf = (data: unknown) => {
 };
 
 const NAMES: Record<
-  SourceKind,
+  IntakeKind,
   (subject: string, data: unknown) => string | undefined
 > = {
   slack: (_, data) => channelOf(data),
   github: (subject) => REPOSITORY.exec(subject)?.[1],
+  gmail: () => "Email",
   generic: () => undefined,
 };
 
 export const placeOf = (
-  source: SourceKind,
+  source: IntakeKind,
   subject: string,
   data: unknown
 ): Place => ({

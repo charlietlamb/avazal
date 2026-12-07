@@ -64,11 +64,14 @@ export const linkGithubAccount = (callbackPath: string) =>
     errorPath: WORKSPACE_PATHS.organization,
   });
 
-export const connectGmail = (callbackPath = currentPath()) =>
+export const connectGmail = (
+  callbackPath = currentPath(),
+  errorPath: string = CONNECT_RESULT_PATH
+) =>
   linkProvider(GMAIL_PROVIDER_ID, {
     scopes: GOOGLE_CAPABILITIES,
     callbackPath,
-    errorPath: CONNECT_RESULT_PATH,
+    errorPath,
   });
 
 export const linkCapability = (capability: Capability) =>

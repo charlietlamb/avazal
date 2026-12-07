@@ -107,3 +107,8 @@ export const Link = Schema.Struct({
   confidence: Schema.optional(Confidence),
 });
 export type Link = typeof Link.Type;
+
+export const EventLink = Schema.Struct({
+  ...Link.fields,
+  label: Schema.optional(Text(300)),
+});

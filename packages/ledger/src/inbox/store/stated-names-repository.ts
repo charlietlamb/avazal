@@ -15,7 +15,7 @@ export type StatedNames = ReadonlyMap<string, string>;
 
 export const statedNames = (
   db: LedgerReader,
-  { orgId, asOfSeq }: WorkScope,
+  scope: WorkScope,
   actors: readonly string[]
 ) =>
   actors.length === 0
@@ -23,11 +23,11 @@ export const statedNames = (
     : select(
         db,
         EventRow,
-        sql`select ${eventColumns(orgId, asOfSeq)}
+        sql`select ${eventColumns(scope, scope.asOfSeq)}
           from unnest(${textArray(actors)}) as t(actor)
           cross join lateral (
             select e.* from ledger.events e
-            where e.actor = t.actor and ${visible(orgId, asOfSeq)}
+            where e.actor = t.actor and ${visible(scope, scope.asOfSeq)}
             order by e.occurred_at desc, e.id desc limit ${RECENT}
           ) e
           order by e.actor, e.occurred_at desc, e.id desc`

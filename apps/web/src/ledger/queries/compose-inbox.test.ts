@@ -1,6 +1,11 @@
 import { expect, test } from "bun:test";
 import type { PersonRef } from "@/ledger/api/contract/person";
-import { type People, personOf } from "@/ledger/queries/compose-inbox";
+import {
+  composeInboxItem,
+  type InboxItem,
+  type People,
+  personOf,
+} from "@/ledger/queries/compose-inbox";
 
 const maya: PersonRef = { id: "per_maya", name: "Maya Patel" };
 const people: People = new Map([[maya.id, maya]]);
@@ -14,4 +19,30 @@ test("an asker reads as their linked person, then their stated name, then the ke
     "Ines Moreau"
   );
   expect(personOf(people, { actor }).name).toBe("U07INES2KQ");
+});
+
+test.each([
+  ["linked to someone outside the team", { person: "per_ayush" }],
+  ["with no person yet", {}],
+] as const)("an asker %s shows their stated name and photo in the row and the header", (_, linked) => {
+  const image = "https://avatars.slack-edge.com/ayush.png";
+  const view = composeInboxItem(
+    {
+      asker: { actor, ...linked, name: "Ayush" },
+      cause: {
+        _tag: "asked",
+        event: {
+          actor,
+          ...linked,
+          type: "slack.message.posted",
+          data: { actorName: "Ayush Shah", actorImage: image },
+        },
+      },
+      place: { source: "slack" },
+    } as unknown as InboxItem,
+    people
+  );
+  const ayush = { id: actor, name: "Ayush", image };
+  expect(view.asker).toEqual(ayush);
+  expect(view.face).toEqual({ kind: "person", person: ayush });
 });

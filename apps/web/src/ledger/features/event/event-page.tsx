@@ -4,6 +4,7 @@ import { PanelCrumbHeader } from "@/ledger/components/panel/panel-crumb-header";
 import { EventActions } from "@/ledger/features/event/event-actions";
 import { EventChain } from "@/ledger/features/event/event-chain";
 import { EventHeading } from "@/ledger/features/event/event-heading";
+import { EventMessage } from "@/ledger/features/event/event-message";
 import { EventPayload } from "@/ledger/features/event/event-payload";
 import { EventProperties } from "@/ledger/features/event/event-properties";
 import { EventSuggestions } from "@/ledger/features/event/event-suggestions";
@@ -31,6 +32,7 @@ export function EventPage({ eventId }: { readonly eventId: string }) {
           <EventActions event={event} source={source} />
         </aside>
         <div className="flex min-w-0 flex-col gap-8 px-14 pt-8 pb-10 max-sm:px-5">
+          <EventMessage event={event} />
           <EventChain event={event} />
           <EventSuggestions event={event} />
           <EventPayload event={event} />

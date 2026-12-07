@@ -1,5 +1,6 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { recordRelayReturn } from "@/ledger/features/onboarding/relay-return";
+import { followGmail } from "@/ledger/features/sources/gmail-return";
 import {
   SETUP_PROVIDERS,
   showSetupToasts,
@@ -13,6 +14,7 @@ import {
   sourceCatalogOptions,
   sourcesOptions,
 } from "@/ledger/queries/source-queries";
+import { connectGmail } from "@/lib/auth/auth-linking";
 import { queryClient } from "@/query-client";
 
 export const Route = createFileRoute("/_dashboard/sources/")({
@@ -22,6 +24,14 @@ export const Route = createFileRoute("/_dashboard/sources/")({
       throw redirect({
         href: githubUpdateHref(search.installation),
         reloadDocument: true,
+        replace: true,
+      });
+    }
+    if (context.session === "signedIn" && search.gmail !== undefined) {
+      followGmail(search.gmail, connectGmail);
+      throw redirect({
+        to: "/sources",
+        search: { ...search, gmail: undefined },
         replace: true,
       });
     }

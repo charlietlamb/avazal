@@ -101,6 +101,7 @@ const stubbedRoll = (failures: number, provisioning: boolean) =>
     PROVISION_RETRY_SECONDS=0
     attempts=0
     wait_until_idle() { :; }
+    wait_for_instance_room() { :; }
     update_service() { echo "op"; }
     wait_for_operation() { attempts=$((attempts + 1)); [ "$attempts" -gt ${failures} ]; }
     provisioning_failed() { ${provisioning}; }

@@ -11,14 +11,14 @@ import type { WorkScope } from "../../store/work-repository";
 
 export const eventsById = (
   db: LedgerReader,
-  { orgId, asOfSeq }: WorkScope,
+  scope: WorkScope,
   ids: readonly string[]
 ) =>
   select(
     db,
     EventRow,
-    sql`select ${eventColumns(orgId, asOfSeq)} from ledger.events e
-      where e.id = any(${textArray(ids)}) and ${visible(orgId, asOfSeq)}`
+    sql`select ${eventColumns(scope, scope.asOfSeq)} from ledger.events e
+      where e.id = any(${textArray(ids)}) and ${visible(scope, scope.asOfSeq)}`
   ).pipe(
     Effect.flatMap((rows) => openEvents(rows, "concise")),
     Effect.map(

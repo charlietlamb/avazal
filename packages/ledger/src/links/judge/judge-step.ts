@@ -14,6 +14,11 @@ import { LinkJudge } from "./link-judge";
 import { askedOf, shortlist } from "./shortlist";
 import { actorNames } from "./store/actor-names";
 import { poolEvents } from "./store/pool-events";
+import {
+  signalScope,
+  signalSubjects,
+  subjectsOf,
+} from "./store/signal-subjects";
 import { docOf, isJudged } from "./work-doc";
 import { docsOf, statedNames } from "./work-docs";
 
@@ -70,8 +75,22 @@ export const makeJudgeStep = Effect.gen(function* () {
             to: new Date(Math.max(...times) + AFTER),
           };
           const standing = yield* readStanding;
+          const linked = yield* signalSubjects(
+            db,
+            job.orgId,
+            model.signals,
+            signalScope(events)
+          );
           const pool = yield* Effect.flatMap(
-            poolEvents(db, job.orgId, { ...window, standing }, POOL),
+            poolEvents(
+              db,
+              job.orgId,
+              {
+                ...window,
+                subjects: new Set([...standing, ...subjectsOf(linked)]),
+              },
+              POOL
+            ),
             open
           );
           const names = yield* actorNames(
@@ -91,6 +110,8 @@ export const makeJudgeStep = Effect.gen(function* () {
           const { ranked, best } = shortlist(source, candidates, {
             cited,
             kept: standing,
+            linked,
+            signals: model.signals,
             size: SHORTLIST,
           });
           const sizes = {
@@ -131,6 +152,13 @@ export const makeJudgeStep = Effect.gen(function* () {
           yield* judgeOutcome("called", {
             ...sizes,
             linked: links.length,
+            top: Math.max(
+              0,
+              ...[...prompt.targets.keys()].map(
+                (name) =>
+                  Math.round((decision.answers[name] ?? 0) * 1000) / 1000
+              )
+            ),
             model: decision.model,
           });
           return {

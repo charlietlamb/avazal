@@ -3,6 +3,7 @@ import { LedgerDatabase } from "../../db/ledger-database";
 import { appendIdentities } from "../../links/store/identity-repository";
 import type { StoreUnavailable } from "../../schema/errors";
 import { storeCall } from "../../store/store-call";
+import { sharedOnly } from "../../store/visible";
 import { readWatermark } from "../../store/watermark";
 import { isPersonActor } from "../person-actor";
 import type { ProfileContacts } from "./contacts/profile-contacts";
@@ -45,9 +46,10 @@ export const IdentityMatcherLive = Layer.effect(
     const match = (orgId: string) =>
       Effect.gen(function* () {
         const asOfSeq = yield* readWatermark(db, orgId);
-        const seen = (yield* readKnownActors(db, { orgId, asOfSeq })).filter(
-          ({ actor }) => isPersonActor(actor)
-        );
+        const seen = (yield* readKnownActors(db, {
+          ...sharedOnly(orgId),
+          asOfSeq,
+        })).filter(({ actor }) => isPersonActor(actor));
         const now = new Date(yield* Clock.currentTimeMillis);
         const stored = yield* readProfiles(db, orgId);
         const fresh = yield* refreshProfiles(orgId, seen, stored, now);

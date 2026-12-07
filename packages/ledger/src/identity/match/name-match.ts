@@ -21,6 +21,24 @@ const sameTokens = (left: readonly string[], right: readonly string[]) =>
 const long = (token: string | undefined): token is string =>
   token !== undefined && token.length >= MATCH_RULES.minToken;
 
+const spellsHandle = (name: readonly string[], login: readonly string[]) => {
+  const [first, last] = [name[0], name.at(-1)];
+  const [handle] = login;
+  if (
+    name.length < 2 ||
+    login.length !== 1 ||
+    !long(first) ||
+    !long(last) ||
+    handle?.startsWith(first) !== true
+  ) {
+    return false;
+  }
+  const gap = handle.indexOf(last, first.length) - first.length;
+  return (
+    (gap === 0 || gap === 1) && handle.length - first.length - last.length <= 2
+  );
+};
+
 const initialsOf = (tokens: readonly string[]) =>
   tokens.length > 1 ? tokens.map((token) => token[0]).join("") : undefined;
 
@@ -30,6 +48,9 @@ const pairSignal = (
 ): NameSignal | undefined => {
   if (sameTokens(left, right)) {
     return "fullname";
+  }
+  if (spellsHandle(left, right)) {
+    return "handle";
   }
   const [first] = left;
   if (long(first) && first === right[0]) {

@@ -161,3 +161,8 @@ export const dismissFirstRun = () => {
   localStorage.setItem(DISMISSED_KEY, "1");
   notify();
 };
+
+export const restoreFirstRun = () => {
+  localStorage.removeItem(DISMISSED_KEY);
+  notify();
+};

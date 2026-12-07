@@ -14,7 +14,7 @@ const isOwnSetup = (value: string) => {
   const url = plainUrl(value);
   return (
     url?.origin === window.location.origin &&
-    url.pathname.startsWith("/api/ledger/")
+    (url.pathname.startsWith("/api/ledger/") || url.pathname === "/sources")
   );
 };
 

@@ -27,12 +27,12 @@ import {
   toAccountId,
   toConversationId,
 } from "@avazal/schema/chat/ids";
+import { percentile } from "@avazal/testing/percentile";
 import { adminQuery } from "@avazal/testing/test-database-config";
 import { BunRuntime } from "@effect/platform-bun";
 import { eq } from "drizzle-orm";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Console, Duration, Effect, Layer, Redacted } from "effect";
-import { percentile } from "./percentile";
 
 const MESSAGES = Number(process.env.BENCH_MESSAGES ?? 200_000);
 const QUERIES = Number(process.env.BENCH_QUERIES ?? 300);

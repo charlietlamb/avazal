@@ -63,6 +63,36 @@ describe("match plan", () => {
     }
   });
 
+  test("a Slack name its GitHub login spells is suggested, never linked", () => {
+    const rows = matchPlan(
+      [
+        { actor: "slack:user:T1:UCL", emails: [], names: ["Charlie Lamb"] },
+        {
+          actor: "github:user:charlietlamb",
+          emails: [],
+          names: ["charlietlamb"],
+        },
+      ],
+      []
+    );
+    expect(
+      rows.map((row) => [row.actor, row.tier, row.method, row.personId])
+    ).toEqual([
+      [
+        "slack:user:T1:UCL",
+        "verified",
+        "match-anchor",
+        anchorPerson("slack:user:T1:UCL"),
+      ],
+      [
+        "github:user:charlietlamb",
+        "inferred",
+        "match-handle",
+        anchorPerson("slack:user:T1:UCL"),
+      ],
+    ]);
+  });
+
   test("joins an existing person rather than minting a new one", () => {
     const joins: CurrentJoin[] = [
       {
@@ -76,6 +106,54 @@ describe("match plan", () => {
       (row) => row.actor === "github:user:johnyeocx"
     );
     expect(rows.map((row) => row.personId)).toEqual(["per_john" as never]);
+  });
+
+  test("moves matched accounts onto a member's own person once they connect", () => {
+    const anchor = anchorPerson("slack:user:T1:UAY");
+    const joins: CurrentJoin[] = [
+      {
+        actor: "slack:user:T1:UAY",
+        personId: "per_6179757368",
+        tier: "verified",
+        applied: true,
+      },
+      ...["github:user:ay-rod", "linear:user:L-AY"].map(
+        (actor): CurrentJoin => ({
+          actor,
+          personId: anchor,
+          tier: "inferred",
+          applied: true,
+        })
+      ),
+    ];
+    const rows = matchPlan(PROFILES, joins).filter((row) =>
+      ["github:user:ay-rod", "linear:user:L-AY"].includes(row.actor)
+    );
+    expect(
+      rows
+        .map((row) => [row.actor as string, row.personId as string])
+        .toSorted()
+    ).toEqual([
+      ["github:user:ay-rod", "per_6179757368"],
+      ["linear:user:L-AY", "per_6179757368"],
+    ]);
+  });
+
+  test("never merges two members' own people", () => {
+    const joins: CurrentJoin[] = [
+      ["slack:user:T1:UAY", "per_61"],
+      ["github:user:ay-rod", "per_62"],
+    ].map(([actor, personId]) => ({
+      actor: actor as string,
+      personId: personId as string,
+      tier: "verified",
+      applied: true,
+    }));
+    expect(
+      matchPlan(PROFILES, joins).some((row) =>
+        ["slack:user:T1:UAY", "github:user:ay-rod"].includes(row.actor)
+      )
+    ).toBe(false);
   });
 
   test("never re-suggests a dismissed pair", () => {

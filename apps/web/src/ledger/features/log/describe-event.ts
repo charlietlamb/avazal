@@ -13,7 +13,8 @@ export type Lead =
 export type SummaryPart =
   | { readonly kind: "word"; readonly text: string }
   | { readonly kind: "chip"; readonly text: string; readonly lead?: Lead }
-  | { readonly kind: "message"; readonly text: string };
+  | { readonly kind: "message"; readonly text: string }
+  | { readonly kind: "title"; readonly text: string };
 
 export interface EventSummary {
   readonly parts: readonly SummaryPart[];
@@ -39,6 +40,14 @@ const session = (verb: string) => (event: EventView) => ({
   parts: [chip(eventTitle(event))],
 });
 
+const email = (verb: string) => (event: EventView) => ({
+  verb,
+  parts: [
+    chip(event.title),
+    { kind: "message" as const, text: event.text ?? "" },
+  ],
+});
+
 const STATE_LEAD: Readonly<Record<string, Lead>> = {
   done: "success",
   "in progress": "warning",
@@ -62,6 +71,8 @@ const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
         { kind: "message", text: event.text ?? "" },
       ],
     }),
+    "gmail.message.received": email("emailed"),
+    "gmail.message.sent": email("replied to"),
     "github.pull_request.opened": pullRequest("opened", "pr-open"),
     "github.pull_request.merged": pullRequest("merged", "pr-merged"),
     "github.review.approved": pullRequest("approved", "pr-merged"),
@@ -120,5 +131,5 @@ const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
 export const describeEvent = (event: EventView): EventSummary =>
   SUMMARIES[event.type]?.(event) ?? {
     verb: "",
-    parts: [{ kind: "message", text: event.title }],
+    parts: [{ kind: "title", text: event.title }],
   };

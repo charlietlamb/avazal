@@ -7,6 +7,7 @@ import type {
 import type { WireEvent } from "@/ledger/api/contract/log";
 import type { PersonRef } from "@/ledger/api/contract/person";
 import { webUrl } from "@/ledger/lib/web-url";
+import { sharedMessages } from "@/ledger/queries/shared-messages";
 
 const SUGGESTED = "inferred";
 
@@ -33,10 +34,17 @@ export const toEventView = (
   chain: chains.get(event.subject),
   refs: event.refs
     .filter(({ tier }) => tier !== SUGGESTED)
-    .map(({ rel, to }) => ({ rel, to })),
+    .map(({ rel, to, label }) => ({ rel, to, label })),
   suggestions: event.refs
     .filter(({ tier }) => tier === SUGGESTED)
-    .map(({ from, rel, to, confidence }) => ({ from, rel, to, confidence })),
+    .map(({ from, rel, to, confidence, label }) => ({
+      from,
+      rel,
+      to,
+      confidence,
+      label,
+    })),
+  shared: sharedMessages(event.data?.attachments),
   text: event.text,
   url: webUrl(event.url),
   data: Object.fromEntries(

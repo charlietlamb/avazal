@@ -2,16 +2,16 @@ import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useLocation } from "@tanstack/react-router";
 import { Panel } from "@/ledger/components/panel/panel";
 import {
+  ACCOUNT_SETTINGS,
   BOARDS,
   WORKSPACE_SETTINGS,
 } from "@/ledger/components/shell/dashboard-pages";
 
-const TITLES = new Map<string, string>([
-  ...[...BOARDS, ...WORKSPACE_SETTINGS].map(
+const TITLES = new Map<string, string>(
+  [...BOARDS, ...ACCOUNT_SETTINGS, ...WORKSPACE_SETTINGS].map(
     ({ to, label }) => [to, label] as const
-  ),
-  ["/settings/profile", "Profile"],
-]);
+  )
+);
 
 export function PanelPending() {
   const title = useLocation({

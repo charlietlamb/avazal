@@ -14,3 +14,9 @@ export class PersonNotFound extends Schema.TaggedError<PersonNotFound>()(
   { personId: PersonId, hint: Schema.String },
   HttpApiSchema.annotations({ status: 404 })
 ) {}
+
+export class MemberNotMovable extends Schema.TaggedError<MemberNotMovable>()(
+  "MemberNotMovable",
+  { personId: PersonId, hint: Schema.String },
+  HttpApiSchema.annotations({ status: 409 })
+) {}

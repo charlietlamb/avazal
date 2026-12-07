@@ -9,6 +9,7 @@ import { filterOf, makeCursors, type Resume } from "./cursor";
 import { makeEvent } from "./event-get";
 import { EventStore } from "./event-store";
 import { makeEventWorks } from "./event-works";
+import { makeRefLabels } from "./ref-labels";
 import { makeSearch } from "./search";
 import { searchMatch } from "./search-keys";
 import { makeStoreMethods } from "./store-methods";
@@ -16,6 +17,7 @@ import { makeTail } from "./tail";
 import { readTailAfter } from "./tail-read";
 import { makeTimeline } from "./timeline";
 import { Viewer, type ViewerShape } from "./viewer";
+import { audienceOf } from "./visible";
 import { readWatermark } from "./watermark";
 import { makeWork } from "./work";
 import { makeWorkList } from "./work-list";
@@ -38,6 +40,7 @@ export const makeEventStore = (searchBoxMs: number) =>
       const search = makeSearch(db, searchBoxMs);
       const tail = makeTail(db, yield* Listener);
       const eventWorks = makeEventWorks(db);
+      const refLabels = makeRefLabels(db);
 
       const resumeOf = (viewer: ViewerShape, query: { cursor?: string }) =>
         query.cursor === undefined
@@ -61,7 +64,7 @@ export const makeEventStore = (searchBoxMs: number) =>
             Effect.gen(function* () {
               const resume = yield* resumeOf(viewer, query);
               const page = yield* timeline(
-                viewer.orgId,
+                audienceOf(viewer),
                 resume.asOfSeq,
                 query,
                 resume.position
@@ -79,15 +82,19 @@ export const makeEventStore = (searchBoxMs: number) =>
 
         event: (query) =>
           asViewer("event", (viewer) =>
-            Effect.flatMap(readWatermark(db, viewer.orgId), (asOfSeq) =>
-              event({ orgId: viewer.orgId, asOfSeq }, query)
-            )
+            Effect.gen(function* () {
+              const asOfSeq = yield* readWatermark(db, viewer.orgId);
+              const scope = { ...audienceOf(viewer), asOfSeq };
+              const found = yield* event(scope, query);
+              const [labelled] = yield* refLabels(scope, [found]);
+              return labelled ?? found;
+            })
           ),
 
         work: (query) =>
           asViewer("work", (viewer) =>
             Effect.flatMap(readWatermark(db, viewer.orgId), (asOfSeq) =>
-              work({ orgId: viewer.orgId, asOfSeq }, query.ref, query.format)
+              work({ ...audienceOf(viewer), asOfSeq }, query.ref, query.format)
             )
           ),
 
@@ -96,7 +103,7 @@ export const makeEventStore = (searchBoxMs: number) =>
             Effect.gen(function* () {
               const resume = yield* resumeOf(viewer, query);
               const page = yield* workList(
-                viewer.orgId,
+                audienceOf(viewer),
                 resume.asOfSeq,
                 query,
                 resume.position
@@ -123,37 +130,43 @@ export const makeEventStore = (searchBoxMs: number) =>
               const matches = isBlankQuery(terms)
                 ? sql`true`
                 : yield* searchMatch(viewer.orgId, terms);
-              const { orgId } = viewer;
+              const audience = audienceOf(viewer);
               const { asOfSeq } = resume;
               const found = yield* search(
-                { orgId, asOfSeq, matches, query, terms },
+                { ...audience, asOfSeq, matches, query, terms },
                 resume
               );
-              const items = found.items.map(({ event }) => event);
+              const scope = { ...audience, asOfSeq };
+              const items = yield* refLabels(
+                scope,
+                found.items.map(({ event }) => event)
+              );
               return {
                 items,
                 nextCursor: signed(viewer, query, found.next),
                 asOfSeq,
-                works: yield* eventWorks({ orgId, asOfSeq }, items),
+                works: yield* eventWorks(scope, items),
                 ...(found.truncated ? { older: "truncated" as const } : {}),
               };
             })
           ),
 
         tailAfter: (afterSeq, limit, format, filter) =>
-          asViewer("tailAfter", ({ orgId }) =>
+          asViewer("tailAfter", (viewer) =>
             Effect.gen(function* () {
               const page = yield* readTailAfter(
-                { db, orgId, limit, format, filter },
+                { db, ...audienceOf(viewer), limit, format, filter },
                 afterSeq
               );
               if (page.items.length === 0) {
                 return page;
               }
-              const asOfSeq = yield* readWatermark(db, orgId);
+              const asOfSeq = yield* readWatermark(db, viewer.orgId);
+              const scope = { ...audienceOf(viewer), asOfSeq };
               return {
                 ...page,
-                works: yield* eventWorks({ orgId, asOfSeq }, page.items),
+                items: yield* refLabels(scope, page.items),
+                works: yield* eventWorks(scope, page.items),
               };
             })
           ),
@@ -161,14 +174,14 @@ export const makeEventStore = (searchBoxMs: number) =>
         actors: () =>
           asViewer("actors", (viewer) =>
             Effect.flatMap(readWatermark(db, viewer.orgId), (asOfSeq) =>
-              readKnownActors(db, { orgId: viewer.orgId, asOfSeq })
+              readKnownActors(db, { ...audienceOf(viewer), asOfSeq })
             )
           ),
 
         tail: (afterSeq, format) =>
           Stream.unwrap(
             Effect.map(Viewer, (viewer) =>
-              tail(viewer.orgId, afterSeq, format).pipe(
+              tail(audienceOf(viewer), afterSeq, format).pipe(
                 Stream.provideSomeContext(services),
                 Stream.withSpan("EventStore.tail", {
                   attributes: { orgId: viewer.orgId },

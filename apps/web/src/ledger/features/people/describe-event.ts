@@ -1,4 +1,5 @@
 import type { EventView } from "@/ledger/api/contract/event";
+import { isEmail } from "@/ledger/features/log/event-channel";
 
 export interface EventDescription {
   readonly chip?: { readonly label: string; readonly pullRequest: boolean };
@@ -45,6 +46,13 @@ export const describeEvent = (event: EventView): EventDescription => {
       ...(channel
         ? { chip: { label: `# ${channel}`, pullRequest: false } }
         : {}),
+      text: event.text,
+    };
+  }
+  if (isEmail(event)) {
+    return {
+      verb: "Emailed about",
+      chip: { label: event.title, pullRequest: false },
       text: event.text,
     };
   }

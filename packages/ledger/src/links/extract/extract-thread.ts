@@ -24,14 +24,16 @@ export const referencedSubjects = (
 export const extractThread = (
   model: LinkModel,
   events: readonly LinkEvent[],
-  lookup: Lookup
+  lookup: Lookup,
+  nearby: readonly LinkEvent[] = []
 ) => {
+  const context = [...events, ...nearby];
   const extracted = events.map((event) =>
     extract(
       model,
       event,
       lookup,
-      events.filter((other) => other.id !== event.id)
+      context.filter((other) => other.id !== event.id)
     )
   );
   const links: Found[] = [

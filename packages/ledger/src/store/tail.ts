@@ -13,20 +13,21 @@ import type { Format } from "../schema/ledger-event";
 import type { LedgerDb } from "./ledger-db";
 import { readTailPage } from "./tail-read";
 import { TAIL_PAGE } from "./tail-repository";
+import type { Audience } from "./visible";
 import { readWatermark, TAIL_CHANNEL } from "./watermark";
 
 const DRAIN_EVERY = Duration.seconds(30);
 
 export const makeTail =
   (db: LedgerDb, listener: Context.Tag.Service<typeof Listener>) =>
-  (orgId: string, from: number, format: Format) =>
+  (audience: Audience, from: number, format: Format) =>
     Stream.unwrapScoped(
       Effect.gen(function* () {
         const wakes = yield* Queue.sliding<void>(1);
         yield* listener.listen({
           channels: [TAIL_CHANNEL],
           onNotification: (_, payload) => {
-            if (payload === orgId) {
+            if (payload === audience.orgId) {
               Queue.unsafeOffer(wakes, undefined);
             }
           },
@@ -34,7 +35,7 @@ export const makeTail =
         });
         const cursor = yield* Ref.make(from);
 
-        const read = { db, orgId, limit: TAIL_PAGE, format, filter: {} };
+        const read = { db, ...audience, limit: TAIL_PAGE, format, filter: {} };
 
         const pagesUpTo = (watermark: number) => (after: number) =>
           after >= watermark
@@ -50,7 +51,7 @@ export const makeTail =
 
         const catchUp = Stream.unwrap(
           Effect.zipWith(
-            readWatermark(db, orgId),
+            readWatermark(db, audience.orgId),
             Ref.get(cursor),
             (watermark, after) =>
               Stream.unfoldChunkEffect(after, pagesUpTo(watermark))

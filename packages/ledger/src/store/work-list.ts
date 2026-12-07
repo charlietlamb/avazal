@@ -7,6 +7,7 @@ import {
 } from "../schema/work-list";
 import type { Position } from "./cursor";
 import type { LedgerDb } from "./ledger-db";
+import type { Audience } from "./visible";
 import { headlineOf } from "./work-headline";
 import { type ListRow, workListRows } from "./work-list-repository";
 import { memberSummaries } from "./work-member-summary-repository";
@@ -56,14 +57,14 @@ const candidateOf = (orgId: string, row: ListRow) =>
 export const makeWorkList =
   (db: LedgerDb) =>
   (
-    orgId: string,
+    audience: Audience,
     asOfSeq: number,
     q: WorkListQuery,
     start: Position | undefined
   ) =>
     Effect.gen(function* () {
       const scope = {
-        orgId,
+        ...audience,
         asOfSeq,
         person: q.person,
         from: q.from && DateTime.toDateUtc(q.from),
@@ -75,7 +76,7 @@ export const makeWorkList =
         Effect.gen(function* () {
           const rows = yield* workListRows(db, scope, scan.position, size);
           const built = yield* Effect.forEach(rows, (row) =>
-            candidateOf(orgId, row)
+            candidateOf(audience.orgId, row)
           );
           const kept = [
             ...scan.kept,

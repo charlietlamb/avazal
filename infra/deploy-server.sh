@@ -20,6 +20,7 @@ PROVISION_RETRY_SECONDS="${PROVISION_RETRY_SECONDS:-120}"
 PROVISION_FAILURE_SECONDS="${PROVISION_FAILURE_SECONDS:-35}"
 KEEP_IMAGES="${KEEP_IMAGES:-10}"
 LOG_RETENTION_DAYS="${LOG_RETENTION_DAYS:-30}"
+INSTANCE_ROOM_WAIT="${INSTANCE_ROOM_WAIT:-900}"
 INSTANCE_CPU="${INSTANCE_CPU:-1024}"
 INSTANCE_MEMORY="${INSTANCE_MEMORY:-2048}"
 HEALTH_CHECK='{"Protocol":"HTTP","Path":"/healthz","Interval":5,"Timeout":5,"HealthyThreshold":1,"UnhealthyThreshold":12}'
@@ -388,6 +389,32 @@ wait_until_idle() {
   return 1
 }
 
+max_instances() {
+  local config
+  config="$(aws_ apprunner describe-service --service-arn "$1" \
+    --query Service.AutoScalingConfigurationSummary.AutoScalingConfigurationArn --output text)" || return 1
+  aws_ apprunner describe-auto-scaling-configuration --auto-scaling-configuration-arn "$config" \
+    --query AutoScalingConfiguration.MaxSize --output text
+}
+
+live_instances() {
+  aws_ logs filter-log-events --log-group-name "/aws/apprunner/${1#*:service/}/application" \
+    --start-time "$((($(date +%s) - 120) * 1000))" --query 'events[].logStreamName' --output text \
+    | tr '\t' '\n' | sed '/^$/d;/^None$/d' | sort -u | wc -l
+}
+
+wait_for_instance_room() {
+  local arn="$1" max live
+  max="$(max_instances "$arn")" || { log "could not read the auto scaling maximum"; return 0; }
+  for _ in $(seq 1 $((INSTANCE_ROOM_WAIT / 15))); do
+    live="$(live_instances "$arn")" || { log "could not count live instances"; return 0; }
+    [ "$live" -gt "$max" ] || return 0
+    log "$live instances still logging (max $max); waiting for retiring instances to stop"
+    sleep 15
+  done
+  log "instances still above max $max after ${INSTANCE_ROOM_WAIT}s; deploying anyway"
+}
+
 operation_window() {
   local started ended
   read -r started ended < <(aws_ apprunner list-operations --service-arn "$1" \
@@ -422,6 +449,7 @@ roll_to() {
   local arn="$1" image="$2" operation delay attempt=0
   while :; do
     wait_until_idle "$arn" || return 1
+    wait_for_instance_room "$arn"
     operation="$(update_service "$@")"
     if [ -z "$operation" ] || [ "$operation" = None ]; then
       if [ "$(current_image "$arn")" = "$image" ]; then

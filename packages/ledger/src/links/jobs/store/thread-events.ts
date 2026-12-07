@@ -4,7 +4,7 @@ import { EventRow, eventColumns } from "../../../store/event-columns";
 import type { LedgerReader } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
 import { select } from "../../../store/store-call";
-import { effectiveEdge, visible } from "../../../store/visible";
+import { effectiveEdge, visible, wholeOrg } from "../../../store/visible";
 
 const LATEST = Number.MAX_SAFE_INTEGER;
 
@@ -46,8 +46,30 @@ export const threadEvents = (
   select(
     db,
     EventRow,
-    sql`select ${eventColumns(orgId, LATEST)} from ledger.events e
-      where e.subject = any(${textArray(subjects)}) and ${visible(orgId, LATEST)}
+    sql`select ${eventColumns(wholeOrg(orgId), LATEST)} from ledger.events e
+      where e.subject = any(${textArray(subjects)}) and ${visible(wholeOrg(orgId), LATEST)}
+      order by e.occurred_at, e.id limit ${cap}`
+  );
+
+export const nearbyEvents = (
+  db: LedgerReader,
+  orgId: string,
+  subjects: readonly string[],
+  seconds: number,
+  cap: number
+) =>
+  select(
+    db,
+    EventRow,
+    sql`select ${eventColumns(wholeOrg(orgId), LATEST)} from ledger.events e
+      where ${visible(wholeOrg(orgId), LATEST)}
+        and not e.subject = any(${textArray(subjects)})
+        and exists (
+          select 1 from ledger.events t
+          where t.org_id = ${orgId} and t.subject = any(${textArray(subjects)})
+            and t.key_scope = e.key_scope
+            and e.occurred_at between t.occurred_at - ${seconds} * interval '1 second'
+              and t.occurred_at + ${seconds} * interval '1 second')
       order by e.occurred_at, e.id limit ${cap}`
   );
 
@@ -61,6 +83,6 @@ export const firstSeen = (
     Seen,
     sql`select e.subject, (extract(epoch from min(e.occurred_at)) * 1000)::int8::text as at
       from ledger.events e
-      where e.subject = any(${textArray(subjects)}) and ${visible(orgId, LATEST)}
+      where e.subject = any(${textArray(subjects)}) and ${visible(wholeOrg(orgId), LATEST)}
       group by e.subject`
   );

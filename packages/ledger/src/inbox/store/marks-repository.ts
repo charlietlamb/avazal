@@ -3,10 +3,10 @@ import { type SQL, sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import type { AskId, PersonId } from "../../schema/ids";
 import { Nullable } from "../../store/event-columns";
-import type { LedgerDb } from "../../store/ledger-db";
+import type { LedgerDb, LedgerReader } from "../../store/ledger-db";
 import { personActors } from "../../store/person-actors";
 import { textArray } from "../../store/pg-array";
-import { select } from "../../store/store-call";
+import { select, storeCall } from "../../store/store-call";
 import type { WorkScope } from "../../store/work-repository";
 import type { InboxMark } from "../facts";
 
@@ -100,6 +100,13 @@ export const writeMark = (
     values: markValues(mark.kind, marker.scope.asOfSeq, mark.until),
     update: MARK_UPDATE,
   });
+
+export const pruneMarks = (db: LedgerReader, orgId: string) =>
+  storeCall(() =>
+    db.execute(sql`delete from ledger.inbox_marks m
+      where m.org_id = ${orgId}
+        and not exists (select 1 from ledger.asks a where a.org_id = m.org_id and a.id = m.ask_id)`)
+  );
 
 export const writeSeen = (
   db: LedgerDb,

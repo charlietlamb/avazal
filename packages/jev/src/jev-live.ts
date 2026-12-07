@@ -84,6 +84,10 @@ export const makeJev = (config: JevConfigShape) =>
               typeof header[1] === "string"
           )
         );
+        yield* Effect.annotateCurrentSpan({
+          "http.status": response.status,
+          ...typesafe,
+        });
         if (response.status === 200) {
           return { typesafe, json: yield* response.json };
         }
@@ -103,6 +107,7 @@ export const makeJev = (config: JevConfigShape) =>
           RequestError: () => new JevError({ reason: "jev request failed" }),
           ResponseError: () => new JevError({ reason: "jev response unread" }),
         }),
+        Effect.withSpan("Jev.post"),
         Effect.retry({
           schedule: config.retrySchedule,
           while: (error) => error._tag === "JevOverloaded",

@@ -15,16 +15,12 @@ const notFound = (id: string) =>
     hint: "Pass an event id this organization can see",
   });
 
-export const findEvent = (
-  db: LedgerDb,
-  { orgId, asOfSeq }: WorkScope,
-  id: string
-) =>
+export const findEvent = (db: LedgerDb, scope: WorkScope, id: string) =>
   selectOne(
     db,
     EventRow,
-    sql`select ${eventColumns(orgId, asOfSeq)} from ledger.events e
-      where e.id = ${id} and ${visible(orgId, asOfSeq)}`
+    sql`select ${eventColumns(scope, scope.asOfSeq)} from ledger.events e
+      where e.id = ${id} and ${visible(scope, scope.asOfSeq)}`
   ).pipe(
     Effect.flatMap(
       Option.match({

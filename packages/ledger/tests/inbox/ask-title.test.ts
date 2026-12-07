@@ -29,7 +29,7 @@ describe("ask titles", () => {
         "Ask <@UDAN> and <@UNOBODY> in <#C1|support> about <https://acme.test/x|the *export*>,\n\n  <!here> R&amp;D &lt;3 <https://acme.test>"
       )
     ).toBe(
-      "Ask @Dan Wu and in #support about the export, @here R&D <3 https://acme.test"
+      "Ask @Dan Wu and @someone in #support about the export, @here R&D <3 https://acme.test"
     );
   });
 

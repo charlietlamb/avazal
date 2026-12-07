@@ -44,6 +44,14 @@ export const textAt = (event: LinkEvent, path: string) => {
   return typeof value === "string" && value.length > 0 ? value : undefined;
 };
 
+export const textsAt = (event: LinkEvent, path: string): string[] => {
+  const value = valueAt(event, path);
+  const values = Array.isArray(value) ? value : [value];
+  return values.filter(
+    (item): item is string => typeof item === "string" && item.length > 0
+  );
+};
+
 export const attributeOf = (event: LinkEvent, name: string) =>
   textAt(event, `${DATA}${name}`);
 

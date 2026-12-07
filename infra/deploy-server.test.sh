@@ -68,6 +68,17 @@ case "$1 $2" in
     echo "op-$(wc -l <"$STATE.history" | tr -d ' ')"
     ;;
   'apprunner list-operations') echo SUCCEEDED ;;
+  'apprunner describe-auto-scaling-configuration') echo 2 ;;
+  'logs filter-log-events')
+    [[ $* == *'--log-group-name /aws/apprunner/avazal-server/x/application '* ]] || exit 98
+    [ -n "${LIVE_POLLS:-}" ] || exit 0
+    echo poll >>"$LIVE_POLLS"
+    if [ -n "${LIVE_STUCK:-}" ] || [ "$(wc -l <"$LIVE_POLLS")" -lt 3 ]; then
+      printf 'instance/a\tinstance/b\tinstance/a\tinstance/c\n'
+    else
+      printf 'instance/c\n'
+    fi
+    ;;
   'kms describe-key') echo arn:aws:kms:us-east-2:000000000000:key/data ;;
   'logs describe-log-groups') echo '' ;;
   'ecr get-lifecycle-policy') exit 254 ;;
@@ -236,6 +247,20 @@ rm -f "$STATE.history" "$BUN_CALLS"
 output="$(BUSY_POLLS="$tmp/busy" UPDATE_NOOP=1 REVISION=old bash "$script" 2>&1)" || fail_test 'Redeploying the serving image failed when App Runner started no update'
 [[ $output == *'deployed old'* ]] || fail_test 'Redeploying the serving image was not checked and reported as deployed'
 [ "$(wc -l <"$tmp/busy")" -eq 2 ] || fail_test 'The update did not wait for the running App Runner operation to finish'
+
+cp "$ORIGINAL" "$STATE"
+rm -f "$STATE.history" "$BUN_CALLS"
+: >"$tmp/live"
+output="$(LIVE_POLLS="$tmp/live" UPDATE_NOOP=1 REVISION=old bash "$script" 2>&1)" || fail_test 'Deploying behind retiring instances failed'
+[ "$(wc -l <"$tmp/live")" -eq 3 ] || fail_test 'The update did not wait until no more instances logged than App Runner may run'
+[[ $output == *'3 instances still logging (max 2)'* ]] || fail_test 'The wait for retiring instances was not logged'
+
+cp "$ORIGINAL" "$STATE"
+rm -f "$STATE.history" "$BUN_CALLS"
+: >"$tmp/live"
+output="$(LIVE_POLLS="$tmp/live" LIVE_STUCK=1 INSTANCE_ROOM_WAIT=60 UPDATE_NOOP=1 REVISION=old bash "$script" 2>&1)" \
+  || fail_test 'Deploying behind instances that never retire failed'
+[[ $output == *'deploying anyway'* && $output == *'deployed old'* ]] || fail_test 'The wait for retiring instances did not give up and deploy'
 
 UPDATE_NOOP=1 deploy
 [[ $output == *'App Runner kept serving old; no rollback needed'* && $output != *'rollback operation did not succeed'* ]] \

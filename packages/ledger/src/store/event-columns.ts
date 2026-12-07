@@ -2,7 +2,13 @@ import { type SQL, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import { MAX_REFS } from "../schema/envelope";
 import type { Position } from "./cursor";
-import { appliedIdentity, effectiveEdge, liveAt, visibleRef } from "./visible";
+import {
+  type Audience,
+  appliedIdentity,
+  effectiveEdge,
+  liveAt,
+  visibleRef,
+} from "./visible";
 
 export const Instant = Schema.DateFromString;
 
@@ -48,23 +54,24 @@ const person = (asOfSeq: number) => sql`(
   where i.org_id = e.org_id and i.actor = e.actor and ${appliedIdentity(asOfSeq)}
 )`;
 
-const refs = (orgId: string, asOfSeq: number) => sql`coalesce((
+const refs = (audience: Audience, asOfSeq: number) => sql`coalesce((
   select jsonb_agg(jsonb_build_object('from', g.from_ref, 'to', g.to_ref, 'rel', g.rel, 'tier', g.tier, 'basis', g.basis, 'confidence', g.confidence) order by g.seq, g.to_ref)
   from (
     select g.* from ledger.edges g
-    where g.org_id = e.org_id and (g.from_ref = e.id or g.event_id = e.id)
+    where g.org_id = e.org_id and (g.from_ref = e.id or g.event_id = e.id
+        or (g.tier = 'inferred' and g.from_ref = e.subject))
       and ${liveAt("g", asOfSeq)} and ${effectiveEdge("g", asOfSeq)}
-      and ((g.from_ref = e.id and ${visibleRef(orgId, asOfSeq, sql`g.to_ref`)})
-        or (g.from_ref <> e.id and ${visibleRef(orgId, asOfSeq, sql`g.from_ref`)}))
+      and ((g.from_ref = e.id and ${visibleRef(audience, asOfSeq, sql`g.to_ref`)})
+        or (g.from_ref <> e.id and ${visibleRef(audience, asOfSeq, sql`g.from_ref`)}))
     order by g.seq, g.to_ref
     limit ${MAX_REFS}
   ) g
 ), '[]'::jsonb)`;
 
-export const eventColumns = (orgId: string, asOfSeq: number): SQL =>
+export const eventColumns = (audience: Audience, asOfSeq: number): SQL =>
   sql`e.id, e.seq, e.org_id, e.source_id, e.logical_id, e.type, e.subject, e.actor,
     e.occurred_at, ${microsOf(sql`e.occurred_at`)} as occurred_micros, e.received_at, e.time_source, e.body,
-    ${person(asOfSeq)} as person, ${refs(orgId, asOfSeq)} as refs`;
+    ${person(asOfSeq)} as person, ${refs(audience, asOfSeq)} as refs`;
 
 export const newestFirst = sql`e.occurred_at desc, e.id desc`;
 

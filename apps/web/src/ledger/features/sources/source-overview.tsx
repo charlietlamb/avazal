@@ -5,6 +5,7 @@ import { ConnectionScopeDialog } from "@/ledger/features/sources/connection-scop
 import { EditScopeButton } from "@/ledger/features/sources/edit-scope-button";
 import { SOURCE_KIND_LABEL } from "@/ledger/features/sources/source-kind-label";
 import { TARGET_COPY } from "@/ledger/features/sources/target-item";
+import { isPersonal } from "@/ledger/features/sources/use-connect";
 import { useManager } from "@/ledger/features/sources/use-manager";
 import { WebhookSourceDetails } from "@/ledger/features/sources/webhook-source-details";
 
@@ -22,7 +23,7 @@ export function SourceOverview({ source }: { readonly source: Source }) {
         {source.name}
       </h2>
       {isConnection(source) ? (
-        manager && (
+        (manager || isPersonal(source.kind)) && (
           <EditScopeButton
             dialog={(open, onOpenChange) => (
               <ConnectionScopeDialog

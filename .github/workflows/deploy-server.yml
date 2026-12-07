@@ -40,6 +40,7 @@ on:
       - "packages/ledger/**"
       - "packages/linear/**"
       - "packages/mail/**"
+      - "packages/mail-rules/**"
       - "packages/scheduling/**"
       - "packages/schema/**"
       - "packages/search/**"

@@ -22,7 +22,11 @@ export interface AskParties {
   readonly kind: AskKind;
 }
 
-const POSTED = ["slack.message.posted"];
+const POSTED = [
+  "slack.message.posted",
+  "gmail.message.sent",
+  "gmail.message.received",
+];
 
 export const RESOLVE_CUES: readonly ResolveCue[] = [
   {
@@ -59,10 +63,17 @@ export const RESOLVE_CUES: readonly ResolveCue[] = [
   },
   {
     askKind: "decide",
-    types: ["github.pull_request.merged", "github.pull_request.closed"],
+    types: ["github.pull_request.merged"],
     by: "anyone",
     judge: NO_JUDGE,
     resolvedAs: "answered",
+  },
+  {
+    askKind: "decide",
+    types: ["github.pull_request.closed"],
+    by: "anyone",
+    judge: NO_JUDGE,
+    resolvedAs: "withdrawn",
   },
   {
     askKind: "decide",

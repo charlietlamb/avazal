@@ -6,6 +6,7 @@ import type { LedgerDb, LedgerReader } from "./ledger-db";
 import { textArray } from "./pg-array";
 import { select, selectOne } from "./store-call";
 import {
+  type Audience,
   effectiveEdge,
   liveAt,
   visible,
@@ -18,7 +19,7 @@ import { pinnedItems } from "./work-pinned";
 import { populated, visibleWorkMember } from "./work-populated";
 import { WorkRow } from "./work-row";
 
-export interface WorkScope {
+export interface WorkScope extends Audience {
   readonly asOfSeq: number;
   readonly orgId: string;
 }
@@ -71,7 +72,7 @@ const workOfRef = (scope: WorkScope, ref: string) => {
   if (ref.startsWith("evt_")) {
     return sql`select m.work_id from ledger.events e
       join ledger.work_members m on m.org_id = e.org_id and m.subject = e.subject and m.kind = 'part_of' and ${liveAt("m", scope.asOfSeq)}
-      where e.id = ${ref} and ${visible(scope.orgId, scope.asOfSeq)}`;
+      where e.id = ${ref} and ${visible(scope, scope.asOfSeq)}`;
   }
   return workOfSubject(scope, ref);
 };
@@ -86,13 +87,13 @@ const visibleWork = (
     db,
     WorkRow,
     sql`
-    select w.id, w.state, ${visibleAnchor(scope.orgId, scope.asOfSeq, sql`w.anchor`)} as anchor, w.merged_into, w.opened_at, w.last_at,
+    select w.id, w.state, ${visibleAnchor(scope, scope.asOfSeq, sql`w.anchor`)} as anchor, w.merged_into, w.opened_at, w.last_at,
       ${headlineColumns}
     from ${pinnedItems(scope)} w
-    ${headlineJoin(scope.orgId, scope.asOfSeq)}
+    ${headlineJoin(scope, scope.asOfSeq)}
     where w.org_id = ${scope.orgId} and ${where}
       and (${populated(scope)}
-        ${allowMerged ? sql`or (w.merged_into is not null and ${visibleSubject(scope.orgId, scope.asOfSeq, sql`w.anchor`)})` : sql.empty()})`
+        ${allowMerged ? sql`or (w.merged_into is not null and ${visibleSubject(scope, scope.asOfSeq, sql`w.anchor`)})` : sql.empty()})`
   );
 
 export const findWork = (db: LedgerReader, scope: WorkScope, ref: string) =>
@@ -113,7 +114,7 @@ export const workMembers = (
     select m.subject, m.kind, encode(m.via_key, 'hex') as via, m.confidence
     from ledger.work_members m
     where m.org_id = ${scope.orgId} and m.work_id = ${workId} and ${liveAt("m", scope.asOfSeq)}
-      and ${visibleSubject(scope.orgId, scope.asOfSeq, sql`m.subject`)}
+      and ${visibleSubject(scope, scope.asOfSeq, sql`m.subject`)}
     order by m.subject, m.kind`
   );
 
@@ -136,9 +137,9 @@ export const workEvents = (
           select 1 from ledger.edges r
           where r.org_id = ${orgId} and r.rel = 'replies_to' and r.from_ref = e.id
             and r.to_ref = any(${textArray(subjects)}) and ${liveAt("r", asOfSeq)}))
-        and ${visible(orgId, asOfSeq)}
+        and ${visible(scope, asOfSeq)}
     )
-    select ${eventColumns(orgId, asOfSeq)}, p.total from picked p
+    select ${eventColumns(scope, asOfSeq)}, p.total from picked p
     join ledger.events e on e.org_id = ${orgId} and e.id = p.id
     where p.first_rank = 1 or p.last_rank < ${MAX_WORK_EVENTS}
     order by e.occurred_at, e.id`
@@ -152,7 +153,7 @@ export const workLinks = (
 ) => {
   const { orgId, asOfSeq } = scope;
   const memberEvent = (ref: SQL) =>
-    sql`exists (select 1 from ledger.events e where e.id = ${ref} and e.subject = any(${textArray(subjects)}) and ${visible(orgId, asOfSeq)})`;
+    sql`exists (select 1 from ledger.events e where e.id = ${ref} and e.subject = any(${textArray(subjects)}) and ${visible(scope, asOfSeq)})`;
   return select(
     db,
     LinkRow,
@@ -162,9 +163,10 @@ export const workLinks = (
     where g.org_id = ${orgId} and ${liveAt("g", asOfSeq)} and ${effectiveEdge("g", asOfSeq)}
       and (
         ((g.from_ref = any(${textArray(subjects)}) or ${memberEvent(sql`g.from_ref`)})
-          and ${visibleRef(orgId, asOfSeq, sql`g.to_ref`)})
-        or (g.event_id = g.to_ref and ${memberEvent(sql`g.to_ref`)}
-          and ${visibleRef(orgId, asOfSeq, sql`g.from_ref`)}))
+          and ${visibleRef(scope, asOfSeq, sql`g.to_ref`)})
+        or (g.origin = 'envelope' and g.from_ref <> g.event_id
+          and (g.to_ref = any(${textArray(subjects)}) or ${memberEvent(sql`g.to_ref`)})
+          and ${visibleRef(scope, asOfSeq, sql`g.from_ref`)}))
     order by g.seq, g.key`
   );
 };

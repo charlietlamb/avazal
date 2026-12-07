@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { LinkStore } from "../../links/store/link-store";
 import type { ActorKey } from "../../schema/envelope";
 import type { PersonId } from "../../schema/ids";
-import type { PeopleMerge } from "../../schema/people-list";
+import type { PersonPair } from "../../schema/people-list";
 import { Caller } from "../caller";
 import { HUMAN_METHOD } from "./link-decisions";
 
@@ -48,7 +48,7 @@ export const unlinkJoin = Effect.fn("IdentityDecisions.unlink")((join: Join) =>
 );
 
 export const mergePeople = Effect.fn("IdentityDecisions.merge")(function* (
-  pair: PeopleMerge
+  pair: PersonPair
 ) {
   const caller = yield* Caller;
   const store = yield* LinkStore;
@@ -56,5 +56,5 @@ export const mergePeople = Effect.fn("IdentityDecisions.merge")(function* (
     method: HUMAN_METHOD,
     decidedBy: caller.person,
   });
-  return { from: pair.from, into: pair.into, moved };
+  return moved;
 });

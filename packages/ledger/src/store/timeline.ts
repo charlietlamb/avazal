@@ -5,6 +5,7 @@ import type { Position } from "./cursor";
 import { openEvent } from "./event-reader";
 import type { LedgerDb } from "./ledger-db";
 import { type GroupRow, timelineGroups } from "./timeline-repository";
+import type { Audience } from "./visible";
 
 const decodeWork = Schema.decodeUnknown(WorkItem);
 
@@ -37,8 +38,8 @@ const groupOf = (row: GroupRow) =>
     })
   );
 
-const scopeOf = (orgId: string, asOfSeq: number, q: TimelineQuery) => ({
-  orgId,
+const scopeOf = (audience: Audience, asOfSeq: number, q: TimelineQuery) => ({
+  ...audience,
   asOfSeq,
   person: "person" in q ? q.person : undefined,
   actor: "actor" in q ? q.actor : undefined,
@@ -49,7 +50,7 @@ const scopeOf = (orgId: string, asOfSeq: number, q: TimelineQuery) => ({
 export const makeTimeline =
   (db: LedgerDb) =>
   (
-    orgId: string,
+    audience: Audience,
     asOfSeq: number,
     q: TimelineQuery,
     position: Position | undefined
@@ -57,7 +58,7 @@ export const makeTimeline =
     Effect.gen(function* () {
       const rows = yield* timelineGroups(
         db,
-        scopeOf(orgId, asOfSeq, q),
+        scopeOf(audience, asOfSeq, q),
         position,
         q.limit + 1
       );

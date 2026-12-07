@@ -32,7 +32,11 @@ const summaryOf = (chain: ChainSummary): WorkSummary => ({
   title: chain.title,
   board: chain.state,
   kinds: chain.sources,
-  people: chain.people.map((person) => person.id),
+  people: chain.people.map(({ id }) =>
+    id.startsWith("per_")
+      ? { actor: `mock:user:${id}`, person: id }
+      : { actor: id }
+  ),
 });
 
 const touches = (subject: string) => (event: EventView) =>

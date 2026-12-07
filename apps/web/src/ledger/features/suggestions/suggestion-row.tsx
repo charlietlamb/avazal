@@ -4,6 +4,8 @@ import { closeGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { checkGlyph } from "@/ledger/components/icon/glyphs/log-glyphs";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
+import { suggestedTitle } from "@/ledger/features/log/ref-label";
+import { SuggestedDot } from "@/ledger/features/suggestions/suggested-dot";
 import { useLinkDecision } from "@/ledger/features/suggestions/use-link-decision";
 import type { Suggestion } from "@/ledger/queries/suggestion-queries";
 
@@ -24,8 +26,11 @@ export function SuggestionRow({
           : `Marked ${suggestion.key} not related`,
     });
   return (
-    <div className="group flex h-8 shrink-0 items-center gap-2.5 rounded-[7px] pr-1 pl-1.5 text-label/4.5 hover:bg-alpha-4 has-focus-visible:bg-alpha-4">
-      <div className="size-2.25 shrink-0 rounded-full border-[1.5px] border-ink-subtle border-dashed" />
+    <div
+      className="group flex h-8 shrink-0 items-center gap-2.5 rounded-[7px] pr-1 pl-1.5 text-label/4.5 hover:bg-alpha-4 has-focus-visible:bg-alpha-4"
+      title={suggestedTitle(suggestion)}
+    >
+      <SuggestedDot />
       {suggestion.kind ? (
         <SourceIcon kind={suggestion.kind} size={14} />
       ) : (

@@ -19,9 +19,12 @@ export function PersonAccounts({ person }: { readonly person: Person }) {
       {person.accounts.map((account) => (
         <AccountRow key={account.key} label={ACCOUNT_LABEL[account.kind]}>
           <AccountValue account={account} />
-          {decides && account.tier === "inferred" && person.personId && (
-            <AccountUnlink account={account} personId={person.personId} />
-          )}
+          {decides &&
+            account.tier !== "verified" &&
+            person.accounts.length > 1 &&
+            person.personId && (
+              <AccountUnlink account={account} personId={person.personId} />
+            )}
         </AccountRow>
       ))}
       {person.email && (
