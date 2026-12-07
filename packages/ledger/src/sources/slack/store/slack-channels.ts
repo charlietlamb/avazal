@@ -14,6 +14,7 @@ export interface ChannelState {
   readonly id: string;
   readonly name: string;
   readonly pauseReason: string | undefined;
+  readonly restricted: boolean;
   readonly state: string;
   readonly teamId: string;
   readonly topic: string;
@@ -50,6 +51,7 @@ const stateOf = (row: ChannelRow): ChannelState => ({
   name: row.name ?? "",
   topic: row.topic ?? "",
   pauseReason: row.pause_reason ?? undefined,
+  restricted: row.restricted ?? false,
 });
 
 export const SlackChannelsLive = Layer.effect(

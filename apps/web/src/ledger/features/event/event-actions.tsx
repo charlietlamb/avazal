@@ -14,6 +14,7 @@ import {
 } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { checkGlyph } from "@/ledger/components/icon/glyphs/log-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
+import { SOURCE_KIND_LABEL } from "@/ledger/features/sources/source-kind-label";
 
 const ACTION = cn(BUTTON_BASE, BUTTON_VARIANT.ghost, "group/action pl-2");
 const ACTION_ICON = "text-icon group-hover/action:text-ink";
@@ -31,7 +32,7 @@ export function EventActions({
       {event.url ? (
         <a className={ACTION} href={event.url} rel="noreferrer" target="_blank">
           <Icon className={ACTION_ICON} glyph={externalGlyph} size={14} />
-          View on {source.name}
+          View on {SOURCE_KIND_LABEL[source.kind]}
         </a>
       ) : null}
       <Button

@@ -67,3 +67,54 @@ test("a pushed commit reads as pushed to its branch", () => {
     ],
   });
 });
+
+const slack = (type: string, data: Record<string, unknown>, text?: string) =>
+  ({ type, data, text, refs: [] }) as unknown as EventView;
+
+test("a Slack message reads as in its channel with the message, locked when private", () => {
+  expect(
+    describeEvent(
+      slack("slack.message.posted", { channelName: "eng" }, "shipping it")
+    )
+  ).toEqual({
+    verb: "in",
+    parts: [
+      { kind: "chip", text: "# eng", locked: false },
+      { kind: "message", text: "shipping it" },
+    ],
+  });
+  expect(
+    describeEvent(
+      slack("slack.message.posted", { channelName: "eng", restricted: true })
+    ).parts[0]
+  ).toEqual({ kind: "chip", text: "# eng", locked: true });
+});
+
+test("choosing or stopping a Slack channel names the channel, with a lock when private", () => {
+  expect(
+    describeEvent(
+      slack("avazal.source.target_added", {
+        target: "C1",
+        name: "secret",
+        restricted: true,
+      })
+    )
+  ).toEqual({
+    verb: "started recording",
+    parts: [{ kind: "chip", text: "# secret", locked: true }],
+  });
+  expect(
+    describeEvent(
+      slack("avazal.source.target_removed", { target: "C2", name: "twitter" })
+    )
+  ).toEqual({
+    verb: "stopped recording",
+    parts: [{ kind: "chip", text: "# twitter", locked: false }],
+  });
+});
+
+test("a channel choice recorded without its private name reads as a private channel", () => {
+  expect(
+    describeEvent(slack("avazal.source.target_added", { target: "C3" })).parts
+  ).toEqual([{ kind: "chip", text: "private channel", locked: true }]);
+});

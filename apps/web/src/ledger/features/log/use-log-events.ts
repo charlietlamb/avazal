@@ -1,7 +1,6 @@
 import { useQuery, useSuspenseInfiniteQuery } from "@tanstack/react-query";
 import type { EventView } from "@/ledger/api/contract/event";
 import type { Source, SourceSummary } from "@/ledger/api/contract/source";
-import { showsSampleData } from "@/ledger/api/ledger";
 import { sourceOfEvent } from "@/ledger/features/log/event-source";
 import { groupEvents } from "@/ledger/features/log/group-events";
 import { useLogRequest } from "@/ledger/features/log/use-log-search";
@@ -29,7 +28,6 @@ export function useLogItems() {
 export function useSourceOf() {
   const { data: sources } = useQuery({
     ...sourcesOptions(),
-    enabled: showsSampleData,
     select: selectSourceMap,
   });
   return (event: Pick<EventView, "sourceId" | "type">) =>

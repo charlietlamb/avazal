@@ -245,26 +245,25 @@ export const SlackTargetsLive = Layer.effect(
     ) =>
       Effect.gen(function* () {
         const at = DateTime.unsafeMake(yield* Clock.currentTimeMillis);
-        const label = detail.restricted
-          ? "A private Slack channel"
-          : `Slack channel #${detail.name}`;
         const request = yield* decodeAppend({
           sourceId,
           mode: "live",
           items: [
             {
               logicalId: `${sourceId}:target:${detail.channel}:${kind}:${detail.generation}`,
+              target: detail.channel,
               refTier: "asserted",
               basis: "avazal",
               event: {
                 type: `avazal.source.target_${kind}`,
                 subject: `source:${sourceId}`,
-                title: `${label} ${kind === "added" ? "recorded" : "stopped"}`,
+                title: `${kind === "added" ? "Started" : "Stopped"} recording #${detail.name}`,
                 occurredAt: DateTime.formatIso(at),
                 actor: `avazal:user:${actor.userId}`,
                 data: {
                   target: detail.channel,
-                  ...(detail.restricted ? {} : { name: detail.name }),
+                  name: detail.name,
+                  ...(detail.restricted ? { restricted: true } : {}),
                   generation: detail.generation,
                   chosenBy: actor.userId,
                   ...(detail.backfillDays === undefined

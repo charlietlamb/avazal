@@ -1,3 +1,4 @@
+import { LockSimpleIcon } from "@phosphor-icons/react";
 import { StateIcon } from "@/ledger/components/state-icon/state-icon";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import type { SummaryPart } from "@/ledger/features/log/describe-event";
@@ -23,6 +24,14 @@ export function LogSummary({ part }: { readonly part: SummaryPart }) {
   return (
     <LogChip>
       {part.state ? <StateIcon className="-ml-0.5" state={part.state} /> : null}
+      {part.locked ? (
+        <LockSimpleIcon
+          aria-label="Private"
+          className="-ml-0.5 shrink-0 text-icon"
+          size={12}
+          weight="bold"
+        />
+      ) : null}
       <TruncatedText>{part.text}</TruncatedText>
     </LogChip>
   );
