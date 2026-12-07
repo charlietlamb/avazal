@@ -1,6 +1,12 @@
 import type { EventView } from "@/ledger/api/contract/event";
 import { eventTitle } from "@/ledger/features/event/event-title";
 import { channelOf } from "@/ledger/features/log/event-channel";
+import {
+  CHECKS,
+  type CheckOutcome,
+  checkedSha,
+  checkOutcome,
+} from "@/ledger/features/timeline/check-outcome";
 
 export type Lead =
   | "pr-merged"
@@ -62,6 +68,12 @@ const deployment = (verb: string, lead: Lead) => (event: EventView) => ({
   ],
 });
 
+const CHECK_LEAD: Readonly<Record<CheckOutcome, Lead>> = {
+  passed: "success",
+  failed: "failure",
+  skipped: "neutral",
+};
+
 const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
   {
     "slack.message.posted": (event) => ({
@@ -106,6 +118,10 @@ const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
           ? []
           : [word("to"), chip(text(event, "branch"))]),
       ],
+    }),
+    [CHECKS]: (event) => ({
+      verb: "ran checks on",
+      parts: [chip(checkedSha(event) ?? "", CHECK_LEAD[checkOutcome(event)])],
     }),
     "linear.issue.created": (event) => ({
       verb: "created",

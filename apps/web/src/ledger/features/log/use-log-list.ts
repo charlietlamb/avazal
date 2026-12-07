@@ -1,8 +1,12 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useRef } from "react";
-import { itemKey, type LogItem } from "@/ledger/features/log/group-events";
+import {
+  itemHolds,
+  itemKey,
+  type LogItem,
+} from "@/ledger/features/log/group-events";
 import { PLACEHOLDER_EVENTS } from "@/ledger/features/log/log-placeholder-events";
-import { useLogItems } from "@/ledger/features/log/use-log-events";
+import { useLogRows } from "@/ledger/features/log/log-runs-context";
 import { useLogSearch } from "@/ledger/features/log/use-log-search";
 
 const FETCH_AHEAD_ROWS = 300;
@@ -31,12 +35,9 @@ const endSize = (end: LogListEndState) =>
 export function useLogList() {
   const { search } = useLogSearch();
   const {
-    data: items,
-    fetchNextPage,
-    hasNextPage,
-    isFetching,
-    isFetchNextPageError,
-  } = useLogItems();
+    rows: items,
+    query: { fetchNextPage, hasNextPage, isFetching, isFetchNextPageError },
+  } = useLogRows();
   const scrollRef = useRef<HTMLDivElement>(null);
 
   let end: LogListEndState = "done";
@@ -74,9 +75,7 @@ export function useLogList() {
     }
   }, [fetchAhead, fetchNextPage]);
 
-  const openIndex = items.findIndex(
-    (item) => item.kind === "event" && item.event.id === search.open
-  );
+  const openIndex = items.findIndex((item) => itemHolds(item, search.open));
   const revealed = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (openIndex >= 0 && revealed.current !== search.open) {
