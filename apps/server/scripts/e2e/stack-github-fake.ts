@@ -126,6 +126,30 @@ const delivery = async (action: string, pull: Pull) => {
   );
 };
 
+const owner = { id: 7001, login: REPOSITORY.owner, type: "Organization" };
+const installer = { id: 7002, login: "e2e-admin" };
+
+const backTo = (target: string, params: Record<string, string>) => {
+  const url = new URL(target);
+  for (const [key, value] of Object.entries(params)) {
+    url.searchParams.set(key, value);
+  }
+  return Response.redirect(url.href, 302);
+};
+
+const install = (url: URL) =>
+  backTo(`${process.env.LEDGER_SITE_ORIGIN}/api/ledger/github/setup`, {
+    installation_id: String(installation.id),
+    setup_action: "install",
+    state: url.searchParams.get("state") ?? "",
+  });
+
+const authorize = (url: URL) =>
+  backTo(url.searchParams.get("redirect_uri") ?? "", {
+    code: "fixture-code",
+    state: url.searchParams.get("state") ?? "",
+  });
+
 const control = (url: URL) =>
   pulls.get(Number(url.searchParams.get("number") ?? E2E_PULL));
 
@@ -228,6 +252,32 @@ Bun.serve({
         return merge(control(url));
       case `POST /app/installations/${installation.id}/access_tokens`:
         return Response.json({ token: "fixture-installation-token" });
+      case `GET /apps/${process.env.GITHUB_APP_SLUG}/installations/new`:
+        return install(url);
+      case "GET /login/oauth/authorize":
+        return authorize(url);
+      case "POST /login/oauth/access_token":
+        return Response.json({
+          access_token: "fixture-user-token",
+          token_type: "bearer",
+        });
+      case `GET /app/installations/${installation.id}`:
+        return Response.json({
+          app_id: Number(process.env.GITHUB_APP_ID),
+          account: owner,
+          repository_selection: "selected",
+          suspended_at: null,
+        });
+      case "GET /user":
+        return Response.json(installer);
+      case `GET /user/installations/${installation.id}/repositories`:
+        return Response.json({ total_count: 1, repositories: [repo] });
+      case `GET /user/memberships/orgs/${owner.login}`:
+        return Response.json({
+          role: "admin",
+          state: "active",
+          organization: owner,
+        });
       case `GET /repositories/${repo.id}`:
         return Response.json(repo);
       case "GET /installation/repositories":
