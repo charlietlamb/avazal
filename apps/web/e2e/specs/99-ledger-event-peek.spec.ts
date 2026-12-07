@@ -37,7 +37,7 @@ test("a chain event opens beside the timeline, survives a refresh and closes on 
   await expect(pane).toBeVisible();
   await expect(rows.nth(1)).toHaveAttribute("aria-current", "true");
   expect((await rows.first().boundingBox())?.y).toBe(top?.y);
-  await expect(pane.getByRole("link", { name: "Open chain" })).toHaveCount(0);
+  await expect(pane.getByRole("region", { name: "Chain" })).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("chain-open.png") });
 
   const opened = page.url();
@@ -91,6 +91,13 @@ test("a person's activity opens events in place and back closes them", async ({
   await expect(pane).toBeVisible();
   await expect(row).toHaveAttribute("aria-current", "true");
   await page.screenshot({ path: info.outputPath("person-open.png") });
+
+  const chain = pane.getByRole("region", { name: "Chain" });
+  const step = chain.locator("li button:not([aria-expanded])").first();
+  await step.click();
+  await expect(page).toHaveURL(PERSON_PEEK);
+  await expect(step).toHaveAttribute("aria-current", "true");
+  await page.screenshot({ path: info.outputPath("person-chain-step.png") });
 
   await page.goBack();
   await expect(page).toHaveURL(PERSON_ONLY);
