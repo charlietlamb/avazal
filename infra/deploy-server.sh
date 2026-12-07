@@ -15,11 +15,14 @@ DOCKERFILE="${DOCKERFILE:-apps/server/Dockerfile}"
 SKIP_BUILD="${SKIP_BUILD:-0}"
 SKIP_MIGRATE="${SKIP_MIGRATE:-0}"
 ROLLBACK_ON_FAILURE="${ROLLBACK_ON_FAILURE:-1}"
+PROVISION_RETRIES="${PROVISION_RETRIES:-5}"
+PROVISION_RETRY_SECONDS="${PROVISION_RETRY_SECONDS:-120}"
+PROVISION_FAILURE_SECONDS="${PROVISION_FAILURE_SECONDS:-35}"
 KEEP_IMAGES="${KEEP_IMAGES:-10}"
 LOG_RETENTION_DAYS="${LOG_RETENTION_DAYS:-30}"
 INSTANCE_CPU="${INSTANCE_CPU:-1024}"
 INSTANCE_MEMORY="${INSTANCE_MEMORY:-2048}"
-HEALTH_CHECK='{"Protocol":"HTTP","Path":"/healthz","Interval":5,"Timeout":5,"HealthyThreshold":1,"UnhealthyThreshold":6}'
+HEALTH_CHECK='{"Protocol":"HTTP","Path":"/healthz","Interval":5,"Timeout":5,"HealthyThreshold":1,"UnhealthyThreshold":12}'
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORKER_STOPPED_ON=""
 MIGRATOR='import pg from "pg";
@@ -267,7 +270,13 @@ with_image() {
 update_service() {
   local arn="$1" image="$2" data_key="$3" ledger_role="$4" start source instance
   start="$(start_command "${image##*:}")" || start=""
-  [ -n "$start" ] || log "no CMD in $DOCKERFILE at ${image##*:}; keeping the service's start command"
+  if [ -z "$start" ]; then
+    if git -C "$ROOT" cat-file -e "${image##*:}^{commit}" 2>/dev/null; then
+      log "no CMD in $DOCKERFILE at ${image##*:}; keeping the service's start command"
+    else
+      log "${image##*:} is not in this checkout; keeping the service's start command"
+    fi
+  fi
   source="$(aws_ apprunner describe-service --service-arn "$arn" --query Service.SourceConfiguration --output json \
     | with_image "$image" "$data_key" "$(server_secrets)" "$start" "$ledger_role")"
   instance="$(aws_ apprunner describe-service --service-arn "$arn" --query Service.InstanceConfiguration --output json \
@@ -379,24 +388,65 @@ wait_until_idle() {
   return 1
 }
 
-roll_to() {
-  local arn="$1" image="$2" operation
-  wait_until_idle "$arn" || return 1
-  operation="$(update_service "$@")"
-  if [ -z "$operation" ] || [ "$operation" = None ]; then
-    if [ "$(current_image "$arn")" = "$image" ]; then
-      log "App Runner started no update; the service already runs ${image##*:}"
-      return 0
-    fi
-    log "App Runner started no update for ${image##*:}"
-    return 1
+operation_window() {
+  local started ended
+  read -r started ended < <(aws_ apprunner list-operations --service-arn "$1" \
+    --query "OperationSummaryList[?Id=='$2'] | [0].[StartedAt, EndedAt]" --output text)
+  echo "$(date -d "$started" +%s) $(date -d "$ended" +%s)"
+}
+
+service_events() {
+  aws_ logs get-log-events --log-group-name "/aws/apprunner/${APP}/${1##*/}/service" --log-stream-name events \
+    --start-time "$(($2 * 1000))" --end-time "$((($3 + 10) * 1000))" \
+    --query 'events[].message' --output text 2>/dev/null | tr '\t' '\n'
+}
+
+failed_before_start() {
+  grep -q "Provisioning instances" <<<"$1" && ! grep -q "Performing health check" <<<"$1"
+}
+
+provisioning_failed() {
+  local arn="$1" operation="$2" started ended events
+  read -r started ended < <(operation_window "$arn" "$operation") && [ -n "$ended" ] || return 1
+  if events="$(service_events "$arn" "$started" "$ended")" && [ -n "$events" ]; then
+    log "App Runner events for $operation:"
+    echo "$events" >&2
+    failed_before_start "$events"
+    return
   fi
-  log "update operation $operation"
-  wait_for_operation "$arn" "$operation"
+  log "could not read App Runner events for $operation; it failed after $((ended - started))s"
+  [ $((ended - started)) -lt "$PROVISION_FAILURE_SECONDS" ]
+}
+
+roll_to() {
+  local arn="$1" image="$2" operation delay attempt=0
+  while :; do
+    wait_until_idle "$arn" || return 1
+    operation="$(update_service "$@")"
+    if [ -z "$operation" ] || [ "$operation" = None ]; then
+      if [ "$(current_image "$arn")" = "$image" ]; then
+        log "App Runner started no update; the service already runs ${image##*:}"
+        return 0
+      fi
+      log "App Runner started no update for ${image##*:}"
+      return 1
+    fi
+    log "update operation $operation"
+    wait_for_operation "$arn" "$operation" && return 0
+    [ "$attempt" -lt "$PROVISION_RETRIES" ] && provisioning_failed "$arn" "$operation" || return 1
+    attempt=$((attempt + 1))
+    delay=$((attempt * PROVISION_RETRY_SECONDS))
+    log "App Runner could not provision an instance before starting the container; retry $attempt of $PROVISION_RETRIES in ${delay}s"
+    sleep "$delay"
+  done
 }
 
 roll_back() {
   local arn="$1" previous="$2" data_key="$3" ledger_role="$4"
+  if [ -z "$WORKER_STOPPED_ON" ] && [ "$(current_image "$arn")" = "$previous" ]; then
+    log "App Runner kept serving ${previous##*:}; no rollback needed"
+    return 0
+  fi
   log "rolling back to $previous"
   if roll_to "$arn" "$previous" "$data_key" "$ledger_role"; then
     WORKER_STOPPED_ON=""

@@ -84,3 +84,58 @@ describe("deploy start command", () => {
     );
   });
 });
+
+const provisioningFailure = [
+  "[AppRunner] Successfully pulled your application image from ECR.",
+  "[AppRunner] Provisioning instances and deploying image for publicly accessible service.",
+  "[AppRunner] Failed to deploy your application image.",
+].join("\n");
+const healthFailure = [
+  "[AppRunner] Provisioning instances and deploying image for publicly accessible service.",
+  "[AppRunner] Performing health check on protocol `HTTP` [Path: '/healthz'], [Port: '3003'].",
+  "[AppRunner] Failed to deploy your application image.",
+].join("\n");
+
+const stubbedRoll = (failures: number, provisioning: boolean) =>
+  run(`
+    PROVISION_RETRY_SECONDS=0
+    attempts=0
+    wait_until_idle() { :; }
+    update_service() { echo "op"; }
+    wait_for_operation() { attempts=$((attempts + 1)); [ "$attempts" -gt ${failures} ]; }
+    provisioning_failed() { ${provisioning}; }
+    log() { :; }
+    roll_to arn repo/avazal-server:new && echo "ok $attempts" || echo "failed $attempts"
+  `).stdout;
+
+describe("deploy retries", () => {
+  test("tells a provisioning failure from a failed health check", () => {
+    expect(
+      run(`failed_before_start "$(cat)" && echo yes`, provisioningFailure)
+        .stdout
+    ).toBe("yes");
+    expect(
+      run(`failed_before_start "$(cat)" || echo no`, healthFailure).stdout
+    ).toBe("no");
+  });
+
+  test("retries an update App Runner could not provision", () => {
+    expect(stubbedRoll(2, true)).toBe("ok 3");
+    expect(stubbedRoll(9, true)).toBe("failed 6");
+  });
+
+  test("does not retry an image that failed its health check", () => {
+    expect(stubbedRoll(1, false)).toBe("failed 1");
+  });
+
+  test("skips the rollback when App Runner already restored the previous image", () => {
+    expect(
+      run(`
+        current_image() { echo repo/avazal-server:old; }
+        roll_to() { echo rolled; }
+        log() { echo "$*"; }
+        roll_back arn repo/avazal-server:old key role
+      `).stdout
+    ).toBe("App Runner kept serving old; no rollback needed");
+  });
+});

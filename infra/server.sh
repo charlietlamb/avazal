@@ -190,7 +190,7 @@ ci_policy() {
           Resource: [($parameters + "/" + $core + "/DATABASE_URL"), ($parameters + $migrator)]},
         {Effect: "Allow", Action: "kms:Decrypt", Resource: "*",
           Condition: {StringEquals: {"kms:ViaService": ("ssm." + $region + ".amazonaws.com")}}},
-        {Effect: "Allow", Action: "logs:PutRetentionPolicy",
+        {Effect: "Allow", Action: ["logs:PutRetentionPolicy", "logs:GetLogEvents"],
           Resource: ("arn:aws:logs:" + $region + ":" + $account + ":log-group:/aws/apprunner/" + $app + "/*")}
       ]
     }'

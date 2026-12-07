@@ -238,7 +238,7 @@ output="$(BUSY_POLLS="$tmp/busy" UPDATE_NOOP=1 REVISION=old bash "$script" 2>&1)
 [ "$(wc -l <"$tmp/busy")" -eq 2 ] || fail_test 'The update did not wait for the running App Runner operation to finish'
 
 UPDATE_NOOP=1 deploy
-[[ $output == *'the service already runs old'* && $output != *'rollback operation did not succeed'* ]] \
+[[ $output == *'App Runner kept serving old; no rollback needed'* && $output != *'rollback operation did not succeed'* ]] \
   || fail_test 'A rollback to the image App Runner already restored did not finish at once'
 
 echo 'a database ahead of either journal is refused, even with SKIP_MIGRATE; non-additive ledger migrations are refused before any change; ledger links are re-projected before the update; ledger secrets and the ledger KMS role ride along; a failed deploy restores the previous image'
