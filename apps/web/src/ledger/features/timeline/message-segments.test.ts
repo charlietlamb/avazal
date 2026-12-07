@@ -15,12 +15,18 @@ test("a Slack mention named at ingest reads as the person's name", () => {
   ]);
 });
 
-test("a Slack mention reads as its label, or its id without one", () => {
+test("a Slack mention reads as its label, or someone without one", () => {
   expect(messageSegments("ping <@U01ABC|Maya> and <@W02XYZ>")).toEqual([
     { mention: false, text: "ping " },
     { mention: true, text: "@Maya" },
     { mention: false, text: " and " },
-    { mention: true, text: "@W02XYZ" },
+    { mention: true, text: "@someone" },
+  ]);
+});
+
+test("Slack escapes read as their characters", () => {
+  expect(messageSegments("R&amp;D &lt;3 &gt;")).toEqual([
+    { mention: false, text: "R&D <3 >" },
   ]);
 });
 

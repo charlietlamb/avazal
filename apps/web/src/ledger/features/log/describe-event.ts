@@ -13,7 +13,8 @@ export type Lead =
 export type SummaryPart =
   | { readonly kind: "word"; readonly text: string }
   | { readonly kind: "chip"; readonly text: string; readonly lead?: Lead }
-  | { readonly kind: "message"; readonly text: string };
+  | { readonly kind: "message"; readonly text: string }
+  | { readonly kind: "title"; readonly text: string };
 
 export interface EventSummary {
   readonly parts: readonly SummaryPart[];
@@ -120,5 +121,5 @@ const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
 export const describeEvent = (event: EventView): EventSummary =>
   SUMMARIES[event.type]?.(event) ?? {
     verb: "",
-    parts: [{ kind: "message", text: event.title }],
+    parts: [{ kind: "title", text: event.title }],
   };
