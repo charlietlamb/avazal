@@ -16,8 +16,3 @@ export interface LogPage {
   readonly items: readonly EventView[];
   readonly nextCursor: string | null;
 }
-
-export interface LogTail {
-  readonly items: readonly EventView[];
-  readonly nextSeq: number;
-}

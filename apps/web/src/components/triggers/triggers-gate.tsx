@@ -11,7 +11,7 @@ export function TriggersGate() {
     return features.data.triggers ? <Outlet /> : <TriggersOff />;
   }
   return (
-    <TriggersFrame title="Triggers">
+    <TriggersFrame>
       <div
         className="flex min-h-0 flex-1 flex-col px-6 pt-4 pb-6"
         data-design="triggers-gate"

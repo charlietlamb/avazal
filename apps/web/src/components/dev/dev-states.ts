@@ -60,6 +60,15 @@ export type AgentsState = (typeof AGENTS_STATES)[number];
 export const AMBIENT_STATES = ["live", "sample", "empty"] as const;
 export type AmbientState = (typeof AMBIENT_STATES)[number];
 
+export const CONSENT_STATES = [
+  "default",
+  "workspaces",
+  "sign-in",
+  "allowed",
+  "denied",
+] as const;
+export type ConsentState = (typeof CONSENT_STATES)[number];
+
 export const SHARE_STATES = ["owner", "failing", "viewer"] as const;
 export type ShareFixture = (typeof SHARE_STATES)[number];
 

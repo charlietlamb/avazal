@@ -32,6 +32,9 @@ const BY_TYPE: Readonly<Record<string, WorkState>> = {
   "github.issue.reopened": "issue-open",
   "vercel.deployment.succeeded": "done",
   "vercel.deployment.failed": "blocked",
+  "slack.deployment.started": "doing",
+  "slack.deployment.succeeded": "done",
+  "slack.deployment.failed": "blocked",
 };
 
 export const pullRequestStatusOf = ({

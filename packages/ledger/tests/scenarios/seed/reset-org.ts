@@ -14,6 +14,7 @@ const ACTIVITY = [
   "ask_jobs",
   "ask_labels",
   "inbox_marks",
+  "inbox_settings",
   "work_items",
   "work_members",
   "batches",

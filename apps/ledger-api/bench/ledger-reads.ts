@@ -107,6 +107,11 @@ export const ledgerReads = ({
   rpc("events.search", { limit: 25 }, "events.search browse"),
   rpc(
     "events.search",
+    { format: "preview", limit: 100 },
+    "events.search Log page 100"
+  ),
+  rpc(
+    "events.search",
     { query, limit: 25 },
     "events.search query",
     TARGET_MS.search

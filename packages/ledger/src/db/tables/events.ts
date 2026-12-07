@@ -46,6 +46,11 @@ export const events = ledger.table(
       table.id
     ),
     index("events_time_idx").on(table.orgId, table.occurredAt, table.id),
+    index("events_feed_idx")
+      .on(table.orgId, table.occurredAt, table.id)
+      .where(
+        sql`not starts_with(${table.type}, 'avazal.work.') and not starts_with(${table.subject}, 'delivery:')`
+      ),
     index("events_subject_idx").on(
       table.orgId,
       table.subject,

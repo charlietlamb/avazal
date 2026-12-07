@@ -79,13 +79,13 @@ test("legacy suites without runs fold into one row with a count", async ({
   await expect(rows.first().getByTitle("13 events")).toBeVisible();
 });
 
-test("the linked panel names each commit with its worst outcome", async ({
+test("the linked panel names a commit with no pull request and keeps green checks quiet", async ({
   page,
 }) => {
   await openLedger(page, CHAIN);
   const linked = page.getByRole("complementary");
   await expect(linked.getByText("7d41c0e", { exact: true })).toBeVisible();
-  await expect(linked.getByText("4 passed", { exact: true })).toBeVisible();
+  await expect(linked.getByText("4 passed", { exact: true })).toHaveCount(0);
   await expect(linked.getByText("Checks on", { exact: false })).toHaveCount(0);
 });
 

@@ -7,6 +7,7 @@ export const PREVIEW_STATE_OPTION =
 type PreviewStateRoute =
   | "/dev/agents"
   | "/dev/ambient"
+  | "/dev/consent"
   | "/dev/drafts"
   | "/dev/mail"
   | "/dev/share";

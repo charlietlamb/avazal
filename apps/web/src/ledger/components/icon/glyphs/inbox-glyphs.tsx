@@ -78,3 +78,17 @@ export const filesGlyph: Glyph = {
     />
   ),
 };
+
+export const tuneGlyph: Glyph = {
+  body: (
+    <>
+      <path
+        d="M2 4.5h7M12 4.5h2M2 11.5h2M7 11.5h7"
+        strokeLinecap="round"
+        strokeWidth="1.3"
+      />
+      <circle cx="10.5" cy="4.5" r="1.5" strokeWidth="1.3" />
+      <circle cx="5.5" cy="11.5" r="1.5" strokeWidth="1.3" />
+    </>
+  ),
+};

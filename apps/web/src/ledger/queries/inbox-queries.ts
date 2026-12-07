@@ -27,6 +27,7 @@ export const inboxKeys = {
   lists: () => [...inboxKeys.all, "list"] as const,
   list: (group: InboxGroup) => [...inboxKeys.lists(), group] as const,
   detail: (ask: string) => [...inboxKeys.all, "detail", ask] as const,
+  settings: () => ["ledger", "inbox-settings"] as const,
 };
 
 export const inboxCountsOptions = () =>
@@ -104,4 +105,19 @@ export const seenMutation = () =>
   mutationOptions({
     mutationKey: [...inboxKeys.all, "seen"],
     mutationFn: (ask: string) => ledger("inbox.seen", { asks: [ask] }),
+  });
+
+export type InboxSettings = ServerOutput<"inbox.settings">;
+type InboxTune = ServerInput<"inbox.tune">;
+
+export const inboxSettingsOptions = () =>
+  queryOptions({
+    queryKey: inboxKeys.settings(),
+    queryFn: () => ledger("inbox.settings", {}),
+  });
+
+export const tuneMutation = () =>
+  mutationOptions({
+    mutationKey: [...inboxKeys.settings(), "tune"],
+    mutationFn: (input: InboxTune) => ledger("inbox.tune", input),
   });

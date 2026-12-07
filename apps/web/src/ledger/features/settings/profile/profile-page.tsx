@@ -7,9 +7,7 @@ import { PasskeysSection } from "@/ledger/features/settings/profile/passkeys-sec
 export function ProfilePage() {
   return (
     <Panel>
-      <Panel.Header>
-        <Panel.Title>Profile</Panel.Title>
-      </Panel.Header>
+      <Panel.Header />
       <Settings>
         <DetailsSection />
         {showsSampleData && <PasskeysSection />}

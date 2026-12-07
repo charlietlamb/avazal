@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { type Exit, Option, Schema } from "effect";
 import { OrganizationId, SourceId } from "../../../schema/ids";
+import { coversMessage } from "../../../store/erasure";
 import type { LedgerDb, LedgerTx } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
 import { rowsOf, select, storeCall } from "../../../store/store-call";
@@ -258,7 +259,7 @@ export const coveredEvents = (
     CoveredEvent,
     sql`select id, key_scope from ledger.events
       where org_id = ${orgId} and source_id = ${sourceId}
-        and (logical_id = ${`${sourceId}:${key}`} or starts_with(logical_id, ${`${sourceId}:${key}:edit:`}))`
+        and ${coversMessage(sql`logical_id`, sql`${`${sourceId}:${key}`}`)}`
   );
 
 export const replaceBody = (

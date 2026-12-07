@@ -1,5 +1,6 @@
 import type { EventView } from "@/ledger/api/contract/event";
 import { checkedSha } from "@/ledger/features/timeline/check-outcome";
+import { deployKey } from "@/ledger/features/timeline/deploy-outcome";
 
 export type TimelineEntry =
   | { readonly kind: "event"; readonly event: EventView }
@@ -51,12 +52,32 @@ const checksKey = (event: EventView) => {
   return sha === undefined ? undefined : `checks\n${sha}`;
 };
 
+const runKey = (event: EventView) => checksKey(event) ?? deployKey(event);
+
 export const repeatKey = (event: EventView) =>
-  checksKey(event) ??
+  runKey(event) ??
   [event.actor, event.type, event.title, event.text].join("\n");
 
 export const phraseKey = (event: EventView) =>
-  checksKey(event) ?? [event.actor, event.type, event.subject].join("\n");
+  runKey(event) ?? [event.actor, event.type, event.subject].join("\n");
+
+export const gatherRuns = (
+  events: readonly EventView[],
+  keyOf: (event: EventView) => string | undefined = runKey
+): EventView[] => {
+  const keys = events.map(keyOf);
+  const lastAt = new Map(
+    keys.flatMap((key, index) => (key === undefined ? [] : [[key, index]]))
+  );
+  const runs = Map.groupBy(events, (_, index) => keys[index]);
+  return events.flatMap((event, index) => {
+    const key = keys[index];
+    if (key === undefined) {
+      return [event];
+    }
+    return lastAt.get(key) === index ? (runs.get(key) ?? []) : [];
+  });
+};
 
 const splitAround = (
   events: readonly EventView[],

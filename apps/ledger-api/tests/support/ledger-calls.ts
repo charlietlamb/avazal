@@ -1,3 +1,4 @@
+import { BUDGET_HEADER, BUDGET_TOKENS } from "@avazal/ledger/api/budget";
 import { OrganizationId } from "@avazal/ledger/schema/ids";
 import { AppendRequest } from "@avazal/ledger/store/append-request";
 import { EventStore } from "@avazal/ledger/store/event-store";
@@ -13,11 +14,18 @@ export const call = (
   send: Send,
   name: string,
   body: object,
-  auth: { readonly cookie?: string; readonly key?: string }
+  auth: {
+    readonly cookie?: string;
+    readonly key?: string;
+    readonly budget?: boolean;
+  }
 ) =>
   send(
     `/v1/${name}`,
-    json(body, auth.key ? { authorization: `Bearer ${auth.key}` } : {}),
+    json(body, {
+      ...(auth.key ? { authorization: `Bearer ${auth.key}` } : {}),
+      ...(auth.budget ? { [BUDGET_HEADER]: BUDGET_TOKENS } : {}),
+    }),
     auth.cookie
   );
 

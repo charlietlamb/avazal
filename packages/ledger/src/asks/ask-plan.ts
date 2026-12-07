@@ -46,6 +46,7 @@ export interface AskPlan {
   readonly asksJudged: boolean;
   readonly judge: boolean;
   readonly resolve: Option.Option<ResolveSubject>;
+  readonly targeted: boolean;
   readonly writes: readonly AskWrite[];
 }
 
@@ -54,6 +55,7 @@ const NOTHING: AskPlan = {
   asksJudged: false,
   resolve: Option.none(),
   judge: false,
+  targeted: false,
 };
 
 const implicit = (cue: AskCue) => cue.addressing._tag === "RootAuthor";
@@ -136,5 +138,6 @@ export const planAsks = (input: PlanInput): AskPlan => {
     asksJudged,
     resolve,
     judge: asksJudged || Option.isSome(resolve),
+    targeted: judged.length > 0,
   };
 };

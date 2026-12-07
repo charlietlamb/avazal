@@ -32,6 +32,7 @@ export const channels = {
   support: { id: "C07SUPPORT", name: "support", topic: "Customer issues" },
   eng: { id: "C07ENG", name: "eng", topic: "Engineering" },
   sales: { id: "C07SALES", name: "sales", topic: "Deals and renewals" },
+  shipped: { id: "C07SHIPPED", name: "shipped", topic: "Merges and deploys" },
 } as const;
 
 export type Channel = keyof typeof channels;
