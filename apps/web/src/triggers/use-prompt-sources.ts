@@ -2,11 +2,24 @@ import type { TriggerScope } from "@avazal/schema/ambient/triggers/trigger";
 import { agentOptions, fitsScope } from "@/agents/composer/agent-choices";
 import type { PromptSources } from "@/prompt/prompt-suggestions";
 import { placesFor } from "@/triggers/places";
+import { useTriggerFeature } from "@/triggers/triggers-backend";
 import { useTriggerFields, useTriggerMeta } from "@/triggers/use-trigger-meta";
+
+const NO_SOURCES: PromptSources = {
+  agents: [],
+  channels: [],
+  lists: [],
+  people: [],
+  places: [],
+};
 
 export function usePromptSources(scope: TriggerScope): PromptSources {
   const { channels, lists, people } = useTriggerFields(scope);
   const { credentials } = useTriggerMeta();
+  const mentions = useTriggerFeature("mentions");
+  if (!mentions) {
+    return NO_SOURCES;
+  }
   const usable = agentOptions(credentials).filter(fitsScope(scope));
   return {
     agents: usable.map((option) => ({
