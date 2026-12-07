@@ -2,6 +2,7 @@ import { accountName } from "@avazal/ledger/identity/person-actor";
 import type { IdentityTier } from "@avazal/ledger/schema/tier";
 import type { Account, Person } from "@/ledger/api/contract/person";
 import type { ServerOutput } from "@/ledger/api/contract/server-operations";
+import { bySource } from "@/ledger/lib/by-source";
 import { isSourceKind } from "@/ledger/queries/compose-chain";
 import type { People } from "@/ledger/queries/compose-inbox";
 
@@ -39,8 +40,10 @@ export const composePeople = (directory: Directory) => ({
       id: personId ?? accounts[0].actor,
       name,
       team: member,
-      accounts: accounts.flatMap((account) =>
-        accountOf(account.actor, account.name, account.tier)
+      accounts: bySource(
+        accounts.flatMap((account) =>
+          accountOf(account.actor, account.name, account.tier)
+        )
       ),
       ...(personId ? { personId: personId as Person["personId"] } : {}),
       ...(email ? { email } : {}),

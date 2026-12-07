@@ -38,7 +38,7 @@ The composer is the `Composer` compound (`apps/web/src/components/chat/composer/
 | `Composer.Footer`, `Hint`, `Cancel`, `Save` | `composer-footer.tsx`, … | "Esc to cancel · ↵ to save", 26px Cancel line, Save brand, "Saving…" on `brand/60`. | 86 |
 | `Composer.Snippet` | `composer-snippet.tsx`, `snippet-dialog.tsx` | The 520px snippet dialog, open while `dialog` is `snippet`. | 85 |
 | Mentions | `packages/ui/src/lib/text/inline-ref.ts`, `rich/*-inline.tsx`, `chat/composer/composer-tokens.ts` | `inlineRefClass(tone)` for the stream inlines and the composer's token spans; `tokenIncludes` picks `attention`; `relabelTokens` fixes labels that load after a draft. | 77, 79, stream |
-| `Composer.Typing` | `chat/stream/typing-indicator.tsx` | The typing line: a 20px row absolutely positioned above the card inside `Composer.Frame`, in channel and thread composers. It takes no layout space and paints `panel` only while someone is typing; `StreamFooter` keeps a 20px unmasked spacer before the sticky composer so the newest message never sits under it. | channel, thread |
+| `Composer.Typing` | `chat/stream/typing-indicator.tsx` | The typing line: a 20px row absolutely positioned above the card inside `Composer.Frame`, in channel and thread composers. It takes no layout space and catches no pointer events; only a `panel` pill as wide as its text paints while someone is typing, so messages scrolling under the composer stay visible beside it; `StreamFooter` keeps a 20px unmasked spacer before the sticky composer so the newest message never sits under it. | channel, thread |
 | `ComposerSlot` | `chat/composer-slot.tsx`, `composer/notices/*` | Wraps a variant; sending paused, archived or admins only swap it for `Notice variant="card"` in a slot as tall as the composer. | 87 |
 
 ## Composer (77)
@@ -196,8 +196,8 @@ Paper "avazal premium" → "Typing · round 1", direction A · Quiet line: dark 
 
 | Element | Value |
 |---|---|
-| Slot | `Composer.Typing` (`chat/stream/typing-indicator.tsx`), the first row inside `Composer.Frame` in channel and thread composers. 20px tall (`h-5`), `panel` fill, always rendered. Showing, hiding or changing typers never moves the stream, the card or any toolbar control. |
-| Type | 12 / 16 `ink-faint`, the timestamp style. The names are `font-medium`, the verb is regular. One line, `px-4`, so the text starts where the editor text does; long names truncate and the dots stay. |
+| Slot | `Composer.Typing` (`chat/stream/typing-indicator.tsx`), the first row inside `Composer.Frame` in channel and thread composers. 20px tall (`h-5`), always rendered, transparent and `pointer-events-none`. Only the label paints: a `rounded-full` `panel` pill sized to its text, never a full-width band over the stream. Showing, hiding or changing typers never moves the stream, the card or any toolbar control. |
+| Type | 12 / 16 `ink-faint`, the timestamp style. The names are `font-medium`, the verb is regular. One line, `px-2` on the slot plus `px-2` in the pill, so the text starts where the editor text does; long names truncate and the dots stay. |
 | Copy | First names. 1: "Maya is typing". 2: "Maya and Daniel are typing". 3+: "Maya, Daniel and 2 others are typing". No ellipsis: the dots are the ellipsis. |
 | Dots | Three 5px circles (`size-1.25`), 4px gap, `ink-faint`, after the text. Fade only (`animate-typing-dot`): see `motion-spec.md`, Typing line. |
 | Enter / exit | Fades in on `enter` after `--typing-delay` (300ms). Leaves in the same frame when typing stops or the typer's message lands. |

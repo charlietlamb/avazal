@@ -1,5 +1,6 @@
 import { type SQL, sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
+import { isAgentActor } from "../../schema/agent-actor";
 import { ActorKey } from "../../schema/envelope";
 import { AskId, PersonId } from "../../schema/ids";
 import { AskKind, AskReason } from "../../schema/inbox";
@@ -79,6 +80,9 @@ const openAsk = (row: AskRow) =>
     openEvent(row, "concise"),
     Option.map((opened): OpenedAsk => ({ ...opened, row }))
   );
+
+const askedByPerson = ({ row, body }: OpenedAsk) =>
+  !isAgentActor(row.asker, statedName(body.data));
 
 const unnamed = ({ row, body }: OpenedAsk) => {
   const linked = (actor: string) =>
@@ -161,7 +165,7 @@ const askRows = (
       )
     ),
     Effect.flatMap(([maybeOpened, accounts]) => {
-      const opened = maybeOpened.flatMap(Option.toArray);
+      const opened = maybeOpened.flatMap(Option.toArray).filter(askedByPerson);
       const actors = [
         ...opened.flatMap(unnamed),
         ...accounts.map(({ actor }) => actor),
