@@ -1,6 +1,6 @@
 import { HttpApiGroup } from "@effect/platform";
 import { PeopleDirectory } from "../../schema/people-directory";
-import { JoinNotFound } from "../../schema/people-errors";
+import { JoinNotFound, PersonNotFound } from "../../schema/people-errors";
 import { PeopleQuery, PeopleResult } from "../../schema/people-find";
 import {
   IdentityDecided,
@@ -106,4 +106,5 @@ export class PeopleApi extends HttpApiGroup.make("people")
     )
       .setPayload(PeopleMerge)
       .addSuccess(PeopleMerged)
+      .addError(PersonNotFound)
   ) {}

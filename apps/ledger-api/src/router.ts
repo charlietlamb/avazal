@@ -6,7 +6,13 @@ import { SlackOAuth } from "@avazal/ledger/sources/slack/install/slack-oauth";
 import { SlackApp } from "@avazal/ledger/sources/slack/slack-app";
 import { SlackActors } from "@avazal/ledger/sources/slack/targets/choice";
 import { SlackTargets } from "@avazal/ledger/sources/slack/targets/slack-targets";
-import { Cookies, HttpRouter, HttpServerResponse } from "@effect/platform";
+import {
+  Cookies,
+  HttpRouter,
+  HttpServerRequest,
+  HttpServerResponse,
+} from "@effect/platform";
+import { RouteNotFound } from "@effect/platform/HttpServerError";
 import { Effect, Option } from "effect";
 import { Callers } from "./auth/callers";
 import { LedgerAuth } from "./auth/ledger-auth";
@@ -24,6 +30,20 @@ import { makeLinearRoutes } from "./routes/linear";
 import { makeMcp } from "./routes/mcp";
 import { fromRoutedWebHandler } from "./routes/routed-web-handler";
 import { slackRoutes } from "./routes/slack";
+
+const EXACT_PATHS = {
+  caseSensitive: true,
+  ignoreTrailingSlash: false,
+  ignoreDuplicateSlashes: false,
+};
+
+const ESCAPE = /%([0-9a-f]{2})/gi;
+const UNRESERVED = /^[\w.~-]$/;
+
+const isCanonical = (url: string) =>
+  ![...url.split("?")[0].matchAll(ESCAPE)].some(([, hex]) =>
+    UNRESERVED.test(String.fromCharCode(Number.parseInt(hex, 16)))
+  );
 
 const withoutCookies = Effect.map(
   HttpServerResponse.updateCookies(() => Cookies.empty)
@@ -75,8 +95,13 @@ export const makeRouter = Effect.gen(function* () {
     HttpRouter.get("/healthz", HttpServerResponse.text("ok")),
     HttpRouter.get("/healthz/deep", deepHealth)
   );
-  return root.pipe(
+  const router = root.pipe(
     HttpRouter.get(resourceMetadataPath, discovery.protectedResource),
     HttpRouter.mount(mount, root.pipe(HttpRouter.post(MCP_PATH, mcp)))
+  );
+  return Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
+    isCanonical(request.url)
+      ? HttpRouter.withRouterConfig(router, EXACT_PATHS)
+      : Effect.fail(new RouteNotFound({ request }))
   );
 });

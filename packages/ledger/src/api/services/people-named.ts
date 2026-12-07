@@ -17,7 +17,12 @@ const WHITESPACE = /\s+/;
 
 const handleOf = (actor: string) => actor.slice(actor.lastIndexOf(":") + 1);
 
-const folded = (text: string) => text.normalize("NFKC").toLowerCase();
+const MARKS = /\p{M}/gu;
+
+const caseFolded = (text: string) => text.normalize("NFKC").toLowerCase();
+
+const folded = (text: string) =>
+  caseFolded(text).normalize("NFD").replace(MARKS, "");
 
 const haystackOf = ({ name, email, accounts }: DirectoryPerson) =>
   folded(
@@ -44,7 +49,9 @@ export const peopleNamed = (
   });
   const byEmail = found.filter(
     (person) =>
-      person.member && person.personId && folded(person.email ?? "") === wanted
+      person.member &&
+      person.personId &&
+      caseFolded(person.email ?? "") === caseFolded(query)
   );
   if (byEmail.length === 1) {
     return { match: "exact", people: byEmail.map(named) };

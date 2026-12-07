@@ -12,7 +12,7 @@ import {
   mergePeople,
   unlinkJoin,
 } from "../services/identity-decisions";
-import { makeKnownJoin } from "../services/known-join";
+import { makeKnown } from "../services/known-join";
 import { peopleDirectory } from "../services/people-directory";
 import { peopleNamed } from "../services/people-named";
 import { asViewer } from "../services/viewer-of";
@@ -34,7 +34,7 @@ export const PeopleLive = HttpApiBuilder.group(
       const events = yield* EventStore;
       const directory = yield* Directory;
       const withStore = Effect.provideService(LinkStore, store);
-      const known = makeKnownJoin(store, events, directory);
+      const known = makeKnown(store, events, directory);
       const everyone = Effect.flatMap(Caller, ({ orgId }) =>
         Effect.all(
           [
@@ -71,14 +71,25 @@ export const PeopleLive = HttpApiBuilder.group(
           )
         )
         .handle("decide", ({ payload }) =>
-          Effect.flatMap(known(payload), (join) => withStore(decideJoin(join)))
+          Effect.flatMap(known.join(payload), (join) =>
+            withStore(decideJoin(join))
+          )
         )
         .handle("link", ({ payload }) =>
-          Effect.flatMap(known(payload), (join) => withStore(linkJoin(join)))
+          Effect.flatMap(known.join(payload), (join) =>
+            withStore(linkJoin(join))
+          )
         )
         .handle("unlink", ({ payload }) =>
-          Effect.flatMap(known(payload), (join) => withStore(unlinkJoin(join)))
+          Effect.flatMap(known.join(payload), (join) =>
+            withStore(unlinkJoin(join))
+          )
         )
-        .handle("merge", ({ payload }) => withStore(mergePeople(payload)));
+        .handle("merge", ({ payload }) =>
+          Effect.zipRight(
+            known.people([payload.from, payload.into]),
+            withStore(mergePeople(payload))
+          )
+        );
     })
 );
