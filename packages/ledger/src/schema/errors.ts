@@ -21,6 +21,12 @@ export class AskNotFound extends Schema.TaggedError<AskNotFound>()(
   HttpApiSchema.annotations({ status: 404 })
 ) {}
 
+export class NoteUnread extends Schema.TaggedError<NoteUnread>()(
+  "NoteUnread",
+  { hint: Schema.String },
+  HttpApiSchema.annotations({ status: 503 })
+) {}
+
 export class CursorRejected extends Schema.TaggedError<CursorRejected>()(
   "CursorRejected",
   { hint: Schema.String },

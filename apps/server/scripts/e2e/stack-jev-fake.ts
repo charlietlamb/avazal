@@ -1,4 +1,4 @@
-import { askAnswerOf } from "@avazal/asks/ask-answers-fake";
+import { askAnswerOf, noteAnswerOf } from "@avazal/asks/ask-answers-fake";
 import {
   type JevAnswers,
   type JevRequest,
@@ -91,8 +91,9 @@ const stackAnswers: JevAnswers = ({ questions, state }) => {
     onSome: ({ todos: found }) => found,
   });
   return Record.map(questions, (question, key) => {
-    const judged = Option.orElse(askAnswerOf(key, state), () =>
-      linkAnswerOf(key, state)
+    const judged = Option.orElse(
+      Option.orElse(askAnswerOf(key, state), () => noteAnswerOf(key, state)),
+      () => linkAnswerOf(key, state)
     );
     if (Option.isSome(judged)) {
       return judged.value;

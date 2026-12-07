@@ -1,5 +1,6 @@
 import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import type { ServerOutput } from "@/ledger/api/contract/server-operations";
 import type { InboxView } from "@/ledger/queries/compose-inbox";
 import type { InboxDetailView } from "@/ledger/queries/compose-inbox-detail";
 import {
@@ -51,16 +52,13 @@ export function useInboxMark() {
       queryKey: inboxItemOptions(ask).queryKey,
       apply: markDone,
     });
-  const counts = optimistic<Marked, { needsYou: number; waiting: number }>(
-    client,
-    {
-      queryKey: inboxCountsOptions().queryKey,
-      apply: (current, { group }) => ({
-        ...current,
-        [group]: Math.max(0, current[group] - 1),
-      }),
-    }
-  );
+  const counts = optimistic<Marked, ServerOutput<"inbox.counts">>(client, {
+    queryKey: inboxCountsOptions().queryKey,
+    apply: (current, { group }) => ({
+      ...current,
+      [group]: Math.max(0, current[group] - 1),
+    }),
+  });
   const mark = useMutation({
     ...markMutation(),
     onMutate: async (marked: Marked) => ({

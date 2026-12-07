@@ -1,13 +1,22 @@
 import {
+  aboutCode,
   answers,
   asksAction,
   followingAsk,
+  important,
   requestsWork,
   withdraws,
 } from "@avazal/asks/ask-questions";
 import { Option } from "effect";
 
-const QUESTIONS = { asksAction, requestsWork, answers, withdraws };
+const QUESTIONS = {
+  asksAction,
+  requestsWork,
+  important,
+  aboutCode,
+  answers,
+  withdraws,
+};
 const ABOUT_ASK = new Set(["answers", "withdraws"]);
 
 type Question = keyof typeof QUESTIONS;

@@ -18,9 +18,47 @@ const WITHDRAWS =
 const HOLDS =
   /\?|\+1|\b(thanks|on it|looking|will check|in progress|curious)\b/i;
 
+const LOW = /\b(fyi|no rush|whenever|lol|lunch|coffee)\b/i;
+const CODE = /\b(pr|pull request|deploy|ci|build|merge|code|review)\b/i;
+const ROUTINE = 0.3;
+
+const NoteState = Schema.Struct({ note: Schema.String });
+const decodeNoteState = Schema.decodeUnknownOption(NoteState);
+
+const NOTE_WORDS: Readonly<Record<string, RegExp>> = {
+  slack: /\bslack\b/i,
+  email: /\be-?mails?\b/i,
+  github: /\bgithub\b/i,
+  linear: /\blinear\b/i,
+  code: /\bcode\b/i,
+};
+
+const SKIPS = /\b(ignore|skip|hide|without|don't|do not|no)\b/i;
+const CLAUSES = /[.;,]/;
+
+const pickOf = (note: string, word: RegExp) => {
+  const clause = note.split(CLAUSES).find((part) => word.test(part));
+  if (clause === undefined) {
+    return "neutral";
+  }
+  return SKIPS.test(clause) ? "skip" : "flag";
+};
+
+export const noteAnswerOf = (key: string, state: unknown) => {
+  const word = NOTE_WORDS[key];
+  return word === undefined
+    ? Option.none()
+    : Option.map(decodeNoteState(state), ({ note }) => {
+        const pick = pickOf(note, word);
+        return { skip: NO, flag: NO, neutral: NO, [pick]: YES };
+      });
+};
+
 const RULES: Readonly<
-  Record<string, (message: string, ask: string | undefined) => boolean>
+  Record<string, (message: string, ask: string | undefined) => boolean | number>
 > = {
+  important: (message) => (LOW.test(message) ? ROUTINE : YES),
+  aboutCode: (message) => CODE.test(message),
   asksAction: (message) => ASKS.test(message),
   requestsWork: (message) => ASKS.test(message) && WORK.test(message),
   withdraws: (message, ask) => ask !== undefined && WITHDRAWS.test(message),
@@ -32,10 +70,16 @@ export const askAnswerOf = (key: string, state: unknown) => {
   const rule = RULES[key];
   return rule === undefined
     ? Option.none()
-    : Option.map(decodeAskState(state), ({ message, ask }) =>
-        rule(message, ask) ? YES : NO
-      );
+    : Option.map(decodeAskState(state), ({ message, ask }) => {
+        const found = rule(message, ask);
+        if (typeof found === "number") {
+          return found;
+        }
+        return found ? YES : NO;
+      });
 };
 
 export const askAnswers: JevAnswers = ({ questions, state }) =>
-  Record.filterMap(questions, (_, key) => askAnswerOf(key, state));
+  Record.filterMap(questions, (_, key) =>
+    Option.orElse(askAnswerOf(key, state), () => noteAnswerOf(key, state))
+  );

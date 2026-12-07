@@ -32,6 +32,8 @@ export type DashboardOperations = Pick<
   | "inbox.list"
   | "inbox.mark"
   | "inbox.seen"
+  | "inbox.settings"
+  | "inbox.tune"
   | "inbox.unmark"
   | "keys.create"
   | "keys.list"

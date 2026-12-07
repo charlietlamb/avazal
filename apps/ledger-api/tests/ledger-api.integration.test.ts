@@ -178,7 +178,7 @@ it.live(Harness, 120_000)("ledger api", (it) => {
     Effect.gen(function* () {
       const { send, session } = yield* signedIn("inbox@ledger.test");
       const counts = yield* call(send, "inbox.counts", {}, session);
-      expect(counts.body).toEqual({ needsYou: 1, waiting: 0 });
+      expect(counts.body).toEqual({ needsYou: 1, waiting: 0, hidden: 0 });
       const { body } = yield* call(
         send,
         "inbox.list",
