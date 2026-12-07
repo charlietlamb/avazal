@@ -29,18 +29,16 @@ interface Scope {
 export const scopeOf = (
   job: LinkJob,
   { complete, events, snapshot }: Reading,
-  current: readonly LinkEvent[],
   asked: ReadonlySet<string> | undefined
 ): Scope | undefined => {
   if (!complete) {
     return;
   }
-  const revised = current.length !== events.length;
   return {
     job,
     snapshot,
     eventIds: events.map(({ id }) => id),
-    rejudged: (to) => asked !== undefined && (revised || asked.has(to)),
+    rejudged: (to) => asked?.has(to) === true,
   };
 };
 

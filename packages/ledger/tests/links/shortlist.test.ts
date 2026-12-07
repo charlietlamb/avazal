@@ -23,8 +23,7 @@ test("a bare #number in a thread shortlists the PR with that number", () => {
       doc(PR, "Apply the discount before VAT on invoices"),
       doc("github:acme/app/pull/77", "Tidy the footer"),
     ],
-    new Set(),
-    6
+    { cited: new Set(), size: 6 }
   );
   expect(ranked.map((row) => [row.doc.subject, row.cited])).toEqual([
     [PR, true],
@@ -35,8 +34,16 @@ test("a number inside a URL path is not a bare citation", () => {
   const ranked = shortlist(
     doc("slack:C1:1.0", "see https://ci.example/run/1418 for logs"),
     [doc(PR, "Apply the discount before VAT on invoices")],
-    new Set(),
-    6
+    { cited: new Set(), size: 6 }
   );
   expect(ranked).toEqual([]);
+});
+
+test("a standing judged target is kept even when it falls off the shortlist", () => {
+  const ranked = shortlist(
+    doc("slack:C1:1.0", "the office plants need watering"),
+    [doc(PR, "Apply the discount before VAT on invoices")],
+    { cited: new Set(), kept: new Set([PR]), size: 6 }
+  );
+  expect(ranked.map((row) => row.doc.subject)).toEqual([PR]);
 });

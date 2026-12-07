@@ -75,14 +75,21 @@ export interface Ranked {
 export const shortlist = (
   source: WorkDoc,
   pool: readonly WorkDoc[],
-  cited: ReadonlySet<string>,
-  size: number
+  {
+    cited,
+    kept = new Set(),
+    size,
+  }: {
+    readonly cited: ReadonlySet<string>;
+    readonly kept?: ReadonlySet<string>;
+    readonly size: number;
+  }
 ): Ranked[] => {
   const bags = pool.map(bag);
   const idf = idfOf([bag(source), ...bags]);
   const words = bag(source);
   const numbers = numbersOf(source);
-  return pool
+  const ranked = pool
     .map((doc, index) => {
       const people = shared(source.people, doc.people);
       const gap = Math.abs(source.first - doc.first) / DAY;
@@ -98,7 +105,14 @@ export const shortlist = (
           0.3 * Math.exp(-gap / 7),
       };
     })
-    .filter((ranked) => ranked.cited || ranked.score > 0.45)
-    .sort((a, b) => b.score - a.score)
+    .sort((a, b) => b.score - a.score);
+  const top = ranked
+    .filter((item) => item.cited || item.score > 0.45)
     .slice(0, size);
+  return [
+    ...top,
+    ...ranked.filter(
+      (item) => kept.has(item.doc.subject) && !top.includes(item)
+    ),
+  ];
 };
