@@ -49,12 +49,12 @@ const yieldToLoop = Effect.async<void>((resume) => {
 });
 
 export const openEvents = (rows: readonly EventRow[], format: Format) =>
-  Effect.forEach(Arr.chunksOf(rows, OPEN_CHUNK), (chunk) =>
-    Effect.zipLeft(
+  Effect.forEach(Arr.chunksOf(rows, OPEN_CHUNK), (chunk, index) =>
+    Effect.zipRight(
+      index === 0 ? Effect.void : yieldToLoop,
       Effect.forEach(chunk, (row) => openEvent(row, format), {
         concurrency: "unbounded",
-      }),
-      yieldToLoop
+      })
     )
   ).pipe(
     Effect.map((chunks) =>
