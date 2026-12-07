@@ -7,6 +7,7 @@ const PAGE_MS = Number(process.env.LOG_SCROLL_PAGE_MS ?? 500);
 const WHEEL_PX = 600;
 const WHEEL_EVERY_MS = 100;
 const SCROLL_ROWS = 1500;
+const MAX_WHEELS = 400;
 
 interface ProbeWindow {
   __skeletonFrames?: number;
@@ -94,10 +95,16 @@ test("steady scrolling through a long Log never reaches a skeleton", async ({
   const before = await skeletonFrames(page);
   const started = Date.now();
   const target = `event ${String(SCROLL_ROWS).padStart(4, "0")}`;
-  while (!(await page.getByText(target, { exact: true }).isVisible())) {
+  for (
+    let step = 0;
+    step < MAX_WHEELS &&
+    !(await page.getByText(target, { exact: true }).isVisible());
+    step++
+  ) {
     await page.mouse.wheel(0, WHEEL_PX);
     await page.waitForTimeout(WHEEL_EVERY_MS);
   }
+  await expect(page.getByText(target, { exact: true })).toBeVisible();
   const seconds = (Date.now() - started) / 1000;
   await page.screenshot({
     path: info.outputPath("log-steady-scroll-dark.png"),
@@ -112,4 +119,6 @@ test("steady scrolling through a long Log never reaches a skeleton", async ({
     contentType: "application/json",
   });
   expect(frames).toBe(0);
+  expect(limits[0]).toBe(25);
+  expect(new Set(limits.slice(1))).toEqual(new Set([100]));
 });

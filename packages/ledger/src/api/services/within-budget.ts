@@ -3,6 +3,7 @@ import { Effect } from "effect";
 import type { LedgerEvent } from "../../schema/ledger-event";
 import {
   BUDGET_HEADER,
+  BUDGET_TOKENS,
   fits,
   ITEM_BUDGET,
   TRIMMED_TEXT,
@@ -53,9 +54,9 @@ export const pageWithin = <P extends object, E, R>(
   Effect.flatMap(
     HttpServerRequest.HttpServerRequest,
     ({ headers }): Effect.Effect<Hinted<P>, E, R> =>
-      headers[BUDGET_HEADER] === undefined
-        ? fetch(limit)
-        : cutWithin(limit, fetch)
+      headers[BUDGET_HEADER] === BUDGET_TOKENS
+        ? cutWithin(limit, fetch)
+        : fetch(limit)
   );
 
 type Take = <A>(items: readonly A[], count: number) => readonly A[];

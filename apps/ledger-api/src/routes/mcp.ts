@@ -2,7 +2,7 @@ import { jsonRpcError } from "@avazal/agent-api/json-rpc-error";
 import { makeAgentMcpHandler } from "@avazal/agent-api/make-agent-mcp-handler";
 import { makeAgentMcpServer } from "@avazal/agent-api/make-agent-mcp-server";
 import { operationsToolset } from "@avazal/agent-api/operations-toolset";
-import { BUDGET_HEADER } from "@avazal/ledger/api/budget";
+import { BUDGET_HEADER, BUDGET_TOKENS } from "@avazal/ledger/api/budget";
 import type { CallerShape } from "@avazal/ledger/api/caller";
 import { mcpOperations } from "@avazal/ledger/api/catalog";
 import { LEDGER_NAME } from "@avazal/ledger/api/endpoints";
@@ -71,7 +71,7 @@ export const makeMcp = <E>(api: HttpApp.Default<E>) =>
       makeAgentMcpHandler<CallerShape>({
         api: HttpApp.toWebHandlerRuntime(runtime)(api),
         credentials: {
-          added: { [BUDGET_HEADER]: "tokens" },
+          added: { [BUDGET_HEADER]: BUDGET_TOKENS },
           forwarded: [AUTHORIZATION],
         },
         authenticate: (_rpc, request) => authenticate(request),
