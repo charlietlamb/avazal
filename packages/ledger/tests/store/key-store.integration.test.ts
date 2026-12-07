@@ -33,6 +33,7 @@ it.layer(layer)("key store", (test) => {
           kind: "api",
           scopes: ["ledger:read", "links:decide"],
           createdBy: "per_a",
+          createdAt: api.key.createdAt,
         })
       );
       expect(

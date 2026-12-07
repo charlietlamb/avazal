@@ -1,3 +1,5 @@
+import type { HttpServerRequest } from "@effect/platform";
+import type { RequestError } from "@effect/platform/HttpServerError";
 import { Context, DateTime, Effect, Layer, Option, Schema } from "effect";
 import type { StoreUnavailable } from "../schema/errors";
 import { SourceId } from "../schema/ids";
@@ -22,6 +24,11 @@ const isKind = Schema.is(SourceKind);
 export class Door extends Context.Tag("@avazal/ledger/Door")<
   Door,
   {
+    readonly read: Effect.Effect<
+      RawDelivery,
+      DeliveryTooLarge | RequestError,
+      HttpServerRequest.HttpServerRequest
+    >;
     readonly receive: (
       sourceId: string,
       delivery: RawDelivery
@@ -66,6 +73,7 @@ export const DoorLive = Layer.effect(
     const guard = yield* makeDeliveryGuard;
 
     return Door.of({
+      read: guard.read,
       receive: (sourceId, delivery) =>
         Effect.gen(function* () {
           yield* guard.sized(delivery);

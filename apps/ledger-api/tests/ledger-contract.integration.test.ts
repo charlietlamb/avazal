@@ -10,6 +10,7 @@ import { Admin } from "./support/auth-tables";
 import {
   client,
   Harness,
+  MCP,
   type Send,
   workspaceSession,
 } from "./support/harness";
@@ -256,7 +257,7 @@ it.live(Harness, 120_000)("ledger api contract", (it) => {
           true,
         ]);
       }
-      const huge = yield* send("/mcp", {
+      const huge = yield* send(MCP, {
         method: "POST",
         headers: {
           "content-type": "application/json",

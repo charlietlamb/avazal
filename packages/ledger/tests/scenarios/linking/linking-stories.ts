@@ -1,71 +1,15 @@
 import { Effect } from "effect";
-import { openPull } from "../harness/github-steps";
-import { createIssue } from "../harness/linear-steps";
-import { edit, erase, mention, type Say, say } from "../harness/slack-steps";
-import type { Org } from "../harness/synthetic-org";
+import { mention } from "../harness/slack-steps";
+import { edgeStories } from "./edge-stories";
 import {
-  type Issue,
-  issues,
-  type Pull,
-  pulls,
-  REPO,
-  type Who,
-} from "../org/cast";
-
-type Subjects = Record<string, string>;
-
-export interface LinkingStory {
-  readonly absent?: readonly (readonly [string, string])[];
-  readonly groups: readonly (readonly string[])[];
-  readonly name: string;
-  readonly play: (org: Org) => Effect.Effect<Subjects>;
-}
-
-const T = (issue: Issue) => issues[issue].title;
-const P = (pull: Pull) => pulls[pull].title;
-const url = (pull: Pull) =>
-  `https://github.com/${REPO}/pull/${pulls[pull].number}`;
-
-const ticket = (org: Org, issue: Issue, day = 1) =>
-  Effect.as(createIssue(org, issue, "charlie", "maya", { day }), {
-    [T(issue)]: `linear:${issues[issue].key}`,
-  });
-
-const pr = (org: Org, pull: Pull, body: string, day = 2, branch?: string) =>
-  Effect.as(openPull(org, pull, "maya", body, { day }, branch), {
-    [P(pull)]: `github:${REPO}/pull/${pulls[pull].number}`,
-  });
-
-const thread = (
-  org: Org,
-  channel: Say["in"],
-  lines: readonly (readonly [Who, string])[],
-  day = 3
-) =>
-  Effect.gen(function* () {
-    const [[who, text], ...replies] = lines as [
-      [Who, string],
-      ...[Who, string][],
-    ];
-    const root = yield* say(org, who, text, {
-      in: channel,
-      at: { day, hour: 9 },
-    });
-    yield* Effect.forEach(replies, ([by, reply], index) =>
-      say(org, by, reply, {
-        in: channel,
-        at: { day, hour: 9, minute: 5 + index },
-        thread: root,
-      })
-    );
-    return { root, subjects: { [text]: root.subject } };
-  });
-
-const all = (...parts: readonly Effect.Effect<Subjects>[]) =>
-  Effect.map(
-    Effect.all(parts),
-    (found) => Object.assign({}, ...found) as Subjects
-  );
+  all,
+  type LinkingStory,
+  P,
+  pr,
+  T,
+  thread,
+  ticket,
+} from "./story-steps";
 
 const GLOBEX_THREAD =
   "Globex says their CSV export is missing rows again, see ENG-409";
@@ -75,11 +19,6 @@ const UMBRELLA_THREAD =
   "Umbrella's dashboard is blank for everyone since this morning";
 const TOPIC_THREAD =
   "Acme webhooks are still retrying forever, ENG-412 is not fixed";
-const EDITED_THREAD = "Looks like ENG-418 again for Initech";
-const EDITED_TEXT = "Initech invoice totals are a cent off again";
-const DELETED_THREAD = "the deploy this morning went fine";
-const PASSING_THREAD =
-  "lunch order is in, also unrelated but the docs site is slow";
 
 export const linkingStories: readonly LinkingStory[] = [
   {
@@ -202,64 +141,5 @@ export const linkingStories: readonly LinkingStory[] = [
         )
       ),
   },
-  {
-    name: "an edit removes the only reference",
-    groups: [[T("northwind")], [T("initech"), EDITED_THREAD, EDITED_TEXT]],
-    absent: [[EDITED_THREAD, T("northwind")]],
-    play: (org) =>
-      Effect.gen(function* () {
-        const found = yield* all(
-          ticket(org, "northwind"),
-          ticket(org, "initech")
-        );
-        const { root, subjects } = yield* thread(org, "support", [
-          ["ines", EDITED_THREAD],
-        ]);
-        yield* org.transport.settle;
-        yield* edit(org, root, EDITED_TEXT, {
-          in: "support",
-          at: { day: 3, hour: 10 },
-        });
-        return { ...found, ...subjects };
-      }),
-  },
-  {
-    name: "a deleted reply took the only reference",
-    groups: [[P("retries")], [DELETED_THREAD]],
-    absent: [[DELETED_THREAD, P("retries")]],
-    play: (org) =>
-      Effect.gen(function* () {
-        const found = yield* pr(
-          org,
-          "retries",
-          "Caps the backoff at five minutes."
-        );
-        const { root, subjects } = yield* thread(org, "eng", [
-          ["priya", DELETED_THREAD],
-        ]);
-        const reply = yield* say(org, "dan", url("retries"), {
-          in: "eng",
-          at: { day: 3, hour: 9, minute: 2 },
-          thread: root,
-        });
-        yield* org.transport.settle;
-        yield* erase(org, reply, { in: "eng", at: { day: 3, hour: 10 } });
-        return { ...found, ...subjects };
-      }),
-  },
-  {
-    name: "a URL pasted in passing",
-    groups: [[P("rounding")], [PASSING_THREAD]],
-    play: (org) =>
-      all(
-        pr(org, "rounding", "Rounds each invoice line before summing."),
-        Effect.map(
-          thread(org, "eng", [
-            ["priya", PASSING_THREAD],
-            ["dan", `ha, not as slow as CI on ${url("rounding")} was`],
-          ]),
-          ({ subjects }) => subjects
-        )
-      ),
-  },
+  ...edgeStories,
 ];

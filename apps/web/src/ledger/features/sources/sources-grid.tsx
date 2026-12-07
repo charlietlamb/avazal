@@ -46,7 +46,7 @@ function WebhookTile({ entry }: { readonly entry: CatalogEntry }) {
     <button
       aria-label={entry.name}
       className={cn(TILE, TILE_CARD, TILE_IDLE)}
-      disabled={create.isPending}
+      disabled={create.isPending || create.isSuccess}
       onClick={() => create.mutate({ kind: entry.kind, name: entry.name })}
       type="button"
     >
