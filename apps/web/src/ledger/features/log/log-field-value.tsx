@@ -1,4 +1,5 @@
 import { MonoText } from "@/ledger/components/mono-text/mono-text";
+import { StateIcon } from "@/ledger/components/state-icon/state-icon";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import type { EventField } from "@/ledger/features/log/event-fields";
 import { LogChip } from "@/ledger/features/log/log-chip";
@@ -34,5 +35,10 @@ export function LogFieldValue({ field }: { readonly field: EventField }) {
       </>
     );
   }
-  return <div className="text-ink text-label/4.5">{first}</div>;
+  return (
+    <div className="flex min-w-0 items-center gap-1.5 text-ink text-label/4.5">
+      {field.state ? <StateIcon state={field.state} /> : null}
+      {first}
+    </div>
+  );
 }

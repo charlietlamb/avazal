@@ -68,7 +68,10 @@ const linear = (
   subject: "linear:ENG-412",
   title: "Retry failed webhooks once",
   refs: [ticketRef("ENG-412")],
-  data: { key: "ENG-412", ...(state === undefined ? {} : { state }) },
+  data: {
+    key: "ENG-412",
+    ...(state === undefined ? {} : { state, stateType: "started" }),
+  },
 });
 
 const ACME_THREAD: readonly EventSpec[] = [

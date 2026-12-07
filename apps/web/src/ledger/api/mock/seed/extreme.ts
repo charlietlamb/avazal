@@ -71,7 +71,11 @@ const specs = (): EventSpec[] => [
     person: mixed,
     subject: `linear:${CHAIN_KEY}`,
     title: LONG_TITLE,
-    data: { key: CHAIN_KEY, state: `Waiting on ${UNBROKEN}` },
+    data: {
+      key: CHAIN_KEY,
+      state: `Waiting on ${UNBROKEN}`,
+      stateType: "started",
+    },
   },
   {
     id: "evt_xvercel",
