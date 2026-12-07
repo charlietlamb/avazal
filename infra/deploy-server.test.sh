@@ -68,7 +68,6 @@ case "$1 $2" in
     echo "op-$(wc -l <"$STATE.history" | tr -d ' ')"
     ;;
   'apprunner list-operations') echo SUCCEEDED ;;
-  'apprunner describe-custom-domains') echo 1 ;;
   'kms describe-key') echo arn:aws:kms:us-east-2:000000000000:key/data ;;
   'logs describe-log-groups') echo '' ;;
   'ecr get-lifecycle-policy') exit 254 ;;

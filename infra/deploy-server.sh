@@ -7,7 +7,6 @@ SECRETS_PREFIX="${SECRETS_PREFIX:-avazal/server/core}"
 LEDGER_SECRETS_PREFIX="${LEDGER_SECRETS_PREFIX:-avazal/ledger}"
 LEDGER_MIGRATOR_PARAMETER="${LEDGER_MIGRATOR_PARAMETER:-/avazal/ledger-migrator/DATABASE_URL}"
 LEDGER_KEYS_ROLE="${LEDGER_KEYS_ROLE:-avazal-ledger-keys}"
-LEDGER_LEGACY_DOMAIN="${LEDGER_LEGACY_DOMAIN:-ledger.avazal.com}"
 DATA_KEY_ALIAS="${DATA_KEY_ALIAS:-alias/avazal-data}"
 API_URL="${API_URL:-https://api.avazal.com}"
 LEDGER_API_URL="${LEDGER_API_URL:-$API_URL/ledger}"
@@ -346,17 +345,8 @@ healthy_on() {
 }
 
 healthy_at() {
-  local arn="$1" tag="$2" linked
-  healthy_on "$API_URL" "$tag" || return 1
-  healthy_on "$LEDGER_API_URL" "$tag" || return 1
-  linked="$(aws_ apprunner describe-custom-domains --service-arn "$arn" \
-    --query "CustomDomains[?DomainName=='$LEDGER_LEGACY_DOMAIN' && Status=='active'] | length(@)" --output text)" \
-    || { log "could not read the custom domains of $APP"; return 1; }
-  if [ "$linked" = 1 ]; then
-    healthy_on "https://$LEDGER_LEGACY_DOMAIN" "$tag"
-  else
-    log "$LEDGER_LEGACY_DOMAIN is not linked to $APP; skipping its health check"
-  fi
+  local tag="$1"
+  healthy_on "$API_URL" "$tag" && healthy_on "$LEDGER_API_URL" "$tag"
 }
 
 wait_until_idle() {
@@ -440,7 +430,7 @@ main() {
     migrate_to "$before" || fail "migrations failed; $tag is not deployed"
   fi
 
-  if roll_to "$arn" "$image" "$data_key" "$ledger_role" && healthy_at "$arn" "$tag"; then
+  if roll_to "$arn" "$image" "$data_key" "$ledger_role" && healthy_at "$tag"; then
     WORKER_STOPPED_ON=""
     log "deployed $tag"
     prune_images "$tag ${previous##*:}"
