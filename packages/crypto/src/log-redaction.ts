@@ -1,4 +1,4 @@
-import { Cause, Chunk, HashMap, Logger, Predicate } from "effect";
+import { Cause, Chunk, HashMap, Logger, ParseResult, Predicate } from "effect";
 
 export const REDACTED_KEYS: ReadonlySet<string> = new Set([
   "accessToken",
@@ -70,7 +70,24 @@ const redactAnnotations = (
 ): HashMap.HashMap<string, unknown> =>
   HashMap.map(annotations, (value, key) => redactAttribute(key, value));
 
+const MAX_PARSE_ISSUES = 3;
+const PLAIN_KEY = /^[A-Za-z_][A-Za-z0-9_]{0,39}$/;
+
+const pathSegment = (key: PropertyKey) =>
+  Predicate.isNumber(key) || (Predicate.isString(key) && PLAIN_KEY.test(key))
+    ? String(key)
+    : "*";
+
+const parseIssues = (error: ParseResult.ParseError) =>
+  ParseResult.ArrayFormatter.formatErrorSync(error)
+    .slice(0, MAX_PARSE_ISSUES)
+    .map(({ _tag, path }) => `${_tag}@${path.map(pathSegment).join(".")}`)
+    .join(" ");
+
 const labelError = (error: unknown): string => {
+  if (ParseResult.isParseError(error)) {
+    return `ParseError(${parseIssues(error)})`;
+  }
   if (Predicate.hasProperty(error, "_tag") && Predicate.isString(error._tag)) {
     return error._tag;
   }
