@@ -67,6 +67,7 @@
     "./schema/keys": "./src/schema/keys.ts",
     "./schema/ledger-event": "./src/schema/ledger-event.ts",
     "./schema/link": "./src/schema/link.ts",
+    "./schema/subject-label": "./src/schema/subject-label.ts",
     "./schema/links-list": "./src/schema/links-list.ts",
     "./schema/oauth-scopes": "./src/schema/oauth-scopes.ts",
     "./schema/page": "./src/schema/page.ts",

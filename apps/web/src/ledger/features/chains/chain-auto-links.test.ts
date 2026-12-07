@@ -29,7 +29,7 @@ test("an auto link names the message that joined and what it joined", () => {
     {
       kind: "slack",
       label: "@Charlie VAT is a few cents high in #eng",
-      reason: "discusses #1418, AVA-6",
+      reason: "discusses app#1418, AVA-6",
     },
   ]);
 });

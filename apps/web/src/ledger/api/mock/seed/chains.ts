@@ -1,5 +1,6 @@
 import type { ChainSummary } from "@/ledger/api/contract/chain";
 import { at } from "@/ledger/api/mock/clock";
+import { longChain } from "@/ledger/api/mock/seed/long-chain";
 import { charlie, dan, maya, priya } from "@/ledger/api/mock/seed/people";
 
 export const seedChains = (): ChainSummary[] => [
@@ -84,4 +85,5 @@ export const seedChains = (): ChainSummary[] => [
     people: [maya],
     lastEventAt: at(4, "09:10"),
   },
+  longChain,
 ];

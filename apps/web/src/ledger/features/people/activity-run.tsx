@@ -3,6 +3,7 @@ import {
   ACTIVITY_ROW,
   ActivityLine,
 } from "@/ledger/features/people/activity-line";
+import { RunCount } from "@/ledger/features/timeline/run-count";
 
 export function ActivityRun({
   events,
@@ -19,9 +20,7 @@ export function ActivityRun({
       type="button"
     >
       <ActivityLine event={events[0]}>
-        <span className="shrink-0 rounded-sm bg-alpha-4 px-1.5 font-medium text-ink-muted text-xs/5 tabular-nums">
-          {`${events.length}×`}
-        </span>
+        <RunCount count={events.length} />
       </ActivityLine>
     </button>
   );

@@ -5,7 +5,7 @@ import { Icon } from "@/ledger/components/icon/icon";
 import { Menu } from "@/ledger/components/menu/menu";
 import { formatAgo } from "@/ledger/features/settings/format-ago";
 import { Settings } from "@/ledger/features/settings/layout/settings";
-import { describeSession } from "@/ledger/features/settings/profile/describe-session";
+import { describeSession } from "@/ledger/features/settings/sessions/describe-session";
 
 export function SessionRow({
   session,

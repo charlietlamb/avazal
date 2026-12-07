@@ -4,7 +4,9 @@ import {
   type EventSpec,
   ticketRef,
 } from "@/ledger/api/mock/seed/event-builder";
+import { seedLongChain } from "@/ledger/api/mock/seed/long-chain";
 import { capy, charlie, dan, maya, priya } from "@/ledger/api/mock/seed/people";
+import { SLACK_THREAD } from "@/ledger/api/mock/seed/slack-thread";
 
 const REPO = "avazal/avazal";
 const prUrl = (n: number) => `https://github.com/${REPO}/pull/${n}`;
@@ -56,6 +58,7 @@ const [
 
 export const seedEventSpecs = (): EventSpec[] => [
   CHECKOUT_EMAIL,
+  ...SLACK_THREAD,
   {
     id: vercelApi,
     at: at(0, "10:51"),
@@ -335,4 +338,5 @@ export const seedEventSpecs = (): EventSpec[] => [
     person: capy,
     ...pr(1187, "Backfill Slack history", "ENG-418"),
   },
+  ...seedLongChain(),
 ];

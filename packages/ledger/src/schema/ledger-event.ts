@@ -14,7 +14,7 @@ import {
   Seq,
   SourceId,
 } from "./ids";
-import { Link } from "./link";
+import { EventLink } from "./link";
 import { Text } from "./text";
 
 export const TimeSource = Schema.Literal("occurred", "received");
@@ -40,7 +40,7 @@ export const LedgerEvent = Schema.Struct({
   timeSource: TimeSource,
   actor: Schema.optional(ActorKey),
   person: Schema.optional(PersonId),
-  refs: Schema.Array(Link).pipe(Schema.maxItems(MAX_REFS)),
+  refs: Schema.Array(EventLink).pipe(Schema.maxItems(MAX_REFS)),
   text: Schema.optional(Text(65_536)),
   url: Schema.optional(Text(2048)),
   data: Schema.optional(EventData),

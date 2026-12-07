@@ -10,7 +10,6 @@ const ACTIVITY = [
   "edges",
   "link_log",
   "link_jobs",
-  "match_queue",
   "asks",
   "ask_jobs",
   "ask_labels",

@@ -1,13 +1,11 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import type { ServerOutput } from "@/ledger/api/contract/server-operations";
 import { Button } from "@/ledger/components/controls/button";
 import { AccountRow } from "@/ledger/features/people/account-row";
 import { AccountValue } from "@/ledger/features/people/account-value";
+import type { Suggestion } from "@/ledger/features/people/suggested-matches";
 import { useDecideSuggestion } from "@/ledger/features/people/use-decide-suggestion";
 import { accountOf } from "@/ledger/queries/compose-people";
 import { peopleOptions, personOf } from "@/ledger/queries/people-queries";
-
-type Suggestion = ServerOutput<"people.suggestions">["items"][number];
 
 export function AccountSuggestion({
   suggestion: { actor, personId },

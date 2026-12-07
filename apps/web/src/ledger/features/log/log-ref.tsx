@@ -4,11 +4,7 @@ import { refLinkGlyph } from "@/ledger/components/icon/glyphs/log-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { useLogChainFocus } from "@/ledger/features/log/log-chain-focus";
-import {
-  refLabel,
-  suggestedTarget,
-  suggestedTitle,
-} from "@/ledger/features/log/ref-label";
+import { linkLabel, suggestedTitle } from "@/ledger/features/log/ref-label";
 import { SuggestedDot } from "@/ledger/features/suggestions/suggested-dot";
 
 function LogRefLabel({
@@ -60,12 +56,12 @@ function LogRefContent({ event }: { readonly event: EventView }) {
   }
   const ref = event.refs[0];
   if (ref) {
-    return <LogRefLabel label={refLabel(ref.to)} />;
+    return <LogRefLabel label={linkLabel(event, ref)} />;
   }
   const suggestion = event.suggestions?.[0];
   return suggestion ? (
     <LogRefSuggested
-      label={refLabel(suggestedTarget(event, suggestion))}
+      label={linkLabel(event, suggestion)}
       title={suggestedTitle(suggestion)}
     />
   ) : null;
@@ -73,7 +69,7 @@ function LogRefContent({ event }: { readonly event: EventView }) {
 
 export function LogRef({ event }: { readonly event: EventView }) {
   return (
-    <div className="flex w-37.5 shrink-0 items-center justify-end gap-1.5 max-sm:h-4.5 max-sm:w-auto max-sm:max-w-24 max-sm:pl-2">
+    <div className="flex w-48 shrink-0 items-center justify-end gap-1.5 max-sm:h-4.5 max-sm:w-auto max-sm:max-w-24 max-sm:pl-2">
       <LogRefContent event={event} />
     </div>
   );

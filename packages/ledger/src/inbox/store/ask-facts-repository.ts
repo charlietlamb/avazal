@@ -17,6 +17,7 @@ import { WorkRow } from "../../store/work-row";
 import { factsOf, type Membership, type Thread } from "../facts-of";
 import { askLabels } from "./ask-labels-repository";
 import { chainMoves } from "./finish-repository";
+import { actorsOfPeople } from "./person-actors-repository";
 import {
   chainSubject,
   REOPENED,
@@ -87,7 +88,8 @@ export const askFacts = (
 ) =>
   Effect.gen(function* () {
     const roots = [...new Set(asks.map(({ root }) => root))];
-    const [chains, labels] = yield* Effect.all(
+    const people = asks.flatMap(({ ask }) => ask.addressee.person ?? []);
+    const [chains, labels, actorsOf] = yield* Effect.all(
       [
         chainsOf(db, scope, roots),
         askLabels(
@@ -96,6 +98,7 @@ export const askFacts = (
           asks.map(({ ask }) => ask.id),
           asks.map(({ ask }) => ask.event.id)
         ),
+        actorsOfPeople(db, scope, [...new Set(people)]),
       ],
       { concurrency: "unbounded" }
     );
@@ -125,6 +128,7 @@ export const askFacts = (
         : [];
       return factsOf(ask, {
         ...chained,
+        addressee: actorsOf(ask.addressee.person),
         finishes: moved.finishes,
         reopens: [...moved.reopens, ...lifecycle],
         events: events.get(root) ?? [],

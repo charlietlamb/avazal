@@ -16,7 +16,7 @@ import {
   makeQueryToastLedger,
   shouldRetryQuery,
 } from "@/errors/error-policy";
-import { isPermanent } from "@/ledger/api/ledger-error";
+import { isPermanent, toastsOwnError } from "@/ledger/api/ledger-error";
 import { shareDeep } from "@/lib/equal-deep";
 import {
   type Connectivity,
@@ -112,7 +112,11 @@ export const makeQueryClient = ({
     mutationCache: new MutationCache({
       onError: (error, variables, _result, mutation) => {
         const appError = toAppError(error);
-        if (isAborted(error) || handledInline(mutation.meta, appError)) {
+        if (
+          isAborted(error) ||
+          handledInline(mutation.meta, appError) ||
+          toastsOwnError(mutation)
+        ) {
           return;
         }
         const unconfirmed = unconfirmedBy(rules, error);

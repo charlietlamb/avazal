@@ -9,7 +9,11 @@ const decodeEvent = Schema.decodeUnknownSync(LedgerEvent);
 export const at = (minute: number) =>
   `2026-12-06T09:${String(minute).padStart(2, "0")}:00.000Z`;
 
-export const event = (seq: number, type = "slack.message.posted") =>
+export const event = (
+  seq: number,
+  type = "slack.message.posted",
+  minute = seq
+) =>
   decodeEvent({
     id: `evt_${String(seq).padStart(26, "0")}`,
     seq,
@@ -19,8 +23,8 @@ export const event = (seq: number, type = "slack.message.posted") =>
     type,
     subject: "slack:T1:C1:1.0",
     title: `Event ${seq}`,
-    occurredAt: at(seq),
-    receivedAt: at(seq),
+    occurredAt: at(minute),
+    receivedAt: at(minute),
     timeSource: "occurred",
     refs: [],
   });

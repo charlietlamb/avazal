@@ -1,5 +1,5 @@
 {
-  "id": "dd15c1b2-4b61-4a5b-a974-7b18cbd476f1",
+  "id": "0018cc47-7230-4733-a0a0-6a6883df931f",
   "prevId": "c9848d38-41c8-4494-b0b4-96223f03fe0e",
   "version": "7",
   "dialect": "postgresql",
@@ -1304,28 +1304,6 @@
           ],
           "isUnique": false,
           "where": "\"ledger\".\"edges\".\"until_seq\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "edges_event_idx": {
-          "name": "edges_event_idx",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "event_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"ledger\".\"edges\".\"event_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -3149,93 +3127,6 @@
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "ledger.match_queue": {
-      "name": "match_queue",
-      "schema": "ledger",
-      "columns": {
-        "org_id": {
-          "name": "org_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "event_id": {
-          "name": "event_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "due_at": {
-          "name": "due_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "state": {
-          "name": "state",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'pending'"
-        },
-        "lease_until": {
-          "name": "lease_until",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "lease_token": {
-          "name": "lease_token",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "attempts": {
-          "name": "attempts",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 0
-        }
-      },
-      "indexes": {
-        "match_queue_due_idx": {
-          "name": "match_queue_due_idx",
-          "columns": [
-            {
-              "expression": "due_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"ledger\".\"match_queue\".\"state\" = 'pending'",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {},
-      "compositePrimaryKeys": {
-        "match_queue_org_id_event_id_pk": {
-          "name": "match_queue_org_id_event_id_pk",
-          "columns": [
-            "org_id",
-            "event_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "match_queue_state_check": {
-          "name": "match_queue_state_check",
-          "value": "\"ledger\".\"match_queue\".\"state\" in ('pending', 'leased', 'done', 'failed')"
-        }
-      },
       "isRLSEnabled": false
     },
     "ledger.account": {

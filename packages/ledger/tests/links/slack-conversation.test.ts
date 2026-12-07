@@ -88,6 +88,16 @@ describe("an addressed request and its quick reply", () => {
     ).toEqual([]);
   });
 
+  test("only the addressee's first message after the request replies to it", () => {
+    const request = ask(10);
+    const first = post(11, ADDRESSEE, "sure");
+    const later = post(12, ADDRESSEE, "unrelated");
+    expect(extract(seedModel, later, none, [request, first]).links).toEqual([]);
+    expect(
+      triples(extractThread(seedModel, [request, first, later], none).links)
+    ).toEqual([[eventId(11), "replies_to", request.subject]]);
+  });
+
   test("a nearby request outside the thread is context, not a thread member", () => {
     const request = ask(10);
     const reply = post(11, ADDRESSEE, "sure");

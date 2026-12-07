@@ -7,6 +7,8 @@ import {
   keyGlyph,
   logGlyph,
   peopleGlyph,
+  profileGlyph,
+  sessionsGlyph,
   sourcesGlyph,
   triggersGlyph,
 } from "@/ledger/components/icon/glyphs/nav-glyphs";
@@ -18,6 +20,11 @@ export const BOARDS = [
   { glyph: peopleGlyph, label: "People", to: "/people" },
   { glyph: triggersGlyph, label: "Triggers", to: "/triggers" },
   { glyph: sourcesGlyph, label: "Sources", to: "/sources" },
+] as const;
+
+export const ACCOUNT_SETTINGS = [
+  { glyph: profileGlyph, label: "Profile", to: "/settings/profile" },
+  { glyph: sessionsGlyph, label: "Sessions", to: "/settings/sessions" },
 ] as const;
 
 export const WORKSPACE_SETTINGS = [

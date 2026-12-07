@@ -18,6 +18,7 @@ export interface ThreadEvent {
 }
 
 export interface Thread {
+  readonly addressee: ReadonlySet<string>;
   readonly chain?: AskChain;
   readonly events: readonly ThreadEvent[];
   readonly finishes: readonly Finish[];
@@ -30,7 +31,16 @@ export interface Thread {
 export const judgedKey = (event: string, question: string) =>
   `${event}:${question}`;
 
-const answerOf = (ask: OpenAsk, thread: Thread) => {
+const isAddressee =
+  (ask: OpenAsk, thread: Thread) => (actor: string | undefined) =>
+    actor !== undefined &&
+    (actor === ask.addressee.actor || thread.addressee.has(actor));
+
+const answerOf = (
+  ask: OpenAsk,
+  thread: Thread,
+  addressee: (actor: string | undefined) => boolean
+) => {
   const parties = {
     kind: ask.kind,
     addressee: ask.addressee.actor,
@@ -41,7 +51,11 @@ const answerOf = (ask: OpenAsk, thread: Thread) => {
       id: event.id,
       type: event.type,
       subject: event.subject,
-      ...(event.actor === undefined ? {} : { actor: event.actor }),
+      ...(event.actor === undefined
+        ? {}
+        : {
+            actor: addressee(event.actor) ? ask.addressee.actor : event.actor,
+          }),
       occurredAt: DateTime.toDate(event.occurredAt),
       data,
     });
@@ -63,19 +77,17 @@ const since = (seq: number) => (membership: Membership) =>
   membership.untilSeq === undefined || membership.untilSeq > seq;
 
 export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
-  const answer = answerOf(ask, thread);
-  const answeredAt = answer?.event.seq ?? ask.event.seq;
+  const addressee = isAddressee(ask, thread);
+  const answer = answerOf(ask, thread, addressee);
   const ranges = [...thread.memberships].sort((a, b) => b.seq - a.seq);
   const sinceAnswer = answer && ranges.find(since(answer.event.seq));
   const atAnswer = answer && ranges.find(liveAt(answer.event.seq));
   const { finish, told, reopened } = tellingOf(
-    answeredAt,
+    answer?.event ?? ask.event,
     thread.finishes,
     thread.reopens,
     thread.events.flatMap(({ event }) =>
-      event.actor === ask.addressee.actor && THREAD_TYPES.includes(event.type)
-        ? [event]
-        : []
+      addressee(event.actor) && THREAD_TYPES.includes(event.type) ? [event] : []
     )
   );
   return {

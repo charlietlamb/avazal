@@ -53,7 +53,7 @@ const scored = (
 const cued = ["closing", "linking", "key", "branch", "url"];
 
 export const seed = {
-  version: "1.2.0",
+  version: "1.3.1",
   relations: [
     relation(
       "implements",
@@ -284,6 +284,7 @@ export const seed = {
       live: false,
       within: 5 * MINUTE,
       unless: ["data.parent"],
+      earliest: true,
     },
     {
       name: "branch",

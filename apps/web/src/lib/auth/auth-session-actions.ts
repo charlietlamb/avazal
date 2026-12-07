@@ -43,9 +43,13 @@ export const switchAccount = async (sessionToken: string) => {
   window.location.assign("/");
 };
 
-export const switchWorkspace = async (organizationId: string) => {
+export const activateWorkspace = async (organizationId: string) => {
   await unwrap(authClient.organization.setActive({ organizationId }));
   await wipeDeviceCache();
+};
+
+export const switchWorkspace = async (organizationId: string) => {
+  await activateWorkspace(organizationId);
   window.location.assign("/");
 };
 

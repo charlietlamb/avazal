@@ -7,7 +7,7 @@ import { openEvent } from "../../store/event-reader";
 import type { LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { select } from "../../store/store-call";
-import { liveAt, visible } from "../../store/visible";
+import { effectiveEdge, liveAt, visible } from "../../store/visible";
 import type { WorkScope } from "../../store/work-repository";
 import type { ThreadEvent } from "../facts-of";
 
@@ -45,8 +45,9 @@ export const threadEvents = (
       join lateral (
         select s.id from ledger.events s where s.org_id = ${scope.orgId} and s.subject = t.root
         union
-        select r.from_ref from ledger.edges r
-        where r.org_id = ${scope.orgId} and r.rel = 'replies_to' and r.to_ref = t.root and ${liveAt("r", scope.asOfSeq)}
+        select g.from_ref from ledger.edges g
+        where g.org_id = ${scope.orgId} and g.rel = 'replies_to' and g.to_ref = t.root
+          and ${liveAt("g", scope.asOfSeq)} and ${effectiveEdge("g", scope.asOfSeq)}
       ) m on true
       join ledger.events e on e.org_id = ${scope.orgId} and e.id = m.id
         and (a.id is null or (e.occurred_at, e.seq) > (a.occurred_at, a.seq))

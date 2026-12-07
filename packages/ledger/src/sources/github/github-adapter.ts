@@ -5,10 +5,11 @@ import {
   MappingFailed,
   received,
   type SourceAdapterShape,
+  type StoredDelivery,
 } from "../source-adapter";
 import { checkSuite } from "./check-suite";
 import { deployment, deploymentStatus } from "./deployment";
-import type { Draft, Mapper } from "./drafted";
+import type { Mapper } from "./drafted";
 import { comment, issue } from "./issue";
 import { pullRequest, review } from "./pull-request";
 import { isEmptyPush, push } from "./push";
@@ -17,6 +18,19 @@ const decodeOutputs = Schema.decodeUnknown(MappedEvents);
 const decodeSender = Schema.decodeUnknownOption(
   Schema.Struct({ sender: Schema.Struct({ login: Schema.String }) })
 );
+const decodeAction = Schema.decodeUnknownOption(
+  Schema.Struct({ action: Schema.String })
+);
+
+const unmapped = (delivery: StoredDelivery, event: string) => {
+  const action = Option.getOrUndefined(decodeAction(delivery.body))?.action;
+  return Effect.as(
+    Effect.logWarning("GitHub delivery mapped to no event").pipe(
+      Effect.annotateLogs({ event, action })
+    ),
+    [received("github", delivery, { event, action })]
+  );
+};
 
 export const GITHUB_MAPPERS: ReadonlyMap<string, Mapper> = new Map([
   ["pull_request", pullRequest],
@@ -46,14 +60,9 @@ export const githubAdapter = (
       return Effect.succeed([]);
     }
     return Option.match(Option.fromNullable(GITHUB_MAPPERS.get(name)), {
-      onNone: () => Effect.succeed<readonly Draft[]>([]),
+      onNone: (): Effect.Effect<readonly unknown[]> => unmapped(delivery, name),
       onSome: (mapper) => mapper({ body: delivery.body }),
     }).pipe(
-      Effect.map((drafts) =>
-        drafts.length === 0
-          ? [received("github", delivery, { event: name })]
-          : drafts
-      ),
       Effect.flatMap(decodeOutputs),
       Effect.mapError(
         () =>

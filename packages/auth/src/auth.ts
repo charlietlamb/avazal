@@ -175,7 +175,8 @@ const makeAuth = Effect.gen(function* () {
       : {}),
   };
   const organizations = organization({
-    allowUserToCreateOrganization: false,
+    allowUserToCreateOrganization: async (creator) =>
+      (await existingMember(db, creator.id)) !== undefined,
     disableOrganizationDeletion: true,
     membershipLimit: MEMBERSHIP_LIMIT,
     requireEmailVerificationOnInvitation: true,

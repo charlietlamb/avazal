@@ -41,15 +41,3 @@ export const workspaceName = (user: NewUser) => {
   const first = user.name.trim().split(WHITESPACE)[0];
   return first ? `${first}'s workspace` : "My workspace";
 };
-
-const NOT_SLUG = /[^a-z0-9]+/g;
-const EDGE_DASHES = /^-+|-+$/g;
-
-export const workspaceSlug = (name: string, suffix: string) => {
-  const base = name
-    .toLowerCase()
-    .replace(NOT_SLUG, "-")
-    .replace(EDGE_DASHES, "")
-    .slice(0, 40);
-  return base ? `${base}-${suffix}` : suffix;
-};
