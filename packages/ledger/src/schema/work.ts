@@ -2,6 +2,7 @@ import { Schema } from "effect";
 import { SubjectKey } from "./envelope";
 import { WorkId } from "./ids";
 import { Confidence, LinkKey } from "./link";
+import { MAX_PAGE } from "./page";
 import { Text } from "./text";
 
 export const BoardState = Schema.Literal(
@@ -29,7 +30,9 @@ export const EventWork = Schema.Struct({
 });
 export type EventWork = typeof EventWork.Type;
 
-export const EventWorks = Schema.Array(EventWork).pipe(Schema.maxItems(100));
+export const EventWorks = Schema.Array(EventWork).pipe(
+  Schema.maxItems(MAX_PAGE)
+);
 
 export const WorkState = Schema.Literal("open", "closed", "merged");
 export type WorkState = typeof WorkState.Type;
