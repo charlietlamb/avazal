@@ -8,6 +8,7 @@ import {
 } from "@effect/platform";
 import { type Cause, Effect, Layer } from "effect";
 import { artifactItemResponse } from "../http/artifact-item";
+import { sharedImageResponse } from "../viewables/shared-image-response";
 import {
   SharedViewables,
   SharedViewablesLive,
@@ -87,21 +88,9 @@ const SharedViewablesApiLive = HttpApiBuilder.group(
           )
         )
         .handle("image", ({ path, urlParams }) =>
-          shared.image(path.token, path.fileId, urlParams.variant).pipe(
-            Effect.map(({ bytes, contentLength, contentType }) =>
-              HttpServerResponse.stream(bytes, {
-                contentType: contentType ?? undefined,
-                headers: {
-                  ...(contentLength === null
-                    ? {}
-                    : { "content-length": String(contentLength) }),
-                  "x-content-type-options": "nosniff",
-                },
-              })
-            ),
-            notFound,
-            publicly
-          )
+          shared
+            .image(path.token, path.fileId, urlParams.variant)
+            .pipe(Effect.map(sharedImageResponse), notFound, publicly)
         );
     })
 );

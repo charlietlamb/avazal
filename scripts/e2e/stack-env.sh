@@ -17,6 +17,7 @@ stack_env() {
   export BETTER_AUTH_URL="http://$WEB_HOST:$WEB_PORT"
   export AUTH_SERVER_URL="http://${API_HOST:-127.0.0.1}:$SERVER_PORT"
   export AUTH_TRUSTED_ORIGINS="http://$WEB_HOST:$WEB_PORT"
+  export AUTH_PASSWORD_SIGN_IN=true
   if [ "${AVAZAL_PREVIEW:-false}" = true ]; then
     export AUTH_TRUSTED_ORIGINS="$AUTH_TRUSTED_ORIGINS,http://localhost:$WEB_PORT"
   fi

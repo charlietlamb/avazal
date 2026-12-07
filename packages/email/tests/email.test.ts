@@ -114,13 +114,11 @@ test("a rejected send fails with the provider error name and keeps the address o
 
 test("a missing API key logs a warning with the address as an annotation", async () => {
   const { logged } = await capturingLogs(
-    Effect.flatMap(Email, (email) =>
-      email.sendMagicLink({ email: RECIPIENT, url: "https://avazal.test/l" })
-    ),
+    sendInvitation("Eve", "Acme"),
     ConfigWithoutKey
   );
 
   expect(logged).toContain('message="RESEND_API_KEY is not configured"');
   expect(logged).toContain(`email=${RECIPIENT}`);
-  expect(logged).toContain('kind="magic link"');
+  expect(logged).toContain("kind=invitation");
 });

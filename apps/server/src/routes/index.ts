@@ -5,11 +5,14 @@ import {
 } from "@avazal/schema/api/api";
 import { API_PATH, ICON_URL, MCP_PATH } from "@avazal/schema/public/endpoints";
 import { AUTH_BASE_PATH, DISCOVERY_PATHS } from "@avazal/schema/public/oauth";
+import { withBoundedBody } from "../http/bounded-body";
 import { withOpenCors } from "../http/cors";
 import { json } from "../http/json";
 import type { ApiHandler } from "./api";
 import type { Discovery } from "./auth/discovery";
 import { type ErrorUrlOf, handleAuth } from "./auth/handler";
+
+const AUTH_BODY = { bytes: 64 * 1024, millis: 10_000 };
 
 const isAuthPath = (pathname: string) =>
   pathname === AUTH_BASE_PATH || pathname.startsWith(`${AUTH_BASE_PATH}/`);
@@ -60,11 +63,15 @@ export const route = (
   }
 
   if (OAUTH_CLIENT_PATHS.includes(pathname)) {
-    return withOpenCors(request, (open) => auth.handler(open));
+    return withOpenCors(request, (open) =>
+      withBoundedBody(open, AUTH_BODY, (bounded) => auth.handler(bounded))
+    );
   }
 
   if (isAuthPath(pathname)) {
-    return handleAuth(request, auth, consentErrorUrlOf);
+    return withBoundedBody(request, AUTH_BODY, (bounded) =>
+      handleAuth(bounded, auth, consentErrorUrlOf)
+    );
   }
 
   if (isApiPath(pathname)) {
