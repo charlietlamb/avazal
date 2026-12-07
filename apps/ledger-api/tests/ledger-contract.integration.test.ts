@@ -105,7 +105,18 @@ it.live(Harness, 120_000)("ledger api contract", (it) => {
           400,
           "HttpApiDecodeError",
         ],
-        ...["   ", "\u200B\u200D", "\u202Eevil", "a\u2066b", "a\u200Fb"].map(
+        ...[
+          "   ",
+          "\u200B\u200D",
+          "\u202Eevil",
+          "a\u2066b",
+          "a\u200Fb",
+          "\u115F\u1160",
+          "\uFFA0",
+          "\u2800",
+          "\u0301",
+          "\uFE0F\u034F",
+        ].map(
           (name) =>
             [
               `key name ${JSON.stringify(name)}`,

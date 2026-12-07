@@ -40,10 +40,15 @@ const EXACT_PATHS = {
 const ESCAPE = /%([0-9a-f]{2})/gi;
 const UNRESERVED = /^[\w.~-]$/;
 
-const isCanonical = (url: string) =>
-  ![...url.split("?")[0].matchAll(ESCAPE)].some(([, hex]) =>
-    UNRESERVED.test(String.fromCharCode(Number.parseInt(hex, 16)))
+const isCanonical = (url: string) => {
+  const path = url.split("?")[0];
+  return !(
+    path.includes(";") ||
+    [...path.matchAll(ESCAPE)].some(([, hex]) =>
+      UNRESERVED.test(String.fromCharCode(Number.parseInt(hex, 16)))
+    )
   );
+};
 
 const withoutCookies = Effect.map(
   HttpServerResponse.updateCookies(() => Cookies.empty)

@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { Schema } from "effect";
+import { MAX_PAGE } from "../schema/page";
 import type { LedgerDb } from "./ledger-db";
 import { textArray } from "./pg-array";
 import { select } from "./store-call";
@@ -30,6 +31,7 @@ export const eventWorkRows = (
     join ${pinnedItems(scope)} w on w.id = m.work_id
     ${headlineJoin(scope, asOfSeq)}
     where m.org_id = ${orgId} and m.kind = 'part_of' and ${liveAt("m", asOfSeq)}
-      and m.subject = any(${textArray(subjects)})`
+      and m.subject = any(${textArray(subjects)})
+      order by m.subject limit ${MAX_PAGE}`
   );
 };

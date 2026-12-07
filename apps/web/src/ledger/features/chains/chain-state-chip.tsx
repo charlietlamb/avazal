@@ -11,7 +11,7 @@ export function ChainStateChip({ state }: { readonly state: ChainState }) {
       variant="chip"
     >
       <ChainStateIcon state={state} />
-      {STATE_LABEL[state]}
+      <span>{STATE_LABEL[state]}</span>
     </Badge>
   );
 }

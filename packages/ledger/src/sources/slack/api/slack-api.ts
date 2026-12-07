@@ -49,6 +49,11 @@ const ACCESS_LOST = new Set([
 ]);
 const REVOKED = new Set(["invalid_auth", "account_inactive", "token_revoked"]);
 
+export const isSlackFailure = (error: {
+  readonly _tag: string;
+}): error is SlackFailure =>
+  error._tag === "SlackApiError" || error._tag === "SlackUnreachable";
+
 export const isAccessLost = (error: SlackFailure) =>
   error._tag === "SlackApiError" && ACCESS_LOST.has(error.code);
 

@@ -109,6 +109,8 @@ describe("people_find by name", () => {
     expect(names("zoe")).toEqual(["Zoë"]);
     expect(names("zoë")).toEqual(["Zoë"]);
     expect(names("%")).toEqual([]);
+    expect(names("́")).toEqual([]);
+    expect(names("̈ ゙")).toEqual([]);
   });
 
   test("an exact full name is ranked first but stays a candidate", () => {

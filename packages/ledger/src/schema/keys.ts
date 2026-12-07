@@ -53,5 +53,5 @@ export type CreatedKey = typeof CreatedKey.Type;
 export const KeyRef = Schema.Struct({ id: KeyId });
 
 export const Keys = Schema.Struct({
-  items: Schema.Array(ApiKey).pipe(Schema.maxItems(100)),
+  items: Schema.Array(ApiKey).pipe(Schema.maxItems(MAX_KEYS)),
 });

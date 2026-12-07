@@ -1,5 +1,6 @@
 import { Context, Duration, Effect, Layer, Schedule } from "effect";
 import type { StoreUnavailable } from "../../../schema/errors";
+import { isSlackFailure } from "../api/slack-api";
 import { ChannelCheck } from "../lifecycle/channel-check";
 import { SlackLifecycle } from "../lifecycle/slack-lifecycle";
 import { SlackChannels } from "../store/slack-channels";
@@ -49,6 +50,9 @@ export const DailyCheckLive = Layer.effect(
                         )
                       )
                     )
+              ),
+              Effect.catchIf(isSlackFailure, (failure) =>
+                lifecycle.unsettled(install, failure)
               ),
               Effect.annotateLogs({ sourceId: item.source_id })
             );
