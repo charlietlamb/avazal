@@ -7,6 +7,10 @@ const MIN_WIDTH = 300;
 const MAX_WIDTH = 640;
 
 test.setTimeout(180_000);
+test.skip(
+  Boolean(process.env.VITE_LEDGER_API_URL),
+  "reads the in-browser Ledger mock"
+);
 test.use({ viewport: { width: 1440, height: 900 } });
 
 const openEvent = async (page: Page) => {

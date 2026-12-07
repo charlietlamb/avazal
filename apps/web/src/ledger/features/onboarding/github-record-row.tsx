@@ -10,7 +10,6 @@ import {
 } from "@/ledger/features/onboarding/waiting-pill";
 
 const SHOWN = 3;
-const TITLE = "GitHub repositories";
 
 export function GitHubRecordRow({
   repos,
@@ -21,16 +20,16 @@ export function GitHubRecordRow({
 }) {
   if (waiting) {
     return (
-      <RecordRow kind="github" title={TITLE}>
+      <RecordRow kind="github">
         <WaitingPill>{APPROVAL_WAIT}</WaitingPill>
       </RecordRow>
     );
   }
   if (repos === undefined) {
-    return <RecordRow kind="github" loading title={TITLE} />;
+    return <RecordRow kind="github" loading />;
   }
   return (
-    <RecordRow kind="github" meta={String(repos.length)} title={TITLE}>
+    <RecordRow kind="github" meta={String(repos.length)}>
       {repos.slice(0, SHOWN).map((repo) => (
         <RecordChip key={repo.id}>
           <span className="font-mono">{repo.name}</span>

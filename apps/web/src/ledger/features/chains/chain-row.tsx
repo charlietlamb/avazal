@@ -27,11 +27,11 @@ export function ChainRow({ chain }: { readonly chain: ChainSummary }) {
         </TruncatedText>
         <div className="flex h-5 min-w-0 items-center gap-3">
           {chain.people.length > 0 ? (
-            <div className="flex min-w-0 shrink-0 items-center gap-1.5">
+            <div className="flex min-w-0 items-center gap-1.5">
               <PersonStack people={chain.people} />
-              <span className="truncate text-ink-body text-label/4.5">
+              <TruncatedText className="text-ink-body text-label/4.5">
                 {chainPeopleLabel(chain.people)}
-              </span>
+              </TruncatedText>
             </div>
           ) : null}
           <ChainRowTrail
