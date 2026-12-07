@@ -25,11 +25,13 @@ import {
   organizationSettingsQuery,
 } from "@/settings/api/settings-queries";
 import { githubRepositoriesQuery } from "@/tasks/api/github-connection";
+import { draftOf } from "@/triggers/trigger-draft";
 import { workspaceTriggersApi } from "@/triggers/triggers-api";
-import type {
-  TriggerAccess,
-  TriggerPlaces,
-  TriggersBackend,
+import {
+  type TriggerAccess,
+  type TriggerPlaces,
+  type TriggersBackend,
+  triggerPaths,
 } from "@/triggers/triggers-backend";
 import type { WhenOption } from "@/triggers/use-when-options";
 
@@ -92,11 +94,10 @@ const useWorkspaceRepositories = () =>
 
 export const workspaceTriggers: TriggersBackend = {
   api: workspaceTriggersApi,
+  draftOf,
+  features: new Set(["agents", "fits", "routes", "schedule", "slack", "team"]),
   key: "workspace",
-  paths: {
-    list: WORKSPACE_PATHS.triggers,
-    trigger: `${WORKSPACE_PATHS.triggers}/$triggerId`,
-  },
+  paths: triggerPaths(WORKSPACE_PATHS.triggers),
   useAccess: useWorkspaceAccess,
   usePlaces: useWorkspacePlaces,
   useRepositories: useWorkspaceRepositories,

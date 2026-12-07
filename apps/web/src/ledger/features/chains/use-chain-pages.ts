@@ -5,6 +5,8 @@ import { chainPagesOptions } from "@/ledger/queries/chain-queries";
 
 export type ChainPagesEnd = "more" | "error" | "done";
 
+const FETCH_AHEAD = "0px 0px 300% 0px";
+
 const endOf = (hasNextPage: boolean, failed: boolean): ChainPagesEnd => {
   if (failed) {
     return "error";
@@ -24,12 +26,15 @@ export function useChainPages() {
     if (node === null || !ready) {
       return;
     }
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting) {
-        observer.disconnect();
-        fetchNextPage();
-      }
-    });
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry?.isIntersecting) {
+          observer.disconnect();
+          fetchNextPage({ cancelRefetch: false });
+        }
+      },
+      { root: node.closest("[data-chain-scroll]"), rootMargin: FETCH_AHEAD }
+    );
     observer.observe(node);
     return () => observer.disconnect();
   };

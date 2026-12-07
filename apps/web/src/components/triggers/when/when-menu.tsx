@@ -15,6 +15,7 @@ import {
   type WhenContextValue,
 } from "@/components/triggers/when/when-context";
 import { FitsGlyph } from "@/components/triggers/when/when-icons";
+import { useTriggersBackend } from "@/triggers/triggers-backend";
 import { useWhenOptions } from "@/triggers/use-when-options";
 import {
   type WhenValues,
@@ -32,6 +33,7 @@ export function WhenMenu({
   readonly when: WhenValues;
 }) {
   const options = useWhenOptions(scope);
+  const { features } = useTriggersBackend();
   const context: WhenContextValue = {
     state: { when },
     actions: {
@@ -48,16 +50,20 @@ export function WhenMenu({
           render={<WhenChip names={options.names} when={when} />}
         />
         <DropdownMenuContent className="w-60" data-design="when-menu">
-          <SlackMenu />
+          {features.has("slack") ? <SlackMenu /> : null}
           <GithubMenu />
-          <ScheduleMenu />
-          <DropdownMenuSeparator />
-          <PickItem
-            checked={when.fitsPrompt}
-            icon={<FitsGlyph />}
-            label="Only if it fits the prompt"
-            onToggle={() => context.actions.fits(!when.fitsPrompt)}
-          />
+          {features.has("schedule") ? <ScheduleMenu /> : null}
+          {features.has("fits") ? (
+            <>
+              <DropdownMenuSeparator />
+              <PickItem
+                checked={when.fitsPrompt}
+                icon={<FitsGlyph />}
+                label="Only if it fits the prompt"
+                onToggle={() => context.actions.fits(!when.fitsPrompt)}
+              />
+            </>
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
     </WhenContext>

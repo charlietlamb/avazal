@@ -143,17 +143,35 @@ const reads = (event: string, person: string) =>
   ] as const;
 
 it.live(Harness, 120_000)("ledger api", (it) => {
-  it.effect(
-    "serves every read to a Workspace session within the response budget",
-    () =>
-      Effect.gen(function* () {
-        const { send, session, event } = yield* signedIn("reads@ledger.test");
-        for (const [name, body] of reads(event, personOf(session.userId))) {
-          const response = yield* call(send, name, body, session);
-          expect([name, response.status]).toEqual([name, 200]);
-          expect(tokensOf(response.body)).toBeLessThanOrEqual(TOKEN_BUDGET);
-        }
-      })
+  it.effect("serves every budgeted read within the response budget", () =>
+    Effect.gen(function* () {
+      const { send, session, event } = yield* signedIn("reads@ledger.test");
+      for (const [name, body] of reads(event, personOf(session.userId))) {
+        const response = yield* call(send, name, body, {
+          ...session,
+          budget: true,
+        });
+        expect([name, response.status]).toEqual([name, 200]);
+        expect(tokensOf(response.body)).toBeLessThanOrEqual(TOKEN_BUDGET);
+      }
+    })
+  );
+
+  it.effect("serves a dashboard session the whole page it asked for", () =>
+    Effect.gen(function* () {
+      const { send, session } = yield* signedIn("pages@ledger.test");
+      const { status, body } = yield* call(
+        send,
+        "events.search",
+        { query: "login", limit: 50, format: "detailed" },
+        session
+      );
+      expect([status, body.items.length, body.hint]).toEqual([
+        200,
+        NOTES,
+        undefined,
+      ]);
+    })
   );
 
   it.effect("serves the asks addressed to the viewer in the inbox", () =>
@@ -567,7 +585,10 @@ it.live(Harness, 120_000)("ledger api", (it) => {
         expect(served.length).toBe(8);
         expect(new Set(served.map(([name]) => name)).size).toBe(5);
         for (const [name, body] of served) {
-          const rest = yield* call(send, name, body, { key: secret });
+          const rest = yield* call(send, name, body, {
+            key: secret,
+            budget: true,
+          });
           const result = (yield* mcp(send, secret, "tools/call", {
             name: name.replace(".", "_"),
             arguments: body,

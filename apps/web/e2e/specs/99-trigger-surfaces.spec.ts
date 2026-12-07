@@ -5,6 +5,11 @@ import { ESCALATIONS, seedTriggers, triggerRow } from "../trigger-seed";
 
 const RUNS_TAB = /Runs/;
 const GITHUB = /^GitHub/;
+const DEPLOYS = /^Deploys/;
+const LINEAR_LABELS = /^Linear labels/;
+const CONNECT_SLACK = /Connect Slack to get trigger DMs/;
+const ACME = "Tell me when Acme's fix ships";
+const ACME_ID = "trg_acme0000000000000000000000";
 const COLD_ROUTE = { timeout: 30_000 };
 
 const SHOTS =
@@ -62,32 +67,41 @@ test.describe("ledger", () => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/triggers");
-    await expect(triggerRow(page, "Changelog on merge")).toBeVisible(
-      COLD_ROUTE
-    );
+    await expect(triggerRow(page, ACME)).toBeVisible(COLD_ROUTE);
     await shot(page, "ledger-list");
-    await triggerRow(page, "Changelog on merge").click();
+    await triggerRow(page, ACME).click();
     await expect(page.locator('[data-design="trigger-pane"]')).toBeVisible();
     await shot(page, "ledger-pane");
     await page.goto("/triggers?view=runs");
-    await expect(page.getByText("Fix Acme SSO redirect").first()).toBeVisible(
-      COLD_ROUTE
+    const failed = page.locator(
+      '[data-design="trigger-run"][data-status="failed"]'
     );
+    await expect(failed).toBeVisible(COLD_ROUTE);
     await shot(page, "ledger-runs");
-    await page.goto("/triggers/trg_ledger_changelog?detailed=true");
+    await failed.click();
+    await expect(page.getByText(CONNECT_SLACK).first()).toBeVisible();
+    await shot(page, "ledger-run-pane");
+    await page.goto(`/triggers/${ACME_ID}?detailed=true`);
     await expect(page.locator('[data-design="when-chip"]')).toBeVisible(
       COLD_ROUTE
     );
     await shot(page, "ledger-detail");
-    await page.goto("/triggers/trg_ledger_changelog?tab=runs");
-    await expect(page.getByText("Retry webhook deliveries")).toBeVisible(
+    await page.goto(`/triggers/${ACME_ID}?tab=runs`);
+    await expect(page.getByText("Backfill Slack history").first()).toBeVisible(
       COLD_ROUTE
     );
     await shot(page, "ledger-trigger-runs");
     await page.goto("/triggers/new");
     await page.locator('[data-design="when-chip"]').click();
     await expect(page.locator('[data-design="when-menu"]')).toBeVisible();
-    await page.getByRole("menuitem", { name: GITHUB }).hover();
+    await page.getByRole("menuitem", { name: GITHUB }).click();
+    await page.getByRole("menuitem", { name: DEPLOYS }).click();
+    await expect(
+      page.getByRole("menuitemcheckbox", { name: "Deployed to production" })
+    ).toBeVisible();
     await shot(page, "ledger-new-when");
+    await page.keyboard.press("Escape");
+    await page.getByRole("menuitem", { name: LINEAR_LABELS }).click();
+    await shot(page, "ledger-new-labels");
   });
 });

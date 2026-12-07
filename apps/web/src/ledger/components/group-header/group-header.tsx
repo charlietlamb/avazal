@@ -16,7 +16,7 @@ export function GroupHeader({
         className
       )}
     >
-      {title}
+      <span>{title}</span>
       {count === undefined ? null : (
         <span className="text-ink-subtle tabular-nums">{count}</span>
       )}

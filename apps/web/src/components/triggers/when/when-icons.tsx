@@ -91,6 +91,20 @@ export const BranchGlyph = glyph(
   </>
 );
 
+export const DeployGlyph = glyph(
+  <path d="M8 10.5V2.5M4.5 6 8 2.5 11.5 6M3 13.5h10" {...LINE} />
+);
+
+export const LabelGlyph = glyph(
+  <>
+    <path
+      d="M2.5 3.5v4l6 6a1 1 0 0 0 1.4 0l3.6-3.6a1 1 0 0 0 0-1.4l-6-6h-4a1 1 0 0 0-1 1Z"
+      {...LINE}
+    />
+    <circle cx="5.5" cy="5.5" r="1" {...LINE} />
+  </>
+);
+
 export const BotGlyph = glyph(
   <>
     <rect height="8" rx="2" width="10" x="3" y="5" {...LINE} />
