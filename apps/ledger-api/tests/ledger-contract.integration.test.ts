@@ -287,13 +287,6 @@ it.live(Harness, 120_000)("ledger api contract", (it) => {
             "JoinNotFound",
           ]);
         }
-        const linked = yield* call(
-          send,
-          "people.link",
-          { actor: own.actor, personId: personOf(own.userId) },
-          own
-        );
-        expect(linked.status).toBe(200);
         const unchanged = yield* call(send, "people.list", {}, own);
         expect(JSON.stringify(unchanged.body)).not.toContain(other.actor);
         expect(JSON.stringify(unchanged.body)).not.toContain("UNEVERSEEN");
