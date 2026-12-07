@@ -26,7 +26,9 @@ export interface SeedChain {
 
 export const createChainSource = (
   page: Page,
-  overrides: Partial<typeof MAPPING & { url: string }> = {}
+  overrides: Partial<
+    typeof MAPPING & { occurredAt: string; text: string; url: string }
+  > = {}
 ) =>
   page.evaluate(
     async ({ mapping, secret }) => {
@@ -50,7 +52,7 @@ const BATCH = 50;
 const deliverBatch = async (
   sourceId: string,
   id: string,
-  items: readonly SeedChain[]
+  items: readonly object[]
 ) => {
   const body = JSON.stringify({ items });
   const timestamp = String(Math.floor(Date.now() / 1000));
@@ -79,7 +81,7 @@ const deliverBatch = async (
 export const deliverChains = async (
   sourceId: string,
   batch: string,
-  items: readonly SeedChain[]
+  items: readonly object[]
 ) => {
   for (let start = 0; start < items.length; start += BATCH) {
     await deliverBatch(

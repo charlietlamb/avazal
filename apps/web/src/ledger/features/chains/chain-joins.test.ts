@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
 import type { Chain } from "@/ledger/api/contract/chain";
-import { joinsOf } from "@/ledger/features/chains/chain-auto-links";
+import { joinsOf } from "@/ledger/features/chains/chain-joins";
 
 const chain = {
-  autoLinks: [
+  confirmedLinks: [
     {
       from: "evt_thread",
       to: "github:acme/app/pull/1418",
@@ -24,12 +24,17 @@ const chain = {
   ],
 } as unknown as Chain;
 
-test("an auto link names the message that joined and what it joined", () => {
-  expect(joinsOf(chain, chain.autoLinks)).toMatchObject([
+test("a confirmed link names the message that joined and what it joined", () => {
+  expect(joinsOf(chain)).toMatchObject([
     {
       kind: "slack",
       label: "@Charlie VAT is a few cents high in #eng",
       reason: "discusses app#1418, AVA-6",
     },
   ]);
+});
+
+test("a confirmed link whose event is not loaded reads as a linked event, never its id", () => {
+  const [join] = joinsOf({ ...chain, items: [] } as Chain);
+  expect(join?.label).toBe("Linked event");
 });
