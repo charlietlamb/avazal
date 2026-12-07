@@ -164,6 +164,18 @@ for (const theme of ["light", "dark"] as const) {
     await shoot(page, `p-B-2-G-github-issues-${theme}.png`);
     await closeMenus(page);
 
+    await pick(page, ["GitHub"], ["Include bots"]);
+    await expect(check(page, "Include bots")).toBeChecked();
+    await expectOneLineRows(menus(page).nth(1));
+    await shoot(page, `p-B-2-H-github-bots-${theme}.png`);
+    await check(page, "Include bots").click();
+    await expect(check(page, "Include bots")).not.toBeChecked();
+    await check(page, "Include bots").click();
+    await closeMenus(page);
+    await pick(page, ["GitHub"], []);
+    await expect(check(page, "Include bots")).toBeChecked();
+    await closeMenus(page);
+
     await chip(page).hover();
     await expect(chip(page)).toHaveCSS("border-radius", "6px");
     await pick(page, ["Slack", "People"], []);

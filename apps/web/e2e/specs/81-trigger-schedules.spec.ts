@@ -1,6 +1,7 @@
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { ensureFakeKey } from "../agents";
+import { clearTriggers } from "../trigger-seed";
 
 const BOARD_SHOTS = join(import.meta.dirname, "../test-results/brain");
 
@@ -10,7 +11,18 @@ const LIST_URL = /\/w\/settings\/triggers$/;
 
 const TRIGGER_LIST = /\/v1\/triggers$/;
 
-const FRIDAY_AT_FOUR = /^Fri \d{1,2} [A-Z][a-z]{2}, 16:00$/;
+const FRIDAY_AT_FOUR = /^Fri \d{1,2} [A-Z][a-z]{2}, 4:00 PM$/;
+
+const removeSharedKeys = async (page: Page) => {
+  const keys: { id: string; shared: boolean }[] = await (
+    await page.request.get("/v1/agents/connections")
+  ).json();
+  await Promise.all(
+    keys
+      .filter(({ shared }) => shared)
+      .map(({ id }) => page.request.delete(`/v1/agents/connections/${id}`))
+  );
+};
 
 const editor = (page: Page) => page.locator('[data-design="trigger-editor"]');
 
@@ -79,8 +91,8 @@ for (const theme of ["light", "dark"] as const) {
     await form.getByLabel("Name").fill("Customer bugs, weekly");
     await expect(form.getByText("Reads", { exact: true })).toHaveCount(0);
 
-    await pickSchedule(page, FRIDAY_ONLY, "16:00");
-    await expect(whenChip(page)).toContainText("16:00");
+    await pickSchedule(page, FRIDAY_ONLY, "4:00 PM");
+    await expect(whenChip(page)).toContainText("4:00 PM");
     await expect(form.getByText("Filters", { exact: true })).toHaveCount(0);
     await expect(nextSlots(page)).toContainText("Next");
     await expect(nextSlots(page).getByText(FRIDAY_AT_FOUR)).toHaveCount(3);
@@ -126,11 +138,11 @@ test("a schedule shows its zone and next runs only on the viewer's own rule", as
   );
 
   await page.goto("/w/settings/triggers/trg_mine?detailed=true");
-  await expect(whenChip(page)).toContainText("16:00");
+  await expect(whenChip(page)).toContainText("4:00 PM");
   await expect(nextSlots(page).getByText(FRIDAY_AT_FOUR)).toHaveCount(3);
 
   await page.goto("/w/settings/triggers/trg_teammate?detailed=true");
-  await expect(whenChip(page)).toContainText("16:00");
+  await expect(whenChip(page)).toContainText("4:00 PM");
   await expect(nextSlots(page)).toHaveCount(0);
 });
 
@@ -144,7 +156,7 @@ test("a schedule saves and reopens with its days, time and next runs", async ({
   const name = `Weekly bugs ${Date.now()}`;
   await form.getByLabel("Name").fill(name);
   await form.getByLabel("Prompt").fill("Summarise this week's bugs.");
-  await pickSchedule(page, FRIDAY_ONLY, "16:00");
+  await pickSchedule(page, FRIDAY_ONLY, "4:00 PM");
   await form.getByRole("button", { name: "Agent" }).click();
   await page.getByRole("menuitem", { name: "Scripted" }).first().click();
   await form.getByRole("button", { name: "Save" }).click();
@@ -155,7 +167,7 @@ test("a schedule saves and reopens with its days, time and next runs", async ({
   await page.getByRole("menuitem", { name: "Edit" }).click();
   await expect(page.locator('[data-design="trigger-composer"]')).toBeVisible();
   await page.goto(`${page.url()}?detailed=true`);
-  await expect(whenChip(page)).toContainText("16:00");
+  await expect(whenChip(page)).toContainText("4:00 PM");
   await whenChip(page).click();
   await menuRow(page, "Schedule").click();
   await menuRow(page, "Days").click();
@@ -185,12 +197,14 @@ test("switching to Team clears a personal key, so Save waits for a team agent", 
   page,
 }) => {
   await page.goto("/w/settings/triggers/new");
+  await clearTriggers(page);
+  await removeSharedKeys(page);
   await ensureFakeKey(page);
   await page.reload();
   const form = editor(page);
   await form.getByLabel("Name").fill("Weekly bugs");
   await form.getByLabel("Prompt").fill("Summarise this week's bugs.");
-  await pickSchedule(page, [], "9:00");
+  await pickSchedule(page, [], "9:00 AM");
   await form.getByRole("button", { name: "Agent" }).click();
   await page.getByRole("menuitem", { name: "Scripted" }).first().click();
   await expect(form.getByRole("button", { name: "Agent" })).toContainText(

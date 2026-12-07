@@ -91,6 +91,13 @@ export const BranchGlyph = glyph(
   </>
 );
 
+export const BotGlyph = glyph(
+  <>
+    <rect height="8" rx="2" width="10" x="3" y="5" {...LINE} />
+    <path d="M8 5V2.75M6 9h.01M10 9h.01" {...LINE} />
+  </>
+);
+
 export const AddGlyph = (props: GlyphProps) => (
   <svg aria-hidden="true" height={12} viewBox="0 0 16 16" width={12} {...props}>
     <path d="M8 3.5v9M3.5 8h9" {...ROUND_STROKE} strokeWidth="1.6" />

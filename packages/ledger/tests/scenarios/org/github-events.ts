@@ -41,6 +41,7 @@ export interface PullFacts {
   readonly author: Who;
   readonly body: string;
   readonly branch?: string;
+  readonly draft?: boolean;
   readonly reviewers: readonly Who[];
   readonly state: PullState;
 }
@@ -51,7 +52,7 @@ const pullOf = (pull: Pull, facts: PullFacts, at: string) => ({
   html_url: `https://github.com/${REPO}/pull/${pulls[pull].number}`,
   state: facts.state === "open" ? "open" : "closed",
   body: facts.body,
-  draft: false,
+  draft: facts.draft === true,
   merged: facts.state === "merged",
   created_at: at,
   updated_at: at,
