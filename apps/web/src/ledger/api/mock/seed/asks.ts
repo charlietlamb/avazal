@@ -12,7 +12,10 @@ import {
   seededEvent,
   support,
 } from "@/ledger/api/mock/seed/ask-builders";
-import { seedAcmeThread } from "@/ledger/api/mock/seed/ask-thread";
+import {
+  seedAcmeThread,
+  slackMessage,
+} from "@/ledger/api/mock/seed/ask-thread";
 import { CHECKOUT_EMAIL } from "@/ledger/api/mock/seed/email-events";
 import { buildEvent } from "@/ledger/api/mock/seed/event-builder";
 import { dan, maya } from "@/ledger/api/mock/seed/people";
@@ -28,6 +31,9 @@ export interface MockAsk {
 
 const ACME_ASK = "ask_01acmewebhookretriescharli";
 const CHECKOUT_ASK = askId("01mailglobexcheckout");
+const OUTSIDER = "slack:user:T01:U07AYUSH";
+const OUTSIDER_ASK =
+  "Is this for batch approvals in general, or just migrations?";
 
 const acmeThread = seedAcmeThread();
 const checkoutEmail = seededEvent(CHECKOUT_EMAIL, 3);
@@ -120,6 +126,31 @@ const NEEDS_YOU: readonly AskItem[] = [
     exit: "reply",
     openUrl: CHECKOUT_EMAIL.url as string,
     unread: true,
+  },
+  {
+    ...reply("01outsiderbatch", OUTSIDER_ASK, at(0, "09:30"), maya, support),
+    asker: { actor: OUTSIDER, name: "Ayush" },
+    cause: {
+      _tag: "asked",
+      event: seededEvent(
+        {
+          ...slackMessage(
+            "outsider",
+            at(0, "09:30"),
+            undefined,
+            "support",
+            OUTSIDER_ASK
+          ),
+          actor: OUTSIDER,
+          data: {
+            channel: "support",
+            actorName: "Ayush",
+            actorImage: "/demo/avatars/arjun.svg",
+          },
+        },
+        3
+      ),
+    },
   },
   {
     ...reply(

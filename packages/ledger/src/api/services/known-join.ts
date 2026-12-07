@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import { anchorPerson } from "../../identity/match/match-plan";
 import type { LinkStore } from "../../links/store/link-store";
 import type { ActorKey } from "../../schema/envelope";
 import type { PersonId } from "../../schema/ids";
@@ -49,7 +50,10 @@ export const makeKnown = (
         ],
         { concurrency: "unbounded" }
       );
-      const known = joins.length > 0 || isMember(members, wanted.personId);
+      const known =
+        joins.length > 0 ||
+        isMember(members, wanted.personId) ||
+        wanted.personId === anchorPerson(wanted.actor);
       const actor =
         seen.items.length > 0 ||
         joins.some((joined) => joined.actor === wanted.actor);
@@ -78,5 +82,8 @@ export const makeKnown = (
       );
     }).pipe(Effect.withSpan("Known.people"));
 
-  return { join, people };
+  const member = (personId: PersonId) =>
+    Effect.map(roster, (members) => isMember(members, personId));
+
+  return { join, member, people };
 };
