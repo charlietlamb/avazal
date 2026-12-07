@@ -121,9 +121,14 @@ export const workMembers = (
 export const workEvents = (
   db: LedgerDb,
   scope: WorkScope,
-  subjects: readonly string[]
+  subjects: readonly string[],
+  skip?: number
 ) => {
   const { orgId, asOfSeq } = scope;
+  const range =
+    skip === undefined
+      ? sql`p.first_rank = 1 or p.last_rank < ${MAX_WORK_EVENTS}`
+      : sql`p.first_rank > ${skip} and p.first_rank <= ${skip + MAX_WORK_EVENTS}`;
   return select(
     db,
     WorkEventRow,
@@ -141,7 +146,7 @@ export const workEvents = (
     )
     select ${eventColumns(scope, asOfSeq)}, p.total from picked p
     join ledger.events e on e.org_id = ${orgId} and e.id = p.id
-    where p.first_rank = 1 or p.last_rank < ${MAX_WORK_EVENTS}
+    where ${range}
     order by e.occurred_at, e.id`
   ).pipe(Effect.map((rows) => ({ rows, total: rows[0]?.total ?? 0 })));
 };

@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import type { EventView } from "@/ledger/api/contract/event";
 import {
   collapseEvents,
-  type TimelineEntry,
+  entryKey,
 } from "@/ledger/features/timeline/collapse-events";
 import { withoutMergeCommits } from "@/ledger/features/timeline/pull-request-history";
 import { ThreadEntry } from "@/ledger/features/timeline/thread-entry";
@@ -10,9 +10,6 @@ import { TimelineDayHeader } from "@/ledger/features/timeline/timeline-day-heade
 import { useTimelineDays } from "@/ledger/features/timeline/use-timeline-days";
 
 const FOLD = { keepFirst: 2, keepLast: 3 } as const;
-
-const entryKey = (entry: TimelineEntry) =>
-  entry.kind === "event" ? entry.event.id : `run:${entry.events[0]?.id}`;
 
 export function ThreadTimeline({
   askId,

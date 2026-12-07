@@ -81,11 +81,17 @@ const linksOf = (work: Work, tier: WorkLink["tier"]): AutoLink[] =>
       ...(link.confidence == null ? {} : { confidence: link.confidence }),
     }));
 
-export const composeChain = (work: Work, members: Members): Chain => {
-  const people = membersById(members);
-  const items = work.events
+const eventsOf = (work: Work, people: ReadonlyMap<string, PersonRef>) =>
+  work.events
     .toSorted((a, b) => a.occurredAt.localeCompare(b.occurredAt))
     .map((event) => toEventView(event, people));
+
+export const composeChainEvents = (work: Work, members: Members) =>
+  eventsOf(work, membersById(members));
+
+export const composeChain = (work: Work, members: Members): Chain => {
+  const people = membersById(members);
+  const items = eventsOf(work, people);
   return {
     id: work.item.id,
     key: work.key,

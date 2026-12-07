@@ -35,8 +35,7 @@ const workAt = (org: string, ref: string, asOfSeq: number) =>
   Effect.flatMap(LedgerDatabase, (db) =>
     makeWork(db)(
       { orgId: org, viewer: null, asOfSeq },
-      WorkId.make(ref),
-      "concise"
+      { ref: WorkId.make(ref), format: "concise" }
     )
   );
 
