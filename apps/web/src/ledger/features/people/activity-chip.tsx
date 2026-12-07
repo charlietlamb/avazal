@@ -1,18 +1,16 @@
-import { pullRequestGlyph } from "@/ledger/components/icon/glyphs/people-glyphs";
-import { Icon } from "@/ledger/components/icon/icon";
+import { StateIcon } from "@/ledger/components/state-icon/state-icon";
+import type { WorkState } from "@/ledger/components/state-icon/work-state";
 
 export function ActivityChip({
   label,
-  pullRequest,
+  state,
 }: {
   readonly label: string;
-  readonly pullRequest: boolean;
+  readonly state?: WorkState;
 }) {
   return (
     <span className="flex h-5 shrink-0 items-center gap-1.25 rounded-sm bg-alpha-4 px-1.5 shadow-[inset_0_0_0_1px_var(--color-border)]">
-      {pullRequest && (
-        <Icon className="text-ink-subtle" glyph={pullRequestGlyph} size={11} />
-      )}
+      {state && <StateIcon className="-ml-0.5" state={state} />}
       <span className="whitespace-pre font-medium text-ink-body text-xs/4">
         {label}
       </span>

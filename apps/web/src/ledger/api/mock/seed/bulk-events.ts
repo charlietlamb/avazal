@@ -93,7 +93,14 @@ const TEMPLATES: readonly Template[] = [
     subject: `linear:${key}`,
     title,
     refs: [ticketRef(key)],
-    data: { key, state: pick(["In progress", "In review", "Done"]) },
+    data: {
+      key,
+      ...pick([
+        { state: "In progress", stateType: "started" },
+        { state: "In review", stateType: "started" },
+        { state: "Done", stateType: "completed" },
+      ]),
+    },
   }),
   ({ pick, key }) => ({
     sourceId: "src_vercel",

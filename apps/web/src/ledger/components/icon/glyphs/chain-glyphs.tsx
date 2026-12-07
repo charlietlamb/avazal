@@ -36,3 +36,26 @@ export const closedPullRequestGlyph = branchGlyph(
   12.5,
   "M4.5 5.1v5.8M11.5 10.9V7.5M9.6 2.4l3.8 3.8M13.4 2.4 9.6 6.2"
 );
+
+export const closedIssueGlyph: Glyph = {
+  body: (
+    <>
+      <circle cx="8" cy="8" r="5.5" strokeWidth="1.4" />
+      <path
+        d="m5.6 8.1 1.6 1.6 3.2-3.3"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.4"
+      />
+    </>
+  ),
+};
+
+export const notPlannedIssueGlyph: Glyph = {
+  body: (
+    <>
+      <circle cx="8" cy="8" r="5.5" strokeWidth="1.4" />
+      <path d="m4.2 11.8 7.6-7.6" strokeWidth="1.4" />
+    </>
+  ),
+};
