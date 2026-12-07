@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 import { TOKEN_BUDGET, tokensOf } from "@avazal/ledger/api/budget";
 import { heldScopes } from "@avazal/ledger/api/caller";
-import { agentOperations, publicOperations } from "@avazal/ledger/api/catalog";
+import { mcpOperations, publicOperations } from "@avazal/ledger/api/catalog";
 import { OPENAPI_PATH } from "@avazal/ledger/api/operation";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
 import { LinkStore } from "@avazal/ledger/links/store/link-store";
@@ -9,23 +9,14 @@ import { IdentityAssertion } from "@avazal/ledger/schema/identity";
 import { OrganizationId, PersonId } from "@avazal/ledger/schema/ids";
 import { LinkAssertion } from "@avazal/ledger/schema/link";
 import { personOf } from "@avazal/ledger/schema/person-of";
-import { AppendRequest } from "@avazal/ledger/store/append-request";
-import { EventStore } from "@avazal/ledger/store/event-store";
-import { Viewer } from "@avazal/ledger/store/viewer";
 import { seqWrite } from "@avazal/ledger/store/watermark";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { Admin } from "./support/auth-tables";
-import {
-  client,
-  Harness,
-  json,
-  type Send,
-  workspaceSession,
-} from "./support/harness";
+import { client, Harness, json, workspaceSession } from "./support/harness";
+import { addSource, appendEvents, call, mcp } from "./support/ledger-calls";
 
-const SOURCE = "src_api";
 const PR = "pr:acme/app:1";
 const TICKET = "ticket:ENG-1";
 const LONG_TEXT = "the login page times out on mobile ".repeat(90);
@@ -65,68 +56,9 @@ const openWorkAndAsk = (
     )
   );
 
-const call = (
-  send: Send,
-  name: string,
-  body: object,
-  auth: { readonly cookie?: string; readonly key?: string }
-) =>
-  send(
-    `/v1/${name}`,
-    json(body, auth.key ? { authorization: `Bearer ${auth.key}` } : {}),
-    auth.cookie
-  );
-
-const mcp = (send: Send, key: string, method: string, params: object) =>
-  send(
-    "/mcp",
-    json(
-      { jsonrpc: "2.0", id: 1, method, params },
-      {
-        accept: "application/json, text/event-stream",
-        authorization: `Bearer ${key}`,
-      }
-    )
-  );
-
-const appendEvents = (
-  { orgId, userId }: { readonly orgId: string; readonly userId: string },
-  events: readonly object[]
-) =>
-  Effect.gen(function* () {
-    const request = yield* Effect.orDie(
-      Schema.decodeUnknown(AppendRequest)({
-        sourceId: SOURCE,
-        mode: "live",
-        items: events.map((event) => ({
-          refTier: "asserted",
-          basis: "writer",
-          event,
-        })),
-      })
-    );
-    const org = OrganizationId.make(orgId);
-    const written = yield* Effect.flatMap(EventStore, (store) =>
-      store.append(org, request)
-    ).pipe(
-      Effect.provideService(Viewer, { orgId: org, principal: userId }),
-      Effect.orDie
-    );
-    return (
-      written.flatMap((item) =>
-        item._tag === "rejected" ? [] : [item.event.id]
-      )[0] ?? ""
-    );
-  });
-
 const seed = (orgId: string, userId: string) =>
   Effect.gen(function* () {
-    const admin = yield* Admin;
-    yield* Effect.promise(() =>
-      admin.execute(
-        sql`insert into ledger.sources (org_id, id, kind, name, created_by, granted_at, created_at) values (${orgId}, ${SOURCE}, 'generic', ${SOURCE}, 'test', now(), now())`
-      )
-    );
+    yield* addSource(orgId);
     const id = yield* appendEvents(
       { orgId, userId },
       Array.from({ length: NOTES }, (_, n) => ({
@@ -538,14 +470,15 @@ it.live(Harness, 120_000)("ledger api", (it) => {
         const { send, session, event, keyOf } =
           yield* signedIn("mcp@ledger.test");
         const { secret } = yield* keyOf(heldScopes("owner"));
-        const tools = agentOperations().map(({ name }) => name);
-        for (const [name, body] of reads(event, personOf(session.userId))) {
-          if (!tools.includes(name)) {
-            continue;
-          }
+        const tools = mcpOperations().map(({ name }) => name);
+        const served = reads(event, personOf(session.userId)).filter(([name]) =>
+          tools.includes(name.replace(".", "_"))
+        );
+        expect(served.length).toBe(9);
+        for (const [name, body] of served) {
           const rest = yield* call(send, name, body, { key: secret });
           const result = (yield* mcp(send, secret, "tools/call", {
-            name,
+            name: name.replace(".", "_"),
             arguments: body,
           })).body.result;
           const answer = JSON.parse(result.content[0].text);
@@ -598,7 +531,7 @@ it.live(Harness, 120_000)("ledger api", (it) => {
       Effect.gen(function* () {
         const { send, keyOf } = yield* signedIn("mcp-scopes@ledger.test");
         const held = heldScopes("owner");
-        const scoped = agentOperations().filter(({ scope }) => scope !== null);
+        const scoped = mcpOperations().filter(({ scope }) => scope !== null);
         for (const scope of new Set(
           scoped.map((operation) => operation.scope)
         )) {

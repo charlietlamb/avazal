@@ -34,4 +34,5 @@ export class LinksApi extends HttpApiGroup.make("links")
     })
       .setPayload(LinkDecide)
       .addSuccess(LinkDecided)
+      .addError(EventNotFound)
   ) {}

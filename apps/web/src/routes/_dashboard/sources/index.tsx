@@ -1,4 +1,5 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { recordRelayReturn } from "@/ledger/features/onboarding/relay-return";
 import {
   SETUP_PROVIDERS,
   showGitHubStatusFailure,
@@ -32,7 +33,10 @@ export const Route = createFileRoute("/_dashboard/sources/")({
       });
     }
     if (SETUP_PROVIDERS.some((provider) => search[provider])) {
-      showSetupToasts(search);
+      const relayed = recordRelayReturn(search);
+      if (!relayed) {
+        showSetupToasts(search);
+      }
       throw redirect({
         to: "/sources",
         search: {
@@ -40,6 +44,7 @@ export const Route = createFileRoute("/_dashboard/sources/")({
           github: undefined,
           slack: undefined,
           linear: undefined,
+          ...(relayed ? { source: undefined, organization: undefined } : {}),
         },
         replace: true,
       });

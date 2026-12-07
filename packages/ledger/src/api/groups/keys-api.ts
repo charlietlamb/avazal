@@ -1,5 +1,5 @@
 import { HttpApiGroup } from "@effect/platform";
-import { KeyNotFound } from "../../schema/key-errors";
+import { KeyNotFound, KeyQuotaReached } from "../../schema/key-errors";
 import { ApiKey, CreatedKey, KeyCreate, KeyRef, Keys } from "../../schema/keys";
 import { operation } from "../operation";
 
@@ -27,6 +27,7 @@ export class KeysApi extends HttpApiGroup.make("keys")
     )
       .setPayload(KeyCreate)
       .addSuccess(CreatedKey)
+      .addError(KeyQuotaReached)
   )
   .add(
     personal(

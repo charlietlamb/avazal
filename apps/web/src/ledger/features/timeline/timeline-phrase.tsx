@@ -2,7 +2,7 @@ import { Fragment } from "react";
 import type {
   PhraseSegment,
   PhraseTone,
-} from "@/ledger/features/timeline/timeline-event-phrase";
+} from "@/ledger/features/timeline/phrase-segment";
 
 type PhraseSize = "sm" | "label";
 
