@@ -53,6 +53,7 @@ const dataOf = (
     channelName: channel.name || undefined,
     channelTopic: channel.topic || undefined,
     teamId: channel.teamId,
+    restricted: channel.restricted || undefined,
     parent,
     replyCount: message.reply_count,
     replyUsersCount: message.reply_users_count,

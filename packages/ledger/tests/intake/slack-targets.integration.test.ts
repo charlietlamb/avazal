@@ -107,7 +107,7 @@ it.live(slackLayer)("slack channel choice", (test) => {
           "avazal.source.target_removed",
         ]);
         expect(yield* bodyOf(org, "CCH2:removed:%")).toMatchObject({
-          title: "Slack channel #general stopped",
+          title: "Stopped recording #general",
           data: { target: "CCH2", name: "general" },
         });
         expect(yield* channelRow(org, "CCH2")).toMatchObject({
@@ -185,9 +185,16 @@ it.live(slackLayer)("slack channel choice", (test) => {
           }))
         );
         expect(yield* bodyOf(org, "CPRIVATE:added:%")).toMatchObject({
-          title: "A private Slack channel recorded",
-          data: { target: "CPRIVATE" },
+          title: "Started recording #secret",
+          data: { target: "CPRIVATE", name: "secret", restricted: true },
         });
+        expect(
+          yield* rows<{ key_scope: string }>(
+            sql`select key_scope from ledger.events where org_id = ${org} and logical_id like ${"%:CPRIVATE:added:%"}`
+          )
+        ).toEqual([
+          { key_scope: `ledger:${org}:${workspace.sourceId}:CPRIVATE` },
+        ]);
         expect(writesOf(fake)).toEqual([]);
       })
   );
