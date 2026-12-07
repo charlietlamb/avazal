@@ -200,6 +200,7 @@ export const usersInfo = (
         found.real_name,
         found.name
       ),
+      realName: firstOf(found.profile.real_name, found.real_name),
       image: found.profile.image_72,
       email: found.is_email_confirmed ? found.profile.email : undefined,
       bot: found.is_bot,

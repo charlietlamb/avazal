@@ -2,12 +2,13 @@ import { Schema } from "effect";
 import { ActorKey } from "./envelope";
 import { PersonMatch } from "./identity";
 import { PersonId } from "./ids";
-import { LogWritten } from "./link";
+import { LinkMethod, LogWritten } from "./link";
 
 export const IdentityJoin = Schema.Struct({
   actor: ActorKey,
   ...PersonMatch.fields,
   applied: Schema.Boolean,
+  method: LinkMethod,
 });
 export type IdentityJoin = typeof IdentityJoin.Type;
 

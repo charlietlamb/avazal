@@ -9,12 +9,20 @@ import type { MockStore } from "@/ledger/api/mock/store";
 
 type PeopleServerHandlers = Pick<
   HandlersOf<DashboardOperations>,
-  "people.decide" | "people.directory" | "people.suggestions"
+  | "people.decide"
+  | "people.directory"
+  | "people.suggestions"
+  | "people.unlink"
 >;
 
 const SUGGESTED_CONFIDENCE = 0.6;
+const SUGGESTED_METHOD = "match-nearphoto-nameprefix";
 
-const toEntry = ({ key, handle }: Account) => ({ actor: key, name: handle });
+const toEntry = ({ key, handle, tier }: Account) => ({
+  actor: key,
+  name: handle,
+  ...(tier ? { tier } : {}),
+});
 
 const replaceIdentities = (store: MockStore, identities: Identities) => {
   store.identities = identities;
@@ -114,8 +122,20 @@ export const peopleServerHandlers: PeopleServerHandlers = {
       tier: "inferred",
       confidence: SUGGESTED_CONFIDENCE,
       applied: false,
+      method: SUGGESTED_METHOD,
     })),
   }),
+  "people.unlink": (store, { actor, personId }) => {
+    store.people = store.people.map((person) =>
+      person.id === personId
+        ? {
+            ...person,
+            accounts: person.accounts.filter((account) => account.key !== actor),
+          }
+        : person
+    );
+    return { actor, personId, outcome: { _tag: "skipped" } };
+  },
   "people.decide": (store, { actor, personId, decision }) => {
     if (decision === "confirm") {
       linkAccount(store, { accountKey: actor, personId });

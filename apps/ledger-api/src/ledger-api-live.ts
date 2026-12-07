@@ -2,6 +2,12 @@ import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseActivityLive } from "@avazal/db-client/database-activity";
 import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { PublicOrigin } from "@avazal/ledger/api/sources/public-origin";
+import { ProfileContactsLive } from "@avazal/ledger/identity/match/contacts/profile-contacts";
+import {
+  IdentityMatcherLive,
+  IdentityMatcherWorkersLive,
+} from "@avazal/ledger/identity/match/identity-matcher";
+import { PhotoReaderLive } from "@avazal/ledger/identity/match/photo-reader";
 import {
   AskDeriverLive,
   AskDeriverWorkersLive,
@@ -113,7 +119,11 @@ export const ledgerApiLayer = <R, E, RIn, CE, CR>(
     LinkJobsWorkersLive,
     LinkMarkerWorkersLive,
     PublicOriginLive,
-    SlackAppLive,
+    IdentityMatcherWorkersLive.pipe(
+      Layer.provide(IdentityMatcherLive),
+      Layer.provide(Layer.merge(ProfileContactsLive, PhotoReaderLive)),
+      Layer.provideMerge(SlackAppLive)
+    ),
     WorkDeriverWorkersLive
   ).pipe(
     Layer.provideMerge(

@@ -2,10 +2,12 @@ import { Schema } from "effect";
 import { ActorKey } from "./envelope";
 import { PersonId } from "./ids";
 import { Text } from "./text";
+import { IdentityTier } from "./tier";
 
 const DirectoryAccount = Schema.Struct({
   actor: ActorKey,
   name: Schema.optional(Text(200)),
+  tier: Schema.optional(IdentityTier),
 });
 
 export const DirectoryPerson = Schema.Struct({

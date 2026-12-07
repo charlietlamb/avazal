@@ -1,4 +1,8 @@
 import { Cache, Context, Data, Duration, Effect, Layer, Option } from "effect";
+import {
+  type Contact,
+  NO_CONTACT,
+} from "../../../identity/match/store/sealed-contact";
 import type { SlackPerson } from "../events/stored-slack";
 import type { People } from "../mapping/message-people";
 import { SlackInstalls } from "../store/slack-installs";
@@ -13,6 +17,11 @@ export class SlackPeople extends Context.Tag("@avazal/ledger/SlackPeople")<
       sourceId: string,
       users: readonly string[]
     ) => Effect.Effect<People>;
+    readonly contact: (
+      orgId: string,
+      sourceId: string,
+      user: string
+    ) => Effect.Effect<Contact>;
   }
 >() {}
 
@@ -55,7 +64,27 @@ export const SlackPeopleLive = Layer.effect(
       lookup,
     });
 
+    const contact = (orgId: string, sourceId: string, user: string) =>
+      Effect.gen(function* () {
+        const token = yield* installs.token(orgId, sourceId);
+        if (Option.isNone(token)) {
+          return NO_CONTACT;
+        }
+        const found = yield* usersInfo(sourceId, token.value, user);
+        return {
+          emails: found.email ? [found.email] : [],
+          names: [found.name, found.realName].filter(
+            (name): name is string => name !== undefined
+          ),
+        };
+      }).pipe(
+        Effect.provideService(SlackApi, api),
+        Effect.orElseSucceed(() => NO_CONTACT),
+        Effect.withSpan("SlackPeople.contact")
+      );
+
     return SlackPeople.of({
+      contact,
       named: (orgId, sourceId, users) =>
         Effect.forEach(
           [...new Set(users)].slice(0, MAX_USERS),
