@@ -1,5 +1,9 @@
 import { Array as Arr, DateTime, Order } from "effect";
-import { isPersonActor } from "../../identity/person-actor";
+import {
+  accountName,
+  isPersonActor,
+  UNKNOWN_NAME,
+} from "../../identity/person-actor";
 import type {
   DirectoryPerson,
   PeopleDirectory,
@@ -12,8 +16,11 @@ import { githubImage } from "./linked-images";
 const GITHUB_LOGIN = /^github:(?:user|bot):(.+)$/;
 const NAME_MAX = 200;
 
-const handleOf = (actor: string) =>
-  (actor.split(":").at(-1) || actor).slice(0, NAME_MAX);
+const handleOf = (actors: readonly string[]) =>
+  (
+    actors.map(accountName).find((name) => name !== UNKNOWN_NAME) ??
+    UNKNOWN_NAME
+  ).slice(0, NAME_MAX);
 
 type Account = DirectoryPerson["accounts"][number];
 
@@ -62,7 +69,7 @@ export const peopleDirectory = (
       name:
         member?.name ??
         accounts.find((account) => account.name)?.name ??
-        handleOf(Arr.headNonEmpty(actors)),
+        handleOf(actors),
       member: member !== undefined,
       accounts,
       ...(member ? { email: member.email } : {}),
