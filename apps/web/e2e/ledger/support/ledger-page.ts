@@ -30,7 +30,10 @@ export const openLedger = async (
   await page.clock.setFixedTime(FROZEN_NOW);
   await page.route(
     ({ hostname }) =>
-      hostname !== "127.0.0.1" && !hostname.endsWith("localhost"),
+      !(
+        ["127.0.0.1", "localhost"].includes(hostname) ||
+        hostname.endsWith(".localhost")
+      ),
     (route) => route.abort()
   );
   await page.addInitScript((value) => {
