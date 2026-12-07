@@ -9,7 +9,7 @@ const MAX_BODY_BYTES = 1_048_576;
 const issuer: Upstream = {
   authBasePath: LEDGER_AUTH_PATH,
   setting: "LEDGER_API_URL",
-  url: () => process.env.LEDGER_API_URL ?? LEDGER_API_URL,
+  url: () => new URL(process.env.LEDGER_API_URL ?? LEDGER_API_URL).origin,
 };
 
 const trustedOrigins = () =>

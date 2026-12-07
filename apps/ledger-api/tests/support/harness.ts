@@ -25,12 +25,11 @@ import { makeRouter } from "../../src/router";
 import { Admin, AuthTables } from "./auth-tables";
 
 export const SITE = "http://www.localhost:3105";
-export const API_HOST = "http://api.localhost:3200";
-export const API = `${API_HOST}/ledger`;
-export const MCP = "/ledger/mcp";
+export const API = "http://api.localhost:3200";
+export const MCP = "/mcp";
 export const RESOURCE_METADATA_PATH =
-  "/.well-known/oauth-protected-resource/ledger/mcp";
-export const RESOURCE_METADATA = `${API_HOST}${RESOURCE_METADATA_PATH}`;
+  "/.well-known/oauth-protected-resource/mcp";
+export const RESOURCE_METADATA = `${API}${RESOURCE_METADATA_PATH}`;
 export const SECRET = "test-secret-at-least-32-characters-long";
 export const SLACK_SIGNING_SECRET = "slack-signing-secret-for-tests";
 const DAY_MS = 86_400_000;
@@ -149,7 +148,7 @@ export const client = Effect.gen(function* () {
         headers.set("cookie", cookie);
       }
       const response = await handler(
-        new Request(path.startsWith("http") ? path : `${API_HOST}${path}`, {
+        new Request(path.startsWith("http") ? path : `${API}${path}`, {
           redirect: "manual",
           ...init,
           headers,

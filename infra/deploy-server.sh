@@ -9,7 +9,6 @@ LEDGER_MIGRATOR_PARAMETER="${LEDGER_MIGRATOR_PARAMETER:-/avazal/ledger-migrator/
 LEDGER_KEYS_ROLE="${LEDGER_KEYS_ROLE:-avazal-ledger-keys}"
 DATA_KEY_ALIAS="${DATA_KEY_ALIAS:-alias/avazal-data}"
 API_URL="${API_URL:-https://api.avazal.com}"
-LEDGER_API_URL="${LEDGER_API_URL:-$API_URL/ledger}"
 PLATFORM="${PLATFORM:-linux/amd64}"
 DOCKERFILE="${DOCKERFILE:-apps/server/Dockerfile}"
 SKIP_BUILD="${SKIP_BUILD:-0}"
@@ -359,23 +358,19 @@ wait_for_operation() {
   return 1
 }
 
-healthy_on() {
-  local url="$1" tag="$2" body
+healthy_at() {
+  local tag="$1" body
   for _ in $(seq 1 20); do
-    if body="$(curl --fail --silent --show-error --max-time 15 "$url/healthz/deep")" \
-      && echo "$body" | jq --exit-status --arg tag "$tag" '.ok == true and .revision == $tag' >/dev/null; then
-      log "healthy on $url: $body"
+    if body="$(curl --fail --silent --show-error --max-time 15 "$API_URL/healthz/deep")" \
+      && echo "$body" | jq --exit-status --arg tag "$tag" \
+        '.ok == true and .revision == $tag and .ledger.revision == $tag' >/dev/null; then
+      log "healthy on $API_URL: $body"
       return 0
     fi
     sleep 15
   done
-  log "not healthy on $url at $tag: ${body:-no response}"
+  log "not healthy on $API_URL at $tag: ${body:-no response}"
   return 1
-}
-
-healthy_at() {
-  local tag="$1"
-  healthy_on "$API_URL" "$tag" && healthy_on "$LEDGER_API_URL" "$tag"
 }
 
 wait_until_idle() {

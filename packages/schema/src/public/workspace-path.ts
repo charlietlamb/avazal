@@ -41,6 +41,7 @@ const RESERVED_ROOTS = [
   "/oauth",
   "/share",
   "/v1",
+  "/workspace",
 ];
 
 const DASHBOARD_ONLY_PATHS = [

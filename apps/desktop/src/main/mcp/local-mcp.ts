@@ -193,7 +193,7 @@ export const makeLocalMcp = (options: LocalMcpOptions) => {
     const path = new URL(request.url ?? MCP_PATH, "http://local").pathname;
     const handleOf = HANDLE_PATH.exec(path)?.[1];
     if (path !== MCP_PATH && handleOf === undefined) {
-      refuse(response, 404, "Use /mcp or /mcp/<handle>.");
+      refuse(response, 404, `Use ${MCP_PATH} or ${MCP_PATH}/<handle>.`);
       return;
     }
     const client = clientOf(request.headers["user-agent"]);

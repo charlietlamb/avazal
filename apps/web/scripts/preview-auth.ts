@@ -2,7 +2,7 @@ import type { IncomingMessage } from "node:http";
 import { Config, Effect, Schema } from "effect";
 import type { Plugin } from "vite";
 
-const API_PATH = /^\/(api|v1)(\/|$)/;
+const API_PATH = /^\/(api|v1|workspace)(\/|$)/;
 
 const Session = Schema.NullOr(
   Schema.Struct({ user: Schema.Struct({ id: Schema.String }) })

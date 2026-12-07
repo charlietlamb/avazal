@@ -41,8 +41,8 @@ const loaded = async (entries: Record<string, string> = {}) => {
 
 test("both API hosts are MCP audiences by default", async () => {
   expect(mcpAudiences(await loaded())).toEqual([
-    "https://api.avazal.com/mcp",
-    "https://api.work.avazal.com/mcp",
+    "https://api.avazal.com/workspace/mcp",
+    "https://api.work.avazal.com/workspace/mcp",
   ]);
 });
 
@@ -51,7 +51,9 @@ test("API_ORIGIN and API_ORIGIN_ALIASES replace the defaults", async () => {
     API_ORIGIN: "https://api.work.avazal.com",
     API_ORIGIN_ALIASES: "",
   });
-  expect(mcpAudiences(config)).toEqual(["https://api.work.avazal.com/mcp"]);
+  expect(mcpAudiences(config)).toEqual([
+    "https://api.work.avazal.com/workspace/mcp",
+  ]);
 });
 
 test("an http web origin is an audience for the loopback stack", async () => {
@@ -60,7 +62,7 @@ test("an http web origin is an audience for the loopback stack", async () => {
     API_ORIGIN: "http://localhost:3005",
     API_ORIGIN_ALIASES: "",
   });
-  expect(mcpAudiences(config)).toEqual(["http://localhost:3005/mcp"]);
+  expect(mcpAudiences(config)).toEqual(["http://localhost:3005/workspace/mcp"]);
 });
 
 test("an origin with a path is refused", async () => {
@@ -71,20 +73,20 @@ test("an origin with a path is refused", async () => {
 test("the advertised resource follows a configured host and ignores any other", async () => {
   const config = await loaded();
   expect(mcpResourceFor(config, "https://api.work.avazal.com")).toBe(
-    "https://api.work.avazal.com/mcp"
+    "https://api.work.avazal.com/workspace/mcp"
   );
   expect(mcpResourceFor(config, "https://evil.test")).toBe(
-    "https://api.avazal.com/mcp"
+    "https://api.avazal.com/workspace/mcp"
   );
 });
 
 test("a tagged token carries the digest of its resource", () => {
-  const resource = "https://api.work.avazal.com/mcp";
+  const resource = "https://api.work.avazal.com/workspace/mcp";
   expect(audienceTagOf(tagAudience("abc", resource))).toEqual(
     Option.some(audienceDigest(resource))
   );
   expect(audienceDigest(resource)).not.toBe(
-    audienceDigest("https://api.avazal.com/mcp")
+    audienceDigest("https://api.avazal.com/workspace/mcp")
   );
   expect(audienceTagOf("untagged")).toEqual(Option.none());
 });

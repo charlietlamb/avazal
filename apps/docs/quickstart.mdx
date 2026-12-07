@@ -8,7 +8,7 @@ icon: terminal
 2. Set `AVAZAL_API_KEY` in your shell, then request the latest events:
 
 ```bash
-curl https://api.avazal.com/ledger/v1/events.search \
+curl https://api.avazal.com/v1/events.search \
   -H "Authorization: Bearer ${AVAZAL_API_KEY}" \
   -H 'Content-Type: application/json' \
   --data '{"limit": 5}'

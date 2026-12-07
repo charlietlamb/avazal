@@ -24,7 +24,7 @@ const proxy = H2
   ? await startH2Proxy(ORIGIN.replace("//www.localhost", "//127.0.0.1"))
   : null;
 const BASE = proxy?.url ?? ORIGIN;
-const LEDGER = process.env.LEDGER_API_URL ?? "http://127.0.0.1:3073/ledger";
+const LEDGER = process.env.LEDGER_API_URL ?? "http://127.0.0.1:3073";
 const RUNS = Number(process.env.PERF_RUNS ?? 3);
 const EVENTS = Number(process.env.PERF_EVENTS ?? 3000);
 const CPU = Number(process.env.PERF_CPU ?? 4);

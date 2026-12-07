@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { parseCatalogArgs } from "@avazal/agent-api/cli-args";
 import { publicOperations } from "@avazal/ledger/api/catalog";
 import {
+  LEDGER_CLI_NAME,
   LEDGER_KEY_ENV,
-  LEDGER_NAME,
   LEDGER_URL_ENV,
 } from "@avazal/ledger/api/endpoints";
 import { Effect, Either, Option } from "effect";
@@ -101,7 +101,7 @@ describe("ledger cli contract", () => {
 
       test("a sample input reaches the catalog path unchanged", async () => {
         const sample = requiredInput(operation.inputSchema);
-        const parsed = parseCatalogArgs(LEDGER_NAME, [
+        const parsed = parseCatalogArgs(LEDGER_CLI_NAME, [
           key,
           JSON.stringify(sample),
         ]);

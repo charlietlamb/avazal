@@ -97,7 +97,7 @@ AWS
 
 cat >"$tmp/curl" <<'CURL'
 #!/usr/bin/env bash
-echo '{"ok":true,"revision":"old"}'
+echo '{"ok":true,"revision":"old","ledger":{"ok":true,"revision":"old"}}'
 CURL
 
 cat >"$tmp/git" <<'GIT'

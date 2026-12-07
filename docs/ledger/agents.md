@@ -52,7 +52,7 @@ Deterministic, in trust order:
 | Agent | What the user does | Our side |
 |---|---|---|
 | All | Nothing new | Phase 1 attribution in the existing GitHub and Linear mappers |
-| Capy | Sources → Add → Capy: paste a Capy key (read-only service user) | We create the outbound webhook pointing at `/ledger/webhooks/in/<sourceId>` through Capy's API, with a mapping preset |
+| Capy | Sources → Add → Capy: paste a Capy key (read-only service user) | We create the outbound webhook pointing at `/webhooks/in/<sourceId>` through Capy's API, with a mapping preset |
 | Devin | Sources → Add → Devin: paste a service-user key with `ViewOrgSessions` and the org id | A poll source on the backfill runner, every few minutes, `updated_at`-cursored |
 | Claude Code, Codex | Optional: `avazal-org hook install` writes hook config calling `avazal-org hook <event>` with an `avl_` key | Posts `events.write`; managed-settings snippet for org-wide rollout |
 

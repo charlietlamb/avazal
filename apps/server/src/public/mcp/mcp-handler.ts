@@ -6,6 +6,7 @@ import {
   CLIENT_HEADER,
   RUN_HEADER,
 } from "@avazal/schema/public/agent-authentication";
+import { operationPath } from "@avazal/schema/public/endpoints";
 import { Me } from "@avazal/schema/public/me";
 import { resourceMetadataUrl } from "@avazal/schema/public/oauth";
 import { Either, Schema } from "effect";
@@ -28,7 +29,7 @@ export const makeMcpHandler = (publicApi: WebHandler) =>
       forwarded: ["authorization", API_KEY_HEADER, RUN_HEADER],
     },
     authenticate: async (rpc, request) => {
-      const me = await rpc("/v1/me.get", {});
+      const me = await rpc(operationPath("me.get"), {});
       if (!me.ok) {
         return Either.left(me.status === 401 ? signInRequired(request) : me);
       }

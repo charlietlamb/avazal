@@ -50,14 +50,16 @@ test("A key created in Settings works for the RPC API and MCP until it is revoke
   const name = `Agent ${Date.now()}`;
   const secret = await createKey(page, name);
 
-  const me = await call(page, secret, "/v1/me.get", {});
+  const me = await call(page, secret, "/workspace/v1/me.get", {});
   expect(me.status()).toBe(200);
   expect(await me.json()).toMatchObject({ key: { name } });
 
-  const search = await call(page, secret, "/v1/search.query", { q: "hello" });
+  const search = await call(page, secret, "/workspace/v1/search.query", {
+    q: "hello",
+  });
   expect(search.status()).toBe(200);
 
-  const write = await call(page, secret, "/v1/messages.create", {});
+  const write = await call(page, secret, "/workspace/v1/messages.create", {});
   expect(write.status()).toBe(403);
   expect(await write.json()).toMatchObject({ _tag: "ScopeRequired" });
 
@@ -90,7 +92,7 @@ test("A key created in Settings works for the RPC API and MCP until it is revoke
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(row).toHaveCount(0);
 
-  const revoked = await call(page, secret, "/v1/me.get", {});
+  const revoked = await call(page, secret, "/workspace/v1/me.get", {});
   expect(revoked.status()).toBe(401);
 });
 
@@ -136,7 +138,7 @@ test("A key only gets the tools its concept scopes allow", async ({ page }) => {
   expect(writerTools).not.toContain("messages_send");
   expect(writerTools).not.toContain("documents_update");
 
-  const rejected = await call(page, reader, "/v1/tasks.update", {
+  const rejected = await call(page, reader, "/workspace/v1/tasks.update", {
     id: "ENG-1",
     done: true,
   });

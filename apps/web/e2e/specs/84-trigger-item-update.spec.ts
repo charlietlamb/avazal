@@ -277,7 +277,7 @@ test("a related message updates only its todo, and history undoes it", async ({
   expect(key.status(), await key.text()).toBeLessThan(300);
   const { secret } = (await key.json()) as { readonly secret: string };
   const asRun = (data: Record<string, unknown>) =>
-    page.request.post("/v1/tasks.update", {
+    page.request.post("/workspace/v1/tasks.update", {
       headers: { "x-api-key": secret, [RUN_HEADER]: run?.id ?? "" },
       data,
     });
@@ -353,7 +353,7 @@ test("a message that a done todo needs redoing reopens it, and only that way", a
   });
   const { secret } = (await key.json()) as { readonly secret: string };
   const asRun = (status: string) =>
-    page.request.post("/v1/tasks.update", {
+    page.request.post("/workspace/v1/tasks.update", {
       headers: { "x-api-key": secret, [RUN_HEADER]: run?.id ?? "" },
       data: { id: taskId, status },
     });

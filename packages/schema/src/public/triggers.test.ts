@@ -6,7 +6,7 @@ import {
 } from "@avazal/agent-api/operation-annotations";
 import { HttpApi } from "@effect/platform";
 import { Context, Option } from "effect";
-import { RequiredScope } from "./rpc";
+import { RequiredScope, rpcPath } from "./rpc";
 import { PublicTriggersApi } from "./triggers";
 
 class TriggersOnly extends HttpApi.make("triggers").add(PublicTriggersApi) {}
@@ -42,7 +42,7 @@ const operations = () => {
   return found;
 };
 
-const path = (action: string) => `/v1/triggers.${action}`;
+const path = (action: string) => rpcPath("triggers", action);
 
 describe("PublicTriggersApi", () => {
   test("offers the seven trigger operations", () => {

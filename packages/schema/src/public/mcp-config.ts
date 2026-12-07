@@ -1,6 +1,6 @@
 import { API_ORIGIN, ICON_URL, MCP_PATH, SITE_ORIGIN } from "./endpoints";
 
-export const MCP_SERVER_NAME = "avazal";
+export const MCP_SERVER_NAME = "avazal-workspace";
 export const MCP_SERVER_ICONS = [
   { src: ICON_URL, mimeType: "image/png", sizes: ["512x512"] },
   {

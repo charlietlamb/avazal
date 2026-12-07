@@ -180,7 +180,7 @@ export const mcp = async <A>(
   method: string,
   params: object = {}
 ) => {
-  const response = await page.request.post("/mcp", {
+  const response = await page.request.post("/workspace/mcp", {
     headers: { ...MCP_HEADERS, authorization: `Bearer ${secret}` },
     data: { jsonrpc: "2.0", id: 1, method, params },
   });
