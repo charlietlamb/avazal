@@ -119,14 +119,14 @@
     "db:reproject": "bun scripts/reproject-edges.ts"
   },
   "dependencies": {
-    "@avazal/asks": "workspace:*",
-    "@avazal/jev": "workspace:*",
     "@avazal/accounts": "workspace:*",
     "@avazal/agent-api": "workspace:*",
+    "@avazal/asks": "workspace:*",
     "@avazal/config": "workspace:*",
     "@avazal/crypto": "workspace:*",
     "@avazal/db-client": "workspace:*",
-    "@avazal/schema": "workspace:*",
+    "@avazal/jev": "workspace:*",
+    "@avazal/mail-rules": "workspace:*",
     "@avazal/search": "workspace:*",
     "@avazal/triggers": "workspace:*",
     "@effect/platform": "catalog:",

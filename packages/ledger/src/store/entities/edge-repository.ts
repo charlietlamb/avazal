@@ -43,10 +43,7 @@ export const entityEdges = (
     limit ${limit}`
   );
 
-export const subjectLinks = (
-  scope: WorkScope,
-  subject: string
-) => {
+export const subjectLinks = (scope: WorkScope, subject: string) => {
   const eventIds = sql`select e.id from ledger.events e where ${visible(scope, scope.asOfSeq)} and e.subject = ${subject}`;
   return sql`g.from_ref = ${subject} or g.to_ref = ${subject}
     or g.from_ref in (${eventIds}) or g.to_ref in (${eventIds})`;

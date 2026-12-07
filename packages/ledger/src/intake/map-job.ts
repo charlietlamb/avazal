@@ -11,9 +11,9 @@ import {
 } from "effect";
 import type { StoreUnavailable } from "../schema/errors";
 import { GITHUB_APP_KIND } from "../sources/github/install/github-connections";
-import { LINEAR_APP_KIND } from "../sources/linear/install/linear-connections";
-import { GMAIL_KIND } from "../sources/gmail/gmail-connections";
 import { gmailAdapter } from "../sources/gmail/gmail-adapter";
+import { GMAIL_KIND } from "../sources/gmail/gmail-connections";
+import { LINEAR_APP_KIND } from "../sources/linear/install/linear-connections";
 import { linearAdapter } from "../sources/linear/linear-adapter";
 import type { SourceAdapterShape } from "../sources/source-adapter";
 import { SourceAdapters } from "../sources/source-adapters";

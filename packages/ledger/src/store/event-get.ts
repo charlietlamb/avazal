@@ -15,11 +15,7 @@ const notFound = (id: string) =>
     hint: "Pass an event id this organization can see",
   });
 
-export const findEvent = (
-  db: LedgerDb,
-  scope: WorkScope,
-  id: string
-) =>
+export const findEvent = (db: LedgerDb, scope: WorkScope, id: string) =>
   selectOne(
     db,
     EventRow,

@@ -3,6 +3,7 @@ import { LedgerDatabase } from "../../db/ledger-database";
 import { BatchTooLarge } from "../../schema/errors";
 import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
+import { audienceOf } from "../../store/visible";
 import { readWatermark } from "../../store/watermark";
 import { canonicalOf } from "../model/seed-model";
 import { readEventLinks } from "./event-links-repository";
@@ -11,7 +12,6 @@ import { readIdentities } from "./identities-repository";
 import { appendIdentities, mergeIdentities } from "./identity-repository";
 import { appendLinks } from "./link-repository";
 import { LinkStore, MAX_LINK_BATCH } from "./link-store";
-import { audienceOf } from "../../store/visible";
 import { findPeople } from "./people-repository";
 
 export const LinkStoreLive = Layer.effect(

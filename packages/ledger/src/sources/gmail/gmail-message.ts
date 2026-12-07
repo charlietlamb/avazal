@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-export const MailAddress = Schema.Struct({
+const MailAddress = Schema.Struct({
   email: Schema.String,
   name: Schema.optional(Schema.String),
 });

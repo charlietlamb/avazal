@@ -1,4 +1,4 @@
-import { isFromOwner } from "@avazal/schema/mail/automated";
+import { isFromOwner } from "@avazal/mail-rules/automated";
 import {
   parseAddress,
   parseAddressList,

@@ -12,4 +12,5 @@ export const allowedPackages: readonly string[] = [
   "@avazal/triggers",
   "@avazal/jev",
   "@avazal/asks",
+  "@avazal/mail-rules",
 ];

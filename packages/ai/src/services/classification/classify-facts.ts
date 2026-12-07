@@ -1,11 +1,11 @@
 import { Jev, type JevDecision, type JevError } from "@avazal/jev/jev";
+import { automatedRule } from "@avazal/mail-rules/automated";
 import type { Probability } from "@avazal/schema/ai/probability";
 import { Classification } from "@avazal/schema/mail/ai";
 import { Effect } from "effect";
 import { ambientQuestions } from "../../domain/ambient/questions";
 import type { MessageFacts } from "../../domain/facts/facts";
 import { fromPerson, needsReply } from "../../domain/questions";
-import { automatedRule } from "@avazal/schema/mail/automated";
 import { jevState } from "../../domain/state";
 import { tabOf } from "../../domain/tabs";
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { stripQuotedAndSignature } from "@avazal/schema/mail/content/quoted";
+import { stripQuotedAndSignature } from "@avazal/mail-rules/quoted";
 import { excerpt } from "../src/domain/facts/excerpt";
 import { toMessageFacts } from "../src/domain/facts/stored-facts";
 import { jevState } from "../src/domain/state";

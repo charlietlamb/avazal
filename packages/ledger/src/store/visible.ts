@@ -67,11 +67,7 @@ export const visible = ({ orgId, viewer }: Audience, asOfSeq: number): SQL =>
 const visibleEvent = (audience: Audience, asOfSeq: number, ref: SQL) =>
   sql`exists (select 1 from ledger.events e where e.org_id = ${audience.orgId} and e.id = ${ref} and ${visible(audience, asOfSeq)})`;
 
-export const visibleSubject = (
-  audience: Audience,
-  asOfSeq: number,
-  ref: SQL
-) =>
+export const visibleSubject = (audience: Audience, asOfSeq: number, ref: SQL) =>
   sql`exists (select 1 from ledger.events e where e.org_id = ${audience.orgId} and e.subject = ${ref} and ${visible(audience, asOfSeq)})`;
 
 export const visibleAnchor = (

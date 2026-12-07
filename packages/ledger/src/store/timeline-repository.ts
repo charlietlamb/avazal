@@ -53,7 +53,7 @@ export const timelineGroups = (
   position: Position | undefined,
   limit: number
 ) => {
-  const { orgId, asOfSeq } = scope;
+  const { asOfSeq } = scope;
   return select(
     db,
     GroupRow,

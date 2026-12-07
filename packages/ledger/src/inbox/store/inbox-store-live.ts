@@ -5,6 +5,7 @@ import type { AskId } from "../../schema/ids";
 import { filterOf, makeCursors, type Resume } from "../../store/cursor";
 import { makeStoreMethods, type Sealed } from "../../store/store-methods";
 import type { ViewerShape } from "../../store/viewer";
+import { audienceOf } from "../../store/visible";
 import { readWatermark } from "../../store/watermark";
 import type { WorkScope } from "../../store/work-repository";
 import { InboxStore } from "../inbox-store";
@@ -12,7 +13,6 @@ import { countsOf, groupPage } from "../page";
 import { makeInboxItems } from "./inbox-items";
 import { type Marker, writeMark, writeSeen } from "./marks-repository";
 import { threadOf } from "./thread-repository";
-import { audienceOf } from "../../store/visible";
 
 const notFound = (ask: AskId) =>
   new AskNotFound({ ask, hint: "Pass an open ask addressed to you" });

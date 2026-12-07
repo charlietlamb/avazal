@@ -13,10 +13,7 @@ export const gmailMailboxes = ledger.table(
     mailboxId: text("mailbox_id").notNull(),
     userId: text("user_id").notNull(),
     email: text("email").notNull(),
-    labels: text("labels")
-      .array()
-      .notNull()
-      .default(sql`'{INBOX}'::text[]`),
+    labels: text("labels").array().notNull().default(sql`'{INBOX}'::text[]`),
     since: instant("since").notNull(),
     cursorAt: text("cursor_at"),
     cursorId: text("cursor_id"),

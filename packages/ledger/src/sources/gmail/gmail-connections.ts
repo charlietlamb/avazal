@@ -12,7 +12,7 @@ import { emailActor } from "./gmail-adapter";
 import type { FeedCursor, Mailbox } from "./gmail-feed";
 
 export const GMAIL_KIND = "gmail";
-export const GMAIL_MAILBOX_METHOD = "gmail-mailbox";
+const GMAIL_MAILBOX_METHOD = "gmail-mailbox";
 const DAY_MS = 86_400_000;
 
 export interface GmailActor {

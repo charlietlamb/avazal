@@ -62,10 +62,12 @@ const liveAt = (seq: number) => (membership: Membership) =>
 const since = (seq: number) => (membership: Membership) =>
   membership.untilSeq === undefined || membership.untilSeq > seq;
 
-const follows = (asked: LedgerEvent) => ({ event }: ThreadEvent) => {
-  const order = DateTime.Order(event.occurredAt, asked.occurredAt);
-  return order > 0 || (order === 0 && event.seq > asked.seq);
-};
+const follows =
+  (asked: LedgerEvent) =>
+  ({ event }: ThreadEvent) => {
+    const order = DateTime.Order(event.occurredAt, asked.occurredAt);
+    return order > 0 || (order === 0 && event.seq > asked.seq);
+  };
 
 export const factsOf = (ask: OpenAsk, all: Thread): AskFacts => {
   const thread = { ...all, events: all.events.filter(follows(ask.event)) };

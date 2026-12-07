@@ -543,7 +543,9 @@ it.live(storeLayer())("versions on append and reads", (test) => {
         expect(logged).toHaveLength(1);
         expect(logged[0]?.seq).toBeLessThanOrEqual(after);
         const tail = yield* withDb((db) =>
-          Effect.orDie(tailPage(db, wholeOrg(org), pinned, after, TAIL_PAGE, {}))
+          Effect.orDie(
+            tailPage(db, wholeOrg(org), pinned, after, TAIL_PAGE, {})
+          )
         );
         expect(tail.map(({ type }) => type)).toEqual([
           "avazal.batch.quarantined",

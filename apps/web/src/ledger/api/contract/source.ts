@@ -13,6 +13,7 @@ export const SOURCE_KINDS = [
   "intercom",
   "pagerduty",
   "zendesk",
+  "gmail",
 ] as const;
 
 export type SourceKind = (typeof SOURCE_KINDS)[number];

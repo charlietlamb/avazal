@@ -7,6 +7,7 @@ import {
 import { Billing } from "@avazal/billing/ports/billing";
 import { Jev, type JevError } from "@avazal/jev/jev";
 import { SendAs } from "@avazal/mail/services/outbox/send-as";
+import { inSpamOrTrash, isFromOwner } from "@avazal/mail-rules/automated";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
 import { Classification } from "@avazal/schema/mail/ai";
 import type { Transient } from "@avazal/schema/providers/errors";
@@ -26,7 +27,6 @@ import {
 } from "../../domain/ambient/label";
 import { isDecided } from "../../domain/classification-source";
 import { CostWindowsConfig, windowStart } from "../../domain/cost-windows";
-import { inSpamOrTrash, isFromOwner } from "@avazal/schema/mail/automated";
 import { type ClassifyJob, laneOf } from "../../domain/jobs";
 import { AiStore, type LoadedFacts } from "../../repositories/ai-store";
 import { DraftTrigger } from "../drafts/draft-trigger";

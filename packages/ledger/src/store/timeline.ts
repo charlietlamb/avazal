@@ -2,10 +2,10 @@ import { DateTime, Effect, Option, Schema } from "effect";
 import type { TimelineGroup, TimelineQuery } from "../schema/timeline-get";
 import { WorkItem } from "../schema/work";
 import type { Position } from "./cursor";
-import type { Audience } from "./visible";
 import { openEvent } from "./event-reader";
 import type { LedgerDb } from "./ledger-db";
 import { type GroupRow, timelineGroups } from "./timeline-repository";
+import type { Audience } from "./visible";
 
 const decodeWork = Schema.decodeUnknown(WorkItem);
 

@@ -1,3 +1,4 @@
+import { isFromOwner } from "@avazal/mail-rules/automated";
 import type { ThreadDetail } from "@avazal/schema/mail/ai";
 import type { InboxPage } from "@avazal/schema/mail/api/inbox";
 import { ReceivedAttachment } from "@avazal/schema/mail/content/attachment";
@@ -6,7 +7,6 @@ import type { Session } from "@avazal/schema/principal";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 import { displayName } from "../domain/address";
 import { CostWindowsConfig, windowStart } from "../domain/cost-windows";
-import { isFromOwner } from "@avazal/schema/mail/automated";
 import { sortProgress } from "../domain/sort-progress";
 import { type InboxView, inboxRows, toThreadRow } from "../domain/thread-rows";
 import { AiStore } from "../repositories/ai-store";

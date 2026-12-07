@@ -11,8 +11,8 @@ export interface TailRead {
   readonly filter: LogFilter;
   readonly format: Format;
   readonly limit: number;
-  readonly viewer: string | null;
   readonly orgId: string;
+  readonly viewer: string | null;
 }
 
 export const readTailPage = (

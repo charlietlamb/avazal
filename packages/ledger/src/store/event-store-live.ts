@@ -154,7 +154,10 @@ export const makeEventStore = (searchBoxMs: number) =>
               const asOfSeq = yield* readWatermark(db, viewer.orgId);
               return {
                 ...page,
-                works: yield* eventWorks({ ...audienceOf(viewer), asOfSeq }, page.items),
+                works: yield* eventWorks(
+                  { ...audienceOf(viewer), asOfSeq },
+                  page.items
+                ),
               };
             })
           ),

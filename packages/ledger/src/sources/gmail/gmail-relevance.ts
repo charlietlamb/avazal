@@ -2,12 +2,12 @@ import {
   automatedRule,
   inSpamOrTrash,
   isFromOwner,
-} from "@avazal/schema/mail/automated";
-import { stripQuotedAndSignature } from "@avazal/schema/mail/content/quoted";
+} from "@avazal/mail-rules/automated";
+import { stripQuotedAndSignature } from "@avazal/mail-rules/quoted";
 import { Option } from "effect";
 import type { FeedMessage, GmailDelivery } from "./gmail-message";
 
-export const INBOX = "INBOX";
+const INBOX = "INBOX";
 
 const labelled = (message: FeedMessage) => ({
   providerLabels: message.labels,

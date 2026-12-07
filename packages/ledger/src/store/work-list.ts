@@ -7,10 +7,10 @@ import {
 } from "../schema/work-list";
 import type { Position } from "./cursor";
 import type { LedgerDb } from "./ledger-db";
+import type { Audience } from "./visible";
 import { headlineOf } from "./work-headline";
 import { type ListRow, workListRows } from "./work-list-repository";
 import { memberSummaries } from "./work-member-summary-repository";
-import type { Audience } from "./visible";
 import { itemOf } from "./work-row";
 import { statusOf } from "./work-status";
 

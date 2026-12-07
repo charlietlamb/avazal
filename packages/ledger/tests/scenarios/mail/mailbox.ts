@@ -4,7 +4,7 @@ import { isoAt } from "../harness/timeline";
 export const OWNER = "charlie@avazal.dev";
 export const BUG_SUBJECT = "Globex CSV export missing rows again";
 
-export type Expected = "ask" | "answered" | "quiet" | "filtered";
+type Expected = "ask" | "answered" | "quiet" | "filtered";
 
 interface Mail {
   readonly body: string;

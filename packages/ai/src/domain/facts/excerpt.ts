@@ -1,4 +1,4 @@
-import { stripQuotedAndSignature } from "@avazal/schema/mail/content/quoted";
+import { stripQuotedAndSignature } from "@avazal/mail-rules/quoted";
 import { neutralizeInstructions } from "../prompts/neutralize";
 
 const TRAILING_WORD = /\s+\S*$/;

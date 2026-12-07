@@ -4,9 +4,15 @@ import type { FeedMessage } from "../../../src/sources/gmail/gmail-message";
 
 const mailboxes = new Map<string, FeedMessage[]>();
 
-export const deliverMail = (mailboxId: string, messages: readonly FeedMessage[]) =>
+export const deliverMail = (
+  mailboxId: string,
+  messages: readonly FeedMessage[]
+) =>
   Effect.sync(() => {
-    mailboxes.set(mailboxId, [...(mailboxes.get(mailboxId) ?? []), ...messages]);
+    mailboxes.set(mailboxId, [
+      ...(mailboxes.get(mailboxId) ?? []),
+      ...messages,
+    ]);
   });
 
 const order = (message: FeedMessage) => `${message.sentAt}|${message.id}`;

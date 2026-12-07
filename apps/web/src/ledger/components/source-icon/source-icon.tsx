@@ -2,6 +2,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import type { SourceKind } from "@/ledger/api/contract/source";
 import type { Glyph } from "@/ledger/components/icon/glyph";
 import {
+  gmailGlyph,
   githubGlyph,
   intercomGlyph,
   linearGlyph,
@@ -30,6 +31,7 @@ const BRAND_GLYPH: Readonly<Record<Exclude<SourceKind, "capy">, Glyph>> = {
   intercom: intercomGlyph,
   pagerduty: pagerdutyGlyph,
   zendesk: zendeskGlyph,
+  gmail: gmailGlyph,
 };
 
 const webhookStroke = (size: number) => (size > 14 ? 1.3 : 1.4);

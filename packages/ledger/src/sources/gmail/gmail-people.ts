@@ -10,7 +10,7 @@ import { select, storeCall } from "../../store/store-call";
 import { emailActor } from "./gmail-adapter";
 import type { GmailDelivery } from "./gmail-message";
 
-export const MEMBER_EMAIL_METHOD = "member-email";
+const MEMBER_EMAIL_METHOD = "member-email";
 
 const Joined = Schema.Struct({ actor: Schema.String });
 

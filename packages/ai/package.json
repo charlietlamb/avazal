@@ -51,10 +51,9 @@
     "test:live": "bun test tests/anthropic.live.test.ts tests/jev.live.test.ts --timeout 60000"
   },
   "dependencies": {
-    "@avazal/asks": "workspace:*",
-    "@avazal/jev": "workspace:*",
     "@avazal/agents": "workspace:*",
     "@avazal/ambient": "workspace:*",
+    "@avazal/asks": "workspace:*",
     "@avazal/billing": "workspace:*",
     "@avazal/chat": "workspace:*",
     "@avazal/config": "workspace:*",
@@ -62,8 +61,10 @@
     "@avazal/crypto": "workspace:*",
     "@avazal/db": "workspace:*",
     "@avazal/db-client": "workspace:*",
+    "@avazal/jev": "workspace:*",
     "@avazal/jobs": "workspace:*",
     "@avazal/mail": "workspace:*",
+    "@avazal/mail-rules": "workspace:*",
     "@avazal/scheduling": "workspace:*",
     "@avazal/schema": "workspace:*",
     "@avazal/search": "workspace:*",

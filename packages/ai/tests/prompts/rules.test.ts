@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { automatedRule } from "@avazal/schema/mail/automated";
+import { automatedRule } from "@avazal/mail-rules/automated";
 import { factsWith, personFacts } from "../facts/facts-fixture";
 
 const ruleFor = (changes: Parameters<typeof factsWith>[0]) =>

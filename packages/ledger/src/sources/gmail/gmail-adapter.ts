@@ -8,12 +8,12 @@ import { decodeGmailDelivery, type GmailDelivery } from "./gmail-message";
 
 const decodeOutputs = Schema.decodeUnknown(MappedEvents);
 
-const IMPORTANT = "IMPORTANT";
 const MAX_TITLE = 300;
 
-export const emailActor = (email: string) => `email:user:${email.toLowerCase()}`;
+export const emailActor = (email: string) =>
+  `email:user:${email.toLowerCase()}`;
 
-export const gmailSubject = (id: string) => `gmail:${id}`;
+const gmailSubject = (id: string) => `gmail:${id}`;
 
 const emails = (addresses: GmailDelivery["to"]) =>
   addresses.map(({ email }) => email.toLowerCase());
@@ -23,7 +23,9 @@ const isSent = (message: GmailDelivery) =>
 
 const onlyCopied = (message: GmailDelivery) => {
   const owner = message.owner.toLowerCase();
-  return emails(message.cc).includes(owner) && !emails(message.to).includes(owner);
+  return (
+    emails(message.cc).includes(owner) && !emails(message.to).includes(owner)
+  );
 };
 
 const addresseeOf = (message: GmailDelivery) =>
@@ -54,7 +56,7 @@ const eventOf = (message: GmailDelivery) => ({
       to: emails(message.to),
       cc: emails(message.cc),
       labels: message.labels,
-      important: message.labels.includes(IMPORTANT),
+      important: message.labels.includes("IMPORTANT"),
       ...addresseeOf(message),
       ...(message.from.name ? { actorName: message.from.name } : {}),
     },

@@ -9,8 +9,14 @@ import { InboxStore } from "../../../src/inbox/inbox-store";
 import { SubjectKey } from "../../../src/schema/envelope";
 import { PersonId } from "../../../src/schema/ids";
 import { emailActor } from "../../../src/sources/gmail/gmail-adapter";
-import { bindGmail } from "../../../src/sources/gmail/gmail-connections";
-import { GmailSync, GmailSyncLive } from "../../../src/sources/gmail/gmail-sync";
+import {
+  bindGmail,
+  disconnectGmail,
+} from "../../../src/sources/gmail/gmail-connections";
+import {
+  GmailSync,
+  GmailSyncLive,
+} from "../../../src/sources/gmail/gmail-sync";
 import { EventStore } from "../../../src/store/event-store";
 import { rows } from "../../support/test-store";
 import { asPerson } from "../harness/actors";
@@ -152,7 +158,11 @@ it.live(mailLayer, 90_000)("a realistic Gmail mailbox", (test) => {
 
         const linked = yield* qualityOf(
           org,
-          { name: "customer bug email", groups, play: () => Effect.succeed({}) },
+          {
+            name: "customer bug email",
+            groups,
+            play: () => Effect.succeed({}),
+          },
           { ...subjects, [BUG_SUBJECT]: "gmail:m-bug" }
         );
         expect({
@@ -163,8 +173,12 @@ it.live(mailLayer, 90_000)("a realistic Gmail mailbox", (test) => {
           (yield* linksOf(org)).filter((link) => link.from === "gmail:m-bug")
         ).not.toEqual([]);
 
-        expect((yield* chainSeenBy(org, "charlie")).includes("gmail:m-bug")).toBe(true);
-        expect((yield* chainSeenBy(org, "maya")).includes("gmail:m-bug")).toBe(false);
+        expect(
+          (yield* chainSeenBy(org, "charlie")).includes("gmail:m-bug")
+        ).toBe(true);
+        expect((yield* chainSeenBy(org, "maya")).includes("gmail:m-bug")).toBe(
+          false
+        );
         expect(yield* gmailSeenBy(org, "maya")).toEqual([]);
         expect((yield* gmailSeenBy(org, "charlie")).length).toBe(
           recorded.length
@@ -175,6 +189,39 @@ it.live(mailLayer, 90_000)("a realistic Gmail mailbox", (test) => {
             and actor = ${emailActor("maya@avazal.dev")} and applied and until_seq is null`
         );
         expect(joined.map((row) => row.person_id)).toEqual([cast.maya.person]);
+      })
+  );
+
+  test.effect(
+    "disconnecting stops the mailbox syncing and reconnecting resumes it",
+    () =>
+      Effect.gen(function* () {
+        const org = yield* syntheticOrg("mail-off");
+        const db = yield* LedgerDatabase;
+        const actor = {
+          orgId: org.id,
+          person: PersonId.make(cast.charlie.person),
+          userId: "usr_charlie",
+        };
+        const box = { id: "mbx_off", email: OWNER };
+        const [first, second] = feedOf(org.start).filter(
+          (mail) => mail.id === "m-bug" || mail.id === "m-decision"
+        );
+        const sync = Effect.flatMap(GmailSync, (gmail) => gmail.runOnce);
+        const source = yield* bindGmail(db, actor, box, new Date());
+        yield* deliverMail(box.id, [first]);
+        expect(yield* sync).toBe(1);
+
+        expect(yield* disconnectGmail(db, actor, source)).toBe(true);
+        expect(
+          yield* disconnectGmail(db, { ...actor, userId: "usr_maya" }, source)
+        ).toBe(false);
+        yield* deliverMail(box.id, [second]);
+        expect(yield* sync).toBe(0);
+
+        yield* bindGmail(db, actor, box, new Date());
+        expect(yield* sync).toBe(1);
+        expect(yield* sync).toBe(0);
       })
   );
 });

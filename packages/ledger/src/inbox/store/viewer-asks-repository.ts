@@ -144,9 +144,7 @@ const askRows = (
     Effect.map((opened) => opened.flatMap(Option.toArray)),
     Effect.flatMap((opened) =>
       Effect.map(
-        statedNames(db, scope, [
-          ...new Set(opened.flatMap(unnamed)),
-        ]),
+        statedNames(db, scope, [...new Set(opened.flatMap(unnamed))]),
         (names) => opened.map(askOf(names))
       )
     )

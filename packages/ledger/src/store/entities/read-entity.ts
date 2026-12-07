@@ -7,12 +7,12 @@ import type { LedgerDb, LedgerReader } from "../ledger-db";
 import { unavailable } from "../store-call";
 import { makeStoreMethods } from "../store-methods";
 import type { ViewerShape } from "../viewer";
+import { audienceOf } from "../visible";
 import { readWatermark } from "../watermark";
 import { edgeWithEvidence } from "./edge-evidence";
 import { entityEdges } from "./edge-repository";
 import { citationOf, missing, RELATED_LIMIT } from "./entity-shape";
 import { resolveEntity } from "./resolve-entity";
-import { audienceOf } from "../visible";
 
 type StoredQuery = EntityQuery & {
   ref: Exclude<EntityRef, { kind: "ask" }>;
