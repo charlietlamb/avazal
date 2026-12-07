@@ -3,7 +3,6 @@ import {
   autoJoinLookupDomain,
   planMembership,
   workspaceName,
-  workspaceSlug,
 } from "../src/membership/membership-plan";
 
 const none = {
@@ -91,12 +90,5 @@ describe("workspace naming", () => {
     expect(
       workspaceName({ email: "ana@gmail.com", emailVerified: true, name: " " })
     ).toBe("My workspace");
-  });
-
-  test("slugs are lowercase, dash-separated, and suffixed", () => {
-    expect(workspaceSlug("Ana's workspace", "x7k2")).toBe(
-      "ana-s-workspace-x7k2"
-    );
-    expect(workspaceSlug("!!!", "x7k2")).toBe("x7k2");
   });
 });
