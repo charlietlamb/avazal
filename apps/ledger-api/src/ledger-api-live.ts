@@ -42,10 +42,9 @@ import { EventStoreLive } from "@avazal/ledger/store/event-store-live";
 import { KeyStoreLive } from "@avazal/ledger/store/keys/key-store-live";
 import { JevMeterLive } from "@avazal/ledger/store/usage/jev-meter-live";
 import { UsageStoreLive } from "@avazal/ledger/store/usage/usage-store-live";
-import {
-  TriggerMatcherLive,
-  TriggerMatcherWorkersLive,
-} from "@avazal/ledger/triggers/store/trigger-matcher-live";
+import { FireDispatchLive } from "@avazal/ledger/triggers/store/fire-dispatch-live";
+import { TriggerMatcherLive } from "@avazal/ledger/triggers/store/trigger-matcher-live";
+import { TriggerWorkersLive } from "@avazal/ledger/triggers/store/trigger-workers";
 import {
   WorkDeriverLive,
   WorkDeriverWorkersLive,
@@ -61,7 +60,7 @@ import {
   LedgerApiConfigLive,
 } from "./config";
 import { DirectoryLive } from "./directory-live";
-import { SlackAppLive } from "./slack-live";
+import { SlackAppLive, SlackDmSenderLive } from "./slack-live";
 
 const ledgerAuthLayer = <R, E, RIn>(database: Layer.Layer<R, E, RIn>) =>
   Layer.mergeAll(LedgerAuthLive, LedgerGrantsLive).pipe(
@@ -102,6 +101,9 @@ const storesLayer = <E, R>(
     WorkDeriverLive.pipe(Layer.provide(LinkModelLive)),
     AskDeriverLive,
     TriggerMatcherLive,
+    FireDispatchLive.pipe(
+      Layer.provide(Layer.mergeAll(SlackDmSenderLive, IntakeLimitsLive))
+    ),
     AskJudgeWorkersLive.pipe(
       Layer.provide(Layer.mergeAll(JevMeterLive, IntakeLimitsLive))
     )
@@ -125,7 +127,7 @@ export const ledgerApiLayer = <R, E, RIn, CE, CR>(
     LinkJobsWorkersLive,
     LinkMarkerWorkersLive,
     PublicOriginLive,
-    TriggerMatcherWorkersLive,
+    TriggerWorkersLive,
     IdentityMatcherWorkersLive.pipe(
       Layer.provide(IdentityMatcherLive),
       Layer.provide(Layer.merge(ProfileContactsLive, PhotoReaderLive)),

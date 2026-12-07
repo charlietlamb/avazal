@@ -26,6 +26,7 @@ type CandidateRow = typeof CandidateRow.Type;
 
 export interface Window {
   readonly after: number;
+  readonly eventId?: string;
   readonly since: Date;
   readonly types: readonly string[];
   readonly upTo: number;
@@ -36,10 +37,11 @@ const MEMBER = sql`in ('part_of', 'touches')`;
 const candidateRows = (
   db: LedgerReader,
   audience: Audience,
-  { after, upTo, since, types }: Window
+  { after, upTo, since, types, eventId }: Window
 ) => {
   const { orgId } = audience;
-  const picked = sql`e.type = any(${textArray(types)}) and e.occurred_at >= ${since} and ${visible(audience, upTo)}`;
+  const pinned = eventId === undefined ? sql`` : sql` and e.id = ${eventId}`;
+  const picked = sql`e.type = any(${textArray(types)}) and e.occurred_at >= ${since} and ${visible(audience, upTo)}${pinned}`;
   return select(
     db,
     CandidateRow,
@@ -98,10 +100,12 @@ const ticketOf = (orgId: string, row: CandidateRow) => {
 const factsOf = (row: CandidateRow, body: EventBody, tickets: Ticket[]) => {
   const repositoryId = text(body.data?.repositoryId);
   const branch = text(body.data?.branch);
+  const repo = text(body.data?.repo);
   return {
     type: row.type,
     occurredAt: row.occurred_at,
     tickets,
+    ...(repo === undefined ? {} : { repo }),
     ...(repositoryId === undefined
       ? {}
       : { repositoryId: repositoryId as GithubRepositoryId }),

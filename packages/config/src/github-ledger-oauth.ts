@@ -1,13 +1,14 @@
 import { Config, Effect, Option } from "effect";
-import { optionalRedacted, optionalString, providerOrigin } from "./config";
+import {
+  ledgerSiteOrigin,
+  optionalRedacted,
+  optionalString,
+  providerOrigin,
+} from "./config";
 
 export const LEDGER_GITHUB_STATE_PREFIX = "ledger_";
 export const LEDGER_GITHUB_SETUP_PATH = "/api/ledger/github/setup";
 
-const ledgerSiteOrigin = providerOrigin(
-  "LEDGER_SITE_ORIGIN",
-  "https://www.avazal.com"
-);
 const githubWebOrigin = providerOrigin(
   "LEDGER_GITHUB_WEB_ORIGIN",
   "https://github.com"

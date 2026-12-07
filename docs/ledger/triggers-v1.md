@@ -15,8 +15,8 @@ The first shippable slice of phase 6 ([plan §11](plan.md#11-triggers)): event-s
 | 5 | A fire is unique on `(trigger, work_id, cause)`, `cause` = the picked event (`deployments.production`). A chain DMs once, however often it ships | Redeploys and later deploys of the same fix send nothing more |
 | 6 | Admission: the event's `occurredAt` must be at or after the trigger's `enabledAt` | Backfills, replays and late old deploys never fire, the Workspace's `BeforeEnabled` rule |
 | 7 | The DM is a **template** filled from chain facts, with the trigger's `prompt` as the owner's note. No model call | Deterministic, free, table-testable. A model-written message is the agent action (phase 7), which reuses the same `prompt` |
-| 8 | DMs go through a `SlackDmSender` port. v1 posts as the Avazal app's bot with `chat:write`, from a bot token the Ledger's Slack connect now also asks for | The Ledger holds only read-scoped user tokens since #1606. The bot delivers trigger DMs and nothing else. Another sender is one new implementation |
-| 9 | Without a sender a fire settles `not_sent` with a reason: `no_slack_connection` ("Connect Slack") or `slack_reinstall_needed` | A clear failed run, never a crash or a silent drop |
+| 8 | DMs go through a `SlackDmSender` port. v1 posts as the Avazal bot to the trigger's owner (Charlie's call), using the organization bot connection from #1620 with `chat:write` added to its scopes | One bot, one token store. Another sender is one new implementation |
+| 9 | Without a sender a fire settles `not_sent` with a reason: `slack_bot_not_connected`, `no_slack_connection` ("Connect Slack to get trigger DMs") or `slack_reinstall_needed` | A clear failed run, never a crash or a silent drop |
 | 10 | v1 defers support checks, compensation, restoration, `followAuto` and timeline events (§5) | A DM to its own author cannot be unsent, and a wrong one costs a glance |
 
 ## 1. What main gives us
@@ -178,7 +178,8 @@ The tickets read is the inbox finish join (`finish-repository.ts`) with the even
 | `triggers` | `org_id`, `id`, `owner_id`, `spec bytea` (the draft, `origin` included, sealed under `ledger:<org>:triggers`), `types text[]` (the picks' event types, plaintext for the matcher), `enabled`, `enabled_at`, `created_at`, `updated_at` | PK `(org_id, id)`, index `(org_id) where enabled` |
 | `trigger_cursors` | `cursorColumns()` | PK `org_id` |
 | `fires` | `org_id`, `id`, `trigger_id`, `work_id`, `cause`, `event_id`, `lease()`, `outcome`, `reason`, `delivery jsonb`, `created_at`, `settled_at` | PK `(org_id, id)`, **unique `(org_id, trigger_id, work_id, cause)`**, index `(org_id, trigger_id, created_at)` |
-| `slack_bots` | `org_id`, `source_id`, `bot_user_id`, `token bytea` (sealed), `scopes`, `granted_at` | PK `(org_id, source_id)` |
+
+Delivery adds no table: the bot token is the `bot` row of `slack_connections` (#1620).
 
 ### 4.2 States
 
@@ -187,24 +188,24 @@ The tickets read is the inbox finish join (`finish-repository.ts`) with the even
 | Outcome | When |
 |---|---|
 | `sent` | Slack answered `ok`; `delivery = { channel, ts }` |
-| `not_sent` | `trigger_off`, `no_slack_connection`, `slack_reinstall_needed`, a definite Slack error (`reason = slack:<code>`), or retries ran out |
-| `unknown` | Slack was unreachable on the last attempt, so the message may have landed |
+| `not_sent` | `trigger_off`, `slack_bot_not_connected`, `no_slack_connection`, `slack_reinstall_needed`, a definite Slack error (`reason = slack:<code>`), or retries ran out |
+| `unknown` | Slack was unreachable or answered `internal_error`/`fatal_error` on the last attempt, so the message may have landed |
 
 ### 4.3 Dispatch
 
 `FireDispatch` follows `ledger_fires` like `AskJudge`: claim a batch with `reclaimable`, then for each fire re-read the trigger, render the DM, call `SlackDmSender.send`, and settle fenced by the lease token. `delivery` and `outcome` commit together, so a settled fire is never sent again; the only duplicate window is a crash between Slack's reply and that commit. The Sweeper re-wakes fires whose lease expired (`fires` joins its tables).
 
-**Retry.** `ratelimited` waits Slack's `Retry-After`; unreachable and 5xx back off exponentially, both under `Schedule.exponential("1 second").pipe(Schedule.intersect(Schedule.recurs(n)))`. Other Slack errors are definite and not retried. Slack allows about one message per second per channel, with bursts ([chat.postMessage][pm]).
+**Retry.** `ratelimited`, `service_unavailable`, 5xx-style errors and an unreachable Slack back off under `Schedule.exponential(LEDGER_TRIGGER_BACKOFF).pipe(Schedule.intersect(Schedule.recurs(LEDGER_TRIGGER_RETRIES)))`, 1 second and 4 by default. Other Slack errors are definite and not retried. Slack allows about one message per second per channel, with bursts ([chat.postMessage][pm]). `chat.postMessage` takes no idempotency key, so retrying after an ambiguous failure can send a second DM; a settled fire is never resent.
 
 ### 4.4 The sender
 
-`SlackDmSender.send(org, person, text) → Effect<Sent, NotSent>`. The bot implementation:
+`SlackDmSender.send({ orgId, personId, text }) → Effect<DmSent, DmFailed>`. The bot implementation (`sources/slack/api/slack-bot-dm.ts`):
 
-1. The owner's Slack user from `slack_connections`. None → `no_slack_connection`.
-2. That source's bot from `slack_bots`. None → `slack_reinstall_needed`.
-3. `chat.postMessage` with `channel` = the Slack user id. Slack opens the DM if needed and needs only `chat:write`; no `im:write` or `conversations.open` ([chat.postMessage][pm]). If the app's Messages tab is off, Slack answers `messages_tab_disabled`, which settles `not_sent`.
+1. The org's live bot connection (`slack_connections.bot`, enabled install), preferring the Slack team where the owner has a personal connection. None → `slack_bot_not_connected`.
+2. The owner's Slack user: their personal connection's `slack_user_id` on that team, else `users.lookupByEmail` with their member email (the bot holds `users:read.email`). Neither → `no_slack_connection`.
+3. `chat.postMessage` with `channel` = the Slack user id. Slack opens the DM and needs only `chat:write`; no `im:write` or `conversations.open` ([chat.postMessage][pm]). A bot installed before `chat:write` was added answers `missing_scope` → `slack_reinstall_needed`. If the App Home Messages tab is off, Slack answers `messages_tab_disabled`, which settles `not_sent`.
 
-The connect URL adds `scope=chat:write` beside `user_scope`, and the callback seals the bot `access_token` into `slack_bots`. Plan §8 records why the bot is back. Whether reconnecting returns the same bot token the Workspace already holds, without revoking it, is **unverified**.
+`BOT_SCOPES` gains `chat:write`; the manifests already list it and have the Messages tab on.
 
 ## 5. What v1 defers
 
@@ -250,7 +251,7 @@ On the Ledger API: `triggers:write` for writes, `ledger:read` for reads.
 ## 8. Tests
 
 - **Pure, table-driven.** Catalogue lookups and `unsupported`; `holds` over every condition; `decide` over admission and cause; `dmText`; the label mapper.
-- **Integration, real Postgres** (`bun run test:integration`) with the deploy fixtures in `tests/work/deploy-support.ts` and the Slack fake: a labelled chain's production deploy fires exactly once; a preview deploy, an unlabelled ticket and a label added after the deploy do not; a redeploy does not DM twice; a backfilled deploy and a replay fire nothing; a restart mid-cursor does not refire; a late attachment fires once; `ratelimited` retries then sends; a persistent failure ends `not_sent` with a reason; an owner without Slack ends `not_sent: no_slack_connection`; no bot ends `slack_reinstall_needed`.
+- **Integration, real Postgres** (`bun run test:integration`) with the deploy fixtures in `tests/work/deploy-support.ts` and the Slack fake: a labelled chain's production deploy fires exactly once; a preview deploy, an unlabelled ticket and a label added after the deploy do not; a redeploy does not DM twice; a backfilled deploy and a replay fire nothing; a restart mid-cursor does not refire; a late attachment fires once; `ratelimited` retries then sends; a persistent failure ends `not_sent` with a reason; an owner without a personal connection is found by email; an owner Slack can't find ends `not_sent: no_slack_connection`; no bot ends `slack_bot_not_connected`; a bot without `chat:write` ends `slack_reinstall_needed`.
 
 ## 9. Ship plan
 
@@ -259,10 +260,10 @@ On the Ledger API: `triggers:write` for writes, `ledger:read` for reads.
 | ✓ **#1610 Shared model** | `LedgerGithubWhen`, `ChainWhen`, `event-words` in `@avazal/triggers` | Merged |
 | **0. This doc** | this file, plan §8 and §11 notes | Reviewed |
 | **1. Engine** | `schema/trigger.ts`, `triggers/{catalogue,holds,decide,trigger-config,trigger-matcher}.ts`, store, tables and migration, `work_members_seq_idx`, `data.repositoryId`, `linear.issue.labeled` | Every matcher row of §8 |
-| **2. Delivery** | `SlackDmSender`, `slack_bots`, the connect scope, `FireDispatch`, `dm-text.ts`, the Sweeper entry, wiring | Every dispatch row of §8 |
+| **2. Delivery** | `SlackDmSender` on the #1620 bot, the `chat:write` bot scope, `FireDispatch`, `dm-text.ts`, the Sweeper entry, wiring | Every dispatch row of §8 |
 | **3. API** | `triggers.*`, `runs.*` | CRUD, refusal hints, preview, retry |
 
-**Needs Charlie.** After PR 2 deploys: reconnect Slack in Sources so the Ledger gets the bot token (one consent screen adding `chat:write`), and check the Avazal app's App Home Messages tab is on. Until the web editor lands, create the rule with `triggers.create`. Production deploys must reach the Ledger as GitHub `deployment_status` events for the chain's repository: Vercel's GitHub integration sends them; Avazal's hand-dispatched server deploy workflows declare no `environment:` and likely send none (**unverified**).
+**Needs Charlie.** After PR 2 deploys: make sure the Slack app config has bot `chat:write` and the App Home Messages tab on (both already in `infra/slack/manifest.{prod,dev}.yml`), then reconnect the organization bot in Sources so its token carries `chat:write` (one consent screen). Until the web editor lands, create the rule with `triggers.create`. Production deploys must reach the Ledger as GitHub `deployment_status` events for the chain's repository: Vercel's GitHub integration sends them; Avazal's hand-dispatched server deploy workflows declare no `environment:` and likely send none (**unverified**).
 
 ## 10. Open questions for Charlie
 

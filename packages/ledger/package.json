@@ -102,6 +102,7 @@
     "./sources/slack/mapping/text-signals": "./src/sources/slack/mapping/text-signals.ts",
     "./sources/slack/api/slack-api": "./src/sources/slack/api/slack-api.ts",
     "./sources/slack/api/slack-api-live": "./src/sources/slack/api/slack-api-live.ts",
+    "./sources/slack/api/slack-bot-dm": "./src/sources/slack/api/slack-bot-dm.ts",
     "./sources/slack/api/slack-budget": "./src/sources/slack/api/slack-budget.ts",
     "./sources/slack/api/slack-methods": "./src/sources/slack/api/slack-methods.ts",
     "./sources/slack/slack-scopes": "./src/sources/slack/slack-scopes.ts",
@@ -124,7 +125,10 @@
     "./store/usage/usage-store-live": "./src/store/usage/usage-store-live.ts",
     "./store/viewer": "./src/store/viewer.ts",
     "./store/watermark": "./src/store/watermark.ts",
+    "./triggers/slack-dm-sender": "./src/triggers/slack-dm-sender.ts",
+    "./triggers/store/fire-dispatch-live": "./src/triggers/store/fire-dispatch-live.ts",
     "./triggers/store/trigger-matcher-live": "./src/triggers/store/trigger-matcher-live.ts",
+    "./triggers/store/trigger-workers": "./src/triggers/store/trigger-workers.ts",
     "./work/store/work-deriver-live": "./src/work/store/work-deriver-live.ts"
   },
   "scripts": {

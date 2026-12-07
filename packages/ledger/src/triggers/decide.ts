@@ -15,6 +15,7 @@ export interface Ticket {
 export interface Facts {
   readonly branch?: string;
   readonly occurredAt: Date;
+  readonly repo?: string;
   readonly repositoryId?: GithubRepositoryId;
   readonly tickets: readonly Ticket[];
   readonly type: string;
