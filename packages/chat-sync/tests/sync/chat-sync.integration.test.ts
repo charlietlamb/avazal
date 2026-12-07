@@ -360,7 +360,7 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
       const { workspaceId } = yield* connected("chatsync_reconcile");
       const fake = yield* SlackFake;
       const db = yield* Database;
-      const [target] = yield* historyOf(general);
+      const [, target] = yield* historyOf(general);
       yield* fake.setAutoEvents(false);
       yield* fake.remove(general, target ?? "");
       const [conversation] = yield* Effect.promise(() =>
@@ -552,10 +552,10 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
               .map((job) => job._tag);
           });
 
-        const reconciles = Array.from(
-          { length: 3 },
-          () => "ChatReconcile" as const
-        );
+        const routine = [
+          "ChatPollPresence" as const,
+          ...Array.from({ length: 3 }, () => "ChatReconcile" as const),
+        ];
         const reopened = (
           set: Partial<typeof chatConversation.$inferInsert>,
           importMode: "all" | "selected" = "all"
@@ -580,29 +580,29 @@ it.live(harness(true), 60_000)("chat sync against slack-fake", (it) => {
         expect(yield* receipts).toEqual(["current-receipt", "expired-receipt"]);
         expect(yield* sweptFor(stuckId, 0)).toEqual(["ChatWorkspaceSync"]);
         expect(yield* receipts).toEqual(["current-receipt"]);
-        expect(yield* sweptFor(workspaceId)).toEqual(reconciles);
+        expect(yield* sweptFor(workspaceId)).toEqual(routine);
         yield* reopened({
           backfillProgressAt: idleSince,
           backfillPageToken: null,
         });
-        expect(yield* sweptFor(workspaceId)).toEqual(reconciles);
+        expect(yield* sweptFor(workspaceId)).toEqual(routine);
         yield* reopened({
           backfillProgressAt: idleSince,
           backfillPageToken: "1.000000",
         });
         expect(yield* sweptFor(workspaceId)).toEqual([
           "ChatBackfill",
-          ...reconciles,
+          ...routine,
         ]);
         yield* reopened(
           { backfillProgressAt: null, importEnabled: false },
           "selected"
         );
-        expect(yield* sweptFor(workspaceId)).toEqual([]);
+        expect(yield* sweptFor(workspaceId)).toEqual(["ChatPollPresence"]);
         yield* reopened({ importEnabled: true });
         expect(yield* sweptFor(workspaceId)).toEqual([
           "ChatBackfill",
-          ...reconciles,
+          ...routine,
         ]);
         yield* Effect.promise(() =>
           db
