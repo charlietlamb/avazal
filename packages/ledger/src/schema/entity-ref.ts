@@ -32,7 +32,7 @@ export const EntityRef = Schema.Union(
 );
 export type EntityRef = typeof EntityRef.Type;
 
-const scheme = "avazal-ledger://organizations";
+const scheme = "avazal://organizations";
 const entityPath = (org: string) =>
   `${scheme}/${encodeURIComponent(org)}/entities/`;
 export const entityUriTemplate = `${scheme}/{org}/entities/{kind}/{id}`;
