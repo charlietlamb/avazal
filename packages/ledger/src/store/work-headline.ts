@@ -51,7 +51,7 @@ const deployOf = (row: HeadlineRow, stated: string) =>
 const boardOf = (row: HeadlineRow, state: string | undefined): BoardState => {
   const stated = normalized(state);
   const deploy = deployOf(row, stated);
-  if (deploy === DEPLOYED) {
+  if (deploy !== undefined && DEPLOYED.includes(deploy)) {
     return "shipped";
   }
   if (deploy !== undefined && DEPLOY_FAILED.includes(deploy)) {

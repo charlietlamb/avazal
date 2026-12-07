@@ -15,12 +15,7 @@ export const Route = createFileRoute("/_dashboard/events/$eventId")({
       showsSampleData && queryClient.ensureQueryData(sourcesOptions()),
     ]),
   errorComponent: (props) => (
-    <DashboardRouteError
-      {...props}
-      glyph={logGlyph}
-      noun="event"
-      section="Log"
-    />
+    <DashboardRouteError {...props} glyph={logGlyph} noun="event" />
   ),
   component: EventRoute,
 });

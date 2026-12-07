@@ -1,6 +1,5 @@
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { Panel } from "@/ledger/components/panel/panel";
-import { PanelCrumbHeader } from "@/ledger/components/panel/panel-crumb-header";
 import { ChainHeading } from "@/ledger/features/chains/chain-heading";
 import { CHAIN_PLACEHOLDERS } from "@/ledger/features/chains/chain-placeholders";
 
@@ -10,9 +9,9 @@ export function ChainPageSkeleton() {
   return (
     <Panel>
       <SkeletonScope label="Loading chain">
-        <PanelCrumbHeader parent="Chains" to="/chains">
-          {PLACEHOLDER?.key}
-        </PanelCrumbHeader>
+        <Panel.Header title={PLACEHOLDER?.key}>
+          <Panel.DetailActions />
+        </Panel.Header>
         <Panel.Split>
           <Panel.Main>
             {PLACEHOLDER ? <ChainHeading chain={PLACEHOLDER} /> : null}

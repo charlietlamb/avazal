@@ -1,8 +1,13 @@
 import { HttpApiGroup } from "@effect/platform";
-import { AskNotFound, CursorRejected } from "../../schema/errors";
+import { AskNotFound, CursorRejected, NoteUnread } from "../../schema/errors";
 import { InboxDetail, InboxRef } from "../../schema/inbox-get";
 import { InboxCounts, InboxListed, InboxQuery } from "../../schema/inbox-list";
 import { InboxDone, InboxMarkInput, InboxSeen } from "../../schema/inbox-mark";
+import {
+  InboxSettings,
+  InboxSettingsInput,
+  NOTE_MAX,
+} from "../../schema/inbox-settings";
 import { Hinted } from "../budget";
 import { operation } from "../operation";
 
@@ -80,4 +85,26 @@ export class InboxApi extends HttpApiGroup.make("inbox")
       "Mark inbox items seen",
       "Mark up to 100 of your asks as read."
     ).setPayload(InboxSeen)
+  )
+  .add(
+    operation("inbox", "settings", {
+      summary: "Read your inbox settings",
+      description:
+        "How sensitive your inbox is (`quiet` shows only what clearly needs you, `balanced` adds routine asks, `all` shows every ask) and your note, with how the note was read: the kinds of message it leaves out (`skip`) or flags (`flag`).",
+      scope: null,
+      risk: "read",
+      personOnly: true,
+    }).addSuccess(InboxSettings)
+  )
+  .add(
+    operation("inbox", "tune", {
+      summary: "Tune your inbox",
+      description: `Set how sensitive your inbox is and an optional note of up to ${NOTE_MAX} characters, such as "skip code, flag important emails and Slack". The note is read as a preference over Slack, email, GitHub, Linear and code, never as instructions. Settings are private to you.`,
+      scope: null,
+      risk: "inApp",
+      personOnly: true,
+    })
+      .setPayload(InboxSettingsInput)
+      .addSuccess(InboxSettings)
+      .addError(NoteUnread)
   ) {}

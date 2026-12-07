@@ -17,6 +17,7 @@ const ENDED_BY: Readonly<Partial<Record<ChainState, readonly string[]>>> = {
     "github.pull_request.merged",
     "vercel.deployment.succeeded",
     "github.deployment.success",
+    "slack.deployment.succeeded",
   ],
   closed: [
     "linear.issue.moved",

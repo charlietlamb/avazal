@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
+import { MCP_PATH } from "@avazal/schema/public/endpoints";
 import {
   OAUTH_ACCESS_TOKEN_PREFIX,
   OAUTH_CLIENT_ID_PREFIX,
@@ -25,7 +26,7 @@ export interface Issuer {
 export const workspace: Issuer = {
   name: "Workspace",
   issuer: `${WEB}/api/auth`,
-  resource: `${WEB}/mcp`,
+  resource: `${WEB}${MCP_PATH}`,
   scope: "messages:read offline_access",
   access: OAUTH_ACCESS_TOKEN_PREFIX,
   client: OAUTH_CLIENT_ID_PREFIX,

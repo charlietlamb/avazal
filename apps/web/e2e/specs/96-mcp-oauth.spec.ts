@@ -1,3 +1,4 @@
+import { MCP_PATH } from "@avazal/schema/public/endpoints";
 import { expect, test } from "@playwright/test";
 import { expectHydrated } from "../hydration";
 import { MCP_CLIENT_NAME, MCP_REDIRECT, mcpOAuthClient } from "../mcp-oauth";
@@ -11,10 +12,10 @@ test("an MCP client signs in through the browser and calls tools with the approv
   page,
   baseURL,
 }) => {
-  const mcp = mcpOAuthClient(`${baseURL}/mcp`);
+  const mcp = mcpOAuthClient(`${baseURL}${MCP_PATH}`);
   const authorize = await mcp.start();
   expect(authorize.searchParams.get("code_challenge_method")).toBe("S256");
-  expect(authorize.searchParams.get("resource")).toBe(`${baseURL}/mcp`);
+  expect(authorize.searchParams.get("resource")).toBe(`${baseURL}${MCP_PATH}`);
 
   await page.goto(authorize.href);
   await expect(
@@ -28,7 +29,7 @@ test("an MCP client signs in through the browser and calls tools with the approv
   await signInWithTestOrg(page);
   await page.goto(authorize.href);
   const consent = page.getByRole("heading", {
-    name: `${MCP_CLIENT_NAME} wants to access Avazal`,
+    name: `Connect ${MCP_CLIENT_NAME} to Avazal`,
   });
   await expect(consent).toBeVisible();
   const access = page.getByRole("group", { name: "Access" });
@@ -81,7 +82,7 @@ test("an MCP client signs in through the browser and calls tools with the approv
     .click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page.getByText("No connected apps")).toBeVisible();
-  const revoked = await page.request.post("/workspace/mcp", {
+  const revoked = await page.request.post(MCP_PATH, {
     headers: {
       accept: "application/json, text/event-stream",
       authorization: `Bearer ${mcp.tokens()?.access_token}`,

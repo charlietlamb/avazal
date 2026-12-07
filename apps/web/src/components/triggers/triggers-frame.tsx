@@ -1,22 +1,25 @@
-import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
 import { cn } from "@avazal/ui/lib/utils";
-import { LightningIcon } from "@phosphor-icons/react";
-import type { ReactNode } from "react";
+import { type ReactNode, use } from "react";
 import { TRIGGER_PLANE } from "@/components/triggers/trigger-plane-style";
+import { TriggersHeader } from "@/components/triggers/triggers-header";
+import { TriggersHeaderBar } from "@/components/triggers/triggers-header-bar";
 
 export function TriggersFrame({
   actions,
   children,
+  name,
   raised = false,
+  status,
   tabs,
-  title,
 }: {
   readonly actions?: ReactNode;
   readonly children: ReactNode;
+  readonly name?: string;
   readonly raised?: boolean;
+  readonly status?: ReactNode;
   readonly tabs?: ReactNode;
-  readonly title: ReactNode;
 }) {
+  const Header = use(TriggersHeader) ?? TriggersHeaderBar;
   return (
     <div
       className={cn(
@@ -24,25 +27,12 @@ export function TriggersFrame({
         raised && TRIGGER_PLANE
       )}
     >
-      <HeaderBar
-        className={cn(
-          "gap-2 border-border-subtle",
-          tabs !== undefined && "border-transparent"
-        )}
-        size="lg"
-      >
-        <LightningIcon
-          aria-hidden="true"
-          className="size-4 shrink-0 text-icon"
-          weight="bold"
-        />
-        <HeaderBar.Title className="flex min-w-0 items-center gap-2">
-          {title}
-        </HeaderBar.Title>
-        {actions === undefined ? null : (
-          <HeaderBar.Actions className="ml-auto">{actions}</HeaderBar.Actions>
-        )}
-      </HeaderBar>
+      <Header
+        actions={actions}
+        name={name}
+        ruled={tabs === undefined}
+        status={status}
+      />
       {tabs === undefined ? null : (
         <div className="-mt-px shrink-0 border-border-subtle border-b px-5">
           {tabs}

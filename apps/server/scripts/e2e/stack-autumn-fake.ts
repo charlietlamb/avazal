@@ -22,6 +22,7 @@ const AutumnEntity = Schema.Struct({
 const decodeEntity = Schema.decodeUnknownSync(AutumnEntity);
 
 interface Customer {
+  denied: ReadonlySet<string>;
   readonly features: Map<string, boolean>;
   readonly waitlisted: boolean;
 }
@@ -39,6 +40,7 @@ export const makeAutumnFake = () => {
       return found;
     }
     const created: Customer = {
+      denied: new Set(),
       features: new Map(),
       waitlisted: email?.includes(WAITLIST_MARK) ?? false,
     };
@@ -70,11 +72,17 @@ export const makeAutumnFake = () => {
       target.features.set(String(body.feature_id), body.unlimited ?? false);
       return view(target);
     }
+    if (path === "/e2e/deny") {
+      customer(id).denied = new Set([body.feature_id ?? []].flat());
+      return {};
+    }
     if (path === "/v1/check") {
       const target = customer(id);
+      const feature = String(body.feature_id);
       return {
         allowed:
-          !target.waitlisted || target.features.has(String(body.feature_id)),
+          !target.denied.has(feature) &&
+          (!target.waitlisted || target.features.has(feature)),
       };
     }
     if (path === "/v1/events.aggregate") {

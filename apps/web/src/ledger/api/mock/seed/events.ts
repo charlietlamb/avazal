@@ -1,4 +1,5 @@
 import { at } from "@/ledger/api/mock/clock";
+import { seedAutumnChain } from "@/ledger/api/mock/seed/autumn-chain";
 import { CHECK_RUNS } from "@/ledger/api/mock/seed/check-runs";
 import { CHECKOUT_EMAIL } from "@/ledger/api/mock/seed/email-events";
 import {
@@ -342,5 +343,6 @@ export const seedEventSpecs = (): EventSpec[] => [
     ...pr(1187, "Backfill Slack history", "ENG-418"),
   },
   ...seedLongChain(),
+  ...seedAutumnChain(),
   ...owenPairEvents,
 ];

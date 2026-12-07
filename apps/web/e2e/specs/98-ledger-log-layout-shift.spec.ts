@@ -1,11 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
 import { layoutScore, recordShifts, takeShifts } from "../layout-shift";
+import { serveWatch } from "../ledger/serve-watch";
 
 const SEARCH = "**/api/ledger/v1/events.search";
-const TAIL = "**/api/ledger/v1/events.tail";
+
 const TOTAL = 300;
 const FIRST_PAGE_DELAY_MS = 800;
-const TAIL_SETTLE_MS = 600;
+const HEAD_SETTLE_MS = 600;
 
 test.skip(
   process.env.VITE_LEDGER_API_URL !== "/api/ledger",
@@ -37,20 +38,14 @@ const history = Array.from({ length: TOTAL }, (_, index) =>
 
 const serveLog = async (page: Page) => {
   const live: ReturnType<typeof wire>[] = [];
-  const tails = { served: 0 };
+  const heads = { served: 0 };
   let first = true;
-  await page.route(TAIL, (route) => {
-    const { afterSeq } = route.request().postDataJSON();
-    const items = live.filter((event) => event.seq > afterSeq);
-    if (items.length > 0) {
-      tails.served += 1;
-    }
-    return route.fulfill({
-      json: { items, nextSeq: items.at(-1)?.seq ?? afterSeq },
-    });
-  });
+  await serveWatch(page, () => TOTAL + live.length);
   await page.route(SEARCH, async (route) => {
     const { cursor, limit } = route.request().postDataJSON();
+    if (cursor === undefined) {
+      heads.served += 1;
+    }
     const pool = [...live.toReversed(), ...history];
     const offset = Number(cursor ?? 0);
     const end = Math.min(offset + limit, pool.length);
@@ -67,13 +62,13 @@ const serveLog = async (page: Page) => {
     });
   });
   const arrive = async (count: number) => {
-    const before = tails.served;
+    const before = heads.served;
     for (let index = 0; index < count; index += 1) {
       const seq = TOTAL + live.length + 1;
       live.push(wire(seq, Date.now(), `live ${seq}`));
     }
-    await expect.poll(() => tails.served, { timeout: 10_000 }).toBe(before + 1);
-    await page.waitForTimeout(TAIL_SETTLE_MS);
+    await expect.poll(() => heads.served, { timeout: 5000 }).toBe(before + 1);
+    await page.waitForTimeout(HEAD_SETTLE_MS);
   };
   return { arrive };
 };

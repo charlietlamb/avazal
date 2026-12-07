@@ -12,7 +12,7 @@ import { holdLayout, releaseLayout, takePlaced } from "@/panes/pane-store";
 const PLANES = "[data-pane-card]";
 const BOXES = "[data-pane-card] > [data-card-surface], [data-composer-card]";
 const RIDERS =
-  '[data-slot="sidebar-container"], [data-design="tab-bar"], .layout-end, .layout-centre';
+  '[data-slot="sidebar-container"], [data-design="tab-bar"], [data-layout-rider], .layout-end, .layout-centre';
 const SIDEBAR = '[data-slot="sidebar-container"]';
 const DROP_ZONE = '[data-pane-drop-zone]:not([data-pane-drop-zone="tab"])';
 const LEAVING_LAYER = "30";
