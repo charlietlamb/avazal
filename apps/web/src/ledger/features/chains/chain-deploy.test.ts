@@ -42,6 +42,29 @@ describe("chainDeploy", () => {
     ).toEqual({ tier: "Production", targets: 1 });
   });
 
+  test("apps count per repo or project, and a project name never sets the tier", () => {
+    expect(
+      chainDeploy([
+        event("github.deployment.success", "github:a/web/deployments/1", {
+          repo: "a/web",
+          environment: "production",
+        }),
+        event("github.deployment.success", "github:a/api/deployments/2", {
+          repo: "a/api",
+          environment: "production",
+        }),
+      ])
+    ).toEqual({ tier: "Production", targets: 2 });
+    expect(
+      chainDeploy([
+        event("vercel.deployment.succeeded", "vercel:dpl_2", {
+          project: "production-web",
+          target: "preview",
+        }),
+      ])
+    ).toEqual({ tier: "Preview", targets: 1 });
+  });
+
   test("a Slack production deploy counts as production and is no link", () => {
     const url = "https://acme.slack.com/archives/C9/p173301";
     const items = [

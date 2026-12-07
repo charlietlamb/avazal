@@ -32,7 +32,7 @@ export function ChainDeployProperty({
       {deploy.url ? (
         <ChainPropertyLink href={deploy.url}>{value}</ChainPropertyLink>
       ) : (
-        <div className="flex min-w-0 items-center gap-2 text-ink text-label/4.5">
+        <div className="flex h-7 min-w-0 items-center gap-2 text-ink text-label/4.5">
           {value}
         </div>
       )}

@@ -15,7 +15,7 @@ export const failingChecks = (events: readonly EventView[]) => {
   }
   const sha = checkedSha(latest);
   const failed = checkItems(
-    events.filter((event) => checkedSha(event) === sha)
+    events.filter((event) => isCheck(event) && checkedSha(event) === sha)
   ).filter(({ outcome }) => outcome === "failed").length;
   return failed > 0
     ? { state: CHECK_STATE.failed, detail: `${failed} failed` }
