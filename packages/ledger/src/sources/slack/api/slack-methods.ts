@@ -60,7 +60,7 @@ const Channel = Schema.Struct({
 });
 export type SlackChannel = typeof Channel.Type;
 
-const isExternal = (channel: SlackChannel) =>
+export const isExternal = (channel: SlackChannel) =>
   channel.is_ext_shared ||
   channel.is_pending_ext_shared ||
   (channel.is_shared && !channel.is_org_shared);

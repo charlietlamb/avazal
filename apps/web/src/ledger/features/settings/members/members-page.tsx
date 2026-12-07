@@ -25,9 +25,7 @@ export function MembersPage() {
 
   return (
     <Panel>
-      <Panel.Header>
-        <Panel.Title>Members</Panel.Title>
-      </Panel.Header>
+      <Panel.Header />
       <Settings>
         <Settings.Toolbar>
           <SearchBox

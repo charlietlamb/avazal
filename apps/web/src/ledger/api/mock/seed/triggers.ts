@@ -14,6 +14,7 @@ export const hashedId = (
 
 const ACME = hashedId("trg", "acme");
 const PRODUCTION = hashedId("trg", "production");
+const PREVIEW = hashedId("trg", "preview");
 
 const trigger = (
   id: string,
@@ -47,6 +48,11 @@ const SSO = {
   id: hashedId("wrk", "eng418"),
   key: "ENG-418",
   title: "Backfill Slack history",
+};
+const BILLING = {
+  id: hashedId("wrk", "eng421"),
+  key: "ENG-421",
+  title: "Billing export for Acme",
 };
 const WEBHOOKS = {
   id: hashedId("wrk", "eng409"),
@@ -86,9 +92,29 @@ export const seedTriggers = (): Trigger[] => [
     prompt: "Tell me what reached production.",
     lastRunAt: minutesAgo(95),
   }),
+  trigger(PREVIEW, {
+    name: "Preview deploys",
+    when: {
+      sources: [
+        {
+          _tag: "Github",
+          deployments: { _tag: "Only", values: ["preview"] },
+          repositories: { _tag: "Any" },
+          branches: { _tag: "Any" },
+        },
+      ],
+    },
+    prompt: "Send me the preview link.",
+  }),
 ];
 
 export const seedRuns = (): Run[] => [
+  run("acme3", ACME, 2, { chain: BILLING, status: "pending", reason: null }),
+  run("acme2", ACME, 20, {
+    chain: BILLING,
+    status: "unknown",
+    reason: "slack_unreachable",
+  }),
   run("acme1", ACME, 42, { chain: SSO, status: "sent", reason: null }),
   run("production1", PRODUCTION, 95, {
     chain: WEBHOOKS,

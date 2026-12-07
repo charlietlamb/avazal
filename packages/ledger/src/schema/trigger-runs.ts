@@ -46,7 +46,7 @@ export const Run = Schema.Struct({
 }).annotations({
   identifier: "TriggerRun",
   description:
-    "One fire of a trigger for a chain. `reason` says why a run was not sent: `no_slack_connection` (connect Slack to get trigger DMs), `slack_bot_not_connected` or `slack_reinstall_needed` (reconnect the Avazal bot), `trigger_off`, or `slack:<error>`.",
+    "One fire of a trigger for a chain. `reason` says why a run was not sent: `no_slack_connection` (connect Slack to get trigger DMs), `slack_bot_not_connected` or `slack_reinstall_needed` (reconnect the Avazal bot), `trigger_off`, or `slack:<error>`. An `unknown` run may have reached Slack, so it can't be retried.",
 });
 export type Run = typeof Run.Type;
 

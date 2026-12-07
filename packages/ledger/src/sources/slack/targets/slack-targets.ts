@@ -22,6 +22,7 @@ import {
   conversationsInfo,
   conversationsJoin,
   conversationsList,
+  isExternal,
   isRestricted,
   usersConversations,
 } from "../api/slack-methods";
@@ -50,10 +51,12 @@ export interface ChannelItem {
     | undefined;
   readonly backfillDays: number | undefined;
   readonly id: string;
+  readonly joined: boolean | undefined;
   readonly memberCount: number | undefined;
   readonly name: string;
   readonly pauseReason: string | undefined;
   readonly restricted: boolean;
+  readonly shared: boolean;
   readonly state: string | undefined;
 }
 
@@ -297,8 +300,11 @@ export const SlackTargetsLive = Layer.effect(
                 return {
                   id: channel.id,
                   name: channel.name,
+                  joined:
+                    via === "organization" ? channel.is_member : undefined,
                   memberCount: channel.num_members ?? undefined,
                   restricted: isRestricted(channel),
+                  shared: isExternal(channel),
                   state: target?.state,
                   backfillDays: target?.backfill_days,
                   pauseReason: target?.pause_reason ?? undefined,

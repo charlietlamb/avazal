@@ -12,7 +12,14 @@ export function InboxTune() {
   return (
     <Popover>
       <PopoverTrigger
-        render={<IconButton aria-label="Tune Inbox" glyph={tuneGlyph} />}
+        render={
+          <IconButton
+            aria-label="Tune Inbox"
+            className="text-icon hover:text-ink"
+            glyph={tuneGlyph}
+            size={15}
+          />
+        }
       />
       <PopoverContent className="flex w-75 flex-col p-0" side="bottom">
         <Suspense fallback={<div className="h-56" />}>

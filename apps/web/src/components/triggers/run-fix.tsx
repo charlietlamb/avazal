@@ -39,7 +39,7 @@ export function RunFix({
       data-design="run-fix"
     >
       <span>{fixLine(fix)}</span>
-      {editable ? (
+      {editable && fix.retryable ? (
         <Button
           className={cn(
             "ml-1 font-medium",

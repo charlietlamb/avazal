@@ -24,7 +24,6 @@ export function LogPage() {
       <LogRunsContext value={runs}>
         <EventPaneLayout eventId={search.open} nav={LogEventNav}>
           <Panel.Header>
-            <Panel.Title>Log</Panel.Title>
             <LogLiveIndicator />
           </Panel.Header>
           <LogToolbar onQueryChange={onChange} query={value} />

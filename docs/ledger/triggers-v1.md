@@ -183,19 +183,19 @@ Delivery adds no table: the bot token is the `bot` row of `slack_connections` (#
 
 ### 4.2 States
 
-`state` is the lease vocabulary the Sweeper reads: `pending → leased → done`, or `failed` when attempts run out. `outcome` is written once, with `done`:
+`state` is the lease vocabulary the Sweeper reads: `pending → leased → done`, or `failed` when attempts run out. `outcome` is set to `unknown` under the lease just before the Slack call, then settled once, with `done`:
 
 | Outcome | When |
 |---|---|
 | `sent` | Slack answered `ok`; `delivery = { channel, ts }` |
 | `not_sent` | `trigger_off`, `slack_bot_not_connected`, `no_slack_connection`, `slack_reinstall_needed`, a definite Slack error (`reason = slack:<code>`), or retries ran out |
-| `unknown` | Slack was unreachable or answered `internal_error`/`fatal_error` on the last attempt, so the message may have landed |
+| `unknown` | Slack was unreachable or answered `internal_error`/`fatal_error` on the last attempt, or the worker died mid-send (`reason = interrupted`), so the message may have landed |
 
 ### 4.3 Dispatch
 
-`FireDispatch` follows `ledger_fires` like `AskJudge`: claim a batch with `reclaimable`, then for each fire re-read the trigger, render the DM, call `SlackDmSender.send`, and settle fenced by the lease token. `delivery` and `outcome` commit together, so a settled fire is never sent again; the only duplicate window is a crash between Slack's reply and that commit. The Sweeper re-wakes fires whose lease expired (`fires` joins its tables).
+`FireDispatch` follows `ledger_fires` like `AskJudge`: claim a batch with `reclaimable`, then for each fire re-read the trigger, render the DM, call `SlackDmSender.send`, and settle fenced by the lease token. Before the Slack call the worker marks the fire `outcome = unknown`, fenced by the same token, and skips the send if it lost the lease. Claims only take fires with no outcome, so a fire whose sender died mid-send is never reclaimed: the next pass settles it `done`/`unknown`/`interrupted`, the Sweeper's dead-letter replay skips it, and `runs.retry` refuses it. The Sweeper re-wakes fires whose lease expired (`fires` joins its tables).
 
-**Retry.** `ratelimited`, `service_unavailable`, 5xx-style errors and an unreachable Slack back off under `Schedule.exponential(LEDGER_TRIGGER_BACKOFF).pipe(Schedule.intersect(Schedule.recurs(LEDGER_TRIGGER_RETRIES)))`, 1 second and 4 by default. Other Slack errors are definite and not retried. Slack allows about one message per second per channel, with bursts ([chat.postMessage][pm]). `chat.postMessage` takes no idempotency key, so retrying after an ambiguous failure can send a second DM; a settled fire is never resent.
+**Retry.** `ratelimited`, `service_unavailable` and other definite 5xx-style errors back off under `Schedule.exponential(LEDGER_TRIGGER_BACKOFF).pipe(Schedule.intersect(Schedule.recurs(LEDGER_TRIGGER_RETRIES)))`, 1 second and 4 by default. Other Slack errors are definite and not retried. Slack allows about one message per second per channel, with bursts ([chat.postMessage][pm]). `chat.postMessage` takes no idempotency key, so an ambiguous failure (unreachable, `internal_error`, `fatal_error`) is never retried: it settles `unknown` on the first try, a settled fire is never resent, and `runs.retry` refuses an `unknown` one.
 
 ### 4.4 The sender
 
@@ -232,7 +232,7 @@ On the Ledger API: `triggers:write` for writes, `ledger:read` for reads.
 | `triggers.delete` | `{ id }` |
 | `triggers.preview` | `{ when }` → past matches in the last 14 days, at most 50, as `{ chain: { id, key, title }, eventId, at }`, one per chain (its first deploy), newest first, through the same candidates query and `decide`, writing nothing. The Workspace's `PAST_MATCH_DAYS` and `MAX_PAST_MATCHES` |
 | `runs.list` | `{ triggerId? }` → the newest 100 `{ id, triggerId, chain, status, reason, at, settledAt }`; `status` is `pending`, `sent`, `not_sent` or `unknown`, and a fire whose attempts ran out reads `not_sent: attempts_exhausted` |
-| `runs.retry` | `{ id }` → a `not_sent` or `unknown` fire back to `pending`; anything else is `RunNotRetryable` (409) |
+| `runs.retry` | `{ id }` → a `not_sent` fire back to `pending`; anything else, including an `unknown` fire that may already have reached Slack, is `RunNotRetryable` (409) |
 
 `origin.chainId` records a trigger made from a chain's "Notify me when this ships"; it changes no matching. No per-chain watches and no parse-from-words endpoint.
 

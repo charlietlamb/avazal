@@ -3,6 +3,7 @@ import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 export function ScopeFooter({
   count,
   total,
+  note,
   confirmLabel,
   disabled,
   pending,
@@ -11,6 +12,7 @@ export function ScopeFooter({
 }: {
   readonly count: number;
   readonly total: number;
+  readonly note?: string;
   readonly confirmLabel: string;
   readonly disabled: boolean;
   readonly pending: boolean;
@@ -28,6 +30,7 @@ export function ScopeFooter({
       pendingLabel="Saving…"
     >
       {count} of {total}
+      {note === undefined ? null : ` · ${note}`}
     </DialogFooter>
   );
 }

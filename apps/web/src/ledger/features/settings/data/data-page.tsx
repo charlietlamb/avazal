@@ -21,9 +21,7 @@ export function DataPage() {
 
   return (
     <Panel>
-      <Panel.Header>
-        <Panel.Title>Data</Panel.Title>
-      </Panel.Header>
+      <Panel.Header />
       <Settings>
         <Settings.Section
           aside={

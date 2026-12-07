@@ -8,6 +8,7 @@ import {
 } from "@/ledger/components/shell/dashboard-pages";
 import { DashboardSidebar } from "@/ledger/components/shell/dashboard-sidebar";
 import { NavLink } from "@/ledger/components/shell/nav-link";
+import { SidebarToggle } from "@/ledger/components/shell/sidebar-toggle";
 import { SidebarUser } from "@/ledger/components/shell/sidebar-user";
 
 const GROUPS = [
@@ -18,13 +19,16 @@ const GROUPS = [
 export function SettingsSidebar() {
   return (
     <DashboardSidebar label="Settings">
-      <Link
-        className="flex h-10 shrink-0 items-center gap-2 px-2 font-semibold text-ink text-sm/5 tracking-heading outline-none"
-        to="/"
-      >
-        <Icon className="text-icon" glyph={backGlyph} />
-        Settings
-      </Link>
+      <div className="flex h-10 shrink-0 items-center gap-0.5 pr-8">
+        <Link
+          className="flex h-8 grow items-center gap-2 px-2 font-semibold text-ink text-sm/5 tracking-heading outline-none"
+          to="/"
+        >
+          <Icon className="text-icon" glyph={backGlyph} />
+          Settings
+        </Link>
+        <SidebarToggle />
+      </div>
       <div className="mt-2 flex flex-col gap-4.75">
         {GROUPS.map((group) => (
           <SettingsFrame.NavGroup key={group.label} label={group.label}>

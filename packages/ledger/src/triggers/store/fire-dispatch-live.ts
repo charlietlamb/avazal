@@ -19,6 +19,7 @@ import {
   type ClaimedFire,
   claimFires,
   FIRES_CHANNEL,
+  markSending,
   settleFire,
 } from "./fires-repository";
 import { armedOf, type StoredTrigger, triggerById } from "./trigger-repository";
@@ -77,36 +78,47 @@ export const FireDispatchLive = Layer.effect(
         );
       });
 
-    const settlementFor = (fire: ClaimedFire) =>
+    const settlementFor = (fire: ClaimedFire, token: string) =>
       Effect.gen(function* () {
         const trigger = yield* triggerById(db, fire.orgId, fire.triggerId);
         if (Option.isNone(trigger) || !trigger.value.enabled) {
-          return notSent("trigger_off");
+          return Option.some(notSent("trigger_off"));
         }
         const { seq, type } = fire;
         if (seq === undefined || type === undefined) {
-          return notSent("event_gone");
+          return Option.some(notSent("event_gone"));
         }
         const text = yield* dmTextFor({ ...fire, seq, type }, trigger.value);
         if (Option.isNone(text)) {
-          return notSent("no_longer_matches");
+          return Option.some(notSent("no_longer_matches"));
         }
-        return yield* deliver(
-          sender.send({
-            orgId: fire.orgId,
-            personId: trigger.value.ownerId,
-            text: text.value,
-          }),
-          retries,
-          backoff
+        const held = yield* storeCall(() => markSending(db, fire, token));
+        if (!held) {
+          return Option.none();
+        }
+        return Option.some(
+          yield* deliver(
+            sender.send({
+              orgId: fire.orgId,
+              personId: trigger.value.ownerId,
+              text: text.value,
+            }),
+            retries,
+            backoff
+          )
         );
       });
 
     const handle = (fire: ClaimedFire, token: string) =>
       Effect.gen(function* () {
-        const settlement = yield* settlementFor(fire);
+        const settlement = yield* settlementFor(fire, token);
+        if (Option.isNone(settlement)) {
+          return yield* Effect.logWarning("fire lease lost before send");
+        }
         const at = yield* now;
-        yield* storeCall(() => settleFire(db, fire, token, settlement, at));
+        yield* storeCall(() =>
+          settleFire(db, fire, token, settlement.value, at)
+        );
       }).pipe(
         Effect.provide(services),
         Effect.catchAll((error) => Effect.logWarning("fire failed", error)),

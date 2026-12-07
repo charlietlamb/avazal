@@ -13,12 +13,7 @@ export const Route = createFileRoute("/_dashboard/chains/$chainId")({
     context.session === "signedIn" &&
     queryClient.ensureQueryData(chainOptions(params.chainId)),
   errorComponent: (props) => (
-    <DashboardRouteError
-      {...props}
-      glyph={chainsGlyph}
-      noun="chain"
-      section="Chains"
-    />
+    <DashboardRouteError {...props} glyph={chainsGlyph} noun="chain" />
   ),
   pendingComponent: ChainPageSkeleton,
   component: ChainRoute,
