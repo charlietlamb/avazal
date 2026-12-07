@@ -89,15 +89,25 @@ export const matchPlan = (
 
   const linked = pairs.filter((pair) => autoLinks(pair.confidence));
   for (const members of clustersOf(linked)) {
+    const anchors = new Set<string>(members.map(anchorPerson));
     const people = new Set(members.flatMap((m) => applied.get(m) ?? []));
-    if (people.size > 1) {
+    const owners = [...people].filter(
+      (person) => people.size === 1 || !anchors.has(person)
+    );
+    if (owners.length !== Math.min(people.size, 1)) {
       continue;
     }
     const anchor =
-      members.find((member) => applied.has(member)) ??
+      members.find((member) => applied.get(member) === owners[0]) ??
       members.toSorted(byRank)[0];
     const personId = personFor(anchor);
-    for (const member of members.filter((m) => !target.has(m))) {
+    const movable = (member: string) => {
+      const current = target.get(member);
+      return (
+        current === undefined || (current !== personId && anchors.has(current))
+      );
+    };
+    for (const member of members.filter(movable)) {
       const score = bestPair(linked, member);
       if (personId && score) {
         join(member, personId, score);
