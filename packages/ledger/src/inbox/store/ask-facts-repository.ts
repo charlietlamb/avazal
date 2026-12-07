@@ -104,7 +104,7 @@ export const askFacts = (
     const [events, moves] = yield* Effect.all(
       [
         threadEvents(db, scope, [
-          ...asks.map(({ ask, root }) => ({ root, after: ask.event.seq })),
+          ...asks.map(({ root }) => ({ root, after: 0 })),
           ...chainIds.map((id) => ({ root: chainSubject(id), after: 0 })),
         ]),
         chainMoves(db, scope, chainIds),
@@ -126,9 +126,7 @@ export const askFacts = (
         ...chained,
         finishes: moved.finishes,
         reopens: [...moved.reopens, ...lifecycle],
-        events: (events.get(root) ?? []).filter(
-          ({ event }) => event.seq > ask.event.seq
-        ),
+        events: events.get(root) ?? [],
         judged: labels.judged(ask.id),
         ...(labels.request(ask.event.id) === undefined
           ? {}

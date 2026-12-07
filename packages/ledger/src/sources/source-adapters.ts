@@ -1,7 +1,6 @@
 import { Config, Context, Effect, Layer, Option } from "effect";
 import { genericAdapter } from "./generic/generic-adapter";
 import { githubAdapter } from "./github/github-adapter";
-import { gmailAdapter } from "./gmail/gmail-adapter";
 import { slackAdapter } from "./slack/mapping/slack-adapter";
 import type { SourceAdapterShape } from "./source-adapter";
 import type { SourceKind } from "./source-kind";
@@ -19,7 +18,6 @@ export const SourceAdaptersLive = Layer.effect(
   Effect.map(ownLogin, (own) => ({
     generic: genericAdapter,
     github: githubAdapter(own),
-    gmail: gmailAdapter,
     slack: slackAdapter,
   }))
 );

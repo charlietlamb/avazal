@@ -12,6 +12,8 @@ import {
 import type { StoreUnavailable } from "../schema/errors";
 import { GITHUB_APP_KIND } from "../sources/github/install/github-connections";
 import { LINEAR_APP_KIND } from "../sources/linear/install/linear-connections";
+import { GMAIL_KIND } from "../sources/gmail/gmail-connections";
+import { gmailAdapter } from "../sources/gmail/gmail-adapter";
 import { linearAdapter } from "../sources/linear/linear-adapter";
 import type { SourceAdapterShape } from "../sources/source-adapter";
 import { SourceAdapters } from "../sources/source-adapters";
@@ -26,15 +28,17 @@ const CLAIM_BATCH = 25;
 const SWEEP_EVERY = Duration.seconds(30);
 const isKind = Schema.is(SourceKind);
 
+const OWN_ADAPTERS: Readonly<Record<string, SourceAdapterShape>> = {
+  [LINEAR_APP_KIND]: linearAdapter,
+  [GMAIL_KIND]: gmailAdapter,
+};
+
 const adapterOf = (
   adapters: typeof SourceAdapters.Service,
   kind: string
 ): SourceAdapterShape | undefined => {
-  if (kind === LINEAR_APP_KIND) {
-    return linearAdapter;
-  }
   const own = kind === GITHUB_APP_KIND ? "github" : kind;
-  return isKind(own) ? adapters[own] : undefined;
+  return OWN_ADAPTERS[kind] ?? (isKind(own) ? adapters[own] : undefined);
 };
 
 export class MapJob extends Context.Tag("@avazal/ledger/MapJob")<
