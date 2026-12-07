@@ -1,5 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
-import { ledger, type Seeded, seedBoard } from "../ledger/inbox-scenarios-seed";
+import {
+  ledger,
+  SEED_TIMEOUT_MS,
+  type Seeded,
+  seedBoard,
+} from "../ledger/inbox-scenarios-seed";
 
 test.skip(
   process.env.VITE_LEDGER_API_URL !== "/api/ledger" ||
@@ -8,7 +13,6 @@ test.skip(
 );
 test.describe.configure({ mode: "serial" });
 
-const SEED_TIMEOUT_MS = 360_000;
 const DERIVE_MS = 20_000;
 const TICKET = "linear:ENG-409";
 const ACME = /Acme says their webhook retries back off forever/;

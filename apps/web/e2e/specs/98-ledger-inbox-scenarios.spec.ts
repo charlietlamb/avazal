@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import {
   ledger,
   type Row,
+  SEED_TIMEOUT_MS,
   type Seeded,
   seedBoard,
 } from "../ledger/inbox-scenarios-seed";
@@ -13,7 +14,6 @@ test.skip(
 );
 test.describe.configure({ mode: "serial" });
 
-const SEED_TIMEOUT_MS = 360_000;
 const GROUPS = ["needsYou", "waiting", "done"] as const;
 
 interface Item {

@@ -7,7 +7,8 @@ const run = promisify(execFile);
 
 const ROOT = fileURLToPath(new URL("../../../..", import.meta.url));
 const SEED = "packages/ledger/tests/scenarios/seed/seed-stack.ts";
-const SEED_MS = 300_000;
+const SEED_MS = 480_000;
+export const SEED_TIMEOUT_MS = SEED_MS + 60_000;
 const CONNECTED = /[?&]source=src_/;
 
 export interface Row {
