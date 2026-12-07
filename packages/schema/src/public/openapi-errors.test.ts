@@ -22,7 +22,7 @@ test("public OpenAPI describes the code on tagged errors with messages", () => {
   for (const name of ["Issue", "NotFound", "PublicGithubResult"]) {
     expect(components.schemas[name]).not.toHaveProperty("properties.code");
   }
-  const responses = paths["/v1/me.get"]?.post?.responses;
+  const responses = paths["/workspace/v1/me.get"]?.post?.responses;
   expect(responses?.[500]?.content?.["application/json"]?.schema).toEqual({
     $ref: "#/components/schemas/ServerError",
   });

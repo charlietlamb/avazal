@@ -4,7 +4,7 @@
 
 ## Decision
 
-Keep the Ledger's existing typed RPC: **one JSON POST per `noun.verb` at `/ledger/v1/<method>`**. Separate product paths on the shared API host; preserve Workspace wire contracts and existing integrations while moving discovery and new clients to named product mounts. Publish OpenAPI from the Effect contract, not from a second registry. Let clients call every supported RPC, but give agents just the operations needed to answer four questions: what changed, who was involved, what are they working on, and what evidence connects it?
+Keep the Ledger's existing typed RPC: **one JSON POST per `noun.verb` at `/v1/<method>`**. Separate product paths on the shared API host; preserve Workspace wire contracts and existing integrations while moving discovery and new clients to named product mounts. Publish OpenAPI from the Effect contract, not from a second registry. Let clients call every supported RPC, but give agents just the operations needed to answer four questions: what changed, who was involved, what are they working on, and what evidence connects it?
 
 ## Audit of main
 
@@ -31,9 +31,9 @@ Source snapshot: `24f7064`, updated for [#1323](https://github.com/charlietlamb/
 | --- | --- |
 | `GET /v1/openapi.json` | Public generated description; excludes the hand-mounted routes |
 | `POST /mcp` | Ledger bearer only, JSON-RPC over stateless Streamable HTTP; authenticates before discovery/calls, filters the catalog by scope and forwards the bearer into RPC. Successful object results can carry both structured and text JSON. Operation errors are tool errors, distinct from JSON-RPC protocol errors. No resource templates or prompts. |
-| `GET /.well-known/oauth-protected-resource/mcp`, `GET /.well-known/oauth-authorization-server/api/ledger/auth`, `ALL /api/ledger/auth/oauth2/*` | Public metadata and Ledger OAuth protocol handlers. The configured resource is `https://api.avazal.com/ledger/mcp`; the browser issuer is `https://www.avazal.com/api/ledger/auth`. The MCP 401 advertises the resource metadata. The Ledger does not write the session cookie. |
+| `GET /.well-known/oauth-protected-resource/mcp`, `GET /.well-known/oauth-authorization-server/api/ledger/auth`, `ALL /api/ledger/auth/oauth2/*` | Public metadata and Ledger OAuth protocol handlers. The configured resource is `https://api.avazal.com/mcp`; the browser issuer is `https://www.avazal.com/api/ledger/auth`. The MCP 401 advertises the resource metadata. The Ledger does not write the session cookie. |
 | `POST /webhooks/in/:sourceId` | Raw signed intake and delivery replay/version rules, not agent RPC |
-| `POST /webhooks/slack/events`, `POST /webhooks/slack/interactions`, `GET /slack/oauth/callback` | Ledger Slack app signature/handshake or OAuth state; only mounted with the Slack layer |
+| `POST /slack/events`, `POST /webhooks/slack/interactions`, `GET /slack/oauth/callback` | Ledger Slack app signature/handshake or OAuth state; only mounted with the Slack layer |
 | `GET /healthz`, `GET /healthz/deep` | Process liveness and DB/KMS check; not org information or MCP tools |
 
 `events.write` has schemas and the store can append; no typed write RPC is mounted here. Trigger CRUD and backfill controls are specified in their own phases, not active tools. Do not infer an endpoint from a mock dashboard handler or plan row. See [P8 dashboard reads](#p8-dashboard-reads) for the additive contracts beyond this snapshot.
@@ -75,10 +75,10 @@ Workspace POST methods (write as `noun.verb`):
 
 | Surface | Canonical address | Compatibility and ownership |
 | --- | --- | --- |
-| Workspace API | `https://api.avazal.com/workspace/v1/<method>`, `/workspace/v1/openapi.json`, `/workspace/v1/docs` | Publish these for new callers. Preserve unprefixed Workspace routes for existing callers, including dashboard HTTP, and keep their method names, payloads, cookies and scopes. |
-| Workspace MCP | `https://api.avazal.com/workspace/mcp` | New resource and path-specific metadata at `/.well-known/oauth-protected-resource/workspace/mcp`. Keep registered `/mcp` clients and their exact metadata and audiences working until a Workspace migration is approved. |
-| Ledger RPC and OpenAPI | `https://api.avazal.com/ledger/v1/<method>`, `/ledger/v1/openapi.json` | A single catalog and dispatch policy. Browser `https://www.avazal.com/api/ledger/v1/<method>` is a same-origin proxy, not a second contract. |
-| Ledger MCP | `https://api.avazal.com/ledger/mcp` | Resource identifier exactly this path. Its challenge points to `https://api.avazal.com/.well-known/oauth-protected-resource/ledger/mcp`. Never advertise the Workspace resource. |
+| Workspace API | `https://api.avazal.com/workspace/v1/<method>`, `/workspace/v1/openapi.json`, `/workspace/v1/docs` | The Workspace's public operations. Its app routes stay under `/v1/` (none are a single dotted segment), with their payloads, cookies and scopes unchanged. |
+| Workspace MCP | `https://api.avazal.com/workspace/mcp`, server name `avazal-workspace` | Its audience is this path, with metadata at `/.well-known/oauth-protected-resource/workspace/mcp`. The desktop writes this name and path into agent configs. |
+| Ledger RPC and OpenAPI | `https://api.avazal.com/v1/<method>`, `/v1/openapi.json` | A single catalog and dispatch policy. Browser `https://www.avazal.com/api/ledger/v1/<method>` is a same-origin proxy, not a second contract. |
+| Ledger MCP | `https://api.avazal.com/mcp` | Resource identifier exactly this path. Its challenge points to `https://api.avazal.com/.well-known/oauth-protected-resource/mcp`. Never advertise the Workspace resource. |
 | OAuth issuers | Workspace: `https://www.avazal.com/api/auth`; Ledger: `https://www.avazal.com/api/ledger/auth` | Keep each issuer, consent page, RFC 8414 metadata and verification/token/grant stores separate. Legacy Workspace metadata aliases remain unchanged. Each protected resource advertises only its own issuer. |
 | Provider callbacks, signed intake, health | As owned by the hosting cutover | Not JSON RPC. Preserve registered URLs and signatures and route to the correct product at ingress; do not accept an ambiguous provider payload in both handlers. |
 
@@ -88,7 +88,7 @@ Use one active Ledger MCP audience at a time. Issuer tables isolate products but
 
 In code, `apps/server` composes infrastructure and chooses a product router before dispatch. Keep the Ledger's schema, use cases, visibility, scopes and adapter policies under its own boundary; Workspace routes use the Workspace catalog and auth. Share only neutral building blocks, account storage and explicit ports. Reuse Effect 3.22/`@effect/platform` 0.97 `HttpApi`, `HttpApiBuilder`, schemas and typed errors. One registered operation supplies method, path, payload, result, required scope and risk. Emit OpenAPI and derive CLI commands/browser types from it or the Schema source; compose the MCP allowlist from the same operations. Never derive authorization independently from a raw URL. The mounted path and catalog are tested together. Do not build parallel Effect RPC and HttpApi implementations.
 
-**Status (2026-12-06).** The Ledger is mounted at `https://api.avazal.com/ledger`: RPC and OpenAPI under `/ledger/v1`, MCP at `/ledger/mcp`, provider ingress and raw intake under the same prefix (`/ledger/github/events`, `/ledger/linear/events`, `/ledger/webhooks/in/<sourceId>`), health at `/ledger/healthz{,/deep}`. One setting, `LEDGER_API_URL` (default in `packages/ledger/src/api/endpoints.ts`), feeds the server mount, MCP resource, CLI, generated reference, web proxy upstream, settings endpoints and hermetic stack. It is the only Ledger address: `ledger.avazal.com` is retired and the server no longer routes it to the Ledger (2026-12-07).
+**Status (2026-12-07).** The Ledger is the Avazal API at the root of `https://api.avazal.com`: RPC and OpenAPI under `/v1`, MCP at `/mcp` (server name `avazal`), provider ingress and raw intake at `/github/events`, `/linear/events`, `/slack/events` and `/webhooks/in/<sourceId>`, and its health in the `ledger` section of `/healthz/deep`. `apps/ledger-api/src/ledger-mount.ts` lists the paths it owns; everything else is the Workspace. The origin of `LEDGER_API_URL` (default in `packages/ledger/src/api/endpoints.ts`) feeds the MCP resource, CLI, generated reference, web proxy upstream, settings endpoints and hermetic stack. The old `/ledger` prefix redirects reads with a 308 and accepts provider webhook POSTs (`/ledger/{github,linear}/events`, `/ledger/webhooks/slack/events`, `/ledger/webhooks/in/<id>`) until their registered URLs move to the root; every other `/ledger` request is a Workspace 404. `ledger.avazal.com` is retired.
 
 ## RPC conventions
 
@@ -118,7 +118,7 @@ A source is one connection the ledger records from. Its `kind` says which provid
 | `targets.list { sourceId, cursor? }` | The source's channels, repos or teams, each with `recorded`; Slack pages with its provider cursor | `ledger:read` |
 | `targets.set { sourceId, ids }` | Replaces the recorded set | GitHub and Linear: signed-in admin. Slack: the workspace's who-may-choose rule |
 
-Errors follow the conventions above: a missing or foreign source is `SourceNotFound` (404) with no existence hint, a kind that can't do the operation is `KindUnsupported` (409), changing the targets or scope of a disconnected or revoked connection is `SourceDisconnected` (409, reconnect with `sources.connect`), an unconfigured provider is `ProviderNotConfigured` (409), an unknown target is `NotChoosable` (422), a provider outage is `ProviderUnreachable` (502), and keys calling a session-only method get `PersonRequired` (403). Provider webhook receivers (`/ledger/{slack,github,linear}/events`, `/ledger/webhooks/in/<id>`), OAuth callbacks and setup pages are not RPC methods.
+Errors follow the conventions above: a missing or foreign source is `SourceNotFound` (404) with no existence hint, a kind that can't do the operation is `KindUnsupported` (409), changing the targets or scope of a disconnected or revoked connection is `SourceDisconnected` (409, reconnect with `sources.connect`), an unconfigured provider is `ProviderNotConfigured` (409), an unknown target is `NotChoosable` (422), a provider outage is `ProviderUnreachable` (502), and keys calling a session-only method get `PersonRequired` (403). Provider webhook receivers (`/{slack,github,linear}/events`, `/webhooks/in/<id>`), OAuth callbacks and setup pages are not RPC methods.
 
 ## The agent contract
 
@@ -165,7 +165,7 @@ Advertise `avazal://organizations/{org}/entities/{kind}/{id}` through `resources
 Synthetic target examples. A filter-only search (abridged: existing event fields are not removed):
 
 ```http
-POST /ledger/v1/events.search
+POST /v1/events.search
 Content-Type: application/json
 
 {"typePrefix":"github.deployment.","from":"2026-11-30T00:00:00Z","limit":2}
@@ -189,7 +189,7 @@ Content-Type: application/json
 }
 ```
 
-Call `POST /ledger/v1/entities.get` with the `arguments` object below as the body, or use this as the MCP `tools/call` params to inspect a link returned by an entity lookup:
+Call `POST /v1/entities.get` with the `arguments` object below as the body, or use this as the MCP `tools/call` params to inspect a link returned by an entity lookup:
 
 ```json
 {
@@ -238,12 +238,12 @@ Reusing a cursor with a changed time window returns HTTP 400 (MCP: `isError: tru
 
 | Current surface | Target / removal |
 | --- | --- |
-| Typed Ledger `/v1/*` and OpenAPI on the old Ledger host | Done: served only at `/ledger/v1/*` on the shared host; `ledger.avazal.com` no longer routes to the Ledger. |
+| Typed Ledger `/v1/*` and OpenAPI on the old Ledger host | Done: served only at `/v1/*` on the shared host; `ledger.avazal.com` no longer routes to the Ledger. |
 | Hand-routed `slack/start`, `github/{start,status,disconnect}`, `linear/{status,disconnect}`, `sources.{slack.channels,github.repos,linear.teams}.{list,save}`, `sources.github.scope.set` | Done: replaced by typed `sources.connect`, `sources.disconnect`, `sources.update { scope }`, `targets.list` and `targets.set`, and deleted. Slack role/credential rules and cursor semantics kept. Provider webhooks, OAuth callbacks and setup pages stay. |
 | Ledger MCP `events_search`, `people_find`, `timeline_get`, `work_list`, `inbox_list`, `entities_get` | Done: the six tools and the resource template. |
 | Ledger MCP `events_get`, `work_get`, `links_list`, `inbox_get`, `inbox_counts` | Done: replaced by `entities_get` refs and `inbox_list` counts. The RPCs stay for existing clients. |
 | Other tools in the Ledger mirror | Remove from discovery **and** invocation, not RPC: `links_decide`, `people_{list,suggestions,decide,link,unlink,merge}`, `members_list`, `settings_get`, `usage_get`, `sources_{catalog,list,get,create,update,rotateSecret}`, `deliveries_list`. |
-| Ledger MCP and protected-resource metadata on `ledger.avazal.com` | Done: one canonical resource, `https://api.avazal.com/ledger/mcp`. Ledger migration `0024_mcp_audience_cutover` deleted the old grants and codes; the legacy host itself is retired. |
+| Ledger MCP and protected-resource metadata on `ledger.avazal.com` | Done: one canonical resource, `https://api.avazal.com/mcp`. Ledger migration `0024_mcp_audience_cutover` deleted the old grants and codes; the legacy host itself is retired. |
 | Workspace and browser Ledger proxy | Add named Workspace mounts, keep old Workspace contracts/address compatibility, and move generated discovery/defaults only after parity. Keep the Ledger browser proxy URL; move its data upstream only. Update web callers in the same PR as a rename and preserve session behavior. |
 
 Land the design before changing routing; start implementation only after the combined service lands. P8.4 owns `work.list`; the API/MCP follow-up owns `entities.get` and resources. Keep the existing MCP detail tools until both replacement operations pass the contract suite and staging smoke test. Do not hold up the existing P5 gate or P8 board wiring for the catalog switch. Use direct host-qualified legacy RPC compatibility only while known callers need it; remove obsolete mounts after migration. This is not authorization to deploy or change DNS, secrets, or production data.
@@ -256,7 +256,7 @@ Contract tests pin mounted RPCs, generated examples and CLI parity, exact MCP al
 
 `bun run bench:ledger` seeds one org in a private Postgres (no Docker or secrets) with people, Slack threads, Linear tickets, PRs and deploys, waits for the linker to settle, then times every core read and each MCP tool through the real HTTP stack. It prints p50/p95/p99 and response tokens (bytes / 4) per read, marks each against the [§7.2](plan.md#72-targets-and-measurements) p95 targets and the 8k-token budget (3k for `tools/list`), writes `.e2e/ledger-bench-local.json` with a sample of each response, and exits 1 on any miss. Flags: `--events` (default 10,000; `--events 1000000` for the plan scale), `--runs`, `--warmup`, `--query`, `--out`.
 
-`bun run bench:ledger:remote` runs the same reads, read-only, against `https://api.avazal.com/ledger` (or `--url`, or `LEDGER_API_URL`) with `AVAZAL_LEDGER_API_KEY`, an `avl_` key with `ledger:read`. Without a key it exits 2 and sends nothing. It picks its work item and person from the org the key reads.
+`bun run bench:ledger:remote` runs the same reads, read-only, against `https://api.avazal.com` (or `--url`, or `LEDGER_API_URL`) with `AVAZAL_LEDGER_API_KEY`, an `avl_` key with `ledger:read`. Without a key it exits 2 and sends nothing. It picks its work item and person from the org the key reads.
 
 `apps/ledger-api/tests/mcp-budgets.integration.test.ts` runs in `bun run test:integration`: on a 400-event seeded org every MCP tool result and `tools/list` must fit its token budget, and `tools/list` must name six tools. It asserts no timings.
 

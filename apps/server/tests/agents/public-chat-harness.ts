@@ -141,7 +141,7 @@ export const callAs = async (
   });
   const { handler, dispose } = chatApi(dashboard, member, seen);
   const response = await handler(
-    new Request(`http://avazal.test/v1/${tool.replace("_", ".")}`, {
+    new Request(`http://avazal.test/workspace/v1/${tool.replace("_", ".")}`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(input),

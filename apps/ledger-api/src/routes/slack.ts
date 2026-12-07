@@ -5,7 +5,10 @@ import {
 } from "@avazal/ledger/sources/slack/door/slack-door";
 import { SlackOAuth } from "@avazal/ledger/sources/slack/install/slack-oauth";
 import { SlackApp } from "@avazal/ledger/sources/slack/slack-app";
-import { EVENTS_PATH } from "@avazal/ledger/sources/slack/slack-scopes";
+import {
+  EVENTS_PATH,
+  SHARED_EVENTS_PATH,
+} from "@avazal/ledger/sources/slack/slack-scopes";
 import {
   HttpRouter,
   HttpServerRequest,
@@ -87,5 +90,6 @@ const callbackRoute = Effect.gen(function* () {
 
 export const slackRoutes = HttpRouter.empty.pipe(
   HttpRouter.post(EVENTS_PATH, eventsRoute),
+  HttpRouter.post(SHARED_EVENTS_PATH, eventsRoute),
   HttpRouter.get(SLACK_CALLBACK_PATH, callbackRoute)
 );

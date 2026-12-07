@@ -4,10 +4,10 @@ description: Connect to the Avazal MCP server with OAuth or a scoped API key.
 icon: plug
 ---
 
-Add `https://api.avazal.com/ledger/mcp` as a remote **Streamable HTTP** server in your MCP client. Choose OAuth, then sign in to Avazal and approve the organization and scopes the client needs. For example, in Claude Code:
+Add `https://api.avazal.com/mcp` as a remote **Streamable HTTP** server in your MCP client. Choose OAuth, then sign in to Avazal and approve the organization and scopes the client needs. For example, in Claude Code:
 
 ```bash
-claude mcp add --transport http avazal-org https://api.avazal.com/ledger/mcp
+claude mcp add --transport http avazal https://api.avazal.com/mcp
 ```
 
 For an unattended client that supports request headers, send an [API key](/quickstart) as `Authorization: Bearer <key>`. Give the key only the scopes the integration needs.

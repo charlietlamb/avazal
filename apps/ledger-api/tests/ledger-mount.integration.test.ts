@@ -3,25 +3,18 @@ import { publicOperations } from "@avazal/ledger/api/catalog";
 import { it } from "@avazal/testing/effect-test";
 import { HttpApp } from "@effect/platform";
 import { Effect } from "effect";
-import { AUTH_PATH, LedgerApiConfig } from "../src/config";
+import { AUTH_PATH } from "../src/config";
 import { routeLedger } from "../src/ledger-mount";
 import { makeRouter } from "../src/router";
-import {
-  API,
-  API_HOST,
-  Harness,
-  RESOURCE_METADATA,
-  SITE,
-} from "./support/harness";
+import { API, Harness, RESOURCE_METADATA, SITE } from "./support/harness";
 
 const ISSUER = `${SITE}${AUTH_PATH}`;
-const LEGACY = "https://ledger.avazal.com";
 
 const mounted = Effect.gen(function* () {
   const handle = HttpApp.toWebHandlerRuntime(yield* Effect.runtime<never>())(
     yield* makeRouter
   );
-  const route = routeLedger(yield* LedgerApiConfig, handle);
+  const route = routeLedger(handle);
   return (url: string, init: RequestInit = {}) =>
     Effect.promise(async () => {
       const response = await route(new Request(url, init));
@@ -36,9 +29,14 @@ const mounted = Effect.gen(function* () {
 });
 
 const search = { method: "POST", body: "{}" };
+const toolsList = {
+  method: "POST",
+  headers: { "content-type": "application/json" },
+  body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+};
 
 it.live(Harness, 120_000)("ledger mount", (it) => {
-  it.effect("serves the Ledger catalog under /ledger on the API host", () =>
+  it.effect("serves the Ledger catalog at the root of the API host", () =>
     Effect.gen(function* () {
       const send = yield* mounted;
       const openapi = yield* send(`${API}/v1/openapi.json`);
@@ -64,29 +62,27 @@ it.live(Harness, 120_000)("ledger mount", (it) => {
       expect(read !== "workspace" && JSON.parse(read.text)._tag).toBe(
         "KeyRequired"
       );
-      expect(yield* send(`${API}/healthz`)).toMatchObject({
-        status: 200,
-        text: "ok",
-      });
     })
   );
 
-  it.effect("leaves bare Workspace paths on the API host alone", () =>
+  it.effect("leaves Workspace paths on the API host alone", () =>
     Effect.gen(function* () {
       const send = yield* mounted;
       for (const path of [
-        "/v1/events.search",
-        "/mcp",
-        "/webhooks/in/src_x",
-        "/webhooks/slack/events",
+        "/workspace/mcp",
+        "/workspace/v1/me.get",
+        "/v1/health",
+        "/v1/work/items",
+        "/healthz",
         "/healthz/deep",
-        "/.well-known/oauth-protected-resource/mcp",
+        "/webhooks/slack/events",
+        "/webhooks/github/events",
+        "/api/auth/get-session",
         "/.well-known/oauth-protected-resource",
+        "/.well-known/oauth-protected-resource/workspace/mcp",
         "/ledgers/v1/events.search",
       ]) {
-        expect(yield* send(`${API_HOST}${path}`, search), path).toBe(
-          "workspace"
-        );
+        expect(yield* send(`${API}${path}`, search), path).toBe("workspace");
       }
     })
   );
@@ -102,11 +98,7 @@ it.live(Harness, 120_000)("ledger mount", (it) => {
         resource: `${API}/mcp`,
         authorization_servers: [ISSUER],
       });
-      const challenge = yield* send(`${API}/mcp`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
-      });
+      const challenge = yield* send(`${API}/mcp`, toolsList);
       expect(challenge).toMatchObject({ status: 401 });
       expect(
         challenge !== "workspace" && challenge.headers.get("www-authenticate")
@@ -123,28 +115,16 @@ it.live(Harness, 120_000)("ledger mount", (it) => {
         "/V1/events.search",
         "/v1//events.search",
         "/%761/events.search",
+        "/v1/openapi.json;x",
       ]) {
-        expect(
-          yield* send(`${API}${variant}`, {
-            method: "POST",
-            headers: { "content-type": "application/json" },
-            body: JSON.stringify({
-              jsonrpc: "2.0",
-              id: 1,
-              method: "tools/list",
-            }),
-          }),
-          variant
-        ).toMatchObject({ status: 404 });
+        expect(yield* send(`${API}${variant}`, toolsList), variant).toBe(
+          "workspace"
+        );
       }
-      expect(yield* send(`${API}/v1/openapi.json;x`)).toMatchObject({
-        status: 404,
-      });
       const oversized = new Blob([new Uint8Array(1_100_000)]).stream();
       expect(
         yield* send(`${API}/mcp`, {
-          method: "POST",
-          headers: { "content-type": "application/json" },
+          ...toolsList,
           body: oversized,
           duplex: "half",
         } as RequestInit)
@@ -156,7 +136,12 @@ it.live(Harness, 120_000)("ledger mount", (it) => {
     Effect.gen(function* () {
       const send = yield* mounted;
       const huge = new Uint8Array(1_100_000);
-      for (const path of ["/webhooks/in/src_huge", "/webhooks/slack/events"]) {
+      for (const path of [
+        "/webhooks/in/src_huge",
+        "/slack/events",
+        "/ledger/webhooks/in/src_huge",
+        "/ledger/webhooks/slack/events",
+      ]) {
         for (const body of [huge, new Blob([huge]).stream()]) {
           expect(
             yield* send(`${API}${path}`, {
@@ -172,19 +157,33 @@ it.live(Harness, 120_000)("ledger mount", (it) => {
     })
   );
 
-  it.effect("leaves the retired ledger host to the workspace", () =>
-    Effect.gen(function* () {
-      const send = yield* mounted;
-      for (const path of [
-        "/healthz",
-        "/v1/openapi.json",
-        "/webhooks/in/src_old",
-        "/github/events",
-        "/linear/events",
-        "/mcp",
-      ]) {
-        expect(yield* send(`${LEGACY}${path}`, search), path).toBe("workspace");
-      }
-    })
+  it.effect(
+    "redirects old /ledger reads and takes only provider webhooks there",
+    () =>
+      Effect.gen(function* () {
+        const send = yield* mounted;
+        const moved = yield* send(`${API}/ledger/v1/openapi.json?x=1`);
+        expect(moved).toMatchObject({ status: 308 });
+        expect(moved !== "workspace" && moved.headers.get("location")).toBe(
+          "/v1/openapi.json?x=1"
+        );
+        for (const path of [
+          "/ledger/v1/events.search",
+          "/ledger/mcp",
+          "/ledger/healthz/deep",
+        ]) {
+          expect(yield* send(`${API}${path}`, search), path).toBe("workspace");
+        }
+        for (const path of [
+          "/ledger/github/events",
+          "/ledger/linear/events",
+          "/ledger/webhooks/slack/events",
+          "/ledger/webhooks/in/src_old",
+        ]) {
+          expect(yield* send(`${API}${path}`, search), path).not.toBe(
+            "workspace"
+          );
+        }
+      })
   );
 });

@@ -25,7 +25,10 @@ import {
 const MODELS = (
   process.env.MCP_EVAL_MODELS ?? "claude-sonnet-5-5,claude-haiku-5-5"
 ).split(",");
-const SETS = { workflow: "/mcp", operations: "/mcp?tools=operations" };
+const SETS = {
+  workflow: "/workspace/mcp",
+  operations: "/workspace/mcp?tools=operations",
+};
 const RUNS = Number(process.env.MCP_EVAL_RUNS ?? 3);
 const CONCURRENCY = Number(process.env.MCP_EVAL_CONCURRENCY ?? 4);
 const ONLY = process.env.MCP_EVAL_TASKS?.split(",");
@@ -83,7 +86,7 @@ const links = new Map<string, string>();
 const listIds = new Map<string, string>();
 
 const rest = async <A>(page: Page, path: string, input: object) => {
-  const response = await page.request.post(`/v1/${path}`, {
+  const response = await page.request.post(`/workspace/v1/${path}`, {
     headers: { authorization: `Bearer ${secret}` },
     data: input,
   });

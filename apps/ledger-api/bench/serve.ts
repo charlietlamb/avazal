@@ -12,5 +12,5 @@ export const serveLedger = Effect.gen(function* () {
     ),
     (served) => Effect.promise(() => served.stop(true))
   );
-  return `http://127.0.0.1:${server.port}/ledger`;
+  return `http://127.0.0.1:${server.port}`;
 });

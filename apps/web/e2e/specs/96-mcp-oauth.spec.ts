@@ -81,7 +81,7 @@ test("an MCP client signs in through the browser and calls tools with the approv
     .click();
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(page.getByText("No connected apps")).toBeVisible();
-  const revoked = await page.request.post("/mcp", {
+  const revoked = await page.request.post("/workspace/mcp", {
     headers: {
       accept: "application/json, text/event-stream",
       authorization: `Bearer ${mcp.tokens()?.access_token}`,

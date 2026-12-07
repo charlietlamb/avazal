@@ -37,12 +37,8 @@ test("creates a key, uses it against the ledger API and revokes it", async ({
     .locator("..");
   await expect(panel).toBeVisible({ timeout: LOADED });
   await expect(panel.getByText("Sample data")).toHaveCount(0);
-  await expect(
-    page.getByText("https://api.avazal.com/ledger/mcp")
-  ).toBeVisible();
-  await expect(
-    page.getByText("https://api.avazal.com/ledger/v1")
-  ).toBeVisible();
+  await expect(page.getByText("https://api.avazal.com/mcp")).toBeVisible();
+  await expect(page.getByText("https://api.avazal.com/v1")).toBeVisible();
   await shoot(page, info.outputPath("api-keys-list.png"));
 
   await page.getByRole("button", { name: "Create key" }).click();

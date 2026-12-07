@@ -7,7 +7,7 @@ import {
   proxyToLedgerSetup,
 } from "./ledger-proxy";
 
-const LEDGER = "http://127.0.0.1:3200/ledger";
+const LEDGER = "http://127.0.0.1:3200";
 const SITE = "https://www.avazal.com";
 const SESSION = "avazal.session_token=s";
 const previous = process.env.LEDGER_API_URL;
@@ -80,7 +80,7 @@ describe("ledgerProxyHandlers", () => {
         }),
       });
       expect(String(fetchSpy.mock.calls[0]?.[0])).toBe(
-        "https://api.avazal.com/ledger/api/ledger/auth/oauth2/token"
+        "https://api.avazal.com/api/ledger/auth/oauth2/token"
       );
     } finally {
       fetchSpy.mockRestore();
@@ -335,7 +335,7 @@ describe("ledgerApiProxyHandlers", () => {
     try {
       await proxyToLedgerApi({ request: search() });
       expect(String(fetchSpy.mock.calls[0]?.[0])).toBe(
-        "https://api.avazal.com/ledger/v1/events.search?trace=1"
+        "https://api.avazal.com/v1/events.search?trace=1"
       );
     } finally {
       fetchSpy.mockRestore();

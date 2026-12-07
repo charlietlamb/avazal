@@ -1,7 +1,7 @@
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import {
-  API_PATH,
   API_REFERENCE_PATH,
+  DASHBOARD_API_PATH,
   MCP_PATH,
   OPENAPI_PATH,
 } from "@avazal/schema/public/endpoints";
@@ -65,7 +65,7 @@ export const routeOf = (method: string, pathname: string) => {
     return exactLabel;
   }
   if (
-    pathname.startsWith(`${API_PATH}/`) ||
+    pathname.startsWith(`${DASHBOARD_API_PATH}/`) ||
     pathname.startsWith("/webhooks/")
   ) {
     const matched = dashboard.find(method, pathname)?.handler;

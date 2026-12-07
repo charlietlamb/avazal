@@ -82,8 +82,10 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
       const key = yield* createKey(call);
       const rpc = yield* machine;
 
-      const header = yield* rpc("/v1/me.get", { "x-api-key": key.secret });
-      const bearer = yield* rpc("/v1/me.get", {
+      const header = yield* rpc("/workspace/v1/me.get", {
+        "x-api-key": key.secret,
+      });
+      const bearer = yield* rpc("/workspace/v1/me.get", {
         authorization: `Bearer ${key.secret}`,
       });
 
@@ -99,14 +101,18 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
       const call = yield* owner("agent-anon@agents.test");
       const rpc = yield* machine;
 
-      const missing = yield* rpc("/v1/me.get", {});
+      const missing = yield* rpc("/workspace/v1/me.get", {});
       expect(missing.status).toBe(401);
       expect(missing.body._tag).toBe("KeyRequired");
       expect(missing.body.message).toContain("Settings → API keys");
       expect(
-        (yield* rpc("/v1/me.get", { "x-api-key": "avz_not-a-real-key" })).status
+        (yield* rpc("/workspace/v1/me.get", {
+          "x-api-key": "avz_not-a-real-key",
+        })).status
       ).toBe(401);
-      expect((yield* call("/v1/me.get", { method: "POST" })).status).toBe(401);
+      expect(
+        (yield* call("/workspace/v1/me.get", { method: "POST" })).status
+      ).toBe(401);
     }).pipe(Effect.scoped)
   );
 
@@ -126,9 +132,9 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
             .where(eq(apikey.id, key.id))
         );
 
-        expect((yield* rpc("/v1/me.get", auth)).status).toBe(200);
+        expect((yield* rpc("/workspace/v1/me.get", auth)).status).toBe(200);
 
-        const rest = yield* rpc("/v1/me.get", auth);
+        const rest = yield* rpc("/workspace/v1/me.get", auth);
         expect(rest.status).toBe(429);
         expect(rest.body).toMatchObject({
           _tag: "RateLimited",
@@ -161,7 +167,7 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
             .set({ lastRequest: new Date(0) })
             .where(eq(apikey.id, key.id))
         );
-        expect((yield* rpc("/v1/me.get", auth)).status).toBe(200);
+        expect((yield* rpc("/workspace/v1/me.get", auth)).status).toBe(200);
       }).pipe(Effect.scoped)
   );
 
@@ -172,12 +178,12 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
       const rpc = yield* machine;
 
       const denied = yield* rpc(
-        "/v1/messages.create",
+        "/workspace/v1/messages.create",
         { "x-api-key": key.secret },
         { to: ["a@b.test"], subject: "Hi", draft: true }
       );
       const allowed = yield* rpc(
-        "/v1/search.query",
+        "/workspace/v1/search.query",
         { "x-api-key": key.secret },
         { q: "hello" }
       );
@@ -186,7 +192,7 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
         ["create", "update", "delete", "run"],
         (op) =>
           rpc(
-            `/v1/triggers.${op}`,
+            `/workspace/v1/triggers.${op}`,
             { "x-api-key": key.secret },
             { id: "trg_forged" }
           )
@@ -221,18 +227,20 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
         const rpc = yield* machine;
 
         const refused = yield* rpc(
-          "/v1/triggers.delete",
+          "/workspace/v1/triggers.delete",
           { "x-api-key": key.secret },
           { id: "trg_forged" }
         );
-        const read = yield* rpc("/v1/me.get", { "x-api-key": key.secret });
+        const read = yield* rpc("/workspace/v1/me.get", {
+          "x-api-key": key.secret,
+        });
         const assistant = yield* rpc(
-          "/v1/settings.update",
+          "/workspace/v1/settings.update",
           { "x-api-key": key.secret },
           { assistant: {} }
         );
         const drafting = yield* rpc(
-          "/v1/settings.update",
+          "/workspace/v1/settings.update",
           { "x-api-key": key.secret },
           { drafting: {} }
         );
@@ -259,15 +267,17 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
           "automations:write",
         ]);
         const rpc = yield* machine;
-        const me = yield* rpc("/v1/me.get", { "x-api-key": key.secret });
+        const me = yield* rpc("/workspace/v1/me.get", {
+          "x-api-key": key.secret,
+        });
         const ask = "chcv_missing@1.000100";
 
         const tools = Effect.forEach(
           [
-            ["/v1/runs.create", { ask, agent: "avazal" }],
-            ["/v1/asks.update", { id: ask, claimed: true }],
+            ["/workspace/v1/runs.create", { ask, agent: "avazal" }],
+            ["/workspace/v1/asks.update", { id: ask, claimed: true }],
             [
-              "/v1/asks.update",
+              "/workspace/v1/asks.update",
               {
                 id: ask,
                 link: {
@@ -276,7 +286,7 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
                 },
               },
             ],
-            ["/v1/asks.list", {}],
+            ["/workspace/v1/asks.list", {}],
           ] as const,
           ([path, body]) => rpc(path, { "x-api-key": key.secret }, body)
         );
@@ -341,10 +351,12 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
 
       expect(removal.status).toBe(204);
       expect(
-        (yield* rpc("/v1/me.get", { "x-api-key": revoked.secret })).status
+        (yield* rpc("/workspace/v1/me.get", { "x-api-key": revoked.secret }))
+          .status
       ).toBe(401);
       expect(
-        (yield* rpc("/v1/me.get", { "x-api-key": expired.secret })).status
+        (yield* rpc("/workspace/v1/me.get", { "x-api-key": expired.secret }))
+          .status
       ).toBe(401);
     }).pipe(Effect.scoped)
   );
@@ -372,12 +384,12 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
 
       yield* Effect.promise(() => session.post("/api/auth/sign-out", {}));
 
-      expect((yield* rpc("/v1/me.get", { "x-api-key": bound })).status).toBe(
-        401
-      );
-      expect((yield* rpc("/v1/me.get", { "x-api-key": kept })).status).toBe(
-        200
-      );
+      expect(
+        (yield* rpc("/workspace/v1/me.get", { "x-api-key": bound })).status
+      ).toBe(401);
+      expect(
+        (yield* rpc("/workspace/v1/me.get", { "x-api-key": kept })).status
+      ).toBe(200);
     }).pipe(Effect.scoped)
   );
 
@@ -386,14 +398,16 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
       const call = yield* owner("agent-leave@agents.test");
       const key = yield* createKey(call);
       const rpc = yield* machine;
-      const me = yield* rpc("/v1/me.get", { "x-api-key": key.secret });
+      const me = yield* rpc("/workspace/v1/me.get", {
+        "x-api-key": key.secret,
+      });
 
       yield* withDb((db) =>
         db.delete(member).where(eq(member.userId, me.body.userId))
       );
 
       expect(
-        (yield* rpc("/v1/me.get", { "x-api-key": key.secret })).status
+        (yield* rpc("/workspace/v1/me.get", { "x-api-key": key.secret })).status
       ).toBe(401);
     }).pipe(Effect.scoped)
   );
@@ -545,7 +559,7 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
       const rpc = yield* machine;
       const auth = { "x-api-key": key.secret };
       for (const name of ["One", "Two", "Three"]) {
-        const created = yield* rpc("/v1/documents.create", auth, {
+        const created = yield* rpc("/workspace/v1/documents.create", auth, {
           parentId: null,
           name,
           kind: "file",
@@ -554,12 +568,14 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
         expect(created.status).toBeLessThan(300);
       }
 
-      const first = yield* rpc("/v1/documents.list", auth, { limit: 2 });
-      const second = yield* rpc("/v1/documents.list", auth, {
+      const first = yield* rpc("/workspace/v1/documents.list", auth, {
+        limit: 2,
+      });
+      const second = yield* rpc("/workspace/v1/documents.list", auth, {
         limit: 2,
         cursor: first.body.nextCursor,
       });
-      const invalid = yield* rpc("/v1/documents.list", auth, {
+      const invalid = yield* rpc("/workspace/v1/documents.list", auth, {
         cursor: "nope",
       });
       const tool = yield* rpc(MCP_PATH, auth, {

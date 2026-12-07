@@ -69,7 +69,7 @@ const seedAgentRule = async (page: Page, name: string) => {
   });
   expect(created.status()).toBe(201);
   const { secret } = (await created.json()) as { secret: string };
-  const response = await page.request.post("/mcp", {
+  const response = await page.request.post("/workspace/mcp", {
     headers: {
       accept: "application/json, text/event-stream",
       authorization: `Bearer ${secret}`,

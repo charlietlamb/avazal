@@ -72,6 +72,8 @@ describe("legacyWorkspaceHref", () => {
       "/api/auth/oauth2/callback/slack",
       "/v1/chat/sidebar",
       "/mcp",
+      "/workspace/mcp",
+      "/workspace/v1/me.get",
       "/.well-known/oauth-authorization-server/api/auth",
       "/.well-known/oauth-protected-resource",
       "/.well-known/oauth-protected-resource/mcp",
