@@ -17,6 +17,7 @@ import {
 } from "../two-issuers";
 
 const CROSS_ISSUER = ["invalid_client", "invalid_grant"];
+const RESOURCE_METADATA = /resource_metadata="([^"]+)"/;
 const pairs = [
   [workspace, ledger],
   [ledger, workspace],
@@ -180,16 +181,22 @@ test("the ledger reads the Workspace session without writing it, and tokens outl
   }
 });
 
-test("neither issuer answers on the other's path", async () => {
-  for (const [origin, path] of [
-    [process.env.LEDGER_API_URL, "/api/auth"],
-    [process.env.AUTH_SERVER_URL, "/api/ledger/auth"],
-  ]) {
-    for (const endpoint of ["/oauth2/register", "/oauth2/token"]) {
-      const response = await api.post(`${origin}${path}${endpoint}`, {
-        data: {},
-      });
-      expect(response.status(), `${origin}${path}${endpoint}`).toBe(404);
-    }
+test("each MCP path points discovery at its own issuer and never the other's", async () => {
+  for (const [issuer, other] of pairs) {
+    const challenge = await api.post(issuer.resource, {
+      headers: { accept: "application/json, text/event-stream" },
+      data: { jsonrpc: "2.0", id: 1, method: "tools/list" },
+    });
+    expect(challenge.status(), issuer.name).toBe(401);
+    const metadataUrl = challenge
+      .headers()
+      ["www-authenticate"]?.match(RESOURCE_METADATA)?.[1];
+    expect(metadataUrl, issuer.name).toBeTruthy();
+    const metadata = await (await api.get(metadataUrl ?? "")).json();
+    expect(metadata.resource, issuer.name).toBe(issuer.resource);
+    expect(metadata.authorization_servers, issuer.name).toEqual([
+      issuer.issuer,
+    ]);
+    expect(metadata.authorization_servers).not.toContain(other.issuer);
   }
 });
