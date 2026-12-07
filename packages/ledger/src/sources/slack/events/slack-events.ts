@@ -51,6 +51,12 @@ export const MessageCore = Schema.Struct({
   user: maybe(Schema.String),
   bot_id: maybe(Schema.String),
   app_id: maybe(Schema.String),
+  bot_profile: maybe(
+    Schema.Struct({
+      name: maybe(Schema.String),
+      icons: maybe(Schema.Struct({ image_72: maybe(Schema.String) })),
+    })
+  ),
   text: maybe(Schema.String),
   blocks: maybe(Schema.Unknown),
   files: maybe(Schema.Array(SlackFile)),

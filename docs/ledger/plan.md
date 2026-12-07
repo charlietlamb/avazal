@@ -398,7 +398,7 @@ erDiagram
 | `batches`, `version_backing` | `(org, id)`; `(org, event_id, delivery_id)` | A batch is one backfill or replay: `kind`, `mapping_version`, `supersedes`. Its state lives in seq'd `avazal.batch.*` events, not a mutable flag. Backing records every delivery that produced or deduped against a version; live deliveries have no batch |
 | `delivery_events` | PK `(org, delivery_id, slot)` | The logical id each mapped output got, keyed by a structural slot, reused by replays (§8) |
 | `wipe_jobs` | `(org, scope, key, generation)`, one per erasure (foreign key); `(created_at) where state = 'pending'` | Leased like every stage, with `done_at`; inserted in the erasure's transaction (§8, the purge contract) |
-| Also | `sources` (with `enabled`, and the install `generation` and `granted_at` for uninstall ordering), `deliveries` (with `batch_id`, `generation` and a `held` state), `batches` (with `generation`), `match_queue`, `keys`, `dedupe` | As in §8 and §12 |
+| Also | `sources` (with `enabled`, and the install `generation` and `granted_at` for uninstall ordering), `deliveries` (with `batch_id`, `generation` and a `held` state), `batches` (with `generation`), `keys`, `dedupe` | As in §8 and §12 |
 
 The full DDL sketch is in [`data-model-schema.sql`][dmsql] †. The projections can be rebuilt from `events.body`, `link_log` and `identity_log`, in about 11 s at 1M †.
 

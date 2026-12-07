@@ -34,7 +34,6 @@ export const deleteSource = (db: LedgerDb, orgId: string, sourceId: string) =>
         and (g.event_id in (${events}) or g.from_ref in (${events}) or g.to_ref in (${events}))
       returning s.seq::text as seq`);
     const inEvents = sql`org_id = ${orgId} and event_id in (${events})`;
-    await tx.execute(sql`delete from ledger.match_queue where ${inEvents}`);
     await tx.execute(
       sql`delete from ledger.current_versions where ${inEvents}`
     );

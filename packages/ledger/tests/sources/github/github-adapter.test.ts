@@ -230,8 +230,8 @@ describe("github adapter", () => {
       refs: [{ to: "github:acme/shop/commit/bbb2222", rel: "checks" }],
     });
     expect(
-      types(mapped("check_suite", { ...checkSuite, action: "requested" }))
-    ).toEqual(["github.received"]);
+      mapped("check_suite", { ...checkSuite, action: "requested" })
+    ).toEqual([]);
   });
 
   test("a deployment and its statuses ship the deployed sha as verified edges", () => {
@@ -298,14 +298,17 @@ describe("github adapter", () => {
     expect(mapped("pull_request", merged, "ada")).toHaveLength(1);
   });
 
-  test("an event or action the mappers don't know lands as github.received", () => {
+  test("an event the mappers don't know lands as github.received with its event and action", () => {
     expect(only("star", { action: "created" }).event).toMatchObject({
       type: "github.received",
-      data: { event: "star" },
+      data: { event: "star", action: "created" },
     });
-    expect(
-      types(mapped("pull_request", { ...opened, action: "labeled" }))
-    ).toEqual(["github.received"]);
+  });
+
+  test("a known event whose action maps to nothing records nothing", () => {
+    expect(mapped("pull_request", { ...opened, action: "labeled" })).toEqual(
+      []
+    );
   });
 
   test("a known event with an unreadable payload fails the mapping", () => {
