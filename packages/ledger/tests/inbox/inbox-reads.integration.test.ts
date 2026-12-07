@@ -36,6 +36,31 @@ it.live(inboxLayer)("inbox reads", (test) => {
     })
   );
 
+  test.effect("asks a bot stored before bots were classified stay out", () =>
+    Effect.gen(function* () {
+      const org = "org_inbox_bot_askers";
+      yield* join(org, CHARLIE);
+      const askers = [
+        { actor: "github:user:ghost", name: "ghost" },
+        { actor: "linear:user:capy-id", name: "Capy" },
+        { actor: MAYA, name: "Maya" },
+      ];
+      for (const [n, { actor, name }] of askers.entries()) {
+        const event = yield* post(org, message(n + 1), actor, { name });
+        yield* ask(org, {
+          id: askId(n + 1),
+          root: message(n + 1),
+          event,
+          asker: actor,
+        });
+      }
+      expect(
+        (yield* group(org, CHARLIE, "needsYou")).map((item) => item.ask)
+      ).toEqual([askId(3)]);
+      expect(yield* counts(org, CHARLIE)).toEqual({ needsYou: 1, waiting: 0 });
+    })
+  );
+
   test.effect("a Slack ask names its asker and reads as its own words", () =>
     Effect.gen(function* () {
       const org = "org_inbox_words";

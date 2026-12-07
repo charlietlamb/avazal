@@ -47,6 +47,21 @@ describe("ask plan addressing", () => {
     expect(addressees(plan(fromBot))).toEqual([]);
   });
 
+  test("bots stored under user keys neither ask nor get asked", () => {
+    expect(plan(review("github:user:ghost", GRACE)).writes).toEqual([]);
+    expect(plan(review(ADA, "github:user:copilot")).writes).toEqual([]);
+    const capy = event({
+      type: "github.pull_request.review_requested",
+      subject: PR,
+      actor: "linear:user:capy-id",
+      data: { requestedReviewer: GRACE, actorName: "Capy" },
+    });
+    expect(plan(capy).writes).toEqual([]);
+    expect(
+      plan(review("linear:user:ada-id", GRACE)).writes.map((w) => w.asker)
+    ).toEqual(["linear:user:ada-id"]);
+  });
+
   test("text an app wrote neither asks nor resolves, whatever its actor", () => {
     const appPost = event({
       actor: "slack:user:T1:ULINEAR",
