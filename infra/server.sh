@@ -163,7 +163,7 @@ ensure_ledger_keys_role() {
 
 ci_policy() {
   local account="$1" data_key="$2"
-  jq -cn --arg region "$REGION" --arg account "$account" --arg app "$APP" --arg key "$data_key" \
+  jq -cn --arg region "$REGION" --arg uptime us-east-1 --arg account "$account" --arg app "$APP" --arg key "$data_key" \
     --arg core "$SECRETS_PREFIX" --arg ledger "$LEDGER_SECRETS_PREFIX" --arg migrator "$LEDGER_MIGRATOR_PARAMETER" \
     --arg access "arn:aws:iam::${account}:role/${ECR_ACCESS_ROLE}" --arg instance "arn:aws:iam::${account}:role/${TASK_ROLE}" '
     ("arn:aws:ssm:" + $region + ":" + $account + ":parameter") as $parameters
@@ -190,8 +190,18 @@ ci_policy() {
           Resource: [($parameters + "/" + $core + "/DATABASE_URL"), ($parameters + $migrator)]},
         {Effect: "Allow", Action: "kms:Decrypt", Resource: "*",
           Condition: {StringEquals: {"kms:ViaService": ("ssm." + $region + ".amazonaws.com")}}},
-        {Effect: "Allow", Action: ["logs:PutRetentionPolicy", "logs:GetLogEvents", "logs:FilterLogEvents"],
-          Resource: ("arn:aws:logs:" + $region + ":" + $account + ":log-group:/aws/apprunner/" + $app + "/*")}
+        {Effect: "Allow", Action: ["logs:PutRetentionPolicy", "logs:GetLogEvents", "logs:FilterLogEvents",
+          "logs:PutMetricFilter"],
+          Resource: ("arn:aws:logs:" + $region + ":" + $account + ":log-group:/aws/apprunner/" + $app + "/*")},
+        {Effect: "Allow", Resource: "*", Action: ["sns:ListTopics", "route53:ListHealthChecks",
+          "route53:CreateHealthCheck"]},
+        {Effect: "Allow", Action: ["cloudwatch:DescribeAlarms", "cloudwatch:PutMetricAlarm"],
+          Resource: [[$region, $uptime][] | ("arn:aws:cloudwatch:" + . + ":" + $account + ":alarm:" + $app + "-*")]},
+        {Effect: "Allow", Action: "cloudwatch:PutDashboard",
+          Resource: ("arn:aws:cloudwatch::" + $account + ":dashboard/" + $app + "-*")},
+        {Effect: "Allow", Action: ["sns:CreateTopic", "sns:Subscribe", "sns:ListSubscriptionsByTopic"],
+          Resource: [[$region, $uptime][] | ("arn:aws:sns:" + . + ":" + $account + ":" + $app + "-alarms")]},
+        {Effect: "Allow", Action: "route53:ChangeTagsForResource", Resource: "arn:aws:route53:::healthcheck/*"}
       ]
     }'
 }
