@@ -1,5 +1,7 @@
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
+import { StateIcon } from "@/ledger/components/state-icon/state-icon";
+import type { WorkState } from "@/ledger/components/state-icon/work-state";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 
 const ROW =
@@ -11,12 +13,14 @@ export function AsideRow({
   detail,
   href,
   mono = false,
+  state,
 }: {
   readonly leading: ReactNode;
   readonly label: string;
   readonly detail?: string | undefined;
   readonly href?: string | undefined;
   readonly mono?: boolean | undefined;
+  readonly state?: WorkState | undefined;
 }) {
   const content = (
     <>
@@ -29,6 +33,7 @@ export function AsideRow({
       >
         {label}
       </TruncatedText>
+      {state && detail ? <StateIcon state={state} /> : null}
       {detail ? (
         <TruncatedText className="max-w-28 shrink-0 text-ink-faint">
           {detail}
