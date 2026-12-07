@@ -34,8 +34,12 @@ const severalQuestion = (name: string, subject: string) => ({
 const PRODUCER = /^[a-z]+:/u;
 const PULL_PATH = /^[^/]+\/[^/]+\/pull\//u;
 
-const refOf = (doc: WorkDoc) =>
-  doc.subject.replace(PRODUCER, "").replace(PULL_PATH, "#");
+const refOf = (doc: WorkDoc) => {
+  if (doc.kind === "thread") {
+    return doc.channel ? `#${doc.channel}` : "Slack thread";
+  }
+  return doc.subject.replace(PRODUCER, "").replace(PULL_PATH, "#");
+};
 
 const cardOf = (doc: WorkDoc) => ({
   kind: doc.kind,

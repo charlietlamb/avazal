@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { currentVersions } from "../../src/links/extract/link-event";
+import { packed } from "../../src/links/judge/judge-prompt";
 import { botLabel } from "../../src/links/judge/store/actor-names";
-import { docOf } from "../../src/links/judge/work-doc";
+import { docOf, type WorkDoc } from "../../src/links/judge/work-doc";
 import { plainText } from "../../src/sources/slack/mapping/text-signals";
 import { linkEvent } from "../support/link-events";
 
@@ -71,6 +72,28 @@ describe("work doc", () => {
     expect(doc?.title).toBe(
       "@Dan see ENG-1 (https://linear.app/a/issue/ENG-1) & #support"
     );
+  });
+
+  test("a thread is referred to by its channel name, never its ids", () => {
+    const named = (channelName?: string) =>
+      docOf(
+        ROOT,
+        [
+          linkEvent(1, {
+            subject: ROOT,
+            type: "slack.message.posted",
+            text: "hi",
+            data: { teamId: TEAM, ...(channelName ? { channelName } : {}) },
+          }),
+        ],
+        names
+      ) as WorkDoc;
+    expect(packed(named("support"), []).state).toMatchObject({
+      source: { ref: "#support" },
+    });
+    expect(packed(named(), []).state).toMatchObject({
+      source: { ref: "Slack thread" },
+    });
   });
 
   test("a repeated body shows the action instead of the same text twice", () => {

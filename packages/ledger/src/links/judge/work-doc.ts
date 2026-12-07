@@ -6,6 +6,7 @@ export type DocKind = "thread" | "pull request" | "ticket" | "issue";
 
 export interface WorkDoc {
   readonly branch?: string;
+  readonly channel?: string;
   readonly first: number;
   readonly firstEvent: string;
   readonly kind: DocKind;
@@ -115,6 +116,7 @@ export const docOf = (
   const lines = linesOf(current, names);
   const state = stateOf(current);
   const branch = latestAt(current, "data.headRef");
+  const channel = latestAt(current, "data.channelName");
   return {
     subject,
     kind,
@@ -130,5 +132,6 @@ export const docOf = (
     last: millisOf(current.at(-1) as LinkEvent),
     ...(state ? { state } : {}),
     ...(branch ? { branch } : {}),
+    ...(channel ? { channel } : {}),
   };
 };
