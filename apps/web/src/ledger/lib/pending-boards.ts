@@ -4,7 +4,6 @@ import { showsSampleData } from "@/ledger/api/ledger";
 const PENDING_BOARDS = [
   "/triggers",
   "/settings/people",
-  "/settings/api-keys",
   "/settings/data",
 ] as const;
 

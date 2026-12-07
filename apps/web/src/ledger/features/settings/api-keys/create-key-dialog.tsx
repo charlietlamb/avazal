@@ -1,12 +1,16 @@
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { useRef } from "react";
 import { Button } from "@/ledger/components/controls/button";
 import { Dialog } from "@/ledger/components/dialog/dialog";
-import { AccessList } from "@/ledger/features/settings/api-keys/access-list";
-import { EXPIRY_OPTIONS } from "@/ledger/features/settings/api-keys/access-options";
 import { CopyBox } from "@/ledger/features/settings/api-keys/copy-box";
 import { createKeyFormOptions } from "@/ledger/features/settings/api-keys/create-key-form-options";
+import { ScopeList } from "@/ledger/features/settings/api-keys/scope-list";
+import {
+  chosenScopes,
+  EXPIRY_OPTIONS,
+} from "@/ledger/features/settings/api-keys/scope-options";
 import { DialogField } from "@/ledger/features/settings/layout/dialog-field";
 import { useLedgerForm } from "@/ledger/hooks/form/use-ledger-form";
 import {
@@ -25,14 +29,17 @@ export function CreateKeyDialog() {
     ...createKeyMutation(),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: keysOptions().queryKey }),
+    onError: () =>
+      toast.error({ id: "key-create", title: "Couldn’t create that key" }),
   });
   const form = useLedgerForm({
     ...createKeyFormOptions,
     onSubmit: ({ value }) =>
-      createKey.mutateAsync({
-        name: value.name,
-        access: value.access,
-        expiresInDays: value.expiry === "never" ? null : Number(value.expiry),
+      createKey.mutate({
+        name: value.name.trim(),
+        scopes: chosenScopes(value.scopes),
+        expiresInDays:
+          value.expiry === "never" ? undefined : Number(value.expiry),
       }),
   });
 
@@ -101,7 +108,7 @@ export function CreateKeyDialog() {
                   </form.AppField>
                 </DialogField>
               </div>
-              <AccessList form={form} />
+              <ScopeList form={form} />
               <div className="flex items-center justify-end gap-2 pt-1">
                 <Dialog.Close
                   render={
@@ -110,10 +117,15 @@ export function CreateKeyDialog() {
                 >
                   Cancel
                 </Dialog.Close>
-                <form.Subscribe selector={(state) => state.values.name}>
-                  {(name) => (
+                <form.Subscribe
+                  selector={(state) =>
+                    state.values.name.trim().length > 0 &&
+                    chosenScopes(state.values.scopes).length > 0
+                  }
+                >
+                  {(ready) => (
                     <Button
-                      disabled={name.trim().length === 0}
+                      disabled={!ready || createKey.isPending}
                       type="submit"
                       variant="primary"
                     >
