@@ -2,6 +2,7 @@ import type { AutoLink, Chain } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
 import type { SourceKind } from "@/ledger/api/contract/source";
 import { eventTitle } from "@/ledger/features/event/event-title";
+import { messageSegments } from "@/ledger/features/timeline/message-segments";
 import { eventSource } from "@/ledger/features/timeline/timeline-event-actor";
 
 export interface AutoJoin {
@@ -27,7 +28,13 @@ const labelOf = (event: EventView | undefined, ref: string) => {
   if (eventSource(event) !== "slack") {
     return eventTitle(event);
   }
-  const line = event.text?.trim().split("\n")[0] ?? event.title;
+  const first = event.text?.trim().split("\n")[0];
+  const line =
+    first === undefined
+      ? event.title
+      : messageSegments(first)
+          .map(({ text }) => text)
+          .join("");
   return line.length > LINE_LIMIT ? `${line.slice(0, LINE_LIMIT)}…` : line;
 };
 
@@ -47,8 +54,11 @@ const reasonOf = (links: readonly AutoLink[]) => {
   return `${strongest?.rel.replaceAll("_", " ") ?? ""} ${targets.join(", ")}`;
 };
 
-export const autoJoins = (chain: Chain): AutoJoin[] =>
-  [...Map.groupBy(chain.autoLinks, (link) => link.from)].map(([ref, links]) => {
+export const joinsOf = (
+  chain: Chain,
+  joined: readonly AutoLink[]
+): AutoJoin[] =>
+  [...Map.groupBy(joined, (link) => link.from)].map(([ref, links]) => {
     const from = eventOf(chain.items, ref);
     return {
       id: ref,

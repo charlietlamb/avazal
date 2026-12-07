@@ -89,6 +89,36 @@ describe("linear adapter", () => {
     expect(update({ title: "Old" })).toEqual([]);
   });
 
+  test("a comment without a top-level url links to its issue, and one on a project update is skipped", () => {
+    const comment = (data: object) =>
+      mapped("Comment", {
+        action: "create",
+        type: "Comment",
+        actor,
+        data: {
+          id: "c2",
+          body: "Looks good",
+          createdAt: issue.createdAt,
+          ...data,
+        },
+      });
+    expect(
+      comment({
+        issueId: issue.id,
+        issue: {
+          id: issue.id,
+          identifier: "ENG-12",
+          title: issue.title,
+          teamId: "t1",
+          url,
+        },
+      })[0]?.event
+    ).toMatchObject({ subject: "linear:ENG-12", url });
+    expect(
+      comment({ projectUpdateId: "pu1", issueId: null, issue: null })
+    ).toEqual([]);
+  });
+
   test("comments, projects and cycles map to their own subjects", () => {
     expect(
       mapped("Comment", {
