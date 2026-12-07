@@ -50,29 +50,31 @@ it.live(workLayer)("work headline", (test) => {
     })
   );
 
-  test.effect("a chain links to its anchor's own URL, not a review's deep link", () =>
-    Effect.gen(function* () {
-      const org = "org_head_url";
-      const opened = "https://github.com/acme/app/pull/1";
-      yield* stamp(org, pr(1), { state: "open" }, undefined, {
-        at: "2026-12-07T15:33:00Z",
-        url: opened,
-      });
-      yield* write(org, pr(1), "github.review.approved", {}, undefined, {
-        at: "2026-12-07T15:40:00Z",
-        url: `${opened}#pullrequestreview-1`,
-      });
-      yield* stamp(org, pr(2), { state: "open" });
-      yield* derive(org, 0);
-      const urls = Object.fromEntries(
-        (yield* workList(org, { limit: 10 })).items.map(({ key, url }) => [
-          key,
-          url,
-        ])
-      );
-      expect(urls).toEqual({ "app#1": opened, "app#2": undefined });
-      expect((yield* work(org, pr(1))).url).toBe(opened);
-    })
+  test.effect(
+    "a chain links to its anchor's own URL, not a review's deep link",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_head_url";
+        const opened = "https://github.com/acme/app/pull/1";
+        yield* stamp(org, pr(1), { state: "open" }, undefined, {
+          at: "2026-12-07T15:33:00Z",
+          url: opened,
+        });
+        yield* write(org, pr(1), "github.review.approved", {}, undefined, {
+          at: "2026-12-07T15:40:00Z",
+          url: `${opened}#pullrequestreview-1`,
+        });
+        yield* stamp(org, pr(2), { state: "open" });
+        yield* derive(org, 0);
+        const urls = Object.fromEntries(
+          (yield* workList(org, { limit: 10 })).items.map(({ key, url }) => [
+            key,
+            url,
+          ])
+        );
+        expect(urls).toEqual({ "app#1": opened, "app#2": undefined });
+        expect((yield* work(org, pr(1))).url).toBe(opened);
+      })
   );
 
   test.effect(

@@ -101,10 +101,9 @@ it.live(workLayer)("large chains", (test) => {
         const view = yield* work(org, pr(1));
         expect(view.eventCount).toBe(502);
         expect(view.events).toHaveLength(MAX_WORK_EVENTS);
-        expect(view.events.slice(0, 2).map((event) => event.subject)).toEqual([
-          message(1),
-          pr(1),
-        ]);
+        expect(
+          view.events.slice(0, 2).map((event) => String(event.subject))
+        ).toEqual([message(1), pr(1)]);
         expect(String(view.events.at(1)?.type)).toBe(
           "github.pull_request.opened"
         );
