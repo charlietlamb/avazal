@@ -8,6 +8,7 @@ import { PaneRunLine } from "@/components/triggers/pane/pane-run-line";
 import { TONE_FILL } from "@/components/triggers/status-dot";
 import type { SourceNames } from "@/triggers/run-source";
 import type { RunEntry } from "@/triggers/trigger-runs";
+import { useTriggersBackend } from "@/triggers/triggers-backend";
 
 const SHOWN = 6;
 const BARS = 14;
@@ -23,6 +24,7 @@ export function PaneRuns({
   readonly names: SourceNames;
   readonly trigger: Trigger;
 }) {
+  const { paths } = useTriggersBackend();
   const now = useNow();
   const shown = entries.slice(0, SHOWN);
   const problem = shown.find((entry) => entry.fix !== null);
@@ -47,7 +49,7 @@ export function PaneRuns({
         <Link
           className="flex h-6 items-center gap-1 rounded-sm px-2 font-medium text-ink text-xs leading-4 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4"
           search={{ of: trigger.id, view: "runs" }}
-          to="/w/settings/triggers"
+          to={paths.list}
         >
           All runs
           <CaretRightIcon className="size-2.5 text-ink-secondary" />

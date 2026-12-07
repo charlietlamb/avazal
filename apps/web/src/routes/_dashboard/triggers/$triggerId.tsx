@@ -1,19 +1,23 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { TriggerPage } from "@/ledger/features/triggers/trigger-page";
-import {
-  runsOptions,
-  triggerEventsOptions,
-  triggerOptions,
-} from "@/ledger/queries/trigger-queries";
+import { EditTriggerPage } from "@/components/triggers/editor/edit-trigger-page";
 import { queryClient } from "@/query-client";
+import { ledgerTriggers } from "@/triggers/ledger-triggers";
+import { validateEditTriggerSearch } from "@/triggers/trigger-search";
+import { prefetchTriggers } from "@/triggers/triggers-queries";
 
 export const Route = createFileRoute("/_dashboard/triggers/$triggerId")({
-  loader: ({ context, params }) =>
+  validateSearch: validateEditTriggerSearch,
+  loader: ({ context }) =>
     context.session === "signedIn" &&
-    Promise.all([
-      queryClient.ensureQueryData(triggerOptions(params.triggerId)),
-      queryClient.ensureQueryData(runsOptions(params.triggerId)),
-      queryClient.ensureQueryData(triggerEventsOptions()),
-    ]),
-  component: TriggerPage,
+    prefetchTriggers(queryClient, ledgerTriggers),
+  component: LedgerEditTrigger,
 });
+
+function LedgerEditTrigger() {
+  return (
+    <EditTriggerPage
+      id={Route.useParams().triggerId}
+      search={Route.useSearch()}
+    />
+  );
+}

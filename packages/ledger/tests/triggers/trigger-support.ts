@@ -1,21 +1,32 @@
 import { sql } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { LedgerDatabase } from "../../src/db/ledger-database";
-import { OrganizationId, PersonId, TriggerId } from "../../src/schema/ids";
+import { OrganizationId, TriggerId } from "../../src/schema/ids";
+import { personOf } from "../../src/schema/person-of";
 import { LedgerTriggerDraft } from "../../src/schema/trigger";
 import { hashedId } from "../../src/store/event-version";
 import { TriggerMatcherLive } from "../../src/triggers/store/trigger-matcher-live";
 import { insertTrigger } from "../../src/triggers/store/trigger-repository";
 import { TriggerMatcher } from "../../src/triggers/trigger-matcher";
 import { rows } from "../support/test-store";
-import { deployLayer } from "../work/deploy-support";
-import { ticket, write } from "../work/work-support";
+import {
+  deployed,
+  deployLayer,
+  githubOf,
+  merged,
+  opened,
+  pull,
+  settle,
+  shaOf,
+} from "../work/deploy-support";
+import { link, ticket, write } from "../work/work-support";
 
 export const triggerLayer = TriggerMatcherLive.pipe(
   Layer.provideMerge(deployLayer)
 );
 
-const OWNER = PersonId.make("per_charlie");
+export const OWNER_USER = "usr_charlie";
+const OWNER = personOf(OWNER_USER);
 
 const draft = (patch: object = {}) =>
   Schema.decodeUnknownSync(LedgerTriggerDraft)({
@@ -77,3 +88,32 @@ export const labelled = (
     undefined,
     { at }
   );
+
+export const BEFORE = "2026-11-30T10:00:00Z";
+export const AFTER = "2026-12-02T10:00:00Z";
+export const CUSTOMER = ["Customer Issue", "bug"];
+
+export const merge = (org: string, labels = CUSTOMER) =>
+  Effect.gen(function* () {
+    const github = yield* githubOf(org);
+    yield* github("pull_request", opened(1));
+    yield* labelled(org, 1, labels, BEFORE);
+    yield* link(org, pull(1), ticket(1));
+    yield* github("pull_request", merged(1, shaOf(1)));
+    return github;
+  });
+
+export const shipped = (
+  org: string,
+  environment = "Production",
+  labels = CUSTOMER
+) =>
+  Effect.gen(function* () {
+    const github = yield* merge(org, labels);
+    yield* github(
+      "deployment_status",
+      deployed(7, shaOf(1), "success", environment)
+    );
+    yield* settle(org);
+    return github;
+  });

@@ -9,20 +9,13 @@ import {
   PullRequestEvent,
 } from "@avazal/triggers/schema/github-when";
 import type { Selection } from "@avazal/triggers/schema/selection";
+import type { TriggerEvent } from "../schema/trigger";
 
-type Condition = "repositories" | "branches" | "chain" | "bots";
+type Condition = TriggerEvent["conditions"][number];
 
-type Family = "deployments" | "pullRequests";
+type Family = TriggerEvent["family"];
 
-interface CatalogueEntry {
-  readonly conditions: readonly Condition[];
-  readonly family: Family;
-  readonly label: string;
-  readonly pick: string;
-  readonly ready: boolean;
-  readonly types: readonly string[];
-  readonly value: string;
-}
+type CatalogueEntry = TriggerEvent;
 
 const DEPLOY_CONDITIONS: readonly Condition[] = [
   "repositories",
@@ -46,7 +39,7 @@ const entry = (
   ready,
 });
 
-const CATALOGUE: readonly CatalogueEntry[] = [
+export const CATALOGUE: readonly CatalogueEntry[] = [
   entry(
     "deployments",
     "production",

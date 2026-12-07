@@ -14,13 +14,11 @@ export function TimelineOmitted({
   open,
   loading,
   onToggle,
-  onIntent,
 }: {
   readonly count: number;
   readonly open: boolean;
   readonly loading: boolean;
   readonly onToggle: () => void;
-  readonly onIntent: () => void;
 }) {
   return (
     <li className="flex">
@@ -37,8 +35,6 @@ export function TimelineOmitted({
             "group gap-1.5 text-ink-muted text-sm/5 hover:text-ink focus-visible:text-ink aria-busy:cursor-progress"
           )}
           onClick={onToggle}
-          onFocus={onIntent}
-          onPointerEnter={onIntent}
           type="button"
         >
           <Icon

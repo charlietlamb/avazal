@@ -16,6 +16,7 @@ import { AgentPicker } from "@/components/triggers/editor/agent-picker";
 import { AgentIcon, agentName } from "@/components/triggers/pills/agent-icon";
 import { WhenMenu } from "@/components/triggers/when/when-menu";
 import { shownModel } from "@/triggers/agent-menu";
+import { useTriggerFeature } from "@/triggers/triggers-backend";
 import type { TriggerCompose } from "@/triggers/use-trigger-compose";
 import { useTriggerMeta } from "@/triggers/use-trigger-meta";
 
@@ -28,6 +29,7 @@ export function TriggerComposer({
 }) {
   const { actions, meta, prompt, state } = compose;
   const { harnessOf, shownOf } = useTriggerMeta();
+  const agents = useTriggerFeature("agents");
   const { agent } = state.values;
   const runnable = canRunTriggers(agent);
   const harness = shownOf(agent);
@@ -48,27 +50,29 @@ export function TriggerComposer({
         </ComposerFrame.Prompt>
         <ComposeNotes compose={compose} />
         <ComposerFrame.Bar data-design="compose-bar">
-          <AgentPicker
-            onChange={actions.pinAgent}
-            options={meta.agents}
-            scope={state.scope}
-            trigger={
-              <ComposerFrame.Chip aria-label="Model">
-                {runnable ? (
-                  <AgentIcon harness={harness} size={12} />
-                ) : (
-                  <PlugIcon className="size-3 text-icon" />
-                )}
-                <ComposerFrame.ChipLabel>
-                  {runnable
-                    ? (model ?? agentName(harness))
-                    : "Connect an agent"}
-                </ComposerFrame.ChipLabel>
-                <ComposerFrame.Caret />
-              </ComposerFrame.Chip>
-            }
-            value={agent}
-          />
+          {agents ? (
+            <AgentPicker
+              onChange={actions.pinAgent}
+              options={meta.agents}
+              scope={state.scope}
+              trigger={
+                <ComposerFrame.Chip aria-label="Model">
+                  {runnable ? (
+                    <AgentIcon harness={harness} size={12} />
+                  ) : (
+                    <PlugIcon className="size-3 text-icon" />
+                  )}
+                  <ComposerFrame.ChipLabel>
+                    {runnable
+                      ? (model ?? agentName(harness))
+                      : "Connect an agent"}
+                  </ComposerFrame.ChipLabel>
+                  <ComposerFrame.Caret />
+                </ComposerFrame.Chip>
+              }
+              value={agent}
+            />
+          ) : null}
           <ComposerFrame.Spacer />
           <Tooltip disabled={hint === null}>
             <TooltipTrigger

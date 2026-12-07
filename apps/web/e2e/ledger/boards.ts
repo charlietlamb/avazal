@@ -1,6 +1,5 @@
 import type { Page } from "@playwright/test";
 import type { MockFixture } from "@/ledger/api/mock/fixture";
-import { fillNewTrigger } from "./support/new-trigger";
 
 export interface Board {
   readonly fixture?: MockFixture;
@@ -73,25 +72,6 @@ export const BOARDS: readonly Board[] = [
     path: "/people/per_priya5",
   },
   { slug: "03a-people", node: "6JK-1", name: "03a · People", path: "/people" },
-  {
-    slug: "04-triggers",
-    node: "4FE-0",
-    name: "04 · Triggers",
-    path: "/triggers",
-  },
-  {
-    slug: "05-trigger",
-    node: "4QJ-0",
-    name: "05 · Trigger",
-    path: "/triggers/trg_nudge_reviews",
-  },
-  {
-    slug: "05b-new-trigger",
-    node: "6QS-1",
-    name: "05b · New trigger",
-    path: "/triggers/new",
-    prepare: fillNewTrigger,
-  },
   { slug: "06-sources", node: "51O-0", name: "06 · Sources", path: "/sources" },
   {
     slug: "07-webhook-source",

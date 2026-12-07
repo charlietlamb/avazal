@@ -7,7 +7,7 @@ test.setTimeout(180_000);
 test.use({ viewport: { width: 1440, height: 900 }, timezoneId: "UTC" });
 
 const CHAIN = "/chains/ENG-418";
-const EARLIER = /^Show \d+ earlier events$/;
+const EARLIER = /earlier events$/;
 
 const timeline = (page: Page) => page.locator("main ol").first();
 
@@ -19,26 +19,19 @@ const checkList = (page: Page, sha: string) =>
     .locator("li", { hasText: sha })
     .getByRole("list", { name: "Checks" });
 
-const openEarlier = async (page: Page) => {
-  await page.getByRole("button", { name: EARLIER }).click();
-  await expect(checksRow(page, "9c1e7b2")).toBeVisible();
-};
-
-test("a commit's checks are never split by the earlier-events gap", async ({
+test("a short chain hides nothing and keeps each commit's checks on one row", async ({
   page,
 }) => {
   await openLedger(page, CHAIN);
-  await expect(timeline(page).getByText("9c1e7b2")).toHaveCount(0);
   await expect(checksRow(page, "7d41c0e")).toBeVisible();
-  await openEarlier(page);
   await expect(timeline(page).getByText("9c1e7b2")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: EARLIER })).toHaveCount(0);
 });
 
 test("every check on a commit is one row, a failure names itself and opens its list", async ({
   page,
 }) => {
   await openLedger(page, CHAIN);
-  await openEarlier(page);
 
   const failing = checksRow(page, "9c1e7b2");
   await expect(failing).toContainText("CI / test failed on");
@@ -100,7 +93,6 @@ for (const colorScheme of ["light", "dark"] as const) {
   test(`chain checks, ${colorScheme}`, async ({ page }, info) => {
     await page.emulateMedia({ colorScheme });
     await openLedger(page, CHAIN);
-    await openEarlier(page);
     await checksRow(page, "7d41c0e").click();
     await expect(checkList(page, "7d41c0e")).toBeVisible();
     await page.screenshot({

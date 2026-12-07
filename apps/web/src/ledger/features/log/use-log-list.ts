@@ -5,7 +5,7 @@ import {
   itemKey,
   type LogItem,
 } from "@/ledger/features/log/group-events";
-import { PLACEHOLDER_EVENTS } from "@/ledger/features/log/log-placeholder-events";
+import { LOADING_MORE_ROWS } from "@/ledger/features/log/log-placeholder-events";
 import { useLogRows } from "@/ledger/features/log/log-runs-context";
 import { useLogSearch } from "@/ledger/features/log/use-log-search";
 
@@ -30,7 +30,7 @@ const sizeOf = (item: LogItem, first: boolean) => {
 };
 
 const endSize = (end: LogListEndState) =>
-  end === "loading" ? ROW_HEIGHT * PLACEHOLDER_EVENTS.length : ROW_HEIGHT;
+  end === "loading" ? ROW_HEIGHT * LOADING_MORE_ROWS : ROW_HEIGHT;
 
 export function useLogList() {
   const { search } = useLogSearch();

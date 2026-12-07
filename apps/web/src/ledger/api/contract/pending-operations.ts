@@ -7,12 +7,6 @@ import type {
 import type { Identities } from "@/ledger/api/contract/person";
 import type { None } from "@/ledger/api/contract/server-operations";
 import type {
-  Trigger,
-  TriggerInput,
-  TriggerRun,
-  TriggerWhen,
-} from "@/ledger/api/contract/trigger";
-import type {
   Invite,
   Member,
   Role,
@@ -56,17 +50,6 @@ export interface PendingOperations {
   "invites.list": Op<None, Items<Invite>>;
   "members.invite": Op<{ readonly email: string; readonly role: Role }, Invite>;
   "members.update": Op<{ readonly id: string; readonly role: Role }, Member>;
-  "runs.list": Op<{ readonly triggerId?: string }, Items<TriggerRun>>;
-  "runs.retry": Op<ById, TriggerRun>;
-  "triggers.create": Op<TriggerInput, Trigger>;
-  "triggers.events": Op<None, Items<TriggerWhen>>;
-  "triggers.get": Op<ById, Trigger>;
-  "triggers.list": Op<None, Items<Trigger>>;
-  "triggers.run": Op<ById, TriggerRun>;
-  "triggers.update": Op<
-    ById & Partial<TriggerInput> & { readonly enabled?: boolean },
-    Trigger
-  >;
   "usage.get": Op<None, Usage>;
   "workspace.get": Op<None, Workspace>;
   "workspace.update": Op<Partial<Omit<Workspace, "id">>, Workspace>;

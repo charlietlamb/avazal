@@ -20,7 +20,11 @@ export function PanelTitle({
       >
         {children}
       </h1>
-      {showsSampleData ? <Badge variant="status">Sample data</Badge> : null}
+      {showsSampleData ? (
+        <Badge className="skeleton-static" variant="status">
+          Sample data
+        </Badge>
+      ) : null}
     </>
   );
 }

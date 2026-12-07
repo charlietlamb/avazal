@@ -1,4 +1,5 @@
 import {
+  ledgerSiteOrigin,
   optionalRedacted,
   optionalString,
   providerOrigin,
@@ -48,7 +49,7 @@ const linearCredentials = Config.all({
 
 export const ledgerLinearConfig = Config.all({
   credentials: linearCredentials,
-  siteOrigin: providerOrigin("LEDGER_SITE_ORIGIN", "https://www.avazal.com"),
+  siteOrigin: ledgerSiteOrigin,
   webOrigin: providerOrigin("LEDGER_LINEAR_WEB_ORIGIN", "https://linear.app"),
   apiOrigin: providerOrigin(
     "LEDGER_LINEAR_API_ORIGIN",

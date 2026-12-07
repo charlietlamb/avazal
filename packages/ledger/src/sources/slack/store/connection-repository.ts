@@ -67,6 +67,23 @@ export const readHolder = (
       order by k.bot, k.synced_at desc nulls last, k.connected_at desc limit 1`
   );
 
+const DmRoute = Schema.Struct({
+  source_id: Schema.String,
+  slack_user_id: Schema.NullOr(Schema.String),
+});
+
+export const readDmRoute = (db: LedgerDb, orgId: string, personId: string) =>
+  selectOne(
+    db,
+    DmRoute,
+    sql`select b.source_id, p.slack_user_id from ledger.slack_connections b
+      join ledger.slack_installs i on i.org_id = b.org_id and i.source_id = b.source_id and i.disabled_at is null
+      left join ledger.slack_connections p on p.org_id = b.org_id and p.source_id = b.source_id
+        and p.person_id = ${personId} and not p.bot
+      where b.org_id = ${orgId} and b.bot and b.token is not null
+      order by p.slack_user_id is null, b.connected_at desc limit 1`
+  );
+
 const member = sql`exists (select 1 from ledger.slack_memberships m
     join ledger.slack_connections k on k.org_id = m.org_id and k.source_id = m.source_id and k.slack_user_id = m.slack_user_id
     where m.org_id = t.org_id and m.source_id = t.source_id and m.channel_id = t.target and k.token is not null and ${captures(sql`t.target`)})`;

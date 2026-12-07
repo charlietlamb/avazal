@@ -34,6 +34,4 @@ const preload = (href: string) => ({
   crossOrigin: "anonymous" as const,
 });
 
-export const FONT_PRELOADS = [monoLatin].map(preload);
-
-export const DISPLAY_FONT_PRELOAD = preload(interLatin);
+export const FONT_PRELOADS = [interLatin, monoLatin].map(preload);

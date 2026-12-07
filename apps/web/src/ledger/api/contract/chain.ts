@@ -20,7 +20,7 @@ export interface ChainRef {
   readonly to: string;
 }
 
-export interface AutoLink {
+export interface ConfirmedLink {
   readonly confidence?: number;
   readonly from: string;
   readonly rel: string;
@@ -55,8 +55,7 @@ export interface ChainWaitingRow {
 }
 
 export interface Chain extends ChainSummary {
-  readonly autoLinks: readonly AutoLink[];
-  readonly confirmedLinks: readonly AutoLink[];
+  readonly confirmedLinks: readonly ConfirmedLink[];
   readonly items: readonly EventView[];
   readonly leading: number;
   readonly omitted: number;

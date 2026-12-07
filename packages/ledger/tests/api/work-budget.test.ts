@@ -101,6 +101,23 @@ test("a chain within budget is whole and names no gap", () => {
   expect(view.hint).toBeUndefined();
 });
 
+test("an unbudgeted read keeps every stored event with no hint", () => {
+  const view = workWithin(pullRequestChain, undefined, false);
+  expect(idsOf(view.events)).toEqual(idsOf(pullRequestChain.events));
+  expect(view.leading).toBeUndefined();
+  expect("hint" in view).toBe(false);
+});
+
+test("an unbudgeted read of a chain past the store window still names its lead", () => {
+  const view = workWithin(
+    { ...pullRequestChain, eventCount: 900 },
+    undefined,
+    false
+  );
+  expect(view.events).toHaveLength(pullRequestChain.events.length);
+  expect(view.leading).toBe(2);
+});
+
 test("a skip page reads on in time order", () => {
   const view = workWithin(pullRequestChain, 2);
   expect(idsOf(view.events)[0]).toBe("evt_0");

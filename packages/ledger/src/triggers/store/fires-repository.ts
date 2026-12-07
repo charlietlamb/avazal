@@ -1,10 +1,14 @@
 import { sql } from "drizzle-orm";
 import { Schema } from "effect";
+import { reclaimable } from "../../db/lease-sql";
+import { Nullable } from "../../store/event-columns";
 import { hashedId } from "../../store/event-version";
 import type { LedgerDb, LedgerReader } from "../../store/ledger-db";
 import { rowsOf } from "../../store/store-call";
+import { sweepTables } from "../../sweeper/sweep-job";
+import type { Settlement } from "../delivery";
 
-const FIRES_CHANNEL = "ledger_fires";
+export const FIRES_CHANNEL = sweepTables.fires.channel;
 
 export interface NewFire {
   readonly cause: string;
@@ -58,3 +62,60 @@ export const saveFires = (
     }
     return inserted;
   });
+
+export const ClaimedFire = Schema.Struct({
+  orgId: Schema.String,
+  id: Schema.String,
+  triggerId: Schema.String,
+  workId: Schema.String,
+  cause: Schema.String,
+  eventId: Schema.String,
+  seq: Nullable(Schema.NumberFromString),
+  type: Nullable(Schema.String),
+});
+export type ClaimedFire = typeof ClaimedFire.Type;
+
+export interface FireLease {
+  readonly maxAttempts: number;
+  readonly now: Date;
+  readonly token: string;
+  readonly until: Date;
+}
+
+export const claimFires = async (
+  db: LedgerDb,
+  limit: number,
+  lease: FireLease
+) => {
+  const { rows } = await db.execute(sql`
+    with claimed as (
+      update ledger.fires f
+      set state = 'leased', lease_until = ${lease.until}, lease_token = ${lease.token}, attempts = f.attempts + 1
+      where (f.org_id, f.id) in (
+        select org_id, id from ledger.fires
+        where ${reclaimable(lease.now, lease.maxAttempts)}
+        order by created_at limit ${limit}
+        for update skip locked
+      )
+      returning f.org_id, f.id, f.trigger_id, f.work_id, f.cause, f.event_id
+    )
+    select c.org_id as "orgId", c.id, c.trigger_id as "triggerId", c.work_id as "workId",
+      c.cause, c.event_id as "eventId", e.seq::text as seq, e.type
+    from claimed c
+    left join ledger.events e on e.org_id = c.org_id and e.id = c.event_id`);
+  return rowsOf(ClaimedFire)(rows);
+};
+
+export const settleFire = (
+  db: LedgerDb,
+  fire: ClaimedFire,
+  token: string,
+  { outcome, reason, delivery }: Settlement,
+  now: Date
+) =>
+  db.execute(sql`
+    update ledger.fires
+    set state = 'done', outcome = ${outcome}, reason = ${reason ?? null},
+      delivery = ${delivery === undefined ? null : JSON.stringify(delivery)}::jsonb,
+      settled_at = ${now}, lease_until = null, lease_token = null
+    where org_id = ${fire.orgId} and id = ${fire.id} and lease_token = ${token}`);

@@ -23,8 +23,8 @@ export function ChainListEnd({
     return null;
   }
   return (
-    <SkeletonScope>
-      <div aria-label="Loading more chains" ref={watch} role="status">
+    <SkeletonScope label="Loading more chains">
+      <div ref={watch}>
         {LOADING_ROWS.map((chain) => (
           <ChainRow chain={chain} key={chain.id} />
         ))}

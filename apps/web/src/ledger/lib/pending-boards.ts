@@ -1,11 +1,7 @@
 import { redirect } from "@tanstack/react-router";
 import { showsSampleData } from "@/ledger/api/ledger";
 
-const PENDING_BOARDS = [
-  "/triggers",
-  "/settings/people",
-  "/settings/data",
-] as const;
+const PENDING_BOARDS = ["/settings/people", "/settings/data"] as const;
 
 const QUERY_OR_HASH = /[?#]/;
 

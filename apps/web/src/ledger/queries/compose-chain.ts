@@ -1,9 +1,9 @@
 import { isPersonActor } from "@avazal/ledger/identity/person-actor";
 import type {
-  AutoLink,
   Chain,
   ChainRef,
   ChainSummary,
+  ConfirmedLink,
   RefBasis,
 } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
@@ -59,9 +59,9 @@ const chainPerson = (event: EventView) =>
     ? accountPerson(event.actor, event.data)
     : undefined);
 
-const linksOf = (work: Work, tier: WorkLink["tier"]): AutoLink[] =>
+const confirmedLinksOf = (work: Work): ConfirmedLink[] =>
   work.links
-    .filter((link) => link.tier === tier)
+    .filter((link) => link.tier === "confirmed")
     .map((link) => ({
       from: link.from,
       to: link.to,
@@ -96,8 +96,7 @@ export const composeChain = (work: Work, people: People): Chain => {
     ...(work.url ? { url: work.url } : {}),
     items,
     refs: work.links.map(refOf),
-    autoLinks: linksOf(work, "auto"),
-    confirmedLinks: linksOf(work, "confirmed"),
+    confirmedLinks: confirmedLinksOf(work),
     leading: work.leading ?? 1,
     omitted: Math.max(0, work.eventCount - work.events.length),
     waiting: work.waiting.map((row) => ({

@@ -19,6 +19,7 @@ import { TRIGGER_DETAIL_PLANE } from "@/components/triggers/trigger-plane-style"
 import { TriggerSwitch } from "@/components/triggers/trigger-switch";
 import { matchesQueryOf } from "@/triggers/past-matches";
 import type { RunEntry } from "@/triggers/trigger-runs";
+import { useTriggersBackend } from "@/triggers/triggers-backend";
 import { useRunNow } from "@/triggers/triggers-queries";
 import { useSourceNames } from "@/triggers/use-run-entries";
 import type { TriggerMeta } from "@/triggers/use-trigger-meta";
@@ -38,6 +39,7 @@ export function TriggerPane({
   readonly onSelect: (id: TriggerId) => void;
   readonly trigger: Trigger;
 }) {
+  const { paths } = useTriggersBackend();
   const names = useSourceNames(meta);
   const runNow = useRunNow();
   const editable = meta.canEdit(trigger);
@@ -75,9 +77,9 @@ export function TriggerPane({
           nativeButton={false}
           render={
             <Link
-              from="/w/settings/triggers"
+              from={paths.list}
               search={(prev) => ({ ...prev, trigger: undefined })}
-              to="/w/settings/triggers"
+              to={paths.list}
             />
           }
           size="lg"

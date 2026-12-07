@@ -41,33 +41,21 @@ Inspection reads only queue metadata and the [SQS CloudWatch metric](https://doc
 
 `redrive` and `purge` only print what they would do without exactly `DRY_RUN=0`. `RATE` sets the redrive speed. Confirm the disposition with the owner before running either: redrive moves messages back to their source queues and purge deletes the entire DLQ, not just particular job types. Queue counts and age alone cannot establish which jobs are present or which ones recovered.
 
-## 4. Secrets Manager to SSM Parameter Store (−$6 a month)
+## 4. Infisical identities (one time, before the first deploy that loads secrets at startup)
 
-```sh
-DRY_RUN=1 bash infra/secrets-to-ssm.sh migrate   # lists the 15 references it would repoint
-bash infra/secrets-to-ssm.sh migrate
-```
+The server and the deploy read production secrets from Infisical `prod` ([Secrets](deploy-server.md#secrets)). Neither stores an Infisical credential:
 
-`migrate` adds the `read-parameters` policy to `AppRunnerAvazalInstanceRole` (`ssm:GetParameters` on `/avazal/server/core/*`, `kms:Decrypt` through SSM only), copies each secret the service references into a `SecureString` parameter of the same name under `/avazal/server/core/` (tagged `avazal:source` with the secret's ARN), points the service's runtime secrets at the parameters, and waits for the App Runner deployment and `/healthz/deep`. The image does not change. App Runner keeps the previous configuration if the new one fails to start. Values never leave AWS except through a 700-permission temp directory deleted on exit. Re-running it skips parameters that already match.
+1. Copy every production value into Infisical `prod` under the names the code reads. Compare `aws ssm get-parameters-by-path --recursive --path /avazal/ --query 'Parameters[].Name'` with `infisical secrets --env prod --recursive`: `/avazal/server/core/<NAME>` becomes `<NAME>` in `/app` (or the folder dev uses), `/avazal/ledger/<NAME>` becomes `LEDGER_<NAME>` in `/ledger` (`/avazal/ledger/DATABASE_URL` is `LEDGER_DATABASE_URL`), and `/avazal/ledger-migrator/DATABASE_URL` becomes `LEDGER_MIGRATOR_DATABASE_URL` in `/deploy`.
+2. Create the machine identity `avazal-server` with **AWS Auth**, Allowed Principal ARNs `arn:aws:iam::<account>:role/AppRunnerAvazalInstanceRole` (Infisical matches the instance's assumed-role session to it), and give it read access to `prod` in this project. Deny it `/aws` and `/deploy` if your role setup allows path conditions; the entrypoint drops those values anyway.
+3. Create the machine identity `avazal-deploy` with **OIDC Auth**: discovery URL and issuer `https://token.actions.githubusercontent.com`, subject `repo:charlietlamb/avazal:ref:refs/heads/main`, audience `https://github.com/charlietlamb`, claim `job_workflow_ref` = `charlietlamb/avazal/.github/workflows/deploy-server.yml@refs/heads/main`. Give it read access to `prod` `/app` and `/deploy`.
+4. Set two repository **variables** (Settings → Secrets and variables → Actions → Variables): `INFISICAL_MACHINE_IDENTITY_ID` (the `avazal-server` identity ID; the deploy writes it to App Runner) and `INFISICAL_CI_IDENTITY_ID` (the `avazal-deploy` identity ID). They are IDs, not secrets.
+5. Run `DRY_RUN=1 bash infra/server.sh`, then `bash infra/server.sh`, to drop the SSM reads from the `deploy-avazal-server` policy.
 
-Rollback, at any point until step 5 has been past its 30 day window:
+If the AWS Auth binding is missing, the new image cannot log in, fails its health check, and the deploy restores the previous image with its SSM references.
 
-```sh
-bash infra/secrets-to-ssm.sh rollback
-```
+## 5. Retire the SSM parameters (a week after the first healthy deploy)
 
-It points every reference back at its Secrets Manager secret (restoring any scheduled for deletion) and redeploys the configuration. A value changed in SSM after the migration is not copied back; set it in Secrets Manager too before rolling back. Deploys keep reading `DATABASE_URL` from SSM while the parameter exists.
-
-## 5. Retire the secrets (a week after step 4)
-
-```sh
-DRY_RUN=1 bash infra/secrets-to-ssm.sh retire
-bash infra/secrets-to-ssm.sh retire
-```
-
-Refuses to run while the service still references Secrets Manager. Schedules each source secret for deletion with a 30 day recovery window. Secrets Manager does not bill secrets scheduled for deletion, so the $6 a month stops here. After the window, drop the now unused `read-avazal-secrets` policy from the instance role. Before running it, give any other reader of these secrets `ssm:GetParameter` on the parameters instead: the `avazal-ci` policy `deploy-avazal-server` (not in this repository) reads `avazal/server/core/DATABASE_URL` for the [`Deploy server` workflow](deploy-server.md#deploy).
-
-From then on, add or change a server secret with `aws ssm put-parameter --type SecureString --overwrite --name /avazal/server/core/<NAME> --value <value>`. The next deploy attaches a new name; a changed value needs a deploy to reach running instances.
+Once `/healthz/deep` has served a revision that loads from Infisical for a week, the previous image is no longer a rollback target. Delete the parameters under `/avazal/server/core/`, `/avazal/ledger/` and `/avazal/ledger-migrator/`, and the `read-parameters` inline policy from `AppRunnerAvazalInstanceRole`.
 
 ## 6. Leftovers (optional)
 

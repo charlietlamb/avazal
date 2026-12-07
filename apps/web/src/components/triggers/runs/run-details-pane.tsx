@@ -19,6 +19,7 @@ import {
   type RunEntry,
   STATUS_LABEL,
 } from "@/triggers/trigger-runs";
+import { useTriggerFeature } from "@/triggers/triggers-backend";
 
 export function RunDetailsPane({
   editable,
@@ -34,7 +35,8 @@ export function RunDetailsPane({
   readonly trigger: Trigger | undefined;
 }) {
   const now = useNow();
-  const agent = agentLine(entry);
+  const agents = useTriggerFeature("agents");
+  const agent = agents ? agentLine(entry) : null;
   const canPostElsewhere =
     editable &&
     trigger?.routes.some(({ _tag }) => _tag === "Channel") &&
@@ -93,7 +95,7 @@ export function RunDetailsPane({
             <RunChanges changes={entry.changes} editable={editable} />
           ) : null}
         </div>
-        {entry.run === null ? null : (
+        {!agents || entry.run === null ? null : (
           <Link
             className={buttonVariants({
               className: "self-start",

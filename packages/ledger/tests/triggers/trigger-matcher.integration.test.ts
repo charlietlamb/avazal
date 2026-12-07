@@ -13,32 +13,18 @@ import {
   shaOf,
 } from "../work/deploy-support";
 import { idOf, link, ticket } from "../work/work-support";
-import { arm, fired, labelled, match, triggerLayer } from "./trigger-support";
-
-const BEFORE = "2026-11-30T10:00:00Z";
-const AFTER = "2026-12-02T10:00:00Z";
-const CUSTOMER = ["Customer Issue", "bug"];
-
-const merge = (org: string, labels = CUSTOMER) =>
-  Effect.gen(function* () {
-    const github = yield* githubOf(org);
-    yield* github("pull_request", opened(1));
-    yield* labelled(org, 1, labels, BEFORE);
-    yield* link(org, pull(1), ticket(1));
-    yield* github("pull_request", merged(1, shaOf(1)));
-    return github;
-  });
-
-const shipped = (org: string, environment = "Production", labels = CUSTOMER) =>
-  Effect.gen(function* () {
-    const github = yield* merge(org, labels);
-    yield* github(
-      "deployment_status",
-      deployed(7, shaOf(1), "success", environment)
-    );
-    yield* settle(org);
-    return github;
-  });
+import {
+  AFTER,
+  arm,
+  BEFORE,
+  CUSTOMER,
+  fired,
+  labelled,
+  match,
+  merge,
+  shipped,
+  triggerLayer,
+} from "./trigger-support";
 
 const production = (org: string) => [
   {

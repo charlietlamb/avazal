@@ -90,6 +90,32 @@ const withToken = <A, I>(
     })
   );
 
+export const chatPostMessage = (
+  sourceId: string,
+  token: Redacted.Redacted,
+  message: { readonly channel: string; readonly text: string }
+) =>
+  withToken(
+    "chat.postMessage",
+    sourceId,
+    token,
+    Schema.Struct({ channel: Schema.String, ts: Schema.String }),
+    { params: { ...message, unfurl_links: false } }
+  );
+
+export const usersLookupByEmail = (
+  sourceId: string,
+  token: Redacted.Redacted,
+  email: string
+) =>
+  withToken(
+    "users.lookupByEmail",
+    sourceId,
+    token,
+    Schema.Struct({ user: Schema.Struct({ id: Schema.String }) }),
+    { params: { email } }
+  ).pipe(Effect.map((reply) => reply.user.id));
+
 export const conversationsInfo = (
   sourceId: string,
   token: Redacted.Redacted,

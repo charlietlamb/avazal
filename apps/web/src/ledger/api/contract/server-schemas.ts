@@ -66,6 +66,22 @@ import {
   TimelineQuery,
   TimelineResult,
 } from "@avazal/ledger/schema/timeline-get";
+import {
+  LedgerTrigger,
+  LedgerTriggerDraft,
+  TriggerEvents,
+  TriggerRef,
+  Triggers,
+  TriggerUpdate,
+} from "@avazal/ledger/schema/trigger";
+import {
+  PastMatches,
+  Run,
+  RunRef,
+  Runs,
+  RunsQuery,
+  TriggerPreviewInput,
+} from "@avazal/ledger/schema/trigger-runs";
 import { Usage } from "@avazal/ledger/schema/usage";
 import { WorkQuery, WorkView } from "@avazal/ledger/schema/work-get";
 import { WorkListQuery, WorkListResult } from "@avazal/ledger/schema/work-list";
@@ -96,6 +112,8 @@ export const serverSchemas = {
   "people.merge": [PeopleMerge, PeopleMerged],
   "people.suggestions": [null, Suggestions],
   "people.unlink": [PeopleLink, IdentityDecided],
+  "runs.list": [RunsQuery, Runs],
+  "runs.retry": [RunRef, Run],
   "settings.get": [null, OrgSettings],
   "sources.catalog": [null, SourceCatalog],
   "sources.connect": [ConnectSource, Connecting],
@@ -109,6 +127,13 @@ export const serverSchemas = {
   "targets.list": [TargetsQuery, TargetPage],
   "targets.set": [SetTargets, SetTargets],
   "timeline.get": [TimelineQuery, Hinted(TimelineResult)],
+  "triggers.create": [LedgerTriggerDraft, LedgerTrigger],
+  "triggers.delete": [TriggerRef, TriggerRef],
+  "triggers.events": [null, TriggerEvents],
+  "triggers.get": [TriggerRef, LedgerTrigger],
+  "triggers.list": [null, Triggers],
+  "triggers.preview": [TriggerPreviewInput, PastMatches],
+  "triggers.update": [TriggerUpdate, LedgerTrigger],
   "usage.get": [null, Usage],
   "work.get": [WorkQuery, Hinted(WorkView)],
   "work.list": [WorkListQuery, Hinted(WorkListResult)],
