@@ -594,6 +594,7 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           expect((yield* save([REPO], other.cookie)).status).toBe(404);
           expect((yield* save([REPO, 999])).body._tag).toBe("NotChoosable");
           expect((yield* save([REPO, ADDED_REPO])).status).toBe(200);
+          expect((yield* save([REPO, REPO])).status).toBe(200);
           expect((yield* save([REPO])).status).toBe(200);
           expect(
             (yield* repos()).body.items.map(
