@@ -111,7 +111,7 @@ const event = (
     number: 9,
     title: "Fix checkout",
     url: "https://github.com/acme/api/pull/9",
-    actor: { login: "dependabot[bot]", type: "Bot" },
+    actor: { login: "ada", type: "User" },
     draft: false,
     external: false,
     ...patch,
