@@ -10,7 +10,7 @@ import { packed } from "./judge-prompt";
 import { judgedAssertions } from "./judged-assertions";
 import { judgeable, judgedLinks } from "./judged-links";
 import { LinkJudge } from "./link-judge";
-import { shortlist } from "./shortlist";
+import { askedOf, shortlist } from "./shortlist";
 import { actorNames } from "./store/actor-names";
 import { poolEvents } from "./store/pool-events";
 import { docOf } from "./work-doc";
@@ -48,12 +48,12 @@ export const makeJudgeStep = Effect.gen(function* () {
     events: readonly LinkEvent[],
     {
       cited,
-      standing,
+      standing: readStanding,
       open,
     }: {
       readonly cited: ReadonlySet<string>;
       readonly open: Opener;
-      readonly standing: ReadonlySet<string>;
+      readonly standing: Effect.Effect<ReadonlySet<string>, StoreUnavailable>;
     }
   ) =>
     Option.match(judge, {
@@ -68,6 +68,7 @@ export const makeJudgeStep = Effect.gen(function* () {
             from: new Date(Math.min(...times) - BEFORE),
             to: new Date(Math.max(...times) + AFTER),
           };
+          const standing = yield* readStanding;
           const pool = yield* Effect.flatMap(
             poolEvents(db, job.orgId, { ...window, standing }, POOL),
             open
@@ -98,8 +99,9 @@ export const makeJudgeStep = Effect.gen(function* () {
             candidates: candidates.length,
             shortlisted: ranked.length,
           });
+          const asked = askedOf(ranked, standing, candidates);
           if (ranked.length === 0) {
-            return { asked: new Set(), links: [] } satisfies Judged;
+            return { asked, links: [] } satisfies Judged;
           }
           const prompt = packed(source, ranked);
           const decision = yield* jev.decide(
@@ -127,7 +129,7 @@ export const makeJudgeStep = Effect.gen(function* () {
             model: decision.model,
           });
           return {
-            asked: new Set(ranked.map(({ doc }) => doc.subject)),
+            asked,
             links: yield* judgedAssertions(model, links, job.linkerVersion),
           } satisfies Judged;
         }).pipe(

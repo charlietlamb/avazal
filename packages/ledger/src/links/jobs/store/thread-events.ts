@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { Effect, Schema } from "effect";
+import { Schema } from "effect";
 import { EventRow, eventColumns } from "../../../store/event-columns";
 import type { LedgerReader } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
@@ -64,21 +64,3 @@ export const firstSeen = (
       where e.subject = any(${textArray(subjects)}) and ${visible(orgId, LATEST)}
       group by e.subject`
   );
-
-const Target = Schema.Struct({ to: Schema.String });
-
-export const judgedTargets = (
-  db: LedgerReader,
-  orgId: string,
-  eventIds: readonly string[]
-) =>
-  select(
-    db,
-    Target,
-    sql`select distinct latest.to_ref as "to" from (
-        select distinct on (l.key) l.to_ref, l.op from ledger.link_log l
-        where l.org_id = ${orgId} and l.from_ref = any(${textArray(eventIds)})
-          and l.decided_by is null and l.method like 'judge-%'
-        order by l.key, l.seq desc
-      ) latest where latest.op = 'assert'`
-  ).pipe(Effect.map((rows) => new Set(rows.map(({ to }) => to))));

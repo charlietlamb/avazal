@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { shortlist } from "../../src/links/judge/shortlist";
+import { askedOf, shortlist } from "../../src/links/judge/shortlist";
 import type { WorkDoc } from "../../src/links/judge/work-doc";
 
 const doc = (subject: string, title: string, lines: string[] = []) =>
@@ -46,4 +46,12 @@ test("a standing judged target is kept even when it falls off the shortlist", ()
     { cited: new Set(), kept: new Set([PR]), size: 6 }
   );
   expect(ranked.map((row) => row.doc.subject)).toEqual([PR]);
+});
+
+test("a standing target that is gone or no longer judgeable counts as asked", () => {
+  const gone = "linear:ENG-1";
+  const asked = askedOf([], new Set([PR, gone]), [
+    doc(PR, "Apply the discount before VAT on invoices"),
+  ]);
+  expect([...asked]).toEqual([gone]);
 });

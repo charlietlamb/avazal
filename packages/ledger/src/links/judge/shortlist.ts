@@ -109,10 +109,23 @@ export const shortlist = (
   const top = ranked
     .filter((item) => item.cited || item.score > 0.45)
     .slice(0, size);
+  const shown = new Set(top.map(({ doc }) => doc.subject));
   return [
     ...top,
-    ...ranked.filter(
-      (item) => kept.has(item.doc.subject) && !top.includes(item)
-    ),
+    ...ranked
+      .filter(({ doc }) => kept.has(doc.subject) && !shown.has(doc.subject))
+      .slice(0, size),
   ];
+};
+
+export const askedOf = (
+  ranked: readonly Ranked[],
+  standing: ReadonlySet<string>,
+  candidates: readonly WorkDoc[]
+) => {
+  const present = new Set(candidates.map(({ subject }) => subject));
+  return new Set([
+    ...ranked.map(({ doc }) => doc.subject),
+    ...[...standing].filter((subject) => !present.has(subject)),
+  ]);
 };

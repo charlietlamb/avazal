@@ -19,13 +19,13 @@ import { appendLinksTx } from "../../store/link-repository";
 import type { LinkJob, Settled } from "../link-job";
 import { LinkJobHandler } from "../link-job-handler";
 import { lockLeased, settleJob } from "./job-repository";
-import { type Reading, scopeOf, vanishedLinks } from "./standing-links";
 import {
-  firstSeen,
   judgedTargets,
-  threadEvents,
-  threadMembers,
-} from "./thread-events";
+  type Reading,
+  scopeOf,
+  vanishedLinks,
+} from "./standing-links";
+import { firstSeen, threadEvents, threadMembers } from "./thread-events";
 
 const MAX_MEMBERS = 500;
 const MAX_EVENTS = 2000;
@@ -113,15 +113,10 @@ export const ExtractLinksLive = Layer.effect(
         const extracted = yield* Effect.forEach(found.links, (link) =>
           assertionOf(link, job.linkerVersion).pipe(Effect.option)
         ).pipe(Effect.map((decoded) => decoded.flatMap(Option.toArray)));
-        const standing = yield* judgedTargets(
-          db,
-          job.orgId,
-          events.map(({ id }) => id)
-        );
         const judged: Judged & { readonly skipped: "safeguard" | null } =
           yield* judgeStep(job, events, {
             cited: found.cited,
-            standing,
+            standing: judgedTargets(db, job.orgId, reading),
             open: openFor(job.orgId),
           }).pipe(
             Effect.map((result) => ({ ...result, skipped: null })),
