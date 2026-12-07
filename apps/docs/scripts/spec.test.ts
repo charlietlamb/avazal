@@ -1,11 +1,11 @@
 import { expect, test } from "bun:test";
 import { publicOperations } from "@avazal/ledger/api/catalog";
-import { LEDGER_API_ORIGIN } from "@avazal/ledger/api/endpoints";
+import { LEDGER_API_URL } from "@avazal/ledger/api/endpoints";
 import { ledgerSpecOf } from "./spec";
 
-test("the reference uses the public Ledger origin and all Ledger operations", () => {
+test("the reference uses the public Ledger URL and all Ledger operations", () => {
   const spec = ledgerSpecOf();
-  expect(spec.servers.map(({ url }) => url)).toEqual([LEDGER_API_ORIGIN]);
+  expect(spec.servers.map(({ url }) => url)).toEqual([LEDGER_API_URL]);
   expect(Object.keys(spec.paths).sort()).toEqual(
     publicOperations()
       .map(({ path }) => path)

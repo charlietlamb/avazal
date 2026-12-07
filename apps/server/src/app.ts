@@ -108,9 +108,7 @@ const makeHostedFetch = Effect.gen(function* () {
     ? withSlackLedger(withGithub, ledger.handle)
     : withGithub;
   const fetch: Fetch = (request) =>
-    new URL(request.url).hostname === ledger.hostname
-      ? ledger.handle(request)
-      : handleWorkspace(request);
+    ledger.route(request) ?? handleWorkspace(request);
   return fetch;
 });
 

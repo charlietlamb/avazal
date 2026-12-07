@@ -122,6 +122,7 @@ Hairlines follow the screen: `--line-width` is 1px, and 0.5px at `min-resolution
 | `shadow-hairline` | A 1px inset `hairline` outline on tags (`tag-variants.ts`). |
 | `shadow-action` | The top highlight on filled app buttons in chat. |
 | `shadow-underline` | The 1.5px `ink` underline on the active chat Activity tab. |
+| `shadow-pick` | A 1.5px inset `ink` ring: a picked source tile and the active relay step in Ledger onboarding (Paper "Avazal · Ledger", "Onboarding · connect"). |
 | `shadow-dialog` | The dialog frame (`DialogFrame`): a 1px inset `border` ring and a 0 24px 48px -12px drop (`--dialog-drop`, 70% black in dark). |
 | `shadow-rule` | A 1px inset `border-subtle` bottom line that sits inside the row's height: rows of a `relaxed` list and contained table rows. |
 | `shadow-head-rule`, `shadow-lane`, `shadow-frame` | The contained table's hairlines: the `border` rule under the header, the `border-subtle` rule left of each lane, and the `border` outer frame (Todo sheet v2). |

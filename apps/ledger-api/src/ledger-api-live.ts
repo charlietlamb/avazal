@@ -58,7 +58,7 @@ const ledgerAuthLayer = <R, E, RIn>(database: Layer.Layer<R, E, RIn>) =>
 
 const PublicOriginLive = Layer.effect(
   PublicOrigin,
-  Effect.map(LedgerApiConfig, (config) => config.apiOrigin)
+  Effect.map(LedgerApiConfig, (config) => config.apiUrl)
 );
 
 const storesLayer = <E, R>(

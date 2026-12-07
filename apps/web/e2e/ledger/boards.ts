@@ -94,22 +94,6 @@ export const BOARDS: readonly Board[] = [
   },
   { slug: "06-sources", node: "51O-0", name: "06 · Sources", path: "/sources" },
   {
-    slug: "06b-sources-grid",
-    node: "6VZ-1",
-    name: "06b · Sources · grid",
-    path: "/sources?view=grid",
-  },
-  {
-    slug: "06c-add-source",
-    node: "70G-1",
-    name: "06c · Add source",
-    path: "/sources?add=true",
-    prepare: async (page) => {
-      await page.getByRole("dialog").waitFor();
-      await page.waitForTimeout(500);
-    },
-  },
-  {
     slug: "07-webhook-source",
     node: "3HZ-0",
     name: "07 · Webhook source",

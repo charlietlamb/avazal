@@ -2,7 +2,7 @@
 import { parseCatalogArgs } from "@avazal/agent-api/cli-args";
 import { failureText, print } from "@avazal/agent-api/cli-output";
 import {
-  LEDGER_API_ORIGIN,
+  LEDGER_API_URL,
   LEDGER_KEY_ENV,
   LEDGER_URL_ENV,
 } from "@avazal/ledger/api/endpoints";
@@ -17,7 +17,7 @@ Usage:
   avazal-ledger describe <resource>.<verb>
   avazal-ledger ops
 
-Set ${LEDGER_KEY_ENV} to an avl_ API key. ${LEDGER_URL_ENV} defaults to ${LEDGER_API_ORIGIN}.
+Set ${LEDGER_KEY_ENV} to an avl_ API key. ${LEDGER_URL_ENV} defaults to ${LEDGER_API_URL}.
 
 Examples:
   avazal-ledger events.search --query "board deck"

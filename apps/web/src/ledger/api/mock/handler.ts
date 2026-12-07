@@ -19,7 +19,10 @@ export const found = <T>(
   id: string
 ): T => {
   if (value === undefined) {
-    throw new LedgerError(operation, `No match for ${id}`, "Check the id.");
+    throw new LedgerError(operation, 404, {
+      _tag: "NotFound",
+      message: `No match for ${id}`,
+    });
   }
   return value;
 };

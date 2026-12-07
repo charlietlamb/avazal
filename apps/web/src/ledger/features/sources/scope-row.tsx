@@ -7,16 +7,21 @@ import type { ScopeItem } from "@/ledger/features/sources/scope-item";
 export function ScopeRow({
   item,
   disabled,
+  dense = false,
   onToggle,
 }: {
   readonly item: ScopeItem;
   readonly disabled: boolean;
+  readonly dense?: boolean;
   readonly onToggle: (item: ScopeItem, selected: boolean) => void;
 }) {
   return (
     <Checkbox.Root
       checked={item.selected}
-      className="group flex h-9 shrink-0 cursor-default items-center gap-2.5 rounded-md px-2 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4 data-disabled:hover:bg-transparent"
+      className={cn(
+        "group flex shrink-0 cursor-default items-center gap-2.5 rounded-md px-2 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4 data-disabled:hover:bg-transparent",
+        dense ? "h-7.5" : "h-9"
+      )}
       disabled={disabled}
       onCheckedChange={(selected) => onToggle(item, selected)}
     >
