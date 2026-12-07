@@ -41,8 +41,13 @@ const proxied = async (proxy: Proxy, request: Request, upstream: Response) => {
 };
 
 describe("ledgerProxyHandlers", () => {
-  test("serves only the methods the ledger issuer uses", () => {
-    expect(Object.keys(ledgerProxyHandlers).sort()).toEqual(["GET", "POST"]);
+  test("serves GET and POST and refuses preflights instead of rendering the app", () => {
+    const { GET, POST, OPTIONS, ...rest } = ledgerProxyHandlers;
+    expect([GET, POST]).toEqual([proxyToLedger, proxyToLedger]);
+    expect(rest).toEqual({});
+    const response = OPTIONS();
+    expect(response.status).toBe(405);
+    expect(response.headers.get("allow")).toBe("GET, POST");
   });
 
   test("forwards to the ledger API with the session cookie and strips every Set-Cookie", async () => {
@@ -95,7 +100,13 @@ describe("ledgerApiProxyHandlers", () => {
   test("answers 405 to every method but POST, the one ledger operations use", () => {
     const { POST, ...others } = ledgerApiProxyHandlers;
     expect(POST).toBe(proxyToLedgerApi);
-    expect(Object.keys(others)).toEqual(["GET", "PUT", "PATCH", "DELETE"]);
+    expect(Object.keys(others)).toEqual([
+      "GET",
+      "PUT",
+      "PATCH",
+      "DELETE",
+      "OPTIONS",
+    ]);
     for (const refuse of Object.values(others)) {
       const response = refuse();
       expect(response.status).toBe(405);

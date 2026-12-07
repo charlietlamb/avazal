@@ -54,16 +54,16 @@ export const proxyToLedgerSetup = ({ request }: { request: Request }) =>
 export const proxyToLedgerLinear = ({ request }: { request: Request }) =>
   forward(issuer, request);
 
+const notAllowed = (allow: string) => () =>
+  new Response("Method not allowed", { headers: { allow }, status: 405 });
+
 export const ledgerProxyHandlers = {
   GET: proxyToLedger,
   POST: proxyToLedger,
+  OPTIONS: notAllowed("GET, POST"),
 };
 
-const postOnly = () =>
-  new Response("Method not allowed", {
-    headers: { allow: "POST" },
-    status: 405,
-  });
+const postOnly = notAllowed("POST");
 
 export const ledgerApiProxyHandlers = {
   GET: postOnly,
@@ -71,4 +71,5 @@ export const ledgerApiProxyHandlers = {
   PUT: postOnly,
   PATCH: postOnly,
   DELETE: postOnly,
+  OPTIONS: postOnly,
 };
