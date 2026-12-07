@@ -5,6 +5,7 @@ import type {
   ServerOutput,
 } from "@/ledger/api/contract/server-operations";
 import { found, type HandlersOf } from "@/ledger/api/mock/handler";
+import { pageOf } from "@/ledger/api/mock/page";
 import type { MockStore } from "@/ledger/api/mock/store";
 import { linkOf, wireEvent } from "@/ledger/api/mock/wire-event";
 
@@ -66,23 +67,25 @@ const askChain = (store: MockStore, ref: string): MockChain | undefined => {
 };
 
 export const workHandlers: WorkHandlers = {
-  "work.list": (store, { board, person, from, q }) => ({
-    items: store.chains
-      .filter(
-        (chain) =>
-          (board === undefined || chain.state === board) &&
-          (!q?.trim() ||
-            `${chain.key} ${chain.title}`
-              .toLowerCase()
-              .includes(q.trim().toLowerCase())) &&
-          (person === undefined ||
-            chain.people.some((member) => member.id === person)) &&
-          (from === undefined ||
-            Date.parse(chain.lastEventAt) >= Date.parse(from))
-      )
-      .map(summaryOf),
-    nextCursor: null,
-  }),
+  "work.list": (store, { board, person, from, q, cursor, limit }) =>
+    pageOf(
+      store.chains
+        .filter(
+          (chain) =>
+            (board === undefined || chain.state === board) &&
+            (!q?.trim() ||
+              `${chain.key} ${chain.title}`
+                .toLowerCase()
+                .includes(q.trim().toLowerCase())) &&
+            (person === undefined ||
+              chain.people.some((member) => member.id === person)) &&
+            (from === undefined ||
+              Date.parse(chain.lastEventAt) >= Date.parse(from))
+        )
+        .map(summaryOf),
+      cursor,
+      limit
+    ),
   "work.get": (store, { ref }) => {
     const { chain, events } = found(
       "work.get",

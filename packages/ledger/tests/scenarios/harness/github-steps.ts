@@ -123,6 +123,15 @@ export const merge = (org: Org, pull: Pull, by: Sender, at: When) =>
 export const close = (org: Org, pull: Pull, by: Who, at: When) =>
   act(org, pull, "closed", by, at, { state: "closed" });
 
+export const reopen = (org: Org, pull: Pull, by: Who, at: When) =>
+  act(org, pull, "reopened", by, at, { state: "open" });
+
+export const toDraft = (org: Org, pull: Pull, by: Who, at: When) =>
+  act(org, pull, "converted_to_draft", by, at, { draft: true });
+
+export const readyForReview = (org: Org, pull: Pull, by: Who, at: When) =>
+  act(org, pull, "ready_for_review", by, at, { draft: false });
+
 export const deploy = (org: Org, pull: Pull, at: When) => {
   org.tick.value += 1;
   return receive(

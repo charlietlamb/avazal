@@ -26,7 +26,7 @@ const chain = (id: string, title: string, by: string): SeedChain => ({
   by,
 });
 
-test("search and state filters reach chains beyond the newest hundred", async ({
+test("chains and searches past the first hundred load as you scroll", async ({
   page,
 }) => {
   await signInWithTestOrg(page);
@@ -51,11 +51,34 @@ test("search and state filters reach chains beyond the newest hundred", async ({
 
   const row = page.getByRole("link", { name: new RegExp(OLDEST_TITLE) });
   const recent = page.getByRole("link", { name: RECENT_ROW });
+  const more = page.getByRole("status", { name: "Loading more chains" });
+  const scrollToEnd = async () => {
+    await expect(async () => {
+      if ((await more.count()) > 0) {
+        await more.scrollIntoViewIfNeeded();
+      }
+      await expect(more).toHaveCount(0, { timeout: 2000 });
+    }).toPass({ timeout: LOADED });
+  };
+
   await expect(async () => {
     await page.goto("/chains");
-    await expect(recent).toHaveCount(100, { timeout: 3000 });
+    await expect(recent.first()).toBeVisible({ timeout: 3000 });
+    await expect(more).toBeVisible();
+    await expect(row).toHaveCount(0);
+    await scrollToEnd();
+    await expect(recent).toHaveCount(RECENT, { timeout: 3000 });
   }).toPass({ timeout: LOADED });
+  await expect(row).toHaveCount(1);
+
+  await page.goto("/chains?q=recent%20work");
+  await expect(more).toBeVisible({ timeout: LOADED });
+  expect(await recent.count()).toBeLessThan(RECENT);
+  await scrollToEnd();
+  await expect(recent).toHaveCount(RECENT);
   await expect(row).toHaveCount(0);
+
+  await page.goto("/chains");
 
   const search = page.getByPlaceholder("Search chains");
   await search.pressSequentially("ancient");

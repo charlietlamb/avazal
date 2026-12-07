@@ -1,4 +1,4 @@
-import { Button } from "@/ledger/components/controls/button";
+import { ListEndError } from "@/ledger/components/list-end/list-end-error";
 import { LogRowsSkeleton } from "@/ledger/features/log/log-rows-skeleton";
 import type { LogListEndState } from "@/ledger/features/log/use-log-list";
 
@@ -14,14 +14,7 @@ export function LogListEnd({
   }
   if (state === "error") {
     return (
-      <div className="flex h-8.5 items-center gap-2 px-2" role="alert">
-        <div className="text-ink-muted text-label/4.5">
-          Couldn't load older events
-        </div>
-        <Button onClick={onRetry} variant="ghost">
-          Retry
-        </Button>
-      </div>
+      <ListEndError label="Couldn't load older events" onRetry={onRetry} />
     );
   }
   return (

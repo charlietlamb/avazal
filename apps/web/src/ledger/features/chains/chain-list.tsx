@@ -1,21 +1,14 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { ChainGroup } from "@/ledger/features/chains/chain-group";
+import { ChainListEnd } from "@/ledger/features/chains/chain-list-end";
 import { ChainListFrame } from "@/ledger/features/chains/chain-list-frame";
 import { ChainsEmpty } from "@/ledger/features/chains/chains-empty";
-import {
-  groupChains,
-  toChainsFilter,
-} from "@/ledger/features/chains/filter-chains";
-import { useChainsSearch } from "@/ledger/features/chains/use-chains-search";
-import { chainsOptions } from "@/ledger/queries/chain-queries";
+import { groupChains } from "@/ledger/features/chains/filter-chains";
+import { useChainPages } from "@/ledger/features/chains/use-chain-pages";
 
 export function ChainList() {
-  const { search } = useChainsSearch();
-  const { data } = useSuspenseQuery(chainsOptions(toChainsFilter(search)));
-  const groups = groupChains(data.items).filter(
-    (group) => group.chains.length > 0
-  );
-  if (groups.length === 0) {
+  const { chains, end, watch, retry } = useChainPages();
+  const groups = groupChains(chains).filter((group) => group.chains.length > 0);
+  if (groups.length === 0 && end === "done") {
     return <ChainsEmpty />;
   }
   return (
@@ -27,6 +20,7 @@ export function ChainList() {
           title={group.title}
         />
       ))}
+      <ChainListEnd end={end} onRetry={retry} watch={watch} />
     </ChainListFrame>
   );
 }

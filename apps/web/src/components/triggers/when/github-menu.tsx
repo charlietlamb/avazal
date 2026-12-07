@@ -10,12 +10,14 @@ import {
 import { ANY, picked, toggle } from "@avazal/triggers/schema/selection";
 import { DropdownMenuSeparator } from "@avazal/ui/components/overlays/dropdown-menu";
 import { FamilyMenu } from "@/components/triggers/when/family-menu";
+import { PickItem } from "@/components/triggers/when/pick-item";
 import { PickList } from "@/components/triggers/when/pick-list";
 import { PickSub } from "@/components/triggers/when/pick-sub";
 import { RemoveSource } from "@/components/triggers/when/remove-source";
 import { SourceMark } from "@/components/triggers/when/source-mark";
 import { useWhen } from "@/components/triggers/when/when-context";
 import {
+  BotGlyph,
   BranchGlyph,
   IssueGlyph,
   PullRequestGlyph,
@@ -29,6 +31,9 @@ const UNWATCHED: GithubWhen = {
   repositories: ANY,
   branches: ANY,
 };
+
+const withBots = ({ bots: _, ...when }: GithubWhen, bots: boolean) =>
+  bots ? { ...when, bots } : when;
 
 export function GithubMenu() {
   const { actions, meta, state } = useWhen();
@@ -113,6 +118,12 @@ export function GithubMenu() {
           search="Branch name"
         />
       </PickSub>
+      <PickItem
+        checked={current.bots === true}
+        icon={<BotGlyph />}
+        label="Include bots"
+        onToggle={() => actions.put(withBots(current, current.bots !== true))}
+      />
       <RemoveSource label="Remove GitHub trigger" tag="Github" />
     </PickSub>
   );

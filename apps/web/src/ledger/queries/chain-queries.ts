@@ -1,6 +1,5 @@
-import { queryOptions } from "@tanstack/react-query";
+import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import type { ChainState } from "@/ledger/api/contract/chain";
-import type { ServerOutput } from "@/ledger/api/contract/server-operations";
 import { ledger } from "@/ledger/api/ledger";
 import { UNAVAILABLE_INLINE } from "@/ledger/api/ledger-error";
 import {
@@ -11,12 +10,11 @@ import {
 const chainKeys = {
   all: ["ledger", "chains"] as const,
   list: () => [...chainKeys.all, "list"] as const,
+  pages: (filter: ChainsFilter) => [...chainKeys.all, "pages", filter] as const,
   detail: (id: string) => [...chainKeys.all, "detail", id] as const,
 };
 
-const MAX_CHAINS = 100;
-
-type WorkSummary = ServerOutput<"work.list">["items"][number];
+const PAGE_SIZE = 100;
 
 export interface ChainsFilter {
   readonly board?: ChainState;
@@ -25,40 +23,35 @@ export interface ChainsFilter {
   readonly q?: string;
 }
 
-const MAX_PAGES = 20;
-
 const refOf = (id: string) => (id.startsWith("wrk_") ? id : `linear:${id}`);
 
-const listWork = async (filter: ChainsFilter) => {
-  const items: WorkSummary[] = [];
-  let cursor: string | undefined;
-  for (let page = 0; page < MAX_PAGES && items.length < MAX_CHAINS; page += 1) {
-    const result = await ledger("work.list", {
+const chainPage = async (filter: ChainsFilter, cursor?: string) => {
+  const [work, members] = await Promise.all([
+    ledger("work.list", {
       ...filter,
-      limit: MAX_CHAINS - items.length,
+      limit: PAGE_SIZE,
       ...(cursor === undefined ? {} : { cursor }),
-    });
-    items.push(...result.items);
-    if (result.nextCursor === null) {
-      break;
-    }
-    cursor = result.nextCursor;
-  }
-  return items;
+    }),
+    ledger("members.list", {}),
+  ]);
+  return {
+    items: work.items.map((item) => composeChainSummary(item, members)),
+    nextCursor: work.nextCursor,
+  };
 };
 
-export const chainsOptions = (filter: ChainsFilter = {}) =>
+export const chainsOptions = () =>
   queryOptions({
-    queryKey: [...chainKeys.list(), filter],
-    queryFn: async () => {
-      const [work, members] = await Promise.all([
-        listWork(filter),
-        ledger("members.list", {}),
-      ]);
-      return {
-        items: work.map((item) => composeChainSummary(item, members)),
-      };
-    },
+    queryKey: chainKeys.list(),
+    queryFn: () => chainPage({}),
+  });
+
+export const chainPagesOptions = (filter: ChainsFilter) =>
+  infiniteQueryOptions({
+    queryKey: chainKeys.pages(filter),
+    queryFn: ({ pageParam }) => chainPage(filter, pageParam),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
 
 export const chainOptions = (id: string) =>
