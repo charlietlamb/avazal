@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import { visible } from "../../../src/store/visible";
 import { rows } from "../../support/test-store";
 import type { Org } from "../harness/synthetic-org";
-import type { LinkingStory } from "./linking-stories";
+import type { LinkingStory } from "./story-steps";
 
 const LATEST = Number.MAX_SAFE_INTEGER;
 
@@ -29,6 +29,7 @@ export const linksOf = (org: Org) =>
 
 export interface Quality {
   readonly absent: readonly string[];
+  readonly dropped: readonly string[];
   readonly found: ReadonlySet<string>;
   readonly gold: ReadonlySet<string>;
 }
@@ -59,6 +60,14 @@ export const qualityOf = (
       absent: (story.absent ?? [])
         .map(([a, b]) => pairKey(subjects[a] ?? a, subjects[b] ?? b))
         .filter((pair) => linked.has(pair)),
+      dropped: (story.standing ?? [])
+        .filter(
+          ([a, b]) =>
+            !links.some(
+              (link) => link.from === subjects[a] && link.to === subjects[b]
+            )
+        )
+        .map(([a, b]) => `${a} -> ${b}`),
     } satisfies Quality;
   });
 
@@ -73,5 +82,6 @@ export const scored = (qualities: readonly Quality[]) => {
     precision: found === 0 ? 1 : hits / found,
     recall: gold === 0 ? 1 : hits / gold,
     stale: count((q) => q.absent.length),
+    dropped: count((q) => q.dropped.length),
   };
 };

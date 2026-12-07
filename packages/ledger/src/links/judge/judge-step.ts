@@ -1,16 +1,16 @@
-import { Effect, Option, Schema } from "effect";
+import { Effect, Option } from "effect";
 import { Directory } from "../../api/directory";
 import { LedgerDatabase } from "../../db/ledger-database";
 import type { StoreUnavailable } from "../../schema/errors";
-import { LinkAssertion } from "../../schema/link";
+import type { LinkAssertion } from "../../schema/link";
 import type { EventRow } from "../../store/event-columns";
 import type { LinkEvent } from "../extract/link-event";
 import { CurrentLinkModel } from "../model/link-model-live";
-import { trusted } from "../model/trust";
 import { packed } from "./judge-prompt";
+import { judgedAssertions } from "./judged-assertions";
 import { judgeable, judgedLinks } from "./judged-links";
 import { LinkJudge } from "./link-judge";
-import { shortlist } from "./shortlist";
+import { askedOf, shortlist } from "./shortlist";
 import { actorNames } from "./store/actor-names";
 import { poolEvents } from "./store/pool-events";
 import { docOf } from "./work-doc";
@@ -21,10 +21,6 @@ const BEFORE = 21 * DAY;
 const AFTER = 7 * DAY;
 const POOL = 1500;
 const SHORTLIST = 6;
-
-const CUED = "judge-cued";
-const CUED_JOIN = 0.5;
-const JOIN = 0.85;
 
 export type Opener = (
   rows: readonly EventRow[]
@@ -43,14 +39,6 @@ export const makeJudgeStep = Effect.gen(function* () {
   const directory = yield* Directory;
   const { model } = yield* CurrentLinkModel;
 
-  const tierOf = (method: string, confidence: number) => {
-    const rule = model.rules.find((row) => row.method === method);
-    const bar = method === CUED ? CUED_JOIN : JOIN;
-    return (rule && trusted(model, rule)) || confidence >= bar
-      ? "auto"
-      : "inferred";
-  };
-
   return (
     job: {
       readonly orgId: string;
@@ -58,8 +46,15 @@ export const makeJudgeStep = Effect.gen(function* () {
       readonly linkerVersion: string;
     },
     events: readonly LinkEvent[],
-    cited: ReadonlySet<string>,
-    open: Opener
+    {
+      cited,
+      standing: readStanding,
+      open,
+    }: {
+      readonly cited: ReadonlySet<string>;
+      readonly open: Opener;
+      readonly standing: Effect.Effect<ReadonlySet<string>, StoreUnavailable>;
+    }
   ) =>
     Option.match(judge, {
       onNone: () => Effect.succeed(NONE),
@@ -73,8 +68,9 @@ export const makeJudgeStep = Effect.gen(function* () {
             from: new Date(Math.min(...times) - BEFORE),
             to: new Date(Math.max(...times) + AFTER),
           };
+          const standing = yield* readStanding;
           const pool = yield* Effect.flatMap(
-            poolEvents(db, job.orgId, window, POOL),
+            poolEvents(db, job.orgId, { ...window, standing }, POOL),
             open
           );
           const names = yield* actorNames(
@@ -93,14 +89,19 @@ export const makeJudgeStep = Effect.gen(function* () {
           const candidates = docsOf(pool, names).filter(
             (doc) => doc.subject !== source.subject && judgeable(source, doc)
           );
-          const ranked = shortlist(source, candidates, cited, SHORTLIST);
+          const ranked = shortlist(source, candidates, {
+            cited,
+            kept: standing,
+            size: SHORTLIST,
+          });
           yield* Effect.logInfo("ledger judge shortlist", {
             pool: pool.length,
             candidates: candidates.length,
             shortlisted: ranked.length,
           });
+          const asked = askedOf(ranked, standing, candidates);
           if (ranked.length === 0) {
-            return { asked: new Set(), links: [] } satisfies Judged;
+            return { asked, links: [] } satisfies Judged;
           }
           const prompt = packed(source, ranked);
           const decision = yield* jev.decide(
@@ -127,18 +128,9 @@ export const makeJudgeStep = Effect.gen(function* () {
             linked: links.length,
             model: decision.model,
           });
-          const decoded = yield* Effect.forEach(links, (link) =>
-            Schema.decodeUnknown(LinkAssertion)({
-              ...link,
-              op: "assert",
-              tier: tierOf(link.method, link.confidence),
-              linkerVersion: job.linkerVersion,
-              evidence: link.evidence.map((eventId) => ({ eventId })),
-            }).pipe(Effect.option)
-          );
           return {
-            asked: new Set(ranked.map(({ doc }) => doc.subject)),
-            links: decoded.flatMap(Option.toArray),
+            asked,
+            links: yield* judgedAssertions(model, links, job.linkerVersion),
           } satisfies Judged;
         }).pipe(
           Effect.catchTags({
