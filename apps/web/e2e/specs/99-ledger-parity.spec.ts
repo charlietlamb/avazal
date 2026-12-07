@@ -27,6 +27,10 @@ const only = process.env.BOARD;
 
 let reference: Awaited<ReturnType<typeof startReference>>;
 
+test.skip(
+  Boolean(process.env.VITE_LEDGER_API_URL),
+  "reads the in-browser Ledger mock"
+);
 test.use({
   viewport: { width: 1440, height: 900 },
   deviceScaleFactor: 1,

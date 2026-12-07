@@ -97,10 +97,7 @@ test("Connect Gmail runs the Google consent, returns home and the first thread a
 test("without Slack configured, chat says Slack isn't available and offers no connect action", async () => {
   await page.goto("/w/chat");
   await expect(
-    page.getByRole("heading", { name: "Chat", exact: true })
-  ).toBeVisible();
-  await expect(
-    page.getByText("Email and Calendar work as usual.", { exact: false })
+    page.getByRole("heading", { name: "Slack isn't switched on yet" })
   ).toBeVisible();
   await expect(page.getByRole("button", { name: CONNECT_SLACK })).toHaveCount(
     0
