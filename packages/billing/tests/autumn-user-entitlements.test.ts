@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { HttpClient, HttpClientResponse } from "@effect/platform";
-import { Effect, Layer, Option, Redacted } from "effect";
+import { Effect, Layer, Logger, Option, Redacted } from "effect";
 import { Billing } from "../src/ports/billing";
 import { AutumnBillingLive } from "../src/services/autumn-billing";
 import { AutumnConfig } from "../src/services/autumn-config";
@@ -143,6 +143,28 @@ describe("user entitlements", () => {
     );
     expect(result).toBe(false);
     expect(requests).toHaveLength(2);
+  });
+
+  test("a rejected check logs the Autumn path, status and error code", async () => {
+    const lines: string[] = [];
+    const capture = Logger.map(Logger.logfmtLogger, (line) => {
+      lines.push(line);
+    });
+    const { result } = await withAutumn(
+      (path) =>
+        path === "/v1/check"
+          ? Response.json({ code: "feature_not_found" }, { status: 404 })
+          : Response.json({ code: "entity_not_found" }, { status: 404 }),
+      (billing) =>
+        billing
+          .entitled(user, "assistant")
+          .pipe(Effect.provide(Logger.replace(Logger.defaultLogger, capture)))
+    );
+    expect(result).toBe(false);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain("path=/v1/check");
+    expect(lines[0]).toContain("status=404");
+    expect(lines[0]).toContain("code=feature_not_found");
   });
 
   test("an existing entity without a grant keeps the organization's denied access", async () => {
