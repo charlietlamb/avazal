@@ -10,7 +10,7 @@ import {
 import { ActorKey } from "../../schema/envelope";
 import type { IdentityAssertion } from "../../schema/identity";
 import type { LogWritten } from "../../schema/link";
-import type { PeopleMerge } from "../../schema/people-list";
+import type { PersonPair } from "../../schema/people-list";
 import type { LedgerDb, LedgerTx } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { rowsOf } from "../../store/store-call";
@@ -147,7 +147,7 @@ const Applied = Schema.Struct({ actor: ActorKey });
 export const mergeIdentities = (
   db: LedgerDb,
   orgId: string,
-  { from, into }: PeopleMerge,
+  { from, into }: PersonPair,
   decision: Pick<IdentityAssertion, "method" | "decidedBy">
 ) =>
   seqWrite<number>(db, orgId, async (tx) => {

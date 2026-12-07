@@ -1,6 +1,20 @@
 import { type SQL, sql } from "drizzle-orm";
 import { erasureCovers } from "./erasure";
 
+export interface Audience {
+  readonly orgId: string;
+  readonly viewer: string | null;
+}
+
+export const wholeOrg = (orgId: string): Audience => ({ orgId, viewer: null });
+
+export const sharedOnly = (orgId: string): Audience => ({ orgId, viewer: "" });
+
+export const audienceOf = (viewer: {
+  readonly orgId: string;
+  readonly person?: string;
+}): Audience => ({ orgId: viewer.orgId, viewer: viewer.person ?? "" });
+
 export const liveAt = (alias: string, asOfSeq: number): SQL => {
   const row = sql.raw(alias);
   return sql`${row}.seq <= ${asOfSeq} and (${row}.until_seq is null or ${row}.until_seq > ${asOfSeq})`;
@@ -23,9 +37,14 @@ export const effectiveEdge = (alias: string, asOfSeq: number): SQL => {
 export const appliedIdentity = (asOfSeq: number): SQL =>
   sql`i.applied and ${liveAt("i", asOfSeq)}`;
 
-const sourceVisible = sql`exists (
+const sharedWith = (viewer: string | null) =>
+  viewer === null
+    ? sql``
+    : sql` and (s.private_to is null or s.private_to = ${viewer})`;
+
+const sourceVisible = (viewer: string | null) => sql`exists (
   select 1 from ledger.sources s
-  where s.org_id = e.org_id and s.id = e.source_id and s.enabled
+  where s.org_id = e.org_id and s.id = e.source_id and s.enabled${sharedWith(viewer)}
 )`;
 
 const currentAt = (asOfSeq: number) => sql`exists (
@@ -44,28 +63,28 @@ const notErased = sql`not exists (
   )}
 )`;
 
-export const visible = (orgId: string, asOfSeq: number): SQL =>
-  sql`e.org_id = ${orgId} and e.seq <= ${asOfSeq} and ${sourceVisible} and ${currentAt(asOfSeq)} and ${notErased}`;
+export const visible = ({ orgId, viewer }: Audience, asOfSeq: number): SQL =>
+  sql`e.org_id = ${orgId} and e.seq <= ${asOfSeq} and ${sourceVisible(viewer)} and ${currentAt(asOfSeq)} and ${notErased}`;
 
-const visibleEvent = (orgId: string, asOfSeq: number, ref: SQL) =>
-  sql`exists (select 1 from ledger.events e where e.org_id = ${orgId} and e.id = ${ref} and ${visible(orgId, asOfSeq)})`;
+const visibleEvent = (audience: Audience, asOfSeq: number, ref: SQL) =>
+  sql`exists (select 1 from ledger.events e where e.org_id = ${audience.orgId} and e.id = ${ref} and ${visible(audience, asOfSeq)})`;
 
-export const visibleSubject = (orgId: string, asOfSeq: number, ref: SQL) =>
-  sql`exists (select 1 from ledger.events e where e.org_id = ${orgId} and e.subject = ${ref} and ${visible(orgId, asOfSeq)})`;
+export const visibleSubject = (audience: Audience, asOfSeq: number, ref: SQL) =>
+  sql`exists (select 1 from ledger.events e where e.org_id = ${audience.orgId} and e.subject = ${ref} and ${visible(audience, asOfSeq)})`;
 
 export const visibleAnchor = (
-  orgId: string,
+  audience: Audience,
   asOfSeq: number,
   anchor: SQL
 ): SQL =>
-  sql`case when ${visibleSubject(orgId, asOfSeq, anchor)} then ${anchor} end`;
+  sql`case when ${visibleSubject(audience, asOfSeq, anchor)} then ${anchor} end`;
 
-export const visibleRef = (orgId: string, asOfSeq: number, ref: SQL) =>
-  sql`(case when ${ref} like 'evt\\_%' then ${visibleEvent(orgId, asOfSeq, ref)} else true end)`;
+export const visibleRef = (audience: Audience, asOfSeq: number, ref: SQL) =>
+  sql`(case when ${ref} like 'evt\\_%' then ${visibleEvent(audience, asOfSeq, ref)} when ${ref} like 'gmail:%' then ${visibleSubject(audience, asOfSeq, ref)} else true end)`;
 
 export const visibleEntityEndpoint = (
-  orgId: string,
+  audience: Audience,
   asOfSeq: number,
   ref: SQL
 ) =>
-  sql`(case when ${ref} like 'evt\\_%' then ${visibleEvent(orgId, asOfSeq, ref)} else ${visibleSubject(orgId, asOfSeq, ref)} end)`;
+  sql`(case when ${ref} like 'evt\\_%' then ${visibleEvent(audience, asOfSeq, ref)} else ${visibleSubject(audience, asOfSeq, ref)} end)`;

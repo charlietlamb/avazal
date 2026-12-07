@@ -23,6 +23,7 @@ import { LinkStore } from "../../src/links/store/link-store";
 import { LinkStoreLive } from "../../src/links/store/link-store-live";
 import { EventStore } from "../../src/store/event-store";
 import { EventStoreLive } from "../../src/store/event-store-live";
+import { wholeOrg } from "../../src/store/visible";
 import { readWatermark } from "../../src/store/watermark";
 import { asViewer, withStore } from "../support/test-store";
 import {
@@ -106,7 +107,10 @@ it.live(layer)("identity matcher", (test) => {
         const due = yield* dueOrgs(db, staleBefore(later));
         expect(due.map(({ orgId }) => orgId)).toContain(ORG);
 
-        const scope = { orgId: ORG, asOfSeq: yield* readWatermark(db, ORG) };
+        const scope = {
+          ...wholeOrg(ORG),
+          asOfSeq: yield* readWatermark(db, ORG),
+        };
         const stored = yield* readProfiles(db, ORG);
         const seen = (yield* readKnownActors(db, scope)).filter(
           ({ actor }) => actor === "slack:user:T1:UAY"

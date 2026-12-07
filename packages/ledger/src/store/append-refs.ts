@@ -5,7 +5,7 @@ import type { LedgerTx } from "./ledger-db";
 import { textArray } from "./pg-array";
 import type { PreparedEvent } from "./prepare-event";
 import { rowsOf } from "./store-call";
-import { visibleRef } from "./visible";
+import { visibleRef, wholeOrg } from "./visible";
 
 export interface UnresolvedRefs {
   readonly foreign: ReadonlySet<string>;
@@ -34,7 +34,7 @@ export const unresolvedRefs = async (
   }
   const { rows } = await tx.execute(sql`
     select t.id, coalesce(bool_and(f.org_id <> ${orgId}), false) as foreign,
-      ${visibleRef(orgId, asOfSeq, sql`t.id`)} as readable
+      ${visibleRef(wholeOrg(orgId), asOfSeq, sql`t.id`)} as readable
     from unnest(${textArray(targets)}) as t(id)
     left join ledger.events f on f.id = t.id
     group by t.id`);

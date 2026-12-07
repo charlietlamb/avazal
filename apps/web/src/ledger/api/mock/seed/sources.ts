@@ -65,6 +65,17 @@ export const seedSources = (): Source[] => [
     status: "live",
     lastEvent: { at: at(0, "10:20"), title: "Dana moved AVA-212 to In review" },
   },
+  {
+    ...common("gmail", "Gmail"),
+    kind: "gmail",
+    gmail: { email: "charlie@autumn.dev", labels: ["INBOX"] },
+    visibility: "private",
+    status: "live",
+    lastEvent: {
+      at: at(0, "09:58"),
+      title: "Checkout is broken since yesterday",
+    },
+  },
 ];
 
 export const SOURCE_CATALOG: readonly CatalogEntry[] = [
@@ -94,5 +105,12 @@ export const SOURCE_CATALOG: readonly CatalogEntry[] = [
     name: "Linear",
     connects: ["oauth"],
     target: "team",
+  },
+  {
+    id: "cat_gmail",
+    kind: "gmail",
+    name: "Gmail",
+    connects: ["oauth"],
+    target: "label",
   },
 ];

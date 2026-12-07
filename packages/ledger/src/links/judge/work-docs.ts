@@ -1,7 +1,7 @@
 import { statedName } from "../../schema/stated-name";
 import type { LinkEvent } from "../extract/link-event";
 import { textAt } from "../extract/link-event";
-import { type ActorNames, docOf, type WorkDoc } from "./work-doc";
+import { type ActorNames, CONVERSATION, docOf, type WorkDoc } from "./work-doc";
 
 export type ActorNamesInput = ReadonlyMap<string, string>;
 
@@ -14,7 +14,7 @@ export const statedNames = (events: readonly LinkEvent[]): ActorNamesInput =>
   );
 
 const rootOf = (event: LinkEvent) =>
-  event.subject.startsWith("slack:")
+  CONVERSATION.test(event.subject)
     ? (textAt(event, "data.parent") ??
       event.refs.find((ref) => ref.rel === "replies_to")?.to ??
       event.subject)

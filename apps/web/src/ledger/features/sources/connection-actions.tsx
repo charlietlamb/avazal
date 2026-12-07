@@ -20,6 +20,7 @@ const CONSEQUENCE = {
   slack: "This won’t remove the app in Slack or delete past events.",
   github: "This won’t uninstall the app on GitHub or delete past events.",
   linear: "This won’t remove the app in Linear or delete past events.",
+  gmail: "This stops recording your mail. Gmail stays connected in Workspace.",
 } as const;
 
 export function ConnectionActions({

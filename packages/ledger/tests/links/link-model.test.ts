@@ -64,7 +64,7 @@ describe("link model", () => {
     expect(Either.isRight(load(seed))).toBe(true);
     expect(seedModel.relations).toHaveLength(10);
     expect(seedModel.roles).toHaveLength(7);
-    expect(seedModel.producers).toHaveLength(3);
+    expect(seedModel.producers).toHaveLength(4);
     expect(seedModel.keys).toHaveLength(5);
     expect(seedModel.cues).toHaveLength(3);
     expect(seedModel.patterns).toHaveLength(6);

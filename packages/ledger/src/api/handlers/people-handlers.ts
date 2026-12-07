@@ -9,10 +9,10 @@ import { LedgerApi } from "../ledger-api";
 import {
   decideJoin,
   linkJoin,
-  mergePeople,
   unlinkJoin,
 } from "../services/identity-decisions";
 import { makeKnown } from "../services/known-join";
+import { mergeParties } from "../services/merge-parties";
 import { peopleDirectory } from "../services/people-directory";
 import { peopleNamed } from "../services/people-named";
 import { asViewer } from "../services/viewer-of";
@@ -86,10 +86,7 @@ export const PeopleLive = HttpApiBuilder.group(
           )
         )
         .handle("merge", ({ payload }) =>
-          Effect.zipRight(
-            known.people([payload.from, payload.into]),
-            withStore(mergePeople(payload))
-          )
+          withStore(mergeParties(known)(payload))
         );
     })
 );

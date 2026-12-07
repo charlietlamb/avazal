@@ -21,7 +21,7 @@ export const shippedCommit = (event: LedgerEvent) =>
 
 export const shippedPulls = (
   db: LedgerReader,
-  { orgId, asOfSeq }: WorkScope,
+  scope: WorkScope,
   commits: readonly string[]
 ) =>
   commits.length === 0
@@ -31,10 +31,10 @@ export const shippedPulls = (
         MergedRow,
         sql`select distinct g.from_ref as commit, ${endpoint("to_ref")} as pull
           from ledger.edges g
-          where g.org_id = ${orgId} and g.from_ref = any(${textArray(commits)})
+          where g.org_id = ${scope.orgId} and g.from_ref = any(${textArray(commits)})
             and g.rel = 'child_of' and g.tier = 'verified'
-            and ${liveAt("g", asOfSeq)} and ${effectiveEdge("g", asOfSeq)}
-            and ${visibleEntityEndpoint(orgId, asOfSeq, sql`g.to_ref`)}`
+            and ${liveAt("g", scope.asOfSeq)} and ${effectiveEdge("g", scope.asOfSeq)}
+            and ${visibleEntityEndpoint(scope, scope.asOfSeq, sql`g.to_ref`)}`
       ).pipe(
         Effect.map((rows) => {
           const pulls = Map.groupBy(

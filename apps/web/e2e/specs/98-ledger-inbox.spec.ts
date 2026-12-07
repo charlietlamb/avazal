@@ -48,18 +48,18 @@ test("a missing ask keeps the list up", async ({ page }) => {
 test("E marks done and rolls back when the write fails", async ({ page }) => {
   await openLedger(page, `/inbox?open=${ACME}`);
   const counts = needsYouCount(page);
-  await expect(counts).toContainText("5");
+  await expect(counts).toContainText("7");
   await failing(page, ["inbox.mark"]);
   await page.keyboard.press("e");
   await expect(page.getByText("Couldn't update it")).toBeVisible();
-  await expect(counts).toContainText("5");
+  await expect(counts).toContainText("7");
   await failing(page, []);
   await page.keyboard.press("e");
   await expect(page.getByText("Marked done")).toBeVisible();
-  await expect(counts).toContainText("4");
+  await expect(counts).toContainText("6");
   await expect(page.getByRole("link", { name: ACME_ROW })).toBeVisible();
   await page.getByRole("button", { name: "Undo" }).click();
-  await expect(counts).toContainText("5");
+  await expect(counts).toContainText("7");
 });
 
 test("Done turns off as soon as it is pressed, so a second E marks nothing", async ({
@@ -68,15 +68,15 @@ test("Done turns off as soon as it is pressed, so a second E marks nothing", asy
   await openLedger(page, `/inbox?open=${ACME}`);
   const done = detail(page).getByRole("button", { name: "Done" });
   const counts = needsYouCount(page);
-  await expect(counts).toContainText("5");
+  await expect(counts).toContainText("7");
   await page.keyboard.press("e");
   await expect(done).toBeDisabled();
   await page.keyboard.press("e");
   await expect(page.getByText("Marked done")).toBeVisible();
-  await expect(counts).toContainText("4");
+  await expect(counts).toContainText("6");
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(done).toBeEnabled();
-  await expect(counts).toContainText("5");
+  await expect(counts).toContainText("7");
 });
 
 test("+ links the thread to a chain", async ({ page }) => {

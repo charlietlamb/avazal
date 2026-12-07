@@ -6,6 +6,12 @@ import {
   BUTTON_VARIANT,
 } from "@/ledger/components/controls/button-styles";
 
+const OPEN_IN: Partial<Record<SourceKind, string>> = {
+  github: "Open on GitHub",
+  gmail: "Open in Gmail",
+  linear: "Open in Linear",
+};
+
 export function InboxOpen({
   href,
   kind,
@@ -20,7 +26,7 @@ export function InboxOpen({
       rel="noopener"
       target="_blank"
     >
-      {kind === "github" ? "Open on GitHub" : "Open in Slack"}
+      {OPEN_IN[kind] ?? "Open in Slack"}
       <KbdChord
         className="text-primary-foreground/65 text-xs/4"
         keys="mod+enter"

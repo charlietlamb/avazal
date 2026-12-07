@@ -43,4 +43,9 @@ export const seedTargets = (): Record<string, Target[]> => ({
     team("DES", "Design", 4),
     team("LED", "Ledger", 9),
   ],
+  src_gmail: [
+    { id: "INBOX", name: "Inbox", recorded: true },
+    { id: "IMPORTANT", name: "Important", recorded: false },
+    { id: "STARRED", name: "Starred", recorded: false },
+  ],
 });

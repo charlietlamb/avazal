@@ -1,6 +1,9 @@
 import { Fragment } from "react";
 import type { EventView } from "@/ledger/api/contract/event";
-import type { TimelineEntry } from "@/ledger/features/timeline/collapse-events";
+import {
+  collapseEvents,
+  type TimelineEntry,
+} from "@/ledger/features/timeline/collapse-events";
 import { withoutMergeCommits } from "@/ledger/features/timeline/pull-request-history";
 import { ThreadEntry } from "@/ledger/features/timeline/thread-entry";
 import { TimelineDayHeader } from "@/ledger/features/timeline/timeline-day-header";
@@ -21,7 +24,7 @@ export function ThreadTimeline({
   readonly checks: ReadonlyMap<string, string>;
 }) {
   const shown = withoutMergeCommits(events);
-  const { days, expand } = useTimelineDays(shown, FOLD);
+  const { days, expand } = useTimelineDays(collapseEvents(shown, FOLD));
   return (
     <div className="relative mt-7">
       <div

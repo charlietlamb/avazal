@@ -21,6 +21,8 @@ const PHRASES: Readonly<Record<string, Phrase>> = {
   "github.review.approved": () => "Approved",
   "github.review.changes_requested": () => "Changes requested",
   "github.commit.pushed": (detail) => on("Pushed to", detail),
+  "gmail.message.received": () => "Emailed",
+  "gmail.message.sent": () => "Replied by email",
   "linear.issue.created": () => "Ticket created",
   "linear.issue.moved": (detail) => on("Moved to", detail),
 };

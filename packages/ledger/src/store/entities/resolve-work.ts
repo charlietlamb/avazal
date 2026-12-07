@@ -38,7 +38,7 @@ const trustedMemberOf = (scope: WorkScope, workId: WorkId, subject: SQL) =>
 
 const workEndpoint = (scope: WorkScope, workId: WorkId, ref: SQL) =>
   sql`${trustedMemberOf(scope, workId, ref)} or exists (select 1 from ledger.events e
-    where e.id = ${ref} and ${visible(scope.orgId, scope.asOfSeq)} and ${trustedMemberOf(scope, workId, sql`e.subject`)})`;
+    where e.id = ${ref} and ${visible(scope, scope.asOfSeq)} and ${trustedMemberOf(scope, workId, sql`e.subject`)})`;
 
 export const resolveWork = (
   db: LedgerReader,
