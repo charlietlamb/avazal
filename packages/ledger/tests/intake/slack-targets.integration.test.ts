@@ -5,6 +5,7 @@ import { Effect, Either } from "effect";
 import { WipeJobs } from "../../src/sources/slack/purge/wipe-jobs";
 import { DailyCheck } from "../../src/sources/slack/targets/daily-check";
 import { SlackTargets } from "../../src/sources/slack/targets/slack-targets";
+import type { Reply } from "../support/slack-fake";
 import { nowMillis } from "../support/test-intake";
 import {
   actors,
@@ -262,7 +263,7 @@ it.live(slackLayer)("slack channel choice", (test) => {
   );
 
   test.effect(
-    "The daily conversations.info check shreds a private or unanswered channel, pauses a shared one and stamps a public one",
+    "The daily conversations.info check shreds a private or not-found channel, pauses a shared one and stamps a public one",
     () =>
       Effect.gen(function* () {
         const { org, workspace, targets } = yield* setup("daily");
@@ -308,6 +309,81 @@ it.live(slackLayer)("slack channel choice", (test) => {
           )
         ).toEqual([{ stamped: true }]);
         expect(yield* check.runOnce).toBe(0);
+      })
+  );
+
+  test.effect(
+    "The daily check never shreds on a transient conversations.info failure and retries it on the next sweep",
+    () =>
+      Effect.gen(function* () {
+        const { org, workspace, targets } = yield* setup("dailytransient");
+        const check = yield* DailyCheck;
+        const wipe = yield* WipeJobs;
+        const replies: Record<string, Reply> = {
+          CT_RATE: {
+            status: 429,
+            headers: { "retry-after": "0.001" },
+            body: { ok: false, error: "ratelimited" },
+          },
+          CT_DOWN: { status: 502, body: {} },
+          CT_INTERNAL: { body: { ok: false, error: "internal_error" } },
+          CT_FATAL: { body: { ok: false, error: "fatal_error" } },
+          CT_UNAVAILABLE: { body: { ok: false, error: "service_unavailable" } },
+          CT_NOPERM: { body: { ok: false, error: "no_permission" } },
+          CT_NOTIN: { body: { ok: false, error: "not_in_channel" } },
+          CT_SCOPE: { body: { ok: false, error: "missing_scope" } },
+        };
+        const ids = Object.keys(replies);
+        for (const id of ids) {
+          publicChannel(id);
+          yield* targets.choose(org, workspace.sourceId, ADMIN, {
+            channel: id,
+            backfillDays: 0,
+          });
+        }
+        fake.handlers.set(
+          "conversations.info",
+          (call) => replies[call.params.get("channel") ?? ""] ?? { body: {} }
+        );
+        const sweep = Effect.zipRight(check.runOnce, wipe.runOnce);
+        yield* sweep.pipe(
+          Effect.ensuring(Effect.sync(() => fake.handlers.clear()))
+        );
+        const states = yield* Effect.forEach(ids, (id) => channelRow(org, id));
+        expect(states.map((row) => [row?.state, row?.pause_reason])).toEqual([
+          ...ids.slice(0, -1).map(() => ["recording", null]),
+          ["stopped", "shredded"],
+        ]);
+        expect(yield* check.runOnce).toBe(ids.length - 1);
+        expect(yield* check.runOnce).toBe(0);
+      })
+  );
+
+  test.effect(
+    "A revoked token in the daily check disables the install and shreds nothing",
+    () =>
+      Effect.gen(function* () {
+        const { org, workspace, targets } = yield* setup("dailyrevoked");
+        const check = yield* DailyCheck;
+        publicChannel("CR_PUB");
+        yield* targets.choose(org, workspace.sourceId, ADMIN, {
+          channel: "CR_PUB",
+          backfillDays: 0,
+        });
+        fake.handlers.set("conversations.info", () => ({
+          body: { ok: false, error: "token_revoked" },
+        }));
+        yield* check.runOnce.pipe(
+          Effect.ensuring(Effect.sync(() => fake.handlers.clear()))
+        );
+        expect(yield* channelRow(org, "CR_PUB")).toMatchObject({
+          state: "recording",
+        });
+        expect(
+          yield* rows<{ enabled: boolean }>(
+            sql`select enabled from ledger.sources where org_id = ${org} and id = ${workspace.sourceId}`
+          )
+        ).toEqual([{ enabled: false }]);
       })
   );
 
