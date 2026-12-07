@@ -1,19 +1,19 @@
 ---
 title: Quickstart
-description: Create a Ledger API key and read recent events.
+description: Create an API key and read recent events.
 icon: terminal
 ---
 
 1. In Avazal, open **Settings → API keys** and create a key with the `ledger:read` scope. Copy it when it is shown and store it in a secret manager.
-2. Set `AVAZAL_LEDGER_API_KEY` in your shell, then request the latest events:
+2. Set `AVAZAL_API_KEY` in your shell, then request the latest events:
 
 ```bash
 curl https://api.avazal.com/ledger/v1/events.search \
-  -H "Authorization: Bearer ${AVAZAL_LEDGER_API_KEY}" \
+  -H "Authorization: Bearer ${AVAZAL_API_KEY}" \
   -H 'Content-Type: application/json' \
   --data '{"limit": 5}'
 ```
 
 The response includes an `items` array. If it includes a `nextCursor`, send that value as `cursor` with the same filters to continue.
 
-Use [Search events](/api-reference/events/search-events) for filters and response fields, or [connect an MCP client](/ledger-mcp) to work with the same Ledger from an agent.
+Use [Search events](/api-reference/events/search-events) for filters and response fields, or [connect an MCP client](/connect-mcp) to work with the same data from an agent.
