@@ -24,6 +24,7 @@
     "cmdk": "catalog:",
     "date-fns": "catalog:",
     "highlight.js": "catalog:",
+    "marked": "18.1.2",
     "next-themes": "catalog:",
     "react-day-picker": "catalog:",
     "react-resizable-panels": "catalog:",

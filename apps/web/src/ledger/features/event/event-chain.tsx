@@ -1,3 +1,4 @@
+import { useParams } from "@tanstack/react-router";
 import { Suspense } from "react";
 import type { EventView } from "@/ledger/api/contract/event";
 import { showsSampleData } from "@/ledger/api/ledger";
@@ -14,8 +15,9 @@ export function EventChain({
   readonly event: EventView;
   readonly listed?: EventView;
 }) {
+  const page = useParams({ strict: false }).chainId;
   const chainId = event.chain?.id ?? listed?.chain?.id ?? sampleChainOf(event);
-  return chainId ? (
+  return chainId && chainId !== page ? (
     <Suspense>
       <EventChainList chainId={chainId} eventId={event.id} />
     </Suspense>
