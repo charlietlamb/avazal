@@ -3,9 +3,7 @@ import {
   CHECK_OUTCOMES,
   CHECK_RUN,
   type CheckOutcome,
-  checkedSha,
   checkOutcome,
-  isCheck,
 } from "@/ledger/features/timeline/check-outcome";
 import {
   ink,
@@ -111,22 +109,3 @@ export const checksPhrase = (
   items: readonly CheckItem[],
   sha: string | undefined
 ): PhraseSegment[] => [...leadOf(items), mono(sha)];
-
-export const gatherChecks = (events: readonly EventView[]): EventView[] => {
-  const lastAt = new Map(
-    events.flatMap((event, index) => {
-      const sha = checkedSha(event);
-      return sha === undefined ? [] : [[sha, index] as const];
-    })
-  );
-  const bySha = Map.groupBy(events.filter(isCheck), (event) =>
-    String(checkedSha(event))
-  );
-  return events.flatMap((event, index) => {
-    const sha = checkedSha(event);
-    if (sha === undefined) {
-      return [event];
-    }
-    return lastAt.get(sha) === index ? (bySha.get(sha) ?? []) : [];
-  });
-};

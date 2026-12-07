@@ -2,8 +2,10 @@ import type { EventChain, EventView } from "@/ledger/api/contract/event";
 import {
   collapseRepeats,
   entryKey,
+  gatherRuns,
   repeatKey,
 } from "@/ledger/features/timeline/collapse-events";
+import { deployKey } from "@/ledger/features/timeline/deploy-outcome";
 import type { Run } from "@/ledger/features/timeline/use-open-runs";
 import { dayLabel } from "@/ledger/lib/format-time";
 
@@ -41,7 +43,10 @@ const logKey = (event: EventView) =>
   [event.sourceId, event.chain?.id, repeatKey(event)].join("\n");
 
 const fold = (events: readonly EventView[]): LogItem[] =>
-  collapseRepeats(events, logKey);
+  collapseRepeats(
+    gatherRuns(events.toReversed(), deployKey).toReversed(),
+    logKey
+  );
 
 const bucket = (
   events: readonly EventView[],
