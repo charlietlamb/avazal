@@ -1,14 +1,8 @@
 import { Effect, Option } from "effect";
-import {
-  KindUnsupported,
-  SourceNotFound,
-} from "../../intake/intake-errors";
+import { KindUnsupported, SourceNotFound } from "../../intake/intake-errors";
 import { IntakeStore } from "../../intake/store/intake-store";
 import type { SourceRecord } from "../../intake/store/source-record";
-import {
-  AdminRequired,
-  PersonRequired,
-} from "../../schema/api-errors";
+import { AdminRequired, PersonRequired } from "../../schema/api-errors";
 import type { CallerShape } from "../caller";
 import { connectedKind } from "./source-connectors";
 

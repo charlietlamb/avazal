@@ -10,7 +10,7 @@ import {
 } from "../../src/schema/github-scope";
 import { NotChoosable } from "../../src/sources/slack/targets/choice";
 
-export const TARGET_NAMES = {
+const TARGET_NAMES = {
   github: ["acme/api", "acme/web"],
   linear: ["ENG", "OPS"],
   slack: ["C1", "C2"],

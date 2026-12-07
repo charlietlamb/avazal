@@ -112,7 +112,11 @@ export const SourceView = Schema.Union(
     kind: Schema.Literal("github"),
     github: GithubDetail,
   }),
-  Schema.Struct({ ...Common, kind: Schema.Literal("slack"), slack: SlackDetail }),
+  Schema.Struct({
+    ...Common,
+    kind: Schema.Literal("slack"),
+    slack: SlackDetail,
+  }),
   Schema.Struct({
     ...Common,
     kind: Schema.Literal("linear"),

@@ -8,11 +8,14 @@ import {
 import { SECRET_PREFIX } from "../../intake/schemes/signing-key";
 import { IntakeStore } from "../../intake/store/intake-store";
 import { AdminRequired } from "../../schema/api-errors";
+import type { GithubScope } from "../../schema/github-scope";
 import type { OrganizationId } from "../../schema/ids";
 import { SourceAdapters } from "../../sources/source-adapters";
 import type { SourceKind } from "../../sources/source-kind";
+import type { CallerShape } from "../caller";
 import { LedgerApi } from "../ledger-api";
 import { sourceCaller } from "./source-caller";
+import { catalogOf } from "./source-catalog";
 import { SourceConnectors } from "./source-connectors";
 import {
   connectedOf,
@@ -23,7 +26,6 @@ import {
   unsupported,
 } from "./source-guards";
 import { makeSourceViews } from "./sources-view";
-import { catalogOf } from "./source-catalog";
 
 const WEBHOOK_KINDS: ReadonlySet<string> = new Set(["generic", "github"]);
 
@@ -63,6 +65,23 @@ export const SourcesLive = HttpApiBuilder.group(
               "Only webhook sources have a signing secret. Connected sources are managed with sources.connect and sources.disconnect."
             )
         );
+      const setScope = (
+        caller: CallerShape,
+        kind: string,
+        id: string,
+        scope: GithubScope
+      ) =>
+        Effect.gen(function* () {
+          if (kind !== "github_app") {
+            return yield* unsupported(
+              "Only GitHub App connections have a scope"
+            );
+          }
+          yield* requireAdminSession(caller);
+          if (!(yield* connectors.github.setScope(caller.orgId, id, scope))) {
+            return yield* notFound;
+          }
+        });
       return handlers
         .handle("catalog", () =>
           Effect.as(sourceCaller, { items: catalogOf(connectors) })
@@ -147,17 +166,7 @@ export const SourcesLive = HttpApiBuilder.group(
               yield* requireMappable(current.kind);
             }
             if (scope !== undefined) {
-              if (current.kind !== "github_app") {
-                return yield* unsupported(
-                  "Only GitHub App connections have a scope"
-                );
-              }
-              yield* requireAdminSession(caller);
-              if (
-                !(yield* connectors.github.setScope(caller.orgId, id, scope))
-              ) {
-                return yield* notFound;
-              }
+              yield* setScope(caller, current.kind, id, scope);
             }
             if (!(yield* store.updateSource(caller.orgId, id, patch))) {
               return yield* notFound;

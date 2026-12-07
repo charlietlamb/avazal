@@ -1,7 +1,12 @@
 import { Schema } from "effect";
 import { SourceKind } from "../../sources/source-kind";
 
-export const PublicKind = Schema.Literal("webhook", "github", "slack", "linear");
+export const PublicKind = Schema.Literal(
+  "webhook",
+  "github",
+  "slack",
+  "linear"
+);
 export type PublicKind = typeof PublicKind.Type;
 
 export const SourceStatus = Schema.Literal(

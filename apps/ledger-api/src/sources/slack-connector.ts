@@ -65,7 +65,9 @@ export const makeSlackConnector = Effect.gen(function* () {
             where s.org_id = ${orgId} and s.kind = 'slack'`
         ),
         (rows) =>
-          new Map(rows.map((row) => [row.id, { detail: { teamId: row.team_id } }]))
+          new Map(
+            rows.map((row) => [row.id, { detail: { teamId: row.team_id } }])
+          )
       ),
     targets: {
       adminOnly: false,
@@ -87,7 +89,10 @@ export const makeSlackConnector = Effect.gen(function* () {
             nextCursor: page.nextCursor ?? null,
           })),
           failures,
-          Effect.catchTags({ ChooseForbidden: Effect.die, NotChoosable: Effect.die })
+          Effect.catchTags({
+            ChooseForbidden: Effect.die,
+            NotChoosable: Effect.die,
+          })
         ),
       set: (caller, sourceId, ids) =>
         Effect.gen(function* () {
@@ -96,7 +101,9 @@ export const makeSlackConnector = Effect.gen(function* () {
             actors.fromUser(caller.orgId, caller.principal),
             Option.match({
               onNone: () =>
-                Effect.fail(new ChooseForbidden({ hint: "Join the org first" })),
+                Effect.fail(
+                  new ChooseForbidden({ hint: "Join the org first" })
+                ),
               onSome: Effect.succeed,
             })
           );

@@ -160,10 +160,7 @@ export const makeGithubConnector = Effect.gen(function* () {
         }),
       set: (caller, sourceId, ids) =>
         Effect.gen(function* () {
-          const installationId = yield* installationOf(
-            caller.orgId,
-            sourceId
-          );
+          const installationId = yield* installationOf(caller.orgId, sourceId);
           const granted = new Set(
             (yield* reachable(installationId)).map(({ id }) => String(id))
           );

@@ -13,11 +13,7 @@ import {
 import { PeopleApi } from "./groups/people-api";
 import { TimelineApi } from "./groups/timeline-api";
 import { WorkApi } from "./groups/work-api";
-import {
-  DeliveriesApi,
-  SourcesApi,
-  TargetsApi,
-} from "./sources/sources-api";
+import { DeliveriesApi, SourcesApi, TargetsApi } from "./sources/sources-api";
 
 export const LEDGER_API_DESCRIPTION =
   "The Avazal ledger: every event from your tools, linked into work items, with each link's tier and evidence. Operations are `POST /v1/<resource>.<verb>` with a JSON body. Authenticate with an `avl_` API key as `Authorization: Bearer avl_…`, an OAuth token from the MCP flow, or the Avazal web session. Lists return `{ items, nextCursor }`; errors carry a `hint` that names the fix.";

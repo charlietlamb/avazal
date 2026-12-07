@@ -3,11 +3,7 @@ import { Effect } from "effect";
 import { LedgerApi } from "../ledger-api";
 import { sourceCaller } from "./source-caller";
 import { SourceConnectors } from "./source-connectors";
-import {
-  connectedOf,
-  requireAdminSession,
-  sourceOf,
-} from "./source-guards";
+import { connectedOf, requireAdminSession, sourceOf } from "./source-guards";
 
 const WEBHOOK_HINT =
   "Webhook sources record whatever is sent to them, so they have no channels, repos or teams to choose.";

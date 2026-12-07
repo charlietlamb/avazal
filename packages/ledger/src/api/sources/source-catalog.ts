@@ -10,7 +10,12 @@ export const catalogOf = ({
   linear,
   slack,
 }: SourceConnectorsShape): readonly Entry[] => [
-  { id: "cat_webhook", kind: "webhook", name: "Webhook", connects: ["webhook"] },
+  {
+    id: "cat_webhook",
+    kind: "webhook",
+    name: "Webhook",
+    connects: ["webhook"],
+  },
   {
     id: "cat_github",
     kind: "github",

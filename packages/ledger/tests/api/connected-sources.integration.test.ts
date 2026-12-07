@@ -3,7 +3,7 @@ import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
 import { DEFAULT_GITHUB_SCOPE } from "../../src/schema/github-scope";
 import { intakeLayer } from "../support/test-intake";
-import { type TestCaller, sourcesApi } from "../support/test-sources-api";
+import { sourcesApi, type TestCaller } from "../support/test-sources-api";
 import { seedSource } from "../support/test-store";
 
 const RUN = Date.now().toString(36);
@@ -37,40 +37,47 @@ const outcome = (response: {
 }) => [response.status, response.body._tag];
 
 it.live(intakeLayer)("connected sources and targets", (test) => {
-  test.effect("list and get show every connection with its kind's details", () =>
-    Effect.gen(function* () {
-      const { api, reader, outsider } = yield* connected("read");
-      const listed = yield* api("sources.list", reader);
-      expect(
-        (listed.body.items as { id: string; kind: string }[]).map(
-          ({ id, kind }) => [id, kind]
-        )
-      ).toEqual([
-        ["src_gh", "github"],
-        ["src_lin", "linear"],
-        ["src_slack", "slack"],
-        ["src_hook", "webhook"],
-      ]);
-      const linear = yield* api("sources.list", reader, { kind: "linear" });
-      expect(linear.body.items).toMatchObject([
-        { id: "src_lin", linear: { organizationId: "lin_org", urlKey: "acme" } },
-      ]);
-      const github = yield* api("sources.get", reader, { id: "src_gh" });
-      expect(github.body.github).toMatchObject({
-        via: "app",
-        account: "acme",
-        scope: DEFAULT_GITHUB_SCOPE,
-      });
-      expect(outcome(yield* api("sources.get", outsider, { id: "src_gh" })))
-        .toEqual([404, "SourceNotFound"]);
-      expect((yield* api("sources.list", reader, { kind: "email" })).status)
-        .toBe(400);
-      expect((yield* api("sources.get", reader, { id: 5 })).status).toBe(400);
-      expect((yield* api("sources.list", undefined)).status).toBe(401);
-      expect(
-        outcome(yield* api("sources.list", { ...reader, credential: "run" }))
-      ).toEqual([403, "CredentialRefused"]);
-    })
+  test.effect(
+    "list and get show every connection with its kind's details",
+    () =>
+      Effect.gen(function* () {
+        const { api, reader, outsider } = yield* connected("read");
+        const listed = yield* api("sources.list", reader);
+        expect(
+          (listed.body.items as { id: string; kind: string }[]).map(
+            ({ id, kind }) => [id, kind]
+          )
+        ).toEqual([
+          ["src_gh", "github"],
+          ["src_lin", "linear"],
+          ["src_slack", "slack"],
+          ["src_hook", "webhook"],
+        ]);
+        const linear = yield* api("sources.list", reader, { kind: "linear" });
+        expect(linear.body.items).toMatchObject([
+          {
+            id: "src_lin",
+            linear: { organizationId: "lin_org", urlKey: "acme" },
+          },
+        ]);
+        const github = yield* api("sources.get", reader, { id: "src_gh" });
+        expect(github.body.github).toMatchObject({
+          via: "app",
+          account: "acme",
+          scope: DEFAULT_GITHUB_SCOPE,
+        });
+        expect(
+          outcome(yield* api("sources.get", outsider, { id: "src_gh" }))
+        ).toEqual([404, "SourceNotFound"]);
+        expect(
+          (yield* api("sources.list", reader, { kind: "email" })).status
+        ).toBe(400);
+        expect((yield* api("sources.get", reader, { id: 5 })).status).toBe(400);
+        expect((yield* api("sources.list", undefined)).status).toBe(401);
+        expect(
+          outcome(yield* api("sources.list", { ...reader, credential: "run" }))
+        ).toEqual([403, "CredentialRefused"]);
+      })
   );
 
   test.effect("connect and disconnect need a signed-in admin", () =>
@@ -125,84 +132,90 @@ it.live(intakeLayer)("connected sources and targets", (test) => {
     })
   );
 
-  test.effect("targets list with a key and change by the rules of each kind", () =>
-    Effect.gen(function* () {
-      const { api, key, reader, admin, member, outsider } =
-        yield* connected("targets");
-      const list = (caller: TestCaller, sourceId: string) =>
-        api("targets.list", caller, { sourceId });
-      const set = (caller: TestCaller, sourceId: string, ids: unknown) =>
-        api("targets.set", caller, { sourceId, ids });
-      expect((yield* list(reader, "src_gh")).body).toEqual({
-        items: [
-          { id: "acme/api", name: "acme/api", recorded: false },
-          { id: "acme/web", name: "acme/web", recorded: false },
-        ],
-        nextCursor: null,
-      });
-      expect(outcome(yield* list(reader, "src_hook"))).toEqual([
-        409,
-        "KindUnsupported",
-      ]);
-      expect(outcome(yield* list(outsider, "src_gh"))).toEqual([
-        404,
-        "SourceNotFound",
-      ]);
-      expect(outcome(yield* set(reader, "src_gh", ["acme/api"]))).toEqual([
-        403,
-        "ScopeRequired",
-      ]);
-      expect(outcome(yield* set(key, "src_gh", ["acme/api"]))).toEqual([
-        403,
-        "PersonRequired",
-      ]);
-      expect(outcome(yield* set(member, "src_gh", ["acme/api"]))).toEqual([
-        403,
-        "AdminRequired",
-      ]);
-      expect(outcome(yield* set(outsider, "src_gh", ["acme/api"]))).toEqual([
-        404,
-        "SourceNotFound",
-      ]);
-      expect(outcome(yield* set(admin, "src_gh", ["acme/gone"]))).toEqual([
-        422,
-        "NotChoosable",
-      ]);
-      expect((yield* set(admin, "src_gh", "acme/api")).status).toBe(400);
-      expect((yield* set(admin, "src_gh", ["acme/api"])).body).toEqual({
-        sourceId: "src_gh",
-        ids: ["acme/api"],
-      });
-      expect((yield* set(key, "src_slack", ["C1"])).status).toBe(200);
-      expect(
-        (yield* list(reader, "src_gh")).body.items as { recorded: boolean }[]
-      ).toMatchObject([{ recorded: true }, { recorded: false }]);
-    })
+  test.effect(
+    "targets list with a key and change by the rules of each kind",
+    () =>
+      Effect.gen(function* () {
+        const { api, key, reader, admin, member, outsider } =
+          yield* connected("targets");
+        const list = (caller: TestCaller, sourceId: string) =>
+          api("targets.list", caller, { sourceId });
+        const set = (caller: TestCaller, sourceId: string, ids: unknown) =>
+          api("targets.set", caller, { sourceId, ids });
+        expect((yield* list(reader, "src_gh")).body).toEqual({
+          items: [
+            { id: "acme/api", name: "acme/api", recorded: false },
+            { id: "acme/web", name: "acme/web", recorded: false },
+          ],
+          nextCursor: null,
+        });
+        expect(outcome(yield* list(reader, "src_hook"))).toEqual([
+          409,
+          "KindUnsupported",
+        ]);
+        expect(outcome(yield* list(outsider, "src_gh"))).toEqual([
+          404,
+          "SourceNotFound",
+        ]);
+        expect(outcome(yield* set(reader, "src_gh", ["acme/api"]))).toEqual([
+          403,
+          "ScopeRequired",
+        ]);
+        expect(outcome(yield* set(key, "src_gh", ["acme/api"]))).toEqual([
+          403,
+          "PersonRequired",
+        ]);
+        expect(outcome(yield* set(member, "src_gh", ["acme/api"]))).toEqual([
+          403,
+          "AdminRequired",
+        ]);
+        expect(outcome(yield* set(outsider, "src_gh", ["acme/api"]))).toEqual([
+          404,
+          "SourceNotFound",
+        ]);
+        expect(outcome(yield* set(admin, "src_gh", ["acme/gone"]))).toEqual([
+          422,
+          "NotChoosable",
+        ]);
+        expect((yield* set(admin, "src_gh", "acme/api")).status).toBe(400);
+        expect((yield* set(admin, "src_gh", ["acme/api"])).body).toEqual({
+          sourceId: "src_gh",
+          ids: ["acme/api"],
+        });
+        expect((yield* set(key, "src_slack", ["C1"])).status).toBe(200);
+        expect(
+          (yield* list(reader, "src_gh")).body.items as { recorded: boolean }[]
+        ).toMatchObject([{ recorded: true }, { recorded: false }]);
+      })
   );
 
-  test.effect("only a GitHub App connection takes a scope, from a signed-in admin", () =>
-    Effect.gen(function* () {
-      const { api, key, admin, member } = yield* connected("scope");
-      const quiet = { ...DEFAULT_GITHUB_SCOPE, recordNew: false };
-      const update = (caller: TestCaller, id: string, scope: unknown) =>
-        api("sources.update", caller, { id, scope });
-      expect(outcome(yield* update(admin, "src_hook", quiet))).toEqual([
-        409,
-        "KindUnsupported",
-      ]);
-      expect(outcome(yield* update(key, "src_gh", quiet))).toEqual([
-        403,
-        "PersonRequired",
-      ]);
-      expect(outcome(yield* update(member, "src_gh", quiet))).toEqual([
-        403,
-        "AdminRequired",
-      ]);
-      expect((yield* update(admin, "src_gh", { recordNew: 1 })).status).toBe(
-        400
-      );
-      const updated = yield* update(admin, "src_gh", quiet);
-      expect((updated.body.github as { scope: unknown }).scope).toEqual(quiet);
-    })
+  test.effect(
+    "only a GitHub App connection takes a scope, from a signed-in admin",
+    () =>
+      Effect.gen(function* () {
+        const { api, key, admin, member } = yield* connected("scope");
+        const quiet = { ...DEFAULT_GITHUB_SCOPE, recordNew: false };
+        const update = (caller: TestCaller, id: string, scope: unknown) =>
+          api("sources.update", caller, { id, scope });
+        expect(outcome(yield* update(admin, "src_hook", quiet))).toEqual([
+          409,
+          "KindUnsupported",
+        ]);
+        expect(outcome(yield* update(key, "src_gh", quiet))).toEqual([
+          403,
+          "PersonRequired",
+        ]);
+        expect(outcome(yield* update(member, "src_gh", quiet))).toEqual([
+          403,
+          "AdminRequired",
+        ]);
+        expect((yield* update(admin, "src_gh", { recordNew: 1 })).status).toBe(
+          400
+        );
+        const updated = yield* update(admin, "src_gh", quiet);
+        expect((updated.body.github as { scope: unknown }).scope).toEqual(
+          quiet
+        );
+      })
   );
 });
