@@ -31,8 +31,6 @@ const photoSignal = (left?: string, right?: string) => {
   return MATCH_RULES.photo.find(({ within }) => distance <= within)?.signal;
 };
 
-const STRONG: ReadonlySet<MatchSignal> = new Set(MATCH_RULES.strong);
-
 export const pairScore = (
   left: MatchProfile,
   right: MatchProfile
@@ -46,9 +44,6 @@ export const pairScore = (
     photoSignal(left.photo, right.photo),
     nameSignal(left.names, right.names),
   ].filter((signal): signal is MatchSignal => signal !== undefined);
-  if (!signals.some((signal) => STRONG.has(signal))) {
-    return;
-  }
   const confidence =
     1 -
     signals.reduce(

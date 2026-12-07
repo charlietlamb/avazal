@@ -63,6 +63,36 @@ describe("match plan", () => {
     }
   });
 
+  test("a Slack name its GitHub login spells is suggested, never linked", () => {
+    const rows = matchPlan(
+      [
+        { actor: "slack:user:T1:UCL", emails: [], names: ["Charlie Lamb"] },
+        {
+          actor: "github:user:charlietlamb",
+          emails: [],
+          names: ["charlietlamb"],
+        },
+      ],
+      []
+    );
+    expect(
+      rows.map((row) => [row.actor, row.tier, row.method, row.personId])
+    ).toEqual([
+      [
+        "slack:user:T1:UCL",
+        "verified",
+        "match-anchor",
+        anchorPerson("slack:user:T1:UCL"),
+      ],
+      [
+        "github:user:charlietlamb",
+        "inferred",
+        "match-handle",
+        anchorPerson("slack:user:T1:UCL"),
+      ],
+    ]);
+  });
+
   test("joins an existing person rather than minting a new one", () => {
     const joins: CurrentJoin[] = [
       {

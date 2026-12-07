@@ -144,6 +144,7 @@ const attachmentText = (attachment: SlackAttachment) =>
   [
     attachment.pretext,
     attachment.text,
+    ...(attachment.text ? [] : blockTexts(attachment.message_blocks)),
     ...(attachment.fields ?? []).map(({ title, value }) =>
       [title, value].filter(Boolean).join(": ")
     ),
@@ -160,4 +161,10 @@ export const attachmentsOf = (attachments: readonly SlackAttachment[]) =>
     from: attachment.from_url,
     service: attachment.service_name,
     text: attachmentText(attachment),
+    shared: attachment.is_share,
+    author: attachment.author_name,
+    authorId: attachment.author_id,
+    channel: attachment.channel_name,
+    channelId: attachment.channel_id,
+    ts: attachment.ts,
   }));

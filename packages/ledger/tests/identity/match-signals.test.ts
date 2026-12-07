@@ -78,6 +78,9 @@ describe("names", () => {
     [["José Núñez"], ["jose nunez"], "fullname"],
     [["Tanvir Ahmed"], ["SirTenzin"], undefined],
     [["Al"], ["alex"], undefined],
+    [["Charlie Lamb"], ["charlietlamb"], "handle"],
+    [["Owen Gray"], ["owengray"], "handle"],
+    [["Owen Gray"], ["owenxygray"], "nameprefix"],
   ] as const)("%p and %p → %p", (left, right, signal) => {
     expect(nameSignal(left, right)).toBe(signal);
   });
@@ -97,10 +100,18 @@ describe("pair score", () => {
     ...extra,
   });
 
-  test("names alone never match", () => {
+  test("a full name or a login spelling it is only a suggestion", () => {
+    expect(pairScore(slack(["John Yeo"]), github(["John Yeo"]))).toEqual({
+      confidence: 0.6,
+      signals: ["fullname"],
+    });
     expect(
-      pairScore(slack(["John Yeo"]), github(["John Yeo"]))
-    ).toBeUndefined();
+      pairScore(slack(["Charlie Lamb"]), github(["charlietlamb"]))
+    ).toEqual({ confidence: 0.6, signals: ["handle"] });
+  });
+
+  test("a first name alone is no match", () => {
+    expect(pairScore(slack(["John"]), github(["John Yeo"]))).toBeUndefined();
   });
 
   test("the same email is enough on its own", () => {

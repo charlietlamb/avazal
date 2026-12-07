@@ -47,6 +47,11 @@ export const predictedSets = (
       attach(member.subject, workNode(member.work_id));
     }
   }
+  const repliesTo = new Map(
+    edges
+      .filter(({ rel, tier }) => rel === "replies_to" && tier !== "rejected")
+      .map(({ from, to }) => [from, to])
+  );
   if (view === "suggested") {
     for (const edge of edges.filter(({ tier }) => SUGGESTED.has(tier))) {
       if (edge.rel_class === "cluster") {
@@ -63,10 +68,20 @@ export const predictedSets = (
     const own = groups.has(subject) || shared.length === 0;
     return [...new Set([...(own ? [groups.find(subject)] : []), ...shared])];
   };
+  const conversation = (subject: string, seen = new Set<string>()): string => {
+    const root = repliesTo.get(subject);
+    return root === undefined || seen.has(root)
+      ? subject
+      : conversation(root, seen.add(subject));
+  };
+  const placed = (subject: string, doc: string) => {
+    if (known(subject)) {
+      return subject;
+    }
+    const root = conversation(subject);
+    return known(root) ? root : doc;
+  };
   return new Map(
-    events.map(({ id, event, doc }) => [
-      id,
-      setOf(known(event.subject) ? event.subject : doc),
-    ])
+    events.map(({ id, event, doc }) => [id, setOf(placed(event.subject, doc))])
   );
 };
