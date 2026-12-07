@@ -70,9 +70,8 @@ export function UserImages({
               <Lightbox.Close />
             </Lightbox.Header>
             <Lightbox.Stage onDismiss={close}>
-              <img
+              <Lightbox.Image
                 alt={shown.image.name}
-                className="h-auto max-h-full w-auto max-w-full rounded-md object-contain"
                 height={shown.height}
                 src={imageSrc(shown.image)}
                 width={shown.width}
