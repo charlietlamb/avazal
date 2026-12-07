@@ -51,6 +51,14 @@ test("a merge names the base and the merge commit", () => {
   ).toEqual(["merged", "#1473", "into", "main", "as", "8f675d1"]);
 });
 
+test("an email names its subject", () => {
+  expect(texts("gmail.message.received")).toEqual([
+    "emailed about",
+    "Invoice VAT",
+  ]);
+  expect(texts("gmail.message.sent")).toEqual(["replied about", "Invoice VAT"]);
+});
+
 test("every kind the sources emit has its own wording", () => {
   const kinds = [
     "github.pull_request.ready",

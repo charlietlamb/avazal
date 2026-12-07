@@ -42,7 +42,7 @@ export const bindGmail = (
     seqWrite(db, orgId, async (tx) => {
       const { rows } =
         await tx.execute(sql`insert into ledger.sources (org_id, id, kind, name, created_by, private_to, granted_at, created_at, visibility_seq)
-        values (${orgId}, ${source}, ${GMAIL_KIND}, ${`Gmail · ${mailbox.email}`}, ${userId}, ${person}, now(), now(), ${NEXT_SEQ})
+        values (${orgId}, ${source}, ${GMAIL_KIND}, ${"Gmail"}, ${userId}, ${person}, now(), now(), ${NEXT_SEQ})
         on conflict (org_id, id) do update set enabled = true, name = excluded.name, private_to = excluded.private_to,
           visibility_seq = case when ledger.sources.enabled then ledger.sources.visibility_seq else excluded.visibility_seq end
         returning visibility_seq::text as seq`);

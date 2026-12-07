@@ -66,7 +66,7 @@ export const seedSources = (): Source[] => [
     lastEvent: { at: at(0, "10:20"), title: "Dana moved AVA-212 to In review" },
   },
   {
-    ...common("gmail", "Gmail · charlie@autumn.dev"),
+    ...common("gmail", "Gmail"),
     kind: "gmail",
     gmail: { email: "charlie@autumn.dev", labels: ["INBOX"] },
     visibility: "private",

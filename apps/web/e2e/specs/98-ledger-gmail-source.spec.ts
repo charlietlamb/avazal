@@ -13,7 +13,6 @@ const MAILBOX = `owner.${STAMP}@northwind.example`;
 const BUG = `Checkout is broken since yesterday ${STAMP}`;
 const DIGEST = `Weekly digest ${STAMP}`;
 const SYNCED = 180_000;
-const GMAIL_ROW = /Gmail · /;
 
 const deliver = (subject: string, input: Record<string, unknown>) =>
   gmailControl("/deliver", {
@@ -47,7 +46,7 @@ test("a member connects Gmail from Sources and only the customer's mail is recor
     timeout: 60_000,
   });
   await page.goto("/sources?view=list");
-  await expect(page.getByText(GMAIL_ROW).first()).toBeVisible();
+  await expect(page.getByText(MAILBOX).first()).toBeVisible();
 
   await expect(async () => {
     await page.goto("/");

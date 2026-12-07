@@ -46,9 +46,10 @@ export const IdentityMatcherLive = Layer.effect(
     const match = (orgId: string) =>
       Effect.gen(function* () {
         const asOfSeq = yield* readWatermark(db, orgId);
-        const seen = (yield* readKnownActors(db, { ...audienceOf({ orgId }), asOfSeq })).filter(
-          ({ actor }) => isPersonActor(actor)
-        );
+        const seen = (yield* readKnownActors(db, {
+          ...audienceOf({ orgId }),
+          asOfSeq,
+        })).filter(({ actor }) => isPersonActor(actor));
         const now = new Date(yield* Clock.currentTimeMillis);
         const stored = yield* readProfiles(db, orgId);
         const fresh = yield* refreshProfiles(orgId, seen, stored, now);

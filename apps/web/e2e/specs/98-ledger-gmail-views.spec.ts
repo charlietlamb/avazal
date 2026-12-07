@@ -38,9 +38,9 @@ for (const scheme of ["light", "dark"] as const) {
       await expect(main(page).getByText(ready).first()).toBeVisible();
       await page.screenshot({ path: info.outputPath(`${name}-${scheme}.png`) });
     };
-    await shoot("/sources?view=list", "sources", "Gmail · charlie@autumn.dev");
+    await shoot("/sources?view=list", "sources", "charlie@autumn.dev");
     await shoot("/chains/ENG-409", "chain", BODY);
-    await shoot(`/inbox?open=${ASK}`, "inbox", BODY);
+    await shoot(`/inbox?open=${ASK}`, "inbox", SUBJECT);
     await shoot("/", "log", SUBJECT);
   });
 }

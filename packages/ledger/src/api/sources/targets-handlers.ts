@@ -31,10 +31,7 @@ export const TargetsLive = HttpApiBuilder.group(
         .handle("list", ({ payload }) =>
           Effect.gen(function* () {
             const caller = yield* sourceCaller;
-            const { targets } = yield* targetsOf(
-              caller,
-              payload.sourceId
-            );
+            const { targets } = yield* targetsOf(caller, payload.sourceId);
             return yield* targets.list(
               caller.orgId,
               payload.sourceId,
