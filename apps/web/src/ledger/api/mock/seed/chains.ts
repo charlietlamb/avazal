@@ -97,15 +97,5 @@ export const seedChains = (): ChainSummary[] => [
     lastEventAt: at(6, "14:20"),
     url: "https://github.com/avazal/avazal/issues/1388",
   },
-  {
-    id: "wrk_slack_retro",
-    key: "slack:T01/C02ENG/1733222880",
-    title: "Retro on Friday's flaky deploys",
-    state: "todo",
-    sources: ["slack"],
-    people: [dan],
-    lastEventAt: at(6, "11:05"),
-    url: "https://slack.com/app_redirect?team=T01&channel=C02ENG&message_ts=1733222880.000000",
-  },
   longChain,
 ];

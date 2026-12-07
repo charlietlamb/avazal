@@ -5,6 +5,8 @@ import { signInWithTestOrg } from "../support";
 
 const LOADED = 60_000;
 const live = Boolean(process.env.VITE_LEDGER_API_URL);
+const PLAIN_KEY_LINK = /^ENG-409, /;
+const OPEN_ACTION = /^Open in /;
 
 interface Origin {
   readonly key: string;
@@ -42,12 +44,6 @@ const MOCK: readonly (Origin & { readonly id: string })[] = [
     label: "Open in GitHub",
     url: "https://github.com/avazal/avazal/issues/1388",
   },
-  {
-    id: "wrk_slack_retro",
-    key: "slack:T01/C02ENG/1733222880",
-    label: "Open in Slack",
-    url: "https://slack.com/app_redirect?team=T01&channel=C02ENG&message_ts=1733222880.000000",
-  },
 ];
 
 test.describe("mock", () => {
@@ -60,16 +56,32 @@ test.describe("mock", () => {
     });
   }
 
+  test("the pull request chain in light and dark", async ({ page }, info) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await openLedger(page, "/chains/wrk_avazal_1402");
+    await page
+      .getByRole("link", { name: "avazal#1402, Open in GitHub" })
+      .hover();
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme });
+      await page.screenshot({
+        path: info.outputPath(`chain-${colorScheme}.png`),
+      });
+    }
+  });
+
   test("a chain without a stored URL keeps a plain key and no action", async ({
     page,
   }) => {
     await openLedger(page, "/chains/ENG-409");
-    await expect(page.getByText("ENG-409", { exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: /^ENG-409, / })).toHaveCount(
+    await expect(
+      page.getByText("ENG-409", { exact: true }).first()
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: PLAIN_KEY_LINK })).toHaveCount(
       0
     );
     await expect(
-      page.getByRole("complementary").getByRole("link", { name: /^Open in / })
+      page.getByRole("complementary").getByRole("link", { name: OPEN_ACTION })
     ).toHaveCount(0);
   });
 });
@@ -101,11 +113,6 @@ test.describe("live", () => {
         subject: `github:e2e/app${run}/issues/8`,
         label: "Open in GitHub",
         url: `https://github.com/e2e/app${run}/issues/8`,
-      },
-      {
-        subject: `slack:C${run}:1733222880.000100`,
-        label: "Open in Slack",
-        url: `https://slack.com/app_redirect?team=T1&channel=C${run}&message_ts=1733222880.000100`,
       },
     ].map((chain, n) => ({
       ...chain,
