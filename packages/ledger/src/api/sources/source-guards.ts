@@ -1,10 +1,15 @@
 import { Effect, Option } from "effect";
-import { KindUnsupported, SourceNotFound } from "../../intake/intake-errors";
+import {
+  KindUnsupported,
+  SourceDisconnected,
+  SourceNotFound,
+} from "../../intake/intake-errors";
 import { IntakeStore } from "../../intake/store/intake-store";
 import type { SourceRecord } from "../../intake/store/source-record";
 import { AdminRequired, PersonRequired } from "../../schema/api-errors";
 import type { CallerShape } from "../caller";
-import { connectedKind } from "./source-connectors";
+import { connectedKind, SourceConnectors } from "./source-connectors";
+import { isPublicStored, type SourceStatus, sourceStatus } from "./wire-kinds";
 
 export const notFound = new SourceNotFound({
   hint: "List your sources with sources.list",
@@ -20,8 +25,36 @@ export const found = <A>(lookup: Option.Option<A>) =>
 
 export const sourceOf = (orgId: string, id: string) =>
   Effect.flatMap(IntakeStore, (store) =>
-    Effect.flatMap(store.source(orgId, id, true), found)
+    Effect.flatMap(store.source(orgId, id, true), (lookup) =>
+      found(Option.filter(lookup, (source) => isPublicStored(source.kind)))
+    )
   );
+
+export const sourceStateOf = (orgId: string, id: string) =>
+  Effect.gen(function* () {
+    const source = yield* sourceOf(orgId, id);
+    const kind = connectedKind(source.kind);
+    if (Option.isNone(kind)) {
+      return { source, status: sourceStatus(source) };
+    }
+    const connectors = yield* SourceConnectors;
+    const connection = (yield* connectors[kind.value].details(orgId)).get(id);
+    if (connection === undefined) {
+      return yield* notFound;
+    }
+    return { source, status: connection.status ?? sourceStatus(source) };
+  });
+
+const CLOSED: ReadonlySet<SourceStatus> = new Set(["disconnected", "revoked"]);
+
+export const requireConnected = (status: SourceStatus) =>
+  CLOSED.has(status)
+    ? Effect.fail(
+        new SourceDisconnected({
+          hint: "This source is disconnected, so it can't change what it records. Reconnect it with sources.connect, then try again.",
+        })
+      )
+    : Effect.void;
 
 export const connectedOf = (source: SourceRecord, hint: string) =>
   Option.match(connectedKind(source.kind), {
