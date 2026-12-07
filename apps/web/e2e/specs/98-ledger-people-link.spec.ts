@@ -45,6 +45,18 @@ test("Same person as… links one person into another, keeping the account unlin
   await expect(page.getByRole("link", { name: SAM_REID })).toHaveCount(0);
 });
 
+test("Same person as… lists a suggested match first", async ({
+  page,
+}, info) => {
+  await openLedger(page, "/people/per_dan6");
+  await page.getByRole("combobox", { name: "Same person as…" }).click();
+  await expect(page.getByRole("option").first()).toContainText("dokafor");
+  for (const scheme of SCHEMES) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.screenshot({ path: info.outputPath(`suggested-${scheme}.png`) });
+  }
+});
+
 test("an Inbox asker outside the workspace shows their Slack name and photo in the row and header", async ({
   page,
 }, info) => {
