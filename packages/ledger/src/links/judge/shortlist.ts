@@ -21,8 +21,12 @@ const tokensOf = (text: string) =>
     .filter((token) => token.length > 2 && !STOP.has(token))
     .map(stem);
 
+const SCORED_CHARS = 3000;
+
 const bag = (doc: WorkDoc) =>
-  new Set(tokensOf(`${doc.title} ${doc.lines.join(" ")}`));
+  new Set(
+    tokensOf(`${doc.title} ${doc.lines.join(" ")}`.slice(0, SCORED_CHARS))
+  );
 
 const idfOf = (bags: readonly ReadonlySet<string>[]) => {
   const counts = new Map<string, number>();
@@ -86,8 +90,8 @@ export const shortlist = (
   }
 ): { readonly best: number | undefined; readonly ranked: Ranked[] } => {
   const bags = pool.map(bag);
-  const idf = idfOf([bag(source), ...bags]);
   const words = bag(source);
+  const idf = idfOf([words, ...bags]);
   const numbers = numbersOf(source);
   const ranked = pool
     .map((doc, index) => {

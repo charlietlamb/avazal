@@ -1,4 +1,4 @@
-import { Effect, Option, Schema } from "effect";
+import { Array as Arr, Effect, Option, Schema } from "effect";
 import { type Format, LedgerEvent } from "../schema/ledger-event";
 import { type EventBody, openBody } from "./event-body";
 import type { EventRow } from "./event-columns";
@@ -41,11 +41,23 @@ export const openEvent = (row: EventRow, format: Format) =>
     return Option.some<OpenedEvent>({ event, body: body.value });
   });
 
+const OPEN_CHUNK = 100;
+
+const yieldToLoop = Effect.async<void>((resume) => {
+  const pending = setImmediate(() => resume(Effect.void));
+  return Effect.sync(() => clearImmediate(pending));
+});
+
 export const openEvents = (rows: readonly EventRow[], format: Format) =>
-  Effect.forEach(rows, (row) => openEvent(row, format), {
-    concurrency: "unbounded",
-  }).pipe(
-    Effect.map((opened) =>
-      opened.flatMap((event) => Option.toArray<OpenedEvent>(event))
+  Effect.forEach(Arr.chunksOf(rows, OPEN_CHUNK), (chunk) =>
+    Effect.zipLeft(
+      Effect.forEach(chunk, (row) => openEvent(row, format), {
+        concurrency: "unbounded",
+      }),
+      yieldToLoop
+    )
+  ).pipe(
+    Effect.map((chunks) =>
+      chunks.flat().flatMap((event) => Option.toArray<OpenedEvent>(event))
     )
   );
