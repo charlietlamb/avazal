@@ -19,6 +19,7 @@ export function ApiKeysPage() {
       </Panel.Header>
       <ApiKeysBody
         apps={apps.items}
+        key={keys.items.length > 0 ? "keys" : "empty"}
         keys={keys.items}
         onCreate={() => navigate({ search: { create: true } })}
       />
