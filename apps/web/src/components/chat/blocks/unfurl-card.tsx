@@ -27,7 +27,7 @@ export function UnfurlCard({
       <a
         className={cn(
           LINK_CARD,
-          "hover:bg-alpha-4",
+          "in-data-unfurls:w-full hover:bg-alpha-4",
           thumb !== null && "flex-row gap-3"
         )}
         href={unfurl.url}
@@ -43,18 +43,22 @@ export function UnfurlCard({
             />
           )}
           {unfurl.title === null ? null : (
-            <span className={LINK_TITLE}>{unfurl.title}</span>
+            <span className={cn(LINK_TITLE, "in-data-unfurls:line-clamp-2")}>
+              {unfurl.title}
+            </span>
           )}
           {bare ? (
             <span className={cn(LINK_TITLE, "truncate")}>{unfurl.url}</span>
           ) : null}
           {unfurl.text === null ? null : (
-            <span className={LINK_TEXT}>{unfurl.text}</span>
+            <span className={cn(LINK_TEXT, "in-data-unfurls:line-clamp-3")}>
+              {unfurl.text}
+            </span>
           )}
           {unfurl.imageUrl === null ? null : (
             <MediaPreview
               alt={unfurl.title ?? ""}
-              className={CARD_MEDIA}
+              className={cn(CARD_MEDIA, "in-data-unfurls:mt-auto")}
               key={unfurl.imageUrl}
               play={unfurl.video === true}
               url={unfurl.imageUrl}
