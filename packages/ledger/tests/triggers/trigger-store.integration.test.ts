@@ -232,4 +232,35 @@ it.live(storeLayer)("trigger store", (test) => {
         expect(theirs._tag).toBe("RunNotFound");
       })
   );
+
+  test.effect(
+    "a DM Slack may have delivered can't be retried, so it is never sent twice",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_store_unknown";
+        const trigger = yield* store((s) => s.create(draft()), org);
+        yield* execute(
+          sql`update ledger.triggers set enabled_at = '2026-11-01T00:00:00Z' where org_id = ${org}`
+        );
+        yield* shipped(org);
+        expect(yield* match(org)).toBe(1);
+        yield* execute(
+          sql`update ledger.fires set state = 'done', outcome = 'unknown', reason = 'slack_unreachable', settled_at = now() where org_id = ${org}`
+        );
+        const [maybeSent] = yield* store(
+          (s) => s.runs({ triggerId: trigger.id }),
+          org
+        );
+        expect(maybeSent).toMatchObject({
+          status: "unknown",
+          reason: "slack_unreachable",
+        });
+        const id = FireId.make(maybeSent?.id ?? "");
+        const refused = yield* Effect.flip(store((s) => s.retry(id), org));
+        expect(refused._tag).toBe("RunNotRetryable");
+        expect(yield* store((s) => s.runs({}), org)).toEqual([
+          expect.objectContaining({ id, status: "unknown" }),
+        ]);
+      })
+  );
 });

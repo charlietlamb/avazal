@@ -49,7 +49,7 @@ export const runRow = (
   id: FireId
 ) => select(db, RunRow, ownedRuns(orgId, ownerId, sql`f.id = ${id}`));
 
-const RETRYABLE = sql`(f.state = 'failed' or f.outcome in ('not_sent', 'unknown'))`;
+const RETRYABLE = sql`(f.state = 'failed' or f.outcome = 'not_sent')`;
 
 export const retryRun = (
   db: LedgerDb,

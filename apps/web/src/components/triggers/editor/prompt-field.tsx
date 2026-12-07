@@ -2,6 +2,7 @@ import type { TriggerScope } from "@avazal/schema/ambient/triggers/trigger";
 import { PromptInput } from "@/components/prompt/prompt-input";
 import type { PromptValue } from "@/prompt/prompt-dom";
 import { usePromptInput } from "@/prompt/use-prompt-input";
+import { useTriggersBackend } from "@/triggers/triggers-backend";
 import { usePromptSources } from "@/triggers/use-prompt-sources";
 
 export function PromptField({
@@ -13,12 +14,12 @@ export function PromptField({
   readonly onChange: (value: PromptValue) => void;
   readonly scope: TriggerScope;
 }) {
+  const { copy } = useTriggersBackend();
   const prompt = usePromptInput({
     initial,
-    label: "Prompt",
+    label: copy.promptLabel,
     onChange,
-    placeholder:
-      "What should the agent do? Type # or @ to pick a channel, person, agent or list",
+    placeholder: copy.prompt,
     sources: usePromptSources(scope),
   });
   return (

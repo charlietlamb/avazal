@@ -3,12 +3,7 @@ import {
   ISSUE_WORDS,
   PULL_REQUEST_WORDS,
 } from "@avazal/triggers/schema/event-words";
-import {
-  DeploymentEvent,
-  IssueEvent,
-  type LedgerGithubWhen,
-  PullRequestEvent,
-} from "@avazal/triggers/schema/github-when";
+import type { LedgerGithubWhen } from "@avazal/triggers/schema/github-when";
 import {
   ANY,
   picked,
@@ -32,7 +27,7 @@ import {
   PullRequestGlyph,
   RepositoryGlyph,
 } from "@/components/triggers/when/when-icons";
-import { useTriggerFeature } from "@/triggers/triggers-backend";
+import { useTriggersBackend } from "@/triggers/triggers-backend";
 import { listHint, repositoriesOf } from "@/triggers/when-labels";
 import { findSource } from "@/triggers/when-values";
 
@@ -56,7 +51,7 @@ const named = (names: readonly string[]) =>
 
 export function GithubMenu() {
   const { actions, meta, state } = useWhen();
-  const chained = useTriggerFeature("chain");
+  const { githubEvents: events } = useTriggersBackend();
   const { names, repositories } = meta.options;
   const github = findSource(state.when, "Github");
   const current: LedgerGithubWhen = github ?? UNWATCHED;
@@ -72,28 +67,32 @@ export function GithubMenu() {
       icon={<SourceMark size={14} tag="Github" />}
       label="GitHub"
     >
-      <FamilyMenu
-        all="Any pull request activity"
-        events={PullRequestEvent.literals}
-        icon={<PullRequestGlyph />}
-        label="Pull requests"
-        onChange={(pullRequests) => put({ ...current, pullRequests })}
-        selection={current.pullRequests}
-        words={PULL_REQUEST_WORDS}
-      />
-      <FamilyMenu
-        all="Any issue activity"
-        events={IssueEvent.literals}
-        icon={<IssueGlyph />}
-        label="Issues"
-        onChange={(issues) => put({ ...current, issues })}
-        selection={current.issues}
-        words={ISSUE_WORDS}
-      />
-      {chained ? (
+      {events.pullRequests.length > 0 ? (
+        <FamilyMenu
+          all="Any pull request activity"
+          events={events.pullRequests}
+          icon={<PullRequestGlyph />}
+          label="Pull requests"
+          onChange={(pullRequests) => put({ ...current, pullRequests })}
+          selection={current.pullRequests}
+          words={PULL_REQUEST_WORDS}
+        />
+      ) : null}
+      {events.issues.length > 0 ? (
+        <FamilyMenu
+          all="Any issue activity"
+          events={events.issues}
+          icon={<IssueGlyph />}
+          label="Issues"
+          onChange={(issues) => put({ ...current, issues })}
+          selection={current.issues}
+          words={ISSUE_WORDS}
+        />
+      ) : null}
+      {events.deployments.length > 0 ? (
         <FamilyMenu
           all="Any deploy"
-          events={DeploymentEvent.literals}
+          events={events.deployments}
           icon={<DeployGlyph />}
           label="Deploys"
           onChange={(deployments) => put({ ...current, deployments })}
@@ -102,51 +101,58 @@ export function GithubMenu() {
         />
       ) : null}
       <DropdownMenuSeparator />
-      <PickSub
-        className="w-62"
-        hint={github === undefined ? "" : listHint(repos, "All")}
-        icon={<RepositoryGlyph />}
-        label="Repositories"
-      >
-        <PickList
-          any={{
-            checked:
-              github !== undefined && current.repositories._tag === "Any",
-            label: "All repositories",
-          }}
-          iconOf={() => <RepositoryGlyph />}
-          onAny={() => put({ ...current, repositories: ANY })}
-          onToggle={(id) =>
-            put({ ...current, repositories: toggle(current.repositories, id) })
-          }
-          options={repositories}
-          picked={picked(current.repositories)}
-          search="Search repositories"
-        />
-      </PickSub>
-      <PickSub
-        className="w-62"
-        hint={github === undefined ? "" : listHint(branches, "Any")}
-        icon={<BranchGlyph />}
-        label="Branches"
-      >
-        <PickList
-          any={{
-            checked: github !== undefined && current.branches._tag === "Any",
-            label: "Any branch",
-          }}
-          creates={(name) => ({ id: name, label: name })}
-          iconOf={() => <BranchGlyph />}
-          onAny={() => put({ ...current, branches: ANY })}
-          onToggle={(name) =>
-            put({ ...current, branches: toggle(current.branches, name) })
-          }
-          options={named(branches)}
-          picked={branches}
-          search="Branch name"
-        />
-      </PickSub>
-      {chained ? (
+      {events.conditions.has("repositories") ? (
+        <PickSub
+          className="w-62"
+          hint={github === undefined ? "" : listHint(repos, "All")}
+          icon={<RepositoryGlyph />}
+          label="Repositories"
+        >
+          <PickList
+            any={{
+              checked:
+                github !== undefined && current.repositories._tag === "Any",
+              label: "All repositories",
+            }}
+            iconOf={() => <RepositoryGlyph />}
+            onAny={() => put({ ...current, repositories: ANY })}
+            onToggle={(id) =>
+              put({
+                ...current,
+                repositories: toggle(current.repositories, id),
+              })
+            }
+            options={repositories}
+            picked={picked(current.repositories)}
+            search="Search repositories"
+          />
+        </PickSub>
+      ) : null}
+      {events.conditions.has("branches") ? (
+        <PickSub
+          className="w-62"
+          hint={github === undefined ? "" : listHint(branches, "Any")}
+          icon={<BranchGlyph />}
+          label="Branches"
+        >
+          <PickList
+            any={{
+              checked: github !== undefined && current.branches._tag === "Any",
+              label: "Any branch",
+            }}
+            creates={(name) => ({ id: name, label: name })}
+            iconOf={() => <BranchGlyph />}
+            onAny={() => put({ ...current, branches: ANY })}
+            onToggle={(name) =>
+              put({ ...current, branches: toggle(current.branches, name) })
+            }
+            options={named(branches)}
+            picked={branches}
+            search="Branch name"
+          />
+        </PickSub>
+      ) : null}
+      {events.conditions.has("chain") ? (
         <PickSub
           className="w-62"
           hint={github === undefined ? "" : listHint(labelNames, "Any")}
@@ -168,12 +174,14 @@ export function GithubMenu() {
           />
         </PickSub>
       ) : null}
-      <PickItem
-        checked={current.bots === true}
-        icon={<BotGlyph />}
-        label="Include bots"
-        onToggle={() => put(withBots(current, current.bots !== true))}
-      />
+      {events.conditions.has("bots") ? (
+        <PickItem
+          checked={current.bots === true}
+          icon={<BotGlyph />}
+          label="Include bots"
+          onToggle={() => put(withBots(current, current.bots !== true))}
+        />
+      ) : null}
       <RemoveSource label="Remove GitHub trigger" tag="Github" />
     </PickSub>
   );

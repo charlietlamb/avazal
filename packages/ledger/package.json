@@ -128,6 +128,7 @@
     "./store/usage/usage-store-live": "./src/store/usage/usage-store-live.ts",
     "./store/viewer": "./src/store/viewer.ts",
     "./store/watermark": "./src/store/watermark.ts",
+    "./triggers/catalogue": "./src/triggers/catalogue.ts",
     "./triggers/slack-dm-sender": "./src/triggers/slack-dm-sender.ts",
     "./triggers/store/fire-dispatch-live": "./src/triggers/store/fire-dispatch-live.ts",
     "./triggers/store/trigger-matcher-live": "./src/triggers/store/trigger-matcher-live.ts",

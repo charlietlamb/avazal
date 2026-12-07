@@ -195,7 +195,7 @@ Delivery adds no table: the bot token is the `bot` row of `slack_connections` (#
 
 `FireDispatch` follows `ledger_fires` like `AskJudge`: claim a batch with `reclaimable`, then for each fire re-read the trigger, render the DM, call `SlackDmSender.send`, and settle fenced by the lease token. `delivery` and `outcome` commit together, so a settled fire is never sent again; the only duplicate window is a crash between Slack's reply and that commit. The Sweeper re-wakes fires whose lease expired (`fires` joins its tables).
 
-**Retry.** `ratelimited`, `service_unavailable`, 5xx-style errors and an unreachable Slack back off under `Schedule.exponential(LEDGER_TRIGGER_BACKOFF).pipe(Schedule.intersect(Schedule.recurs(LEDGER_TRIGGER_RETRIES)))`, 1 second and 4 by default. Other Slack errors are definite and not retried. Slack allows about one message per second per channel, with bursts ([chat.postMessage][pm]). `chat.postMessage` takes no idempotency key, so retrying after an ambiguous failure can send a second DM; a settled fire is never resent.
+**Retry.** `ratelimited`, `service_unavailable`, 5xx-style errors and an unreachable Slack back off under `Schedule.exponential(LEDGER_TRIGGER_BACKOFF).pipe(Schedule.intersect(Schedule.recurs(LEDGER_TRIGGER_RETRIES)))`, 1 second and 4 by default. Other Slack errors are definite and not retried. Slack allows about one message per second per channel, with bursts ([chat.postMessage][pm]). `chat.postMessage` takes no idempotency key, so retrying after an ambiguous failure can send a second DM; a settled fire is never resent, and `runs.retry` refuses an `unknown` one.
 
 ### 4.4 The sender
 
@@ -232,7 +232,7 @@ On the Ledger API: `triggers:write` for writes, `ledger:read` for reads.
 | `triggers.delete` | `{ id }` |
 | `triggers.preview` | `{ when }` → past matches in the last 14 days, at most 50, as `{ chain: { id, key, title }, eventId, at }`, one per chain (its first deploy), newest first, through the same candidates query and `decide`, writing nothing. The Workspace's `PAST_MATCH_DAYS` and `MAX_PAST_MATCHES` |
 | `runs.list` | `{ triggerId? }` → the newest 100 `{ id, triggerId, chain, status, reason, at, settledAt }`; `status` is `pending`, `sent`, `not_sent` or `unknown`, and a fire whose attempts ran out reads `not_sent: attempts_exhausted` |
-| `runs.retry` | `{ id }` → a `not_sent` or `unknown` fire back to `pending`; anything else is `RunNotRetryable` (409) |
+| `runs.retry` | `{ id }` → a `not_sent` fire back to `pending`; anything else, including an `unknown` fire that may already have reached Slack, is `RunNotRetryable` (409) |
 
 `origin.chainId` records a trigger made from a chain's "Notify me when this ships"; it changes no matching. No per-chain watches and no parse-from-words endpoint.
 
