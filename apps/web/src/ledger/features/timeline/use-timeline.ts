@@ -1,4 +1,5 @@
 import type { Chain } from "@/ledger/api/contract/chain";
+import { gatherChecks } from "@/ledger/features/timeline/check-list";
 import {
   collapseRepeats,
   entryIndexOf,
@@ -22,7 +23,7 @@ export function useTimeline(chain: TimelineChain) {
     ...chain.items.slice(chain.leading),
   ]);
   const { entries, expand } = useExpandedRuns(
-    collapseRepeats(shown, repeatKey)
+    collapseRepeats(gatherChecks(shown), repeatKey)
   );
   const lastLead = head.findLast((event) => shown.includes(event));
   const gap = Math.max(entryIndexOf(entries, lastLead?.id), 0);

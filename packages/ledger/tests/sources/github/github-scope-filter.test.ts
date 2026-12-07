@@ -9,6 +9,7 @@ import {
   branchMatches,
   inGithubScope,
 } from "../../../src/sources/github/github-scope-filter";
+import checkRun from "./fixtures/check_run.completed.json";
 import checkSuite from "./fixtures/check_suite.completed.json";
 import comment from "./fixtures/issue_comment.created.json";
 import issue from "./fixtures/issues.opened.json";
@@ -81,6 +82,13 @@ describe("GitHub activity scope", () => {
     expect(inGithubScope(scope, "check_suite", JSON.stringify(failing))).toBe(
       true
     );
+    const run = (conclusion: string) =>
+      JSON.stringify({
+        ...checkRun,
+        check_run: { ...checkRun.check_run, conclusion },
+      });
+    expect(inGithubScope(scope, "check_run", run("success"))).toBe(false);
+    expect(inGithubScope(scope, "check_run", run("failure"))).toBe(true);
   });
 
   test("branch patterns match globs and the default branch", () => {

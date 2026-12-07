@@ -36,7 +36,10 @@ const RULES: readonly Rule[] = [
     ([, repo, sha = ""]) => `${repo}@${sha.slice(0, SHORT_SHA)}`,
   ],
   [/^github:[^/]+\/([^/]+)\/deployments\/\d+$/, ([, repo]) => `${repo} deploy`],
-  [/^github:[^/]+\/([^/]+)\/check_suite\/\d+$/, ([, repo]) => `${repo} checks`],
+  [
+    /^github:[^/]+\/([^/]+)\/check_(?:suite|run)\/\d+$/,
+    ([, repo]) => `${repo} checks`,
+  ],
   [/^linear:(.+)$/, ([, key = ""]) => key],
   [/^linear-cycle:([^/]+)\/(\d+)$/, ([, team, n]) => `${team} cycle ${n}`],
   [/^linear-cycle:/, () => "Linear cycle"],

@@ -127,6 +127,13 @@ export const PushPayload = Schema.extend(
   })
 );
 
+const PullNumber = Schema.Struct({ number: Schema.Int });
+
+const CheckApp = Schema.Struct({
+  slug: Schema.optional(Schema.String),
+  name: Schema.optional(Schema.String),
+});
+
 export const CheckSuitePayload = Schema.extend(
   Envelope,
   Schema.Struct({
@@ -138,10 +145,28 @@ export const CheckSuitePayload = Schema.extend(
       status: Maybe(Schema.String),
       conclusion: Maybe(Schema.String),
       updated_at: Maybe(Schema.String),
-      pull_requests: Schema.optional(
-        Schema.Array(Schema.Struct({ number: Schema.Int }))
-      ),
-      app: Maybe(Schema.Struct({ slug: Schema.optional(Schema.String) })),
+      pull_requests: Schema.optional(Schema.Array(PullNumber)),
+      app: Maybe(CheckApp),
+    }),
+  })
+);
+
+export const CheckRunPayload = Schema.extend(
+  Envelope,
+  Schema.Struct({
+    action: Schema.String,
+    check_run: Schema.Struct({
+      id: Schema.Int,
+      name: Schema.String,
+      head_sha: Schema.String,
+      status: Maybe(Schema.String),
+      conclusion: Maybe(Schema.String),
+      started_at: Maybe(Schema.String),
+      completed_at: Maybe(Schema.String),
+      html_url: Maybe(Schema.String),
+      app: Maybe(CheckApp),
+      check_suite: Maybe(Schema.Struct({ head_branch: Maybe(Schema.String) })),
+      pull_requests: Schema.optional(Schema.Array(PullNumber)),
     }),
   })
 );
