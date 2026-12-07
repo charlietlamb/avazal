@@ -3,11 +3,8 @@ import type { EventView } from "@/ledger/api/contract/event";
 import type { Source, SourceSummary } from "@/ledger/api/contract/source";
 import { showsSampleData } from "@/ledger/api/ledger";
 import { sourceOfEvent } from "@/ledger/features/log/event-source";
-import { groupByChain, groupEvents } from "@/ledger/features/log/group-events";
-import {
-  useLogRequest,
-  useLogSearch,
-} from "@/ledger/features/log/use-log-search";
+import { groupEvents } from "@/ledger/features/log/group-events";
+import { useLogRequest } from "@/ledger/features/log/use-log-search";
 import { liveOptions } from "@/ledger/queries/live-queries";
 import { logEventsOptions } from "@/ledger/queries/log-queries";
 import { type LogPages, logEvents } from "@/ledger/queries/merge-log-head";
@@ -17,18 +14,15 @@ export type LogLiveState = "live" | "paused" | "offline";
 
 const selectItems = (data: LogPages) => groupEvents(logEvents(data));
 
-const selectChainItems = (data: LogPages) => groupByChain(logEvents(data));
-
 const selectSourceMap = (data: { readonly items: readonly Source[] }) =>
   new Map<string, SourceSummary>(
     data.items.map((source) => [source.id, source])
   );
 
 export function useLogItems() {
-  const { search } = useLogSearch();
   return useSuspenseInfiniteQuery({
     ...logEventsOptions(useLogRequest()),
-    select: search.view === "chains" ? selectChainItems : selectItems,
+    select: selectItems,
   });
 }
 

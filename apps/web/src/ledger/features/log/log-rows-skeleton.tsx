@@ -1,13 +1,11 @@
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import type { ReactNode } from "react";
 import { sourceOfEvent } from "@/ledger/features/log/event-source";
-import { LogChainEventRow } from "@/ledger/features/log/log-chain-event-row";
 import {
   LOADING_MORE_ROWS,
   PLACEHOLDER_EVENTS,
 } from "@/ledger/features/log/log-placeholder-events";
 import { LogRow } from "@/ledger/features/log/log-row";
-import { useLogSearch } from "@/ledger/features/log/use-log-search";
 
 const ignore = () => undefined;
 
@@ -20,8 +18,6 @@ export function LogRowsSkeleton({
   readonly count?: number;
   readonly label?: string;
 }) {
-  const { search } = useLogSearch();
-  const Row = search.view === "chains" ? LogChainEventRow : LogRow;
   return (
     <SkeletonScope label={label}>
       {children}
@@ -31,7 +27,7 @@ export function LogRowsSkeleton({
         ] as (typeof PLACEHOLDER_EVENTS)[number];
         return (
           <div data-testid="log-row-skeleton" key={index}>
-            <Row
+            <LogRow
               event={event}
               onOpen={ignore}
               selected={false}
