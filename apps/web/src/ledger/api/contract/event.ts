@@ -6,6 +6,7 @@ export type EventId = `evt_${string}`;
 type TimeSource = "provided" | "received";
 
 export interface EventRef {
+  readonly label?: string;
   readonly rel: string;
   readonly to: string;
 }
@@ -40,6 +41,7 @@ export interface EventChain {
 export interface SuggestedRef {
   readonly confidence?: number;
   readonly from: string;
+  readonly label?: string;
   readonly rel: string;
   readonly to: string;
 }
