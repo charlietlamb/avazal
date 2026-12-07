@@ -43,13 +43,13 @@ export function RelayStep({
 }) {
   const start = useStartProvider();
   const open = () => {
-    if (start.isIdle) {
+    if (!start.isPending) {
       start.mutate(step.kind);
     }
   };
   const first = relay.steps.every((item) => item.outcome === undefined);
-  const seconds = first && !step.opened ? 0 : COUNTDOWN_SECONDS;
-  useCountdown(seconds, open);
+  const seconds = first || step.opened ? 0 : COUNTDOWN_SECONDS;
+  useCountdown(step.opened ? undefined : seconds, open);
   const name = SOURCE_KIND_LABEL[step.kind];
   const notice = noticeOf(relay.steps);
   return (
@@ -70,13 +70,13 @@ export function RelayStep({
           <>
             <Button
               className={FOOTER_GHOST}
-              disabled={!start.isIdle}
+              disabled={start.isPending}
               onClick={() => resolveStep(step.kind, "skipped")}
               variant="ghost"
             >
               Skip {name}
             </Button>
-            <EnterButton disabled={!start.isIdle} onClick={open}>
+            <EnterButton disabled={start.isPending} onClick={open}>
               Open now
             </EnterButton>
           </>

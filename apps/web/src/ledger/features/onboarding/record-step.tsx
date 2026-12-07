@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { type UseQueryResult, useQuery } from "@tanstack/react-query";
+import type { Provider } from "@/ledger/features/onboarding/providers";
 import { RecordForm } from "@/ledger/features/onboarding/record-form";
 import type { Relay } from "@/ledger/features/onboarding/relay-store";
 import { StepTitle } from "@/ledger/features/onboarding/step-title";
@@ -6,6 +7,9 @@ import { useRelayTargets } from "@/ledger/features/onboarding/use-relay-targets"
 import { githubReposOptions } from "@/ledger/queries/github-queries";
 import { linearTeamsOptions } from "@/ledger/queries/linear-queries";
 import { slackChannelsOptions } from "@/ledger/queries/slack-queries";
+
+const retryOf = (query: UseQueryResult) =>
+  query.isError ? () => query.refetch() : undefined;
 
 export function RecordStep({ relay }: { readonly relay: Relay }) {
   const targets = useRelayTargets(relay);
@@ -21,6 +25,11 @@ export function RecordStep({ relay }: { readonly relay: Relay }) {
     ...linearTeamsOptions(targets.linear ?? ""),
     enabled: targets.linear !== undefined,
   });
+  const retry: Partial<Record<Provider, () => void>> = {
+    slack: retryOf(channels),
+    github: retryOf(repos),
+    linear: retryOf(teams),
+  };
   return (
     <>
       <StepTitle>What to record</StepTitle>
@@ -28,6 +37,7 @@ export function RecordStep({ relay }: { readonly relay: Relay }) {
         channels={channels.data?.items}
         relay={relay}
         repos={repos.data?.items}
+        retry={retry}
         targets={targets}
         teams={teams.data?.items}
       />

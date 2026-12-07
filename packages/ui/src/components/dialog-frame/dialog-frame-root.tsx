@@ -9,12 +9,14 @@ import type { ComponentProps } from "react";
 
 export function DialogFrameRoot({
   className,
+  disablePointerDismissal,
   onClose,
   open,
   pending = false,
   width,
   ...props
 }: Omit<ComponentProps<typeof DialogContent>, "showCloseButton"> & {
+  readonly disablePointerDismissal?: boolean;
   readonly onClose: () => void;
   readonly open?: boolean;
   readonly pending?: boolean;
@@ -22,6 +24,7 @@ export function DialogFrameRoot({
 }) {
   return (
     <Dialog
+      disablePointerDismissal={disablePointerDismissal}
       onOpenChange={(next, event) => {
         if (!next && pending) {
           event.cancel();
