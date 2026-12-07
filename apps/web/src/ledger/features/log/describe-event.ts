@@ -6,8 +6,9 @@ import {
 import { eventTitle } from "@/ledger/features/event/event-title";
 import { channelOf } from "@/ledger/features/log/event-channel";
 import {
+  CHECK_RUN,
+  CHECK_STATE,
   CHECKS,
-  type CheckOutcome,
   checkedSha,
   checkOutcome,
 } from "@/ledger/features/timeline/check-outcome";
@@ -54,11 +55,13 @@ const deployment = (verb: string) => (event: EventView) => ({
   ],
 });
 
-const CHECK_STATE: Readonly<Record<CheckOutcome, WorkState>> = {
-  passed: "done",
-  failed: "blocked",
-  skipped: "canceled",
-};
+const checkChip = (event: EventView) =>
+  chip(
+    checkedSha(event) ?? "",
+    event.data?.conclusion === undefined
+      ? undefined
+      : CHECK_STATE[checkOutcome(event)]
+  );
 
 const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
   {
@@ -102,16 +105,10 @@ const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
           : [word("to"), chip(text(event, "branch"))]),
       ],
     }),
-    [CHECKS]: (event) => ({
-      verb: "ran checks on",
-      parts: [
-        chip(
-          checkedSha(event) ?? "",
-          event.data?.conclusion === undefined
-            ? undefined
-            : CHECK_STATE[checkOutcome(event)]
-        ),
-      ],
+    [CHECKS]: (event) => ({ verb: "ran checks on", parts: [checkChip(event)] }),
+    [CHECK_RUN]: (event) => ({
+      verb: `ran ${text(event, "name")} on`,
+      parts: [checkChip(event)],
     }),
     "linear.issue.created": (event) => ({
       verb: "created",

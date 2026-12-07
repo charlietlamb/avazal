@@ -7,7 +7,7 @@ import {
   type SourceAdapterShape,
   type StoredDelivery,
 } from "../source-adapter";
-import { checkSuite } from "./check-suite";
+import { checkRun, checkSuite } from "./checks";
 import { deployment, deploymentStatus } from "./deployment";
 import type { Mapper } from "./drafted";
 import { comment, issue } from "./issue";
@@ -39,6 +39,7 @@ export const GITHUB_MAPPERS: ReadonlyMap<string, Mapper> = new Map([
   ["issue_comment", comment],
   ["push", push],
   ["check_suite", checkSuite],
+  ["check_run", checkRun],
   ["deployment", deployment],
   ["deployment_status", deploymentStatus],
 ]);

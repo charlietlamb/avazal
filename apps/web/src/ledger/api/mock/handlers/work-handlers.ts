@@ -1,3 +1,4 @@
+import { tailStart } from "@avazal/ledger/api/services/check-groups";
 import type { ChainSummary } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
 import type {
@@ -50,7 +51,12 @@ const windowOf = (events: readonly EventView[], skip: number | undefined) => {
     return ordered.slice(skip, skip + WORK_EVENTS);
   }
   return ordered.length > WORK_EVENTS
-    ? [...ordered.slice(0, 1), ...ordered.slice(1 - WORK_EVENTS)]
+    ? [
+        ...ordered.slice(0, 1),
+        ...ordered.slice(
+          tailStart(ordered, 1, ordered.length - WORK_EVENTS + 1)
+        ),
+      ]
     : ordered;
 };
 

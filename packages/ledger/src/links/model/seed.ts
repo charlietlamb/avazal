@@ -164,7 +164,7 @@ export const seed = {
     },
     {
       name: "check",
-      subject: "github:*/check_suite/*",
+      subject: "github:*/check_suite/* | github:*/check_run/*",
       anchor: false,
       fields: fields("owner", ["title", "data"]),
     },

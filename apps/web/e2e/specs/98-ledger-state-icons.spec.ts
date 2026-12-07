@@ -57,7 +57,7 @@ const SURFACES = [
   ["pane-linear", `/?open=${MOVED}`, "State"],
   ["pane-github", `/?open=${MERGED}`, "State"],
   ["chain", "/chains/ENG-412", "opened pull request"],
-  ["chain-418", "/chains/ENG-418", "moved it to"],
+  ["chain-418", "/chains/ENG-418", "checks passed on"],
   ["chains", "/chains", "Retry failed webhooks once"],
   ["people", "/people/per_dan6", "Dan Okafor"],
   ["people-priya", "/people/per_priya5", "Priya Raman"],

@@ -10,6 +10,10 @@ import {
 
 const BRANCH_PREFIX = "refs/heads/";
 
+const Conclusion = Schema.Struct({
+  conclusion: Schema.optional(Schema.NullOr(Schema.String)),
+});
+
 const Shape = Schema.parseJson(
   Schema.Struct({
     action: Schema.optional(Schema.String),
@@ -21,11 +25,8 @@ const Shape = Schema.parseJson(
       Schema.Struct({ merged: Schema.optional(Schema.NullOr(Schema.Boolean)) })
     ),
     review: Schema.optional(Schema.Struct({ state: Schema.String })),
-    check_suite: Schema.optional(
-      Schema.Struct({
-        conclusion: Schema.optional(Schema.NullOr(Schema.String)),
-      })
-    ),
+    check_suite: Schema.optional(Conclusion),
+    check_run: Schema.optional(Conclusion),
     deployment_status: Schema.optional(Schema.Struct({ state: Schema.String })),
   })
 );
@@ -111,9 +112,12 @@ const allowed = (scope: GithubScope, event: string, payload: Shape) => {
     case "push":
       return pushAllowed(scope, payload);
     case "check_suite":
+    case "check_run":
       return allows(
         scope.checks,
-        Option.fromNullable(checkGroup(payload.check_suite?.conclusion))
+        Option.fromNullable(
+          checkGroup((payload.check_suite ?? payload.check_run)?.conclusion)
+        )
       );
     case "deployment":
       return allows(scope.deployments, Option.some("created"));

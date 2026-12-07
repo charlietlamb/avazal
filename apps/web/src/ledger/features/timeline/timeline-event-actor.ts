@@ -1,6 +1,7 @@
 import type { EventView } from "@/ledger/api/contract/event";
 import type { SourceKind } from "@/ledger/api/contract/source";
 import { eventPerson } from "@/ledger/features/log/event-person";
+import { isCheck } from "@/ledger/features/timeline/check-outcome";
 import { capitalize } from "@/ledger/lib/capitalize";
 import { isSourceKind } from "@/ledger/queries/compose-chain";
 
@@ -16,8 +17,11 @@ export const eventSource = (event: EventView): SourceKind => {
   return isSourceKind(prefix) ? prefix : "webhook";
 };
 
+export const timelinePerson = (event: EventView) =>
+  isCheck(event) ? undefined : eventPerson(event);
+
 const firstName = (event: EventView) => {
-  const [first] = eventPerson(event)?.name.trim().split(WHITESPACE) ?? [];
+  const [first] = timelinePerson(event)?.name.trim().split(WHITESPACE) ?? [];
   return first === "" ? undefined : first;
 };
 

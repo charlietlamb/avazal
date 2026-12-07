@@ -1,9 +1,23 @@
 import type { EventView } from "@/ledger/api/contract/event";
+import type { WorkState } from "@/ledger/components/state-icon/work-state";
 import { shortSha } from "@/ledger/features/chains/chain-facts";
 
 export const CHECKS = "github.check_suite.completed";
+export const CHECK_RUN = "github.check_run.completed";
 
 export type CheckOutcome = "failed" | "passed" | "skipped";
+
+export const CHECK_OUTCOMES: readonly CheckOutcome[] = [
+  "failed",
+  "passed",
+  "skipped",
+];
+
+export const CHECK_STATE: Readonly<Record<CheckOutcome, WorkState>> = {
+  passed: "done",
+  failed: "blocked",
+  skipped: "canceled",
+};
 
 const OUTCOME: Readonly<Record<string, CheckOutcome>> = {
   success: "passed",
@@ -14,14 +28,19 @@ const OUTCOME: Readonly<Record<string, CheckOutcome>> = {
   startup_failure: "failed",
 };
 
+export const isCheck = (event: EventView) =>
+  event.type === CHECKS || event.type === CHECK_RUN;
+
 export const checkOutcome = (event: EventView): CheckOutcome =>
   OUTCOME[String(event.data?.conclusion)] ?? "skipped";
 
 export const checkedSha = (event: EventView) =>
-  event.type === CHECKS ? shortSha(event.data?.sha) : undefined;
+  isCheck(event) ? shortSha(event.data?.sha) : undefined;
 
 export const mixedOutcomes = (run: readonly EventView[]) =>
-  run[0]?.type === CHECKS && new Set(run.map(checkOutcome)).size > 1;
+  run[0] !== undefined &&
+  isCheck(run[0]) &&
+  new Set(run.map(checkOutcome)).size > 1;
 
 export const runFace = (latest: EventView, run: readonly EventView[]) =>
   mixedOutcomes(run)

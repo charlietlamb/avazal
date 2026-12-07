@@ -1,0 +1,19 @@
+{
+  "action": "completed",
+  "installation": { "id": 9 },
+  "repository": { "id": 77, "full_name": "acme/shop" },
+  "sender": { "login": "charlie", "type": "User" },
+  "check_run": {
+    "id": 9001,
+    "name": "CI / test",
+    "head_sha": "bbb2222",
+    "status": "completed",
+    "conclusion": "failure",
+    "started_at": "2026-12-02T10:01:56Z",
+    "completed_at": "2026-12-02T10:05:00Z",
+    "html_url": "https://github.com/acme/shop/runs/9001",
+    "app": { "slug": "github-actions", "name": "GitHub Actions" },
+    "check_suite": { "head_branch": "main" },
+    "pull_requests": [{ "number": 12 }]
+  }
+}
