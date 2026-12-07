@@ -21,7 +21,7 @@ test("accounts with the same unique name link themselves, and bots never become 
   const name = `Hana ${lettersOf(run)}`;
   const login = `hl${run}`;
   await signInWithTestOrg(page);
-  const source = await createChainSource(page, "{$.by}");
+  const source = await createChainSource(page, { actor: "{$.by}" });
   await deliverChains(source, run, [
     {
       id: `GH-${run}`,

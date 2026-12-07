@@ -37,7 +37,7 @@ const openLivePair = async (page: Page, pair: MergePair, run: string) => {
     await new Promise((resolve) => setTimeout(resolve, MERGE_DELAY_MS));
     await route.continue();
   });
-  const source = await createChainSource(page, "{$.by}");
+  const source = await createChainSource(page, { actor: "{$.by}" });
   await deliverChains(source, run, [
     {
       id: `GH-${run}`,
