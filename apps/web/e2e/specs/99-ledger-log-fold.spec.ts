@@ -141,6 +141,9 @@ test("the chain timeline's checks row opens its latest check and each listed che
   await expect(pane).toContainText("Passed");
   await expect(pane).toContainText("CI / lint");
   await expect(pane).toContainText("GitHub Actions");
+  await expect(
+    pane.getByRole("link", { name: "View on GitHub" })
+  ).toHaveAttribute("href", "https://github.com/avazal/avazal/runs/8200");
   await page.screenshot({ path: info.outputPath("chain-check-pane.png") });
 
   await header.click();

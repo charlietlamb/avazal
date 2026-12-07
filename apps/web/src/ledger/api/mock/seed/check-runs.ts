@@ -71,6 +71,7 @@ const run = (
   type: "github.check_run.completed",
   actor: `github:bot:${app}[bot]`,
   subject: `github:${REPO}/check_run/${base + index}`,
+  url: `https://github.com/${REPO}/runs/${base + index}`,
   title: `${name} ${conclusion} on ${sha.slice(0, 7)}`,
   refs: [ticketRef("ENG-418", "about")],
   data: {
