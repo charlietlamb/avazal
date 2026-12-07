@@ -11,8 +11,8 @@ type Handler = (request: Request) => Promise<Response>;
 const LEGACY_PATH = "/ledger";
 const OPERATION = /^\/v1\/[a-z_]+\.[A-Za-z_]+$/;
 const WEBHOOK = /^\/webhooks\/in\/[^/]+$/;
-const LEGACY_WEBHOOK =
-  /^\/(?:github\/events|linear\/events|webhooks\/slack\/events|webhooks\/in\/[^/]+)$/;
+const LEGACY_WRITE =
+  /^\/(?:v1\/[a-z_]+\.[A-Za-z_]+|mcp|github\/events|linear\/events|webhooks\/slack\/events|webhooks\/in\/[^/]+)$/;
 const EXACT: ReadonlySet<string> = new Set([
   MCP_PATH,
   OPENAPI_PATH,
@@ -39,7 +39,7 @@ const routeLegacy = (request: Request, url: URL, handle: Handler) => {
       })
     );
   }
-  if (request.method === "POST" && LEGACY_WEBHOOK.test(path)) {
+  if (LEGACY_WRITE.test(path)) {
     return handle(new Request(new URL(`${path}${url.search}`, url), request));
   }
 };
