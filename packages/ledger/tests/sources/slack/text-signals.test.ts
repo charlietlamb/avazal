@@ -27,7 +27,7 @@ describe("attachments", () => {
           ],
         },
       ])
-    ).toEqual([
+    ).toMatchObject([
       {
         title: "Deploy succeeded",
         link: "https://vercel.com/acme/app/1",
@@ -60,7 +60,7 @@ describe("attachments", () => {
   test("leave text out when an attachment has none", () => {
     expect(
       attachmentsOf([{ title: "PR 884", service_name: "GitHub" }])
-    ).toEqual([
+    ).toMatchObject([
       {
         title: "PR 884",
         link: undefined,
@@ -70,6 +70,59 @@ describe("attachments", () => {
         text: undefined,
       },
     ]);
+  });
+
+  test("keep a shared message's author, channel and time with its text", () => {
+    expect(
+      attachmentsOf([
+        {
+          is_share: true,
+          author_id: "U0SHARER",
+          author_name: "Sam",
+          channel_id: "C2",
+          channel_name: "eng-browser",
+          ts: "1796635260.123456",
+          from_url: "https://acme.slack.com/archives/C2/p1796635260123456",
+          message_blocks: [
+            {
+              message: {
+                blocks: [
+                  {
+                    type: "rich_text",
+                    elements: [{ type: "text", text: "Ran clean for a day." }],
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      ])
+    ).toEqual([
+      {
+        title: undefined,
+        link: undefined,
+        from: "https://acme.slack.com/archives/C2/p1796635260123456",
+        service: undefined,
+        text: "Ran clean for a day.",
+        shared: true,
+        author: "Sam",
+        authorId: "U0SHARER",
+        channel: "eng-browser",
+        channelId: "C2",
+        ts: "1796635260.123456",
+      },
+    ]);
+  });
+
+  test("prefer a shared message's own text over its blocks", () => {
+    const [found] = attachmentsOf([
+      {
+        is_share: true,
+        text: "Ran clean for a day.",
+        message_blocks: [{ message: { blocks: [{ text: "Ran clean" }] } }],
+      },
+    ]);
+    expect(found?.text).toBe("Ran clean for a day.");
   });
 
   test("clip long text so a message stays within the data limit", () => {

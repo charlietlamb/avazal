@@ -115,6 +115,8 @@ export const JoinKey = Schema.Struct({
   unique: Schema.Boolean,
   same: NameList,
   live: Schema.Boolean,
+  within: Schema.optional(Schema.Int.pipe(Schema.between(1, 86_400))),
+  unless: Schema.optional(Paths),
 }).pipe(
   Schema.filter(
     (key) =>
