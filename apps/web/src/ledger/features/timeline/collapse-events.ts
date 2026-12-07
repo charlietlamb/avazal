@@ -46,13 +46,17 @@ export const entryIndexOf = (
       : entry.events.some((event) => event.id === id)
   );
 
+const checksKey = (event: EventView) => {
+  const sha = checkedSha(event);
+  return sha === undefined ? undefined : `checks\n${sha}`;
+};
+
 export const repeatKey = (event: EventView) =>
-  [event.actor, event.type, checkedSha(event) ?? event.title, event.text].join(
-    "\n"
-  );
+  checksKey(event) ??
+  [event.actor, event.type, event.title, event.text].join("\n");
 
 export const phraseKey = (event: EventView) =>
-  [event.actor, event.type, checkedSha(event) ?? event.subject].join("\n");
+  checksKey(event) ?? [event.actor, event.type, event.subject].join("\n");
 
 const splitAround = (
   events: readonly EventView[],

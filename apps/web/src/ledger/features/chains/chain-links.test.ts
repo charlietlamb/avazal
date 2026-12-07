@@ -60,10 +60,33 @@ describe("chainLinks", () => {
       suite(4, "e088093b5d", "success"),
       suite(5, "e088093b5d", "success"),
     ]);
-    expect(links.map(({ label, detail }) => [label, detail])).toEqual([
-      ["Checks on 02f29da", "1 failed"],
-      ["Checks on e088093", "2 runs"],
+    expect(
+      links.map(({ label, detail, state }) => [label, detail, state])
+    ).toEqual([
+      ["02f29da", "1 failed", "blocked"],
+      ["e088093", "2 passed", "done"],
     ]);
+  });
+
+  test("check runs name the commit's checks and re-runs count once", () => {
+    const run = (id: number, name: string, conclusion: string) =>
+      event("github.check_run.completed", `github:acme/app/check_run/${id}`, {
+        sha: "9c1e7b2aa",
+        name,
+        conclusion,
+      });
+    const links = chainLinks([
+      event("github.check_suite.completed", "github:acme/app/check_suite/1", {
+        sha: "9c1e7b2aa",
+        conclusion: "failure",
+      }),
+      run(1, "test", "failure"),
+      run(2, "lint", "success"),
+      run(3, "test", "success"),
+    ]);
+    expect(
+      links.map(({ label, detail, state }) => [label, detail, state])
+    ).toEqual([["9c1e7b2", "2 passed", "done"]]);
   });
 });
 

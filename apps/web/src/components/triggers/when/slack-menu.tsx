@@ -1,4 +1,4 @@
-import { SLACK_EVENT_WORDS } from "@avazal/schema/ambient/triggers/event-words";
+import { SLACK_EVENT_WORDS } from "@avazal/schema/ambient/triggers/slack-event-words";
 import { SlackEvent } from "@avazal/schema/ambient/triggers/trigger";
 import { ANY, picked, toggle } from "@avazal/triggers/schema/selection";
 import { PickList } from "@/components/triggers/when/pick-list";

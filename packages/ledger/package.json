@@ -7,6 +7,7 @@
     "./api/bearer-token": "./src/api/bearer-token.ts",
     "./api/budget": "./src/api/budget.ts",
     "./api/caller": "./src/api/caller.ts",
+    "./api/services/check-groups": "./src/api/services/check-groups.ts",
     "./api/catalog": "./src/api/catalog.ts",
     "./api/directory": "./src/api/directory.ts",
     "./api/endpoints": "./src/api/endpoints.ts",

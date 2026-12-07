@@ -53,7 +53,7 @@ const scored = (
 const cued = ["closing", "linking", "key", "branch", "url"];
 
 export const seed = {
-  version: "1.3.4",
+  version: "1.3.5",
   relations: [
     relation(
       "implements",
@@ -164,7 +164,7 @@ export const seed = {
     },
     {
       name: "check",
-      subject: "github:*/check_suite/*",
+      subject: "github:*/check_suite/* | github:*/check_run/*",
       anchor: false,
       fields: fields("owner", ["title", "data"]),
     },

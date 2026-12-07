@@ -1,9 +1,4 @@
-import {
-  githubClause,
-  listed,
-  pickedPhrases,
-  SLACK_EVENT_WORDS,
-} from "@avazal/schema/ambient/triggers/event-words";
+import { SLACK_EVENT_WORDS } from "@avazal/schema/ambient/triggers/slack-event-words";
 import {
   type MessageWhen,
   type ReportRoute,
@@ -15,6 +10,11 @@ import {
   type TriggerWhen,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { Weekday } from "@avazal/schema/calendar/scheduling";
+import {
+  githubClause,
+  listed,
+  pickedPhrases,
+} from "@avazal/triggers/schema/event-words";
 import { escaped } from "./text";
 
 export type RuleShape = Pick<TriggerDraft, "prompt" | "routes" | "when">;

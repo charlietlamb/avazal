@@ -229,6 +229,10 @@ it.live(Harness, 120_000)("ledger oauth", (it) => {
         );
         expect(issued.status).toBe(200);
         expect(issued.body.access_token).toStartWith("avl_at_");
+        const apps = yield* send("/v1/apps.list", json({}), fixture.cookie);
+        expect(apps.body.items).toEqual([
+          expect.objectContaining({ clientId, name: "Ledger test client" }),
+        ]);
         yield* mcpSmoke(send, fixture, issued.body.access_token);
       })
   );

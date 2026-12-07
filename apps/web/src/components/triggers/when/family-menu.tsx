@@ -1,4 +1,4 @@
-import type { EventWords } from "@avazal/schema/ambient/triggers/event-words";
+import type { EventWords } from "@avazal/triggers/schema/event-words";
 import { picked, type Selection } from "@avazal/triggers/schema/selection";
 import type { ReactNode } from "react";
 import { PickList } from "@/components/triggers/when/pick-list";

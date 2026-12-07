@@ -38,6 +38,9 @@ test("GitHub subjects read as repo and number, commit or deploy", () => {
   expect(subjectLabel("github:useautumn/autumn/check_suite/991")).toBe(
     "autumn checks"
   );
+  expect(subjectLabel("github:useautumn/autumn/check_run/5521")).toBe(
+    "autumn checks"
+  );
 });
 
 test("Linear issues use their key; projects and cycles never leak ids", () => {

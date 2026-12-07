@@ -1,38 +1,18 @@
 import type {
+  ChainWhen,
+  DeploymentEvent,
   GithubRepositoryId,
-  GithubWhen,
   IssueEvent,
+  LedgerGithubWhen,
   PullRequestEvent,
-} from "@avazal/triggers/schema/github-when";
-import { picked, type Selection } from "@avazal/triggers/schema/selection";
-import type { SlackEvent } from "./trigger";
+} from "./github-when";
+import { picked, type Selection } from "./selection";
 
 export interface EventWords {
   readonly label: string;
   readonly phrase: string;
   readonly short: string;
 }
-
-export const SLACK_EVENT_WORDS: Readonly<Record<SlackEvent, EventWords>> = {
-  message: { label: "New message", phrase: "a new message", short: "new" },
-  reply: { label: "Thread reply", phrase: "a thread reply", short: "replies" },
-  mention: {
-    label: "Mentions me",
-    phrase: "a message that mentions you",
-    short: "mentions",
-  },
-  direct: {
-    label: "Direct message to me",
-    phrase: "a direct message",
-    short: "DMs",
-  },
-  reaction: {
-    label: "Reaction added",
-    phrase: "a reaction",
-    short: "reactions",
-  },
-  file: { label: "File shared", phrase: "a shared file", short: "files" },
-};
 
 export const PULL_REQUEST_WORDS: Readonly<
   Record<PullRequestEvent, EventWords>
@@ -91,6 +71,19 @@ export const ISSUE_WORDS: Readonly<Record<IssueEvent, EventWords>> = {
   reopened: { label: "Reopened", phrase: "is reopened", short: "reopened" },
 };
 
+export const DEPLOYMENT_WORDS: Readonly<Record<DeploymentEvent, EventWords>> = {
+  production: {
+    label: "Deployed to production",
+    phrase: "reaches production",
+    short: "production",
+  },
+  preview: {
+    label: "Deployed to a preview",
+    phrase: "reaches a preview",
+    short: "preview",
+  },
+};
+
 export const pickedShort = <A extends string>(
   selection: Selection<A>,
   words: Readonly<Record<A, EventWords>>
@@ -111,6 +104,11 @@ export const pickedLabels = <A extends string>(
   words: Readonly<Record<A, EventWords>>
 ) => picked(selection).map((value) => words[value].label);
 
+export const pickedPhrases = <A extends string>(
+  selection: Selection<A>,
+  words: Readonly<Record<A, EventWords>>
+) => picked(selection).map((value) => words[value].phrase);
+
 const familyClause = <A extends string>(
   noun: string,
   selection: Selection<A> | undefined,
@@ -124,8 +122,15 @@ const familyClause = <A extends string>(
     : [`a ${noun} ${listed(pickedPhrases(selection, words), "or")}`];
 };
 
+const chainClause = (chain: ChainWhen | undefined) => {
+  const labels = chain === undefined ? [] : picked(chain.linearLabels);
+  return labels.length === 0
+    ? ""
+    : ` for a chain with a Linear ticket labeled ${listed(labels, "or")}`;
+};
+
 export const githubClause = (
-  source: GithubWhen,
+  source: LedgerGithubWhen,
   repositoryName: (id: GithubRepositoryId) => string
 ) => {
   const repositories = picked(source.repositories).map(repositoryName);
@@ -139,15 +144,12 @@ export const githubClause = (
           PULL_REQUEST_WORDS
         ),
         ...familyClause("issue", source.issues, ISSUE_WORDS),
+        ...familyClause("deploy", source.deployments, DEPLOYMENT_WORDS),
       ],
       "or"
     ),
     repositories.length === 0 ? "" : ` in ${listed(repositories, "or")}`,
     branches.length === 0 ? "" : ` on ${listed(branches, "or")}`,
+    chainClause(source.chain),
   ].join("");
 };
-
-export const pickedPhrases = <A extends string>(
-  selection: Selection<A>,
-  words: Readonly<Record<A, EventWords>>
-) => picked(selection).map((value) => words[value].phrase);

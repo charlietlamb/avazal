@@ -80,28 +80,11 @@ test("j and k step over a folded run as one row", async ({ page }) => {
   await step("k", opened("evt_01log1042githubmerged1184"), "Ledger ingest");
 });
 
-test("the chain timeline folds every check on a commit into one tallied row", async ({
-  page,
-}) => {
-  await openLedger(page, "/chains/ENG-418");
-  const run = page.locator("main button", { hasText: "13×" });
-  await expect(run).toContainText("ran checks on");
-  await expect(run.getByTitle("1 failed")).toBeVisible();
-  await expect(
-    page.getByText("Checks on 02f29da", { exact: true })
-  ).toHaveCount(1);
-  await run.click();
-  await expect(page.locator("main button", { hasText: "13×" })).toHaveCount(0);
-  await expect(
-    page.locator("main ol button", { hasText: "02f29da" })
-  ).toHaveCount(13);
-});
-
 test("chain timeline rows hover with room, centred on their rail dot", async ({
   page,
 }, info) => {
   await openLedger(page, "/chains/ENG-418");
-  const step = page.locator("main ol > li", { hasText: "13×" });
+  const step = page.locator("main ol > li", { hasText: "7d41c0e" });
   const row = step.locator("button").first();
   const dot = step.locator(":scope > [aria-hidden] > *").nth(1);
   const before = await step.boundingBox();

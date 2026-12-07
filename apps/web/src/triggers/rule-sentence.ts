@@ -1,9 +1,4 @@
-import {
-  githubClause,
-  listed,
-  pickedPhrases,
-  SLACK_EVENT_WORDS,
-} from "@avazal/schema/ambient/triggers/event-words";
+import { SLACK_EVENT_WORDS } from "@avazal/schema/ambient/triggers/slack-event-words";
 import type {
   MessageWhen,
   ReportRoute,
@@ -11,6 +6,11 @@ import type {
   TriggerSource,
   WhenSources,
 } from "@avazal/schema/ambient/triggers/trigger";
+import {
+  githubClause,
+  listed,
+  pickedPhrases,
+} from "@avazal/triggers/schema/event-words";
 import type { GithubRepositoryId } from "@avazal/triggers/schema/github-when";
 import type { FilterField } from "@avazal/ui/lib/table-toolbar/filter-field";
 import { wallClock } from "@avazal/ui/lib/time/time-label";
