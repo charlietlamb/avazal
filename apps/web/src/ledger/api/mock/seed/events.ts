@@ -4,6 +4,7 @@ import {
   type EventSpec,
   ticketRef,
 } from "@/ledger/api/mock/seed/event-builder";
+import { seedLongChain } from "@/ledger/api/mock/seed/long-chain";
 import { capy, charlie, dan, maya, priya } from "@/ledger/api/mock/seed/people";
 
 const REPO = "avazal/avazal";
@@ -335,4 +336,5 @@ export const seedEventSpecs = (): EventSpec[] => [
     person: capy,
     ...pr(1187, "Backfill Slack history", "ENG-418"),
   },
+  ...seedLongChain(),
 ];

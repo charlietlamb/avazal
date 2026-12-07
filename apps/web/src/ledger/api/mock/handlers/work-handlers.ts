@@ -39,6 +39,20 @@ const summaryOf = (chain: ChainSummary): WorkSummary => ({
   ),
 });
 
+const WORK_EVENTS = 20;
+
+const windowOf = (events: readonly EventView[], skip: number | undefined) => {
+  const ordered = events.toSorted((a, b) =>
+    a.occurredAt.localeCompare(b.occurredAt)
+  );
+  if (skip !== undefined) {
+    return ordered.slice(skip, skip + WORK_EVENTS);
+  }
+  return ordered.length > WORK_EVENTS
+    ? [...ordered.slice(0, 1), ...ordered.slice(1 - WORK_EVENTS)]
+    : ordered;
+};
+
 const touches = (subject: string) => (event: EventView) =>
   event.subject === subject ||
   event.refs.some((eventRef) => eventRef.to === subject);
@@ -90,7 +104,7 @@ export const workHandlers: WorkHandlers = {
       cursor,
       limit
     ),
-  "work.get": (store, { ref }) => {
+  "work.get": (store, { ref, skip }) => {
     const { chain, events } = found(
       "work.get",
       seededChain(store, ref) ?? askChain(store, ref),
@@ -105,7 +119,7 @@ export const workHandlers: WorkHandlers = {
       title,
       board,
       members: [],
-      events: events.map(wireEvent),
+      events: windowOf(events, skip).map(wireEvent),
       eventCount: events.length,
       links: events.flatMap((event) =>
         event.refs

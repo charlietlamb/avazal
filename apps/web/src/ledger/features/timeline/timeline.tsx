@@ -1,37 +1,55 @@
-import type { ChainState } from "@/ledger/api/contract/chain";
-import type { EventView } from "@/ledger/api/contract/event";
+import type { Chain } from "@/ledger/api/contract/chain";
+import {
+  collapseRepeats,
+  entryKey,
+  repeatKey,
+} from "@/ledger/features/timeline/collapse-events";
 import { withoutMergeCommits } from "@/ledger/features/timeline/pull-request-history";
-import { TimelineLine } from "@/ledger/features/timeline/timeline-line";
+import { TimelineEntryLine } from "@/ledger/features/timeline/timeline-entry-line";
 import { TimelineOmitted } from "@/ledger/features/timeline/timeline-omitted";
-import { timelineStamp } from "@/ledger/features/timeline/timeline-time";
+import { useEarlierEvents } from "@/ledger/features/timeline/use-earlier-events";
+import { useExpandedRuns } from "@/ledger/features/timeline/use-expanded-runs";
 
 export function Timeline({
-  events,
-  omitted = 0,
-  state,
+  chain,
 }: {
-  readonly events: readonly EventView[];
-  readonly omitted?: number;
-  readonly state?: ChainState;
+  readonly chain: Pick<Chain, "id" | "items" | "omitted" | "state">;
 }) {
-  const shown = withoutMergeCommits(events);
+  const earlier = useEarlierEvents(chain);
+  const [head, ...tail] = chain.items;
+  const shown = withoutMergeCommits(
+    head ? [head, ...earlier.events, ...tail] : []
+  );
+  const { entries, expand } = useExpandedRuns(
+    collapseRepeats(shown, repeatKey)
+  );
+  const end = entries.length - 1;
   return (
     <ol className="mt-4.5 flex flex-col">
-      {shown.map((event, index) => {
-        const last = index === shown.length - 1;
+      {entries.map((entry, index) => {
         const line = (
-          <TimelineLine
-            event={event}
+          <TimelineEntryLine
+            entry={entry}
             events={shown}
             first={index === 0}
-            key={event.id}
-            last={last}
-            stamp={timelineStamp(event.occurredAt)}
-            terminal={last ? state : undefined}
+            key={entryKey(entry)}
+            last={index === end}
+            onExpand={expand}
+            terminal={index === end ? chain.state : undefined}
           />
         );
-        return index === 0 && omitted > 0 && !last
-          ? [line, <TimelineOmitted count={omitted} key="omitted" />]
+        return index === 0 && chain.omitted > 0
+          ? [
+              line,
+              <TimelineOmitted
+                count={chain.omitted}
+                key="omitted"
+                loading={earlier.loading}
+                onIntent={earlier.prefetch}
+                onToggle={earlier.toggle}
+                open={earlier.open}
+              />,
+            ]
           : line;
       })}
     </ol>

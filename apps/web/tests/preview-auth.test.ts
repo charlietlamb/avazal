@@ -41,7 +41,11 @@ describe("preview auth", () => {
   test("is opt-in and refuses production or remote backends", async () => {
     expect(await configured({ AVAZAL_PREVIEW: "false" })).toBeNull();
     expect(await configured()).toEqual(config);
+    expect(
+      await configured({ AUTH_SERVER_URL: "http://api.localhost:4000" })
+    ).toEqual({ ...config, server: "http://api.localhost:4000" });
     for (const overrides of [
+      { AUTH_SERVER_URL: "http://api.localhost.evil.com" },
       { NODE_ENV: "production" },
       { DEV_SANDBOX: "false" },
       { AUTH_SERVER_URL: "https://api.avazal.com" },
