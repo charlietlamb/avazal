@@ -69,13 +69,21 @@ const canMatch = (model: LinkModel, key: JoinKey, event: LinkEvent) =>
 const before = (left: LinkEvent, right: LinkEvent) =>
   millisOf(left) - millisOf(right) || (left.id < right.id ? -1 : 1);
 
-const answers = (key: JoinKey, owner: LinkEvent, matcher: LinkEvent) =>
+type Reach = (owner: LinkEvent, matcher: LinkEvent) => boolean;
+
+const answers = (
+  key: JoinKey,
+  reach: Reach,
+  owner: LinkEvent,
+  matcher: LinkEvent
+) =>
   owner.subject !== matcher.subject &&
   sameScope(key, owner, matcher) &&
-  inWindow(key, owner, matcher);
+  reach(owner, matcher);
 
 const ownersOf = (
   key: JoinKey,
+  reach: Reach,
   owners: readonly LinkEvent[],
   matcher: LinkEvent,
   matchable: readonly LinkEvent[]
@@ -91,8 +99,8 @@ const ownersOf = (
     (owner) =>
       value !== undefined &&
       claimsOf(owner, key.claim).includes(value) &&
-      answers(key, owner, matcher) &&
-      !earlier.some((other) => answers(key, owner, other)) &&
+      answers(key, reach, owner, matcher) &&
+      !earlier.some((other) => answers(key, reach, owner, other)) &&
       (!key.live ||
         openAt(
           owners.filter((held) => held.subject === owner.subject),
@@ -104,13 +112,64 @@ const ownersOf = (
   );
 };
 
+const ownersIn = (
+  model: LinkModel,
+  key: JoinKey,
+  context: readonly LinkEvent[]
+) => context.filter((other) => isRole(model, [key.owner], other));
+
+const resumedVia = (
+  model: LinkModel,
+  key: JoinKey,
+  after: JoinKey,
+  context: readonly LinkEvent[]
+): Reach => {
+  const owners = ownersIn(model, after, context);
+  const matchable = context.filter((other) => canMatch(model, after, other));
+  const reach = reachOf(model, after, context);
+  const replies = Map.groupBy(
+    matchable.flatMap((reply) =>
+      ownersOf(after, reach, owners, reply, matchable).map((owner) => ({
+        owner: owner.subject,
+        reply,
+      }))
+    ),
+    ({ owner }) => owner
+  );
+  const interrupted = (reply: LinkEvent, matcher: LinkEvent) =>
+    matchable.some(
+      (other) =>
+        before(reply, other) < 0 &&
+        before(other, matcher) < 0 &&
+        sameScope(after, other, matcher) &&
+        tupleOf(other, after.match) !== tupleOf(reply, after.match)
+    );
+  return (owner, matcher) =>
+    (replies.get(owner.subject) ?? []).some(
+      ({ reply }) =>
+        inWindow(key, reply, matcher) && !interrupted(reply, matcher)
+    );
+};
+
+const reachOf = (
+  model: LinkModel,
+  key: JoinKey,
+  context: readonly LinkEvent[]
+): Reach => {
+  const after = model.keys.find((other) => other.name === key.after);
+  return after === undefined
+    ? (owner, matcher) => inWindow(key, owner, matcher)
+    : resumedVia(model, key, after, context);
+};
+
 const keyJoins = (
   model: LinkModel,
   key: JoinKey,
   event: LinkEvent,
   context: readonly LinkEvent[]
 ): Joins => {
-  const owners = context.filter((other) => isRole(model, [key.owner], other));
+  const owners = ownersIn(model, key, context);
+  const reach = reachOf(model, key, context);
   const claims = isRole(model, [key.owner], event)
     ? claimsOf(event, key.claim)
     : [];
@@ -132,7 +191,7 @@ const keyJoins = (
     : [];
   const pairs = matchers.map((matcher) => ({
     matcher,
-    found: ownersOf(key, owners, matcher, matchable),
+    found: ownersOf(key, reach, owners, matcher, matchable),
   }));
   const conflicted = pairs.filter(
     ({ found }) => key.unique && found.length > 1

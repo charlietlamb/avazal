@@ -48,7 +48,12 @@ export const ExtractLinksLive = Layer.effect(
     const { open: openFor } = yield* makeLinkOpener("ExtractLinks");
     const { model } = yield* CurrentLinkModel;
     const judgeStep = yield* makeJudgeStep;
-    const window = Math.max(0, ...model.keys.map((key) => key.within ?? 0));
+    const withinOf = (name: string | undefined) =>
+      model.keys.find((key) => key.name === name)?.within ?? 0;
+    const window = Math.max(
+      0,
+      ...model.keys.map((key) => withinOf(key.name) + withinOf(key.after))
+    );
     const joinable = subjectPatterns(
       model,
       model.keys
