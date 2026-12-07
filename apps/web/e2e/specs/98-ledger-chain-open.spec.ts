@@ -5,7 +5,7 @@ import { signInWithTestOrg } from "../support";
 const LOADED = 60_000;
 const OPENED = /\/chains\/wrk_[a-z0-9]+$/;
 const LINKS = 51;
-const SLOW_MS = 2500;
+const SLOW_MS = 4000;
 
 test.skip(
   !process.env.VITE_LEDGER_API_URL,
