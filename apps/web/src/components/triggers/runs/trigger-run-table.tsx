@@ -13,6 +13,7 @@ import {
   statusLine,
   whenLabel,
 } from "@/triggers/trigger-runs";
+import { useTriggerFeature } from "@/triggers/triggers-backend";
 import { useRetryRun } from "@/triggers/triggers-queries";
 import { useSourceNames } from "@/triggers/use-run-entries";
 import type { TriggerMeta } from "@/triggers/use-trigger-meta";
@@ -56,6 +57,7 @@ export function TriggerRunTable({
   const now = useNow();
   const names = useSourceNames(meta);
   const retry = useRetryRun();
+  const agents = useTriggerFeature("agents");
   if (entries.length === 0) {
     return <TableMessage title="No runs yet" />;
   }
@@ -67,7 +69,7 @@ export function TriggerRunTable({
       <colgroup>
         <col className="w-28" />
         <col />
-        <col className="w-44" />
+        {agents ? <col className="w-44" /> : null}
         <col className="w-32" />
         <col className="w-64" />
       </colgroup>
@@ -75,7 +77,7 @@ export function TriggerRunTable({
         <tr className="border-hairline border-b">
           <th className={HEAD}>Time</th>
           <th className={HEAD}>Fired by</th>
-          <th className={HEAD}>Agent</th>
+          {agents ? <th className={HEAD}>Agent</th> : null}
           <th className={HEAD}>Sent to</th>
           <th className={HEAD}>Status</th>
         </tr>
@@ -95,7 +97,7 @@ export function TriggerRunTable({
                 {whenLabel(entry.at, now)}
               </td>
               <td className={cn(CELL, "text-ink")}>
-                {run === null ? (
+                {run === null || !agents ? (
                   sourceLine(entry, names)
                 ) : (
                   <Link
@@ -107,9 +109,11 @@ export function TriggerRunTable({
                   </Link>
                 )}
               </td>
-              <td className={CELL}>
-                <AgentCell entry={entry} />
-              </td>
+              {agents ? (
+                <td className={CELL}>
+                  <AgentCell entry={entry} />
+                </td>
+              ) : null}
               <td
                 className={cn(
                   CELL,

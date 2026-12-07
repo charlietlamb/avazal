@@ -6,6 +6,7 @@ import { keyHandlers } from "@/ledger/api/mock/handlers/key-handlers";
 import { logHandlers } from "@/ledger/api/mock/handlers/log-handlers";
 import { peopleServerHandlers } from "@/ledger/api/mock/handlers/people-handlers";
 import { sourceHandlers } from "@/ledger/api/mock/handlers/source-handlers";
+import { triggerHandlers } from "@/ledger/api/mock/handlers/trigger-handlers";
 import { workHandlers } from "@/ledger/api/mock/handlers/work-handlers";
 
 export const serverHandlers: HandlersOf<DashboardOperations> = {
@@ -16,6 +17,7 @@ export const serverHandlers: HandlersOf<DashboardOperations> = {
   ...sourceHandlers,
   ...connectionHandlers,
   ...keyHandlers,
+  ...triggerHandlers,
   "links.decide": (_store, input) => ({
     ...input,
     outcome: { _tag: "skipped" },

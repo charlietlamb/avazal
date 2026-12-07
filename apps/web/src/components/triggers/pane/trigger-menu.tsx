@@ -27,7 +27,8 @@ export function TriggerMenu({
   readonly onRun: () => void;
   readonly trigger: Trigger;
 }) {
-  const { paths } = useTriggersBackend();
+  const { features, paths } = useTriggersBackend();
+  const runs = features.has("agents");
   const navigate = useNavigate();
   return (
     <DropdownMenu modal={false}>
@@ -38,12 +39,14 @@ export function TriggerMenu({
         <MoreGlyph />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-40">
-        <DropdownMenuItem onClick={onRun}>
-          <span className={MENU_ICON}>
-            <PlayIcon className="size-3.5" />
-          </span>
-          Run now
-        </DropdownMenuItem>
+        {runs ? (
+          <DropdownMenuItem onClick={onRun}>
+            <span className={MENU_ICON}>
+              <PlayIcon className="size-3.5" />
+            </span>
+            Run now
+          </DropdownMenuItem>
+        ) : null}
         <DropdownMenuItem
           onClick={() =>
             navigate({
