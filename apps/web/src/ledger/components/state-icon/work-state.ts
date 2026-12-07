@@ -7,6 +7,17 @@ import type {
 
 export type WorkState = TodoStatus | GithubState;
 
+export const STATE_LABEL: Readonly<Record<TodoStatus, string>> = {
+  triage: "Triage",
+  backlog: "Backlog",
+  todo: "Todo",
+  doing: "In progress",
+  review: "In review",
+  done: "Done",
+  canceled: "Canceled",
+  blocked: "Blocked",
+};
+
 const LINEAR_TYPE: Readonly<Record<string, TodoStatus>> = {
   triage: "triage",
   backlog: "backlog",
@@ -37,7 +48,9 @@ export const pullRequestStatusOf = ({
 };
 
 const linearStateOf = (stateType: unknown) =>
-  typeof stateType === "string" ? LINEAR_TYPE[stateType] : undefined;
+  typeof stateType === "string"
+    ? LINEAR_TYPE[stateType.toLowerCase()]
+    : undefined;
 
 export const workStateOf = (event: EventView): WorkState | undefined => {
   if (event.type.startsWith("linear.issue.")) {

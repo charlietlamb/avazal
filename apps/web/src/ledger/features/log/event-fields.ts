@@ -16,7 +16,8 @@ export interface EventField {
 }
 
 const stateField = (event: EventView) => {
-  const state = field("State", "text", data(event, "state"));
+  const value = data(event, "state");
+  const state = field("State", "text", value && capitalize(value));
   return state && { ...state, state: workStateOf(event) };
 };
 

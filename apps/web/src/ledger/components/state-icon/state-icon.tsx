@@ -5,7 +5,10 @@ import {
   GITHUB_STATE,
   isGithubState,
 } from "@/ledger/components/state-icon/github-state";
-import type { WorkState } from "@/ledger/components/state-icon/work-state";
+import {
+  STATE_LABEL,
+  type WorkState,
+} from "@/ledger/components/state-icon/work-state";
 
 export function StateIcon({
   className,
@@ -15,14 +18,23 @@ export function StateIcon({
   readonly state: WorkState;
 }) {
   if (!isGithubState(state)) {
-    return <TodoStatusIcon className={className} status={state} />;
+    return (
+      <TodoStatusIcon
+        className={className}
+        label={STATE_LABEL[state]}
+        status={state}
+      />
+    );
   }
-  const { glyph, tone } = GITHUB_STATE[state];
+  const { glyph, label, tone } = GITHUB_STATE[state];
   return (
     <Icon
+      aria-hidden={undefined}
+      aria-label={label}
       className={cn(tone, className)}
       data-state={state}
       glyph={glyph}
+      role="img"
       size={14}
     />
   );
