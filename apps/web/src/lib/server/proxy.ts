@@ -3,6 +3,8 @@ import { AUTH_BASE_PATH } from "@avazal/schema/public/oauth";
 import { Schema } from "effect";
 import { serverUrl } from "./server-url";
 
+const TRAILING_SLASHES = /\/+$/;
+
 const METHODS_WITHOUT_BODY = new Set(["GET", "HEAD"]);
 
 const FORGEABLE_SITES = new Set(["cross-site", "same-site"]);
@@ -100,7 +102,9 @@ export async function forward(upstream: Upstream, request: Request) {
   }
 
   const pathname = upstream.path?.(incoming.pathname) ?? incoming.pathname;
-  const target = new URL(pathname + incoming.search, baseUrl);
+  const target = new URL(
+    `${baseUrl.replace(TRAILING_SLASHES, "")}${pathname}${incoming.search}`
+  );
   const headers = new Headers(request.headers);
   headers.set("accept-encoding", "identity");
   headers.set("x-forwarded-host", host);

@@ -1,5 +1,5 @@
 import { publicOperations } from "@avazal/ledger/api/catalog";
-import { LEDGER_API_ORIGIN } from "@avazal/ledger/api/endpoints";
+import { LEDGER_API_URL } from "@avazal/ledger/api/endpoints";
 import { LedgerApi } from "@avazal/ledger/api/ledger-api";
 import { OpenApi } from "@effect/platform";
 
@@ -70,5 +70,5 @@ export const ledgerSpecOf = () => ({
         .map(({ path }) => path)
     )
   ),
-  servers: [{ url: LEDGER_API_ORIGIN, description: "Avazal Ledger" }],
+  servers: [{ url: LEDGER_API_URL, description: "Avazal Ledger" }],
 });
