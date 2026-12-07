@@ -1,6 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useAccount } from "@/ledger/api/account-context";
-import { Button } from "@/ledger/components/controls/button";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
 import { Settings } from "@/ledger/features/settings/layout/settings";
 import { useUpdateName } from "@/ledger/features/settings/profile/use-update-name";
@@ -25,7 +24,6 @@ export function DetailsSection() {
       <Settings.Section title="Details">
         <Settings.Row label="Photo">
           <PersonAvatar person={viewer.person} size={28} />
-          <Button variant="outline">Replace</Button>
         </Settings.Row>
         <Settings.Row label="Name">
           <form.AppField

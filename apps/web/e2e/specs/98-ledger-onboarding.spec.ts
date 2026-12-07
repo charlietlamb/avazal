@@ -63,7 +63,7 @@ const back = (page: Page, search: string) =>
 
 async function useOnboardingFixture(
   page: Page,
-  { member = false, github = "approval" } = {}
+  { member = false, github = "approval", linearConfigured = true } = {}
 ) {
   let sources: unknown[] = [];
   let linear: unknown[] = [];
@@ -86,7 +86,9 @@ async function useOnboardingFixture(
     route.fulfill({ json: { configured: true, connections: [] } })
   );
   await page.route(`${API}/linear/status`, (route) =>
-    route.fulfill({ json: { configured: true, connections: linear } })
+    route.fulfill({
+      json: { configured: linearConfigured, connections: linear },
+    })
   );
   await page.route(`${API}/slack/start`, (route) =>
     route.fulfill({ json: { url: SLACK_AUTHORIZE } })
@@ -337,6 +339,21 @@ for (const scheme of ["light", "dark"] as const) {
     await page.screenshot({ path: info.outputPath(`o1-phone-${scheme}.png`) });
   });
 }
+
+test("with two sources to pick, the soon row still starts on its own line", async ({
+  page,
+}) => {
+  await useOnboardingFixture(page, { linearConfigured: false });
+  await page.goto("/");
+  const pick = dialog(page);
+  const notion = pick.getByRole("img", { name: "Notion soon" });
+  await expect(notion).toBeVisible({ timeout: LOADED });
+  await expect(pick.getByRole("button", { name: "Linear" })).toHaveCount(0);
+  const slack = await pick.getByRole("button", { name: "Slack" }).boundingBox();
+  const soon = await notion.boundingBox();
+  expect(soon?.x).toBe(slack?.x);
+  expect(soon?.y).toBeGreaterThan((slack?.y ?? 0) + (slack?.height ?? 0));
+});
 
 test("a member is asked to get an admin to connect sources", async ({
   page,

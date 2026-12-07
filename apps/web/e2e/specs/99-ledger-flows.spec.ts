@@ -124,6 +124,30 @@ test("manages passkeys and sessions in profile", async ({ page }) => {
   ).toBeVisible();
 });
 
+test("settings shows no buttons that do nothing", async ({ page }, info) => {
+  const main = page.locator("main");
+  await page.goto("/settings/general");
+  await expect(page.getByLabel("Workspace name")).toBeVisible();
+  for (const name of ["Replace", "Delete"]) {
+    await expect(main.getByRole("button", { name })).toHaveCount(0);
+  }
+  await page.goto("/settings/profile");
+  await expect(page.getByLabel("Name", { exact: true })).toBeVisible();
+  await expect(main.getByRole("button", { name: "Replace" })).toHaveCount(0);
+  await page.goto("/settings/members");
+  const invite = main
+    .locator("div")
+    .filter({ hasText: "lena@autumn.dev" })
+    .last();
+  await expect(invite).toContainText("Member");
+  await expect(invite.getByRole("button", { name: "Resend" })).toHaveCount(0);
+  await expect(page.getByLabel("Role for lena@autumn.dev")).toHaveCount(0);
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.screenshot({ path: info.outputPath(`members-${scheme}.png`) });
+  }
+});
+
 test("walks the settings pages", async ({ page }) => {
   await page.goto("/settings/general");
   const name = page.getByLabel("Workspace name");

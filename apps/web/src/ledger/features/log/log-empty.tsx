@@ -33,7 +33,7 @@ export function LogEmpty({
   let kind: keyof typeof TITLES = "quiet";
   if (filtered) {
     kind = "filtered";
-  } else if (sources.isSuccess && sources.data.items.length === 0) {
+  } else if (sources.data?.items.length === 0) {
     kind = "setup";
   }
 

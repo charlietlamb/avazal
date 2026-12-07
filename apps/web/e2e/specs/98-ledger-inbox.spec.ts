@@ -60,6 +60,23 @@ test("E marks done and rolls back when the write fails", async ({ page }) => {
   await expect(counts).toContainText("5");
 });
 
+test("Done turns off as soon as it is pressed, so a second E marks nothing", async ({
+  page,
+}) => {
+  await openLedger(page, `/inbox?open=${ACME}`);
+  const done = detail(page).getByRole("button", { name: "Done" });
+  const counts = needsYouCount(page);
+  await expect(counts).toContainText("5");
+  await page.keyboard.press("e");
+  await expect(done).toBeDisabled();
+  await page.keyboard.press("e");
+  await expect(page.getByText("Marked done")).toBeVisible();
+  await expect(counts).toContainText("4");
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(done).toBeEnabled();
+  await expect(counts).toContainText("5");
+});
+
 test("+ links the thread to a chain", async ({ page }) => {
   await openLedger(page, `/inbox?open=${ACME}`);
   await detail(page).getByRole("button", { name: "Link to a chain" }).click();
