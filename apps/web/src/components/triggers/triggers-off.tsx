@@ -6,7 +6,7 @@ import { TriggersFrame } from "@/components/triggers/triggers-frame";
 export function TriggersOff() {
   const workspace = useWorkspaces().active?.name ?? "your workspace";
   return (
-    <TriggersFrame title="Triggers">
+    <TriggersFrame>
       <div
         className="flex min-h-0 flex-1 items-center justify-center px-6 pb-23"
         data-design="triggers-off"

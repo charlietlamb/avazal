@@ -8,17 +8,13 @@ export function DashboardRouteError({
   reset,
   glyph,
   noun,
-  section,
 }: ErrorComponentProps & {
   readonly glyph: Glyph;
   readonly noun: string;
-  readonly section: string;
 }) {
   return (
     <Panel>
-      <Panel.Header>
-        <Panel.Title>{section}</Panel.Title>
-      </Panel.Header>
+      <Panel.Header title="Unavailable" />
       <PaneError error={error} glyph={glyph} noun={noun} reset={reset} />
     </Panel>
   );

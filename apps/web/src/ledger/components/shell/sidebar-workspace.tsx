@@ -12,6 +12,7 @@ import {
 import { Icon } from "@/ledger/components/icon/icon";
 import { Menu } from "@/ledger/components/menu/menu";
 import { CreateWorkspaceDialog } from "@/ledger/components/shell/create-workspace-dialog";
+import { SidebarToggle } from "@/ledger/components/shell/sidebar-toggle";
 import { useSidebarSession } from "@/ledger/components/shell/use-sidebar-session";
 import { WorkspaceMenu } from "@/ledger/components/shell/workspace-menu";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
@@ -29,7 +30,7 @@ export function SidebarWorkspace() {
     queryFn: account.listWorkspaces,
   });
   return (
-    <div className="flex h-10 shrink-0 items-center gap-1 px-0.5">
+    <div className="flex h-10 shrink-0 items-center gap-0.5 px-0.5">
       <SkeletonScope loading={loading}>
         <Menu>
           <Menu.Trigger className="flex h-8 min-w-0 cursor-default items-center gap-2.25 rounded-[7px] px-1.5 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4 data-popup-open:bg-alpha-4">
@@ -50,6 +51,7 @@ export function SidebarWorkspace() {
         {() => <CreateWorkspaceDialog onClose={() => setCreating(false)} />}
       </DialogPresence>
       <span className="grow basis-0" />
+      <SidebarToggle />
       <button
         aria-label="Search"
         className="flex size-7 shrink-0 items-center justify-center rounded-[7px] text-icon outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4"

@@ -3,6 +3,7 @@ import { Sidebar } from "@avazal/ui/components/ui/sidebar/sidebar";
 import { SidebarProvider } from "@avazal/ui/components/ui/sidebar/sidebar-provider";
 import type { ReactNode } from "react";
 import { DashboardMain } from "@/ledger/components/shell/dashboard-main";
+import { SidebarShortcut } from "@/ledger/components/shell/sidebar-shortcut";
 import { layoutStorage } from "@/ledger/lib/layout-storage";
 
 const SIDEBAR_WIDTH = 232;
@@ -27,6 +28,7 @@ export function DashboardFrame({
       defaultWidth={SIDEBAR_WIDTH}
       onLayoutChanged={onLayoutChanged}
     >
+      <SidebarShortcut />
       <Sidebar>{nav}</Sidebar>
       <DashboardMain>{children}</DashboardMain>
     </SidebarProvider>

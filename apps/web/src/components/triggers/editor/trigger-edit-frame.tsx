@@ -17,7 +17,6 @@ import { TriggerReconnect } from "@/components/triggers/list/trigger-reconnect";
 import { TriggerMenu } from "@/components/triggers/pane/trigger-menu";
 import { agentName } from "@/components/triggers/pills/agent-icon";
 import { StatusDot } from "@/components/triggers/status-dot";
-import { TriggersCrumbs } from "@/components/triggers/triggers-crumbs";
 import { TriggersFrame } from "@/components/triggers/triggers-frame";
 import { pauseOf, titleState } from "@/triggers/trigger-list";
 import type { RunEntry } from "@/triggers/trigger-runs";
@@ -99,6 +98,16 @@ export function TriggerEditFrame({
           />
         </>
       }
+      name={trigger.name}
+      status={
+        <span
+          className="flex shrink-0 items-center gap-1.5 font-normal text-ink-muted text-xs"
+          data-design="trigger-title-state"
+        >
+          <StatusDot tone={state.tone} />
+          {state.label}
+        </span>
+      }
       tabs={
         <Tabs
           aria-label="Trigger views"
@@ -126,18 +135,6 @@ export function TriggerEditFrame({
             </Tabs.Tab>
           ))}
         </Tabs>
-      }
-      title={
-        <>
-          <TriggersCrumbs name={trigger.name} />
-          <span
-            className="flex shrink-0 items-center gap-1.5 font-normal text-ink-muted text-xs"
-            data-design="trigger-title-state"
-          >
-            <StatusDot tone={state.tone} />
-            {state.label}
-          </span>
-        </>
       }
     >
       {children}
