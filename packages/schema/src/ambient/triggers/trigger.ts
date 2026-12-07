@@ -1,5 +1,8 @@
 import { Filter, isBlankText } from "@avazal/search/filters/filter";
-import { GithubWhen } from "@avazal/triggers/schema/github-when";
+import {
+  filtersBranchlessEvents,
+  GithubWhen,
+} from "@avazal/triggers/schema/github-when";
 import { ANY, Selection, selectsOnly } from "@avazal/triggers/schema/selection";
 import { Option, Schema } from "effect";
 import { ModelPick } from "../../agents/runs/run";
@@ -10,6 +13,12 @@ import { TriggerSensitivity } from "../policy";
 import { itemListKey, itemListOf } from "./item-list";
 import { PromptRefs, REFS_MISPLACED, refsPointAt } from "./prompt";
 import { TriggerId } from "./trigger-id";
+import {
+  MAX_REF_ID,
+  MAX_SCHEDULE_READS,
+  MAX_TRIGGER_ROUTES,
+  withinBounds,
+} from "./trigger-limits";
 
 export const TriggerScope = Schema.Literal("team", "personal");
 export type TriggerScope = typeof TriggerScope.Type;
@@ -355,7 +364,9 @@ const TriggerFields = Schema.Struct({
     Schema.maxLength(TRIGGER_PROMPT_MAX)
   ),
   refs: Schema.optional(PromptRefs),
-  routes: Schema.optional(Schema.Array(ReportRoute)),
+  routes: Schema.optional(
+    Schema.Array(ReportRoute).pipe(Schema.maxItems(MAX_TRIGGER_ROUTES))
+  ),
   sensitivity: Schema.optional(TriggerSensitivity),
 });
 
@@ -388,6 +399,18 @@ export const TriggerDraft = TriggerFields.pipe(
   ),
   Schema.filter(
     ({ prompt, refs = [] }) => refsPointAt(prompt, refs) || REFS_MISPLACED
+  ),
+  Schema.filter(
+    ({ when, refs = [] }) =>
+      (conditionsOf(when).every(withinBounds) &&
+        readsOf(when).length <= MAX_SCHEDULE_READS &&
+        refs.every(({ id }) => id.length <= MAX_REF_ID)) ||
+      "A condition, schedule or mention has too many values or too much text."
+  ),
+  Schema.filter(
+    ({ when }) =>
+      !Option.exists(sourceOf(when, "Github"), filtersBranchlessEvents) ||
+      "Issues and pull request comments have no branch, so a branch filter never matches them."
   )
 ).annotations({
   identifier: "TriggerDraft",

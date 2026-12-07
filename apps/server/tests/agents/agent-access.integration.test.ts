@@ -182,11 +182,28 @@ it.live(ApiHarness, 90_000)("agent access", (it) => {
         { q: "hello" }
       );
 
+      const triggers = yield* Effect.forEach(
+        ["create", "update", "delete", "run"],
+        (op) =>
+          rpc(
+            `/v1/triggers.${op}`,
+            { "x-api-key": key.secret },
+            { id: "trg_forged" }
+          )
+      );
+
       expect(denied.status).toBe(403);
       expect(denied.body).toMatchObject({
         _tag: "ScopeRequired",
         scope: "messages:write",
       });
+      for (const refused of triggers) {
+        expect(refused.status).toBe(403);
+        expect(refused.body).toMatchObject({
+          _tag: "ScopeRequired",
+          scope: "automations:write",
+        });
+      }
       expect(allowed.status).toBe(200);
     }).pipe(Effect.scoped)
   );

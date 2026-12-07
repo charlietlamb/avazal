@@ -28,7 +28,7 @@ export function ChainRow({ chain }: { readonly chain: ChainSummary }) {
         <div className="flex h-5 min-w-0 items-center gap-3">
           {chain.people.length > 0 ? (
             <div className="flex min-w-0 items-center gap-1.5">
-              <PersonStack people={chain.people} />
+              <PersonStack className="shrink-0" people={chain.people} />
               <TruncatedText className="text-ink-body text-label/4.5">
                 {chainPeopleLabel(chain.people)}
               </TruncatedText>

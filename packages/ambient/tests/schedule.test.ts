@@ -230,13 +230,20 @@ describe("SC-07: scheduleZone", () => {
     "",
     "Mars/Olympus_Mons",
     "UTC+5",
-    "america/new_york",
     "Europe/London ",
   ])("%p falls back to UTC and logs it", (name) => {
     const { zone, lines } = zoneLogged(name);
     expect(zone).toBe("UTC");
     expect(lines).toHaveLength(1);
     expect(lines[0]).toContain("schedule zone unknown, using UTC");
+  });
+
+  test.each([
+    ["america/new_york", "America/New_York"],
+    ["europe/london", "Europe/London"],
+    ["utc", "UTC"],
+  ])("%p resolves to %p without a log", (name, canonical) => {
+    expect(zoneLogged(name)).toEqual({ zone: canonical, lines: [] });
   });
 
   test("a known zone is kept without a log", () => {

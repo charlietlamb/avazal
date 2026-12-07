@@ -96,7 +96,7 @@ export const composeChain = (work: Work, members: Members): Chain => {
     refs: work.links.map(refOf),
     autoLinks: linksOf(work, "auto"),
     confirmedLinks: linksOf(work, "confirmed"),
-    truncated: work.eventCount > work.events.length,
+    omitted: Math.max(0, work.eventCount - work.events.length),
     waiting: work.waiting.map((row) => ({
       id: row.ask,
       asker: personOf(people, row.asker),

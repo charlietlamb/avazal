@@ -25,6 +25,7 @@ import {
   SharedListRoute,
   TriggerLimit,
   TriggerNotFound,
+  UnknownTimeZone,
 } from "../../ambient/triggers/errors";
 import {
   PastMatch,
@@ -58,6 +59,7 @@ export class TriggersApi extends HttpApiGroup.make("triggers")
       .addError(SharedKeyRequired)
       .addError(AgentUnavailable)
       .addError(SharedListRoute)
+      .addError(UnknownTimeZone)
       .addError(HttpApiError.Forbidden)
   )
   .add(
@@ -75,6 +77,7 @@ export class TriggersApi extends HttpApiGroup.make("triggers")
       .addError(SharedKeyRequired)
       .addError(AgentUnavailable)
       .addError(SharedListRoute)
+      .addError(UnknownTimeZone)
       .addError(HttpApiError.Forbidden)
   )
   .add(
@@ -85,6 +88,7 @@ export class TriggersApi extends HttpApiGroup.make("triggers")
       .addError(TriggerNotFound)
       .addError(SharedKeyRequired)
       .addError(AgentUnavailable)
+      .addError(UnknownTimeZone)
       .addError(HttpApiError.Forbidden)
   )
   .add(

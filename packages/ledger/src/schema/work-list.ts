@@ -8,6 +8,7 @@ import { BoardState, WorkHeadline, WorkItem } from "./work";
 export const WorkListQuery = Schema.Struct({
   board: Schema.optional(BoardState),
   person: Schema.optional(PersonId),
+  q: Schema.optional(Text(200)),
   from: Schema.optional(QueryTime),
   to: Schema.optional(QueryTime),
   limit: PageLimit,

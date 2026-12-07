@@ -19,6 +19,7 @@ import {
   SharedListRoute,
   TriggerLimit,
   TriggerNotFound,
+  UnknownTimeZone,
 } from "@avazal/schema/ambient/triggers/errors";
 import { itemListOf } from "@avazal/schema/ambient/triggers/item-list";
 import {
@@ -40,6 +41,7 @@ import {
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { RateLimited } from "@avazal/schema/errors";
 import type { Member } from "@avazal/schema/principal";
+import { namedZone } from "@avazal/triggers/schedules/schedule";
 import { HttpApiError } from "@effect/platform";
 import {
   Array as Arr,
@@ -75,6 +77,7 @@ export interface TriggersShape {
     | SharedKeyRequired
     | AgentUnavailable
     | SharedListRoute
+    | UnknownTimeZone
     | Forbidden
   >;
   readonly describe: (
@@ -110,7 +113,11 @@ export interface TriggersShape {
     enabled: boolean
   ) => Effect.Effect<
     Trigger,
-    TriggerNotFound | SharedKeyRequired | AgentUnavailable | Forbidden
+    | TriggerNotFound
+    | SharedKeyRequired
+    | AgentUnavailable
+    | UnknownTimeZone
+    | Forbidden
   >;
   readonly update: (
     member: Member,
@@ -122,6 +129,7 @@ export interface TriggersShape {
     | SharedKeyRequired
     | AgentUnavailable
     | SharedListRoute
+    | UnknownTimeZone
     | Forbidden
   >;
 }
@@ -253,6 +261,18 @@ export const TriggersLive = Layer.effect(
       }
     });
 
+    const requireZone = Effect.fn("Triggers.requireZone")(function* (
+      ownerId: string
+    ) {
+      const name = yield* store.ownerZoneName(ownerId);
+      if (name === null || Option.isSome(namedZone(name))) {
+        return;
+      }
+      return yield* new UnknownTimeZone({
+        message: `The owner's time zone "${name}" isn't a known IANA zone. Set one such as Europe/London, then save again.`,
+      });
+    });
+
     const askToTurnOn = (member: Member, saved: Trigger) =>
       member.agent === undefined
         ? Effect.void
@@ -299,20 +319,22 @@ export const TriggersLive = Layer.effect(
     ) {
       yield* requireAvailable(draft);
       yield* requireWrite(member, draft.scope, member.userId);
+      yield* requireZone(member.userId);
       yield* requirePlaces(member, member.userId, draft);
       yield* requireAgent(member, draft.scope, pickOf(draft.agent));
-      if ((yield* store.count(member.organizationId)) >= limit) {
+      const saved = yield* store.insertWithin(
+        member,
+        draft,
+        member.agent === undefined,
+        limit
+      );
+      if (Option.isNone(saved)) {
         return yield* new TriggerLimit({
           message: `A workspace can have at most ${limit} triggers.`,
         });
       }
-      const saved = yield* store.insert(
-        member,
-        draft,
-        member.agent === undefined
-      );
-      yield* askToTurnOn(member, saved);
-      return saved;
+      yield* askToTurnOn(member, saved.value);
+      return saved.value;
     });
 
     const update = Effect.fn("Triggers.update")(function* (
@@ -323,6 +345,7 @@ export const TriggersLive = Layer.effect(
       yield* requireAvailable(draft);
       const existing = yield* writable(member, id);
       yield* requireWrite(member, draft.scope, existing.ownerId);
+      yield* requireZone(existing.ownerId);
       yield* requirePlaces(member, existing.ownerId, draft);
       yield* requireAgent(member, draft.scope, pickOf(draft.agent));
       const saved = yield* stored(
@@ -355,7 +378,11 @@ export const TriggersLive = Layer.effect(
       if (!enabled) {
         return yield* pause(member, id);
       }
+      if (member.agent !== undefined) {
+        return yield* new HttpApiError.Forbidden();
+      }
       const existing = yield* writable(member, id);
+      yield* requireZone(existing.ownerId);
       yield* requireAgent(member, existing.scope, pickOf(existing.agent));
       return yield* stored(store.setEnabled(member.organizationId, id, true));
     });
