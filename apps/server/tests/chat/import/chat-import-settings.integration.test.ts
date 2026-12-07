@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 import { ChatSync } from "@avazal/chat-sync/services/chat-sync";
 import { Database } from "@avazal/db/client";
 import { chatMessage, member, user } from "@avazal/db/schema";
+import { seedMember } from "@avazal/db/testing/fixtures";
 import { SlackFake } from "@avazal/fakes/slack/slack-fake";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
@@ -256,10 +257,12 @@ it.live(ChatApiHarness, 180_000)("chat import settings", (it) => {
       const { call, workspaceId } = yield* connectSlack("chat-import-member");
       const [owner] = yield* Effect.promise(() =>
         db
-          .select({ id: user.id })
+          .select({ id: user.id, organizationId: member.organizationId })
           .from(user)
+          .innerJoin(member, eq(member.userId, user.id))
           .where(eq(user.email, "chat-import-member@acme.test"))
       );
+      yield* seedMember(owner?.organizationId ?? "", "import_heir", "owner");
       yield* Effect.promise(() =>
         db
           .update(member)

@@ -3,8 +3,8 @@ import { invitation, member, memberDeparture } from "@avazal/db/schema";
 import { APIError } from "better-auth/api";
 import { and, eq } from "drizzle-orm";
 import { Clock, Context, Effect, Layer, Runtime } from "effect";
-import { deleteOrganizationKeys } from "../agents/agent-key-rows";
 import { transferOrgIdentities } from "../repositories/identity-transfer";
+import { deleteMemberCredentials } from "./member-credentials";
 
 export interface MemberRef {
   readonly organizationId: string;
@@ -88,9 +88,7 @@ export const MemberLifecycleLive = Layer.effect(
               set: { departedAt },
             })
         );
-        yield* Effect.promise(() =>
-          deleteOrganizationKeys(db, leaving.userId, leaving.organizationId)
-        );
+        yield* Effect.promise(() => deleteMemberCredentials(db, leaving));
         yield* accounts.deactivate(leaving);
         yield* Effect.logInfo("member departed");
       },
