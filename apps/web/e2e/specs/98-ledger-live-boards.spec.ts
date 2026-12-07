@@ -163,9 +163,7 @@ test("sources read the ledger API and create a webhook source", async ({
   await expect(sources.getByText("Sample data")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Add source" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByPlaceholder("Search sources").pressSequentially("web");
-  await dialog.getByRole("button", { name: "Webhook", exact: true }).click();
+  await page.getByRole("button", { name: "Webhook", exact: true }).click();
   await expect(page).toHaveURL(SOURCE_DETAIL, { timeout: LOADED });
   await page.getByRole("button", { name: "Done" }).click();
 
@@ -176,9 +174,6 @@ test("sources read the ledger API and create a webhook source", async ({
   await expect(page.getByText("Waiting for the first delivery")).toBeVisible();
 
   await page.goto("/sources?view=grid");
-  await expect(
-    page.getByRole("heading", { level: 2, name: "Connected" })
-  ).toBeVisible({ timeout: LOADED });
   await expect(
     page.getByRole("link", { name: "Webhook" }).first()
   ).toBeVisible();

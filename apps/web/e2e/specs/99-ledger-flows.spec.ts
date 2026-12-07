@@ -32,9 +32,7 @@ test("navigates the shell", async ({ page }) => {
 test("adds a source", async ({ page }) => {
   await page.goto("/sources");
   await page.getByRole("button", { name: "Add source" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByPlaceholder("Search sources").pressSequentially("web");
-  await dialog.getByRole("button", { name: "Webhook" }).click();
+  await page.getByRole("button", { name: "Webhook", exact: true }).click();
   await expect(page).toHaveURL(SOURCE_DETAIL);
   await page.getByRole("button", { name: "Done" }).click();
   await nav(page, "Sources").click();
