@@ -12,6 +12,7 @@ import {
 import {
   createdOf,
   currentVersions,
+  deletedSubjects,
   type LinkEvent,
 } from "../../extract/link-event";
 import { keyspaceOf, type Lookup } from "../../extract/resolve";
@@ -35,6 +36,7 @@ import {
   keyedEvents,
   nearbyEvents,
   seenScopes,
+  subjectEventIds,
   threadEvents,
   threadMembers,
 } from "./thread-events";
@@ -97,8 +99,14 @@ export const ExtractLinksLive = Layer.effect(
           MAX_EVENTS
         );
         const events = yield* openFor(job.orgId)(rows);
+        const deleted = [...deletedSubjects(events)];
+        const erased =
+          deleted.length === 0
+            ? []
+            : yield* subjectEventIds(db, job.orgId, deleted);
         return {
           events,
+          erased: erased.map(({ id }) => id),
           snapshot,
           complete: members.length < MAX_MEMBERS && rows.length < MAX_EVENTS,
         } satisfies Reading;
