@@ -55,6 +55,27 @@ it.live(workLayer)("work reads", (test) => {
     })
   );
 
+  test.effect(
+    "a chain reads links pointing into it from every method, suggestions apart",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_read_inbound";
+        yield* stamp(org, pr(1), { state: "open" });
+        yield* stamp(org, ticket(1), { state: "todo" });
+        yield* write(org, deploy(1), "github.deployment.success");
+        yield* link(org, ticket(1), pr(1), "discusses", "inferred");
+        yield* link(org, deploy(1), pr(1), "ships", "auto");
+        yield* derive(org, 0);
+        const view = yield* work(org, pr(1));
+        const shown = (links: typeof view.links) =>
+          links.map((link) => `${link.from} ${link.rel}:${link.tier}`);
+        expect(shown(view.suggestions)).toEqual([
+          `${ticket(1)} discusses:inferred`,
+        ]);
+        expect(shown(view.links)).toContain(`${deploy(1)} ships:auto`);
+      })
+  );
+
   test.effect("a subject the viewer cannot see never bridges two works", () =>
     Effect.gen(function* () {
       const org = "org_read_bridge";

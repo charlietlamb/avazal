@@ -1,5 +1,6 @@
 import { type SQL, sql } from "drizzle-orm";
 import { Schema } from "effect";
+import { chainMembership } from "./chain-membership";
 import type { Position } from "./cursor";
 import {
   EventRow,
@@ -12,7 +13,7 @@ import type { LedgerDb } from "./ledger-db";
 import { personActors } from "./person-actors";
 import { select } from "./store-call";
 import { inWindow } from "./time-window";
-import { type Audience, liveAt, visible, visibleAnchor } from "./visible";
+import { type Audience, visible, visibleAnchor } from "./visible";
 
 export interface TimelineScope extends Audience {
   readonly actor?: string;
@@ -61,8 +62,7 @@ export const timelineGroups = (
     with mine as (
       select e.*, m.work_id, coalesce(m.work_id, e.subject) as group_id
       from ledger.events e
-      left join ledger.work_members m
-        on m.org_id = e.org_id and m.subject = e.subject and m.kind = 'part_of' and ${liveAt("m", asOfSeq)}
+      left join ${chainMembership(scope.orgId, asOfSeq)}
       where e.actor in (${actors(scope)}) and ${inWindow(sql`e.occurred_at`, scope)} and ${visible(scope, asOfSeq)}
     ), latest as (
       select distinct on (e.group_id) e.* from mine e
