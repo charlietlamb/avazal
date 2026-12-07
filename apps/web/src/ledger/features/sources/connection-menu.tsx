@@ -5,10 +5,10 @@ import { moreGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Menu } from "@/ledger/components/menu/menu";
 
 export interface Disconnect {
-  readonly label: string;
-  readonly title: string;
   readonly consequence: string;
+  readonly label: string;
   readonly run: () => Promise<unknown>;
+  readonly title: string;
 }
 
 export function ConnectionMenu({

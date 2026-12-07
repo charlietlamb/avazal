@@ -8,7 +8,7 @@ import type { StoreUnavailable } from "../../../schema/errors";
 import type { SourceId } from "../../../schema/ids";
 import { personOf } from "../../../schema/person-of";
 import { SlackApi, SlackApiError, type SlackFailure } from "../api/slack-api";
-import { oauthAccess } from "../api/slack-methods";
+import { oauthAccess, type SlackGrant } from "../api/slack-methods";
 import { MembershipSync } from "../lifecycle/membership-sync";
 import { SlackApp } from "../slack-app";
 import { BOT_SCOPES, USER_SCOPES } from "../slack-scopes";
@@ -38,8 +38,8 @@ export class WorkspaceClaimed extends Schema.TaggedError<WorkspaceClaimed>()(
 ) {}
 
 export interface Installed {
-  readonly orgId: string;
   readonly organization: boolean;
+  readonly orgId: string;
   readonly sourceId: SourceId;
 }
 
@@ -74,6 +74,40 @@ export class SlackOAuth extends Context.Tag("@avazal/ledger/SlackOAuth")<
 
 const missing = (code: string) =>
   new SlackApiError({ method: "oauth.v2.access", code });
+
+const workspaceOf = (grant: SlackGrant) =>
+  Effect.fromNullable(
+    (grant.is_enterprise_install ? grant.enterprise?.id : undefined) ??
+      grant.team?.id ??
+      grant.enterprise?.id
+  ).pipe(
+    Effect.map((workspaceKey) => ({
+      workspaceKey,
+      team: grant.team?.name ?? grant.enterprise?.name ?? "Slack",
+    })),
+    Effect.mapError(() => missing("missing_workspace"))
+  );
+
+const grantedTo = (grant: SlackGrant, bot: boolean) => {
+  const { slackUserId, token, scope } = bot
+    ? {
+        slackUserId: grant.bot_user_id,
+        token: grant.access_token,
+        scope: grant.scope,
+      }
+    : {
+        slackUserId: grant.authed_user.id,
+        token: grant.authed_user.access_token,
+        scope: grant.authed_user.scope,
+      };
+  return slackUserId === undefined || token === undefined
+    ? Effect.fail(missing("missing_token"))
+    : Effect.succeed({
+        slackUserId,
+        token: Redacted.make(token),
+        scopes: (scope ?? "").split(",").filter(Boolean),
+      });
+};
 
 export const SlackOAuthLive = Layer.effect(
   SlackOAuth,
@@ -156,12 +190,7 @@ export const SlackOAuthLive = Layer.effect(
             code,
             redirectUri: app.redirectUri,
           }).pipe(Effect.provideService(SlackApi, api));
-          const workspaceKey = yield* Effect.fromNullable(
-            (grant.is_enterprise_install ? grant.enterprise?.id : undefined) ??
-              grant.team?.id ??
-              grant.enterprise?.id
-          ).pipe(Effect.mapError(() => missing("missing_workspace")));
-          const team = grant.team?.name ?? grant.enterprise?.name ?? "Slack";
+          const { workspaceKey, team } = yield* workspaceOf(grant);
           const owner = yield* installs.owner(workspaceKey);
           if (Option.isSome(owner) && owner.value.org_id !== orgId) {
             return yield* new WorkspaceClaimed({
@@ -172,21 +201,7 @@ export const SlackOAuthLive = Layer.effect(
               claimedBy: owner.value.org_id,
             });
           }
-          const connected = bot
-            ? {
-                slackUserId: grant.bot_user_id,
-                token: grant.access_token,
-                scope: grant.scope,
-              }
-            : {
-                slackUserId: grant.authed_user.id,
-                token: grant.authed_user.access_token,
-                scope: grant.authed_user.scope,
-              };
-          const { slackUserId, token } = connected;
-          if (slackUserId === undefined || token === undefined) {
-            return yield* missing("missing_token");
-          }
+          const { slackUserId, token, scopes } = yield* grantedTo(grant, bot);
           const install = {
             apiAppId: grant.app_id,
             enterpriseId: grant.enterprise?.id,
@@ -206,9 +221,9 @@ export const SlackOAuthLive = Layer.effect(
               slackUserId,
               userId,
               personId: personOf(userId),
-              scopes: (connected.scope ?? "").split(",").filter(Boolean),
+              scopes,
             },
-            Redacted.make(token)
+            token
           );
           if (!bot) {
             yield* membership.sync({

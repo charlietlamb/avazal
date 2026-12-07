@@ -15,11 +15,7 @@ import {
   routeInstall,
   upsertInstall,
 } from "./install-repository";
-import {
-  consumeState,
-  insertState,
-  type StateGrant,
-} from "./state-repository";
+import { consumeState, insertState, type StateGrant } from "./state-repository";
 
 const STATE_LIFETIME = Duration.minutes(10);
 const STATE_BYTES = 24;

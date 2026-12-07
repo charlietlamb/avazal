@@ -22,11 +22,11 @@ import { operation } from "../operation";
 import {
   Connecting,
   ConnectSource,
-  DisconnectSource,
   CreatedSource,
   CreateSource,
   DeliveriesQuery,
   DeliveryView,
+  DisconnectSource,
   SetTargets,
   SourceCatalog,
   SourceList,

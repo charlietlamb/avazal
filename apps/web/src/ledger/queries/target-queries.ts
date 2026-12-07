@@ -10,8 +10,7 @@ export const targetKeys = {
     [...targetKeys.source(sourceId), { organization }] as const,
 };
 
-const viaOf = (organization: boolean) =>
-  organization ? { organization } : {};
+const viaOf = (organization: boolean) => (organization ? { organization } : {});
 
 async function listTargets(sourceId: string, organization: boolean) {
   const items: Target[] = [];

@@ -24,6 +24,7 @@ const OAuthAccess = Schema.Struct({
   ),
   is_enterprise_install: flag,
 });
+export type SlackGrant = typeof OAuthAccess.Type;
 
 export const oauthAccess = (grant: {
   readonly clientId: string;

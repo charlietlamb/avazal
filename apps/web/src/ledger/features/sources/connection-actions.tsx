@@ -35,6 +35,27 @@ const CONSEQUENCE = {
 const ORGANIZATION_CONSEQUENCE =
   "This stops recording channels nobody connected is in. Past events stay.";
 
+function disconnectsOf(
+  source: ConnectionSource,
+  { active, organization }: { active: boolean; organization: boolean },
+  run: (organization: boolean) => Promise<unknown>
+): readonly Disconnect[] {
+  const slack = source.kind === "slack";
+  const mine: Disconnect = {
+    label: slack ? "Disconnect your Slack" : "Disconnect",
+    title: slack ? "Disconnect your Slack?" : `Disconnect ${source.name}?`,
+    consequence: CONSEQUENCE[source.kind],
+    run: () => run(false),
+  };
+  const org: Disconnect = {
+    label: "Disconnect organization",
+    title: `Disconnect ${source.name} for the organization?`,
+    consequence: ORGANIZATION_CONSEQUENCE,
+    run: () => run(true),
+  };
+  return [...(active ? [mine] : []), ...(organization ? [org] : [])];
+}
+
 export function ConnectionActions({
   source,
 }: {
@@ -68,31 +89,12 @@ export function ConnectionActions({
       ...(known ? { id: source.id } : {}),
       ...(asOrganization ? { organization: true } : {}),
     });
-  const disconnects: readonly Disconnect[] = [
-    ...(active
-      ? [
-          {
-            label: slack ? "Disconnect your Slack" : "Disconnect",
-            title: slack
-              ? "Disconnect your Slack?"
-              : `Disconnect ${source.name}?`,
-            consequence: CONSEQUENCE[source.kind],
-            run: () => disconnect.mutateAsync({ id: source.id }),
-          },
-        ]
-      : []),
-    ...(organization
-      ? [
-          {
-            label: "Disconnect organization",
-            title: `Disconnect ${source.name} for the organization?`,
-            consequence: ORGANIZATION_CONSEQUENCE,
-            run: () =>
-              disconnect.mutateAsync({ id: source.id, organization: true }),
-          },
-        ]
-      : []),
-  ];
+  const disconnects = disconnectsOf(source, { active, organization }, (asOrg) =>
+    disconnect.mutateAsync({
+      id: source.id,
+      ...(asOrg ? { organization: true } : {}),
+    })
+  );
   return (
     <>
       {active ? null : (

@@ -354,9 +354,9 @@ it.live(intakeLayer)("connected sources and targets", (test) => {
             "KindUnsupported",
           ]);
         }
-        expect(yield* connect(admin, { kind: "slack", id: "src_slack" })).toEqual(
-          [409, "ProviderNotConfigured"]
-        );
+        expect(
+          yield* connect(admin, { kind: "slack", id: "src_slack" })
+        ).toEqual([409, "ProviderNotConfigured"]);
         expect(
           yield* connect(member, { kind: "slack", organization: true })
         ).toEqual([403, "AdminRequired"]);

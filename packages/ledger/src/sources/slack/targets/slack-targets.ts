@@ -13,6 +13,7 @@ import { AppendRequest } from "../../../store/append-request";
 import { EventStore } from "../../../store/event-store";
 import {
   isAccessLost,
+  isSlackFailure,
   SlackApi,
   type SlackFailure,
 } from "../api/slack-api";
@@ -290,9 +291,7 @@ export const SlackTargetsLive = Layer.effect(
               ])
             ),
             items: page.channels
-              .filter(
-                (channel) => via === "personal" || !isRestricted(channel)
-              )
+              .filter((channel) => via === "personal" || !isRestricted(channel))
               .map((channel): ChannelItem => {
                 const target = chosen.get(channel.id);
                 return {
@@ -337,7 +336,10 @@ export const SlackTargetsLive = Layer.effect(
             conversationsInfo(sourceId, holder.token, channel)
           ).pipe(
             Effect.catchIf(
-              (failure) => via === "organization" && isAccessLost(failure),
+              (failure) =>
+                via === "organization" &&
+                isSlackFailure(failure) &&
+                isAccessLost(failure),
               () => new NotChoosable({ hint: PUBLIC_ONLY })
             )
           );

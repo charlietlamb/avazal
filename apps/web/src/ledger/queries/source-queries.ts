@@ -5,7 +5,7 @@ import {
   skipToken,
 } from "@tanstack/react-query";
 import type { ServerInput } from "@/ledger/api/contract/server-operations";
-import type { NewSource, SourceKind } from "@/ledger/api/contract/source";
+import type { NewSource } from "@/ledger/api/contract/source";
 import { ledger } from "@/ledger/api/ledger";
 import { isConnectUrl } from "@/ledger/lib/safe-url";
 
