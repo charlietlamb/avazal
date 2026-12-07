@@ -53,16 +53,13 @@ const install = (org: string) =>
       HIDDEN,
       {
         apiAppId: "A1",
-        botUserId: "UBOT",
         enterpriseId: undefined,
         installedBy: "test",
         isEnterpriseInstall: false,
-        scopes: [],
         teamId: `T_${org}`,
         workspaceKey: `T_${org}`,
       },
-      now(),
-      () => Promise.resolve(new Uint8Array([1]))
+      now()
     )
   );
 

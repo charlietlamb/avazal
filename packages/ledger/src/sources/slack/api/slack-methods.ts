@@ -7,11 +7,12 @@ const nullable = <A, I>(schema: Schema.Schema<A, I>) =>
 const flag = Schema.optionalWith(Schema.Boolean, { default: () => false });
 
 const OAuthAccess = Schema.Struct({
-  access_token: Schema.String,
-  scope: Schema.String,
-  bot_user_id: Schema.String,
   app_id: Schema.String,
-  authed_user: Schema.Struct({ id: Schema.String }),
+  authed_user: Schema.Struct({
+    id: Schema.String,
+    scope: Schema.String,
+    access_token: Schema.String,
+  }),
   team: nullable(
     Schema.Struct({ id: Schema.String, name: nullable(Schema.String) })
   ),
@@ -46,26 +47,29 @@ const Channel = Schema.Struct({
   is_archived: flag,
   is_shared: flag,
   is_ext_shared: flag,
+  is_pending_ext_shared: flag,
   is_org_shared: flag,
   is_member: flag,
   num_members: nullable(Schema.Number),
   context_team_id: nullable(Schema.String),
   topic: Topic,
 });
+export type SlackChannel = typeof Channel.Type;
 
-export const isSharedChannel = (
-  channel: Pick<
-    typeof Channel.Type,
-    "is_shared" | "is_ext_shared" | "is_org_shared"
-  >
-) => channel.is_shared || channel.is_ext_shared || channel.is_org_shared;
+const isExternal = (channel: SlackChannel) =>
+  channel.is_ext_shared ||
+  channel.is_pending_ext_shared ||
+  (channel.is_shared && !channel.is_org_shared);
+
+export const isRestricted = (channel: SlackChannel) =>
+  channel.is_private || isExternal(channel);
 
 const Cursor = Schema.optionalWith(
   Schema.Struct({ next_cursor: nullable(Schema.String) }),
   { default: () => ({ next_cursor: undefined }) }
 );
 
-const bot = <A, I>(
+const withToken = <A, I>(
   method: string,
   sourceId: string,
   token: Redacted.Redacted,
@@ -75,7 +79,7 @@ const bot = <A, I>(
   Effect.flatMap(SlackApi, (api) =>
     api.call({
       method,
-      auth: { _tag: "bot", token },
+      auth: { _tag: "user", token },
       response,
       sourceId,
       ...options,
@@ -87,7 +91,7 @@ export const conversationsInfo = (
   token: Redacted.Redacted,
   channel: string
 ) =>
-  bot(
+  withToken(
     "conversations.info",
     sourceId,
     token,
@@ -95,13 +99,13 @@ export const conversationsInfo = (
     { params: { channel } }
   ).pipe(Effect.map((reply) => reply.channel));
 
-export const conversationsList = (
+export const usersConversations = (
   sourceId: string,
   token: Redacted.Redacted,
   cursor: string | undefined
 ) =>
-  bot(
-    "conversations.list",
+  withToken(
+    "users.conversations",
     sourceId,
     token,
     Schema.Struct({
@@ -110,7 +114,7 @@ export const conversationsList = (
     }),
     {
       params: {
-        types: "public_channel",
+        types: "public_channel,private_channel",
         exclude_archived: true,
         limit: 200,
         ...(cursor === undefined ? {} : { cursor }),
@@ -122,15 +126,6 @@ export const conversationsList = (
       nextCursor: reply.response_metadata.next_cursor || undefined,
     }))
   );
-
-export const conversationsJoin = (
-  sourceId: string,
-  token: Redacted.Redacted,
-  channel: string
-) =>
-  bot("conversations.join", sourceId, token, Schema.Struct({}), {
-    params: { channel },
-  });
 
 const Page = Schema.Struct({
   messages: Schema.Array(Schema.Unknown),
@@ -153,7 +148,7 @@ export const conversationsHistory = (
   token: Redacted.Redacted,
   request: PageRequest & { readonly oldest: string }
 ) =>
-  bot("conversations.history", sourceId, token, Page, {
+  withToken("conversations.history", sourceId, token, Page, {
     params: {
       channel: request.channel,
       oldest: request.oldest,
@@ -167,7 +162,7 @@ export const conversationsReplies = (
   token: Redacted.Redacted,
   request: PageRequest & { readonly ts: string }
 ) =>
-  bot("conversations.replies", sourceId, token, Page, {
+  withToken("conversations.replies", sourceId, token, Page, {
     params: {
       channel: request.channel,
       ts: request.ts,
@@ -200,7 +195,9 @@ export const usersInfo = (
   token: Redacted.Redacted,
   user: string
 ) =>
-  bot("users.info", sourceId, token, SlackUser, { params: { user } }).pipe(
+  withToken("users.info", sourceId, token, SlackUser, {
+    params: { user },
+  }).pipe(
     Effect.map(({ user: found }) => ({
       name: firstOf(
         found.profile.display_name,

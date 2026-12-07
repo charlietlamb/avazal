@@ -59,7 +59,7 @@ export const SourcesLive = HttpApiBuilder.group(
             );
       const view = (caller: CallerShape, id: string) =>
         Effect.flatMap(sourceOf(caller, id), (source) =>
-          Effect.flatMap(views(caller.orgId, [source]), ([only]) =>
+          Effect.flatMap(views(caller, [source]), ([only]) =>
             only ? Effect.succeed(only) : Effect.fail(notFound)
           )
         );
@@ -92,7 +92,7 @@ export const SourcesLive = HttpApiBuilder.group(
           Effect.gen(function* () {
             const caller = yield* sourceCaller;
             const items = yield* views(
-              caller.orgId,
+              caller,
               (yield* store.sources(caller.orgId)).filter(readableBy(caller))
             );
             return {
@@ -136,15 +136,16 @@ export const SourcesLive = HttpApiBuilder.group(
           Effect.gen(function* () {
             const caller = yield* sourceCaller;
             const source = yield* sourceOf(caller, payload.id);
-            yield* requireManager(caller, source);
             const hint =
-              "Only GitHub App, Linear and Gmail connections disconnect here. Uninstall the Avazal app in Slack, or remove a webhook source with sources.remove.";
-            const disconnect =
-              connectors[yield* connectedOf(source, hint)].disconnect;
-            if (disconnect === undefined) {
+              "Only connected sources disconnect here. Remove a webhook source with sources.remove.";
+            const connector = connectors[yield* connectedOf(source, hint)];
+            if (!connector.personal) {
+              yield* requireManager(caller, source);
+            }
+            if (connector.disconnect === undefined) {
               return yield* unsupported(hint);
             }
-            if (!(yield* disconnect(caller.orgId, source.id))) {
+            if (!(yield* connector.disconnect(caller, source.id))) {
               return yield* notFound;
             }
             return payload;

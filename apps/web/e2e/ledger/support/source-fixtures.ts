@@ -58,14 +58,17 @@ export const appSource = ({
   },
 });
 
+type SlackDetail = Extract<Source, { kind: "slack" }>["slack"];
+
 export const slackSource = (
-  fields: Pick<Source, "id" | "name" | "status">
+  fields: Pick<Source, "id" | "name" | "status">,
+  slack: Partial<SlackDetail> = {}
 ): Source => ({
   ...BASE,
   ...fields,
   kind: "slack",
   enabled: enabledOf(fields.status),
-  slack: { teamId: "T_FIXTURE" },
+  slack: { teamId: "T_FIXTURE", connected: true, people: 1, ...slack },
 });
 
 export const linearSource = (fields: {

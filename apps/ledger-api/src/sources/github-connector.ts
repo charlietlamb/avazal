@@ -88,10 +88,12 @@ export const makeGithubConnector = Effect.gen(function* () {
         install.searchParams.set("state", state);
         return install.href;
       }),
-    details: (orgId) => githubDetails(db, orgId),
-    disconnect: withInstallation((orgId, id) =>
-      disconnectGithub(db, orgId, id)
-    ),
+    details: ({ orgId }) => githubDetails(db, orgId),
+    disconnect: ({ orgId }, sourceId) =>
+      withInstallation((org, id) => disconnectGithub(db, org, id))(
+        orgId,
+        sourceId
+      ),
     setScope: (orgId, sourceId, scope) =>
       withInstallation((org, id) => setGithubScope(db, org, id, scope))(
         orgId,
@@ -99,7 +101,7 @@ export const makeGithubConnector = Effect.gen(function* () {
       ),
     targets: {
       adminOnly: true,
-      list: (orgId, sourceId) =>
+      list: ({ orgId }, sourceId) =>
         Effect.gen(function* () {
           const installationId = yield* installationOf(orgId, sourceId);
           const recording = yield* Effect.flatMap(

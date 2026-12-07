@@ -14,7 +14,11 @@ import {
 import { useProviders } from "@/ledger/features/onboarding/use-providers";
 import type { SourceItem } from "@/ledger/features/sources/source-item";
 import { SOURCE_KIND_LABEL } from "@/ledger/features/sources/source-kind-label";
-import { isPersonal, useConnect } from "@/ledger/features/sources/use-connect";
+import {
+  isPersonal,
+  type PersonalKind,
+  useConnect,
+} from "@/ledger/features/sources/use-connect";
 import { useCreateSource } from "@/ledger/features/sources/use-create-source";
 import { useSourceItems } from "@/ledger/features/sources/use-source-items";
 import { useToggleSet } from "@/ledger/lib/use-toggle-set";
@@ -83,7 +87,7 @@ function PersonalTile({
   kind,
 }: {
   readonly entry: CatalogEntry;
-  readonly kind: "gmail";
+  readonly kind: PersonalKind;
 }) {
   const connect = useConnect();
   return (
@@ -105,6 +109,7 @@ export function SourcesGrid() {
   const personal = catalog.items.flatMap((entry) =>
     isPersonal(entry.kind) &&
     entry.connects.includes("oauth") &&
+    !providers.some((kind) => kind === entry.kind) &&
     !sources.items.some((source) => source.kind === entry.kind)
       ? [{ entry, kind: entry.kind }]
       : []

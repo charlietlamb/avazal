@@ -3,6 +3,7 @@ import type { Source } from "@/ledger/api/contract/source";
 import {
   catalogOf,
   slackSource,
+  targetPage,
   webhookSource,
 } from "../ledger/support/source-fixtures";
 
@@ -15,6 +16,8 @@ test.setTimeout(120_000);
 const API = "**/api/ledger/v1";
 const SLACK_AUTHORIZE = "https://slack.com/oauth/v2/authorize?state=fixture";
 const MADE_SOURCE_URL = /sources\/src_made_fixture/;
+const LEADS = /leads/;
+const PARTNER = /partner-acme/;
 
 const SLACK = slackSource({
   id: "src_slack_fixture",
@@ -149,6 +152,87 @@ test("a double click on the Webhook tile creates one source", async ({
   expect(created).toHaveLength(1);
 });
 
+const sharedSlack = (connected: boolean) =>
+  slackSource(
+    { id: SLACK.id, name: "Avazal test", status: "live" },
+    { connected, people: 2 }
+  );
+
+const SHARED_SLACK = sharedSlack(false);
+
+const CHANNELS = [
+  { id: "C_ALERTS", name: "alerts", recorded: true, members: 12 },
+  { id: "C_ENG", name: "eng", recorded: true, members: 9 },
+  {
+    id: "C_LEADS",
+    name: "leads",
+    recorded: false,
+    members: 4,
+    restricted: true,
+  },
+  {
+    id: "C_PARTNER",
+    name: "partner-acme",
+    recorded: true,
+    members: 18,
+    restricted: true,
+  },
+];
+
+async function usePersonalSlack(page: Page, source: Source) {
+  const connects: unknown[] = [];
+  await page.route(`${API}/sources.catalog`, (route) =>
+    route.fulfill({ json: catalogOf("webhook", "slack") })
+  );
+  await page.route(`${API}/sources.list`, (route) =>
+    route.fulfill({ json: { items: [source] } })
+  );
+  await page.route(`${API}/sources.get`, (route) =>
+    route.fulfill({ json: source })
+  );
+  await page.route(`${API}/deliveries.list`, (route) =>
+    route.fulfill({ json: { items: [] } })
+  );
+  await page.route(`${API}/targets.list`, (route) =>
+    route.fulfill({ json: targetPage(CHANNELS) })
+  );
+  await page.route(`${API}/sources.connect`, (route) => {
+    connects.push(route.request().postDataJSON());
+    return route.fulfill({ json: { url: SLACK_AUTHORIZE } });
+  });
+  await page.route(SLACK_AUTHORIZE, (route) =>
+    route.fulfill({ status: 200, body: "Slack" })
+  );
+  return connects;
+}
+
+test("a member whose teammates record Slack connects their own Slack from the source", async ({
+  page,
+}) => {
+  const connects = await usePersonalSlack(page, SHARED_SLACK);
+  await page.goto(`/sources/${SLACK.id}`);
+  await expect(page.getByText("Channel members only")).toBeVisible();
+  await expect(page.getByText("2 people")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Edit channels" })).toHaveCount(
+    0
+  );
+  await page.getByRole("button", { name: "Connect your Slack" }).click();
+  await expect(page).toHaveURL(SLACK_AUTHORIZE);
+  expect(connects).toEqual([{ kind: "slack" }]);
+});
+
+test("a connected member can choose members-only private and Slack Connect channels", async ({
+  page,
+}) => {
+  await usePersonalSlack(page, sharedSlack(true));
+  await page.goto(`/sources/${SLACK.id}`);
+  await page.getByRole("button", { name: "Edit channels" }).click();
+  const leads = page.getByRole("checkbox", { name: LEADS });
+  await expect(leads).toBeEnabled();
+  await expect(leads).toContainText("4 members · Members only");
+  await expect(page.getByRole("checkbox", { name: PARTNER })).toBeChecked();
+});
+
 for (const theme of ["light", "dark"] as const) {
   test(`captures a disconnected Slack source in ${theme}`, async ({
     page,
@@ -163,6 +247,27 @@ for (const theme of ["light", "dark"] as const) {
     await expect(page.getByText("Disconnected", { exact: true })).toBeVisible();
     await page.screenshot({
       path: testInfo.outputPath(`slack-disconnected-${theme}.png`),
+    });
+  });
+
+  test(`captures personal Slack in ${theme}`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (value) => localStorage.setItem("theme", value),
+      theme
+    );
+    await usePersonalSlack(page, SHARED_SLACK);
+    await page.goto(`/sources/${SLACK.id}`);
+    await expect(page.getByText("Channel members only")).toBeVisible();
+    await page.screenshot({
+      path: testInfo.outputPath(`slack-personal-connect-${theme}.png`),
+    });
+    await usePersonalSlack(page, sharedSlack(true));
+    await page.reload();
+    await page.getByRole("button", { name: "Edit channels" }).click();
+    await expect(page.getByRole("checkbox", { name: LEADS })).toBeVisible();
+    await page.screenshot({
+      path: testInfo.outputPath(`slack-personal-channels-${theme}.png`),
     });
   });
 }

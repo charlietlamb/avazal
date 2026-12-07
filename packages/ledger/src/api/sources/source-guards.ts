@@ -45,9 +45,7 @@ export const sourceStateOf = (caller: Reader, id: string) =>
       return { source, status: sourceStatus(source) };
     }
     const connectors = yield* SourceConnectors;
-    const connection = (yield* connectors[kind.value].details(
-      caller.orgId
-    )).get(id);
+    const connection = (yield* connectors[kind.value].details(caller)).get(id);
     if (connection === undefined) {
       return yield* notFound;
     }

@@ -20,6 +20,7 @@ import {
   fake,
   installWorkspace,
   RUN,
+  slackChannel,
   slackLayer,
   slackTs,
 } from "../support/test-slack";
@@ -86,13 +87,7 @@ const start = (name: string, channel: string) =>
     fake.calls.length = 0;
     fake.handlers.clear();
     actors.set("UADMIN", ADMIN);
-    fake.channels.set(channel, {
-      id: channel,
-      name: channel.toLowerCase(),
-      topic: "",
-      isPrivate: false,
-      isShared: false,
-    });
+    slackChannel(channel);
     const org = `org_slack_${name}_${RUN}`;
     const workspace = yield* installWorkspace(org);
     const targets = yield* SlackTargets;

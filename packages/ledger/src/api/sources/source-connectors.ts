@@ -26,6 +26,8 @@ type ListFailure = SourceNotFound | ProviderUnreachable | StoreUnavailable;
 
 type SetFailure = ListFailure | ChooseForbidden | NotChoosable;
 
+export type Viewer = Pick<CallerShape, "orgId" | "person">;
+
 export interface ConnectedDetail<D> {
   readonly detail: D;
   readonly status?: SourceStatus;
@@ -41,17 +43,17 @@ export interface SourceConnector<D> {
     SourceNotFound | ProviderNotConfigured | PersonRequired | StoreUnavailable
   >;
   readonly details: (
-    orgId: string
+    viewer: Viewer
   ) => Effect.Effect<ReadonlyMap<string, ConnectedDetail<D>>, StoreUnavailable>;
   readonly disconnect?: (
-    orgId: string,
+    caller: CallerShape,
     sourceId: string
   ) => Effect.Effect<boolean, StoreUnavailable>;
   readonly personal?: boolean;
   readonly targets: {
     readonly adminOnly: boolean;
     readonly list: (
-      orgId: string,
+      caller: CallerShape,
       sourceId: string,
       cursor: string | undefined
     ) => Effect.Effect<TargetPage, ListFailure>;
