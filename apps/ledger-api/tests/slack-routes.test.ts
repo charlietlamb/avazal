@@ -140,7 +140,6 @@ test("the Slack doors answer the challenge, 202, 401 and 503", async () => {
   ).toBe(503);
 });
 
-
 test("the callback returns to Sources with the install result", async () => {
   const handler = handlerOf(door(accepted));
   const land = async (query: string, token = "avl_session") => {
@@ -166,4 +165,3 @@ test("the callback returns to Sources with the install result", async () => {
     sources("cancelled")
   );
 });
-
