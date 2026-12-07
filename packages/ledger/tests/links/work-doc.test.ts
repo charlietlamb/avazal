@@ -32,10 +32,7 @@ describe("current versions", () => {
     const reply = slack(2, "slack.message.posted", "on it", "slack:C1:2.0");
     const edited = slack(3, "slack.message.edited", "never mind");
     const deleted = slack(4, "slack.message.deleted", "gone", "slack:C1:2.0");
-    expect(currentVersions([posted, reply, edited, deleted])).toEqual([
-      reply,
-      edited,
-    ]);
+    expect(currentVersions([posted, reply, edited, deleted])).toEqual([edited]);
   });
 
   test("a pull request edit keeps its earlier merge", () => {

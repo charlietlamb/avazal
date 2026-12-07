@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { Effect } from "effect";
 import { assertionOf } from "../../src/links/extract/assertion";
 import { extract } from "../../src/links/extract/engine";
+import { currentVersions } from "../../src/links/extract/link-event";
 import { seedModel } from "../../src/links/model/seed-model";
 import { eventId, linkEvent, seenAt } from "../support/link-events";
 
@@ -172,21 +173,33 @@ describe("extract", () => {
     ]);
   });
 
-  test("an exact reference resolves unseen only when it names one subject", () => {
-    const none = seenAt({});
+  test("an exact reference resolves unseen only when it names one subject in a repo the org has seen", () => {
+    const issue = message(5, "https://github.com/acme/app/issues/9");
     expect(
-      extract(seedModel, message(5, "acme/app#7"), none, []).links
+      extract(seedModel, message(5, "acme/app#9"), seen, []).links
     ).toEqual([]);
-    expect(
-      pairs(
-        extract(
-          seedModel,
-          message(5, "https://github.com/acme/app/issues/9"),
-          none,
-          []
-        ).links
-      )
-    ).toEqual(["mentions>github:acme/app/issues/9"]);
+    expect(pairs(extract(seedModel, issue, seen, []).links)).toEqual([
+      "mentions>github:acme/app/issues/9",
+    ]);
+    expect(extract(seedModel, issue, seenAt({}), []).links).toEqual([]);
+  });
+
+  test("a URL into a repo or keyspace the org has never seen resolves nothing", () => {
+    const thirdParty = message(
+      5,
+      "upstream fix https://github.com/vendor/lib/commit/abc1234 and https://linear.app/other/issue/OPS-4"
+    );
+    expect(extract(seedModel, thirdParty, seen, []).links).toEqual([]);
+  });
+
+  test("a deleted message has no current version", () => {
+    const posted = message(5, "fixes ENG-12");
+    const deleted = linkEvent(6, {
+      subject: posted.subject,
+      type: "slack.message.deleted",
+    });
+    expect(currentVersions([posted, deleted])).toEqual([]);
+    expect(currentVersions([posted])).toEqual([posted]);
   });
 
   test("a join claimed by an unsigned producer or outside its namespace is only a candidate", () => {

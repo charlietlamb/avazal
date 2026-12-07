@@ -86,6 +86,19 @@ describe("github adapter", () => {
     expect(result.event).toMatchObject({});
   });
 
+  test("a promotion from the default branch claims only its own merge commit, never the head it promotes", () => {
+    const promote = <T extends { repository: object }>(body: T) => ({
+      ...body,
+      repository: { ...body.repository, default_branch: "ada/fix-totals" },
+    });
+    expect(only("pull_request", promote(opened)).event).toMatchObject({
+      refs: [],
+    });
+    expect(only("pull_request", promote(merged)).event).toMatchObject({
+      refs: [{ to: "github:acme/shop/commit/bbb2222", rel: "merged_as" }],
+    });
+  });
+
   test("a close without a merge, an edit and a reopen each get their own key", () => {
     expect(only("pull_request", closed).eventKey).toBe(
       "pr:acme/shop:12:closed:2026-12-02T10:00:00Z"
@@ -167,6 +180,20 @@ describe("github adapter", () => {
       title: "Add totals test",
       data: { author: "Ada", added: ["checkout/totals.test.ts"] },
     });
+  });
+
+  test("commits merged into the default branch belong to the push's head commit", () => {
+    const eventsOf = (body: unknown) =>
+      mapped("push", body).map(({ event }) => event);
+    const unlinked = [{ refs: [] }, { refs: [] }];
+    expect(eventsOf({ ...push, after: "ccc3333" })).toMatchObject([
+      { refs: [{ to: "github:acme/shop/commit/ccc3333", rel: "child_of" }] },
+      { refs: [] },
+    ]);
+    expect(
+      eventsOf({ ...push, after: "ccc3333", ref: "refs/heads/ada/fix-totals" })
+    ).toMatchObject(unlinked);
+    expect(eventsOf(push)).toMatchObject(unlinked);
   });
 
   test("a pushed tag, a deleted branch or a push without commits records nothing", () => {
