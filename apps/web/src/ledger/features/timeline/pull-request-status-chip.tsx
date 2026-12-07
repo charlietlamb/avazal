@@ -1,13 +1,9 @@
 import { Badge } from "@avazal/ui/components/badge/badge";
-import type { PullRequestStatus } from "@/ledger/components/state-icon/github-state";
+import {
+  GITHUB_STATE,
+  type PullRequestStatus,
+} from "@/ledger/components/state-icon/github-state";
 import { StateIcon } from "@/ledger/components/state-icon/state-icon";
-
-const LABEL: Readonly<Record<PullRequestStatus, string>> = {
-  open: "Open",
-  draft: "Draft",
-  merged: "Merged",
-  closed: "Closed",
-};
 
 export function PullRequestStatusChip({
   status,
@@ -21,7 +17,7 @@ export function PullRequestStatusChip({
       variant="chip"
     >
       <StateIcon state={`pr-${status}`} />
-      {LABEL[status]}
+      {GITHUB_STATE[`pr-${status}`].label}
     </Badge>
   );
 }

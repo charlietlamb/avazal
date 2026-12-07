@@ -33,7 +33,7 @@ export function AsideRow({
       >
         {label}
       </TruncatedText>
-      {state && detail ? <StateIcon state={state} /> : null}
+      {state ? <StateIcon state={state} /> : null}
       {detail ? (
         <TruncatedText className="max-w-28 shrink-0 text-ink-faint">
           {detail}

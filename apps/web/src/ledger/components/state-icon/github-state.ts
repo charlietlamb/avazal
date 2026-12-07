@@ -15,16 +15,40 @@ type IssueStatus = "open" | "closed" | "not-planned";
 
 export type GithubState = `pr-${PullRequestStatus}` | `issue-${IssueStatus}`;
 
-export const GITHUB_STATE: Readonly<
-  Record<GithubState, { readonly glyph: Glyph; readonly tone: string }>
-> = {
-  "pr-open": { glyph: pullRequestGlyph, tone: "text-success" },
-  "pr-draft": { glyph: draftPullRequestGlyph, tone: "text-ink-subtle" },
-  "pr-merged": { glyph: mergedPullRequestGlyph, tone: "text-ink-secondary" },
-  "pr-closed": { glyph: closedPullRequestGlyph, tone: "text-destructive" },
-  "issue-open": { glyph: issueGlyph, tone: "text-success" },
-  "issue-closed": { glyph: closedIssueGlyph, tone: "text-ink-secondary" },
-  "issue-not-planned": { glyph: notPlannedIssueGlyph, tone: "text-ink-subtle" },
+interface GithubLook {
+  readonly glyph: Glyph;
+  readonly label: string;
+  readonly tone: string;
+}
+
+export const GITHUB_STATE: Readonly<Record<GithubState, GithubLook>> = {
+  "pr-open": { glyph: pullRequestGlyph, label: "Open", tone: "text-success" },
+  "pr-draft": {
+    glyph: draftPullRequestGlyph,
+    label: "Draft",
+    tone: "text-ink-subtle",
+  },
+  "pr-merged": {
+    glyph: mergedPullRequestGlyph,
+    label: "Merged",
+    tone: "text-ink-secondary",
+  },
+  "pr-closed": {
+    glyph: closedPullRequestGlyph,
+    label: "Closed",
+    tone: "text-destructive",
+  },
+  "issue-open": { glyph: issueGlyph, label: "Open", tone: "text-success" },
+  "issue-closed": {
+    glyph: closedIssueGlyph,
+    label: "Closed",
+    tone: "text-ink-secondary",
+  },
+  "issue-not-planned": {
+    glyph: notPlannedIssueGlyph,
+    label: "Not planned",
+    tone: "text-ink-subtle",
+  },
 };
 
 export const isGithubState = (state: string): state is GithubState =>
