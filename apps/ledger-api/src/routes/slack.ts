@@ -32,21 +32,13 @@ const navigationHeaders = {
   "referrer-policy": "no-referrer",
 };
 
-const raw = Effect.gen(function* () {
-  const request = yield* HttpServerRequest.HttpServerRequest;
-  return {
-    body: new Uint8Array(yield* request.arrayBuffer),
-    headers: request.headers,
-  };
-});
-
 const replyOf = (reply: SlackReply) =>
   reply._tag === "challenge"
     ? HttpServerResponse.unsafeJson({ challenge: reply.challenge })
     : HttpServerResponse.unsafeJson({}, { status: 202 });
 
 const eventsRoute = Effect.flatMap(SlackDoor, (door) =>
-  Effect.flatMap(raw, door.events)
+  Effect.flatMap(door.read, door.events)
 ).pipe(Effect.map(replyOf), Effect.catchTags(doorRefusals));
 
 const startRoute = asAdmin((caller) =>

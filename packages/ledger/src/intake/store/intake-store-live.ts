@@ -7,6 +7,7 @@ import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
 import {
   GithubAppActive,
+  SlackReinstallRequired,
   SourceNotRemovable,
   SourceQuotaReached,
 } from "../intake-errors";
@@ -123,6 +124,11 @@ export const IntakeStoreLive = Layer.effect(
             );
             if (updated === "github_app_active") {
               return yield* githubAppActive;
+            }
+            if (updated === "slack_uninstalled") {
+              return yield* new SlackReinstallRequired({
+                hint: "Slack removed the app. Connect Slack again from Sources to reinstall it.",
+              });
             }
             return updated;
           })

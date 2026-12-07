@@ -4,11 +4,16 @@ import { readFileSync } from "node:fs";
 import { signBody } from "@avazal/crypto/webhooks/slack-v0";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
 import { it } from "@avazal/testing/effect-test";
+import { HttpApp } from "@effect/platform";
 import { sql } from "drizzle-orm";
 import { Duration, Effect, Schedule } from "effect";
+import { LedgerApiConfig } from "../src/config";
+import { routeLedger } from "../src/ledger-mount";
+import { makeRouter } from "../src/router";
 import { Admin } from "./support/auth-tables";
 import {
   API,
+  API_HOST,
   client,
   Harness,
   json,
@@ -18,6 +23,7 @@ import {
 } from "./support/harness";
 
 const SECRET = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw";
+const LEGACY = "https://ledger.avazal.com";
 
 const mapping = {
   version: "v1",
@@ -364,6 +370,46 @@ it.live(Harness, 120_000)("intake routes", (it) => {
           404,
           "InstallMissing",
         ]);
+      })
+  );
+
+  it.effect(
+    "webhook doors answer under /ledger on the API host and on the legacy host, never on the bare API host",
+    () =>
+      Effect.gen(function* () {
+        const { keyOf } = yield* signedIn("mount@ledger.test");
+        const writer = yield* keyOf(["ledger:read", "ledger:write"]);
+        const { body } = yield* writer("sources.create", {
+          name: "Deploys",
+          kind: "webhook",
+          mapping,
+          secret: SECRET,
+        });
+        const handle = HttpApp.toWebHandlerRuntime(
+          yield* Effect.runtime<never>()
+        )(yield* makeRouter);
+        const route = routeLedger(yield* LedgerApiConfig, handle);
+        const status = (url: string, init: RequestInit) =>
+          Effect.promise(
+            async () => (await route(new Request(url, init)))?.status
+          );
+        const payload = { service: "api", items: [{ id: "m1", sha: "abc" }] };
+        const door = `/webhooks/in/${body.id}`;
+        const slack = { method: "POST", body: "{}" };
+        for (const [host, id] of [
+          [API, "msg_new"],
+          [LEGACY, "msg_legacy"],
+        ] as const) {
+          expect(yield* status(`${host}${door}`, signed(payload, id))).toBe(
+            202
+          );
+          expect(yield* status(`${host}/webhooks/slack/events`, slack)).toBe(
+            401
+          );
+        }
+        expect(
+          yield* status(`${API_HOST}${door}`, signed(payload, "msg_bare"))
+        ).toBeUndefined();
       })
   );
 });
