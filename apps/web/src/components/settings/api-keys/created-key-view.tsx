@@ -1,10 +1,9 @@
 import type { CreatedAgentKey } from "@avazal/schema/agents/agent-keys";
 import { operationPath } from "@avazal/schema/public/endpoints";
 import { bearer, remoteMcpConfig } from "@avazal/schema/public/mcp-config";
-import { Button } from "@avazal/ui/components/buttons/button";
 import { CopyButton } from "@avazal/ui/components/buttons/copy-button";
 import { CodeBlock } from "@avazal/ui/components/code/code-block";
-import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { useRouter } from "@tanstack/react-router";
 
 export function CreatedKeyView({
@@ -17,14 +16,6 @@ export function CreatedKeyView({
   const { origin } = useRouter();
   return (
     <>
-      <DialogFrame.Header>
-        <DialogFrame.Heading>
-          <DialogFrame.Title>Copy your new key</DialogFrame.Title>
-          <DialogFrame.Description>
-            You won't see this key again
-          </DialogFrame.Description>
-        </DialogFrame.Heading>
-      </DialogFrame.Header>
       <div className="flex items-center gap-2 rounded-lg border bg-raised px-3 py-2">
         <code
           className="min-w-0 flex-1 truncate font-mono text-ink text-label"
@@ -48,16 +39,7 @@ export function CreatedKeyView({
           language="bash"
         />
       </div>
-      <footer className="flex justify-end">
-        <Button
-          className="h-7.5 px-3"
-          onClick={onDone}
-          size="mail"
-          variant="brand"
-        >
-          I've copied it
-        </Button>
-      </footer>
+      <DialogFooter label="I've copied it" onConfirm={onDone} />
     </>
   );
 }

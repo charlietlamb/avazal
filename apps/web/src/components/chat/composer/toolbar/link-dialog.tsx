@@ -1,7 +1,7 @@
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { linkTarget } from "@/chat/composer/rich-text/links";
-import { ChatDialog } from "@/components/chat/chat-dialog";
 
 export function LinkDialog({
   onClose,
@@ -22,7 +22,7 @@ export function LinkDialog({
     },
   });
   return (
-    <ChatDialog
+    <DialogPanel
       className="[&_input]:h-8"
       initialFocus={() =>
         document.getElementById(text === "" ? "linkText" : "linkUrl")
@@ -70,6 +70,6 @@ export function LinkDialog({
           }}
         />
       </form>
-    </ChatDialog>
+    </DialogPanel>
   );
 }

@@ -2,10 +2,10 @@ import type { Member, Usergroup } from "@avazal/schema/chat/chat";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { UsergroupCommand } from "@avazal/schema/chat/usergroups";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { Schema } from "effect";
 import { useState } from "react";
 import { MemberPicker } from "@/components/chat/channels/members/member-picker";
-import { ChatDialog } from "@/components/chat/chat-dialog";
 import { useGroupWrite } from "@/components/chat/directory/groups/use-group-write";
 import { OperationFailure } from "@/components/chat/feedback/operation-failure";
 
@@ -51,7 +51,7 @@ export function GroupMembersDialog({
     }
   };
   return (
-    <ChatDialog
+    <DialogPanel
       onClose={onClose}
       pending={save.isPending}
       title={`Members of ${group.name}`}
@@ -91,6 +91,6 @@ export function GroupMembersDialog({
         onConfirm={submit}
         pending={save.isPending}
       />
-    </ChatDialog>
+    </DialogPanel>
   );
 }

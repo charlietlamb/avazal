@@ -1,10 +1,10 @@
+import { FIELD_SURFACE } from "@avazal/ui/lib/field";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   CHANNEL_NAME_MAX,
   channelNameDraft,
 } from "@/chat/channels/channel-admin";
 import {
-  FIELD,
   FIELD_COUNT,
   FIELD_HINT,
   FIELD_INPUT,
@@ -26,7 +26,7 @@ export function ChannelNameField({
     <div className="flex flex-col gap-1.5">
       <div
         className={cn(
-          FIELD,
+          FIELD_SURFACE,
           "flex h-8 shrink-0 items-center gap-1.5 px-2.5",
           error !== null && FIELD_INVALID
         )}

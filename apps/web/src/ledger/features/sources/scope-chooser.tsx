@@ -35,9 +35,10 @@ export function ScopeChooser({
       <ScopeFooter
         confirmLabel={confirmLabel}
         count={bulk.picked}
-        disabled={disabled || pending}
+        disabled={disabled}
         onConfirm={() => onSave([...chosen])}
         onLater={onLater}
+        pending={pending}
         total={bulk.total}
       />
     </>

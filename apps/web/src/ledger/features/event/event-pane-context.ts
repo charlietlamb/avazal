@@ -2,6 +2,7 @@ import { createContext, use } from "react";
 import type { EventView } from "@/ledger/api/contract/event";
 
 export interface EventPaneNav {
+  readonly chainId?: string;
   readonly events: readonly EventView[];
   readonly open: (id: string | undefined) => void;
   readonly openId?: string;

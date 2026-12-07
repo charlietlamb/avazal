@@ -118,7 +118,7 @@ export const headScan = (
 export const exactTail = (
   db: LedgerDb,
   scope: Scope,
-  from: Position,
+  from: Position | undefined,
   sinceMicros: number | undefined,
   limit: number,
   boxMs: number
@@ -137,12 +137,12 @@ export const exactTail = (
 
 export const exactTailQuery = (
   scope: Scope,
-  from: Position,
+  from: Position | undefined,
   sinceMicros: number | undefined,
   limit: number
 ) => sql`
   select ${eventColumns(scope, scope.asOfSeq)} from ledger.events e
-  where e.org_id = ${scope.orgId} and ${olderThan(from)}
+  where e.org_id = ${scope.orgId} and ${below(from)}
     and ${since(sinceMicros)} and ${window(scope)}
     and ${kept(scope)}
   order by ${newestFirst} limit ${limit}`;

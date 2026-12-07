@@ -1,10 +1,11 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { ConnectCommand } from "@avazal/schema/chat/connections/connect";
 import { Button } from "@avazal/ui/components/buttons/button";
+import { LabelledField } from "@avazal/ui/components/form/labelled-field";
 import { Checkbox } from "@avazal/ui/components/inputs/checkbox";
+import { Input } from "@avazal/ui/components/inputs/input";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { Schema } from "effect";
-import { ChatTextField } from "@/components/chat/chat-text-field";
 import { FIELD_LABEL } from "@/components/chat/field-styles";
 import { OptionSelect } from "@/components/settings/forms/option-select";
 
@@ -53,18 +54,17 @@ export function ConnectInviteForm({
     >
       <form.Field name="email">
         {(field) => (
-          <ChatTextField
-            boxClassName="h-9 px-3"
-            className="h-full"
-            id="connect-email"
-            label="Invite by email"
-            maxLength={254}
-            onValue={field.handleChange}
-            placeholder="person@partner.com"
-            required
-            type="email"
-            value={field.state.value}
-          />
+          <LabelledField htmlFor="connect-email" label="Invite by email">
+            <Input
+              id="connect-email"
+              maxLength={254}
+              onChange={(event) => field.handleChange(event.target.value)}
+              placeholder="person@partner.com"
+              required
+              type="email"
+              value={field.state.value}
+            />
+          </LabelledField>
         )}
       </form.Field>
       <form.Field name="channel">

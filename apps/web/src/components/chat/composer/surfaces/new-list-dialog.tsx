@@ -2,19 +2,17 @@ import { Button } from "@avazal/ui/components/buttons/button";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
+import { LabelledField } from "@avazal/ui/components/form/labelled-field";
+import { Input } from "@avazal/ui/components/inputs/input";
+import { FIELD_SURFACE } from "@avazal/ui/lib/field";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretDownIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
 import { createElement, useState } from "react";
 import { failureReason } from "@/chat/composer/sending/send-failure";
 import type { ListDraft } from "@/chat/surfaces/use-surface-command";
-import { ChatDialog } from "@/components/chat/chat-dialog";
-import { ChatTextField } from "@/components/chat/chat-text-field";
 import { useConversationComposer } from "@/components/chat/composer/variants/conversation-composer-context";
-import {
-  FIELD,
-  FIELD_INPUT,
-  FIELD_LABEL,
-} from "@/components/chat/field-styles";
+import { FIELD_INPUT, FIELD_LABEL } from "@/components/chat/field-styles";
 import { useServiceName } from "@/components/chat/shell/chat-context";
 import { fieldTypeIcon } from "@/components/tasks/cells/field-icon";
 import { FieldTypeMenu } from "@/components/tasks/menus/field-type-menu";
@@ -66,7 +64,9 @@ function FieldRow({
           }
           types={LIST_FIELD_TYPES}
         />
-        <div className={cn(FIELD, "flex h-7.5 flex-1 items-center px-2.5")}>
+        <div
+          className={cn(FIELD_SURFACE, "flex h-7.5 flex-1 items-center px-2.5")}
+        >
           <input
             aria-label="Field name"
             className={FIELD_INPUT}
@@ -88,7 +88,10 @@ function FieldRow({
       </div>
       {hasOptions(draft.type) ? (
         <div
-          className={cn(FIELD, "mr-7.5 ml-37.5 flex h-7.5 items-center px-2.5")}
+          className={cn(
+            FIELD_SURFACE,
+            "mr-7.5 ml-37.5 flex h-7.5 items-center px-2.5"
+          )}
         >
           <input
             aria-label={`${draft.name} options`}
@@ -116,7 +119,7 @@ function NewListDialog({ draft }: { readonly draft: ListDraft }) {
     }
   };
   return (
-    <ChatDialog
+    <DialogPanel
       onClose={draft.cancel}
       open
       pending={draft.pending}
@@ -131,16 +134,15 @@ function NewListDialog({ draft }: { readonly draft: ListDraft }) {
           submit();
         }}
       >
-        <ChatTextField
-          autoFocus
-          boxClassName="h-8 px-2.5"
-          id="new-list-name"
-          label="Name"
-          maxLength={NAME_MAX}
-          onValue={setTitle}
-          placeholder="e.g. Launch tracker"
-          value={title}
-        />
+        <LabelledField htmlFor="new-list-name" label="Name">
+          <Input
+            id="new-list-name"
+            maxLength={NAME_MAX}
+            onChange={(event) => setTitle(event.target.value)}
+            placeholder="e.g. Launch tracker"
+            value={title}
+          />
+        </LabelledField>
         <div className="flex flex-col gap-1.5">
           <span className={FIELD_LABEL}>Fields</span>
           <ul className="flex max-h-80 flex-col gap-1.5 overflow-y-auto">
@@ -197,7 +199,7 @@ function NewListDialog({ draft }: { readonly draft: ListDraft }) {
           {`${fields.length + 1} fields, including Name`}
         </DialogFooter>
       </form>
-    </ChatDialog>
+    </DialogPanel>
   );
 }
 

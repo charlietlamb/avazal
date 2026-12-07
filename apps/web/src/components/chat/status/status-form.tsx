@@ -3,8 +3,10 @@ import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { TableToolbar } from "@avazal/ui/components/table-toolbar/table-toolbar";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
+import { FIELD_SURFACE } from "@avazal/ui/lib/field";
 import { MENU_HINT, MENU_ITEM } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
@@ -18,8 +20,7 @@ import {
   STATUS_TEXT_MAX,
   statusExpiresAt,
 } from "@/chat/status/status-presets";
-import { ChatDialog } from "@/components/chat/chat-dialog";
-import { FIELD, FIELD_LABEL } from "@/components/chat/field-styles";
+import { FIELD_LABEL } from "@/components/chat/field-styles";
 import {
   useChatDirectory,
   useServiceLabel,
@@ -77,7 +78,7 @@ export function StatusForm({
     form.handleSubmit().catch(() => undefined);
   };
   return (
-    <ChatDialog
+    <DialogPanel
       description={workspaceName === null ? undefined : `For ${workspaceName}`}
       onClose={onClose}
       pending={save.isPending}
@@ -91,7 +92,9 @@ export function StatusForm({
           submit();
         }}
       >
-        <div className={cn(FIELD, "flex h-9 items-center gap-2 px-1.5")}>
+        <div
+          className={cn(FIELD_SURFACE, "flex h-9 items-center gap-2 px-1.5")}
+        >
           <form.Field name="emoji">
             {(field) => (
               <StatusEmoji
@@ -155,7 +158,7 @@ export function StatusForm({
               <span className={FIELD_LABEL}>Clear after</span>
               <TableToolbar.Choice<ClearAfter | null>
                 className={cn(
-                  FIELD,
+                  FIELD_SURFACE,
                   "flex h-8 w-full items-center justify-between px-2.5 text-ink text-label"
                 )}
                 label="Clear after"
@@ -205,6 +208,6 @@ export function StatusForm({
           ) : null}
         </DialogFooter>
       </form>
-    </ChatDialog>
+    </DialogPanel>
   );
 }
