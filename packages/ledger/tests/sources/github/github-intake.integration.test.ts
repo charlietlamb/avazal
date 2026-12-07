@@ -39,7 +39,7 @@ const edges = (org: string) =>
 
 it.live(intakeLayer)("github intake", (test) => {
   test.effect(
-    "a signed pull request merge lands the pull request with verified edges to its merge commit",
+    "a signed pull request merge lands the pull request with verified edges to its head and merge commits",
     () =>
       Effect.gen(function* () {
         const org = `org_github_merge_${RUN}`;
@@ -59,6 +59,12 @@ it.live(intakeLayer)("github intake", (test) => {
           },
         ]);
         expect(yield* edges(org)).toEqual([
+          {
+            from_ref: "github:acme/shop/commit/aaa1111",
+            to_ref: expect.stringMatching(EVENT_ID),
+            rel: "child_of",
+            tier: "verified",
+          },
           {
             from_ref: "github:acme/shop/commit/bbb2222",
             to_ref: expect.stringMatching(EVENT_ID),

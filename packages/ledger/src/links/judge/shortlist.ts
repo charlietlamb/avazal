@@ -84,7 +84,7 @@ export const shortlist = (
     readonly kept?: ReadonlySet<string>;
     readonly size: number;
   }
-): Ranked[] => {
+): { readonly best: number | undefined; readonly ranked: Ranked[] } => {
   const bags = pool.map(bag);
   const idf = idfOf([bag(source), ...bags]);
   const words = bag(source);
@@ -110,12 +110,15 @@ export const shortlist = (
     .filter((item) => item.cited || item.score > 0.45)
     .slice(0, size);
   const shown = new Set(top.map(({ doc }) => doc.subject));
-  return [
-    ...top,
-    ...ranked
-      .filter(({ doc }) => kept.has(doc.subject) && !shown.has(doc.subject))
-      .slice(0, size),
-  ];
+  return {
+    best: ranked[0]?.score,
+    ranked: [
+      ...top,
+      ...ranked
+        .filter(({ doc }) => kept.has(doc.subject) && !shown.has(doc.subject))
+        .slice(0, size),
+    ],
+  };
 };
 
 export const askedOf = (

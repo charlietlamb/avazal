@@ -17,7 +17,7 @@ const doc = (subject: string, title: string, lines: string[] = []) =>
 const PR = "github:acme/app/pull/1418";
 
 test("a bare #number in a thread shortlists the PR with that number", () => {
-  const ranked = shortlist(
+  const { ranked } = shortlist(
     doc("slack:C1:1.0", "#1418 is ready for review whenever"),
     [
       doc(PR, "Apply the discount before VAT on invoices"),
@@ -31,7 +31,7 @@ test("a bare #number in a thread shortlists the PR with that number", () => {
 });
 
 test("a number inside a URL path is not a bare citation", () => {
-  const ranked = shortlist(
+  const { ranked } = shortlist(
     doc("slack:C1:1.0", "see https://ci.example/run/1418 for logs"),
     [doc(PR, "Apply the discount before VAT on invoices")],
     { cited: new Set(), size: 6 }
@@ -39,8 +39,19 @@ test("a number inside a URL path is not a bare citation", () => {
   expect(ranked).toEqual([]);
 });
 
+test("an empty shortlist still reports its best candidate's score", () => {
+  const { ranked, best } = shortlist(
+    doc("slack:C1:1.0", "the office plants need watering"),
+    [doc(PR, "Apply the discount before VAT on invoices")],
+    { cited: new Set(), size: 6 }
+  );
+  expect(ranked).toEqual([]);
+  expect(best).toBeGreaterThan(0);
+  expect(best).toBeLessThan(0.45);
+});
+
 test("a standing judged target is kept even when it falls off the shortlist", () => {
-  const ranked = shortlist(
+  const { ranked } = shortlist(
     doc("slack:C1:1.0", "the office plants need watering"),
     [doc(PR, "Apply the discount before VAT on invoices")],
     { cited: new Set(), kept: new Set([PR]), size: 6 }

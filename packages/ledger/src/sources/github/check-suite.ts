@@ -3,9 +3,11 @@ import { authored } from "./authored";
 import {
   actorKey,
   checkSuiteSubject,
+  commitSubject,
   drafted,
   type Mapper,
   occurred,
+  pullSubject,
 } from "./drafted";
 import { CheckSuitePayload } from "./github-payloads";
 
@@ -16,11 +18,21 @@ export const checkSuite: Mapper = ({ body }) =>
       return [];
     }
     const repo = repository.full_name;
+    const pulls = suite.pull_requests ?? [];
     return [
       drafted(`check_suite:${repo}:${suite.id}:completed`, {
         type: "github.check_suite.completed",
         subject: checkSuiteSubject(repo, suite.id),
         actor: actorKey(sender),
+        refs: [
+          { to: commitSubject(repo, suite.head_sha), rel: "checks" },
+          ...(pulls.length === 1
+            ? pulls.map(({ number }) => ({
+                to: pullSubject(repo, number),
+                rel: "child_of",
+              }))
+            : []),
+        ],
         ...occurred(suite.updated_at),
         ...authored(
           sender,

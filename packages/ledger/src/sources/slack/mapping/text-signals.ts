@@ -81,10 +81,38 @@ export const filesOf = (files: readonly SlackFile[]) =>
     link: file.permalink ?? file.url_private,
   }));
 
+const MAX_ATTACHMENT_TEXT = 2000;
+
+const blockTexts = (value: unknown): string[] => {
+  if (Array.isArray(value)) {
+    return value.flatMap(blockTexts);
+  }
+  if (typeof value !== "object" || value === null) {
+    return [];
+  }
+  return Object.entries(value).flatMap(([key, entry]) =>
+    key === "text" && typeof entry === "string" ? [entry] : blockTexts(entry)
+  );
+};
+
+const attachmentText = (attachment: SlackAttachment) =>
+  [
+    attachment.pretext,
+    attachment.text,
+    ...(attachment.fields ?? []).map(({ title, value }) =>
+      [title, value].filter(Boolean).join(": ")
+    ),
+    ...blockTexts(attachment.blocks),
+  ]
+    .filter(Boolean)
+    .join("\n")
+    .slice(0, MAX_ATTACHMENT_TEXT) || undefined;
+
 export const attachmentsOf = (attachments: readonly SlackAttachment[]) =>
   attachments.map((attachment) => ({
     title: attachment.title,
     link: attachment.title_link ?? attachment.original_url,
     from: attachment.from_url,
     service: attachment.service_name,
+    text: attachmentText(attachment),
   }));

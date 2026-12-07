@@ -36,7 +36,7 @@ const edgesOf = (org: string) =>
 const post = (
   org: string,
   subject: string,
-  options: { text?: string; replyTo?: string } = {}
+  options: { text?: string; replyTo?: string; occurredAt?: string } = {}
 ) =>
   append(
     org,
@@ -45,6 +45,7 @@ const post = (
         subject,
         title: subject,
         ...(options.text ? { text: options.text } : {}),
+        ...(options.occurredAt ? { occurredAt: options.occurredAt } : {}),
         refs: options.replyTo
           ? [{ to: options.replyTo, rel: "replies_to" }]
           : [],
@@ -89,6 +90,38 @@ it.live(linkerLayer)("live linker", (test) => {
         { from_subject: "slack:C1/2.000", rel: "mentions", to_ref: ISSUE },
       ]);
     })
+  );
+
+  test.effect(
+    "a key cited before its ticket arrives links once the ticket arrives",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_linker_late";
+        yield* seedSource(org, SOURCE);
+        const at = (minutes: number) =>
+          new Date(
+            Date.parse("2026-12-01T10:00:00Z") + minutes * 60_000
+          ).toISOString();
+        yield* post(org, "slack:C1/1.000", {
+          text: "eng-42 is still failing",
+          occurredAt: at(10),
+        });
+        yield* post(org, "slack:C1/2.000", {
+          text: "eng 42 people in the channel",
+          occurredAt: at(10),
+        });
+        yield* post(org, "slack:C1/3.000", {
+          text: "filed as ENG-42",
+          occurredAt: at(0),
+        });
+        yield* linkUp(org);
+        expect(yield* edgesOf(org)).toEqual([]);
+        yield* post(org, ISSUE, { occurredAt: at(5) });
+        yield* linkUp(org);
+        expect(yield* edgesOf(org)).toEqual([
+          { from_subject: "slack:C1/1.000", rel: "mentions", to_ref: ISSUE },
+        ]);
+      })
   );
 
   test.effect("linking again writes nothing new", () =>

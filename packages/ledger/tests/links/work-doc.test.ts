@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { currentVersions } from "../../src/links/extract/link-event";
 import { packed } from "../../src/links/judge/judge-prompt";
 import { botLabel } from "../../src/links/judge/store/actor-names";
-import { docOf, type WorkDoc } from "../../src/links/judge/work-doc";
+import { docOf, isJudged, type WorkDoc } from "../../src/links/judge/work-doc";
 import { plainText } from "../../src/sources/slack/mapping/text-signals";
 import { linkEvent } from "../support/link-events";
 
@@ -53,6 +53,41 @@ describe("current versions", () => {
 });
 
 describe("work doc", () => {
+  test("only threads, pull requests, tickets and issues are judged", () => {
+    expect(
+      [
+        ROOT,
+        "github:acme/app/pull/7",
+        "github:acme/app/issues/8",
+        "linear:ENG-12",
+        "github:acme/app/commit/abc1234",
+        "github:acme/app/check_suite/70",
+        "github:acme/app/deployments/9",
+        "agent:run-1",
+      ].filter(isJudged)
+    ).toEqual([
+      ROOT,
+      "github:acme/app/pull/7",
+      "github:acme/app/issues/8",
+      "linear:ENG-12",
+    ]);
+  });
+
+  test("a pull request starts when the provider opened it, not when Ledger first saw it", () => {
+    const pull = "github:acme/app/pull/1";
+    const pushed = linkEvent(60, {
+      subject: pull,
+      type: "github.pull_request.pushed",
+      data: { createdAt: "2026-12-01T10:05:00Z" },
+    });
+    expect(docOf(pull, [pushed], names)?.first).toBe(
+      Date.parse("2026-12-01T10:05:00Z")
+    );
+    expect(docOf(pull, [linkEvent(60, { subject: pull })], names)?.first).toBe(
+      Date.parse("2026-12-01T11:00:00Z")
+    );
+  });
+
   test("a thread reads names, link labels and its current text", () => {
     const doc = docOf(
       ROOT,
