@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { Source } from "@/ledger/api/contract/source";
 import {
+  appSource,
   catalogOf,
   slackSource,
   targetPage,
@@ -19,6 +20,7 @@ const MADE_SOURCE_URL = /sources\/src_made_fixture/;
 const LEADS = /leads/;
 const PARTNER = /partner-acme/;
 const SOURCES_URL = /\/sources$/;
+const CLOCK = /^\d{2}:\d{2}$/;
 
 const SLACK = slackSource({
   id: "src_slack_fixture",
@@ -195,13 +197,17 @@ const CHANNELS = [
   },
 ];
 
-async function usePersonalSlack(page: Page, source: Source) {
+async function usePersonalSlack(
+  page: Page,
+  source: Source,
+  others: readonly Source[] = []
+) {
   const connects: unknown[] = [];
   await page.route(`${API}/sources.catalog`, (route) =>
     route.fulfill({ json: catalogOf("webhook", "slack") })
   );
   await page.route(`${API}/sources.list`, (route) =>
-    route.fulfill({ json: { items: [source] } })
+    route.fulfill({ json: { items: [source, ...others] } })
   );
   await page.route(`${API}/sources.get`, (route) =>
     route.fulfill({ json: source })
@@ -229,7 +235,7 @@ test("a member whose teammates record Slack connects their own Slack from the so
   await page.goto(`/sources/${SLACK.id}`);
   await expect(page.getByText("Channel members only")).toBeVisible();
   await expect(page.getByText("2 people")).toBeVisible();
-  await expect(page.getByRole("button", { name: "Edit channels" })).toHaveCount(
+  await expect(page.getByRole("button", { name: "Edit your channels" })).toHaveCount(
     0
   );
   await page.getByRole("button", { name: "Connect your Slack" }).click();
@@ -242,10 +248,13 @@ test("a connected member can choose members-only private and Slack Connect chann
 }) => {
   await usePersonalSlack(page, sharedSlack(true));
   await page.goto(`/sources/${SLACK.id}`);
-  await page.getByRole("button", { name: "Edit channels" }).click();
+  await page.getByRole("button", { name: "Edit your channels" }).click();
   const leads = page.getByRole("checkbox", { name: LEADS });
   await expect(leads).toBeEnabled();
   await expect(leads).toContainText("4 members · Members only");
+  await expect(page.getByRole("note")).toHaveText(
+    "Uses your personal Slack connection. Channels won’t be notified when you add them."
+  );
   await expect(page.getByRole("checkbox", { name: PARTNER })).toBeChecked();
 });
 
@@ -253,28 +262,41 @@ test("an admin connects Slack for the organization beside their own Slack", asyn
   page,
 }) => {
   const connects = await usePersonalSlack(page, SHARED_SLACK);
-  await page.goto("/sources");
+  await page.goto(`/sources/${SLACK.id}`);
   await expect(
     page.getByRole("button", { name: "Connect your Slack" })
   ).toBeVisible();
-  await page.getByRole("button", { name: "Connect for organization" }).click();
+  await expect(
+    page.getByRole("button", { name: "Connect for organization" })
+  ).toBeVisible();
+  await page.goto("/sources");
+  await expect(
+    page.getByRole("button", { name: "Connect your Slack" })
+  ).toHaveText("Connect");
+  await page.getByRole("button", { name: "Avazal test actions" }).click();
+  await page
+    .getByRole("menuitem", { name: "Connect for organization" })
+    .click();
   await expect(page).toHaveURL(SLACK_AUTHORIZE);
   expect(connects).toEqual([
     { kind: "slack", id: SLACK.id, organization: true },
   ]);
 });
 
-test("a member is never offered the organization connection", async ({
-  page,
-}) => {
-  await usePersonalSlack(page, SHARED_SLACK);
-  await page.route(`${API}/settings.get`, async (route) => {
+const asMember = (page: Page) =>
+  page.route(`${API}/settings.get`, async (route) => {
     const response = await route.fetch();
     await route.fulfill({
       response,
       json: { ...(await response.json()), role: "member" },
     });
   });
+
+test("a member is never offered the organization connection", async ({
+  page,
+}) => {
+  await usePersonalSlack(page, SHARED_SLACK);
+  await asMember(page);
   await page.goto("/sources");
   await expect(
     page.getByRole("button", { name: "Connect your Slack" })
@@ -283,6 +305,121 @@ test("a member is never offered the organization connection", async ({
     page.getByRole("button", { name: "Connect for organization" })
   ).toHaveCount(0);
 });
+
+const LAST_EVENT = {
+  at: "2026-12-07T18:57:00.000Z",
+  title: "Message in #shipped",
+};
+
+const withEvent = (source: Source): Source => ({
+  ...source,
+  lastEvent: LAST_EVENT,
+});
+
+const NEIGHBOURS = [
+  appSource({
+    account: "useautumn",
+    installationId: "4242",
+    lastEvent: LAST_EVENT,
+    manageUrl:
+      "https://github.com/organizations/useautumn/settings/installations/4242",
+    repositories: 31,
+    status: "live",
+  }),
+  webhookSource({
+    id: "src_hook_fixture",
+    name: "Webhook",
+    status: "disconnected",
+  }),
+];
+
+const right = (box: { x: number; width: number } | null) =>
+  (box?.x ?? 0) + (box?.width ?? 0);
+
+for (const width of [1440, 1024]) {
+  test(`a Slack row keeps its time, status and menu in line with other rows at ${width}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await usePersonalSlack(page, withEvent(SHARED_SLACK), NEIGHBOURS);
+    await page.goto("/sources");
+    const connect = page.getByRole("button", { name: "Connect your Slack" });
+    await expect(connect).toBeVisible();
+    const times = await page.getByText(CLOCK).all();
+    expect(times).toHaveLength(2);
+    const [slackTime, githubTime] = await Promise.all(
+      times.map((time) => time.boundingBox())
+    );
+    expect(slackTime?.x).toBe(githubTime?.x);
+    for (const action of [
+      connect,
+      page.getByRole("button", { name: "Reconnect", exact: true }),
+    ]) {
+      expect((await action.boundingBox())?.x).toBeGreaterThanOrEqual(
+        right(slackTime)
+      );
+    }
+    const [slackLive, githubLive] = await Promise.all(
+      (await page.getByText("Live", { exact: true }).all()).map((live) =>
+        live.boundingBox()
+      )
+    );
+    expect(right(slackLive)).toBe(right(githubLive));
+    const menus = await Promise.all(
+      ["Avazal test actions", "useautumn actions", "Webhook actions"].map(
+        (name) => page.getByRole("button", { name }).boundingBox()
+      )
+    );
+    expect(new Set(menus.map((menu) => menu?.x)).size).toBe(1);
+  });
+}
+
+const SLACK_STATES = {
+  member: sharedSlack(false),
+  admin: sharedSlack(false),
+  personal: sharedSlack(true),
+  organization: slackSource(
+    { id: SLACK.id, name: "Avazal test", status: "live" },
+    { connected: false, organization: true, people: 2 }
+  ),
+  revoked: slackSource({
+    id: SLACK.id,
+    name: "Avazal test",
+    status: "revoked",
+  }),
+} as const;
+
+for (const theme of ["light", "dark"] as const) {
+  for (const [state, source] of Object.entries(SLACK_STATES)) {
+    test(`captures Slack ${state} in list, grid and detail in ${theme}`, async ({
+      page,
+    }, testInfo) => {
+      await page.addInitScript(
+        (value) => localStorage.setItem("theme", value),
+        theme
+      );
+      await usePersonalSlack(page, withEvent(source), NEIGHBOURS);
+      if (state === "member") {
+        await asMember(page);
+      }
+      for (const width of [1440, 1024]) {
+        await page.setViewportSize({ width, height: 640 });
+        for (const [view, path] of [
+          ["list", "/sources"],
+          ["grid", "/sources?view=grid"],
+          ["detail", `/sources/${SLACK.id}`],
+        ] as const) {
+          await page.goto(path);
+          await expect(page.getByText("Avazal test").first()).toBeVisible();
+          await page.evaluate(() => document.fonts.ready);
+          await page.screenshot({
+            path: testInfo.outputPath(`${state}-${view}-${width}-${theme}.png`),
+          });
+        }
+      }
+    });
+  }
+}
 
 test("the organization picker says Slack shows Avazal joining each channel", async ({
   page,
@@ -298,7 +435,9 @@ test("the organization picker says Slack shows Avazal joining each channel", asy
     page.getByText("Choose channels for the organization")
   ).toBeVisible();
   await expect(
-    page.getByText("Slack shows “Avazal joined” in each channel you pick")
+    page.getByText(
+      "Uses the organization’s Slack bot. The Avazal app will visibly join these channels."
+    )
   ).toBeVisible();
   expect(targets).toContainEqual(
     expect.objectContaining({ sourceId: SLACK.id, organization: true })
@@ -306,7 +445,7 @@ test("the organization picker says Slack shows Avazal joining each channel", asy
 });
 
 for (const theme of ["light", "dark"] as const) {
-  test(`captures personal and organization Slack connect in ${theme}`, async ({
+  test(`captures the organization Slack channel picker in ${theme}`, async ({
     page,
   }, testInfo) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -315,13 +454,6 @@ for (const theme of ["light", "dark"] as const) {
       theme
     );
     await usePersonalSlack(page, SHARED_SLACK);
-    await page.goto("/sources");
-    await expect(
-      page.getByRole("button", { name: "Connect for organization" })
-    ).toBeVisible();
-    await page.screenshot({
-      path: testInfo.outputPath(`slack-both-connect-${theme}.png`),
-    });
     await page.goto(`/sources?source=${SLACK.id}&via=organization`);
     await expect(
       page.getByText("Choose channels for the organization")
@@ -361,7 +493,7 @@ for (const theme of ["light", "dark"] as const) {
     });
     await usePersonalSlack(page, sharedSlack(true));
     await page.reload();
-    await page.getByRole("button", { name: "Edit channels" }).click();
+    await page.getByRole("button", { name: "Edit your channels" }).click();
     await expect(page.getByRole("checkbox", { name: LEADS })).toBeVisible();
     await page.screenshot({
       path: testInfo.outputPath(`slack-personal-channels-${theme}.png`),

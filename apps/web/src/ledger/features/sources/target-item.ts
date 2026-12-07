@@ -8,7 +8,7 @@ export const TARGET_COPY = {
     title: "Choose channels",
     noun: "channels",
     unit: ["channel", "channels"],
-    edit: "Edit channels",
+    edit: "Edit your channels",
   },
   github: {
     title: "Record from GitHub",

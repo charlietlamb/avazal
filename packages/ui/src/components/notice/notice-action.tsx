@@ -15,6 +15,7 @@ const ACTION_ELEMENT: Record<NoticeVariant, ReactElement | undefined> = {
   strip: undefined,
   bar: LINE,
   inline: LINE,
+  callout: LINE,
   pane: LINE,
   card: <Button size="compact-lg" variant="hairline-chip" />,
   failure: <Button size="compact-lg" variant="hairline-chip" />,

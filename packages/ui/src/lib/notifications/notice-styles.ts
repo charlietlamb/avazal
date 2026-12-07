@@ -51,6 +51,14 @@ export const NOTICE_VARIANT = {
     text: "truncate text-ink-subtle text-xs",
     action: "-mr-1.5 px-3",
   },
+  callout: {
+    root: "flex shrink-0 items-start gap-2 rounded-md bg-fill-card px-3 py-2 ring-1 ring-border-subtle ring-inset",
+    icon: "mt-px size-3.5 shrink-0 text-icon",
+    body: "",
+    title: "",
+    text: "min-w-0 text-pretty text-ink-muted text-xs leading-4",
+    action: "",
+  },
   failure: {
     root: "flex w-110 max-w-full shrink-0 items-start gap-2 rounded-md bg-fill-card px-3 py-2.5 ring-1 ring-border-subtle ring-inset",
     icon: "mt-0.75 size-3.5 shrink-0 text-destructive",
