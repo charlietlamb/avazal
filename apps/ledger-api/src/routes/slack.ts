@@ -41,7 +41,7 @@ const eventsRoute = Effect.flatMap(SlackDoor, (door) =>
 const sessionCaller = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
   const callers = yield* Callers;
-  const caller = yield* callers.resolve(new Headers(request.headers));
+  const caller = yield* callers.navigation(new Headers(request.headers));
   return caller.credential === "session" && caller.role !== "member"
     ? Option.some(caller)
     : Option.none();

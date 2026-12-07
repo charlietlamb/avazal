@@ -47,22 +47,27 @@ export function RelayStep({
       start.mutate(step.kind);
     }
   };
+  const failed = step.error !== undefined;
   const first = relay.steps.every((item) => item.outcome === undefined);
-  const seconds = first || step.opened ? 0 : COUNTDOWN_SECONDS;
-  useCountdown(step.opened ? undefined : seconds, open);
+  const seconds = first || step.opened || failed ? 0 : COUNTDOWN_SECONDS;
+  useCountdown(step.opened || failed ? undefined : seconds, open);
   const name = SOURCE_KIND_LABEL[step.kind];
-  const notice = noticeOf(relay.steps);
+  const notice = failed
+    ? outcomeTitle(step.kind, step.error)
+    : noticeOf(relay.steps);
   return (
     <>
       <div className="flex flex-col items-center gap-2.5 px-12 pt-12 pb-10">
         <div className="flex flex-col items-center gap-5">
           <CountdownRing kind={step.kind} seconds={seconds} />
           <DialogFrame.Title className="text-page tracking-tight">
-            Opening {name}
+            {failed ? `Connect ${name}` : `Opening ${name}`}
           </DialogFrame.Title>
         </div>
         {notice === undefined ? null : (
-          <WaitingPill className="mt-1">{notice}</WaitingPill>
+          <WaitingPill className="mt-1" tone={failed ? "error" : "warning"}>
+            {notice}
+          </WaitingPill>
         )}
       </div>
       <StepFooter
@@ -77,7 +82,7 @@ export function RelayStep({
               Skip {name}
             </Button>
             <EnterButton disabled={start.isPending} onClick={open}>
-              Open now
+              {failed ? "Try again" : "Open now"}
             </EnterButton>
           </>
         }

@@ -16,7 +16,7 @@ const ORG = `org_door_http_${Date.now().toString(36)}`;
 
 it.live(intakeLayer)("raw door over HTTP", (test) => {
   test.effect(
-    "answers 202 with a delivery id, 401 unsigned and 404 unknown",
+    "answers 202 with a delivery id, 401 unsigned and the same 404 for unknown or malformed ids",
     () =>
       Effect.gen(function* () {
         const source = yield* genericSource(ORG);
@@ -33,12 +33,16 @@ it.live(intakeLayer)("raw door over HTTP", (test) => {
                 headers,
               })
             );
-            return [response.status, await response.json()] as const;
+            const text = await response.text();
+            return [response.status, text && JSON.parse(text)] as const;
           });
-        const [accepted, unsigned, unknown] = yield* Effect.all([
+        const [accepted, unsigned, unknown, ...malformed] = yield* Effect.all([
           post(`/webhooks/in/${source}`, delivery.headers),
           post(`/webhooks/in/${source}`, {}),
           post("/webhooks/in/src_nope", delivery.headers),
+          post(`/webhooks/in/${source}%00`, delivery.headers),
+          post("/webhooks/in/SRC_NOPE", delivery.headers),
+          post(`/webhooks/in/src_${"a".repeat(95)}`, delivery.headers),
         ]);
         expect(accepted).toEqual([
           202,
@@ -49,6 +53,7 @@ it.live(intakeLayer)("raw door over HTTP", (test) => {
           expect.objectContaining({ reason: "unsigned" }),
         ]);
         expect(unknown[0]).toBe(404);
+        expect(malformed).toEqual([unknown, unknown, unknown]);
       })
   );
 });

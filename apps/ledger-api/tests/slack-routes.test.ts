@@ -32,6 +32,25 @@ const CALLERS: Record<
   avl_run: { role: "admin", credential: "run" },
 };
 
+const callerOf = (headers: Headers) =>
+  Option.match(
+    Option.fromNullable(
+      CALLERS[headers.get("authorization")?.slice("Bearer ".length) ?? ""]
+    ),
+    {
+      onNone: () => Effect.fail(new KeyRequired({ hint: "sign in" })),
+      onSome: ({ role, credential }) =>
+        Effect.succeed({
+          orgId: OrganizationId.make("org_1"),
+          principal: "usr_1",
+          person: personOf("usr_1"),
+          role,
+          credential,
+          scopes: ["ledger:write" as const],
+        }),
+    }
+  );
+
 const challenge = Effect.succeed({
   _tag: "challenge",
   challenge: "abc",
@@ -76,26 +95,7 @@ const handlerOf = (doorLayer: ReturnType<typeof door>) => {
       redirectUri: `https://www.avazal.test${SLACK_CALLBACK_PATH}`,
       signingSecrets: [],
     }),
-    Layer.succeed(Callers, {
-      resolve: (headers) =>
-        Option.match(
-          Option.fromNullable(
-            CALLERS[headers.get("authorization")?.slice("Bearer ".length) ?? ""]
-          ),
-          {
-            onNone: () => Effect.fail(new KeyRequired({ hint: "sign in" })),
-            onSome: ({ role, credential }) =>
-              Effect.succeed({
-                orgId: OrganizationId.make("org_1"),
-                principal: "usr_1",
-                person: personOf("usr_1"),
-                role,
-                credential,
-                scopes: ["ledger:write" as const],
-              }),
-          }
-        ),
-    }),
+    Layer.succeed(Callers, { resolve: callerOf, navigation: callerOf })
   );
   return HttpApp.toWebHandlerLayer(slackRoutes, layer).handler;
 };

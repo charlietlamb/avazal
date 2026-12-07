@@ -18,6 +18,7 @@ import {
   client,
   Harness,
   json,
+  providerReturn,
   SITE,
   workspaceSession,
 } from "./support/harness";
@@ -481,6 +482,7 @@ it.live(Harness, 120_000)("ledger api", (it) => {
       expect(yield* search({ origin: "https://evil.example" })).toBe(401);
       expect(yield* search({ "sec-fetch-site": "cross-site" })).toBe(401);
       expect(yield* search({ "sec-fetch-site": "same-site" })).toBe(401);
+      expect(yield* search(providerReturn.headers)).toBe(401);
       expect(yield* search({ origin: SITE })).toBe(200);
       expect(yield* search({})).toBe(200);
     })

@@ -20,6 +20,7 @@ import { IntakeStore } from "./store/intake-store";
 
 const decoder = new TextDecoder();
 const isKind = Schema.is(SourceKind);
+const isSourceId = Schema.is(SourceId);
 
 export class Door extends Context.Tag("@avazal/ledger/Door")<
   Door,
@@ -77,6 +78,9 @@ export const DoorLive = Layer.effect(
       receive: (sourceId, delivery) =>
         Effect.gen(function* () {
           yield* guard.sized(delivery);
+          if (!isSourceId(sourceId)) {
+            return yield* notFound;
+          }
           const orgId = yield* found(store.locate(sourceId));
           const source = yield* found(store.source(orgId, sourceId));
           if (!isKind(source.kind)) {
@@ -91,7 +95,7 @@ export const DoorLive = Layer.effect(
           );
           yield* rate.take(orgId, DOOR_CHARGE);
           return yield* store.store(orgId, {
-            sourceId: SourceId.make(sourceId),
+            sourceId,
             deliveryKey,
             payload: {
               headers: keptHeaders(delivery, adapter.keptHeaders),

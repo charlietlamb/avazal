@@ -9,7 +9,13 @@ import { sql } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer, Schedule } from "effect";
 import { LedgerAuthLive } from "../src/auth/ledger-auth";
 import { LedgerAccountsConfigLive } from "../src/config";
-import { client, Harness, json, workspaceSession } from "./support/harness";
+import {
+  client,
+  Harness,
+  json,
+  providerReturn,
+  workspaceSession,
+} from "./support/harness";
 
 const KEY = generateKeyPairSync("rsa", { modulusLength: 2048 })
   .privateKey.export({ format: "pem", type: "pkcs8" })
@@ -255,12 +261,12 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
               call("sources.connect", { kind: "github", id }, cookie)
             );
           const navigate = (path: string, cookie = org.cookie) =>
-            Effect.map(send(path, {}, cookie), (response) => {
+            Effect.map(send(path, providerReturn, cookie), (response) => {
               expect(response.status, JSON.stringify(response.body)).toBe(302);
               return response.headers.get("location");
             });
           const authorize = (url: string, cookie = org.cookie) =>
-            Effect.map(send(localPath(url), {}, cookie), (response) => {
+            Effect.map(send(localPath(url), providerReturn, cookie), (response) => {
               expect(response.status, JSON.stringify(response.body)).toBe(302);
               const location = new URL(response.headers.get("location") ?? "");
               expect(location.pathname).toBe("/login/oauth/authorize");

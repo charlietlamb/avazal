@@ -169,6 +169,14 @@ export const json = (body: unknown, headers: Record<string, string> = {}) => ({
   body: JSON.stringify(body),
 });
 
+export const providerReturn = {
+  headers: {
+    "sec-fetch-dest": "document",
+    "sec-fetch-mode": "navigate",
+    "sec-fetch-site": "cross-site",
+  },
+};
+
 const cachedSession = (data: object) => {
   const expiresAt = Date.now() + 60_000;
   const signature = createHmac("sha256", SECRET)
