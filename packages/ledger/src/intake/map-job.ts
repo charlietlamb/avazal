@@ -7,17 +7,15 @@ import {
   Option,
   Queue,
   Schedule,
-  Schema,
 } from "effect";
 import type { StoreUnavailable } from "../schema/errors";
-import { GITHUB_APP_KIND } from "../sources/github/install/github-connections";
 import { gmailAdapter } from "../sources/gmail/gmail-adapter";
 import { GMAIL_KIND } from "../sources/gmail/gmail-connections";
 import { LINEAR_APP_KIND } from "../sources/linear/install/linear-connections";
 import { linearAdapter } from "../sources/linear/linear-adapter";
 import type { SourceAdapterShape } from "../sources/source-adapter";
 import { SourceAdapters } from "../sources/source-adapters";
-import { SourceKind } from "../sources/source-kind";
+import { adapterKind } from "../sources/source-kind";
 import { EventStore } from "../store/event-store";
 import { IntakeRate } from "./intake-rate";
 import { mapDelivery } from "./map-delivery";
@@ -26,7 +24,6 @@ import { type Claimed, IntakeStore } from "./store/intake-store";
 
 const CLAIM_BATCH = 25;
 const SWEEP_EVERY = Duration.seconds(30);
-const isKind = Schema.is(SourceKind);
 
 const OWN_ADAPTERS: Readonly<Record<string, SourceAdapterShape>> = {
   [LINEAR_APP_KIND]: linearAdapter,
@@ -36,10 +33,9 @@ const OWN_ADAPTERS: Readonly<Record<string, SourceAdapterShape>> = {
 const adapterOf = (
   adapters: typeof SourceAdapters.Service,
   kind: string
-): SourceAdapterShape | undefined => {
-  const own = kind === GITHUB_APP_KIND ? "github" : kind;
-  return OWN_ADAPTERS[kind] ?? (isKind(own) ? adapters[own] : undefined);
-};
+): SourceAdapterShape | undefined =>
+  OWN_ADAPTERS[kind] ??
+  Option.getOrUndefined(Option.map(adapterKind(kind), (own) => adapters[own]));
 
 export class MapJob extends Context.Tag("@avazal/ledger/MapJob")<
   MapJob,

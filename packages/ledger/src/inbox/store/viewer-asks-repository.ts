@@ -4,7 +4,7 @@ import { ActorKey } from "../../schema/envelope";
 import { AskId, PersonId } from "../../schema/ids";
 import { AskKind, AskReason } from "../../schema/inbox";
 import { statedName } from "../../schema/stated-name";
-import { IntakeKind } from "../../sources/source-kind";
+import { StoredSourceKind } from "../../sources/source-kind";
 import { EventRow, eventColumns, Nullable } from "../../store/event-columns";
 import { type OpenedEvent, openEvent } from "../../store/event-reader";
 import type { LedgerReader } from "../../store/ledger-db";
@@ -28,7 +28,7 @@ const AskRow = Schema.Struct({
   addressee_person: Nullable(PersonId),
   kind: AskKind,
   reason: AskReason,
-  source_kind: IntakeKind,
+  source_kind: StoredSourceKind,
 });
 type AskRow = typeof AskRow.Type;
 
@@ -123,19 +123,20 @@ const askRows = (
   scope: WorkScope,
   addressed: SQL,
   filter: AskFilter
-) =>
-  select(
+) => {
+  const { orgId, asOfSeq } = scope;
+  return select(
     db,
     AskRow,
-    sql`select ${eventColumns(scope, scope.asOfSeq)}, a.id as ask_id, a.root, a.addressee, a.asker,
-        ${personOf(sql`a.asker`, scope.asOfSeq)} as asker_person,
-        ${personOf(sql`a.addressee`, scope.asOfSeq)} as addressee_person,
+    sql`select ${eventColumns(scope, asOfSeq)}, a.id as ask_id, a.root, a.addressee, a.asker,
+        ${personOf(sql`a.asker`, asOfSeq)} as asker_person,
+        ${personOf(sql`a.addressee`, asOfSeq)} as addressee_person,
         a.kind, a.reason, s.kind as source_kind
       from ledger.asks a
       join ledger.events e on e.org_id = a.org_id and e.id = a.last_event_id
       join ledger.sources s on s.org_id = e.org_id and s.id = e.source_id
-      where a.org_id = ${scope.orgId} and ${liveAt("a", scope.asOfSeq)} and ${addressed}
-        and ${visible(scope, scope.asOfSeq)}
+      where a.org_id = ${orgId} and ${liveAt("a", asOfSeq)} and ${addressed}
+        and ${visible(scope, asOfSeq)}
         and ${narrowed(filter)}`
   ).pipe(
     Effect.flatMap((rows) =>
@@ -149,6 +150,7 @@ const askRows = (
       )
     )
   );
+};
 
 export const viewerAsks = (
   db: LedgerReader,

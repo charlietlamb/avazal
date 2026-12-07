@@ -66,3 +66,17 @@ test("a standing target that is gone or no longer judgeable counts as asked", ()
   ]);
   expect([...asked]).toEqual([gone]);
 });
+
+test("words past the scored prefix do not shortlist a candidate", () => {
+  const { ranked } = shortlist(
+    doc("slack:C1:1.0", "the office plants need watering"),
+    [
+      doc(PR, "Apply the discount before VAT on invoices", [
+        "ab ".repeat(1500),
+        "the office plants need watering",
+      ]),
+    ],
+    { cited: new Set(), size: 6 }
+  );
+  expect(ranked).toEqual([]);
+});

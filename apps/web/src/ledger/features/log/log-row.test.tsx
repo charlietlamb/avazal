@@ -34,6 +34,18 @@ const row = (event: EventView) =>
     />
   );
 
+test("a Slack message reads as Slack shows it, not its markup", () => {
+  const html = row({
+    ...pushed("slack:user:T1:U1"),
+    type: "slack.message.posted",
+    data: { channelName: "team" },
+    text: "<@U0AV9PNNMS7|Owen> can u check on this one ?",
+  });
+  expect(html).not.toContain("U0AV9PNNMS7");
+  expect(html).toContain(">@Owen</span>");
+  expect(html).toContain('title="@Owen can u check on this one ?"');
+});
+
 test("an unlinked GitHub user shows their GitHub avatar and login", () => {
   const html = row(pushed("github:user:charlietlamb"));
   expect(html).toContain('src="https://github.com/charlietlamb.png?size=64"');

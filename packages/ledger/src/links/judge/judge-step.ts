@@ -131,6 +131,13 @@ export const makeJudgeStep = Effect.gen(function* () {
           yield* judgeOutcome("called", {
             ...sizes,
             linked: links.length,
+            top: Math.max(
+              0,
+              ...[...prompt.targets.keys()].map(
+                (name) =>
+                  Math.round((decision.answers[name] ?? 0) * 1000) / 1000
+              )
+            ),
             model: decision.model,
           });
           return {
