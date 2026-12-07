@@ -74,9 +74,16 @@ const cacheVersion = () => {
   return hash.digest("hex").slice(0, 16);
 };
 
+const iconVersion = () =>
+  createHash("sha256")
+    .update(readFileSync(new URL("./public/favicon.svg", import.meta.url)))
+    .digest("hex")
+    .slice(0, 8);
+
 export default defineConfig(({ command }) => ({
   define: {
     "import.meta.env.VITE_CACHE_VERSION": JSON.stringify(cacheVersion()),
+    "import.meta.env.VITE_ICON_VERSION": JSON.stringify(iconVersion()),
   },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: {

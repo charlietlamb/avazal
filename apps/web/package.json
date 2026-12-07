@@ -1,6 +1,6 @@
 {
   "name": "@avazal/web",
-  "version": "0.0.39",
+  "version": "0.0.40",
   "private": true,
   "type": "module",
   "scripts": {
@@ -34,6 +34,7 @@
     "design:tag": "bun e2e/design/tag-layers.ts",
     "design:styles": "bun e2e/design/compare-styles.ts",
     "emoji:generate": "bun scripts/generate-emoji-catalog.ts",
+    "icons:generate": "bun scripts/generate-icons.ts",
     "perf:surfaces": "cd ../.. && E2E_WEB_MODE=production E2E_SLACK_PORT=${E2E_SLACK_PORT:-3091} bash apps/web/e2e/stack.sh bun apps/web/scripts/perf/surfaces-scale.ts",
     "perf:composer": "bun scripts/perf/composer.ts"
   },
@@ -112,6 +113,7 @@
     "pixelmatch": "8.0.0",
     "playwright-core": "catalog:",
     "pngjs": "7.0.0",
+    "sharp": "0.33.5",
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:"
