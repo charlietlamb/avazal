@@ -36,7 +36,7 @@ const linear = (name: string, day: number, title = `Event ${name}`) =>
 const events = [linear("first", 1), linear("second", 2), linear("third", 3)];
 
 const render = async (
-  chain: Pick<Chain, "id" | "items" | "omitted" | "state">,
+  chain: Pick<Chain, "id" | "items" | "leading" | "omitted" | "state">,
   client = new QueryClient()
 ) => {
   const { Timeline } = await import("@/ledger/features/timeline/timeline");
@@ -78,8 +78,14 @@ const rowsOf = (container: Container) =>
 const click = (container: Container, selector: string) =>
   (container.querySelector(selector) as { click: () => void } | null)?.click();
 
-const chainOf = (omitted: number) =>
-  ({ id: "ENG-1", items: events, omitted, state: "in_progress" }) as const;
+const chainOf = (omitted: number, leading = 1) =>
+  ({
+    id: "ENG-1",
+    items: events,
+    leading,
+    omitted,
+    state: "in_progress",
+  }) as const;
 
 test("the omitted control sits between the first and second events", async () => {
   const rows = rowsOf(await render(chainOf(3)));
@@ -87,6 +93,35 @@ test("the omitted control sits between the first and second events", async () =>
   expect(rows[0]).toContain("Event first");
   expect(rows[1]).toBe("Show 3 earlier events");
   expect(rows[2]).toContain("Event second");
+});
+
+test("the omitted control follows every leading event the server kept", async () => {
+  const rows = rowsOf(await render(chainOf(3, 2)));
+  expect(rows[1]).toContain("Event second");
+  expect(rows[2]).toBe("Show 3 earlier events");
+  expect(rows[3]).toContain("Event third");
+});
+
+test("the omitted control follows the last leading event shown when a later one folds away", async () => {
+  const sha = "8f675d1a2b3c4d5e6f708192a3b4c5d6e7f80912";
+  const mergeCommit = {
+    ...linear("commit", 3),
+    type: "github.commit.pushed",
+    data: { sha, branch: "main" },
+  };
+  const merged = {
+    ...linear("merged", 4, "Event merged"),
+    type: "github.pull_request.merged",
+    data: { mergeCommitSha: sha, base: "main" },
+  };
+  const rows = rowsOf(
+    await render({
+      ...chainOf(3, 3),
+      items: [events[0], events[1], mergeCommit, merged] as Chain["items"],
+    })
+  );
+  expect(rows[1]).toContain("Event second");
+  expect(rows[2]).toBe("Show 3 earlier events");
 });
 
 test("one omitted event reads in the singular", async () => {

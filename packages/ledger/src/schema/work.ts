@@ -4,6 +4,7 @@ import { WorkId } from "./ids";
 import { Confidence, LinkKey } from "./link";
 import { MAX_PAGE } from "./page";
 import { Text } from "./text";
+import { WebUrl } from "./web-url";
 
 export const BoardState = Schema.Literal(
   "todo",
@@ -20,6 +21,7 @@ export const WorkHeadline = Schema.Struct({
   key: Text(300),
   title: Text(300),
   board: BoardState,
+  url: Schema.optional(WebUrl),
 });
 export type WorkHeadline = typeof WorkHeadline.Type;
 

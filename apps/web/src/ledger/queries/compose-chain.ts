@@ -62,6 +62,7 @@ export const composeChainSummary = (
     lastEventAt: work.item.lastAt,
     ...(work.item.anchor ? { anchor: work.item.anchor } : {}),
     ...(work.status ? { status: work.status } : {}),
+    ...(work.url ? { url: work.url } : {}),
   };
 };
 
@@ -113,10 +114,12 @@ export const composeChain = (work: Work, members: Members): Chain => {
       ).values(),
     ],
     lastEventAt: work.item.lastAt,
+    ...(work.url ? { url: work.url } : {}),
     items,
     refs: work.links.map(refOf),
     autoLinks: linksOf(work, "auto"),
     confirmedLinks: linksOf(work, "confirmed"),
+    leading: work.leading ?? 1,
     omitted: Math.max(0, work.eventCount - work.events.length),
     waiting: work.waiting.map((row) => ({
       id: row.ask,

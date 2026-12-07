@@ -3,35 +3,17 @@ import { Effect } from "effect";
 import { EventStore } from "../../store/event-store";
 import { LedgerApi } from "../ledger-api";
 import { asViewer } from "../services/viewer-of";
-import {
-  edgesWithin,
-  firstWithin,
-  pageWithin,
-  trimmed,
-} from "../services/within-budget";
-
-const EARLIER_EVENTS = "pass skip: 1 to read the earlier events in order.";
-
-const LATER_EVENTS = "raise skip by the events returned to read on.";
-
-const budgetOf = (skip: number | undefined) =>
-  skip === undefined
-    ? { take: edgesWithin, rest: EARLIER_EVENTS }
-    : { take: firstWithin, rest: LATER_EVENTS };
+import { pageWithin } from "../services/within-budget";
+import { workWithin } from "../services/work-budget";
 
 export const WorkLive = HttpApiBuilder.group(LedgerApi, "work", (handlers) =>
   Effect.map(EventStore, (store) =>
     handlers
       .handle("get", ({ payload }) =>
         asViewer(
-          Effect.map(store.work(payload), (view) => {
-            const { take, rest } = budgetOf(payload.skip);
-            return take(
-              view.events.map(trimmed),
-              (events) => ({ ...view, events }),
-              rest
-            );
-          })
+          Effect.map(store.work(payload), (view) =>
+            workWithin(view, payload.skip)
+          )
         )
       )
       .handle("list", ({ payload }) =>

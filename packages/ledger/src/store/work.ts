@@ -38,7 +38,7 @@ export const makeWork =
       const subjects = [...new Set(members.map((member) => member.subject))];
       const [events, links, pending, waiting] = yield* Effect.all(
         [
-          workEvents(db, scope, subjects, skip),
+          workEvents(db, scope, subjects, { skip, anchor: item.anchor }),
           workLinks(db, scope, subjects),
           pendingJudgements(db, scope, subjects),
           waitingRows(db, scope, subjects),

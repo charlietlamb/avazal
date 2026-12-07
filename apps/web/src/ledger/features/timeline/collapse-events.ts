@@ -35,6 +35,16 @@ export const collapseRepeats = (
 export const entryKey = (entry: TimelineEntry) =>
   entry.kind === "event" ? entry.event.id : `run:${entry.events[0]?.id}`;
 
+export const entryIndexOf = (
+  entries: readonly TimelineEntry[],
+  id: string | undefined
+) =>
+  entries.findIndex((entry) =>
+    entry.kind === "event"
+      ? entry.event.id === id
+      : entry.events.some((event) => event.id === id)
+  );
+
 export const repeatKey = (event: EventView) =>
   [event.actor, event.type, event.title, event.text].join("\n");
 

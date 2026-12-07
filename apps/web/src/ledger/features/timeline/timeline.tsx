@@ -4,7 +4,7 @@ import { TimelineOmitted } from "@/ledger/features/timeline/timeline-omitted";
 import type { TimelineModel } from "@/ledger/features/timeline/use-timeline";
 
 export function Timeline({
-  timeline: { chain, earlier, entries, expand, shown },
+  timeline: { chain, earlier, entries, expand, gap, shown },
 }: {
   readonly timeline: TimelineModel;
 }) {
@@ -23,7 +23,7 @@ export function Timeline({
             terminal={index === end ? chain.state : undefined}
           />
         );
-        return index === 0 && chain.omitted > 0
+        return index === gap && chain.omitted > 0
           ? [
               line,
               <TimelineOmitted
