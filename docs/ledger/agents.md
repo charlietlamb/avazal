@@ -40,7 +40,8 @@ Deterministic, in trust order:
 2. A vendor record naming a Linear issue key, or a Linear delegation, is a writer ref session `implements` ticket.
 3. Session links in PR bodies and `Claude-Session`-style trailers are agent-written, so they are cues for `judge-run` (already in the model), not trusted links. When (1) also exists, the pair is already trusted.
 4. Branch prefixes (`devin/`, `claude/`, `codex/`) only mark agent work. Branch joins stay candidates (plan §5).
-5. A session with no PR or key goes through `score-about`/`judge-about` like any message, as a suggestion.
+5. **Respect `MAX_REFS` (50, `schema/envelope.ts`).** Reads cap the refs they return at 50 (#1522), and writers may send at most 50. A lifecycle event never carries the session's whole history as refs: each event refs only what is new since the last one (the PR it just opened, the issue it was started from), and `data.prUrls`/`data.issueKeys` stay bounded data, not refs. A session that touches more than 50 subjects (a sweeping refactor or a triage Devin) writes one `agent.session.linked` event per batch of up to 50, so no single event is truncated and the chain still sees every link.
+6. A session with no PR or key goes through `score-about`/`judge-about` like any message, as a suggestion.
 
 ### Inbox
 
