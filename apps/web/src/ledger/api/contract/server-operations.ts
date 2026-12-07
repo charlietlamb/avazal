@@ -22,6 +22,7 @@ export type ServerInput<Name extends keyof ServerOperations> =
 
 export type DashboardOperations = Pick<
   ServerOperations,
+  | "apps.list"
   | "deliveries.list"
   | "events.get"
   | "events.search"
@@ -32,6 +33,9 @@ export type DashboardOperations = Pick<
   | "inbox.mark"
   | "inbox.seen"
   | "inbox.unmark"
+  | "keys.create"
+  | "keys.list"
+  | "keys.revoke"
   | "links.decide"
   | "members.list"
   | "people.decide"

@@ -15,9 +15,9 @@ import {
 } from "../schema/api-errors";
 import { StoreUnavailable } from "../schema/errors";
 import type { LedgerScope } from "../schema/oauth-scopes";
+import { API_PATH } from "./endpoints";
 import { LedgerAuthentication } from "./ledger-authentication";
 
-export const API_PATH = "/v1";
 export const OPENAPI_PATH = `${API_PATH}/openapi.json`;
 
 export class RequiredScope extends Context.Tag("@avazal/ledger/RequiredScope")<

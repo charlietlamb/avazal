@@ -47,53 +47,44 @@ export const seedInvites = (): Invite[] => [
   { id: "inv_lena", email: "lena@autumn.dev", role: "member" },
 ];
 
-const READ_ONLY = {
-  events: "read",
-  people: "read",
-  triggers: "none",
-  settings: "none",
-} as const;
-
 export const seedKeys = (): ApiKey[] => [
   {
     id: "key_claude_code",
     name: "Claude Code",
-    prefix: "avk_live_7Qx2",
-    access: READ_ONLY,
+    prefix: "avl_7Qx2m9Lp",
+    scopes: ["ledger:read"],
     createdAt: at(12, "10:00"),
     lastUsedAt: minutesAgo(120),
   },
   {
     id: "key_flight_control",
     name: "Flight Control",
-    prefix: "avk_live_m3Lp",
-    access: { ...READ_ONLY, events: "write" },
+    prefix: "avl_m3LpQ8vz",
+    scopes: ["ledger:read", "ledger:write"],
     createdAt: at(20, "10:00"),
     lastUsedAt: minutesAgo(5),
   },
   {
     id: "key_eval_runner",
     name: "Eval runner",
-    prefix: "avk_live_Zr8d",
-    access: READ_ONLY,
+    prefix: "avl_Zr8dK2wn",
+    scopes: ["ledger:read"],
     createdAt: at(2, "10:00"),
   },
 ];
 
 export const seedApps = (): ConnectedApp[] => [
   {
-    id: "app_claude",
-    kind: "claude",
+    clientId: "avl_ci_claude",
     name: "Claude",
-    access: READ_ONLY,
-    lastUsedAt: minutesAgo(24 * 60),
+    scopes: ["ledger:read", "offline_access"],
+    connectedAt: minutesAgo(24 * 60),
   },
   {
-    id: "app_cursor",
-    kind: "cursor",
+    clientId: "avl_ci_cursor",
     name: "Cursor",
-    access: READ_ONLY,
-    lastUsedAt: minutesAgo(3 * 24 * 60),
+    scopes: ["ledger:read", "ledger:write"],
+    connectedAt: minutesAgo(3 * 24 * 60),
   },
 ];
 

@@ -2,8 +2,9 @@ import type { ApiOperation } from "@avazal/agent-api/api-operation";
 import { makeCatalog } from "@avazal/agent-api/make-catalog";
 import { Option } from "effect";
 import type { LedgerScope } from "../schema/oauth-scopes";
+import { API_PATH } from "./endpoints";
 import { LedgerApi } from "./ledger-api";
-import { API_PATH, scopeOf } from "./operation";
+import { scopeOf } from "./operation";
 
 export type LedgerOperation = ApiOperation<LedgerScope | null>;
 

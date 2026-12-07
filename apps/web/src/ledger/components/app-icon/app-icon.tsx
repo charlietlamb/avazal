@@ -1,16 +1,19 @@
-import type { ConnectedApp } from "@/ledger/api/contract/access";
 import {
   claudeGlyph,
   cursorGlyph,
 } from "@/ledger/components/icon/glyphs/app-glyphs";
+import { apiKeyGlyph } from "@/ledger/components/icon/glyphs/settings-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 
-const APP_ICON = {
-  claude: { glyph: claudeGlyph, size: 15 },
-  cursor: { glyph: cursorGlyph, size: 14 },
-} as const;
+const APP_ICONS = [
+  { name: /claude/i, glyph: claudeGlyph, size: 15 },
+  { name: /cursor/i, glyph: cursorGlyph, size: 14 },
+] as const;
 
-export function AppIcon({ kind }: { readonly kind: ConnectedApp["kind"] }) {
-  const { glyph, size } = APP_ICON[kind];
+const FALLBACK = { glyph: apiKeyGlyph, size: 14 };
+
+export function AppIcon({ name }: { readonly name: string }) {
+  const { glyph, size } =
+    APP_ICONS.find((icon) => icon.name.test(name)) ?? FALLBACK;
   return <Icon glyph={glyph} size={size} />;
 }

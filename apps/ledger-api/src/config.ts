@@ -1,12 +1,11 @@
 import { accountsConfigLayer } from "@avazal/accounts/accounts-config";
-import { LEDGER_API_URL } from "@avazal/ledger/api/endpoints";
+import { LEDGER_API_URL, MCP_PATH } from "@avazal/ledger/api/endpoints";
 import { Config, ConfigProvider, Context, Effect, Layer } from "effect";
 
 export const SITE_ORIGIN = "https://www.avazal.com";
 const WELL_KNOWN_RESOURCE = "/.well-known/oauth-protected-resource";
 
 export const AUTH_PATH = "/api/ledger/auth";
-export const MCP_PATH = "/mcp";
 export const AUTH_SERVER_METADATA_PATH = `/.well-known/oauth-authorization-server${AUTH_PATH}`;
 
 const SHARED_KEYS: ReadonlySet<string> = new Set([
