@@ -22,8 +22,6 @@ const triggerOf = (store: MockStore, id: string) =>
     id
   );
 
-const RETRYABLE = new Set(["not_sent", "unknown"]);
-
 export const triggerHandlers: TriggerHandlers = {
   "triggers.list": (store) => ({ items: store.triggers }),
   "triggers.get": (store, { id }) => triggerOf(store, id),
@@ -70,11 +68,11 @@ export const triggerHandlers: TriggerHandlers = {
       store.runs.find((run) => run.id === id),
       id
     );
-    if (!RETRYABLE.has(failed.status)) {
+    if (failed.status !== "not_sent") {
       throw new LedgerError("runs.retry", 409, {
         _tag: "RunNotRetryable",
         id,
-        hint: "Only runs that weren't sent can be retried.",
+        hint: "Only a run that wasn't sent can be retried. A DM Slack may have delivered is never sent again.",
       });
     }
     const retried = {

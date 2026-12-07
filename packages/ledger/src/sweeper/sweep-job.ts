@@ -34,6 +34,7 @@ export const sweepTables = {
     due: "created_at",
     key: "org_id, id",
     reasoned: true,
+    replayable: "outcome is null",
   },
   link_jobs: {
     channel: "ledger_link_jobs",
@@ -48,6 +49,7 @@ export const sweepTables = {
     readonly due: string;
     readonly key: string;
     readonly reasoned: boolean;
+    readonly replayable?: string;
   }
 >;
 

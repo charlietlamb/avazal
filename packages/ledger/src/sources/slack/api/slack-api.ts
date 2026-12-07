@@ -14,6 +14,11 @@ export class SlackUnreachable extends Schema.TaggedError<SlackUnreachable>()(
   { method: Schema.String }
 ) {}
 
+export class PersonalWriteRefused extends Schema.TaggedError<PersonalWriteRefused>()(
+  "PersonalWriteRefused",
+  { method: Schema.String }
+) {}
+
 export type SlackFailure = SlackApiError | SlackUnreachable;
 
 export type SlackParams = Readonly<Record<string, string | number | boolean>>;

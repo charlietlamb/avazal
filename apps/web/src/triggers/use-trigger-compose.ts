@@ -91,7 +91,7 @@ export function useTriggerCompose({
   values: saved,
 }: ComposeStart) {
   const navigate = useNavigate();
-  const { draftOf, paths } = useTriggersBackend();
+  const { copy, draftOf, paths } = useTriggersBackend();
   const { credentials, zoneOf } = useTriggerMeta();
   const scope = saved?.scope ?? "personal";
   const [agentPin, setAgentPin] = useState<TriggerAgent | null>(null);
@@ -203,7 +203,7 @@ export function useTriggerCompose({
     label: "Describe a trigger",
     onChange: (value) => settle(value),
     onSubmit: submit,
-    placeholder: "Summarise each merged pull request in #shipped…",
+    placeholder: copy.compose,
     sources,
   });
 

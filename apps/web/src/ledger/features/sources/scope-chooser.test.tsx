@@ -25,7 +25,13 @@ afterAll(async () => {
 
 const ITEMS: readonly ScopeItem[] = [
   { id: "C1", name: "eng", glyph: "#", meta: "14 members", selected: true },
-  { id: "C2", name: "general", glyph: "#", selected: false },
+  {
+    id: "C2",
+    name: "general",
+    glyph: "#",
+    pendingMeta: "Will join",
+    selected: false,
+  },
   {
     id: "C3",
     name: "design",
@@ -99,9 +105,11 @@ test("starts from the current choice and saves the whole set", async () => {
   const onSave = mock<(ids: readonly string[]) => void>();
   const host = await render(onSave);
   expect(host.textContent).toContain("1 of 3");
+  expect(host.textContent).not.toContain("Will join");
   const rows = host.querySelectorAll('[role="checkbox"]');
   await act(() => (rows[2] as unknown as HTMLElement).click());
   expect(host.textContent).toContain("2 of 3");
+  expect(rows[2]?.textContent).toContain("Will join");
   await act(() => buttonNamed(host, "Start recording").click());
   expect(onSave).toHaveBeenCalledWith(["C1", "C2"]);
 });
