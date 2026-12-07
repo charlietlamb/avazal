@@ -7,10 +7,14 @@ import {
   resolveStep,
 } from "@/ledger/features/onboarding/relay-store";
 import { outcomeTitle } from "@/ledger/features/sources/setup-toasts";
-import { connectSource } from "@/ledger/queries/source-queries";
+import {
+  connectSource,
+  connectSourceMutation,
+} from "@/ledger/queries/source-queries";
 
 export function useStartProvider() {
   return useMutation({
+    mutationKey: connectSourceMutation().mutationKey,
     mutationFn: (kind: Provider) => connectSource({ kind }),
     onSuccess: ({ url }, kind) => {
       markOpened(kind);

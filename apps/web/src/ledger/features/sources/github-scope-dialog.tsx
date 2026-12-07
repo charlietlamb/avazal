@@ -51,9 +51,10 @@ function GitHubChooser({
       <ScopeFooter
         confirmLabel={confirmLabel}
         count={chosen.size}
-        disabled={!manager || save.isPending}
+        disabled={!manager}
         onConfirm={() => save.mutate([...chosen])}
         onLater={onDone}
+        pending={save.isPending}
         total={items.length}
       />
     </>

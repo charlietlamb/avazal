@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { EventView } from "@/ledger/api/contract/event";
 import { LogRow } from "@/ledger/features/log/log-row";
@@ -26,12 +27,14 @@ const pushed = (actor: string | undefined): EventView => ({
 
 const row = (event: EventView) =>
   renderToStaticMarkup(
-    <LogRow
-      event={event}
-      onOpen={() => undefined}
-      selected={false}
-      source={source}
-    />
+    <QueryClientProvider client={new QueryClient()}>
+      <LogRow
+        event={event}
+        onOpen={() => undefined}
+        selected={false}
+        source={source}
+      />
+    </QueryClientProvider>
   );
 
 test("a Slack message reads as Slack shows it, not its markup", () => {

@@ -1,37 +1,44 @@
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
+import type { ReactNode } from "react";
+import { sourceOfEvent } from "@/ledger/features/log/event-source";
+import { LogChainEventRow } from "@/ledger/features/log/log-chain-event-row";
+import { PLACEHOLDER_EVENTS } from "@/ledger/features/log/log-placeholder-events";
+import { LogRow } from "@/ledger/features/log/log-row";
+import { useLogSearch } from "@/ledger/features/log/use-log-search";
 
-const PLACEHOLDERS = [
-  ["Charlie", "opened a pull request for retries"],
-  ["Priya", "posted in eng"],
-  ["Dan", "moved ENG-312 to In review"],
-] as const;
+const ignore = () => undefined;
 
 export function LogRowsSkeleton({
-  count = PLACEHOLDERS.length,
+  children,
+  count = PLACEHOLDER_EVENTS.length,
   label = "Loading older events",
 }: {
+  readonly children?: ReactNode;
   readonly count?: number;
   readonly label?: string;
 }) {
+  const { search } = useLogSearch();
+  const Row = search.view === "chains" ? LogChainEventRow : LogRow;
   return (
     <SkeletonScope>
-      <div aria-label={label} role="status">
+      <div
+        aria-label={label}
+        className="[&_svg_*]:fill-transparent [&_svg_*]:stroke-transparent"
+        role="status"
+      >
+        {children}
         {Array.from({ length: count }, (_, index) => {
-          const [actor, summary] = PLACEHOLDERS[index % PLACEHOLDERS.length];
+          const event = PLACEHOLDER_EVENTS[
+            index % PLACEHOLDER_EVENTS.length
+          ] as (typeof PLACEHOLDER_EVENTS)[number];
           return (
-            <div
-              className="flex h-8.5 items-center px-2"
-              data-testid="log-row-skeleton"
-              key={index}
-            >
-              <div className="w-13 shrink-0 font-mono text-xs/4 max-sm:w-11">
-                <span>00:00</span>
-              </div>
-              <div className="skeleton-block mr-1 size-3.5 shrink-0 rounded-[3px]" />
-              <div className="flex min-w-0 items-center gap-1.5 text-label/4.5">
-                <span className="font-medium">{actor}</span>
-                <span>{summary}</span>
-              </div>
+            <div data-testid="log-row-skeleton" inert key={index}>
+              <Row
+                event={event}
+                onOpen={ignore}
+                selected={false}
+                source={sourceOfEvent(event)}
+              />
             </div>
           );
         })}

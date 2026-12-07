@@ -68,11 +68,15 @@ const failQuery = (
 
 const failMutation = (
   client: ReturnType<typeof clientWith>["client"],
-  error: unknown
+  error: unknown,
+  options: {
+    readonly mutationKey?: QueryKey;
+    readonly onError?: () => void;
+  } = {}
 ) =>
   client
     .getMutationCache()
-    .build(client, { mutationFn: () => Promise.reject(error) })
+    .build(client, { ...options, mutationFn: () => Promise.reject(error) })
     .execute(undefined)
     .catch(() => undefined);
 
@@ -316,6 +320,34 @@ describe("makeQueryClient", () => {
     ]);
     await failMutation(client, new ApiError("/v1/test", 409));
     expect(presented).toEqual([]);
+    expect(toasts).toEqual(["Conflict"]);
+  });
+
+  test("a Ledger write that toasts its own failure gets no second toast", async () => {
+    const { client, toasts } = clientWith([]);
+    const shown: string[] = [];
+    await failMutation(client, new LedgerError("keys.revoke", 500), {
+      mutationKey: ["ledger", "keys", "revoke"],
+      onError: () => shown.push("Couldn’t revoke that key"),
+    });
+    expect(shown).toEqual(["Couldn’t revoke that key"]);
+    expect(toasts).toEqual([]);
+  });
+
+  test("a Ledger write without its own error handling still toasts", async () => {
+    const { client, toasts } = clientWith([]);
+    await failMutation(client, new ApiError("/v1/test", 409), {
+      mutationKey: ["ledger", "inbox", "unmark"],
+    });
+    expect(toasts).toEqual(["Conflict"]);
+  });
+
+  test("a Workspace write that only rolls back still toasts", async () => {
+    const { client, toasts } = clientWith([]);
+    await failMutation(client, new ApiError("/v1/test", 409), {
+      mutationKey: ["tasks", "create"],
+      onError: () => undefined,
+    });
     expect(toasts).toEqual(["Conflict"]);
   });
 });

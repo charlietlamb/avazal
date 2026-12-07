@@ -10,7 +10,7 @@ import type { SearchQuery, SearchResult } from "../schema/events-search";
 import type { TailResult } from "../schema/events-tail";
 import type { WriteItem } from "../schema/events-write";
 import type { OrganizationId } from "../schema/ids";
-import type { Format, LedgerEvent } from "../schema/ledger-event";
+import type { Format, LedgerEvent, ListFormat } from "../schema/ledger-event";
 import type { LogFilter } from "../schema/log-filters";
 import type { TimelineQuery, TimelineResult } from "../schema/timeline-get";
 import type { WorkQuery, WorkView } from "../schema/work-get";
@@ -52,7 +52,7 @@ export class EventStore extends Context.Tag("@avazal/ledger/EventStore")<
     readonly tailAfter: (
       afterSeq: number,
       limit: number,
-      format: Format,
+      format: ListFormat,
       filter: LogFilter
     ) => Effect.Effect<TailResult, StoreUnavailable, Viewer>;
     readonly actors: () => Effect.Effect<

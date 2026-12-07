@@ -3,6 +3,7 @@ import { workspaceSlug } from "@avazal/schema/workspace-slug";
 import type { AccountPort } from "@/ledger/api/contract/account";
 import { authClient } from "@/lib/auth/auth-client";
 import { unwrap } from "@/lib/auth/auth-result";
+import { activateWorkspace } from "@/lib/auth/auth-session-actions";
 import { queryClient } from "@/query-client";
 import {
   fetchOrganizationSettings,
@@ -25,9 +26,6 @@ type WorkspaceSettingsAccount = Pick<
   | "switchWorkspace"
 >;
 
-const switchWorkspace = (organizationId: string) =>
-  unwrap(authClient.organization.setActive({ organizationId }));
-
 export const workspaceSettingsAccount: WorkspaceSettingsAccount = {
   createWorkspace: async (name) => {
     const created = await unwrap(
@@ -37,7 +35,7 @@ export const workspaceSettingsAccount: WorkspaceSettingsAccount = {
         slug: workspaceSlug(name),
       })
     );
-    return switchWorkspace(created.id);
+    return activateWorkspace(created.id);
   },
   joinDomain: async () => {
     const settings = await fetchOrganizationSettings();
@@ -61,7 +59,7 @@ export const workspaceSettingsAccount: WorkspaceSettingsAccount = {
       queryKey: fullOrganizationQuery.queryKey,
     });
   },
-  switchWorkspace,
+  switchWorkspace: activateWorkspace,
   setJoinByDomain: async (enabled) => {
     const saved = await putAutoJoin(enabled);
     queryClient.setQueryData(organizationSettingsQuery.queryKey, saved);

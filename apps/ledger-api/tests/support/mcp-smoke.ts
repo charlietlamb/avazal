@@ -1,4 +1,5 @@
 import { expect } from "bun:test";
+import { LEDGER_NAME } from "@avazal/ledger/api/endpoints";
 import { Effect } from "effect";
 import { json, MCP, RESOURCE_METADATA, type Send } from "./harness";
 import { hideMcpEvent, MCP_SUBJECT, seedMcpEvent } from "./mcp-event-fixture";
@@ -12,7 +13,7 @@ const MCP_TOOLS = [
   "inbox_list",
   "entities_get",
 ];
-const TEMPLATE = "avazal-ledger://organizations/{org}/entities/{kind}/{id}";
+const TEMPLATE = "avazal://organizations/{org}/entities/{kind}/{id}";
 const NOT_FOUND = {
   code: -32_002,
   message: "MCP error -32002: Resource not found",
@@ -49,7 +50,7 @@ export const mcpSmoke = (
     expect(init.status).toBe(200);
     expect(init.body.result).toMatchObject({
       protocolVersion: PROTOCOL,
-      serverInfo: { name: "avazal-ledger" },
+      serverInfo: { name: LEDGER_NAME, title: "Avazal" },
       capabilities: { resources: { subscribe: false } },
     });
     expect(
@@ -102,7 +103,7 @@ export const mcpSmoke = (
     ]);
     expect((yield* mcp("resources/list")).body.result.resources).toEqual([]);
 
-    const base = `avazal-ledger://organizations/${orgId}/entities`;
+    const base = `avazal://organizations/${orgId}/entities`;
     const uri = `${base}/event/${id}`;
     for (const ref of [
       { kind: "event", id },

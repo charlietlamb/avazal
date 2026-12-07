@@ -23,6 +23,9 @@ export type TimeSource = typeof TimeSource.Type;
 export const Format = Schema.Literal("concise", "detailed");
 export type Format = typeof Format.Type;
 
+export const ListFormat = Schema.Literal("concise", "preview", "detailed");
+export type ListFormat = typeof ListFormat.Type;
+
 export const LedgerEvent = Schema.Struct({
   id: EventId,
   seq: Seq,

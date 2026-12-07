@@ -30,5 +30,26 @@ export const toastHostRef = () => {
   };
 };
 
+const LIFT = "--toast-lift";
+
+export const liftToastsAbove = (footer: HTMLElement | null) => {
+  if (footer === null) {
+    return;
+  }
+  let host: HTMLElement | undefined;
+  const observer = new ResizeObserver(() => {
+    host = hosts.findLast((node) => node.contains(footer));
+    host?.style.setProperty(
+      LIFT,
+      `${host.getBoundingClientRect().bottom - footer.getBoundingClientRect().top}px`
+    );
+  });
+  observer.observe(footer);
+  return () => {
+    observer.disconnect();
+    host?.style.removeProperty(LIFT);
+  };
+};
+
 export const useToastHost = () =>
   useSyncExternalStore(subscribe, topHost, () => null);

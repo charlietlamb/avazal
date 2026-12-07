@@ -1,6 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { Checkbox } from "@avazal/ui/components/inputs/checkbox";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useStore } from "@tanstack/react-form";
@@ -11,7 +12,6 @@ import { useChannelActions } from "@/chat/channels/use-channel-actions";
 import { failureReason } from "@/chat/composer/sending/send-failure";
 import { ChannelNameField } from "@/components/chat/channels/create/channel-name-field";
 import { TemplateLinkRow } from "@/components/chat/channels/featured-workflows/template-link-row";
-import { ChatDialog } from "@/components/chat/chat-dialog";
 import { FIELD_LABEL } from "@/components/chat/field-styles";
 import { useServiceLabel } from "@/components/chat/shell/chat-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
@@ -46,7 +46,7 @@ export function CreateChannelNameStep({
     form.handleSubmit().catch(() => undefined);
   };
   return (
-    <ChatDialog
+    <DialogPanel
       finalFocus={restoreChannelDialogFocus}
       onClose={onClose}
       pending={save.isPending}
@@ -114,6 +114,6 @@ export function CreateChannelNameStep({
           Step 1 of 2
         </DialogFooter>
       </form>
-    </ChatDialog>
+    </DialogPanel>
   );
 }

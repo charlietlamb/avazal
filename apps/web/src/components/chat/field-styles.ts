@@ -1,8 +1,5 @@
-export const FIELD =
-  "rounded-control bg-alpha-4 ring-1 ring-line-strong ring-inset focus-within:ring-edge";
-
 export const FIELD_INVALID =
-  "ring-destructive/60 focus-within:ring-destructive/60";
+  "border-destructive ring-4 ring-destructive/20 focus-within:border-destructive focus-within:ring-destructive/20";
 
 export const FIELD_INPUT =
   "min-w-0 flex-1 bg-transparent text-ink text-label leading-4 outline-none placeholder:text-ink-subtle";

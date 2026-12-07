@@ -13,7 +13,10 @@ export const strongestJudged = <F extends Judgement, S extends Judgement>(
 ) => {
   const winner = new Map<string, Judgement>();
   for (const row of found) {
-    winner.set(pairOf(row), row);
+    const best = winner.get(pairOf(row));
+    if (best === undefined || row.confidence > best.confidence) {
+      winner.set(pairOf(row), row);
+    }
   }
   for (const row of standing) {
     const best = winner.get(pairOf(row));

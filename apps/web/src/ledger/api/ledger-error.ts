@@ -32,3 +32,13 @@ export const isPermanent = (error: unknown) =>
 export const UNAVAILABLE_INLINE = {
   inlineErrors: ["BadRequest", "Forbidden", "NotFound"],
 } as const;
+
+interface Write {
+  readonly options: {
+    readonly mutationKey?: readonly unknown[];
+    readonly onError?: unknown;
+  };
+}
+
+export const toastsOwnError = ({ options }: Write) =>
+  options.mutationKey?.[0] === "ledger" && options.onError !== undefined;

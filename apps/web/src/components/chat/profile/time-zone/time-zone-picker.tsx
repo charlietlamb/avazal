@@ -5,12 +5,12 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { PickerSearch } from "@avazal/ui/components/table-toolbar/picker-search";
+import { FIELD_SURFACE } from "@avazal/ui/lib/field";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { clock12 } from "@avazal/ui/lib/time/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { useRef, useState } from "react";
 import { Caret } from "@/components/chat/controls/select-caret";
-import { FIELD } from "@/components/chat/field-styles";
 import { TimeZoneItems } from "@/components/chat/profile/time-zone/time-zone-items";
 import { zoneName } from "@/components/chat/profile/time-zone/time-zones";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
@@ -43,7 +43,7 @@ export function TimeZonePicker({
     >
       <DropdownMenuTrigger
         className={cn(
-          FIELD,
+          FIELD_SURFACE,
           FOCUS_RING,
           "flex h-8 items-center gap-2 px-2.5 text-label outline-none disabled:opacity-60 data-popup-open:ring-edge"
         )}

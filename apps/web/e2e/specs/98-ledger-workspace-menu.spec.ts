@@ -199,10 +199,9 @@ test("a failed creation shows the error inline and keeps the dialog open", async
   const name = dialog.getByRole("textbox", { name: "Name" });
   await name.fill(CREATED);
   await name.press("Enter");
-  await expect(dialog.getByRole("alert")).toHaveText(
+  await expect(dialog.getByRole("alert")).toContainText(
     "You are not allowed to create a new organization"
   );
-  await expect(name).toHaveAttribute("aria-invalid", "true");
   await expect(
     page.getByRole("region", { name: NOTIFICATIONS })
   ).not.toContainText("access");

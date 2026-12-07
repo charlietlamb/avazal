@@ -2,6 +2,7 @@ import {
   type DehydratedState,
   dehydrate,
   hydrate,
+  type InfiniteData,
   type QueryClient,
 } from "@tanstack/react-query";
 import { decodeData, encodeData } from "@/data/device-cache/codec";
@@ -37,13 +38,31 @@ interface Manifest {
 const manifestKey = (userId: string) => `cache:${userId}`;
 const entryKey = (userId: string, hash: string) => `cache:${userId}:${hash}`;
 
+const firstPages = (query: Dehydrated): Dehydrated => {
+  const pages = query.meta?.persistPages;
+  const data = query.state.data as InfiniteData<unknown> | undefined;
+  if (typeof pages !== "number" || !data?.pages) {
+    return query;
+  }
+  return {
+    ...query,
+    state: {
+      ...query.state,
+      data: {
+        pages: data.pages.slice(0, pages),
+        pageParams: data.pageParams.slice(0, pages),
+      },
+    },
+  };
+};
+
 export const persistable = (queryClient: QueryClient) =>
   dehydrate(queryClient, {
     shouldDehydrateQuery: (query) =>
       query.state.status === "success" &&
       query.state.data !== undefined &&
       isLongLived(query),
-  }).queries;
+  }).queries.map(firstPages);
 
 const isUnchanged = (written: Written) => (query: Dehydrated) =>
   written.get(query.queryHash) === query.state.dataUpdatedAt;

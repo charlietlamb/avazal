@@ -1,3 +1,4 @@
+import { FIELD_SURFACE } from "@avazal/ui/lib/field";
 import { cn } from "@avazal/ui/lib/utils";
 import { XIcon } from "@phosphor-icons/react";
 import { useShare } from "@/access/share-context";
@@ -8,7 +9,7 @@ import {
   ShareRecipientResults,
 } from "@/components/access/share/share-recipient-results";
 import { ShareRecipientTile } from "@/components/access/share/share-recipient-tile";
-import { FIELD, FIELD_INPUT } from "@/components/chat/field-styles";
+import { FIELD_INPUT } from "@/components/chat/field-styles";
 
 export function ShareRecipientField() {
   const { actions, meta, state } = useShare();
@@ -18,7 +19,7 @@ export function ShareRecipientField() {
     <div className="relative min-w-0 flex-1">
       <div
         className={cn(
-          FIELD,
+          FIELD_SURFACE,
           "flex min-h-9 items-center gap-1.5 py-1.5 pr-2.5 pl-1.5"
         )}
       >

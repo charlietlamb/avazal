@@ -18,7 +18,7 @@ export function DialogFooter({
   readonly children?: ReactNode;
   readonly disabled?: boolean;
   readonly label: string;
-  readonly onCancel: () => void;
+  readonly onCancel?: () => void;
   readonly onConfirm: () => void;
   readonly pending?: boolean;
   readonly pendingLabel?: string;
@@ -34,16 +34,18 @@ export function DialogFooter({
       <span className="min-w-0 flex-1 truncate text-ink-subtle text-xs">
         {children}
       </span>
-      <Button
-        className="h-7.5 px-3"
-        disabled={pending}
-        onClick={onCancel}
-        size="mail"
-        type="button"
-        variant="quiet"
-      >
-        {cancelLabel}
-      </Button>
+      {onCancel === undefined ? null : (
+        <Button
+          className="h-7.5 px-3"
+          disabled={pending}
+          onClick={onCancel}
+          size="mail"
+          type="button"
+          variant="quiet"
+        >
+          {cancelLabel}
+        </Button>
+      )}
       <Button
         className="h-7.5 min-w-0 shrink gap-1.5 pr-2 pl-3 disabled:opacity-60"
         disabled={pending || disabled}
