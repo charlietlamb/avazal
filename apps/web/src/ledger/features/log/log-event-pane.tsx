@@ -67,9 +67,11 @@ export function LogEventPane({ eventId }: { readonly eventId: string }) {
           event={event}
         />
         <EventMessage event={event} />
-        <div className="flex flex-col">
-          <EventFields event={event} />
-        </div>
+        {source.kind === "slack" && event.text ? null : (
+          <div className="flex flex-col">
+            <EventFields event={event} />
+          </div>
+        )}
         <EventChain event={event} listed={pane.listed} />
         <EventSuggestions event={event} />
       </div>
