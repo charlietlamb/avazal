@@ -46,6 +46,7 @@ describe("legacyWorkspaceHref", () => {
       "/settings/api-keys",
       "/settings/data/",
       "/settings/profile/",
+      "/settings/sessions/",
     ]) {
       expect(legacyWorkspaceHref(path)).toBeNull();
     }
@@ -82,6 +83,7 @@ describe("legacyWorkspaceHref", () => {
       "/settings/general",
       "/settings/people",
       "/settings/data",
+      "/settings/sessions",
       "/oauth",
       "/desktop/sign-in",
       "/o/tsk_1",
