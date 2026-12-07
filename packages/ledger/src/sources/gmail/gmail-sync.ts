@@ -27,7 +27,7 @@ import { joinMembers } from "./gmail-people";
 import { deliveryOf } from "./gmail-relevance";
 
 const PAGE = 50;
-const SWEEP_EVERY = Duration.seconds(60);
+const SWEEP_EVERY = Duration.seconds(15);
 
 export class GmailSync extends Context.Tag("@avazal/ledger/GmailSync")<
   GmailSync,
@@ -114,8 +114,8 @@ export const GmailSyncLive = Layer.effect(
           Effect.zipRight(
             Queue.take(wakes),
             runOnce.pipe(
-              Effect.catchAll((error) =>
-                Effect.logWarning("gmail sync pass failed", error)
+              Effect.catchAllCause((cause) =>
+                Effect.logWarning("gmail sync pass failed", cause)
               )
             )
           )

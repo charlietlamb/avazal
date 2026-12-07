@@ -50,7 +50,7 @@ test("a member connects Gmail from Sources and only the customer's mail is recor
   await expect(page.getByText(GMAIL_ROW).first()).toBeVisible();
 
   await expect(async () => {
-    await page.goto("/events");
+    await page.goto("/");
     await expect(page.getByText(BUG).first()).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: SYNCED, intervals: [5000] });
   await expect(page.getByText(DIGEST)).toHaveCount(0);
