@@ -85,17 +85,11 @@ const storesLayer = <E, R>(
       Layer.provideMerge(
         LinkJobsLive.pipe(
           Layer.provide(
-            Layer.mergeAll(
-              ExtractLinksLive.pipe(
-                Layer.provide(
-                  Layer.mergeAll(
-                    LinkModelLive,
-                    LinkJudgeLive.pipe(Layer.provide(JevMeterLive))
-                  )
-                )
-              ),
-              LinkModelLive,
-              IntakeLimitsLive
+            ExtractLinksLive.pipe(
+              Layer.provide(LinkJudgeLive.pipe(Layer.provide(JevMeterLive))),
+              Layer.provideMerge(
+                Layer.mergeAll(LinkModelLive, IntakeLimitsLive)
+              )
             )
           )
         )

@@ -100,7 +100,7 @@ const history = (orgId: string, scope: SignalScope, signal: Signal) =>
       from ledger.events e
       join ledger.edges x on x.org_id = e.org_id and x.from_ref = e.id and x.until_seq is null
       where e.org_id = ${orgId} and ${between(scope, signal)}
-        and x.rel = any(${via(signal)}) and x.tier in ('verified', 'asserted', 'confirmed')
+        and x.rel = any(${via(signal)}) and x.tier <> 'rejected'
         and (e.actor = any(${textArray(scope.actors)})
           or substring(e.subject from '^(slack:[^:]+):') = any(${textArray(scope.containers)}))
         and not (e.id = any(${textArray(scope.ids)}))

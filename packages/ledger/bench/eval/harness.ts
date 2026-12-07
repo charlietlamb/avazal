@@ -36,12 +36,9 @@ export const evalLayer = <E>(judge: Layer.Layer<LinkJudge | Directory, E>) =>
         Layer.provideMerge(
           LinkJobsLive.pipe(
             Layer.provide(
-              Layer.mergeAll(
-                ExtractLinksLive.pipe(
-                  Layer.provide(Layer.mergeAll(LinkModelLive, judge))
-                ),
-                LinkModelLive,
-                EvalLimits
+              ExtractLinksLive.pipe(
+                Layer.provide(judge),
+                Layer.provideMerge(Layer.mergeAll(LinkModelLive, EvalLimits))
               )
             )
           )

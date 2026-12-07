@@ -22,7 +22,19 @@ const oriented = (a: WorkDoc, b: WorkDoc) => {
   return;
 };
 
-const pairOf = (a: WorkDoc, b: WorkDoc) => oriented(a, b) ?? oriented(b, a);
+const EXISTED_WITHIN = 3_600_000;
+
+const pairOf = (a: WorkDoc, b: WorkDoc) => {
+  const pair = oriented(a, b) ?? oriented(b, a);
+  return pair && pair.to.first <= pair.from.first + EXISTED_WITHIN
+    ? pair
+    : undefined;
+};
+
+export const judgedPair = (source: WorkDoc, target: WorkDoc) => {
+  const pair = pairOf(source, target);
+  return pair && { from: pair.from.firstEvent, to: pair.to.subject };
+};
 
 export const judgeable = (a: WorkDoc, b: WorkDoc) => pairOf(a, b) !== undefined;
 
