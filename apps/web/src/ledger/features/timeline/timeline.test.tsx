@@ -141,7 +141,7 @@ test("back-to-back identical events fold into one counted row that expands", asy
     items: [...events, ...repeats],
   });
   expect(rowsOf(container)).toHaveLength(4);
-  expect(rowsOf(container)[3]).toContain("3×");
+  expect(rowsOf(container)[3]).toContain("3 events");
   await act(() => click(container, "ol > li:last-child button"));
   expect(rowsOf(container)).toHaveLength(6);
 });

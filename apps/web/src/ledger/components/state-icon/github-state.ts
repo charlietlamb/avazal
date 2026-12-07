@@ -31,7 +31,7 @@ export const GITHUB_STATE: Readonly<Record<GithubState, GithubLook>> = {
   "pr-merged": {
     glyph: mergedPullRequestGlyph,
     label: "Merged",
-    tone: "text-ink-secondary",
+    tone: "text-merged",
   },
   "pr-closed": {
     glyph: closedPullRequestGlyph,
@@ -42,7 +42,7 @@ export const GITHUB_STATE: Readonly<Record<GithubState, GithubLook>> = {
   "issue-closed": {
     glyph: closedIssueGlyph,
     label: "Closed",
-    tone: "text-ink-secondary",
+    tone: "text-merged",
   },
   "issue-not-planned": {
     glyph: notPlannedIssueGlyph,
