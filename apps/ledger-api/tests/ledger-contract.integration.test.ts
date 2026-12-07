@@ -105,6 +105,16 @@ it.live(Harness, 120_000)("ledger api contract", (it) => {
           400,
           "HttpApiDecodeError",
         ],
+        ...["   ", "\u202Eevil", "a\u2066b"].map(
+          (name) =>
+            [
+              `key name ${JSON.stringify(name)}`,
+              "keys.create",
+              { name, scopes: ["ledger:read"] },
+              400,
+              "HttpApiDecodeError",
+            ] as const
+        ),
         [
           "year 0",
           "events.search",
@@ -309,6 +319,24 @@ it.live(Harness, 120_000)("ledger api contract", (it) => {
             "JoinNotFound",
           ]);
         }
+        const mine = personOf(own.userId);
+        const merges = [
+          { from: personOf(other.userId), into: mine },
+          { from: "per_missing", into: mine },
+          { from: mine, into: personOf(other.userId) },
+          { from: mine, into: "per_fresh" },
+        ];
+        const refusals = new Set<string>();
+        for (const pair of merges) {
+          const merged = yield* call(send, "people.merge", pair, own);
+          expect([pair, merged.status, merged.body._tag]).toEqual([
+            pair,
+            404,
+            "PersonNotFound",
+          ]);
+          refusals.add(merged.body.hint);
+        }
+        expect(refusals.size).toBe(1);
         const unchanged = yield* call(send, "people.list", {}, own);
         expect(JSON.stringify(unchanged.body)).not.toContain(other.actor);
         expect(JSON.stringify(unchanged.body)).not.toContain("UNEVERSEEN");

@@ -9,11 +9,11 @@ import {
   HttpServerRequest,
   HttpServerResponse,
 } from "@effect/platform";
-import { Effect, Either, Option, Runtime } from "effect";
+import { Effect, Either, Runtime } from "effect";
 import { Callers } from "../auth/callers";
 import { LedgerApiConfig } from "../config";
-import { boundedText, MAX_BODY_BYTES, withText } from "./bounded-body";
 import { entityTemplates } from "./mcp-resources";
+import { type BodyProblem, guardBody } from "./request-body";
 
 const SERVER_INFO = {
   name: "avazal-ledger",
@@ -26,10 +26,16 @@ const INSTRUCTIONS =
 
 const AUTHORIZATION = "authorization";
 
-const tooLarge = () =>
-  HttpServerResponse.fromWeb(
-    jsonRpcError(413, -32_600, `Send at most ${MAX_BODY_BYTES} bytes of JSON`)
-  );
+const REFUSALS = {
+  size: [413, -32_600],
+  syntax: [400, -32_700],
+  content: [400, -32_600],
+} as const;
+
+const refused = ({ kind, hint }: BodyProblem) => {
+  const [status, code] = REFUSALS[kind];
+  return HttpServerResponse.fromWeb(jsonRpcError(status, code, hint));
+};
 
 export const makeMcp = <E>(api: HttpApp.Default<E>) =>
   Effect.gen(function* () {
@@ -72,26 +78,23 @@ export const makeMcp = <E>(api: HttpApp.Default<E>) =>
             prompts: [],
             templates: entityTemplates(caller),
             toolset: operationsToolset(
-              mcpOperations().filter(
-                ({ scope }) => scope === null || caller.scopes.includes(scope)
-              ),
-              rpc
+              mcpOperations(),
+              rpc,
+              ({ scope }) => scope === null || caller.scopes.includes(scope)
             ),
           }),
       })
     );
-    return Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
-      Effect.flatMap(
-        boundedText(request),
-        Option.match({
-          onNone: () => Effect.succeed(tooLarge()),
-          onSome: (text) =>
-            Effect.provideService(
-              handler,
-              HttpServerRequest.HttpServerRequest,
-              withText(request, text)
-            ),
-        })
-      )
+    return Effect.flatMap(
+      guardBody,
+      Either.match({
+        onLeft: (problem) => Effect.succeed(refused(problem)),
+        onRight: (request) =>
+          Effect.provideService(
+            handler,
+            HttpServerRequest.HttpServerRequest,
+            request
+          ),
+      })
     );
   });
