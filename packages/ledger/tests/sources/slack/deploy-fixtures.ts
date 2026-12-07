@@ -24,7 +24,13 @@ export const QUIET = {
   staging: `:rocket: Deploying <${PULL}|PR #1> to staging`,
   preview: `Preview deploy ready for <${PULL}|PR #1>`,
   alert: "Production error rate is above 2% for 5 minutes",
+  promoting: `:white_check_mark: Deployed <${PULL}|PR #1> to staging, promoting to production next`,
+  question: `Staging looks good for <${PULL}|PR #1>. Ship to production?`,
+  pullTitle: `PR merged: <${PULL}|#1> Complete production rollout docs`,
+  fixTitle: `Opened <${PULL}|#1> Fix production error in release script`,
 };
+
+export const CLEAN = `:white_check_mark: Deployed <${PULL}|PR #1> to production (0 errors, no rollback needed)`;
 
 export const HUMAN_PROD = `deploying <${PULL}|PR #1> to prod now`;
 export const BARE = "Deploying PR #6856 to production :rocket:";

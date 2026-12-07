@@ -46,7 +46,7 @@ const ofEvent = (channel: ChannelRecord, event: SlackEvent, people: People) => {
         : editOf(channel, message, event.previous_message, people, event.ts);
     return message === undefined || edited === undefined
       ? []
-      : [edited, ...deployOf(channel, message, edited)];
+      : [edited, ...deployOf(channel, message, edited, event.previous_message)];
   }
   return isPosted(event.subtype) ? postsOf(channel, event, people) : [];
 };

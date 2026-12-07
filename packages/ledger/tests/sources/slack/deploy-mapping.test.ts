@@ -1,8 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import { DateTime, Effect } from "effect";
 import { SourceId } from "../../../src/schema/ids";
+import { deployOf } from "../../../src/sources/slack/mapping/deploy-mapping";
 import { slackAdapter } from "../../../src/sources/slack/mapping/slack-adapter";
-import { BARE, DEPLOY, deployBot, HUMAN_PROD, QUIET } from "./deploy-fixtures";
+import {
+  BARE,
+  CLEAN,
+  DEPLOY,
+  deployBot,
+  HUMAN_PROD,
+  QUIET,
+} from "./deploy-fixtures";
 
 const ROOT = "1764000000.000100";
 const channel = { id: "CSHIP", name: "shipped", topic: "", teamId: "T1" };
@@ -60,10 +68,28 @@ describe("Slack production deploys", () => {
     ).toEqual(["slack.message.posted", "slack.deployment.started"]);
   });
 
-  test("dev2main, merged into main, staging, preview and alerts stay quiet", () => {
+  test("dev2main, merges, staging, promotions from staging, questions, PR titles and alerts stay quiet", () => {
     expect(
       deploys(Object.values(QUIET).map((text) => deployBot(ROOT, text)))
     ).toEqual([]);
+  });
+
+  test("error and rollback words in a clean result do not make it a failure", () => {
+    expect(deploys([deployBot(ROOT, CLEAN)])).toEqual([
+      { type: "slack.deployment.succeeded", subject: SUBJECT, refs: SHIPS },
+    ]);
+  });
+
+  test("an edit that keeps the same outcome states nothing new", () => {
+    const edit = (text: string) =>
+      deployOf(
+        channel,
+        deployBot(ROOT, text),
+        { event: { data: { editedTs: "1764000009.000100", provenance: {} } } },
+        deployBot(ROOT, DEPLOY.started)
+      ).map(({ event }) => event.type);
+    expect(edit(`${DEPLOY.started} (retrying)`)).toEqual([]);
+    expect(edit(DEPLOY.edited)).toEqual(["slack.deployment.succeeded"]);
   });
 
   test("a person saying they are deploying to prod is not a deploy fact", () => {

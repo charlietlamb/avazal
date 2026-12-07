@@ -33,11 +33,13 @@ Triggers: a "Deployed to production" condition should match `slack.deployment.su
 All of these must hold:
 
 1. A bot or app wrote it: `bot_id`, `app_id` or subtype `bot_message`. People saying "deploying to prod" never count.
-2. The text (with attachment text) names production: `prod`, `production`, `main2prod`.
-3. It names a deploy: deploy, swap, promote, release, roll out, ship, or `:rocket:`.
-4. It names no other environment (staging, stage, preview, sandbox, qa, canary, dev, test), unless it says it goes *to* production ("promote staging to production", "main2prod").
+2. The text (with attachment text) says a deploy goes to production: a deploy word (deploy, swap, promote, release, roll out, ship, `:rocket:`) followed on the same line by "to/into/on production" or `2prod` (`main2prod`), or "production deploy" / "production swap". A PR title that merely contains "production" and "release" does not count.
+3. It names no other environment (staging, stage, preview, sandbox, qa, canary, dev, test). "Deployed to staging, promoting to production next" is ambiguous and stays quiet.
+4. It is not a question ("Ship to production?").
 
-The state is `failed` for fail, error, rolled back, revert, abort, `:x:`, `:rotating_light:`; `succeeded` for success, complete, done, finished, deployed, swapped, live, `:white_check_mark:`; otherwise `started`.
+The state is `failed` for the whole words failed, failure, rolled back, reverted, aborted, or `:x:`, `:rotating_light:`; `succeeded` for succeeded, success, complete(d), done, finished, deployed, swapped, promoted, released, shipped, live, `:white_check_mark:`; otherwise `started`. "0 errors, no rollback needed" is not a failure.
+
+An edit emits a new fact only when its state or links differ from the message before the edit.
 
 It links to a chain only through a GitHub pull request URL or a full-sha commit URL in the text (Slack writes them as `<https://github.com/o/r/pull/6856|#6856>`). A bare `#6856` or a short sha links nothing.
 

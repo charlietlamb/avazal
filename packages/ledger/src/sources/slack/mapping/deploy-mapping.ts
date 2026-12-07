@@ -1,3 +1,4 @@
+import { DEPLOY_SUFFIX, EDIT_INFIX } from "../../../store/erasure";
 import type { MessageCore } from "../events/slack-events";
 import type { ChannelRecord } from "../events/stored-slack";
 import { isAgentMessage, messageKey } from "./message-mapping";
@@ -6,16 +7,19 @@ import { attachmentsOf, linksOf } from "./text-signals";
 
 type DeployState = "started" | "succeeded" | "failed";
 
-const PRODUCTION = /(?<![a-z-])prod(?:uction)?(?![a-z-])/i;
 const ELSEWHERE =
   /(?<![a-z])(?:staging|stage|preview|sandbox|qa|canary|dev|development|test)(?![a-z])/i;
-const PROMOTED = /(?:to|into|2|→|->)\s*[*_`]*prod/i;
-const DEPLOYING =
-  /(?<![a-z])(?:deploy|swap|promot|releas|roll(?:ed|ing)?[ -]?out|ship)|:rocket:|\u{1F680}/iu;
+const DEPLOYING = String.raw`(?:deploy|swap|promot|releas|roll(?:ed|ing)?[ -]?out|ship)[a-z]*|:rocket:|\u{1F680}`;
+const TOWARD = String.raw`(?:(?<![a-z])(?:to|into|on)\s+|2)[*_\x60]*prod(?:uction)?(?![a-z-])`;
+const PRODUCTION_DEPLOY = new RegExp(
+  String.raw`(?<![a-z])(?:${DEPLOYING})[^\n]{0,160}?${TOWARD}|(?<![a-z])prod(?:uction)?\s+(?:deploy|swap)`,
+  "iu"
+);
+const QUESTION = /\?\s*$/m;
 const FAILED =
-  /(?<![a-z])(?:fail|error|rolled back|rollback|revert|abort)|:x:|:rotating_light:|\u{274C}/iu;
+  /(?<![a-z])(?:failed|failure|rolled back|reverted|aborted)(?![a-z])|:x:|:rotating_light:|\u{274C}/iu;
 const SUCCEEDED =
-  /(?<![a-z])(?:succe|complete|done(?![a-z])|finished|deployed|swapped|promoted|released|shipped|(?:is|now|went) live)|:white_check_mark:|:heavy_check_mark:|\u{2705}/iu;
+  /(?<![a-z])(?:succeeded|success(?:ful)?|completed?|done|finished|deployed|swapped|promoted|released|shipped|(?:is|now|went) live)(?![a-z])|:white_check_mark:|:heavy_check_mark:|\u{2705}/iu;
 const GITHUB =
   /^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/(?:pull\/(\d+)|commit\/([0-9a-f]{40}))(?:[/?#]|$)/;
 const SHA = /`([0-9a-f]{7,40})`|\/commit\/([0-9a-f]{7,40})/;
@@ -38,9 +42,7 @@ const textOf = (message: MessageCore) =>
     .join("\n");
 
 const isProductionDeploy = (text: string) =>
-  PRODUCTION.test(text) &&
-  DEPLOYING.test(text) &&
-  (!ELSEWHERE.test(text) || PROMOTED.test(text));
+  PRODUCTION_DEPLOY.test(text) && !ELSEWHERE.test(text) && !QUESTION.test(text);
 
 const stateOf = (text: string): DeployState => {
   if (FAILED.test(text)) {
@@ -65,6 +67,27 @@ const shippedOf = (text: string) =>
     ];
   });
 
+const factOf = (message: MessageCore | undefined) => {
+  if (message === undefined || !isAgentMessage(message)) {
+    return;
+  }
+  const text = textOf(message);
+  if (!isProductionDeploy(text)) {
+    return;
+  }
+  const sha = SHA.exec(text);
+  return {
+    state: stateOf(text),
+    shipped: shippedOf(text),
+    sha: sha?.[1] ?? sha?.[2],
+  };
+};
+
+const sameFact = (
+  fact: NonNullable<ReturnType<typeof factOf>>,
+  previous: MessageCore | undefined
+) => JSON.stringify(fact) === JSON.stringify(factOf(previous));
+
 interface Mapped {
   readonly event: {
     readonly data: Readonly<Record<string, unknown>> & {
@@ -76,29 +99,28 @@ interface Mapped {
 export const deployOf = <M extends Mapped>(
   channel: ChannelRecord,
   message: MessageCore,
-  mapped: M
+  mapped: M,
+  previous?: MessageCore
 ) => {
-  const { editedTs } = mapped.event.data;
-  const text = textOf(message);
-  if (!(isAgentMessage(message) && isProductionDeploy(text))) {
+  const fact = factOf(message);
+  if (fact === undefined || (previous && sameFact(fact, previous))) {
     return [];
   }
-  const state = stateOf(text);
-  const shipped = shippedOf(text);
-  const sha = SHA.exec(text);
-  const stamp = typeof editedTs === "string" ? `:edit:${editedTs}` : "";
+  const { state, shipped, sha } = fact;
+  const { editedTs } = mapped.event.data;
+  const stamp = typeof editedTs === "string" ? `${EDIT_INFIX}${editedTs}` : "";
   const fields = compact({
     state,
     environment: "production",
     repo: shipped[0]?.repo,
-    sha: sha?.[1] ?? sha?.[2],
+    sha,
   });
   return [
     {
       ...mapped,
       refTier: "asserted" as const,
       slot: `deploy:${message.ts}${stamp}`,
-      eventKey: `${messageKey(channel.id, message.ts)}${stamp}:deploy`,
+      eventKey: `${messageKey(channel.id, message.ts)}${stamp}${DEPLOY_SUFFIX}`,
       event: {
         ...mapped.event,
         type: `slack.deployment.${state}`,
