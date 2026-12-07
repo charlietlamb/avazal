@@ -27,8 +27,8 @@ test("the person with a non-GitHub account lends their name and photo", () => {
     image: "/owen.png",
   });
   expect(merged.accounts.map(({ key }) => key)).toEqual([
-    "slack:user:T1:U1",
     "github:user:og1",
+    "slack:user:T1:U1",
   ]);
 });
 

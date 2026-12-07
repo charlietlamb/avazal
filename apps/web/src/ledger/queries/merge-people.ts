@@ -1,4 +1,5 @@
 import type { Person, PersonRef } from "@/ledger/api/contract/person";
+import { bySource } from "@/ledger/lib/by-source";
 
 const NAME_SOURCES: readonly string[] = ["slack", "linear", "gmail", "github"];
 
@@ -35,7 +36,7 @@ export const mergedPerson = (
     id,
     name: best.name,
     team: source.team || target.team,
-    accounts: [...target.accounts, ...source.accounts],
+    accounts: bySource([...target.accounts, ...source.accounts]),
     ...(personId ? { personId } : {}),
     ...(email ? { email } : {}),
     ...(image ? { image } : {}),
