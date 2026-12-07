@@ -72,7 +72,13 @@ const referenceProblem = (model: LinkModelRows): string | undefined => {
       Object.keys(rule.bars ?? {}).every((rel) => rels.has(rel))
   );
   const keysOk = model.keys.every(
-    (key) => roles.has(key.owner) && known(key.from, roles)
+    (key) =>
+      roles.has(key.owner) &&
+      known(key.from, roles) &&
+      (key.after === undefined ||
+        model.keys.some(
+          (other) => other.name === key.after && other.after === undefined
+        ))
   );
   const signalsOk = model.signals.every((signal) => known(signal.via, rels));
   if (!(rulesOk && keysOk && signalsOk)) {

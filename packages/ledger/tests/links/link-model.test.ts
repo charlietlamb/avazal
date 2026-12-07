@@ -69,7 +69,7 @@ describe("link model", () => {
     expect(seedModel.relations).toHaveLength(10);
     expect(seedModel.roles).toHaveLength(7);
     expect(seedModel.producers).toHaveLength(4);
-    expect(seedModel.keys).toHaveLength(5);
+    expect(seedModel.keys).toHaveLength(6);
     expect(seedModel.cues).toHaveLength(3);
     expect(seedModel.patterns).toHaveLength(6);
     expect(seedModel.signals).toHaveLength(7);
@@ -131,6 +131,14 @@ describe("link model", () => {
       ],
     };
     expect(Either.isLeft(load(bad))).toBe(true);
+    const afterOf = (after: string) => ({
+      ...seed,
+      keys: seed.keys.map((key) =>
+        key.name === "resumed" ? { ...key, after } : key
+      ),
+    });
+    expect(Either.isLeft(load(afterOf("nope")))).toBe(true);
+    expect(Either.isLeft(load(afterOf("resumed")))).toBe(true);
   });
 
   test("rows that would make a text cue trusted, an empty join or a silent rule are rejected", () => {
