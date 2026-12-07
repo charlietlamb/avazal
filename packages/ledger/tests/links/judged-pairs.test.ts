@@ -40,6 +40,20 @@ describe("one judged relation per event and target", () => {
     });
   });
 
+  test("the strongest of several fresh judgements wins whatever their order", () => {
+    const discusses = judged("discusses", 0.75);
+    const touches = judged("touches", 0.65);
+    for (const found of [
+      [discusses, touches],
+      [touches, discusses],
+    ]) {
+      expect(strongestJudged(found, [])).toEqual({
+        kept: [discusses],
+        retracted: [],
+      });
+    }
+  });
+
   test("relations to other targets are left alone", () => {
     const fresh = judged("discusses", 0.91);
     const elsewhere = judged("touches", 0.54, OTHER_PR);
