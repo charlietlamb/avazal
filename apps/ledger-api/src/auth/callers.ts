@@ -40,13 +40,13 @@ const signedOut = new KeyRequired({
   hint: "Send an avl_ API key or an OAuth token as `Authorization: Bearer …`, or sign in on www.avazal.com. Keys that are revoked or expired, or whose member left the organization, stop working.",
 });
 
+type Resolve = (
+  headers: Headers
+) => Effect.Effect<CallerShape, KeyRequired | StoreUnavailable>;
+
 export class Callers extends Context.Tag("@avazal/ledger-api/Callers")<
   Callers,
-  {
-    readonly resolve: (
-      headers: Headers
-    ) => Effect.Effect<CallerShape, KeyRequired | StoreUnavailable>;
-  }
+  { readonly resolve: Resolve; readonly navigation: Resolve }
 >() {}
 
 export const CallersLive = Layer.effect(
@@ -82,7 +82,10 @@ export const CallersLive = Layer.effect(
             )
       );
 
-    const isForged = (headers: Headers) => {
+    const isForged = (headers: Headers, navigation: boolean) => {
+      if (navigation && headers.get("sec-fetch-mode") === "navigate") {
+        return false;
+      }
       const origin = headers.get("origin");
       return (
         (origin !== null && !trustedOrigins.includes(origin)) ||
@@ -90,9 +93,9 @@ export const CallersLive = Layer.effect(
       );
     };
 
-    const fromSession = (headers: Headers) =>
+    const fromSession = (headers: Headers, navigation: boolean) =>
       Effect.gen(function* () {
-        if (isForged(headers)) {
+        if (isForged(headers, navigation)) {
           return Option.none<Claim>();
         }
         const found = yield* Effect.promise(() =>
@@ -120,12 +123,15 @@ export const CallersLive = Layer.effect(
         );
       });
 
-    return Callers.of({
-      resolve: (headers) =>
+    const resolveWith =
+      (navigation: boolean): Resolve =>
+      (headers) =>
         Effect.gen(function* () {
           const token = bearerToken(headers);
           const claim = yield* (
-            token === undefined ? fromSession(headers) : fromToken(token)
+            token === undefined
+              ? fromSession(headers, navigation)
+              : fromToken(token)
           ).pipe(
             Effect.flatten,
             Effect.catchTag("NoSuchElementException", () => signedOut)
@@ -150,7 +156,11 @@ export const CallersLive = Layer.effect(
             sessionId: claim.sessionId,
             scopes: scopes.filter(isScope),
           };
-        }),
+        });
+
+    return Callers.of({
+      resolve: resolveWith(false),
+      navigation: resolveWith(true),
     });
   })
 );

@@ -8,7 +8,13 @@ import { ConfigProvider, Effect, Layer, Schedule } from "effect";
 import { LedgerAuthLive } from "../src/auth/ledger-auth";
 import { LedgerAccountsConfigLive } from "../src/config";
 import { Admin } from "./support/auth-tables";
-import { client, Harness, json, workspaceSession } from "./support/harness";
+import {
+  client,
+  Harness,
+  json,
+  providerReturn,
+  workspaceSession,
+} from "./support/harness";
 
 const SECRET = "fixture-linear-webhook-secret";
 const ORGANIZATION = "6f1c3a52-8f6e-4c43-9e1e-2b8c1f0d4a11";
@@ -129,7 +135,7 @@ it.live(Harness, 120_000)("Ledger Linear connector", (test) => {
           const db = yield* LedgerDatabase;
           const admin = yield* Admin;
           const navigate = (path: string, cookie: string) =>
-            Effect.map(send(path, {}, cookie), (response) => {
+            Effect.map(send(path, providerReturn, cookie), (response) => {
               expect(response.status, JSON.stringify(response.body)).toBe(302);
               return {
                 location: response.headers.get("location") ?? "",
