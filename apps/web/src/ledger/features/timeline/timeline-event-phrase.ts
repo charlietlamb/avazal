@@ -2,6 +2,7 @@ import type { EventView } from "@/ledger/api/contract/event";
 import { workStateOf } from "@/ledger/components/state-icon/work-state";
 import { channelOf } from "@/ledger/features/log/event-channel";
 import { eventPerson } from "@/ledger/features/log/event-person";
+import { deployVerb } from "@/ledger/features/timeline/deploy-outcome";
 import { GITHUB_PHRASES } from "@/ledger/features/timeline/github-phrases";
 import {
   ink,
@@ -75,6 +76,10 @@ const PHRASES: Readonly<Record<string, Phrase>> = {
   "slack.channel.unarchived": inChannel("unarchived"),
   "vercel.deployment.succeeded": deployed("deployed"),
   "vercel.deployment.failed": deployed("failed to deploy"),
+  "slack.deployment": (event) => [
+    muted(deployVerb(event)),
+    { ...ink("production"), state: workStateOf(event) },
+  ],
 };
 
 const phraseOf = (type: string) =>

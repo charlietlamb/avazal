@@ -121,6 +121,25 @@ test("the pane steps over a closed run as one row, showing the open event", () =
   ]);
 });
 
+test("a production deploy's start and result fold into one row at its result", () => {
+  const deploy = (id: string, type: string) =>
+    ({
+      ...check(id, "a"),
+      type: `slack.deployment.${type}`,
+      actor: "slack:bot:T1:BDEPLOY",
+      subject: "slack-deploy:CSHIP:1764000000.000100",
+    }) as unknown as EventView;
+  expect(
+    shape(
+      groupEvents([
+        deploy("d2", "succeeded"),
+        pushed("p1"),
+        deploy("d1", "started"),
+      ])
+    )
+  ).toEqual(["run(d2,d1)", "p1"]);
+});
+
 test("groups events under their chain by most recent event, unchained last", () => {
   const items = groupByChain([
     event("evt_1"),

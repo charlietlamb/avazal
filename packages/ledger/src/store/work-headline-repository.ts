@@ -5,12 +5,16 @@ import { Nullable } from "./event-columns";
 import { textArray } from "./pg-array";
 import { type Audience, liveAt, visible } from "./visible";
 
-export const DEPLOYED = "github.deployment.success";
+export const DEPLOYED = [
+  "github.deployment.success",
+  "slack.deployment.succeeded",
+];
 export const DEPLOY_FAILED = [
   "github.deployment.failure",
   "github.deployment.error",
+  "slack.deployment.failed",
 ];
-const TERMINAL_DEPLOYMENT = [DEPLOYED, ...DEPLOY_FAILED];
+const TERMINAL_DEPLOYMENT = [...DEPLOYED, ...DEPLOY_FAILED];
 const STATE_MOVES = [
   "linear.issue.moved",
   "github.pull_request.reopened",

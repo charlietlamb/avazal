@@ -39,7 +39,7 @@ const candidateRows = (
         from ledger.work_members m
         join ledger.events e on e.org_id = m.org_id and e.subject = m.subject
         where m.org_id = w.org_id and m.work_id = w.id and m.kind in ('part_of', 'touches')
-          and ${liveAt("m", scope.asOfSeq)} and e.type = ${DEPLOYED}
+          and ${liveAt("m", scope.asOfSeq)} and e.type = any(${textArray(DEPLOYED)})
           and ${visible(scope, scope.asOfSeq)}
       ) c on true
       where w.id = any(${textArray(chains)})
@@ -76,7 +76,12 @@ export const chainMoves = (
       const chain = moves.get(row.id) ?? { finishes: [], reopens: [] };
       moves.set(row.id, chain);
       const finish =
-        event && finishOf(board, event, row.deploy_type === DEPLOYED);
+        event &&
+        finishOf(
+          board,
+          event,
+          row.deploy_type !== undefined && DEPLOYED.includes(row.deploy_type)
+        );
       if (finish && (deployed || before !== board)) {
         chain.finishes.push(finish);
       }

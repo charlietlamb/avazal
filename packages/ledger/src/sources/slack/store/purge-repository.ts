@@ -258,7 +258,7 @@ export const coveredEvents = (
     CoveredEvent,
     sql`select id, key_scope from ledger.events
       where org_id = ${orgId} and source_id = ${sourceId}
-        and (logical_id = ${`${sourceId}:${key}`} or starts_with(logical_id, ${`${sourceId}:${key}:edit:`}))`
+        and (logical_id = ${`${sourceId}:${key}`} or logical_id = ${`${sourceId}:${key}:deploy`} or starts_with(logical_id, ${`${sourceId}:${key}:edit:`}))`
   );
 
 export const replaceBody = (
