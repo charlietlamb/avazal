@@ -13,6 +13,7 @@ import { createRoot } from "react-dom/client";
 import type { Chain } from "@/ledger/api/contract/chain";
 import type { EventId } from "@/ledger/api/contract/event";
 import { buildEvent } from "@/ledger/api/mock/seed/event-builder";
+import { EventPaneContext } from "@/ledger/features/event/event-pane-context";
 import { chainOptions } from "@/ledger/queries/chain-queries";
 
 const { restore, window } = installDom();
@@ -39,6 +40,14 @@ const render = async (
   client = new QueryClient()
 ) => {
   const { Timeline } = await import("@/ledger/features/timeline/timeline");
+  const { useTimeline } = await import(
+    "@/ledger/features/timeline/use-timeline"
+  );
+  const Harness = () => (
+    <EventPaneContext value={{ events: [], open: () => undefined }}>
+      <Timeline timeline={useTimeline(chain)} />
+    </EventPaneContext>
+  );
   const root = createRootRoute();
   const router = createRouter({
     history: createMemoryHistory({ initialEntries: ["/"] }),
@@ -51,7 +60,7 @@ const render = async (
     createRoot(container as never).render(
       <QueryClientProvider client={client}>
         <RouterContextProvider router={router}>
-          <Timeline chain={chain} />
+          <Harness />
         </RouterContextProvider>
       </QueryClientProvider>
     )

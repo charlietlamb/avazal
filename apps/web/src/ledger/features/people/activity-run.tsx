@@ -1,4 +1,6 @@
+import { cn } from "@avazal/ui/lib/utils";
 import type { EventView } from "@/ledger/api/contract/event";
+import { useEventRow } from "@/ledger/features/event/use-event-row";
 import {
   ACTIVITY_ROW,
   ActivityLine,
@@ -12,11 +14,13 @@ export function ActivityRun({
   readonly events: readonly [EventView, ...EventView[]];
   readonly onExpand: () => void;
 }) {
+  const row = useEventRow(events.map(({ id }) => id));
   return (
     <button
       aria-expanded={false}
-      className={ACTIVITY_ROW}
+      className={cn(ACTIVITY_ROW, row.className)}
       onClick={onExpand}
+      ref={row.ref}
       type="button"
     >
       <ActivityLine event={events[0]}>

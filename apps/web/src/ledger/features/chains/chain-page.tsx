@@ -6,33 +6,45 @@ import { PanelCrumbHeader } from "@/ledger/components/panel/panel-crumb-header";
 import { AutoJoins } from "@/ledger/features/chains/auto-joins";
 import { ChainHeading } from "@/ledger/features/chains/chain-heading";
 import { ChainSidebar } from "@/ledger/features/chains/chain-sidebar";
+import { EventPaneContext } from "@/ledger/features/event/event-pane-context";
+import { EventPaneLayout } from "@/ledger/features/event/event-pane-layout";
+import { usePeekEvent } from "@/ledger/features/event/use-peek-event";
 import { SuggestedLinks } from "@/ledger/features/suggestions/suggested-links";
 import { Timeline } from "@/ledger/features/timeline/timeline";
+import { useTimeline } from "@/ledger/features/timeline/use-timeline";
 import { chainOptions } from "@/ledger/queries/chain-queries";
 import { chainSuggestionsOptions } from "@/ledger/queries/suggestion-queries";
 
 export function ChainPage({ chainId }: { readonly chainId: string }) {
   const { data: chain } = useSuspenseQuery(chainOptions(chainId));
+  const timeline = useTimeline(chain);
+  const peek = usePeekEvent();
   return (
-    <Panel>
-      <PanelCrumbHeader parent="Chains" to="/chains">
-        {chain.key}
-      </PanelCrumbHeader>
-      <Panel.Split>
-        <Panel.Main>
-          <ChainHeading chain={chain} />
-          <Timeline chain={chain} />
-          {showsSampleData ? null : (
-            <div className="flex flex-col gap-5 pt-5 pb-9 sm:ml-28 sm:max-w-140">
-              <AutoJoins chain={chain} />
-              <Suspense>
-                <SuggestedLinks query={chainSuggestionsOptions(chain.id)} />
-              </Suspense>
-            </div>
-          )}
-        </Panel.Main>
-        <ChainSidebar chain={chain} />
-      </Panel.Split>
-    </Panel>
+    <EventPaneContext
+      value={{ ...peek, chainId: chain.id, events: timeline.shown }}
+    >
+      <Panel>
+        <EventPaneLayout eventId={peek.openId}>
+          <PanelCrumbHeader parent="Chains" to="/chains">
+            {chain.key}
+          </PanelCrumbHeader>
+          <Panel.Split>
+            <Panel.Main>
+              <ChainHeading chain={chain} />
+              <Timeline timeline={timeline} />
+              {showsSampleData ? null : (
+                <div className="flex flex-col gap-5 pt-5 pb-9 sm:ml-28 sm:max-w-140">
+                  <AutoJoins chain={chain} />
+                  <Suspense>
+                    <SuggestedLinks query={chainSuggestionsOptions(chain.id)} />
+                  </Suspense>
+                </div>
+              )}
+            </Panel.Main>
+            {peek.openId ? null : <ChainSidebar chain={chain} />}
+          </Panel.Split>
+        </EventPaneLayout>
+      </Panel>
+    </EventPaneContext>
   );
 }

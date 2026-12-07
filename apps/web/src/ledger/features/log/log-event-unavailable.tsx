@@ -3,10 +3,10 @@ import { IconButton } from "@/ledger/components/controls/icon-button";
 import { closeGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { logGlyph } from "@/ledger/components/icon/glyphs/nav-glyphs";
 import { PaneError } from "@/ledger/components/pane-empty/pane-error";
-import { useOpenEvent } from "@/ledger/features/log/use-log-search";
+import { useEventPaneNav } from "@/ledger/features/event/event-pane-context";
 
 export function LogEventUnavailable({ error, reset }: ErrorComponentProps) {
-  const open = useOpenEvent();
+  const { open } = useEventPaneNav();
   return (
     <aside aria-label="Event" className="flex h-full w-full flex-col bg-panel">
       <header className="flex h-13 shrink-0 items-center justify-end pr-3 shadow-[inset_0_-0.5px_0_var(--color-border-subtle)]">
