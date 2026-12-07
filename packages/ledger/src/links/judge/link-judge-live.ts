@@ -51,7 +51,7 @@ export const LinkJudgeLive = Layer.effect(
   Effect.gen(function* () {
     const config = yield* LedgerJevConfig;
     if (Option.isNone(config)) {
-      yield* Effect.logInfo("ledger judge off");
+      yield* Effect.logWarning("ledger judge off: TYPESAFE_API_KEY is unset");
       return Option.none();
     }
     const jev = yield* makeJev(config.value);

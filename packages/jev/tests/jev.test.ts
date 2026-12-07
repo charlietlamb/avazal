@@ -1,12 +1,23 @@
 import { describe, expect, test } from "bun:test";
 import { HttpClient, HttpClientResponse } from "@effect/platform";
-import { ConfigProvider, Effect, Either, Layer } from "effect";
+import {
+  ConfigProvider,
+  Effect,
+  Either,
+  Layer,
+  Logger,
+  Redacted,
+} from "effect";
 import { Jev, jevCostUsd } from "../src/jev";
+import { keyIdOf } from "../src/jev-key";
 import { DEFAULT_JEV_MODEL, JevLive } from "../src/jev-live";
 import { makeJevMemory } from "../src/jev-memory";
 import type { JevAnswers } from "../src/jev-reply";
 import { Probability } from "../src/probability";
 import { Question } from "../src/question";
+
+const PREFIXED_ID = /^ts_l… sha256:[0-9a-f]{12}$/;
+const FINGERPRINT_ONLY = /^sha256:[0-9a-f]{12}$/;
 
 const fromPerson = Question.noul({
   instructions: "Did a person write `email`?",
@@ -56,15 +67,16 @@ const stubJev = (responses: readonly (() => Response)[]) => {
   return { layer, captured };
 };
 
-const answered = () =>
-  Response.json({
-    model: DEFAULT_JEV_MODEL,
-    answers: {
-      from_person: { type: "noul", noul: 0.91 },
-      needs_reply: { type: "noul", noul: 0.12 },
-    },
-    usage: { input_tokens: 1000, output_tokens: 20 },
-  });
+const answeredBody = {
+  model: DEFAULT_JEV_MODEL,
+  answers: {
+    from_person: { type: "noul", noul: 0.91 },
+    needs_reply: { type: "noul", noul: 0.12 },
+  },
+  usage: { input_tokens: 1000, output_tokens: 20 },
+};
+
+const answered = () => Response.json(answeredBody);
 
 const decide = (layer: Layer.Layer<Jev, unknown>) =>
   Effect.runPromise(
@@ -154,6 +166,59 @@ describe("JevLive", () => {
     expect(Either.isLeft(undecodable) && undecodable.left.reason).toBe(
       "jev answer undecodable"
     );
+  });
+
+  test("logs the key identifier once and each call's status, request id and usage", async () => {
+    const { layer } = stubJev([
+      () =>
+        new Response(JSON.stringify(answeredBody), {
+          headers: { "x-typesafe-request-id": "req-1" },
+        }),
+    ]);
+    const logs: [unknown, Record<string, unknown>][] = [];
+    const logger = Logger.make(({ message, annotations }) => {
+      logs.push([message, Object.fromEntries(annotations)]);
+    });
+
+    await Effect.runPromise(
+      Effect.flatMap(Jev, (jev) =>
+        jev.ask({ from_person: fromPerson }, { email: {} })
+      ).pipe(
+        Effect.provide(layer),
+        Effect.provide(Logger.replace(Logger.defaultLogger, logger))
+      )
+    );
+
+    expect(logs).toEqual([
+      [
+        ["jev ready"],
+        {
+          key: keyIdOf(Redacted.make("sk-test")),
+          model: DEFAULT_JEV_MODEL,
+          url: "https://api.typesafe.ai/v1/systemone",
+        },
+      ],
+      [
+        ["jev call"],
+        expect.objectContaining({
+          outcome: "ok",
+          "x-typesafe-request-id": "req-1",
+          model: DEFAULT_JEV_MODEL,
+          input_tokens: 1000,
+          output_tokens: 20,
+          questions: "from_person",
+        }),
+      ],
+    ]);
+  });
+
+  test("identifies a key by its public prefix and a fingerprint only", () => {
+    const key = "ts_live_0123456789abcdefghijWXYZ";
+    const id = keyIdOf(Redacted.make(key));
+
+    expect(id).toMatch(PREFIXED_ID);
+    expect(id).not.toContain("WXYZ");
+    expect(keyIdOf(Redacted.make("sk-test"))).toMatch(FINGERPRINT_ONLY);
   });
 
   test("prices input tokens at $0.042 per million", () => {

@@ -656,7 +656,19 @@ it.live(Harness, 120_000)("ledger api", (it) => {
       const deep = yield* send("/healthz/deep");
       expect([deep.status, deep.body]).toEqual([
         200,
-        { ok: true, revision: "development", database: true, kms: true },
+        {
+          ok: true,
+          revision: "development",
+          database: true,
+          kms: true,
+          jev: {
+            configured: false,
+            keyPrefix: null,
+            model: null,
+            lastOk: null,
+            lastError: null,
+          },
+        },
       ]);
     })
   );
