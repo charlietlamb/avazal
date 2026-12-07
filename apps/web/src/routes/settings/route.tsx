@@ -1,10 +1,10 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 import { Suspense } from "react";
 import { DashboardGate } from "@/components/dashboard/dashboard-gate";
+import { SessionPending } from "@/components/dashboard/session-pending";
 import { AccountContext } from "@/ledger/api/account-context";
 import { PanelPending } from "@/ledger/components/panel/panel-pending";
 import { DashboardLayout } from "@/ledger/components/shell/dashboard-layout";
-import { DashboardPending } from "@/ledger/components/shell/dashboard-pending";
 import { SettingsSidebar } from "@/ledger/components/shell/settings-sidebar";
 import { sessionOptions } from "@/ledger/queries/settings-queries";
 import { dashboardSession } from "@/lib/auth/dashboard-session";
@@ -19,7 +19,7 @@ export const Route = createFileRoute("/settings")({
       queryClient.prefetchQuery(sessionOptions());
     }
   },
-  pendingComponent: () => <DashboardPending nav={<SettingsSidebar />} />,
+  pendingComponent: () => <SessionPending nav={<SettingsSidebar />} />,
   component: SettingsLayout,
 });
 
