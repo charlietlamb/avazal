@@ -1,8 +1,8 @@
 import type { Account } from "@/ledger/api/contract/person";
 import type { SelectFieldOption } from "@/ledger/components/form/select-field";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
-import { useLinkAccount } from "@/ledger/features/people/use-link-account";
 import { Settings } from "@/ledger/features/settings/layout/settings";
+import { useLinkAccount } from "@/ledger/features/settings/people/use-link-account";
 import { useLedgerForm } from "@/ledger/hooks/form/use-ledger-form";
 
 export function UnlinkedRow({

@@ -10,3 +10,29 @@ export const pullRequestGlyph: Glyph = {
     </>
   ),
 };
+
+const branchGlyph = (tip: number, path: string): Glyph => ({
+  body: (
+    <>
+      <circle cx="4.5" cy="3.5" r="1.6" strokeWidth="1.5" />
+      <circle cx="4.5" cy="12.5" r="1.6" strokeWidth="1.5" />
+      <circle cx="11.5" cy={tip} r="1.6" strokeWidth="1.5" />
+      <path d={path} strokeWidth="1.5" />
+    </>
+  ),
+});
+
+export const mergedPullRequestGlyph = branchGlyph(
+  9,
+  "M4.5 5.1v5.8M4.5 5.4c0 2.2 2 3.6 5.4 3.6"
+);
+
+export const draftPullRequestGlyph = branchGlyph(
+  12.5,
+  "M4.5 5.1v5.8M11.5 10.9V9.6M11.5 7.6V6.4M11.5 4.4V3.4"
+);
+
+export const closedPullRequestGlyph = branchGlyph(
+  12.5,
+  "M4.5 5.1v5.8M11.5 10.9V7.5M9.6 2.4l3.8 3.8M13.4 2.4 9.6 6.2"
+);

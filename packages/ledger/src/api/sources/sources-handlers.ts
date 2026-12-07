@@ -4,6 +4,7 @@ import { Effect, Option, Redacted } from "effect";
 import { MappingUnsupported, SourceNotFound } from "../../intake/intake-errors";
 import { SECRET_PREFIX } from "../../intake/schemes/signing-key";
 import { IntakeStore } from "../../intake/store/intake-store";
+import { AdminRequired } from "../../schema/api-errors";
 import type { OrganizationId } from "../../schema/ids";
 import { SourceAdapters } from "../../sources/source-adapters";
 import { decodeSourceKind, type SourceKind } from "../../sources/source-kind";
@@ -102,6 +103,17 @@ export const SourcesLive = HttpApiBuilder.group(
         .handle("remove", ({ payload }) =>
           Effect.gen(function* () {
             const caller = yield* sourceCaller;
+            const current = yield* found(
+              yield* store.source(caller.orgId, payload.id)
+            );
+            if (
+              caller.role === "member" &&
+              current.createdBy !== caller.principal
+            ) {
+              return yield* new AdminRequired({
+                hint: "Removing a source erases everything it recorded, so only its creator or an organization admin can. Turn it off with sources.update instead.",
+              });
+            }
             if (!(yield* store.removeSource(caller.orgId, payload.id))) {
               return yield* notFound;
             }

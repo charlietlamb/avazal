@@ -9,6 +9,12 @@ export class KeyNotFound extends Schema.TaggedError<KeyNotFound>()(
   HttpApiSchema.annotations({ status: 404 })
 ) {}
 
+export class KeyQuotaReached extends Schema.TaggedError<KeyQuotaReached>()(
+  "KeyQuotaReached",
+  { hint: Schema.String },
+  HttpApiSchema.annotations({ status: 429 })
+) {}
+
 export const VerifiedKey = Schema.Struct({
   orgId: Text(96),
   id: KeyId,
