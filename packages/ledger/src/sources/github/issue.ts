@@ -36,6 +36,7 @@ export const issue: Mapper = ({ body }) =>
                   "data.number": found.number,
                   "data.state": found.state,
                   "data.author": found.user?.login,
+                  "data.createdAt": found.created_at,
                 },
                 human: {
                   title: clip(300)(found.title),

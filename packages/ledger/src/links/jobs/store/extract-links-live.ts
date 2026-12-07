@@ -1,10 +1,6 @@
-import { Effect, Layer, Option, Schema, Struct } from "effect";
+import { Effect, Layer, Option } from "effect";
 import { LedgerDatabase } from "../../../db/ledger-database";
-import type { LedgerEvent } from "../../../schema/ledger-event";
-import type { EventRow } from "../../../store/event-columns";
-import { openEvents } from "../../../store/event-reader";
 import { storeCall } from "../../../store/store-call";
-import { makeStoreMethods } from "../../../store/store-methods";
 import { readWatermark, seqWrite } from "../../../store/watermark";
 import { assertionOf } from "../../extract/assertion";
 import {
@@ -14,11 +10,11 @@ import {
 import { currentVersions, type LinkEvent } from "../../extract/link-event";
 import { type Judged, makeJudgeStep } from "../../judge/judge-step";
 import { CurrentLinkModel } from "../../model/link-model-live";
-import { Name } from "../../model/rows";
 import { appendLinksTx } from "../../store/link-repository";
 import type { LinkJob, Settled } from "../link-job";
 import { LinkJobHandler } from "../link-job-handler";
 import { lockLeased, settleJob } from "./job-repository";
+import { makeLinkOpener } from "./link-opener";
 import {
   judgedTargets,
   type Reading,
@@ -30,46 +26,13 @@ import { firstSeen, threadEvents, threadMembers } from "./thread-events";
 const MAX_MEMBERS = 500;
 const MAX_EVENTS = 2000;
 
-const isName = Schema.is(Name);
-
-const linkEventOf = (event: LedgerEvent): Option.Option<LinkEvent> => {
-  const producer = event.subject.split(":", 1)[0] ?? "";
-  return isName(producer)
-    ? Option.some({
-        ...Struct.pick(
-          event,
-          "id",
-          "subject",
-          "type",
-          "occurredAt",
-          "actor",
-          "title",
-          "text",
-          "data",
-          "refs"
-        ),
-        producer,
-      })
-    : Option.none();
-};
-
 export const ExtractLinksLive = Layer.effect(
   LinkJobHandler,
   Effect.gen(function* () {
     const db = yield* LedgerDatabase;
-    const { forOrg } = yield* makeStoreMethods("ExtractLinks");
+    const { open: openFor } = yield* makeLinkOpener("ExtractLinks");
     const { model } = yield* CurrentLinkModel;
     const judgeStep = yield* makeJudgeStep;
-
-    const openFor = (orgId: string) => (rows: readonly EventRow[]) =>
-      forOrg(
-        "open",
-        orgId
-      )(openEvents(rows, "detailed")).pipe(
-        Effect.map((opened) =>
-          opened.flatMap(({ event }) => Option.toArray(linkEventOf(event)))
-        )
-      );
 
     const readingOf = (job: LinkJob) =>
       Effect.gen(function* () {
