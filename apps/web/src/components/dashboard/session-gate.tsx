@@ -7,6 +7,7 @@ import {
 } from "@/ledger/components/shell/account-context";
 import { authClient } from "@/lib/auth/auth-client";
 import { signOut } from "@/lib/auth/auth-session-actions";
+import { useSessionCookie } from "@/lib/auth/session-cookie";
 import type { SessionResult } from "@/lib/auth/session-state";
 import { lazyComponent } from "@/lib/lazy-component";
 
@@ -19,7 +20,7 @@ const ACCOUNT_ACTIONS: AccountActions = {
   Switcher: AccountSwitcher,
 };
 
-const SIGN_IN = (
+export const SIGN_IN = (
   <SignInCard
     body="You’ll land back here after signing in."
     title="Sign in to Avazal"
@@ -30,16 +31,21 @@ export type Session = SessionResult["session"];
 
 interface LiveSession {
   readonly data: unknown;
+  readonly error?: unknown;
   readonly isPending: boolean;
 }
 
-export const dashboardView = (session: Session, live: LiveSession) => {
+export const dashboardView = (
+  session: Session,
+  live: LiveSession,
+  sessionCookie: boolean
+) => {
   if (session === "signedOut") {
     return "signedOut";
   }
-  const confirmed =
-    Boolean(live.data) ||
-    (live.isPending && (session === "signedIn" || session === "waitlisted"));
+  const unsettled = live.isPending || Boolean(live.error);
+  const believed = session !== "unreachable" || sessionCookie;
+  const confirmed = Boolean(live.data) || (unsettled && believed);
   if (!confirmed) {
     return "signedOut";
   }
@@ -55,7 +61,11 @@ export function SessionGate({
   readonly session: Session;
   readonly signedOut?: ReactNode;
 }) {
-  const view = dashboardView(session, authClient.useSession());
+  const view = dashboardView(
+    session,
+    authClient.useSession(),
+    useSessionCookie()
+  );
   if (view === "signedOut") {
     return signedOut;
   }
