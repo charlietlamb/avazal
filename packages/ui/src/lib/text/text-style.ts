@@ -1,7 +1,14 @@
-import type { TextStyle } from "@avazal/schema/chat/messages/rich-text";
 import { cn } from "@avazal/ui/lib/utils";
 
-export const styleClass = (style: TextStyle | undefined) =>
+export interface TextStyleFlags {
+  readonly bold?: boolean;
+  readonly code?: boolean;
+  readonly italic?: boolean;
+  readonly strike?: boolean;
+  readonly underline?: boolean;
+}
+
+export const styleClass = (style: TextStyleFlags | undefined) =>
   cn(
     style?.bold && "font-bold text-ink",
     style?.italic && "italic",

@@ -1,5 +1,5 @@
 import type { SharedMessage as Shared } from "@/ledger/api/contract/event";
-import { MessageText } from "@/ledger/features/timeline/message-text";
+import { SlackText } from "@/ledger/features/event/slack-text";
 
 export function SharedMessage({ message }: { readonly message: Shared }) {
   return (
@@ -21,9 +21,7 @@ export function SharedMessage({ message }: { readonly message: Shared }) {
           ) : null}
         </div>
       ) : null}
-      <p className="wrap-anywhere line-clamp-6 whitespace-pre-line text-ink-muted">
-        <MessageText text={message.text} />
-      </p>
+      <SlackText className="text-ink-body" text={message.text} />
     </blockquote>
   );
 }
