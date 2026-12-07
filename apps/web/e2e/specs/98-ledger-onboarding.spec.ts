@@ -195,6 +195,24 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
+test("with two sources to pick, the soon row still starts on its own line", async ({
+  page,
+}) => {
+  await useOnboardingFixture(page);
+  await page.route("**/api/ledger/v1/linear/status", (route) =>
+    route.fulfill({ json: { configured: false, connections: [] } })
+  );
+  await page.goto("/");
+  const pick = dialog(page);
+  const notion = pick.getByRole("img", { name: "Notion soon" });
+  await expect(notion).toBeVisible({ timeout: LOADED });
+  await expect(pick.getByRole("button", { name: "Linear" })).toHaveCount(0);
+  const slack = await pick.getByRole("button", { name: "Slack" }).boundingBox();
+  const soon = await notion.boundingBox();
+  expect(soon?.x).toBe(slack?.x);
+  expect(soon?.y).toBeGreaterThan((slack?.y ?? 0) + (slack?.height ?? 0));
+});
+
 test("a member is asked to get an admin to connect sources", async ({
   page,
 }) => {

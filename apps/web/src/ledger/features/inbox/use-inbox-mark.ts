@@ -1,10 +1,12 @@
 import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { InboxView } from "@/ledger/queries/compose-inbox";
+import type { InboxDetailView } from "@/ledger/queries/compose-inbox-detail";
 import {
   type InboxGroup,
   type InboxMark,
   inboxCountsOptions,
+  inboxItemOptions,
   inboxKeys,
   inboxListOptions,
   type InboxMarked as Marked,
@@ -24,6 +26,11 @@ const MARKED: Readonly<Record<MarkKind, string>> = {
 
 export type InboxMarking = Omit<InboxMark, "ask">;
 
+const markDone = <T extends InboxView>(view: T): T => ({
+  ...view,
+  item: { ...view.item, stage: "done" },
+});
+
 const groupOf = ({ item }: InboxView): InboxGroup =>
   item.stage === "waiting" ? "waiting" : "needsYou";
 
@@ -36,10 +43,13 @@ export function useInboxMark() {
       queryKey: inboxListOptions(group).queryKey,
       apply: (views, { input }) =>
         views.map((view) =>
-          view.item.ask === input.ask
-            ? { ...view, item: { ...view.item, stage: "done" } }
-            : view
+          view.item.ask === input.ask ? markDone(view) : view
         ),
+    });
+  const detail = (ask: string) =>
+    optimistic<Marked, InboxDetailView>(client, {
+      queryKey: inboxItemOptions(ask).queryKey,
+      apply: markDone,
     });
   const counts = optimistic<Marked, { needsYou: number; waiting: number }>(
     client,
@@ -56,12 +66,14 @@ export function useInboxMark() {
     onMutate: async (marked: Marked) => ({
       list: await list(marked.group).onMutate(marked),
       counts: await counts.onMutate(marked),
+      detail: await detail(marked.input.ask).onMutate(marked),
       group: marked.group,
     }),
     onError: (_error, { input }, snapshot) => {
       if (snapshot !== undefined) {
         list(snapshot.group).rollback(snapshot.list);
         counts.rollback(snapshot.counts);
+        detail(input.ask).rollback(snapshot.detail);
       }
       toast.error({ id: `inbox:${input.ask}`, title: "Couldn't update it" });
     },

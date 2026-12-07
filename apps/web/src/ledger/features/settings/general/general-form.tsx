@@ -1,6 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useAccount } from "@/ledger/api/account-context";
-import { Button } from "@/ledger/components/controls/button";
 import { WorkspaceIcon } from "@/ledger/components/workspace-icon/workspace-icon";
 import { joinLabel } from "@/ledger/features/settings/general/join-label";
 import { useWorkspaceSaves } from "@/ledger/features/settings/general/use-workspace-saves";
@@ -47,7 +46,6 @@ export function GeneralForm() {
           </Settings.Row>
           <Settings.Row label="Icon">
             <WorkspaceIcon logo={workspace.logo} />
-            <Button variant="outline">Replace</Button>
           </Settings.Row>
         </Settings.Section>
         <Settings.Section title="Joining">
@@ -67,11 +65,6 @@ export function GeneralForm() {
             </form.AppField>
           </Settings.Row>
         </Settings.Section>
-        <div className="flex flex-col pt-3">
-          <Settings.Row label="Delete workspace">
-            <Button variant="danger">Delete</Button>
-          </Settings.Row>
-        </div>
       </form>
     </Settings>
   );

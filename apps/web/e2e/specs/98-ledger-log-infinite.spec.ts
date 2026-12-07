@@ -7,6 +7,7 @@ const GAP = "gap";
 const GAP_AT = 200;
 const PAGE_DELAY_MS = 400;
 const LABEL = /event \d{4}/;
+const OPEN_PARAM = /open=/;
 const END = "No earlier events";
 
 test.skip(
@@ -192,6 +193,37 @@ test("a narrow light Log prefetches ahead and shows skeletons only while a page 
   await page.screenshot({ path: info.outputPath("log-end-light-375.png") });
   const labels = await walkLabels(page);
   expect(new Set(labels).size).toBe(TOTAL);
+});
+
+test("a deep link to row 400 opens it, steps with j and k, and closes with Escape", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  await serveEvents(page, { pages: 0 });
+  await page.route("**/api/ledger/v1/events.get", (route) => {
+    const { id } = route.request().postDataJSON();
+    const event = events.find((candidate) => candidate.id === id);
+    return event
+      ? route.fulfill({ json: { ...event, links: [] } })
+      : route.fulfill({ status: 404, json: { _tag: "NotFound" } });
+  });
+  const target = events[400];
+  await page.goto(`/?open=${target?.id}`);
+  const pane = page.getByRole("complementary", { name: "Event" });
+  await expect(pane.getByRole("heading", { name: "Message" })).toBeVisible({
+    timeout: 60_000,
+  });
+  await flingToEnd(page);
+  await expect(pane.getByRole("button", { name: "Next event" })).toBeEnabled();
+  await page.keyboard.press("j");
+  await expect(page).toHaveURL(new RegExp(String(events[401]?.id)));
+  await page.keyboard.press("k");
+  await page.keyboard.press("k");
+  await expect(page).toHaveURL(new RegExp(String(events[399]?.id)));
+  await page.keyboard.press("Escape");
+  await expect(page).not.toHaveURL(OPEN_PARAM);
+  expect(errors).toEqual([]);
 });
 
 test("a failed page shows an inline retry that resumes the scroll", async ({

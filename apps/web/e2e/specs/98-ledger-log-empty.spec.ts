@@ -37,6 +37,43 @@ test("an empty workspace can open the Sources grid", async ({ page }, info) => {
   ).toBeVisible();
 });
 
+test("a failed background refresh keeps the empty workspace's setup prompt", async ({
+  page,
+}, info) => {
+  let failing = false;
+  let failures = 0;
+  await page.route(SOURCES_LIST, (route) => {
+    if (!failing) {
+      return route.fulfill({ json: { items: [] } });
+    }
+    failures += 1;
+    return route.fulfill({ status: 500, json: {} });
+  });
+  await page.goto("/");
+  const setup = page.getByRole("heading", { name: "No sources connected yet" });
+  await expect(setup).toBeVisible();
+  failing = true;
+  await page.evaluate(() => {
+    for (const state of ["hidden", "visible"]) {
+      Object.defineProperty(document, "visibilityState", {
+        configurable: true,
+        value: state,
+      });
+      document.dispatchEvent(new Event("visibilitychange"));
+    }
+  });
+  await expect.poll(() => failures, { timeout: 20_000 }).toBeGreaterThan(3);
+  await page.waitForTimeout(500);
+  await expect(setup).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Connect a source" })
+  ).toBeVisible();
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.screenshot({ path: info.outputPath(`setup-${scheme}.png`) });
+  }
+});
+
 test("a quiet Log can widen the date range", async ({ page }, info) => {
   await page.route(SOURCES_LIST, (route) =>
     route.fulfill({ json: { items: [{ id: "src_example" }] } })
