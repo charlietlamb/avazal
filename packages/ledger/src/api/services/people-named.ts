@@ -15,11 +15,17 @@ type NamedResult = Pick<PeopleResult, "match"> & {
 
 const WHITESPACE = /\s+/;
 
+const handleOf = (actor: string) => actor.slice(actor.lastIndexOf(":") + 1);
+
 const folded = (text: string) => text.normalize("NFKC").toLowerCase();
 
 const haystackOf = ({ name, email, accounts }: DirectoryPerson) =>
   folded(
-    [name, email, ...accounts.flatMap(({ actor, name }) => [actor, name])]
+    [
+      name,
+      email,
+      ...accounts.flatMap(({ actor, name }) => [handleOf(actor), name]),
+    ]
       .filter(Boolean)
       .join(" ")
   );

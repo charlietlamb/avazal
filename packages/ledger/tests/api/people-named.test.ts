@@ -108,6 +108,28 @@ describe("people_find by name", () => {
     expect(find("example.com").match).toBe("candidates");
   });
 
+  test("an email two members share is never exact", () => {
+    const shared = peopleDirectory(
+      {
+        items: [
+          { personId: "per_a", name: "Ana", email: "team@example.com" },
+          { personId: "per_b", name: "Bo", email: "team@example.com" },
+        ],
+      } as unknown as Members,
+      [join("slack:user:T1:UA", "per_a"), join("slack:user:T1:UB", "per_b")],
+      []
+    );
+    expect(peopleNamed(shared, "team@example.com")).toMatchObject({
+      match: "candidates",
+      people: [{ name: "Ana" }, { name: "Bo" }],
+    });
+  });
+
+  test("matches an account's handle, never the provider or kind in its key", () => {
+    expect(find("slack").people).toEqual([]);
+    expect(find("user").people).toEqual([]);
+  });
+
   test("bots and people without an applied join are never returned", () => {
     expect(find("jim bo").people.map(({ name }) => name)).toEqual(["Jim Bob"]);
     expect(find("jimbot").people).toEqual([]);
