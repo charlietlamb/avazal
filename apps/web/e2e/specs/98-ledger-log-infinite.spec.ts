@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
+import { serveWatch } from "../ledger/serve-watch";
 
 const SEARCH = "**/api/ledger/v1/events.search";
-const TAIL = "**/api/ledger/v1/events.tail";
 const TOTAL = 450;
 const GAP = "gap";
 const GAP_AT = 125;
@@ -57,9 +57,7 @@ const serveEvents = async (
   failing: { pages: number },
   cursors: (string | undefined)[] = []
 ) => {
-  await page.route(TAIL, (route) =>
-    route.fulfill({ json: { items: [], nextSeq: TOTAL } })
-  );
+  await serveWatch(page, () => 0);
   await page.route(SEARCH, async (route) => {
     const { cursor, limit } = route.request().postDataJSON();
     cursors.push(cursor);

@@ -20,6 +20,7 @@ import {
 import { EventQuery } from "@avazal/ledger/schema/events-get";
 import { SearchQuery, SearchResult } from "@avazal/ledger/schema/events-search";
 import { TailQuery, TailResult } from "@avazal/ledger/schema/events-tail";
+import { WatchQuery, WatchResult } from "@avazal/ledger/schema/events-watch";
 import { InboxDetail, InboxRef } from "@avazal/ledger/schema/inbox-get";
 import {
   InboxCounts,
@@ -96,6 +97,7 @@ export const serverSchemas = {
   "events.get": [EventQuery, Hinted(LedgerEvent)],
   "events.search": [SearchQuery, Hinted(SearchResult)],
   "events.tail": [TailQuery, Hinted(TailResult)],
+  "events.watch": [WatchQuery, WatchResult],
   "inbox.counts": [null, InboxCounts],
   "inbox.get": [InboxRef, Hinted(InboxDetail)],
   "inbox.list": [InboxQuery, Hinted(InboxListed)],

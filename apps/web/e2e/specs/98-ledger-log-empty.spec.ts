@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
+import { serveWatch } from "../ledger/serve-watch";
 
 const SOURCES_LIST = "**/api/ledger/v1/sources.list";
 const EMPTY_EVENTS = "**/api/ledger/v1/events.search";
-const EVENT_TAIL = "**/api/ledger/v1/events.tail";
+
 const FILTER_PARAMS = /[?&](q|sources|people)=/;
 const SOURCES_GRID = /\/sources\?view=grid$/;
 
@@ -12,9 +13,7 @@ test.skip(
 );
 
 test.beforeEach(async ({ page }) => {
-  await page.route(EVENT_TAIL, (route) =>
-    route.fulfill({ json: { items: [], nextSeq: 0 } })
-  );
+  await serveWatch(page, () => 0);
   await page.route(EMPTY_EVENTS, (route) =>
     route.fulfill({ json: { items: [], nextCursor: null, asOfSeq: 0 } })
   );
