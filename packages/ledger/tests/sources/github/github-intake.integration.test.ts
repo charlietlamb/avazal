@@ -10,7 +10,7 @@ import { rows } from "../../support/test-store";
 import merged from "./fixtures/pull_request.merged.json";
 import push from "./fixtures/push.json";
 
-const EVENT_ID = /^evt_/;
+const PULL = "github:acme/shop/pull/12";
 const RUN = Date.now().toString(36);
 const GUID = (suffix: number) =>
   `5f0c9f0e-6a64-4a7f-9d2b-0b8f2f7a1c${String(suffix).padStart(2, "0")}`;
@@ -39,7 +39,7 @@ const edges = (org: string) =>
 
 it.live(intakeLayer)("github intake", (test) => {
   test.effect(
-    "a signed pull request merge lands the pull request with verified edges to its head and merge commits",
+    "a signed pull request merge lands the pull request with verified edges from its head and merge commits to the pull request",
     () =>
       Effect.gen(function* () {
         const org = `org_github_merge_${RUN}`;
@@ -61,13 +61,13 @@ it.live(intakeLayer)("github intake", (test) => {
         expect(yield* edges(org)).toEqual([
           {
             from_ref: "github:acme/shop/commit/aaa1111",
-            to_ref: expect.stringMatching(EVENT_ID),
+            to_ref: PULL,
             rel: "child_of",
             tier: "verified",
           },
           {
             from_ref: "github:acme/shop/commit/bbb2222",
-            to_ref: expect.stringMatching(EVENT_ID),
+            to_ref: PULL,
             rel: "child_of",
             tier: "verified",
           },

@@ -3,7 +3,7 @@ import {
   type QueryClient,
   queryOptions,
 } from "@tanstack/react-query";
-import type { ChainState } from "@/ledger/api/contract/chain";
+import type { Chain, ChainState } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
 import type { ServerOutput } from "@/ledger/api/contract/server-operations";
 import { ledger } from "@/ledger/api/ledger";
@@ -20,8 +20,8 @@ const chainKeys = {
   list: () => [...chainKeys.all, "list"] as const,
   pages: (filter: ChainsFilter) => [...chainKeys.all, "pages", filter] as const,
   detail: (id: string) => [...chainKeys.all, "detail", id] as const,
-  earlier: (id: string, omitted: number) =>
-    [...chainKeys.detail(id), "earlier", omitted] as const,
+  earlier: (id: string, leading: number, omitted: number) =>
+    [...chainKeys.detail(id), "earlier", leading, omitted] as const,
 };
 
 const PAGE_SIZE = 100;
@@ -85,27 +85,39 @@ type Members = ServerOutput<"members.list">;
 
 const earlierEvents = async (
   id: string,
-  omitted: number,
-  members: Members,
-  skip = 1
+  skip: number,
+  count: number,
+  members: Members
 ): Promise<EventView[]> => {
   const events = composeChainEvents(
     await ledger("work.get", { ref: refOf(id), format: "detailed", skip }),
     members
-  ).slice(0, omitted + 1 - skip);
-  const next = skip + events.length;
-  return events.length === 0 || next > omitted
+  ).slice(0, count);
+  return events.length === 0 || events.length >= count
     ? events
-    : [...events, ...(await earlierEvents(id, omitted, members, next))];
+    : [
+        ...events,
+        ...(await earlierEvents(
+          id,
+          skip + events.length,
+          count - events.length,
+          members
+        )),
+      ];
 };
 
-export const chainEarlierOptions = (id: string, omitted: number) =>
+export const chainEarlierOptions = ({
+  id,
+  leading,
+  omitted,
+}: Pick<Chain, "id" | "leading" | "omitted">) =>
   queryOptions({
-    queryKey: chainKeys.earlier(id, omitted),
+    queryKey: chainKeys.earlier(id, leading, omitted),
     meta: UNAVAILABLE_INLINE,
     queryFn: async ({ client }) =>
       earlierEvents(
         id,
+        leading,
         omitted,
         await client.ensureQueryData(membersOptions())
       ),

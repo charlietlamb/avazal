@@ -86,6 +86,7 @@ export const headlineOf = (
       row.head_type,
       Option.getOrUndefined(body)?.data
     );
+    const url = Option.getOrUndefined(body)?.url;
     return {
       key,
       title: Option.match(body, {
@@ -93,5 +94,6 @@ export const headlineOf = (
         onSome: ({ title }) => title,
       }),
       board: boardOf(row, state),
+      ...(url === undefined ? {} : { url }),
     } satisfies WorkHeadline;
   });

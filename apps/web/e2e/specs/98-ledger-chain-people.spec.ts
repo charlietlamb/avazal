@@ -24,7 +24,7 @@ test("a chain whose only author has no linked person shows that account", async 
   const run = Date.now().toString(36);
   const title = `Unlinked author ${run}`;
   await deliverChains(
-    await createChainSource(page, "github:user:{$.by}"),
+    await createChainSource(page, { actor: "github:user:{$.by}" }),
     run,
     [{ id: `ENG-${run}`, title, by: AUTHOR }]
   );
