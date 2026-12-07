@@ -12,8 +12,9 @@ import { peopleById } from "@/ledger/queries/log-people";
 import { type LogPages, mergeLogTail } from "@/ledger/queries/merge-log-tail";
 import { toEventView } from "@/ledger/queries/to-event-view";
 
-const PAGE_SIZE = 25;
-const PERSISTED_PAGES = 4;
+const FIRST_PAGE_SIZE = 25;
+const NEXT_PAGE_SIZE = 100;
+const PERSISTED_PAGES = 2;
 const KEEP_ON_DEVICE_MS = 24 * 60 * 60_000;
 const DETAIL_STALE_MS = 60_000;
 const TAIL_LIMIT = 100;
@@ -35,7 +36,7 @@ export const logEventsOptions = (filters: LogFilters) =>
           ...filters,
           format: "preview",
           cursor: pageParam || undefined,
-          limit: PAGE_SIZE,
+          limit: pageParam ? NEXT_PAGE_SIZE : FIRST_PAGE_SIZE,
         }),
         peopleById(client),
       ]);
