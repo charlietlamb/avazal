@@ -1,4 +1,7 @@
-import type { ServerOutput } from "@/ledger/api/contract/server-operations";
+import type {
+  ServerInput,
+  ServerOutput,
+} from "@/ledger/api/contract/server-operations";
 
 export const SOURCE_KINDS = [
   "slack",
@@ -27,12 +30,50 @@ export interface SourceSummary {
 
 export type CatalogEntry = ServerOutput<"sources.catalog">["items"][number];
 
-export type SourceStatus = Source["status"];
+export type ServerStatus = Source["status"];
 
-export type WebhookField = Source["webhook"]["fields"][number];
+export type SourceStatus = "live" | "waiting" | "disconnected";
+
+type GithubSource = Extract<Source, { kind: "github" }>;
+
+export type GithubApp = Extract<GithubSource["github"], { via: "app" }>;
+
+export type GithubAppSource = GithubSource & { readonly github: GithubApp };
+
+export type ConnectionSource =
+  | Extract<Source, { kind: "slack" | "linear" }>
+  | GithubAppSource;
+
+export const isGithubApp = (source: Source): source is GithubAppSource =>
+  source.kind === "github" && source.github.via === "app";
+
+export const isConnection = (source: Source): source is ConnectionSource =>
+  source.kind === "slack" || source.kind === "linear" || isGithubApp(source);
+
+export type WebhookField = Extract<
+  Source,
+  { kind: "webhook" }
+>["webhook"]["fields"][number];
+
+export interface Endpoint {
+  readonly fields: readonly WebhookField[];
+  readonly secretHint: string;
+  readonly url: string;
+}
+
+export const endpointOf = (source: Source): Endpoint | undefined => {
+  if (source.kind === "webhook") {
+    return source.webhook;
+  }
+  return source.kind === "github" && source.github.via === "webhook"
+    ? { ...source.github, fields: [] }
+    : undefined;
+};
 
 export type Delivery = ServerOutput<"deliveries.list">["items"][number];
 
 export type DeliveryStatus = Delivery["status"];
 
-export type NewSource = Pick<Source, "kind" | "name">;
+export type NewSource = Pick<ServerInput<"sources.create">, "kind" | "name">;
+
+export type Target = ServerOutput<"targets.list">["items"][number];

@@ -194,6 +194,7 @@ export const withExtreme = (store: MockStore): MockStore => {
       ...store.sources,
       {
         ...store.sources[2],
+        kind: "webhook" as const,
         id: "src_extreme",
         name: `${UNBROKEN} ${MIXED}`,
         webhook: {

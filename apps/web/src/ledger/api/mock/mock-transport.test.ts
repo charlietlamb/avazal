@@ -100,13 +100,15 @@ describe("mock transport", () => {
       kind: "webhook",
       name: "Deploys",
     });
+    const hintOf = (source: typeof created) =>
+      source.kind === "webhook" ? source.webhook.secretHint : "";
     expect(created.secret.startsWith("whsec_")).toBe(true);
-    expect(created.secret.endsWith(created.webhook.secretHint)).toBe(true);
+    expect(created.secret.endsWith(hintOf(created))).toBe(true);
     const rotated = await mockServerTransport("sources.rotateSecret", {
       id: created.id,
     });
     expect(rotated.secret).not.toBe(created.secret);
-    expect(rotated.secret.endsWith(rotated.webhook.secretHint)).toBe(true);
+    expect(rotated.secret.endsWith(hintOf(rotated))).toBe(true);
   });
 
   test("serves members in the shape the ledger API returns", async () => {

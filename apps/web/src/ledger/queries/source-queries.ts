@@ -1,10 +1,12 @@
+import type { GithubScope } from "@avazal/ledger/schema/github-scope";
 import {
   mutationOptions,
   queryOptions,
   skipToken,
 } from "@tanstack/react-query";
-import type { CatalogEntry, NewSource } from "@/ledger/api/contract/source";
-import { ledger, showsSampleData } from "@/ledger/api/ledger";
+import type { ServerInput } from "@/ledger/api/contract/server-operations";
+import type { NewSource, SourceKind } from "@/ledger/api/contract/source";
+import { ledger } from "@/ledger/api/ledger";
 
 const REVEALED_SECRET_GC_MS = 5 * 60_000;
 
@@ -23,21 +25,10 @@ export const sourcesOptions = () =>
     queryFn: () => ledger("sources.list", {}),
   });
 
-const CONNECTABLE: ReadonlySet<CatalogEntry["kind"]> = new Set([
-  "webhook",
-  "github",
-  "slack",
-]);
-
 export const sourceCatalogOptions = () =>
   queryOptions({
     queryKey: sourceKeys.catalog(),
-    queryFn: async () => {
-      const catalog = await ledger("sources.catalog", {});
-      return showsSampleData
-        ? catalog
-        : { items: catalog.items.filter(({ kind }) => CONNECTABLE.has(kind)) };
-    },
+    queryFn: () => ledger("sources.catalog", {}),
     staleTime: Number.POSITIVE_INFINITY,
   });
 
@@ -79,15 +70,31 @@ export const removeSourceMutation = () =>
     mutationFn: (id: string) => ledger("sources.remove", { id }),
   });
 
-export const disconnectSourceMutation = () =>
+export const enableSourceMutation = () =>
   mutationOptions({
-    mutationKey: [...sourceKeys.all, "disconnect"],
-    mutationFn: (id: string) =>
-      ledger("sources.update", { id, enabled: false }),
+    mutationKey: [...sourceKeys.all, "enable"],
+    mutationFn: (id: string) => ledger("sources.update", { id, enabled: true }),
   });
 
-export const reconnectSourceMutation = () =>
+export const connectSourceMutation = () =>
   mutationOptions({
-    mutationKey: [...sourceKeys.all, "reconnect"],
-    mutationFn: (id: string) => ledger("sources.update", { id, enabled: true }),
+    mutationKey: [...sourceKeys.all, "connect"],
+    mutationFn: (input: ServerInput<"sources.connect">) =>
+      ledger("sources.connect", input),
+  });
+
+export const disconnectSourceMutation = (kind: SourceKind) =>
+  mutationOptions({
+    mutationKey: [...sourceKeys.all, "disconnect"],
+    mutationFn: async (id: string) => {
+      await (kind === "slack"
+        ? ledger("sources.update", { id, enabled: false })
+        : ledger("sources.disconnect", { id }));
+    },
+  });
+
+export const githubScopeMutation = (id: string) =>
+  mutationOptions({
+    mutationKey: [...sourceKeys.all, "scope", id],
+    mutationFn: (scope: GithubScope) => ledger("sources.update", { id, scope }),
   });

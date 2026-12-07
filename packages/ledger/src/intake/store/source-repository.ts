@@ -110,7 +110,7 @@ export const listSources = (db: LedgerDb, orgId: string) =>
   select(
     db,
     SourceRow,
-    sql`select ${SOURCE_COLUMNS}, generation, secrets from ledger.sources where org_id = ${orgId} and ${publicSource} order by created_at, id`
+    sql`select ${SOURCE_COLUMNS}, generation, secrets from ledger.sources where org_id = ${orgId} order by created_at, id`
   ).pipe(
     Effect.flatMap((found) =>
       Effect.all(found.map((row) => recordOf(orgId, row)))

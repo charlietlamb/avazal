@@ -1,4 +1,4 @@
-import type { GitHubRepo } from "@/ledger/api/contract/github";
+import type { Target } from "@/ledger/api/contract/source";
 import {
   MoreCount,
   RecordChip,
@@ -15,7 +15,7 @@ export function GitHubRecordRow({
   repos,
   waiting = false,
 }: {
-  readonly repos?: readonly GitHubRepo[];
+  readonly repos?: readonly Target[];
   readonly waiting?: boolean;
 }) {
   if (waiting) {
