@@ -4,6 +4,7 @@ import type {
   ServerOutput,
 } from "@/ledger/api/contract/server-operations";
 import { ledger } from "@/ledger/api/ledger";
+import { UNAVAILABLE_INLINE } from "@/ledger/api/ledger-error";
 import { membersById } from "@/ledger/queries/compose-chain";
 import { composeInboxItem } from "@/ledger/queries/compose-inbox";
 import { composeInboxDetail } from "@/ledger/queries/compose-inbox-detail";
@@ -72,6 +73,7 @@ const chainOf = (id: string | undefined) =>
 export const inboxItemOptions = (ask: string) =>
   queryOptions({
     queryKey: inboxKeys.detail(ask),
+    meta: UNAVAILABLE_INLINE,
     queryFn: async () => {
       const [detail, known] = await Promise.all([
         ledger("inbox.get", { ask }),

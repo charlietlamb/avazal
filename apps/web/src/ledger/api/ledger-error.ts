@@ -1,11 +1,29 @@
 export class LedgerError extends Error {
-  readonly hint?: string;
+  readonly body: unknown;
   readonly operation: string;
+  readonly status: number;
+  readonly traceId: string | null;
 
-  constructor(operation: string, message: string, hint?: string) {
-    super(message);
+  constructor(
+    operation: string,
+    status: number,
+    body: unknown = null,
+    traceId: string | null = null
+  ) {
+    super(`${operation} ${status}`);
     this.name = "LedgerError";
+    this.body = body;
     this.operation = operation;
-    this.hint = hint;
+    this.status = status;
+    this.traceId = traceId;
   }
 }
+
+const UNAVAILABLE: ReadonlySet<number> = new Set([400, 403, 404]);
+
+export const isUnavailable = (error: unknown) =>
+  error instanceof LedgerError && UNAVAILABLE.has(error.status);
+
+export const UNAVAILABLE_INLINE = {
+  inlineErrors: ["BadRequest", "Forbidden", "NotFound"],
+} as const;

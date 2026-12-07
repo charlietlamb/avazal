@@ -20,7 +20,7 @@ const serve =
   (name, input) =>
     Promise.resolve().then(() => {
       if (readFixture().fail?.includes(String(name))) {
-        throw new LedgerError(String(name), "The mock was told to fail.");
+        throw new LedgerError(String(name), 500);
       }
       return structuredClone(handlers[name](store, input));
     });
