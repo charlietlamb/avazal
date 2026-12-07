@@ -183,7 +183,7 @@ it.live(slackLayer)("slack install and door", (test) => {
           organization.get("user_scope"),
         ]).toEqual([
           "TAUTUMN",
-          "channels:read,channels:history,channels:join,users:read,users:read.email",
+          "channels:read,channels:history,channels:join,chat:write,users:read,users:read.email",
           null,
         ]);
       })
