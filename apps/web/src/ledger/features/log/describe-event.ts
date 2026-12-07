@@ -104,7 +104,14 @@ const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
     }),
     [CHECKS]: (event) => ({
       verb: "ran checks on",
-      parts: [chip(checkedSha(event) ?? "", CHECK_STATE[checkOutcome(event)])],
+      parts: [
+        chip(
+          checkedSha(event) ?? "",
+          event.data?.conclusion === undefined
+            ? undefined
+            : CHECK_STATE[checkOutcome(event)]
+        ),
+      ],
     }),
     "linear.issue.created": (event) => ({
       verb: "created",
