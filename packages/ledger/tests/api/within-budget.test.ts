@@ -8,7 +8,7 @@ const items = Array.from(
 const numberOf = (item: string) => Number(item.split(":")[0]);
 
 test("an over-budget list keeps the first item and the latest that fit", () => {
-  const view = edgesWithin(items, (kept) => ({ kept }), "ask for less.");
+  const view = edgesWithin(1)(items, (kept) => ({ kept }), "ask for less.");
   const kept = view.kept.map(numberOf);
   expect(kept.length).toBeGreaterThan(1);
   expect(kept.length).toBeLessThan(items.length);
@@ -25,7 +25,7 @@ test("an over-budget list keeps the first item and the latest that fit", () => {
 });
 
 test("a list within budget is kept whole without a hint", () => {
-  const view = edgesWithin(items.slice(0, 3), (kept) => ({ kept }), "");
+  const view = edgesWithin(1)(items.slice(0, 3), (kept) => ({ kept }), "");
   expect(view.kept.map(numberOf)).toEqual([0, 1, 2]);
   expect(view.hint).toBeUndefined();
 });

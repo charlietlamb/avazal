@@ -24,6 +24,7 @@ export const WorkView = Schema.Struct({
   members: Schema.Array(WorkMember),
   events: Schema.Array(LedgerEvent).pipe(Schema.maxItems(MAX_WORK_EVENTS)),
   eventCount: Schema.NonNegativeInt,
+  leading: Schema.optional(Schema.NonNegativeInt),
   links: Schema.Array(Link),
   suggestions: Schema.Array(Link),
   pendingJudgements: Schema.NonNegativeInt,

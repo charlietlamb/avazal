@@ -72,17 +72,24 @@ const boardOf = (row: HeadlineRow, state: string | undefined): BoardState => {
   return IN_PROGRESS.has(stated) ? "in_progress" : "todo";
 };
 
+const bodyOf = (orgId: string, id?: string, sealed?: Uint8Array) =>
+  id === undefined || sealed === undefined
+    ? Effect.succeedNone
+    : openBody(orgId, id, sealed);
+
 export const headlineOf = (orgId: string, row: WorkRow) =>
   Effect.gen(function* () {
     const key = row.anchor === undefined ? row.id : keyOf(row.anchor);
-    const body =
-      row.head_id === undefined || row.head_body === undefined
-        ? Option.none()
-        : yield* openBody(orgId, row.head_id, row.head_body);
+    const body = yield* bodyOf(orgId, row.head_id, row.head_body);
+    const origin =
+      row.origin_id === row.head_id
+        ? body
+        : yield* bodyOf(orgId, row.origin_id, row.origin_body);
     const state = yield* stateOf(
       row.head_type,
       Option.getOrUndefined(body)?.data
     );
+    const url = Option.getOrUndefined(origin)?.url;
     return {
       key,
       title: Option.match(body, {
@@ -90,5 +97,6 @@ export const headlineOf = (orgId: string, row: WorkRow) =>
         onSome: ({ title }) => title,
       }),
       board: boardOf(row, state),
+      ...(url === undefined ? {} : { url }),
     } satisfies WorkHeadline;
   });

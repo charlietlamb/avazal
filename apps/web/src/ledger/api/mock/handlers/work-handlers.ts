@@ -37,6 +37,7 @@ const summaryOf = (chain: ChainSummary): WorkSummary => ({
       ? { actor: `mock:user:${id}`, person: id }
       : { actor: id }
   ),
+  ...(chain.url ? { url: chain.url } : {}),
 });
 
 const WORK_EVENTS = 20;
@@ -111,13 +112,14 @@ export const workHandlers: WorkHandlers = {
       ref
     );
     const subject = `linear:${chain.key}`;
-    const { item, key, title, board } = summaryOf(chain);
+    const { item, key, title, board, url } = summaryOf(chain);
     return {
       asOfSeq: store.events.length,
       item,
       key,
       title,
       board,
+      ...(url ? { url } : {}),
       members: [],
       events: windowOf(events, skip).map(wireEvent),
       eventCount: events.length,

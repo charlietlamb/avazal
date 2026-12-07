@@ -39,10 +39,12 @@ export const HeadlineRow = Schema.Struct({
     default: () => false,
   }),
   open_change: Schema.Boolean,
+  origin_id: Nullable(Schema.String),
+  origin_body: Nullable(Schema.Uint8ArrayFromSelf),
 });
 export type HeadlineRow = typeof HeadlineRow.Type;
 
-export const headlineColumns = sql`head.head_id, head.head_type, head.head_body, deploy.deploy_id, deploy.deploy_type, moved.moved_after_deploy, change.open_change`;
+export const headlineColumns = sql`head.head_id, head.head_type, head.head_body, deploy.deploy_id, deploy.deploy_type, moved.moved_after_deploy, change.open_change, origin.origin_id, origin.origin_body`;
 
 export const headlineJoin = (audience: Audience, asOfSeq: number): SQL => sql`
   left join lateral (
@@ -50,6 +52,11 @@ export const headlineJoin = (audience: Audience, asOfSeq: number): SQL => sql`
     where e.subject = w.anchor and ${visible(audience, asOfSeq)}
     order by ${definesStateSql} desc, e.occurred_at desc, e.seq desc limit 1
   ) head on true
+  left join lateral (
+    select e.id as origin_id, e.body as origin_body from ledger.events e
+    where e.subject = w.anchor and ${visible(audience, asOfSeq)}
+    order by e.occurred_at, e.seq limit 1
+  ) origin on true
   left join lateral (
     select e.id as deploy_id, e.type as deploy_type, e.occurred_at as deploy_at, e.seq as deploy_seq from ledger.work_members m
     join ledger.events e on e.org_id = m.org_id and e.subject = m.subject

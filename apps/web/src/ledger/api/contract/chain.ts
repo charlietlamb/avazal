@@ -44,6 +44,7 @@ export interface ChainSummary {
   readonly state: ChainState;
   readonly status?: ChainStatus;
   readonly title: string;
+  readonly url?: string;
 }
 
 export interface ChainWaitingRow {
@@ -57,6 +58,7 @@ export interface Chain extends ChainSummary {
   readonly autoLinks: readonly AutoLink[];
   readonly confirmedLinks: readonly AutoLink[];
   readonly items: readonly EventView[];
+  readonly leading: number;
   readonly omitted: number;
   readonly refs: readonly ChainRef[];
   readonly waiting: readonly ChainWaitingRow[];

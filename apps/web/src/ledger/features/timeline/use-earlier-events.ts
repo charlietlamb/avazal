@@ -3,13 +3,12 @@ import { useState } from "react";
 import type { Chain } from "@/ledger/api/contract/chain";
 import { chainEarlierOptions } from "@/ledger/queries/chain-queries";
 
-export function useEarlierEvents({
-  id,
-  omitted,
-}: Pick<Chain, "id" | "omitted">) {
+export function useEarlierEvents(
+  chain: Pick<Chain, "id" | "leading" | "omitted">
+) {
   const [open, setOpen] = useState(false);
   const client = useQueryClient();
-  const options = chainEarlierOptions(id, omitted);
+  const options = chainEarlierOptions(chain);
   const { data } = useQuery({ ...options, enabled: open });
   return {
     open,

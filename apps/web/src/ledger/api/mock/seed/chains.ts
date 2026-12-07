@@ -12,6 +12,7 @@ export const seedChains = (): ChainSummary[] => [
     sources: ["linear", "capy", "github"],
     people: [dan, charlie, priya],
     lastEventAt: at(0, "10:20"),
+    url: "https://linear.app/avazal/issue/ENG-418",
   },
   {
     id: "ENG-409",
@@ -75,6 +76,7 @@ export const seedChains = (): ChainSummary[] => [
     sources: ["github"],
     people: [charlie, priya],
     lastEventAt: at(1, "11:30"),
+    url: "https://github.com/avazal/avazal/pull/1402",
   },
   {
     id: "ENG-390",
@@ -84,6 +86,26 @@ export const seedChains = (): ChainSummary[] => [
     sources: ["linear"],
     people: [maya],
     lastEventAt: at(4, "09:10"),
+  },
+  {
+    id: "wrk_avazal_1388",
+    key: "avazal#1388",
+    title: "Chains page should link to the pull request",
+    state: "todo",
+    sources: ["github"],
+    people: [charlie],
+    lastEventAt: at(6, "14:20"),
+    url: "https://github.com/avazal/avazal/issues/1388",
+  },
+  {
+    id: "wrk_slack_retro",
+    key: "slack:T01/C02ENG/1733222880",
+    title: "Retro on Friday's flaky deploys",
+    state: "todo",
+    sources: ["slack"],
+    people: [dan],
+    lastEventAt: at(6, "11:05"),
+    url: "https://slack.com/app_redirect?team=T01&channel=C02ENG&message_ts=1733222880.000000",
   },
   longChain,
 ];

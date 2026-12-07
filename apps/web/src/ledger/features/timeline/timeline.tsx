@@ -1,6 +1,7 @@
 import type { Chain } from "@/ledger/api/contract/chain";
 import {
   collapseRepeats,
+  entryIndexOf,
   entryKey,
   repeatKey,
 } from "@/ledger/features/timeline/collapse-events";
@@ -13,17 +14,20 @@ import { useExpandedRuns } from "@/ledger/features/timeline/use-expanded-runs";
 export function Timeline({
   chain,
 }: {
-  readonly chain: Pick<Chain, "id" | "items" | "omitted" | "state">;
+  readonly chain: Pick<Chain, "id" | "items" | "leading" | "omitted" | "state">;
 }) {
   const earlier = useEarlierEvents(chain);
-  const [head, ...tail] = chain.items;
-  const shown = withoutMergeCommits(
-    head ? [head, ...earlier.events, ...tail] : []
-  );
+  const head = chain.items.slice(0, chain.leading);
+  const shown = withoutMergeCommits([
+    ...head,
+    ...earlier.events,
+    ...chain.items.slice(chain.leading),
+  ]);
   const { entries, expand } = useExpandedRuns(
     collapseRepeats(shown, repeatKey)
   );
   const end = entries.length - 1;
+  const gap = Math.max(entryIndexOf(entries, head.at(-1)?.id), 0);
   return (
     <ol className="mt-4.5 flex flex-col">
       {entries.map((entry, index) => {
@@ -38,7 +42,7 @@ export function Timeline({
             terminal={index === end ? chain.state : undefined}
           />
         );
-        return index === 0 && chain.omitted > 0
+        return index === gap && chain.omitted > 0
           ? [
               line,
               <TimelineOmitted
