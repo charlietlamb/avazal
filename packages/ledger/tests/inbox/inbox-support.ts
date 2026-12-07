@@ -32,15 +32,15 @@ export const CHARLIE = "slack:user:T1:UCHARLIE";
 export const DAN = "slack:user:T1:UDAN";
 export const MAYA = "slack:user:T1:UMAYA";
 
-const personOf = (actor: string) =>
+export const personOf = (actor: string) =>
   PersonId.make(`per_${actor.split(":U")[1]?.toLowerCase()}`);
 
 export const askId = (n: number) =>
   AskId.make(`ask_${String(n).padStart(26, "0")}`);
 
-export const join = (org: string, actor: string) =>
+export const join = (org: string, actor: string, person = personOf(actor)) =>
   atNextSeq(org, (seq) => [
-    sql`insert into ledger.identities (org_id, actor, person_id, tier, confidence, applied, seq) values (${org}, ${actor}, ${personOf(actor)}, 'verified', 1, true, ${seq})`,
+    sql`insert into ledger.identities (org_id, actor, person_id, tier, confidence, applied, seq) values (${org}, ${actor}, ${person}, 'verified', 1, true, ${seq})`,
   ]);
 
 export interface Said {

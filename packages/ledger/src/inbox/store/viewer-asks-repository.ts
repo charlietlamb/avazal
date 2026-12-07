@@ -17,6 +17,7 @@ import type { WorkScope } from "../../store/work-repository";
 import type { OpenAsk } from "../facts";
 import { placeOf } from "../place";
 import { askTitle, mentionedActors } from "./ask-title";
+import { linkedAccounts, linkedNames } from "./linked-names-repository";
 import { type StatedNames, statedNames } from "./stated-names-repository";
 
 const AskRow = Schema.Struct({
@@ -94,10 +95,19 @@ const unnamed = ({ row, body }: OpenedAsk) => {
   ].filter((actor) => !linked(actor));
 };
 
+const personsOf = (rows: readonly AskRow[]) => [
+  ...new Set(
+    rows.flatMap((row) => [
+      ...(row.asker_person ? [row.asker_person] : []),
+      ...(row.addressee_person ? [row.addressee_person] : []),
+    ])
+  ),
+];
+
 const askOf =
-  (names: StatedNames) =>
+  (stated: StatedNames, linked: StatedNames) =>
   ({ row, event, body }: OpenedAsk): ViewerAsk => {
-    const nameOf = (actor: string) => names.get(actor);
+    const nameOf = (actor: string) => linked.get(actor) ?? stated.get(actor);
     return {
       root: row.root,
       ask: {
@@ -112,7 +122,9 @@ const askOf =
         asker: actorOf(
           row.asker,
           row.asker_person,
-          statedName(body.data) ?? nameOf(row.asker)
+          linked.get(row.asker) ??
+            statedName(body.data) ??
+            stated.get(row.asker)
         ),
         event,
         title: askTitle(row.source_kind, body, row.addressee, nameOf),
@@ -144,17 +156,25 @@ const askRows = (
         and ${narrowed(filter)}`
   ).pipe(
     Effect.flatMap((rows) =>
-      Effect.forEach(rows, openAsk, { concurrency: "unbounded" })
-    ),
-    Effect.map((opened) =>
-      opened.flatMap(Option.toArray).filter(askedByPerson)
-    ),
-    Effect.flatMap((opened) =>
-      Effect.map(
-        statedNames(db, scope, [...new Set(opened.flatMap(unnamed))]),
-        (names) => opened.map(askOf(names))
+      Effect.all(
+        [
+          Effect.forEach(rows, openAsk, { concurrency: "unbounded" }),
+          linkedAccounts(db, scope, personsOf(rows)),
+        ],
+        { concurrency: "unbounded" }
       )
-    )
+    ),
+    Effect.flatMap(([maybeOpened, accounts]) => {
+      const opened = maybeOpened.flatMap(Option.toArray).filter(askedByPerson);
+      const actors = [
+        ...opened.flatMap(unnamed),
+        ...accounts.map(({ actor }) => actor),
+      ];
+      return Effect.map(
+        statedNames(db, scope, [...new Set(actors)]),
+        (stated) => opened.map(askOf(stated, linkedNames(accounts, stated)))
+      );
+    })
   );
 };
 

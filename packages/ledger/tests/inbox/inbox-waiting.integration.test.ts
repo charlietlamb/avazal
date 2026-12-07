@@ -39,6 +39,22 @@ const chained = (org: string, root: string) =>
   });
 
 it.live(inboxLayer)("chain waiting rows", (test) => {
+  test.effect("names linked addressees in waiting rows", () =>
+    Effect.gen(function* () {
+      const org = "org_waiting_names";
+      yield* post(org, message(8), CHARLIE, { name: "Charlie Lamb" });
+      yield* post(org, message(9), DAN, { name: "Dan Wu" });
+      yield* chained(org, pr(1));
+      const view = yield* work(org, pr(1));
+      expect(
+        view.waiting.map((row) => [row.addressee.actor, row.addressee.name])
+      ).toEqual([
+        [DAN, "Dan Wu"],
+        [CHARLIE, "Charlie Lamb"],
+      ]);
+    })
+  );
+
   test.effect(
     "needs you first, then waiting, and marks never change them",
     () =>
