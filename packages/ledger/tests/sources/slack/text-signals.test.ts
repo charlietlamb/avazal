@@ -31,10 +31,29 @@ describe("attachments", () => {
       {
         title: "Deploy succeeded",
         link: "https://vercel.com/acme/app/1",
+        author: undefined,
         from: undefined,
         service: "Vercel",
         text: "acme/app#7 merged\nResolves ENG-12\nBranch: eng-13-retry\nLinked ENG-14\n*PR* #9",
       },
+    ]);
+  });
+
+  test("keep who wrote a shared message", () => {
+    expect(
+      attachmentsOf([
+        {
+          author_name: "sarath",
+          from_url: "https://acme.slack.com/archives/C1/p1",
+          text: "Medium has run clean for 24 h",
+        },
+      ])
+    ).toEqual([
+      expect.objectContaining({
+        author: "sarath",
+        from: "https://acme.slack.com/archives/C1/p1",
+        text: "Medium has run clean for 24 h",
+      }),
     ]);
   });
 
@@ -45,6 +64,7 @@ describe("attachments", () => {
       {
         title: "PR 884",
         link: undefined,
+        author: undefined,
         from: undefined,
         service: "GitHub",
         text: undefined,

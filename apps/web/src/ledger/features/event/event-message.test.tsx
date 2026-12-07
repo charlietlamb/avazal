@@ -1,0 +1,65 @@
+import { expect, test } from "bun:test";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { EventView } from "@/ledger/api/contract/event";
+import { EventMessage } from "@/ledger/features/event/event-message";
+
+const posted = (extra: Partial<EventView>): EventView => ({
+  id: "evt_posted",
+  occurredAt: "2026-12-07T13:27:00.000Z",
+  organizationId: "org_acme",
+  receivedAt: "2026-12-07T13:27:00.000Z",
+  refs: [],
+  seq: 1,
+  sourceId: "src_slack",
+  subject: "slack:C1:1.0",
+  timeSource: "provided",
+  title: "Message in #team",
+  type: "slack.message.posted",
+  ...extra,
+});
+
+test("a Slack message shows its decoded body", () => {
+  const html = renderToStaticMarkup(
+    <EventMessage
+      event={posted({
+        text: "<@U0AV9PNNMS7|Owen> can u check on this one ?\nR&amp;D",
+      })}
+    />
+  );
+  expect(html).toContain(">@Owen</span>");
+  expect(html).toContain("can u check on this one ?\nR&amp;D");
+  expect(html).not.toContain("U0AV9PNNMS7");
+});
+
+test("a shared message shows who wrote it and what it said", () => {
+  const html = renderToStaticMarkup(
+    <EventMessage
+      event={posted({
+        text: "<@U1|Owen> can u check on this one ?",
+        shared: [
+          {
+            author: "sarath",
+            link: "https://acme.slack.com/archives/C1/p1",
+            text: "<@U2|Ayush> Thanks. Medium has run clean",
+          },
+        ],
+      })}
+    />
+  );
+  expect(html).toContain(">sarath<");
+  expect(html).toContain(">@Ayush</span>");
+  expect(html).toContain('href="https://acme.slack.com/archives/C1/p1"');
+});
+
+test("a thread root counts its replies", () => {
+  const html = renderToStaticMarkup(
+    <EventMessage
+      event={posted({ text: "ship it?", data: { replyCount: 3 } })}
+    />
+  );
+  expect(html).toContain("3 replies");
+});
+
+test("an event without text or shares shows nothing", () => {
+  expect(renderToStaticMarkup(<EventMessage event={posted({})} />)).toBe("");
+});

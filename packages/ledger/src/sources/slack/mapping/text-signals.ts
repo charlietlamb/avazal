@@ -156,6 +156,7 @@ const attachmentText = (attachment: SlackAttachment) =>
 export const attachmentsOf = (attachments: readonly SlackAttachment[]) =>
   attachments.map((attachment) => ({
     title: attachment.title,
+    author: attachment.author_name,
     link: attachment.title_link ?? attachment.original_url,
     from: attachment.from_url,
     service: attachment.service_name,

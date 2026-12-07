@@ -12,7 +12,7 @@ import {
   olderThan,
 } from "./event-columns";
 import type { LedgerDb } from "./ledger-db";
-import { logFilters, notWorkLifecycle } from "./log-filters";
+import { feedOnly, logFilters } from "./log-filters";
 import { boxedCall, rowsOf, select, selectOne } from "./store-call";
 import { visible } from "./visible";
 
@@ -48,7 +48,7 @@ const filters = ({ query, asOfSeq }: Scope) =>
     query.actor === undefined ? undefined : sql`e.actor = ${query.actor}`,
     query.source === undefined ? undefined : sql`e.source_id = ${query.source}`,
     query.type === undefined && query.typePrefix === undefined
-      ? notWorkLifecycle
+      ? feedOnly
       : undefined,
     logFilters(query, asOfSeq)
   ) ?? sql`true`;

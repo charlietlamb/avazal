@@ -13,6 +13,7 @@ import { EventActions } from "@/ledger/features/event/event-actions";
 import { EventChain } from "@/ledger/features/event/event-chain";
 import { EventFields } from "@/ledger/features/event/event-fields";
 import { EventHeading } from "@/ledger/features/event/event-heading";
+import { EventMessage } from "@/ledger/features/event/event-message";
 import { EventSuggestions } from "@/ledger/features/event/event-suggestions";
 import { eventKind } from "@/ledger/features/event/event-title";
 import { useEventPane } from "@/ledger/features/log/use-event-pane";
@@ -63,6 +64,7 @@ export function LogEventPane({ eventId }: { readonly eventId: string }) {
           className="text-page/6.5 tracking-[-0.01em]"
           event={event}
         />
+        <EventMessage event={event} />
         <div className="flex flex-col">
           <EventFields event={event} />
         </div>

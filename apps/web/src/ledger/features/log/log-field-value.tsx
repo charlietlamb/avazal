@@ -2,6 +2,7 @@ import { MonoText } from "@/ledger/components/mono-text/mono-text";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import type { EventField } from "@/ledger/features/log/event-fields";
 import { LogChip } from "@/ledger/features/log/log-chip";
+import { SuggestedDot } from "@/ledger/features/suggestions/suggested-dot";
 
 export function LogFieldValue({ field }: { readonly field: EventField }) {
   const [first = "", second = ""] = field.values;
@@ -10,6 +11,15 @@ export function LogFieldValue({ field }: { readonly field: EventField }) {
       <LogChip>
         <TruncatedText>{first}</TruncatedText>
       </LogChip>
+    );
+  }
+  if (field.style === "suggested") {
+    return (
+      <div className="flex min-w-0 items-center gap-1.5 text-label/4.5">
+        <SuggestedDot />
+        <TruncatedText className="text-ink-muted">{first}</TruncatedText>
+        <span className="text-ink-faint tabular-nums">{second}</span>
+      </div>
     );
   }
   if (field.style === "mono") {
