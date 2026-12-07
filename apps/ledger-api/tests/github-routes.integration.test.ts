@@ -9,7 +9,6 @@ import { sql } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer, Schedule } from "effect";
 import { LedgerAuthLive } from "../src/auth/ledger-auth";
 import { LedgerAccountsConfigLive } from "../src/config";
-import { Admin } from "./support/auth-tables";
 import { client, Harness, json, workspaceSession } from "./support/harness";
 
 const KEY = generateKeyPairSync("rsa", { modulusLength: 2048 })
@@ -158,6 +157,10 @@ const setup = (state: string, id = INSTALLATION) =>
 const CALLBACK = "/api/ledger/auth/oauth2/callback/github-ledger";
 const callbackPath = (state: string, result: string) =>
   `${CALLBACK}?state=${state}&${result}`;
+const localPath = (url: string) => {
+  const { pathname, search } = new URL(url, "https://www.avazal.com");
+  return `${pathname}${search}`;
+};
 const nextState = (url: string | null) =>
   new URL(url ?? "").searchParams.get("state") ?? "";
 const notice = (action: string) => ({
@@ -213,24 +216,51 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           const org = yield* workspaceSession("github-owner@ledger.test");
           const other = yield* workspaceSession("github-other@ledger.test");
           const db = yield* LedgerDatabase;
-          const admin = yield* Admin;
+          const call = (operation: string, body: object, cookie = org.cookie) =>
+            send(`/v1/${operation}`, json(body), cookie);
           const start = (cookie = org.cookie) =>
-            Effect.map(send("/v1/github/start", json({}), cookie), (response) =>
-              nextState(response.body.url)
+            Effect.map(
+              call("sources.connect", { kind: "github" }, cookie),
+              (response) => nextState(response.body.url)
             );
+          const connections = (cookie = org.cookie) =>
+            Effect.map(
+              call("sources.list", { kind: "github" }, cookie),
+              ({ body }) =>
+                body.items
+                  .filter(
+                    (item: { github: { via: string } }) =>
+                      item.github.via === "app"
+                  )
+                  .map(
+                    (item: {
+                      id: string;
+                      status: string;
+                      lastEvent?: object;
+                      github: object;
+                    }) => ({
+                      id: item.id,
+                      status: item.status,
+                      lastEvent: item.lastEvent,
+                      ...item.github,
+                    })
+                  )
+            );
+          const sourceOf = Effect.map(
+            connections(),
+            (rows) => rows[0]?.id ?? "src_missing"
+          );
           const reverify = (cookie = org.cookie) =>
-            send(
-              "/v1/github/start",
-              json({ installationId: INSTALLATION }),
-              cookie
+            Effect.flatMap(sourceOf, (id) =>
+              call("sources.connect", { kind: "github", id }, cookie)
             );
           const navigate = (path: string, cookie = org.cookie) =>
             Effect.map(send(path, {}, cookie), (response) => {
               expect(response.status, JSON.stringify(response.body)).toBe(302);
               return response.headers.get("location");
             });
-          const authorize = (path: string, cookie = org.cookie) =>
-            Effect.map(send(path, {}, cookie), (response) => {
+          const authorize = (url: string, cookie = org.cookie) =>
+            Effect.map(send(localPath(url), {}, cookie), (response) => {
               expect(response.status, JSON.stringify(response.body)).toBe(302);
               const location = new URL(response.headers.get("location") ?? "");
               expect(location.pathname).toBe("/login/oauth/authorize");
@@ -266,11 +296,7 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
                   : Effect.succeed(location);
               }
             );
-          const status = (cookie = org.cookie) =>
-            Effect.map(
-              send("/v1/github/status", json({}), cookie),
-              ({ body }) => body.connections
-            );
+          const status = connections;
           const finish = (
             id = INSTALLATION,
             cookie = org.cookie,
@@ -312,15 +338,14 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
               (result) => result.rows
             );
 
-          const member = yield* workspaceSession("github-member@ledger.test");
-          yield* Effect.promise(() =>
-            admin.execute(
-              sql`update public.member set role = 'member' where user_id = ${member.userId}`
-            )
-          );
+          const member = yield* workspaceSession("github-member@ledger.test", {
+            orgId: org.orgId,
+            role: "member",
+          });
           expect(
-            (yield* send("/v1/github/start", json({}), member.cookie)).status
-          ).toBe(403);
+            (yield* call("sources.connect", { kind: "github" }, member.cookie))
+              .body._tag
+          ).toBe("AdminRequired");
 
           const legacy = yield* send(
             "/v1/sources.create",
@@ -388,8 +413,8 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
             );
           }
           expect(yield* status()).toEqual([]);
-          expect(yield* finish(PERSONAL, other.cookie)).toEndWith(
-            "?github=connected"
+          expect(yield* finish(PERSONAL, other.cookie)).toContain(
+            "?github=connected&source=src_"
           );
           expect(yield* status(other.cookie)).toMatchObject([
             { installationId: PERSONAL, repositories: 1, status: "waiting" },
@@ -408,7 +433,7 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
             verified(other.userId)
           );
           expect(yield* identities(org.orgId)).toEqual([]);
-          expect(yield* callback(step)).toEndWith("?github=connected");
+          expect(yield* callback(step)).toContain("?github=connected&source=src_");
           expect(yield* identities(org.orgId)).toEqual(verified(org.userId));
           expect(yield* linkedTokens()).toEqual([]);
           expect(yield* callback(step)).toEndWith("?github=failed");
@@ -418,7 +443,7 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           expect(yield* status(other.cookie)).toMatchObject([
             { installationId: PERSONAL, repositories: 1, status: "waiting" },
           ]);
-          expect(yield* finish()).toEndWith("?github=connected");
+          expect(yield* finish()).toContain("?github=connected&source=src_");
           expect(yield* status()).toMatchObject([
             {
               repositories: 1,
@@ -524,14 +549,14 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           const refreshed = yield* reverify();
           expect(refreshed.status).toBe(200);
           expect(refreshed.body.url).toStartWith(
-            "/api/ledger/github/setup?state=ledger_"
+            "https://www.avazal.com/api/ledger/github/setup?state=ledger_"
           );
           const refresh = yield* authorize(refreshed.body.url);
           expect(
             yield* callback(refresh, "code=updated-scope", other.cookie)
           ).toEndWith("?github=failed");
-          expect(yield* callback(refresh, "code=updated-scope")).toEndWith(
-            "?github=connected"
+          expect(yield* callback(refresh, "code=updated-scope")).toContain(
+            "?github=connected&source=src_"
           );
           expect(yield* callback(refresh, "code=updated-scope")).toEndWith(
             "?github=failed"
@@ -539,40 +564,38 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           expect(yield* status()).toMatchObject([
             { installationId: INSTALLATION, repositories: 0, status: "paused" },
           ]);
-          const repos = () =>
-            send(
-              "/v1/sources.github.repos.list",
-              json({ installationId: INSTALLATION }),
-              org.cookie
-            );
+          const sourceId = yield* sourceOf;
+          const repos = (cookie = org.cookie) =>
+            call("targets.list", { sourceId }, cookie);
           const save = (chosen: readonly number[], cookie = org.cookie) =>
-            send(
-              "/v1/sources.github.repos.save",
-              json({
-                installationId: INSTALLATION,
-                repos: chosen.map(String),
-              }),
-              cookie
-            );
-          expect((yield* repos()).body.items).toEqual([
-            {
-              id: String(REPO),
-              name: "avazal",
-              selected: false,
-              pushedAt: PUSHED_AT,
-            },
-            { id: String(ADDED_REPO), name: "infra", selected: false },
-          ]);
-          expect((yield* save([REPO], member.cookie)).status).toBe(403);
-          expect((yield* save([REPO, 999])).status).toBe(404);
-          expect((yield* save([REPO, ADDED_REPO])).status).toBe(204);
-          expect((yield* save([REPO])).status).toBe(204);
+            call("targets.set", { sourceId, ids: chosen.map(String) }, cookie);
+          expect((yield* repos()).body).toEqual({
+            items: [
+              {
+                id: String(REPO),
+                name: "avazal",
+                recorded: false,
+                pushedAt: PUSHED_AT,
+              },
+              { id: String(ADDED_REPO), name: "infra", recorded: false },
+            ],
+            nextCursor: null,
+          });
+          expect((yield* repos(member.cookie)).status).toBe(200);
+          expect((yield* repos(other.cookie)).status).toBe(404);
+          expect((yield* save([REPO], member.cookie)).body._tag).toBe(
+            "AdminRequired"
+          );
+          expect((yield* save([REPO], other.cookie)).status).toBe(404);
+          expect((yield* save([REPO, 999])).body._tag).toBe("NotChoosable");
+          expect((yield* save([REPO, ADDED_REPO])).status).toBe(200);
+          expect((yield* save([REPO])).status).toBe(200);
           expect(
             (yield* repos()).body.items.map(
-              (item: { readonly selected: boolean }) => item.selected
+              (item: { readonly recorded: boolean }) => item.recorded
             )
           ).toEqual([true, false]);
-          expect((yield* save([REPO, ADDED_REPO])).status).toBe(204);
+          expect((yield* save([REPO, ADDED_REPO])).status).toBe(200);
           expect(yield* status()).toMatchObject([
             { installationId: INSTALLATION, repositories: 2, status: "live" },
           ]);
@@ -612,15 +635,19 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           expect((yield* added("selected")).status).toBe(202);
           expect(yield* status()).toMatchObject([{ repositories: 2 }]);
           const setScope = (scope: object, cookie = org.cookie) =>
-            send(
-              "/v1/sources.github.scope.set",
-              json({ installationId: INSTALLATION, scope }),
-              cookie
+            call("sources.update", { id: sourceId, scope }, cookie);
+          const scope = () =>
+            Effect.map(
+              call("sources.get", { id: sourceId }),
+              ({ body }) => body.github.scope
             );
-          expect((yield* repos()).body.scope).toEqual(DEFAULT_GITHUB_SCOPE);
+          expect(yield* scope()).toEqual(DEFAULT_GITHUB_SCOPE);
           expect(
             (yield* setScope(DEFAULT_GITHUB_SCOPE, member.cookie)).status
           ).toBe(403);
+          expect(
+            (yield* setScope(DEFAULT_GITHUB_SCOPE, other.cookie)).status
+          ).toBe(404);
           expect((yield* setScope({ recordNew: "yes" })).status).toBe(400);
           const created = (repo: number, id: string) =>
             send(
@@ -633,27 +660,18 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           expect((yield* created(103, "created-103")).status).toBe(202);
           expect(yield* status()).toMatchObject([{ repositories: 3 }]);
           const quiet = { ...DEFAULT_GITHUB_SCOPE, recordNew: false };
-          expect((yield* setScope(quiet)).status).toBe(204);
-          expect((yield* repos()).body.scope).toEqual(quiet);
+          expect((yield* setScope(quiet)).body.github.scope).toEqual(quiet);
+          expect(yield* scope()).toEqual(quiet);
           expect((yield* created(104, "created-104")).status).toBe(202);
           expect(yield* status()).toMatchObject([{ repositories: 3 }]);
-          expect((yield* save([REPO, ADDED_REPO])).status).toBe(204);
+          expect((yield* save([REPO, ADDED_REPO])).status).toBe(200);
 
           const staleRefresh = yield* authorize((yield* reverify()).body.url);
-          expect(
-            (yield* send(
-              "/v1/github/disconnect",
-              json({ installationId: INSTALLATION }),
-              other.cookie
-            )).status
-          ).toBe(404);
-          expect(
-            (yield* send(
-              "/v1/github/disconnect",
-              json({ installationId: INSTALLATION }),
-              org.cookie
-            )).status
-          ).toBe(204);
+          const disconnect = (cookie = org.cookie) =>
+            call("sources.disconnect", { id: sourceId }, cookie);
+          expect((yield* disconnect(other.cookie)).status).toBe(404);
+          expect((yield* disconnect(member.cookie)).status).toBe(403);
+          expect((yield* disconnect()).body).toEqual({ id: sourceId });
           expect(yield* status()).toMatchObject([{ status: "disconnected" }]);
           expect(yield* callback(staleRefresh)).toEndWith("?github=failed");
           expect((yield* deliver(ADDED_REPO)).status).toBe(202);
@@ -669,7 +687,7 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           expect(reconnect.status).toBe(200);
           expect(
             yield* callback(yield* authorize(reconnect.body.url))
-          ).toEndWith("?github=connected");
+          ).toContain("?github=connected&source=src_");
           expect(yield* linkedTokens()).toEqual([]);
           for (const [action, expected, repositories] of [
             ["suspend", "paused", 1],

@@ -33,7 +33,9 @@ export const ledger = async <A>(page: Page, operation: string, body = {}) => {
 };
 
 const connectSlack = async (page: Page) => {
-  const { body } = await ledger<{ url: string }>(page, "slack/start");
+  const { body } = await ledger<{ url: string }>(page, "sources.connect", {
+    kind: "slack",
+  });
   await page.goto(body.url);
   await expect(page).toHaveURL(CONNECTED);
 };

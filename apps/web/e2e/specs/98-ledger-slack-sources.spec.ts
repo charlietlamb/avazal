@@ -1,5 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
 import type { Source } from "@/ledger/api/contract/source";
+import {
+  catalogOf,
+  slackSource,
+  webhookSource,
+} from "../ledger/support/source-fixtures";
 
 test.skip(
   !process.env.VITE_LEDGER_API_URL,
@@ -11,31 +16,18 @@ const API = "**/api/ledger/v1";
 const SLACK_AUTHORIZE = "https://slack.com/oauth/v2/authorize?state=fixture";
 const MADE_SOURCE_URL = /sources\/src_made_fixture/;
 
-const source = (
-  fields: Pick<Source, "id" | "kind" | "name" | "status" | "enabled">
-): Source => ({
-  ...fields,
-  owner: { name: "Fixture Admin", id: "per_fixture" },
-  visibility: "workspace",
-  createdAt: "2026-12-06T10:00:00.000Z",
-  webhook: {
-    url: `https://example.invalid/webhooks/in/${fields.id}`,
-    fields: [],
-    secretHint: "",
-  },
-});
-
-const SLACK = source({
+const SLACK = slackSource({
   id: "src_slack_fixture",
-  kind: "slack",
   name: "Example workspace",
   status: "disconnected",
-  enabled: false,
 });
 
 async function useSlackFixture(page: Page) {
   let items: readonly Source[] = [SLACK];
   const calls: string[] = [];
+  await page.route(`${API}/sources.catalog`, (route) =>
+    route.fulfill({ json: catalogOf("webhook", "slack") })
+  );
   await page.route(`${API}/sources.list`, (route) =>
     route.fulfill({ json: { items } })
   );
@@ -46,8 +38,8 @@ async function useSlackFixture(page: Page) {
       json: { _tag: "SlackReinstallRequired", hint: "Reinstall" },
     });
   });
-  await page.route(`${API}/slack/start`, (route) => {
-    calls.push("slack/start");
+  await page.route(`${API}/sources.connect`, (route) => {
+    calls.push(route.request().postDataJSON().kind);
     return route.fulfill({ json: { url: SLACK_AUTHORIZE } });
   });
   await page.route(SLACK_AUTHORIZE, (route) => {
@@ -73,10 +65,10 @@ test("reconnecting a Slack source Slack uninstalled goes through Slack's install
     page.locator("[data-sonner-toast]").filter({ hasText: "Slack connected" })
   ).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText("Disconnected", { exact: true })).toHaveCount(0);
-  expect(calls).toEqual(["slack/start"]);
+  expect(calls).toEqual(["slack"]);
 });
 
-test("a script URL from Slack's start is refused with a clear error", async ({
+test("a script URL from Slack's connect is refused with a clear error", async ({
   page,
 }) => {
   const dialogs: string[] = [];
@@ -85,7 +77,7 @@ test("a script URL from Slack's start is refused with a clear error", async ({
     return dialog.dismiss();
   });
   await useSlackFixture(page);
-  await page.route(`${API}/slack/start`, (route) =>
+  await page.route(`${API}/sources.connect`, (route) =>
     route.fulfill({ json: { url: "javascript:alert(document.domain)" } })
   );
   await page.goto("/sources");
@@ -97,7 +89,7 @@ test("a script URL from Slack's start is refused with a clear error", async ({
   await expect(
     page
       .locator("[data-sonner-toast]")
-      .filter({ hasText: "Couldn’t reconnect. Try again." })
+      .filter({ hasText: "Couldn’t open Slack" })
   ).toBeVisible();
   await expect(reconnect).toBeEnabled();
   expect(dialogs).toEqual([]);
@@ -128,12 +120,10 @@ test("a double click on the Webhook tile creates one source", async ({
   page,
 }) => {
   const created: unknown[] = [];
-  const made = source({
+  const made = webhookSource({
     id: "src_made_fixture",
-    kind: "webhook",
     name: "Webhook",
     status: "waiting",
-    enabled: true,
   });
   await page.route(`${API}/sources.list`, (route) =>
     route.fulfill({ json: { items: created.length > 0 ? [made] : [] } })

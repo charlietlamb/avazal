@@ -1,7 +1,7 @@
 import { type SQL, sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
 import { TRIMMED_TEXT } from "../../api/budget";
-import { sourceStatus } from "../../api/sources/wire-kinds";
+import { publicKind, sourceStatus } from "../../api/sources/wire-kinds";
 import { readSourceSummary } from "../../intake/store/source-repository";
 import type {
   Entity,
@@ -11,7 +11,6 @@ import type {
 import type { EntityRef } from "../../schema/entity-ref";
 import type { StoreUnavailable } from "../../schema/errors";
 import type { Format } from "../../schema/ledger-event";
-import { decodeSourceKind } from "../../sources/source-kind";
 import type { LedgerReader } from "../ledger-db";
 import { selectOne } from "../store-call";
 import type { ViewerShape } from "../viewer";
@@ -132,7 +131,7 @@ export const resolveEntity = (
     return {
       entity: {
         ...displayOf(orgId, ref, source.name),
-        sourceKind: decodeSourceKind(source.kind),
+        sourceKind: publicKind(source.kind),
         status: sourceStatus(source),
         ...(last === undefined ? {} : { lastEvent: eventRef(last.id) }),
       },

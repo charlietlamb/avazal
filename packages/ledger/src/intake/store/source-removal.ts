@@ -4,7 +4,6 @@ import type { LedgerDb } from "../../store/ledger-db";
 import { rowsOf } from "../../store/store-call";
 import { NEXT_SEQ, takenSeq } from "../../store/visibility-seq";
 import { seqWrite } from "../../store/watermark";
-import { publicSource } from "./source-repository";
 
 const REMOVABLE: ReadonlySet<string> = new Set(["generic", "github"]);
 
@@ -16,7 +15,7 @@ export const deleteSource = (db: LedgerDb, orgId: string, sourceId: string) =>
   seqWrite<Removal>(db, orgId, async (tx) => {
     const { rows } = await tx.execute(sql`
       select kind from ledger.sources
-      where org_id = ${orgId} and id = ${sourceId} and ${publicSource}
+      where org_id = ${orgId} and id = ${sourceId}
       for update`);
     const kind = rowsOf(KindRow)(rows)[0]?.kind;
     if (kind === undefined) {
