@@ -21,7 +21,9 @@ export const TriggersLive = HttpApiBuilder.group(
         )
         .handle("create", ({ payload }) => asViewer(store.create(payload)))
         .handle("update", ({ payload }) => asViewer(store.update(payload)))
-        .handle("delete", ({ payload }) => asViewer(store.remove(payload.id)))
+        .handle("delete", ({ payload }) =>
+          asViewer(Effect.as(store.remove(payload.id), payload))
+        )
     )
 );
 

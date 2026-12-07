@@ -119,6 +119,7 @@ export class TriggersApi extends HttpApiGroup.make("triggers")
       "Deletes one of your triggers and its runs."
     )
       .setPayload(TriggerRef)
+      .addSuccess(TriggerRef)
       .addError(TriggerNotFound)
   ) {}
 
