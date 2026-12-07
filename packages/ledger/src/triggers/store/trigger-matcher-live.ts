@@ -8,22 +8,16 @@ import { followTail } from "../../store/tail-follower";
 import { audienceOf } from "../../store/visible";
 import { readWatermark } from "../../store/watermark";
 import { typesOfWhen } from "../catalogue";
-import { type ArmedTrigger, firesOf } from "../decide";
-import { TriggerConfig } from "../trigger-config";
+import { firesOf } from "../decide";
 import { TriggerMatcher } from "../trigger-matcher";
 import { candidates } from "./candidates";
 import { matchedSeq, saveFires } from "./fires-repository";
 import {
+  armedOf,
   armedOrgs,
   enabledTriggers,
   type StoredTrigger,
 } from "./trigger-repository";
-
-const armed = (trigger: StoredTrigger): ArmedTrigger => ({
-  id: trigger.id,
-  enabledAt: trigger.enabledAt ?? trigger.createdAt,
-  sources: trigger.draft.when.sources,
-});
 
 export const TriggerMatcherLive = Layer.effect(
   TriggerMatcher,
@@ -38,7 +32,7 @@ export const TriggerMatcherLive = Layer.effect(
       upTo: number,
       owned: readonly StoredTrigger[]
     ) => {
-      const triggers = owned.map(armed);
+      const triggers = owned.map(armedOf);
       const [first] = owned;
       if (first === undefined) {
         return Effect.succeed([]);
@@ -102,14 +96,5 @@ export const TriggerMatcherLive = Layer.effect(
     );
 
     return TriggerMatcher.of({ match, catchUp, run });
-  })
-);
-
-export const TriggerMatcherWorkersLive = Layer.scopedDiscard(
-  Effect.gen(function* () {
-    const { enabled } = yield* TriggerConfig;
-    if (enabled) {
-      yield* Effect.forkScoped((yield* TriggerMatcher).run);
-    }
   })
 );

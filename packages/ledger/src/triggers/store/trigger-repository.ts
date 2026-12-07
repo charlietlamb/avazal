@@ -6,6 +6,7 @@ import { Instant, Nullable } from "../../store/event-columns";
 import type { LedgerDb, LedgerReader } from "../../store/ledger-db";
 import { select, storeCall } from "../../store/store-call";
 import { typesOfWhen } from "../catalogue";
+import type { ArmedTrigger } from "../decide";
 import { openSpec, sealSpec } from "./trigger-spec";
 
 const TriggerRow = Schema.Struct({
@@ -70,12 +71,30 @@ const opened = (orgId: string, row: typeof TriggerRow.Type) =>
     )
   );
 
+export const armedOf = (trigger: StoredTrigger): ArmedTrigger => ({
+  id: trigger.id,
+  enabledAt: trigger.enabledAt ?? trigger.createdAt,
+  sources: trigger.draft.when.sources,
+});
+
+const COLUMNS = sql`id, owner_id, spec, enabled, enabled_at, created_at`;
+
+export const triggerById = (db: LedgerReader, orgId: string, id: string) =>
+  select(
+    db,
+    TriggerRow,
+    sql`select ${COLUMNS} from ledger.triggers where org_id = ${orgId} and id = ${id}`
+  ).pipe(
+    Effect.flatMap(([row]) =>
+      row === undefined ? Effect.succeedNone : opened(orgId, row)
+    )
+  );
+
 export const enabledTriggers = (db: LedgerReader, orgId: string) =>
   select(
     db,
     TriggerRow,
-    sql`select id, owner_id, spec, enabled, enabled_at, created_at
-      from ledger.triggers where org_id = ${orgId} and enabled order by id`
+    sql`select ${COLUMNS} from ledger.triggers where org_id = ${orgId} and enabled order by id`
   ).pipe(
     Effect.flatMap((rows) =>
       Effect.forEach(rows, (row) => opened(orgId, row), {

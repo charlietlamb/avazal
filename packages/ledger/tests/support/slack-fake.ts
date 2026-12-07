@@ -48,8 +48,10 @@ export interface Call {
 }
 
 export interface FakeSlack {
+  readonly bots: Set<string>;
   readonly calls: Call[];
   readonly channels: Map<string, FakeChannel>;
+  readonly emails: Map<string, string>;
   readonly grants: Map<string, FakeGrant>;
   readonly handlers: Map<string, (call: Call) => Reply>;
   readonly tokens: Map<string, string>;
@@ -58,8 +60,10 @@ export interface FakeSlack {
 const decoder = new TextDecoder();
 
 export const makeFakeSlack = (): FakeSlack => ({
+  bots: new Set(),
   calls: [],
   channels: new Map(),
+  emails: new Map(),
   grants: new Map(),
   handlers: new Map(),
   tokens: new Map(),
@@ -101,7 +105,7 @@ const USER_SCOPE =
   "channels:read,channels:history,groups:read,groups:history,users:read,users:read.email";
 
 const BOT_SCOPE =
-  "channels:read,channels:history,channels:join,users:read,users:read.email";
+  "channels:read,channels:history,channels:join,chat:write,users:read,users:read.email";
 
 const failed = (error: string): Reply => ({ body: { ok: false, error } });
 
@@ -129,6 +133,9 @@ const oauthAccess = (fake: FakeSlack, call: Call): Reply => {
     return failed("invalid_code");
   }
   fake.tokens.set(grant.token, grant.bot ?? grant.userId);
+  if (grant.bot !== undefined) {
+    fake.bots.add(grant.bot);
+  }
   return {
     body: {
       ok: true,
@@ -181,7 +188,45 @@ const CHANNEL_METHODS: ReadonlySet<string> = new Set([
   "conversations.history",
 ]);
 
+export const postAsBot = (call: Call): Reply => ({
+  body: {
+    ok: true,
+    channel: `D${call.params.get("channel")}`,
+    ts: `${Math.floor(call.at / 1000)}.000100`,
+  },
+});
+
+const lookupByEmail = (fake: FakeSlack, call: Call): Reply => {
+  const id = fake.emails.get(call.params.get("email") ?? "");
+  return id === undefined
+    ? failed("users_not_found")
+    : { body: { ok: true, user: { id } } };
+};
+
+const botCall = (
+  fake: FakeSlack,
+  call: Call,
+  user: string
+): Reply | undefined => {
+  if (
+    call.method !== "chat.postMessage" &&
+    call.method !== "users.lookupByEmail"
+  ) {
+    return;
+  }
+  if (!fake.bots.has(user)) {
+    return failed("not_allowed_token_type");
+  }
+  return call.method === "chat.postMessage"
+    ? postAsBot(call)
+    : lookupByEmail(fake, call);
+};
+
 const userCall = (fake: FakeSlack, call: Call, user: string): Reply => {
+  const asBot = botCall(fake, call, user);
+  if (asBot !== undefined) {
+    return asBot;
+  }
   if (call.method === "conversations.join") {
     return join(fake, call, user);
   }

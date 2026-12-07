@@ -1,0 +1,141 @@
+import { Listener } from "@avazal/db-client/listener";
+import { Duration, Effect, Layer, Option } from "effect";
+import { holdLease, now } from "../../db/lease-clock";
+import { LedgerDatabase } from "../../db/ledger-database";
+import { IntakeLimits } from "../../intake/intake-limits";
+import { storeCall } from "../../store/store-call";
+import { makeStoreMethods } from "../../store/store-methods";
+import { followChannel } from "../../store/tail-follower";
+import { audienceOf } from "../../store/visible";
+import { readWatermark } from "../../store/watermark";
+import { decide } from "../decide";
+import { deliver, notSent } from "../delivery";
+import { dmText } from "../dm-text";
+import { FireDispatch } from "../fire-dispatch";
+import { SlackDmSender } from "../slack-dm-sender";
+import { TriggerConfig } from "../trigger-config";
+import { candidates } from "./candidates";
+import {
+  type ClaimedFire,
+  claimFires,
+  FIRES_CHANNEL,
+  settleFire,
+} from "./fires-repository";
+import { armedOf, type StoredTrigger, triggerById } from "./trigger-repository";
+
+const CLAIM_BATCH = 25;
+const SEND_CONCURRENCY = 4;
+const FIRE_LEASE = Duration.minutes(5);
+const EPOCH = new Date(0);
+
+export const FireDispatchLive = Layer.effect(
+  FireDispatch,
+  Effect.gen(function* () {
+    const db = yield* LedgerDatabase;
+    const listener = yield* Listener;
+    const sender = yield* SlackDmSender;
+    const { services } = yield* makeStoreMethods("FireDispatch");
+    const { maxAttempts } = yield* IntakeLimits;
+    const { retries, backoff, site } = yield* TriggerConfig;
+
+    const dmTextFor = (
+      fire: ClaimedFire & { readonly seq: number; readonly type: string },
+      trigger: StoredTrigger
+    ) =>
+      Effect.gen(function* () {
+        const { orgId } = fire;
+        const found = yield* candidates(
+          db,
+          audienceOf({ orgId, person: trigger.ownerId }),
+          {
+            after: fire.seq - 1,
+            upTo: yield* readWatermark(db, orgId),
+            since: EPOCH,
+            types: [fire.type],
+            eventId: fire.eventId,
+          }
+        );
+        const armed = armedOf(trigger);
+        const decision = found
+          .filter(({ workId }) => workId === fire.workId)
+          .flatMap(({ facts }) =>
+            armed.sources.flatMap((source) =>
+              Option.toArray(
+                decide({ enabledAt: armed.enabledAt, source }, facts)
+              ).map((decided) => ({ ...decided, repo: facts.repo }))
+            )
+          )
+          .find(({ cause }) => cause === fire.cause);
+        return Option.map(Option.fromNullable(decision), ({ tickets, repo }) =>
+          dmText({
+            cause: fire.cause,
+            chainUrl: new URL(`/chains/${fire.workId}`, site).href,
+            note: trigger.draft.prompt,
+            tickets,
+            ...(repo === undefined ? {} : { repo }),
+          })
+        );
+      });
+
+    const settlementFor = (fire: ClaimedFire) =>
+      Effect.gen(function* () {
+        const trigger = yield* triggerById(db, fire.orgId, fire.triggerId);
+        if (Option.isNone(trigger) || !trigger.value.enabled) {
+          return notSent("trigger_off");
+        }
+        const { seq, type } = fire;
+        if (seq === undefined || type === undefined) {
+          return notSent("event_gone");
+        }
+        const text = yield* dmTextFor({ ...fire, seq, type }, trigger.value);
+        if (Option.isNone(text)) {
+          return notSent("no_longer_matches");
+        }
+        return yield* deliver(
+          sender.send({
+            orgId: fire.orgId,
+            personId: trigger.value.ownerId,
+            text: text.value,
+          }),
+          retries,
+          backoff
+        );
+      });
+
+    const handle = (fire: ClaimedFire, token: string) =>
+      Effect.gen(function* () {
+        const settlement = yield* settlementFor(fire);
+        const at = yield* now;
+        yield* storeCall(() => settleFire(db, fire, token, settlement, at));
+      }).pipe(
+        Effect.provide(services),
+        Effect.catchAll((error) => Effect.logWarning("fire failed", error)),
+        Effect.catchAllDefect((defect) =>
+          Effect.logWarning("fire failed", defect)
+        ),
+        Effect.annotateLogs({ orgId: fire.orgId, fireId: fire.id }),
+        Effect.withSpan("FireDispatch.deliver")
+      );
+
+    const runOnce = Effect.gen(function* () {
+      const held = yield* holdLease(FIRE_LEASE, maxAttempts);
+      const fires = yield* storeCall(() => claimFires(db, CLAIM_BATCH, held));
+      yield* Effect.forEach(fires, (fire) => handle(fire, held.token), {
+        concurrency: SEND_CONCURRENCY,
+        discard: true,
+      });
+      return fires.length;
+    }).pipe(Effect.withSpan("FireDispatch.claim"));
+
+    const run = followChannel(
+      listener,
+      FIRES_CHANNEL,
+      runOnce.pipe(
+        Effect.repeat({ while: (claimed) => claimed === CLAIM_BATCH })
+      ),
+      "fire dispatch pass failed"
+    ).pipe(Effect.withSpan("FireDispatch.run"));
+
+    return FireDispatch.of({ runOnce, run });
+  })
+);

@@ -1,4 +1,4 @@
-import { providerOrigin } from "@avazal/config";
+import { ledgerSiteOrigin } from "@avazal/config";
 import type { SourceConnectorsShape } from "@avazal/ledger/api/sources/source-connectors";
 import { notFound } from "@avazal/ledger/api/sources/source-guards";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
@@ -26,9 +26,7 @@ const sourcesUrl = (origin: string, outcome: string, source?: string) =>
 export const makeGmailConnector = Effect.gen(function* () {
   const db = yield* LedgerDatabase;
   const feed = yield* GmailFeed;
-  const origin = yield* Effect.orDie(
-    providerOrigin("LEDGER_SITE_ORIGIN", "https://www.avazal.com")
-  );
+  const origin = yield* Effect.orDie(ledgerSiteOrigin);
   const labelsOf = (orgId: string, sourceId: string) =>
     Effect.flatMap(gmailConnections(db, orgId), (rows) =>
       Option.match(
