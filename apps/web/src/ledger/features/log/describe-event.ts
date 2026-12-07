@@ -7,10 +7,9 @@ import { eventTitle } from "@/ledger/features/event/event-title";
 import { channelOf } from "@/ledger/features/log/event-channel";
 import {
   CHECK_RUN,
-  CHECK_STATE,
   CHECKS,
   checkedSha,
-  checkOutcome,
+  checkState,
 } from "@/ledger/features/timeline/check-outcome";
 
 export type SummaryPart =
@@ -56,12 +55,7 @@ const deployment = (verb: string) => (event: EventView) => ({
 });
 
 const checkChip = (event: EventView) =>
-  chip(
-    checkedSha(event) ?? "",
-    event.data?.conclusion === undefined
-      ? undefined
-      : CHECK_STATE[checkOutcome(event)]
-  );
+  chip(checkedSha(event) ?? "", checkState(event));
 
 const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
   {

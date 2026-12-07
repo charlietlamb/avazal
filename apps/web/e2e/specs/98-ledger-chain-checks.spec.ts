@@ -50,7 +50,7 @@ test("every check on a commit is one row, a failure names itself and opens its l
   await expect(failed).toHaveCount(5);
   await expect(failed.first()).toContainText("CI / test");
   await expect(failed.first()).toContainText("GitHub Actions");
-  await expect(failed.first()).toContainText("2×");
+  await expect(failed.first().getByTitle("2 events")).toBeVisible();
   await expect(failed.first()).toContainText("3m 04s");
   await expect(
     failed.first().getByRole("img", { name: "Blocked" })
@@ -66,7 +66,7 @@ test("every check on a commit is one row, a failure names itself and opens its l
   const passed = checkList(page, "7d41c0e").getByRole("listitem");
   await expect(passed).toHaveCount(4);
   await expect(
-    passed.filter({ hasText: "CI / test" }).getByText("2×")
+    passed.filter({ hasText: "CI / test" }).getByTitle("2 events")
   ).toBeVisible();
   await passing.click();
   await expect(checkList(page, "7d41c0e")).toHaveCount(0);
@@ -83,7 +83,7 @@ test("legacy suites without runs fold into one row with a count", async ({
   await legacy.click();
   const rows = checkList(page, "02f29da").getByRole("listitem");
   await expect(rows).toHaveCount(1);
-  await expect(rows.first()).toContainText("13×");
+  await expect(rows.first().getByTitle("13 events")).toBeVisible();
 });
 
 test("the linked panel names each commit with its worst outcome", async ({
