@@ -5,6 +5,7 @@ import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text
 import { ACCOUNT_LABEL } from "@/ledger/features/people/account-label";
 import { AccountRow } from "@/ledger/features/people/account-row";
 import { AccountSuggestion } from "@/ledger/features/people/account-suggestion";
+import { AccountUnlink } from "@/ledger/features/people/account-unlink";
 import { AccountValue } from "@/ledger/features/people/account-value";
 import { suggestionsOptions } from "@/ledger/queries/people-queries";
 import { sessionOptions } from "@/ledger/queries/settings-queries";
@@ -18,6 +19,9 @@ export function PersonAccounts({ person }: { readonly person: Person }) {
       {person.accounts.map((account) => (
         <AccountRow key={account.key} label={ACCOUNT_LABEL[account.kind]}>
           <AccountValue account={account} />
+          {decides && account.tier === "inferred" && person.personId && (
+            <AccountUnlink account={account} personId={person.personId} />
+          )}
         </AccountRow>
       ))}
       {person.email && (

@@ -1,3 +1,4 @@
+import type { IdentityTier } from "@avazal/ledger/schema/tier";
 import type { SourceKind } from "@/ledger/api/contract/source";
 
 type PersonId = `per_${string}`;
@@ -12,6 +13,7 @@ export interface Account {
   readonly handle: string;
   readonly key: string;
   readonly kind: SourceKind;
+  readonly tier?: IdentityTier;
 }
 
 export interface Person extends ActorPerson {

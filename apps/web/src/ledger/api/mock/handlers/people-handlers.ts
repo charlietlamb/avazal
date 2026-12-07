@@ -9,25 +9,43 @@ import type { MockStore } from "@/ledger/api/mock/store";
 
 type PeopleServerHandlers = Pick<
   HandlersOf<DashboardOperations>,
-  "people.decide" | "people.directory" | "people.suggestions"
+  "people.decide" | "people.directory" | "people.suggestions" | "people.unlink"
 >;
 
 const SUGGESTED_CONFIDENCE = 0.6;
+const SUGGESTED_METHOD = "match-nearphoto-nameprefix";
 
-const toEntry = ({ key, handle }: Account) => ({ actor: key, name: handle });
+const toEntry = ({ key, handle, tier }: Account) => ({
+  actor: key,
+  name: handle,
+  ...(tier ? { tier } : {}),
+});
 
 const replaceIdentities = (store: MockStore, identities: Identities) => {
   store.identities = identities;
   return identities;
 };
 
-const dropSuggestion = (store: MockStore, accountKey: string) =>
-  replaceIdentities(store, {
+const dismissSuggestion = (store: MockStore, accountKey: string) => {
+  const dismissed = store.identities.suggestions.filter(
+    (suggestion) => suggestion.account.key === accountKey
+  );
+  store.people = [
+    ...store.people,
+    ...dismissed.map(({ account }) => ({
+      id: `per_${account.handle}` as const,
+      name: account.handle,
+      team: false,
+      accounts: [account],
+    })),
+  ];
+  return replaceIdentities(store, {
     ...store.identities,
     suggestions: store.identities.suggestions.filter(
       (suggestion) => suggestion.account.key !== accountKey
     ),
   });
+};
 
 const linkAccount = (
   store: MockStore,
@@ -90,22 +108,37 @@ export const peopleHandlers = {
 
 export const peopleServerHandlers: PeopleServerHandlers = {
   "people.directory": (store) => ({
-    items: store.people.flatMap(
-      ({ accounts: [first, ...rest], email, image, lastSeenAt, ...person }) =>
-        first
-          ? [
-              {
-                personId: person.id,
-                name: person.name,
-                member: person.team,
-                accounts: [toEntry(first), ...rest.map(toEntry)] as const,
-                ...(email ? { email } : {}),
-                ...(image ? { image } : {}),
-                ...(lastSeenAt ? { lastSeenAt } : {}),
-              },
-            ]
-          : []
-    ),
+    items: store.people
+      .flatMap(
+        ({
+          accounts: [first, ...rest],
+          email,
+          image,
+          lastSeenAt,
+          ...person
+        }) =>
+          first
+            ? [
+                {
+                  personId: person.id,
+                  name: person.name,
+                  member: person.team,
+                  accounts: [toEntry(first), ...rest.map(toEntry)] as const,
+                  ...(email ? { email } : {}),
+                  ...(image ? { image } : {}),
+                  ...(lastSeenAt ? { lastSeenAt } : {}),
+                },
+              ]
+            : []
+      )
+      .concat(
+        store.identities.suggestions.map(({ account }) => ({
+          personId: `per_${account.handle}` as const,
+          name: account.handle,
+          member: false,
+          accounts: [toEntry(account)] as const,
+        }))
+      ),
   }),
   "people.suggestions": (store) => ({
     items: store.identities.suggestions.map(({ account, person }) => ({
@@ -114,13 +147,27 @@ export const peopleServerHandlers: PeopleServerHandlers = {
       tier: "inferred",
       confidence: SUGGESTED_CONFIDENCE,
       applied: false,
+      method: SUGGESTED_METHOD,
     })),
   }),
+  "people.unlink": (store, { actor, personId }) => {
+    store.people = store.people.map((person) =>
+      person.id === personId
+        ? {
+            ...person,
+            accounts: person.accounts.filter(
+              (account) => account.key !== actor
+            ),
+          }
+        : person
+    );
+    return { actor, personId, outcome: { _tag: "skipped" } };
+  },
   "people.decide": (store, { actor, personId, decision }) => {
     if (decision === "confirm") {
       linkAccount(store, { accountKey: actor, personId });
     } else {
-      dropSuggestion(store, actor);
+      dismissSuggestion(store, actor);
     }
     return { actor, personId, outcome: { _tag: "skipped" } };
   },
