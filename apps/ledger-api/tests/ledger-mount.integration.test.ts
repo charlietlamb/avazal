@@ -111,6 +111,35 @@ it.live(Harness, 120_000)("ledger mount", (it) => {
       expect(
         challenge !== "workspace" && challenge.headers.get("www-authenticate")
       ).toBe(`Bearer resource_metadata="${RESOURCE_METADATA}"`);
+      for (const variant of [
+        "/MCP",
+        "//mcp",
+        "/mcp/",
+        "/%6dcp",
+        "/%6Dcp",
+        "/mcp;",
+        "/mcp;x=1",
+        "/v1/events.search;x",
+        "/V1/events.search",
+        "/v1//events.search",
+        "/%761/events.search",
+      ]) {
+        expect(
+          yield* send(`${API}${variant}`, {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              jsonrpc: "2.0",
+              id: 1,
+              method: "tools/list",
+            }),
+          }),
+          variant
+        ).toMatchObject({ status: 404 });
+      }
+      expect(yield* send(`${API}/v1/openapi.json;x`)).toMatchObject({
+        status: 404,
+      });
       const oversized = new Blob([new Uint8Array(1_100_000)]).stream();
       expect(
         yield* send(`${API}/mcp`, {

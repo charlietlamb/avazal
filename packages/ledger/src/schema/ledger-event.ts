@@ -1,5 +1,11 @@
 import { Schema } from "effect";
-import { ActorKey, EventData, EventType, SubjectKey } from "./envelope";
+import {
+  ActorKey,
+  EventData,
+  EventType,
+  MAX_REFS,
+  SubjectKey,
+} from "./envelope";
 import {
   EventId,
   LogicalId,
@@ -31,7 +37,7 @@ export const LedgerEvent = Schema.Struct({
   timeSource: TimeSource,
   actor: Schema.optional(ActorKey),
   person: Schema.optional(PersonId),
-  refs: Schema.Array(Link).pipe(Schema.maxItems(50)),
+  refs: Schema.Array(Link).pipe(Schema.maxItems(MAX_REFS)),
   text: Schema.optional(Text(65_536)),
   url: Schema.optional(Text(2048)),
   data: Schema.optional(EventData),

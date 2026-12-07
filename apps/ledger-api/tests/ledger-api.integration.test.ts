@@ -390,6 +390,14 @@ it.live(Harness, 120_000)("ledger api", (it) => {
               method: "rule",
             })),
             {
+              actor: "github:login:merge-into",
+              personId: into,
+              op: "assert",
+              tier: "verified",
+              confidence: 1,
+              method: "rule",
+            },
+            {
               actor: "slack:user:suggested",
               personId: from,
               op: "assert",
@@ -438,6 +446,7 @@ it.live(Harness, 120_000)("ledger api", (it) => {
             applied: true,
             count: APPLIED_JOINS,
           },
+          { personId: into, tier: "verified", applied: true, count: 1 },
         ]);
       })
   );

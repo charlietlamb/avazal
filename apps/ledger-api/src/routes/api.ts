@@ -1,3 +1,4 @@
+import { summarizeCause } from "@avazal/crypto/log-redaction";
 import { publicOperations } from "@avazal/ledger/api/catalog";
 import { LedgerApi } from "@avazal/ledger/api/ledger-api";
 import { LedgerHandlersLive } from "@avazal/ledger/api/ledger-handlers";
@@ -8,7 +9,7 @@ import {
   HttpServerResponse,
   OpenApi,
 } from "@effect/platform";
-import { Effect, Either, Layer } from "effect";
+import { Cause, Effect, Either, Layer } from "effect";
 import { LedgerAuthenticationLive } from "../auth/ledger-authentication-live";
 import { LedgerApiConfig } from "../config";
 import { SourceConnectorsLive } from "../sources/source-connectors-live";
@@ -34,15 +35,32 @@ const catalogPaths = new Set(
   publicOperations().map((operation) => operation.path)
 );
 
+const pathOf = (url: string) => url.split("?")[0] ?? "";
+
+const logFailure = (cause: Cause.Cause<unknown>) =>
+  Cause.isInterruptedOnly(cause)
+    ? Effect.void
+    : Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
+        Effect.logError("ledger request failed").pipe(
+          Effect.annotateLogs({
+            operation: pathOf(request.url),
+            error: summarizeCause(cause),
+          })
+        )
+      );
+
 export const makeApi = Effect.gen(function* () {
   const context = yield* Layer.build(ApiLive);
   const app = Effect.provide(
     yield* Effect.provide(HttpApiBuilder.httpApp, context),
     context
   );
-  const answer = Effect.flatMap(app, compactDecodeError);
+  const answer = app.pipe(
+    Effect.tapErrorCause(logFailure),
+    Effect.flatMap(compactDecodeError)
+  );
   return Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) => {
-    if (!catalogPaths.has(request.url.split("?")[0] ?? "")) {
+    if (!catalogPaths.has(pathOf(request.url))) {
       return Effect.succeed(HttpServerResponse.empty({ status: 404 }));
     }
     return request.method === "POST"

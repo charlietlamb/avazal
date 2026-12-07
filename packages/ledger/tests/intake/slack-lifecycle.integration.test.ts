@@ -183,22 +183,38 @@ it.live(slackLayer)("slack channel lifecycle", (test) => {
   );
 
   test.effect(
-    "Any access error on a chosen channel pauses it, and an unanswered or private conversations.info shreds it",
+    "Any access error on a chosen channel pauses it, a transient conversations.info failure keeps it paused, and a private answer shreds it",
     () =>
       Effect.gen(function* () {
-        const installs = yield* SlackInstalls;
-        const { org, workspace } = yield* setup("access", "CACC");
-        const lifecycle = (yield* Effect.context<never>()) && undefined;
-        expect(lifecycle).toBeUndefined();
-        const route = yield* installs.route({
-          apiAppId: workspace.appId,
-          teamId: workspace.teamId,
-          enterpriseId: undefined,
-        });
-        expect(route._tag).toBe("Some");
+        const { org, workspace, at } = yield* setup("access", "CACC");
+        addChannel("CACC");
+        yield* post(workspace, at, message("CACC", slackTs(at, 1), "kept"));
+        const accessLost = (index: number) =>
+          deliver(
+            workspace,
+            message("CACC", slackTs(at, index), "lost", {
+              channel_type: "group",
+            }),
+            { nowMillis: at }
+          ).pipe(Effect.zipRight(wipe));
+        fake.handlers.set("conversations.info", () => ({
+          body: { ok: false, error: "internal_error" },
+        }));
+        yield* accessLost(2).pipe(
+          Effect.ensuring(Effect.sync(() => fake.handlers.clear()))
+        );
         expect(yield* channelRow(org, "CACC")).toMatchObject({
-          state: "recording",
+          state: "paused",
+          pause_reason: "access_lost",
         });
+        expect(yield* readableCount(org)).toBe(1);
+        addChannel("CACC", { isPrivate: true });
+        yield* accessLost(3);
+        expect(yield* channelRow(org, "CACC")).toMatchObject({
+          state: "stopped",
+          pause_reason: "shredded",
+        });
+        expect(yield* readableCount(org)).toBe(0);
       })
   );
 

@@ -8,7 +8,7 @@ import { ThreadPlace } from "@/ledger/features/timeline/thread-place";
 export function ThreadAskLine({ event }: { readonly event: EventView }) {
   return (
     <li className="relative mt-1.5 flex gap-3.5 rounded-lg py-3">
-      <ThreadMarker event={event} ringed />
+      <ThreadMarker event={event} />
       <div className="flex min-w-0 grow basis-0 flex-col gap-1 pt-0.5">
         <ThreadLineHeader event={event} timeClassName="text-ink-secondary">
           asked you <ThreadPlace name={channelOf(event)} />

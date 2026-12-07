@@ -93,6 +93,26 @@ describe("people_find by name", () => {
     ]);
   });
 
+  test("accents fold on both sides", () => {
+    const accented = peopleDirectory(
+      { items: [] } as unknown as Members,
+      [],
+      [
+        seen("slack:user:T1:U1", "Seán O'Brien"),
+        seen("slack:user:T1:U2", "Zoë"),
+      ]
+    );
+    const names = (query: string) =>
+      peopleNamed(accented, query).people.map(({ name }) => name);
+    expect(names("sean")).toEqual(["Seán O'Brien"]);
+    expect(names("SÉAN")).toEqual(["Seán O'Brien"]);
+    expect(names("zoe")).toEqual(["Zoë"]);
+    expect(names("zoë")).toEqual(["Zoë"]);
+    expect(names("%")).toEqual([]);
+    expect(names("́")).toEqual([]);
+    expect(names("̈ ゙")).toEqual([]);
+  });
+
   test("an exact full name is ranked first but stays a candidate", () => {
     expect(find("jim bob")).toMatchObject({
       match: "candidates",

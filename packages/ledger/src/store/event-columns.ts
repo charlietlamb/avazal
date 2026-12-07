@@ -1,5 +1,6 @@
 import { type SQL, sql } from "drizzle-orm";
 import { Schema } from "effect";
+import { MAX_REFS } from "../schema/envelope";
 import type { Position } from "./cursor";
 import { appliedIdentity, effectiveEdge, liveAt, visibleRef } from "./visible";
 
@@ -49,11 +50,15 @@ const person = (asOfSeq: number) => sql`(
 
 const refs = (orgId: string, asOfSeq: number) => sql`coalesce((
   select jsonb_agg(jsonb_build_object('from', g.from_ref, 'to', g.to_ref, 'rel', g.rel, 'tier', g.tier, 'basis', g.basis, 'confidence', g.confidence) order by g.seq, g.to_ref)
-  from ledger.edges g
-  where g.org_id = e.org_id and (g.from_ref = e.id or g.event_id = e.id)
-    and ${liveAt("g", asOfSeq)} and ${effectiveEdge("g", asOfSeq)}
-    and ((g.from_ref = e.id and ${visibleRef(orgId, asOfSeq, sql`g.to_ref`)})
-      or (g.from_ref <> e.id and ${visibleRef(orgId, asOfSeq, sql`g.from_ref`)}))
+  from (
+    select g.* from ledger.edges g
+    where g.org_id = e.org_id and (g.from_ref = e.id or g.event_id = e.id)
+      and ${liveAt("g", asOfSeq)} and ${effectiveEdge("g", asOfSeq)}
+      and ((g.from_ref = e.id and ${visibleRef(orgId, asOfSeq, sql`g.to_ref`)})
+        or (g.from_ref <> e.id and ${visibleRef(orgId, asOfSeq, sql`g.from_ref`)}))
+    order by g.seq, g.to_ref
+    limit ${MAX_REFS}
+  ) g
 ), '[]'::jsonb)`;
 
 export const eventColumns = (orgId: string, asOfSeq: number): SQL =>
