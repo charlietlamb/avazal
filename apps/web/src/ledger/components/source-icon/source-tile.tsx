@@ -24,15 +24,19 @@ const ICON_SIZE: Readonly<
 
 export function SourceTile({
   kind,
+  logo,
   size,
   muted,
 }: {
   readonly kind: SourceKind;
+  readonly logo?: string;
   readonly size: TileSize;
   readonly muted?: boolean;
 }) {
-  if (kind === "capy") {
-    return <SourceIcon className={TILE[size]} kind={kind} size={size} />;
+  if (logo || kind === "capy") {
+    return (
+      <SourceIcon className={TILE[size]} kind={kind} logo={logo} size={size} />
+    );
   }
   const sizes = ICON_SIZE[size];
   return (

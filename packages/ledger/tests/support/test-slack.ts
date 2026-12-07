@@ -27,6 +27,7 @@ import { SourceAdaptersLive } from "../../src/sources/source-adapters";
 import { openBody } from "../../src/store/event-body";
 import { EventStoreLive } from "../../src/store/event-store-live";
 import { type FakeChannel, FakeSlackHttp, makeFakeSlack } from "./slack-fake";
+import { SenderNamesTest } from "./test-senders";
 import { execute, rows, withStore } from "./test-store";
 
 const SIGNING_SECRET = "slack-signing-secret-for-tests";
@@ -84,6 +85,7 @@ export const slackServices = Layer.mergeAll(
   Layer.provideMerge(SlackAppTest),
   Layer.provideMerge(SlackActorsTest),
   Layer.provideMerge(SlackApiTest),
+  Layer.provide(SenderNamesTest),
   Layer.provideMerge(IntakeRateLive),
   Layer.provideMerge(IntakeStoreAndLimits),
   Layer.provideMerge(SourceAdaptersLive),

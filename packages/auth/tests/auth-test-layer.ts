@@ -6,9 +6,9 @@ import {
   MemberLifecycleLive,
 } from "@avazal/auth/membership/member-lifecycle";
 import { MembershipLive } from "@avazal/auth/membership/membership";
-import { OrganizationBrand } from "@avazal/auth/organizations/organization-brand";
 import { OrganizationDeletion } from "@avazal/auth/organizations/organization-deletion";
 import { BillingOff } from "@avazal/billing/ports/billing";
+import { BrandLookup } from "@avazal/brand/brand-lookup";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import { EmailLive } from "@avazal/email";
 import { EmailConfig } from "@avazal/email/config";
@@ -53,7 +53,7 @@ export const authHarness = ({
             Layer.succeed(OrganizationDeletion, {
               beforeDelete: () => Promise.resolve(),
             }),
-            Layer.succeed(OrganizationBrand, {
+            Layer.succeed(BrandLookup, {
               lookup: () => Effect.succeedNone,
             }),
             MemberLifecycleLive.pipe(

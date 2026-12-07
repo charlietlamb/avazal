@@ -1,3 +1,4 @@
+import { BrandLookup } from "@avazal/brand/brand-lookup";
 import { Database } from "@avazal/db/client";
 import { member, organization, user } from "@avazal/db/schema";
 import { isUniqueViolation } from "@avazal/db-client/unique-violation";
@@ -18,7 +19,6 @@ import { and, eq, ne } from "drizzle-orm";
 import { Context, Effect, Layer, Option } from "effect";
 import { brandColumns } from "./brand-profile";
 import { joinableDomain } from "./email-domain";
-import { OrganizationBrand } from "./organization-brand";
 
 export interface OrganizationSettingsShape {
   readonly get: (session: Session) => Effect.Effect<Settings>;
@@ -42,7 +42,7 @@ export const OrganizationSettingsLive = Layer.effect(
   OrganizationSettings,
   Effect.gen(function* () {
     const db = yield* Database;
-    const brands = yield* OrganizationBrand;
+    const brands = yield* BrandLookup;
 
     const load = (session: Session) =>
       Effect.promise(() =>

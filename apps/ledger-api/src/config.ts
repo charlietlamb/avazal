@@ -12,6 +12,7 @@ export const AUTH_SERVER_METADATA_PATH = `/.well-known/oauth-authorization-serve
 const SHARED_KEYS: ReadonlySet<string> = new Set([
   "BETTER_AUTH_SECRET",
   "BUILD_REVISION",
+  "CONTEXT_API_KEY",
   "DATA_KMS_KEY_ID",
   "NODE_ENV",
   "TYPESAFE_API_KEY",

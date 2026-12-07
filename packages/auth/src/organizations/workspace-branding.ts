@@ -1,6 +1,6 @@
+import type { BrandLookupShape } from "@avazal/brand/brand-lookup";
 import { Effect, Option } from "effect";
 import { brandableDomain, brandColumns } from "./brand-profile";
-import type { OrganizationBrandShape } from "./organization-brand";
 
 export interface NewWorkspaceRow {
   readonly id: string;
@@ -13,7 +13,7 @@ export type SaveWorkspace = (
 ) => Promise<unknown>;
 
 export const makeBrandWorkspace =
-  (organizationBrand: OrganizationBrandShape, save: SaveWorkspace) =>
+  (organizationBrand: BrandLookupShape, save: SaveWorkspace) =>
   (workspace: NewWorkspaceRow, creatorEmail: string) => {
     const domain = brandableDomain({
       email: creatorEmail,

@@ -63,6 +63,7 @@ const kindOf = (
       webhook: {
         ...endpointOf(origin, source),
         fields: fieldsOf(source.mapping),
+        ...(source.sender === undefined ? {} : { sender: source.sender }),
       },
     });
   }

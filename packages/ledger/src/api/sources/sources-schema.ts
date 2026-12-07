@@ -6,6 +6,7 @@ import { SourceId } from "../../schema/ids";
 import { Cursor, PageLimit } from "../../schema/page";
 import { Text } from "../../schema/text";
 import { Mapping } from "../../sources/generic/mapping";
+import { WebhookSender } from "../../sources/generic/sender/webhook-sender";
 import { CreatableKind, PublicKind, SourceStatus } from "./wire-kinds";
 
 const SecretText = Text(200).pipe(
@@ -77,6 +78,7 @@ const WebhookConfig = Schema.Struct({
   fields: Schema.Array(
     Schema.Struct({ label: Schema.String, path: Schema.String })
   ),
+  sender: Schema.optional(WebhookSender),
 });
 
 const GithubApp = Schema.Struct({

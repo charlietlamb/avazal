@@ -1,5 +1,5 @@
 import { AuthConfigLive } from "@avazal/auth/config";
-import { OrganizationBrandLive } from "@avazal/auth/organizations/organization-brand";
+import { BrandLookupLive } from "@avazal/brand/brand-lookup";
 import { CalendarConfigLive } from "@avazal/calendar/services/calendar-config";
 import { DatabaseLive } from "@avazal/db/client";
 import { WorkspaceCryptoLive } from "@avazal/db/keys/workspace-crypto";
@@ -40,6 +40,6 @@ const BaseInfrastructureLive = Layer.mergeAll(
   DueWakesLive
 ).pipe(Layer.provideMerge(SqsClientLive));
 
-export const InfrastructureLive = OrganizationBrandLive.pipe(
+export const InfrastructureLive = BrandLookupLive.pipe(
   Layer.provideMerge(BaseInfrastructureLive)
 );

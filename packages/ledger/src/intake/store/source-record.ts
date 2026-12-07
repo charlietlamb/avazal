@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { Mapping } from "../../sources/generic/mapping";
+import type { WebhookSender } from "../../sources/generic/sender/webhook-sender";
 import { SigningSecret } from "../schemes/signing-secrets";
 
 export const SourceRow = Schema.Struct({
@@ -14,6 +15,9 @@ export const SourceRow = Schema.Struct({
   created_micros: Schema.NumberFromString,
   received: Schema.Boolean,
   private_to: Schema.NullOr(Schema.String),
+  sender_domain: Schema.NullOr(Schema.String),
+  sender_name: Schema.NullOr(Schema.String),
+  sender_logo: Schema.NullOr(Schema.String),
 });
 
 export const SecretsJson = Schema.parseJson(Schema.Array(SigningSecret));
@@ -28,6 +32,7 @@ export interface SourceSummary {
   readonly name: string;
   readonly privateTo: string | undefined;
   readonly received: boolean;
+  readonly sender: WebhookSender | undefined;
 }
 
 export interface SourceRecord extends SourceSummary {
@@ -41,6 +46,15 @@ export interface SourcePatch {
   readonly name?: string;
 }
 
+const senderOf = (row: typeof SourceRow.Type): WebhookSender | undefined =>
+  row.sender_domain === null
+    ? undefined
+    : {
+        domain: row.sender_domain,
+        ...(row.sender_name === null ? {} : { name: row.sender_name }),
+        ...(row.sender_logo === null ? {} : { logo: row.sender_logo }),
+      };
+
 export const summaryOf = (row: typeof SourceRow.Type): SourceSummary => ({
   id: row.id,
   kind: row.kind,
@@ -51,6 +65,7 @@ export const summaryOf = (row: typeof SourceRow.Type): SourceSummary => ({
   createdMicros: row.created_micros,
   received: row.received,
   privateTo: row.private_to ?? undefined,
+  sender: senderOf(row),
 });
 
 export interface NewSource {

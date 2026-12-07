@@ -7,6 +7,7 @@ export const allowedPackages: readonly string[] = [
   "@avazal/ui",
   "@avazal/db-client",
   "@avazal/accounts",
+  "@avazal/brand",
   "@avazal/agent-api",
   "@avazal/harnesses",
   "@avazal/triggers",

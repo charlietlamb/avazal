@@ -5,6 +5,7 @@ import { ConnectionScopeDialog } from "@/ledger/features/sources/connection-scop
 import { ownsConnection } from "@/ledger/features/sources/connection-state";
 import { EditScopeButton } from "@/ledger/features/sources/edit-scope-button";
 import { SOURCE_KIND_LABEL } from "@/ledger/features/sources/source-kind-label";
+import { senderLabel, senderOf } from "@/ledger/features/sources/source-sender";
 import { TARGET_COPY } from "@/ledger/features/sources/target-item";
 import { isPersonal } from "@/ledger/features/sources/use-connect";
 import { useManager } from "@/ledger/features/sources/use-manager";
@@ -15,9 +16,14 @@ export function SourceOverview({ source }: { readonly source: Source }) {
   return (
     <Panel.Main>
       <div className="flex items-center gap-2">
-        <SourceIcon className="text-icon" kind={source.kind} size={14} />
+        <SourceIcon
+          className="rounded-xs text-icon"
+          kind={source.kind}
+          logo={senderOf(source)?.logo}
+          size={14}
+        />
         <div className="font-medium text-ink-muted text-label/4.5">
-          {SOURCE_KIND_LABEL[source.kind]}
+          {senderLabel(source) ?? SOURCE_KIND_LABEL[source.kind]}
         </div>
       </div>
       <h2 className="wrap-anywhere mt-2.5 min-w-0 font-semibold text-heading/7.5 text-ink tracking-[-0.02em]">
