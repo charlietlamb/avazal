@@ -103,7 +103,7 @@ test("chain timeline rows hover with room, centred on their rail dot", async ({
   await openLedger(page, "/chains/ENG-418");
   const step = page.locator("main ol > li", { hasText: "13×" });
   const row = step.locator("button").first();
-  const dot = step.locator("[aria-hidden] > div").nth(1);
+  const dot = step.locator(":scope > [aria-hidden] > *").nth(1);
   const before = await step.boundingBox();
   await row.hover();
   await page.screenshot({

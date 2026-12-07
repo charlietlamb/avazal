@@ -2,19 +2,30 @@ import { expect, test } from "bun:test";
 import type { EventView } from "@/ledger/api/contract/event";
 import { describeEvent } from "@/ledger/features/log/describe-event";
 
-const moved = (state: string) =>
+const moved = (state: string, stateType: string) =>
   ({
     type: "linear.issue.moved",
     title: "Invoice VAT",
-    data: { state },
+    data: { state, stateType },
     refs: [],
   }) as unknown as EventView;
 
-test("a ticket moved to Linear's In Progress gets the in-progress lead", () => {
-  expect(describeEvent(moved("In Progress")).parts.at(-1)).toMatchObject({
-    text: "In Progress",
-    lead: "warning",
-  });
+test("a ticket moved to Linear's In Progress gets the started state icon", () => {
+  expect(
+    describeEvent(moved("In Progress", "started")).parts.at(-1)
+  ).toMatchObject({ text: "In Progress", state: "doing" });
+});
+
+test("a merged pull request's chip carries the merged state", () => {
+  const merged = {
+    type: "github.pull_request.merged",
+    title: "Fix VAT rounding",
+    data: {},
+    refs: [],
+  } as unknown as EventView;
+  expect(describeEvent(merged).parts).toEqual([
+    { kind: "chip", text: "Fix VAT rounding", state: "pr-merged" },
+  ]);
 });
 
 test("a pushed commit reads as pushed to its branch", () => {
@@ -27,9 +38,9 @@ test("a pushed commit reads as pushed to its branch", () => {
   expect(describeEvent(pushed)).toEqual({
     verb: "pushed",
     parts: [
-      { kind: "chip", text: "Fix VAT rounding", lead: undefined },
+      { kind: "chip", text: "Fix VAT rounding", state: undefined },
       { kind: "word", text: "to" },
-      { kind: "chip", text: "main", lead: undefined },
+      { kind: "chip", text: "main", state: undefined },
     ],
   });
 });

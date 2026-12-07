@@ -67,6 +67,51 @@ describe("chainLinks", () => {
   });
 });
 
+describe("chainLinks state", () => {
+  const stateOf = (events: EventView[]) => {
+    const [link] = chainLinks(events);
+    return [link?.state, link?.detail];
+  };
+
+  test("a merged pull request stays merged after a later stateless event", () => {
+    expect(
+      stateOf([
+        event("github.pull_request.opened", PR, { state: "open" }),
+        event("github.pull_request.merged", PR, { state: "merged" }),
+        event("github.pull_request.edited", PR),
+      ])
+    ).toEqual(["pr-merged", "Merged"]);
+  });
+
+  test("a draft pull request reads as a draft, not open", () => {
+    expect(
+      stateOf([event("github.pull_request.opened", PR, { draft: true })])
+    ).toEqual(["pr-draft", "Draft"]);
+  });
+
+  test("an issue closed as not planned says so", () => {
+    expect(
+      stateOf([
+        event("github.issue.opened", "github:acme/app/issues/7"),
+        event("github.issue.closed", "github:acme/app/issues/7", {
+          stateReason: "not_planned",
+        }),
+      ])
+    ).toEqual(["issue-not-planned", "Not planned"]);
+  });
+
+  test("a Linear ticket carries its state type's icon", () => {
+    expect(
+      stateOf([
+        event("linear.issue.moved", "linear:ENG-1", {
+          state: "In Review",
+          stateType: "started",
+        }),
+      ])
+    ).toEqual(["doing", "In Review"]);
+  });
+});
+
 describe("anchorKind", () => {
   test("reads the source from the key", () => {
     expect(anchorKind("avazal#1406", ["linear"])).toBe("github");

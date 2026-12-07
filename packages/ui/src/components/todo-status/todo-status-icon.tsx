@@ -1,9 +1,10 @@
 import type { ChoiceGroup } from "@avazal/search/tasks/choice-group";
 import { cn } from "@avazal/ui/lib/utils";
 
-export type TodoStatus = ChoiceGroup | "review" | "blocked";
+export type TodoStatus = ChoiceGroup | "review" | "blocked" | "triage";
 
 const TONE = {
+  triage: "text-warning",
   backlog: "text-ink-muted",
   todo: "text-ink-secondary",
   doing: "text-attention",
@@ -34,7 +35,7 @@ export function TodoStatusIcon({
       viewBox="0 0 14 14"
       width={14}
     >
-      {status === "done" ? (
+      {status === "done" || status === "triage" ? (
         <circle cx={7} cy={7} fill="currentColor" r={6.3} />
       ) : (
         <circle
@@ -59,6 +60,15 @@ export function TodoStatusIcon({
           strokeLinecap="round"
           strokeLinejoin="round"
           strokeWidth={1.5}
+        />
+      )}
+      {status === "triage" && (
+        <path
+          className="stroke-panel"
+          d="M3.9 5.6h6.2M8.4 3.9l1.7 1.7-1.7 1.7M10.1 8.4H3.9M5.6 6.7 3.9 8.4l1.7 1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth={1.2}
         />
       )}
       {status === "blocked" && (

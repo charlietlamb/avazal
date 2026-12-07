@@ -1,4 +1,8 @@
 import type { EventView } from "@/ledger/api/contract/event";
+import {
+  type WorkState,
+  workStateOf,
+} from "@/ledger/components/state-icon/work-state";
 import { eventTitle } from "@/ledger/features/event/event-title";
 import { channelOf } from "@/ledger/features/log/event-channel";
 import {
@@ -8,17 +12,9 @@ import {
   checkOutcome,
 } from "@/ledger/features/timeline/check-outcome";
 
-export type Lead =
-  | "pr-merged"
-  | "pr-open"
-  | "success"
-  | "warning"
-  | "failure"
-  | "neutral";
-
 export type SummaryPart =
   | { readonly kind: "word"; readonly text: string }
-  | { readonly kind: "chip"; readonly text: string; readonly lead?: Lead }
+  | { readonly kind: "chip"; readonly text: string; readonly state?: WorkState }
   | { readonly kind: "message"; readonly text: string }
   | { readonly kind: "title"; readonly text: string };
 
@@ -28,22 +24,17 @@ export interface EventSummary {
 }
 
 const word = (text: string): SummaryPart => ({ kind: "word", text });
-const chip = (text: string, lead?: Lead): SummaryPart => ({
+const chip = (text: string, state?: WorkState): SummaryPart => ({
   kind: "chip",
   text,
-  lead,
+  state,
 });
 
 const text = (event: EventView, key: string) => String(event.data?.[key] ?? "");
 
-const pullRequest = (verb: string, lead: Lead) => (event: EventView) => ({
+const titled = (verb: string) => (event: EventView) => ({
   verb,
-  parts: [chip(eventTitle(event), lead)],
-});
-
-const session = (verb: string) => (event: EventView) => ({
-  verb,
-  parts: [chip(eventTitle(event))],
+  parts: [chip(eventTitle(event), workStateOf(event))],
 });
 
 const email = (verb: string) => (event: EventView) => ({
@@ -54,24 +45,19 @@ const email = (verb: string) => (event: EventView) => ({
   ],
 });
 
-const STATE_LEAD: Readonly<Record<string, Lead>> = {
-  done: "success",
-  "in progress": "warning",
-};
-
-const deployment = (verb: string, lead: Lead) => (event: EventView) => ({
+const deployment = (verb: string) => (event: EventView) => ({
   verb,
   parts: [
     chip(text(event, "project")),
     word("to"),
-    chip(text(event, "target"), lead),
+    chip(text(event, "target"), workStateOf(event)),
   ],
 });
 
-const CHECK_LEAD: Readonly<Record<CheckOutcome, Lead>> = {
-  passed: "success",
-  failed: "failure",
-  skipped: "neutral",
+const CHECK_STATE: Readonly<Record<CheckOutcome, WorkState>> = {
+  passed: "done",
+  failed: "blocked",
+  skipped: "canceled",
 };
 
 const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
@@ -85,18 +71,18 @@ const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
     }),
     "gmail.message.received": email("emailed"),
     "gmail.message.sent": email("replied to"),
-    "github.pull_request.opened": pullRequest("opened", "pr-open"),
-    "github.pull_request.merged": pullRequest("merged", "pr-merged"),
-    "github.review.approved": pullRequest("approved", "pr-merged"),
-    "github.review.commented": pullRequest("reviewed", "pr-merged"),
-    "github.review.changes_requested": pullRequest(
-      "requested changes on",
-      "pr-open"
-    ),
-    "github.comment.created": pullRequest("commented on", "pr-open"),
-    "github.pull_request.closed": pullRequest("closed", "neutral"),
-    "github.pull_request.edited": pullRequest("edited", "pr-open"),
-    "github.pull_request.pushed": pullRequest("pushed to", "pr-open"),
+    "github.pull_request.opened": titled("opened"),
+    "github.pull_request.merged": titled("merged"),
+    "github.review.approved": titled("approved"),
+    "github.review.commented": titled("reviewed"),
+    "github.review.changes_requested": titled("requested changes on"),
+    "github.comment.created": titled("commented on"),
+    "github.pull_request.closed": titled("closed"),
+    "github.pull_request.edited": titled("edited"),
+    "github.pull_request.pushed": titled("pushed to"),
+    "github.issue.opened": titled("opened"),
+    "github.issue.closed": titled("closed"),
+    "github.issue.reopened": titled("reopened"),
     "linear.issue.assigned": (event) => ({
       verb: "assigned",
       parts: [
@@ -106,10 +92,7 @@ const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
           : [word("to"), chip(text(event, "assignee"))]),
       ],
     }),
-    "linear.comment.created": (event) => ({
-      verb: "commented on",
-      parts: [chip(eventTitle(event))],
-    }),
+    "linear.comment.created": titled("commented on"),
     "github.commit.pushed": (event) => ({
       verb: "pushed",
       parts: [
@@ -121,7 +104,7 @@ const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
     }),
     [CHECKS]: (event) => ({
       verb: "ran checks on",
-      parts: [chip(checkedSha(event) ?? "", CHECK_LEAD[checkOutcome(event)])],
+      parts: [chip(checkedSha(event) ?? "", CHECK_STATE[checkOutcome(event)])],
     }),
     "linear.issue.created": (event) => ({
       verb: "created",
@@ -132,16 +115,13 @@ const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
       parts: [
         chip(eventTitle(event)),
         word("to"),
-        chip(
-          text(event, "state"),
-          STATE_LEAD[text(event, "state").toLowerCase()] ?? "neutral"
-        ),
+        chip(text(event, "state"), workStateOf(event)),
       ],
     }),
-    "vercel.deployment.succeeded": deployment("deployed", "success"),
-    "vercel.deployment.failed": deployment("failed to deploy", "failure"),
-    "capy.session.started": session("started a session on"),
-    "capy.session.finished": session("finished a session on"),
+    "vercel.deployment.succeeded": deployment("deployed"),
+    "vercel.deployment.failed": deployment("failed to deploy"),
+    "capy.session.started": titled("started a session on"),
+    "capy.session.finished": titled("finished a session on"),
   };
 
 export const describeEvent = (event: EventView): EventSummary =>

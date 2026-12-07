@@ -124,7 +124,7 @@ export const seedEventSpecs = (): EventSpec[] => [
     subject: "linear:ENG-418",
     title: "Backfill Slack history",
     refs: [ticketRef("ENG-418")],
-    data: { key: "ENG-418", state: "In progress" },
+    data: { key: "ENG-418", state: "In progress", stateType: "started" },
   },
   {
     id: capy418,
