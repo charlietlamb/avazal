@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
+import { MAX_PAGE } from "../../src/schema/page";
 import { search, tailAfter } from "../support/test-store";
 import {
   derive,
@@ -58,5 +59,21 @@ it.live(workLayer)("log chains", (test) => {
         [pr(1), "app#1"],
       ]);
     })
+  );
+
+  test.effect(
+    "a full page whose events each sit in their own chain names every chain",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_full_page_works";
+        yield* Effect.forEach(
+          Array.from({ length: MAX_PAGE }, (_, n) => n + 1),
+          (n) => stamp(org, pr(n), { state: "open" })
+        );
+        yield* derive(org, 0);
+        const page = yield* search(org, { limit: MAX_PAGE });
+        expect(page.items).toHaveLength(MAX_PAGE);
+        expect(page.works).toHaveLength(MAX_PAGE);
+      })
   );
 });
