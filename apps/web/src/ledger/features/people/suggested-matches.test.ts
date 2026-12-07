@@ -10,6 +10,7 @@ const person = (id: string, key: string, personId?: string) =>
   ({
     id,
     name: id,
+    member: false,
     team: false,
     accounts: [{ key, handle: id, kind: "github" }],
     ...(personId ? { personId } : {}),

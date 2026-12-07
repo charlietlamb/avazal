@@ -61,6 +61,9 @@ export const peopleDirectory = (
     return {
       name: member?.name ?? personName(actors, nameOf),
       member: member !== undefined,
+      team:
+        member !== undefined ||
+        actors.some((actor) => seenBy.get(actor)?.team === true),
       accounts,
       ...(member ? { email: member.email } : {}),
       ...(image ? { image } : {}),

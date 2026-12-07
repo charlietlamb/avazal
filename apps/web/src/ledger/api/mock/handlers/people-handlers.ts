@@ -41,6 +41,7 @@ const dismissSuggestion = (store: MockStore, accountKey: string) => {
       id: `per_${account.handle}` as const,
       name: account.handle,
       team: false,
+      member: false,
       accounts: [account],
     })),
   ];
@@ -127,7 +128,8 @@ export const peopleServerHandlers: PeopleServerHandlers = {
                 {
                   personId: person.id,
                   name: person.name,
-                  member: person.team,
+                  member: person.member,
+                  team: person.team,
                   accounts: [toEntry(first), ...rest.map(toEntry)] as const,
                   ...(email ? { email } : {}),
                   ...(image ? { image } : {}),
@@ -141,6 +143,7 @@ export const peopleServerHandlers: PeopleServerHandlers = {
           personId: `per_${account.handle}` as const,
           name: account.handle,
           member: false,
+          team: false,
           accounts: [toEntry(account)] as const,
         }))
       ),

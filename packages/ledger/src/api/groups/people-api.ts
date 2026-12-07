@@ -58,7 +58,7 @@ export class PeopleApi extends HttpApiGroup.make("people")
     operation("people", "directory", {
       summary: "List everyone",
       description:
-        "Everyone seen in Avazal, by name: people with their linked accounts, then actors no person is linked to yet as one-account entries without a `personId`. Bots and apps are left out. Each has `member` and when they were last seen.",
+        "Everyone seen in Avazal, by name: people with their linked accounts, then actors no person is linked to yet as one-account entries without a `personId`. Bots and apps are left out. Each has `member` (signed in to Avazal), `team` (in the organization's own Slack workspace, GitHub organization or Linear workspace, or a member; guests, Slack Connect users and outside collaborators are not) and when they were last seen.",
       scope: "ledger:read",
       risk: "read",
     }).addSuccess(PeopleDirectory)

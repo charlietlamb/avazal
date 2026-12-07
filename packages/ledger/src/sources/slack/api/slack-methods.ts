@@ -178,6 +178,10 @@ const SlackUser = Schema.Struct({
     is_email_confirmed: flag,
     is_bot: flag,
     is_app_user: flag,
+    team_id: nullable(Schema.String),
+    is_restricted: flag,
+    is_ultra_restricted: flag,
+    is_stranger: flag,
     profile: Schema.Struct({
       email: nullable(Schema.String),
       display_name: nullable(Schema.String),
@@ -209,5 +213,8 @@ export const usersInfo = (
       image: found.profile.image_72,
       email: found.is_email_confirmed ? found.profile.email : undefined,
       bot: found.is_bot || found.is_app_user || user === "USLACKBOT",
+      homeTeam: found.team_id,
+      guest:
+        found.is_restricted || found.is_ultra_restricted || found.is_stranger,
     }))
   );
