@@ -77,6 +77,36 @@ it.live(makeTriggersTestLive([["TRIGGERS_PER_ORG", String(LIMIT)]]))(
       })
     );
 
+    it.effect(
+      "a member or another org cannot turn on or repoint a team trigger",
+      () =>
+        Effect.gen(function* () {
+          const { admin, member, outsider } = yield* tenancy("trg-repoint");
+          const triggers = yield* Triggers;
+          const key = yield* connect(admin, true);
+          const theirs = yield* connect(outsider, true);
+          const team = yield* triggers.create(admin, draftFor(key.id, "team"));
+          const pick = (connectionId: typeof key.id) => ({
+            _tag: "Connected" as const,
+            connectionId,
+            targetId: "demo",
+          });
+          expect(yield* tagOf(triggers.toggle(member, team.id, true))).toBe(
+            "Forbidden"
+          );
+          expect(
+            yield* tagOf(triggers.reconnect(member, team.id, pick(key.id)))
+          ).toBe("Forbidden");
+          expect(yield* tagOf(triggers.toggle(outsider, team.id, true))).toBe(
+            "TriggerNotFound"
+          );
+          expect(
+            yield* tagOf(triggers.reconnect(outsider, team.id, pick(theirs.id)))
+          ).toBe("TriggerNotFound");
+          expect(yield* triggers.get(admin, team.id)).toEqual(team);
+        })
+    );
+
     it.effect("an owner with an unknown time zone cannot save a trigger", () =>
       Effect.gen(function* () {
         const { admin } = yield* tenancy("trg-zone");
