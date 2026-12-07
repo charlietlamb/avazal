@@ -1,3 +1,4 @@
+import { OAuthRow } from "@/components/oauth/oauth-row";
 import type { OAuthScopeGroup } from "@/oauth/oauth-issuer";
 
 export function OAuthScopeList({
@@ -14,25 +15,19 @@ export function OAuthScopeList({
     }))
     .filter((group) => group.scopes.length > 0);
   return (
-    <fieldset className="flex min-w-0 flex-col gap-4">
+    <fieldset className="min-w-0">
       <legend className="sr-only">Access</legend>
       {shown.map((group) => (
-        <section aria-label={group.label} key={group.label}>
-          <h2 className="pb-1 font-medium text-ink-muted text-xs leading-4">
-            {group.label}
-          </h2>
-          <ul>
+        <OAuthRow key={group.label} label={group.label}>
+          <ul aria-label={group.label} className="flex flex-col gap-2">
             {group.scopes.map(({ icon: ScopeIcon, id, label }) => (
-              <li
-                className="flex h-8 items-center gap-2.5 text-ink text-label"
-                key={id}
-              >
-                <ScopeIcon className="size-4 shrink-0 text-ink-faint" />
+              <li className="flex items-center gap-2.5" key={id}>
+                <ScopeIcon className="size-3.75 shrink-0 text-icon" />
                 {label}
               </li>
             ))}
           </ul>
-        </section>
+        </OAuthRow>
       ))}
     </fieldset>
   );

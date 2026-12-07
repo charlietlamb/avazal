@@ -22,16 +22,14 @@ export function OAuthAnswered({
 }) {
   return (
     <OAuthFrame
-      body={
-        redirectHost === null ? undefined : `Returning you to ${redirectHost}`
-      }
+      host={redirectHost}
       mark={<OAuthMarks app={app} />}
       title={TITLE[answer.outcome](appName(app))}
     >
       <a
         className={cn(
           buttonVariants({ size: "lg", variant: "line" }),
-          "mt-7 self-center"
+          "mt-8 w-full"
         )}
         href={answer.url}
       >

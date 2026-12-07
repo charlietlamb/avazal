@@ -1,20 +1,18 @@
-import { OAuthDetail } from "@/components/oauth/oauth-detail";
-import type { OAuthUser, Organization } from "@/components/oauth/oauth-types";
-import { OrganizationLogo } from "@/components/shell/account/organization-logo";
+import type { ReactNode } from "react";
+import { OAuthRow } from "@/components/oauth/oauth-row";
+import type { OAuthUser } from "@/components/oauth/oauth-types";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 
 export function OAuthDetails({
-  redirectHost,
   user,
   workspace,
 }: {
-  readonly redirectHost: string | null;
   readonly user: OAuthUser;
-  readonly workspace: Organization | undefined;
+  readonly workspace: ReactNode;
 }) {
   return (
-    <dl className="flex flex-col border-border-subtle border-t">
-      <OAuthDetail label="Acts as">
+    <OAuthRow label="Account">
+      <span className="flex min-w-0 items-center gap-2">
         <ContactAvatar
           email={user.email}
           image={user.image}
@@ -22,22 +20,8 @@ export function OAuthDetails({
           owner
         />
         <span className="truncate">{user.email}</span>
-      </OAuthDetail>
-      {workspace === undefined ? null : (
-        <OAuthDetail label="Workspace">
-          <OrganizationLogo
-            logo={workspace.logo}
-            metadata={workspace.metadata}
-            name={workspace.name}
-          />
-          <span className="truncate">{workspace.name}</span>
-        </OAuthDetail>
-      )}
-      {redirectHost === null ? null : (
-        <OAuthDetail label="Returns to">
-          <span className="truncate font-mono text-xs">{redirectHost}</span>
-        </OAuthDetail>
-      )}
-    </dl>
+      </span>
+      {workspace}
+    </OAuthRow>
   );
 }

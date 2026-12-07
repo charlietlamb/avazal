@@ -20,15 +20,15 @@ const scope = (id: LedgerScope, icon: Icon): OAuthScope => ({
 });
 
 export const LEDGER_SCOPE_GROUPS: readonly OAuthScopeGroup[] = [
-  { label: "Can view", scopes: [scope("ledger:read", EyeIcon)] },
+  { label: "View", scopes: [scope("ledger:read", EyeIcon)] },
   {
-    label: "Can change",
+    label: "Change",
     scopes: [
       scope("ledger:write", PencilSimpleIcon),
       scope("links:decide", LinkSimpleIcon),
       scope("triggers:write", LightningIcon),
       scope("people:link", UsersIcon),
+      scope("offline_access", ClockIcon),
     ],
   },
-  { label: "Session", scopes: [scope("offline_access", ClockIcon)] },
 ];
