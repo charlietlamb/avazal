@@ -1,6 +1,6 @@
 import type { EventView } from "@/ledger/api/contract/event";
-
-export type PullRequestStatus = "open" | "draft" | "merged" | "closed";
+import type { PullRequestStatus } from "@/ledger/components/state-icon/github-state";
+import { pullRequestStatusOf } from "@/ledger/components/state-icon/work-state";
 
 const PULL_REQUEST = "github.pull_request.";
 const MERGED = `${PULL_REQUEST}merged`;
@@ -16,16 +16,6 @@ const historyOf = (event: EventView, events: readonly EventView[]) =>
     )
     .toSorted(inOrder);
 
-const statusOf = ({ type, data }: EventView): PullRequestStatus => {
-  if (type === MERGED || data?.state === "merged") {
-    return "merged";
-  }
-  if (type === `${PULL_REQUEST}closed` || data?.state === "closed") {
-    return "closed";
-  }
-  return data?.draft === true ? "draft" : "open";
-};
-
 const carriesStatus = ({ type, data }: EventView) =>
   type === MERGED ||
   type === `${PULL_REQUEST}closed` ||
@@ -36,7 +26,9 @@ export const pullRequestStatus = (
   event: EventView,
   events: readonly EventView[]
 ): PullRequestStatus =>
-  statusOf(historyOf(event, events).findLast(carriesStatus) ?? event);
+  pullRequestStatusOf(
+    historyOf(event, events).findLast(carriesStatus) ?? event
+  );
 
 const commitsOf = ({ data }: EventView) =>
   typeof data?.commits === "number" ? data.commits : undefined;

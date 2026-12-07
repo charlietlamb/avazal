@@ -1,7 +1,9 @@
+import { accountName } from "@avazal/ledger/identity/person-actor";
 import type { IdentityTier } from "@avazal/ledger/schema/tier";
 import type { Account, Person } from "@/ledger/api/contract/person";
 import type { ServerOutput } from "@/ledger/api/contract/server-operations";
 import { isSourceKind } from "@/ledger/queries/compose-chain";
+import type { People } from "@/ledger/queries/compose-inbox";
 
 type Directory = ServerOutput<"people.directory">;
 
@@ -16,7 +18,7 @@ export const accountOf = (
         {
           key: actor,
           kind,
-          handle: name ?? actor.split(":").at(-1) ?? actor,
+          handle: name ?? accountName(actor),
           ...(tier ? { tier } : {}),
         },
       ]
@@ -47,3 +49,14 @@ export const composePeople = (directory: Directory) => ({
     })
   ),
 });
+
+export const peopleRefs = ({
+  items,
+}: ReturnType<typeof composePeople>): People =>
+  new Map(
+    items.flatMap(({ personId, name, image }) =>
+      personId
+        ? [[personId, { id: personId, name, ...(image ? { image } : {}) }]]
+        : []
+    )
+  );

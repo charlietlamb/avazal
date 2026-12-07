@@ -28,7 +28,7 @@ const work = {
 } as unknown as ServerOutput<"work.get">;
 
 test("a link a person confirmed is listed apart from automatic ones so it can be unlinked", () => {
-  const chain = composeChain(work, { items: [] });
+  const chain = composeChain(work, new Map());
   expect(chain.autoLinks.map((row) => row.from)).toEqual(["evt_auto"]);
   expect(chain.confirmedLinks.map((row) => row.from)).toEqual(["evt_mine"]);
 });
@@ -42,9 +42,7 @@ test("an unlinked author shows as their account, and as their person once linked
         kinds: ["github"],
         people: [person ? { actor, person } : { actor }],
       } as unknown as ServerOutput<"work.list">["items"][number],
-      {
-        items: [{ personId: "per_og", name: "Oscar Green" }],
-      } as unknown as ServerOutput<"members.list">
+      new Map([["per_og", { id: "per_og", name: "Oscar Green" }]])
     ).people;
   const image = "https://github.com/og2701.png?size=64";
   expect(summary()).toEqual([{ id: actor, name: "og2701", image }]);

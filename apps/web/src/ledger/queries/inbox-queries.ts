@@ -1,18 +1,13 @@
-import {
-  mutationOptions,
-  type QueryClient,
-  queryOptions,
-} from "@tanstack/react-query";
+import { mutationOptions, queryOptions } from "@tanstack/react-query";
 import type {
   ServerInput,
   ServerOutput,
 } from "@/ledger/api/contract/server-operations";
 import { ledger } from "@/ledger/api/ledger";
 import { UNAVAILABLE_INLINE } from "@/ledger/api/ledger-error";
-import { membersById } from "@/ledger/queries/compose-chain";
 import { composeInboxItem } from "@/ledger/queries/compose-inbox";
 import { composeInboxDetail } from "@/ledger/queries/compose-inbox-detail";
-import { membersOptions } from "@/ledger/queries/settings-queries";
+import { peopleById } from "@/ledger/queries/log-people";
 
 export const INBOX_GROUPS = ["needsYou", "waiting"] as const;
 
@@ -33,9 +28,6 @@ export const inboxKeys = {
   list: (group: InboxGroup) => [...inboxKeys.lists(), group] as const,
   detail: (ask: string) => [...inboxKeys.all, "detail", ask] as const,
 };
-
-const people = async (client: QueryClient) =>
-  membersById(await client.ensureQueryData(membersOptions()));
 
 export const inboxCountsOptions = () =>
   queryOptions({
@@ -66,7 +58,7 @@ export const inboxListOptions = (group: InboxGroup) =>
     queryFn: async ({ client }) => {
       const [items, known] = await Promise.all([
         allItems(group),
-        people(client),
+        peopleById(client),
       ]);
       return items.map((item) => composeInboxItem(item, known));
     },
@@ -86,7 +78,7 @@ export const inboxItemOptions = (ask: string) =>
     queryFn: async ({ client }) => {
       const [detail, known] = await Promise.all([
         ledger("inbox.get", { ask }),
-        people(client),
+        peopleById(client),
       ]);
       return composeInboxDetail(
         detail,

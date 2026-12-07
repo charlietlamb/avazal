@@ -1,4 +1,8 @@
 import type { EventView } from "@/ledger/api/contract/event";
+import {
+  type WorkState,
+  workStateOf,
+} from "@/ledger/components/state-icon/work-state";
 import { shortSha } from "@/ledger/features/chains/chain-facts";
 import { channelOf } from "@/ledger/features/log/event-channel";
 import { confidenceOf, linkLabel } from "@/ledger/features/log/ref-label";
@@ -6,9 +10,16 @@ import { capitalize } from "@/ledger/lib/capitalize";
 
 export interface EventField {
   readonly label: string;
+  readonly state?: WorkState;
   readonly style: "text" | "mono" | "chip" | "flow" | "suggested";
   readonly values: readonly string[];
 }
+
+const stateField = (event: EventView) => {
+  const value = data(event, "state");
+  const state = field("State", "text", value && capitalize(value));
+  return state && { ...state, state: workStateOf(event) };
+};
 
 const data = (event: EventView, key: string) =>
   event.data?.[key] === undefined ? undefined : String(event.data[key]);
@@ -56,7 +67,7 @@ const BUILDERS: readonly ((event: EventView) => EventField | undefined)[] = [
   (event) => field("Project", "text", data(event, "project")),
   (event) => field("Target", "text", data(event, "target")),
   (event) => field("Channel", "text", channelOf(event)),
-  (event) => field("State", "text", data(event, "state")),
+  stateField,
 ];
 
 export const eventFields = (event: EventView): EventField[] =>

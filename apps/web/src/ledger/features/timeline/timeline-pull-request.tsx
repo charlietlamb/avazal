@@ -1,9 +1,9 @@
 import type { EventView } from "@/ledger/api/contract/event";
 import { externalGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
+import { GITHUB_STATE } from "@/ledger/components/state-icon/github-state";
 import { PullRequestCard } from "@/ledger/features/timeline/pull-request-card";
 import { pullRequestStatus } from "@/ledger/features/timeline/pull-request-history";
-import { PULL_REQUEST_LOOK } from "@/ledger/features/timeline/pull-request-look";
 import { PullRequestMeta } from "@/ledger/features/timeline/pull-request-meta";
 import { PullRequestStatusChip } from "@/ledger/features/timeline/pull-request-status-chip";
 
@@ -23,7 +23,7 @@ export function TimelinePullRequest({
       <div className="flex h-6 items-center gap-2">
         <Icon
           className="text-ink"
-          glyph={PULL_REQUEST_LOOK[status].glyph}
+          glyph={GITHUB_STATE[`pr-${status}`].glyph}
           size={14}
         />
         <span className="min-w-0 grow basis-0 truncate font-medium text-ink text-label/4.5">

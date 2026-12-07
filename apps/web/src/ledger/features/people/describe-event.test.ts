@@ -18,7 +18,7 @@ test("a pull request with its number and ticket shows both", () => {
     )
   ).toEqual({
     verb: "Opened",
-    chip: { label: "#12 Fix VAT rounding", pullRequest: true },
+    chip: { label: "#12 Fix VAT rounding", state: "pr-open" },
     ticket: "ENG-4",
   });
 });
@@ -26,7 +26,7 @@ test("a pull request with its number and ticket shows both", () => {
 test("a pull request without a ticket or number shows neither", () => {
   expect(describeEvent(event("github.pull_request.merged", {}))).toEqual({
     verb: "Merged",
-    chip: { label: "Fix VAT rounding", pullRequest: true },
+    chip: { label: "Fix VAT rounding", state: "pr-merged" },
   });
 });
 
@@ -35,7 +35,7 @@ test("a Slack message names its channel", () => {
     describeEvent(event("slack.message.posted", { channelName: "support" }))
   ).toEqual({
     verb: "Posted in",
-    chip: { label: "# support", pullRequest: false },
+    chip: { label: "# support" },
     text: "shipped",
   });
 });

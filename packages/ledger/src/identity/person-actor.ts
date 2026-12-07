@@ -56,6 +56,13 @@ const BOT_ACTOR = patternOf(BOT_BRANCHES);
 
 export const NOT_A_PERSON = patternOf(["avazal:", ...BOT_BRANCHES]);
 
+const OPAQUE_ID = /^(avazal|linear|slack):/;
+
+export const UNKNOWN_NAME = "Unknown";
+
+export const accountName = (actor: string) =>
+  (!OPAQUE_ID.test(actor) && actor.split(":").at(-1)) || UNKNOWN_NAME;
+
 const isNamedAgent = (actor: string, name: string | undefined) =>
   name !== undefined &&
   actor.startsWith("linear:user:") &&
