@@ -123,7 +123,13 @@ export function RecordForm({
         )}
       </form.Field>
     ),
-    github: <GitHubRecordRow key="github" repos={repos} />,
+    github: (
+      <GitHubRecordRow
+        installationId={targets.github}
+        key="github"
+        repos={repos}
+      />
+    ),
     linear: <LinearRecordRow key="linear" teams={teams} />,
   };
   return (

@@ -1,4 +1,5 @@
 import type { GitHubRepo } from "@/ledger/api/contract/github";
+import { ManageOnGitHub } from "@/ledger/features/onboarding/manage-on-github";
 import {
   MoreCount,
   RecordChip,
@@ -12,9 +13,11 @@ import {
 const SHOWN = 3;
 
 export function GitHubRecordRow({
+  installationId,
   repos,
   waiting = false,
 }: {
+  readonly installationId?: string;
   readonly repos?: readonly GitHubRepo[];
   readonly waiting?: boolean;
 }) {
@@ -36,6 +39,9 @@ export function GitHubRecordRow({
         </RecordChip>
       ))}
       <MoreCount count={repos.length - SHOWN} />
+      {installationId === undefined ? null : (
+        <ManageOnGitHub installationId={installationId} />
+      )}
     </RecordRow>
   );
 }

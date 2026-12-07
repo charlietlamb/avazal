@@ -181,14 +181,24 @@ it.live(slackLayer)("slack channel choice", (test) => {
         fake.channels.clear();
         publicChannel("CLIST1", "one");
         publicChannel("CLIST2", "two");
+        fake.channels.set("CLIST3", {
+          id: "CLIST3",
+          name: "partners",
+          topic: "",
+          isPrivate: false,
+          isShared: true,
+        });
         yield* targets.choose(org, workspace.sourceId, ADMIN, {
           channel: "CLIST1",
           backfillDays: 0,
         });
         const listed = yield* targets.list(org, workspace.sourceId, undefined);
-        expect(listed.items.map((item) => [item.id, item.state])).toEqual([
-          ["CLIST1", "recording"],
-          ["CLIST2", undefined],
+        expect(
+          listed.items.map((item) => [item.id, item.state, item.shared])
+        ).toEqual([
+          ["CLIST1", "recording", false],
+          ["CLIST2", undefined, false],
+          ["CLIST3", undefined, true],
         ]);
         expect(listed.estimates[7]).toEqual({
           historyCalls: 140,

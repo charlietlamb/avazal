@@ -26,7 +26,7 @@ export function GitHubScope({
   readonly items: readonly ScopeItem[];
   readonly chosen: ReadonlySet<string>;
   readonly manager: boolean;
-  readonly onToggle: (item: ScopeItem, selected: boolean) => void;
+  readonly onToggle: (ids: readonly string[], selected: boolean) => void;
 }) {
   const [tab, setTab] = useState<ScopeTab>("repositories");
   const scopeSave = useGitHubScopeSave(installationId);

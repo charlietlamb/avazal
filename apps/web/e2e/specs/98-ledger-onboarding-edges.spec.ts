@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { GITHUB_INSTALLATION } from "../ledger/support/github-sources-fixture";
 import {
   CHANNELS,
   dialog,
@@ -26,6 +27,7 @@ const SOURCES = /\/sources$/;
 const ACME_GITHUB = /acme-inc/;
 const ACME_SLACK = /Acme Slack/;
 const CHANNEL_17 = /channel-17\b/;
+const PARTNER_CHANNEL = /acme-partner/;
 const API_FAILED = /^Something went wrong \(\w+ [\w./]+ failed\)$/;
 
 const REGION: Record<Provider, string> = {
@@ -99,6 +101,10 @@ for (const kinds of [
       const github = record.getByRole("region", { name: REGION.github });
       await expect(github.getByText("12", { exact: true })).toBeVisible();
       await expect(github.getByText("+ 9 more")).toBeVisible();
+      await expect(
+        github.getByRole("link", { name: "Manage on GitHub" })
+      ).toHaveAttribute("href", GITHUB_INSTALLATION.manageUrl);
+      await shot(page, "edge-github-manage");
     }
     await record.getByRole("button", { name: "Start recording" }).click();
     await expect(
@@ -417,6 +423,53 @@ test("deselecting every channel saves an empty selection", async ({ page }) => {
       path: "sources.slack.channels.save",
       body: { sourceId: "src_slack", channels: [] },
     },
+  ]);
+});
+
+test("Select all picks every internal channel and never a shared one", async ({
+  page,
+}) => {
+  const state = await fixture(page, {
+    channels: [
+      ...CHANNELS,
+      { id: "C_PARTNER", name: "acme-partner", memberCount: 40, shared: true },
+    ],
+  });
+  await page.goto("/");
+  await pickOnly(page, ["slack"]);
+  const record = await recordStep(page);
+  const slack = record.getByRole("region", { name: REGION.slack });
+  await expect(slack.getByText("4 of 7")).toBeVisible();
+  await slack.getByRole("button", { name: "Add channel" }).click();
+  await expect(
+    page.getByRole("checkbox", { name: PARTNER_CHANNEL })
+  ).toBeDisabled();
+  await shot(page, "edge-select-partial");
+  await page.getByRole("checkbox", { name: "Select all" }).click();
+  await expect(
+    page.getByRole("checkbox", { name: "Select all" })
+  ).toBeChecked();
+  await expect(slack.getByText("7 of 7")).toBeVisible();
+  await expect(slack.getByText("+ 3 more")).toBeVisible();
+  await shot(page, "edge-select-all");
+  await page.getByRole("searchbox", { name: "Search channels" }).fill("de");
+  const matching = page.getByRole("checkbox", { name: "Select 3 matching" });
+  await expect(matching).toBeChecked();
+  await matching.click();
+  await expect(matching).not.toBeChecked();
+  await shot(page, "edge-select-matching");
+  await page.keyboard.press("Escape");
+  await expect(slack.getByText("4 of 7")).toBeVisible();
+  await record.getByRole("button", { name: "Start recording" }).click();
+  await expect(
+    record.getByRole("heading", { name: "You’re live" })
+  ).toBeVisible({ timeout: LOADED });
+  const saved = state.saved[0]?.body as { channels: string[] };
+  expect(saved.channels.toSorted()).toEqual([
+    "C_ENG",
+    "C_GENERAL",
+    "C_RANDOM",
+    "C_RELEASES",
   ]);
 });
 
