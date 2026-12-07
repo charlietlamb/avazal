@@ -1,6 +1,6 @@
 ---
 title: Connect an MCP client
-description: Connect to the Avazal Ledger MCP server with OAuth or a scoped API key.
+description: Connect to the Avazal MCP server with OAuth or a scoped API key.
 icon: plug
 ---
 
@@ -10,13 +10,13 @@ Add `https://api.avazal.com/ledger/mcp` as a remote **Streamable HTTP** server i
 claude mcp add --transport http avazal-ledger https://api.avazal.com/ledger/mcp
 ```
 
-For an unattended client that supports request headers, send a [Ledger API key](/ledger-quickstart) as `Authorization: Bearer <key>`. Give the key only the scopes the integration needs.
+For an unattended client that supports request headers, send an [API key](/quickstart) as `Authorization: Bearer <key>`. Give the key only the scopes the integration needs.
 
 ## Tools
 
 The client discovers the tools available to its credential. Start with `events_search` to see what changed, `work_list` to find work items, or `people_find` and `timeline_get` to follow someone's recent work. Use `entities_get` to find the evidence behind an event or work item, and cite that evidence when answering.
 
-Each tool is an API operation named `<resource>_<verb>`, such as `events_search` for `events.search`, and is listed only when the credential holds its [scope](/api-reference/overview#scopes). A `ledger:read` credential sees only read tools. Tools that change identities or sources ask the person to confirm first. Each call is still limited by what the caller can see in the Ledger.
+Each tool is an API operation named `<resource>_<verb>`, such as `events_search` for `events.search`, and is listed only when the credential holds its [scope](/api-reference/overview#scopes). A `ledger:read` credential sees only read tools. Tools that change identities or sources ask the person to confirm first. Each call is still limited by what the caller can see in Avazal.
 
 ## Resources
 
@@ -24,4 +24,4 @@ Tool results return entity URIs of the form `avazal-ledger://organizations/{org}
 
 ## Documentation server
 
-If you only need to search the public documentation, connect to `https://docs.avazal.com/mcp` instead. That server does not require credentials and cannot read your Ledger data.
+If you only need to search the public documentation, connect to `https://docs.avazal.com/mcp` instead. That server does not require credentials and cannot read your Avazal data.

@@ -20,9 +20,7 @@ export function ChainPage({ chainId }: { readonly chainId: string }) {
   const timeline = useTimeline(chain);
   const peek = usePeekEvent();
   return (
-    <EventPaneContext
-      value={{ ...peek, chainId: chain.id, events: timeline.shown }}
-    >
+    <EventPaneContext value={{ ...peek, events: timeline.shown }}>
       <Panel>
         <EventPaneLayout eventId={peek.openId}>
           <PanelCrumbHeader parent="Chains" to="/chains">
