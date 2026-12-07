@@ -26,7 +26,10 @@ import { Admin, AuthTables } from "./auth-tables";
 export const SITE = "http://www.localhost:3105";
 export const API_HOST = "http://api.localhost:3200";
 export const API = `${API_HOST}/ledger`;
-export const RESOURCE_METADATA = `${API_HOST}/.well-known/oauth-protected-resource/ledger/mcp`;
+export const MCP = "/ledger/mcp";
+export const RESOURCE_METADATA_PATH =
+  "/.well-known/oauth-protected-resource/ledger/mcp";
+export const RESOURCE_METADATA = `${API_HOST}${RESOURCE_METADATA_PATH}`;
 export const SECRET = "test-secret-at-least-32-characters-long";
 export const SLACK_SIGNING_SECRET = "slack-signing-secret-for-tests";
 const DAY_MS = 86_400_000;

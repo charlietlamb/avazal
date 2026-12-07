@@ -10,6 +10,7 @@ import { Triggers } from "@avazal/ambient/services/triggers";
 import { ChatIngest } from "@avazal/chat-sync/services/ingest/ingest";
 import { Database } from "@avazal/db/client";
 import { member } from "@avazal/db/schema";
+import { seedMember } from "@avazal/db/testing/fixtures";
 import { SlackFake } from "@avazal/fakes/slack/slack-fake";
 import { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
 import { AssistantIntent } from "@avazal/schema/assistant/intent";
@@ -402,6 +403,7 @@ it.live(ChatApiHarness, 180_000)("DM describe", (it) => {
         const dee = yield* connected("dm-dee");
         const job = yield* describedJob(dee, "tell the team about bugs");
         const key = yield* sharedKey(job.actor);
+        yield* seedMember(job.actor.organizationId, "dm_dee_heir", "owner");
         yield* Effect.promise(() =>
           db
             .update(member)

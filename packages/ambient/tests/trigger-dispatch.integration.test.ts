@@ -480,16 +480,20 @@ const exec = (run: (db: typeof Database.Service) => Promise<unknown>) =>
   Effect.flatMap(Database, (db) => Effect.promise(() => run(db)));
 
 const demote = (owner: Member) =>
-  exec((db) =>
-    db
-      .update(member)
-      .set({ role: "member" })
-      .where(
-        and(
-          eq(member.organizationId, owner.organizationId),
-          eq(member.userId, owner.userId)
-        )
+  seedMember(owner.organizationId, `${owner.userId}_heir`, "owner").pipe(
+    Effect.zipRight(
+      exec((db) =>
+        db
+          .update(member)
+          .set({ role: "member" })
+          .where(
+            and(
+              eq(member.organizationId, owner.organizationId),
+              eq(member.userId, owner.userId)
+            )
+          )
       )
+    )
   );
 
 const SLOT = new Date("2026-11-30T09:00:00Z");

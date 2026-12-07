@@ -16,8 +16,10 @@ import {
   client,
   Harness,
   json,
+  MCP,
   MIGRATOR_ROLE,
   RESOURCE_METADATA,
+  RESOURCE_METADATA_PATH,
   RUNTIME_ROLE,
   SECRET,
   type Send,
@@ -165,7 +167,7 @@ const refresh = (send: Send, clientId: string, token: string) =>
 
 const toolsList = (send: Send, token?: string) =>
   send(
-    "/mcp",
+    MCP,
     json(
       { jsonrpc: "2.0", id: 1, method: "tools/list" },
       {
@@ -192,7 +194,7 @@ it.live(Harness, 120_000)("ledger oauth", (it) => {
       const server = yield* send(
         `/.well-known/oauth-authorization-server${AUTH_PATH}`
       );
-      const resource = yield* send("/.well-known/oauth-protected-resource/mcp");
+      const resource = yield* send(RESOURCE_METADATA_PATH);
 
       expect(server.status).toBe(200);
       expect(server.body).toMatchObject({
