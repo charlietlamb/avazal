@@ -27,6 +27,7 @@ interface FakeGrant {
   readonly enterpriseId?: string;
   readonly isEnterpriseInstall?: boolean;
   readonly teamId?: string;
+  readonly teamName?: string;
   readonly token: string;
   readonly userId: string;
 }
@@ -116,7 +117,10 @@ const oauthAccess = (fake: FakeSlack, call: Call): Reply => {
         access_token: grant.token,
         token_type: "user",
       },
-      team: grant.teamId === undefined ? null : { id: grant.teamId },
+      team:
+        grant.teamId === undefined
+          ? null
+          : { id: grant.teamId, name: grant.teamName ?? null },
       enterprise:
         grant.enterpriseId === undefined ? null : { id: grant.enterpriseId },
       is_enterprise_install: grant.isEnterpriseInstall ?? false,

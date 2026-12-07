@@ -156,7 +156,7 @@ export const installWorkspace = (
     };
     const code = uniqueId("code");
     fake.grants.set(code, grant);
-    const url = yield* oauth.start(orgId, userId);
+    const url = yield* oauth.start(orgId, userId, undefined);
     const state = new URL(url).searchParams.get("state") ?? "";
     const installed = yield* oauth.callback({ code, state, orgId, userId });
     return {

@@ -85,7 +85,15 @@ const handlerOf = (doorLayer: ReturnType<typeof door>) => {
           });
         }
         return state === "claimed"
-          ? Effect.fail(new WorkspaceClaimed({ hint: "taken" }))
+          ? Effect.fail(
+              new WorkspaceClaimed({
+                hint: "taken",
+                team: "Autumn HQ",
+                workspaceKey: "T1",
+                orgId: "org_1",
+                claimedBy: "org_2",
+              })
+            )
           : Effect.fail(new StateRejected({ hint: "again" }));
       },
     }),
@@ -156,7 +164,10 @@ test("the callback returns to Sources with the install result", async () => {
     302,
     "https://www.avazal.test/sources?slack=connected&source=src_1",
   ]);
-  expect(await land("code=c&state=claimed")).toEqual(sources("conflict"));
+  expect(await land("code=c&state=claimed")).toEqual([
+    302,
+    "https://www.avazal.test/sources?slack=conflict&team=Autumn+HQ",
+  ]);
   expect(await land("code=c&state=forged")).toEqual(sources("failed"));
   expect(await land("code=c&state=good", "avl_at_good")).toEqual(
     sources("failed")

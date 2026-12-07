@@ -18,6 +18,7 @@ const SLACK_AUTHORIZE = "https://slack.com/oauth/v2/authorize?state=fixture";
 const MADE_SOURCE_URL = /sources\/src_made_fixture/;
 const LEADS = /leads/;
 const PARTNER = /partner-acme/;
+const SOURCES_URL = /\/sources$/;
 
 const SLACK = slackSource({
   id: "src_slack_fixture",
@@ -69,6 +70,21 @@ test("reconnecting a Slack source Slack uninstalled goes through Slack's install
   ).toBeVisible({ timeout: 60_000 });
   await expect(page.getByText("Disconnected", { exact: true })).toHaveCount(0);
   expect(calls).toEqual(["slack"]);
+});
+
+test("a Slack workspace another Avazal workspace holds names the Slack workspace and the way out", async ({
+  page,
+}) => {
+  await useSlackFixture(page);
+  await page.goto("/sources?slack=conflict&team=Autumn");
+  const toast = page
+    .locator("[data-sonner-toast]")
+    .filter({ hasText: "Autumn is linked to a different Avazal workspace" });
+  await expect(toast).toBeVisible();
+  await expect(toast).toContainText(
+    "Disconnect it in that Avazal workspace, or pick another workspace on Slack’s screen."
+  );
+  await expect(page).toHaveURL(SOURCES_URL);
 });
 
 test("a script URL from Slack's connect is refused with a clear error", async ({
@@ -218,7 +234,7 @@ test("a member whose teammates record Slack connects their own Slack from the so
   );
   await page.getByRole("button", { name: "Connect your Slack" }).click();
   await expect(page).toHaveURL(SLACK_AUTHORIZE);
-  expect(connects).toEqual([{ kind: "slack" }]);
+  expect(connects).toEqual([{ kind: "slack", id: SLACK.id }]);
 });
 
 test("a connected member can choose members-only private and Slack Connect channels", async ({
