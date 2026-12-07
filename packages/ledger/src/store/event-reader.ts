@@ -24,7 +24,8 @@ const flat = (data: EventBody["data"]) =>
   data &&
   Object.fromEntries(
     Object.entries(data).filter(
-      ([key, value]) => typeof value !== "object" || key === SHARED
+      ([key, value]) =>
+        value === null || typeof value !== "object" || key === SHARED
     )
   );
 

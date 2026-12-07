@@ -45,6 +45,7 @@ export const switchAccount = async (sessionToken: string) => {
 
 export const switchWorkspace = async (organizationId: string) => {
   await unwrap(authClient.organization.setActive({ organizationId }));
+  await wipeDeviceCache();
   window.location.assign("/");
 };
 

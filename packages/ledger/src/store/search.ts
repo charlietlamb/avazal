@@ -40,6 +40,13 @@ const takeChecked = (rows: readonly EventRow[], scope: Scope, need: number) =>
   Effect.map(recheck(rows, scope), (accepted) => take(rows, accepted, need));
 
 export const makeSearch = (db: LedgerDb, boxMs: number) => {
+  const exactRows = (
+    scope: Scope,
+    from: Position | undefined,
+    since: number | undefined,
+    limit: number
+  ) => exactTail(db, scope, from, since, limit, boxMs);
+
   const found = (
     asOfSeq: number,
     items: Found["items"],
@@ -64,14 +71,7 @@ export const makeSearch = (db: LedgerDb, boxMs: number) => {
   const browse = (scope: Scope, from: Position | undefined) =>
     Effect.gen(function* () {
       const { limit } = scope.query;
-      const rows = yield* exactTail(
-        db,
-        scope,
-        from,
-        undefined,
-        limit + 1,
-        boxMs
-      );
+      const rows = yield* exactRows(scope, from, undefined, limit + 1);
       if (Option.isNone(rows)) {
         return yield* scanned(scope, from);
       }
@@ -88,14 +88,7 @@ export const makeSearch = (db: LedgerDb, boxMs: number) => {
         return found(scope.asOfSeq, taken.items, position);
       }
       const boundary = head.boundary ?? position;
-      const rows = yield* exactTail(
-        db,
-        scope,
-        boundary,
-        undefined,
-        need + 1,
-        boxMs
-      );
+      const rows = yield* exactRows(scope, boundary, undefined, need + 1);
       if (Option.isNone(rows)) {
         return found(scope.asOfSeq, taken.items, boundary, {
           windowDays: FIRST_WINDOW_DAYS,
@@ -109,14 +102,7 @@ export const makeSearch = (db: LedgerDb, boxMs: number) => {
   const older = (scope: Scope, from: Position, windowDays: number) =>
     Effect.gen(function* () {
       const since = from.micros - windowDays * DAY_MICROS;
-      const rows = yield* exactTail(
-        db,
-        scope,
-        from,
-        since,
-        scope.query.limit + 1,
-        boxMs
-      );
+      const rows = yield* exactRows(scope, from, since, scope.query.limit + 1);
       if (Option.isNone(rows) && windowDays > 1) {
         return found(scope.asOfSeq, [], from, {
           windowDays: Math.floor(windowDays / 2),
