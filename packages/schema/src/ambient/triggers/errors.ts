@@ -32,6 +32,12 @@ export class SharedListRoute extends Schema.TaggedError<SharedListRoute>()(
   HttpApiSchema.annotations({ status: 422 })
 ) {}
 
+export class UnknownTimeZone extends Schema.TaggedError<UnknownTimeZone>()(
+  "UnknownTimeZone",
+  { message: Schema.String },
+  HttpApiSchema.annotations({ status: 422 })
+) {}
+
 export class InvalidSchedule extends Schema.TaggedError<InvalidSchedule>()(
   "InvalidSchedule",
   { message: Schema.String }

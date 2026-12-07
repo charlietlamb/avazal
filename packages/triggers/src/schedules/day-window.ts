@@ -1,18 +1,16 @@
 import { DateTime, Option } from "effect";
+import { namedZone } from "./schedule";
 
 export interface DayWindow {
   readonly since: Date;
   readonly until: Date;
 }
 
-const zoneOf = (timeZone: string | null) =>
-  Option.fromNullable(timeZone).pipe(
-    Option.flatMap(DateTime.zoneMakeNamed),
+export const dayWindow = (now: Date, timeZone: string | null): DayWindow => {
+  const zone = namedZone(timeZone).pipe(
     Option.getOrElse(() => DateTime.zoneMakeOffset(0))
   );
-
-export const dayWindow = (now: Date, timeZone: string | null): DayWindow => {
-  const local = DateTime.unsafeMakeZoned(now, { timeZone: zoneOf(timeZone) });
+  const local = DateTime.unsafeMakeZoned(now, { timeZone: zone });
   const midnightOf = (day: DateTime.Zoned) =>
     DateTime.toDateUtc(DateTime.startOf(day, "day"));
   return {

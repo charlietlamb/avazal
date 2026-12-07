@@ -38,6 +38,12 @@ export const PULL_REQUEST_WORDS: Readonly<
   Record<PullRequestEvent, EventWords>
 > = {
   opened: { label: "Opened", phrase: "is opened", short: "opened" },
+  reopened: { label: "Reopened", phrase: "is reopened", short: "reopened" },
+  drafted: {
+    label: "Converted to draft",
+    phrase: "is converted to draft",
+    short: "drafted",
+  },
   pushed: {
     label: "New commits pushed",
     phrase: "gets new commits",

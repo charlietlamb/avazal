@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { MAX_REF_ID } from "./trigger-limits";
 
 export const PromptRefKind = Schema.Literal(
   "channel",
@@ -10,7 +11,9 @@ export type PromptRefKind = typeof PromptRefKind.Type;
 
 export const PromptRefTarget = Schema.Struct({
   kind: PromptRefKind,
-  id: Schema.NonEmptyTrimmedString.annotations({
+  id: Schema.NonEmptyTrimmedString.pipe(
+    Schema.maxLength(MAX_REF_ID)
+  ).annotations({
     description:
       "A conversation id or `@dms`, a member user id, an agent connection id or `avazal`, or a list file id.",
   }),
