@@ -419,6 +419,7 @@ test("a failed channel list offers a retry and doesn't block the others", async 
     timeout: LOADED,
   });
   await shot(page, "edge-channels-failed");
+  await expect(page.getByText("Something went wrong")).toHaveCount(0);
   state.channelFailures = 0;
   await slack.getByRole("button", { name: "Retry" }).click();
   await expect(slack.getByText("4 of 7")).toBeVisible({ timeout: LOADED });

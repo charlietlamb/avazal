@@ -8,6 +8,8 @@ import { githubReposOptions } from "@/ledger/queries/github-queries";
 import { linearTeamsOptions } from "@/ledger/queries/linear-queries";
 import { slackChannelsOptions } from "@/ledger/queries/slack-queries";
 
+const INLINE = { inlineErrors: true } as const;
+
 const retryOf = (query: UseQueryResult) =>
   query.isError ? () => query.refetch() : undefined;
 
@@ -16,14 +18,17 @@ export function RecordStep({ relay }: { readonly relay: Relay }) {
   const channels = useQuery({
     ...slackChannelsOptions(targets.slack ?? ""),
     enabled: targets.slack !== undefined,
+    meta: INLINE,
   });
   const repos = useQuery({
     ...githubReposOptions(targets.github ?? ""),
     enabled: targets.github !== undefined,
+    meta: INLINE,
   });
   const teams = useQuery({
     ...linearTeamsOptions(targets.linear ?? ""),
     enabled: targets.linear !== undefined,
+    meta: INLINE,
   });
   const retry: Partial<Record<Provider, () => void>> = {
     slack: retryOf(channels),
