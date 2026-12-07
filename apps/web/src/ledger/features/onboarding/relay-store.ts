@@ -20,6 +20,7 @@ export type Outcome = typeof Outcome.Type;
 const Step = Schema.Struct({
   kind: Schema.Literal(...PROVIDERS),
   outcome: Schema.optional(Outcome),
+  error: Schema.optional(Outcome),
   id: Schema.optional(Schema.String),
   opened: Schema.optional(Schema.Boolean),
 });
@@ -106,6 +107,18 @@ export const startRelay = (kinds: readonly Provider[]) =>
 const landed = (step: RelayStep) =>
   isConnected(step.outcome) || step.outcome === "approval";
 
+const advances = (outcome: Outcome) =>
+  isConnected(outcome) || outcome === "approval" || outcome === "skipped";
+
+const settle = (step: RelayStep, outcome: Outcome, id?: string): RelayStep =>
+  advances(outcome)
+    ? {
+        kind: step.kind,
+        outcome,
+        ...(id === undefined ? {} : { id }),
+      }
+    : { kind: step.kind, error: outcome };
+
 export const resolveStep = (kind: Provider, outcome: Outcome, id?: string) => {
   const relay = readRelay();
   if (relay === undefined) {
@@ -113,7 +126,7 @@ export const resolveStep = (kind: Provider, outcome: Outcome, id?: string) => {
   }
   const steps = relay.steps.map((step) =>
     step.kind === kind && step.outcome === undefined
-      ? { ...step, outcome, ...(id === undefined ? {} : { id }) }
+      ? settle(step, outcome, id)
       : step
   );
   const stage = nextStage(steps);
@@ -133,7 +146,7 @@ export const markOpened = (kind: Provider) =>
   update((relay) => ({
     ...relay,
     steps: relay.steps.map((step) =>
-      step.kind === kind ? { ...step, opened: true } : step
+      step.kind === kind ? { kind, opened: true } : step
     ),
   }));
 
