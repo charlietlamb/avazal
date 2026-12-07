@@ -6,9 +6,14 @@ import type { SourceRecord } from "../../intake/store/source-record";
 import { type OrganizationId, SourceId } from "../../schema/ids";
 import { personOf } from "../../schema/person-of";
 import type { Member } from "../../schema/settings";
-import { decodeSourceKind } from "../../sources/source-kind";
 import { Directory } from "../directory";
 import { PublicOrigin } from "./public-origin";
+import {
+  type ConnectedDetail,
+  connectedKind,
+  SourceConnectors,
+} from "./source-connectors";
+import type { SourceView } from "./sources-schema";
 import { fieldsOf } from "./webhook-fields";
 import { sourceStatus } from "./wire-kinds";
 
@@ -35,49 +40,88 @@ const lastEventOf = (last: LastEvent | undefined) =>
         },
       };
 
-const viewOf =
-  (
-    origin: string,
-    members: ReadonlyMap<string, Member>,
-    lastEvents: ReadonlyMap<string, LastEvent>
-  ) =>
-  (source: SourceRecord) => ({
-    id: SourceId.make(source.id),
-    kind: decodeSourceKind(source.kind),
-    name: source.name,
-    status: sourceStatus(source),
-    owner: ownerOf(members, source.createdBy),
-    visibility: "workspace" as const,
-    createdAt: DateTime.unsafeMake(source.createdMicros / 1000),
-    webhook: {
-      url: `${origin}${DOOR_PATH.replace(":sourceId", source.id)}`,
-      secretHint: Option.fromNullable(source.secrets[0]).pipe(
-        Option.map(({ value }) =>
-          Redacted.value(value).slice(-SECRET_HINT_LENGTH)
-        ),
-        Option.getOrElse(() => "")
-      ),
-      fields: fieldsOf(source.mapping),
-    },
-    enabled: source.enabled,
-    mapping: source.mapping,
-    ...lastEventOf(lastEvents.get(source.id)),
-  });
+const endpointOf = (origin: string, source: SourceRecord) => ({
+  url: `${origin}${DOOR_PATH.replace(":sourceId", source.id)}`,
+  secretHint: Option.fromNullable(source.secrets[0]).pipe(
+    Option.map(({ value }) => Redacted.value(value).slice(-SECRET_HINT_LENGTH)),
+    Option.getOrElse(() => "")
+  ),
+});
+
+type Details = ReadonlyMap<string, ConnectedDetail<unknown>>;
+
+const kindOf = (
+  origin: string,
+  source: SourceRecord,
+  details: Details
+): Option.Option<Pick<SourceView, "kind"> & Record<string, unknown>> => {
+  if (source.kind === "generic") {
+    return Option.some({
+      kind: "webhook",
+      webhook: {
+        ...endpointOf(origin, source),
+        fields: fieldsOf(source.mapping),
+      },
+    });
+  }
+  if (source.kind === "github") {
+    return Option.some({
+      kind: "github",
+      github: { via: "webhook", ...endpointOf(origin, source) },
+    });
+  }
+  return Option.flatMap(connectedKind(source.kind), (kind) =>
+    Option.map(Option.fromNullable(details.get(source.id)), (found) => ({
+      kind,
+      [kind]: found.detail,
+      ...(found.status === undefined ? {} : { status: found.status }),
+    }))
+  );
+};
 
 export const makeSourceViews = Effect.gen(function* () {
   const store = yield* IntakeStore;
   const directory = yield* Directory;
   const origin = yield* PublicOrigin;
+  const connectors = yield* SourceConnectors;
+  const detailsOf = (orgId: string, sources: readonly SourceRecord[]) =>
+    Effect.map(
+      Effect.forEach(
+        new Set(sources.flatMap((source) => Option.toArray(connectedKind(source.kind)))),
+        (kind) => connectors[kind].details(orgId)
+      ),
+      (maps): Details => new Map(maps.flatMap((map) => [...map]))
+    );
   return (orgId: OrganizationId, sources: readonly SourceRecord[]) =>
     Effect.gen(function* () {
-      const { items } = yield* directory.members(orgId);
-      const lastEvents = yield* store.lastEvents(
-        orgId,
-        sources
-          .filter((source) => sourceStatus(source) === "live")
-          .map(({ id }) => id)
-      );
+      const [{ items }, details, lastEvents] = yield* Effect.all([
+        directory.members(orgId),
+        detailsOf(orgId, sources),
+        store.lastEvents(
+          orgId,
+          sources.map(({ id }) => id)
+        ),
+      ]);
       const members = new Map(items.map((member) => [member.personId, member]));
-      return sources.map(viewOf(origin, members, lastEvents));
+      return sources.flatMap((source) =>
+        Option.toArray(
+          Option.map(
+            kindOf(origin, source, details),
+            (kind) =>
+              ({
+                id: SourceId.make(source.id),
+                name: source.name,
+                status: sourceStatus(source),
+                owner: ownerOf(members, source.createdBy),
+                visibility: "workspace",
+                createdAt: DateTime.unsafeMake(source.createdMicros / 1000),
+                enabled: source.enabled,
+                mapping: source.mapping,
+                ...lastEventOf(lastEvents.get(source.id)),
+                ...kind,
+              }) as SourceView
+          )
+        )
+      );
     }).pipe(Effect.withSpan("SourceViews.of"));
 });

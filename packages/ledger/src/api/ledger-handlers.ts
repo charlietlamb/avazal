@@ -8,6 +8,7 @@ import { PeopleLive } from "./handlers/people-handlers";
 import { WorkLive } from "./handlers/work-handlers";
 import { DeliveriesLive } from "./sources/deliveries-handlers";
 import { SourcesLive } from "./sources/sources-handlers";
+import { TargetsLive } from "./sources/targets-handlers";
 
 export const LedgerHandlersLive = Layer.mergeAll(
   EventsLive,
@@ -19,5 +20,6 @@ export const LedgerHandlersLive = Layer.mergeAll(
   PeopleLive,
   OrganizationLive,
   SourcesLive,
+  TargetsLive,
   DeliveriesLive
 );
