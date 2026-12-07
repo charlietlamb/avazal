@@ -100,7 +100,7 @@ const forbidden = refusal(403, { error: "session_admin_required" });
 
 const actor = Effect.gen(function* () {
   const callers = yield* Callers;
-  const caller = yield* callers.resolve(yield* requestHeaders);
+  const caller = yield* callers.navigation(yield* requestHeaders);
   if (
     caller.credential !== "session" ||
     !caller.sessionId ||
@@ -228,7 +228,7 @@ export const githubBrowserRoutes = (
     const { installation_id } =
       yield* HttpServerRequest.schemaSearchParams(Update);
     const callers = yield* Callers;
-    const caller = yield* callers.resolve(yield* requestHeaders).pipe(
+    const caller = yield* callers.navigation(yield* requestHeaders).pipe(
       Effect.map(Option.some),
       Effect.catchTag("KeyRequired", () => Effect.succeedNone)
     );
