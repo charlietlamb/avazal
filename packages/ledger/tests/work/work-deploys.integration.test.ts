@@ -29,17 +29,19 @@ import {
 
 const BEFORE = { at: "2026-11-30T10:00:00Z" };
 const AFTER = { at: "2026-12-02T10:00:00Z" };
+const ASKED = { at: "2026-11-30T08:00:00Z" };
+const ANSWERED = { at: "2026-11-30T09:00:00Z" };
 
 const told = (org: string) =>
   Effect.gen(function* () {
     const github = yield* githubOf(org);
     yield* join(org, CHARLIE);
     yield* github("pull_request", opened(1));
-    const event = yield* post(org, message(1));
+    const event = yield* post(org, message(1), undefined, ASKED);
     yield* ask(org, { id: askId(1), root: message(1), event });
     yield* link(org, message(1), pull(1), "discusses");
     yield* settle(org);
-    yield* post(org, message(1), CHARLIE);
+    yield* post(org, message(1), CHARLIE, ANSWERED);
     return github;
   });
 
