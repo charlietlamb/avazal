@@ -29,7 +29,7 @@ test("an MCP client signs in through the browser and calls tools with the approv
   await signInWithTestOrg(page);
   await page.goto(authorize.href);
   const consent = page.getByRole("heading", {
-    name: `Connect ${MCP_CLIENT_NAME} to Avazal`,
+    name: `Connect ${MCP_CLIENT_NAME}`,
   });
   await expect(consent).toBeVisible();
   const access = page.getByRole("group", { name: "Access" });

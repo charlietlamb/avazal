@@ -3,6 +3,11 @@ import type { ConsentState } from "@/components/dev/dev-states";
 import { PREVIEW_USER } from "@/components/dev/preview-user";
 import { OAuthAnswered } from "@/components/oauth/oauth-answered";
 import { OAuthConsent } from "@/components/oauth/oauth-consent";
+import {
+  OAUTH_EXPIRED,
+  OAUTH_LOADING,
+  OAUTH_NO_WORKSPACE,
+} from "@/components/oauth/oauth-notices";
 import { OAuthSignIn } from "@/components/oauth/oauth-sign-in";
 import type { Organization } from "@/components/oauth/oauth-types";
 import { LEDGER_SCOPE_GROUPS } from "@/oauth/ledger-scope-groups";
@@ -10,7 +15,7 @@ import type { OAuthApp } from "@/oauth/oauth-api";
 import type { OAuthIssuer } from "@/oauth/oauth-issuer";
 import type { OAuthRequest } from "@/oauth/oauth-request";
 
-const APP: OAuthApp = { client_id: "dev", client_name: "Claude Code (avazal)" };
+const APP: OAuthApp = { client_id: "dev", client_name: "Claude Code" };
 
 const REQUEST: OAuthRequest = {
   clientId: "dev",
@@ -56,7 +61,16 @@ const consent = (organizations: readonly Organization[]) => (
 const STATES: Readonly<Record<ConsentState, ReactNode>> = {
   default: consent([AUTUMN]),
   workspaces: consent([AUTUMN, organization("hoplite", "Hoplite Labs")]),
-  "sign-in": <OAuthSignIn app={APP} signIn={() => undefined} />,
+  "sign-in": (
+    <OAuthSignIn
+      app={APP}
+      redirectHost={REQUEST.redirectHost}
+      signIn={() => undefined}
+    />
+  ),
+  loading: OAUTH_LOADING,
+  expired: OAUTH_EXPIRED,
+  "no-workspace": OAUTH_NO_WORKSPACE,
   allowed: (
     <OAuthAnswered
       answer={{ outcome: "allowed", url: CALLBACK }}
