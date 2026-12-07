@@ -31,6 +31,7 @@
     "./identity/match/photo-reader": "./src/identity/match/photo-reader.ts",
     "./identity/match/store/roster": "./src/identity/match/store/roster.ts",
     "./identity/match/store/sealed-contact": "./src/identity/match/store/sealed-contact.ts",
+    "./identity/person-actor": "./src/identity/person-actor.ts",
     "./intake/delivery-guard": "./src/intake/delivery-guard.ts",
     "./intake/door": "./src/intake/door.ts",
     "./intake/door-route": "./src/intake/door-route.ts",

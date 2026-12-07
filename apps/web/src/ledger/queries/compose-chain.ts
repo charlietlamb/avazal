@@ -1,3 +1,4 @@
+import { isPersonActor } from "@avazal/ledger/identity/person-actor";
 import type {
   AutoLink,
   Chain,
@@ -5,10 +6,14 @@ import type {
   ChainSummary,
   RefBasis,
 } from "@/ledger/api/contract/chain";
+import type { EventView } from "@/ledger/api/contract/event";
 import type { PersonRef } from "@/ledger/api/contract/person";
 import type { ServerOutput } from "@/ledger/api/contract/server-operations";
 import { SOURCE_KINDS, type SourceKind } from "@/ledger/api/contract/source";
-import { linkedPerson } from "@/ledger/features/log/event-person";
+import {
+  accountPerson,
+  linkedPerson,
+} from "@/ledger/features/log/event-person";
 import { personOf } from "@/ledger/queries/compose-inbox";
 import { toEventView } from "@/ledger/queries/to-event-view";
 
@@ -53,12 +58,18 @@ export const composeChainSummary = (
     title: work.title,
     state: work.board,
     sources: work.kinds.filter(isSourceKind),
-    people: [...new Set(work.people)].flatMap((id) => people.get(id) ?? []),
+    people: work.people.map((person) => personOf(people, person)),
     lastEventAt: work.item.lastAt,
     ...(work.item.anchor ? { anchor: work.item.anchor } : {}),
     ...(work.status ? { status: work.status } : {}),
   };
 };
+
+const chainPerson = (event: EventView) =>
+  linkedPerson(event) ??
+  (event.actor !== undefined && isPersonActor(event.actor)
+    ? accountPerson(event.actor, event.data)
+    : undefined);
 
 const linksOf = (work: Work, tier: WorkLink["tier"]): AutoLink[] =>
   work.links
@@ -86,7 +97,7 @@ export const composeChain = (work: Work, members: Members): Chain => {
     people: [
       ...new Map(
         items.flatMap((event) => {
-          const person = linkedPerson(event);
+          const person = chainPerson(event);
           return person ? [[person.id, person] as const] : [];
         })
       ).values(),
