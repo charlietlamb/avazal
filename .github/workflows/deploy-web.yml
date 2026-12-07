@@ -103,4 +103,4 @@ jobs:
             echo "::error::Vercel build output is missing the web SSR function or catch-all route"
             exit 1
           fi
-          vercel deploy --prebuilt --prod
+          vercel deploy --prebuilt --prod --archive=tgz

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { type QueryKey, QueryObserver } from "@tanstack/react-query";
 import type { AppErrorTag } from "@/errors/app-error";
 import type { ErrorToast } from "@/errors/error-copy";
+import { LedgerError } from "@/ledger/api/ledger-error";
 import { ApiError } from "@/lib/network/api";
 import type { ConnectivityStatus } from "@/lib/network/connectivity";
 import {
@@ -216,6 +217,49 @@ describe("makeQueryClient", () => {
       })
       .catch(() => undefined);
     expect(calls).toBe(1);
+  });
+
+  test("a Ledger failure that can't succeed on retry is asked once", async () => {
+    const { client } = clientWith([]);
+    const counts: number[] = [];
+    for (const status of [501, 405, 422]) {
+      let calls = 0;
+      await client
+        .fetchQuery({
+          queryKey: ["permanent", status],
+          queryFn: () => {
+            calls += 1;
+            return Promise.reject(new LedgerError("sample.op", status));
+          },
+        })
+        .catch(() => undefined);
+      counts.push(calls);
+    }
+    expect(counts).toEqual([1, 1, 1]);
+  });
+
+  test("Ledger timeouts and server errors still retry", async () => {
+    const { client } = clientWith([]);
+    const counts: number[] = [];
+    for (const error of [
+      new LedgerError("events.get", 408),
+      new LedgerError("events.get", 500),
+      new ApiError("/v1/test", 501),
+    ]) {
+      let calls = 0;
+      await client
+        .fetchQuery({
+          queryKey: ["transient", counts.length],
+          queryFn: () => {
+            calls += 1;
+            return Promise.reject(error);
+          },
+          retryDelay: 0,
+        })
+        .catch(() => undefined);
+      counts.push(calls);
+    }
+    expect(counts).toEqual([4, 4, 4]);
   });
 
   test("recovery refetches failed queries on screen, clearing inline errors", async () => {

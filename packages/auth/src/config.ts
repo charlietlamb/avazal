@@ -54,6 +54,7 @@ export interface AuthConfigShape extends AccountsConfigShape {
   readonly gmail: GmailOAuthConfig | undefined;
   readonly google: GoogleSignInConfig | undefined;
   readonly origins: PublicOrigins;
+  readonly passwordSignIn?: boolean | undefined;
   readonly slack?: SlackOAuthConfig | undefined;
 }
 
@@ -109,6 +110,9 @@ export const AuthConfigLive = Layer.effect(
       )
     ),
     origins: PublicOriginsConfig,
+    passwordSignIn: Config.boolean("AUTH_PASSWORD_SIGN_IN").pipe(
+      Config.withDefault(false)
+    ),
     google: Config.all({
       credentials: oauthProvider("GOOGLE"),
       redirectUri: optionalString("GOOGLE_REDIRECT_URI"),

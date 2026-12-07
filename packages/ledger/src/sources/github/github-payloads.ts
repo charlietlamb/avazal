@@ -146,6 +146,8 @@ const Deployment = Schema.Struct({
   sha: Schema.String,
   ref: Schema.String,
   environment: Schema.String,
+  production_environment: Schema.optional(Schema.Boolean),
+  transient_environment: Schema.optional(Schema.Boolean),
   description: Maybe(Schema.String),
   created_at: Maybe(Schema.String),
 });
