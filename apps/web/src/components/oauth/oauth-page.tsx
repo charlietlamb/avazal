@@ -1,9 +1,9 @@
+import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { AccessCard } from "@/components/auth/request-access/access-card";
 import { LandingMark } from "@/components/landing/landing-mark";
 import { OAuthConsent } from "@/components/oauth/oauth-consent";
+import { OAUTH_COLUMN, OAuthFrame } from "@/components/oauth/oauth-frame";
 import { OAuthSignIn } from "@/components/oauth/oauth-sign-in";
-import { SharedCardFrame } from "@/components/shared/shared-card-frame";
 import { SharedCardShell } from "@/components/shared/shared-card-shell";
 import { useWorkspaces } from "@/components/shell/account/use-workspaces";
 import { authClient } from "@/lib/auth/auth-client";
@@ -11,41 +11,33 @@ import { oauthAppQuery } from "@/oauth/oauth-api";
 import type { OAuthIssuer } from "@/oauth/oauth-issuer";
 import type { OAuthRequest } from "@/oauth/oauth-request";
 
-function OAuthSkeleton() {
-  return (
-    <SharedCardShell backdrop={null}>
-      <AccessCard aria-busy className="gap-3">
-        <span className="skeleton-block size-10 rounded-lg" />
-        <span className="skeleton-block mt-2 h-5 w-64 rounded-sm" />
-        <span className="skeleton-block h-4 w-80 rounded-sm" />
-        <span className="skeleton-block mt-4 h-9 w-full rounded-md" />
-      </AccessCard>
-    </SharedCardShell>
-  );
-}
+const SKELETON = (
+  <SharedCardShell backdrop={null}>
+    <div aria-busy className={cn(OAUTH_COLUMN, "gap-3")}>
+      <span className="skeleton-block size-10 rounded-lg" />
+      <span className="skeleton-block mt-3 h-7 w-72 rounded-sm" />
+      <span className="skeleton-block mt-7 h-33 w-full rounded-sm" />
+      <span className="skeleton-block mt-3 h-40 w-full rounded-sm" />
+    </div>
+  </SharedCardShell>
+);
 
-function OAuthNotice({
-  body,
-  title,
-}: {
-  readonly body: string;
-  readonly title: string;
-}) {
-  return (
-    <SharedCardFrame
-      backdrop={null}
-      body={body}
-      mark={<LandingMark className="size-7" />}
-      title={title}
-    />
-  );
-}
-
-const EXPIRED = (
-  <OAuthNotice
-    body="Go back to the app and connect again."
-    title="This sign-in link has expired"
+const notice = (title: string, body: string) => (
+  <OAuthFrame
+    body={body}
+    mark={<LandingMark className="size-7" />}
+    title={title}
   />
+);
+
+const EXPIRED = notice(
+  "This sign-in link has expired",
+  "Go back to the app and connect again."
+);
+
+const NO_WORKSPACE = notice(
+  "You're not in a workspace yet",
+  "Apps connect to a workspace. Join or create one in Avazal, then connect again."
 );
 
 export function OAuthPage({
@@ -65,32 +57,27 @@ export function OAuthPage({
     return EXPIRED;
   }
   if (session.isPending || app.isPending) {
-    return <OAuthSkeleton />;
+    return SKELETON;
   }
   if (session.data === null) {
     return <OAuthSignIn app={app.data} signIn={issuer.signIn} />;
   }
   if (workspaces.pending) {
-    return <OAuthSkeleton />;
+    return SKELETON;
   }
   const selectedId = workspaces.active?.id ?? workspaces.organizations[0]?.id;
   if (selectedId === undefined) {
-    return (
-      <OAuthNotice
-        body="Apps connect to a workspace. Join or create one in Avazal, then connect again."
-        title="You're not in a workspace yet"
-      />
-    );
+    return NO_WORKSPACE;
   }
   return (
     <OAuthConsent
       activeId={workspaces.activeId}
       app={app.data}
-      email={session.data.user.email}
       issuer={issuer}
       organizations={workspaces.organizations}
       request={request}
       selectedId={selectedId}
+      user={session.data.user}
     />
   );
 }
