@@ -1,4 +1,5 @@
 import {
+  hashKey,
   infiniteQueryOptions,
   type Query,
   type QueryClient,
@@ -60,13 +61,27 @@ export const logEventsOptions = (filters: LogFilters) =>
     meta: { inlineErrors: true, persistPages: PERSISTED_PAGES },
   });
 
-const refreshHead = async (client: QueryClient, filters: LogFilters) => {
+const refreshing = new Map<string, Promise<void>>();
+
+const fetchHead = async (client: QueryClient, filters: LogFilters) => {
   const queryKey = logKeys.search(filters);
   const head = await logPage(client, filters);
+  if (client.getQueryState(queryKey)?.fetchStatus === "fetching") {
+    return;
+  }
   client.setQueryData<LogPages>(queryKey, (data) => {
     const merged = mergeLogHead(data, head);
     return merged === "gap" ? { pages: [head], pageParams: [""] } : merged;
   });
+};
+
+const refreshHead = (client: QueryClient, filters: LogFilters) => {
+  const key = hashKey(logKeys.search(filters));
+  const running =
+    refreshing.get(key) ??
+    fetchHead(client, filters).finally(() => refreshing.delete(key));
+  refreshing.set(key, running);
+  return running;
 };
 
 const headSeq = (query: Query) =>
