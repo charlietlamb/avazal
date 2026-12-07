@@ -46,10 +46,12 @@ export function SourcesToolbar() {
         onValueChange={(view) => update({ view })}
         value={search.view ?? "list"}
       />
-      <Button onClick={() => update({ add: true })} variant="primary">
-        <Icon glyph={plusGlyph} size={12} />
-        Add source
-      </Button>
+      {search.view === "grid" ? null : (
+        <Button onClick={() => update({ view: "grid" })} variant="primary">
+          <Icon glyph={plusGlyph} size={12} />
+          Add source
+        </Button>
+      )}
     </Toolbar>
   );
 }

@@ -1,5 +1,4 @@
 import { Panel } from "@/ledger/components/panel/panel";
-import { AddSourceDialog } from "@/ledger/features/sources/add-source-dialog";
 import { ConnectScopeDialog } from "@/ledger/features/sources/connect-scope-dialog";
 import { SourcesGrid } from "@/ledger/features/sources/sources-grid";
 import { SourcesList } from "@/ledger/features/sources/sources-list";
@@ -17,7 +16,6 @@ export function SourcesPage() {
       <div className="flex min-h-0 grow basis-0 flex-col overflow-y-auto px-3 pt-3 sm:px-6">
         {search.view === "grid" ? <SourcesGrid /> : <SourcesList />}
       </div>
-      <AddSourceDialog />
       <ConnectScopeDialog />
     </Panel>
   );

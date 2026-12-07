@@ -4,6 +4,7 @@ import { SidebarProvider } from "@avazal/ui/components/ui/sidebar/sidebar-provid
 import type { ReactNode } from "react";
 import { DashboardMain } from "@/ledger/components/shell/dashboard-main";
 import { DashboardCommandMenu } from "@/ledger/features/command-menu/dashboard-command-menu";
+import { OnboardingDialog } from "@/ledger/features/onboarding/onboarding-dialog";
 
 const SIDEBAR_WIDTH = 232;
 
@@ -29,6 +30,7 @@ export function DashboardFrame({
       <Sidebar>{nav}</Sidebar>
       <DashboardMain>{children}</DashboardMain>
       <DashboardCommandMenu />
+      <OnboardingDialog />
     </SidebarProvider>
   );
 }

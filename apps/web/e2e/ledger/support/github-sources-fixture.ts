@@ -1,3 +1,4 @@
+import { DEFAULT_GITHUB_SCOPE } from "@avazal/ledger/schema/github-scope";
 import type { Page } from "@playwright/test";
 import type { GitHubConnection } from "@/ledger/api/contract/github";
 import type { Source } from "@/ledger/api/contract/source";
@@ -81,6 +82,20 @@ export async function useGitHubSourcesFixture(
   );
   await page.route(`${API}/sources.get`, (route) =>
     webhook ? route.fulfill({ json: webhook }) : route.fulfill({ status: 404 })
+  );
+  await page.route(`${API}/sources.github.repos.list`, (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          { id: "r_api", name: "api", selected: true },
+          { id: "r_web", name: "web", selected: true },
+        ],
+        scope: DEFAULT_GITHUB_SCOPE,
+      },
+    })
+  );
+  await page.route(`${API}/sources.github.repos.save`, (route) =>
+    route.fulfill({ status: 204 })
   );
   await page.route(`${API}/deliveries.list`, (route) =>
     route.fulfill({ json: { items: [] } })
