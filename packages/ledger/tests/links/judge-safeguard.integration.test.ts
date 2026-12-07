@@ -160,9 +160,9 @@ it.live(layer)("judge spend safeguard", (test) => {
           calls.reduce((sum, { costUsd }) => sum + Number(costUsd), 0),
           6
         );
-        expect(steps.filter(({ outcome }) => outcome === "called").length).toBe(
-          usage.quantity
-        );
+        const called = steps.filter(({ outcome }) => outcome === "called");
+        expect(called.length).toBe(usage.quantity);
+        expect(called.every(({ top }) => top === 0.91)).toBe(true);
       })
   );
 });
