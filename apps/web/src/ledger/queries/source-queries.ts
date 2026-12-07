@@ -5,7 +5,7 @@ import {
   skipToken,
 } from "@tanstack/react-query";
 import type { ServerInput } from "@/ledger/api/contract/server-operations";
-import type { NewSource, SourceKind } from "@/ledger/api/contract/source";
+import type { NewSource } from "@/ledger/api/contract/source";
 import { ledger } from "@/ledger/api/ledger";
 import { isConnectUrl } from "@/ledger/lib/safe-url";
 
@@ -91,14 +91,11 @@ export const connectSourceMutation = () =>
     mutationFn: connectSource,
   });
 
-export const disconnectSourceMutation = (kind: SourceKind) =>
+export const disconnectSourceMutation = () =>
   mutationOptions({
     mutationKey: [...sourceKeys.all, "disconnect"],
-    mutationFn: async (id: string) => {
-      await (kind === "slack"
-        ? ledger("sources.update", { id, enabled: false })
-        : ledger("sources.disconnect", { id }));
-    },
+    mutationFn: (input: ServerInput<"sources.disconnect">) =>
+      ledger("sources.disconnect", input),
   });
 
 export const githubScopeMutation = (id: string) =>

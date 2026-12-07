@@ -8,10 +8,10 @@ import type { StoreUnavailable } from "../../../schema/errors";
 import type { SourceId } from "../../../schema/ids";
 import { personOf } from "../../../schema/person-of";
 import { SlackApi, SlackApiError, type SlackFailure } from "../api/slack-api";
-import { oauthAccess } from "../api/slack-methods";
+import { oauthAccess, type SlackGrant } from "../api/slack-methods";
 import { MembershipSync } from "../lifecycle/membership-sync";
 import { SlackApp } from "../slack-app";
-import { USER_SCOPES } from "../slack-scopes";
+import { BOT_SCOPES, USER_SCOPES } from "../slack-scopes";
 import type { InstallFields, InstallRow } from "../store/install-repository";
 import { SlackConnections } from "../store/slack-connections";
 import { SlackInstalls } from "../store/slack-installs";
@@ -38,9 +38,14 @@ export class WorkspaceClaimed extends Schema.TaggedError<WorkspaceClaimed>()(
 ) {}
 
 export interface Installed {
+  readonly organization: boolean;
   readonly orgId: string;
-  readonly reinstall: boolean;
   readonly sourceId: SourceId;
+}
+
+export interface Connecting {
+  readonly bot: boolean;
+  readonly teamId: string | undefined;
 }
 
 export class SlackOAuth extends Context.Tag("@avazal/ledger/SlackOAuth")<
@@ -49,7 +54,7 @@ export class SlackOAuth extends Context.Tag("@avazal/ledger/SlackOAuth")<
     readonly start: (
       orgId: string,
       userId: string,
-      teamId: string | undefined
+      connecting: Connecting
     ) => Effect.Effect<string, StoreUnavailable>;
     readonly callback: (grant: {
       readonly code: string;
@@ -66,6 +71,43 @@ export class SlackOAuth extends Context.Tag("@avazal/ledger/SlackOAuth")<
     >;
   }
 >() {}
+
+const missing = (code: string) =>
+  new SlackApiError({ method: "oauth.v2.access", code });
+
+const workspaceOf = (grant: SlackGrant) =>
+  Effect.fromNullable(
+    (grant.is_enterprise_install ? grant.enterprise?.id : undefined) ??
+      grant.team?.id ??
+      grant.enterprise?.id
+  ).pipe(
+    Effect.map((workspaceKey) => ({
+      workspaceKey,
+      team: grant.team?.name ?? grant.enterprise?.name ?? "Slack",
+    })),
+    Effect.mapError(() => missing("missing_workspace"))
+  );
+
+const grantedTo = (grant: SlackGrant, bot: boolean) => {
+  const { slackUserId, token, scope } = bot
+    ? {
+        slackUserId: grant.bot_user_id,
+        token: grant.access_token,
+        scope: grant.scope,
+      }
+    : {
+        slackUserId: grant.authed_user.id,
+        token: grant.authed_user.access_token,
+        scope: grant.authed_user.scope,
+      };
+  return slackUserId === undefined || token === undefined
+    ? Effect.fail(missing("missing_token"))
+    : Effect.succeed({
+        slackUserId,
+        token: Redacted.make(token),
+        scopes: (scope ?? "").split(",").filter(Boolean),
+      });
+};
 
 export const SlackOAuthLive = Layer.effect(
   SlackOAuth,
@@ -97,7 +139,7 @@ export const SlackOAuthLive = Layer.effect(
           (sourceId) => installs.save(orgId, sourceId, install)
         ).pipe(Effect.catchTag("GithubAppActive", Effect.die));
         if (Option.isNone(owner)) {
-          return { orgId, sourceId: yield* fresh, reinstall: false };
+          return { orgId, sourceId: yield* fresh };
         }
         const reattached = yield* installs.save(
           orgId,
@@ -105,17 +147,20 @@ export const SlackOAuthLive = Layer.effect(
           install
         );
         return reattached
-          ? { orgId, sourceId: owner.value.source_id, reinstall: true }
-          : { orgId, sourceId: yield* fresh, reinstall: false };
+          ? { orgId, sourceId: owner.value.source_id }
+          : { orgId, sourceId: yield* fresh };
       });
 
     return SlackOAuth.of({
-      start: (orgId, userId, teamId) =>
-        installs.issueState(orgId, userId).pipe(
+      start: (orgId, userId, { bot, teamId }) =>
+        installs.issueState(orgId, { adminId: userId, bot }).pipe(
           Effect.map((state) => {
             const url = new URL(authorizeUrl);
             url.searchParams.set("client_id", app.clientId);
-            url.searchParams.set("user_scope", USER_SCOPES.join(","));
+            url.searchParams.set(
+              bot ? "scope" : "user_scope",
+              (bot ? BOT_SCOPES : USER_SCOPES).join(",")
+            );
             url.searchParams.set("redirect_uri", app.redirectUri);
             url.searchParams.set("state", state);
             if (teamId !== undefined) {
@@ -138,27 +183,14 @@ export const SlackOAuthLive = Layer.effect(
               hint: "Connect Slack again from Sources",
             });
           }
-          const { orgId } = claimed.value;
+          const { orgId, bot } = claimed.value;
           const grant = yield* oauthAccess({
             clientId: app.clientId,
             clientSecret: app.clientSecret,
             code,
             redirectUri: app.redirectUri,
           }).pipe(Effect.provideService(SlackApi, api));
-          const workspaceKey = yield* Effect.fromNullable(
-            (grant.is_enterprise_install ? grant.enterprise?.id : undefined) ??
-              grant.team?.id ??
-              grant.enterprise?.id
-          ).pipe(
-            Effect.mapError(
-              () =>
-                new SlackApiError({
-                  method: "oauth.v2.access",
-                  code: "missing_workspace",
-                })
-            )
-          );
-          const team = grant.team?.name ?? grant.enterprise?.name ?? "Slack";
+          const { workspaceKey, team } = yield* workspaceOf(grant);
           const owner = yield* installs.owner(workspaceKey);
           if (Option.isSome(owner) && owner.value.org_id !== orgId) {
             return yield* new WorkspaceClaimed({
@@ -169,6 +201,7 @@ export const SlackOAuthLive = Layer.effect(
               claimedBy: owner.value.org_id,
             });
           }
+          const { slackUserId, token, scopes } = yield* grantedTo(grant, bot);
           const install = {
             apiAppId: grant.app_id,
             enterpriseId: grant.enterprise?.id,
@@ -184,18 +217,21 @@ export const SlackOAuthLive = Layer.effect(
             orgId,
             installed.sourceId,
             {
-              slackUserId: grant.authed_user.id,
+              bot,
+              slackUserId,
               userId,
               personId: personOf(userId),
-              scopes: grant.authed_user.scope.split(","),
+              scopes,
             },
-            Redacted.make(grant.authed_user.access_token)
+            token
           );
-          yield* membership.sync({
-            orgId,
-            sourceId: installed.sourceId,
-            slackUserId: grant.authed_user.id,
-          });
+          if (!bot) {
+            yield* membership.sync({
+              orgId,
+              sourceId: installed.sourceId,
+              slackUserId,
+            });
+          }
           yield* assertSlackInstaller(db, orgId, {
             slackUserId: grant.authed_user.id,
             teamId: install.teamId,
@@ -205,7 +241,7 @@ export const SlackOAuthLive = Layer.effect(
               Effect.logWarning("ledger slack identity failed", cause)
             )
           );
-          return installed;
+          return { ...installed, organization: bot };
         }).pipe(Effect.withSpan("SlackOAuth.callback")),
     });
   })

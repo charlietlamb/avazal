@@ -1,6 +1,6 @@
 import { instant } from "@avazal/accounts/tables/columns";
 import { bytea } from "@avazal/db-client/columns";
-import { index, primaryKey, text } from "drizzle-orm/pg-core";
+import { boolean, index, primaryKey, text } from "drizzle-orm/pg-core";
 import { orgId } from "../columns";
 import { ledger } from "../ledger-schema";
 import { ofSource } from "./sources";
@@ -15,6 +15,7 @@ export const slackConnections = ledger.table(
     personId: text("person_id").notNull(),
     token: bytea("token"),
     scopes: text("scopes").array().notNull(),
+    bot: boolean("bot").notNull().default(false),
     connectedAt: instant("connected_at").notNull(),
     syncedAt: instant("synced_at"),
   },

@@ -15,7 +15,7 @@ import {
   routeInstall,
   upsertInstall,
 } from "./install-repository";
-import { consumeState, insertState } from "./state-repository";
+import { consumeState, insertState, type StateGrant } from "./state-repository";
 
 const STATE_LIFETIME = Duration.minutes(10);
 const STATE_BYTES = 24;
@@ -57,13 +57,12 @@ export class SlackInstalls extends Context.Tag("@avazal/ledger/SlackInstalls")<
     ) => Effect.Effect<readonly DueShred[], StoreUnavailable>;
     readonly issueState: (
       orgId: string,
-      userId: string
+      grant: StateGrant
     ) => Effect.Effect<string, StoreUnavailable>;
-    readonly consumeState: (state: string) => Effect.Effect<
-      Option.Option<{
-        readonly orgId: OrganizationId;
-        readonly adminId: string;
-      }>,
+    readonly consumeState: (
+      state: string
+    ) => Effect.Effect<
+      Option.Option<StateGrant & { readonly orgId: OrganizationId }>,
       StoreUnavailable
     >;
   }
@@ -120,14 +119,14 @@ export const SlackInstallsLive = Layer.effect(
           }));
         }).pipe(Effect.withSpan("SlackInstalls.dueShreds")),
 
-      issueState: (orgId, userId) =>
+      issueState: (orgId, grant) =>
         Effect.gen(function* () {
           const at = yield* now;
           const state = randomBytes(STATE_BYTES).toString("base64url");
           yield* insertState(
             db,
             orgId,
-            userId,
+            grant,
             hashState(state),
             at,
             new Date(at.getTime() + Duration.toMillis(STATE_LIFETIME))
@@ -141,6 +140,7 @@ export const SlackInstallsLive = Layer.effect(
           return Option.map(Option.fromNullable(rows[0]), (row) => ({
             orgId: row.org_id,
             adminId: row.admin_id,
+            bot: row.bot,
           }));
         }).pipe(Effect.withSpan("SlackInstalls.consumeState")),
     });

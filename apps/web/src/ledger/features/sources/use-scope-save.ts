@@ -11,20 +11,22 @@ export function useScopeSave({
   sourceId,
   unit,
   onSaved,
+  organization = false,
 }: {
   readonly sourceId: string;
   readonly unit: readonly [singular: string, many: string];
   readonly onSaved: () => void;
+  readonly organization?: boolean;
 }) {
   const queryClient = useQueryClient();
-  const mutation = setTargetsMutation(sourceId);
-  const id = `scope:${mutation.mutationKey.join(":")}`;
+  const mutation = setTargetsMutation(sourceId, organization);
+  const id = `scope:${sourceId}`;
   return useMutation({
     ...mutation,
     onSuccess: async (_data, ids) => {
       await Promise.all(
         [
-          targetKeys.list(sourceId),
+          targetKeys.source(sourceId),
           sourceKeys.detail(sourceId),
           sourceKeys.list(),
         ].map((queryKey) => queryClient.invalidateQueries({ queryKey }))

@@ -10,6 +10,7 @@ import { slackTeams } from "@avazal/ledger/sources/slack/store/slack-teams";
 import {
   ChooseForbidden,
   SlackActors,
+  type Via,
 } from "@avazal/ledger/sources/slack/targets/choice";
 import { SlackTargets } from "@avazal/ledger/sources/slack/targets/slack-targets";
 import { Effect, Option } from "effect";
@@ -27,6 +28,9 @@ const failures = {
   SlackUnreachable: unreachable,
 };
 
+const viaOf = (organization: boolean): Via =>
+  organization ? "organization" : "personal";
+
 export const makeSlackConnector = Effect.gen(function* () {
   const db = yield* LedgerDatabase;
   const services = Option.all({
@@ -40,7 +44,7 @@ export const makeSlackConnector = Effect.gen(function* () {
   const connector: SourceConnectorsShape["slack"] = {
     available: Option.isSome(services),
     personal: true,
-    connect: (caller, sourceId) =>
+    connect: (caller, sourceId, organization) =>
       caller.sessionId === undefined
         ? Effect.fail(
             new PersonRequired({
@@ -53,11 +57,10 @@ export const makeSlackConnector = Effect.gen(function* () {
               sourceId === undefined
                 ? Option.none()
                 : yield* installs.read(caller.orgId, sourceId);
-            return yield* oauth.start(
-              caller.orgId,
-              caller.principal,
-              Option.getOrUndefined(install)?.team_id
-            );
+            return yield* oauth.start(caller.orgId, caller.principal, {
+              bot: organization,
+              teamId: Option.getOrUndefined(install)?.team_id,
+            });
           }),
     details: ({ orgId, person }) =>
       Effect.map(
@@ -71,22 +74,31 @@ export const makeSlackConnector = Effect.gen(function* () {
                   ...(row.team_id === null ? {} : { teamId: row.team_id }),
                   connected: row.connected,
                   people: row.people,
+                  organization: row.organization,
                 },
               },
             ])
           )
       ),
-    disconnect: (caller, sourceId) =>
+    disconnect: (caller, sourceId, organization) =>
       Effect.flatMap(slack, ({ connections }) =>
-        connections.revoke(caller.orgId, sourceId, {
-          userId: caller.principal,
-        })
+        connections.revoke(
+          caller.orgId,
+          sourceId,
+          organization ? { bot: true } : { userId: caller.principal }
+        )
       ),
     targets: {
       adminOnly: false,
-      list: (caller, sourceId, cursor) =>
+      list: (caller, sourceId, cursor, organization) =>
         Effect.flatMap(slack, ({ targets }) =>
-          targets.list(caller.orgId, sourceId, caller.principal, cursor)
+          targets.list(
+            caller.orgId,
+            sourceId,
+            caller.principal,
+            cursor,
+            viaOf(organization)
+          )
         ).pipe(
           Effect.map((page) => ({
             items: page.items.map((channel) => ({
@@ -104,7 +116,7 @@ export const makeSlackConnector = Effect.gen(function* () {
           })),
           Effect.catchTags(failures)
         ),
-      set: (caller, sourceId, ids) =>
+      set: (caller, sourceId, ids, organization) =>
         Effect.gen(function* () {
           const { targets, actors } = yield* slack;
           const actor = yield* Effect.flatMap(
@@ -117,7 +129,13 @@ export const makeSlackConnector = Effect.gen(function* () {
               onSome: Effect.succeed,
             })
           );
-          yield* targets.save(caller.orgId, sourceId, actor, ids);
+          yield* targets.save(
+            caller.orgId,
+            sourceId,
+            actor,
+            ids,
+            viaOf(organization)
+          );
         }).pipe(Effect.catchTags(failures)),
     },
   };

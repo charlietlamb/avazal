@@ -113,7 +113,9 @@ export const SourcesLive = HttpApiBuilder.group(
           Effect.gen(function* () {
             const caller = yield* sourceCaller;
             const connector = connectors[payload.kind];
-            if (!connector.personal) {
+            if (payload.organization) {
+              yield* requireAdminSession(caller);
+            } else if (!connector.personal) {
               yield* requireAdmin(caller);
             }
             if (
@@ -130,7 +132,13 @@ export const SourcesLive = HttpApiBuilder.group(
                 hint: "This server isn't set up to connect that provider. Use a webhook source instead.",
               });
             }
-            return { url: yield* connector.connect(caller, payload.id) };
+            return {
+              url: yield* connector.connect(
+                caller,
+                payload.id,
+                payload.organization === true
+              ),
+            };
           })
         )
         .handle("disconnect", ({ payload }) =>
@@ -140,13 +148,21 @@ export const SourcesLive = HttpApiBuilder.group(
             const hint =
               "Only connected sources disconnect here. Remove a webhook source with sources.remove.";
             const connector = connectors[yield* connectedOf(source, hint)];
-            if (!connector.personal) {
+            if (payload.organization) {
+              yield* requireAdminSession(caller);
+            } else if (!connector.personal) {
               yield* requireManager(caller, source);
             }
             if (connector.disconnect === undefined) {
               return yield* unsupported(hint);
             }
-            if (!(yield* connector.disconnect(caller, source.id))) {
+            if (
+              !(yield* connector.disconnect(
+                caller,
+                source.id,
+                payload.organization === true
+              ))
+            ) {
               return yield* notFound;
             }
             return payload;

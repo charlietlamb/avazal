@@ -24,6 +24,7 @@ export interface FakeChannel {
 
 interface FakeGrant {
   readonly appId: string;
+  readonly bot?: string;
   readonly enterpriseId?: string;
   readonly isEnterpriseInstall?: boolean;
   readonly teamId?: string;
@@ -81,16 +82,16 @@ const channelOf = (channel: FakeChannel, user: string | undefined) => ({
   topic: { value: channel.topic },
 });
 
-const join = (fake: FakeSlack, call: Call): Reply => {
+const join = (fake: FakeSlack, call: Call, user: string): Reply => {
   const channel = fake.channels.get(call.params.get("channel") ?? "");
-  if (channel === undefined) {
+  if (channel === undefined || channel.isPrivate) {
     return { body: { ok: false, error: "channel_not_found" } };
   }
-  channel.members.push(APP_BOT_USER);
+  channel.members.push(user);
   channel.messages?.unshift({
     type: "message",
     subtype: "channel_join",
-    user: APP_BOT_USER,
+    user,
     ts: `${Math.floor(call.at / 1000)}.000001`,
   });
   return { body: { ok: true } };
@@ -99,24 +100,40 @@ const join = (fake: FakeSlack, call: Call): Reply => {
 const USER_SCOPE =
   "channels:read,channels:history,groups:read,groups:history,users:read,users:read.email";
 
+const BOT_SCOPE =
+  "channels:read,channels:history,channels:join,users:read,users:read.email";
+
 const failed = (error: string): Reply => ({ body: { ok: false, error } });
+
+const grantedTo = (grant: FakeGrant) =>
+  grant.bot === undefined
+    ? {
+        authed_user: {
+          id: grant.userId,
+          scope: USER_SCOPE,
+          access_token: grant.token,
+          token_type: "user",
+        },
+      }
+    : {
+        access_token: grant.token,
+        scope: BOT_SCOPE,
+        bot_user_id: grant.bot,
+        token_type: "bot",
+        authed_user: { id: grant.userId },
+      };
 
 const oauthAccess = (fake: FakeSlack, call: Call): Reply => {
   const grant = fake.grants.get(call.params.get("code") ?? "");
   if (grant === undefined) {
     return failed("invalid_code");
   }
-  fake.tokens.set(grant.token, grant.userId);
+  fake.tokens.set(grant.token, grant.bot ?? grant.userId);
   return {
     body: {
       ok: true,
       app_id: grant.appId,
-      authed_user: {
-        id: grant.userId,
-        scope: USER_SCOPE,
-        access_token: grant.token,
-        token_type: "user",
-      },
+      ...grantedTo(grant),
       team:
         grant.teamId === undefined
           ? null
@@ -128,11 +145,15 @@ const oauthAccess = (fake: FakeSlack, call: Call): Reply => {
   };
 };
 
-const userConversations = (fake: FakeSlack, user: string): Reply => ({
+const listed = (
+  fake: FakeSlack,
+  user: string,
+  shown: (channel: FakeChannel) => boolean
+): Reply => ({
   body: {
     ok: true,
     channels: [...fake.channels.values()]
-      .filter((channel) => channel.members.includes(user))
+      .filter(shown)
       .map((channel) => channelOf(channel, user)),
     response_metadata: { next_cursor: "" },
   },
@@ -162,10 +183,13 @@ const CHANNEL_METHODS: ReadonlySet<string> = new Set([
 
 const userCall = (fake: FakeSlack, call: Call, user: string): Reply => {
   if (call.method === "conversations.join") {
-    return join(fake, call);
+    return join(fake, call, user);
   }
   if (call.method === "users.conversations") {
-    return userConversations(fake, user);
+    return listed(fake, user, (channel) => channel.members.includes(user));
+  }
+  if (call.method === "conversations.list") {
+    return listed(fake, user, (channel) => !channel.isPrivate);
   }
   if (!CHANNEL_METHODS.has(call.method)) {
     return failed("unknown_method");

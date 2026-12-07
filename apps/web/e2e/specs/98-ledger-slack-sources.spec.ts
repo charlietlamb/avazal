@@ -249,7 +249,88 @@ test("a connected member can choose members-only private and Slack Connect chann
   await expect(page.getByRole("checkbox", { name: PARTNER })).toBeChecked();
 });
 
+test("an admin connects Slack for the organization beside their own Slack", async ({
+  page,
+}) => {
+  const connects = await usePersonalSlack(page, SHARED_SLACK);
+  await page.goto("/sources");
+  await expect(
+    page.getByRole("button", { name: "Connect your Slack" })
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Connect for organization" }).click();
+  await expect(page).toHaveURL(SLACK_AUTHORIZE);
+  expect(connects).toEqual([
+    { kind: "slack", id: SLACK.id, organization: true },
+  ]);
+});
+
+test("a member is never offered the organization connection", async ({
+  page,
+}) => {
+  await usePersonalSlack(page, SHARED_SLACK);
+  await page.route(`${API}/settings.get`, async (route) => {
+    const response = await route.fetch();
+    await route.fulfill({
+      response,
+      json: { ...(await response.json()), role: "member" },
+    });
+  });
+  await page.goto("/sources");
+  await expect(
+    page.getByRole("button", { name: "Connect your Slack" })
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Connect for organization" })
+  ).toHaveCount(0);
+});
+
+test("the organization picker says Slack shows Avazal joining each channel", async ({
+  page,
+}) => {
+  const targets: unknown[] = [];
+  await usePersonalSlack(page, SHARED_SLACK);
+  await page.route(`${API}/targets.list`, (route) => {
+    targets.push(route.request().postDataJSON());
+    return route.fulfill({ json: targetPage(CHANNELS.slice(0, 2)) });
+  });
+  await page.goto(`/sources?source=${SLACK.id}&via=organization`);
+  await expect(
+    page.getByText("Choose channels for the organization")
+  ).toBeVisible();
+  await expect(
+    page.getByText("Slack shows “Avazal joined” in each channel you pick")
+  ).toBeVisible();
+  expect(targets).toContainEqual(
+    expect.objectContaining({ sourceId: SLACK.id, organization: true })
+  );
+});
+
 for (const theme of ["light", "dark"] as const) {
+  test(`captures personal and organization Slack connect in ${theme}`, async ({
+    page,
+  }, testInfo) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.addInitScript(
+      (value) => localStorage.setItem("theme", value),
+      theme
+    );
+    await usePersonalSlack(page, SHARED_SLACK);
+    await page.goto("/sources");
+    await expect(
+      page.getByRole("button", { name: "Connect for organization" })
+    ).toBeVisible();
+    await page.screenshot({
+      path: testInfo.outputPath(`slack-both-connect-${theme}.png`),
+    });
+    await page.goto(`/sources?source=${SLACK.id}&via=organization`);
+    await expect(
+      page.getByText("Choose channels for the organization")
+    ).toBeVisible();
+    await page.screenshot({
+      path: testInfo.outputPath(`slack-organization-channels-${theme}.png`),
+    });
+  });
+
   test(`captures a disconnected Slack source in ${theme}`, async ({
     page,
   }, testInfo) => {

@@ -26,15 +26,28 @@ export const connectionHandlers = {
     });
     return { url: `/sources?${kind}=connected&source=${connection.id}` };
   },
-  "sources.disconnect": (store, { id }) => {
-    const source = findSource("sources.disconnect", store, id);
-    if (source.kind === "slack" || !isConnection(source)) {
+  "sources.disconnect": (store, input) => {
+    const source = findSource("sources.disconnect", store, input.id);
+    if (!isConnection(source)) {
       throw new LedgerError("sources.disconnect", 409, {
         _tag: "KindUnsupported",
       });
     }
-    replaceSource(store, { ...source, enabled: false, status: "disconnected" });
-    return { id };
+    replaceSource(
+      store,
+      source.kind === "slack"
+        ? {
+            ...source,
+            slack: {
+              ...source.slack,
+              ...(input.organization
+                ? { organization: false }
+                : { connected: false }),
+            },
+          }
+        : { ...source, enabled: false, status: "disconnected" }
+    );
+    return input;
   },
   "targets.list": (store, { sourceId }) => {
     findSource("targets.list", store, sourceId);

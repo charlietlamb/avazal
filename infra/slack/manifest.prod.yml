@@ -159,6 +159,15 @@ settings:
       - app_mention
       - message.channels
       - message.im
+      - member_joined_channel
+      - member_left_channel
+      - channel_left
+      - channel_rename
+      - channel_archive
+      - channel_unarchive
+      - channel_deleted
+      - channel_shared
+      - channel_unshared
   interactivity:
     is_enabled: true
     request_url: https://api.avazal.com/webhooks/slack/interactivity

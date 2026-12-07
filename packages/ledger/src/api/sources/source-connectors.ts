@@ -37,7 +37,8 @@ export interface SourceConnector<D> {
   readonly available: boolean;
   readonly connect: (
     caller: CallerShape,
-    sourceId: string | undefined
+    sourceId: string | undefined,
+    organization: boolean
   ) => Effect.Effect<
     string,
     SourceNotFound | ProviderNotConfigured | PersonRequired | StoreUnavailable
@@ -47,7 +48,8 @@ export interface SourceConnector<D> {
   ) => Effect.Effect<ReadonlyMap<string, ConnectedDetail<D>>, StoreUnavailable>;
   readonly disconnect?: (
     caller: CallerShape,
-    sourceId: string
+    sourceId: string,
+    organization: boolean
   ) => Effect.Effect<boolean, StoreUnavailable>;
   readonly personal?: boolean;
   readonly targets: {
@@ -55,12 +57,14 @@ export interface SourceConnector<D> {
     readonly list: (
       caller: CallerShape,
       sourceId: string,
-      cursor: string | undefined
+      cursor: string | undefined,
+      organization: boolean
     ) => Effect.Effect<TargetPage, ListFailure>;
     readonly set: (
       caller: CallerShape,
       sourceId: string,
-      ids: readonly string[]
+      ids: readonly string[],
+      organization: boolean
     ) => Effect.Effect<void, SetFailure>;
   };
 }

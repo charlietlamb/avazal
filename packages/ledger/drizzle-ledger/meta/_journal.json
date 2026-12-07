@@ -239,6 +239,13 @@
       "when": 1796671069888,
       "tag": "0033_triggers",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1796671687420,
+      "tag": "0034_slack_org_bot",
+      "breakpoints": true
     }
   ]
 }

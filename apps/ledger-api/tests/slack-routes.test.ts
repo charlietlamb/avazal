@@ -81,7 +81,7 @@ const handlerOf = (doorLayer: ReturnType<typeof door>) => {
           return Effect.succeed({
             orgId: "org_1",
             sourceId: SourceId.make("src_1"),
-            reinstall: false,
+            organization: true,
           });
         }
         return state === "claimed"
@@ -162,7 +162,7 @@ test("the callback returns to Sources with the install result", async () => {
     [302, `https://www.avazal.test/sources?slack=${result}`] as const;
   expect(await land("code=c&state=good")).toEqual([
     302,
-    "https://www.avazal.test/sources?slack=connected&source=src_1",
+    "https://www.avazal.test/sources?slack=connected&source=src_1&via=organization",
   ]);
   expect(await land("code=c&state=claimed")).toEqual([
     302,

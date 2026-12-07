@@ -75,7 +75,10 @@ const callbackRoute = Effect.gen(function* () {
       orgId: caller.value.orgId,
       userId: caller.value.principal,
     });
-    return finish("connected", { source: installed.sourceId });
+    return finish("connected", {
+      source: installed.sourceId,
+      ...(installed.organization ? { via: "organization" } : {}),
+    });
   }).pipe(
     Effect.catchTag("WorkspaceClaimed", (claimed) =>
       Effect.as(
