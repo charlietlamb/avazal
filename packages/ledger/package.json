@@ -75,6 +75,8 @@
     "./schema/work": "./src/schema/work.ts",
     "./schema/work-get": "./src/schema/work-get.ts",
     "./schema/work-list": "./src/schema/work-list.ts",
+    "./sources/gmail/gmail-feed": "./src/sources/gmail/gmail-feed.ts",
+    "./sources/gmail/gmail-sync": "./src/sources/gmail/gmail-sync.ts",
     "./sources/github/install/github-connections": "./src/sources/github/install/github-connections.ts",
     "./sources/github/install/github-flow": "./src/sources/github/install/github-flow.ts",
     "./sources/github/install/github-identity": "./src/sources/github/install/github-identity.ts",

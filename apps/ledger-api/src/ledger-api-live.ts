@@ -27,6 +27,10 @@ import {
 import { LinkJudgeLive } from "@avazal/ledger/links/judge/link-judge-live";
 import { LinkModelLive } from "@avazal/ledger/links/model/link-model-live";
 import { LinkStoreLive } from "@avazal/ledger/links/store/link-store-live";
+import {
+  GmailSyncLive,
+  GmailSyncWorkersLive,
+} from "@avazal/ledger/sources/gmail/gmail-sync";
 import { EventStoreLive } from "@avazal/ledger/store/event-store-live";
 import { KeyStoreLive } from "@avazal/ledger/store/keys/key-store-live";
 import { JevMeterLive } from "@avazal/ledger/store/usage/jev-meter-live";
@@ -109,6 +113,7 @@ export const ledgerApiLayer = <R, E, RIn, CE, CR>(
   Layer.mergeAll(
     AskDeriverWorkersLive,
     CallersLive,
+    GmailSyncWorkersLive.pipe(Layer.provideMerge(GmailSyncLive)),
     IntakeWorkersLive,
     LinkJobsWorkersLive,
     LinkMarkerWorkersLive,

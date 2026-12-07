@@ -135,6 +135,7 @@
         "@avazal/harnesses": "workspace:*",
         "@avazal/jev": "workspace:*",
         "@avazal/jobs": "workspace:*",
+        "@avazal/ledger": "workspace:*",
         "@avazal/ledger-api": "workspace:*",
         "@avazal/linear": "workspace:*",
         "@avazal/mail": "workspace:*",

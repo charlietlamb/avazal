@@ -32,6 +32,7 @@
     "./repositories/sealing/sealed-registry": "./src/repositories/sealing/sealed-registry.ts",
     "./repositories/sealing/sealed-tables": "./src/repositories/sealing/sealed-tables.ts",
     "./repositories/sync/events": "./src/repositories/sync/events.ts",
+    "./repositories/sync/ready-pages": "./src/repositories/sync/ready-pages.ts",
     "./repositories/viewer": "./src/repositories/viewer.ts",
     "./services/attachments/attachment-store": "./src/services/attachments/attachment-store.ts",
     "./services/attachments/attachment-store-memory": "./src/services/attachments/attachment-store-memory.ts",

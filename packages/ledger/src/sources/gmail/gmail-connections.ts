@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
 import { appendIdentities } from "../../links/store/identity-repository";
 import { ActorKey } from "../../schema/envelope";
-import { personOf } from "../../schema/person-of";
+import type { PersonId } from "../../schema/ids";
 import { Instant } from "../../store/event-columns";
 import { hashedId } from "../../store/event-version";
 import type { LedgerDb } from "../../store/ledger-db";
@@ -17,6 +17,7 @@ const DAY_MS = 86_400_000;
 
 export interface GmailActor {
   readonly orgId: string;
+  readonly person: PersonId;
   readonly userId: string;
 }
 
@@ -39,7 +40,7 @@ export const cursorOf = (row: BoundMailbox): FeedCursor | null =>
 
 export const bindGmail = (
   db: LedgerDb,
-  { orgId, userId }: GmailActor,
+  { orgId, person, userId }: GmailActor,
   mailbox: Mailbox,
   now: Date
 ) => {
@@ -48,7 +49,7 @@ export const bindGmail = (
   return storeCall(() =>
     db.transaction(async (tx) => {
       await tx.execute(sql`insert into ledger.sources (org_id, id, kind, name, created_by, private_to, granted_at, created_at)
-        values (${orgId}, ${source}, ${GMAIL_KIND}, ${`Gmail · ${mailbox.email}`}, ${userId}, ${personOf(userId)}, now(), now())
+        values (${orgId}, ${source}, ${GMAIL_KIND}, ${`Gmail · ${mailbox.email}`}, ${userId}, ${person}, now(), now())
         on conflict (org_id, id) do update set enabled = true, name = excluded.name, private_to = excluded.private_to`);
       await tx.execute(sql`insert into ledger.gmail_mailboxes (org_id, source_id, mailbox_id, user_id, email, since, state)
         values (${orgId}, ${source}, ${mailbox.id}, ${userId}, ${mailbox.email.toLowerCase()}, ${since.toISOString()}::timestamptz, 'active')
@@ -61,7 +62,7 @@ export const bindGmail = (
         appendIdentities(db, orgId, [
           {
             actor: ActorKey.make(emailActor(mailbox.email)),
-            personId: personOf(userId),
+            personId: person,
             op: "assert",
             tier: "verified",
             confidence: 1,

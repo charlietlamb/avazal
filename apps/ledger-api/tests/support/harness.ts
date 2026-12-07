@@ -19,6 +19,7 @@ import { makeSignature } from "better-auth/crypto";
 import { sql } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer, Redacted } from "effect";
 import { LedgerAuth } from "../../src/auth/ledger-auth";
+import { GmailFeedNone } from "@avazal/ledger/sources/gmail/gmail-feed";
 import { ledgerApiLayer } from "../../src/ledger-api-live";
 import { makeRouter } from "../../src/router";
 import { Admin, AuthTables } from "./auth-tables";
@@ -99,6 +100,7 @@ export const Harness = ledgerApiLayer(
   Layer.merge(RuntimeRole, DatabaseActivityLive),
   cryptoWithProvider(LedgerGrantOnly)
 ).pipe(
+  Layer.provide(GmailFeedNone),
   Layer.provideMerge(Layer.scope),
   Layer.provideMerge(AuthTables),
   Layer.provideMerge(DatabaseActivityLive),
