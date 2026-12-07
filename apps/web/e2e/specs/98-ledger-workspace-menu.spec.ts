@@ -7,16 +7,18 @@ import {
   OUTSIDER,
   test,
 } from "../ledger/support/workspace-menu-fixture";
+import { stackQuery } from "../support";
 
 test.skip(!process.env.VITE_LEDGER_API_URL, "needs a live Ledger stack");
-test.use({ storageState: { cookies: [], origins: [] } });
+test.use({ colorScheme: "dark", storageState: { cookies: [], origins: [] } });
 test.setTimeout(120_000);
 
 const LOADED = 60_000;
-const CHANGE_WORKSPACE = "Change workspace";
+const CREATE = "Create workspace";
 const SETTINGS = "Workspace settings";
-const CREATE_OR_ADD = /\b(add|create|new)\b.*workspace/i;
+const CREATED = "Lumen Labs";
 const AUTH_ORGANIZATION = "/api/auth/organization";
+const NOTIFICATIONS = /Notifications/;
 const SHOTS = process.env.LEDGER_WORKSPACE_MENU_SHOTS;
 
 const trigger = (page: Page, name = CURRENT.name) =>
@@ -25,6 +27,7 @@ const item = (page: Page, name: string) =>
   page.getByRole("menuitem", { name, exact: true });
 const menuContaining = (row: Locator) =>
   row.page().getByRole("menu").filter({ has: row });
+const createDialog = (page: Page) => page.getByRole("dialog", { name: CREATE });
 
 const expectLogo = async (container: Locator, logo: string) => {
   const image = container.locator(`img[src="${logo}"]`);
@@ -38,10 +41,17 @@ const openLog = async (page: Page) => {
   await page.goto("/");
   await expect(
     page.getByRole("heading", { name: "Log", exact: true })
-  ).toBeVisible({
-    timeout: LOADED,
-  });
+  ).toBeVisible({ timeout: LOADED });
+  const active = trigger(page);
+  await expectHydrated(active);
+  await page.evaluate(() => Reflect.set(window, "keptAlive", true));
+  return active;
 };
+
+const stillLoaded = (page: Page) =>
+  expect
+    .poll(() => page.evaluate(() => Reflect.get(window, "keptAlive")))
+    .toBe(true);
 
 const shoot = (page: Page, name: string) =>
   page.screenshot({
@@ -51,79 +61,49 @@ const shoot = (page: Page, name: string) =>
       : test.info().outputPath(`${name}.png`),
   });
 
-test("one membership shows Workspace settings but no switch or creation action", async ({
+test("one membership lists the active workspace with a check and offers creation", async ({
   page,
   signedIn: _signedIn,
 }) => {
-  const listed = page.waitForResponse(
-    (response) =>
-      new URL(response.url()).pathname === `${AUTH_ORGANIZATION}/list`
-  );
-  await openLog(page);
-  const active = trigger(page);
-  await expectHydrated(active);
+  const active = await openLog(page);
   await active.click();
-  expect((await listed).ok()).toBe(true);
-
-  const settings = item(page, SETTINGS);
-  await expect(settings).toBeVisible();
-  await expect(item(page, CHANGE_WORKSPACE)).toHaveCount(0);
-  await expect(page.getByRole("menuitem", { name: CREATE_OR_ADD })).toHaveCount(
-    0
-  );
-  await settings.click();
+  const current = item(page, CURRENT.name);
+  await expect(current).toHaveAttribute("aria-current", "true");
+  await expect(current.locator("svg")).toBeVisible();
+  await expect(menuContaining(current).getByRole("menuitem")).toHaveCount(4);
+  await expect(item(page, CREATE)).toBeVisible();
+  await item(page, SETTINGS).click();
   await expect(page).toHaveURL((url) => url.pathname === "/settings/general");
 });
 
-test("the workspace menu shows saved logos and switches by keyboard without replacing the session", async ({
+test("the switcher lists every membership and switches by keyboard without a reload", async ({
   page,
   workspaceIds,
 }) => {
   const before = await activeSession(page);
-  await openLog(page);
-  const active = trigger(page);
-  await expectHydrated(active);
+  const active = await openLog(page);
   await expectLogo(active, CURRENT.logo);
 
-  const change = item(page, CHANGE_WORKSPACE);
-  const settings = item(page, SETTINGS);
   await active.press("ArrowDown");
-  await expect(change).toBeVisible();
-  await page.keyboard.press("Home");
-  await expect(change).toBeFocused();
-  const root = menuContaining(settings);
-  await expectLogo(root, CURRENT.logo);
-  await expect(
-    settings.locator("xpath=preceding-sibling::*[1]")
-  ).toHaveAttribute("role", "separator");
-  await shoot(page, "ledger-workspace-menu-desktop");
-
-  await page.keyboard.press("ArrowRight");
   const current = item(page, CURRENT.name);
   const alternative = item(page, ALTERNATIVE.name);
-  await expect(current).toBeDisabled();
+  await expect(alternative).toBeVisible();
   await expect(current).toHaveAttribute("aria-current", "true");
-  await expect(current.locator("svg")).toBeVisible();
+  await expect(alternative).not.toHaveAttribute("aria-current", "true");
   await expectLogo(current, CURRENT.logo);
   await expectLogo(alternative, ALTERNATIVE.logo);
-  await expect(alternative).toBeEnabled();
-  await expect(menuContaining(alternative).getByRole("menuitem")).toHaveCount(
-    2
-  );
   await expect(item(page, OUTSIDER)).toHaveCount(0);
+  await expect(
+    item(page, SETTINGS).locator("xpath=preceding-sibling::*[1]")
+  ).toHaveAttribute("role", "separator");
   await shoot(page, "ledger-workspace-switcher-desktop");
 
   await page.keyboard.press("Escape");
   await expect(alternative).toBeHidden();
-  await expect(change).toBeFocused();
-  await page.keyboard.press("Escape");
-  await expect(settings).toBeHidden();
   await expect(active).toBeFocused();
 
   await page.keyboard.press("ArrowDown");
-  await expect(change).toBeFocused();
-  await page.keyboard.press("ArrowRight");
-  await expect(alternative).toBeVisible();
+  await expect(current).toBeVisible();
   await page.keyboard.press("n");
   await expect(alternative).toBeFocused();
   await page.keyboard.press("Enter");
@@ -131,23 +111,115 @@ test("the workspace menu shows saved logos and switches by keyboard without repl
   const switched = trigger(page, ALTERNATIVE.name);
   await expect(switched).toBeVisible({ timeout: LOADED });
   await expectLogo(switched, ALTERNATIVE.logo);
+  await expect(page).toHaveURL((url) => url.pathname === "/");
   await expect(
-    page
-      .getByRole("navigation", { name: "Dashboard" })
-      .getByRole("button", { name: before.name })
+    page.getByRole("heading", { name: "Log", exact: true })
   ).toBeVisible();
+  await stillLoaded(page);
   expect(await activeSession(page)).toEqual({
     ...before,
     organizationId: workspaceIds.alternative,
   });
+  await shoot(page, "ledger-dashboard-after-switch-desktop");
+
   await switched.click();
-  await expectLogo(menuContaining(settings), ALTERNATIVE.logo);
+  await expect(item(page, ALTERNATIVE.name)).toHaveAttribute(
+    "aria-current",
+    "true"
+  );
+});
+
+test("creating a workspace makes it active and opens onboarding in place", async ({
+  page,
+  signedIn: _signedIn,
+}) => {
+  const before = await activeSession(page);
+  const active = await openLog(page);
+  await active.click();
+  await item(page, CREATE).click();
+
+  const dialog = createDialog(page);
+  const name = dialog.getByRole("textbox", { name: "Name" });
+  const submit = dialog.getByRole("button", { name: CREATE });
+  await expect(name).toBeFocused();
+  await expect(submit).toBeDisabled();
+  await name.fill("   ");
+  await expect(submit).toBeDisabled();
+  await name.fill(CREATED);
+  await expect(submit).toBeEnabled();
+  await shoot(page, "ledger-create-workspace-dialog-desktop");
+
+  try {
+    await name.press("Enter");
+    await expect(dialog).toBeHidden({ timeout: LOADED });
+    const onboarding = page.getByRole("dialog", { name: "Pick your sources" });
+    await expect(onboarding).toBeVisible({ timeout: LOADED });
+    await shoot(page, "ledger-onboarding-after-create-desktop");
+    await onboarding.getByRole("button", { name: "Later" }).click();
+    await expect(trigger(page, CREATED)).toBeVisible({ timeout: LOADED });
+    await stillLoaded(page);
+    const after = await activeSession(page);
+    expect(after.organizationId).not.toBe(before.organizationId);
+    const [created] = await stackQuery<{ name: string; role: string }>(
+      `SELECT o.name, m.role FROM organization o
+       JOIN member m ON m.organization_id = o.id
+       WHERE o.id = $1 AND m.user_id = $2`,
+      [after.organizationId, after.userId]
+    );
+    expect(created).toEqual({ name: CREATED, role: "owner" });
+    await shoot(page, "ledger-dashboard-after-create-desktop");
+  } finally {
+    await stackQuery(
+      `DELETE FROM organization WHERE name = $1
+       AND id IN (SELECT organization_id FROM member WHERE user_id = $2)`,
+      [CREATED, before.userId]
+    );
+  }
+});
+
+test("a failed creation shows the error inline and keeps the dialog open", async ({
+  page,
+  signedIn: _signedIn,
+}) => {
+  const before = await activeSession(page);
+  await page.route(`**${AUTH_ORGANIZATION}/create`, (route) =>
+    route.fulfill({
+      status: 403,
+      contentType: "application/json",
+      json: {
+        code: "YOU_ARE_NOT_ALLOWED_TO_CREATE_A_NEW_ORGANIZATION",
+        message: "You are not allowed to create a new organization",
+      },
+    })
+  );
+  const active = await openLog(page);
+  await active.click();
+  await item(page, CREATE).click();
+  const dialog = createDialog(page);
+  const name = dialog.getByRole("textbox", { name: "Name" });
+  await name.fill(CREATED);
+  await name.press("Enter");
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "You are not allowed to create a new organization"
+  );
+  await expect(name).toHaveAttribute("aria-invalid", "true");
+  await expect(
+    page.getByRole("region", { name: NOTIFICATIONS })
+  ).not.toContainText("access");
+  await shoot(page, "ledger-create-workspace-error-desktop");
+  await name.pressSequentially("!");
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  expect((await activeSession(page)).organizationId).toBe(
+    before.organizationId
+  );
 });
 
 test.describe("on a phone", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
 
-  test("workspace menus fit and switch on a phone; nonmembers are denied by auth", async ({
+  test("the switcher fits and switches on a phone; nonmembers are denied by auth", async ({
     page,
     workspaceIds,
   }) => {
@@ -159,7 +231,7 @@ test.describe("on a phone", () => {
       [before.organizationId, workspaceIds.alternative].sort()
     );
 
-    await openLog(page);
+    await page.goto("/");
     const toggle = page.getByRole("button", {
       name: "Toggle sidebar",
       exact: true,
@@ -167,11 +239,6 @@ test.describe("on a phone", () => {
     await expectHydrated(toggle);
     await toggle.tap();
     await trigger(page).tap();
-    await expect(menuContaining(item(page, SETTINGS))).toBeInViewport({
-      ratio: 1,
-    });
-    await shoot(page, "ledger-workspace-menu-narrow");
-    await item(page, CHANGE_WORKSPACE).tap();
     const alternative = item(page, ALTERNATIVE.name);
     await expect(menuContaining(alternative)).toBeInViewport({ ratio: 1 });
     await shoot(page, "ledger-workspace-switcher-narrow");
