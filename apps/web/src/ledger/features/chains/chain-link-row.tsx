@@ -10,6 +10,7 @@ export function ChainLinkRow({ link }: { readonly link: ChainLink }) {
       label={link.label}
       leading={<SourceIcon kind={link.kind} size={14} />}
       mono={link.mono}
+      state={link.state}
     />
   );
 }

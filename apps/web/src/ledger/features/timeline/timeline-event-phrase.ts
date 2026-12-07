@@ -1,4 +1,5 @@
 import type { EventView } from "@/ledger/api/contract/event";
+import { workStateOf } from "@/ledger/components/state-icon/work-state";
 import { channelOf } from "@/ledger/features/log/event-channel";
 import { eventPerson } from "@/ledger/features/log/event-person";
 import { GITHUB_PHRASES } from "@/ledger/features/timeline/github-phrases";
@@ -51,7 +52,7 @@ const PHRASES: Readonly<Record<string, Phrase>> = {
   "linear.issue.created": () => [muted("created the ticket")],
   "linear.issue.moved": (event) => [
     muted("moved it to"),
-    ink(event.data?.state),
+    { ...ink(event.data?.state), state: workStateOf(event) },
   ],
   "linear.issue.assigned": assigned,
   "linear.comment.created": () => [muted("commented on the ticket")],
