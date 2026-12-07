@@ -179,7 +179,10 @@ const cachedSession = (data: object) => {
   ).toString("base64url");
 };
 
-export const workspaceSession = (email: string) =>
+export const workspaceSession = (
+  email: string,
+  joining?: { readonly orgId: string; readonly role: "admin" | "member" }
+) =>
   Effect.gen(function* () {
     const admin = yield* Admin;
     const auth = yield* LedgerAuth;
@@ -198,7 +201,7 @@ export const workspaceSession = (email: string) =>
         id: `session_${id}`,
         token: `token_${id}`,
         userId: `user_${id}`,
-        activeOrganizationId: `org_${id}`,
+        activeOrganizationId: joining?.orgId ?? `org_${id}`,
         createdAt: created,
         updatedAt: created,
         expiresAt: new Date(created.getTime() + 30 * DAY_MS),
@@ -206,17 +209,19 @@ export const workspaceSession = (email: string) =>
     };
     const names = yield* Effect.promise(async () => {
       await admin.insert(user).values(rows.user);
-      await admin.insert(organization).values({
-        id: `org_${id}`,
-        name: "Ledger Test",
-        slug: `ledger-${id}`,
-        createdAt: created,
-      });
+      if (joining === undefined) {
+        await admin.insert(organization).values({
+          id: `org_${id}`,
+          name: "Ledger Test",
+          slug: `ledger-${id}`,
+          createdAt: created,
+        });
+      }
       await admin.insert(member).values({
         id: `member_${id}`,
-        organizationId: `org_${id}`,
+        organizationId: rows.session.activeOrganizationId,
         userId: `user_${id}`,
-        role: "owner",
+        role: joining?.role ?? "owner",
         createdAt: created,
       });
       await admin.insert(session).values(rows.session);

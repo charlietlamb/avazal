@@ -220,7 +220,7 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
       })
   );
 
-  test.effect("the catalog lists the kinds a source can be created as", () =>
+  test.effect("the catalog lists every kind, how it connects and its targets", () =>
     Effect.gen(function* () {
       const api = yield* sourcesApi;
       const catalog = yield* api("sources.catalog", {
@@ -229,9 +229,33 @@ it.live(intakeLayer)("sources and deliveries API", (test) => {
       });
       expect(catalog.body).toEqual({
         items: [
-          { id: "cat_webhook", kind: "webhook", name: "Webhook" },
-          { id: "cat_github", kind: "github", name: "GitHub" },
-          { id: "cat_slack", kind: "slack", name: "Slack" },
+          {
+            id: "cat_webhook",
+            kind: "webhook",
+            name: "Webhook",
+            connects: ["webhook"],
+          },
+          {
+            id: "cat_github",
+            kind: "github",
+            name: "GitHub",
+            connects: ["oauth", "webhook"],
+            target: "repo",
+          },
+          {
+            id: "cat_slack",
+            kind: "slack",
+            name: "Slack",
+            connects: [],
+            target: "channel",
+          },
+          {
+            id: "cat_linear",
+            kind: "linear",
+            name: "Linear",
+            connects: ["oauth"],
+            target: "team",
+          },
         ],
       });
     })

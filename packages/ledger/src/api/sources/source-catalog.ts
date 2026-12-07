@@ -1,0 +1,35 @@
+import type { SourceConnectorsShape } from "./source-connectors";
+import type { SourceCatalog } from "./sources-schema";
+
+type Entry = (typeof SourceCatalog.Type)["items"][number];
+
+const oauth = (available: boolean) => (available ? (["oauth"] as const) : []);
+
+export const catalogOf = ({
+  github,
+  linear,
+  slack,
+}: SourceConnectorsShape): readonly Entry[] => [
+  { id: "cat_webhook", kind: "webhook", name: "Webhook", connects: ["webhook"] },
+  {
+    id: "cat_github",
+    kind: "github",
+    name: "GitHub",
+    connects: [...oauth(github.available), "webhook"],
+    target: "repo",
+  },
+  {
+    id: "cat_slack",
+    kind: "slack",
+    name: "Slack",
+    connects: oauth(slack.available),
+    target: "channel",
+  },
+  {
+    id: "cat_linear",
+    kind: "linear",
+    name: "Linear",
+    connects: oauth(linear.available),
+    target: "team",
+  },
+];

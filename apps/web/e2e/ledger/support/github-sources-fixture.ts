@@ -1,7 +1,13 @@
-import { DEFAULT_GITHUB_SCOPE } from "@avazal/ledger/schema/github-scope";
 import type { Page } from "@playwright/test";
-import type { GitHubConnection } from "@/ledger/api/contract/github";
 import type { Source } from "@/ledger/api/contract/source";
+import {
+  appSource,
+  catalogOf,
+  type GitHubInstallation,
+  githubSourceId,
+  targetPage,
+  webhookSource,
+} from "./source-fixtures";
 
 const API = "**/api/ledger/v1";
 const PROVIDER_URL =
@@ -10,7 +16,7 @@ const PROVIDER_URL =
 const VERIFY_URL =
   "https://github.com/login/oauth/authorize?state=ledger_fixture";
 
-export const GITHUB_INSTALLATION: GitHubConnection = {
+export const GITHUB_INSTALLATION: GitHubInstallation = {
   account: "example-engineering",
   installationId: "123",
   manageUrl:
@@ -19,21 +25,15 @@ export const GITHUB_INSTALLATION: GitHubConnection = {
   status: "waiting",
 };
 
-const WEBHOOK: Source = {
-  id: "src_fixture",
-  name: "Engineering events",
-  kind: "github",
-  status: "waiting",
-  enabled: true,
-  owner: { name: "Fixture Admin", id: "per_fixture" },
-  visibility: "workspace",
-  createdAt: "2026-12-03T10:55:00.000Z",
-  webhook: {
-    url: "https://example.invalid/webhooks/in/src_fixture",
-    fields: [],
-    secretHint: "",
-  },
-};
+const WEBHOOK = webhookSource(
+  { id: "src_fixture", name: "Engineering events", status: "waiting" },
+  "github"
+);
+
+const REPOS = [
+  { id: "r_api", name: "api", recorded: true },
+  { id: "r_web", name: "web", recorded: true },
+];
 
 export async function useGitHubSourcesFixture(
   page: Page,
@@ -42,63 +42,66 @@ export async function useGitHubSourcesFixture(
     configured = true,
     manualWebhook = false,
     member = false,
+    extra = [],
   }: {
-    readonly connections?: readonly GitHubConnection[];
+    readonly connections?: readonly GitHubInstallation[];
     readonly configured?: boolean;
     readonly manualWebhook?: boolean;
     readonly member?: boolean;
+    readonly extra?: readonly Source[];
   } = {}
 ) {
   let installations = connections;
-  let webhook = manualWebhook ? WEBHOOK : undefined;
+  let webhook: Source | undefined = manualWebhook ? WEBHOOK : undefined;
   const disconnections: unknown[] = [];
-  await page.route(`${API}/github/status`, (route) =>
-    route.fulfill({ json: { configured, connections: installations } })
+  const sources = (): Source[] => [
+    ...installations.map(appSource),
+    ...(webhook ? [webhook] : []),
+    ...extra,
+  ];
+  await page.route(`${API}/sources.catalog`, (route) =>
+    route.fulfill({
+      json: catalogOf("webhook", ...(configured ? (["github"] as const) : [])),
+    })
   );
-  await page.route(`${API}/github/start`, (route) => {
-    const { installationId } = route.request().postDataJSON();
-    if (
-      installationId &&
-      !installations.some((item) => item.installationId === installationId)
-    ) {
-      return route.fulfill({ status: 404 });
+  await page.route(`${API}/sources.connect`, (route) => {
+    const { id } = route.request().postDataJSON();
+    if (id && !sources().some((source) => source.id === id)) {
+      return route.fulfill({
+        status: 404,
+        json: { _tag: "SourceNotFound", hint: "No such source" },
+      });
     }
-    return route.fulfill({
-      json: { url: installationId ? VERIFY_URL : PROVIDER_URL },
-    });
+    return route.fulfill({ json: { url: id ? VERIFY_URL : PROVIDER_URL } });
   });
-  await page.route(`${API}/github/disconnect`, (route) => {
+  await page.route(`${API}/sources.disconnect`, (route) => {
     const payload = route.request().postDataJSON();
     disconnections.push(payload);
     installations = installations.map((connection) =>
-      connection.installationId === payload.installationId
+      githubSourceId(connection.installationId) === payload.id
         ? { ...connection, status: "disconnected", repositories: 0 }
         : connection
     );
-    return route.fulfill({ status: 204 });
+    return route.fulfill({ json: payload });
   });
   await page.route(`${API}/sources.list`, (route) =>
-    route.fulfill({ json: { items: webhook ? [webhook] : [] } })
+    route.fulfill({ json: { items: sources() } })
   );
-  await page.route(`${API}/sources.get`, (route) =>
-    webhook ? route.fulfill({ json: webhook }) : route.fulfill({ status: 404 })
+  await page.route(`${API}/sources.get`, (route) => {
+    const { id } = route.request().postDataJSON();
+    const source = sources().find((candidate) => candidate.id === id);
+    return source
+      ? route.fulfill({ json: source })
+      : route.fulfill({ status: 404, json: { _tag: "SourceNotFound" } });
+  });
+  await page.route(`${API}/targets.list`, (route) =>
+    route.fulfill({ json: targetPage(REPOS) })
   );
-  await page.route(`${API}/sources.github.repos.list`, (route) =>
-    route.fulfill({
-      json: {
-        items: [
-          { id: "r_api", name: "api", selected: true },
-          { id: "r_web", name: "web", selected: true },
-        ],
-        scope: DEFAULT_GITHUB_SCOPE,
-      },
-    })
-  );
-  await page.route(`${API}/sources.github.repos.save`, (route) =>
-    route.fulfill({ status: 204 })
+  await page.route(`${API}/targets.set`, (route) =>
+    route.fulfill({ json: route.request().postDataJSON() })
   );
   await page.route(`${API}/deliveries.list`, (route) =>
-    route.fulfill({ json: { items: [] } })
+    route.fulfill({ json: { items: [], nextCursor: null } })
   );
   await page.route(`${API}/sources.remove`, async (route) => {
     const { id } = route.request().postDataJSON();
@@ -118,6 +121,8 @@ export async function useGitHubSourcesFixture(
       });
     });
   }
+  const landing = (id: string) =>
+    new URL(`/sources?github=connected&source=${id}`, page.url()).href;
   await page.route(VERIFY_URL, (route) => {
     installations = installations.map((item) =>
       item.installationId === GITHUB_INSTALLATION.installationId
@@ -127,7 +132,7 @@ export async function useGitHubSourcesFixture(
     return route.fulfill({
       status: 303,
       headers: {
-        location: new URL("/sources?github=connected", page.url()).href,
+        location: landing(githubSourceId(GITHUB_INSTALLATION.installationId)),
       },
     });
   });
@@ -136,7 +141,7 @@ export async function useGitHubSourcesFixture(
     return route.fulfill({
       status: 303,
       headers: {
-        location: `${new URL(page.url()).origin}/sources?github=connected`,
+        location: landing(githubSourceId(GITHUB_INSTALLATION.installationId)),
       },
     });
   });
