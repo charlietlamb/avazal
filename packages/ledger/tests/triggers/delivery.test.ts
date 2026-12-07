@@ -100,12 +100,18 @@ describe("deliver", () => {
     )
   );
 
-  it.effect("ends unknown when Slack may have taken the message", () =>
-    Effect.map(settled([lost, lost, lost, lost, lost]), (found) =>
-      expect(found.settlement).toEqual(
-        Option.some({ outcome: "unknown", reason: "slack_unreachable" })
+  it.effect(
+    "ends unknown without resending when Slack may have taken the message",
+    () =>
+      Effect.map(settled([lost, lost, lost, lost, lost]), (found) =>
+        expect(found).toEqual({
+          settlement: Option.some({
+            outcome: "unknown",
+            reason: "slack_unreachable",
+          }),
+          calls: 1,
+        })
       )
-    )
   );
 
   it.effect("does not retry a definite refusal", () =>
