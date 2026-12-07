@@ -1,4 +1,5 @@
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
+import { sealing } from "@avazal/ledger/identity/match/store/sealed-contact";
 import { makeDeliveryGuard } from "@avazal/ledger/intake/delivery-guard";
 import {
   badRequest,
@@ -82,7 +83,7 @@ export const makeLinearRoutes = Effect.gen(function* () {
   }
   const receive = yield* makeLinearDoor(config.value.webhookSecret);
   const guard = yield* makeDeliveryGuard;
-  return linearBrowserRoutes(config.value, auth).pipe(
+  return linearBrowserRoutes(config.value, auth, yield* sealing).pipe(
     HttpRouter.provideService(LedgerDatabase, db),
     HttpRouter.concat(ports),
     HttpRouter.provideService(Callers, callers),

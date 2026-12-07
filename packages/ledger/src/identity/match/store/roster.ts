@@ -63,11 +63,14 @@ const readRoster = (db: LedgerDb, orgId: string) =>
       Effect.forEach(
         rows,
         ({ actor, contact }) =>
-          Effect.map(openContact(orgId, actor, contact), ({ names, image }) => ({
-            actor,
-            ...(names[0] ? { name: names[0] } : {}),
-            ...(image ? { image } : {}),
-          })),
+          Effect.map(
+            openContact(orgId, actor, contact),
+            ({ names, image }) => ({
+              actor,
+              ...(names[0] ? { name: names[0] } : {}),
+              ...(image ? { image } : {}),
+            })
+          ),
         { concurrency: 16 }
       )
     )

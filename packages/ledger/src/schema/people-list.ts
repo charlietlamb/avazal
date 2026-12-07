@@ -8,7 +8,7 @@ export const IdentityJoin = Schema.Struct({
   actor: ActorKey,
   ...PersonMatch.fields,
   applied: Schema.Boolean,
-  method: LinkMethod,
+  method: Schema.optionalWith(LinkMethod, { nullable: true }),
 });
 export type IdentityJoin = typeof IdentityJoin.Type;
 

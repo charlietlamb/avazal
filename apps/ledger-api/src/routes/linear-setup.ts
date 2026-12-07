@@ -1,4 +1,6 @@
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
+import { saveRoster } from "@avazal/ledger/identity/match/store/roster";
+import type { Sealing } from "@avazal/ledger/identity/match/store/sealed-contact";
 import {
   bindLinear,
   type LinearInstallActor,
@@ -9,9 +11,10 @@ import {
   HttpServerRequest,
   HttpServerResponse,
 } from "@effect/platform";
-import { Effect, Option, Redacted, Schema } from "effect";
+import { type Context, Effect, Option, Redacted, Schema } from "effect";
 import { Callers } from "../auth/callers";
 import type { LedgerAuth } from "../auth/ledger-auth";
+import { linearMembers } from "../auth/linear-members";
 import {
   LEDGER_LINEAR_CALLBACK_PATH,
   LEDGER_LINEAR_CONNECT_PATH,
@@ -54,7 +57,8 @@ const actor = Effect.gen(function* () {
 
 export const linearBrowserRoutes = (
   { siteOrigin, apiOrigin }: LedgerLinearConfig,
-  auth: typeof LedgerAuth.Service
+  auth: typeof LedgerAuth.Service,
+  sealed: Context.Context<Sealing>
 ) => {
   const link = providerLink(auth, LEDGER_LINEAR_PROVIDER_ID);
   const setupUrl = new URL(LEDGER_LINEAR_SETUP_PATH, siteOrigin).href;
@@ -92,6 +96,13 @@ export const linearBrowserRoutes = (
       }).pipe(
         Effect.catchAll((cause) =>
           Effect.logWarning("ledger linear identity failed", cause)
+        )
+      );
+      yield* linearMembers(Redacted.value(token), apiOrigin).pipe(
+        Effect.flatMap((roster) => saveRoster(db, user.orgId, roster)),
+        Effect.provide(sealed),
+        Effect.catchAllCause((cause) =>
+          Effect.logWarning("ledger linear members failed", cause)
         )
       );
       return redirect(

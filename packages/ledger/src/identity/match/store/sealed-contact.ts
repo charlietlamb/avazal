@@ -12,6 +12,10 @@ export type Contact = typeof Contact.Type;
 
 export const NO_CONTACT: Contact = { emails: [], names: [] };
 
+export type Sealing = Cipher | Keyring;
+
+export const sealing = Effect.context<Sealing>();
+
 const ContactJson = Schema.parseJson(Contact);
 const SCOPE = "identity";
 const encoder = new TextEncoder();
@@ -32,7 +36,9 @@ export const sealContact = (orgId: string, actor: string, contact: Contact) =>
   }).pipe(Effect.orDie);
 
 export const openContact = (orgId: string, actor: string, sealed: Uint8Array) =>
-  Effect.flatMap(Cipher, (cipher) => cipher.open(aadOf(orgId, actor), sealed)).pipe(
+  Effect.flatMap(Cipher, (cipher) =>
+    cipher.open(aadOf(orgId, actor), sealed)
+  ).pipe(
     Effect.flatMap((bytes) =>
       Schema.decode(ContactJson)(decoder.decode(bytes))
     ),

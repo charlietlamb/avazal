@@ -10,8 +10,8 @@ const EVIDENCE: Readonly<Record<string, string>> = {
 
 const MATCH = "match-";
 
-export const matchEvidence = (method: string) =>
-  method.startsWith(MATCH)
+export const matchEvidence = (method: string | null | undefined) =>
+  method?.startsWith(MATCH)
     ? method
         .slice(MATCH.length)
         .split("-")

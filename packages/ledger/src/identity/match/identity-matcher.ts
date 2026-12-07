@@ -1,5 +1,3 @@
-import { Keyring } from "@avazal/crypto/keys/keyring";
-import { Cipher } from "@avazal/crypto/sealing/cipher";
 import { Clock, Config, Context, Effect, Layer } from "effect";
 import { LedgerDatabase } from "../../db/ledger-database";
 import { appendIdentities } from "../../links/store/identity-repository";
@@ -7,20 +5,23 @@ import type { StoreUnavailable } from "../../schema/errors";
 import { storeCall } from "../../store/store-call";
 import { readWatermark } from "../../store/watermark";
 import { isPersonActor } from "../person-actor";
-import { ProfileContacts } from "./contacts/profile-contacts";
+import type { ProfileContacts } from "./contacts/profile-contacts";
 import { matchPlan } from "./match-plan";
 import { matchProfiles } from "./match-profiles";
+import type { PhotoReader } from "./photo-reader";
+import { refreshProfiles } from "./refresh-profiles";
 import {
   currentJoins,
   readProfiles,
   saveProfiles,
   unprofiledOrgs,
 } from "./store/actor-profiles";
-import { PhotoReader } from "./photo-reader";
-import { refreshProfiles } from "./refresh-profiles";
 import { readKnownActors } from "./store/roster";
+import type { Sealing } from "./store/sealed-contact";
 
-export class IdentityMatcher extends Context.Tag("@avazal/ledger/IdentityMatcher")<
+export class IdentityMatcher extends Context.Tag(
+  "@avazal/ledger/IdentityMatcher"
+)<
   IdentityMatcher,
   {
     readonly match: (orgId: string) => Effect.Effect<number, StoreUnavailable>;
@@ -38,7 +39,7 @@ export const IdentityMatcherLive = Layer.effect(
     const db = yield* LedgerDatabase;
     const every = yield* matchEvery;
     const services = yield* Effect.context<
-      ProfileContacts | PhotoReader | Cipher | Keyring
+      ProfileContacts | PhotoReader | Sealing
     >();
 
     const match = (orgId: string) =>
@@ -51,10 +52,15 @@ export const IdentityMatcherLive = Layer.effect(
         const stored = yield* readProfiles(db, orgId);
         const fresh = yield* refreshProfiles(orgId, seen, stored, now);
         yield* saveProfiles(db, orgId, fresh);
-        const profiles = yield* matchProfiles(orgId, seen, [...stored, ...fresh]);
+        const profiles = yield* matchProfiles(orgId, seen, [
+          ...stored,
+          ...fresh,
+        ]);
         const plan = matchPlan(profiles, yield* currentJoins(db, orgId));
         const written =
-          plan.length === 0 ? [] : yield* storeCall(() => appendIdentities(db, orgId, plan));
+          plan.length === 0
+            ? []
+            : yield* storeCall(() => appendIdentities(db, orgId, plan));
         return written.filter((row) => row._tag === "logged").length;
       }).pipe(
         Effect.provide(services),
@@ -65,14 +71,18 @@ export const IdentityMatcherLive = Layer.effect(
     const pass = Effect.flatMap(unprofiledOrgs(db), (orgs) =>
       Effect.forEach(orgs, ({ orgId }) =>
         match(orgId).pipe(
-          Effect.catchAll((error) => Effect.logWarning("identity match failed", error))
+          Effect.catchAll((error) =>
+            Effect.logWarning("identity match failed", error)
+          )
         )
       )
     );
 
     const run = Effect.forever(
       pass.pipe(
-        Effect.catchAll((error) => Effect.logWarning("identity match pass failed", error)),
+        Effect.catchAll((error) =>
+          Effect.logWarning("identity match pass failed", error)
+        ),
         Effect.zipRight(Effect.sleep(every))
       )
     ).pipe(Effect.withSpan("IdentityMatcher.run"));

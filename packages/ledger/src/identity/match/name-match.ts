@@ -4,7 +4,7 @@ const MARKS = /\p{M}/gu;
 const CAMEL = /([a-z])([A-Z])/g;
 const SEPARATOR = /[^\p{L}]+/u;
 
-export const nameTokens = (name: string) =>
+const nameTokens = (name: string) =>
   name
     .replace(CAMEL, "$1 $2")
     .normalize("NFKD")
@@ -67,8 +67,6 @@ export const nameSignal = (
     )
     .reduce<NameSignal | undefined>(
       (best, signal) =>
-        best === undefined || strength(signal) > strength(best)
-          ? signal
-          : best,
+        best === undefined || strength(signal) > strength(best) ? signal : best,
       undefined
     );

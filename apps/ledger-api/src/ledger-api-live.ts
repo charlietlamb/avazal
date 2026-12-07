@@ -2,12 +2,6 @@ import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseActivityLive } from "@avazal/db-client/database-activity";
 import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { PublicOrigin } from "@avazal/ledger/api/sources/public-origin";
-import { ProfileContactsLive } from "@avazal/ledger/identity/match/contacts/profile-contacts";
-import {
-  IdentityMatcherLive,
-  IdentityMatcherWorkersLive,
-} from "@avazal/ledger/identity/match/identity-matcher";
-import { PhotoReaderLive } from "@avazal/ledger/identity/match/photo-reader";
 import {
   AskDeriverLive,
   AskDeriverWorkersLive,
@@ -15,6 +9,12 @@ import {
 import { AskJudgeWorkersLive } from "@avazal/ledger/asks/store/ask-judge-live";
 import { LedgerDataKeyStoreLive } from "@avazal/ledger/db/data-key-store-live";
 import { LedgerDatabaseLive } from "@avazal/ledger/db/ledger-database";
+import { ProfileContactsLive } from "@avazal/ledger/identity/match/contacts/profile-contacts";
+import {
+  IdentityMatcherLive,
+  IdentityMatcherWorkersLive,
+} from "@avazal/ledger/identity/match/identity-matcher";
+import { PhotoReaderLive } from "@avazal/ledger/identity/match/photo-reader";
 import { InboxStoreLive } from "@avazal/ledger/inbox/store/inbox-store-live";
 import { IntakeLimitsLive } from "@avazal/ledger/intake/intake-limits";
 import {

@@ -50,7 +50,11 @@ export const pairScore = (
     return;
   }
   const confidence =
-    1 - signals.reduce((miss, signal) => miss * (1 - MATCH_RULES.weights[signal]), 1);
+    1 -
+    signals.reduce(
+      (miss, signal) => miss * (1 - MATCH_RULES.weights[signal]),
+      1
+    );
   return confidence >= MATCH_RULES.suggestAt
     ? { confidence: Math.round(confidence * 1000) / 1000, signals }
     : undefined;

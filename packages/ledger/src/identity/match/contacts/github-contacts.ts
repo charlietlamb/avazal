@@ -3,10 +3,9 @@ import {
   githubInstallationToken,
 } from "@avazal/config/github-app";
 import { githubRequest } from "@avazal/config/github-http";
-import { sql } from "drizzle-orm";
 import { Effect, Option, Redacted, Schema } from "effect";
 import type { LedgerDb } from "../../../store/ledger-db";
-import { selectOne } from "../../../store/store-call";
+import { activeGithubInstall } from "../store/contact-sources";
 import { type Contact, NO_CONTACT } from "../store/sealed-contact";
 
 export interface GithubApp {
@@ -17,8 +16,6 @@ export interface GithubApp {
 
 const RECENT_REPOS = 3;
 const COMMITS = 10;
-
-const Install = Schema.Struct({ installationId: Schema.String, account: Schema.String });
 
 const User = Schema.Struct({
   name: Schema.NullOr(Schema.String),
@@ -33,16 +30,9 @@ const Commits = Schema.Array(
   })
 );
 
-const present = (values: readonly (string | null | undefined)[]) =>
-  [...new Set(values.filter((value): value is string => !!value))];
-
-const activeInstall = (db: LedgerDb, orgId: string) =>
-  selectOne(
-    db,
-    Install,
-    sql`select installation_id as "installationId", account from ledger.github_installs
-      where org_id = ${orgId} and state = 'active' order by installation_id limit 1`
-  );
+const present = (values: readonly (string | null | undefined)[]) => [
+  ...new Set(values.filter((value): value is string => !!value)),
+];
 
 export const githubContacts = (
   app: GithubApp,
@@ -51,7 +41,7 @@ export const githubContacts = (
   logins: readonly string[]
 ) =>
   Effect.gen(function* () {
-    const install = yield* activeInstall(db, orgId);
+    const install = yield* activeGithubInstall(db, orgId);
     if (logins.length === 0 || Option.isNone(install)) {
       return new Map<string, Contact>();
     }
@@ -59,7 +49,11 @@ export const githubContacts = (
     const token = Redacted.value(
       yield* githubInstallationToken(app, installationId, app.apiOrigin)
     );
-    const repos = (yield* githubInstallationRepositories(app, installationId, app.apiOrigin))
+    const repos = (yield* githubInstallationRepositories(
+      app,
+      installationId,
+      app.apiOrigin
+    ))
       .toSorted((a, b) => (b.pushed_at ?? "").localeCompare(a.pushed_at ?? ""))
       .slice(0, RECENT_REPOS);
     const request = <A, I>(path: string, schema: Schema.Schema<A, I>) =>
@@ -86,7 +80,9 @@ export const githubContacts = (
         Effect.orElseSucceed(() => NO_CONTACT),
         Effect.map((contact) => [login, contact] as const)
       );
-    return new Map(yield* Effect.forEach(logins, contactOf, { concurrency: 4 }));
+    return new Map(
+      yield* Effect.forEach(logins, contactOf, { concurrency: 4 })
+    );
   }).pipe(
     Effect.orElseSucceed(() => new Map<string, Contact>()),
     Effect.withSpan("GithubContacts.read")

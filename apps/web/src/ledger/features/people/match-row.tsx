@@ -46,7 +46,7 @@ export function MatchRow({
         <PersonAvatar className={AVATAR} person={person} />
         <PersonAvatar className={AVATAR} person={account} />
       </span>
-      <span className="flex w-57.5 min-w-0 shrink items-center gap-2">
+      <span className="flex min-w-0 max-w-1/2 shrink-0 items-center gap-2">
         <Side person={person} />
         <span className="shrink-0 text-ink-faint text-label/4.5">and</span>
         <Side person={account} />

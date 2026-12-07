@@ -33,7 +33,9 @@ export const peopleDirectory = (
       NAME_MAX
     );
   const applied = joins.filter((join) => join.applied);
-  const tiers = new Map(applied.map((join) => [join.actor as string, join.tier]));
+  const tiers = new Map(
+    applied.map((join) => [join.actor as string, join.tier])
+  );
   const accountOf = (actor: string): Account => {
     const name = nameOf(actor);
     const tier = tiers.get(actor);

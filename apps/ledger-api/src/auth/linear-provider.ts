@@ -59,7 +59,11 @@ const Viewer = Schema.Struct({
   }),
 });
 
-export const linearViewer = (token: string, apiOrigin: string) =>
+export const linearGraphql = (
+  token: string,
+  apiOrigin: string,
+  query: string
+) =>
   Effect.tryPromise(async () => {
     const response = await fetch(new URL("/graphql", apiOrigin), {
       method: "POST",
@@ -67,17 +71,21 @@ export const linearViewer = (token: string, apiOrigin: string) =>
         authorization: `Bearer ${token}`,
         "content-type": "application/json",
       },
-      body: JSON.stringify({
-        query:
-          "{ viewer { id name } organization { id name urlKey } teams(first: 250) { nodes { id key name issueCount } } }",
-      }),
+      body: JSON.stringify({ query }),
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) {
       throw new Error(`Linear responded ${response.status}`);
     }
     return await response.json();
-  }).pipe(
+  });
+
+export const linearViewer = (token: string, apiOrigin: string) =>
+  linearGraphql(
+    token,
+    apiOrigin,
+    "{ viewer { id name } organization { id name urlKey } teams(first: 250) { nodes { id key name issueCount } } }"
+  ).pipe(
     Effect.flatMap(Schema.decodeUnknown(Viewer)),
     Effect.map(({ data }) => data),
     Effect.withSpan("LedgerLinear.viewer")

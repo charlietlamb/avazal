@@ -26,7 +26,9 @@ export const refreshProfiles = (
 ) =>
   Effect.gen(function* () {
     const byActor = new Map(stored.map((row) => [row.actor, row]));
-    const stale = seen.filter((actor) => isStale(now, byActor.get(actor.actor), actor));
+    const stale = seen.filter((actor) =>
+      isStale(now, byActor.get(actor.actor), actor)
+    );
     const contacts = yield* (yield* ProfileContacts).read(
       orgId,
       stale.map(({ actor }) => actor)

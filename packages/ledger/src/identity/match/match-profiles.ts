@@ -23,9 +23,11 @@ export const matchProfiles = (
         (contact): MatchProfile => ({
           actor: actor.actor,
           emails: contact.emails,
-          names: [actor.name, GITHUB_LOGIN.exec(actor.actor)?.[1], ...contact.names].filter(
-            (name): name is string => name !== undefined
-          ),
+          names: [
+            actor.name,
+            GITHUB_LOGIN.exec(actor.actor)?.[1],
+            ...contact.names,
+          ].filter((name): name is string => name !== undefined),
           ...(profile.photo ? { photo: profile.photo } : {}),
         })
       ),

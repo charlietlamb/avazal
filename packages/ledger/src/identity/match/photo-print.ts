@@ -55,13 +55,12 @@ const rgbAt = ({ data }: Raster, pixel: number) => {
 
 const isFlat = (raster: Raster) => {
   const pixels = raster.width * raster.height;
-  const counts = new Map<number, number>();
-  const shift = 8 - COLOUR_BITS;
+  const counts = new Map<string, number>();
+  const step = 2 ** (8 - COLOUR_BITS);
   for (let pixel = 0; pixel < pixels; pixel++) {
-    const key = rgbAt(raster, pixel).reduce(
-      (packed, value) => (packed << COLOUR_BITS) | (Math.round(value) >> shift),
-      0
-    );
+    const key = rgbAt(raster, pixel)
+      .map((value) => Math.floor(Math.round(value) / step))
+      .join(",");
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   const top = [...counts.values()]
@@ -84,7 +83,8 @@ const shrink = (raster: Raster) => {
   for (let y = 0; y < raster.height; y++) {
     const row = Math.floor((y * HASH_HEIGHT) / raster.height);
     for (let x = 0; x < raster.width; x++) {
-      const cell = cells[row * HASH_WIDTH + Math.floor((x * HASH_WIDTH) / raster.width)];
+      const cell =
+        cells[row * HASH_WIDTH + Math.floor((x * HASH_WIDTH) / raster.width)];
       cell.sum += luma(raster, y * raster.width + x);
       cell.count++;
     }
@@ -94,15 +94,19 @@ const shrink = (raster: Raster) => {
 
 const differenceHash = (raster: Raster) => {
   const grey = shrink(raster);
-  let bits = 0n;
-  for (let y = 0; y < HASH_HEIGHT; y++) {
-    for (let x = 0; x < HASH_WIDTH - 1; x++) {
+  const bits = Array.from({ length: HASH_HEIGHT }, (_, y) =>
+    Array.from({ length: HASH_WIDTH - 1 }, (__, x) => {
       const at = y * HASH_WIDTH + x;
-      bits = (bits << 1n) | (grey[at] < grey[at + 1] ? 1n : 0n);
-    }
-  }
-  return bits.toString(16).padStart(16, "0");
+      return grey[at] < grey[at + 1] ? "1" : "0";
+    }).join("")
+  ).join("");
+  return BigInt(`0b${bits}`).toString(16).padStart(16, "0");
 };
+
+const binaryOf = (hex: string) =>
+  BigInt(`0x${hex}`)
+    .toString(2)
+    .padStart(hex.length * 4, "0");
 
 export const photoPrint = (bytes: Uint8Array): PhotoPrint | undefined => {
   const raster = decode(bytes);
@@ -119,11 +123,6 @@ export const photoPrint = (bytes: Uint8Array): PhotoPrint | undefined => {
 };
 
 export const photoDistance = (left: string, right: string) => {
-  let rest = BigInt(`0x${left}`) ^ BigInt(`0x${right}`);
-  let count = 0;
-  while (rest > 0n) {
-    count += Number(rest & 1n);
-    rest >>= 1n;
-  }
-  return count;
+  const [one, two] = [binaryOf(left), binaryOf(right)];
+  return [...one].filter((bit, index) => bit !== two[index]).length;
 };
