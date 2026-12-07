@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { Effect } from "effect";
-import { visible } from "../../../src/store/visible";
+import { visible, wholeOrg } from "../../../src/store/visible";
 import { rows } from "../../support/test-store";
 import type { Org } from "../harness/synthetic-org";
 import type { LinkingStory } from "./story-steps";
@@ -25,7 +25,7 @@ export const linksOf = (org: Org) =>
     left join ledger.events e on e.org_id = g.org_id and e.id = g.from_ref
     where g.org_id = ${org.id} and g.until_seq is null and g.rel <> 'replies_to'
       and g.tier <> 'rejected'
-      and (g.from_ref not like 'evt\\_%' or (e.id is not null and ${visible(org.id, LATEST)}))`);
+      and (g.from_ref not like 'evt\\_%' or (e.id is not null and ${visible(wholeOrg(org.id), LATEST)}))`);
 
 export interface Quality {
   readonly absent: readonly string[];

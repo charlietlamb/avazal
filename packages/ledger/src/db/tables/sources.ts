@@ -27,6 +27,7 @@ export const sources = ledger.table(
     enabled: boolean("enabled").notNull().default(true),
     generation: integer("generation").notNull().default(1),
     visibilitySeq: bigint("visibility_seq", { mode: "number" }),
+    privateTo: text("private_to"),
     grantedAt: instant("granted_at").notNull(),
     createdAt: instant("created_at").notNull(),
   },

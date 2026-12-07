@@ -120,14 +120,15 @@ const askOf =
 
 const askRows = (
   db: LedgerReader,
-  { orgId, asOfSeq }: WorkScope,
+  scope: WorkScope,
   addressed: SQL,
   filter: AskFilter
-) =>
-  select(
+) => {
+  const { orgId, asOfSeq } = scope;
+  return select(
     db,
     AskRow,
-    sql`select ${eventColumns(orgId, asOfSeq)}, a.id as ask_id, a.root, a.addressee, a.asker,
+    sql`select ${eventColumns(scope, asOfSeq)}, a.id as ask_id, a.root, a.addressee, a.asker,
         ${personOf(sql`a.asker`, asOfSeq)} as asker_person,
         ${personOf(sql`a.addressee`, asOfSeq)} as addressee_person,
         a.kind, a.reason, s.kind as source_kind
@@ -135,7 +136,7 @@ const askRows = (
       join ledger.events e on e.org_id = a.org_id and e.id = a.last_event_id
       join ledger.sources s on s.org_id = e.org_id and s.id = e.source_id
       where a.org_id = ${orgId} and ${liveAt("a", asOfSeq)} and ${addressed}
-        and ${visible(orgId, asOfSeq)}
+        and ${visible(scope, asOfSeq)}
         and ${narrowed(filter)}`
   ).pipe(
     Effect.flatMap((rows) =>
@@ -144,13 +145,12 @@ const askRows = (
     Effect.map((opened) => opened.flatMap(Option.toArray)),
     Effect.flatMap((opened) =>
       Effect.map(
-        statedNames(db, { orgId, asOfSeq }, [
-          ...new Set(opened.flatMap(unnamed)),
-        ]),
+        statedNames(db, scope, [...new Set(opened.flatMap(unnamed))]),
         (names) => opened.map(askOf(names))
       )
     )
   );
+};
 
 export const viewerAsks = (
   db: LedgerReader,

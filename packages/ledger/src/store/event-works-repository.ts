@@ -25,11 +25,11 @@ export const eventWorkRows = (
     db,
     EventWorkRow,
     sql`
-    select m.subject, w.id, w.state, ${visibleAnchor(orgId, asOfSeq, sql`w.anchor`)} as anchor, w.merged_into, w.opened_at, w.last_at,
+    select m.subject, w.id, w.state, ${visibleAnchor(scope, asOfSeq, sql`w.anchor`)} as anchor, w.merged_into, w.opened_at, w.last_at,
       ${headlineColumns}
     from ledger.work_members m
     join ${pinnedItems(scope)} w on w.id = m.work_id
-    ${headlineJoin(orgId, asOfSeq)}
+    ${headlineJoin(scope, asOfSeq)}
     where m.org_id = ${orgId} and m.kind = 'part_of' and ${liveAt("m", asOfSeq)}
       and m.subject = any(${textArray(subjects)})
       order by m.subject limit ${MAX_PAGE}`

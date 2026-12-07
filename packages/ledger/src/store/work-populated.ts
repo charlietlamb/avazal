@@ -3,7 +3,7 @@ import { liveAt, visibleSubject } from "./visible";
 import type { WorkScope } from "./work-repository";
 
 export const visibleWorkMember = (scope: WorkScope): SQL =>
-  sql`${liveAt("m", scope.asOfSeq)} and ${visibleSubject(scope.orgId, scope.asOfSeq, sql`m.subject`)}`;
+  sql`${liveAt("m", scope.asOfSeq)} and ${visibleSubject(scope, scope.asOfSeq, sql`m.subject`)}`;
 
 export const populated = (scope: WorkScope): SQL =>
   sql`exists (

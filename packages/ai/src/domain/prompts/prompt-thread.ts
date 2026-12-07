@@ -1,6 +1,7 @@
+import { stripQuotedAndSignature } from "@avazal/mail-rules/quoted";
 import { parseAddress } from "@avazal/schema/mail/sending/recipient";
 import { displayName } from "../address";
-import { stripQuotedAndSignature, truncate } from "../facts/excerpt";
+import { truncate } from "../facts/excerpt";
 import { stripMarkup } from "./neutralize";
 
 const THREAD_MESSAGES = 10;
