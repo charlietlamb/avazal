@@ -17,6 +17,8 @@ export function ScopeRow({
   readonly dense?: boolean;
   readonly onToggle: (item: ScopeItem, selected: boolean) => void;
 }) {
+  const pending = item.selected ? item.pendingMeta : undefined;
+  const meta = pending ?? item.meta;
   return (
     <Checkbox.Root
       checked={item.selected}
@@ -38,9 +40,14 @@ export function ScopeRow({
           {item.name}
         </span>
       </span>
-      {item.meta === undefined ? null : (
-        <span className="ml-auto shrink-0 text-ink-faint text-xs/4">
-          {item.meta}
+      {meta === undefined ? null : (
+        <span
+          className={cn(
+            "ml-auto shrink-0 text-xs/4",
+            pending === undefined ? "text-ink-faint" : "text-attention"
+          )}
+        >
+          {meta}
         </span>
       )}
     </Checkbox.Root>

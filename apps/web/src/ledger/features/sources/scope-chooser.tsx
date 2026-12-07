@@ -7,7 +7,9 @@ import { useScopeChoice } from "@/ledger/features/sources/use-scope-choice";
 export function ScopeChooser({
   noun,
   items,
+  note,
   confirmLabel,
+  active = true,
   disabled,
   pending,
   onSave,
@@ -15,7 +17,9 @@ export function ScopeChooser({
 }: {
   readonly noun: string;
   readonly items: readonly ScopeItem[];
+  readonly note?: string;
   readonly confirmLabel: string;
+  readonly active?: boolean;
   readonly disabled: boolean;
   readonly pending: boolean;
   readonly onSave: (ids: readonly string[]) => void;
@@ -35,7 +39,8 @@ export function ScopeChooser({
       <ScopeFooter
         confirmLabel={confirmLabel}
         count={bulk.picked}
-        disabled={disabled}
+        disabled={disabled || !active}
+        note={note}
         onConfirm={() => onSave([...chosen])}
         onLater={onLater}
         pending={pending}
