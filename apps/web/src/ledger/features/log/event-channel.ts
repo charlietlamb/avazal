@@ -6,3 +6,6 @@ export const channelOf = (event: Pick<EventView, "data">) => {
     ? name
     : event.data?.channel?.toString();
 };
+
+export const isEmail = (event: Pick<EventView, "type">) =>
+  event.type.startsWith("gmail.message.");

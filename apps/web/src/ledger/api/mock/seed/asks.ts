@@ -13,6 +13,7 @@ import {
   support,
 } from "@/ledger/api/mock/seed/ask-builders";
 import { seedAcmeThread } from "@/ledger/api/mock/seed/ask-thread";
+import { CHECKOUT_EMAIL } from "@/ledger/api/mock/seed/email-events";
 import { dan, maya } from "@/ledger/api/mock/seed/people";
 import { WAITING_ASKS } from "@/ledger/api/mock/seed/waiting-asks";
 import { wireEvent } from "@/ledger/api/mock/wire-event";
@@ -100,6 +101,22 @@ const NEEDS_YOU: readonly AskItem[] = [
     cause: { _tag: "asked", event: wireEvent(acmeAsk) },
     chain: chain("ENG-412", "Acme webhook retries"),
     exit: "replyOrShip",
+  },
+  {
+    ask: askId("01mailglobexcheckout"),
+    kind: "reply",
+    stage: "needsYou",
+    shownAs: "reply",
+    title: CHECKOUT_EMAIL.title,
+    asker: { actor: CHECKOUT_EMAIL.actor as string, name: "Dana Ruiz" },
+    lastAskedAt: CHECKOUT_EMAIL.at,
+    reason: "mention",
+    cause: { _tag: "asked", event: seededEvent(CHECKOUT_EMAIL, 3) },
+    place: { source: "gmail", name: "Email" },
+    chain: chain("ENG-409", "Retry failed webhooks once"),
+    exit: "reply",
+    openUrl: CHECKOUT_EMAIL.url as string,
+    unread: true,
   },
   {
     ...reply(

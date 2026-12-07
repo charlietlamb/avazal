@@ -64,6 +64,8 @@ const PHRASES: Readonly<Record<string, Phrase>> = {
   "linear.cycle.completed": named("completed"),
   "capy.session.started": () => [muted("picked it up in a session")],
   "capy.session.finished": () => [muted("finished the session")],
+  "gmail.message.received": () => [muted("emailed about")],
+  "gmail.message.sent": () => [muted("replied about")],
   "slack.message.posted": (event) => inChannel(slackVerb(event))(event, []),
   "slack.message.edited": inChannel("edited a message in"),
   "slack.message.deleted": () => [muted("deleted a message")],
