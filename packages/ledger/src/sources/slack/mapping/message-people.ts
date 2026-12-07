@@ -17,9 +17,16 @@ export const actorOf = (
   return id === undefined ? undefined : `slack:bot:${channel.teamId}:${id}`;
 };
 
-export const personFields = (people: People, user: string | undefined) => {
+export const personFields = (
+  people: People,
+  user: string | undefined,
+  bot?: MessageCore["bot_profile"]
+) => {
   const person = user === undefined ? undefined : people[user];
-  return { actorName: person?.name, actorImage: person?.image };
+  return {
+    actorName: person?.name ?? bot?.name,
+    actorImage: person?.image ?? bot?.icons?.image_72,
+  };
 };
 
 export const usersOf = (message: MessageCore | undefined) =>

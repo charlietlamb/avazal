@@ -109,7 +109,7 @@ export const postOf = (
     message,
     message.ts,
     { people, user: message.user },
-    personFields(people, message.user)
+    personFields(people, message.user, message.bot_profile)
   );
   return {
     ...mapped,

@@ -1,6 +1,7 @@
 import { HttpRouter, HttpServerResponse } from "@effect/platform";
 import { Effect, Schema } from "effect";
 import { Door } from "./door";
+import { logRefused, logResult } from "./door-logs";
 
 export const DOOR_PATH = "/webhooks/in/:sourceId";
 
@@ -29,7 +30,13 @@ export const doorRefusals = {
 export const doorRoute = Effect.gen(function* () {
   const door = yield* Door;
   const { sourceId } = yield* HttpRouter.schemaPathParams(Params);
-  const result = yield* door.receive(sourceId, yield* door.read);
+  const result = yield* Effect.flatMap(door.read, (raw) =>
+    door.receive(sourceId, raw)
+  ).pipe(
+    Effect.tap(logResult),
+    Effect.tapError(logRefused),
+    Effect.annotateLogs({ sourceId })
+  );
   return HttpServerResponse.unsafeJson(
     result._tag === "dropped" ? {} : { deliveryId: result.deliveryId },
     { status: 202 }

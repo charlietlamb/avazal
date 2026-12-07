@@ -145,7 +145,7 @@ Rollout: the expand step (0145) adds `connect_intent` and the `mail_accounts` sy
 | ledger | `linear_teams` | ledger | 6 | 1 | ledger, ledger-api (2 files, +4 raw SQL) | keep |  |
 | ledger | `link_jobs` | ledger | 10 | 1 | raw SQL in 8 files | keep |  |
 | ledger | `link_log` | ledger | 14 | 2 | ledger (1 files, +6 raw SQL) | keep |  |
-| ledger | `match_queue` | ledger | 7 | 1 | raw SQL in 6 files | keep |  |
+| ledger | `match_queue` | ledger | 7 | 1 | raw SQL in 6 files | dropped (0027): no consumer ever claimed it |  |
 | ledger | `oauth_access_token` | ledger | 10 | 3 | auth/crypto library | keep | Better Auth: left untouched by request. |
 | ledger | `oauth_client` | ledger | 30 | 1 | auth/crypto library | keep | Better Auth: left untouched by request. |
 | ledger | `oauth_consent` | ledger | 7 | 2 | auth/crypto library | keep | Better Auth: left untouched by request. |

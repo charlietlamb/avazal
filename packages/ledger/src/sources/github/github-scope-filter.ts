@@ -1,6 +1,12 @@
 import { Option, Schema } from "effect";
 import { DEFAULT_BRANCH, type GithubScope } from "../../schema/github-scope";
-import { issueKind, pullKind, pullScopeKind, reviewKind } from "./kinds";
+import {
+  commentCreated,
+  issueKind,
+  pullKind,
+  pullScopeKind,
+  reviewKind,
+} from "./kinds";
 
 const BRANCH_PREFIX = "refs/heads/";
 
@@ -46,10 +52,7 @@ const allows = (
   action: Option.Option<string>
 ) =>
   family.enabled &&
-  Option.match(action, {
-    onNone: () => true,
-    onSome: (kind) => family.actions.includes(kind),
-  });
+  Option.exists(action, (kind) => family.actions.includes(kind));
 
 const globOf = (pattern: string) =>
   new RegExp(
@@ -125,7 +128,10 @@ const allowed = (scope: GithubScope, event: string, payload: Shape) => {
     case "issues":
       return allows(scope.issues, issueKind(action));
     case "issue_comment":
-      return allows(scope.issues, Option.some("commented"));
+      return allows(
+        scope.issues,
+        Option.as(Option.liftPredicate(action, commentCreated), "commented")
+      );
     default:
       return true;
   }
