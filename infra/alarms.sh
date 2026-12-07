@@ -167,7 +167,7 @@ ensure_jev_alarms() {
 }
 
 ensure_jev_dashboard() {
-  local name="${APP}-jev" meters='["links", "asks", "classify"]'
+  local name="${APP}-jev" meters='["links", "asks", "classify", "ambient", "same_thing", "github_fit"]'
   change "$REGION" cloudwatch put-dashboard --dashboard-name "$name" --dashboard-body "$(jq -cn \
     --arg region "$REGION" --argjson meters "$meters" '
     def graph($title; $namespace; $metric; $stat):

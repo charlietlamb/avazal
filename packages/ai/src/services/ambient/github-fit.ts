@@ -29,6 +29,7 @@ export const EventFitLive = Layer.effect(
       const decision = yield* jev
         .ask(promptQuestions(prompts), githubFitState(event))
         .pipe(
+          Effect.annotateLogs({ meter: "github_fit" }),
           Effect.timeoutOption(JEV_TIMEOUT),
           Effect.catchAll((error) =>
             Effect.logWarning("jev failed, prompt-fit triggers skipped").pipe(
