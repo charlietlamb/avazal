@@ -42,9 +42,15 @@ it.live(inboxLayer)("entities.get ask", (test) => {
         expect(
           yield* get("org_entity_ask_other", ref, { person: "per_charlie" })
         ).toEqual(notFound);
-        expect(yield* get(org, { kind: "ask", id: askId(2) }, {
-          person: "per_charlie",
-        })).toEqual(notFound);
+        expect(
+          yield* get(
+            org,
+            { kind: "ask", id: askId(2) },
+            {
+              person: "per_charlie",
+            }
+          )
+        ).toEqual(notFound);
       }).pipe(Effect.scoped)
   );
 });

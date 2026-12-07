@@ -13,6 +13,8 @@ type NamedResult = Pick<PeopleResult, "match"> & {
   readonly people: readonly NamedPerson[];
 };
 
+const WHITESPACE = /\s+/;
+
 const folded = (text: string) => text.normalize("NFKC").toLowerCase();
 
 const haystackOf = ({ name, email, accounts }: DirectoryPerson) =>
@@ -29,7 +31,7 @@ export const peopleNamed = (
   query: string
 ): NamedResult => {
   const wanted = folded(query);
-  const words = wanted.split(/\s+/);
+  const words = wanted.split(WHITESPACE);
   const found = items.filter((person) => {
     const haystack = haystackOf(person);
     return words.every((word) => haystack.includes(word));
@@ -41,8 +43,9 @@ export const peopleNamed = (
   if (byEmail.length === 1) {
     return { match: "exact", people: byEmail.map(named) };
   }
-  const exactNameFirst = Order.mapInput(Order.boolean, (person: DirectoryPerson) =>
-    folded(person.name) !== wanted
+  const exactNameFirst = Order.mapInput(
+    Order.boolean,
+    (person: DirectoryPerson) => folded(person.name) !== wanted
   );
   return {
     match: "candidates",

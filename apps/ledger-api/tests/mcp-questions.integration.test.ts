@@ -11,7 +11,6 @@ import { addSource, appendEvents, call, mcp } from "./support/ledger-calls";
 const PR = "github:acme/app/pull/7";
 const DEPLOY = "github:acme/app/deployments/7";
 const THREAD = "slack:T1:C2:2.0";
-const WORK = `wrk_${"d".repeat(26)}`;
 const ASK = `ask_${"d".repeat(26)}`;
 const JIM = "slack:user:T1:UJIM";
 const JIM_BOB = "slack:user:T1:UJB";
@@ -59,22 +58,25 @@ const seed = (orgId: string, userId: string) =>
         refs: [],
       },
     ]);
-    yield* Effect.flatMap(LedgerDatabase, (db) =>
+    return yield* Effect.flatMap(LedgerDatabase, (db) =>
       Effect.promise(() =>
         seqWrite(db, orgId, async (tx) => {
           const { rows } = await tx.execute(
             sql`select nextval('ledger.seq')::int as seq`
           );
           const seq = Number(rows[0]?.seq);
+          const work = await tx.execute(
+            sql`select work_id from ledger.work_members where org_id = ${orgId} and subject = ${PR} and kind = 'part_of'`
+          );
+          const workId = String(work.rows[0]?.work_id);
           for (const statement of [
-            sql`insert into ledger.work_items (org_id, id, state, anchor, opened_at, last_at, seq) values (${orgId}, ${WORK}, 'open', ${PR}, now(), now(), ${seq})`,
-            sql`insert into ledger.work_members (org_id, subject, work_id, kind, seq) values (${orgId}, ${PR}, ${WORK}, 'part_of', ${seq}), (${orgId}, ${DEPLOY}, ${WORK}, 'touches', ${seq})`,
+            sql`insert into ledger.work_members (org_id, subject, work_id, kind, seq) values (${orgId}, ${DEPLOY}, ${workId}, 'touches', ${seq})`,
             sql`insert into ledger.identities (org_id, actor, person_id, tier, confidence, applied, seq) values (${orgId}, ${JIM}, ${JIM_PERSON}, 'verified', 1, true, ${seq}), (${orgId}, ${ME}, ${personOf(userId)}, 'verified', 1, true, ${seq})`,
             sql`insert into ledger.asks (org_id, id, root, addressee, asker, kind, reason, first_event_id, last_event_id, last_asked_at, seq) values (${orgId}, ${ASK}, ${THREAD}, ${ME}, ${JIM}, 'reply', 'mention', ${asked}, ${asked}, now(), ${seq})`,
           ]) {
             await tx.execute(statement);
           }
-          return { seq, result: seq };
+          return { seq, result: workId };
         })
       )
     );
@@ -85,7 +87,7 @@ it.live(Harness, 120_000)("ledger mcp answers an agent's questions", (it) => {
     Effect.gen(function* () {
       const send = yield* client;
       const session = yield* workspaceSession("agent@ledger.test");
-      yield* seed(session.orgId, session.userId);
+      const workId = yield* seed(session.orgId, session.userId);
       const created = yield* call(
         send,
         "keys.create",
@@ -117,17 +119,17 @@ it.live(Harness, 120_000)("ledger mcp answers an agent's questions", (it) => {
         (person: { personId?: string }) => person.personId === JIM_PERSON
       );
       const timeline = yield* ask("timeline_get", { person: halpert.personId });
-      expect(timeline.items[0]).toMatchObject({
-        _tag: "work",
-        work: { id: WORK },
-      });
+      expect(timeline.items).toMatchObject([
+        { _tag: "subject", subject: THREAD },
+        { _tag: "work", work: { id: workId } },
+      ]);
 
       const listed = yield* ask("work_list", { q: "dark mode" });
       expect(listed.items).toMatchObject([
-        { item: { id: WORK }, board: "shipped" },
+        { item: { id: workId }, board: "shipped" },
       ]);
       const work = yield* ask("entities_get", {
-        ref: { kind: "work", id: WORK },
+        ref: { kind: "work", id: workId },
       });
       expect(work.entity).toMatchObject({
         board: "shipped",

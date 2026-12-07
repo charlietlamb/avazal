@@ -8,9 +8,9 @@ import { displayOf, missing } from "../../store/entities/entity-shape";
 import { makeEntityReader } from "../../store/entities/read-entity";
 import { Caller } from "../caller";
 import { LedgerApi } from "../ledger-api";
-import { sourceCaller } from "../sources/source-caller";
 import { asViewer } from "../services/viewer-of";
 import { firstWithin, trimmed } from "../services/within-budget";
+import { sourceCaller } from "../sources/source-caller";
 
 const OLDER_EVENTS = "open the thread in its source for the rest.";
 

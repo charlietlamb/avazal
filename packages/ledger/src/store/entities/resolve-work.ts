@@ -1,9 +1,9 @@
 import { type SQL, sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
+import { waitingRows } from "../../inbox/store/waiting-repository";
 import { SubjectRef } from "../../schema/entity-ref";
 import { WorkId } from "../../schema/ids";
 import { WorkMember, WorkState } from "../../schema/work";
-import { waitingRows } from "../../inbox/store/waiting-repository";
 import type { LedgerReader } from "../ledger-db";
 import { visible } from "../visible";
 import { headlineOf } from "../work-headline";

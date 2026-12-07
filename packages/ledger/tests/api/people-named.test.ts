@@ -56,7 +56,9 @@ const directory = peopleDirectory(
     seen("slack:user:T1:UJB", "Jim Bob"),
     seen("slack:bot:T1:BJIM", "Jim Bot"),
     seen("github:bot:jimbot[bot]"),
-    ...Array.from({ length: 6 }, (_, n) => seen(`slack:user:T1:UK${n}`, `Kim ${n}`)),
+    ...Array.from({ length: 6 }, (_, n) =>
+      seen(`slack:user:T1:UK${n}`, `Kim ${n}`)
+    ),
   ]
 );
 
@@ -86,7 +88,9 @@ describe("people_find by name", () => {
       "Jim Halpert",
     ]);
     expect(find("ｊｉｍ halpert").people).toHaveLength(1);
-    expect(find("jpage").people.map(({ name }) => name)).toEqual(["Jimmy Page"]);
+    expect(find("jpage").people.map(({ name }) => name)).toEqual([
+      "Jimmy Page",
+    ]);
   });
 
   test("an exact full name is ranked first but stays a candidate", () => {

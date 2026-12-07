@@ -1,11 +1,7 @@
 import { HttpApiGroup } from "@effect/platform";
 import { AskNotFound, CursorRejected } from "../../schema/errors";
 import { InboxDetail, InboxRef } from "../../schema/inbox-get";
-import {
-  InboxCounts,
-  InboxListed,
-  InboxQuery,
-} from "../../schema/inbox-list";
+import { InboxCounts, InboxListed, InboxQuery } from "../../schema/inbox-list";
 import { InboxDone, InboxMarkInput, InboxSeen } from "../../schema/inbox-mark";
 import { Hinted } from "../budget";
 import { operation } from "../operation";
