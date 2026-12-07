@@ -1,5 +1,6 @@
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
+import type { CallerShape } from "../caller";
 import { LedgerApi } from "../ledger-api";
 import { sourceCaller } from "./source-caller";
 import { SourceConnectors } from "./source-connectors";
@@ -14,8 +15,8 @@ export const TargetsLive = HttpApiBuilder.group(
   (handlers) =>
     Effect.gen(function* () {
       const connectors = yield* SourceConnectors;
-      const targetsOf = (orgId: string, sourceId: string) =>
-        Effect.flatMap(sourceOf(orgId, sourceId), (source) =>
+      const targetsOf = (caller: CallerShape, sourceId: string) =>
+        Effect.flatMap(sourceOf(caller, sourceId), (source) =>
           Effect.map(
             connectedOf(source, WEBHOOK_HINT),
             (kind) => connectors[kind].targets
@@ -25,7 +26,7 @@ export const TargetsLive = HttpApiBuilder.group(
         .handle("list", ({ payload }) =>
           Effect.gen(function* () {
             const caller = yield* sourceCaller;
-            const targets = yield* targetsOf(caller.orgId, payload.sourceId);
+            const targets = yield* targetsOf(caller, payload.sourceId);
             return yield* targets.list(
               caller.orgId,
               payload.sourceId,
@@ -36,7 +37,7 @@ export const TargetsLive = HttpApiBuilder.group(
         .handle("set", ({ payload }) =>
           Effect.gen(function* () {
             const caller = yield* sourceCaller;
-            const targets = yield* targetsOf(caller.orgId, payload.sourceId);
+            const targets = yield* targetsOf(caller, payload.sourceId);
             if (targets.adminOnly) {
               yield* requireAdminSession(caller);
             }

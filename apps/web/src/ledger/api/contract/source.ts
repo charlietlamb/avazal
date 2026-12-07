@@ -42,14 +42,17 @@ type GithubApp = Extract<GithubSource["github"], { via: "app" }>;
 export type GithubAppSource = GithubSource & { readonly github: GithubApp };
 
 export type ConnectionSource =
-  | Extract<Source, { kind: "slack" | "linear" }>
+  | Extract<Source, { kind: "slack" | "linear" | "gmail" }>
   | GithubAppSource;
 
 export const isGithubApp = (source: Source): source is GithubAppSource =>
   source.kind === "github" && source.github.via === "app";
 
 export const isConnection = (source: Source): source is ConnectionSource =>
-  source.kind === "slack" || source.kind === "linear" || isGithubApp(source);
+  source.kind === "slack" ||
+  source.kind === "linear" ||
+  source.kind === "gmail" ||
+  isGithubApp(source);
 
 export type WebhookField = Extract<
   Source,

@@ -22,6 +22,12 @@ export const TARGET_COPY = {
     unit: ["team", "teams"],
     edit: "Edit teams",
   },
+  gmail: {
+    title: "Choose labels",
+    noun: "labels",
+    unit: ["label", "labels"],
+    edit: "Edit labels",
+  },
 } as const;
 
 const SHARED_REASON = "Shared with another workspace, can’t be recorded";

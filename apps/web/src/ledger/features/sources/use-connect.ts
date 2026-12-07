@@ -33,12 +33,14 @@ export const connectsViaOauth = (
     (entry) => entry.kind === kind && entry.connects.includes("oauth")
   ) ?? false;
 
+export const isPersonal = (kind: string): kind is "gmail" => kind === "gmail";
+
 export function useConnectable(kind: ConnectInput["kind"]) {
   const { data: session } = useQuery(sessionOptions());
   const { data: catalog } = useQuery(sourceCatalogOptions());
   return (
     session !== undefined &&
-    session.role !== "member" &&
+    (isPersonal(kind) || session.role !== "member") &&
     connectsViaOauth(catalog, kind)
   );
 }

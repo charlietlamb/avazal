@@ -100,7 +100,7 @@ export const Harness = ledgerApiLayer(
   Layer.merge(RuntimeRole, DatabaseActivityLive),
   cryptoWithProvider(LedgerGrantOnly)
 ).pipe(
-  Layer.provide(GmailFeedNone),
+  Layer.provideMerge(GmailFeedNone),
   Layer.provideMerge(Layer.scope),
   Layer.provideMerge(AuthTables),
   Layer.provideMerge(DatabaseActivityLive),

@@ -15,13 +15,13 @@ import { DOOR_CHARGE, IntakeRate } from "../../intake/intake-rate";
 import { IntakeStore } from "../../intake/store/intake-store";
 import type { StoreUnavailable } from "../../schema/errors";
 import { SourceId } from "../../schema/ids";
+import { type FeedCursor, GmailFeed } from "./gmail-feed";
 import {
   activeMailboxes,
   advanceMailbox,
   type BoundMailbox,
   cursorOf,
-} from "./gmail-connections";
-import { type FeedCursor, GmailFeed } from "./gmail-feed";
+} from "./gmail-mailboxes";
 import { encodeGmailDelivery, type GmailDelivery } from "./gmail-message";
 import { joinMembers } from "./gmail-people";
 import { deliveryOf } from "./gmail-relevance";

@@ -5,7 +5,8 @@ export const PublicKind = Schema.Literal(
   "webhook",
   "github",
   "slack",
-  "linear"
+  "linear",
+  "gmail"
 );
 export type PublicKind = typeof PublicKind.Type;
 
@@ -38,6 +39,7 @@ const PUBLIC_KINDS: Readonly<Record<string, PublicKind>> = {
   github_app: "github",
   slack: "slack",
   linear_app: "linear",
+  gmail: "gmail",
 };
 
 export const publicKind = (stored: string): PublicKind =>

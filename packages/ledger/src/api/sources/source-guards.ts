@@ -18,9 +18,17 @@ export const found = <A>(lookup: Option.Option<A>) =>
     onSome: Effect.succeed,
   });
 
-export const sourceOf = (orgId: string, id: string) =>
+type Reader = Pick<CallerShape, "orgId" | "person">;
+
+export const readableBy =
+  (caller: Reader) => (source: Pick<SourceRecord, "privateTo">) =>
+    source.privateTo === undefined || source.privateTo === caller.person;
+
+export const sourceOf = (caller: Reader, id: string) =>
   Effect.flatMap(IntakeStore, (store) =>
-    Effect.flatMap(store.source(orgId, id, true), found)
+    Effect.flatMap(store.source(caller.orgId, id, true), (lookup) =>
+      found(Option.filter(lookup, readableBy(caller)))
+    )
   );
 
 export const connectedOf = (source: SourceRecord, hint: string) =>
@@ -37,6 +45,11 @@ export const requireAdmin = (caller: CallerShape) =>
         })
       )
     : Effect.void;
+
+export const requireManager = (
+  caller: CallerShape,
+  source: Pick<SourceRecord, "privateTo">
+) => (source.privateTo === undefined ? requireAdmin(caller) : Effect.void);
 
 export const requireAdminSession = (caller: CallerShape) =>
   caller.credential === "session"

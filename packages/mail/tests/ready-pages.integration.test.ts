@@ -153,4 +153,36 @@ it.layer(Harness)("ready pages", (it) => {
         ).toEqual([["a1"], ["a2"], []]);
       })
   );
+
+  it.effect("a just-linked mailbox is listed, a disconnected one is not", () =>
+    Effect.gen(function* () {
+      const db = yield* Database;
+      const pages = yield* ReadyPages;
+      const viewer = yield* seedOrganization("ready-status");
+      yield* Effect.promise(() =>
+        db.insert(mailAccount).values(
+          (["Connecting", "Disconnected", "ReauthRequired"] as const).map(
+            (status) => ({
+              id: MailAccountId.make(`macc_${status}_${viewer.organizationId}`),
+              organizationId: viewer.organizationId,
+              userId: viewer.userId,
+              provider: "gmail",
+              email: `${status}@example.com`,
+              status,
+              createdAt: EPOCH,
+              updatedAt: EPOCH,
+            })
+          )
+        )
+      );
+      expect(
+        yield* pages.mailboxes(viewer.organizationId, viewer.userId)
+      ).toEqual([
+        {
+          id: `macc_Connecting_${viewer.organizationId}`,
+          email: "Connecting@example.com",
+        },
+      ]);
+    })
+  );
 });

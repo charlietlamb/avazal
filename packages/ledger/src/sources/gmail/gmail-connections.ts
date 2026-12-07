@@ -3,13 +3,15 @@ import { Effect, Schema } from "effect";
 import { appendIdentities } from "../../links/store/identity-repository";
 import { ActorKey } from "../../schema/envelope";
 import type { PersonId } from "../../schema/ids";
-import { Instant } from "../../store/event-columns";
 import { hashedId } from "../../store/event-version";
 import type { LedgerDb } from "../../store/ledger-db";
+import { textArray } from "../../store/pg-array";
 import { select, storeCall } from "../../store/store-call";
+import { NEXT_SEQ, takenSeq } from "../../store/visibility-seq";
+import { seqWrite } from "../../store/watermark";
 import { DEFAULT_BACKFILL_DAYS } from "../slack/targets/choice";
 import { emailActor } from "./gmail-adapter";
-import type { FeedCursor, Mailbox } from "./gmail-feed";
+import type { Mailbox } from "./gmail-feed";
 
 export const GMAIL_KIND = "gmail";
 const GMAIL_MAILBOX_METHOD = "gmail-mailbox";
@@ -21,22 +23,12 @@ export interface GmailActor {
   readonly userId: string;
 }
 
-export const BoundMailbox = Schema.Struct({
-  org_id: Schema.String,
+const Connection = Schema.Struct({
   source_id: Schema.String,
-  mailbox_id: Schema.String,
   email: Schema.String,
   labels: Schema.Array(Schema.String),
-  since: Instant,
-  cursor_at: Schema.NullOr(Schema.String),
-  cursor_id: Schema.NullOr(Schema.String),
+  state: Schema.Literal("active", "disconnected"),
 });
-export type BoundMailbox = typeof BoundMailbox.Type;
-
-export const cursorOf = (row: BoundMailbox): FeedCursor | null =>
-  row.cursor_at === null || row.cursor_id === null
-    ? null
-    : { at: row.cursor_at, id: row.cursor_id };
 
 export const bindGmail = (
   db: LedgerDb,
@@ -47,14 +39,17 @@ export const bindGmail = (
   const source = hashedId("src", GMAIL_KIND, orgId, mailbox.id);
   const since = new Date(now.getTime() - DEFAULT_BACKFILL_DAYS * DAY_MS);
   return storeCall(() =>
-    db.transaction(async (tx) => {
-      await tx.execute(sql`insert into ledger.sources (org_id, id, kind, name, created_by, private_to, granted_at, created_at)
-        values (${orgId}, ${source}, ${GMAIL_KIND}, ${`Gmail · ${mailbox.email}`}, ${userId}, ${person}, now(), now())
-        on conflict (org_id, id) do update set enabled = true, name = excluded.name, private_to = excluded.private_to`);
+    seqWrite(db, orgId, async (tx) => {
+      const { rows } =
+        await tx.execute(sql`insert into ledger.sources (org_id, id, kind, name, created_by, private_to, granted_at, created_at, visibility_seq)
+        values (${orgId}, ${source}, ${GMAIL_KIND}, ${`Gmail · ${mailbox.email}`}, ${userId}, ${person}, now(), now(), ${NEXT_SEQ})
+        on conflict (org_id, id) do update set enabled = true, name = excluded.name, private_to = excluded.private_to,
+          visibility_seq = case when ledger.sources.enabled then ledger.sources.visibility_seq else excluded.visibility_seq end
+        returning visibility_seq::text as seq`);
       await tx.execute(sql`insert into ledger.gmail_mailboxes (org_id, source_id, mailbox_id, user_id, email, since, state)
         values (${orgId}, ${source}, ${mailbox.id}, ${userId}, ${mailbox.email.toLowerCase()}, ${since.toISOString()}::timestamptz, 'active')
         on conflict (org_id, source_id) do update set state = 'active', email = excluded.email, user_id = excluded.user_id`);
-      return source;
+      return { seq: takenSeq(rows), result: source };
     })
   ).pipe(
     Effect.tap(() =>
@@ -77,40 +72,40 @@ export const bindGmail = (
 
 export const disconnectGmail = (
   db: LedgerDb,
-  { orgId, userId }: GmailActor,
+  orgId: string,
   sourceId: string
 ) =>
   storeCall(() =>
-    db.execute(sql`with gone as (
-        update ledger.gmail_mailboxes set state = 'disconnected'
-        where org_id = ${orgId} and source_id = ${sourceId} and user_id = ${userId}
-        returning org_id, source_id
-      )
-      update ledger.sources s set enabled = false
-      from gone where s.org_id = gone.org_id and s.id = gone.source_id
-      returning s.id`)
-  ).pipe(
-    Effect.map(({ rows }) => rows.length > 0),
-    Effect.withSpan("GmailConnections.disconnect")
-  );
+    seqWrite(db, orgId, async (tx) => {
+      const { rows: gone } =
+        await tx.execute(sql`update ledger.gmail_mailboxes set state = 'disconnected'
+        where org_id = ${orgId} and source_id = ${sourceId} and state = 'active' returning source_id`);
+      const { rows } =
+        await tx.execute(sql`update ledger.sources set enabled = false, visibility_seq = ${NEXT_SEQ}
+        where org_id = ${orgId} and id = ${sourceId} and enabled and ${gone.length > 0}
+        returning visibility_seq::text as seq`);
+      return { seq: takenSeq(rows), result: gone.length > 0 };
+    })
+  ).pipe(Effect.withSpan("GmailConnections.disconnect"));
 
-export const activeMailboxes = (db: LedgerDb) =>
+export const gmailConnections = (db: LedgerDb, orgId: string) =>
   select(
     db,
-    BoundMailbox,
-    sql`select m.org_id, m.source_id, m.mailbox_id, m.email, m.labels, m.since, m.cursor_at, m.cursor_id
-      from ledger.gmail_mailboxes m
-      join ledger.sources s on s.org_id = m.org_id and s.id = m.source_id
-      where m.state = 'active' and s.enabled
-      order by m.org_id, m.source_id`
-  );
+    Connection,
+    sql`select source_id, email, labels, state from ledger.gmail_mailboxes where org_id = ${orgId}`
+  ).pipe(Effect.withSpan("GmailConnections.list"));
 
-export const advanceMailbox = (
+export const setGmailLabels = (
   db: LedgerDb,
-  row: BoundMailbox,
-  next: FeedCursor
+  orgId: string,
+  sourceId: string,
+  labels: readonly string[]
 ) =>
   storeCall(() =>
-    db.execute(sql`update ledger.gmail_mailboxes set cursor_at = ${next.at}, cursor_id = ${next.id}
-      where org_id = ${row.org_id} and source_id = ${row.source_id}`)
+    db.execute(sql`update ledger.gmail_mailboxes
+      set labels = ${textArray(labels)}, cursor_at = null, cursor_id = null
+      where org_id = ${orgId} and source_id = ${sourceId} returning source_id`)
+  ).pipe(
+    Effect.map(({ rows }) => rows.length > 0),
+    Effect.withSpan("GmailConnections.setLabels")
   );

@@ -2,9 +2,9 @@ import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { mailAccount } from "@avazal/db/schema";
 import { parseAddressList } from "@avazal/schema/mail/sending/recipient";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, notInArray } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
-import { SYNCING_STATUSES } from "../../domain/account";
+import { INACTIVE_STATUSES } from "../../domain/account";
 import { MailBodies, MailMessages } from "../sealing/sealed-tables";
 import { pageRows, type ReadyPageRequest } from "./ready-page-rows";
 
@@ -34,7 +34,7 @@ export const makeReadyPages = Effect.gen(function* () {
               eq(mailAccount.organizationId, organizationId),
               eq(mailAccount.userId, userId),
               eq(mailAccount.provider, "gmail"),
-              inArray(mailAccount.status, [...SYNCING_STATUSES])
+              notInArray(mailAccount.status, [...INACTIVE_STATUSES])
             )
           )
           .orderBy(asc(mailAccount.createdAt))

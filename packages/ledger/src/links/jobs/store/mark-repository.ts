@@ -3,7 +3,7 @@ import { Effect, Option, Schema } from "effect";
 import { EventRow, eventColumns } from "../../../store/event-columns";
 import type { LedgerDb } from "../../../store/ledger-db";
 import { select, selectOne, storeCall } from "../../../store/store-call";
-import { visible } from "../../../store/visible";
+import { visible, wholeOrg } from "../../../store/visible";
 
 const LATEST = Number.MAX_SAFE_INTEGER;
 
@@ -50,9 +50,9 @@ export const citingEvents = (
     sql`with arrival as (
         select min(seq) as seq, min(occurred_at) as at from ledger.events
         where org_id = ${orgId} and subject = ${arrival.subject})
-      select ${eventColumns(orgId, LATEST)} from ledger.events e, arrival a
+      select ${eventColumns(wholeOrg(orgId), LATEST)} from ledger.events e, arrival a
       where a.seq > ${arrival.after} and e.seq < a.seq and e.occurred_at >= a.at
-        and e.subject <> ${arrival.subject} and ${visible(orgId, LATEST)} and ${terms}
+        and e.subject <> ${arrival.subject} and ${visible(wholeOrg(orgId), LATEST)} and ${terms}
       order by e.seq desc limit ${limit}`
   );
 

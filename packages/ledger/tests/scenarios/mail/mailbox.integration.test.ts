@@ -85,7 +85,7 @@ const gmailSeenBy = (org: Org, who: Who) =>
     Effect.orDie,
     Effect.map(({ items }) =>
       items.flatMap(({ subject }) =>
-        subject.startsWith("gmail:") ? [subject] : []
+        subject.startsWith("gmail:") ? [String(subject)] : []
       )
     )
   );
@@ -211,11 +211,11 @@ it.live(mailLayer, 90_000)("a realistic Gmail mailbox", (test) => {
         const source = yield* bindGmail(db, actor, box, new Date());
         yield* deliverMail(box.id, [first]);
         expect(yield* sync).toBe(1);
+        yield* org.transport.settle;
+        expect(yield* gmailSeenBy(org, "charlie")).toEqual(["gmail:m-bug"]);
 
-        expect(yield* disconnectGmail(db, actor, source)).toBe(true);
-        expect(
-          yield* disconnectGmail(db, { ...actor, userId: "usr_maya" }, source)
-        ).toBe(false);
+        expect(yield* disconnectGmail(db, org.id, source)).toBe(true);
+        expect(yield* disconnectGmail(db, org.id, source)).toBe(false);
         yield* deliverMail(box.id, [second]);
         expect(yield* sync).toBe(0);
         yield* org.transport.settle;
