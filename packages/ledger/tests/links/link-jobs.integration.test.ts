@@ -20,6 +20,7 @@ import {
   LinkModelLive,
   linkModelLayer,
 } from "../../src/links/model/link-model-live";
+import { seedModel } from "../../src/links/model/seed-model";
 import { OrganizationId } from "../../src/schema/ids";
 import { EventStoreLive } from "../../src/store/event-store-live";
 import type { LedgerDb, LedgerTx } from "../../src/store/ledger-db";
@@ -71,7 +72,7 @@ const markOf = (
   org: string,
   subjects: readonly string[],
   dueAt = new Date(Date.now() + 60_000)
-) => ({ orgId: org, linkerVersion: "v1", subjects, dueAt });
+) => ({ orgId: org, linkerVersion: seedModel.version, subjects, dueAt });
 
 const markWithin = (
   org: string,
@@ -278,7 +279,7 @@ const claimAs = (token: string) =>
   Effect.flatMap(LedgerDatabase, (db) =>
     Effect.promise(() => {
       const now = new Date();
-      return claimJobs(db, 100, {
+      return claimJobs(db, 100, seedModel.version, {
         now,
         until: new Date(now.getTime() + 60_000),
         token,
@@ -513,7 +514,7 @@ it.live(jobsLayer)("link jobs", (test) => {
       yield* posted(org, ["linear:ENG-2"]);
       yield* execute(sql`
         insert into ledger.link_jobs (org_id, root, linker_version, due_at, state, attempts, lease_until, lease_token)
-        values (${org}, 'linear:ENG-2', 'v1', now() - interval '5 minutes', 'leased', 1, now() - interval '1 minute', 'gone')`);
+        values (${org}, 'linear:ENG-2', ${seedModel.version}, now() - interval '5 minutes', 'leased', 1, now() - interval '1 minute', 'gone')`);
       yield* runOnce;
       expect(yield* jobsOf(org)).toMatchObject([
         { state: "skipped", reason: "no_judge", attempts: 2 },
@@ -959,7 +960,7 @@ it.live(jobsLayer)("link jobs", (test) => {
           yield* posted(org, roots);
           yield* execute(sql`
             insert into ledger.link_jobs (org_id, root, linker_version, due_at, state, attempts, lease_until)
-            select ${org}, r.root, 'v1', now(), ${state}, ${MAX_ATTEMPTS}, now() - interval '1 second'
+            select ${org}, r.root, ${seedModel.version}, now(), ${state}, ${MAX_ATTEMPTS}, now() - interval '1 second'
             from unnest(${textArray(roots)}) as r(root)
             order by r.root desc`);
           const holder = yield* Effect.fork(
