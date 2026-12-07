@@ -35,7 +35,7 @@ const edgesOf = (db: LedgerDb, scope: WorkScope, ids: readonly string[]) => {
       from ledger.edges g
       where g.org_id = ${orgId} and ${liveAt("g", asOfSeq)} and ${effectiveEdge("g", asOfSeq)}
         and (g.from_ref = any(${textArray(ids)}) or g.to_ref = any(${textArray(ids)}))
-        and ${visibleRef(orgId, asOfSeq, sql`g.from_ref`)} and ${visibleRef(orgId, asOfSeq, sql`g.to_ref`)}
+        and ${visibleRef(scope, asOfSeq, sql`g.from_ref`)} and ${visibleRef(scope, asOfSeq, sql`g.to_ref`)}
       order by g.rel = ${WORK_LEVEL_REL} desc, coalesce(g.confidence, 1) desc, g.seq, g.key
       limit ${MAX_EVENT_LINKS}`
   );

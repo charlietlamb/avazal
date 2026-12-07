@@ -13,4 +13,5 @@ export const ACCOUNT_LABEL: Readonly<Record<SourceKind, string>> = {
   intercom: "Intercom",
   pagerduty: "PagerDuty",
   zendesk: "Zendesk",
+  gmail: "Gmail",
 };

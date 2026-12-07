@@ -5,7 +5,7 @@ import { Instant, Nullable } from "../../store/event-columns";
 import type { LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { select } from "../../store/store-call";
-import { visible } from "../../store/visible";
+import { visible, wholeOrg } from "../../store/visible";
 import type { CueEvent } from "../cues/addressees";
 
 const LATEST = Number.MAX_SAFE_INTEGER;
@@ -36,7 +36,7 @@ export interface Window {
 const cueSelect = (orgId: string, asOf: number, where: SQL, tail: SQL) =>
   sql`select e.id, e.seq::text as seq, e.type, e.subject, e.actor, e.occurred_at, e.version_hash, e.body
     from ledger.events e
-    where ${where} and ${visible(orgId, asOf)}
+    where ${where} and ${visible(wholeOrg(orgId), asOf)}
     ${tail}`;
 
 export const cueRows = (
@@ -81,6 +81,7 @@ const openCue = (orgId: string, row: CueRow) =>
           ...(row.actor === undefined ? {} : { actor: row.actor }),
           occurredAt: row.occurred_at,
           data: body.data ?? {},
+          title: body.title,
           ...(body.text === undefined ? {} : { text: body.text }),
         },
         versionHash: row.version_hash,

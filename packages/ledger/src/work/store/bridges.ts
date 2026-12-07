@@ -8,6 +8,7 @@ import {
   effectiveEdge,
   liveAt,
   visibleEntityEndpoint,
+  wholeOrg,
 } from "../../store/visible";
 import { partOfOf } from "./members-read";
 import { txRows } from "./tx-rows";
@@ -50,7 +51,7 @@ const refOnlyCommit = (orgId: string, asOfSeq: number, ref: SQL) =>
   sql`(${ref} like 'github:%/commit/%' and not exists (select 1 from ledger.events e where e.org_id = ${orgId} and e.subject = ${ref} and e.seq <= ${asOfSeq}))`;
 
 const bridgeEnd = (orgId: string, asOfSeq: number, ref: SQL) =>
-  sql`(${refOnlyCommit(orgId, asOfSeq, ref)} or ${visibleEntityEndpoint(orgId, asOfSeq, ref)})`;
+  sql`(${refOnlyCommit(orgId, asOfSeq, ref)} or ${visibleEntityEndpoint(wholeOrg(orgId), asOfSeq, ref)})`;
 
 export const edgesAround = (
   tx: LedgerTx,

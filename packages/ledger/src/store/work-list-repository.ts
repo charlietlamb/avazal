@@ -47,22 +47,22 @@ export const workListRows = (
   position: Position | undefined,
   limit: number
 ) => {
-  const { orgId, asOfSeq } = scope;
+  const { asOfSeq } = scope;
   return select(
     db,
     ListRow,
     sql`
-    select w.id, w.state, ${visibleAnchor(orgId, asOfSeq, sql`w.anchor`)} as anchor, w.merged_into, w.opened_at, w.last_at,
+    select w.id, w.state, ${visibleAnchor(scope, asOfSeq, sql`w.anchor`)} as anchor, w.merged_into, w.opened_at, w.last_at,
       ${microsOf(sql`w.last_at`)} as last_micros, ${headlineColumns}, ${statusColumns}
     from (
       select * from ${pinnedItems(scope)} w
       where ${inWindow(sql`w.last_at`, scope)}
-        and ${after(position)} and ${populated({ orgId, asOfSeq })} and ${involving(scope)}
+        and ${after(position)} and ${populated(scope)} and ${involving(scope)}
       order by w.last_at desc, w.id desc
       limit ${limit}
     ) w
-    ${headlineJoin(orgId, asOfSeq)}
-    ${statusJoin(orgId, asOfSeq)}
+    ${headlineJoin(scope, asOfSeq)}
+    ${statusJoin(scope, asOfSeq)}
     order by w.last_at desc, w.id desc`
   );
 };

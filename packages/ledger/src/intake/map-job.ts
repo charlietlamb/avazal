@@ -9,6 +9,8 @@ import {
   Schedule,
 } from "effect";
 import type { StoreUnavailable } from "../schema/errors";
+import { gmailAdapter } from "../sources/gmail/gmail-adapter";
+import { GMAIL_KIND } from "../sources/gmail/gmail-connections";
 import { LINEAR_APP_KIND } from "../sources/linear/install/linear-connections";
 import { linearAdapter } from "../sources/linear/linear-adapter";
 import type { SourceAdapterShape } from "../sources/source-adapter";
@@ -23,17 +25,17 @@ import { type Claimed, IntakeStore } from "./store/intake-store";
 const CLAIM_BATCH = 25;
 const SWEEP_EVERY = Duration.seconds(30);
 
+const OWN_ADAPTERS: Readonly<Record<string, SourceAdapterShape>> = {
+  [LINEAR_APP_KIND]: linearAdapter,
+  [GMAIL_KIND]: gmailAdapter,
+};
+
 const adapterOf = (
   adapters: typeof SourceAdapters.Service,
   kind: string
-): SourceAdapterShape | undefined => {
-  if (kind === LINEAR_APP_KIND) {
-    return linearAdapter;
-  }
-  return Option.getOrUndefined(
-    Option.map(adapterKind(kind), (own) => adapters[own])
-  );
-};
+): SourceAdapterShape | undefined =>
+  OWN_ADAPTERS[kind] ??
+  Option.getOrUndefined(Option.map(adapterKind(kind), (own) => adapters[own]));
 
 export class MapJob extends Context.Tag("@avazal/ledger/MapJob")<
   MapJob,

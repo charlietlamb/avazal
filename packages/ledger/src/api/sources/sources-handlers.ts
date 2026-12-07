@@ -9,7 +9,6 @@ import { SECRET_PREFIX } from "../../intake/schemes/signing-key";
 import { IntakeStore } from "../../intake/store/intake-store";
 import { AdminRequired } from "../../schema/api-errors";
 import type { GithubScope } from "../../schema/github-scope";
-import type { OrganizationId } from "../../schema/ids";
 import { SourceAdapters } from "../../sources/source-adapters";
 import type { SourceKind } from "../../sources/source-kind";
 import type { CallerShape } from "../caller";
@@ -20,9 +19,11 @@ import { SourceConnectors } from "./source-connectors";
 import {
   connectedOf,
   notFound,
+  readableBy,
   requireAdmin,
   requireAdminSession,
   requireConnected,
+  requireManager,
   sourceOf,
   sourceStateOf,
   unsupported,
@@ -56,15 +57,15 @@ export const SourcesLive = HttpApiBuilder.group(
                 hint: "This kind of source has no mapping to set",
               })
             );
-      const view = (orgId: OrganizationId, id: string) =>
-        Effect.flatMap(sourceOf(orgId, id), (source) =>
-          Effect.flatMap(views(orgId, [source]), ([only]) =>
+      const view = (caller: CallerShape, id: string) =>
+        Effect.flatMap(sourceOf(caller, id), (source) =>
+          Effect.flatMap(views(caller.orgId, [source]), ([only]) =>
             only ? Effect.succeed(only) : Effect.fail(notFound)
           )
         );
-      const webhookOf = (orgId: string, id: string) =>
+      const webhookOf = (caller: CallerShape, id: string) =>
         Effect.filterOrFail(
-          sourceOf(orgId, id),
+          sourceOf(caller, id),
           (source) => WEBHOOK_KINDS.has(source.kind),
           () =>
             unsupported(
@@ -92,7 +93,7 @@ export const SourcesLive = HttpApiBuilder.group(
             const caller = yield* sourceCaller;
             const items = yield* views(
               caller.orgId,
-              yield* store.sources(caller.orgId)
+              (yield* store.sources(caller.orgId)).filter(readableBy(caller))
             );
             return {
               items: items.filter(
@@ -105,24 +106,24 @@ export const SourcesLive = HttpApiBuilder.group(
           })
         )
         .handle("get", ({ payload }) =>
-          Effect.flatMap(sourceCaller, (caller) =>
-            view(caller.orgId, payload.id)
-          )
+          Effect.flatMap(sourceCaller, (caller) => view(caller, payload.id))
         )
         .handle("connect", ({ payload }) =>
           Effect.gen(function* () {
             const caller = yield* sourceCaller;
-            yield* requireAdmin(caller);
+            const connector = connectors[payload.kind];
+            if (!connector.personal) {
+              yield* requireAdmin(caller);
+            }
             if (
               payload.id !== undefined &&
-              (yield* sourceOf(caller.orgId, payload.id)).kind !==
+              (yield* sourceOf(caller, payload.id)).kind !==
                 RECONNECTABLE[payload.kind]
             ) {
               return yield* unsupported(
                 "Only a GitHub App source reconnects by id, with kind github. Connect Slack or Linear without an id."
               );
             }
-            const connector = connectors[payload.kind];
             if (!connector.available) {
               return yield* new ProviderNotConfigured({
                 hint: "This server isn't set up to connect that provider. Use a webhook source instead.",
@@ -134,10 +135,10 @@ export const SourcesLive = HttpApiBuilder.group(
         .handle("disconnect", ({ payload }) =>
           Effect.gen(function* () {
             const caller = yield* sourceCaller;
-            yield* requireAdmin(caller);
-            const source = yield* sourceOf(caller.orgId, payload.id);
+            const source = yield* sourceOf(caller, payload.id);
+            yield* requireManager(caller, source);
             const hint =
-              "Only GitHub App and Linear connections disconnect here. Uninstall the Avazal app in Slack, or remove a webhook source with sources.remove.";
+              "Only GitHub App, Linear and Gmail connections disconnect here. Uninstall the Avazal app in Slack, or remove a webhook source with sources.remove.";
             const disconnect =
               connectors[yield* connectedOf(source, hint)].disconnect;
             if (disconnect === undefined) {
@@ -165,14 +166,14 @@ export const SourcesLive = HttpApiBuilder.group(
               createdBy: caller.principal,
               secrets: [{ value: Redacted.make(secret) }],
             });
-            return { ...(yield* view(caller.orgId, id)), secret };
+            return { ...(yield* view(caller, id)), secret };
           }).pipe(Effect.annotateLogs({ endpoint: "sources.create" }))
         )
         .handle("update", ({ payload: { id, scope, ...patch } }) =>
           Effect.gen(function* () {
             const caller = yield* sourceCaller;
             const { source: current, status } = yield* sourceStateOf(
-              caller.orgId,
+              caller,
               id
             );
             if (patch.mapping !== undefined) {
@@ -188,13 +189,13 @@ export const SourcesLive = HttpApiBuilder.group(
             if (scope !== undefined) {
               yield* setScope(caller.orgId, id, scope);
             }
-            return yield* view(caller.orgId, id);
+            return yield* view(caller, id);
           })
         )
         .handle("remove", ({ payload }) =>
           Effect.gen(function* () {
             const caller = yield* sourceCaller;
-            const current = yield* sourceOf(caller.orgId, payload.id);
+            const current = yield* sourceOf(caller, payload.id);
             if (
               caller.role === "member" &&
               current.createdBy !== caller.principal
@@ -212,7 +213,7 @@ export const SourcesLive = HttpApiBuilder.group(
         .handle("rotateSecret", ({ payload }) =>
           Effect.gen(function* () {
             const caller = yield* sourceCaller;
-            yield* webhookOf(caller.orgId, payload.id);
+            yield* webhookOf(caller, payload.id);
             const secret = yield* generateSecret;
             const rotated = yield* store.rotateSecret(
               caller.orgId,
@@ -222,7 +223,7 @@ export const SourcesLive = HttpApiBuilder.group(
             if (!rotated) {
               return yield* notFound;
             }
-            return { ...(yield* view(caller.orgId, payload.id)), secret };
+            return { ...(yield* view(caller, payload.id)), secret };
           })
         );
     })

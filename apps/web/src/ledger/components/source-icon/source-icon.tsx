@@ -3,6 +3,7 @@ import type { SourceKind } from "@/ledger/api/contract/source";
 import type { Glyph } from "@/ledger/components/icon/glyph";
 import {
   githubGlyph,
+  gmailGlyph,
   intercomGlyph,
   linearGlyph,
   notionGlyph,
@@ -30,6 +31,7 @@ const BRAND_GLYPH: Readonly<Record<Exclude<SourceKind, "capy">, Glyph>> = {
   intercom: intercomGlyph,
   pagerduty: pagerdutyGlyph,
   zendesk: zendeskGlyph,
+  gmail: gmailGlyph,
 };
 
 const webhookStroke = (size: number) => (size > 14 ? 1.3 : 1.4);

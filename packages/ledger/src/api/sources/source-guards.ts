@@ -23,22 +23,31 @@ export const found = <A>(lookup: Option.Option<A>) =>
     onSome: Effect.succeed,
   });
 
-export const sourceOf = (orgId: string, id: string) =>
+type Reader = Pick<CallerShape, "orgId" | "person">;
+
+export const readableBy =
+  (caller: Reader) => (source: Pick<SourceRecord, "kind" | "privateTo">) =>
+    isPublicStored(source.kind) &&
+    (source.privateTo === undefined || source.privateTo === caller.person);
+
+export const sourceOf = (caller: Reader, id: string) =>
   Effect.flatMap(IntakeStore, (store) =>
-    Effect.flatMap(store.source(orgId, id, true), (lookup) =>
-      found(Option.filter(lookup, (source) => isPublicStored(source.kind)))
+    Effect.flatMap(store.source(caller.orgId, id, true), (lookup) =>
+      found(Option.filter(lookup, readableBy(caller)))
     )
   );
 
-export const sourceStateOf = (orgId: string, id: string) =>
+export const sourceStateOf = (caller: Reader, id: string) =>
   Effect.gen(function* () {
-    const source = yield* sourceOf(orgId, id);
+    const source = yield* sourceOf(caller, id);
     const kind = connectedKind(source.kind);
     if (Option.isNone(kind)) {
       return { source, status: sourceStatus(source) };
     }
     const connectors = yield* SourceConnectors;
-    const connection = (yield* connectors[kind.value].details(orgId)).get(id);
+    const connection = (yield* connectors[kind.value].details(
+      caller.orgId
+    )).get(id);
     if (connection === undefined) {
       return yield* notFound;
     }
@@ -70,6 +79,11 @@ export const requireAdmin = (caller: CallerShape) =>
         })
       )
     : Effect.void;
+
+export const requireManager = (
+  caller: CallerShape,
+  source: Pick<SourceRecord, "privateTo">
+) => (source.privateTo === undefined ? requireAdmin(caller) : Effect.void);
 
 export const requireAdminSession = (caller: CallerShape) =>
   caller.credential === "session"

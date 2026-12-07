@@ -1,4 +1,20 @@
-import type { MessageFacts } from "./facts/facts";
+export interface AutomatedFacts {
+  readonly from: { readonly email: string };
+  readonly gmailLabels: readonly string[];
+  readonly headers: Readonly<Record<string, string>>;
+}
+
+interface Labelled {
+  readonly providerLabels: readonly string[];
+}
+
+export const isFromOwner = (message: Labelled) =>
+  message.providerLabels.includes("SENT");
+
+const SPAM_OR_TRASH = ["SPAM", "TRASH"];
+
+export const inSpamOrTrash = (message: Labelled) =>
+  message.providerLabels.some((label) => SPAM_OR_TRASH.includes(label));
 
 type RuleName =
   | "gmail_category"
@@ -31,17 +47,17 @@ const MAILING_SERVICE_HEADERS = [
 const NO_REPLY_LOCAL_PART =
   /^(no[-_.]?reply|do[-_.]?not[-_.]?reply|notifications?|mailer-daemon|postmaster)([+-].*)?$/;
 
-const hasHeader = (facts: MessageFacts, name: string) =>
+const hasHeader = (facts: AutomatedFacts, name: string) =>
   (facts.headers[name] ?? "").trim() !== "";
 
-const headerValue = (facts: MessageFacts, name: string) =>
+const headerValue = (facts: AutomatedFacts, name: string) =>
   (facts.headers[name] ?? "").trim().toLowerCase();
 
 const localPart = (email: string) => email.split("@")[0] ?? "";
 
 const RULES: readonly {
   readonly name: RuleName;
-  readonly matches: (facts: MessageFacts) => boolean;
+  readonly matches: (facts: AutomatedFacts) => boolean;
 }[] = [
   {
     name: "gmail_category",
@@ -79,5 +95,5 @@ const RULES: readonly {
   },
 ];
 
-export const automatedRule = (facts: MessageFacts): RuleName | undefined =>
+export const automatedRule = (facts: AutomatedFacts): RuleName | undefined =>
   RULES.find((rule) => rule.matches(facts))?.name;

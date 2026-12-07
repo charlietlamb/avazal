@@ -17,6 +17,9 @@ import { useSourcesSearch } from "@/ledger/features/sources/use-sources-search";
 import { sourcesOptions } from "@/ledger/queries/source-queries";
 
 const detailOf = (source: Source) => {
+  if (source.kind === "gmail") {
+    return source.gmail.email;
+  }
   if (isGithubApp(source)) {
     return `GitHub · ${plural(source.github.repositories, "repository", "repositories")}`;
   }

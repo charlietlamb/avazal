@@ -14,6 +14,7 @@ const TARGET_NAMES = {
   github: ["acme/api", "acme/web"],
   linear: ["ENG", "OPS"],
   slack: ["C1", "C2"],
+  gmail: ["INBOX", "IMPORTANT"],
 } as const;
 
 export const SourceConnectorsTest = Layer.effect(
@@ -97,6 +98,17 @@ export const SourceConnectorsTest = Layer.effect(
         connect: connect("slack"),
         details: detailsOf("slack", () => ({ teamId: "T1" })),
         targets: targets(false, TARGET_NAMES.slack),
+      },
+      gmail: {
+        available: true,
+        personal: true,
+        connect: connect("gmail"),
+        details: detailsOf("gmail", () => ({
+          email: "owner@acme.test",
+          labels: ["INBOX"],
+        })),
+        disconnect,
+        targets: targets(false, TARGET_NAMES.gmail),
       },
     };
     return connectors;

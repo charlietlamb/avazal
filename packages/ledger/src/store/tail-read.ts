@@ -12,15 +12,17 @@ export interface TailRead {
   readonly format: Format;
   readonly limit: number;
   readonly orgId: string;
+  readonly viewer: string | null;
 }
 
 export const readTailPage = (
-  { db, orgId, limit, format, filter }: TailRead,
+  read: TailRead,
   after: number,
   watermark: number
 ) =>
   Effect.gen(function* () {
-    const page = yield* tailPage(db, orgId, after, watermark, limit, filter);
+    const { db, limit, format, filter } = read;
+    const page = yield* tailPage(db, read, after, watermark, limit, filter);
     const next =
       page.length === limit ? (page.at(-1)?.seq ?? watermark) : watermark;
     const opened = yield* openEvents(page, format);
