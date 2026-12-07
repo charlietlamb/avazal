@@ -68,7 +68,6 @@ case "$1 $2" in
     echo "op-$(wc -l <"$STATE.history" | tr -d ' ')"
     ;;
   'apprunner list-operations') echo SUCCEEDED ;;
-  'apprunner describe-custom-domains') echo 1 ;;
   'kms describe-key') echo arn:aws:kms:us-east-2:000000000000:key/data ;;
   'logs describe-log-groups') echo '' ;;
   'ecr get-lifecycle-policy') exit 254 ;;
@@ -113,7 +112,7 @@ PSQL
 cat >"$tmp/bun" <<'BUN'
 #!/usr/bin/env bash
 case "$1" in
-  -e) echo "migrate $MIGRATIONS_FOLDER" >>"$BUN_CALLS" ;;
+  -e) echo "migrate $(jq -r '.entries[-1].tag' "$MIGRATIONS_FOLDER/meta/_journal.json")" >>"$BUN_CALLS" ;;
   run)
     [ -e "$STATE.history" ] && echo "reproject after update" >>"$BUN_CALLS" || echo "$* as $DATABASE_URL" >>"$BUN_CALLS"
     [ "${REPROJECT_FAILS:-}" != 1 ]
@@ -142,7 +141,7 @@ with_migration() {
 }
 
 assert_migrated_and_rolled_back() {
-  [ "$(grep -v '^install$' "$BUN_CALLS")" = "migrate $LEDGER_MIGRATIONS
+  [ "$(grep -v '^install$' "$BUN_CALLS")" = "migrate $FIXTURE
 run --cwd packages/ledger db:reproject as postgres://migrator@db.example.invalid/ledger" ] \
     || fail_test "$1: the migrator did not run the ledger journal, then re-project as the migrator before the update"
   [ "$(jq -r .SourceConfiguration.ImageRepository.ImageIdentifier "$STATE")" = \
@@ -178,10 +177,22 @@ ALTER TABLE "ledger"."edges" ADD COLUMN "note" text;
 CREATE TABLE "ledger"."notes" ("id" text PRIMARY KEY, "org_id" text NOT NULL);--> statement-breakpoint CREATE INDEX "notes_org_idx" ON "ledger"."notes" USING btree ("org_id");
 SQL
 
-with_migration 'DROP TABLE "ledger"."edges";'
 jq --arg tag "$FIXTURE" '.[$tag] = "fixture"' "$tmp/breaking.json" >"$LEDGER_MIGRATIONS/breaking.json"
+with_migration 'ALTER TABLE "ledger"."sources" DROP COLUMN "kind";'
 deploy
-assert_migrated_and_rolled_back 'A migration accepted in breaking.json'
+assert_migrated_and_rolled_back 'A required column drop accepted in breaking.json'
+
+reproject="run --cwd packages/ledger db:reproject as postgres://migrator@db.example.invalid/ledger"
+for sql in 'DROP TABLE "ledger"."edges";' 'ALTER TABLE "ledger"."sources" DROP COLUMN "retired_at";'; do
+  with_migration "$sql"
+  deploy
+  [ "$(grep -v '^install$' "$BUN_CALLS")" = "$reproject" ] || fail_test "An accepted drop ran while the previous revision still served: $sql"
+  cp "$ORIGINAL" "$STATE"
+  rm -f "$STATE.history" "$BUN_CALLS"
+  output="$(UPDATE_NOOP=1 REVISION=old bash "$script" 2>&1)" || fail_test "Deploying an accepted drop failed: $sql"
+  [ "$(grep -v '^install$' "$BUN_CALLS")" = "$reproject
+migrate $FIXTURE" ] || fail_test "An accepted drop did not wait for the new revision to serve: $sql"
+done
 
 echo '{}' >"$LEDGER_MIGRATIONS/breaking.json"
 APPLIED=0 deploy

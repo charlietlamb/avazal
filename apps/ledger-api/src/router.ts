@@ -1,3 +1,4 @@
+import { MCP_PATH } from "@avazal/ledger/api/endpoints";
 import { OPENAPI_PATH } from "@avazal/ledger/api/operation";
 import { Door } from "@avazal/ledger/intake/door";
 import { DOOR_PATH, doorRoute } from "@avazal/ledger/intake/door-route";
@@ -18,7 +19,6 @@ import {
   AUTH_PATH,
   AUTH_SERVER_METADATA_PATH,
   LedgerApiConfig,
-  MCP_PATH,
 } from "./config";
 import { makeApi, makeOpenApiDocument } from "./routes/api";
 import { makeDiscovery } from "./routes/discovery";

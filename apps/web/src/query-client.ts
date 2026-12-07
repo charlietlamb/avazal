@@ -1,6 +1,5 @@
 import { focusManager } from "@tanstack/react-query";
 import { chatErrorRule } from "@/chat/chat-error-rule";
-import { presentToast, toastAppError } from "@/errors/show-error-toast";
 import {
   subscribeUserPresence,
   userPresent,
@@ -8,6 +7,8 @@ import {
 import { watchDevice } from "@/lib/network/connectivity";
 import { makeQueryClient } from "@/lib/network/make-query-client";
 import { featureErrorRule } from "@/workspace-features/feature-error-rule";
+
+const errorToasts = () => import("@/errors/show-error-toast");
 
 focusManager.setEventListener((setFocused) =>
   typeof window === "undefined"
@@ -21,5 +22,12 @@ if (typeof window !== "undefined") {
 
 export const queryClient = makeQueryClient({
   rules: [chatErrorRule, featureErrorRule],
-  toasts: { appError: toastAppError, present: presentToast },
+  toasts: {
+    appError: (error, retry) => {
+      errorToasts().then(({ toastAppError }) => toastAppError(error, retry));
+    },
+    present: (toast) => {
+      errorToasts().then(({ presentToast }) => presentToast(toast));
+    },
+  },
 });

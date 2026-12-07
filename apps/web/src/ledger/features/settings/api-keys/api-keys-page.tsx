@@ -1,3 +1,4 @@
+import { LEDGER_MCP_URL, LEDGER_REST_URL } from "@avazal/ledger/api/endpoints";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { getRouteApi } from "@tanstack/react-router";
 import { useState } from "react";
@@ -14,9 +15,6 @@ import { Settings } from "@/ledger/features/settings/layout/settings";
 import { appsOptions, keysOptions } from "@/ledger/queries/settings-queries";
 
 const routeApi = getRouteApi("/settings/api-keys");
-
-const MCP_URL = "https://api.avazal.com/mcp";
-const API_URL = "https://api.avazal.com/v1";
 
 export function ApiKeysPage() {
   const { data: keys } = useSuspenseQuery(keysOptions());
@@ -53,15 +51,23 @@ export function ApiKeysPage() {
           {visibleKeys.map((key) => (
             <KeyRow apiKey={key} key={key.id} />
           ))}
+          {visibleKeys.length === 0 && (
+            <Settings.Empty>
+              {keys.items.length === 0 ? "No keys yet" : "No keys match"}
+            </Settings.Empty>
+          )}
         </Settings.Section>
         <Settings.Section title="Connected apps">
           {apps.items.map((app) => (
-            <AppRow app={app} key={app.id} />
+            <AppRow app={app} key={app.clientId} />
           ))}
+          {apps.items.length === 0 && (
+            <Settings.Empty>No connected apps</Settings.Empty>
+          )}
         </Settings.Section>
         <Settings.Section title="Endpoints">
-          <EndpointRow label="MCP server" url={MCP_URL} />
-          <EndpointRow label="API" url={API_URL} />
+          <EndpointRow label="MCP server" url={LEDGER_MCP_URL} />
+          <EndpointRow label="API" url={LEDGER_REST_URL} />
         </Settings.Section>
       </Settings>
       <CreateKeyDialog />

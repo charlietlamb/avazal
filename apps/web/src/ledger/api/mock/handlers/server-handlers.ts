@@ -2,6 +2,7 @@ import type { DashboardOperations } from "@/ledger/api/contract/server-operation
 import type { HandlersOf } from "@/ledger/api/mock/handler";
 import { connectionHandlers } from "@/ledger/api/mock/handlers/connection-handlers";
 import { inboxHandlers } from "@/ledger/api/mock/handlers/inbox-handlers";
+import { keyHandlers } from "@/ledger/api/mock/handlers/key-handlers";
 import { logHandlers } from "@/ledger/api/mock/handlers/log-handlers";
 import { peopleServerHandlers } from "@/ledger/api/mock/handlers/people-handlers";
 import { sourceHandlers } from "@/ledger/api/mock/handlers/source-handlers";
@@ -14,6 +15,7 @@ export const serverHandlers: HandlersOf<DashboardOperations> = {
   ...workHandlers,
   ...sourceHandlers,
   ...connectionHandlers,
+  ...keyHandlers,
   "links.decide": (_store, input) => ({
     ...input,
     outcome: { _tag: "skipped" },

@@ -1,5 +1,5 @@
 {
-  "id": "149b009e-e395-412b-9d0f-044ba843f7de",
+  "id": "41cc7ef3-e9be-4b16-bb56-ad08fdee2a20",
   "prevId": "abeb114a-aae5-4684-a71f-842ef18d63c6",
   "version": "7",
   "dialect": "postgresql",
@@ -1923,147 +1923,6 @@
       },
       "isRLSEnabled": false
     },
-    "ledger.gmail_mailboxes": {
-      "name": "gmail_mailboxes",
-      "schema": "ledger",
-      "columns": {
-        "org_id": {
-          "name": "org_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "source_id": {
-          "name": "source_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "mailbox_id": {
-          "name": "mailbox_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "email": {
-          "name": "email",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "labels": {
-          "name": "labels",
-          "type": "text[]",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'{INBOX}'::text[]"
-        },
-        "since": {
-          "name": "since",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cursor_at": {
-          "name": "cursor_at",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "cursor_id": {
-          "name": "cursor_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "state": {
-          "name": "state",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "gmail_mailboxes_mailbox_idx": {
-          "name": "gmail_mailboxes_mailbox_idx",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "mailbox_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "gmail_mailboxes_state_idx": {
-          "name": "gmail_mailboxes_state_idx",
-          "columns": [
-            {
-              "expression": "state",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "gmail_mailboxes_source_fk": {
-          "name": "gmail_mailboxes_source_fk",
-          "tableFrom": "gmail_mailboxes",
-          "tableTo": "sources",
-          "schemaTo": "ledger",
-          "columnsFrom": [
-            "org_id",
-            "source_id"
-          ],
-          "columnsTo": [
-            "org_id",
-            "id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "gmail_mailboxes_org_id_source_id_pk": {
-          "name": "gmail_mailboxes_org_id_source_id_pk",
-          "columns": [
-            "org_id",
-            "source_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "gmail_mailbox_state_check": {
-          "name": "gmail_mailbox_state_check",
-          "value": "\"ledger\".\"gmail_mailboxes\".\"state\" in ('active', 'disconnected')"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "ledger.identities": {
       "name": "identities",
       "schema": "ledger",
@@ -3049,6 +2908,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": 0
+        },
+        "linker_version": {
+          "name": "linker_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -4621,12 +4486,6 @@
         "visibility_seq": {
           "name": "visibility_seq",
           "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "private_to": {
-          "name": "private_to",
-          "type": "text",
           "primaryKey": false,
           "notNull": false
         },

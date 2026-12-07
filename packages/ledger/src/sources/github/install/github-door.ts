@@ -7,6 +7,7 @@ import { github } from "../../../intake/schemes/github";
 import type { RawDelivery } from "../../../intake/schemes/scheme";
 import { IntakeStore } from "../../../intake/store/intake-store";
 import { githubScopeOf } from "../../../schema/github-scope";
+import { GITHUB_MAPPERS } from "../github-adapter";
 import { inGithubScope } from "../github-scope-filter";
 import { applyGithubNotice, githubTarget } from "./github-ingress-store";
 
@@ -24,16 +25,6 @@ const Payload = Schema.parseJson(
 );
 const decode = Schema.decodeUnknownOption(Payload);
 const decoder = new TextDecoder();
-const mapped = new Set([
-  "pull_request",
-  "pull_request_review",
-  "issues",
-  "issue_comment",
-  "push",
-  "check_suite",
-  "deployment",
-  "deployment_status",
-]);
 
 const inScope =
   (event: string, body: string) =>
@@ -104,7 +95,7 @@ export const makeGithubDoor = (secret: Redacted.Redacted<string>) =>
         }
 
         const repo = data.value.repository;
-        if (!(repo && mapped.has(event))) {
+        if (!(repo && GITHUB_MAPPERS.has(event))) {
           return;
         }
         const target = String(repo.id);

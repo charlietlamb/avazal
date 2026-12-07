@@ -84,7 +84,7 @@ export const LinkMarkerLive = Layer.effect(
       });
 
     const follow = (orgId: string, watermark: number) =>
-      Effect.flatMap(markedSeq(db, orgId), (after) =>
+      Effect.flatMap(markedSeq(db, orgId, model.version), (after) =>
         Effect.iterate(after, {
           while: (at) => at < watermark,
           body: (at) => step(orgId, at, watermark),

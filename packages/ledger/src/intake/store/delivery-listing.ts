@@ -5,7 +5,6 @@ import { atMicros, microsOf } from "../../store/event-columns";
 import type { LedgerDb } from "../../store/ledger-db";
 import { select } from "../../store/store-call";
 import { DeliveryReason, DeliveryState } from "../delivery";
-import { publicSource } from "./source-repository";
 
 const DeliveryRow = Schema.Struct({
   id: Schema.String,
@@ -51,7 +50,7 @@ export const listDeliveries = (
     const exists = yield* select(
       db,
       Schema.Struct({ one: Schema.Number }),
-      sql`select 1 as one from ledger.sources where org_id = ${orgId} and id = ${sourceId} and ${publicSource}`
+      sql`select 1 as one from ledger.sources where org_id = ${orgId} and id = ${sourceId}`
     );
     if (exists.length === 0) {
       return Option.none<DeliveryPage>();

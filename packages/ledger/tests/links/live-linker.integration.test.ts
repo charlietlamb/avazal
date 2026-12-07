@@ -124,6 +124,38 @@ it.live(linkerLayer)("live linker", (test) => {
       })
   );
 
+  test.effect(
+    "a new linker version re-links what an older one marked, once",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_linker_version";
+        yield* seedSource(org, SOURCE);
+        yield* post(org, ISSUE);
+        yield* post(org, "slack:C1/1.000", { text: "ENG-42 is still failing" });
+        yield* linkUp(org);
+        yield* execute(sql`delete from ledger.edges where org_id = ${org}`);
+        yield* execute(sql`delete from ledger.link_log where org_id = ${org}`);
+        yield* linkUp(org);
+        expect(yield* edgesOf(org)).toEqual([]);
+        yield* execute(
+          sql`update ledger.link_marks set linker_version = '0.9.0' where org_id = ${org}`
+        );
+        yield* linkUp(org);
+        const linked = [
+          { from_subject: "slack:C1/1.000", rel: "mentions", to_ref: ISSUE },
+        ];
+        expect(yield* edgesOf(org)).toEqual(linked);
+        const logged = () =>
+          rows<{ n: string }>(
+            sql`select count(*)::text as n from ledger.link_log where org_id = ${org}`
+          );
+        const before = yield* logged();
+        yield* linkUp(org);
+        expect(yield* logged()).toEqual(before);
+        expect(yield* edgesOf(org)).toEqual(linked);
+      })
+  );
+
   test.effect("linking again writes nothing new", () =>
     Effect.gen(function* () {
       const org = "org_linker_again";

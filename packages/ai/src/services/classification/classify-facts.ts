@@ -44,7 +44,7 @@ const ask = (
             needsReply: decision.answers.needs_reply,
           })
         );
-  });
+  }).pipe(Effect.annotateLogs({ meter: "classify" }));
 
 export const needsModel = (facts: MessageFacts) =>
   automatedRule(facts) === undefined;

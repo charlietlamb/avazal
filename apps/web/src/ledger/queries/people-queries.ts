@@ -36,6 +36,13 @@ export const decideSuggestionMutation = () =>
       ledger("people.decide", input),
   });
 
+export const unlinkAccountMutation = () =>
+  mutationOptions({
+    mutationKey: [...peopleKeys.all, "unlink"],
+    mutationFn: (input: ServerInput<"people.unlink">) =>
+      ledger("people.unlink", input),
+  });
+
 export const identitiesOptions = () =>
   queryOptions({
     queryKey: peopleKeys.identities(),

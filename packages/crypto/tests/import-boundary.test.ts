@@ -14,6 +14,7 @@ const ALLOWED = [
   /^packages\/ledger\/src\/db\/(data-key-store-live|tables\/data-keys)\.ts$/,
   /^packages\/ledger\/src\/store\/(event-body|prepare-event|search-keys|store-methods)\.ts$/,
   /^packages\/ledger\/src\/intake\/store\/(delivery-payload|source-repository)\.ts$/,
+  /^packages\/ledger\/src\/identity\/match\/store\/sealed-contact\.ts$/,
   /^packages\/ledger\/src\/sources\/slack\/(purge|store)\//,
   /^packages\/ledger\/src\/work\/store\/(emit|tx-rows|work-deriver-live)\.ts$/,
   /^apps\/ledger-api\/src\/(ledger-api-live\.ts|slack-live\.ts|routes\/health\.ts)$/,

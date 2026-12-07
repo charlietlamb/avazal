@@ -1,6 +1,6 @@
 import { mutationOptions, queryOptions } from "@tanstack/react-query";
 import type { AccountPort } from "@/ledger/api/contract/account";
-import type { PendingInput } from "@/ledger/api/contract/pending-operations";
+import type { ServerInput } from "@/ledger/api/contract/server-operations";
 import { ledger, sample } from "@/ledger/api/ledger";
 import {
   composeSession,
@@ -20,10 +20,10 @@ const settingsKeys = {
 export const sessionOptions = () =>
   queryOptions({
     queryKey: settingsKeys.session,
-    queryFn: async () => {
+    queryFn: async ({ client }) => {
       const [settings, members] = await Promise.all([
         ledger("settings.get", {}),
-        ledger("members.list", {}),
+        client.ensureQueryData(membersOptions()),
       ]);
       return composeSession(settings, members);
     },
@@ -57,13 +57,13 @@ export const invitesOptions = (account: AccountPort) =>
 export const keysOptions = () =>
   queryOptions({
     queryKey: settingsKeys.keys,
-    queryFn: () => sample("keys.list", {}),
+    queryFn: () => ledger("keys.list", {}),
   });
 
 export const appsOptions = () =>
   queryOptions({
     queryKey: settingsKeys.apps,
-    queryFn: () => sample("apps.list", {}),
+    queryFn: () => ledger("apps.list", {}),
   });
 
 export const usageOptions = () =>
@@ -105,12 +105,12 @@ export const cancelInvitationMutation = (account: AccountPort) =>
 export const createKeyMutation = () =>
   mutationOptions({
     mutationKey: [...settingsKeys.keys, "create"],
-    mutationFn: (input: PendingInput<"keys.create">) =>
-      sample("keys.create", input),
+    mutationFn: (input: ServerInput<"keys.create">) =>
+      ledger("keys.create", input),
   });
 
 export const revokeKeyMutation = () =>
   mutationOptions({
     mutationKey: [...settingsKeys.keys, "revoke"],
-    mutationFn: (id: string) => sample("keys.revoke", { id }),
+    mutationFn: (id: string) => ledger("keys.revoke", { id }),
   });

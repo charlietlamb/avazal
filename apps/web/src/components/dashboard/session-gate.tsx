@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { Waitlist } from "@/components/auth/waitlist";
 import { SignInCard } from "@/components/shared/sign-in-card";
 import { AccountSwitcher } from "@/components/shell/account/account-switcher";
 import {
@@ -9,6 +8,11 @@ import {
 import { authClient } from "@/lib/auth/auth-client";
 import { signOut } from "@/lib/auth/auth-session-actions";
 import type { SessionResult } from "@/lib/auth/session-state";
+import { lazyComponent } from "@/lib/lazy-component";
+
+const Waitlist = lazyComponent(() =>
+  import("@/components/auth/waitlist").then(({ Waitlist }) => Waitlist)
+);
 
 const ACCOUNT_ACTIONS: AccountActions = {
   signOut: () => signOut(),

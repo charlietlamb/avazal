@@ -22,6 +22,7 @@ const readableBuild = process.env.AVAZAL_READABLE_BUILD === "1";
 const WORKSPACE_PACKAGE = /^@avazal\//;
 const TSX = /\.tsx$/;
 const TEST_FILE = /\.test\.tsx?$/;
+const NODE_MODULES = /[\\/]node_modules[\\/]/;
 
 const demoSite = process.env.VITE_DEMO_SITE === "true";
 const apiOrigin = process.env.AUTH_SERVER_URL ?? "";
@@ -85,11 +86,34 @@ export default defineConfig(({ command }) => ({
   },
   preview: { host: "127.0.0.1" },
   ssr: { noExternal: [WORKSPACE_PACKAGE] },
+  environments: {
+    client: {
+      build: {
+        rolldownOptions: {
+          output: {
+            codeSplitting: {
+              groups: [
+                { name: "vendor", test: NODE_MODULES, tags: ["$initial"] },
+                { name: "app", tags: ["$initial"] },
+              ],
+            },
+          },
+        },
+      },
+    },
+  },
   ...(readableBuild ? { build: { minify: false } } : {}),
   plugins: [
     previewAuth(),
     tailwindcss(),
-    tanstackStart(desktop ? { spa: { enabled: true } } : {}),
+    tanstackStart({
+      ...(desktop ? { spa: { enabled: true } } : {}),
+      router: {
+        codeSplittingOptions: {
+          defaultBehavior: [["component"]],
+        },
+      },
+    }),
     nitro({
       compressPublicAssets: !desktop,
       routeRules: demoSite ? demoRules : siteRules,

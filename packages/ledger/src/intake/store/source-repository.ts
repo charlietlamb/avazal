@@ -58,7 +58,7 @@ const RECEIVED = sql`(exists(select 1 from ledger.deliveries d
   or exists(select 1 from ledger.source_targets t
   where t.org_id = ledger.sources.org_id and t.source_id = ledger.sources.id and t.state = 'recording'))`;
 
-export const publicSource = sql`kind = any(${textArray(SourceKind.literals)})`;
+const publicSource = sql`kind = any(${textArray(SourceKind.literals)})`;
 
 const SOURCE_COLUMNS = sql`ledger.sources.id, kind, name, enabled, mapping, created_by,
   ${microsOf(sql`created_at`)} as created_micros, ${RECEIVED} as received, private_to`;

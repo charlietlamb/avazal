@@ -1,6 +1,7 @@
 import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseActivityLive } from "@avazal/db-client/database-activity";
 import { DatabaseConfigLive } from "@avazal/db-client/database-config";
+import { JevHealthLive } from "@avazal/jev/jev-health";
 import { PublicOrigin } from "@avazal/ledger/api/sources/public-origin";
 import {
   AskDeriverLive,
@@ -9,6 +10,12 @@ import {
 import { AskJudgeWorkersLive } from "@avazal/ledger/asks/store/ask-judge-live";
 import { LedgerDataKeyStoreLive } from "@avazal/ledger/db/data-key-store-live";
 import { LedgerDatabaseLive } from "@avazal/ledger/db/ledger-database";
+import { ProfileContactsLive } from "@avazal/ledger/identity/match/contacts/profile-contacts";
+import {
+  IdentityMatcherLive,
+  IdentityMatcherWorkersLive,
+} from "@avazal/ledger/identity/match/identity-matcher";
+import { PhotoReaderLive } from "@avazal/ledger/identity/match/photo-reader";
 import { InboxStoreLive } from "@avazal/ledger/inbox/store/inbox-store-live";
 import { IntakeLimitsLive } from "@avazal/ledger/intake/intake-limits";
 import {
@@ -101,6 +108,7 @@ const storesLayer = <E, R>(
     )
   ).pipe(
     Layer.provideMerge(EventStoreLive),
+    Layer.provideMerge(JevHealthLive),
     Layer.provideMerge(crypto),
     Layer.provide(LedgerDataKeyStoreLive),
     Layer.provideMerge(LedgerDatabaseLive)
@@ -118,7 +126,11 @@ export const ledgerApiLayer = <R, E, RIn, CE, CR>(
     LinkJobsWorkersLive,
     LinkMarkerWorkersLive,
     PublicOriginLive,
-    SlackAppLive,
+    IdentityMatcherWorkersLive.pipe(
+      Layer.provide(IdentityMatcherLive),
+      Layer.provide(Layer.merge(ProfileContactsLive, PhotoReaderLive)),
+      Layer.provideMerge(SlackAppLive)
+    ),
     WorkDeriverWorkersLive
   ).pipe(
     Layer.provideMerge(

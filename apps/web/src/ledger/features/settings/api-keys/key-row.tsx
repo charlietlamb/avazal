@@ -1,3 +1,4 @@
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ApiKey } from "@/ledger/api/contract/access";
 import { IconButton } from "@/ledger/components/controls/icon-button";
@@ -5,7 +6,7 @@ import { moreGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { apiKeyGlyph } from "@/ledger/components/icon/glyphs/settings-glyphs";
 import { IconTile } from "@/ledger/components/icon-tile/icon-tile";
 import { Menu } from "@/ledger/components/menu/menu";
-import { describeAccess } from "@/ledger/features/settings/describe-access";
+import { describeScopes } from "@/ledger/features/settings/api-keys/describe-scopes";
 import { formatAgo } from "@/ledger/features/settings/format-ago";
 import { Settings } from "@/ledger/features/settings/layout/settings";
 import {
@@ -19,6 +20,8 @@ export function KeyRow({ apiKey }: { readonly apiKey: ApiKey }) {
     ...revokeKeyMutation(),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: keysOptions().queryKey }),
+    onError: () =>
+      toast.error({ id: "key-revoke", title: "Couldn’t revoke that key" }),
   });
 
   return (
@@ -28,7 +31,7 @@ export function KeyRow({ apiKey }: { readonly apiKey: ApiKey }) {
         {apiKey.name}
       </span>
       <span className="w-30 shrink-0 text-ink-secondary text-label/4.5">
-        {describeAccess(apiKey.access)}
+        {describeScopes(apiKey.scopes)}
       </span>
       <span className="w-22 shrink-0 text-right text-ink-muted text-label/4.5">
         {formatAgo(apiKey.lastUsedAt)}

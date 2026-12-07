@@ -6,7 +6,7 @@ import { CursorRejected } from "../../schema/errors";
 import { Position } from "../../store/cursor";
 import { LedgerApi } from "../ledger-api";
 import { sourceCaller } from "./source-caller";
-import { notFound, sourceOf } from "./source-guards";
+import { notFound, sourceStateOf } from "./source-guards";
 
 const PositionJson = Schema.parseJson(Position);
 
@@ -41,7 +41,7 @@ export const DeliveriesLive = HttpApiBuilder.group(
       return handlers.handle("list", ({ payload }) =>
         Effect.gen(function* () {
           const caller = yield* sourceCaller;
-          yield* sourceOf(caller, payload.sourceId);
+          yield* sourceStateOf(caller, payload.sourceId);
           const after = yield* openCursor(payload.cursor);
           const page = yield* store.deliveries(caller.orgId, payload.sourceId, {
             after,
