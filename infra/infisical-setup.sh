@@ -11,6 +11,8 @@ SERVER_IDENTITY="${SERVER_IDENTITY:-avazal-server}"
 DEPLOY_IDENTITY="${DEPLOY_IDENTITY:-avazal-deploy}"
 PROJECT_ROLE="${PROJECT_ROLE:-viewer}"
 GITHUB_OIDC=https://token.actions.githubusercontent.com
+VALUES="$(mktemp -d)"
+trap 'rm -rf "$VALUES"' EXIT
 
 api() {
   curl -sS --fail-with-body -X "$1" "$INFISICAL_API$2" \
@@ -22,6 +24,36 @@ token_org() {
   claims="$(cut -d. -f2 <<<"$TOKEN" | tr '_-' '/+')"
   while [ $((${#claims} % 4)) -ne 0 ]; do claims="$claims="; done
   base64 --decode <<<"$claims" | jq -r '.organizationId // empty'
+}
+
+copy_secret() {
+  local name="$1" parameter="$2" folder="$3"
+  if infisical_secret "$name" "$folder" >/dev/null 2>&1; then
+    note "secret $name in $folder"
+    return
+  fi
+  printf %s "$(aws_ ssm get-parameter --name "$parameter" --with-decryption --query Parameter.Value --output text)" >"$VALUES/$name"
+  infisical_cli secrets set "$name=@$VALUES/$name" --path "$folder" >/dev/null
+  note "copied $name to Infisical $INFISICAL_ENV $folder"
+}
+
+copy_secrets() {
+  local arn folder name parameter
+  arn="$(service_arn)"
+  [ -n "$arn" ] && [ "$arn" != None ] || fail "App Runner service $APP not found"
+  for folder in app ledger deploy; do
+    infisical_cli secrets folders create --path / --name "$folder" >/dev/null 2>&1 || true
+  done
+  while read -r name parameter <&3; do
+    parameter="${parameter#arn:*:parameter}"
+    case "$parameter" in
+      /avazal/ledger/*) folder=/ledger ;;
+      *) folder=/app ;;
+    esac
+    copy_secret "$name" "$parameter" "$folder"
+  done 3< <(image_config "$arn" ImageConfiguration.RuntimeEnvironmentSecrets json \
+    | jq -r '(. // {}) | to_entries[] | "\(.key) \(.value)"')
+  copy_secret LEDGER_MIGRATOR_DATABASE_URL /avazal/ledger-migrator/DATABASE_URL /deploy
 }
 
 ensure_identity() {
@@ -73,8 +105,8 @@ main() {
   PROJECT="$(jq -r .workspaceId "$ROOT/.infisical.json")"
   ORG="${INFISICAL_ORG_ID:-$(token_org)}"
   [ -n "$ORG" ] || fail "set INFISICAL_ORG_ID to the organization ID from Infisical Organization Settings"
-  infisical_secret DATABASE_URL /app >/dev/null || fail "copy production secrets into Infisical $INFISICAL_ENV first"
-  infisical_secret LEDGER_MIGRATOR_DATABASE_URL /deploy >/dev/null || fail "copy production secrets into Infisical $INFISICAL_ENV first"
+  copy_secrets
+  infisical_secret DATABASE_URL /app >/dev/null || fail "DATABASE_URL is missing from Infisical $INFISICAL_ENV /app"
 
   server="$(ensure_identity "$SERVER_IDENTITY")"
   ensure_auth "/v1/auth/aws-auth/identities/$server" "$(server_auth "$account")"
