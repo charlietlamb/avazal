@@ -108,18 +108,29 @@ applied_migrations() {
   echo "$count"
 }
 
-migrate_to() {
-  local count="$1" folder applied url
-  applied="$(applied_migrations)" || return 1
-  [ "$applied" -lt "$count" ] || return 0
-  url="$(direct_database_url)" || return 1
+journal_through() {
+  local count="$1" folder
   log "applying migrations through $(jq -r --argjson count "$count" '.entries[$count - 1].tag' "$JOURNAL")"
   folder="$(mktemp -d)"
   cp -R "$MIGRATIONS_DIR/." "$folder"
   jq --argjson count "$count" '.entries |= .[:$count]' "$JOURNAL" >"$folder/meta/_journal.json"
-  (cd "$ROOT/packages/db" && DATABASE_URL="$url" MIGRATIONS_FOLDER="$folder" bun -e "$MIGRATOR") \
+  echo "$folder"
+}
+
+run_migrator() {
+  local url="$1" migrator="$2" count="$3" folder
+  folder="$(journal_through "$count")"
+  (cd "$ROOT/packages/db" && DATABASE_URL="$url" MIGRATIONS_FOLDER="$folder" bun -e "$migrator") \
     || { rm -rf "$folder"; return 1; }
   rm -rf "$folder"
+}
+
+migrate_to() {
+  local count="$1" applied url
+  applied="$(applied_migrations)" || return 1
+  [ "$applied" -lt "$count" ] || return 0
+  url="$(direct_database_url)" || return 1
+  run_migrator "$url" "$MIGRATOR" "$count" || return 1
   applied="$(applied_migrations)" || return 1
   if [ "$applied" != "$count" ]; then
     log "migrations incomplete: $applied of $count applied"
@@ -152,11 +163,18 @@ refuse_ahead() {
     || fail "the database has $applied $name migrations but this commit's journal has $known; the database is ahead of the image, so deploy a commit that contains them"
 }
 
+ledger_migrate_to() {
+  local url="$1" count="$2"
+  [ "$(applied_ledger_migrations "$url")" -lt "$count" ] || return 0
+  ledger_journal run_migrator "$url" "$LEDGER_MIGRATOR" "$count"
+}
+
 migrate_ledger() {
-  local url="$1" applied refused
+  local url="$1" applied refused before
   applied="$(applied_ledger_migrations "$url")" || return 1
   [[ "$applied" =~ ^[0-9]+$ ]] || { log "unexpected ledger migration count: $applied"; return 1; }
   refused=""
+  before="$(ledger_journal migration_count)"
   if [ "$applied" = 0 ]; then
     log "fresh ledger schema; applying every migration"
   else
@@ -168,8 +186,9 @@ migrate_ledger() {
     log "ship only CREATE and ALTER TABLE ... ADD statements, or list each tag in packages/ledger/drizzle-ledger/breaking.json with the reason"
     return 1
   fi
+  [ "$applied" = 0 ] || before="$(ledger_journal before_update_count "$applied")" || return 1
   (cd "$ROOT" && bun install --frozen-lockfile --ignore-scripts >/dev/null)
-  (cd "$ROOT/packages/db" && DATABASE_URL="$url" MIGRATIONS_FOLDER="$LEDGER_MIGRATIONS" bun -e "$LEDGER_MIGRATOR") || return 1
+  ledger_migrate_to "$url" "$before" || return 1
   (cd "$ROOT" && DATABASE_URL="$url" bun run --cwd packages/ledger db:reproject)
 }
 
@@ -435,8 +454,8 @@ main() {
     log "deployed $tag"
     prune_images "$tag ${previous##*:}"
     echo "previous image: $previous" >&2
-    if [ "$SKIP_MIGRATE" != 1 ] && [ "$before" != "$total" ]; then
-      migrate_to "$total" \
+    if [ "$SKIP_MIGRATE" != 1 ]; then
+      { migrate_to "$total" && ledger_migrate_to "$ledger_url" "$(ledger_journal migration_count)"; } \
         || fail "$tag is serving, but the migrations after it did not apply; rerun with SKIP_BUILD=1 REVISION=$tag"
     fi
     return 0
