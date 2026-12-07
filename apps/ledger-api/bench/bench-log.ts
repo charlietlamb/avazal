@@ -28,8 +28,8 @@ const { values } = parseArgs({
     fixture: { type: "string" },
   },
 });
-const FIXTURE_PAGES = 30;
-const FIXTURE_LIMIT = 100;
+const FIXTURE_PAGES = 160;
+const FIXTURE_LIMIT = 25;
 const first = { format: values.format, limit: Number(values.first) };
 const next = { format: values.format, limit: Number(values.next) };
 
