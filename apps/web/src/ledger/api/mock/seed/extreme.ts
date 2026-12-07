@@ -183,6 +183,7 @@ export const withExtreme = (store: MockStore): MockStore => {
       ...people.map((person) => ({
         ...person,
         team: true,
+        member: true,
         email: `${UNBROKEN}@${UNBROKEN}.example.com`,
         lastSeenAt: at(0, "10:53"),
         accounts: [

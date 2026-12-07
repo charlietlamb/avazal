@@ -77,6 +77,10 @@ export const refreshProfiles = (
             image: url,
             photo: Option.getOrElse(print, () => kept?.photo ?? null),
             contact: yield* contact,
+            team: Option.getOrElse(
+              Option.flatMapNullable(found, ({ team }) => team),
+              () => kept?.team ?? false
+            ),
             checkedAt: failed ? retryAt(now) : now,
           } satisfies StoredProfile;
         }),

@@ -55,6 +55,7 @@ describe("people directory", () => {
       name: "Charlie Lamb",
       email: "charlie@example.com",
       member: true,
+      team: true,
       image: "https://github.com/charlietlamb.png?size=64",
       lastSeenAt: DateTime.unsafeMake(Date.UTC(2026, 11, 6)),
       accounts: [

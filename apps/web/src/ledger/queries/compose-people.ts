@@ -34,12 +34,14 @@ export const composePeople = (directory: Directory) => ({
       email,
       image,
       member,
+      team,
       lastSeenAt,
       accounts,
     }): Person => ({
       id: personId ?? accounts[0].actor,
       name,
-      team: member,
+      member,
+      team,
       accounts: bySource(
         accounts.flatMap((account) =>
           accountOf(account.actor, account.name, account.tier)
