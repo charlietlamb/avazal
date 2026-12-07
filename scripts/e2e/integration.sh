@@ -33,7 +33,10 @@ failed=()
 for group in $groups; do
   if [ "$#" -gt 0 ] && ! printf '%s\n' "${@%/}" | grep -Fxq "$group"; then continue; fi
   files="$(selected "$group")"
-  if [ -z "$files" ]; then continue; fi
+  if [ -z "$files" ]; then
+    if [ "$#" -gt 0 ]; then echo "--- $group: every file is quarantined" >&2; fi
+    continue
+  fi
   echo "--- $group"
   if ! bun test --timeout 30000 $(sed 's|^|./|' <<<"$files"); then
     failed+=("$group")

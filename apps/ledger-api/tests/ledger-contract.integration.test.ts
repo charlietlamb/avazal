@@ -32,10 +32,14 @@ const MCP_TOOLS = [
 const ROOM = 3;
 const RACERS = 12;
 const SLOW_INSERTS = `
+  drop trigger if exists slow_key on ledger.keys;
   create or replace function ledger.slow_key() returns trigger language plpgsql
     as $$ begin perform pg_sleep(0.3); return new; end $$;
   create trigger slow_key before insert on ledger.keys
     for each row execute function ledger.slow_key();`;
+
+const FAST_INSERTS =
+  "drop trigger slow_key on ledger.keys; drop function ledger.slow_key();";
 
 const nested = (depth: number): unknown =>
   depth === 0 ? "deep" : { query: nested(depth - 1) };
@@ -192,10 +196,7 @@ it.live(Harness, 120_000)("ledger api contract", (it) => {
             ),
             { concurrency: "unbounded" }
           ),
-        () =>
-          Effect.promise(() =>
-            admin.execute(sql.raw("drop trigger slow_key on ledger.keys"))
-          )
+        () => Effect.promise(() => admin.execute(sql.raw(FAST_INSERTS)))
       );
       expect(
         raced.map(({ status, body }) => `${status} ${body._tag ?? "ok"}`).sort()

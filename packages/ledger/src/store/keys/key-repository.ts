@@ -39,9 +39,11 @@ const instant = (value: DateTime.Utc | undefined): SQL =>
 export const insertKey = (db: LedgerDb, key: NewKey) =>
   storeCall(() =>
     db.transaction(async (tx) => {
-      await tx.execute(
-        sql`select pg_advisory_xact_lock(hashtextextended(${`keys:${key.orgId}:${key.createdBy}`}, 0))`
-      );
+      if (key.kind === "api") {
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtextextended(${`keys:${key.orgId}:${key.createdBy}`}, 0))`
+        );
+      }
       const { rows } = await tx.execute(
         sql`insert into ledger.keys (org_id, id, kind, name, prefix, hash, scopes, created_by, created_at, expires_at)
           select ${key.orgId}, ${key.id}, ${key.kind}, ${key.name}, ${key.prefix}, ${key.hash}, ${textArray(key.scopes)},
