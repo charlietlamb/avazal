@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { chainsGlyph } from "@/ledger/components/icon/glyphs/nav-glyphs";
 import { DashboardRouteError } from "@/ledger/components/shell/dashboard-route-error";
 import { ChainPage } from "@/ledger/features/chains/chain-page";
+import { ChainPageSkeleton } from "@/ledger/features/chains/chain-page-skeleton";
 import { chainOptions } from "@/ledger/queries/chain-queries";
 import { queryClient } from "@/query-client";
 
@@ -17,6 +18,7 @@ export const Route = createFileRoute("/_dashboard/chains/$chainId")({
       section="Chains"
     />
   ),
+  pendingComponent: ChainPageSkeleton,
   component: ChainRoute,
 });
 
