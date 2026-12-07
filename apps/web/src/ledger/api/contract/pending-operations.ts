@@ -1,10 +1,4 @@
 import type {
-  ApiKey,
-  ConnectedApp,
-  CreatedKey,
-  CreateKeyInput,
-} from "@/ledger/api/contract/access";
-import type {
   AuthSession,
   AuthStatus,
   CurrentSession,
@@ -44,7 +38,6 @@ interface ById {
 }
 
 export interface PendingOperations {
-  "apps.list": Op<None, Items<ConnectedApp>>;
   "auth.getSession": Op<None, CurrentSession>;
   "auth.listSessions": Op<None, readonly AuthSession[]>;
   "auth.passkey.addPasskey": Op<{ readonly name?: string }, Passkey>;
@@ -61,9 +54,6 @@ export interface PendingOperations {
   "identities.list": Op<None, Identities>;
   "invites.cancel": Op<ById, Invite>;
   "invites.list": Op<None, Items<Invite>>;
-  "keys.create": Op<CreateKeyInput, CreatedKey>;
-  "keys.list": Op<None, Items<ApiKey>>;
-  "keys.revoke": Op<ById, ApiKey>;
   "members.invite": Op<{ readonly email: string; readonly role: Role }, Invite>;
   "members.update": Op<{ readonly id: string; readonly role: Role }, Member>;
   "runs.list": Op<{ readonly triggerId?: string }, Items<TriggerRun>>;

@@ -278,11 +278,15 @@ it.live(Harness, 120_000)("ledger api", (it) => {
         const key = yield* keyOf(["ledger:read"]);
         const auth = { key: key.secret };
         expect((yield* call(send, "members.list", {}, auth)).status).toBe(200);
-        const listed = yield* call(send, "keys.list", {}, auth);
-        expect([listed.status, listed.body._tag]).toEqual([
-          403,
-          "PersonRequired",
-        ]);
+        for (const operation of ["keys.list", "apps.list"]) {
+          const refused = yield* call(send, operation, {}, auth);
+          expect([refused.status, refused.body._tag]).toEqual([
+            403,
+            "PersonRequired",
+          ]);
+        }
+        const apps = yield* call(send, "apps.list", {}, session);
+        expect([apps.status, apps.body.items]).toEqual([200, []]);
         expect(
           (yield* call(send, "keys.list", {}, session)).body.items.map(
             (item: { id: string }) => item.id
@@ -656,7 +660,19 @@ it.live(Harness, 120_000)("ledger api", (it) => {
       const deep = yield* send("/healthz/deep");
       expect([deep.status, deep.body]).toEqual([
         200,
-        { ok: true, revision: "development", database: true, kms: true },
+        {
+          ok: true,
+          revision: "development",
+          database: true,
+          kms: true,
+          jev: {
+            configured: false,
+            keyPrefix: null,
+            model: null,
+            lastOk: null,
+            lastError: null,
+          },
+        },
       ]);
     })
   );

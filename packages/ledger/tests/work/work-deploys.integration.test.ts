@@ -152,11 +152,14 @@ it.live(deployLayer)("deploys of a merge commit", (test) => {
       const preview = deployed(6, headOf(1), "success", "Preview");
       yield* github("deployment_status", preview);
       yield* settle(org);
-      expect(yield* attached(org, deployment(6))).toEqual([]);
+      const chain = idOf(org, pull(1));
+      const previewed = [{ kind: "touches", work_id: chain }];
+      expect((yield* partOf(org)).get(commit(headOf(1)))).toBe(chain);
+      expect(yield* attached(org, deployment(6))).toEqual(previewed);
       expect(yield* tellOf(org)).toEqual([]);
       yield* github("pull_request", merged(1, shaOf(1)));
       yield* settle(org);
-      expect(yield* attached(org, deployment(6))).toEqual([]);
+      expect(yield* attached(org, deployment(6))).toEqual(previewed);
       expect(yield* tellOf(org)).toEqual([
         ["tell", expect.objectContaining({ news: "rollingOut" })],
       ]);

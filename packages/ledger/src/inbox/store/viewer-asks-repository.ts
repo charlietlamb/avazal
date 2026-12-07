@@ -4,7 +4,7 @@ import { ActorKey } from "../../schema/envelope";
 import { AskId, PersonId } from "../../schema/ids";
 import { AskKind, AskReason } from "../../schema/inbox";
 import { statedName } from "../../schema/stated-name";
-import { SourceKind } from "../../sources/source-kind";
+import { StoredSourceKind } from "../../sources/source-kind";
 import { EventRow, eventColumns, Nullable } from "../../store/event-columns";
 import { type OpenedEvent, openEvent } from "../../store/event-reader";
 import type { LedgerReader } from "../../store/ledger-db";
@@ -28,7 +28,7 @@ const AskRow = Schema.Struct({
   addressee_person: Nullable(PersonId),
   kind: AskKind,
   reason: AskReason,
-  source_kind: SourceKind,
+  source_kind: StoredSourceKind,
 });
 type AskRow = typeof AskRow.Type;
 

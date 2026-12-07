@@ -6,6 +6,7 @@ import type { LinkAssertion } from "../../schema/link";
 import type { EventRow } from "../../store/event-columns";
 import type { LinkEvent } from "../extract/link-event";
 import { CurrentLinkModel } from "../model/link-model-live";
+import { judgeOutcome } from "./judge-outcome";
 import { packed } from "./judge-prompt";
 import { judgedAssertions } from "./judged-assertions";
 import { judgeable, judgedLinks } from "./judged-links";
@@ -55,15 +56,15 @@ export const makeJudgeStep = Effect.gen(function* () {
       readonly open: Opener;
       readonly standing: Effect.Effect<ReadonlySet<string>, StoreUnavailable>;
     }
-  ) =>
-    Option.match(judge, {
-      onNone: () => Effect.succeed(NONE),
+  ) => {
+    const times = events.map((event) => event.occurredAt.epochMillis);
+    if (times.length === 0 || !isJudged(job.root)) {
+      return Effect.succeed(NONE);
+    }
+    return Option.match(judge, {
+      onNone: () => Effect.as(judgeOutcome("off"), NONE),
       onSome: (jev) =>
         Effect.gen(function* () {
-          const times = events.map((event) => event.occurredAt.epochMillis);
-          if (times.length === 0 || !isJudged(job.root)) {
-            return NONE;
-          }
           const window = {
             from: new Date(Math.min(...times) - BEFORE),
             to: new Date(Math.max(...times) + AFTER),
@@ -81,9 +82,7 @@ export const makeJudgeStep = Effect.gen(function* () {
           );
           const source = docOf(job.root, events, names);
           if (source === undefined) {
-            yield* Effect.logInfo("ledger judge skipped", {
-              kind: "no source",
-            });
+            yield* judgeOutcome("no_source");
             return NONE;
           }
           const candidates = docsOf(pool, names).filter(
@@ -94,16 +93,19 @@ export const makeJudgeStep = Effect.gen(function* () {
             kept: standing,
             size: SHORTLIST,
           });
-          yield* Effect.logInfo("ledger judge shortlist", {
+          const sizes = {
             pool: pool.length,
             candidates: candidates.length,
             shortlisted: ranked.length,
-            ...(ranked.length === 0 && best !== undefined
-              ? { best: Math.round(best * 1000) / 1000 }
-              : {}),
-          });
+          };
           const asked = askedOf(ranked, standing, candidates);
           if (ranked.length === 0) {
+            yield* judgeOutcome("no_candidates", {
+              ...sizes,
+              ...(best === undefined
+                ? {}
+                : { best: Math.round(best * 1000) / 1000 }),
+            });
             return { asked, links: [] } satisfies Judged;
           }
           const prompt = packed(source, ranked);
@@ -126,9 +128,16 @@ export const makeJudgeStep = Effect.gen(function* () {
                 decision.answers[prompt.several.get(doc) ?? ""] ?? 0,
             }
           );
-          yield* Effect.logInfo("ledger judged", {
-            candidates: ranked.length,
+          yield* judgeOutcome("called", {
+            ...sizes,
             linked: links.length,
+            top: Math.max(
+              0,
+              ...[...prompt.targets.keys()].map(
+                (name) =>
+                  Math.round((decision.answers[name] ?? 0) * 1000) / 1000
+              )
+            ),
             model: decision.model,
           });
           return {
@@ -138,15 +147,15 @@ export const makeJudgeStep = Effect.gen(function* () {
         }).pipe(
           Effect.catchTags({
             JevError: (error) =>
-              Effect.as(
-                Effect.logWarning("ledger judge failed", error.reason),
-                NONE
-              ),
-            MeterUnavailable: () =>
-              Effect.as(Effect.logWarning("ledger judge unmetered"), NONE),
+              Effect.as(judgeOutcome("failed", { reason: error.reason }), NONE),
+            MeterUnavailable: () => Effect.as(judgeOutcome("unmetered"), NONE),
           }),
+          Effect.tapErrorTag("SafeguardReached", () =>
+            judgeOutcome("safeguard")
+          ),
           Effect.annotateLogs({ orgId: job.orgId, root: job.root }),
           Effect.withSpan("JudgeStep.judge")
         ),
     });
+  };
 });

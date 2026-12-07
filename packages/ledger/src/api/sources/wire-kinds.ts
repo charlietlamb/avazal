@@ -40,6 +40,8 @@ const PUBLIC_KINDS: Readonly<Record<string, PublicKind>> = {
   linear_app: "linear",
 };
 
+export const isPublicStored = (stored: string) => stored in PUBLIC_KINDS;
+
 export const publicKind = (stored: string): PublicKind =>
   PUBLIC_KINDS[stored] ?? "webhook";
 

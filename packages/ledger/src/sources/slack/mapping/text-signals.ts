@@ -35,6 +35,11 @@ const SPACE = /\s+/g;
 
 type UserName = (user: string) => string | undefined;
 
+export interface SlackSegment {
+  readonly mention: boolean;
+  readonly text: string;
+}
+
 const linkText = (target: string, label: string | undefined, urls: boolean) => {
   if (label === undefined || label === target) {
     return target;
@@ -42,33 +47,73 @@ const linkText = (target: string, label: string | undefined, urls: boolean) => {
   return urls ? `${label} (${target})` : label;
 };
 
-const tokenText =
-  (nameOf: UserName, urls: boolean) =>
-  (_: string, sigil: string, target: string, written?: string) => {
-    const label = written === "" ? undefined : written;
-    switch (sigil) {
-      case "@": {
-        const name = label ?? nameOf(target);
-        return name === undefined ? "" : `@${name}`;
-      }
-      case "#":
-        return label === undefined ? "" : `#${label}`;
-      case "!":
-        return label ?? (BROADCASTS.has(target) ? `@${target}` : "");
-      default:
-        return linkText(target, label, urls);
-    }
-  };
+const tokenText = (
+  nameOf: UserName,
+  urls: boolean,
+  [, sigil, target = "", written]: RegExpMatchArray
+) => {
+  const label = written === "" ? undefined : written;
+  switch (sigil) {
+    case "@":
+      return `@${label ?? nameOf(target) ?? "someone"}`;
+    case "#":
+      return label === undefined ? "" : `#${label}`;
+    case "!":
+      return label ?? (BROADCASTS.has(target) ? `@${target}` : "");
+    default:
+      return linkText(target, label, urls);
+  }
+};
+
+const unescaped = (text: string) =>
+  text.replace(ENTITY, (_, name: string) => ENTITIES[name] ?? "");
+
+const joined = (segments: SlackSegment[], next: SlackSegment) => {
+  const previous = segments.at(-1);
+  if (next.text === "") {
+    return segments;
+  }
+  return previous === undefined || previous.mention || next.mention
+    ? [...segments, next]
+    : [
+        ...segments.slice(0, -1),
+        { mention: false, text: previous.text + next.text },
+      ];
+};
+
+export const slackSegments = (
+  text: string,
+  nameOf: UserName,
+  { urls = false }: { readonly urls?: boolean } = {}
+) => {
+  let segments: SlackSegment[] = [];
+  let from = 0;
+  for (const match of text.matchAll(TOKEN)) {
+    const token = unescaped(tokenText(nameOf, urls, match));
+    segments = joined(
+      joined(segments, {
+        mention: false,
+        text: unescaped(text.slice(from, match.index)),
+      }),
+      { mention: token.startsWith("@"), text: token }
+    );
+    from = match.index + match[0].length;
+  }
+  return joined(segments, {
+    mention: false,
+    text: unescaped(text.slice(from)),
+  });
+};
 
 export const plainText = (
   text: string,
   nameOf: UserName,
-  { urls = false }: { readonly urls?: boolean } = {}
+  options: { readonly urls?: boolean } = {}
 ) =>
-  text
-    .replace(TOKEN, tokenText(nameOf, urls))
+  slackSegments(text, nameOf, options)
+    .map((segment) => segment.text)
+    .join("")
     .replace(STYLE, "$1$3")
-    .replace(ENTITY, (_, name: string) => ENTITIES[name] ?? "")
     .replace(SPACE, " ")
     .trim();
 
@@ -111,6 +156,7 @@ const attachmentText = (attachment: SlackAttachment) =>
 export const attachmentsOf = (attachments: readonly SlackAttachment[]) =>
   attachments.map((attachment) => ({
     title: attachment.title,
+    author: attachment.author_name,
     link: attachment.title_link ?? attachment.original_url,
     from: attachment.from_url,
     service: attachment.service_name,

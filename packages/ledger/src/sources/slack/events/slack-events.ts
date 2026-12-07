@@ -13,6 +13,7 @@ export const SlackFile = Schema.Struct({
 export type SlackFile = typeof SlackFile.Type;
 
 export const SlackAttachment = Schema.Struct({
+  author_name: maybe(Schema.String),
   title: maybe(Schema.String),
   title_link: maybe(Schema.String),
   from_url: maybe(Schema.String),

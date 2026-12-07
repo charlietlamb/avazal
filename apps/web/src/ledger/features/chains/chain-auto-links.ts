@@ -2,7 +2,7 @@ import type { AutoLink, Chain } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
 import type { SourceKind } from "@/ledger/api/contract/source";
 import { eventTitle } from "@/ledger/features/event/event-title";
-import { messageSegments } from "@/ledger/features/timeline/message-segments";
+import { plainMessage } from "@/ledger/features/timeline/message-segments";
 import { eventSource } from "@/ledger/features/timeline/timeline-event-actor";
 
 export interface AutoJoin {
@@ -29,12 +29,7 @@ const labelOf = (event: EventView | undefined, ref: string) => {
     return eventTitle(event);
   }
   const first = event.text?.trim().split("\n")[0];
-  const line =
-    first === undefined
-      ? event.title
-      : messageSegments(first)
-          .map(({ text }) => text)
-          .join("");
+  const line = first === undefined ? event.title : plainMessage(first);
   return line.length > LINE_LIMIT ? `${line.slice(0, LINE_LIMIT)}…` : line;
 };
 
