@@ -85,6 +85,7 @@ it.live(scenarioLayer)("synthetic org", (test) => {
         yield* org.transport.settle;
         expect(yield* chainOf(org, "linear:ENG-409")).toEqual([
           expect.stringMatching(COMMIT),
+          expect.stringMatching(COMMIT),
           expect.stringMatching(DEPLOYMENT),
           "github:avazal/core/pull/1187",
           "linear:ENG-409",
