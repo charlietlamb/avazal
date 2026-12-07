@@ -15,6 +15,8 @@ const MAPPING = {
 };
 
 export interface SeedChain {
+  readonly actorImage?: string;
+  readonly actorName?: string;
   readonly by: string;
   readonly id: string;
   readonly subject?: string;

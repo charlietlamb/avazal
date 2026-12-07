@@ -36,7 +36,9 @@ export const matchPlan = (
   const applied = new Map(
     joins.filter((join) => join.applied).map((j) => [j.actor, j.personId])
   );
-  const known = new Set(joins.map((join) => `${join.actor} ${join.personId}`));
+  const known = new Set(
+    joins.map((join) => `${join.actor} ${join.personId} ${join.applied}`)
+  );
   const members = Map.groupBy(
     [
       ...applied,
@@ -62,11 +64,15 @@ export const matchPlan = (
   const pairs = scoredPairs(profiles).filter(
     (pair) => !rejected.has(`${pair.left} ${pair.right}`)
   );
+  const decided = new Set(
+    joins.filter((join) => join.tier === "confirmed").map((join) => join.actor)
+  );
   const target = new Map(applied);
   const out: IdentityAssertion[] = [];
   const join = (actor: string, personId: string, score?: PairScore) => {
     target.set(actor, personId);
-    if (known.has(`${actor} ${personId}`)) {
+    const applies = score === undefined || autoLinks(score.confidence);
+    if (known.has(`${actor} ${personId} ${applies}`)) {
       return;
     }
     out.push({
@@ -104,7 +110,8 @@ export const matchPlan = (
     const movable = (member: string) => {
       const current = target.get(member);
       return (
-        current === undefined || (current !== personId && anchors.has(current))
+        current === undefined ||
+        (current !== personId && anchors.has(current) && !decided.has(member))
       );
     };
     for (const member of members.filter(movable)) {

@@ -72,6 +72,38 @@ describe("people directory", () => {
     });
   });
 
+  test("a linked person takes the real name and photo over a GitHub handle", () => {
+    const owen = { ...seen("slack:user:T1:UOW", 6, "Owen"), image: "owen.png" };
+    const [person] = peopleDirectory(
+      { items: [] } as unknown as Members,
+      [
+        join("github:user:og2701", "per_owen"),
+        join("slack:user:T1:UOW", "per_owen"),
+      ],
+      [seen("github:user:og2701", 5, "og2701"), owen]
+    ).items;
+    expect([person?.name, person?.image, person?.accounts.length]).toEqual([
+      "Owen",
+      "owen.png",
+      2,
+    ]);
+  });
+
+  test("GitHub's ghost and agent users like Capy are not people", () => {
+    const { items } = peopleDirectory(
+      { items: [] } as unknown as Members,
+      [],
+      [
+        seen("github:user:ghost", 5),
+        seen("linear:user:L-CAPY", 5, "Capy"),
+        seen("slack:user:T1:USLACKBOT", 5, "Slackbot"),
+        seen("email:user:noreply@github.com", 5, "GitHub"),
+        seen("linear:user:L-AY", 5, "Ayush"),
+      ]
+    );
+    expect(items.map((person) => person.name)).toEqual(["Ayush"]);
+  });
+
   test("lists an actor no person is linked to by its stated name, and leaves out bots and app users", () => {
     expect(directory.items.map((person) => person.name)).toEqual([
       "Charlie Lamb",

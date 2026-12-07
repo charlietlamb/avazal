@@ -10,6 +10,7 @@ export const MATCH_RULES = {
     firstname: 0.4,
     nameprefix: 0.3,
     initials: 0.15,
+    unique: 0.83,
   },
   photo: [
     { signal: "photo", within: 6 },
@@ -25,7 +26,7 @@ export type MatchSignal = keyof typeof MATCH_RULES.weights;
 
 export type NameSignal = Exclude<
   MatchSignal,
-  (typeof MATCH_RULES.strong)[number]
+  (typeof MATCH_RULES.strong)[number] | "unique"
 >;
 
 export const autoLinks = (confidence: number) =>
