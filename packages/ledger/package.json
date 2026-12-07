@@ -81,6 +81,9 @@
     "./schema/text": "./src/schema/text.ts",
     "./schema/tier": "./src/schema/tier.ts",
     "./schema/timeline-get": "./src/schema/timeline-get.ts",
+    "./schema/trigger": "./src/schema/trigger.ts",
+    "./schema/trigger-errors": "./src/schema/trigger-errors.ts",
+    "./schema/trigger-runs": "./src/schema/trigger-runs.ts",
     "./schema/usage": "./src/schema/usage.ts",
     "./schema/work": "./src/schema/work.ts",
     "./schema/work-get": "./src/schema/work-get.ts",
@@ -128,6 +131,7 @@
     "./triggers/slack-dm-sender": "./src/triggers/slack-dm-sender.ts",
     "./triggers/store/fire-dispatch-live": "./src/triggers/store/fire-dispatch-live.ts",
     "./triggers/store/trigger-matcher-live": "./src/triggers/store/trigger-matcher-live.ts",
+    "./triggers/store/trigger-store-live": "./src/triggers/store/trigger-store-live.ts",
     "./triggers/store/trigger-workers": "./src/triggers/store/trigger-workers.ts",
     "./work/store/work-deriver-live": "./src/work/store/work-deriver-live.ts"
   },

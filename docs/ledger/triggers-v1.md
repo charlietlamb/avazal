@@ -227,12 +227,12 @@ On the Ledger API: `triggers:write` for writes, `ledger:read` for reads.
 |---|---|
 | `triggers.events` | → the catalogue (§2.2): picks with label, types, conditions, `ready` |
 | `triggers.list` / `triggers.get` | → the caller's `LedgerTrigger`s |
-| `triggers.create` | `LedgerTriggerDraft` → `LedgerTrigger`; refused with `TriggerUnsupported { hint }` |
-| `triggers.update` | `{ id, draft?, enabled? }` → `LedgerTrigger`; enabling sets `enabledAt` |
+| `triggers.create` | `LedgerTriggerDraft` → `LedgerTrigger`, on; refused with `TriggerUnsupported { problems, hint }` (422) or `TriggerQuotaReached` past 100 |
+| `triggers.update` | `{ id, draft?, enabled? }` → `LedgerTrigger`; turning on sets `enabledAt` to now, turning off clears it |
 | `triggers.delete` | `{ id }` |
-| `triggers.preview` | `{ when }` → past matches in the last 14 days, at most 50, as `{ chain: { id, title }, eventId, at }`, through the same candidates query and `decide`, writing nothing. The Workspace's `PAST_MATCH_DAYS` and `MAX_PAST_MATCHES` |
-| `runs.list` | `{ triggerId? }` → `{ id, triggerId, chain, status, reason, at, settledAt }` |
-| `runs.retry` | `{ id }` → a `not_sent` or `unknown` fire back to `pending` |
+| `triggers.preview` | `{ when }` → past matches in the last 14 days, at most 50, as `{ chain: { id, key, title }, eventId, at }`, one per chain (its first deploy), newest first, through the same candidates query and `decide`, writing nothing. The Workspace's `PAST_MATCH_DAYS` and `MAX_PAST_MATCHES` |
+| `runs.list` | `{ triggerId? }` → the newest 100 `{ id, triggerId, chain, status, reason, at, settledAt }`; `status` is `pending`, `sent`, `not_sent` or `unknown`, and a fire whose attempts ran out reads `not_sent: attempts_exhausted` |
+| `runs.retry` | `{ id }` → a `not_sent` or `unknown` fire back to `pending`; anything else is `RunNotRetryable` (409) |
 
 `origin.chainId` records a trigger made from a chain's "Notify me when this ships"; it changes no matching. No per-chain watches and no parse-from-words endpoint.
 
@@ -258,10 +258,10 @@ On the Ledger API: `triggers:write` for writes, `ledger:read` for reads.
 | PR | Owns | Exit check |
 |---|---|---|
 | ✓ **#1610 Shared model** | `LedgerGithubWhen`, `ChainWhen`, `event-words` in `@avazal/triggers` | Merged |
-| **0. This doc** | this file, plan §8 and §11 notes | Reviewed |
-| **1. Engine** | `schema/trigger.ts`, `triggers/{catalogue,holds,decide,trigger-config,trigger-matcher}.ts`, store, tables and migration, `work_members_seq_idx`, `data.repositoryId`, `linear.issue.labeled` | Every matcher row of §8 |
-| **2. Delivery** | `SlackDmSender` on the #1620 bot, the `chat:write` bot scope, `FireDispatch`, `dm-text.ts`, the Sweeper entry, wiring | Every dispatch row of §8 |
-| **3. API** | `triggers.*`, `runs.*` | CRUD, refusal hints, preview, retry |
+| ✓ **#1611 This doc** | this file, plan §8 and §11 notes | Merged |
+| ✓ **#1616 Engine** | `schema/trigger.ts`, `triggers/{catalogue,holds,decide,trigger-config,trigger-matcher}.ts`, store, tables and migration, `work_members_seq_idx`, `data.repositoryId`, `linear.issue.labeled` | Every matcher row of §8 |
+| ✓ **#1623 Delivery** | `SlackDmSender` on the #1620 bot, the `chat:write` bot scope, `FireDispatch`, `dm-text.ts`, the Sweeper entry, wiring | Every dispatch row of §8 |
+| **3. API** | `triggers.*`, `runs.*`: `TriggerStore` (`triggers/trigger-store.ts`, `store/trigger-store-live.ts`, `store/runs-repository.ts`, `store/chain-refs.ts`), pure `trigger-views.ts` | CRUD, refusal hints, preview, retry |
 
 **Needs Charlie.** After PR 2 deploys: make sure the Slack app config has bot `chat:write` and the App Home Messages tab on (both already in `infra/slack/manifest.{prod,dev}.yml`), then reconnect the organization bot in Sources so its token carries `chat:write` (one consent screen). Until the web editor lands, create the rule with `triggers.create`. Production deploys must reach the Ledger as GitHub `deployment_status` events for the chain's repository: Vercel's GitHub integration sends them; Avazal's hand-dispatched server deploy workflows declare no `environment:` and likely send none (**unverified**).
 

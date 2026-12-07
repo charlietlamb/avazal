@@ -12,6 +12,7 @@ import {
 } from "./groups/organization-api";
 import { PeopleApi } from "./groups/people-api";
 import { TimelineApi } from "./groups/timeline-api";
+import { RunsApi, TriggersApi } from "./groups/triggers-api";
 import { WorkApi } from "./groups/work-api";
 import { DeliveriesApi, SourcesApi, TargetsApi } from "./sources/sources-api";
 
@@ -24,6 +25,8 @@ export class LedgerApi extends HttpApi.make("ledger")
   .add(TimelineApi)
   .add(WorkApi)
   .add(InboxApi)
+  .add(TriggersApi)
+  .add(RunsApi)
   .add(LinksApi)
   .add(PeopleApi)
   .add(MembersApi)
