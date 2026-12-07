@@ -1,8 +1,8 @@
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { useMutation } from "@tanstack/react-query";
 import { failureReason } from "@/chat/composer/sending/send-failure";
-import { ChatDialog } from "@/components/chat/chat-dialog";
 import { useServiceName } from "@/components/chat/shell/chat-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
@@ -30,7 +30,7 @@ export function ChannelConfirmDialog({
     onSuccess: onClose,
   });
   return (
-    <ChatDialog
+    <DialogPanel
       description={description}
       onClose={onClose}
       pending={confirm.isPending}
@@ -51,6 +51,6 @@ export function ChannelConfirmDialog({
         pending={confirm.isPending}
         tone={destructive ? "destructive" : "brand"}
       />
-    </ChatDialog>
+    </DialogPanel>
   );
 }

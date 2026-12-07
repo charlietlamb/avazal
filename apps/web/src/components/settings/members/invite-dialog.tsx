@@ -1,5 +1,6 @@
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { useStore } from "@tanstack/react-form";
 import {
   INVITE_ROLE_OPTIONS,
@@ -20,19 +21,13 @@ export function InviteDialog({
     form.handleSubmit().catch(() => undefined);
   };
   return (
-    <DialogFrame
-      initialFocus={() => document.getElementById("email")}
+    <DialogPanel
       onClose={onClose}
       open={open}
       pending={submitting}
+      title="Invite a teammate"
       width="form"
     >
-      <DialogFrame.Header>
-        <DialogFrame.Heading>
-          <DialogFrame.Title>Invite a teammate</DialogFrame.Title>
-        </DialogFrame.Heading>
-        <DialogFrame.Close disabled={submitting} />
-      </DialogFrame.Header>
       <form
         className="contents"
         noValidate
@@ -79,6 +74,6 @@ export function InviteDialog({
           pendingLabel="Sending…"
         />
       </form>
-    </DialogFrame>
+    </DialogPanel>
   );
 }

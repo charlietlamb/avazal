@@ -1,5 +1,4 @@
 import { KEY_EXPIRY_OPTIONS } from "@avazal/schema/agents/agent-keys";
-import type { AgentIdentity } from "@avazal/schema/agents/identity";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { useStore } from "@tanstack/react-form";
@@ -15,10 +14,8 @@ const scopesValidator = ({ value }: { value: readonly string[] }) =>
 export function CreateKeyForm({
   failure,
   form,
-  identity,
   onClose,
 }: Pick<ReturnType<typeof useCreateAgentKey>, "failure" | "form"> & {
-  readonly identity?: AgentIdentity;
   readonly onClose: () => void;
 }) {
   const submitting = useStore(form.store, (state) => state.isSubmitting);
@@ -30,70 +27,55 @@ export function CreateKeyForm({
     form.handleSubmit().catch(() => undefined);
   };
   return (
-    <>
-      <DialogFrame.Header>
-        <DialogFrame.Heading>
-          <DialogFrame.Title>
-            {identity === undefined
-              ? "Create an API key"
-              : `Create a key for ${identity.name}`}
-          </DialogFrame.Title>
-        </DialogFrame.Heading>
-        <DialogFrame.Close disabled={submitting} />
-      </DialogFrame.Header>
-      <form
-        className="contents"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
-        <form.AppField name="name" validators={{ onSubmit: nameValidator }}>
-          {(field) => (
-            <field.TextField
-              autoComplete="off"
-              label="Name"
-              placeholder="Claude Code"
-              size="default"
-            />
-          )}
-        </form.AppField>
-        <form.AppField name="expiry">
-          {(field) => (
-            <field.SelectField
-              label="Expires"
-              options={KEY_EXPIRY_OPTIONS}
-              size="default"
-            />
-          )}
-        </form.AppField>
-        <form.Field name="scopes" validators={{ onSubmit: scopesValidator }}>
-          {(field) => (
-            <ScopePicker
-              onChange={field.handleChange}
-              value={field.state.value}
-            />
-          )}
-        </form.Field>
-        {typeof scopeError === "string" ? (
-          <p className="text-destructive text-xs">{scopeError}</p>
-        ) : null}
-        {failure === null ? null : (
-          <DialogFrame.Failure
-            reason={failure}
-            title="Couldn't create the key"
+    <form
+      className="contents"
+      noValidate
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+    >
+      <form.AppField name="name" validators={{ onSubmit: nameValidator }}>
+        {(field) => (
+          <field.TextField
+            autoComplete="off"
+            label="Name"
+            placeholder="Claude Code"
+            size="default"
           />
         )}
-        <button aria-label="Create key" className="hidden" type="submit" />
-        <DialogFooter
-          label="Create key"
-          onCancel={onClose}
-          onConfirm={submit}
-          pending={submitting}
-          pendingLabel="Creating…"
-        />
-      </form>
-    </>
+      </form.AppField>
+      <form.AppField name="expiry">
+        {(field) => (
+          <field.SelectField
+            label="Expires"
+            options={KEY_EXPIRY_OPTIONS}
+            size="default"
+          />
+        )}
+      </form.AppField>
+      <form.Field name="scopes" validators={{ onSubmit: scopesValidator }}>
+        {(field) => (
+          <ScopePicker
+            onChange={field.handleChange}
+            value={field.state.value}
+          />
+        )}
+      </form.Field>
+      {typeof scopeError === "string" ? (
+        <p className="text-destructive text-xs">{scopeError}</p>
+      ) : null}
+      {failure === null ? null : (
+        <DialogFrame.Failure reason={failure} title="Couldn't create the key" />
+      )}
+      <button aria-label="Create key" className="hidden" type="submit" />
+      <DialogFooter
+        label="Create key"
+        onCancel={onClose}
+        onConfirm={submit}
+        pending={submitting}
+        pendingLabel="Creating…"
+      />
+    </form>
   );
 }

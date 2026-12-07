@@ -1,5 +1,6 @@
 import type { ShareableRef } from "@avazal/schema/access/object-ref";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { ShareContext } from "@/access/share-context";
 import { nounOf } from "@/access/share-levels";
 import { granteeLabel } from "@/access/share-recipients";
@@ -10,7 +11,6 @@ import { ShareFailure } from "@/components/access/share/share-failure";
 import { ShareLevelMenu } from "@/components/access/share/share-level-menu";
 import type { SharePreview } from "@/components/access/share/share-preview";
 import { ShareRecipientField } from "@/components/access/share/share-recipient-field";
-import { ChatDialog } from "@/components/chat/chat-dialog";
 
 export function ShareDialog({
   onClose,
@@ -30,7 +30,7 @@ export function ShareDialog({
       : `Share with ${granteeLabel(state.recipient.to, state.recipient.name)}`;
   return (
     <ShareContext value={value}>
-      <ChatDialog
+      <DialogPanel
         description={preview.description}
         onClose={onClose}
         pending={meta.share.isPending}
@@ -75,7 +75,7 @@ export function ShareDialog({
             pendingLabel="Sharing…"
           />
         </form>
-      </ChatDialog>
+      </DialogPanel>
     </ShareContext>
   );
 }

@@ -2,12 +2,13 @@ import type { Conversation } from "@avazal/schema/chat/chat";
 import type { FeaturedWorkflow } from "@avazal/schema/chat/featured-workflows";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
+import { FIELD_SURFACE } from "@avazal/ui/lib/field";
 import { cn } from "@avazal/ui/lib/utils";
 import { FeaturedWorkflowRow } from "@/components/chat/channels/featured-workflows/featured-workflow-row";
 import { useFeaturedWorkflowsEditor } from "@/components/chat/channels/featured-workflows/use-featured-workflows-editor";
 import { SlackPermissionNotice } from "@/components/chat/connect/slack-permission-notice";
 import { OperationFailure } from "@/components/chat/feedback/operation-failure";
-import { FIELD, FIELD_LABEL } from "@/components/chat/field-styles";
+import { FIELD_LABEL } from "@/components/chat/field-styles";
 
 export function FeaturedWorkflowsEditor({
   conversation,
@@ -53,7 +54,7 @@ export function FeaturedWorkflowsEditor({
           </label>
           <div className="flex gap-2">
             <input
-              className={cn(FIELD, "min-w-0 flex-1")}
+              className={cn(FIELD_SURFACE, "min-w-0 flex-1")}
               id="featured-workflow-link"
               onChange={(event) => actions.setLink(event.target.value)}
               placeholder="https://slack.com/shortcuts/…"

@@ -1,6 +1,5 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
-import { DialogTitle } from "@avazal/ui/components/ui/dialog/dialog";
 import { LinkOutNote } from "@/components/chat/channels/link-out-note";
 import { HeadphonesIcon } from "@/components/chat/chat-icons";
 import { ConversationMark } from "@/components/chat/conversation/conversation-mark";
@@ -20,9 +19,9 @@ export function DetailsHeader({
         className="size-3.75 text-ink-secondary"
         conversation={conversation}
       />
-      <DialogTitle className="min-w-0 flex-1 truncate font-semibold text-ink text-title">
+      <DialogFrame.Title className="min-w-0 flex-1 truncate">
         {conversation.name}
-      </DialogTitle>
+      </DialogFrame.Title>
       {capabilities?.huddles && capabilities.linkOut ? (
         <span className="flex h-7.5 items-center gap-1.5 rounded-sm px-2.5 shadow-line">
           <HeadphonesIcon className="size-3.25 text-icon" />
