@@ -3,6 +3,7 @@ import type { PendingInput } from "@/ledger/api/contract/pending-operations";
 import type { Person } from "@/ledger/api/contract/person";
 import type { ServerInput } from "@/ledger/api/contract/server-operations";
 import { ledger, sample } from "@/ledger/api/ledger";
+import { bySource } from "@/ledger/lib/by-source";
 import { composePeople } from "@/ledger/queries/compose-people";
 
 export const peopleKeys = {
@@ -53,7 +54,16 @@ export const unlinkAccountMutation = () =>
 export const identitiesOptions = () =>
   queryOptions({
     queryKey: peopleKeys.identities(),
-    queryFn: () => sample("identities.list", {}),
+    queryFn: async () => {
+      const identities = await sample("identities.list", {});
+      return {
+        ...identities,
+        linked: identities.linked.map((entry) => ({
+          ...entry,
+          accounts: bySource(entry.accounts),
+        })),
+      };
+    },
   });
 
 export const linkAccountMutation = () =>

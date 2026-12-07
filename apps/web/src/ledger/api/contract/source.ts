@@ -4,9 +4,9 @@ import type {
 } from "@/ledger/api/contract/server-operations";
 
 export const SOURCE_KINDS = [
-  "slack",
   "github",
   "linear",
+  "slack",
   "vercel",
   "capy",
   "webhook",

@@ -41,9 +41,9 @@ export const seedPeople = (): SeedPerson[] => [
     email: "priya@autumn.dev",
     lastSeenAt: at(0, "10:37"),
     accounts: [
+      { kind: "linear", handle: "Priya Raman", key: "linear:user:priya" },
       { kind: "slack", handle: "@priya", key: "slack:user:T01:U02" },
       { kind: "github", handle: "priyar", key: "github:user:priyar" },
-      { kind: "linear", handle: "Priya Raman", key: "linear:user:priya" },
     ],
   },
   {
@@ -52,8 +52,8 @@ export const seedPeople = (): SeedPerson[] => [
     email: "dan@autumn.dev",
     lastSeenAt: at(0, "10:20"),
     accounts: [
-      { kind: "slack", handle: "Dan", key: "slack:user:T01:U03" },
       { kind: "github", handle: "danokafor", key: "github:user:danokafor" },
+      { kind: "slack", handle: "Dan", key: "slack:user:T01:U03" },
       { kind: "linear", handle: "dan", key: "linear:user:dan" },
     ],
   },
@@ -63,8 +63,8 @@ export const seedPeople = (): SeedPerson[] => [
     email: "maya@autumn.dev",
     lastSeenAt: at(0, "10:48"),
     accounts: [
-      { kind: "slack", handle: "Maya", key: "slack:user:T01:U04" },
       { kind: "linear", handle: "maya", key: "linear:user:maya" },
+      { kind: "slack", handle: "Maya", key: "slack:user:T01:U04" },
     ],
   },
   {
@@ -82,12 +82,12 @@ export const seedPeople = (): SeedPerson[] => [
     email: "jo@acme.com",
     lastSeenAt: at(1, "16:10"),
     accounts: [
-      { kind: "slack", handle: "Jo Park", key: "slack:user:T02:U11" },
       {
         kind: "webhook",
         handle: "jo@acme.com",
         key: "webhook:email:jo@acme.com",
       },
+      { kind: "slack", handle: "Jo Park", key: "slack:user:T02:U11" },
     ],
   },
   {
