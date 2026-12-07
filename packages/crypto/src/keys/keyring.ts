@@ -1,9 +1,11 @@
 import {
+  Cache,
   type Cause,
   Clock,
   Context,
   Duration,
   Effect,
+  Exit,
   Layer,
   Option,
   Schedule,
@@ -22,6 +24,7 @@ import type { KeyMaterial } from "./key-material";
 export const KEY_TTL = Duration.minutes(15);
 export const FLUSH_SEALS_AT = 2 ** 12;
 const SWEEP_EVERY = Duration.minutes(1);
+const KEY_SCOPE_CAPACITY = 100_000;
 
 type KeyError = KeyDestroyed | KeyUnavailable;
 
@@ -66,7 +69,25 @@ export const KeyringLive = Layer.scoped(
   Keyring,
   Effect.gen(function* () {
     const store = yield* DataKeyStore;
-    const scopesOfKeys = new Map<DataKeyId, KeyScope>();
+    const keyScopes = yield* Cache.make({
+      capacity: KEY_SCOPE_CAPACITY,
+      timeToLive: Duration.infinity,
+      lookup: (id: DataKeyId) =>
+        Effect.map(
+          store.byId(id),
+          Option.map((row) => parseKeyScope(row.scope))
+        ),
+    });
+    const scopeOfKey = (id: DataKeyId) =>
+      keyScopes
+        .get(id)
+        .pipe(
+          Effect.onExit((exit) =>
+            Exit.isSuccess(exit) && Option.isSome(exit.value)
+              ? Effect.void
+              : keyScopes.invalidate(id)
+          )
+        );
     const accounting = yield* makeSealAccounting(store, (scope) =>
       rotate(scope)
     );
@@ -123,20 +144,6 @@ export const KeyringLive = Layer.scoped(
         Effect.withSpan("Keyring.create"),
         Effect.annotateLogs({ scope })
       );
-
-    const scopeOfKey = (id: DataKeyId) =>
-      Effect.gen(function* () {
-        const known = scopesOfKeys.get(id);
-        if (known !== undefined) {
-          return Option.some(known);
-        }
-        const row = yield* store.byId(id);
-        return Option.map(row, (found) => {
-          const scope = parseKeyScope(found.scope);
-          scopesOfKeys.set(id, scope);
-          return scope;
-        });
-      });
 
     const keyById = (id: DataKeyId) =>
       Effect.gen(function* () {
