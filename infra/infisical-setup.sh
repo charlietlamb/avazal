@@ -26,34 +26,52 @@ token_org() {
   base64 --decode <<<"$claims" | jq -r '.organizationId // empty'
 }
 
+secret_value() {
+  local ref="$1" value key
+  case "$ref" in
+    arn:aws:secretsmanager:*)
+      value="$(aws_ secretsmanager get-secret-value --secret-id "$(cut -d: -f1-7 <<<"$ref")" \
+        --query SecretString --output text)" || return 1
+      key="$(cut -d: -f8 <<<"$ref")"
+      [ -z "$key" ] || value="$(jq -r --arg key "$key" '.[$key] // empty' <<<"$value")" || return 1
+      ;;
+    *)
+      value="$(aws_ ssm get-parameter --name "${ref#arn:*:parameter}" --with-decryption \
+        --query Parameter.Value --output text)" || return 1
+      ;;
+  esac
+  printf %s "$value"
+}
+
 copy_secret() {
-  local name="$1" parameter="$2" folder="$3"
+  local name="$1" ref="$2" folder value
+  case "$name" in
+    LEDGER_MIGRATOR_*) folder=/deploy ;;
+    LEDGER_*) folder=/ledger ;;
+    *) folder=/app ;;
+  esac
   if infisical_secret "$name" "$folder" >/dev/null 2>&1; then
     note "secret $name in $folder"
     return
   fi
-  printf %s "$(aws_ ssm get-parameter --name "$parameter" --with-decryption --query Parameter.Value --output text)" >"$VALUES/$name"
+  value="$(secret_value "$ref")" && [ -n "$value" ] || fail "could not read $name from $ref"
+  printf %s "$value" >"$VALUES/$name"
   infisical_cli secrets set "$name=@$VALUES/$name" --path "$folder" >/dev/null
   note "copied $name to Infisical $INFISICAL_ENV $folder"
 }
 
 copy_secrets() {
-  local arn folder name parameter
+  local arn folder name ref
   arn="$(service_arn)"
   [ -n "$arn" ] && [ "$arn" != None ] || fail "App Runner service $APP not found"
   for folder in app ledger deploy; do
     infisical_cli secrets folders create --path / --name "$folder" >/dev/null 2>&1 || true
   done
-  while read -r name parameter <&3; do
-    parameter="${parameter#arn:*:parameter}"
-    case "$parameter" in
-      /avazal/ledger/*) folder=/ledger ;;
-      *) folder=/app ;;
-    esac
-    copy_secret "$name" "$parameter" "$folder"
+  while read -r name ref <&3; do
+    copy_secret "$name" "$ref"
   done 3< <(image_config "$arn" ImageConfiguration.RuntimeEnvironmentSecrets json \
     | jq -r '(. // {}) | to_entries[] | "\(.key) \(.value)"')
-  copy_secret LEDGER_MIGRATOR_DATABASE_URL /avazal/ledger-migrator/DATABASE_URL /deploy
+  copy_secret LEDGER_MIGRATOR_DATABASE_URL /avazal/ledger-migrator/DATABASE_URL
 }
 
 ensure_identity() {
