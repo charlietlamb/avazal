@@ -103,6 +103,42 @@ test.describe("signed in", () => {
     await expect(chip.locator(AVATAR)).toHaveCSS("width", "16px");
   });
 
+  test("the Chains state filter shows each state's icon", async ({ page }) => {
+    await page.goto("/chains");
+    await page
+      .getByRole("button", { name: "State Any" })
+      .click({ timeout: LOADED });
+    const options = page.getByRole("menuitemradio");
+    await expect(options.first()).toHaveText("Any");
+    await expect(options.first().locator(AVATAR)).toHaveCount(0);
+    const icon = (name: string) =>
+      options.filter({ hasText: name }).locator("[data-todo-status]");
+    await expect(icon("In progress")).toHaveAttribute(
+      "data-todo-status",
+      "doing"
+    );
+    await expect(icon("In review")).toHaveAttribute(
+      "data-todo-status",
+      "review"
+    );
+    const textLeft = (name: string) =>
+      options.filter({ hasText: name }).evaluate((row) => {
+        const range = document.createRange();
+        range.selectNodeContents(row.lastChild ?? row);
+        return range.getBoundingClientRect().left;
+      });
+    expect(await textLeft("Any")).toBe(await textLeft("Todo"));
+    await options.filter({ hasText: "In review" }).click();
+    await expect(page).toHaveURL(
+      (url) => url.searchParams.get("state") === "in_review"
+    );
+    await expect(
+      page
+        .getByRole("button", { name: "State In review" })
+        .locator("[data-todo-status]")
+    ).toHaveAttribute("data-todo-status", "review");
+  });
+
   test("the sidebar reaches every dashboard page and has no Workspace button", async ({
     page,
   }) => {
