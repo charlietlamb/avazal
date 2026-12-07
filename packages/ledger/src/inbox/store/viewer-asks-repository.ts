@@ -1,5 +1,6 @@
 import { type SQL, sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
+import { isAgentActor } from "../../schema/agent-actor";
 import { ActorKey } from "../../schema/envelope";
 import { AskId, PersonId } from "../../schema/ids";
 import { AskKind, AskReason } from "../../schema/inbox";
@@ -79,6 +80,9 @@ const openAsk = (row: AskRow) =>
     Option.map((opened): OpenedAsk => ({ ...opened, row }))
   );
 
+const askedByPerson = ({ row, body }: OpenedAsk) =>
+  !isAgentActor(row.asker, statedName(body.data));
+
 const unnamed = ({ row, body }: OpenedAsk) => {
   const linked = (actor: string) =>
     (actor === row.addressee && row.addressee_person !== undefined) ||
@@ -142,7 +146,9 @@ const askRows = (
     Effect.flatMap((rows) =>
       Effect.forEach(rows, openAsk, { concurrency: "unbounded" })
     ),
-    Effect.map((opened) => opened.flatMap(Option.toArray)),
+    Effect.map((opened) =>
+      opened.flatMap(Option.toArray).filter(askedByPerson)
+    ),
     Effect.flatMap((opened) =>
       Effect.map(
         statedNames(db, scope, [...new Set(opened.flatMap(unnamed))]),

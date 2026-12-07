@@ -41,23 +41,28 @@ const anyCase = (word: string) =>
 
 const alternatives = (words: readonly string[]) => words.map(anyCase).join("|");
 
-export const NOT_A_PERSON = new RegExp(
-  [
-    "avazal:",
-    "[^:]+:(bot|app):",
-    `github:user:(${alternatives(AGENT_LOGINS)})$`,
-    `github:user:.*\\[${anyCase("bot")}\\]$`,
-    "slack:user:[^:]+:USLACKBOT$",
-    `email:user:(${alternatives(AUTOMATED_MAILBOXES)})@`,
-  ]
-    .map((branch) => `^${branch}`)
-    .join("|")
-);
+const patternOf = (branches: readonly string[]) =>
+  new RegExp(branches.map((branch) => `^${branch}`).join("|"));
+
+const BOT_BRANCHES = [
+  "[^:]+:(bot|app):",
+  `github:user:(${alternatives(AGENT_LOGINS)})$`,
+  `github:user:.*\\[${anyCase("bot")}\\]$`,
+  "slack:user:[^:]+:USLACKBOT$",
+  `email:user:(${alternatives(AUTOMATED_MAILBOXES)})@`,
+];
+
+const BOT_ACTOR = patternOf(BOT_BRANCHES);
+
+export const NOT_A_PERSON = patternOf(["avazal:", ...BOT_BRANCHES]);
 
 const isNamedAgent = (actor: string, name: string | undefined) =>
   name !== undefined &&
   actor.startsWith("linear:user:") &&
   AGENT_NAMES.has(name.trim().toLowerCase());
 
+export const isBotActor = (actor: string, name?: string) =>
+  BOT_ACTOR.test(actor) || isNamedAgent(actor, name);
+
 export const isPersonActor = (actor: string, name?: string) =>
-  !(NOT_A_PERSON.test(actor) || isNamedAgent(actor, name));
+  !(actor.startsWith("avazal:") || isBotActor(actor, name));
