@@ -1,12 +1,12 @@
 import { sql } from "drizzle-orm";
-import { Effect, Schema } from "effect";
+import { Array as Arr, Effect, Schema } from "effect";
 import { WorkId } from "../../schema/ids";
 import { Nullable } from "../../store/event-columns";
 import type { LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { select } from "../../store/store-call";
 import { probe, visible, visibleSubject } from "../../store/visible";
-import { headlineOf } from "../../store/work-headline";
+import { headlinesOf } from "../../store/work-headline";
 import {
   headlineColumns,
   headlineJoin,
@@ -57,9 +57,9 @@ const isLive = (scope: WorkScope, row: RangeRow) =>
 const chainsOf = (db: LedgerReader, scope: WorkScope, roots: string[]) =>
   Effect.gen(function* () {
     const rows = yield* rangeRows(db, scope, roots);
+    const headlines = yield* headlinesOf(scope.orgId, rows);
     const chained = new Map<string, Chained>();
-    for (const row of rows) {
-      const headline = yield* headlineOf(scope.orgId, row);
+    for (const [row, headline] of Arr.zip(rows, headlines)) {
       const chain = {
         id: WorkId.make(row.id),
         key: headline.key,

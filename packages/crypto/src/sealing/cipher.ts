@@ -94,25 +94,22 @@ export const CipherLive = Layer.effect(
         ),
       openAll: (values) =>
         Effect.gen(function* () {
-          const ids = values.map(({ sealed }) => keyIdOf(sealed));
           const keys = new Map<
             DataKeyId,
             Either.Either<KeyMaterial, OpenError | KeyDestroyed>
           >();
-          for (const id of ids) {
-            if (Either.isRight(id) && !keys.has(id.right)) {
-              keys.set(id.right, yield* materialOf(id.right));
+          const opened: Opened[] = [];
+          for (const value of values) {
+            const id = keyIdOf(value.sealed);
+            if (Either.isLeft(id)) {
+              opened.push(Either.left(id.left));
+              continue;
             }
+            const material = keys.get(id.right) ?? (yield* materialOf(id.right));
+            keys.set(id.right, material);
+            opened.push(Either.flatMap(material, (key) => openWith(key, value)));
           }
-          return values.map((value, index) =>
-            Either.flatMap(ids[index] ?? keyIdOf(value.sealed), (id) =>
-              Either.flatMap(
-                keys.get(id) ??
-                  Either.left(new OpenError({ reason: "unknown key" })),
-                (material) => openWith(material, value)
-              )
-            )
-          );
+          return opened;
         }).pipe(Effect.withSpan("Cipher.openAll")),
     });
   })

@@ -1,7 +1,7 @@
 import { Effect, Option } from "effect";
 import type { BoardState, WorkHeadline } from "../schema/work";
 import { lifecycleState } from "../work/lifecycle-state";
-import { openBody } from "./event-body";
+import { type EventBody, openBodies } from "./event-body";
 import {
   DEPLOY_FAILED,
   DEPLOYED,
@@ -72,16 +72,11 @@ const boardOf = (row: HeadlineRow, state: string | undefined): BoardState => {
   return IN_PROGRESS.has(stated) ? "in_progress" : "todo";
 };
 
-export const headlineOf = (
-  orgId: string,
-  row: Pick<WorkRow, "id" | "anchor"> & HeadlineRow
-) =>
+type HeadedRow = Pick<WorkRow, "id" | "anchor"> & HeadlineRow;
+
+const headlineFrom = (row: HeadedRow, body: Option.Option<EventBody>) =>
   Effect.gen(function* () {
     const key = row.anchor === undefined ? row.id : keyOf(row.anchor);
-    const body =
-      row.head_id === undefined || row.head_body === undefined
-        ? Option.none()
-        : yield* openBody(orgId, row.head_id, row.head_body);
     const state = yield* stateOf(
       row.head_type,
       Option.getOrUndefined(body)?.data
@@ -97,3 +92,24 @@ export const headlineOf = (
       ...(url === undefined ? {} : { url }),
     } satisfies WorkHeadline;
   });
+
+const sealedHead = (orgId: string, row: HeadedRow) =>
+  row.head_id === undefined || row.head_body === undefined
+    ? []
+    : [{ org_id: orgId, id: row.head_id, body: row.head_body }];
+
+export const headlinesOf = (orgId: string, rows: readonly HeadedRow[]) =>
+  Effect.gen(function* () {
+    const sealed = rows.flatMap((row) => sealedHead(orgId, row));
+    const opened = yield* openBodies(sealed);
+    const bodies = new Map(sealed.map(({ id }, index) => [id, opened[index]]));
+    return yield* Effect.forEach(rows, (row) =>
+      headlineFrom(row, bodies.get(row.head_id ?? "") ?? Option.none())
+    );
+  });
+
+export const headlineOf = (orgId: string, row: HeadedRow) =>
+  Effect.flatMap(
+    openBodies(sealedHead(orgId, row)),
+    ([body]) => headlineFrom(row, body ?? Option.none())
+  );

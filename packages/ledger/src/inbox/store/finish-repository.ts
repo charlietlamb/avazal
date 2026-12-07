@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { Effect } from "effect";
+import { Array as Arr, Effect } from "effect";
 import type { WorkId } from "../../schema/ids";
 import type { LedgerEvent } from "../../schema/ledger-event";
 import type { BoardState } from "../../schema/work";
@@ -7,7 +7,7 @@ import type { LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { select } from "../../store/store-call";
 import { liveAt, probe } from "../../store/visible";
-import { headlineOf } from "../../store/work-headline";
+import { headlinesOf } from "../../store/work-headline";
 import { DEPLOYED } from "../../store/work-headline-repository";
 import { pinnedItems } from "../../store/work-pinned";
 import type { WorkScope } from "../../store/work-repository";
@@ -65,9 +65,10 @@ export const chainMoves = (
     );
     const moves = new Map<string, ChainMoves>();
     const boards = new Map<string, BoardState>();
-    for (const row of rows) {
+    const headlines = yield* headlinesOf(scope.orgId, rows);
+    for (const [row, headline] of Arr.zip(rows, headlines)) {
       const event = events.get(row.deploy_id ?? row.head_id ?? "");
-      const { board } = yield* headlineOf(scope.orgId, row);
+      const { board } = headline;
       const deployed = row.deploy_id !== undefined;
       const before = boards.get(row.id);
       if (!deployed) {

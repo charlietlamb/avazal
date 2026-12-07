@@ -26,9 +26,6 @@ const acquirePool = Effect.gen(function* () {
           )
         )
       );
-      created.on("connect", (client) => {
-        client.query("set jit = off").catch(() => undefined);
-      });
       created.on("acquire", () =>
         Runtime.runSync(runtime)(
           SubscriptionRef.update(activity, (count) => count + 1)

@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DatabaseConfig } from "@avazal/db-client/database-config";
-import { Effect, Redacted } from "effect";
+import { Effect, Redacted, Schedule } from "effect";
 import { type BenchScale, seedBenchOrg } from "../tests/support/bench-org";
 
 const PG_BIN = process.env.PG_BIN ?? "/usr/lib/postgresql/16/bin";
@@ -16,13 +16,17 @@ interface BenchOrg {
 }
 
 const run = (tool: string, args: readonly string[]) =>
-  Effect.promise(async () => {
-    const child = Bun.spawn([Bun.which(tool) ?? join(PG_BIN, tool), ...args], {
-      stderr: "pipe",
-    });
-    if ((await child.exited) !== 0) {
-      throw new Error(`${tool}: ${await new Response(child.stderr).text()}`);
-    }
+  Effect.tryPromise({
+    try: async () => {
+      const child = Bun.spawn(
+        [Bun.which(tool) ?? join(PG_BIN, tool), ...args],
+        { stderr: "pipe" }
+      );
+      if ((await child.exited) !== 0) {
+        throw new Error(`${tool}: ${await new Response(child.stderr).text()}`);
+      }
+    },
+    catch: (cause) => cause as Error,
   });
 
 const databaseUrl = Effect.map(DatabaseConfig, ({ url }) =>
@@ -56,7 +60,7 @@ end $$`;
 const loadSnapshot = (dir: string) =>
   Effect.gen(function* () {
     yield* run("psql", [yield* databaseUrl, "-qc", EMPTY_TABLES]).pipe(
-      Effect.retry({ times: 5 })
+      Effect.retry({ times: 10, schedule: Schedule.spaced("500 millis") })
     );
     yield* run("pg_restore", [
       "--data-only",

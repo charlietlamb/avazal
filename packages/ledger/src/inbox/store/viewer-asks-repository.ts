@@ -6,7 +6,7 @@ import { AskId, PersonId } from "../../schema/ids";
 import { AskKind, AskReason } from "../../schema/inbox";
 import { statedName } from "../../schema/stated-name";
 import { StoredSourceKind } from "../../sources/source-kind";
-import { EventRow, eventColumns, Nullable } from "../../store/event-columns";
+import { EventRow, bareEventColumns, Nullable } from "../../store/event-columns";
 import { type OpenedEvent, openRows } from "../../store/event-reader";
 import type { LedgerReader } from "../../store/ledger-db";
 import { personActors } from "../../store/person-actors";
@@ -150,7 +150,7 @@ const askRows = (
   return select(
     db,
     AskRow,
-    sql`select ${eventColumns(scope, asOfSeq)}, a.id as ask_id, a.root, a.addressee, a.asker,
+    sql`select ${bareEventColumns(asOfSeq)}, a.id as ask_id, a.root, a.addressee, a.asker,
         ${personOf(sql`a.asker`, asOfSeq)} as asker_person,
         ${personOf(sql`a.addressee`, asOfSeq)} as addressee_person,
         a.kind, a.reason, s.kind as source_kind
