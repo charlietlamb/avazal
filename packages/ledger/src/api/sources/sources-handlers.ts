@@ -34,6 +34,7 @@ const WEBHOOK_KINDS: ReadonlySet<string> = new Set(["generic", "github"]);
 
 const RECONNECTABLE: Partial<Record<string, string>> = {
   github: "github_app",
+  slack: "slack",
 };
 
 const generateSecret = Effect.sync(
@@ -121,7 +122,7 @@ export const SourcesLive = HttpApiBuilder.group(
                 RECONNECTABLE[payload.kind]
             ) {
               return yield* unsupported(
-                "Only a GitHub App source reconnects by id, with kind github. Connect Slack or Linear without an id."
+                "Only GitHub App and Slack sources connect by id, with their own kind. Connect Linear without an id."
               );
             }
             if (!connector.available) {

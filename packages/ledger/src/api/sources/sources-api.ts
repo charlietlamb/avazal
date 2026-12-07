@@ -105,7 +105,7 @@ export class SourcesApi extends HttpApiGroup.make("sources")
       "sources",
       "connect",
       "Connect a source",
-      `Starts signing in to Slack, GitHub or Linear and returns the \`url\` the person opens to grant access. Pass \`id\` to reconnect an existing GitHub connection. ${ADMIN_SESSION}`,
+      `Starts signing in to Slack, GitHub or Linear and returns the \`url\` the person opens to grant access. Pass \`id\` to reconnect an existing GitHub connection or to connect to an existing Slack source's workspace. ${ADMIN_SESSION}`,
       true
     )
       .setPayload(ConnectSource)

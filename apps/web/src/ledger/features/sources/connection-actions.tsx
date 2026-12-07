@@ -56,7 +56,9 @@ export function ConnectionActions({
           onClick={() =>
             connect.mutate({
               kind: source.kind,
-              ...(github && !revoked ? { id: source.id } : {}),
+              ...((github && !revoked) || source.kind === "slack"
+                ? { id: source.id }
+                : {}),
             })
           }
           variant="outline"

@@ -66,7 +66,7 @@ it.live(slackLayer)("slack install and door", (test) => {
         expect(
           new URL(
             yield* Effect.flatMap(SlackOAuth, (oauth) =>
-              oauth.start(org, workspace.userId)
+              oauth.start(org, workspace.userId, undefined)
             )
           ).searchParams.get("scope")
         ).toBeNull();
@@ -93,7 +93,7 @@ it.live(slackLayer)("slack install and door", (test) => {
         const oauth = yield* SlackOAuth;
         const org = `org_slack_claim_${RUN}`;
         const workspace = yield* installWorkspace(org);
-        const stranger = yield* oauth.start(org, "usr_admin");
+        const stranger = yield* oauth.start(org, "usr_admin", undefined);
         const hijacked = yield* Effect.either(
           oauth.callback({
             code: "x",
@@ -110,13 +110,14 @@ it.live(slackLayer)("slack install and door", (test) => {
             userId: "usr_admin",
           })
         );
-        const url = yield* oauth.start(`${org}_other`, "usr_admin");
+        const url = yield* oauth.start(`${org}_other`, "usr_admin", undefined);
         const state = new URL(url).searchParams.get("state") ?? "";
         const code = uniqueId("code");
         fake.grants.set(code, {
           appId: workspace.appId,
           userId: "UOTHER",
           teamId: workspace.teamId,
+          teamName: "Autumn",
           token: "xoxp-other",
         });
         const grant = {
@@ -137,6 +138,30 @@ it.live(slackLayer)("slack install and door", (test) => {
           "WorkspaceClaimed",
           "StateRejected",
         ]);
+        expect(Either.isLeft(claimed) ? claimed.left : undefined).toMatchObject(
+          {
+            team: "Autumn",
+            workspaceKey: workspace.teamId,
+            orgId: `${org}_other`,
+            claimedBy: org,
+          }
+        );
+      })
+  );
+
+  test.effect(
+    "Connecting to a known Slack source asks Slack for that workspace",
+    () =>
+      Effect.gen(function* () {
+        const oauth = yield* SlackOAuth;
+        const org = `org_slack_team_${RUN}`;
+        const [known, fresh] = yield* Effect.all([
+          oauth.start(org, "usr_admin", "TAUTUMN"),
+          oauth.start(org, "usr_admin", undefined),
+        ]);
+        expect(
+          [known, fresh].map((url) => new URL(url).searchParams.get("team"))
+        ).toEqual(["TAUTUMN", null]);
       })
   );
 

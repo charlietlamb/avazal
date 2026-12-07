@@ -5,6 +5,7 @@ import { ProviderUnreachable } from "@avazal/ledger/intake/intake-errors";
 import { PersonRequired } from "@avazal/ledger/schema/api-errors";
 import { SlackOAuth } from "@avazal/ledger/sources/slack/install/slack-oauth";
 import { SlackConnections } from "@avazal/ledger/sources/slack/store/slack-connections";
+import { SlackInstalls } from "@avazal/ledger/sources/slack/store/slack-installs";
 import { slackTeams } from "@avazal/ledger/sources/slack/store/slack-teams";
 import {
   ChooseForbidden,
@@ -33,21 +34,31 @@ export const makeSlackConnector = Effect.gen(function* () {
     targets: yield* Effect.serviceOption(SlackTargets),
     actors: yield* Effect.serviceOption(SlackActors),
     connections: yield* Effect.serviceOption(SlackConnections),
+    installs: yield* Effect.serviceOption(SlackInstalls),
   });
   const slack = Effect.orDie(services);
   const connector: SourceConnectorsShape["slack"] = {
     available: Option.isSome(services),
     personal: true,
-    connect: (caller) =>
+    connect: (caller, sourceId) =>
       caller.sessionId === undefined
         ? Effect.fail(
             new PersonRequired({
               hint: "Connect Slack from Sources in the Avazal web app.",
             })
           )
-        : Effect.flatMap(slack, ({ oauth }) =>
-            oauth.start(caller.orgId, caller.principal)
-          ),
+        : Effect.gen(function* () {
+            const { oauth, installs } = yield* slack;
+            const install =
+              sourceId === undefined
+                ? Option.none()
+                : yield* installs.read(caller.orgId, sourceId);
+            return yield* oauth.start(
+              caller.orgId,
+              caller.principal,
+              Option.getOrUndefined(install)?.team_id
+            );
+          }),
     details: ({ orgId, person }) =>
       Effect.map(
         slackTeams(db, orgId, person),

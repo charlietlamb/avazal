@@ -27,7 +27,13 @@ export class StateRejected extends Schema.TaggedError<StateRejected>()(
 
 export class WorkspaceClaimed extends Schema.TaggedError<WorkspaceClaimed>()(
   "WorkspaceClaimed",
-  { hint: Schema.String },
+  {
+    hint: Schema.String,
+    team: Schema.String,
+    workspaceKey: Schema.String,
+    orgId: Schema.String,
+    claimedBy: Schema.String,
+  },
   HttpApiSchema.annotations({ status: 409 })
 ) {}
 
@@ -42,7 +48,8 @@ export class SlackOAuth extends Context.Tag("@avazal/ledger/SlackOAuth")<
   {
     readonly start: (
       orgId: string,
-      userId: string
+      userId: string,
+      teamId: string | undefined
     ) => Effect.Effect<string, StoreUnavailable>;
     readonly callback: (grant: {
       readonly code: string;
@@ -103,7 +110,7 @@ export const SlackOAuthLive = Layer.effect(
       });
 
     return SlackOAuth.of({
-      start: (orgId, userId) =>
+      start: (orgId, userId, teamId) =>
         installs.issueState(orgId, userId).pipe(
           Effect.map((state) => {
             const url = new URL(authorizeUrl);
@@ -111,6 +118,9 @@ export const SlackOAuthLive = Layer.effect(
             url.searchParams.set("user_scope", USER_SCOPES.join(","));
             url.searchParams.set("redirect_uri", app.redirectUri);
             url.searchParams.set("state", state);
+            if (teamId !== undefined) {
+              url.searchParams.set("team", teamId);
+            }
             return url.toString();
           }),
           Effect.withSpan("SlackOAuth.start")
@@ -148,10 +158,15 @@ export const SlackOAuthLive = Layer.effect(
                 })
             )
           );
+          const team = grant.team?.name ?? grant.enterprise?.name ?? "Slack";
           const owner = yield* installs.owner(workspaceKey);
           if (Option.isSome(owner) && owner.value.org_id !== orgId) {
             return yield* new WorkspaceClaimed({
               hint: "Another ledger org already records this Slack workspace",
+              team,
+              workspaceKey,
+              orgId,
+              claimedBy: owner.value.org_id,
             });
           }
           const install = {
@@ -163,7 +178,7 @@ export const SlackOAuthLive = Layer.effect(
             workspaceKey,
           };
           const installed = yield* place(orgId, userId, owner, install, {
-            name: grant.team?.name ?? grant.enterprise?.name ?? "Slack",
+            name: team,
           });
           yield* connections.connect(
             orgId,
