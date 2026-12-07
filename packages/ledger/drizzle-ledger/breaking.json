@@ -5,5 +5,5 @@
   "0021_drop_slack_home_users": "Drops slack_home_users, left behind when the Ledger Slack App Home was removed. No deployed revision reads or writes it.",
   "0022_inbox_asks": "Adds the Inbox ask tables and widens usage_meter_check with the asks meter by dropping and re-adding it. Earlier revisions never write the new value, so they run on the new schema and a rollback is safe.",
   "0024_mcp_audience_cutover": "Moves the Ledger MCP audience from https://ledger.avazal.com/mcp to https://api.avazal.com/ledger/mcp. The grant verifier does not bind tokens to a resource, so every Ledger OAuth access and refresh token and every in-flight authorization code is deleted and clients reconnect. No schema changes; any revision runs on the result.",
-  "0027_drop_match_queue": "Contract step: drops match_queue, which nothing ever claimed. The new revision neither writes nor sweeps it, and the deploy runs this contract migration only after that revision is healthy."
+  "0028_drop_match_queue": "Contract step: drops match_queue, which nothing ever claimed. The new revision neither writes nor sweeps it, and the deploy runs this contract migration only after that revision is healthy."
 }
