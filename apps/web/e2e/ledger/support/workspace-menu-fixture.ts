@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { test as base, expect, type Page } from "@playwright/test";
-import { stackQuery } from "../../support";
+import { skipOnboarding, stackQuery } from "../../support";
 
 const tag = () => randomBytes(10).toString("hex");
 const logo = (color: string, shape: string) =>
@@ -38,6 +38,7 @@ export const test = base.extend<{
   };
 }>({
   signedIn: async ({ page }, use) => {
+    await skipOnboarding(page);
     const response = await page.request.post("/api/dev/sign-in");
     expect(response.ok(), "test org sign-in failed").toBe(true);
     await use(undefined);

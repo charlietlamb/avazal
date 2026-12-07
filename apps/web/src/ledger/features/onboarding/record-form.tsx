@@ -14,6 +14,7 @@ import { EnterButton } from "@/ledger/features/onboarding/enter-button";
 import { GitHubRecordRow } from "@/ledger/features/onboarding/github-record-row";
 import { LinearRecordRow } from "@/ledger/features/onboarding/linear-record-row";
 import type { Provider } from "@/ledger/features/onboarding/providers";
+import { RecordRow } from "@/ledger/features/onboarding/record-row";
 import {
   finishRelay,
   isConnected,
@@ -34,9 +35,9 @@ const save = (
   mutation: (
     id: string
   ) => MutationOptions<void, Error, readonly string[], unknown>,
-  value: readonly string[]
+  value: readonly string[] | undefined
 ) =>
-  id === undefined
+  id === undefined || value === undefined
     ? undefined
     : queryClient
         .getMutationCache()
@@ -49,8 +50,10 @@ export function RecordForm({
   channels,
   repos,
   teams,
+  retry,
 }: {
   readonly relay: Relay;
+  readonly retry: Partial<Record<Provider, () => void>>;
   readonly targets: RelayTargets;
   readonly channels?: readonly SlackChannel[];
   readonly repos?: readonly GitHubRepo[];
@@ -65,19 +68,19 @@ export function RecordForm({
           queryClient,
           targets.slack,
           saveSlackChannelsMutation,
-          value.channels ?? busiestChannels(channels ?? [])
+          channels && (value.channels ?? busiestChannels(channels))
         ),
         save(
           queryClient,
           targets.github,
           saveGitHubReposMutation,
-          (repos ?? []).map(({ id }) => id)
+          repos?.map(({ id }) => id)
         ),
         save(
           queryClient,
           targets.linear,
           saveLinearTeamsMutation,
-          (teams ?? []).map(({ id }) => id)
+          teams?.map(({ id }) => id)
         ),
       ])
         .then(() => queryClient.invalidateQueries({ queryKey: LEDGER_KEY }))
@@ -94,10 +97,20 @@ export function RecordForm({
     github: repos !== undefined,
     linear: teams !== undefined,
   };
-  const recorded = relay.steps.filter((step) => isConnected(step.outcome));
+  const recorded = relay.steps.filter(
+    (step) => isConnected(step.outcome) && targets[step.kind] !== undefined
+  );
   const waiting = relay.steps.some(
     (step) => step.kind === "github" && step.outcome === "approval"
   );
+  const rowOf = (kind: Provider) => {
+    const onRetry = retry[kind];
+    return onRetry === undefined ? (
+      rows[kind]
+    ) : (
+      <RecordRow key={kind} kind={kind} onRetry={onRetry} />
+    );
+  };
   const rows: Record<Provider, ReactNode> = {
     slack: (
       <form.Field key="slack" name="channels">
@@ -117,8 +130,8 @@ export function RecordForm({
     <>
       <div className="flex flex-col px-8 pb-2">
         {relay.steps.map((step) => {
-          if (isConnected(step.outcome)) {
-            return rows[step.kind];
+          if (recorded.includes(step)) {
+            return rowOf(step.kind);
           }
           return step.kind === "github" && waiting ? (
             <GitHubRecordRow key="github" waiting />
@@ -129,9 +142,16 @@ export function RecordForm({
         actions={
           <EnterButton
             disabled={
-              submitting || !recorded.every((step) => loaded[step.kind])
+              submitting ||
+              !recorded.every(
+                (step) => loaded[step.kind] || retry[step.kind] !== undefined
+              )
             }
-            onClick={form.handleSubmit}
+            onClick={() => {
+              if (!form.state.isSubmitting) {
+                form.handleSubmit();
+              }
+            }}
           >
             Start recording
           </EnterButton>
