@@ -42,13 +42,11 @@ export const checkState = (event: EventView) =>
 export const checkedSha = (event: EventView) =>
   isCheck(event) ? shortSha(event.data?.sha) : undefined;
 
-export const mixedOutcomes = (run: readonly EventView[]) =>
-  run[0] !== undefined &&
-  isCheck(run[0]) &&
-  new Set(run.map(checkOutcome)).size > 1;
+export const isCheckRun = (run: readonly EventView[]) =>
+  run[0] !== undefined && isCheck(run[0]);
 
 export const runFace = (latest: EventView, run: readonly EventView[]) =>
-  mixedOutcomes(run)
+  isCheckRun(run)
     ? {
         ...latest,
         data: Object.fromEntries(

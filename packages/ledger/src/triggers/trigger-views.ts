@@ -8,6 +8,7 @@ import {
   type RunStatus,
 } from "../schema/trigger-runs";
 import type { Candidate } from "./decide";
+import { INTERRUPTED } from "./store/fires-repository";
 import type { StoredTrigger } from "./store/trigger-repository";
 
 const utc = (date: Date | undefined) =>
@@ -30,15 +31,22 @@ export const statusOf = (
   outcome: string | undefined,
   reason: string | undefined
 ): { readonly status: RunStatus; readonly reason: string | null } => {
+  if (state === "pending" || state === "leased") {
+    return { status: "pending", reason: null };
+  }
+  if (outcome === "unknown") {
+    return {
+      status: "unknown",
+      reason: state === "failed" ? INTERRUPTED : (reason ?? null),
+    };
+  }
   if (state === "failed") {
     return { status: "not_sent", reason: reason ?? GAVE_UP };
   }
-  if (state !== "done") {
-    return { status: "pending", reason: null };
-  }
-  const status =
-    outcome === "sent" || outcome === "unknown" ? outcome : "not_sent";
-  return { status, reason: reason ?? null };
+  return {
+    status: outcome === "sent" ? "sent" : "not_sent",
+    reason: reason ?? null,
+  };
 };
 
 export interface RunFacts {

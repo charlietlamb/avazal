@@ -18,11 +18,11 @@ export function StatusLabel({
   readonly status: SourceStatus;
 }) {
   return (
-    <div className="flex items-center gap-1.5">
+    <div className="flex min-w-0 items-center gap-1.5">
       <StatusDot status={status} />
       <div
         className={cn(
-          "font-medium text-ink-muted text-xs/4",
+          "truncate font-medium text-ink-muted text-xs/4",
           status === "disconnected" && "text-destructive",
           labelClassName
         )}

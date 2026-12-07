@@ -194,9 +194,13 @@ describe("trigger runs", () => {
   });
 
   test("a drafted failure says so in one line", () => {
-    expect(fixLine({ cause: "Avazal isn’t in #eng.", drafted: true })).toBe(
-      "Avazal isn’t in #eng · saved as draft"
-    );
+    expect(
+      fixLine({
+        cause: "Avazal isn’t in #eng.",
+        drafted: true,
+        retryable: true,
+      })
+    ).toBe("Avazal isn’t in #eng · saved as draft");
   });
 
   test("skips explain the limit or the nearer level", () => {

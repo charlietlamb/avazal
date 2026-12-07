@@ -87,6 +87,9 @@ export const dotScreenKit = () => {
   ): DotScreen | null => {
     const cols = Math.ceil(width / CELL);
     const rows = Math.ceil(height / CELL);
+    if (cols === 0 || rows === 0) {
+      return null;
+    }
     const sampler = new OffscreenCanvas(cols, rows).getContext("2d", {
       willReadFrequently: true,
     });

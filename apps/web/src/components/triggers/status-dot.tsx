@@ -7,6 +7,7 @@ export const TONE_FILL: Readonly<Record<StatusTone, string>> = {
   undelivered: "bg-destructive",
   skipped: "bg-ink-ghost",
   done: "bg-success",
+  unconfirmed: "bg-attention",
   paused: "bg-attention",
   idle: "bg-ink-ghost",
 };

@@ -8,16 +8,8 @@ import {
   CAUSE_LABEL,
   type EntryStatus,
   type RunFilters as Filters,
-  STATUS_LABEL,
 } from "@/triggers/trigger-runs";
-
-const OUTCOMES = [
-  { label: "All outcomes", value: null },
-  ...(Object.keys(STATUS_LABEL) as EntryStatus[]).map((value) => ({
-    label: STATUS_LABEL[value],
-    value,
-  })),
-];
+import { useTriggersBackend } from "@/triggers/triggers-backend";
 
 const pill = pillClass({ variant: "filter" }, "h-6.5 rounded-full");
 const sourcePill = pillClass(
@@ -40,6 +32,7 @@ export function RunFilters({
   readonly onClearSource: () => void;
   readonly triggers: readonly Trigger[];
 }) {
+  const { runWords } = useTriggersBackend();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const selected = triggers.find(({ id }) => id === filters.triggerId);
   const source = filters.cause === null ? null : CAUSE_LABEL[filters.cause];
@@ -65,7 +58,13 @@ export function RunFilters({
         className={pill}
         label="Outcome"
         onChange={(status) => onChange({ status })}
-        options={OUTCOMES}
+        options={[
+          { label: "All outcomes", value: null },
+          ...runWords.statuses.map((value) => ({
+            label: runWords.labels[value],
+            value,
+          })),
+        ]}
         value={filters.status}
       />
       {source === null ? null : (

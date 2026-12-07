@@ -40,6 +40,7 @@ export type RunSource = typeof RunSource.Type;
 export const RunFailure = Schema.Struct({
   reason: Schema.String,
   detail: Schema.NullOr(Schema.String),
+  uncertain: Schema.optional(Schema.Boolean),
 });
 export type RunFailure = typeof RunFailure.Type;
 

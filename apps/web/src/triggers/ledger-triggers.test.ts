@@ -3,8 +3,9 @@ import { NEW_GITHUB } from "@avazal/triggers/schema/github-when";
 import { EMPTY_PROMPT } from "@/prompt/prompt-dom";
 import { ledgerTriggers } from "@/triggers/ledger-triggers";
 import { newValues } from "@/triggers/trigger-draft";
+import { runEntry } from "@/triggers/trigger-runs";
 
-const { api, draftOf } = ledgerTriggers;
+const { api, draftOf, runWords } = ledgerTriggers;
 
 const DEPLOYS = {
   _tag: "Github",
@@ -56,12 +57,51 @@ describe("ledger triggers backend", () => {
     ).not.toBeNull();
   });
 
+  test("a DM Slack may have delivered reads Maybe sent and offers no Retry", async () => {
+    const maybeSent = (await api.runs()).find(
+      ({ report }) => report?.failure?.uncertain === true
+    );
+    expect(maybeSent).toBeDefined();
+    if (maybeSent === undefined) {
+      return;
+    }
+    expect(runEntry(maybeSent, runWords)).toMatchObject({
+      label: "Maybe sent",
+      status: "unconfirmed",
+      fix: { retryable: false },
+    });
+    await expect(api.retry(maybeSent.id)).rejects.toMatchObject({
+      status: 409,
+      body: { message: expect.stringContaining("never sent again") },
+    });
+    expect(
+      (await api.runs()).find(({ id }) => id === maybeSent.id)?.report?.failure
+        ?.uncertain
+    ).toBe(true);
+  });
+
+  test("a DM waiting to send reads Queued, not Running", async () => {
+    const queued = (await api.runs()).find(({ state }) => state === "queued");
+    expect(queued).toBeDefined();
+    if (queued === undefined) {
+      return;
+    }
+    expect(runEntry(queued, runWords)).toMatchObject({
+      label: "Queued",
+      result: "Sends in a moment",
+    });
+  });
+
   test("retries a run that wasn't sent", async () => {
-    const failed = (await api.runs()).find(({ state }) => state === "failed");
+    const failed = (await api.runs()).find(
+      ({ report, state }) =>
+        state === "failed" && report?.failure?.uncertain !== true
+    );
     expect(failed).toBeDefined();
     if (failed === undefined) {
       return;
     }
+    expect(runEntry(failed, runWords)?.fix?.retryable).toBe(true);
     const { runId } = await api.retry(failed.id);
     expect(runId).toBe(failed.id);
     expect((await api.runs()).find(({ id }) => id === runId)?.state).not.toBe(

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { INTERRUPTED } from "../../src/triggers/store/fires-repository";
 import {
   GAVE_UP,
   pastMatchesOf,
@@ -25,6 +26,8 @@ describe("statusOf", () => {
       "no_slack_connection",
     ],
     ["failed", undefined, undefined, "not_sent", GAVE_UP],
+    ["leased", "unknown", undefined, "pending", null],
+    ["failed", "unknown", "attempts", "unknown", INTERRUPTED],
   ] as const)("%s/%s → %s", (state, outcome, reason, status, why) => {
     expect(statusOf(state, outcome, reason)).toEqual({ status, reason: why });
   });

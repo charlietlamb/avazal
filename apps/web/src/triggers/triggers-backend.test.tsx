@@ -39,9 +39,24 @@ describe("triggers backend seam", () => {
     ).toContain("ledger /triggers /triggers/$triggerId");
   });
 
-  test("only the Ledger offers deploys and chain labels", () => {
-    expect(ledgerTriggers.features.has("chain")).toBe(true);
-    expect(workspaceTriggers.features.has("chain")).toBe(false);
+  test("each backend offers only the GitHub events it can save", () => {
+    const ledger = ledgerTriggers.githubEvents;
+    const workspace = workspaceTriggers.githubEvents;
+    expect(ledger.deployments).toEqual(["production", "preview"]);
+    expect([...ledger.pullRequests, ...ledger.issues]).toEqual([]);
+    expect(ledger.conditions.has("chain")).toBe(true);
+    expect(workspace.deployments).toEqual([]);
+    expect(workspace.pullRequests.length).toBeGreaterThan(0);
+    expect(workspace.issues.length).toBeGreaterThan(0);
+    expect(workspace.conditions.has("chain")).toBe(false);
+  });
+
+  test("Ledger triggers have no agent, mentions or Run now", () => {
+    expect(ledgerTriggers.features.has("agents")).toBe(false);
+    expect(ledgerTriggers.features.has("mentions")).toBe(false);
+    expect(ledgerTriggers.copy.noRuns).not.toContain("Run it now");
+    expect(workspaceTriggers.features.has("agents")).toBe(true);
+    expect(workspaceTriggers.features.has("mentions")).toBe(true);
   });
 
   test("each backend caches its triggers and runs apart", () => {
