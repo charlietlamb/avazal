@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { httpTransport } from "@/ledger/api/http-transport";
-import { isUnavailable, LedgerError } from "@/ledger/api/ledger-error";
+import {
+  isPermanent,
+  isUnavailable,
+  LedgerError,
+} from "@/ledger/api/ledger-error";
 
 const realFetch = globalThis.fetch;
 
@@ -59,5 +63,24 @@ describe("httpTransport", () => {
     expect(isUnavailable(new LedgerError("events.get", 401))).toBe(false);
     expect(isUnavailable(new LedgerError("events.get", 429))).toBe(false);
     expect(isUnavailable(new TypeError("fetch failed"))).toBe(false);
+  });
+
+  test("only failures that can't succeed on retry are permanent", () => {
+    const permanent = [400, 401, 404, 405, 422, 501, 408, 429, 500, 503].map(
+      (status) => isPermanent(new LedgerError("events.get", status))
+    );
+    expect(permanent).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+    ]);
+    expect(isPermanent(new TypeError("fetch failed"))).toBe(false);
   });
 });
