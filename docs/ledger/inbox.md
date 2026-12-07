@@ -60,6 +60,7 @@ An ask comes from an event whose type has a cue. The cue names the kind, the rea
 Rules that apply to every cue:
 
 - The asker is the event's actor. A person never asks themselves, and bot actors never ask.
+- A thread reply asks the root author only when it is not addressed elsewhere: it mentions nobody, and the last message before it from someone else is not a bot's. A reply to an agent in your thread is the agent's to answer, while a mention of you there still asks you.
 - Addressed actors stay actor keys. Reads resolve them to people through `personActors`, so an identity confirmed later lights up asks already stored.
 - The thread root is the item's key. A second ask in the same thread to the same person moves the ask's `lastEventId` and closes its old seq range.
 - `filter` without a judge makes an ask, so mentions work with AI linking off. `required` without a judge makes none.
