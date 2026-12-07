@@ -6,7 +6,11 @@ import { AskId, PersonId } from "../../schema/ids";
 import { AskKind, AskReason } from "../../schema/inbox";
 import { statedName } from "../../schema/stated-name";
 import { StoredSourceKind } from "../../sources/source-kind";
-import { EventRow, bareEventColumns, Nullable } from "../../store/event-columns";
+import {
+  bareEventColumns,
+  EventRow,
+  Nullable,
+} from "../../store/event-columns";
 import { type OpenedEvent, openRows } from "../../store/event-reader";
 import type { LedgerReader } from "../../store/ledger-db";
 import { personActors } from "../../store/person-actors";

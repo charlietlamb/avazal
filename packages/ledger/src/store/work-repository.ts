@@ -4,7 +4,7 @@ import { Nullable } from "./event-columns";
 import type { LedgerDb, LedgerReader } from "./ledger-db";
 import { textArray } from "./pg-array";
 import { select, selectOne } from "./store-call";
-import { type Audience, effectiveEdge, liveAt, probe } from "./visible";
+import { type Audience, liveAt, probe } from "./visible";
 import { headlineColumns, headlineJoin } from "./work-headline-repository";
 import { pinnedItems } from "./work-pinned";
 import { populated, visibleWorkMember } from "./work-populated";

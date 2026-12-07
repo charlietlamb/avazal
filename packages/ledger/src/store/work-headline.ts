@@ -109,7 +109,6 @@ export const headlinesOf = (orgId: string, rows: readonly HeadedRow[]) =>
   });
 
 export const headlineOf = (orgId: string, row: HeadedRow) =>
-  Effect.flatMap(
-    openBodies(sealedHead(orgId, row)),
-    ([body]) => headlineFrom(row, body ?? Option.none())
+  Effect.flatMap(openBodies(sealedHead(orgId, row)), ([body]) =>
+    headlineFrom(row, body ?? Option.none())
   );

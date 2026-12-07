@@ -11,10 +11,7 @@ const byPerson = (people: readonly string[], asOfSeq: number) =>
       and i.person_id = any(${textArray(people)}) and ${appliedIdentity(asOfSeq)}
   )`;
 
-const byKind = (
-  kinds: NonNullable<LogFilter["sourceKind"]>,
-  orgId: string
-) =>
+const byKind = (kinds: NonNullable<LogFilter["sourceKind"]>, orgId: string) =>
   sql`e.source_id = any(array(
     select s.id from ledger.sources s
     where s.org_id = ${orgId} and s.kind = any(${textArray(storedKinds(kinds))})

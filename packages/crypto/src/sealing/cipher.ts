@@ -105,9 +105,12 @@ export const CipherLive = Layer.effect(
               opened.push(Either.left(id.left));
               continue;
             }
-            const material = keys.get(id.right) ?? (yield* materialOf(id.right));
+            const material =
+              keys.get(id.right) ?? (yield* materialOf(id.right));
             keys.set(id.right, material);
-            opened.push(Either.flatMap(material, (key) => openWith(key, value)));
+            opened.push(
+              Either.flatMap(material, (key) => openWith(key, value))
+            );
           }
           return opened;
         }).pipe(Effect.withSpan("Cipher.openAll")),

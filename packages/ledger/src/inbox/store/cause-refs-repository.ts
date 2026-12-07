@@ -24,7 +24,9 @@ export const withCauseRefs = (
   items: readonly InboxItem[]
 ) =>
   Effect.gen(function* () {
-    const ids = [...new Set(items.flatMap((item) => causeEvent(item)?.id ?? []))];
+    const ids = [
+      ...new Set(items.flatMap((item) => causeEvent(item)?.id ?? [])),
+    ];
     if (ids.length === 0) {
       return items;
     }
@@ -46,7 +48,10 @@ export const withCauseRefs = (
       const event = causeEvent(item);
       const found = event && refs.get(event.id);
       return found && item.cause && "event" in item.cause
-        ? { ...item, cause: { ...item.cause, event: { ...event, refs: found } } }
+        ? {
+            ...item,
+            cause: { ...item.cause, event: { ...event, refs: found } },
+          }
         : item;
     });
   });

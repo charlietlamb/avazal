@@ -94,4 +94,3 @@ export const workLinks = (
     order by g.seq, g.key`
   );
 };
-

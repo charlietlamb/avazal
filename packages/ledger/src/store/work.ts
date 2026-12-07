@@ -11,8 +11,8 @@ import {
   type WorkScope,
   workMembers,
 } from "./work-repository";
-import { workEvents, workLinks } from "./work-trail-repository";
 import { itemOf } from "./work-row";
+import { workEvents, workLinks } from "./work-trail-repository";
 
 const decodeView = Schema.decodeUnknown(WorkView);
 

@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
 import { THREAD_TYPES } from "../../asks/cues/ask-cues";
 import { RESOLVE_CUES } from "../../asks/cues/resolve-cues";
-import { EventRow, bareEventColumns } from "../../store/event-columns";
+import { bareEventColumns, EventRow } from "../../store/event-columns";
 import { openRows } from "../../store/event-reader";
 import type { LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
@@ -54,19 +54,19 @@ export const threadEvents = (
       where e.type = any(${textArray(TYPES)}) and ${visible(scope, scope.asOfSeq)}
       order by e.occurred_at, e.seq`
   ).pipe(
-      Effect.flatMap((rows) =>
-        Effect.map(openRows(rows, "concise"), (opened) => {
-          const byRoot = new Map<string, ThreadEvent[]>();
-          opened.forEach((maybe, index) => {
-            const root = rows[index]?.root;
-            if (Option.isSome(maybe) && root !== undefined) {
-              const { event, body } = maybe.value;
-              const thread = byRoot.get(root) ?? [];
-              thread.push({ event, data: body.data ?? {} } as ThreadEvent);
-              byRoot.set(root, thread);
-            }
-          });
-          return byRoot;
-        })
-      )
+    Effect.flatMap((rows) =>
+      Effect.map(openRows(rows, "concise"), (opened) => {
+        const byRoot = new Map<string, ThreadEvent[]>();
+        opened.forEach((maybe, index) => {
+          const root = rows[index]?.root;
+          if (Option.isSome(maybe) && root !== undefined) {
+            const { event, body } = maybe.value;
+            const thread = byRoot.get(root) ?? [];
+            thread.push({ event, data: body.data ?? {} } as ThreadEvent);
+            byRoot.set(root, thread);
+          }
+        });
+        return byRoot;
+      })
+    )
   );
