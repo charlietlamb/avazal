@@ -263,7 +263,7 @@ output="$(LIVE_POLLS="$tmp/live" LIVE_STUCK=1 INSTANCE_ROOM_WAIT=60 UPDATE_NOOP=
 [[ $output == *'deploying anyway'* && $output == *'deployed old'* ]] || fail_test 'The wait for retiring instances did not give up and deploy'
 
 UPDATE_NOOP=1 deploy
-[[ $output == *'the service already runs old'* && $output != *'rollback operation did not succeed'* ]] \
+[[ $output == *'App Runner kept serving old; no rollback needed'* && $output != *'rollback operation did not succeed'* ]] \
   || fail_test 'A rollback to the image App Runner already restored did not finish at once'
 
 echo 'a database ahead of either journal is refused, even with SKIP_MIGRATE; non-additive ledger migrations are refused before any change; ledger links are re-projected before the update; ledger secrets and the ledger KMS role ride along; a failed deploy restores the previous image'
