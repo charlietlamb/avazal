@@ -122,19 +122,25 @@ export const workEvents = (
   db: LedgerDb,
   scope: WorkScope,
   subjects: readonly string[],
-  skip?: number
+  {
+    skip,
+    anchor,
+  }: {
+    readonly skip?: number | undefined;
+    readonly anchor?: string | undefined;
+  } = {}
 ) => {
   const { orgId, asOfSeq } = scope;
   const range =
     skip === undefined
-      ? sql`p.first_rank = 1 or p.last_rank < ${MAX_WORK_EVENTS}`
+      ? sql`p.first_rank <= p.lead or p.last_rank <= ${MAX_WORK_EVENTS} - p.lead`
       : sql`p.first_rank > ${skip} and p.first_rank <= ${skip + MAX_WORK_EVENTS}`;
   return select(
     db,
     WorkEventRow,
     sql`
-    with picked as (
-      select e.id, count(*) over ()::int as total,
+    with ranked as (
+      select e.id, e.subject, count(*) over ()::int as total,
         row_number() over (order by e.occurred_at, e.id) as first_rank,
         row_number() over (order by e.occurred_at desc, e.id desc) as last_rank
       from ledger.events e
@@ -143,6 +149,9 @@ export const workEvents = (
           where r.org_id = ${orgId} and r.rel = 'replies_to' and r.from_ref = e.id
             and r.to_ref = any(${textArray(subjects)}) and ${liveAt("r", asOfSeq)}))
         and ${visible(scope, asOfSeq)}
+    ), picked as (
+      select r.*, least(coalesce(min(r.first_rank) filter (where r.subject = ${anchor ?? null}) over (), 1), ${MAX_WORK_EVENTS / 2}) as lead
+      from ranked r
     )
     select ${eventColumns(scope, asOfSeq)}, p.total from picked p
     join ledger.events e on e.org_id = ${orgId} and e.id = p.id

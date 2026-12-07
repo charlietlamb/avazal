@@ -27,7 +27,8 @@ export function Timeline({
     collapseRepeats(shown, repeatKey)
   );
   const end = entries.length - 1;
-  const gap = Math.max(entryIndexOf(entries, head.at(-1)?.id), 0);
+  const lastLead = head.findLast((event) => shown.includes(event));
+  const gap = Math.max(entryIndexOf(entries, lastLead?.id), 0);
   return (
     <ol className="mt-4.5 flex flex-col">
       {entries.map((entry, index) => {

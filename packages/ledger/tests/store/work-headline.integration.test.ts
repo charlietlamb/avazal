@@ -50,7 +50,7 @@ it.live(workLayer)("work headline", (test) => {
     })
   );
 
-  test.effect("a chain opens at its anchor's first event URL", () =>
+  test.effect("a chain links to its anchor's own URL, not a review's deep link", () =>
     Effect.gen(function* () {
       const org = "org_head_url";
       const opened = "https://github.com/acme/app/pull/1";

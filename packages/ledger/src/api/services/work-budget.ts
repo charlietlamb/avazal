@@ -1,12 +1,13 @@
-import type { WorkView } from "../../schema/work-get";
+import { MAX_WORK_EVENTS, type WorkView } from "../../schema/work-get";
 import { edgesWithin, firstWithin, leadOf, trimmed } from "./within-budget";
 
 const LATER_EVENTS = "raise skip by the events returned to read on.";
 
-const anchorLead = ({ events, eventCount, item }: WorkView) =>
-  events.length === eventCount
-    ? events.findIndex(({ subject }) => subject === item.anchor) + 1
-    : 1;
+const anchorLead = ({ events, item }: WorkView) =>
+  Math.min(
+    events.findIndex(({ subject }) => subject === item.anchor) + 1,
+    MAX_WORK_EVENTS / 2
+  );
 
 export const workWithin = (view: WorkView, skip: number | undefined) => {
   if (skip !== undefined) {
@@ -22,7 +23,7 @@ export const workWithin = (view: WorkView, skip: number | undefined) => {
     (events) => ({
       ...view,
       events,
-      ...(events.length < view.events.length
+      ...(events.length < view.eventCount
         ? { leading: leadOf(events.length, lead) }
         : {}),
     }),

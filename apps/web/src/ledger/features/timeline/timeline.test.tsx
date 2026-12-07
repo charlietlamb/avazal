@@ -93,6 +93,28 @@ test("the omitted control follows every leading event the server kept", async ()
   expect(rows[3]).toContain("Event third");
 });
 
+test("the omitted control follows the last leading event shown when a later one folds away", async () => {
+  const sha = "8f675d1a2b3c4d5e6f708192a3b4c5d6e7f80912";
+  const mergeCommit = {
+    ...linear("commit", 3),
+    type: "github.commit.pushed",
+    data: { sha, branch: "main" },
+  };
+  const merged = {
+    ...linear("merged", 4, "Event merged"),
+    type: "github.pull_request.merged",
+    data: { mergeCommitSha: sha, base: "main" },
+  };
+  const rows = rowsOf(
+    await render({
+      ...chainOf(3, 3),
+      items: [events[0], events[1], mergeCommit, merged] as Chain["items"],
+    })
+  );
+  expect(rows[1]).toContain("Event second");
+  expect(rows[2]).toBe("Show 3 earlier events");
+});
+
 test("one omitted event reads in the singular", async () => {
   expect(rowsOf(await render(chainOf(1)))[1]).toBe("Show 1 earlier event");
 });
