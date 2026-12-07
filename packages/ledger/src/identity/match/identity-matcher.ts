@@ -3,7 +3,7 @@ import { LedgerDatabase } from "../../db/ledger-database";
 import { appendIdentities } from "../../links/store/identity-repository";
 import type { StoreUnavailable } from "../../schema/errors";
 import { storeCall } from "../../store/store-call";
-import { audienceOf } from "../../store/visible";
+import { sharedOnly } from "../../store/visible";
 import { readWatermark } from "../../store/watermark";
 import { isPersonActor } from "../person-actor";
 import type { ProfileContacts } from "./contacts/profile-contacts";
@@ -47,7 +47,7 @@ export const IdentityMatcherLive = Layer.effect(
       Effect.gen(function* () {
         const asOfSeq = yield* readWatermark(db, orgId);
         const seen = (yield* readKnownActors(db, {
-          ...audienceOf({ orgId }),
+          ...sharedOnly(orgId),
           asOfSeq,
         })).filter(({ actor }) => isPersonActor(actor));
         const now = new Date(yield* Clock.currentTimeMillis);

@@ -8,6 +8,8 @@ export interface Audience {
 
 export const wholeOrg = (orgId: string): Audience => ({ orgId, viewer: null });
 
+export const sharedOnly = (orgId: string): Audience => ({ orgId, viewer: "" });
+
 export const audienceOf = (viewer: {
   readonly orgId: string;
   readonly person?: string;
@@ -78,7 +80,7 @@ export const visibleAnchor = (
   sql`case when ${visibleSubject(audience, asOfSeq, anchor)} then ${anchor} end`;
 
 export const visibleRef = (audience: Audience, asOfSeq: number, ref: SQL) =>
-  sql`(case when ${ref} like 'evt\\_%' then ${visibleEvent(audience, asOfSeq, ref)} else true end)`;
+  sql`(case when ${ref} like 'evt\\_%' then ${visibleEvent(audience, asOfSeq, ref)} when ${ref} like 'gmail:%' then ${visibleSubject(audience, asOfSeq, ref)} else true end)`;
 
 export const visibleEntityEndpoint = (
   audience: Audience,

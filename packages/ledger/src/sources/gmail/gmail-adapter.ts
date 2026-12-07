@@ -9,6 +9,7 @@ import { decodeGmailDelivery, type GmailDelivery } from "./gmail-message";
 const decodeOutputs = Schema.decodeUnknown(MappedEvents);
 
 const MAX_TITLE = 300;
+const MAX_TEXT = 65_536;
 
 export const emailActor = (email: string) =>
   `email:user:${email.toLowerCase()}`;
@@ -18,8 +19,7 @@ const gmailSubject = (id: string) => `gmail:${id}`;
 const emails = (addresses: GmailDelivery["to"]) =>
   addresses.map(({ email }) => email.toLowerCase());
 
-const isSent = (message: GmailDelivery) =>
-  message.from.email.toLowerCase() === message.owner.toLowerCase();
+const isSent = (message: GmailDelivery) => message.labels.includes("SENT");
 
 const onlyCopied = (message: GmailDelivery) => {
   const owner = message.owner.toLowerCase();
@@ -42,8 +42,10 @@ const eventOf = (message: GmailDelivery) => ({
     subject: gmailSubject(message.id),
     title: (message.subject.trim() || "(no subject)").slice(0, MAX_TITLE),
     occurredAt: message.sentAt,
-    actor: emailActor(message.from.email),
-    ...(message.text === "" ? {} : { text: message.text }),
+    ...(message.from.email === ""
+      ? {}
+      : { actor: emailActor(message.from.email) }),
+    ...(message.text === "" ? {} : { text: message.text.slice(0, MAX_TEXT) }),
     ...(message.url === undefined ? {} : { url: message.url }),
     refs:
       message.rootId === message.id

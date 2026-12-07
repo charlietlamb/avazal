@@ -4,6 +4,7 @@ import type {
   ServerInput,
   ServerOutput,
 } from "@/ledger/api/contract/server-operations";
+import { startGmail } from "@/ledger/features/sources/gmail-return";
 import { SOURCE_KIND_LABEL } from "@/ledger/features/sources/source-kind-label";
 import { sessionOptions } from "@/ledger/queries/settings-queries";
 import {
@@ -16,7 +17,12 @@ type ConnectInput = ServerInput<"sources.connect">;
 export function useConnect() {
   return useMutation({
     ...connectSourceMutation(),
-    onSuccess: ({ url }) => window.location.assign(url),
+    onSuccess: ({ url }, { kind }: ConnectInput) => {
+      if (isPersonal(kind)) {
+        startGmail();
+      }
+      window.location.assign(url);
+    },
     onError: (_error, { kind }: ConnectInput) =>
       toast.error({
         id: "source-connect",

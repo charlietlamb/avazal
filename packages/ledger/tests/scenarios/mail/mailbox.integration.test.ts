@@ -90,13 +90,14 @@ const gmailSeenBy = (org: Org, who: Who) =>
     )
   );
 
-const chainSeenBy = (org: Org, who: Who) =>
+const chainReadBy = (org: Org, who: Who) =>
   Effect.flatMap(EventStore, (store) =>
-    store.work({ ref: SubjectKey.make("linear:ENG-409"), format: "concise" })
-  ).pipe(
-    asPerson(org.id, who),
-    Effect.orDie,
-    Effect.map(({ events }) => events.map((event) => String(event.subject)))
+    store.work({ ref: SubjectKey.make("linear:ENG-409"), format: "detailed" })
+  ).pipe(asPerson(org.id, who), Effect.orDie);
+
+const chainSeenBy = (org: Org, who: Who) =>
+  Effect.map(chainReadBy(org, who), ({ events }) =>
+    events.map((event) => String(event.subject))
   );
 
 const score = (found: readonly string[], wanted: readonly string[]) => {
@@ -178,6 +179,12 @@ it.live(mailLayer, 90_000)("a realistic Gmail mailbox", (test) => {
         ).toBe(true);
         expect((yield* chainSeenBy(org, "maya")).includes("gmail:m-bug")).toBe(
           false
+        );
+        expect(JSON.stringify(yield* chainReadBy(org, "charlie"))).toContain(
+          "gmail:m-bug"
+        );
+        expect(JSON.stringify(yield* chainReadBy(org, "maya"))).not.toContain(
+          "gmail:"
         );
         expect(yield* gmailSeenBy(org, "maya")).toEqual([]);
         expect((yield* gmailSeenBy(org, "charlie")).length).toBe(
