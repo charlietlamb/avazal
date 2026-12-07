@@ -20,7 +20,7 @@ export interface SeedChain {
   readonly title: string;
 }
 
-export const createChainSource = (page: Page) =>
+export const createChainSource = (page: Page, actor = MAPPING.actor) =>
   page.evaluate(
     async ({ mapping, secret }) => {
       const response = await fetch("/api/ledger/v1/sources.create", {
@@ -35,7 +35,7 @@ export const createChainSource = (page: Page) =>
       });
       return (await response.json()).id as string;
     },
-    { mapping: MAPPING, secret: SECRET }
+    { mapping: { ...MAPPING, actor }, secret: SECRET }
   );
 
 const BATCH = 50;

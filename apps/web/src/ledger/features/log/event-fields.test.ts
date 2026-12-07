@@ -16,3 +16,22 @@ test("an event without a channel name falls back to the channel ID", () => {
     { label: "Channel", style: "text", values: ["C0CBU6N0XKK"] },
   ]);
 });
+
+test("an inferred link reads as a suggestion with its confidence", () => {
+  expect(
+    eventFields({
+      refs: [],
+      subject: "slack:C1:1.0",
+      suggestions: [
+        {
+          from: "slack:C1:1.0",
+          to: "github:useautumn/autumn/pull/6850",
+          rel: "discusses",
+          confidence: 0.75,
+        },
+      ],
+    } as unknown as EventView)
+  ).toEqual([
+    { label: "Suggested", style: "suggested", values: ["autumn#6850", "75%"] },
+  ]);
+});

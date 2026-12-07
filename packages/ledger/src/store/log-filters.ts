@@ -18,7 +18,7 @@ const byKind = (kinds: NonNullable<LogFilter["sourceKind"]>) =>
       and s.kind = any(${textArray(storedKinds(kinds))})
   )`;
 
-export const notWorkLifecycle = sql`not starts_with(e.type, 'avazal.work.')`;
+export const feedOnly = sql`not starts_with(e.type, 'avazal.work.') and not starts_with(e.subject, 'delivery:')`;
 
 export const logFilters = (filter: LogFilter, asOfSeq: number): SQL =>
   and(

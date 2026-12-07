@@ -6,6 +6,7 @@ export const MATCH_RULES = {
     photo: 0.9,
     nearphoto: 0.6,
     fullname: 0.6,
+    handle: 0.6,
     firstname: 0.4,
     nameprefix: 0.3,
     initials: 0.15,

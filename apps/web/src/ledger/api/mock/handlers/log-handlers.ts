@@ -12,7 +12,7 @@ const DEFAULT_TAIL_LIMIT = 25;
 
 type Filters = Pick<
   ServerInput<"events.search">,
-  "actor" | "from" | "person" | "query" | "sourceKind" | "to"
+  "actor" | "from" | "person" | "query" | "sourceKind" | "subject" | "to"
 >;
 
 type LogHandlers = Pick<
@@ -38,7 +38,9 @@ const matches = (store: MockStore, filters: Filters) => {
     const kind = kinds.get(event.sourceId);
     const haystack = `${event.title} ${event.text ?? ""}`.toLowerCase();
     return (
+      !event.subject.startsWith("delivery:") &&
       (filters.actor === undefined || event.actor === filters.actor) &&
+      (filters.subject === undefined || event.subject === filters.subject) &&
       (from === undefined || occurred >= from) &&
       (to === undefined || occurred < to) &&
       (!filters.sourceKind?.length ||
@@ -50,17 +52,29 @@ const matches = (store: MockStore, filters: Filters) => {
   };
 };
 
-const wireEvent = ({ person, refs, ...event }: EventView) => ({
+const wireEvent = ({
+  person,
+  refs,
+  suggestions = [],
+  ...event
+}: EventView) => ({
   ...event,
   logicalId: event.id,
   timeSource: "occurred" as const,
   person: person?.id,
-  refs: refs.map((ref) => ({
-    ...ref,
-    from: event.subject,
-    tier: "verified" as const,
-    basis: "mock",
-  })),
+  refs: [
+    ...refs.map((ref) => ({
+      ...ref,
+      from: event.subject,
+      tier: "verified" as const,
+      basis: "mock",
+    })),
+    ...suggestions.map((link) => ({
+      ...link,
+      tier: "inferred" as const,
+      basis: "mock",
+    })),
+  ],
 });
 
 const worksOf = (store: MockStore, events: readonly EventView[]) =>

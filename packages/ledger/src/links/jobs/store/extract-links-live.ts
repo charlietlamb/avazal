@@ -21,10 +21,16 @@ import {
   scopeOf,
   vanishedLinks,
 } from "./standing-links";
-import { firstSeen, threadEvents, threadMembers } from "./thread-events";
+import {
+  firstSeen,
+  nearbyEvents,
+  threadEvents,
+  threadMembers,
+} from "./thread-events";
 
 const MAX_MEMBERS = 500;
 const MAX_EVENTS = 2000;
+const MAX_NEARBY = 50;
 
 export const ExtractLinksLive = Layer.effect(
   LinkJobHandler,
@@ -33,6 +39,18 @@ export const ExtractLinksLive = Layer.effect(
     const { open: openFor } = yield* makeLinkOpener("ExtractLinks");
     const { model } = yield* CurrentLinkModel;
     const judgeStep = yield* makeJudgeStep;
+    const window = Math.max(0, ...model.keys.map((key) => key.within ?? 0));
+
+    const nearbyOf = (orgId: string, events: readonly LinkEvent[]) =>
+      window === 0 || events.length === 0
+        ? Effect.succeed([])
+        : nearbyEvents(
+            db,
+            orgId,
+            [...new Set(events.map(({ subject }) => subject))],
+            window,
+            MAX_NEARBY
+          ).pipe(Effect.flatMap(openFor(orgId)), Effect.map(currentVersions));
 
     const readingOf = (job: LinkJob) =>
       Effect.gen(function* () {
@@ -72,7 +90,8 @@ export const ExtractLinksLive = Layer.effect(
         const { events } = reading;
         const current = currentVersions(events);
         const lookup = yield* lookupOf(job.orgId, current);
-        const found = extractThread(model, current, lookup);
+        const nearby = yield* nearbyOf(job.orgId, current);
+        const found = extractThread(model, current, lookup, nearby);
         const extracted = yield* Effect.forEach(found.links, (link) =>
           assertionOf(link, job.linkerVersion).pipe(Effect.option)
         ).pipe(Effect.map((decoded) => decoded.flatMap(Option.toArray)));

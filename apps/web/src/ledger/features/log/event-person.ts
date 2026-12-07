@@ -3,7 +3,11 @@ import type { ActorPerson, PersonRef } from "@/ledger/api/contract/person";
 
 const GITHUB_ACTOR = /^github:(user|bot):(\S+)$/;
 
-type ActorEvent = Pick<EventView, "actor" | "data" | "person">;
+type Data = Readonly<Record<string, unknown>>;
+
+type ActorEvent = Pick<EventView, "actor" | "person"> & {
+  readonly data?: Data;
+};
 
 const loginImage = (kind: string, login: string) =>
   kind === "user"
@@ -42,3 +46,10 @@ export const linkedPerson = (event: ActorEvent): PersonRef | undefined => {
 
 export const eventPerson = (event: ActorEvent): ActorPerson | undefined =>
   linkedPerson(event) ?? statedPerson(event) ?? githubPerson(event);
+
+export const accountPerson = (actor: string, data?: Data): ActorPerson =>
+  statedPerson({ actor, data }) ??
+  githubPerson({ actor, data }) ?? {
+    id: actor,
+    name: actor.split(":").at(-1) ?? actor,
+  };

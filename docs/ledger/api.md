@@ -128,7 +128,7 @@ Ledger MCP is six read-only tools, one per question an agent asks, in the order 
 | --- | --- | --- |
 | `people_find` → `people.find` | Who is this? Pass a name or email, an actor key, or `me: true`. | `exact` only for an applied join, yourself or one member's exact email; otherwise up to five candidates from the People directory (name, email, accounts, `personId` when linked). Bots, hidden and other-org people never appear. Never a fuzzy exact. |
 | `timeline_get` → `timeline.get` | What is this person working on? Use a person ID or actor key and optional dates. | Latest event per work item or ungrouped subject, and continuation. |
-| `work_list` → `work.list` | What's open, in review or shipped? Filter by board state, person, text in the key or title, and time. | Work ID, title/key, derived board label, source kinds, people and continuation. Open the work and cite its visible evidence rather than treating a board label as proof of deployment. |
+| `work_list` → `work.list` | What's open, in review or shipped? Filter by board state, person, text in the key or title, and time. | Work ID, title/key, derived board label, source kinds, people (each an actor key, with its `personId` when linked; an unlinked author appears as their account, bots never) and continuation. Open the work and cite its visible evidence rather than treating a board label as proof of deployment. |
 | `events_search` → `events.search` | What changed across tools? Use text and/or structured filters. | Newest event receipts, snapshot sequence and continuation; open a receipt or page older. |
 | `inbox_list` → `inbox.list` | What needs me? | Your asks in one group with why and where to answer, plus `counts: { needsYou, waiting }`. Open an item with its `ask` ref. |
 | `entities_get` → `entities.get` | Open anything another tool returned. | One entity, related links and evidence. Work refs carry what `work.get` gives agents; event and link refs carry tiers, basis and evidence; ask refs carry the inbox item, its thread and files. |
@@ -281,7 +281,7 @@ Measured on 2026-12-07 at 10,000 events, 100 runs each, in a 16-core gVisor clou
 
 Each MCP tool call costs its RPC plus 2–8 ms. Every response fits 8k tokens. `work.get` and `entities.get` grew from 39 and 118 ms at 2,000 events to 120 and 208 ms at 10,000, so they are not yet bounded by work-item size as §7.2 assumes; they are the first reads to profile. Pages over the token budget are refetched at half the limit, so a 100-item detailed search costs three searches.
 
-The benchmark found two defects, both fixed. With JIT on, Postgres spent about 813 ms compiling one 5 ms ledger query, so `ledger_runtime` now runs with `jit = off`. And once the linker had stamped 2,000 newer `avazal.work.*` lifecycle events, a browse with no type filter scanned only those, skipped all of them, and fell through to the time-boxed tail: a 100-item page came back empty with `older: "truncated"`. The head scan now skips lifecycle events itself.
+The benchmark found two defects, both fixed. With JIT on, Postgres spent about 813 ms compiling one 5 ms ledger query, so `ledger_runtime` now runs with `jit = off`. And once the linker had stamped 2,000 newer `avazal.work.*` lifecycle events, a browse with no type filter scanned only those, skipped all of them, and fell through to the time-boxed tail: a 100-item page came back empty with `older: "truncated"`. The head scan now applies the feed filter itself, so lifecycle events and deliveries no longer use up its 2,000 rows.
 
 ## Reference decisions
 

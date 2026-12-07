@@ -19,11 +19,11 @@ export interface WorkDoc {
 }
 
 export type NameOf = (actor: string | undefined) => string | undefined;
-export type PersonOf = (actor: string) => string;
+type PeopleOf = (actor: string) => readonly string[];
 
 export interface ActorNames {
   readonly nameOf: NameOf;
-  readonly personOf: PersonOf;
+  readonly peopleOf: PeopleOf;
 }
 
 const PULL = /^github:[^/]+\/[^/]+\/pull\/\d+$/;
@@ -136,7 +136,7 @@ export const docOf = (
     lines,
     people: new Set(
       current.flatMap((event) =>
-        event.actor ? [names.personOf(event.actor)] : []
+        event.actor ? names.peopleOf(event.actor) : []
       )
     ),
     first: startOf(current, first),

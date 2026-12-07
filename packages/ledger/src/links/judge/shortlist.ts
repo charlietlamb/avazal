@@ -1,57 +1,23 @@
+import type { Signal } from "../model/rows";
+import { lexical, meaning, type Similarity } from "./similarity";
 import type { WorkDoc } from "./work-doc";
 
-const DAY = 86_400_000;
-const STOP = new Set(
-  "the a an and or to of in on for is it this that be with as at by from we i you are was were can will just not but so if do did has have had pr prs our us me my its fix fixed ok".split(
-    " "
-  )
-);
+const HOUR = 3_600_000;
+const FUSION = 60;
+const CITED = 1;
 
-const SEPARATOR = /[^a-z0-9]+/u;
-const SUFFIX = /(?:ing|ies|ied|es|ed|s)$/u;
-const STEM_MIN = 5;
+type Kind = Signal["kind"];
 
-const stem = (token: string) =>
-  token.length >= STEM_MIN ? token.replace(SUFFIX, "") : token;
+const ALONE: ReadonlySet<Kind> = new Set([
+  "lexical",
+  "embedding",
+  "conversation",
+  "history",
+]);
 
-const tokensOf = (text: string) =>
-  text
-    .toLowerCase()
-    .split(SEPARATOR)
-    .filter((token) => token.length > 2 && !STOP.has(token))
-    .map(stem);
+const FLOOR: Partial<Record<Kind, number>> = { lexical: 0.05, embedding: 0.2 };
 
-const SCORED_CHARS = 3000;
-
-const bag = (doc: WorkDoc) =>
-  new Set(
-    tokensOf(`${doc.title} ${doc.lines.join(" ")}`.slice(0, SCORED_CHARS))
-  );
-
-const idfOf = (bags: readonly ReadonlySet<string>[]) => {
-  const counts = new Map<string, number>();
-  for (const words of bags) {
-    for (const word of words) {
-      counts.set(word, (counts.get(word) ?? 0) + 1);
-    }
-  }
-  return (word: string) =>
-    Math.log((bags.length + 1) / ((counts.get(word) ?? 0) + 1)) + 1;
-};
-
-const overlap = (
-  source: ReadonlySet<string>,
-  target: ReadonlySet<string>,
-  idf: (word: string) => number
-) => {
-  const weight = (words: ReadonlySet<string>) =>
-    [...words].reduce((sum, word) => sum + idf(word) ** 2, 0);
-  const shared = [...source].filter((word) => target.has(word));
-  const denominator = Math.sqrt(weight(source) * weight(target));
-  return denominator === 0
-    ? 0
-    : shared.reduce((sum, word) => sum + idf(word) ** 2, 0) / denominator;
-};
+export type Linked = ReadonlyMap<string, ReadonlyMap<string, number>>;
 
 const NUMBER = /(?:^|[^\w/])#(\d+)\b/gu;
 const NUMBERED = /\/(?:pull|issues)\/(\d+)$/u;
@@ -69,6 +35,51 @@ const numberedIn = (numbers: ReadonlySet<string | undefined>, doc: WorkDoc) =>
 const shared = (a: ReadonlySet<string>, b: ReadonlySet<string>) =>
   [...a].filter((value) => b.has(value)).length;
 
+const gapOf = (a: WorkDoc, b: WorkDoc) =>
+  Math.max(0, a.first - b.last, b.first - a.last);
+
+interface Scoring {
+  readonly lexical: Similarity;
+  readonly linked: Linked;
+  readonly meaning: Similarity;
+  readonly source: WorkDoc;
+}
+
+const scorers: Record<
+  Kind,
+  (scoring: Scoring, signal: Signal) => (doc: WorkDoc) => number
+> = {
+  lexical: (scoring) => scoring.lexical,
+  embedding: (scoring) => scoring.meaning,
+  people:
+    ({ source }) =>
+    (doc) =>
+      shared(source.people, doc.people),
+  time:
+    ({ source }) =>
+    (doc) =>
+      HOUR / (HOUR + gapOf(source, doc)),
+  conversation: linkedBy,
+  graph: linkedBy,
+  history: linkedBy,
+};
+
+function linkedBy({ linked }: Scoring, signal: Signal) {
+  return (doc: WorkDoc) => linked.get(signal.name)?.get(doc.subject) ?? 0;
+}
+
+const listOf = (scoring: Scoring, pool: readonly WorkDoc[], signal: Signal) => {
+  const score = scorers[signal.kind](scoring, signal);
+  const floor = FLOOR[signal.kind] ?? 0;
+  return pool
+    .filter((doc) => gapOf(scoring.source, doc) <= signal.hours * HOUR)
+    .map((doc) => ({ doc, score: score(doc) }))
+    .filter((item) => item.score > floor)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, signal.limit)
+    .map(({ doc }) => doc);
+};
+
 export interface Ranked {
   readonly cited: boolean;
   readonly doc: WorkDoc;
@@ -81,38 +92,50 @@ export const shortlist = (
   pool: readonly WorkDoc[],
   {
     cited,
-    kept = new Set(),
+    kept,
+    linked,
+    signals,
     size,
   }: {
     readonly cited: ReadonlySet<string>;
-    readonly kept?: ReadonlySet<string>;
+    readonly kept: ReadonlySet<string>;
+    readonly linked: Linked;
+    readonly signals: readonly Signal[];
     readonly size: number;
   }
 ): { readonly best: number | undefined; readonly ranked: Ranked[] } => {
-  const bags = pool.map(bag);
-  const words = bag(source);
-  const idf = idfOf([words, ...bags]);
+  const scoring = {
+    source,
+    linked,
+    lexical: lexical(source, pool),
+    meaning: meaning(source, pool),
+  };
+  const found = new Map<WorkDoc, { kinds: Kind[]; score: number }>();
+  for (const signal of signals) {
+    listOf(scoring, pool, signal).forEach((doc, rank) => {
+      const entry = found.get(doc) ?? { kinds: [], score: 0 };
+      found.set(doc, {
+        kinds: [...entry.kinds, signal.kind],
+        score: entry.score + 1 / (FUSION + rank + 1),
+      });
+    });
+  }
   const numbers = numbersOf(source);
   const ranked = pool
-    .map((doc, index) => {
-      const people = shared(source.people, doc.people);
-      const gap = Math.abs(source.first - doc.first) / DAY;
+    .map((doc) => {
       const isCited = cited.has(doc.subject) || numberedIn(numbers, doc);
+      const { kinds, score } = found.get(doc) ?? { kinds: [], score: 0 };
       return {
         doc,
         cited: isCited,
-        sharedPeople: people,
-        score:
-          3 * overlap(words, bags[index] as ReadonlySet<string>, idf) +
-          (isCited ? 5 : 0) +
-          (people > 0 ? 0.3 : 0) +
-          0.3 * Math.exp(-gap / 7),
+        sharedPeople: shared(source.people, doc.people),
+        score: score + (isCited ? CITED : 0),
+        qualifies:
+          isCited || kinds.length > 1 || kinds.some((kind) => ALONE.has(kind)),
       };
     })
     .sort((a, b) => b.score - a.score);
-  const top = ranked
-    .filter((item) => item.cited || item.score > 0.45)
-    .slice(0, size);
+  const top = ranked.filter((item) => item.qualifies).slice(0, size);
   const shown = new Set(top.map(({ doc }) => doc.subject));
   return {
     best: ranked[0]?.score,
@@ -121,7 +144,7 @@ export const shortlist = (
       ...ranked
         .filter(({ doc }) => kept.has(doc.subject) && !shown.has(doc.subject))
         .slice(0, size),
-    ],
+    ].map(({ qualifies: _, ...item }) => item),
   };
 };
 

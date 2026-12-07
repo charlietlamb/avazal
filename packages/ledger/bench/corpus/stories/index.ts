@@ -1,4 +1,5 @@
 import type { Story } from "../types";
+import { addressed } from "./addressed";
 import { agents } from "./agents";
 import { canonical } from "./canonical";
 import { crossChannel } from "./cross-channel";
@@ -21,4 +22,5 @@ export const stories: readonly Story[] = [
   ...customers,
   ...agents,
   ...crossChannel,
+  ...addressed,
 ];

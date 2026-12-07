@@ -12,7 +12,7 @@ import {
   olderThan,
 } from "./event-columns";
 import type { LedgerDb } from "./ledger-db";
-import { logFilters, notWorkLifecycle } from "./log-filters";
+import { feedOnly, logFilters } from "./log-filters";
 import { boxedCall, rowsOf, select, selectOne } from "./store-call";
 import { visible } from "./visible";
 
@@ -37,9 +37,9 @@ const HeadRow = Schema.Union(
   Schema.Struct({ ...Bounds, id: Schema.Null })
 );
 
-const lifecycleHidden = ({ query }: Scope) =>
+const feedFilter = ({ query }: Scope) =>
   query.type === undefined && query.typePrefix === undefined
-    ? notWorkLifecycle
+    ? feedOnly
     : sql`true`;
 
 const filters = ({ query, asOfSeq }: Scope) =>
@@ -72,7 +72,7 @@ const since = (micros: number | undefined) =>
   micros === undefined ? sql`true` : sql`e.occurred_at >= ${atMicros(micros)}`;
 
 const kept = (scope: Scope) =>
-  sql`${scope.matches} and ${filters(scope)} and ${lifecycleHidden(scope)} and ${visible(scope.orgId, scope.asOfSeq)}`;
+  sql`${scope.matches} and ${filters(scope)} and ${feedFilter(scope)} and ${visible(scope.orgId, scope.asOfSeq)}`;
 
 export const headScan = (
   db: LedgerDb,
@@ -87,7 +87,7 @@ export const headScan = (
     with head as (
       select * from ledger.events e
       where e.org_id = ${scope.orgId} and ${below(from)} and ${window(scope)}
-        and ${lifecycleHidden(scope)}
+        and ${feedFilter(scope)}
       order by ${newestFirst} limit ${HEAD_ROWS}
     ), bounds as (
       select ${microsOf(sql`e.occurred_at`)} as boundary_micros, e.id as boundary_id, (select count(*) from head)::int as scanned

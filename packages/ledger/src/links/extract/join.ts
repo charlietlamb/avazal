@@ -2,7 +2,13 @@ import type { LinkModel } from "../model/link-model";
 import { inRoles, roleOf } from "../model/roles";
 import type { JoinKey } from "../model/rows";
 import { openAt } from "./lifecycle";
-import { attributeOf, type LinkEvent, millisOf, textAt } from "./link-event";
+import {
+  attributeOf,
+  type LinkEvent,
+  millisOf,
+  textAt,
+  textsAt,
+} from "./link-event";
 
 export interface Joined {
   readonly key: JoinKey;
@@ -22,11 +28,30 @@ const tupleOf = (event: LinkEvent, paths: readonly string[]) => {
     : undefined;
 };
 
+const claimsOf = (event: LinkEvent, paths: readonly string[]) =>
+  paths
+    .reduce<string[][]>(
+      (tuples, path) =>
+        tuples.flatMap((tuple) =>
+          textsAt(event, path).map((value) => [...tuple, value])
+        ),
+      [[]]
+    )
+    .map((tuple) => JSON.stringify(tuple));
+
 const sameScope = (key: JoinKey, left: LinkEvent, right: LinkEvent) =>
   key.same.every((name) => {
     const value = attributeOf(left, name);
     return value !== undefined && value === attributeOf(right, name);
   });
+
+const inWindow = (key: JoinKey, owner: LinkEvent, matcher: LinkEvent) => {
+  if (key.within === undefined) {
+    return true;
+  }
+  const gap = millisOf(matcher) - millisOf(owner);
+  return gap >= 0 && gap <= key.within * 1000;
+};
 
 const isRole = (
   model: LinkModel,
@@ -36,6 +61,10 @@ const isRole = (
   const role = roleOf(model, event.subject);
   return role !== undefined && inRoles(names, role);
 };
+
+const canMatch = (model: LinkModel, key: JoinKey, event: LinkEvent) =>
+  isRole(model, key.from, event) &&
+  !(key.unless ?? []).some((path) => textAt(event, path) !== undefined);
 
 const ownersOf = (
   key: JoinKey,
@@ -47,8 +76,9 @@ const ownersOf = (
     (owner) =>
       value !== undefined &&
       owner.subject !== matcher.subject &&
-      tupleOf(owner, key.claim) === value &&
+      claimsOf(owner, key.claim).includes(value) &&
       sameScope(key, owner, matcher) &&
+      inWindow(key, owner, matcher) &&
       (!key.live ||
         openAt(
           owners.filter((held) => held.subject === owner.subject),
@@ -67,18 +97,20 @@ const keyJoins = (
   context: readonly LinkEvent[]
 ): Joins => {
   const owners = context.filter((other) => isRole(model, [key.owner], other));
-  const claim = tupleOf(event, key.claim);
-  const waiting =
-    claim !== undefined && isRole(model, [key.owner], event)
-      ? context.filter(
-          (other) =>
-            other.id !== event.id &&
-            isRole(model, key.from, other) &&
-            tupleOf(other, key.match) === claim
-        )
-      : [];
+  const claims = isRole(model, [key.owner], event)
+    ? claimsOf(event, key.claim)
+    : [];
+  const waiting = context.filter((other) => {
+    const value = tupleOf(other, key.match);
+    return (
+      other.id !== event.id &&
+      value !== undefined &&
+      claims.includes(value) &&
+      canMatch(model, key, other)
+    );
+  });
   const matchers = [
-    ...(isRole(model, key.from, event) ? [event] : []),
+    ...(canMatch(model, key, event) ? [event] : []),
     ...waiting,
   ];
   const pairs = matchers.map((matcher) => ({
