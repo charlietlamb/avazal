@@ -11,8 +11,8 @@ import {
   Role,
 } from "@avazal/ledger/schema/settings";
 import { storeCall } from "@avazal/ledger/store/store-call";
-import { and, asc, desc, eq } from "drizzle-orm";
-import { Effect, Layer, Option, Schema } from "effect";
+import { and, asc, desc, eq, lte } from "drizzle-orm";
+import { DateTime, Effect, Layer, Option, Schema } from "effect";
 import { AuthDatabase } from "./auth/auth-database";
 
 const MAX_MEMBERS = 500;
@@ -30,13 +30,23 @@ const roleOf = Schema.decodeUnknownOption(Role);
 export const DirectoryLive = Layer.effect(
   Directory,
   Effect.map(AuthDatabase, (db) => {
-    const roleRow = (orgId: string, userId: string) =>
+    const roleRow = (
+      orgId: string,
+      userId: string,
+      memberSince?: DateTime.Utc
+    ) =>
       storeCall(() =>
         db
           .select({ role: member.role })
           .from(member)
           .where(
-            and(eq(member.organizationId, orgId), eq(member.userId, userId))
+            and(
+              eq(member.organizationId, orgId),
+              eq(member.userId, userId),
+              memberSince === undefined
+                ? undefined
+                : lte(member.createdAt, DateTime.toDate(memberSince))
+            )
           )
           .limit(1)
       ).pipe(

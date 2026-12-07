@@ -103,21 +103,31 @@ export const startRelay = (kinds: readonly Provider[]) =>
     startedAt: Date.now(),
   });
 
-export const resolveStep = (kind: Provider, outcome: Outcome, id?: string) =>
-  update((relay) => {
-    const steps = relay.steps.map((step) =>
-      step.kind === kind && step.outcome === undefined
-        ? { ...step, outcome, ...(id === undefined ? {} : { id }) }
-        : step
-    );
-    const stage = nextStage(steps);
-    return {
-      ...relay,
-      steps,
-      stage,
-      ...(stage === "live" ? { finishedAt: Date.now() } : {}),
-    };
-  });
+const landed = (step: RelayStep) =>
+  isConnected(step.outcome) || step.outcome === "approval";
+
+export const resolveStep = (kind: Provider, outcome: Outcome, id?: string) => {
+  const relay = readRelay();
+  if (relay === undefined) {
+    return;
+  }
+  const steps = relay.steps.map((step) =>
+    step.kind === kind && step.outcome === undefined
+      ? { ...step, outcome, ...(id === undefined ? {} : { id }) }
+      : step
+  );
+  const stage = nextStage(steps);
+  writeRelay(
+    stage === "live" && !steps.some(landed)
+      ? undefined
+      : {
+          ...relay,
+          steps,
+          stage,
+          ...(stage === "live" ? { finishedAt: Date.now() } : {}),
+        }
+  );
+};
 
 export const markOpened = (kind: Provider) =>
   update((relay) => ({

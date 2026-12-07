@@ -3,6 +3,7 @@ import type { EventView } from "@/ledger/api/contract/event";
 import { ticketGlyph } from "@/ledger/components/icon/glyphs/people-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
+import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { sourceOfEvent } from "@/ledger/features/log/event-source";
 import { ActivityChip } from "@/ledger/features/people/activity-chip";
 import { describeEvent } from "@/ledger/features/people/describe-event";
@@ -28,9 +29,9 @@ export function ActivityRow({ event }: { readonly event: EventView }) {
         </span>
         {chip && <ActivityChip {...chip} />}
         {text && (
-          <span className="line-clamp-1 min-w-0 grow basis-0 text-ellipsis whitespace-pre text-ink-body text-label/4.5">
+          <TruncatedText className="grow basis-0 whitespace-pre text-ink-body text-label/4.5">
             {text}
-          </span>
+          </TruncatedText>
         )}
       </span>
       <span className="flex w-37.5 shrink-0 items-center justify-end gap-1.5">

@@ -1,7 +1,6 @@
 import { expect } from "bun:test";
 import { Effect } from "effect";
-import { MCP_PATH } from "../../src/config";
-import { json, RESOURCE_METADATA, type Send } from "./harness";
+import { json, MCP, RESOURCE_METADATA, type Send } from "./harness";
 import { hideMcpEvent, MCP_SUBJECT, seedMcpEvent } from "./mcp-event-fixture";
 
 const PROTOCOL = "2025-11-25";
@@ -15,7 +14,7 @@ const mcpClient =
   (send: Send, token: string) =>
   (method: string, params?: object, notification = false) =>
     send(
-      MCP_PATH,
+      MCP,
       json(
         { jsonrpc: "2.0", ...(notification ? {} : { id: 1 }), method, params },
         {

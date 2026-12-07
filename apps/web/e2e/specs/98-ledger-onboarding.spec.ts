@@ -1,5 +1,11 @@
-import { DEFAULT_GITHUB_SCOPE } from "@avazal/ledger/schema/github-scope";
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
+import {
+  dialog,
+  freshOnboarding,
+  LOADED,
+  shot,
+  useOnboardingFixture,
+} from "../ledger/support/onboarding-fixture";
 import { skipOnboarding } from "../support";
 
 test.skip(
@@ -8,171 +14,20 @@ test.skip(
 );
 test.setTimeout(120_000);
 
-const API = "**/api/ledger/v1";
-const SLACK_AUTHORIZE = "https://slack.com/oauth/v2/authorize?state=e2e";
-const GITHUB_INSTALL =
-  "https://github.com/apps/avazal/installations/new?state=e2e";
-const LINEAR_CONNECT = "**/api/ledger/linear/connect";
-const LOADED = 60_000;
 const SOURCES = /\/sources$/;
 const INBOX = /\/inbox$/;
 const RELEASES = /releases/;
 
-const CHANNELS = [
-  { id: "C_ENG", name: "eng", memberCount: 14 },
-  { id: "C_RELEASES", name: "releases", memberCount: 9 },
-  { id: "C_DEPLOYS", name: "deploys", memberCount: 6 },
-  { id: "C_INCIDENTS", name: "incidents", memberCount: 11 },
-  { id: "C_GENERAL", name: "general", memberCount: 31 },
-  { id: "C_RANDOM", name: "random", memberCount: 29 },
-  { id: "C_DESIGN", name: "design", memberCount: 3 },
-];
-
-const TEAMS = [
-  { id: "t_ava", key: "AVA", name: "Avazal", issueCount: 12, selected: true },
-  { id: "t_des", key: "DES", name: "Design", issueCount: 4, selected: true },
-  { id: "t_led", key: "LED", name: "Ledger", issueCount: 9, selected: true },
-];
-
-const SLACK_SOURCE = {
-  id: "src_slack",
-  name: "Acme Slack",
-  kind: "slack",
-  status: "waiting",
-  enabled: true,
-  owner: { name: "Fixture Admin", id: "per_fixture" },
-  visibility: "workspace",
-  createdAt: "2026-12-06T10:00:00.000Z",
-  webhook: { url: "https://example.invalid/slack", fields: [], secretHint: "" },
-};
-
-const LINEAR_CONNECTION = {
-  organizationId: "lin_acme",
-  name: "Acme",
-  urlKey: "acme",
-  status: "waiting",
-};
-
-interface Saved {
-  readonly body: unknown;
-  readonly path: string;
-}
-
-const back = (page: Page, search: string) =>
-  `${new URL(page.url()).origin}/sources?${search}`;
-
-async function useOnboardingFixture(
-  page: Page,
-  { member = false, github = "approval", linearConfigured = true } = {}
-) {
-  let sources: unknown[] = [];
-  let linear: unknown[] = [];
-  const saved: Saved[] = [];
-  await page.route(`${API}/sources.list`, (route) =>
-    route.fulfill({ json: { items: sources } })
-  );
-  await page.route(`${API}/sources.catalog`, async (route) => {
-    const response = await route.fetch();
-    const { items } = await response.json();
-    const slack = {
-      id: "cat_slack",
-      kind: "slack",
-      name: "Slack",
-      description: "",
-    };
-    await route.fulfill({ json: { items: [...items, slack] } });
-  });
-  await page.route(`${API}/github/status`, (route) =>
-    route.fulfill({ json: { configured: true, connections: [] } })
-  );
-  await page.route(`${API}/linear/status`, (route) =>
-    route.fulfill({
-      json: { configured: linearConfigured, connections: linear },
-    })
-  );
-  await page.route(`${API}/slack/start`, (route) =>
-    route.fulfill({ json: { url: SLACK_AUTHORIZE } })
-  );
-  await page.route(`${API}/github/start`, (route) =>
-    route.fulfill({ json: { url: GITHUB_INSTALL } })
-  );
-  await page.route(SLACK_AUTHORIZE, (route) => {
-    sources = [SLACK_SOURCE];
-    return route.fulfill({
-      status: 303,
-      headers: { location: back(page, "slack=connected&source=src_slack") },
-    });
-  });
-  await page.route(GITHUB_INSTALL, (route) =>
-    route.fulfill({
-      status: 303,
-      headers: { location: back(page, `github=${github}`) },
-    })
-  );
-  await page.route(LINEAR_CONNECT, (route) => {
-    linear = [LINEAR_CONNECTION];
-    return route.fulfill({
-      status: 303,
-      headers: {
-        location: back(page, "linear=connected&organization=lin_acme"),
-      },
-    });
-  });
-  await page.route(`${API}/sources.slack.channels.list`, (route) =>
-    route.fulfill({ json: { items: CHANNELS } })
-  );
-  await page.route(`${API}/sources.linear.teams.list`, (route) =>
-    route.fulfill({ json: { items: TEAMS } })
-  );
-  await page.route(`${API}/sources.github.repos.list`, (route) =>
-    route.fulfill({ json: { items: [], scope: DEFAULT_GITHUB_SCOPE } })
-  );
-  for (const path of [
-    "sources.slack.channels.save",
-    "sources.linear.teams.save",
-    "sources.github.repos.save",
-  ]) {
-    await page.route(`${API}/${path}`, (route) => {
-      saved.push({ path, body: route.request().postDataJSON() });
-      return route.fulfill({ json: {} });
-    });
-  }
-  if (member) {
-    await page.route(`${API}/settings.get`, async (route) => {
-      const response = await route.fetch();
-      await route.fulfill({
-        response,
-        json: { ...(await response.json()), role: "member" },
-      });
-    });
-  }
-  return saved;
-}
-
-const dialog = (page: Page) => page.getByRole("dialog");
-
-const shot = async (page: Page, name: string) => {
-  const path = test.info().outputPath(`${name}.png`);
-  await page.screenshot({ path, animations: "disabled" });
-  await test.info().attach(name, { path, contentType: "image/png" });
-};
-
 test.use({ colorScheme: "dark", viewport: { width: 1440, height: 900 } });
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem("theme", "dark");
-    if (sessionStorage.getItem("e2e.fresh") === null) {
-      sessionStorage.setItem("e2e.fresh", "1");
-      localStorage.removeItem("avazal.onboarding.dismissed");
-    }
-  });
+  await freshOnboarding(page);
 });
 
 test("a manager picks Slack, GitHub and Linear, relays through each sign-in and chooses what to record", async ({
   page,
 }) => {
-  const saved = await useOnboardingFixture(page);
+  const { saved } = await useOnboardingFixture(page);
   await page.goto("/");
 
   const pick = dialog(page);
@@ -270,7 +125,7 @@ test("a manager picks Slack, GitHub and Linear, relays through each sign-in and 
 test("a skipped source is left out and the relay keeps moving", async ({
   page,
 }) => {
-  await useOnboardingFixture(page, { github: "connected" });
+  await useOnboardingFixture(page, { outcomes: { github: "connected" } });
   await page.goto("/");
   const pick = dialog(page);
   await pick
@@ -343,7 +198,10 @@ for (const scheme of ["light", "dark"] as const) {
 test("with two sources to pick, the soon row still starts on its own line", async ({
   page,
 }) => {
-  await useOnboardingFixture(page, { linearConfigured: false });
+  await useOnboardingFixture(page);
+  await page.route("**/api/ledger/v1/linear/status", (route) =>
+    route.fulfill({ json: { configured: false, connections: [] } })
+  );
   await page.goto("/");
   const pick = dialog(page);
   const notion = pick.getByRole("img", { name: "Notion soon" });

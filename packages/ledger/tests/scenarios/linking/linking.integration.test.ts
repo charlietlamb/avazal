@@ -57,7 +57,8 @@ it.live(linkJudgeLayer(oracleJudge))("linking quality", (test) => {
           merged: [...quality.found].filter((pair) => !quality.gold.has(pair)),
           missed: [...quality.gold].filter((pair) => !quality.found.has(pair)),
           stale: quality.absent,
-        }).toEqual({ merged: [], missed: [], stale: [] });
+          dropped: quality.dropped,
+        }).toEqual({ merged: [], missed: [], stale: [], dropped: [] });
       })
     );
   }

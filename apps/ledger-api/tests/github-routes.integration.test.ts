@@ -188,6 +188,22 @@ const signed = (
 };
 
 it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
+  test.effect("refuses a webhook body over 1 MB, sized or chunked", () =>
+    Effect.scoped(
+      Effect.gen(function* () {
+        const send = yield* githubClient;
+        const huge = signed("push", "gh-huge", { pad: "a".repeat(1_100_000) });
+        const sized = yield* send("/github/events", huge);
+        const chunked = yield* send("/github/events", {
+          ...huge,
+          body: new Blob([huge.body]).stream(),
+          duplex: "half",
+        } as RequestInit);
+        expect([sized.status, chunked.status]).toEqual([413, 413]);
+      })
+    )
+  );
+
   test.effect(
     "binds an exact browser session and verified repository grant, ingests once, and stops on revocation",
     () =>
@@ -655,18 +671,23 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
             yield* callback(yield* authorize(reconnect.body.url))
           ).toEndWith("?github=connected");
           expect(yield* linkedTokens()).toEqual([]);
-          for (const [action, expected] of [
-            ["suspend", "paused"],
-            ["deleted", "revoked"],
+          for (const [action, expected, repositories] of [
+            ["suspend", "paused", 1],
+            ["unsuspend", "live", 1],
+            ["suspend", "paused", 1],
+            ["deleted", "revoked", 0],
           ] as const) {
             expect(
               (yield* send(
                 "/github/events",
-                signed("installation", action, notice(action))
+                signed("installation", action, {
+                  ...notice(action),
+                  updated_at: `${expected}-${repositories}-${action}-${Math.random()}`,
+                })
               )).status
             ).toBe(202);
             expect(yield* status()).toMatchObject([
-              { repositories: 0, status: expected },
+              { repositories, status: expected },
             ]);
             expect((yield* deliver()).status).toBe(202);
             expect(yield* deliveries()).toHaveLength(1);

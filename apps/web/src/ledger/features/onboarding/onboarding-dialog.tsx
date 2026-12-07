@@ -28,6 +28,7 @@ function OnboardingFrame({
   return (
     <DialogFrame
       className={wide ? "gap-0 p-0 sm:max-w-160" : "gap-0 p-0"}
+      disablePointerDismissal
       initialFocus={popup}
       onClose={onClose}
       open

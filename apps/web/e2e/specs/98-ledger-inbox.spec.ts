@@ -20,6 +20,10 @@ const failing = (page: Page, operations: readonly string[]) =>
     window.__LEDGER_FIXTURE__ = { ...window.__LEDGER_FIXTURE__, fail };
   }, operations);
 
+test.skip(
+  Boolean(process.env.VITE_LEDGER_API_URL),
+  "reads the in-browser Ledger mock"
+);
 test.use({ viewport: { width: 1440, height: 900 }, timezoneId: "UTC" });
 
 test("opens an ask and walks the list with j and k", async ({ page }) => {

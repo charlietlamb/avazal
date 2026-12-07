@@ -6,20 +6,15 @@ import { SlackOAuth } from "@avazal/ledger/sources/slack/install/slack-oauth";
 import { SlackApp } from "@avazal/ledger/sources/slack/slack-app";
 import { SlackActors } from "@avazal/ledger/sources/slack/targets/choice";
 import { SlackTargets } from "@avazal/ledger/sources/slack/targets/slack-targets";
-import {
-  Cookies,
-  HttpApp,
-  HttpRouter,
-  HttpServerResponse,
-} from "@effect/platform";
+import { Cookies, HttpRouter, HttpServerResponse } from "@effect/platform";
 import { Effect, Option } from "effect";
 import { Callers } from "./auth/callers";
 import { LedgerAuth } from "./auth/ledger-auth";
 import {
   AUTH_PATH,
   AUTH_SERVER_METADATA_PATH,
+  LedgerApiConfig,
   MCP_PATH,
-  PROTECTED_RESOURCE_PATH,
 } from "./config";
 import { makeApi, makeOpenApiDocument } from "./routes/api";
 import { makeDiscovery } from "./routes/discovery";
@@ -27,6 +22,7 @@ import { makeGithubRoutes } from "./routes/github";
 import { makeDeepHealth } from "./routes/health";
 import { makeLinearRoutes } from "./routes/linear";
 import { makeMcp } from "./routes/mcp";
+import { fromRoutedWebHandler } from "./routes/routed-web-handler";
 import { slackRoutes } from "./routes/slack";
 
 const withoutCookies = Effect.map(
@@ -64,20 +60,23 @@ export const makeRouter = Effect.gen(function* () {
   );
   const github = yield* makeGithubRoutes;
   const linear = yield* makeLinearRoutes;
-  return slack.pipe(
+  const { mount, resourceMetadataPath } = yield* LedgerApiConfig;
+  const root = slack.pipe(
     HttpRouter.concat(github),
     HttpRouter.concat(linear),
     HttpRouter.all(
       `${AUTH_PATH}/oauth2/*`,
-      withoutCookies(HttpApp.fromWebHandler(auth.handler))
+      withoutCookies(fromRoutedWebHandler(auth.handler))
     ),
     HttpRouter.get(AUTH_SERVER_METADATA_PATH, discovery.authorizationServer),
-    HttpRouter.get(PROTECTED_RESOURCE_PATH, discovery.protectedResource),
-    HttpRouter.post(MCP_PATH, mcp),
     HttpRouter.get(OPENAPI_PATH, yield* makeOpenApiDocument),
     HttpRouter.all("/v1/*", withoutCookies(api)),
     HttpRouter.post(DOOR_PATH, door),
     HttpRouter.get("/healthz", HttpServerResponse.text("ok")),
     HttpRouter.get("/healthz/deep", deepHealth)
+  );
+  return root.pipe(
+    HttpRouter.get(resourceMetadataPath, discovery.protectedResource),
+    HttpRouter.mount(mount, root.pipe(HttpRouter.post(MCP_PATH, mcp)))
   );
 });

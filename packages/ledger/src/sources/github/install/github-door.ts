@@ -58,7 +58,10 @@ const noticeOf = (event: string, data: typeof Payload.Type) => {
         return { state: "revoked" as const };
       }
       if (data.action === "suspend") {
-        return { state: "paused" as const };
+        return { state: "paused" as const, repos: [] };
+      }
+      if (data.action === "unsuspend") {
+        return { state: "active" as const, repos: [] };
       }
       return { repos: [] };
     case "installation_repositories":

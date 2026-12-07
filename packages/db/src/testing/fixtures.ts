@@ -65,8 +65,11 @@ export const seedOrganization = (slug: string) =>
     return yield* insertMembership(organizationId, slug, "owner");
   });
 
-export const seedMember = (organizationId: string, slug: string) =>
-  insertMembership(organizationId, slug, "member");
+export const seedMember = (
+  organizationId: string,
+  slug: string,
+  role: OrganizationRole = "member"
+) => insertMembership(organizationId, slug, role);
 
 export interface MailAccountSeed {
   readonly at?: Date;
