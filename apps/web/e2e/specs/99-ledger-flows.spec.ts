@@ -1,5 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 import { fillNewTrigger } from "../ledger/support/new-trigger";
+import { mockOnly } from "../ledger/support/tier";
+
+mockOnly();
 
 const SOURCE_DETAIL = /\/sources\/src_/;
 const LOG_OPEN = /\/\?.*open=/;

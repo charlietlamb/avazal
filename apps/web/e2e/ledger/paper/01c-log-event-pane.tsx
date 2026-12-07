@@ -107,14 +107,6 @@ export default function Board() {
         </div>
         <div className="grow basis-[0%]" />
         <div className="flex items-center h-7.5 px-2 rounded-[7px] gap-2.5 shrink-0">
-          <svg width="16" height="16" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: 0 }}>
-            <path d="M9.75 1L14.25 1L16.75 3.5L14.25 5L15.25 6.25L14 7.5L10 7.5L8.75 6.25L9.75 5L7.25 3.5ZM20.4 4.55L22.65 8.45L21.74 11.86L19.19 10.45L18.6 11.94L16.9 11.48L14.9 8.02L15.35 6.31L16.94 6.55L16.99 3.64ZM22.65 15.55L20.4 19.45L16.99 20.36L16.94 17.45L15.35 17.69L14.9 15.98L16.9 12.52L18.6 12.06L19.19 13.55L21.74 12.14ZM14.25 23L9.75 23L7.25 20.5L9.75 19L8.75 17.75L10 16.5L14 16.5L15.25 17.75L14.25 19L16.75 20.5ZM3.6 19.45L1.35 15.55L2.26 12.14L4.81 13.55L5.4 12.06L7.1 12.52L9.1 15.98L8.65 17.69L7.06 17.45L7.01 20.36ZM1.35 8.45L3.6 4.55L7.01 3.64L7.06 6.55L8.65 6.31L9.1 8.02L7.1 11.48L5.4 11.94L4.81 10.45L2.26 11.86Z" fill="var(--color-icon)" />
-          </svg>
-          <div className="font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
-            Workspace
-          </div>
-        </div>
-        <div className="flex items-center h-7.5 px-2 rounded-[7px] gap-2.5 shrink-0">
           <svg width="16" height="16" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" style={{ display: 'inline-block', flexShrink: 0 }}>
             <circle cx="8" cy="8" r="2.2" fill="none" stroke="var(--color-icon)" strokeWidth="1.4" />
             <path d="M8 1.8v1.8M8 12.4v1.8M1.8 8h1.8M12.4 8h1.8M3.6 3.6l1.3 1.3M11.1 11.1l1.3 1.3M3.6 12.4l1.3-1.3M11.1 4.9l1.3-1.3" fill="none" stroke="var(--color-icon)" strokeWidth="1.4" strokeLinecap="round" />
@@ -804,6 +796,9 @@ export default function Board() {
               </div>
             </div>
           </div>
+          <div className="flex items-center h-8.5 px-2 shrink-0 font-['Inter',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
+            No earlier events
+          </div>
         </div>
         </div>
         <div className="flex flex-col w-110 shrink-0 [box-shadow:var(--color-border-subtle)_0.5px_0px_0px_inset] bg-panel">
@@ -841,7 +836,7 @@ export default function Board() {
               <div className="tracking-[-0.01em] font-['Inter',system-ui,sans-serif] font-[600] text-ink text-page/6.5">
                 #1184 Ledger ingest for Linear
               </div>
-              <div className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
                 <div className="flex items-center justify-center rounded-[5px] shrink-0 bg-avatar-teal size-4.5">
                   <div className="font-['Inter',system-ui,sans-serif] font-[600] text-avatar-ink text-[9px]/3">
                     C
@@ -851,10 +846,22 @@ export default function Board() {
                   Charlie
                 </div>
                 <div className="font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
-                  merged into
+                  merged
+                </div>
+                <div className="font-['Inter',system-ui,sans-serif] text-ink text-label/4.5">
+                  #1184
+                </div>
+                <div className="font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
+                  into
                 </div>
                 <div className="font-['Geist_Mono',system-ui,sans-serif] text-ink text-xs/4">
                   main
+                </div>
+                <div className="font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
+                  as
+                </div>
+                <div className="font-['Geist_Mono',system-ui,sans-serif] text-ink text-xs/4">
+                  a3f9c21
                 </div>
                 <div className="font-['Inter',system-ui,sans-serif] [color:var(--color-ink-faint)] text-label/4.5">
                   · Today at 10:42
@@ -906,6 +913,14 @@ export default function Board() {
                   a3f9c21
                 </div>
               </div>
+              <div className="flex items-center h-8 shrink-0">
+                <div className="w-24 shrink-0 font-['Inter',system-ui,sans-serif] [color:var(--color-ink-faint)] text-label/4.5">
+                  State
+                </div>
+                <div className="font-['Inter',system-ui,sans-serif] text-ink text-label/4.5">
+                  merged
+                </div>
+              </div>
             </div>
             <div className="flex flex-col gap-1.5">
               <div className="flex items-center h-7 gap-1.5 shrink-0">
@@ -935,7 +950,7 @@ export default function Board() {
                   <div className="shrink-0 font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
                     Charlie
                   </div>
-                  <div className="grow basis-[0%] font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
+                  <div className="grow basis-[0%] min-w-0 truncate font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
                     created the ticket
                   </div>
                   <div className="shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
@@ -948,7 +963,7 @@ export default function Board() {
                   <div className="shrink-0 font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
                     Capy
                   </div>
-                  <div className="grow basis-[0%] font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
+                  <div className="grow basis-[0%] min-w-0 truncate font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
                     picked it up in a session
                   </div>
                   <div className="shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
@@ -965,8 +980,8 @@ export default function Board() {
                   <div className="shrink-0 font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
                     Charlie
                   </div>
-                  <div className="grow basis-[0%] font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
-                    opened #1184 from the session
+                  <div className="grow basis-[0%] min-w-0 truncate font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
+                    opened pull request #1184 from the session
                   </div>
                   <div className="shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
                     Thu 09:58
@@ -982,8 +997,8 @@ export default function Board() {
                   <div className="shrink-0 font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
                     Priya
                   </div>
-                  <div className="grow basis-[0%] font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
-                    approved
+                  <div className="grow basis-[0%] min-w-0 truncate font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
+                    approved #1184
                   </div>
                   <div className="shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
                     Thu 10:37
@@ -999,8 +1014,8 @@ export default function Board() {
                   <div className="shrink-0 font-['Inter',system-ui,sans-serif] font-[500] text-ink text-label/4.5">
                     Charlie
                   </div>
-                  <div className="grow basis-[0%] font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
-                    merged into main
+                  <div className="grow basis-[0%] min-w-0 truncate font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
+                    merged #1184 into main as a3f9c21
                   </div>
                   <div className="shrink-0 font-['Geist_Mono',system-ui,sans-serif] text-ink-muted text-xs/4">
                     Thu 10:42
@@ -1016,7 +1031,7 @@ export default function Board() {
                   <div className="shrink-0 font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
                     Maya
                   </div>
-                  <div className="grow basis-[0%] font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
+                  <div className="grow basis-[0%] min-w-0 truncate font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
                     asked about it in # eng
                   </div>
                   <div className="shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">
@@ -1029,7 +1044,7 @@ export default function Board() {
                   <div className="shrink-0 font-['Inter',system-ui,sans-serif] font-[500] text-ink-body text-label/4.5">
                     Vercel
                   </div>
-                  <div className="grow basis-[0%] font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
+                  <div className="grow basis-[0%] min-w-0 truncate font-['Inter',system-ui,sans-serif] text-ink-muted text-label/4.5">
                     deployed api to production
                   </div>
                   <div className="shrink-0 font-['Geist_Mono',system-ui,sans-serif] [color:var(--color-ink-faint)] text-xs/4">

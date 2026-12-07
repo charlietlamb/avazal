@@ -12,6 +12,7 @@ import { startOf } from "../harness/timeline";
 import { channels } from "../org/cast";
 import { board } from "../stories/board";
 import { expectedFor } from "./expected";
+import { resetOrg } from "./reset-org";
 import { castInSlack } from "./slack-fake";
 import { stackApi } from "./stack-api";
 import { stackTransport } from "./stack-transport";
@@ -60,6 +61,7 @@ const seed = Effect.gen(function* () {
   yield* castInSlack(config.slackControl);
   const api = stackApi(config.webUrl, config.cookie);
   const workspace = yield* slackInstall;
+  yield* resetOrg(workspace.orgId);
   yield* api.call("sources.slack.channels.save", {
     sourceId: workspace.sourceId,
     channels: Object.values(channels).map(({ id }) => id),

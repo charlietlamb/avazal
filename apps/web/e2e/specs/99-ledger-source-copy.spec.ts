@@ -1,4 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
+import { mockOnly } from "../ledger/support/tier";
+
+mockOnly();
 
 const WEBHOOK_URL = "https://in.avazal.com/w/autumn/webhook";
 
