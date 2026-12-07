@@ -1,9 +1,9 @@
 import {
-  TRIGGER_NAME_MAX,
   type TriggerScope,
   watchingUpdates,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { TRIGGER_NAME_MAX } from "@avazal/triggers/schema/trigger-text";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { COMPOSER_CARD } from "@avazal/ui/lib/styles/composer-card-styles";

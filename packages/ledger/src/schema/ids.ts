@@ -21,6 +21,12 @@ export type WorkId = typeof WorkId.Type;
 export const AskId = hashed("ask").pipe(Schema.brand("AskId"));
 export type AskId = typeof AskId.Type;
 
+export const TriggerId = hashed("trg").pipe(Schema.brand("TriggerId"));
+export type TriggerId = typeof TriggerId.Type;
+
+export const FireId = hashed("fir").pipe(Schema.brand("FireId"));
+export type FireId = typeof FireId.Type;
+
 export const SourceId = named("src").pipe(Schema.brand("SourceId"));
 export type SourceId = typeof SourceId.Type;
 

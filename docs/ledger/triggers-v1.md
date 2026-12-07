@@ -127,12 +127,14 @@ One line per matched ticket. Text is escaped for Slack `mrkdwn` by one pure func
 
 `TriggerMatcher` follows the tail like the asks deriver. Per org:
 
-1. Read the watermark `W` and the cursor `C` (`ledger.trigger_cursors`, `cursorColumns()`). Load enabled triggers and the union of their picks' types. With none, save `C = W` and stop.
-2. Collect candidates `(event, work_id)` in `(C, W]` whose type is in the set and whose subject is a live `part_of`/`touches` member of a chain at `W`, in two indexed halves:
+Only orgs with an enabled trigger are visited. Creating a trigger seeds the org's cursor at its watermark, so the first pass reads only the new tail.
+
+1. Read the watermark `W` and the cursor `C` (`ledger.trigger_cursors`, `cursorColumns()`). Load enabled triggers, grouped by owner.
+2. Per owner, collect candidates `(event, work_id)` in `(C, W]` whose type is in the union of that owner's picks, with `occurred_at` at or after their earliest `enabledAt`, visible to the owner, and whose subject is a live `part_of`/`touches` member of a chain at `W`, in two indexed halves:
    - **new events**: `e.seq > C` through `events_type_idx`;
-   - **new memberships**: `m.seq > C` through a new `work_members_seq_idx (org_id, seq)`. This catches a deploy attached to its chain after the matcher read it, with no coupling to the deriver's progress.
+   - **new memberships**: any chain with a membership row `m.seq > C` (a new `work_members_seq_idx (org_id, seq)`) has its picked events re-read. This catches a deploy attached to its chain, or a ticket linked to it, after the matcher read the deploy, with no coupling to the deriver's progress.
 3. Load chain facts for each candidate (§3.2) and run the pure `decide` (§3.3).
-4. In one `seqWrite`: insert fires `on conflict do nothing`, save `C = W`, `pg_notify('ledger_fires')`.
+4. In one transaction: insert fires `on conflict do nothing`, save `C = greatest(C, W)`, and `pg_notify('ledger_fires')` when a fire was new. Fires write no events, so the pass does not take the watermark lock.
 
 The cursor and the fires commit together and fires are unique, so a restart, a replay or a cursor rewind cannot fire twice.
 
@@ -173,7 +175,7 @@ The tickets read is the inbox finish join (`finish-repository.ts`) with the even
 
 | Table | Columns | Keys |
 |---|---|---|
-| `triggers` | `org_id`, `id`, `owner_id`, `spec bytea` (sealed draft), `types text[]` (the picks' event types, plaintext for the matcher), `origin_work_id`, `enabled`, `enabled_at`, `created_at`, `updated_at` | PK `(org_id, id)`, index `(org_id) where enabled` |
+| `triggers` | `org_id`, `id`, `owner_id`, `spec bytea` (the draft, `origin` included, sealed under `ledger:<org>:triggers`), `types text[]` (the picks' event types, plaintext for the matcher), `enabled`, `enabled_at`, `created_at`, `updated_at` | PK `(org_id, id)`, index `(org_id) where enabled` |
 | `trigger_cursors` | `cursorColumns()` | PK `org_id` |
 | `fires` | `org_id`, `id`, `trigger_id`, `work_id`, `cause`, `event_id`, `lease()`, `outcome`, `reason`, `delivery jsonb`, `created_at`, `settled_at` | PK `(org_id, id)`, **unique `(org_id, trigger_id, work_id, cause)`**, index `(org_id, trigger_id, created_at)` |
 | `slack_bots` | `org_id`, `source_id`, `bot_user_id`, `token bytea` (sealed), `scopes`, `granted_at` | PK `(org_id, source_id)` |
@@ -243,7 +245,7 @@ On the Ledger API: `triggers:write` for writes, `ledger:read` for reads.
 | `FireDispatch` | `triggers/fire-dispatch.ts`, `triggers/store/dispatch-live.ts` | `FireDispatch.claim`, `.deliver` |
 | `SlackDmSender` (port) | `triggers/slack-dm-sender.ts`; bot implementation `sources/slack/api/slack-bot-dm.ts` | `SlackDmSender.send` |
 
-`TriggerConfig`: `LEDGER_TRIGGERS` (default on; off means the workers are not forked and the API still saves), `LEDGER_TRIGGER_BATCH` (500), `LEDGER_TRIGGER_RETRIES` (4). In `apps/ledger-api/src/ledger-api-live.ts`, `TriggerStoreLive` joins the stores layer and a `Layer.scopedDiscard` forks the matcher and dispatch beside `AskDeriverWorkersLive`.
+`TriggerConfig`: `LEDGER_TRIGGERS` (default on; off means the workers are not forked and the API still saves), `LEDGER_TRIGGER_RETRIES` (4). The matcher reads a pass's whole window: the cursor starts at the watermark and admission filters by `occurred_at` in SQL, so a window holds only the deploys since the last pass. In `apps/ledger-api/src/ledger-api-live.ts`, `TriggerStoreLive` joins the stores layer and a `Layer.scopedDiscard` forks the matcher and dispatch beside `AskDeriverWorkersLive`.
 
 ## 8. Tests
 
