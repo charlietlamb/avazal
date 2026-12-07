@@ -36,7 +36,7 @@ Why the public API:
 
 Constraints to build around:
 
-- **Rate limits.** 25 requests per 5 seconds and 5 per second sustained. This figure comes from third-party integration docs ([Helios](https://www.heliosapp.com/docs/integrations/apps/granola/), [odla](https://odla.ai/docs/packages/granola)); Granola's own reference only lists `429`.
+- **Rate limits.** A burst of 25 requests per 5 seconds and 5 per second sustained, per user for a personal key, answered with `429` beyond that ([Granola API](https://docs.granola.ai/introduction)).
 - **Notes appear only once summarised.** A note shows up only after its summary is generated.
 - **Webhooks are lossy.** A failing endpoint is retried for four days, then disabled, and missed events are never replayed ([Webhooks](https://docs.granola.ai/webhooks)).
 - **No delete or unshare event.** So the sweep must re-read known notes to catch both.
@@ -60,7 +60,7 @@ One org-level `granola` source, like Slack, with one personal connection per per
 **Key scopes.**
 - A Granola note is sealed under `ledger:<org>:<source>:note:<noteId>`, so one note can be shredded alone.
 - The grants of a key scope are projected into `restricted_scopes.viewers` in the same transaction that appends its first event, so it fails closed.
-- When an item becomes shared, its `restricted_scopes` row is removed, which opens it to the org through the existing `scopeOpenTo` check.
+- When an item is shared and in a chain, its `restricted_scopes` row is removed, which opens it to the org through the existing `scopeOpenTo` check. A projection job owns this and re-runs on every grant, sharing, link and unlink change, so an item opens when it joins a chain and closes again when it is unlinked or sharing is turned off.
 - So `visible()` and every read path stay as they are.
 
 **Events.** These follow the envelope in `schema/envelope.ts`, and the transcript and the private notes are never fetched.
@@ -68,7 +68,7 @@ One org-level `granola` source, like Slack, with one personal connection per per
 | Type | Subject | Event key | Title, text, url | Notes |
 |---|---|---|---|---|
 | `granola.note.published` | `meeting:<meetingKey>` | `note:<noteId>` | Meeting title; `summary_markdown`; `web_url` | `data`: `noteId`, `startsAt`, `endsAt`, attendees (name, email), organiser, section headers. Actor: the note owner (`email:user:<addr>`). A new version replaces the old one when the summary changes |
-| `granola.action.noted` | `meeting-item:<meetingKey>:<itemKey>` | `note:<noteId>:item:<itemKey>` | The bullet's bold line; its description; `web_url` | `data`: `owner` (actor key or absent), `due` (date or absent), `section`. Ref `{ to: meeting:<meetingKey>, rel: replies_to }`, the context relation Slack thread replies use, so it sits under the meeting without joining its chain |
+| `granola.action.noted` | `meeting-item:<meetingKey>:<itemKey>` | `note:<noteId>:item:<itemKey>` | The bullet's bold line; its description; `web_url` | `data`: `owner` (actor key or absent), `due` (date or absent), `section`. Ref `{ to: meeting:<meetingKey>, rel: replies_to }`, the context relation Slack thread replies use. Chain membership falls back to a `replies_to` parent's `part_of` chain (`store/chain-membership.ts`), so an item would inherit the meeting's chain if the meeting were a member. It isn't, because meetings join chains only through `touches` (see Linking), so each item joins chains on its own text |
 | `granola.decision.noted` | the same as an action | the same | The decision | Timeline only, never an Inbox item |
 | `granola.item.removed` | the item's subject | `…:removed:<summaryHash>` | — | Appended when an edit drops an item. It withdraws the item's ask |
 
@@ -110,7 +110,8 @@ audience(i) = holders(i)
 | Question | Answer |
 |---|---|
 | Default | Off for everyone, per principle 1, "quiet beats complete" ([principles](../principles.md)) |
-| Where | One switch at the top of a *Personal* group on Sources. Each personal connection row shows *Only me* or *Shared* and can override the default from its menu. There is no per-source page and no new screen |
+| Where | One switch at the top of a *Personal* group on Sources. Each personal connection row (Granola, Gmail, later Slack DMs) shows *Only me* or *Shared* and can override the default from its menu. There is no per-source page and no new screen |
+| Slack private channels | Not a personal connection and untouched by the switch. They keep today's restricted scope: visible only to the channel's connected members |
 | Per item | Not in the first version. Later, if asked: *Make private* on one meeting from its event pane, which removes it from `sharers` |
 | What sharing exposes | Granola: the meeting title, time, attendee names, AI summary, items and Granola link. Gmail: the kept message, which already has quoted text and signatures stripped (`gmail-relevance.ts`). Slack DMs: the message. Never: transcripts, Granola private notes, attachments, or anything outside a chain |
 | Admins | No read beyond members'. They see who has connected Granola on Sources and can disconnect a member's connection (which erases it), but can't read it. This matches today's `visible()`, which ignores role |
@@ -139,11 +140,7 @@ Why one switch tied to chains:
 | Gmail thread | Root `Message-ID` from `References` | The subject | Gmail's `threadId` differs between mailboxes, so it can't be the key |
 | Slack message or DM | `channel:ts` | Once (already) | DMs reuse restricted scopes, with the connected DM members as viewers |
 
-**Conflicts.**
-- Two summaries of one meeting are never merged into one text, because each was written from a different person's notes.
-- Fields that are facts (title, time, attendees) come from the calendar event.
-- When item bullets disagree on the due date, the latest-edited note wins.
-- When they disagree on the owner, the item is left unowned, so it reaches no Inbox.
+**Conflicts.** Two summaries of one meeting are never merged; each viewer sees the one they can read. When two notes disagree about an action's owner, it is left unowned and reaches no Inbox.
 
 **Migration, expand then contract.**
 
@@ -151,8 +148,7 @@ Why one switch tied to chains:
 |---|---|---|
 | `0038_personal_grants` | `ledger.grants` and `ledger.sharing`. Nothing reads them yet | Additive |
 | `0039_granola` | `ledger.granola_connections` and `ledger.granola_notes` | Additive |
-| `0040_gmail_canonical` (phase 6) | `ledger.gmail_grants (org, source, message_key, person, addressee, labels)`. Gmail dual-writes the canonical event and grants beside the old per-mailbox source | Additive |
-| `0041_gmail_contract` (phase 6, after a backfill and a release) | Old per-mailbox Gmail sources stop being written. Their events are erased once the canonical copies are verified, and `breaking.json` notes it | Contract |
+| Later (phase 5) | Gmail onto canonical keys and grants: expand by dual-writing, contract once verified. Planned when it starts | Expand, then contract |
 
 Numbers are as of `main` at #1646. Whoever lands first takes the next free number.
 
@@ -179,7 +175,7 @@ Granola already wrote the summary, so we parse it rather than summarise again.
 **Edits and lifecycle.**
 - `note.generated` and `note.edited` webhooks are verified at the door and stored as deliveries keyed on `event_id`, so a retry is a no-op. The note is then fetched.
 - The sweep runs every 15 minutes per connection: `GET /v1/notes?updated_after=<swept_at>`, paged with `cursor`.
-- Each day the sweep re-reads every note it knows from the last 30 days. A `NOTE_NOT_FOUND` means the note was deleted or unshared, so that person's grant is removed, and the note is erased if nobody else holds it.
+- Each day the sweep re-reads every note it knows from the last 30 days. A non-null `deleted_at` or a `NOTE_NOT_FOUND` means the note was deleted or unshared, so that person's grant is removed, and the note is erased if nobody else holds it. Both are needed: Granola shows `deleted_at` only to keys that read all workspace notes, so a personal key usually sees `NOTE_NOT_FOUND` ([List notes](https://docs.granola.ai/api-reference/list-notes)).
 - A changed `summary_hash` appends a new version of `granola.note.published`, re-runs extraction, appends any new item events and appends `granola.item.removed` for bullets that are gone.
 - An unchanged hash appends nothing, so upserts are idempotent.
 - Backfill on connect covers the last 14 days. Older notes stay in Granola.
@@ -202,7 +198,7 @@ No new page and no new screen. Designs are in Paper, "Avazal · Ledger" → "Gra
 
 | Surface | Change |
 |---|---|
-| Sources | A *Personal* group: the sharing switch, then one row per personal connection (Granola, Gmail, Slack) with *Only me* or *Shared*. Connect Granola opens a dialog that asks for the key, with a link to Granola's key page. A broken key shows *Reconnect* |
+| Sources | A *Personal* group: the sharing switch, then one row per personal connection (Granola and Gmail; Slack private channels stay in the Slack section) with *Only me* or *Shared*. Connect Granola opens a dialog that asks for the key, with a link to Granola's key page. A broken key shows *Reconnect* |
 | Inbox | A **Do** item: the action's title, "from <meeting title>" with the Granola mark, the due date if there is one, and **Open note**. The same Done, Snooze and Dismiss as other items |
 | Chain timeline | One row per meeting, "<person> met about <meeting title>", folded by subject. It expands to the items of that meeting that joined this chain |
 | Chain sidebar, Linked | One openable row per meeting: Granola icon, meeting title, date as the detail, opening the note. This fits #1646's rule that Linked lists only things you'd open. Items don't get their own rows |
@@ -214,15 +210,14 @@ Each phase is one PR that can merge on its own, with `bun run check`, `typecheck
 
 | # | PR | Acceptance |
 |---|---|---|
-| 1 | **Grants and sharing.** Migration 0038, projecting grants into `restricted_scopes`, `sharing.get` and `sharing.set` (the person's own default and per-connection overrides), audit events. No source uses them yet | Integration matrix over `visible()`: holder, non-holder, admin, unlinked caller, shared item outside a chain, shared item in a chain, owner of an action, sharing turned off, grant revoked. Fails closed when the projection is missing |
+| 1 | **Grants and sharing.** Migration 0038, the projection job (grants, sharing, link and unlink into `restricted_scopes`), `sharing.get` and `sharing.set` (the person's own default and per-connection overrides), audit events. No source uses them yet | Integration matrix over `visible()`: holder, non-holder, admin, unlinked caller, shared item outside a chain, shared item in a chain, owner of an action, sharing turned off, grant revoked. Timing: an item is readable by the org in the same transaction that links it to a chain, and unreadable in the same transaction that unlinks it or turns sharing off. Fails closed when the projection is missing |
 | 2 | **Granola source.** Migration 0039, a `GranolaApi` port with a live layer and a hermetic fake, Connect with key validation (list one note), webhook registration, door route with `standardWebhooks`, the 15-minute and daily sweeps, `granola.note.published` keyed on the meeting, disconnect with erasure | Fake-server tests: a duplicate webhook is a no-op, an edit appends a version, a deleted note is erased, a `401` marks *Reconnect*, two people reading one shared note make one event with two grants, two attendees' notes share one subject, disconnecting one keeps the other |
-| 3 | **Items and Inbox.** Section parser, Jev classification on a `meetings` meter, `granola.action.noted`, `granola.decision.noted` and `granola.item.removed`, the **do** cue, the `meetings` sensitivity kind | Table tests over real summary shapes (with owners, without owners, a solo meeting, an edited note), Inbox shows only owned actions from the last 7 days, removing a bullet withdraws its item, quiet versus flag |
+| 3 | **Items and Inbox.** Section parser, Jev classification on a `meetings` meter, `granola.action.noted`, `granola.decision.noted` and `granola.item.removed`, the **do** cue with ask ids keyed on the item subject, the `meetings` sensitivity kind | Table tests over summary shapes (with owners, without owners, a solo meeting, an edited note), Inbox shows only owned actions from the last 7 days, removing a bullet withdraws its item, quiet versus flag, two notes of one meeting with the same action give one Do item, disagreeing owners give none |
 | 4 | **UI.** Sources *Personal* group and switch, Granola connect dialog, Do item, timeline phrase, Linked row, Log | Playwright on the hermetic tier (`98-ledger-*`), production build, light and dark screenshots |
-| 5 | **Cross-note item merge.** Ask ids keyed on the subject for the do cue, the conflict rules above | Two notes of one meeting with the same action give one Do item; disagreeing owners give none |
-| 6 | **Gmail onto grants.** Migrations 0040 and 0041, canonical `Message-ID` keys, sharing applies to Gmail | The same mail in two mailboxes is one event; disconnecting one keeps it for the other; old per-mailbox sources are drained |
+| 5 | **Gmail onto grants.** After Granola ships: canonical `Message-ID` keys, so sharing and dedup apply to Gmail | The same mail in two mailboxes is one event; disconnecting one keeps it for the other |
 | — | **Slack DMs.** Only when a customer asks (principle 3) | — |
 
-Phases 1 to 4 are about two weeks of one engineer's work. Phase 5 can fold into 3 if it stays small.
+Phases 1 to 4 are about two weeks of one engineer's work.
 
 ## Risks
 
@@ -230,7 +225,7 @@ Phases 1 to 4 are about two weeks of one engineer's work. Phase 5 can fold into 
 - **Granola terms.** Unread, see open question 2. If server-side sync isn't allowed, this stops at research.
 - **Calendar ids.** If Outlook ids differ between attendees, meeting dedup degrades to per-note on Outlook. Nothing breaks; the timeline shows two rows.
 - **Owner extraction is conservative.** Next Steps bullets often name no owner, so in meetings with several people few actions reach the Inbox. That follows principle 1. If Charlie wants more, the lever is a generative extractor over the summary, at a new model cost.
-- **Shared plus chain is a dynamic audience.** An item becomes visible when it joins a chain, and hidden again if it is unlinked. The projection job owns this. A test covers both directions.
+- **Shared plus chain is a dynamic audience.** If the phase 1 projection job ever lags a link or unlink, an unlinked item stays open. Phase 1's timing check guards it.
 
 ## Decisions only Charlie can make
 
