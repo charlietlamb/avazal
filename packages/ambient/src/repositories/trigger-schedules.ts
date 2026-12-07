@@ -35,13 +35,16 @@ import {
 const CLAIM_LEASE = Duration.minutes(2);
 
 export const makeTriggerSchedules = (db: TriggerDb) => {
-  const ownerZone = (userId: string) =>
+  const ownerZoneName = (userId: string) =>
     Effect.promise(() =>
       db
         .select({ timeZone: user.timeZone })
         .from(user)
         .where(eq(user.id, userId))
-    ).pipe(Effect.flatMap((rows) => scheduleZone(rows[0]?.timeZone ?? null)));
+    ).pipe(Effect.map((rows) => rows[0]?.timeZone ?? null));
+
+  const ownerZone = (userId: string) =>
+    Effect.flatMap(ownerZoneName(userId), scheduleZone);
 
   const firstSlot = (ownerUserId: string, when: TriggerWhen) =>
     Option.match(scheduleOf(when), {
@@ -217,6 +220,7 @@ export const makeTriggerSchedules = (db: TriggerDb) => {
     applyReschedule,
     claimDue,
     firstSlot,
+    ownerZoneName,
     planReschedule,
     reschedule,
   };

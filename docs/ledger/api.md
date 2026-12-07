@@ -107,7 +107,7 @@ Ledger MCP defaults to read-only investigation, not one tool per endpoint. Deriv
 | MCP tool → RPC | Use when | Return and next step |
 | --- | --- | --- |
 | `events_search` → `events.search` | What's changed across tools? Use text and/or structured filters. | Newest event receipts, snapshot sequence and continuation; open a receipt or page older. |
-| `work_list` → `work.list` | What's open or shipped? Filter by board state, person and time. | Work ID, title/key, derived board label, source kinds, people and continuation. Open the work and cite its visible evidence rather than treating a board label as proof of deployment. |
+| `work_list` → `work.list` | What's open or shipped? Filter by board state, person, text in the key or title, and time. | Work ID, title/key, derived board label, source kinds, people and continuation. Open the work and cite its visible evidence rather than treating a board label as proof of deployment. |
 | `people_find` → `people.find` | Who is this? Resolve an identity or self. | Applied match or capped candidates; ask before choosing among candidates. |
 | `timeline_get` → `timeline.get` | What is this person working on? Use a resolved person ID or an actor key and optional dates. | Latest event per work item or ungrouped subject, and continuation. |
 | `entities_get` → `entities.get` | What is this, and why is it linked? Use a reference returned by a prior call. | One entity, related links and evidence. A link reference explains that link without a separate tool. |

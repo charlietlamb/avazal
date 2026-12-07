@@ -8,6 +8,7 @@ import {
   SharedListRoute,
   TriggerLimit,
   TriggerNotFound,
+  UnknownTimeZone,
 } from "../ambient/triggers/errors";
 import { Trigger, TriggerDraft } from "../ambient/triggers/trigger";
 import { TriggerId } from "../ambient/triggers/trigger-id";
@@ -100,6 +101,7 @@ export class PublicTriggersApi extends HttpApiGroup.make("triggers")
       .addError(SharedKeyRequired)
       .addError(AgentUnavailable)
       .addError(SharedListRoute)
+      .addError(UnknownTimeZone)
       .addError(HttpApiError.Forbidden)
   )
   .add(
@@ -117,6 +119,7 @@ export class PublicTriggersApi extends HttpApiGroup.make("triggers")
       .addError(SharedKeyRequired)
       .addError(AgentUnavailable)
       .addError(SharedListRoute)
+      .addError(UnknownTimeZone)
       .addError(HttpApiError.Forbidden)
   )
   .add(
