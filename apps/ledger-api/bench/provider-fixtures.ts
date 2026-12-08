@@ -1,22 +1,29 @@
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
 import { bindGithub } from "@avazal/ledger/sources/github/install/github-connections";
+import { bindGmail } from "@avazal/ledger/sources/gmail/gmail-connections";
 import {
   bindLinear,
   disconnectLinear,
 } from "@avazal/ledger/sources/linear/install/linear-connections";
 import { chooseLinearTeams } from "@avazal/ledger/sources/linear/install/linear-teams";
 import {
+  SlackConnections,
+  SlackConnectionsLive,
+} from "@avazal/ledger/sources/slack/store/slack-connections";
+import {
   SlackInstalls,
   SlackInstallsLive,
 } from "@avazal/ledger/sources/slack/store/slack-installs";
 import { sql } from "drizzle-orm";
-import { Effect } from "effect";
+import { Clock, Effect, Layer, Redacted } from "effect";
 import { Callers } from "../src/auth/callers";
 import { github, linear, slack } from "./provider-deliveries";
+import { slackConnections } from "./provider-targets";
 
 const SLACK_SOURCE = "src_bench_slack";
 
 type Actor = Parameters<typeof bindLinear>[1];
+type Person = Parameters<typeof bindGmail>[1]["person"];
 
 const connectGithub = (actor: Parameters<typeof bindGithub>[1]) =>
   Effect.gen(function* () {
@@ -60,7 +67,7 @@ export const connectLinear = (actor: Actor, workspaceId = linear.id) =>
       : bound.sourceId;
   });
 
-const connectSlack = ({ orgId, userId }: Actor) =>
+const connectSlack = ({ orgId, userId }: Actor, personId: Person) =>
   Effect.gen(function* () {
     const db = yield* LedgerDatabase;
     const installs = yield* SlackInstalls;
@@ -80,6 +87,18 @@ const connectSlack = ({ orgId, userId }: Actor) =>
     if (!installed) {
       return yield* Effect.dieMessage("Synthetic Slack install was not saved");
     }
+    const connections = yield* SlackConnections;
+    for (const { id, token, bot } of Object.values(slackConnections)) {
+      yield* connections.connect(
+        orgId,
+        SLACK_SOURCE,
+        { bot, userId, personId, slackUserId: id, scopes: ["channels:read"] },
+        Redacted.make(token)
+      );
+      yield* connections.memberships(orgId, SLACK_SOURCE, id, [
+        { id: slack.channel, name: "bench", restricted: false },
+      ]);
+    }
     yield* Effect.promise(() =>
       db.transaction(async (tx) => {
         await tx.execute(sql`insert into ledger.source_targets
@@ -96,7 +115,7 @@ const connectSlack = ({ orgId, userId }: Actor) =>
 export const providerFixtures = (cookie: string) =>
   Effect.gen(function* () {
     const callers = yield* Callers;
-    const { orgId, principal, sessionId } = yield* callers.resolve(
+    const { orgId, person, principal, sessionId } = yield* callers.resolve(
       new Headers({ cookie })
     );
     if (sessionId === undefined) {
@@ -128,7 +147,15 @@ export const providerFixtures = (cookie: string) =>
       disconnectedLinearId,
       linearId,
       githubId: yield* connectGithub(actor),
-      slackId: yield* Effect.provide(connectSlack(actor), SlackInstallsLive),
+      slackId: yield* connectSlack(actor, person).pipe(
+        Effect.provide(Layer.merge(SlackInstallsLive, SlackConnectionsLive))
+      ),
+      gmailId: yield* bindGmail(
+        db,
+        { ...actor, person },
+        { id: "bench-mailbox", email: "bench-mailbox@example.test" },
+        new Date(yield* Clock.currentTimeMillis)
+      ),
     };
   });
 

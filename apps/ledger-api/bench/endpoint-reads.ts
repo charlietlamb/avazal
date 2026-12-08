@@ -1,7 +1,12 @@
 import { TargetPage } from "@avazal/ledger/api/sources/sources-schema";
 import { Option, Schema } from "effect";
-import { linear } from "./provider-deliveries";
+import { github, linear, slack } from "./provider-deliveries";
 import type { ProviderFixtures } from "./provider-fixtures";
+import {
+  extraGithubRepo,
+  extraSlackChannel,
+  privateSlackChannel,
+} from "./provider-targets";
 import { rpc } from "./read-builders";
 
 const targetPage = Schema.decodeUnknownOption(Schema.parseJson(TargetPage));
@@ -9,14 +14,28 @@ const targetPage = Schema.decodeUnknownOption(Schema.parseJson(TargetPage));
 const listTargets = (
   sourceId: string,
   label: string,
-  valid: (page: typeof TargetPage.Type) => boolean
+  valid: (page: TargetPage) => boolean,
+  organization = false
 ) => ({
-  ...rpc("targets.list", { sourceId }, label, { session: true }),
+  ...rpc(
+    "targets.list",
+    { sourceId, ...(organization && { organization }) },
+    label,
+    { session: true }
+  ),
   payloadOf: (text: string) => {
     const page = targetPage(text);
     return Option.isSome(page) && valid(page.value) ? text : undefined;
   },
 });
+
+const exactTargets =
+  (expected: Readonly<Record<string, boolean>>) =>
+  ({ items, nextCursor }: TargetPage) =>
+    nextCursor === null &&
+    items.length === Object.keys(expected).length &&
+    new Set(items.map(({ id }) => id)).size === items.length &&
+    items.every(({ id, recorded }) => expected[id] === recorded);
 
 export const endpointReads = (fixtures: ProviderFixtures) => [
   listTargets(
@@ -29,6 +48,31 @@ export const endpointReads = (fixtures: ProviderFixtures) => [
   listTargets(
     fixtures.disconnectedLinearId,
     "targets.list Linear disconnected",
-    ({ items, nextCursor }) => items.length === 0 && nextCursor === null
+    exactTargets({})
+  ),
+  listTargets(
+    fixtures.githubId,
+    "targets.list GitHub",
+    exactTargets({ [github.repo]: true, [extraGithubRepo]: false })
+  ),
+  listTargets(
+    fixtures.slackId,
+    "targets.list Slack personal",
+    exactTargets({
+      [slack.channel]: true,
+      [extraSlackChannel]: false,
+      [privateSlackChannel]: false,
+    })
+  ),
+  listTargets(
+    fixtures.slackId,
+    "targets.list Slack organization",
+    exactTargets({ [slack.channel]: true, [extraSlackChannel]: false }),
+    true
+  ),
+  listTargets(
+    fixtures.gmailId,
+    "targets.list Gmail",
+    exactTargets({ INBOX: true, IMPORTANT: false, STARRED: false })
   ),
 ];

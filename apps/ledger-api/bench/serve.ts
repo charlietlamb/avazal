@@ -11,6 +11,7 @@ export const serveLedger = Effect.gen(function* () {
       Bun.serve({
         hostname: "127.0.0.1",
         port: 0,
+        idleTimeout: 30,
         fetch: (request) => handler(request),
       })
     ),

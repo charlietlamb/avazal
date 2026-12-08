@@ -33,7 +33,7 @@ const databaseUrl = Effect.map(DatabaseConfig, ({ url }) =>
   Redacted.value(url)
 );
 
-const saveSnapshot = (dir: string, scale: BenchScale) =>
+export const saveSnapshot = (dir: string, scale: BenchScale) =>
   Effect.gen(function* () {
     const { key, session } = yield* seedBenchOrg(scale);
     yield* Effect.promise(() => mkdir(dir, { recursive: true }));
@@ -89,12 +89,17 @@ const sameScale = (saved: BenchScale, wanted: BenchScale) =>
   saved.people === wanted.people &&
   saved.asks === wanted.asks;
 
-export const ensureOrg = (dir: string, scale: BenchScale) =>
+export const restoreOrg = (dir: string, scale: BenchScale) =>
   Effect.gen(function* () {
     const saved = yield* savedOrg(dir);
     if (saved && sameScale(saved.scale, scale)) {
       yield* loadSnapshot(dir);
       return saved;
     }
-    return yield* saveSnapshot(dir, scale);
+    return;
   });
+
+export const ensureOrg = (dir: string, scale: BenchScale) =>
+  Effect.flatMap(restoreOrg(dir, scale), (saved) =>
+    saved ? Effect.succeed(saved) : saveSnapshot(dir, scale)
+  );

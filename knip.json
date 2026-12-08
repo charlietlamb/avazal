@@ -62,7 +62,8 @@
         "bench/bench-ledger-remote.ts",
         "bench/bench-log.ts",
         "bench/bench-seed.ts",
-        "bench/bench-shell.ts"
+        "bench/bench-shell.ts",
+        "bench/bench-watch.ts"
       ]
     },
     "packages/slack": {

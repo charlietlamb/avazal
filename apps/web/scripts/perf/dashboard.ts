@@ -35,6 +35,12 @@ if (selectedPages?.length === 0) {
   throw new Error("PERF_ONLY did not match any dashboard paths");
 }
 
+const settingsTargets = (selectedPages ?? DASHBOARD_PAGES).filter(({ path }) =>
+  selectedPages
+    ? path.startsWith("/settings/") && path !== SETTINGS_GENERAL.path
+    : ["/settings/profile", "/settings/members"].includes(path)
+);
+
 const H2 = process.env.PERF_TRANSPORT === "h2";
 const proxy = H2
   ? await startH2Proxy(ORIGIN.replace("//www.localhost", "//127.0.0.1"))
@@ -55,6 +61,7 @@ const STEP_MS = 30_000;
 const SETTLE_MS = 8000;
 const IDLE_MS = 15_000;
 const SETTINGS_NAV = process.env.PERF_SETTINGS_NAV === "1";
+const DEMO = process.env.PERF_DEMO === "1";
 const PAGE_SETTLE_MS = 1500;
 const WARM_PRIME_MS = 4000;
 const SECRET = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw";
@@ -132,10 +139,12 @@ const ready = (page: Page, title: string, target?: DashboardPage) =>
   page
     .waitForFunction(
       ({ title, busy, target }) => {
+        const hasBox = (element: Element): boolean =>
+          element.getClientRects().length > 0 ||
+          (getComputedStyle(element).display === "contents" &&
+            [...element.children].some(hasBox));
         const visible = (selector: string) =>
-          [...document.querySelectorAll(selector)].some(
-            (element) => element.getClientRects().length > 0
-          );
+          [...document.querySelectorAll(selector)].some(hasBox);
         if (target && location.pathname !== target.path) {
           return false;
         }
@@ -165,6 +174,12 @@ const ready = (page: Page, title: string, target?: DashboardPage) =>
     });
 
 const signedState = async (browser: Browser) => {
+  if (DEMO) {
+    if (process.env.PERF_SEED === "1") {
+      throw new Error("The demo uses built-in data and cannot be seeded");
+    }
+    return;
+  }
   const context = await browser.newContext({ baseURL: BASE });
   const page = await context.newPage();
   await page.goto("/");
@@ -387,9 +402,7 @@ const settingsNavigation = async (page: Page, pass: string, run: number) => {
     `nav-settings-${pass}-${run}`,
     SETTINGS_GENERAL
   );
-  for (const target of DASHBOARD_PAGES.filter(({ path }) =>
-    ["/settings/profile", "/settings/members"].includes(path)
-  )) {
+  for (const target of settingsTargets) {
     rows[`nav Settings → ${target.title} (${pass})`] = await step(
       page,
       () => navLink(page, target.title).click(),
@@ -531,6 +544,9 @@ const browser = await chromium.launch({
     "--disable-gpu",
     "--disable-webgl",
     "--disable-3d-apis",
+    ...(process.env.E2E_OFFLINE === "1"
+      ? ["--proxy-server=http://127.0.0.1:1"]
+      : []),
     ...(proxy ? trustArgs(proxy.spki) : []),
   ],
 });
@@ -573,6 +589,7 @@ if (OUT) {
       {
         config: {
           cpu: CPU,
+          fixture: DEMO ? "demo" : "signed-in",
           rttMs: RTT,
           transport: H2 ? "h2" : "http/1.1",
           paths: selectedPages?.map(({ path }) => path),
