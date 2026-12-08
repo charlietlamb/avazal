@@ -60,6 +60,7 @@ export type DashboardOperations = Pick<
   | "targets.list"
   | "targets.set"
   | "triggers.channels"
+  | "triggers.recordedChannels"
   | "triggers.create"
   | "triggers.delete"
   | "triggers.events"

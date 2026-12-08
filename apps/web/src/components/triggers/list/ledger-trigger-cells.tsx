@@ -3,11 +3,9 @@ import type { ReactNode } from "react";
 import { StatusDot } from "@/components/triggers/status-dot";
 import { SourceMark } from "@/components/triggers/when/source-mark";
 import { personTime } from "@/mail/mail-time";
-import { type ChipNames, routesLabel } from "@/triggers/trigger-compose";
+import { ledgerTriggerLabels } from "@/triggers/ledger-trigger-labels";
+import type { ChipNames } from "@/triggers/trigger-compose";
 import type { TriggerState } from "@/triggers/trigger-list";
-import { ledgerWhenLabel } from "@/triggers/when-labels";
-
-const PROVIDER = { Message: "Slack", Github: "GitHub", Schedule: "Schedule" };
 
 export function LedgerTriggerCells({
   action,
@@ -25,11 +23,10 @@ export function LedgerTriggerCells({
   readonly trigger: Trigger;
 }) {
   const [source] = trigger.when.sources;
-  const destination = trigger.refs?.find(({ kind }) => kind === "channel");
-  const summary =
-    destination === undefined
-      ? routesLabel(trigger.routes, fields.routes)
-      : `Posts in #${destination.label}`;
+  const { action: summary, source: sourceLabel } = ledgerTriggerLabels(
+    trigger,
+    fields
+  );
   return (
     <>
       <span className="pointer-events-none flex w-9 shrink-0 in-data-off:opacity-45">
@@ -47,9 +44,7 @@ export function LedgerTriggerCells({
           className="truncate text-ink-muted text-xs/4"
           data-design="trigger-chips"
         >
-          {source === undefined
-            ? null
-            : `${PROVIDER[source._tag]} · ${ledgerWhenLabel(trigger.when, fields.when)}`}
+          {sourceLabel}
         </span>
       </span>
       <span className="pointer-events-none flex min-w-0 flex-1 items-center gap-2">

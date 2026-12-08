@@ -28,6 +28,10 @@ export const TRIGGER_CHANNELS: readonly Channel[] = [
   { id: "C0TEAM", name: "team" },
 ];
 
+export const recordedTriggerChannels = () =>
+  readFixture().recordedTriggerChannels ??
+  TRIGGER_CHANNELS.map((channel) => ({ ...channel, workspace: "Acme" }));
+
 const mentioning = (prompt: string, ...channels: readonly Channel[]) => ({
   prompt,
   refs: channels.map(({ id, name }) => {
