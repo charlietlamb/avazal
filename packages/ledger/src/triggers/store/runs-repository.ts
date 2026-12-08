@@ -24,7 +24,7 @@ const ownedRuns = (orgId: string, ownerId: PersonId, where: SQL) => sql`
   select f.id, f.trigger_id, f.work_id, f.destination, f.state, f.outcome, f.reason, f.created_at, f.settled_at
   from ledger.fires f
   join ledger.triggers t on t.org_id = f.org_id and t.id = f.trigger_id
-  where f.org_id = ${orgId} and t.owner_id = ${ownerId} and ${where}
+  where f.org_id = ${orgId} and t.owner_id = ${ownerId} and not f.per_event and ${where}
   order by f.created_at desc, f.id limit ${MAX_RUNS}`;
 
 export const runRows = (
@@ -66,7 +66,7 @@ export const retryRun = (
         set state = 'pending', outcome = null, reason = null, delivery = null,
           settled_at = null, attempts = 0, lease_until = null, lease_token = null
         from ledger.triggers t
-        where f.org_id = ${orgId} and f.id = ${id} and ${RETRYABLE}
+        where f.org_id = ${orgId} and f.id = ${id} and not f.per_event and ${RETRYABLE}
           and t.org_id = f.org_id and t.id = f.trigger_id and t.owner_id = ${ownerId}
         returning f.id`);
       if (rows.length > 0) {

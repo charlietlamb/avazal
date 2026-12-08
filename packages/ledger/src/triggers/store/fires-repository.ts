@@ -8,6 +8,7 @@ import { rowsOf } from "../../store/store-call";
 import { sweepTables } from "../../sweeper/sweep-job";
 import type { Settlement } from "../delivery";
 import { ME } from "../destinations";
+import type { StoredTrigger } from "./trigger-repository";
 
 export const FIRES_CHANNEL = sweepTables.fires.channel;
 export const INTERRUPTED = "interrupted";
@@ -48,7 +49,7 @@ const insertFire = (orgId: string, fire: NewFire, now: Date) => sql`
     select 1 from ledger.fires f
     join ledger.work_items w on w.org_id = f.org_id and w.id = f.work_id
     where f.org_id = ${orgId} and f.trigger_id = ${fire.triggerId} and f.cause = ${fire.cause}
-      and f.destination = ${fire.destination} and w.merged_into = ${fire.workId})
+      and not f.per_event and f.destination = ${fire.destination} and w.merged_into = ${fire.workId})
   on conflict do nothing
   returning id`;
 
@@ -102,14 +103,14 @@ export const claimFires = async (
     update ledger.fires
     set state = 'done', reason = ${INTERRUPTED}, settled_at = ${lease.now},
       lease_until = null, lease_token = null
-    where state = 'leased' and lease_until < ${lease.now} and outcome = 'unknown'`);
+    where not per_event and state = 'leased' and lease_until < ${lease.now} and outcome = 'unknown'`);
   const { rows } = await db.execute(sql`
     with claimed as (
       update ledger.fires f
       set state = 'leased', lease_until = ${lease.until}, lease_token = ${lease.token}, attempts = f.attempts + 1
       where (f.org_id, f.id) in (
         select org_id, id from ledger.fires
-        where ${reclaimable(lease.now, lease.maxAttempts)} and outcome is null
+        where ${reclaimable(lease.now, lease.maxAttempts)} and outcome is null and not per_event
         order by created_at limit ${limit}
         for update skip locked
       )
@@ -125,15 +126,26 @@ export const claimFires = async (
 export const markSending = async (
   db: LedgerDb,
   fire: ClaimedFire,
-  token: string
-) => {
-  const { rows } = await db.execute(sql`
+  token: string,
+  trigger: StoredTrigger
+) =>
+  db.transaction(async (tx) => {
+    const current = await tx.execute(sql`
+      select id from ledger.triggers
+      where org_id = ${fire.orgId} and id = ${fire.triggerId} and enabled
+        and enabled_at is not distinct from ${trigger.enabledAt ?? null}::timestamptz
+        and encode(sha256(spec), 'hex') = ${trigger.revision}
+      for share`);
+    if (current.rows.length === 0) {
+      return false;
+    }
+    const { rows } = await tx.execute(sql`
     update ledger.fires set outcome = 'unknown'
     where org_id = ${fire.orgId} and id = ${fire.id} and lease_token = ${token}
-      and outcome is null
+      and not per_event and outcome is null
     returning id`);
-  return rows.length > 0;
-};
+    return rows.length > 0;
+  });
 
 export const settleFire = (
   db: LedgerDb,
@@ -147,4 +159,4 @@ export const settleFire = (
     set state = 'done', outcome = ${outcome}, reason = ${reason ?? null},
       delivery = ${delivery === undefined ? null : JSON.stringify(delivery)}::jsonb,
       settled_at = ${now}, lease_until = null, lease_token = null
-    where org_id = ${fire.orgId} and id = ${fire.id} and lease_token = ${token}`);
+    where org_id = ${fire.orgId} and id = ${fire.id} and lease_token = ${token} and not per_event`);
