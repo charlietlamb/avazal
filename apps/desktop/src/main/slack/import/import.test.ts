@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { ChatWorkspaceWireId } from "@avazal/schema/chat/ids";
 import { Duration, Effect, Layer, Logger, LogLevel, Stream } from "effect";
 import {
   type FakeChannel,
@@ -76,7 +77,7 @@ const missingFrom = (server: Server, channels: readonly FakeChannel[]) =>
 
 const history = (conversationId: string): ImportFocus => ({
   _tag: "History",
-  workspaceId: "chws_1",
+  workspaceId: ChatWorkspaceWireId.make("chws_1"),
   conversationId,
 });
 
@@ -240,7 +241,7 @@ describe("slack import", () => {
         yield* fullImport(slackImport);
         yield* slackImport.focus({
           _tag: "Thread",
-          workspaceId: "chws_1",
+          workspaceId: ChatWorkspaceWireId.make("chws_1"),
           conversationId: "C1",
           rootId: root,
         });
@@ -262,7 +263,7 @@ describe("slack import", () => {
         yield* fullImport(slackImport);
         yield* slackImport.focus({
           _tag: "Thread",
-          workspaceId: "chws_1",
+          workspaceId: ChatWorkspaceWireId.make("chws_1"),
           conversationId: "C1",
           rootId: root,
         });

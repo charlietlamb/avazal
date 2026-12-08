@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { MailAccountId } from "@avazal/schema/mail/events";
 import { OutboxId } from "@avazal/schema/mail/sending/outbox";
 import { EmailAddress } from "@avazal/schema/mail/sending/recipient";
 import {
@@ -8,7 +9,7 @@ import {
 
 const send = {
   id: OutboxId.make("mout_1"),
-  accountId: "macc_1",
+  accountId: MailAccountId.make("macc_1"),
   source: "compose" as const,
   sourceId: "mcmp_1",
   status: "scheduled" as const,

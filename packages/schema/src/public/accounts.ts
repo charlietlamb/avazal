@@ -8,7 +8,7 @@ import { rpcList } from "./rpc";
 const AccountProvider = Schema.Union(
   Schema.TaggedStruct("slack", {
     domain: Schema.NullOr(Schema.String),
-    memberId: Schema.String.annotations({
+    memberId: Schema.String.pipe(Schema.brand("ExternalId")).annotations({
       description:
         "Your Slack member id in this workspace, such as U07…. A person id is chws_…@<member id>.",
     }),

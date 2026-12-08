@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { TabCounts, ThreadDetail, ThreadRow } from "../ai";
+import { MailAccountWireId } from "../wire-ids";
 
 export const SortProgress = Schema.Struct({
   sorted: Schema.Number,
@@ -10,7 +11,7 @@ export type SortProgress = typeof SortProgress.Type;
 export const MailProviderId = Schema.Literal("gmail", "sandbox");
 
 export const InboxMailbox = Schema.Struct({
-  id: Schema.String.annotations({
+  id: MailAccountWireId.annotations({
     description: "A connected mailbox, the id from mailboxes_list.",
   }),
   email: Schema.NullOr(Schema.String),

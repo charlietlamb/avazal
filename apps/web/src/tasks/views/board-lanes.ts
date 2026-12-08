@@ -51,7 +51,9 @@ export const boardLanes = (
     return groups;
   }
   const byKey = new Map(groups.map((group) => [group.key, group]));
-  const optionIds = new Set(field.type.options.map((option) => option.id));
+  const optionIds = new Set<string>(
+    field.type.options.map((option) => option.id)
+  );
   return [
     ...field.type.options.map(
       (option) =>

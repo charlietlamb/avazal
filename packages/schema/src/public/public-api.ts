@@ -66,7 +66,7 @@ export class PublicApi extends HttpApi.make("avazal")
   .annotate(OpenApi.Transform, (spec) =>
     withAgentSecurity(
       withoutEffectDefaults({
-        ...withPublicErrorCodes(spec as unknown as OpenApi.OpenAPISpec),
+        ...withPublicErrorCodes(spec as typeof spec & OpenApi.OpenAPISpec),
       })
     )
   ) {}

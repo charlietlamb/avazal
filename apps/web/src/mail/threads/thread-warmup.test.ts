@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { ThreadDetail } from "@avazal/schema/mail/ai";
 import { ThreadDetails } from "@avazal/schema/mail/api/inbox";
+import { MailThreadWireId } from "@avazal/schema/mail/wire-ids";
 import { QueryClient } from "@tanstack/react-query";
 import { Schema } from "effect";
 import { isLongLived } from "@/data/policy";
@@ -16,7 +17,11 @@ afterEach(() => {
 });
 
 const detail = (id: string) =>
-  seedDetail({ ...PLACEHOLDER_THREAD, id, messageCount: 1 });
+  seedDetail({
+    ...PLACEHOLDER_THREAD,
+    id: MailThreadWireId.make(id),
+    messageCount: 1,
+  });
 
 const serve = () => {
   const asked: string[][] = [];
@@ -42,7 +47,9 @@ describe("warmThreads", () => {
 
     expect(asked).toEqual([["a", "b"]]);
     const { queryKey } = threadQuery("b");
-    expect(queryClient.getQueryData(queryKey)?.thread.id).toBe("b");
+    expect(queryClient.getQueryData(queryKey)?.thread.id).toBe(
+      MailThreadWireId.make("b")
+    );
     const warmed = queryClient.getQueryCache().find({ queryKey });
     expect(warmed && isLongLived(warmed)).toBe(true);
   });
@@ -120,7 +127,7 @@ describe("warmThreads", () => {
       "/v1/mail/threads/g",
     ]);
     expect(queryClient.getQueryData(threadQuery("e").queryKey)?.thread.id).toBe(
-      "e"
+      MailThreadWireId.make("e")
     );
   });
 });

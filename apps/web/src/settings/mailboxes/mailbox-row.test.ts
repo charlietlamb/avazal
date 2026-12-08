@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
+import { MailAccountId } from "@avazal/schema/mail/events";
 import { grantsOf } from "@avazal/schema/providers/capability";
 import { mailboxRowView } from "@/settings/mailboxes/mailbox-row";
 
 const mailbox = {
-  id: "macc_1",
+  id: MailAccountId.make("macc_1"),
   email: "charlie@acme.com",
   provider: "gmail",
   status: "Live",

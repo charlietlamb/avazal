@@ -1,4 +1,4 @@
-import type { CalendarView } from "@avazal/schema/calendar/api";
+import { CalendarView } from "@avazal/schema/calendar/api";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useCalendarSelection } from "@/calendar/events/use-calendar-selection";
@@ -9,8 +9,8 @@ const PLACEHOLDER_CALENDARS: readonly CalendarView[] = [
   "Focus",
   "Holds",
 ].map((summary, index) => ({
-  id: `placeholder-${index}`,
-  accountId: "placeholder",
+  id: CalendarView.fields.id.make(`placeholder-${index}`),
+  accountId: CalendarView.fields.accountId.make("placeholder"),
   googleId: `placeholder-${index}`,
   summary,
   color: null,

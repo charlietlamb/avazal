@@ -2,7 +2,7 @@ import { HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
 import { OrganizationRole } from "../access/org-permissions";
 import { AgentScopes } from "../agents/agent-scopes";
-import { Persona } from "../agents/identity";
+import { AgentIdentityWireId, Persona } from "../agents/identity";
 import { ManualPresence, ProfileRequest } from "../chat/api/people";
 import { MemberStatus } from "../chat/chat";
 import { ChatWorkspaceId } from "../chat/ids";
@@ -28,7 +28,7 @@ export const Me = Schema.Struct({
   }),
   identity: Schema.NullOr(
     Schema.Struct({
-      id: Schema.String.annotations({
+      id: AgentIdentityWireId.annotations({
         description: "The agent identity the key posts as, an agid_ id.",
       }),
       ...Persona.fields,

@@ -1,3 +1,4 @@
+import type { TaskField } from "@avazal/schema/tasks/tasks";
 import { isComplete } from "@avazal/search/filters/filter";
 import {
   DropdownMenu,
@@ -27,7 +28,9 @@ const MAX_NAME = 60;
 function useSuggestedName() {
   const { source, tab, view } = useTasks("source", "tab", "view");
   const { meta } = useTableToolbar();
-  const byId = new Map(source.fields.map((field) => [field.id, field]));
+  const byId = new Map<string, TaskField>(
+    source.fields.map((field) => [field.id, field])
+  );
   const filterFields = new Map(meta.fields.map((field) => [field.id, field]));
   const parts = [
     ...view.filters.filter(isComplete).flatMap((filter) => {

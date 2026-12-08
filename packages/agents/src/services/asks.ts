@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { Database } from "@avazal/db/client";
+import { RunQuestionId } from "@avazal/harnesses/schema/harness-event";
 import {
   type AskAnswer,
   AskExpired,
@@ -121,7 +122,7 @@ export const AsksLive = Layer.effect(
       });
       const asked: RunEvent = {
         _tag: "Asked",
-        questionId: id,
+        questionId: RunQuestionId.make(id),
         text: input.question,
         options: (input.options ?? []).map((label) => ({
           label,
@@ -176,7 +177,7 @@ export const AsksLive = Layer.effect(
         {
           event: {
             _tag: "Answered",
-            questionId: id,
+            questionId: RunQuestionId.make(id),
             answer: answerText(answer),
             by: requester.name,
             decision: answer.decision,

@@ -9,6 +9,7 @@ import type { GenericOAuthConfig } from "better-auth/plugins";
 import {
   Config,
   ConfigError,
+  Data,
   Effect,
   Either,
   Option,
@@ -95,25 +96,35 @@ const Viewer = Schema.Struct({
   }),
 });
 
+class LinearResponseError extends Data.TaggedError("LinearResponseError")<{
+  readonly message: string;
+  readonly status: number;
+}> {}
+
 export const linearGraphql = (
   token: string,
   apiOrigin: string,
   query: string
 ) =>
-  Effect.tryPromise(async () => {
-    const response = await fetch(new URL("/graphql", apiOrigin), {
-      method: "POST",
-      headers: {
-        authorization: `Bearer ${token}`,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({ query }),
-      signal: AbortSignal.timeout(10_000),
-    });
+  Effect.gen(function* () {
+    const response = yield* Effect.tryPromise(() =>
+      fetch(new URL("/graphql", apiOrigin), {
+        method: "POST",
+        headers: {
+          authorization: `Bearer ${token}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({ query }),
+        signal: AbortSignal.timeout(10_000),
+      })
+    );
     if (!response.ok) {
-      throw new Error(`Linear responded ${response.status}`);
+      return yield* new LinearResponseError({
+        message: `Linear responded ${response.status}`,
+        status: response.status,
+      });
     }
-    return await response.json();
+    return yield* Effect.tryPromise<unknown>(() => response.json());
   });
 
 export const linearViewer = (token: string, apiOrigin: string) =>

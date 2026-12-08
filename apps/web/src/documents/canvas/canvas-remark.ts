@@ -158,11 +158,14 @@ const callout = (
   ].join("\n");
 };
 
-const joinCallout = (left: MarkdownNode, right: MarkdownNode) =>
-  (left.type === "callout" && left.tightAfter === true) ||
-  (right.type === "callout" && right.tightBefore === true)
-    ? 0
-    : undefined;
+interface FlowNode {
+  readonly tightAfter?: unknown;
+  readonly tightBefore?: unknown;
+  readonly type: string;
+}
+
+const tightCallout = (node: FlowNode, side: "tightAfter" | "tightBefore") =>
+  node.type === "callout" && node[side] === true;
 
 const slackToken = (node: MarkdownNode) => String(node.value ?? "");
 
@@ -178,8 +181,17 @@ export const remarkCanvas: RemarkPluginRaw<Record<string, never>> =
     const handlers = { callout, slackToken } as NonNullable<
       (typeof extensions)[number]["handlers"]
     >;
-    const join = [joinCallout] as unknown as NonNullable<
-      (typeof extensions)[number]["join"]
-    >;
-    data.toMarkdownExtensions = [...extensions, { handlers, join }];
+    data.toMarkdownExtensions = [
+      ...extensions,
+      {
+        handlers,
+        join: [
+          (left, right) =>
+            tightCallout(left, "tightAfter") ||
+            tightCallout(right, "tightBefore")
+              ? 0
+              : undefined,
+        ],
+      },
+    ];
   };

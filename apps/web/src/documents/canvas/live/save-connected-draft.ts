@@ -2,6 +2,7 @@ import type {
   Document,
   DocumentRevisionId,
 } from "@avazal/schema/documents/documents";
+import { DocumentWriteBlocked } from "@/documents/api/document-write-blocked";
 import {
   fetchDocument,
   saveDocumentDraft,
@@ -14,7 +15,7 @@ const write = (
   markdown: string
 ) => {
   if (baseRevisionId === null) {
-    throw new Error("This document has no saved revision.");
+    throw new DocumentWriteBlocked("NoSavedRevision");
   }
   return saveDocumentDraft({
     id: document.node.id,

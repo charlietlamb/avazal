@@ -3,6 +3,7 @@ import { Schema } from "effect";
 import { ChannelName } from "../chat/api/channels";
 import { Conversation, ConversationKind } from "../chat/chat";
 import { Folder, InboxTab, Tab, ThreadDraftSummary } from "../mail/ai";
+import { MailAccountWireId } from "../mail/wire-ids";
 import { AgentAuthentication } from "./agent-authentication";
 import { PublicId, publicId } from "./ids";
 import { ItemFields } from "./item";
@@ -16,9 +17,9 @@ const SlackProvider = Schema.Struct({
   joined: Schema.optional(Schema.Boolean),
 });
 
-const MailProvider = Schema.Struct({
+export const MailProvider = Schema.Struct({
   source: Schema.Literal("gmail"),
-  accountId: Schema.String.annotations({
+  accountId: MailAccountWireId.annotations({
     description: "The mailbox the thread is in, a macc_ id from accounts_list.",
   }),
   tab: Tab,

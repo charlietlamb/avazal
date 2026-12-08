@@ -13,6 +13,8 @@ import { AgentDeviceId, type AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { sseFeed } from "@avazal/schema/http/sse-feed";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import {
+  Clock,
+  Data,
   Duration,
   Effect,
   Fiber,
@@ -22,11 +24,19 @@ import {
   Schema,
   Stream,
 } from "effect";
-import { absorbCookies, apiHeaders } from "../auth/api-session";
 import type { CookieJar } from "../auth/cookie-jar";
 import { type Checkout, detect } from "./detect";
+import { makeDeviceApi } from "./device-api";
 import { type CloudStatus, makeDispatch } from "./dispatch";
 import type { RunCli } from "./run-cli";
+
+class DeviceDetectionFailed extends Data.TaggedError("DeviceDetectionFailed")<{
+  readonly cause: unknown;
+}> {}
+
+class DeviceIdUnavailable extends Data.TaggedError("DeviceIdUnavailable")<{
+  readonly cause: unknown;
+}> {}
 
 export interface DeviceOptions {
   readonly apiUrl: string;
@@ -57,66 +67,51 @@ const deviceIdIn = async (file: string) => {
 };
 
 export const startDevice = (options: DeviceOptions) => {
-  const deviceId = deviceIdIn(options.idFile);
+  const deviceId = Effect.runSync(
+    Effect.cached(
+      Effect.tryPromise({
+        try: () => deviceIdIn(options.idFile),
+        catch: (cause) => new DeviceIdUnavailable({ cause }),
+      })
+    )
+  );
   const wakes = Effect.runSync(PubSub.unbounded<void>());
   let checkouts: readonly Checkout[] = [];
   let detectedAt = 0;
   const dispatch = makeDispatch(options.run, () => checkouts);
+  const { call, write } = makeDeviceApi(options.apiUrl, options.jar);
 
-  const call = async (path: string, init: RequestInit = {}) => {
-    const jar = await options.jar;
-    const response = await fetch(new URL(path, options.apiUrl), {
-      ...init,
-      headers: {
-        ...apiHeaders(jar),
-        "content-type": "application/json",
-        ...init.headers,
-      },
-      cache: "no-store",
+  const register = Effect.gen(function* () {
+    const id = yield* deviceId;
+    detectedAt = yield* Clock.currentTimeMillis;
+    const found = yield* Effect.tryPromise({
+      try: () => detect(options.run, options.roots),
+      catch: (cause) => new DeviceDetectionFailed({ cause }),
     });
-    absorbCookies(jar, response);
-    return response;
-  };
-
-  const post = async (path: string, body: unknown) => {
-    const response = await call(path, {
-      method: "POST",
-      body: JSON.stringify(body),
-    });
-    if (!response.ok) {
-      throw new Error(`${path} answered ${response.status}`);
-    }
-  };
-
-  const register = async () => {
-    const id = await deviceId;
-    detectedAt = Date.now();
-    const found = await detect(options.run, options.roots);
     checkouts = found.checkouts;
-    const response = await call(devicePath(id), {
-      method: "PUT",
-      body: JSON.stringify(
-        encodeRegistration({ name: options.name, clis: found.clis })
-      ),
-    });
-    if (!response.ok) {
-      throw new Error(`device registration answered ${response.status}`);
-    }
+    yield* write(
+      devicePath(id),
+      "PUT",
+      encodeRegistration({ name: options.name, clis: found.clis })
+    );
     return id;
-  };
+  });
 
-  const connect = async (_lastEventId: string | null, signal: AbortSignal) => {
-    const id = await register();
-    return call(`${devicePath(id)}/commands`, {
-      headers: { accept: "text/event-stream" },
-      signal,
-    });
-  };
+  const connect = (_lastEventId: string | null, signal: AbortSignal) =>
+    Effect.runPromise(
+      Effect.flatMap(register, (id) =>
+        call(`${devicePath(id)}/commands`, {
+          headers: { accept: "text/event-stream" },
+        })
+      ),
+      { signal }
+    );
 
   const report = (runId: AgentRunId, status: CloudStatus) =>
-    Effect.promise(async () =>
-      post(
-        `${devicePath(await deviceId)}/runs/${encodeURIComponent(runId)}/events`,
+    Effect.flatMap(deviceId, (id) =>
+      write(
+        `${devicePath(id)}/runs/${encodeURIComponent(runId)}/events`,
+        "POST",
         encodeEvents({
           events: [
             {
@@ -156,12 +151,11 @@ export const startDevice = (options: DeviceOptions) => {
           })
         )
       );
-      const id = yield* Effect.promise(() => deviceId);
-      yield* Effect.tryPromise(() =>
-        post(
-          `${devicePath(id)}/commands/${encodeURIComponent(command.id)}/done`,
-          encodeResult(result)
-        )
+      const id = yield* deviceId;
+      yield* write(
+        `${devicePath(id)}/commands/${encodeURIComponent(command.id)}/done`,
+        "POST",
+        encodeResult(result)
       );
       const { payload, runId } = command;
       if (
@@ -191,8 +185,12 @@ export const startDevice = (options: DeviceOptions) => {
     if (Date.now() - detectedAt < Duration.toMillis(FOCUS_SETTLE)) {
       return;
     }
-    register().catch((error: unknown) =>
-      console.error(`device detection failed: ${String(error)}`)
+    Effect.runFork(
+      register.pipe(
+        Effect.catchAllCause((cause) =>
+          Effect.logWarning("device detection failed", cause)
+        )
+      )
     );
   };
 

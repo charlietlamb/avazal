@@ -29,34 +29,35 @@ export class SlackSocket extends Context.Tag("@avazal/desktop/SlackSocket")<
 
 type Headers = Readonly<Record<string, string>>;
 
-const NodeWebSocket = WebSocket as unknown as new (
-  url: string,
-  init: { readonly headers: Headers }
-) => WebSocket;
+const openFailed = () => new SlackSocketFailed({ reason: "open" });
 
 const connect = (
   url: string,
   headers: Headers,
   inbox: Queue.Queue<string | null>
 ) =>
-  Effect.async<WebSocket, SlackSocketFailed>((resume) => {
-    const socket = new NodeWebSocket(url, { headers });
-    socket.addEventListener("message", (event) => {
-      Queue.unsafeOffer(inbox, String(event.data));
-    });
-    socket.addEventListener("close", () => {
-      Queue.unsafeOffer(inbox, null);
-    });
-    socket.addEventListener("open", () => resume(Effect.succeed(socket)), {
-      once: true,
-    });
-    socket.addEventListener(
-      "error",
-      () => resume(Effect.fail(new SlackSocketFailed({ reason: "open" }))),
-      { once: true }
-    );
-    return Effect.sync(() => socket.close());
-  });
+  Effect.try({
+    try: () => new WebSocket(url, { headers }),
+    catch: openFailed,
+  }).pipe(
+    Effect.flatMap((socket) =>
+      Effect.async<WebSocket, SlackSocketFailed>((resume) => {
+        socket.addEventListener("message", (event) => {
+          Queue.unsafeOffer(inbox, String(event.data));
+        });
+        socket.addEventListener("close", () => {
+          Queue.unsafeOffer(inbox, null);
+        });
+        socket.addEventListener("open", () => resume(Effect.succeed(socket)), {
+          once: true,
+        });
+        socket.addEventListener("error", () => resume(openFailed()), {
+          once: true,
+        });
+        return Effect.sync(() => socket.close());
+      })
+    )
+  );
 
 export const slackSocketLayer = (
   headersFor: (url: string) => Promise<Headers>

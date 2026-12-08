@@ -1,3 +1,9 @@
+import { Data } from "effect";
+
+class NativeNoticeFailed extends Data.TaggedError("NativeNoticeFailed")<{
+  readonly message: string;
+}> {}
+
 export interface NativeNotice {
   readonly close: () => void;
   off(event: "show", listener: () => void): void;
@@ -25,7 +31,7 @@ export const dispatchNativeNotice = (notification: NativeNotice) =>
     };
     const failed = (_event: unknown, error: string) => {
       cleanup();
-      reject(new Error(error));
+      reject(new NativeNoticeFailed({ message: error }));
     };
     const timer = setTimeout(() => {
       cleanup();

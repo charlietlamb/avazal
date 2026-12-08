@@ -3,7 +3,11 @@ import {
   DESKTOP_SCHEME,
   DEV_DESKTOP_SCHEME,
 } from "@avazal/schema/desktop/bridge";
-import { Duration } from "effect";
+import { Data, Duration } from "effect";
+
+class DesktopBuildSettingMissing extends Data.TaggedError(
+  "DesktopBuildSettingMissing"
+)<{ readonly setting: string; readonly message: string }> {}
 
 const DEVICE_STATUS_MS = 30_000;
 
@@ -30,7 +34,10 @@ const required = (name: string, devFallback: string) => {
     return value;
   }
   if (!fromSource) {
-    throw new Error(`${name} is not configured for this build`);
+    throw new DesktopBuildSettingMissing({
+      setting: name,
+      message: `${name} is not configured for this build`,
+    });
   }
   return devFallback;
 };

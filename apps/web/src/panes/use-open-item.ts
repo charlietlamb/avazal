@@ -29,7 +29,7 @@ export function useOpenItem() {
             conversation: target.conversationId,
             item: taskItemParam(target),
           }),
-      } as unknown as Parameters<typeof router.buildLocation>[0]);
+      });
       openItemPane(href, origin).catch(() => undefined);
       return true;
     },

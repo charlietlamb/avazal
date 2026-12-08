@@ -1,6 +1,7 @@
 import { HttpApiSchema } from "@effect/platform";
 import { Option, Schema } from "effect";
 import {
+  ChoiceOptionId,
   type FieldKind,
   FieldType,
   NewListField,
@@ -109,7 +110,7 @@ const TYPE_OF: Readonly<
     variant: "select",
     multi,
     options: options.map((label, index) => ({
-      id: `opt${index + 1}`,
+      id: ChoiceOptionId.make(`opt${index + 1}`),
       label,
       color: null,
       group: null,

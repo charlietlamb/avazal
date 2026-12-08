@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import type { TaskField } from "@avazal/schema/tasks/tasks";
+import { ChoiceOptionId, TaskFieldId } from "@avazal/schema/tasks/tasks";
 import { groupValues } from "@/tasks/views/group-value";
 
 const field = (type: TaskField["type"], editable = true): TaskField => ({
-  id: "F",
+  id: TaskFieldId.make("F"),
   name: "F",
   type,
   role: null,
@@ -16,7 +17,14 @@ const field = (type: TaskField["type"], editable = true): TaskField => ({
 const PRIORITY = field({
   _tag: "Choice",
   multi: false,
-  options: [{ id: "high", label: "High", color: null, group: null }],
+  options: [
+    {
+      id: ChoiceOptionId.make("high"),
+      label: "High",
+      color: null,
+      group: null,
+    },
+  ],
   variant: "priority",
 });
 

@@ -93,7 +93,11 @@ describe("saved remote reference endpoint", () => {
         fetch.mockResolvedValueOnce(Response.json({ message: null, provider }));
         await expect(
           client.fetchQuery(messageSearchRefQuery(workspaceId, url, me))
-        ).rejects.toThrow("Retry loading");
+        ).rejects.toMatchObject({
+          _tag: "MessageProviderUnavailable",
+          provider,
+          message: "Slack is busy or unavailable. Retry loading this message.",
+        });
       }
       fetch.mockResolvedValueOnce(
         Response.json({ message: null, provider: "searched" })
@@ -102,6 +106,23 @@ describe("saved remote reference endpoint", () => {
         await client.fetchQuery(messageSearchRefQuery(workspaceId, url, me))
       ).toMatchObject({ message: null, provider: "searched" });
       expect(fetch).toHaveBeenCalledTimes(4);
+    } finally {
+      fetch.mockRestore();
+      client.clear();
+    }
+  });
+
+  test("requires a workspace even for an imperative fetch", async () => {
+    const fetch = spyOn(globalThis, "fetch");
+    const client = new QueryClient();
+    try {
+      await expect(
+        client.fetchQuery(messageSearchRefQuery(null, url, me))
+      ).rejects.toMatchObject({
+        _tag: "ChatWorkspaceRequired",
+        reason: "LoadMessage",
+      });
+      expect(fetch).not.toHaveBeenCalled();
     } finally {
       fetch.mockRestore();
       client.clear();
@@ -120,7 +141,11 @@ describe("saved remote reference endpoint", () => {
             me
           )
         )
-      ).rejects.toThrow("Invalid Slack message link");
+      ).rejects.toMatchObject({
+        _tag: "MessageReferenceFailure",
+        reason: "InvalidLink",
+        message: "Invalid Slack message link",
+      });
       expect(fetch).not.toHaveBeenCalled();
     } finally {
       fetch.mockRestore();

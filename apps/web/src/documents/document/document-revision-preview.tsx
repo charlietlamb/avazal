@@ -6,6 +6,7 @@ import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { DocumentWriteBlocked } from "@/documents/api/document-write-blocked";
 import {
   fetchDocumentRevision,
   restoreDocument,
@@ -50,7 +51,7 @@ export function DocumentRevisionPreview({
         document?.node.revisionId === undefined ||
         document.node.revisionId === null
       ) {
-        throw new Error("Load the current document before restoring.");
+        throw new DocumentWriteBlocked("CurrentRevisionNotLoaded");
       }
       return restoreDocument({
         id,

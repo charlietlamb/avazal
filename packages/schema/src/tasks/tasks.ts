@@ -43,8 +43,19 @@ export const FieldRole = Schema.Literal(
 );
 export type FieldRole = typeof FieldRole.Type;
 
+export const TaskFieldId = Schema.String.pipe(Schema.brand("TaskFieldId"));
+export type TaskFieldId = typeof TaskFieldId.Type;
+
+export const ListViewId = Schema.String.pipe(Schema.brand("ListViewId"));
+export type ListViewId = typeof ListViewId.Type;
+
+export const ChoiceOptionId = Schema.String.pipe(
+  Schema.brand("ChoiceOptionId")
+);
+export type ChoiceOptionId = typeof ChoiceOptionId.Type;
+
 export const ChoiceOption = Schema.Struct({
-  id: Schema.String.annotations({
+  id: ChoiceOptionId.annotations({
     description:
       "A choice in a select field. Choices values take these in ids. From lists_get.",
   }),
@@ -150,7 +161,7 @@ export const isShownIn = (visibility: FieldVisibility, viewId: string) =>
   visibility.views[viewId] ?? visibility.byDefault;
 
 export const TaskField = Schema.Struct({
-  id: Schema.String.annotations({
+  id: TaskFieldId.annotations({
     description:
       "A column of the list, the fieldId item writes take. From lists_get.",
   }),
@@ -259,7 +270,7 @@ export const ListViewColumn = Schema.Struct({
 export type ListViewColumn = typeof ListViewColumn.Type;
 
 export const ListView = Schema.Struct({
-  id: Schema.String.annotations({
+  id: ListViewId.annotations({
     description: "A saved view of the list. From lists_get.",
   }),
   name: Schema.String,

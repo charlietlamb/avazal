@@ -29,13 +29,24 @@ export const coverImage =
 
 const MIN_FRAME_MS = 20;
 
+class DitherImageUnavailable extends Error {
+  override readonly name = "DitherImageUnavailable";
+
+  readonly status: number;
+
+  constructor(status: number) {
+    super(`Could not load dither image: ${status}`);
+    this.status = status;
+  }
+}
+
 export const coverAnimation = async (
   src: string,
   signal: AbortSignal
 ): Promise<DotSource> => {
   const response = await fetch(src, { signal });
   if (!response.ok) {
-    throw new Error(`Could not load dither image: ${response.status}`);
+    throw new DitherImageUnavailable(response.status);
   }
   const blob = await response.blob();
   const data = await blob.arrayBuffer();

@@ -1,4 +1,11 @@
 import type { AnyRouter } from "@tanstack/react-router";
+import { Data } from "effect";
+
+class PaneRouterNotRegistered extends Data.TaggedError(
+  "PaneRouterNotRegistered"
+)<{
+  readonly message: string;
+}> {}
 
 type PaneRouterFactory = (href: string) => AnyRouter;
 
@@ -22,7 +29,9 @@ export const paneRouterFor = (id: string, href: string): AnyRouter => {
     return known;
   }
   if (factory === null) {
-    throw new Error("Pane routers need getRouter to run first");
+    throw new PaneRouterNotRegistered({
+      message: "Pane routers need getRouter to run first",
+    });
   }
   const router = factory(href);
   routers.set(id, router);

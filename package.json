@@ -187,7 +187,8 @@
   },
   "homepage": "https://github.com/charlietlamb/avazal#readme",
   "overrides": {
-    "prosemirror-model": "1.25.4"
+    "prosemirror-model": "1.25.4",
+    "rolldown": "1.2.19"
   },
   "patchedDependencies": {
     "effect@3.22.3": "patches/effect@3.22.3.patch"

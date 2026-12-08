@@ -7,6 +7,7 @@ import type {
   TaskField,
   TaskRef,
 } from "@avazal/schema/tasks/tasks";
+import { ChoiceOptionId, TaskFieldId } from "@avazal/schema/tasks/tasks";
 import {
   conversationIdOf,
   FIXTURE_WORKSPACE_ID,
@@ -90,7 +91,7 @@ const field = (
   type: TaskField["type"],
   role: TaskField["role"] = null
 ): TaskField => ({
-  id,
+  id: TaskFieldId.make(id),
   name,
   type,
   role,
@@ -113,9 +114,24 @@ export const TODO_SHEET_FIELDS: readonly TaskField[] = [
       variant: "priority",
       multi: false,
       options: [
-        { id: "high", label: "High", color: null, group: null },
-        { id: "medium", label: "Medium", color: null, group: null },
-        { id: "low", label: "Low", color: null, group: null },
+        {
+          id: ChoiceOptionId.make("high"),
+          label: "High",
+          color: null,
+          group: null,
+        },
+        {
+          id: ChoiceOptionId.make("medium"),
+          label: "Medium",
+          color: null,
+          group: null,
+        },
+        {
+          id: ChoiceOptionId.make("low"),
+          label: "Low",
+          color: null,
+          group: null,
+        },
       ],
     },
     "priority"

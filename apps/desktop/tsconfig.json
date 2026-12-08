@@ -3,5 +3,5 @@
   "compilerOptions": {
     "types": ["node", "bun"]
   },
-  "include": ["src", "e2e", "test", "bench", "electron.vite.config.ts"]
+  "include": ["src/preload", "e2e", "test", "bench", "electron.vite.config.ts"]
 }

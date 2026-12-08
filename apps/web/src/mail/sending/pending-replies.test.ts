@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { DraftId, type ThreadMessage } from "@avazal/schema/mail/ai";
 import { OutboxId } from "@avazal/schema/mail/sending/outbox";
+import { MailMessageWireId } from "@avazal/schema/mail/wire-ids";
 import { withPendingReplies } from "@/mail/sending/pending-replies";
 import type { SendPhase, TrackedSend } from "@/mail/sending/send-phase";
 
@@ -11,7 +12,7 @@ const message = (
   sentAt: Date,
   fromOwner: boolean
 ): ThreadMessage => ({
-  id,
+  id: MailMessageWireId.make(id),
   from: fromOwner ? "Olive <olive@acme.test>" : "Maya <maya@fund.example>",
   fromEmail: fromOwner ? "olive@acme.test" : "maya@fund.example",
   to: "",
@@ -59,7 +60,10 @@ describe("withPendingReplies", () => {
     expect(
       ids(withPendingReplies(thread, [reply({ _tag: "Undoable" })], "thr_1"))
     ).toEqual({
-      messages: ["m1", "pending:mout_1"],
+      messages: [
+        MailMessageWireId.make("m1"),
+        MailMessageWireId.make("pending:mout_1"),
+      ],
       outgoing: ["pending:mout_1"],
     });
   });
@@ -76,8 +80,17 @@ describe("withPendingReplies", () => {
         )
       ),
     ]).toEqual([
-      { messages: ["m1", "pending:mout_1"], outgoing: ["pending:mout_1"] },
-      { messages: ["m1", "m2"], outgoing: [] },
+      {
+        messages: [
+          MailMessageWireId.make("m1"),
+          MailMessageWireId.make("pending:mout_1"),
+        ],
+        outgoing: ["pending:mout_1"],
+      },
+      {
+        messages: [MailMessageWireId.make("m1"), MailMessageWireId.make("m2")],
+        outgoing: [],
+      },
     ]);
   });
 
@@ -90,7 +103,11 @@ describe("withPendingReplies", () => {
           "thr_1"
         )
       ).messages
-    ).toEqual(["m0", "m1", "pending:mout_1"]);
+    ).toEqual([
+      MailMessageWireId.make("m0"),
+      MailMessageWireId.make("m1"),
+      MailMessageWireId.make("pending:mout_1"),
+    ]);
   });
 
   test("drops undone replies and other threads' replies", () => {
@@ -102,7 +119,7 @@ describe("withPendingReplies", () => {
           "thr_1"
         )
       )
-    ).toEqual({ messages: ["m1"], outgoing: [] });
+    ).toEqual({ messages: [MailMessageWireId.make("m1")], outgoing: [] });
   });
 
   test("keeps scheduled and failed replies in the stream", () => {

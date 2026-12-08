@@ -7,6 +7,7 @@ import {
 } from "@avazal/db/schema";
 import { and, desc, eq, inArray, isNull } from "drizzle-orm";
 import { Effect } from "effect";
+import { DemoUnavailable } from "../../demo-errors";
 import { type DemoContext, minutesAgo, minutesFromNow } from "./context";
 
 const SAVED = [
@@ -18,8 +19,8 @@ export const seedSavedLater = (context: DemoContext) =>
   Effect.gen(function* () {
     const db = yield* Database;
     const { organizationId, userId } = context.owner;
-    yield* Effect.promise(async () => {
-      const [account] = await db
+    const [account] = yield* Effect.tryPromise(() =>
+      db
         .select({ id: chatAccount.id })
         .from(chatAccount)
         .where(
@@ -27,8 +28,15 @@ export const seedSavedLater = (context: DemoContext) =>
             eq(chatAccount.workspaceId, context.chatWorkspaceId),
             eq(chatAccount.userId, userId)
           )
-        );
-      const conversations = await db
+        )
+    );
+    if (account === undefined) {
+      return yield* new DemoUnavailable({
+        reason: "demo seed needs the canonical chat account",
+      });
+    }
+    const conversations = yield* Effect.tryPromise(() =>
+      db
         .select({
           id: chatConversation.id,
           externalId: chatConversation.externalId,
@@ -42,18 +50,17 @@ export const seedSavedLater = (context: DemoContext) =>
               SAVED.map(({ channel }) => channel)
             )
           )
-        );
-      if (account === undefined) {
-        throw new Error("demo seed needs the canonical chat account");
+        )
+    );
+    for (const saved of SAVED) {
+      const conversation = conversations.find(
+        ({ externalId }) => externalId === saved.channel
+      );
+      if (conversation === undefined) {
+        continue;
       }
-      for (const saved of SAVED) {
-        const conversation = conversations.find(
-          ({ externalId }) => externalId === saved.channel
-        );
-        if (conversation === undefined) {
-          continue;
-        }
-        const [message] = await db
+      const [message] = yield* Effect.tryPromise(() =>
+        db
           .select({ externalId: chatMessage.externalId })
           .from(chatMessage)
           .where(
@@ -64,12 +71,14 @@ export const seedSavedLater = (context: DemoContext) =>
             )
           )
           .orderBy(desc(chatMessage.sentAt))
-          .limit(1);
-        if (message === undefined) {
-          continue;
-        }
-        const savedAt = minutesAgo(context, saved.savedMinutesAgo);
-        await db.insert(chatLater).values({
+          .limit(1)
+      );
+      if (message === undefined) {
+        continue;
+      }
+      const savedAt = minutesAgo(context, saved.savedMinutesAgo);
+      yield* Effect.tryPromise(() =>
+        db.insert(chatLater).values({
           accountId: account.id,
           conversationId: conversation.id,
           messageId: message.externalId,
@@ -82,7 +91,7 @@ export const seedSavedLater = (context: DemoContext) =>
               : minutesFromNow(context, saved.remindInMinutes),
           savedAt,
           updatedAt: savedAt,
-        });
-      }
-    });
+        })
+      );
+    }
   }).pipe(Effect.withSpan("DemoSeed.savedLater"));

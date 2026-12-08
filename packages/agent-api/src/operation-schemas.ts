@@ -1,19 +1,7 @@
+import type { OpenApi } from "@effect/platform";
 import type { ObjectSchema } from "./object-schema";
 
-interface JsonContent {
-  readonly content?: {
-    readonly "application/json"?: { readonly schema?: object };
-  };
-}
-
-export interface OpenApiOperation {
-  readonly description?: string;
-  readonly requestBody?: JsonContent;
-  readonly responses?: Record<string, JsonContent>;
-  readonly summary?: string;
-}
-
-export type Definitions = Readonly<Record<string, unknown>>;
+type Definitions = OpenApi.OpenAPIComponents["schemas"];
 
 const COMPONENT_REF = /#\/components\/schemas\/([^"]+)/g;
 const EMPTY_INPUT: ObjectSchema = { type: "object", properties: {} };
@@ -49,7 +37,7 @@ const standalone = (schema: object, definitions: Definitions): ObjectSchema => {
 };
 
 export const inputSchemaOf = (
-  operation: OpenApiOperation,
+  operation: OpenApi.OpenAPISpecOperation,
   definitions: Definitions
 ) => {
   const schema = operation.requestBody?.content?.["application/json"]?.schema;
@@ -57,7 +45,7 @@ export const inputSchemaOf = (
 };
 
 export const outputSchemaOf = (
-  operation: OpenApiOperation,
+  operation: OpenApi.OpenAPISpecOperation,
   definitions: Definitions
 ) => {
   const schema =

@@ -1,3 +1,4 @@
+import { MissingProvider } from "@avazal/ui/lib/missing-provider";
 import { createContext, use } from "react";
 import type { EventView } from "@/ledger/api/contract/event";
 
@@ -15,7 +16,10 @@ export const EventPaneContext = createContext<EventPaneNav | undefined>(
 export function useEventPaneNav() {
   const nav = use(EventPaneContext);
   if (nav === undefined) {
-    throw new Error("useEventPaneNav needs an EventPaneContext");
+    throw new MissingProvider({
+      provider: "EventPaneContext",
+      message: "useEventPaneNav needs an EventPaneContext",
+    });
   }
   return nav;
 }

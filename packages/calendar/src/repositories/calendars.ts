@@ -3,7 +3,7 @@ import { Database } from "@avazal/db/client";
 import { calendarCalendar, mailAccount } from "@avazal/db/schema";
 import { SYNCING_STATUSES } from "@avazal/mail/domain/account";
 import { connectedViewerAccountIds } from "@avazal/mail/repositories/viewer";
-import type { CalendarView } from "@avazal/schema/calendar/api";
+import { CalendarView } from "@avazal/schema/calendar/api";
 import { makeId } from "@avazal/schema/ids/make-id";
 import {
   type MailAccountId,
@@ -287,7 +287,13 @@ export const CalendarsLive = Layer.effect(
                   compareText(a.summary, b.summary) ||
                   compareText(a.id, b.id)
               )
-              .map(({ organizationId, ...calendar }) => calendar)
+              .map(({ organizationId, ...calendar }) => ({
+                ...calendar,
+                id: CalendarView.fields.id.make(calendar.id),
+                accountId: CalendarView.fields.accountId.make(
+                  calendar.accountId
+                ),
+              }))
           ),
           Effect.withSpan("Calendars.forViewer")
         ),

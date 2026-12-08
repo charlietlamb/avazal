@@ -26,10 +26,10 @@ export function usePhotoImage() {
   const shown = useRef<ImageBitmap | null>(null);
   const attempt = useRef(0);
   useEffect(() => () => shown.current?.close(), []);
-  const show = (image: ImageBitmap | null) => {
+  const show = (image: ImageBitmap | null, error: string | null = null) => {
     shown.current?.close();
     shown.current = image;
-    setState({ ...EMPTY, image });
+    setState({ ...EMPTY, error, image });
   };
   const fail = (error: string | null) =>
     setState((current) => ({ ...current, error, pending: false }));
@@ -63,5 +63,12 @@ export function usePhotoImage() {
       ...current,
       crop: { ...current.crop, [key]: value },
     }));
-  return { ...state, clear: () => show(null), fail, pick, setCrop };
+  return {
+    ...state,
+    clear: () => show(null),
+    fail,
+    failCrop: (error: string) => show(null, error),
+    pick,
+    setCrop,
+  };
 }

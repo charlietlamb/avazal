@@ -64,12 +64,13 @@ export const observeDashboard = () => {
     }
   }).observe({ type: "event", buffered: true, durationThreshold: 16 });
   new PerformanceObserver((list) => {
-    for (const entry of list.getEntries() as unknown as {
-      startTime: number;
-      value: number;
-      hadRecentInput: boolean;
-    }[]) {
-      if (!entry.hadRecentInput) {
+    for (const entry of list.getEntries()) {
+      if (
+        "hadRecentInput" in entry &&
+        entry.hadRecentInput === false &&
+        "value" in entry &&
+        typeof entry.value === "number"
+      ) {
         trace.shifts.push({ t: entry.startTime, value: entry.value });
       }
     }

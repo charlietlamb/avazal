@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 import { RunStore } from "@avazal/agents/repositories/run-store";
 import type { Appended } from "@avazal/agents/repositories/run-store-shape";
+import { RunStepId } from "@avazal/harnesses/schema/harness-event";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
@@ -29,7 +30,7 @@ const events: readonly Appended[] = [
   {
     event: {
       _tag: "StepStarted",
-      stepId: "s1",
+      stepId: RunStepId.make("s1"),
       kind: "read",
       title: "export.ts",
     },
@@ -38,7 +39,7 @@ const events: readonly Appended[] = [
   {
     event: {
       _tag: "StepFinished",
-      stepId: "s1",
+      stepId: RunStepId.make("s1"),
       outcome: "ok",
       summary: "found the slice bound",
     },

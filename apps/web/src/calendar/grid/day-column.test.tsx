@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import type { CalendarEventView } from "@avazal/schema/calendar/api";
+import { CalendarEventWireId, CalendarId } from "@avazal/schema/calendar/api";
 import { CalendarDate } from "@avazal/schema/calendar/calendar";
 import { renderToStaticMarkup } from "react-dom/server";
 import { DayColumn } from "@/calendar/grid/day-column";
@@ -12,8 +13,8 @@ const event = (
   time: CalendarEventView["time"],
   kind: CalendarEventView["kind"] = "default"
 ): CalendarEventView => ({
-  id: title,
-  calendarId: "cal",
+  id: CalendarEventWireId.make(title),
+  calendarId: CalendarId.make("cal"),
   title,
   time,
   kind,

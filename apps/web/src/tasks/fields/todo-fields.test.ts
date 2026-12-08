@@ -1,9 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import {
+  ChoiceOptionId,
   DEFAULT_TASK_VIEW,
   type Task,
   type TaskField,
+  TaskFieldId,
 } from "@avazal/schema/tasks/tasks";
 import {
   choiceOf,
@@ -43,7 +45,7 @@ const TABS = [
 ];
 
 const ESTIMATE: TodoTaskField = {
-  id: "avz:00000000-0000-4000-8000-000000000001",
+  id: TaskFieldId.make("avz:00000000-0000-4000-8000-000000000001"),
   name: "Estimate",
   type: { _tag: "Number" },
   role: null,
@@ -176,7 +178,7 @@ describe("shared visibility", () => {
 });
 
 const NOTES: TaskField = {
-  id: "Col0NOTES",
+  id: TaskFieldId.make("Col0NOTES"),
   name: "Notes",
   type: { _tag: "Text" },
   role: null,
@@ -282,8 +284,18 @@ describe("Slack fields", () => {
 
 describe("changing a field's type", () => {
   const SIZES = [
-    { id: "opt1", label: "Small", color: null, group: null },
-    { id: "opt2", label: "Large", color: null, group: null },
+    {
+      id: ChoiceOptionId.make("opt1"),
+      label: "Small",
+      color: null,
+      group: null,
+    },
+    {
+      id: ChoiceOptionId.make("opt2"),
+      label: "Large",
+      color: null,
+      group: null,
+    },
   ];
   const SIZE = {
     _tag: "Choice",

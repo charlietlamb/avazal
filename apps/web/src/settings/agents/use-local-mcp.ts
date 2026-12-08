@@ -5,6 +5,7 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Schema } from "effect";
 import { desktop } from "@/lib/desktop/desktop";
+import { DesktopRequired } from "@/lib/desktop/desktop-required";
 
 const LOCAL_MCP_KEY = ["desktop", "local-mcp"] as const;
 const decodeStatus = Schema.decodeUnknownPromise(DesktopCall.localMcp.output);
@@ -15,7 +16,9 @@ export const localMcpAvailable = desktop?.call !== undefined;
 const callLocalMcp = async (change: LocalMcpChange) => {
   const call = desktop?.call;
   if (call === undefined) {
-    throw new Error("Local MCP needs the Avazal desktop app.");
+    throw new DesktopRequired({
+      message: "Local MCP needs the Avazal desktop app.",
+    });
   }
   return decodeStatus(await call("localMcp", encodeChange(change)));
 };

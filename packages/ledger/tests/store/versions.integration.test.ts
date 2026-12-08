@@ -102,6 +102,40 @@ const eventCount = (org: string) =>
 
 it.live(storeLayer())("versions on append and reads", (test) => {
   test.effect(
+    "a rejected batch control event fails with its reason and rolls back",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_versions_erased_batch_control";
+        const batchId = "bat_erased";
+        yield* seedSource(org, SOURCE);
+        yield* seedBatch(org, batchId);
+        yield* execute(
+          sql`insert into ledger.erasures (org_id, scope, key, generation, source_id, erased_at)
+            select org_id, 'source', id, generation, id, now() from ledger.sources where org_id = ${org} and id = ${SOURCE}`
+        );
+
+        const failure = yield* Effect.flip(
+          withDb((db) => quarantineBatch(db, org, batchId))
+        );
+
+        expect(failure).toMatchObject({
+          _tag: "BatchEventRejected",
+          action: "quarantined",
+          batchId,
+          reason: "erased",
+        });
+        expect(
+          yield* rows(
+            sql`select seq from ledger.watermarks where org_id = ${org}`
+          )
+        ).toEqual([]);
+        expect(
+          yield* rows(sql`select id from ledger.events where org_id = ${org}`)
+        ).toEqual([]);
+      })
+  );
+
+  test.effect(
     "a live event, then a replay of its delivery: one visible version, the corrected one",
     () =>
       Effect.gen(function* () {

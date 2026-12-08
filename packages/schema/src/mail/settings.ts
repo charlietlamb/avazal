@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { Capability, GrantState } from "../providers/capability";
+import { MailAccountWireId } from "./wire-ids";
 
 export const MailboxConnection = Schema.Struct({
   providerId: Schema.String.annotations({
@@ -12,7 +13,7 @@ export const MailboxConnection = Schema.Struct({
 export type MailboxConnection = typeof MailboxConnection.Type;
 
 export const ConnectedMailbox = Schema.Struct({
-  id: Schema.String.annotations({
+  id: MailAccountWireId.annotations({
     description:
       "A connected mailbox, the accountId mail operations take. From mailboxes_list.",
   }),
@@ -26,7 +27,7 @@ export const ConnectedMailbox = Schema.Struct({
 export type ConnectedMailbox = typeof ConnectedMailbox.Type;
 
 export const PermissionRequest = Schema.Struct({
-  accountId: Schema.optional(Schema.String),
+  accountId: Schema.optional(MailAccountWireId),
   capability: Capability,
 });
 export type PermissionRequest = typeof PermissionRequest.Type;

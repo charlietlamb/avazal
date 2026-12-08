@@ -22,6 +22,7 @@ import { useTasksSelect } from "@/components/tasks/tasks-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { hasStatus } from "@/lib/network/api";
 import { useReadRecovery } from "@/lib/network/use-read-recovery";
+import { TaskWriteBlocked } from "@/tasks/api/task-write-blocked";
 import { tasksKey } from "@/tasks/api/tasks-queries";
 import { workDetailQuery } from "@/tasks/api/work-detail";
 import {
@@ -171,7 +172,7 @@ export function TaskDevelopment({ work }: { readonly work: WorkItem }) {
     meta: INLINE_ERRORS,
     mutationFn: (change: Change) => {
       if (client.getQueryState(query.queryKey)?.status !== "success") {
-        throw new Error("Reload development before making changes.");
+        throw new TaskWriteBlocked("DevelopmentNotLoaded");
       }
       switch (change.kind) {
         case "link":

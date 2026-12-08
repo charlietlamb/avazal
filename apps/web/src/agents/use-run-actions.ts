@@ -1,4 +1,5 @@
 import type { Delivery } from "@avazal/harnesses/schema/harness";
+import { RunQuestionId } from "@avazal/harnesses/schema/harness-event";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { FollowUp, RunAnswer } from "@avazal/schema/agents/runs/run";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -62,7 +63,10 @@ export function useRunActions(runId: AgentRunId): RunActions {
   return (
     override?.(runId) ?? {
       answer: (questionId, text) =>
-        answer.mutateAsync({ questionId, answer: text }),
+        answer.mutateAsync({
+          questionId: RunQuestionId.make(questionId),
+          answer: text,
+        }),
       cancel: () => cancel.mutateAsync(),
       send: (text, delivery) => send({ runId, input: { text, delivery } }),
     }

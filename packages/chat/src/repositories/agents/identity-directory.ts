@@ -4,7 +4,7 @@ import {
   type AgentIdentityId,
   IdentityAudience,
 } from "@avazal/schema/agents/identity";
-import type { RoutableIdentity } from "@avazal/schema/agents/route";
+import { RoutableIdentity } from "@avazal/schema/agents/route";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 
@@ -50,7 +50,9 @@ export const IdentityDirectoryLive = Layer.effect(
             id: row.id as AgentIdentityId,
             name: row.name,
             handle: row.handle,
-            ownerUserId: row.ownerUserId,
+            ownerUserId: RoutableIdentity.fields.ownerUserId.make(
+              row.ownerUserId
+            ),
             audience: Option.getOrElse(
               decodeAudience(row.audience),
               () => "owner" as const

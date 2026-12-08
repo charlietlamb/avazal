@@ -16,6 +16,7 @@ import {
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import { FileNode } from "@avazal/schema/documents/documents";
 import type { Task } from "@avazal/schema/tasks/tasks";
+import { TaskFieldId } from "@avazal/schema/tasks/tasks";
 import { WorkItemDetail } from "@avazal/schema/tasks/work-detail";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
@@ -102,7 +103,7 @@ it.live(apiWithoutWorker(), 60_000)("work items and GitHub delivery", (it) => {
                 title: "Todos",
                 fields: [
                   {
-                    id: fieldId,
+                    id: TaskFieldId.make(fieldId),
                     name: "Done",
                     type: { _tag: "Checkbox" },
                     role: "done",

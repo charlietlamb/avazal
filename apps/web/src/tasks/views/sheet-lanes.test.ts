@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { FieldType, TaskField } from "@avazal/schema/tasks/tasks";
+import { TaskFieldId } from "@avazal/schema/tasks/tasks";
 import { sheetLanes } from "@/tasks/views/sheet-lanes";
 
 const field = (
@@ -7,7 +8,7 @@ const field = (
   type: FieldType,
   role: TaskField["role"] = null
 ): TaskField => ({
-  id,
+  id: TaskFieldId.make(id),
   name: id,
   type,
   role,
@@ -40,11 +41,11 @@ const shape = (fields: readonly TaskField[]) =>
 describe("sheetLanes", () => {
   test("keeps every lane at its width", () => {
     expect(shape(FIELDS)).toEqual([
-      ["Assignee", 150],
-      ["Due date", 104],
-      ["Message", 150],
-      ["Context", 172],
-      ["Priority", 96],
+      [TaskFieldId.make("Assignee"), 150],
+      [TaskFieldId.make("Due date"), 104],
+      [TaskFieldId.make("Message"), 150],
+      [TaskFieldId.make("Context"), 172],
+      [TaskFieldId.make("Priority"), 96],
     ]);
   });
 

@@ -3,6 +3,7 @@ import { ConvertToPrivate } from "@avazal/schema/desktop/slack/slack-channel-req
 import { useQueryClient } from "@tanstack/react-query";
 import { useSlackSession } from "@/chat/channels/use-slack-actions";
 import { askSlack } from "@/lib/desktop/ask-slack";
+import { DesktopRequired } from "@/lib/desktop/desktop-required";
 
 const NO_SESSION = "Open the desktop app to make this channel private";
 
@@ -11,7 +12,7 @@ export function useMakePrivate() {
   const queryClient = useQueryClient();
   return async (conversation: Conversation) => {
     if (session === null) {
-      throw new Error(NO_SESSION);
+      throw new DesktopRequired({ message: NO_SESSION });
     }
     await askSlack(
       session.call,

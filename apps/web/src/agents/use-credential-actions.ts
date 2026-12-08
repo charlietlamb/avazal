@@ -106,7 +106,7 @@ export function useAuthorize() {
       return url;
     } catch (error) {
       tab?.close();
-      throw new Error(failureMessage(error));
+      throw error;
     }
   };
 }

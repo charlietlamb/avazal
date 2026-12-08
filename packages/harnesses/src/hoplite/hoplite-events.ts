@@ -1,6 +1,7 @@
 import { Effect, Option, Schema } from "effect";
 import type { Framed } from "../harness";
 import type { HarnessError } from "../harness-error";
+import { RunStepId } from "../schema/harness-event";
 import type { RunState } from "../schema/run-state";
 import type { SseFrame } from "../schema/sse";
 import { stepKind } from "../step-kind";
@@ -84,14 +85,18 @@ const messageFrames = (message: HopliteMessage): readonly Frame[] => {
       {
         event: {
           _tag: "StepStarted",
-          stepId: message.id,
+          stepId: RunStepId.make(message.id),
           kind: stepKind(message.toolName),
           title: message.toolName,
         },
         key: `s:${message.id}`,
       },
       {
-        event: { _tag: "StepFinished", stepId: message.id, outcome: "ok" },
+        event: {
+          _tag: "StepFinished",
+          stepId: RunStepId.make(message.id),
+          outcome: "ok",
+        },
         key: `f:${message.id}`,
       },
     ];

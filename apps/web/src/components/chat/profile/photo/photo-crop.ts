@@ -1,4 +1,10 @@
+import { Data } from "effect";
+
 const PHOTO_SIZE = 512;
+
+class PhotoEncodingFailed extends Data.TaggedError("PhotoEncodingFailed")<{
+  readonly message: string;
+}> {}
 
 export interface PhotoCrop {
   readonly x: number;
@@ -13,7 +19,7 @@ export const drawPhoto = (
 ) => {
   const context = canvas.getContext("2d");
   if (!context) {
-    throw new Error("Image editing is unavailable in this browser");
+    return "Image editing is unavailable in this browser";
   }
   const size = Math.min(image.width, image.height) / crop.zoom;
   canvas.width = PHOTO_SIZE;
@@ -30,17 +36,15 @@ export const drawPhoto = (
     PHOTO_SIZE,
     PHOTO_SIZE
   );
+  return null;
 };
 
 export const photoBytes = async (canvas: HTMLCanvasElement) => {
-  const blob = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob(
-      (value) =>
-        value
-          ? resolve(value)
-          : reject(new Error("Could not prepare this image")),
-      "image/png"
-    )
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/png")
   );
+  if (blob === null) {
+    throw new PhotoEncodingFailed({ message: "Could not prepare this image" });
+  }
   return new Uint8Array(await blob.arrayBuffer());
 };

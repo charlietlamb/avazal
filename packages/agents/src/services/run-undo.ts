@@ -1,4 +1,5 @@
 import { Database } from "@avazal/db/client";
+import { RunStepId } from "@avazal/harnesses/schema/harness-event";
 import { NotUndoable } from "@avazal/schema/agents/runs/decisions-api";
 import { undoableSteps } from "@avazal/schema/agents/runs/describe";
 import { RunNotFound } from "@avazal/schema/agents/runs/errors";
@@ -75,7 +76,7 @@ export const RunUndoLive = Layer.effect(
         revert(member, step.undo as UndoToken),
         store.append(row, [
           {
-            event: { _tag: "Undone", stepId: step.id, by },
+            event: { _tag: "Undone", stepId: RunStepId.make(step.id), by },
             key: `undo:${step.id}`,
           },
         ])

@@ -14,6 +14,11 @@ export const AgentIdentityId = PrefixedId(
 );
 export type AgentIdentityId = typeof AgentIdentityId.Type;
 
+export const AgentIdentityWireId = Schema.String.pipe(
+  Schema.brand("AgentIdentityId")
+);
+export type AgentIdentityWireId = typeof AgentIdentityWireId.Type;
+
 export const HANDLE_PATTERN = /^[a-z][a-z0-9-]{0,23}$/;
 export const MAX_INSTRUCTIONS = 2000;
 
@@ -166,7 +171,7 @@ export const AgentIdentity = Schema.Struct({
     default: () => null,
   }),
   id: AgentIdentityId,
-  ownerUserId: Schema.String,
+  ownerUserId: Schema.String.pipe(Schema.brand("UserId")),
   enabled: Schema.Boolean,
   createdAt: Schema.Date,
   updatedAt: Schema.Date,

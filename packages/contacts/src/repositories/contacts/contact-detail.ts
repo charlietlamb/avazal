@@ -9,6 +9,7 @@ import {
 } from "@avazal/db/schema";
 import { MailThreads } from "@avazal/mail/repositories/sealing/sealed-tables";
 import type { ContactDetail } from "@avazal/schema/contacts/contacts";
+import { MailThreadWireId } from "@avazal/schema/mail/wire-ids";
 import type { Session } from "@avazal/schema/principal";
 import { and, desc, eq, lte } from "drizzle-orm";
 import { Effect, Option } from "effect";
@@ -69,7 +70,7 @@ export const latestThreads = Effect.gen(function* () {
       const [thread] = yield* threadsWithAny(db, sealed, owner, emails, 1);
       return Option.fromNullable(thread).pipe(
         Option.map(({ id, lastMessageAt, snippet, subject }) => ({
-          id,
+          id: MailThreadWireId.make(id),
           lastMessageAt,
           snippet,
           subject,

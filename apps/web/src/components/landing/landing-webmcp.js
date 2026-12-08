@@ -37,7 +37,7 @@ function landingTools(integrationDocs, product) {
           !Object.hasOwn(integrationDocs, topic)
         ) {
           return Promise.reject(
-            new Error(
+            new RangeError(
               `Choose a documentation topic: ${integrationTopics.join(", ")}.`
             )
           );

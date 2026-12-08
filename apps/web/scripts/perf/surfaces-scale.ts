@@ -1,4 +1,5 @@
 import { chromium, type Page } from "@playwright/test";
+import { Record } from "effect";
 import { median } from "./chat-bench";
 import { BASE, control, STEP_MS, signInSlack } from "./media-session";
 import {
@@ -75,19 +76,23 @@ const seed = async () => {
   return { canvasId, list, token };
 };
 
+declare global {
+  interface Window {
+    __long: number;
+  }
+}
+
 const watchLongTasks = (page: Page) =>
   page.addInitScript(() => {
-    const scope = window as unknown as { __long: number };
-    scope.__long = 0;
+    window.__long = 0;
     new PerformanceObserver((entries) => {
       for (const entry of entries.getEntries()) {
-        scope.__long += entry.duration;
+        window.__long += entry.duration;
       }
     }).observe({ type: "longtask", buffered: true });
   });
 
-const longTaskMs = (page: Page) =>
-  page.evaluate(() => (window as unknown as { __long: number }).__long);
+const longTaskMs = (page: Page) => page.evaluate(() => window.__long);
 
 interface Timed {
   readonly longMs: number;
@@ -126,7 +131,7 @@ const timed = async (
   shown: (started: number) => Promise<number>
 ): Promise<Timed> => {
   const { before, started } = await page.evaluate(() => ({
-    before: (window as unknown as { __long: number }).__long,
+    before: window.__long,
     started: performance.now(),
   }));
   const [ms] = await Promise.all([shown(started), act()]);
@@ -305,23 +310,13 @@ const summarize = (samples: readonly Awaited<ReturnType<typeof run>>[]) => {
     return {};
   }
   return Object.fromEntries(
-    Object.keys(first).map((key) => {
-      const values = samples.map(
-        (sample) =>
-          sample[key as keyof typeof first] as unknown as Record<string, number>
-      );
-      return [
-        key,
-        Object.fromEntries(
-          Object.keys(values[0] ?? {}).map((metric) => [
-            metric,
-            Math.round(
-              median(values.map((value) => value[metric] ?? Number.NaN))
-            ),
-          ])
-        ),
-      ];
-    })
+    Record.keys(first).map((key) => [
+      key,
+      {
+        longMs: Math.round(median(samples.map((sample) => sample[key].longMs))),
+        ms: Math.round(median(samples.map((sample) => sample[key].ms))),
+      },
+    ])
   );
 };
 

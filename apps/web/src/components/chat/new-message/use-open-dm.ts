@@ -6,6 +6,7 @@ import { failureReason } from "@/chat/composer/sending/send-failure";
 import { chatKeys } from "@/chat/data/chat-keys";
 import { useDirectoryBackend } from "@/chat/directory/directory-backend";
 import { patchChatSearch } from "@/chat/search/chat-search-patches";
+import { ChatWorkspaceRequired } from "@/chat/workspace/chat-workspace-required";
 import type { ChatFailureReport } from "@/components/chat/feedback/chat-toasts";
 import {
   useChatDirectory,
@@ -23,7 +24,7 @@ export const useOpenDirectMessage = (report: ChatFailureReport) => {
     meta: INLINE_ERRORS,
     mutationFn: (memberIds: readonly ExternalId[]) => {
       if (workspaceId === null) {
-        throw new Error("No chat workspace");
+        throw new ChatWorkspaceRequired("OpenDirectMessage");
       }
       return backend.openDirectMessage(workspaceId, memberIds);
     },

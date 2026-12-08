@@ -1,9 +1,10 @@
 import { expect, test } from "bun:test";
 import type { ThreadMessage } from "@avazal/schema/mail/ai";
+import { MailMessageWireId } from "@avazal/schema/mail/wire-ids";
 import { canReply, isNoReply } from "@/mail/reader/no-reply";
 
 const message = (fromEmail: string, fromOwner = false): ThreadMessage => ({
-  id: fromEmail,
+  id: MailMessageWireId.make(fromEmail),
   from: fromEmail,
   fromEmail,
   to: "charlie@avazal.com",

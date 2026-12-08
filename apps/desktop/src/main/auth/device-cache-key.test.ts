@@ -30,7 +30,10 @@ describe("device cache key", () => {
       ...cipher,
       available: () => available,
     });
-    await expect(read()).rejects.toThrow();
+    await expect(read()).rejects.toMatchObject({
+      _tag: "SecureStorageUnavailable",
+      message: "Secure storage is unavailable",
+    });
     available = true;
     expect(await read()).toHaveLength(44);
   });

@@ -1,5 +1,6 @@
 import { SlackNotDone } from "@avazal/schema/desktop/slack/slack-failure";
 import type { TaskField, TaskSource } from "@avazal/schema/tasks/tasks";
+import { TaskFieldId } from "@avazal/schema/tasks/tasks";
 import {
   type NewTodoField,
   todoFieldKey,
@@ -39,7 +40,7 @@ export const fixtureTodoField = (
   field: NewTodoField,
   manageable = true
 ): TaskField => ({
-  id: todoFieldKey(id),
+  id: TaskFieldId.make(todoFieldKey(id)),
   name: field.name,
   type: todoFieldType(field),
   role: null,
@@ -72,7 +73,7 @@ export const fixtureFields = ({ read, write }: SourceStore): FieldMethods => {
     const saved = next(field);
     write({
       ...source,
-      fields: replaceById(source.fields, fieldId, () => saved),
+      fields: replaceById(source.fields, field.id, () => saved),
     });
     return saved;
   };
@@ -134,7 +135,7 @@ const fixtureSlackColumns = (
     const source = read();
     const slack: TaskField = {
       ...field,
-      id: columnId,
+      id: TaskFieldId.make(columnId),
       origin: "source",
       sync: null,
       visibility: undefined,

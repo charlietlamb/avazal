@@ -1,14 +1,26 @@
-import { prefixOf } from "@avazal/schema/refs/object-id";
 import { useRouter } from "@tanstack/react-router";
+import { validateFilesSearch } from "@/documents/files/files-search";
 import type { PaneId } from "@/objects/object-pane-search";
 import { animateLayout } from "@/panes/pane-motion";
 import { hasPaneGrid, openObjectPane } from "@/panes/pane-store";
 
-const FULL_VIEWS = {
-  mthr: { to: "/w", param: "thread" },
-  cevt: { to: "/w/calendar", param: "event" },
-  doc: { to: "/w/files", param: "document" },
-} as const;
+const buildPaneTarget = (id: PaneId) => {
+  if (id.startsWith("mthr_")) {
+    return { to: "/w", search: { thread: id }, param: "thread" } as const;
+  }
+  if (id.startsWith("cevt_")) {
+    return {
+      to: "/w/calendar",
+      search: { event: id },
+      param: "event",
+    } as const;
+  }
+  return {
+    to: "/w/files",
+    search: validateFilesSearch({ document: id }),
+    param: "document",
+  } as const;
+};
 
 export function useOpenObjectPane() {
   const router = useRouter();
@@ -16,11 +28,8 @@ export function useOpenObjectPane() {
     if (!hasPaneGrid()) {
       return false;
     }
-    const { to, param } = FULL_VIEWS[prefixOf(id) as keyof typeof FULL_VIEWS];
-    const { href } = router.buildLocation({
-      to,
-      search: { [param]: id },
-    } as unknown as Parameters<typeof router.buildLocation>[0]);
+    const { param, ...location } = buildPaneTarget(id);
+    const { href } = router.buildLocation(location);
     animateLayout(() => openObjectPane(href, origin, param));
     return true;
   };

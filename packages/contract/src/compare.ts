@@ -1,4 +1,9 @@
-import { Either, ParseResult, type Schema } from "effect";
+import { Data, Either, ParseResult, type Schema } from "effect";
+
+class ContractRequestFailed extends Data.TaggedError("ContractRequestFailed")<{
+  readonly message: string;
+  readonly status: number;
+}> {}
 
 export interface Drift {
   readonly endpoint: string;
@@ -30,7 +35,7 @@ const decodeError = <A, I>(schema: Schema.Schema<A, I>, body: unknown) => {
         error: ParseResult.TreeFormatter.formatIssueSync(decoded.left),
         value: null,
       }
-    : { error: null, value: decoded.right as unknown };
+    : { error: null, value: decoded.right };
 };
 
 export const compare = <A, I>(
@@ -78,14 +83,15 @@ export const report = (drifts: readonly Drift[]) => {
   }
 };
 
-export const getJson = async (url: string, token: string) => {
+export const getJson = async (url: string, token: string): Promise<unknown> => {
   const response = await fetch(url, {
     headers: { authorization: `Bearer ${token}` },
   });
   if (!response.ok) {
-    throw new Error(
-      `${url} returned ${response.status}: ${await response.text()}`
-    );
+    throw new ContractRequestFailed({
+      message: `${url} returned ${response.status}: ${await response.text()}`,
+      status: response.status,
+    });
   }
-  return response.json() as Promise<unknown>;
+  return response.json();
 };

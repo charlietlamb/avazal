@@ -10,7 +10,7 @@ import {
   TestContext,
 } from "effect";
 import { ConversationId } from "../ids";
-import { noticeFeed } from "./feed";
+import { makeNoticeClaim, noticeFeed } from "./feed";
 import {
   encodeNoticeFrame,
   NOTICE_EVENT,
@@ -65,6 +65,22 @@ const scripted = (responses: readonly (() => Response)[]) => {
 
 const ids = (notices: Chunk.Chunk<NoticeFrame>) =>
   Chunk.toReadonlyArray(notices).map((item) => item.id);
+
+describe("notice claims", () => {
+  test("retries a server failure but does not retry a rejected claim", async () => {
+    const statuses = [503, 200, 409];
+    const claims = makeNoticeClaim(() => {
+      const status = statuses.shift();
+      return Promise.resolve(
+        new Response(status === 200 ? "true" : null, { status })
+      );
+    });
+
+    expect(await Effect.runPromise(claims.claim("a"))).toBe(true);
+    expect(await Effect.runPromise(claims.claim("b"))).toBe(false);
+    expect(statuses).toEqual([]);
+  });
+});
 
 describe("noticeFeed", () => {
   test("reconnects from the last id it saw, without loss and in order", async () => {

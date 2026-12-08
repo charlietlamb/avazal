@@ -3,8 +3,10 @@ import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import {
   DEFAULT_TASK_VIEW,
   type ListView,
+  ListViewId,
   type Task,
   type TaskField,
+  TaskFieldId,
   type TaskSource,
   type TaskView,
   VIEWER,
@@ -24,7 +26,7 @@ const field = (
   type: TaskField["type"],
   role: TaskField["role"] = null
 ): TaskField => ({
-  id,
+  id: TaskFieldId.make(id),
   name: id,
   type,
   role,
@@ -92,7 +94,7 @@ const ROWS: readonly Row[] = [
 ];
 
 const custom = (patch: Partial<ListView>): ListView => ({
-  id: "View0MINE",
+  id: ListViewId.make("View0MINE"),
   name: "Assigned to me",
   kind: "table",
   preset: null,
@@ -288,8 +290,13 @@ describe("applyView", () => {
       source,
       ...sorted({ hidden: ["Owner"] }),
     });
-    expect(applied.fields.map((entry) => entry.id)).toEqual(["Name", "Due"]);
-    expect(applied.hiddenFields.map((entry) => entry.id)).toEqual(["Owner"]);
+    expect(applied.fields.map((entry) => entry.id)).toEqual([
+      TaskFieldId.make("Name"),
+      TaskFieldId.make("Due"),
+    ]);
+    expect(applied.hiddenFields.map((entry) => entry.id)).toEqual([
+      TaskFieldId.make("Owner"),
+    ]);
   });
 
   test("rows without a position keep API order after positioned ones", () => {

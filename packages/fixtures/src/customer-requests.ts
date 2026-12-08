@@ -1,4 +1,5 @@
 import type { FieldValue, Task, TaskField } from "@avazal/schema/tasks/tasks";
+import { ChoiceOptionId, TaskFieldId } from "@avazal/schema/tasks/tasks";
 import { by, id, plain, say } from "./chat-board-builders";
 import { daysAgoAt, dueIn, messageRef, text } from "./chat-board-surfaces";
 import { prdPath, requestThreadPath } from "./demo-links";
@@ -64,7 +65,12 @@ const choice = (
   _tag: "Choice",
   variant,
   multi: false,
-  options: options.map((option) => ({ ...option, color: null, group: null })),
+  options: options.map((option) => ({
+    ...option,
+    id: ChoiceOptionId.make(option.id),
+    color: null,
+    group: null,
+  })),
 });
 
 const field = (
@@ -74,7 +80,7 @@ const field = (
   role: TaskField["role"] = null,
   editable = true
 ): TaskField => ({
-  id: fieldId,
+  id: TaskFieldId.make(fieldId),
   name,
   type,
   role,

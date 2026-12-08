@@ -22,6 +22,7 @@ import { documentsQuery } from "@/documents/api/documents-queries";
 import { fileTrail } from "@/documents/files/file-tree";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { useReadRecovery } from "@/lib/network/use-read-recovery";
+import { TaskWriteBlocked } from "@/tasks/api/task-write-blocked";
 import { workDetailQuery } from "@/tasks/api/work-detail";
 import {
   documentWorkItemsQuery,
@@ -59,18 +60,19 @@ export function TaskDocuments({ id }: { readonly id: WorkItemId }) {
       }),
     ]);
   };
+  const requireReadable = () => {
+    if (client.getQueryState(options.queryKey)?.status !== "success") {
+      throw new TaskWriteBlocked("DocumentsNotLoaded");
+    }
+  };
   const add = useMutation({
     mutationFn: async (target: LinkTarget) => {
-      if (client.getQueryState(options.queryKey)?.status !== "success") {
-        throw new Error("Reload linked documents before making changes.");
-      }
+      requireReadable();
       const documentId =
         "id" in target
           ? target.id
           : await resolveDocumentLink(client, target.url);
-      if (client.getQueryState(options.queryKey)?.status !== "success") {
-        throw new Error("Reload linked documents before making changes.");
-      }
+      requireReadable();
       const link = await linkWorkDocument(id, conversation.id, documentId);
       await refresh(documentId);
       return link;
@@ -79,9 +81,7 @@ export function TaskDocuments({ id }: { readonly id: WorkItemId }) {
   });
   const remove = useMutation({
     mutationFn: (documentId: DocumentId) => {
-      if (client.getQueryState(options.queryKey)?.status !== "success") {
-        throw new Error("Reload linked documents before making changes.");
-      }
+      requireReadable();
       return unlinkWorkDocument(id, conversation.id, documentId);
     },
     onSuccess: (_, documentId) => refresh(documentId),

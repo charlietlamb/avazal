@@ -12,7 +12,7 @@ import type {
   WhenSources,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
-import { DateTime, Option, Schema } from "effect";
+import { Data, DateTime, Option, Schema } from "effect";
 import { AVAZAL } from "@/triggers/trigger-draft";
 
 const RUN_PREFIX = "arun_";
@@ -57,10 +57,19 @@ export const viewDraft = ({
   when: { sources: when.sources, fitsPrompt: false },
 });
 
+class LedgerTriggerDraftInvalid extends Data.TaggedError(
+  "LedgerTriggerDraftInvalid"
+)<{
+  readonly message: string;
+}> {}
+
 export const requireLedgerDraft = (draft: TriggerDraft) =>
   Option.getOrThrowWith(
     ledgerDraftOf(draft),
-    () => new Error("A Ledger trigger starts from one GitHub event.")
+    () =>
+      new LedgerTriggerDraftInvalid({
+        message: "A Ledger trigger starts from one GitHub event.",
+      })
   );
 
 export const triggerView = (trigger: LedgerTrigger): Trigger => ({

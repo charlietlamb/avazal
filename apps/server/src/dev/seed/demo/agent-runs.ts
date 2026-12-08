@@ -1,5 +1,9 @@
 import { PULLS, pullUrl } from "@avazal/fixtures/story";
 import type { StepKind } from "@avazal/harnesses/schema/harness-event";
+import {
+  RunQuestionId,
+  RunStepId,
+} from "@avazal/harnesses/schema/harness-event";
 import type { RunState } from "@avazal/harnesses/schema/run-state";
 import type { RunEvent } from "@avazal/schema/agents/runs/events";
 
@@ -31,11 +35,11 @@ const step = (
   output: string,
   options: { readonly failed?: boolean; readonly summary?: string } = {}
 ): readonly RunEvent[] => [
-  { _tag: "StepStarted", stepId: id, kind, title },
-  { _tag: "StepOutput", stepId: id, chunk: output },
+  { _tag: "StepStarted", stepId: RunStepId.make(id), kind, title },
+  { _tag: "StepOutput", stepId: RunStepId.make(id), chunk: output },
   {
     _tag: "StepFinished",
-    stepId: id,
+    stepId: RunStepId.make(id),
     outcome: options.failed ? "failed" : "ok",
     ...(options.summary === undefined ? {} : { summary: options.summary }),
   },
@@ -119,13 +123,13 @@ const creditDashboard: RunScript = {
     ),
     {
       _tag: "StepStarted",
-      stepId: "s6",
+      stepId: RunStepId.make("s6"),
       kind: "run",
       title: "bun test src/credits",
     },
     {
       _tag: "StepOutput",
-      stepId: "s6",
+      stepId: RunStepId.make("s6"),
       chunk:
         "bun test v1.3.1\n\nsrc/credits/runout.test.ts:\n✓ projects runout from daily burn [0.8ms]\n✓ returns null when nothing is burning [0.2ms]\n",
     },
@@ -174,7 +178,7 @@ const shopifyExport: RunScript = {
     ),
     {
       _tag: "Asked",
-      questionId: "q1",
+      questionId: RunQuestionId.make("q1"),
       text: "The legacy XLSX endpoint has no callers in 90 days. Remove it in this PR?",
       options: [
         { label: "Yes", recommended: true },

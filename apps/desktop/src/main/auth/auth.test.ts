@@ -183,10 +183,13 @@ describe("desktop auth", () => {
     await auth.completeSignIn(handoffToken("code-1", state));
     await expect(
       auth.completeSignIn(handoffToken("code-1", state))
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({
+      _tag: "SignInLinkExpired",
+      message: "This sign-in link has expired. Try again.",
+    });
     await expect(
       auth.completeSignIn(handoffToken("x", "unknown"))
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ _tag: "SignInLinkExpired" });
   });
 
   test("returns to the page that started sign-in, never off the app", async () => {
@@ -226,6 +229,29 @@ describe("desktop auth", () => {
     expect(posts[0]?.url).toBe("http://api.test/api/auth/desktop/link-ticket");
     expect(posts[0]?.cookie).toBe("avazal.session_token=desktop");
     expect(opened[0]).toBe("http://web.test/api/auth/desktop/link?ticket=t1");
+  });
+
+  test("reports a rejected sign-in exchange with its HTTP status", async () => {
+    const opened: string[] = [];
+    const auth = makeDesktopAuth({
+      apiUrl: "http://api.test",
+      webUrl: "http://web.test",
+      jar: fakeJar(),
+      openExternal: (url) => {
+        opened.push(url);
+        return Promise.resolve();
+      },
+      post: async () => new Response(null, { status: 403 }),
+    });
+    await auth.requestSignIn({ flow: "signIn" });
+    const state = new URL(opened[0] ?? "").searchParams.get("state") ?? "";
+    await expect(
+      auth.completeSignIn(handoffToken("code", state))
+    ).rejects.toMatchObject({
+      _tag: "DesktopAuthRejected",
+      path: "/api/auth/electron/token",
+      status: 403,
+    });
   });
 
   test("a link ticket response without a ticket fails the link", async () => {

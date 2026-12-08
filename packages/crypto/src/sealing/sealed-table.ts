@@ -3,6 +3,7 @@ import { normalise } from "@avazal/search/search/text";
 import { getTableColumns, getTableName, type Table } from "drizzle-orm";
 import type { PgColumn, PgTable } from "drizzle-orm/pg-core";
 import { Schema, SchemaAST } from "effect";
+import { SealedTableInvariant } from "../errors";
 import type { KeyScope } from "../scopes/scope";
 
 export type Columns<T extends Table> = keyof T["_"]["columns"] & string;
@@ -68,7 +69,10 @@ export const columnOf = (table: Table, prop: string): PgColumn => {
   const columns: Readonly<Record<string, PgColumn>> = getTableColumns(table);
   const column = columns[prop];
   if (column === undefined) {
-    throw new Error(`${getTableName(table)} has no column ${prop}`);
+    throw new SealedTableInvariant({
+      reason: "missing-column",
+      message: `${getTableName(table)} has no column ${prop}`,
+    });
   }
   return column;
 };

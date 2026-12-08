@@ -14,6 +14,7 @@ import {
 import { PauseIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { resolveDocumentDraft } from "@/documents/api/document-sync-api";
+import { DocumentWriteBlocked } from "@/documents/api/document-write-blocked";
 import {
   documentQuery,
   documentsQuery,
@@ -45,7 +46,7 @@ export function DocumentConflict({
       expectedMarkdown: string;
     }) => {
       if (!(saved && document.draft && document.node.revisionId)) {
-        throw new Error("Save your edits before choosing a version.");
+        throw new DocumentWriteBlocked("DraftNotSaved");
       }
       return resolveDocumentDraft({
         id: document.node.id,

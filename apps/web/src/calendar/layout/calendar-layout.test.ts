@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { CalendarEventView } from "@avazal/schema/calendar/api";
+import { CalendarEventWireId, CalendarId } from "@avazal/schema/calendar/api";
 import { CalendarDate } from "@avazal/schema/calendar/calendar";
 import {
   allDayOn,
@@ -15,8 +16,8 @@ const NEW_YORK = "America/New_York";
 const THURSDAY = { year: 2026, month: 10, day: 29 };
 
 const timed = (id: string, start: string, end: string): CalendarEventView => ({
-  id,
-  calendarId: "cal",
+  id: CalendarEventWireId.make(id),
+  calendarId: CalendarId.make("cal"),
   title: id,
   time: {
     _tag: "Timed",

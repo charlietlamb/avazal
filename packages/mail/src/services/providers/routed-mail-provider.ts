@@ -22,30 +22,25 @@ const unavailable = (provider: string) =>
 const mailboxVia = (
   resolve: Effect.Effect<ProviderMailbox, ProviderUnavailable>
 ): ProviderMailbox => {
-  const via = <K extends keyof ProviderMailbox>(key: K) =>
-    ((...args: readonly unknown[]) =>
-      Effect.flatMap(resolve, (mailbox) =>
-        (
-          mailbox[key] as (
-            ...input: readonly unknown[]
-          ) => Effect.Effect<unknown, unknown>
-        )(...args)
-      )) as unknown as ProviderMailbox[K];
+  const via = <A, E>(run: (mailbox: ProviderMailbox) => Effect.Effect<A, E>) =>
+    Effect.flatMap(resolve, run);
   return {
-    ensureWatch: via("ensureWatch"),
-    fetchAttachment: via("fetchAttachment"),
-    fetchAttachments: via("fetchAttachments"),
-    fetchBodies: via("fetchBodies"),
-    fetchMessages: via("fetchMessages"),
-    findByMessageId: via("findByMessageId"),
-    listPage: via("listPage"),
-    modify: via("modify"),
-    profile: via("profile"),
-    pullChanges: via("pullChanges"),
-    revokeAccess: via("revokeAccess"),
-    send: via("send"),
-    sendAs: via("sendAs"),
-    stopWatch: via("stopWatch"),
+    ensureWatch: () => via((mailbox) => mailbox.ensureWatch()),
+    fetchAttachment: (id, index) =>
+      via((mailbox) => mailbox.fetchAttachment(id, index)),
+    fetchAttachments: (id) => via((mailbox) => mailbox.fetchAttachments(id)),
+    fetchBodies: (ids) => via((mailbox) => mailbox.fetchBodies(ids)),
+    fetchMessages: (ids) => via((mailbox) => mailbox.fetchMessages(ids)),
+    findByMessageId: (id) => via((mailbox) => mailbox.findByMessageId(id)),
+    listPage: (request) => via((mailbox) => mailbox.listPage(request)),
+    modify: (ids, op) => via((mailbox) => mailbox.modify(ids, op)),
+    profile: () => via((mailbox) => mailbox.profile()),
+    pullChanges: (cursor, token) =>
+      via((mailbox) => mailbox.pullChanges(cursor, token)),
+    revokeAccess: () => via((mailbox) => mailbox.revokeAccess()),
+    send: (email) => via((mailbox) => mailbox.send(email)),
+    sendAs: () => via((mailbox) => mailbox.sendAs()),
+    stopWatch: () => via((mailbox) => mailbox.stopWatch()),
   };
 };
 

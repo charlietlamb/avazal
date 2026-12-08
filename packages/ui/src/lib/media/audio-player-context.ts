@@ -4,6 +4,7 @@ import type {
   MediaSnapshot,
   MediaStore,
 } from "@avazal/ui/lib/media/media-store";
+import { MissingProvider } from "@avazal/ui/lib/missing-provider";
 import { createContext, use } from "react";
 
 export interface AudioPlayerValue {
@@ -19,7 +20,10 @@ export const AudioPlayerContext = createContext<AudioPlayerValue | null>(null);
 export function useAudioPlayer(): AudioPlayerValue {
   const value = use(AudioPlayerContext);
   if (value === null) {
-    throw new Error("AudioPlayer parts must render inside AudioPlayer");
+    throw new MissingProvider({
+      provider: "AudioPlayer",
+      message: "AudioPlayer parts must render inside AudioPlayer",
+    });
   }
   return value;
 }

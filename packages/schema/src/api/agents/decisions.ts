@@ -1,3 +1,4 @@
+import { RunStepId } from "@avazal/harnesses/schema/harness-event";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
 import {
@@ -38,7 +39,7 @@ export class AgentDecisionsApi extends HttpApiGroup.make("agentDecisions")
   )
   .add(
     HttpApiEndpoint.post("undoStep", `${RUNS_PATH}/:runId/steps/:stepId/undo`)
-      .setPath(Schema.Struct({ runId: AgentRunId, stepId: Schema.String }))
+      .setPath(Schema.Struct({ runId: AgentRunId, stepId: RunStepId }))
       .addSuccess(HttpApiSchema.NoContent)
       .addError(RunNotFound)
       .addError(NotUndoable)

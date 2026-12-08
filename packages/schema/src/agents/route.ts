@@ -6,7 +6,7 @@ export const RoutableIdentity = Schema.Struct({
   name: Schema.String,
   handle: Schema.String,
   audience: IdentityAudience,
-  ownerUserId: Schema.String,
+  ownerUserId: Schema.String.pipe(Schema.brand("UserId")),
 });
 export type RoutableIdentity = typeof RoutableIdentity.Type;
 

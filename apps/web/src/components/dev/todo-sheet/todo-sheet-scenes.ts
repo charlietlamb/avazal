@@ -1,6 +1,7 @@
 import {
   DEFAULT_TASK_VIEW,
   type ListView,
+  ListViewId,
   type Task,
   type TaskField,
   type TaskView,
@@ -89,7 +90,7 @@ const customView = (
   name: string,
   filters: ListView["filters"]
 ): ListView => ({
-  id,
+  id: ListViewId.make(id),
   name,
   kind: "table",
   preset: null,
