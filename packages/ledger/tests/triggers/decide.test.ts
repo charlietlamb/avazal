@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { LedgerGithubWhen } from "@avazal/triggers/schema/github-when";
 import { Option, Schema } from "effect";
+import { LedgerSlackWhen } from "../../src/schema/trigger";
 import { typesOf, unsupported } from "../../src/triggers/catalogue";
 import { decide, type Facts, type Ticket } from "../../src/triggers/decide";
 
@@ -133,5 +134,43 @@ describe("catalogue", () => {
     [{ bots: true }, ["Deployed to production can't filter on bot senders."]],
   ])("%j is refused with %j", (when, problems) => {
     expect(unsupported(source(when))).toEqual(problems);
+  });
+});
+
+describe("Slack trigger matching", () => {
+  test.each([
+    ["message", undefined],
+    ["reply", false],
+  ] as const)("a legacy %s selection matches both third-party posts and replies", (event, bots) => {
+    const slackSource = Schema.decodeUnknownSync(LedgerSlackWhen)({
+      _tag: "Message",
+      events: only(event),
+      conditions: [{ fieldId: "where", op: { _tag: "Is", values: ["C123"] } }],
+      bots,
+    });
+    const armed = { enabledAt: ENABLED, source: slackSource };
+    const post = facts({
+      type: "slack.message.posted",
+      slack: { channelId: "C123", bot: true, reply: false },
+    });
+    expect(Option.getOrUndefined(decide(armed, post))?.cause).toBe(
+      "messages.message"
+    );
+    expect(
+      Option.getOrUndefined(
+        decide(armed, {
+          ...post,
+          slack: { channelId: "C123", bot: true, reply: true },
+        })
+      )?.cause
+    ).toBe("messages.reply");
+    expect(
+      Option.isNone(
+        decide(armed, {
+          ...post,
+          slack: { channelId: "C456", bot: true, reply: false },
+        })
+      )
+    ).toBe(true);
   });
 });

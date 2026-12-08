@@ -13,11 +13,13 @@ import { useWhenOptions } from "@/triggers/use-when-options";
 
 export function TriggerList({
   latest,
+  ledger,
   meta,
   onOpen,
   selected,
   triggers,
 }: {
+  readonly ledger: boolean;
   readonly latest: ReadonlyMap<TriggerId, RunEntry>;
   readonly meta: TriggerMeta;
   readonly onOpen: (id: TriggerId) => void;
@@ -35,6 +37,22 @@ export function TriggerList({
       when: useWhenOptions("team").names,
     },
   };
+  const renderRow = (trigger: Trigger) => (
+    <TriggerRow
+      fields={fields[trigger.scope]}
+      key={trigger.id}
+      latest={latest.get(trigger.id)}
+      ledger={ledger}
+      meta={meta}
+      now={now}
+      onOpen={() => onOpen(trigger.id)}
+      selected={trigger.id === selected}
+      trigger={trigger}
+    />
+  );
+  if (ledger) {
+    return <ul data-design="triggers-list">{triggers.map(renderRow)}</ul>;
+  }
   return (
     <div className="flex flex-col gap-6" data-design="triggers-list">
       {triggerGroups(triggers).map(({ rows, scope }) => (
@@ -45,20 +63,7 @@ export function TriggerList({
               {rows.length}
             </span>
           </h3>
-          <ul>
-            {rows.map((trigger) => (
-              <TriggerRow
-                fields={fields[scope]}
-                key={trigger.id}
-                latest={latest.get(trigger.id)}
-                meta={meta}
-                now={now}
-                onOpen={() => onOpen(trigger.id)}
-                selected={trigger.id === selected}
-                trigger={trigger}
-              />
-            ))}
-          </ul>
+          <ul>{rows.map(renderRow)}</ul>
         </section>
       ))}
     </div>

@@ -60,7 +60,7 @@ export function WhenMenu({
           {features.has("slack") ? <SlackMenu /> : null}
           {ledgerCatalog?.source === "catalog" &&
           ledgerCatalog.slack.length > 0 ? (
-            <LedgerSlackMenu events={ledgerCatalog.slack} />
+            <LedgerSlackMenu />
           ) : null}
           {ledgerCatalog === null ? null : <GithubMenu />}
           {features.has("schedule") ? <ScheduleMenu /> : null}

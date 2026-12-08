@@ -45,7 +45,7 @@ const slack = (value: string, label: string) =>
     pick: `messages.${value}`,
     label,
     types: ["slack.message.posted"],
-    conditions: ["where", "bots"],
+    conditions: ["where"],
     ready: false,
   }) as const satisfies TriggerEvent;
 
@@ -130,9 +130,7 @@ const familyPicks = (source: LedgerGithubWhen) =>
 const picksOf = (source: LedgerTriggerSource): readonly string[] =>
   source._tag === "Github"
     ? familyPicks(source).map(({ pick }) => pick)
-    : valuesOf(source.events, SlackMessageEvent.literals).map(
-        (value) => `messages.${value}`
-      );
+    : SlackMessageEvent.literals.map((value) => `messages.${value}`);
 
 export const typesOf = (source: LedgerTriggerSource) => [
   ...new Set(picksOf(source).flatMap((pick) => eventFor(pick)?.types ?? [])),

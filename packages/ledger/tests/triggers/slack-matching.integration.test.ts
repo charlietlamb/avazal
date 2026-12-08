@@ -64,7 +64,7 @@ it.live(legacyLayer)("Slack trigger candidates", (test) => {
       const other = uniqueId("C");
       yield* chooseChannel(workspace, channel);
       yield* chooseChannel(workspace, other);
-      const source = sourceOf(channel, true);
+      const source = sourceOf(channel);
       yield* arm(org, { note: { when: { sources: [source] } } });
 
       const now = yield* nowMillis;
@@ -162,29 +162,14 @@ it.live(legacyLayer)("Slack trigger candidates", (test) => {
         `channel=${channel}&message_ts=${ts(2)}`
       );
       expect(
-        found.every(({ facts }) =>
-          Option.isNone(
-            decide(
-              {
-                enabledAt: epoch,
-                source: sourceOf(channel),
-              },
-              facts
-            )
-          )
-        )
-      ).toBe(true);
-
-      expect(
         found.flatMap(({ facts }) =>
-          Option.toArray(
-            decide(
-              { enabledAt: epoch, source: sourceOf(channel, true, "message") },
-              facts
-            )
-          )
+          Option.toArray(decide({ enabledAt: epoch, source }, facts))
         )
-      ).toEqual([{ cause: "messages.message", tickets: [] }]);
+      ).toEqual([
+        { cause: "messages.message", tickets: [] },
+        { cause: "messages.reply", tickets: [] },
+        { cause: "messages.reply", tickets: [] },
+      ]);
 
       expect(yield* match(org)).toBe(0);
       const fires = firesOf(
@@ -199,6 +184,7 @@ it.live(legacyLayer)("Slack trigger candidates", (test) => {
         found
       );
       expect(fires.map(({ workId, eventId }) => [workId, eventId])).toEqual([
+        [found[0]?.eventId, found[0]?.eventId],
         [found[1]?.eventId, found[1]?.eventId],
         [found[2]?.eventId, found[2]?.eventId],
       ]);
@@ -206,13 +192,14 @@ it.live(legacyLayer)("Slack trigger candidates", (test) => {
         yield* Effect.promise(() =>
           saveFires(db, org, [...fires, ...fires], upTo, new Date(now))
         )
-      ).toBe(2);
+      ).toBe(3);
       expect(
         yield* Effect.promise(() =>
           saveFires(db, org, fires, upTo, new Date(now))
         )
       ).toBe(0);
-      expect((yield* fired(org)).map(({ cause }) => cause)).toEqual([
+      expect((yield* fired(org)).map(({ cause }) => cause).sort()).toEqual([
+        "messages.message",
         "messages.reply",
         "messages.reply",
       ]);

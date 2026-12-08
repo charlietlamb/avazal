@@ -543,12 +543,12 @@ it.live(makeStoreLayer(undefined))(
             {
               pick: "messages.message",
               ready: true,
-              conditions: ["where", "bots"],
+              conditions: ["where"],
             },
             {
               pick: "messages.reply",
               ready: true,
-              conditions: ["where", "bots"],
+              conditions: ["where"],
             },
           ]);
           expect(() => slackWhen("")).toThrow();

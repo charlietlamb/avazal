@@ -86,6 +86,13 @@ export const whenLabel = (when: WhenSources, names: WhenNames) => {
     : `${when.sources.length} triggers`;
 };
 
+export const ledgerWhenLabel = (when: WhenSources, names: WhenNames) => {
+  const [source] = when.sources;
+  return source?._tag === "Message"
+    ? `Messages${placed(channelsOf(source, names), "channels")}`
+    : whenLabel(when, names);
+};
+
 export const eventsHint = <A extends string>(
   selection: Selection<A> | undefined,
   words: Readonly<Record<A, EventWords>>
