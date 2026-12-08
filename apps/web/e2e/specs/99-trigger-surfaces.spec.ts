@@ -8,6 +8,7 @@ const GITHUB = /^GitHub/;
 const DEPLOYS = /^Deploys/;
 const PULL_REQUESTS = /^Pull requests/;
 const LINEAR_LABELS = /^Linear labels/;
+const REPOSITORIES = /^Repositories/;
 const CONNECT_SLACK = /Connect Slack to get trigger DMs/;
 const ACME = "Tell me when Acme's fix ships";
 const COLD_ROUTE = { timeout: 30_000 };
@@ -111,6 +112,12 @@ test.describe("ledger", () => {
       await page.keyboard.press("Escape");
       await page.getByRole("menuitem", { name: LINEAR_LABELS }).click();
       await shot(page, `ledger-new-labels-${colorScheme}`);
+      await page.keyboard.press("Escape");
+      await page.getByRole("menuitem", { name: REPOSITORIES }).click();
+      await expect(
+        page.getByRole("menuitemcheckbox", { name: "avazal" })
+      ).toBeVisible();
+      await shot(page, `ledger-new-repositories-${colorScheme}`);
     });
   }
 

@@ -51,6 +51,7 @@ describe("github adapter", () => {
       text: "Rounds the cart total once.",
       data: {
         repo: "acme/shop",
+        repositoryId: "77",
         number: 12,
         state: "open",
         headRef: "ada/fix-totals",
