@@ -14,6 +14,9 @@ const tableOf = (table: SweepTable) => sql`ledger.${sql.raw(table)}`;
 const deadReason = (table: SweepTable) =>
   sweepTables[table].reasoned ? sql`reason = 'attempts', ` : sql``;
 
+const eligible = (table: SweepTable) =>
+  table === "fires" ? sql`not per_event and ` : sql``;
+
 const clearReason = (table: SweepTable) =>
   sweepTables[table].reasoned ? sql`reason = null, ` : sql``;
 
@@ -43,7 +46,7 @@ export const deadLetter = async (
   const { rows } = await db.execute(sql`
     update ${tableOf(table)}
     set state = 'failed', ${deadReason(table)}lease_until = null, lease_token = null
-    where ${inKeyOrder(table, exhausted(now, maxAttempts))}
+    where ${inKeyOrder(table, sql`${eligible(table)}${exhausted(now, maxAttempts)}`)}
     returning org_id`);
   return orgsOf(rows);
 };
@@ -59,7 +62,7 @@ export const stuckOrgs = async (
   const due = sql.raw(sweepTables[table].due);
   const { rows } = await db.execute(sql`
     select org_id from ${tableOf(table)}
-    where ${reclaimable(now, maxAttempts)} and ${due} <= ${before}
+    where ${eligible(table)}${reclaimable(now, maxAttempts)} and ${due} <= ${before}
     group by org_id order by min(${due}) limit ${limit}`);
   return orgsOf(rows).map((row) => row.org_id);
 };
@@ -73,7 +76,7 @@ export const requeueDead = async (
   const { rows } = await db.execute(sql`
     update ${tableOf(table)}
     set state = 'pending', ${clearReason(table)}attempts = 0, lease_until = null, lease_token = null
-    where ${inKeyOrder(table, sql`org_id = ${orgId} and state = 'failed' and ${replayable(table)}attempts >= ${maxAttempts}`)}
+    where ${inKeyOrder(table, sql`${eligible(table)}org_id = ${orgId} and state = 'failed' and ${replayable(table)}attempts >= ${maxAttempts}`)}
     returning org_id`);
   return rows.length;
 };

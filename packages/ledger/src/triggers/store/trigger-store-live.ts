@@ -161,6 +161,9 @@ export const TriggerStoreLive = Layer.effect(
       asViewer("update", (viewer) =>
         Effect.gen(function* () {
           const found = yield* owned(viewer, id);
+          if (draft !== undefined || enabled === true) {
+            yield* supported(found.draft.when, found.draft.condition);
+          }
           if (draft !== undefined) {
             yield* supported(draft.when, draft.condition);
             yield* postable(viewer, draft);

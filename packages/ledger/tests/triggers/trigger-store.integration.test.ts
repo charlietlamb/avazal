@@ -20,6 +20,7 @@ import { TriggerStoreLive } from "../../src/triggers/store/trigger-store-live";
 import { TriggerStore } from "../../src/triggers/trigger-store";
 import { execute } from "../support/test-store";
 import {
+  arm,
   botIn,
   botLeaves,
   fired,
@@ -135,6 +136,32 @@ it.live(storeLayer)("trigger store", (test) => {
         const gone = yield* Effect.flip(store((s) => s.get(created.id), org));
         expect(gone._tag).toBe("TriggerNotFound");
       })
+  );
+
+  test.effect("rollback preserves rules it cannot evaluate", () =>
+    Effect.gen(function* () {
+      const org = "org_store_rollback";
+      const condition = "Only after the production swap completed.";
+      yield* arm(org, { note: { condition } });
+      const [trigger] = yield* store((s) => s.list, org);
+      if (trigger === undefined) {
+        return yield* Effect.dieMessage("Expected an activation rule");
+      }
+      const { id } = trigger;
+      const edited = yield* Effect.flip(
+        store((s) => s.update({ id, draft: draft() }), org)
+      );
+      expect(edited._tag).toBe("TriggerUnsupported");
+      yield* store((s) => s.update({ id, enabled: false }), org);
+      const rearmed = yield* Effect.flip(
+        store((s) => s.update({ id, enabled: true }), org)
+      );
+      expect(rearmed._tag).toBe("TriggerUnsupported");
+      expect(yield* store((s) => s.get(id), org)).toMatchObject({
+        enabled: false,
+        condition,
+      });
+    })
   );
 
   test.effect(
