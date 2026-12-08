@@ -12,18 +12,14 @@ import { JevMeterLive } from "../../src/store/usage/jev-meter-live";
 import { rows, withStore } from "../support/test-store";
 import { deriveAsks, post } from "./ask-support";
 
-type Answering = (request: {
-  readonly state: unknown;
-}) => ReturnType<JevAnswers>;
-
-let given: Answering = () => ({});
+let given: JevAnswers = () => ({});
 
 export const jev = makeJevMemory((request) => ({
   important: 0.9,
   ...given(request),
 }));
 
-export const answerBy = (answering: Answering) => {
+export const answerBy = (answering: JevAnswers) => {
   given = answering;
   jev.reset();
 };
