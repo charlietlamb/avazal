@@ -101,7 +101,11 @@ const botWrite = <A, E>(
 export const chatPostMessage = (
   sourceId: string,
   holder: Holder,
-  message: { readonly channel: string; readonly text: string }
+  message: {
+    readonly channel: string;
+    readonly text: string;
+    readonly parse?: "none" | undefined;
+  }
 ) =>
   botWrite(
     "chat.postMessage",
@@ -111,7 +115,13 @@ export const chatPostMessage = (
       sourceId,
       holder.token,
       Schema.Struct({ channel: Schema.String, ts: Schema.String }),
-      { params: { ...message, unfurl_links: false } }
+      {
+        params: {
+          ...message,
+          unfurl_links: false,
+          ...(message.parse === undefined ? {} : { unfurl_media: false }),
+        },
+      }
     )
   );
 
