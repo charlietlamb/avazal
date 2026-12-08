@@ -16,6 +16,7 @@ export const inboundGmailAdditions = (
         status: string;
         backfillCompletedAt: Date | null;
         grantId: string | null;
+        gmailGrantGeneration: string | null;
         organizationId: string;
         updatedAt: Date;
       }
@@ -29,6 +30,8 @@ export const inboundGmailAdditions = (
     state.status !== "Live" ||
     state.grantId === null ||
     state.grantId !== account.authAccountId ||
+    state.gmailGrantGeneration === null ||
+    state.gmailGrantGeneration !== account.gmailGrantGeneration ||
     state.organizationId !== account.organizationId ||
     state.updatedAt.getTime() !== account.updatedAt.getTime() ||
     state.backfillCompletedAt === null ||
@@ -36,6 +39,7 @@ export const inboundGmailAdditions = (
   ) {
     return;
   }
+  const grantGeneration = state.gmailGrantGeneration;
   const before = Option.getOrUndefined(decodeCursor(state.cursor));
   if (before?._tag !== "Gmail" || before.historyId >= cursor.historyId) {
     return;
@@ -63,7 +67,7 @@ export const inboundGmailAdditions = (
         }
         const value = BigInt(id);
         return value > before.historyId && value <= cursor.historyId
-          ? [[providerMessageId, id] as const]
+          ? [[providerMessageId, { historyId: id, grantGeneration }] as const]
           : [];
       }
     )

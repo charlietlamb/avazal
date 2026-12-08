@@ -34,7 +34,12 @@ export const deliveryOf = (
   ) {
     return Option.none();
   }
-  const { body: _body, headers: _headers, ...core } = message;
+  const {
+    body: _body,
+    gmailAddition: _receipt,
+    headers: _headers,
+    ...core
+  } = message;
   return Option.some({
     ...core,
     owner,

@@ -59,6 +59,13 @@ export const makeReadyPages = Effect.gen(function* () {
           return {
             messages: rows.map((row) => ({
               id: row.providerMessageId,
+              gmailAddition:
+                row.gmailAddedHistoryId && row.gmailAddedGrantGeneration
+                  ? {
+                      historyId: row.gmailAddedHistoryId,
+                      grantGeneration: row.gmailAddedGrantGeneration,
+                    }
+                  : null,
               threadId: row.providerThreadId,
               rootId: row.rootId,
               from: addresses(row.fromAddress)[0] ?? { email: "" },

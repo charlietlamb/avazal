@@ -59,6 +59,11 @@ export const pageRows = (
   db
     .select({
       id: mailMessage.id,
+      gmailAddedHistoryId: mailMessage.gmailAddedHistoryId,
+      gmailAddedGrantGeneration: sql<string | null>`CASE
+        WHEN ${mailAccount.status} = 'Live'
+          AND ${mailMessage.gmailAddedGrantGeneration} = ${oauthAccount.gmailGrantGeneration}
+        THEN ${mailMessage.gmailAddedGrantGeneration} END`,
       accountId: mailMessage.accountId,
       providerMessageId: mailMessage.providerMessageId,
       providerThreadId: mailThread.providerThreadId,

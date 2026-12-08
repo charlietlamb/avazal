@@ -63,7 +63,6 @@ export const guardGmailRefreshWrites = (adapter: DBAdapter): DBAdapter => ({
     if (snapshot.providerId !== GMAIL) {
       return adapter.update<T>(query);
     }
-    const { gmailCredentialVersion: _version, ...update } = query.update;
     const updated = await adapter.update<T>({
       ...query,
       where: [
@@ -74,7 +73,10 @@ export const guardGmailRefreshWrites = (adapter: DBAdapter): DBAdapter => ({
           value: snapshot.gmailCredentialVersion ?? null,
         },
       ],
-      update,
+      update: {
+        ...query.update,
+        gmailCredentialVersion: crypto.randomUUID(),
+      },
     });
     if (!updated) {
       throw staleAccount();

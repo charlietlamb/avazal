@@ -39,6 +39,7 @@ export const account = pgTable(
   {
     ...accountColumns(),
     gmailCredentialVersion: uuid("gmail_credential_version"),
+    gmailGrantGeneration: uuid("gmail_grant_generation"),
   },
   (columns) => [index("account_user_id_idx").on(columns.userId)]
 );

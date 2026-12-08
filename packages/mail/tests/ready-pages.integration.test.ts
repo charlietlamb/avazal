@@ -70,6 +70,8 @@ it.layer(Harness)("ready pages", (it) => {
             provider: "gmail",
             email: "owner@example.com",
             status: "Live",
+            syncCursor: { _tag: "Gmail", historyId: "100" },
+            backfillCompletedAt: EPOCH,
             createdAt: EPOCH,
             updatedAt: EPOCH,
           });
@@ -79,7 +81,7 @@ it.layer(Harness)("ready pages", (it) => {
           return yield* Effect.die("account missing");
         }
         const messages = [
-          header("a1", 1, ["INBOX"]),
+          { ...header("a1", 1, ["INBOX"]), gmailHistoryId: "101" },
           header("a2", 2, ["SENT"], "Owner <owner@example.com>"),
           header("a3", 3, ["DRAFT"]),
         ];
@@ -89,7 +91,11 @@ it.layer(Harness)("ready pages", (it) => {
             headers: messages,
             relabeled: [],
             deleted: [],
-            cursor: undefined,
+            cursor: { _tag: "Gmail", historyId: 102n },
+            gmailAdditions: new Map([
+              ["a1", "101"],
+              ["a2", "102"],
+            ]),
             synced: "all",
           },
           messages.map((message) => ({
@@ -126,6 +132,10 @@ it.layer(Harness)("ready pages", (it) => {
         expect(ready.messages).toEqual([
           expect.objectContaining({
             id: "a1",
+            gmailAddition: {
+              historyId: "101",
+              grantGeneration: account.gmailGrantGeneration,
+            },
             threadId: "t1",
             rootId: "a1",
             from: { email: "ada@example.com", name: "Ada" },
@@ -139,7 +149,12 @@ it.layer(Harness)("ready pages", (it) => {
             labels: ["INBOX"],
             url: "https://mail.google.com/mail/u/owner@example.com/#all/t1",
           }),
-          expect.objectContaining({ id: "a2", rootId: "a1", body: "body a2" }),
+          expect.objectContaining({
+            id: "a2",
+            gmailAddition: null,
+            rootId: "a1",
+            body: "body a2",
+          }),
         ]);
         expect((yield* page(at(101), ready.next)).messages).toEqual([]);
         expect((yield* page(at(100), null)).messages).toEqual([]);
@@ -210,9 +225,10 @@ it.layer(Harness)("ready pages", (it) => {
             .set({ providerId: "gmail" })
             .where(eq(oauthAccount.id, "ready-grant"))
         );
-        expect(
-          (yield* page(at(101), null)).messages.map(({ id }) => id)
-        ).toEqual(["a1", "a2"]);
+        expect((yield* page(at(101), null)).messages).toEqual([
+          expect.objectContaining({ id: "a1", gmailAddition: null }),
+          expect.objectContaining({ id: "a2", gmailAddition: null }),
+        ]);
 
         for (const state of [
           { status: "ReauthRequired" },

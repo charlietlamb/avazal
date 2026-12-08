@@ -229,9 +229,66 @@ it.layer(Harness)("Gmail inbound provenance", (it) => {
         );
 
         yield* Effect.promise(() =>
+          db
+            .update(oauthAccount)
+            .set({ gmailGrantGeneration: null })
+            .where(eq(oauthAccount.id, "gmail-grant"))
+        );
+        const legacy = yield* store.load(accountId);
+        if (legacy?.gmailGrantGeneration !== null) {
+          return yield* Effect.die("legacy grant missing");
+        }
+        yield* Effect.promise(() =>
+          db
+            .update(oauthAccount)
+            .set({ accessToken: "replacement" })
+            .where(eq(oauthAccount.id, "gmail-grant"))
+        );
+        yield* apply(
+          130,
+          [header("stale-grant")],
+          [["stale-grant", "130"]],
+          [],
+          undefined,
+          reconnected
+        );
+        yield* apply(
+          130,
+          [header("stale-legacy-grant")],
+          [["stale-legacy-grant", "130"]],
+          [],
+          undefined,
+          legacy
+        );
+        expect((yield* store.load(accountId))?.cursor).toEqual(cursor(129));
+        const replacement = yield* store.load(accountId);
+        if (!replacement) {
+          return yield* Effect.die("account missing after grant replacement");
+        }
+        expect(replacement.gmailGrantGeneration).not.toBe(
+          reconnected.gmailGrantGeneration
+        );
+        yield* apply(
+          131,
+          [header("replacement", 26)],
+          [["replacement", "131"]],
+          [],
+          undefined,
+          replacement
+        );
+
+        yield* Effect.promise(() =>
           db.delete(oauthAccount).where(eq(oauthAccount.id, "gmail-grant"))
         );
-        yield* apply(130, [header("revoked")], [["revoked", "130"]]);
+        yield* apply(
+          132,
+          [header("revoked")],
+          [["revoked", "132"]],
+          [],
+          undefined,
+          replacement
+        );
+        expect((yield* store.load(accountId))?.cursor).toEqual(cursor(131));
         expect(yield* receipts()).toEqual([
           ["after-reconnect", "129"],
           ["archived", null],
@@ -247,8 +304,8 @@ it.layer(Harness)("Gmail inbound provenance", (it) => {
           ["old-import", null],
           ["out-of-page", null],
           ["recovery", null],
+          ["replacement", "131"],
           ["replay", null],
-          ["revoked", null],
           ["sent", null],
           ["spam", null],
           ["stale-job", null],

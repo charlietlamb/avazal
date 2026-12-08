@@ -22,6 +22,9 @@ const MessageCore = {
 
 export const FeedMessage = Schema.Struct({
   ...MessageCore,
+  gmailAddition: Schema.NullOr(
+    Schema.Struct({ historyId: Schema.String, grantGeneration: Schema.UUID })
+  ),
   body: Schema.String,
   headers: Schema.Record({ key: Schema.String, value: Schema.String }),
 });
