@@ -17,8 +17,8 @@ import { InboxStore } from "../inbox-store";
 import {
   DEFAULT_POLICY,
   type PushMode,
-  pendingPushes,
   planPushes,
+  pushModeOf,
   pushReason,
 } from "../push/push-plan";
 import { digestText, realtimeText } from "../push/push-text";
@@ -27,6 +27,7 @@ import {
   markDigested,
   pushHistory,
   realtimeSince,
+  recordHolds,
   type Subscriber,
   settleDms,
   subscribers,
@@ -126,17 +127,15 @@ export const InboxDmsLive = Layer.effect(
           return 0;
         }
         const items = yield* needsYou(subscriber);
-        const pending = pendingPushes(
-          items,
-          yield* pushHistory(
-            db,
-            subscriber,
-            items.map(({ ask }) => ask)
-          )
+        const history = yield* pushHistory(
+          db,
+          subscriber,
+          items.map(({ ask }) => ask)
         );
         const at = yield* now;
         const plan = planPushes(
-          pending,
+          items,
+          history,
           {
             now: at.getTime(),
             zone: yield* zones.get(`${orgId}|${person}`),
@@ -149,6 +148,16 @@ export const InboxDmsLive = Layer.effect(
             ),
           },
           policy
+        );
+        yield* recordHolds(
+          db,
+          subscriber,
+          plan.held.map(({ item, reason }) => ({
+            ask: item.ask,
+            mode: pushModeOf(item),
+            reason,
+          })),
+          at
         );
         const realtime = yield* push(subscriber, "realtime", plan.realtime, at);
         if (plan.digest === undefined) {

@@ -21,6 +21,7 @@ export const inboxDms = ledger.table(
       "sent",
       "not_sent",
       "unknown",
+      "held",
     ]),
     oneOf("inbox_dms_mode_check", table.mode, ["realtime", "digest"]),
   ]

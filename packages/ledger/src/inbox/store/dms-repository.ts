@@ -6,7 +6,14 @@ import type { LedgerDb, LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { select, selectOne, storeCall } from "../../store/store-call";
 import type { Settlement } from "../../triggers/delivery";
-import { type PushHistory, type PushMode, pushReason } from "../push/push-plan";
+import {
+  type HoldReason,
+  type PushHistory,
+  type PushMode,
+  pushReason,
+} from "../push/push-plan";
+
+const HELD = "held";
 
 const Millis = Schema.NumberFromString;
 
@@ -53,7 +60,8 @@ export const pushHistory = (
           HistoryRow,
           sql`select a.id as ask_id,
               exists (select 1 from ledger.inbox_dms d
-                where d.org_id = a.org_id and d.person_id = ${person_id} and d.ask_id = a.id) as claimed,
+                where d.org_id = a.org_id and d.person_id = ${person_id} and d.ask_id = a.id
+                  and d.outcome is distinct from ${HELD}) as claimed,
               exists (select 1 from ledger.inbox_mutes m
                 where m.org_id = a.org_id and m.person_id = ${person_id} and m.root = a.root) as muted
             from ledger.asks a
@@ -103,7 +111,11 @@ export const claimDms = (
           Claimed,
           sql`insert into ledger.inbox_dms (org_id, person_id, ask_id, mode, created_at)
             select ${org_id}, ${person_id}, unnest(${textArray(asks)}), ${mode}, ${now.toISOString()}::timestamptz
-            on conflict do nothing returning ask_id`
+            on conflict (org_id, person_id, ask_id) do update
+              set mode = excluded.mode, created_at = excluded.created_at,
+                outcome = null, reason = null, settled_at = null
+              where inbox_dms.outcome = ${HELD}
+            returning ask_id`
         ),
         (rows) => rows.map(idOf)
       );
@@ -120,6 +132,33 @@ export const settleDms = (
       set outcome = ${outcome}, reason = ${reason ?? null}, settled_at = ${settledAt.toISOString()}::timestamptz
       where org_id = ${org_id} and person_id = ${person_id} and ask_id = any(${textArray(asks)})`)
   );
+
+export interface Hold {
+  readonly ask: AskId;
+  readonly mode: PushMode;
+  readonly reason: HoldReason;
+}
+
+export const recordHolds = (
+  db: LedgerDb,
+  { org_id, person_id }: Subscriber,
+  holds: readonly Hold[],
+  at: Date
+) =>
+  holds.length === 0
+    ? Effect.void
+    : storeCall(() =>
+        db.execute(sql`insert into ledger.inbox_dms
+            (org_id, person_id, ask_id, mode, outcome, reason, created_at, settled_at)
+          select ${org_id}, ${person_id}, hold.ask, hold.mode, ${HELD}, hold.reason,
+            ${at.toISOString()}::timestamptz, ${at.toISOString()}::timestamptz
+          from unnest(${textArray(holds.map(({ ask }) => ask))}, ${textArray(holds.map(({ mode }) => mode))},
+            ${textArray(holds.map(({ reason }) => reason))}) as hold(ask, mode, reason)
+          on conflict (org_id, person_id, ask_id) do update
+            set mode = excluded.mode, reason = excluded.reason, settled_at = excluded.settled_at
+            where inbox_dms.outcome = ${HELD}
+              and (inbox_dms.mode, inbox_dms.reason) is distinct from (excluded.mode, excluded.reason)`)
+      );
 
 export const markDigested = (
   db: LedgerDb,

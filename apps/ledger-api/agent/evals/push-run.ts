@@ -1,6 +1,5 @@
 import {
   type PushMode,
-  pendingPushes,
   planPushes,
   pushModeOf,
 } from "@avazal/ledger/inbox/push/push-plan";
@@ -37,10 +36,7 @@ const before = ({ items, claimed }: PushCase): Sent[] =>
     }));
 
 const after = ({ items, claimed, muted, state }: PushCase): Sent[] => {
-  const plan = planPushes(
-    pendingPushes(needsYou(items), { claimed, muted }),
-    state
-  );
+  const plan = planPushes(needsYou(items), { claimed, muted }, state);
   const digest = (plan.digest ?? []).slice(0, DIGEST_LINES);
   return [
     ...(plan.realtime.length > 0
