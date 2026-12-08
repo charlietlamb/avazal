@@ -113,6 +113,7 @@
     "./sources/slack/api/slack-methods": "./src/sources/slack/api/slack-methods.ts",
     "./sources/slack/slack-scopes": "./src/sources/slack/slack-scopes.ts",
     "./sources/slack/door/slack-door": "./src/sources/slack/door/slack-door.ts",
+    "./sources/slack/door/slack-events-route": "./src/sources/slack/door/slack-events-route.ts",
     "./sources/slack/install/slack-oauth": "./src/sources/slack/install/slack-oauth.ts",
     "./sources/slack/purge/shredder": "./src/sources/slack/purge/shredder.ts",
     "./sources/slack/slack-app": "./src/sources/slack/slack-app.ts",

@@ -17,6 +17,11 @@ export interface Owner {
 
 export interface Message extends Owner {
   readonly destination: string;
+  readonly slackPreview?: {
+    readonly eventId: string;
+    readonly sourceId: string;
+    readonly text: string;
+  };
   readonly text: string;
 }
 
