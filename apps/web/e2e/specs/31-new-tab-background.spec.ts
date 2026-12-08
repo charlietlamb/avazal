@@ -77,14 +77,12 @@ test("new tab greeting stays put for the tab and changes for the next one", asyn
   await expect(greeting).toHaveText(first ?? "");
 
   await page.locator("[data-tab-new]").click();
-  await expect(greeting).toHaveText(first ?? "");
-
-  const tab = page.locator("[data-tab-id]").filter({ hasText: "New tab" });
-  await tab.hover();
-  await tab.locator("[data-tab-close]").click();
-  await page.locator("[data-tab-new]").click();
   await expect(search).toBeFocused();
   await expect(greeting).not.toHaveText(first ?? "");
+
+  const activeTab = page.locator('[data-tab-id]:has([aria-current="page"])');
+  await activeTab.getByRole("button", { name: "Close New tab" }).click();
+  await expect(greeting).toHaveText(first ?? "");
 });
 
 const overlapFrames = (page: Page) =>
