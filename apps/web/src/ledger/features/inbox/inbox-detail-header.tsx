@@ -18,7 +18,7 @@ export function InboxDetailHeader({
   done,
 }: {
   readonly view: InboxDetailView;
-  readonly mark: (ask: string, marking: InboxMarking) => void;
+  readonly mark: (marking: InboxMarking) => void;
   readonly done: (() => void) | undefined;
 }) {
   const { copied, copy } = useCopy();
@@ -35,7 +35,7 @@ export function InboxDetailHeader({
       </TruncatedText>
       <div className="grow basis-0" />
       <div className="flex items-center gap-0.5">
-        <InboxMarkMenu onMark={(marking) => mark(item.ask, marking)} />
+        <InboxMarkMenu onMark={mark} />
         <IconButton
           aria-label={copied ? "Copied" : "Copy link"}
           className="text-ink-faint"
