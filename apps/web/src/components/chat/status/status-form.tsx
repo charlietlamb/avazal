@@ -1,5 +1,5 @@
 import type { MemberStatus } from "@avazal/schema/chat/chat";
-import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
+import { shortcodeText } from "@avazal/search/text/emoji";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";

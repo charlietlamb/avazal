@@ -1,5 +1,5 @@
 import type { MemberProfile } from "@avazal/schema/chat/api/read";
-import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
+import { shortcodeText } from "@avazal/search/text/emoji";
 import { Avatar } from "@avazal/ui/components/avatar/avatar";
 import { clock12 } from "@avazal/ui/lib/time/time-label";
 import { presenceLook } from "@/chat/realtime/realtime-model";

@@ -73,6 +73,19 @@ test("a Slack message renders links, code, styles, quotes and lists like Slack",
   expect(html).not.toContain("C07TEAM");
 });
 
+test("a Slack message renders shortcodes as emoji", () => {
+  const html = renderToStaticMarkup(
+    <EventMessage
+      event={posted({
+        text: ":hourglass_flowing_sand: *Preparing to swap*\nRelease #6899 · `0a94c5b2` :white_check_mark:",
+      })}
+    />
+  );
+  expect(html).toContain("⏳ ");
+  expect(html).toContain("✅");
+  expect(html).not.toContain(":hourglass_flowing_sand:");
+});
+
 test("the message sits alone in its card, without reply counts", () => {
   const html = renderToStaticMarkup(
     <EventMessage

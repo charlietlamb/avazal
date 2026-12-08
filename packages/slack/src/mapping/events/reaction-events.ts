@@ -1,5 +1,5 @@
 import type { ChatFollowUp } from "@avazal/chat/ports/chat-provider-types";
-import { STANDARD_GLYPHS } from "@avazal/schema/chat/messages/emoji-text";
+import { STANDARD_GLYPHS } from "@avazal/search/text/emoji";
 import { ReactionEvent } from "../../schemas/events/inner-events";
 import { tsToDate } from "../ts";
 import { decoded, type EventHandler } from "./event-handler";

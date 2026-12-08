@@ -1,3 +1,4 @@
+import { shortcodeText } from "@avazal/search/text/emoji";
 import type { ActorPerson, PersonRef } from "@/ledger/api/contract/person";
 import type { ServerOutput } from "@/ledger/api/contract/server-operations";
 import type { SourceKind } from "@/ledger/api/contract/source";
@@ -93,7 +94,11 @@ export const composeInboxItem = (
   const asker = personOf(people, item.asker, byAsker ? event.data : undefined);
   const cause = causeOf(people, event, byAsker ? asker : undefined);
   return {
-    item: { ...item, openUrl: webUrl(item.openUrl) },
+    item: {
+      ...item,
+      openUrl: webUrl(item.openUrl),
+      title: shortcodeText(item.title),
+    },
     asker,
     cause,
     face: faceOf(item, asker, cause),

@@ -1,3 +1,4 @@
+import { shortcodeText } from "@avazal/search/text/emoji";
 import type { TextStyleFlags } from "@avazal/ui/lib/text/text-style";
 
 export type SlackRun =
@@ -36,18 +37,24 @@ const BROADCASTS = new Set(["here", "channel", "everyone"]);
 const unescaped = (text: string) =>
   text.replace(ENTITY, (_, name: string) => ENTITIES[name] ?? "");
 
+const prose = (text: string) => shortcodeText(unescaped(text));
+
 const styled = (text: string): SlackRun[] => {
   const runs: SlackRun[] = [];
   let from = 0;
   for (const match of text.matchAll(STYLE)) {
     const [whole, lead = "", mark = "", inner = ""] = match;
     runs.push(
-      { kind: "text", text: unescaped(text.slice(from, match.index) + lead) },
-      { kind: "text", text: unescaped(inner), style: STYLES[mark] }
+      { kind: "text", text: prose(text.slice(from, match.index) + lead) },
+      {
+        kind: "text",
+        text: mark === "`" ? unescaped(inner) : prose(inner),
+        style: STYLES[mark],
+      }
     );
     from = match.index + whole.length;
   }
-  runs.push({ kind: "text", text: unescaped(text.slice(from)) });
+  runs.push({ kind: "text", text: prose(text.slice(from)) });
   return runs.filter((run) => run.text !== "");
 };
 
@@ -71,7 +78,7 @@ const tokenRun = ([
     default:
       return {
         kind: "link",
-        text: label ?? unescaped(target),
+        text: label === undefined ? unescaped(target) : shortcodeText(label),
         url: unescaped(target),
       };
   }

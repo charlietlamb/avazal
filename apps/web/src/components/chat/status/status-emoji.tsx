@@ -1,4 +1,4 @@
-import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
+import { shortcodeText } from "@avazal/search/text/emoji";
 import {
   Popover,
   PopoverContent,

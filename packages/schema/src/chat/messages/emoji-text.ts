@@ -1,33 +1,10 @@
-import catalog from "./emoji-catalog.json";
+import { shortcodeText } from "@avazal/search/text/emoji";
 import {
   type Inline,
   inlineText,
   type MemberNameOf,
   type RichText,
 } from "./rich-text";
-
-export const STANDARD_GLYPHS: ReadonlyMap<string, string> = new Map(
-  Object.entries(catalog.glyphs)
-);
-
-const TONES: Readonly<Record<string, Readonly<Record<number, string>>>> =
-  catalog.tones;
-
-export const toneGlyph = (glyph: string, tone: number): string | undefined =>
-  TONES[glyph]?.[tone];
-
-const SHORTCODE = /:([a-z0-9_+-]+):(?::skin-tone-([2-6]):)?/g;
-
-export const shortcodeText = (text: string) =>
-  text.replace(SHORTCODE, (match, name: string, tone: string | undefined) => {
-    const glyph = STANDARD_GLYPHS.get(name);
-    if (glyph === undefined) {
-      return match;
-    }
-    return tone === undefined
-      ? glyph
-      : (toneGlyph(glyph, Number(tone)) ?? glyph);
-  });
 
 const URL_TEXT = /([a-z][a-z0-9+.-]*:\/\/[^\s]+)/gi;
 

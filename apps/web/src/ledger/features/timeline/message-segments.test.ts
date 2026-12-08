@@ -55,6 +55,18 @@ test("Slack broadcasts are mentions, links and channels read as text", () => {
   ]);
 });
 
+test("shortcodes read as emoji around mentions, custom names as written", () => {
+  expect(
+    messageSegments(
+      ":hourglass_flowing_sand: <@U1|Maya> :wave::skin-tone-5: :partyparrot:"
+    )
+  ).toEqual([
+    { mention: false, text: "⏳ " },
+    { mention: true, text: "@Maya" },
+    { mention: false, text: " 👋🏾 :partyparrot:" },
+  ]);
+});
+
 test("text without mentions stays one segment", () => {
   expect(messageSegments("picking it up")).toEqual([
     { mention: false, text: "picking it up" },
