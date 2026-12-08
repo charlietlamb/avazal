@@ -105,6 +105,100 @@ it.live(TestLive)("asks", (it) => {
     })
   );
 
+  it.effect("concurrent structured approval retries create one owner ask", () =>
+    Effect.gen(function* () {
+      const { alice, bob } = yield* tenancy("structured-ask");
+      const asks = yield* Asks;
+      const run = yield* runFor(alice);
+      const input = {
+        question: "Post the fix?",
+        action: send,
+        approval: { requestId: "first", approver: alice.userId, blocker: true },
+      };
+      const ids = yield* Effect.all(
+        [asks.createApproval(run, input), asks.createApproval(run, input)],
+        { concurrency: 2 }
+      );
+      expect(ids[0]).toBe(ids[1]);
+      expect((yield* asks.pending(alice)).map(({ id }) => id)).toEqual([
+        ids[0],
+      ]);
+      expect(yield* asks.pending(bob)).toEqual([]);
+      expect(
+        yield* failure(
+          asks.createApproval(run, {
+            ...input,
+            question: "Changed",
+          })
+        )
+      ).toBe("ApprovalConflict");
+      expect(
+        yield* failure(
+          asks.createApproval(run, {
+            ...input,
+            approval: { ...input.approval, approver: bob.userId },
+          })
+        )
+      ).toBe("NotApprover");
+      const store = yield* RunStore;
+      const events = yield* store.events(run.organizationId, run.id, 0);
+      expect(events.filter(({ event }) => event._tag === "Asked")).toHaveLength(
+        1
+      );
+    })
+  );
+
+  it.effect(
+    "one pending approval transition wins and only its run can read it",
+    () =>
+      Effect.gen(function* () {
+        const { alice, bob } = yield* tenancy("approval-transition");
+        const asks = yield* Asks;
+        const run = yield* runFor(alice);
+        const otherRun = yield* runFor(alice);
+        const create = (requestId: string) =>
+          asks.createApproval(run, {
+            question: "Post the fix?",
+            action: send,
+            approval: { requestId, approver: alice.userId, blocker: true },
+          });
+        const id = yield* create("decide");
+        expect(yield* failure(asks.approvalStatus(otherRun, id))).toBe(
+          "AskNotFound"
+        );
+        expect(yield* failure(asks.withdrawApproval(otherRun, id))).toBe(
+          "AskNotFound"
+        );
+        expect(
+          yield* failure(asks.decide(bob, id, { decision: "approved" }))
+        ).toBe("NotApprover");
+        const withdrawn = yield* create("withdraw");
+        yield* asks.withdrawApproval(run, withdrawn);
+        expect(
+          yield* failure(
+            asks.decide(alice, withdrawn, { decision: "approved" })
+          )
+        ).toBe("QuestionClosed");
+        expect(yield* asks.approvalStatus(run, withdrawn)).toEqual({
+          askId: withdrawn,
+          status: "withdrawn",
+        });
+        const input = { ...send.input, text: "Edited fix" };
+        yield* asks.decide(alice, id, { decision: "edited", input });
+        expect(yield* failure(asks.withdrawApproval(run, id))).toBe(
+          "QuestionClosed"
+        );
+        expect(yield* asks.approvalStatus(run, id)).toEqual({
+          askId: id,
+          status: "edited",
+          answer: { decision: "edited", input },
+        });
+        expect(yield* create("decide")).toBe(id);
+        expect(yield* asks.pending(alice)).toEqual([]);
+        expect((yield* transcriptOf(alice, run.id)).state).toBe("working");
+      })
+  );
+
   it.effect("an edited approval unlocks only the edited input", () =>
     Effect.gen(function* () {
       const { alice } = yield* tenancy("asks-edit");

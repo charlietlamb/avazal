@@ -17,4 +17,10 @@ export const API_URL_ENV = "AVAZAL_URL";
 
 export const operationPath = (operation: string) => `${API_PATH}/${operation}`;
 
+export const APPROVAL_OPERATIONS = {
+  create: "create_approval",
+  status: "approval_status",
+  withdraw: "withdraw_approval",
+} as const;
+
 export const operationOf = (path: string) => path.replace(`${API_PATH}/`, "");

@@ -36,13 +36,23 @@ import {
   operationNamed,
   requiredScopes,
 } from "@avazal/schema/public/catalog";
-import { API_KEY_EXAMPLE } from "@avazal/schema/public/endpoints";
+import {
+  API_KEY_EXAMPLE,
+  APPROVAL_OPERATIONS,
+  operationPath,
+} from "@avazal/schema/public/endpoints";
 import { conceptOf, targetIn } from "@avazal/schema/public/ids";
 import { isOAuthAccessToken } from "@avazal/schema/public/oauth";
 import { HttpServerRequest } from "@effect/platform";
 import { Effect, Layer, Option, Schema } from "effect";
 import { INTERNAL_ORIGIN } from "./internal-api";
 import { grantFor, RunGate } from "./run-gate";
+
+const approvalPaths = new Set(
+  Object.values(APPROVAL_OPERATIONS).map((operation) =>
+    operationPath(`runs.${operation}`)
+  )
+);
 
 const BEARER = /^Bearer\s+(.+)$/i;
 
@@ -144,6 +154,20 @@ export const AgentAuthenticationLive = Layer.effect(
         Effect.flatten,
         Effect.catchTag("NoSuchElementException", () => unauthorized())
       );
+      const pathname = new URL(request.url, INTERNAL_ORIGIN).pathname;
+      const approval = verified.purpose === "approval";
+      const approvalEndpoint =
+        request.method === "POST" && approvalPaths.has(pathname);
+      if (approval !== approvalEndpoint) {
+        return yield* new ToolNotGranted({
+          tool: operationName(pathname),
+          message:
+            "This operation requires the appropriate run or agent credential.",
+        });
+      }
+      if (approval && Option.isNone(verified.runId)) {
+        return yield* unauthorized();
+      }
       const member = yield* membership
         .lookup(verified.userId, verified.organizationId)
         .pipe(Effect.flatten, Effect.mapError(unauthorized));
@@ -154,6 +178,20 @@ export const AgentAuthenticationLive = Layer.effect(
       const run = yield* Effect.transposeMapOption(claim, (found) =>
         grantOf(member, found)
       );
+      if (!(yield* billing.hasAccess({ id: member.organizationId }))) {
+        return yield* new AccessPending();
+      }
+      if (approval) {
+        const grant = yield* run.pipe(Effect.mapError(unauthorized));
+        const { runId, organizationId, place } = grant;
+        return {
+          ...member,
+          agent: {
+            ...verified.agent,
+            run: { runId, organizationId, place, tools: [] },
+          },
+        };
+      }
       const refined = yield* refine(member, verified.agent).pipe(
         Effect.flatten,
         Effect.mapError(unauthorized)
@@ -162,10 +200,6 @@ export const AgentAuthenticationLive = Layer.effect(
         request.headers[CLIENT_HEADER] === "mcp"
           ? { ...refined, client: "mcp" }
           : refined;
-      if (!(yield* billing.hasAccess({ id: member.organizationId }))) {
-        return yield* new AccessPending();
-      }
-      const pathname = new URL(request.url, INTERNAL_ORIGIN).pathname;
       const input = yield* request.text.pipe(
         Effect.flatMap(decodeInput),
         Effect.orElseSucceed(() => ({}))
