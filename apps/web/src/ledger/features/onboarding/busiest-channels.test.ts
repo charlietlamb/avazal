@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { LockSimpleIcon } from "@phosphor-icons/react";
 import { busiestChannels } from "@/ledger/features/onboarding/busiest-channels";
 import { targetItems } from "@/ledger/features/sources/target-item";
 
@@ -23,7 +24,8 @@ test("members-only channels can be chosen and say who can read them", () => {
   const items = targetItems("slack", CHANNELS);
   expect(items[0]).toMatchObject({
     id: "C_EXT",
-    meta: "90 members · Members only",
+    meta: "90 members",
+    icon: LockSimpleIcon,
   });
   expect(items[1]?.meta).toBe("31 members");
 });

@@ -29,7 +29,7 @@ test.beforeAll(async ({ browser }, testInfo) => {
   const { sourceId } = await seedWith<{ sourceId: string }>(page, SEED, "cast");
   await page.goto(`/sources/${sourceId}`);
   await page.getByRole("button", { name: "Edit channels" }).click();
-  await page.getByRole("checkbox", { name: SHIPPED }).click();
+  await page.getByRole("option", { name: SHIPPED }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await seedWith(page, SEED, "play");

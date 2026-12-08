@@ -246,16 +246,16 @@ test("a member whose teammates record Slack connects their own Slack from the so
   expect(connects).toEqual([{ kind: "slack", id: SLACK.id }]);
 });
 
-test("a connected member can choose members-only private and Slack Connect channels", async ({
+test("a connected member can choose private and Slack Connect channels", async ({
   page,
 }) => {
   await usePersonalSlack(page, sharedSlack(true));
   await page.goto(`/sources/${SLACK.id}`);
   await page.getByRole("button", { name: "Edit channels" }).click();
-  const leads = page.getByRole("checkbox", { name: LEADS });
+  const leads = page.getByRole("option", { name: LEADS });
   await expect(leads).toBeEnabled();
-  await expect(leads).toContainText("Members only");
-  const partner = page.getByRole("checkbox", { name: PARTNER });
+  await expect(leads).not.toContainText("Members only");
+  const partner = page.getByRole("option", { name: PARTNER });
   await expect(partner).toBeChecked();
   await expect(partner).toContainText("Slack Connect");
 });
@@ -483,10 +483,10 @@ test("with both connections the dialog opens on the entry point's tab and each t
   await expect(
     dialog.getByText("1 of 4 · saves to the organization bot")
   ).toBeVisible();
-  await expect(dialog.getByRole("checkbox", { name: SHIPPED })).toContainText(
+  await expect(dialog.getByRole("option", { name: SHIPPED })).toContainText(
     "Joined"
   );
-  const incidents = dialog.getByRole("checkbox", { name: INCIDENTS });
+  const incidents = dialog.getByRole("option", { name: INCIDENTS });
   await expect(incidents).not.toContainText("Will join");
   await incidents.click();
   await expect(incidents).toContainText("Will join");
@@ -517,7 +517,7 @@ test("saving the personal tab never touches the organization bot", async ({
   await page.getByRole("button", { name: "Edit channels" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("radio", { name: "Personal" })).toBeChecked();
-  await dialog.getByRole("checkbox", { name: LEADS }).click();
+  await dialog.getByRole("option", { name: LEADS }).click();
   await dialog.getByRole("button", { name: "Save" }).click();
   await expect(dialog).toBeHidden();
   expect(saves).toHaveLength(1);
@@ -636,7 +636,7 @@ for (const theme of ["light", "dark"] as const) {
         await dialog.getByRole("radio", { name: state.tab }).click();
       }
       if (state.name === "both-organization") {
-        await dialog.getByRole("checkbox", { name: INCIDENTS }).click();
+        await dialog.getByRole("option", { name: INCIDENTS }).click();
       }
       await page.evaluate(() => document.fonts.ready);
       await dialog.screenshot({
@@ -676,7 +676,7 @@ for (const theme of ["light", "dark"] as const) {
     await usePersonalSlack(page, sharedSlack(true));
     await page.reload();
     await page.getByRole("button", { name: "Edit channels" }).click();
-    await expect(page.getByRole("checkbox", { name: LEADS })).toBeVisible();
+    await expect(page.getByRole("option", { name: LEADS })).toBeVisible();
     await page.screenshot({
       path: testInfo.outputPath(`slack-personal-channels-${theme}.png`),
     });

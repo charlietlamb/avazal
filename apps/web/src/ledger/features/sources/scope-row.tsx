@@ -1,5 +1,8 @@
+import {
+  CommandItem,
+  CommandShortcut,
+} from "@avazal/ui/components/ui/dialog/command";
 import { cn } from "@avazal/ui/lib/utils";
-import { Checkbox } from "@base-ui/react/checkbox";
 import {
   ScopeCheck,
   scopeRowClass,
@@ -9,27 +12,29 @@ import type { ScopeItem } from "@/ledger/features/sources/scope-item";
 export function ScopeRow({
   item,
   disabled,
-  dense = false,
+  dense,
   onToggle,
 }: {
   readonly item: ScopeItem;
   readonly disabled: boolean;
-  readonly dense?: boolean;
-  readonly onToggle: (item: ScopeItem, selected: boolean) => void;
+  readonly dense: boolean;
+  readonly onToggle: () => void;
 }) {
   const pending = item.selected ? item.pendingMeta : undefined;
   const meta = pending ?? item.meta;
+  const { icon: Glyph } = item;
   return (
-    <Checkbox.Root
-      checked={item.selected}
+    <CommandItem
+      aria-checked={item.selected}
       className={scopeRowClass(dense)}
       disabled={disabled}
-      onCheckedChange={(selected) => onToggle(item, selected)}
+      onSelect={onToggle}
+      value={item.id}
     >
-      <ScopeCheck />
-      <span className="flex min-w-0 items-center gap-0.75 text-label/4.5">
-        {item.glyph === undefined ? null : (
-          <span className="shrink-0 text-icon">{item.glyph}</span>
+      <ScopeCheck check={item.selected ? "all" : "none"} />
+      <span className="flex min-w-0 items-center gap-1">
+        {Glyph === undefined ? null : (
+          <Glyph className="size-3.5 shrink-0 text-icon" />
         )}
         <span
           className={cn(
@@ -40,16 +45,13 @@ export function ScopeRow({
           {item.name}
         </span>
       </span>
-      {meta === undefined ? null : (
-        <span
-          className={cn(
-            "ml-auto shrink-0 text-xs/4",
-            pending === undefined ? "text-ink-faint" : "text-attention"
-          )}
-        >
-          {meta}
-        </span>
-      )}
-    </Checkbox.Root>
+      <CommandShortcut
+        className={cn(
+          pending === undefined ? "text-ink-faint" : "text-attention"
+        )}
+      >
+        {meta}
+      </CommandShortcut>
+    </CommandItem>
   );
 }

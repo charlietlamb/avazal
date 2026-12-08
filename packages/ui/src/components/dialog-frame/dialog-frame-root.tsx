@@ -66,7 +66,10 @@ export function DialogFrameRoot({
           }
           return (
             initialFocus ??
-            popup.current?.querySelector<HTMLElement>(FIRST_FIELD) ??
+            [
+              ...(popup.current?.querySelectorAll<HTMLElement>(FIRST_FIELD) ??
+                []),
+            ].find((field) => field.checkVisibility()) ??
             true
           );
         }}
