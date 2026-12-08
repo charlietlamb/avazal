@@ -2,12 +2,15 @@ import {
   aboutCode,
   answers,
   asksAction,
+  deliversCustomerUpdate,
   followingAsk,
   important,
+  promisesCustomerUpdate,
   requestsWork,
   withdraws,
 } from "@avazal/asks/ask-questions";
 import { Option } from "effect";
+import { CUSTOMER_UPDATE_QUESTIONS } from "../ask-plan";
 
 const QUESTIONS = {
   asksAction,
@@ -16,8 +19,14 @@ const QUESTIONS = {
   aboutCode,
   answers,
   withdraws,
+  promisesCustomerUpdate,
+  deliversCustomerUpdate,
 };
-const ABOUT_ASK = new Set(["answers", "withdraws"]);
+const ABOUT_ASK = new Set([
+  "answers",
+  "withdraws",
+  ...CUSTOMER_UPDATE_QUESTIONS,
+]);
 
 type Question = keyof typeof QUESTIONS;
 

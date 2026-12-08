@@ -4,6 +4,7 @@ import type { LedgerEvent } from "../schema/ledger-event";
 import type { BoardState } from "../schema/work";
 
 export interface Finish {
+  readonly confirmedProduction?: true;
   readonly event: LedgerEvent;
   readonly news: News;
   readonly pr?: number;

@@ -28,6 +28,7 @@ const AskRow = Schema.Struct({
   ...EventRow.fields,
   ask_id: AskId,
   root: Schema.String,
+  first_event_id: Schema.String,
   addressee: ActorKey,
   asker: ActorKey,
   asker_person: Nullable(PersonId),
@@ -45,6 +46,7 @@ export type AskFilter =
 
 export interface ViewerAsk {
   readonly ask: OpenAsk;
+  readonly firstEventId: string;
   readonly root: string;
 }
 
@@ -126,6 +128,7 @@ const askOf =
     const image = statedImage(body.data);
     return {
       root: row.root,
+      firstEventId: row.first_event_id,
       ask: {
         id: row.ask_id,
         kind: row.kind,
@@ -173,7 +176,7 @@ const askRows = (
         where ${probe.visibleEvent(scope, asOfSeq, sql`a.last_event_id`)}
         order by a.last_asked_at desc, a.id limit ${capOf(filter)}
       )
-      select ${bareEventColumns(asOfSeq)}, a.id as ask_id, a.root, a.addressee, a.asker,
+      select ${bareEventColumns(asOfSeq)}, a.id as ask_id, a.root, a.first_event_id, a.addressee, a.asker,
         ${personOf(sql`a.asker`, asOfSeq)} as asker_person,
         ${personOf(sql`a.addressee`, asOfSeq)} as addressee_person,
         a.kind, a.reason, s.kind as source_kind

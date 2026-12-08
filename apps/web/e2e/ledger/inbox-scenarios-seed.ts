@@ -45,7 +45,9 @@ export const seedWith = async <A>(
   script: string,
   ...args: readonly string[]
 ): Promise<A> => {
-  const cookies = await page.context().cookies(page.url());
+  const cookies = await page
+    .context()
+    .cookies(process.env.E2E_WEB_URL ?? page.url());
   const { stdout } = await run("bun", ["run", script, ...args], {
     cwd: ROOT,
     timeout: SEED_MS,
@@ -59,7 +61,9 @@ export const seedWith = async <A>(
   return JSON.parse(stdout) as A;
 };
 
-export const seedBoard = async (page: Page): Promise<Seeded> => {
-  await connectSlack(page);
-  return seedWith<Seeded>(page, SEED);
+export const seedBoard = async (page: Page, state?: string) => {
+  if (state === undefined) {
+    await connectSlack(page);
+  }
+  return seedWith<Seeded>(page, SEED, ...(state === undefined ? [] : [state]));
 };

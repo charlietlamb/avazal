@@ -13,6 +13,7 @@ const LATEST = Number.MAX_SAFE_INTEGER;
 const CueRow = Schema.Struct({
   id: Schema.String,
   seq: Schema.NumberFromString,
+  source_kind: Schema.String,
   type: Schema.String,
   subject: Schema.String,
   actor: Nullable(Schema.String),
@@ -34,8 +35,9 @@ export interface Window {
 }
 
 const cueSelect = (orgId: string, asOf: number, where: SQL, tail: SQL) =>
-  sql`select e.id, e.seq::text as seq, e.type, e.subject, e.actor, e.occurred_at, e.version_hash, e.body
+  sql`select e.id, e.seq::text as seq, e.type, e.subject, e.actor, e.occurred_at, e.version_hash, e.body, s.kind as source_kind
     from ledger.events e
+    join ledger.sources s on s.org_id = e.org_id and s.id = e.source_id
     where ${where} and ${visible(wholeOrg(orgId), asOf)}
     ${tail}`;
 
@@ -78,6 +80,7 @@ const openCue = (orgId: string, row: CueRow) =>
           id: row.id,
           type: row.type,
           subject: row.subject,
+          sourceKind: row.source_kind,
           ...(row.actor === undefined ? {} : { actor: row.actor }),
           occurredAt: row.occurred_at,
           data: body.data ?? {},

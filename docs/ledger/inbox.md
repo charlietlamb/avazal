@@ -22,7 +22,7 @@ Design source: Paper file "Avazal · Ledger", page "Inbox", boards 15 to 15h and
 | Item titles are the ask's own words in the first release, with leading mentions removed. Model-written titles are later work (§11). | Jev answers with numbers, not text. Titles need the same `LanguageModel` layer as drafts. |
 | The Inbox is read-only toward its sources. It never posts to Slack, GitHub or Linear. The person answers where the ask was made, and that event resolves the item. | Charlie's answer (§1.2). Replying from the Inbox is later work (§11). |
 | What resolves an ask is data, like what makes one: a seed of resolve cues (§2.3). A new way to close an item adds a row. | Related events close items without a branch per source. |
-| Needs you is ordered by priority, then by the latest ask. Priority is a pure function of the item. | The top row is the thing that needs you most (Granola, 4 and 6 Dec). |
+| Needs you is ordered by priority, then by the latest ask. Actionable customer follow-ups come first. | The top row is the thing that needs you most (Granola, 4 and 6 Dec). |
 | Marks are private state in a keyed table, not events. Claims, replies and decisions are events, because they happened. | Your triage is yours. The chain's Waiting section never reads marks. |
 
 ### 1.2 Answered by Charlie
@@ -112,6 +112,10 @@ The first row that matches wins.
 | 12 | P, and F exists | Needs you | Tell | The finish |
 | 13 | P | Waiting | | The answer |
 
+An explicit promise to update a customer when a fix goes live follows a stricter path. The addressee’s promise in the original Slack thread survives repeat mentions and later requests that refresh the same ask, waits through merge and becomes Tell only on a successful production deployment whose shipped commit belongs to a linked PR. The addressee’s customer-facing update in that thread closes it; an internal note, acknowledgment, or bot message does not. Jev judges the language, not whether the change is live.
+
+This applies to promises processed by the ask deriver after upgrade. Organizations with an already-advanced cursor keep their existing asks and marks; unlabeled historical promises retain ordinary Inbox behavior. The existing epoch reset rebuilds all asks and may prune marks for any asks not recreated, so this change does not trigger that reset.
+
 Tell is worded by the finish. A successful deploy event on a chain member reads "is live". A merge with no deploy source for its repository reads "fixed, rolling out", as the Workspace says today. A closed or canceled chain reads "won't ship", because the asker is still owed that answer.
 
 Merged chains need no rule: reads follow `merged_into`, and membership moves with the merge. A rejected link removes the thread from the chain, so row 9 applies.
@@ -128,10 +132,11 @@ The exit line at the foot of an item comes from the same facts, as data the web 
 
 ### 2.4 Order
 
-Needs you is ordered by `priorityOf(item)`, then by `lastAskedAt`, newest first, then by ask id. Priority is a small table in `inbox/priority.ts`, one row per shown-as value:
+Needs you is ordered by priority, then by `lastAskedAt`, newest first, then by ask id. The same key is used for ordering and pagination:
 
 | Shown as | Priority | Why |
 |---|---|---|
+| Customer follow-up | 0 | The promised fix is live and the customer is still owed an update |
 | Decide | 1 | Someone's work is blocked until you decide |
 | Tell | 2 | Someone is waiting for news you now have |
 | Reply | 3 | A conversation waits on you |

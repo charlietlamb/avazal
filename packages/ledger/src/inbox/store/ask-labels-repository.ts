@@ -1,6 +1,7 @@
 import { ASKS_THRESHOLD } from "@avazal/asks/ask-questions";
 import { sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
+import { CUSTOMER_UPDATE_QUESTIONS } from "../../asks/ask-plan";
 import type { AskId } from "../../schema/ids";
 import { Nullable } from "../../store/event-columns";
 import type { LedgerReader } from "../../store/ledger-db";
@@ -18,6 +19,7 @@ const LabelRow = Schema.Struct({
 });
 
 export interface Labels {
+  readonly hasPromise: (ask: AskId) => boolean;
   readonly judged: (ask: AskId) => ReadonlySet<string>;
   readonly rating: (event: string) => Rating;
   readonly request: (event: string) => boolean | undefined;
@@ -37,13 +39,15 @@ export const askLabels = (
       sql`select distinct on (l.event_id, l.question, l.subject_ask_id) l.event_id, l.question, l.subject_ask_id, l.p
         from ledger.ask_labels l
         where l.org_id = ${scope.orgId} and (
-          (l.question in ('answers', 'withdraws') and l.subject_ask_id = any(${textArray(asks)})
-            and (l.question <> 'withdraws' or l.seq <= ${scope.asOfSeq}))
+          (l.question = any(${textArray(["answers", "withdraws", ...CUSTOMER_UPDATE_QUESTIONS])})
+            and l.subject_ask_id = any(${textArray(asks)})
+            and (l.question = 'answers' or l.seq <= ${scope.asOfSeq}))
           or (l.question in ('requestsWork', 'important', 'aboutCode') and l.event_id = any(${textArray(askEvents)})))
         order by l.event_id, l.question, l.subject_ask_id, l.seq desc`
     ),
     (rows): Labels => {
       const judged = new Map<string, Set<string>>();
+      const promises = new Set<string>();
       const withdrawals = new Map<string, string[]>();
       const onEvent = new Map<string, Record<string, number>>();
       for (const row of rows) {
@@ -53,6 +57,9 @@ export const askLabels = (
             [row.question]: row.p,
           });
         } else if (row.p >= ASKS_THRESHOLD) {
+          if (row.question === "promisesCustomerUpdate") {
+            promises.add(row.subject_ask_id);
+          }
           if (row.question === "withdraws") {
             const events = withdrawals.get(row.subject_ask_id) ?? [];
             events.push(row.event_id);
@@ -72,6 +79,7 @@ export const askLabels = (
       return {
         judged: (ask) => judged.get(ask) ?? new Set(),
         request,
+        hasPromise: (ask) => promises.has(ask),
         withdrawals: (ask) => withdrawals.get(ask) ?? [],
         rating: (event) => {
           const { important, aboutCode } = onEvent.get(event) ?? {};

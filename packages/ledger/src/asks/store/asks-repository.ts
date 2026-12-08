@@ -16,6 +16,7 @@ const OpenRow = Schema.Struct({
   asker: Schema.String,
   kind: AskKind,
   first_event_id: Schema.String,
+  first_asked_at: Instant,
   last_event_id: Schema.String,
   last_asked_at: Instant,
   seq: Schema.NumberFromString,
@@ -30,9 +31,11 @@ export const openAsks = async (
     await txRows(
       tx,
       OpenRow,
-      sql`select id, root, addressee, asker, kind, first_event_id, last_event_id, last_asked_at, seq::text as seq
-        from ledger.asks
-        where org_id = ${orgId} and root = any(${textArray(roots)}) and until_seq is null`
+      sql`select a.id, a.root, a.addressee, a.asker, a.kind, a.first_event_id, a.last_event_id,
+          coalesce(first.occurred_at, a.last_asked_at) as first_asked_at, a.last_asked_at, a.seq::text as seq
+        from ledger.asks a
+        left join ledger.events first on first.org_id = a.org_id and first.id = a.first_event_id
+        where a.org_id = ${orgId} and a.root = any(${textArray(roots)}) and a.until_seq is null`
     )
   ).map((row) => ({
     id: row.id,
@@ -40,6 +43,7 @@ export const openAsks = async (
     addressee: row.addressee,
     asker: row.asker,
     kind: row.kind,
+    firstAskedAt: row.first_asked_at,
     firstEventId: row.first_event_id,
     lastEventId: row.last_event_id,
     lastAskedAt: row.last_asked_at,
@@ -60,9 +64,11 @@ export const writeAsks = async (
       update ledger.asks set until_seq = ${seq}
       where org_id = ${orgId} and id = any(${textArray(closing)}) and until_seq is null`);
   }
-  await tx
-    .insert(asks)
-    .values(
-      writes.map(({ closes: _, ...write }) => ({ orgId, ...write, seq }))
-    );
+  await tx.insert(asks).values(
+    writes.map(({ closes: _, firstAskedAt: __, ...write }) => ({
+      orgId,
+      ...write,
+      seq,
+    }))
+  );
 };

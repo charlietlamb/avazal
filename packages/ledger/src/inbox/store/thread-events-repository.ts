@@ -23,13 +23,16 @@ const TYPES = [
 ];
 
 const RootedRow = Schema.Struct({
-  root: Schema.String,
+  thread_key: Schema.String,
+  before_latest_ask: Schema.Boolean,
   withdrawal_only: Schema.Boolean,
   ...EventRow.fields,
 });
 
 export interface After {
   readonly afterEvent: string;
+  readonly firstEvent?: string;
+  readonly key?: string;
   readonly root: string;
   readonly withdrawals?: readonly string[];
 }
@@ -47,9 +50,17 @@ export const threadEvents = (
   return select(
     db,
     RootedRow,
-    sql`select t.root, m.withdrawal_only, ${bareEventColumns(scope.asOfSeq)}
-      from unnest(${textArray(threads.map(({ root }) => root))}, ${textArray(threads.map(({ afterEvent }) => afterEvent))}) as t(root, after_event)
+    sql`select t.thread_key, m.withdrawal_only,
+        coalesce((e.occurred_at, e.seq) <= (a.occurred_at, a.seq), false) as before_latest_ask,
+        ${bareEventColumns(scope.asOfSeq)}
+      from unnest(
+        ${textArray(threads.map(({ root }) => root))},
+        ${textArray(threads.map(({ afterEvent }) => afterEvent))},
+        ${textArray(threads.map(({ firstEvent }) => firstEvent ?? ""))},
+        ${textArray(threads.map(({ key, root }) => key ?? root))}
+      ) as t(root, after_event, first_event, thread_key)
       left join ledger.events a on a.org_id = ${scope.orgId} and a.id = t.after_event
+      left join ledger.events first on first.org_id = a.org_id and first.id = t.first_event
       join lateral (
         select s.id, false as withdrawal_only from ledger.events s where s.org_id = ${scope.orgId} and s.subject = t.root
         union
@@ -75,27 +86,30 @@ export const threadEvents = (
         }
       ) m on true
       join ledger.events e on e.org_id = ${scope.orgId} and e.id = m.id
-        and (a.id is null or (e.occurred_at, e.seq) > (a.occurred_at, a.seq))
+        and (a.id is null or (e.occurred_at, e.seq) > (a.occurred_at, a.seq)
+          or (first.id is not null and not m.withdrawal_only and e.type = 'slack.message.posted'
+            and (e.occurred_at, e.seq) > (first.occurred_at, first.seq)))
       where e.type = any(${textArray(TYPES)}) and ${probe.visible(scope, scope.asOfSeq)}
       order by e.occurred_at, e.seq`
   ).pipe(
     Effect.flatMap((rows) =>
       Effect.map(openRows(rows, "concise"), (opened) => {
-        const byRoot = new Map<string, ThreadEvent[]>();
+        const byThread = new Map<string, ThreadEvent[]>();
         opened.forEach((maybe, index) => {
-          const root = rows[index]?.root;
-          if (Option.isSome(maybe) && root !== undefined) {
+          const key = rows[index]?.thread_key;
+          if (Option.isSome(maybe) && key !== undefined) {
             const { event, body } = maybe.value;
-            const thread = byRoot.get(root) ?? [];
+            const thread = byThread.get(key) ?? [];
             thread.push({
               event,
               data: body.data ?? {},
+              ...(rows[index]?.before_latest_ask ? { customerOnly: true } : {}),
               ...(rows[index]?.withdrawal_only ? { withdrawalOnly: true } : {}),
             });
-            byRoot.set(root, thread);
+            byThread.set(key, thread);
           }
         });
-        return byRoot;
+        return byThread;
       })
     )
   );

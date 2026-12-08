@@ -72,6 +72,24 @@ export const withdraws = Question.noul({
   },
 });
 
+export const promisesCustomerUpdate = Question.noul({
+  instructions: `Does the author of \`message\` personally promise to update a customer when a specific fix is live? ${FOLLOWING}`,
+  criteria: {
+    true: "An explicit first-person commitment to inform a named or clearly identified customer once this fix is live in production.",
+    false:
+      "An acknowledgment, intent to check back, general plan to deploy, internal update, or update without a live-fix condition.",
+  },
+});
+
+export const deliversCustomerUpdate = Question.noul({
+  instructions: `Is \`message\` itself an update to the customer about the fix in \`ask\` now being live? ${FOLLOWING}`,
+  criteria: {
+    true: "The message directly addresses the customer and confirms the specific fix they were waiting for is now live.",
+    false:
+      "Internal discussion, deployment logs, an acknowledgment, a promise to send the update later, or a message about a different fix.",
+  },
+});
+
 export const followingAsk = (ask: string, message: string) => ({
   ask,
   message,
