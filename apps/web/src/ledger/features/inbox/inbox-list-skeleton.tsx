@@ -37,7 +37,7 @@ const placeholders: readonly InboxView[] = PLACEHOLDER_TITLES.map(
 export function InboxListSkeleton() {
   return (
     <SkeletonScope label="Loading inbox">
-      <div className="flex flex-col gap-0.5 px-2 pb-2">
+      <div className="flex flex-col gap-0.5 px-[calc(var(--panel-inset)-var(--spacing)*3)] pb-2">
         <GroupHeader title="Needs you" />
         {placeholders.map((view) => (
           <InboxRow key={view.item.ask} selected={false} view={view} />

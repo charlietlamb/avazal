@@ -13,7 +13,7 @@ export function TriggersGate() {
   return (
     <TriggersFrame>
       <div
-        className="flex min-h-0 flex-1 flex-col px-6 pt-4 pb-6"
+        className="flex min-h-0 flex-1 flex-col px-(--panel-inset,--spacing(6)) pt-4 pb-6"
         data-design="triggers-gate"
       >
         <SettingsQueryState noun="triggers" query={features}>

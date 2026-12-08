@@ -127,7 +127,7 @@ export function TriggersSection({
       >
         <TriggersFrame raised={selected !== undefined || runPane !== null}>
           <div
-            className="no-scrollbar flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-6 pt-4 pb-6"
+            className="no-scrollbar flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto px-(--panel-inset,--spacing(6)) pt-4 pb-6"
             data-design="triggers-body"
           >
             <TriggersToolbar
