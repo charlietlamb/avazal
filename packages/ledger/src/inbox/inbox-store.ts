@@ -6,7 +6,11 @@ import type {
 } from "../schema/errors";
 import type { AskId } from "../schema/ids";
 import type { InboxDetail } from "../schema/inbox-get";
-import type { InboxCounts, InboxPage, InboxQuery } from "../schema/inbox-list";
+import type {
+  InboxCounts,
+  InboxListed,
+  InboxQuery,
+} from "../schema/inbox-list";
 import type { InboxMarkInput } from "../schema/inbox-mark";
 import type { Viewer } from "../store/viewer";
 
@@ -15,7 +19,7 @@ export class InboxStore extends Context.Tag("@avazal/ledger/InboxStore")<
   {
     readonly list: (
       query: InboxQuery
-    ) => Effect.Effect<InboxPage, StoreUnavailable | CursorRejected, Viewer>;
+    ) => Effect.Effect<InboxListed, StoreUnavailable | CursorRejected, Viewer>;
     readonly counts: Effect.Effect<InboxCounts, StoreUnavailable, Viewer>;
     readonly get: (
       ask: AskId

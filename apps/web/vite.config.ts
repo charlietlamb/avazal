@@ -22,6 +22,7 @@ const readableBuild = process.env.AVAZAL_READABLE_BUILD === "1";
 const WORKSPACE_PACKAGE = /^@avazal\//;
 const TSX = /\.tsx$/;
 const TEST_FILE = /\.test\.tsx?$/;
+const LEDGER_ROUTE = /^\/(_dashboard\/|settings\/|$)/;
 const NODE_MODULES = /[\\/]node_modules[\\/]/;
 
 const demoSite = process.env.VITE_DEMO_SITE === "true";
@@ -111,6 +112,8 @@ export default defineConfig(({ command }) => ({
       router: {
         codeSplittingOptions: {
           defaultBehavior: [["loader", "component"]],
+          splitBehavior: ({ routeId }: { routeId: string }) =>
+            LEDGER_ROUTE.test(routeId) ? [["component"]] : undefined,
         },
       },
     }),
