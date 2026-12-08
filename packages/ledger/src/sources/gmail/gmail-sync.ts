@@ -65,6 +65,9 @@ export const GmailSyncLive = Layer.effect(
       Effect.gen(function* () {
         const page = yield* feed.page({
           mailboxId: row.mailbox_id,
+          organizationId: row.org_id,
+          userId: row.user_id,
+          email: row.email,
           after,
           since: row.since,
           limit: PAGE,

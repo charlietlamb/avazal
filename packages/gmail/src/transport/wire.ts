@@ -44,6 +44,7 @@ export const Message = Schema.Struct({
     default: () => [],
   }),
   snippet: Schema.optionalWith(Schema.String, { default: () => "" }),
+  historyId: Schema.optional(Schema.String),
   internalDate: Schema.NumberFromString,
   payload: MessagePart,
 });

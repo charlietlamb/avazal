@@ -1,12 +1,12 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
-import { mailAccount } from "@avazal/db/schema";
+import { mailAccount, account as oauthAccount } from "@avazal/db/schema";
 import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import { MailAccountId, MailMessageId } from "@avazal/schema/mail/events";
 import { it } from "@avazal/testing/effect-test";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import type { ProviderMessage } from "../src/ports/mail-provider";
 import { MailStore, MailStoreLive } from "../src/repositories/mail-store";
@@ -53,9 +53,18 @@ it.layer(Harness)("ready pages", (it) => {
         const store = yield* MailStore;
         const pages = yield* ReadyPages;
         const viewer = yield* seedOrganization("ready");
-        yield* Effect.promise(() =>
-          db.insert(mailAccount).values({
+        yield* Effect.promise(async () => {
+          await db.insert(oauthAccount).values({
+            id: "ready-grant",
+            providerId: "gmail",
+            accountId: "ready-google-user",
+            userId: viewer.userId,
+            createdAt: EPOCH,
+            updatedAt: EPOCH,
+          });
+          await db.insert(mailAccount).values({
             id: accountId,
+            authAccountId: "ready-grant",
             organizationId: viewer.organizationId,
             userId: viewer.userId,
             provider: "gmail",
@@ -63,8 +72,8 @@ it.layer(Harness)("ready pages", (it) => {
             status: "Live",
             createdAt: EPOCH,
             updatedAt: EPOCH,
-          })
-        );
+          });
+        });
         const account = yield* store.load(accountId);
         if (account === undefined) {
           return yield* Effect.die("account missing");
@@ -89,8 +98,14 @@ it.layer(Harness)("ready pages", (it) => {
           })),
           at(100)
         );
+        const binding = {
+          accountId,
+          email: "OWNER@example.com",
+          organizationId: viewer.organizationId,
+          userId: viewer.userId,
+        };
         const page = (now: Date, after: { at: string; id: string } | null) =>
-          pages.page({ accountId, after, limit: 10, now, since: EPOCH });
+          pages.page({ ...binding, after, limit: 10, now, since: EPOCH });
 
         expect(
           yield* pages.mailboxes(viewer.organizationId, viewer.userId)
@@ -137,7 +152,7 @@ it.layer(Harness)("ready pages", (it) => {
         );
         const one = (after: { at: string; id: string } | null) =>
           pages.page({
-            accountId,
+            ...binding,
             after,
             limit: 1,
             now: at(101),
@@ -152,12 +167,70 @@ it.layer(Harness)("ready pages", (it) => {
           )
         ).toEqual([["a1"], ["a2"], []]);
 
+        for (const mismatch of [
+          { accountId: "another-mailbox" },
+          { organizationId: "another-org" },
+          { userId: "another-user" },
+          { email: "changed@example.com" },
+        ]) {
+          expect(
+            yield* pages.page({
+              ...binding,
+              ...mismatch,
+              after: first.next,
+              limit: 10,
+              now: at(101),
+              since: EPOCH,
+            })
+          ).toEqual({ messages: [], next: first.next });
+        }
+
+        const other = yield* seedOrganization("ready-other");
+        for (const grant of [
+          { providerId: "gmail", userId: other.userId },
+          { providerId: "google", userId: viewer.userId },
+        ]) {
+          yield* Effect.promise(() =>
+            db
+              .update(oauthAccount)
+              .set(grant)
+              .where(eq(oauthAccount.id, "ready-grant"))
+          );
+          expect(yield* page(at(101), first.next)).toEqual({
+            messages: [],
+            next: first.next,
+          });
+          expect(
+            yield* pages.mailboxes(viewer.organizationId, viewer.userId)
+          ).toEqual([]);
+        }
         yield* Effect.promise(() =>
-          db.execute(
-            sql`update mail_accounts set status = 'Disconnected' where id = ${accountId}`
-          )
+          db
+            .update(oauthAccount)
+            .set({ providerId: "gmail" })
+            .where(eq(oauthAccount.id, "ready-grant"))
         );
-        expect((yield* page(at(101), null)).messages).toEqual([]);
+        expect(
+          (yield* page(at(101), null)).messages.map(({ id }) => id)
+        ).toEqual(["a1", "a2"]);
+
+        for (const state of [
+          { status: "ReauthRequired" },
+          { status: "Disconnected" },
+          { status: "Live", provider: "sandbox" },
+          { provider: "gmail", authAccountId: null },
+        ]) {
+          yield* Effect.promise(() =>
+            db
+              .update(mailAccount)
+              .set(state)
+              .where(eq(mailAccount.id, accountId))
+          );
+          expect(yield* page(at(101), first.next)).toEqual({
+            messages: [],
+            next: first.next,
+          });
+        }
       })
   );
 
@@ -166,11 +239,21 @@ it.layer(Harness)("ready pages", (it) => {
       const db = yield* Database;
       const pages = yield* ReadyPages;
       const viewer = yield* seedOrganization("ready-status");
-      yield* Effect.promise(() =>
-        db.insert(mailAccount).values(
+      yield* Effect.promise(async () => {
+        await db.insert(oauthAccount).values({
+          id: "connecting-grant",
+          providerId: "gmail",
+          accountId: "connecting-google-user",
+          userId: viewer.userId,
+          createdAt: EPOCH,
+          updatedAt: EPOCH,
+        });
+        await db.insert(mailAccount).values(
           (["Connecting", "Disconnected", "ReauthRequired"] as const).map(
             (status) => ({
               id: MailAccountId.make(`macc_${status}_${viewer.organizationId}`),
+              authAccountId:
+                status === "Connecting" ? "connecting-grant" : null,
               organizationId: viewer.organizationId,
               userId: viewer.userId,
               provider: "gmail",
@@ -180,8 +263,8 @@ it.layer(Harness)("ready pages", (it) => {
               updatedAt: EPOCH,
             })
           )
-        )
-      );
+        );
+      });
       expect(
         yield* pages.mailboxes(viewer.organizationId, viewer.userId)
       ).toEqual([

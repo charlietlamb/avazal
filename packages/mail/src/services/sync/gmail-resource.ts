@@ -47,6 +47,7 @@ const RESYNC_WINDOW = Duration.days(7);
 const HYDRATE_BATCH = 100;
 
 export interface GmailChanges {
+  readonly additions?: ReadonlyMap<string, string>;
   readonly deleted: readonly string[];
   readonly relabeled: readonly LabelChange[];
   readonly upserted: readonly string[];
@@ -238,7 +239,7 @@ export const makeGmailResource = Effect.gen(function* () {
             cursor
           );
         }).pipe(Effect.provide(context)),
-      apply: ({ changes, cursor }) =>
+      apply: ({ changes, cursor, reset }) =>
         Effect.gen(function* () {
           if (
             changeCount(changes) > 0 ||
@@ -260,6 +261,9 @@ export const makeGmailResource = Effect.gen(function* () {
               account,
               {
                 headers,
+                ...(!reset && account.backfillCompleted && changes.additions
+                  ? { gmailAdditions: changes.additions }
+                  : {}),
                 relabeled,
                 deleted: changes.deleted,
                 cursor: Option.getOrUndefined(cursor),

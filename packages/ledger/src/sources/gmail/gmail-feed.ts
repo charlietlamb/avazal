@@ -18,9 +18,12 @@ export interface Mailbox {
 
 export interface PageRequest {
   readonly after: FeedCursor | null;
+  readonly email: string;
   readonly limit: number;
   readonly mailboxId: string;
+  readonly organizationId: string;
   readonly since: Date;
+  readonly userId: string;
 }
 
 export class GmailFeed extends Context.Tag("@avazal/ledger/GmailFeed")<

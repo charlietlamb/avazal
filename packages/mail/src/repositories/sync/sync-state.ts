@@ -51,6 +51,8 @@ export const makeSyncState = Effect.gen(function* () {
         db
           .select({
             organizationId: mailAccount.organizationId,
+            authAccountId: mailAccount.authAccountId,
+            updatedAt: mailAccount.updatedAt,
             status: mailAccount.status,
             statusReason: mailAccount.statusReason,
             cursor: mailAccount.syncCursor,
@@ -63,6 +65,8 @@ export const makeSyncState = Effect.gen(function* () {
           row
             ? {
                 accountId,
+                authAccountId: row.authAccountId,
+                updatedAt: row.updatedAt,
                 organizationId: row.organizationId,
                 status: statusOf(row),
                 cursor:

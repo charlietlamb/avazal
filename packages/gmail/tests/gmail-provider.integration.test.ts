@@ -98,6 +98,7 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
           subject: "Rich",
           snippet: "Rich body",
           internalDate: new Date(2000),
+          gmailHistoryId: "1002",
         },
         {
           providerMessageId: "1800000001",
@@ -113,6 +114,7 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
           subject: "Plain",
           snippet: "Plain body",
           internalDate: new Date(1000),
+          gmailHistoryId: "1001",
         },
       ]);
       expect(rich?.body).toEqual({
@@ -121,6 +123,10 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
         html: "<p>Rich body</p>",
       });
       expect(changes).toEqual({
+        additions: new Map([
+          ["1800000001", "1001"],
+          ["1800000002", "1002"],
+        ]),
         upserted: ["1800000001", "1800000002"],
         deleted: [],
         relabeled: [],
@@ -148,15 +154,29 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
               from: "a@example.com",
               subject: `${index}`,
               text: "x",
+              ...(index === 0 && { labelIds: ["UNREAD"] }),
             })
         );
         yield* fake.modify(delivered[0]?.id ?? "", { remove: ["UNREAD"] });
-        yield* fake.modify(delivered[0]?.id ?? "", { add: ["STARRED"] });
+        yield* fake.modify(delivered[0]?.id ?? "", { add: ["INBOX"] });
         yield* fake.modify(delivered[1]?.id ?? "", { add: ["STARRED"] });
         yield* fake.modify(delivered[1]?.id ?? "", { remove: ["STARRED"] });
 
         const first = yield* mailbox.pullChanges(cursor);
+        const moved = delivered[0]?.id ?? "";
+        const fresh = delivered[2]?.id ?? "";
+        const [movedHeader, freshHeader] = yield* mailbox.fetchMessages([
+          moved,
+          fresh,
+        ]);
         const rest = yield* mailbox.pullChanges(cursor, first.next);
+
+        expect(first.additions?.get(moved)).toBe(String(cursor.historyId + 1n));
+        expect(movedHeader?.labelIds).toContain("INBOX");
+        expect(movedHeader?.gmailHistoryId).toBe(
+          String(cursor.historyId + 501n)
+        );
+        expect(freshHeader?.gmailHistoryId).toBe(first.additions?.get(fresh));
 
         expect([first.upserted.length, first.cursor]).toEqual([
           499,
@@ -168,10 +188,11 @@ it.layer(ProviderHarness)("GmailProviderLive over GmailFake", (it) => {
           { _tag: "Gmail", historyId: cursor.historyId + 503n },
           undefined,
         ]);
+        expect(rest.additions).toEqual(new Map());
         expect(rest.relabeled).toEqual([
           {
-            providerMessageId: delivered[0]?.id,
-            added: ["STARRED"],
+            providerMessageId: moved,
+            added: ["INBOX"],
             removed: [],
           },
           {

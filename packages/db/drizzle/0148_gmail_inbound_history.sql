@@ -1,0 +1,1 @@
+ALTER TABLE "mail_messages" ADD COLUMN "gmail_added_history_id" text;

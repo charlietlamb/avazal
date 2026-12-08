@@ -25,10 +25,12 @@ import { makeSyncState } from "./sync/sync-state";
 
 export interface AccountSyncState {
   readonly accountId: MailAccountId;
+  readonly authAccountId: string | null;
   readonly backfillCompleted: boolean;
   readonly cursor: SyncCursor | undefined;
   readonly organizationId: string;
   readonly status: MailAccountStatus;
+  readonly updatedAt: Date;
 }
 
 export type SyncedEvents = "all" | "imported" | "none";
@@ -36,6 +38,7 @@ export type SyncedEvents = "all" | "imported" | "none";
 export interface ChangeBatch {
   readonly cursor: SyncCursor | undefined;
   readonly deleted: readonly string[];
+  readonly gmailAdditions?: ReadonlyMap<string, string>;
   readonly headers: readonly ProviderMessage[];
   readonly relabeled: readonly LabelChange[];
   readonly synced: SyncedEvents;
