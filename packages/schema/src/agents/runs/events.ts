@@ -77,6 +77,7 @@ export const StepFinished = Schema.Struct({
 export const Asked = Schema.Struct({
   ...HarnessAsked.fields,
   action: Schema.optional(AskAction),
+  approval: Schema.optional(Schema.Literal(true)),
 });
 
 export const Answered = Schema.TaggedStruct("Answered", {

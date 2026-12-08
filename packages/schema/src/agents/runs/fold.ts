@@ -205,7 +205,7 @@ const foldParts = (parts: Parts, event: RunEvent, at: Date): Parts =>
       updateStep(parts, stepId, (step) =>
         step.undo === null ? step : { ...step, undoneBy: by }
       ),
-    Asked: ({ questionId, text, options, detail, link, action }) =>
+    Asked: ({ questionId, text, options, detail, link, action, approval }) =>
       append(
         parts,
         {
@@ -216,6 +216,7 @@ const foldParts = (parts: Parts, event: RunEvent, at: Date): Parts =>
           detail: detail ?? null,
           link: link ?? null,
           action: action ?? null,
+          ...(approval ? { approval } : {}),
           answer: null,
         },
         at

@@ -5,7 +5,10 @@ import { isFinal } from "@avazal/harnesses/schema/run-state";
 import { RunNotFound } from "@avazal/schema/agents/runs/errors";
 import { CurrentMember } from "@avazal/schema/principal";
 import { AskTracking } from "@avazal/schema/public/asks";
-import { RUN_STATUS_PATH } from "@avazal/schema/public/endpoints";
+import {
+  APPROVAL_OPERATIONS,
+  RUN_STATUS_PATH,
+} from "@avazal/schema/public/endpoints";
 import { PublicApi } from "@avazal/schema/public/public-api";
 import { RunAccepted } from "@avazal/schema/public/runs";
 import { HttpApiBuilder, HttpServerResponse } from "@effect/platform";
@@ -105,6 +108,33 @@ export const PublicRunsLive = HttpApiBuilder.group(
             Effect.flatMap((grant) => asks.create(runOf(grant), payload)),
             Effect.map((askId) => ({ status: "pending" as const, askId })),
             Effect.withSpan("PublicRuns.ask")
+          )
+        )
+        .handle(APPROVAL_OPERATIONS.create, ({ payload }) =>
+          currentRun.pipe(
+            Effect.map(runOf),
+            Effect.flatMap((run) =>
+              asks
+                .createApproval(run, payload)
+                .pipe(Effect.flatMap((id) => asks.approvalStatus(run, id)))
+            ),
+            Effect.map(({ askId, status }) => ({ askId, status })),
+            Effect.withSpan("PublicRuns.createApproval")
+          )
+        )
+        .handle(APPROVAL_OPERATIONS.status, ({ payload: { id } }) =>
+          currentRun.pipe(
+            Effect.map(runOf),
+            Effect.flatMap((run) => asks.approvalStatus(run, id)),
+            Effect.withSpan("PublicRuns.approvalStatus")
+          )
+        )
+        .handle(APPROVAL_OPERATIONS.withdraw, ({ payload: { id } }) =>
+          currentRun.pipe(
+            Effect.map(runOf),
+            Effect.flatMap((run) => asks.withdrawApproval(run, id)),
+            Effect.as({}),
+            Effect.withSpan("PublicRuns.withdrawApproval")
           )
         )
         .handle("answer", ({ payload: { id, ...answer } }) =>

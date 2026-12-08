@@ -7,6 +7,7 @@ export class Viewer extends Context.Tag("@avazal/ledger/Viewer")<
     readonly orgId: OrganizationId;
     readonly principal: string;
     readonly person?: PersonId;
+    readonly sessionId?: string;
   }
 >() {}
 
