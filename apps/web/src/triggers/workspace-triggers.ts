@@ -126,6 +126,7 @@ export const workspaceTriggers: TriggersBackend = {
   ]),
   githubEvents: WORKSPACE_GITHUB,
   key: "workspace",
+  layout: "inline",
   paths: triggerPaths(WORKSPACE_PATHS.triggers),
   runLink: ({ id }) => ({
     label: "Open agent run",

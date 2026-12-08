@@ -2,7 +2,10 @@ import type {
   DescribeInput,
   DescribeReply,
 } from "@avazal/schema/ambient/triggers/describe";
-import type { TriggerAgent } from "@avazal/schema/ambient/triggers/trigger";
+import type {
+  Trigger,
+  TriggerAgent,
+} from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { nameFrom } from "@avazal/triggers/schema/trigger-text";
 import { hashKey, useQuery } from "@tanstack/react-query";
@@ -80,6 +83,7 @@ function useStructure(
 export interface ComposeStart {
   readonly id: TriggerId | null;
   readonly linked?: string;
+  readonly onSaved?: (trigger: Trigger) => void;
   readonly ownerId?: string | null;
   readonly values: TriggerValues | null;
 }
@@ -87,6 +91,7 @@ export interface ComposeStart {
 export function useTriggerCompose({
   id,
   linked,
+  onSaved,
   ownerId = null,
   values: saved,
 }: ComposeStart) {
@@ -186,6 +191,10 @@ export function useTriggerCompose({
           if (id === null) {
             prompt.actions.clear();
             reset();
+          }
+          if (onSaved !== undefined) {
+            onSaved(trigger);
+            return;
           }
           navigate({
             replace: id === null,

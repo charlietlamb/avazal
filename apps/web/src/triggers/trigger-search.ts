@@ -15,6 +15,7 @@ type Search = Record<string, unknown>;
 
 export interface TriggersSearch {
   readonly cause?: TriggerCause;
+  readonly compose?: "new";
   readonly describe?: string;
   readonly of?: TriggerId;
   readonly run?: string;
@@ -37,6 +38,7 @@ const keyOf = <Key extends string>(
 export const validateTriggersSearch = (search: Search): TriggersSearch => ({
   cause: keyOf(CAUSE_LABEL, search.cause),
   status: keyOf(STATUS_LABEL, search.status),
+  compose: search.compose === "new" ? "new" : undefined,
   describe:
     typeof search.describe === "string" && search.describe.trim() !== ""
       ? search.describe

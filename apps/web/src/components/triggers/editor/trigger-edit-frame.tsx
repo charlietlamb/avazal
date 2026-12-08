@@ -92,6 +92,9 @@ export function TriggerEditFrame({
         <>
           <TitleAction meta={meta} trigger={trigger} />
           <TriggerMenu
+            onEdit={() =>
+              navigate({ params: { triggerId: trigger.id }, to: paths.trigger })
+            }
             onRemove={() => setRemoving(trigger)}
             onRun={() => runNow.mutate(trigger.id)}
             trigger={trigger}

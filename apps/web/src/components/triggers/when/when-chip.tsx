@@ -1,10 +1,14 @@
 import { ComposerFrame } from "@avazal/ui/components/composer-frame/composer-frame";
+import { useComposerFrameVariant } from "@avazal/ui/components/composer-frame/composer-frame-variant";
+import { SURFACE_CONTROL } from "@avazal/ui/lib/theme/surface";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentProps } from "react";
 import { SourceMark } from "@/components/triggers/when/source-mark";
 import { AddGlyph } from "@/components/triggers/when/when-icons";
 import { type WhenNames, whenLabel } from "@/triggers/when-labels";
 import type { WhenValues } from "@/triggers/when-values";
+
+const WELL_CHIP = `${SURFACE_CONTROL} pr-2 pl-1.5 text-ink hover:bg-control-hover aria-expanded:bg-control-hover`;
 
 export function WhenChip({
   names,
@@ -15,10 +19,15 @@ export function WhenChip({
   readonly when: WhenValues;
 }) {
   const empty = when.sources.length === 0;
+  const well = useComposerFrameVariant() === "well";
   return (
     <ComposerFrame.Chip
       aria-label="When"
-      className={cn(empty ? "text-ink-faint" : "pl-1")}
+      className={cn(
+        empty && "text-ink-faint",
+        !(empty || well) && "pl-1",
+        well && !empty && WELL_CHIP
+      )}
       data-design="when-chip"
       {...props}
     >

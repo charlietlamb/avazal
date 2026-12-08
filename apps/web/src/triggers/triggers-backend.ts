@@ -70,6 +70,7 @@ export interface TriggersBackend {
   readonly features: ReadonlySet<TriggerFeature>;
   readonly githubEvents: GithubEvents;
   readonly key: string;
+  readonly layout: "dialog" | "inline";
   readonly paths: TriggerPaths<TriggersRoot>;
   readonly runLink: (run: RunView) => RunLink | null;
   readonly runWords: RunWords;
