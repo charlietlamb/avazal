@@ -28,6 +28,7 @@ export interface AccountSyncState {
   readonly authAccountId: string | null;
   readonly backfillCompleted: boolean;
   readonly cursor: SyncCursor | undefined;
+  readonly gmailGrantGeneration: string | null;
   readonly organizationId: string;
   readonly status: MailAccountStatus;
   readonly updatedAt: Date;

@@ -115,6 +115,7 @@ export const feedOf = (start: number) =>
   mailbox.map(
     (mail, index): FeedMessage => ({
       id: mail.id,
+      gmailAddition: null,
       threadId: `t-${mail.replyTo ?? mail.id}`,
       rootId: mail.replyTo ?? mail.id,
       from: { email: mail.from, ...(mail.name ? { name: mail.name } : {}) },

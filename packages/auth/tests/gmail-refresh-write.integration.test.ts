@@ -186,6 +186,41 @@ it.live(harness, 60_000)("Gmail refresh write fence", (it) => {
           const [after] = await db.select().from(account).where(row);
           expect(after?.refreshToken).not.toBe(before?.refreshToken);
           expect(after?.gmailCredentialVersion).not.toBeNull();
+          expect(before?.gmailGrantGeneration).not.toBeNull();
+          expect(after?.gmailGrantGeneration).toBe(
+            before?.gmailGrantGeneration
+          );
+        });
+      })
+    );
+  }
+
+  for (const [name, values] of [
+    [
+      "credential replacement with an unchanged refresh token",
+      { refreshToken: null },
+    ],
+    ["scope change", { scope: "replacement-scope" }],
+    ["provider identity change", { accountId: "replacement-subject" }],
+  ] as const) {
+    it.effect(`rotates the grant generation on ${name}`, () =>
+      Effect.gen(function* () {
+        const { db, row } = yield* seedAccount;
+        yield* Effect.promise(async () => {
+          const [before] = await db.select().from(account).where(row);
+          const [after] = await db
+            .update(account)
+            .set(
+              "refreshToken" in values
+                ? { refreshToken: before?.refreshToken ?? null }
+                : values
+            )
+            .where(row)
+            .returning();
+          expect(after?.gmailGrantGeneration).toBeString();
+          expect(after?.gmailGrantGeneration).not.toBe(
+            before?.gmailGrantGeneration
+          );
         });
       })
     );

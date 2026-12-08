@@ -3,6 +3,7 @@ import { DateTime, Effect } from "effect";
 import { SourceId } from "../../../src/schema/ids";
 import { gmailAdapter } from "../../../src/sources/gmail/gmail-adapter";
 import type { GmailDelivery } from "../../../src/sources/gmail/gmail-message";
+import { deliveryOf } from "../../../src/sources/gmail/gmail-relevance";
 
 const message: GmailDelivery = {
   id: "m1",
@@ -33,6 +34,23 @@ const mapped = (body: GmailDelivery) =>
   ).map(({ event }) => event);
 
 describe("gmail adapter", () => {
+  test("the bound feed's receipt does not enter the ordinary delivery", () => {
+    const { owner, text, ...core } = message;
+    const delivery = deliveryOf(owner, ["INBOX"], {
+      ...core,
+      body: text,
+      gmailAddition: {
+        historyId: "101",
+        grantGeneration: "9eb86cb2-1250-41f9-96f4-788cc1912d34",
+      },
+      headers: {},
+    });
+    expect(delivery).toMatchObject({ _tag: "Some", value: message });
+    if (delivery._tag === "Some") {
+      expect(delivery.value).not.toHaveProperty("gmailAddition");
+    }
+  });
+
   test("mail from a customer is received, addressed to the owner", () => {
     const [event] = mapped(message);
     expect(String(event?.type)).toBe("gmail.message.received");

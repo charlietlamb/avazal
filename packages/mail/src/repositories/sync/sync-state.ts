@@ -1,5 +1,5 @@
 import { Database } from "@avazal/db/client";
-import { mailAccount } from "@avazal/db/schema";
+import { mailAccount, account as oauthAccount } from "@avazal/db/schema";
 import {
   type MailAccountId,
   toMailAccountId,
@@ -11,6 +11,7 @@ import { BACKFILLING_STATUSES, SYNCING_STATUSES } from "../../domain/account";
 import { cursorAfter, SyncCursor } from "../../domain/cursor";
 import type { MailStoreShape } from "../mail-store";
 import { statusOf } from "./events";
+import { gmailGrant } from "./gmail-grant";
 
 const decodeCursor = Schema.decodeUnknownSync(SyncCursor);
 export const encodeCursor = Schema.encodeSync(SyncCursor);
@@ -52,6 +53,7 @@ export const makeSyncState = Effect.gen(function* () {
           .select({
             organizationId: mailAccount.organizationId,
             authAccountId: mailAccount.authAccountId,
+            gmailGrantGeneration: oauthAccount.gmailGrantGeneration,
             updatedAt: mailAccount.updatedAt,
             status: mailAccount.status,
             statusReason: mailAccount.statusReason,
@@ -59,6 +61,7 @@ export const makeSyncState = Effect.gen(function* () {
             backfillCompletedAt: mailAccount.backfillCompletedAt,
           })
           .from(mailAccount)
+          .leftJoin(oauthAccount, gmailGrant)
           .where(eq(mailAccount.id, accountId))
       ).pipe(
         Effect.map(([row]) =>
@@ -66,6 +69,7 @@ export const makeSyncState = Effect.gen(function* () {
             ? {
                 accountId,
                 authAccountId: row.authAccountId,
+                gmailGrantGeneration: row.gmailGrantGeneration,
                 updatedAt: row.updatedAt,
                 organizationId: row.organizationId,
                 status: statusOf(row),
