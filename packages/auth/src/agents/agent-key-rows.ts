@@ -7,13 +7,23 @@ import { Option, Schema } from "effect";
 
 type Db = typeof Database.Service;
 
-const KeyMetadata = Schema.Struct({
-  organizationId: OrganizationId,
+const commonMetadata = {
   identityId: Agent.fields.identityId,
   sessionId: Schema.optional(Schema.NonEmptyTrimmedString),
+};
+const StandardKeyMetadata = Schema.Struct({
+  ...commonMetadata,
+  organizationId: OrganizationId,
   runId: Schema.optional(AgentRunId),
-  purpose: Schema.optional(Schema.Literal("approval")),
+  purpose: Schema.optional(Schema.Never),
 });
+const ApprovalKeyMetadata = Schema.Struct({
+  ...commonMetadata,
+  approvalOrganizationId: OrganizationId,
+  runId: AgentRunId,
+  purpose: Schema.Literal("approval"),
+}).pipe(Schema.rename({ approvalOrganizationId: "organizationId" }));
+const KeyMetadata = Schema.Union(StandardKeyMetadata, ApprovalKeyMetadata);
 const StoredMetadata = Schema.Union(KeyMetadata, Schema.parseJson(KeyMetadata));
 export const decodeMetadata = Schema.decodeUnknownOption(StoredMetadata);
 

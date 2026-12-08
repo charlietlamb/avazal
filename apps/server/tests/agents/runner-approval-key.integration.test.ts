@@ -1,4 +1,5 @@
 import { expect } from "bun:test";
+import { Auth } from "@avazal/auth";
 import { RUN_HEADER } from "@avazal/schema/public/agent-authentication";
 import {
   approvalPath,
@@ -17,6 +18,10 @@ const STATUS = approvalPath("status");
 const WITHDRAW = approvalPath("withdraw");
 const KEY_ENV = "AVAZAL_APPROVAL_API_KEY";
 const URL_ENV = "AVAZAL_APPROVAL_URL";
+
+const hasLegacyOrganization = Schema.is(
+  Schema.Struct({ organizationId: Schema.String })
+);
 
 const decodeLaunch = Schema.decodeUnknownSync(
   Schema.Struct({
@@ -94,6 +99,12 @@ it.live(Harness, 120_000)("hosted Codex approval credential", (it) => {
       if (secret === undefined || launch === undefined) {
         return yield* Effect.dieMessage("Missing runner credential");
       }
+      const auth = yield* Auth;
+      const stored = yield* Effect.promise(() =>
+        auth.api.verifyApiKey({ body: { key: secret } })
+      );
+      expect(stored.valid).toBe(true);
+      expect(hasLegacyOrganization(stored.key?.metadata)).toBe(false);
       expect(launch.environment.env[URL_ENV]).toBe(API_ORIGIN);
       expect(launch.environment.env.AVAZAL_APPROVAL_OWNER_ID).toBe(
         owner.userId

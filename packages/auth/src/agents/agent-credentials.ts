@@ -137,16 +137,18 @@ export const AgentCredentialsLive = Layer.effect(
               name: request.name,
               permissions: scopesToPermissions(request.scopes),
               metadata: {
-                organizationId: member.organizationId,
+                ...(binding?.purpose === "approval"
+                  ? {
+                      approvalOrganizationId: member.organizationId,
+                      purpose: binding.purpose,
+                    }
+                  : { organizationId: member.organizationId }),
                 ...(binding?.identityId === undefined
                   ? {}
                   : { identityId: binding.identityId }),
                 ...(binding?.runId === undefined
                   ? {}
                   : { runId: binding.runId }),
-                ...(binding?.purpose === undefined
-                  ? {}
-                  : { purpose: binding.purpose }),
                 ...(request.endsWithSession === true &&
                 member.sessionId !== undefined
                   ? { sessionId: member.sessionId }
