@@ -22,6 +22,7 @@ import { FireDispatchLive } from "../../src/triggers/store/fire-dispatch-live";
 import { TriggerMatcherLive } from "../../src/triggers/store/trigger-matcher-live";
 import { TriggerStoreLive } from "../../src/triggers/store/trigger-store-live";
 import { TriggerStore } from "../../src/triggers/trigger-store";
+import { fakePermalink } from "../support/slack-fake";
 import { fake } from "../support/test-slack";
 import {
   append,
@@ -158,7 +159,7 @@ const reply = (org: string, offset: number, message: string) => {
         },
       ],
     });
-    return { url };
+    return { url, permalink: fakePermalink(SOURCE, ts) };
   });
 };
 
@@ -212,7 +213,7 @@ it.live(layer)("synthetic semantic Slack direct dispatch", (test) => {
           { attempts: 1, reason: "semantic_no_match", state: "done" },
         ]);
 
-        const { url } = yield* reply(org, 3, COMPLETED);
+        const { url, permalink } = yield* reply(org, 3, COMPLETED);
         expect(yield* match(org)).toBe(1);
         expect(yield* match(org)).toBe(0);
         yield* dispatch;
@@ -224,7 +225,7 @@ it.live(layer)("synthetic semantic Slack direct dispatch", (test) => {
           expect(calls).toHaveLength(1);
           const sent = calls[0]?.params.get("text") ?? "";
           expect(sent).toContain("Slack");
-          expect(sent).toContain(`<${url}|Open in Slack>`);
+          expect(sent).toContain(`<${permalink}|Open in Slack>`);
           expect(sent).not.toContain("is live in");
           expect(sent).not.toContain(COMPLETED);
         }
@@ -400,7 +401,7 @@ it.live(layer)("synthetic semantic Slack direct dispatch", (test) => {
         };
         expect(yield* visibleRuns(org)).toMatchObject([refused]);
 
-        const { url } = yield* reply(org, 2, COMPLETED);
+        const { url, permalink } = yield* reply(org, 2, COMPLETED);
         expect(yield* match(org)).toBe(1);
         yield* dispatch;
         yield* dispatch;
@@ -412,7 +413,7 @@ it.live(layer)("synthetic semantic Slack direct dispatch", (test) => {
 
         expect(posts(previous.id)).toEqual([]);
         expect(posts(next.id).map(({ params }) => params.get("text"))).toEqual([
-          `Slack thread reply posted\n> Tell <#${next.id}> it's live.\n<${url}|Open in Slack>`,
+          `Slack thread reply posted\n> Tell <#${next.id}> it's live.\n<${permalink}|Open in Slack>`,
         ]);
         expect(yield* visibleRuns(org)).toMatchObject([
           {

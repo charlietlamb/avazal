@@ -6,6 +6,7 @@ import type { LedgerSlackWhen } from "../../src/schema/trigger";
 import { FireDispatch } from "../../src/triggers/fire-dispatch";
 import { SemanticTriggerOff } from "../../src/triggers/semantic-trigger";
 import { FireDispatchLive } from "../../src/triggers/store/fire-dispatch-live";
+import { fakePermalink } from "../support/slack-fake";
 import { nowMillis } from "../support/test-intake";
 import {
   chooseChannel,
@@ -212,7 +213,7 @@ it.live(layer)("signed Slack callback to owner DM", (test) => {
         expect(dms).toHaveLength(expected === undefined ? 0 : 1);
         if (expected !== undefined) {
           expect(dms[0]?.params.get("text")).toContain(
-            `channel=${channel}&message_ts=${ts}`
+            fakePermalink(channel, ts)
           );
         }
       })

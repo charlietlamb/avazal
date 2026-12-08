@@ -10,6 +10,7 @@ import { JevMeterLive } from "../../src/store/usage/jev-meter-live";
 import { FireDispatch } from "../../src/triggers/fire-dispatch";
 import { SemanticTriggerOff } from "../../src/triggers/semantic-trigger";
 import { FireDispatchLive } from "../../src/triggers/store/fire-dispatch-live";
+import { fakePermalink } from "../support/slack-fake";
 import { nowMillis } from "../support/test-intake";
 import {
   chooseChannel,
@@ -49,7 +50,6 @@ const layer = FireDispatchLive.pipe(
   Layer.provideMerge(triggerLayer)
 );
 
-const LINK = /"link": "([^"]+)"/;
 const INSTRUCTION =
   "whenever a message comes in on lab give me an overview of it in a dm in your own words";
 
@@ -98,7 +98,8 @@ const fireInLab = Effect.gen(function* () {
   );
   expect(dms).toHaveLength(1);
   return {
-    link: `channel=${channel}&message_ts=${ts}`,
+    link: fakePermalink(channel, ts),
+    unfurl: dms[0]?.params.get("unfurl_links"),
     text: dms[0]?.params.get("text") ?? "",
   };
 });
@@ -108,14 +109,15 @@ it.live(layer)("a trigger DM is written by the Slackbot agent", (test) => {
     Effect.gen(function* () {
       turns.length = 0;
       answer = (sent) => {
-        const url = LINK.exec(sent)?.[1] ?? "";
+        expect(sent).not.toContain("slack.com");
         return Effect.succeed({
-          text: `hey, someone just posted in #lab: sky's blue, apparently. <${url}|here's the thread>`,
+          text: `hey, someone just posted in #lab: sky's blue, apparently. <LINK|here's the thread>`,
           inputTokens: 900,
           outputTokens: 40,
         });
       };
-      const { link, text } = yield* fireInLab;
+      const { link, text, unfurl } = yield* fireInLab;
+      expect(unfurl).toBe("true");
       expect(turns).toHaveLength(1);
       expect(turns[0]).toContain(INSTRUCTION);
       expect(turns[0]).toContain('"text": "the sky is blue"');
@@ -132,7 +134,8 @@ it.live(layer)("a trigger DM is written by the Slackbot agent", (test) => {
     Effect.gen(function* () {
       turns.length = 0;
       answer = () => Effect.fail(new AgentTurnFailed({ reason: "down" }));
-      const { link, text } = yield* fireInLab;
+      const { link, text, unfurl } = yield* fireInLab;
+      expect(unfurl).toBe("true");
       expect(turns).toHaveLength(1);
       expect(text).toStartWith("New in #lab\n> the sky is blue\n<");
       expect(text).toContain(link);

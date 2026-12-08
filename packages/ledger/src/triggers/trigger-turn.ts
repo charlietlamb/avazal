@@ -7,6 +7,7 @@ import type { Facts } from "./decide";
 import { escapeMrkdwn, type FireFacts } from "./fire-text";
 
 export const TRIGGER_TURN = "Trigger fired.";
+export const LINK = "LINK";
 
 const MAX_EVENT_TEXT = 2000;
 const MAX_LINES = 3;
@@ -90,7 +91,9 @@ export const turnText = (reply: string, link: Link | undefined) => {
   const marked = reply
     .replace(MARKS, "")
     .replace(SLACK_LINK, (_, url: string, label = "") =>
-      link !== undefined && url === link.url ? `\uE000${label}\uE001` : label
+      link !== undefined && url.trim().toUpperCase() === LINK
+        ? `\uE000${label}\uE001`
+        : label
     )
     .replace(BARE_URL, "");
   const lines = tidy(escapeMrkdwn(marked));

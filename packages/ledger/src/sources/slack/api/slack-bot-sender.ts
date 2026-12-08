@@ -27,6 +27,7 @@ import { readDmRoute } from "../store/connection-repository";
 import { type Holder, SlackConnections } from "../store/slack-connections";
 import { isRevoked, SlackApi, type SlackFailure } from "./slack-api";
 import {
+  chatGetPermalink,
   chatPostMessage,
   conversationsInfo,
   everyChannel,
@@ -91,6 +92,19 @@ const lookupFailureOf = (failure: SlackFailure) =>
     ? refused(NO_SLACK)
     : sendFailureOf(failure);
 
+const isSlackPermalink = (value: string) => {
+  if (!URL.canParse(value)) {
+    return false;
+  }
+  const { protocol, hostname, username, password } = new URL(value);
+  return (
+    protocol === "https:" &&
+    hostname.endsWith(".slack.com") &&
+    username === "" &&
+    password === ""
+  );
+};
+
 const outOfChannel = (failed: SendFailed) =>
   OUT_OF_CHANNEL.has(failed.reason) ? refused(CHANNEL_GONE) : failed;
 
@@ -145,11 +159,9 @@ export const SlackBotSenderLive = Layer.effect(
     const post = (
       sourceId: string,
       bot: Holder,
-      channel: string,
-      text: string,
-      parse?: "none"
+      message: Parameters<typeof chatPostMessage>[2]
     ) =>
-      chatPostMessage(sourceId, bot, { channel, text, parse }).pipe(
+      chatPostMessage(sourceId, bot, message).pipe(
         Effect.mapError((failure) =>
           failure._tag === "PersonalWriteRefused"
             ? refused(NO_BOT)
@@ -193,7 +205,8 @@ export const SlackBotSenderLive = Layer.effect(
     const toOwner = (
       owner: Owner,
       text: string,
-      preview: Message["slackPreview"]
+      preview: Message["slackPreview"],
+      unfurl: boolean | undefined
     ) =>
       Effect.gen(function* () {
         const route = yield* routeOf(owner, preview);
@@ -202,17 +215,34 @@ export const SlackBotSenderLive = Layer.effect(
         const previewing =
           canPreview && ownerSlackId !== null && preview !== undefined;
         const posted = previewing ? preview.text : text;
-        const sent = yield* post(
-          sourceId,
-          bot,
+        const sent = yield* post(sourceId, bot, {
           channel,
-          posted,
-          previewing ? "none" : undefined
-        );
+          text: posted,
+          parse: previewing ? "none" : undefined,
+          unfurl_links: unfurl,
+        });
         return { sent, sourceId, text: posted, personId: owner.ownerId };
       });
 
-    const toChannel = (owner: Owner, channel: string, text: string) =>
+    const permalink = (owner: Owner, channel: string, messageTs: string) =>
+      routeOf(owner).pipe(
+        Effect.flatMap(({ sourceId, bot }) =>
+          chatGetPermalink(sourceId, bot.token, channel, messageTs)
+        ),
+        Effect.option,
+        Effect.map(Option.filter(isSlackPermalink)),
+        Effect.provideService(SlackApi, api),
+        Effect.withSpan("SlackSender.permalink", {
+          attributes: { orgId: owner.orgId },
+        })
+      );
+
+    const toChannel = (
+      owner: Owner,
+      channel: string,
+      text: string,
+      unfurl: boolean | undefined
+    ) =>
       Effect.gen(function* () {
         const { sourceId, bot } = yield* routeOf(owner);
         const current = yield* conversationsInfo(
@@ -233,9 +263,11 @@ export const SlackBotSenderLive = Layer.effect(
         ) {
           return yield* refused(CHANNEL_GONE);
         }
-        const sent = yield* post(sourceId, bot, channel, text).pipe(
-          Effect.mapError(outOfChannel)
-        );
+        const sent = yield* post(sourceId, bot, {
+          channel,
+          text,
+          unfurl_links: unfurl,
+        }).pipe(Effect.mapError(outOfChannel));
         return {
           sent,
           sourceId,
@@ -291,10 +323,19 @@ export const SlackBotSenderLive = Layer.effect(
     return SlackSender.of({
       channels,
       zone,
-      send: ({ destination, text, slackPreview, reason, refs, ...owner }) =>
+      permalink,
+      send: ({
+        destination,
+        text,
+        slackPreview,
+        reason,
+        refs,
+        unfurl,
+        ...owner
+      }) =>
         (destination === ME
-          ? toOwner(owner, text, slackPreview)
-          : toChannel(owner, destination, text)
+          ? toOwner(owner, text, slackPreview, unfurl)
+          : toChannel(owner, destination, text, unfurl)
         ).pipe(
           Effect.tap(({ sent, sourceId, text: posted, personId }) =>
             sentLog.record({
