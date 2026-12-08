@@ -9,6 +9,7 @@ const HALCYON = "ask_01halcyonssorenewal0000000";
 const ASKED = /asked you in/;
 const INBOX_LINK = /^Inbox/;
 const ACME_ROW = /Acme webhook retries/;
+const SELECTED_ROW = /\bbg-selected\b/;
 const OPEN_IN_SLACK = /Open in Slack/;
 const SLACK_URL = /slack\.com/;
 const WAITING = { bulk: false, waiting: true };
@@ -34,10 +35,13 @@ test("opens an ask and walks the list with j and k", async ({ page }) => {
     detail(page).getByRole("heading", { name: ACME_TITLE })
   ).toBeVisible();
   await expect(detail(page).getByText("Checks failing")).toBeVisible();
+  const acmeRow = page.getByRole("link", { name: ACME_ROW });
   await page.keyboard.press("j");
   await expect(page).not.toHaveURL(ACME_URL);
+  await expect(acmeRow).not.toHaveClass(SELECTED_ROW);
   await page.keyboard.press("k");
   await expect(page).toHaveURL(ACME_URL);
+  await expect(acmeRow).toHaveClass(SELECTED_ROW);
   expect(errors).toEqual([]);
 });
 

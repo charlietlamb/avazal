@@ -11,8 +11,8 @@ export function InboxPage() {
   return (
     <Panel>
       <Panel.Split>
-        <section className="flex w-85 shrink-0 flex-col shadow-[inset_-0.5px_0_0_var(--color-border-subtle)] max-md:w-full">
-          <Panel.Header className="shadow-none">
+        <section className="flex w-85 shrink-0 flex-col shadow-[inset_-0.5px_0_0_var(--color-border-subtle)] max-md:w-full md:[--panel-inset:--spacing(5)]">
+          <Panel.Header className="pl-[calc(var(--panel-inset)+--spacing(3))]">
             <Panel.Actions>
               <InboxTune />
             </Panel.Actions>
