@@ -1,15 +1,15 @@
 import { percentile } from "@avazal/testing/percentile";
 import { Effect } from "effect";
 import type { BenchContext } from "./bench-context";
-import type { Transport } from "./ledger-transport";
-import type { Measured, Statements } from "./measure";
+import type { Sent, Transport } from "./ledger-transport";
+import type { Measured, Runs, Statements } from "./measure";
 import { probeQueries } from "./query-probe";
-import { cycle, MAPPING, SECRET, type Step, session } from "./write-steps";
+import { createWebhook, cycle, type Step } from "./write-steps";
 
 const sendStep = (send: Transport, step: Step) =>
   Effect.flatMap(send(step.path, step.body, step.options), (sent) =>
-    sent.status === 200 || sent.status === 202
-      ? Effect.succeed(sent.ms)
+    sent.status === (step.status ?? 200)
+      ? Effect.succeed(sent)
       : Effect.dieMessage(
           `${step.name} responded ${sent.status}: ${sent.text.slice(0, 300)}`
         )
@@ -40,45 +40,49 @@ const summary = (
     tokensOk: null,
   }) satisfies Measured;
 
-export const measureWrites = (
+export const measureWriteCycle = <E, R>(
   send: Transport,
-  context: BenchContext,
-  asks: readonly string[],
-  runs: number,
+  run: (
+    send: (step: Step) => Effect.Effect<Sent>,
+    turn: number
+  ) => Effect.Effect<void, E, R>,
+  { runs, warmup }: Runs,
   onStatements?: Statements
 ) =>
   Effect.gen(function* () {
-    const created = yield* send(
-      "/v1/sources.create",
-      {
-        name: "Bench deploys",
-        kind: "webhook",
-        mapping: MAPPING,
-        secret: SECRET,
-      },
-      session
-    );
-    const webhookId = JSON.parse(created.text).id as string;
     const timings = new Map<string, number[]>();
     const counts = new Map<string, { dbMs: number; queries: number }>();
-    for (let turn = 0; turn < runs; turn += 1) {
-      for (const step of cycle(context, asks, webhookId, turn)) {
-        const probe =
-          turn === 0
-            ? yield* Effect.promise(() =>
-                probeQueries(() => Effect.runPromise(sendStep(send, step)))
-              )
-            : undefined;
-        const ms = probe ? probe.value : yield* sendStep(send, step);
-        timings.set(step.name, [...(timings.get(step.name) ?? []), ms]);
-        if (probe) {
-          onStatements?.(step.name, probe.queries);
-          counts.set(step.name, {
-            queries: probe.queries.length,
-            dbMs: probe.queries.reduce((total, query) => total + query.ms, 0),
-          });
-        }
-      }
+    const probeTurn = warmup > 0 ? -1 : 0;
+    for (let turn = -warmup; turn < runs; turn += 1) {
+      yield* run(
+        (step) =>
+          Effect.gen(function* () {
+            const probe =
+              turn === probeTurn
+                ? yield* Effect.promise(() =>
+                    probeQueries(() => Effect.runPromise(sendStep(send, step)))
+                  )
+                : undefined;
+            const sent = probe?.value ?? (yield* sendStep(send, step));
+            if (turn >= 0) {
+              const samples = timings.get(step.name) ?? [];
+              samples.push(sent.ms);
+              timings.set(step.name, samples);
+            }
+            if (probe) {
+              onStatements?.(step.name, probe.queries);
+              counts.set(step.name, {
+                queries: probe.queries.length,
+                dbMs: probe.queries.reduce(
+                  (total, query) => total + query.ms,
+                  0
+                ),
+              });
+            }
+            return sent;
+          }),
+        turn + warmup
+      );
     }
     return [...timings].map(([name, samples]) =>
       summary(
@@ -89,3 +93,37 @@ export const measureWrites = (
       )
     );
   });
+
+export const measureWrites = (
+  send: Transport,
+  context: BenchContext,
+  runs: number,
+  onStatements?: Statements
+) =>
+  Effect.gen(function* () {
+    const { text } = yield* send("/v1/inbox.list", {
+      group: "needsYou",
+      limit: 100,
+    });
+    const asks = (JSON.parse(text).items as { ask: string }[]).map(
+      ({ ask }) => ask
+    );
+    const created = yield* sendStep(send, createWebhook);
+    const webhookId = JSON.parse(created.text).id as string;
+    return yield* measureWriteCycle(
+      send,
+      (step, turn) =>
+        Effect.forEach(cycle(context, asks, webhookId, turn), step, {
+          discard: true,
+        }),
+      { runs, warmup: 0 },
+      onStatements
+    );
+  }).pipe(
+    Effect.catchAllDefect((defect) =>
+      Effect.sync(() => {
+        console.log(`writes FAILED ${String(defect).slice(0, 400)}`);
+        return [];
+      })
+    )
+  );

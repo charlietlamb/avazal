@@ -8,7 +8,11 @@ export const serveLedger = Effect.gen(function* () {
   );
   const server = yield* Effect.acquireRelease(
     Effect.sync(() =>
-      Bun.serve({ port: 0, fetch: (request) => handler(request) })
+      Bun.serve({
+        hostname: "127.0.0.1",
+        port: 0,
+        fetch: (request) => handler(request),
+      })
     ),
     (served) => Effect.promise(() => served.stop(true))
   );
