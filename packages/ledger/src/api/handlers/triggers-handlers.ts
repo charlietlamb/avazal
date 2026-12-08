@@ -23,6 +23,9 @@ export const TriggersLive = HttpApiBuilder.group(
         .handle("channels", () =>
           asViewer(Effect.map(store.channels, (items) => ({ items })))
         )
+        .handle("recordedChannels", () =>
+          asViewer(Effect.map(store.recordedChannels, (items) => ({ items })))
+        )
         .handle("get", ({ payload }) => asViewer(store.get(payload.id)))
         .handle("preview", ({ payload }) =>
           asViewer(store.preview(payload.when))

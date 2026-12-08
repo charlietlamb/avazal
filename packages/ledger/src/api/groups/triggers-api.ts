@@ -2,6 +2,7 @@ import { HttpApiGroup } from "@effect/platform";
 import {
   LedgerTrigger,
   LedgerTriggerDraft,
+  RecordedTriggerChannels,
   TriggerChannels,
   TriggerEvents,
   TriggerRef,
@@ -78,6 +79,16 @@ export class TriggersApi extends HttpApiGroup.make("triggers")
       "List trigger channels",
       "The Slack channels a trigger's note can mention, by name: public channels the Avazal bot is in. A note that mentions one posts there instead of DMing you."
     ).addSuccess(TriggerChannels)
+  )
+  .add(
+    operation("triggers", "recordedChannels", {
+      summary: "List recorded Slack channels",
+      description:
+        "Slack channels currently recording that you can use as the source of a trigger.",
+      scope: null,
+      risk: "read",
+      personOnly: true,
+    }).addSuccess(RecordedTriggerChannels)
   )
   .add(
     read("triggers", "get", "Get a trigger", "One of your triggers.")

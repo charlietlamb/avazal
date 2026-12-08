@@ -80,6 +80,7 @@ export interface TriggersBackend {
   readonly useAccess: () => TriggerAccess;
   readonly usePlaces: () => TriggerPlaces;
   readonly useRepositories: () => readonly WhenOption<GithubRepositoryId>[];
+  readonly useWhenChannels?: () => readonly WhenOption[];
 }
 
 export const TriggersBackendContext = createContext<TriggersBackend | null>(

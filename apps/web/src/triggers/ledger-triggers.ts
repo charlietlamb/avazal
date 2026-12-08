@@ -6,6 +6,7 @@ import { LEDGER_GITHUB } from "@/triggers/ledger-github-events";
 import { ledgerRunLink } from "@/triggers/ledger-run-source";
 import { ledgerDraftOf, viewDraft } from "@/triggers/ledger-trigger-view";
 import { ledgerTriggersApi } from "@/triggers/ledger-triggers-api";
+import { useLedgerWhenChannels } from "@/triggers/ledger-when-channels";
 import { type RunWords, STATUS_LABEL } from "@/triggers/trigger-runs";
 import {
   type TriggerAccess,
@@ -72,5 +73,6 @@ export const ledgerTriggers: TriggersBackend = {
   runWords: SEND_WORDS,
   useAccess: useLedgerAccess,
   usePlaces: useLedgerPlaces,
+  useWhenChannels: useLedgerWhenChannels,
   useRepositories: useLedgerRepositories,
 };
