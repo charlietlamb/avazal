@@ -2,10 +2,10 @@ import { cn } from "@avazal/ui/lib/utils";
 import { memo, type ReactNode } from "react";
 import type { EventView } from "@/ledger/api/contract/event";
 import type { SourceSummary } from "@/ledger/api/contract/source";
+import { EventActorAvatar } from "@/ledger/components/person-avatar/event-actor-avatar";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { describeEvent } from "@/ledger/features/log/describe-event";
 import { eventPerson } from "@/ledger/features/log/event-person";
-import { LogActorAvatar } from "@/ledger/features/log/log-actor-avatar";
 import { useLogChainFocus } from "@/ledger/features/log/log-chain-focus";
 import { LogRef } from "@/ledger/features/log/log-ref";
 import { LogSummary } from "@/ledger/features/log/log-summary";
@@ -66,7 +66,7 @@ export const LogRow = memo(function LogRow({
         {clockTime(event.occurredAt)}
       </div>
       <div className="-mb-1.5 flex min-w-0 grow basis-0 items-center gap-1.5 overflow-clip pb-1.5 max-sm:flex-wrap max-sm:gap-y-1">
-        <LogActorAvatar kind={source.kind} person={person} />
+        <EventActorAvatar kind={source.kind} person={person} />
         <TruncatedText className="max-w-40 shrink-0 font-medium text-ink text-label/4.5">
           {actor}
         </TruncatedText>
