@@ -71,13 +71,15 @@ export const readHolder = (
 const DmRoute = Schema.Struct({
   source_id: Schema.String,
   slack_user_id: Schema.NullOr(Schema.String),
+  personal_connected: Schema.Boolean,
 });
 
 export const readDmRoute = (db: LedgerDb, orgId: string, personId: string) =>
   selectOne(
     db,
     DmRoute,
-    sql`select b.source_id, p.slack_user_id from ledger.slack_connections b
+    sql`select b.source_id, p.slack_user_id, p.token is not null as personal_connected
+      from ledger.slack_connections b
       join ledger.slack_installs i on i.org_id = b.org_id and i.source_id = b.source_id and i.disabled_at is null
       left join ledger.slack_connections p on p.org_id = b.org_id and p.source_id = b.source_id
         and p.person_id = ${personId} and not p.bot
