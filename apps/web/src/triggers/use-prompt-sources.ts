@@ -17,10 +17,14 @@ export function usePromptSources(scope: TriggerScope): PromptSources {
   const { channels, lists, people } = useTriggerFields(scope);
   const { credentials } = useTriggerMeta();
   const mentions = useTriggerFeature("mentions");
+  const agents = useTriggerFeature("agents");
+  const slack = useTriggerFeature("slack");
   if (!mentions) {
     return NO_SOURCES;
   }
-  const usable = agentOptions(credentials).filter(fitsScope(scope));
+  const usable = agents
+    ? agentOptions(credentials).filter(fitsScope(scope))
+    : [];
   return {
     agents: usable.map((option) => ({
       detail: option.badge,
@@ -31,6 +35,6 @@ export function usePromptSources(scope: TriggerScope): PromptSources {
     channels,
     lists,
     people,
-    places: placesFor(scope),
+    places: slack ? placesFor(scope) : [],
   };
 }

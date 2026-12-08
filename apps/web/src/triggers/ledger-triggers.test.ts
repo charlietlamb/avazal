@@ -66,6 +66,70 @@ describe("ledger triggers backend", () => {
     await api.remove(created.id);
   });
 
+  const noteFor = (channel: string, text = `Post it in #${channel}.`) => {
+    const start = text.indexOf(`#${channel}`);
+    return {
+      text,
+      refs: [
+        {
+          kind: "channel" as const,
+          id: `chcv_C0${channel.toUpperCase()}`,
+          label: channel,
+          start,
+          end: start + channel.length + 1,
+        },
+      ],
+    };
+  };
+
+  const channelDraft = (channel: string) =>
+    draftOf({
+      ...newValues("personal"),
+      name: "Ship notes",
+      prompt: noteFor(channel),
+      when: { sources: [NEW_GITHUB], fitsPrompt: false },
+    });
+
+  test("keeps a #channel mention through a save, as the channel it posts to", async () => {
+    const draft = channelDraft("team");
+    expect(draft?.refs).toEqual(noteFor("team").refs);
+    if (draft === null) {
+      return;
+    }
+    const created = await api.create(draft);
+    expect(created.refs).toEqual(noteFor("team").refs);
+    await api.remove(created.id);
+  });
+
+  test("refuses a channel the Avazal bot isn't in with one sentence", async () => {
+    const draft = channelDraft("random");
+    if (draft === null) {
+      throw new Error("expected a draft");
+    }
+    await expect(api.create(draft)).rejects.toMatchObject({
+      status: 422,
+      body: {
+        message: "The Avazal bot isn't in #random, so it can't post there.",
+      },
+    });
+  });
+
+  test("a channel run names its channel and reads as a post", async () => {
+    const runs = await api.runs();
+    const posted = runs.find(
+      ({ report, title }) =>
+        title.endsWith("#shipped") && report?.deliveries.length === 1
+    );
+    const missed = runs.find(
+      ({ report, title }) =>
+        title.endsWith("#shipped") && report?.failure !== null
+    );
+    expect(posted?.report?.deliveries[0]?.route).toBe("Channel");
+    expect(missed?.report?.failure?.reason).toBe(
+      "The Avazal bot can’t post in this channel"
+    );
+  });
+
   test("a Ledger trigger needs a GitHub event", () => {
     const values = { ...newValues("personal"), name: "No event" };
     expect(
