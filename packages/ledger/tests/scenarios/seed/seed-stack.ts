@@ -4,7 +4,8 @@ import { askIdOf } from "../../../src/asks/ask-id";
 import { LedgerDatabaseLive } from "../../../src/db/ledger-database";
 import {
   customerFollowUpOrder,
-  customerPromise,
+  lateCustomerPromise,
+  lateCustomerReply,
 } from "../catalogue/customer-promises";
 import { actorOf } from "../harness/actors";
 import { run } from "../harness/play";
@@ -14,9 +15,9 @@ import { expectedFor } from "./expected";
 import { stackOrg } from "./stack-org";
 
 const boards = {
-  waiting: customerPromise("waiting"),
+  waiting: lateCustomerPromise,
   actionable: customerFollowUpOrder,
-  done: customerPromise("done"),
+  done: lateCustomerReply("both"),
 };
 
 const boardFor = (name: string | undefined) => {

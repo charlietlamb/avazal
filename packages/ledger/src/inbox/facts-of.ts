@@ -103,14 +103,14 @@ const customerEvents = (
 
 export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
   const addressee = isAddressee(ask, thread);
-  const promise = customerEvents(
-    thread,
-    addressee,
-    "promisesCustomerUpdate"
-  )[0];
+  const ordinaryAnswer = answerOf(ask, thread, addressee);
+  const promise =
+    ordinaryAnswer?.by === "withdrawn"
+      ? undefined
+      : customerEvents(thread, addressee, "promisesCustomerUpdate")[0];
   const answer = promise
     ? { by: "answered" as const, event: promise }
-    : answerOf(ask, thread, addressee);
+    : ordinaryAnswer;
   const ranges = [...thread.memberships].sort((a, b) => b.seq - a.seq);
   const sinceAnswer = answer && ranges.find(since(answer.event.seq));
   const atAnswer = answer && ranges.find(liveAt(answer.event.seq));

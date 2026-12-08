@@ -59,7 +59,7 @@ export const specOf = (
       ...(subject?.questions ?? []),
     ],
     subjectAskId: subject?.ask.id ?? null,
-    subjectEventId: subject?.ask.lastEventId ?? null,
+    subjectEventId: subject?.subjectEventId ?? null,
   });
 };
 

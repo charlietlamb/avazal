@@ -11,6 +11,7 @@ import { resolveCueOf } from "./cues/resolve-cues";
 export interface OpenAsk {
   readonly addressee: string;
   readonly asker: string;
+  readonly firstAskedAt: Date;
   readonly firstEventId: string;
   readonly id: AskId;
   readonly kind: AskKind;
@@ -50,6 +51,7 @@ interface ResolveSubject {
     | "withdraws"
     | (typeof CUSTOMER_UPDATE_QUESTIONS)[number]
   )[];
+  readonly subjectEventId: string;
 }
 
 export interface AskPlan {
@@ -107,6 +109,7 @@ const writeOf = (
     asker,
     kind: cue.kind,
     reason: cue.reason,
+    firstAskedAt: current?.firstAskedAt ?? event.occurredAt,
     firstEventId: current?.firstEventId ?? event.id,
     lastEventId: event.id,
     lastAskedAt: event.occurredAt,
@@ -114,30 +117,58 @@ const writeOf = (
   });
 };
 
-const judgedResolve = ({ event, open, root }: PlanInput) =>
+const customerReply = ({ event, root }: PlanInput, ask: OpenAsk) =>
+  ask.kind === "reply" &&
+  event.sourceKind === "slack" &&
+  event.type === "slack.message.posted" &&
+  root === ask.root &&
+  event.subject !== root &&
+  event.actor === ask.addressee;
+
+const resolveOf = (
+  input: PlanInput,
+  ask: OpenAsk
+): Option.Option<ResolveSubject> =>
+  Option.flatMap(resolveCueOf(ask, input.event), ({ judge }) => {
+    if (judge._tag === "required") {
+      return Option.some({
+        ask,
+        questions: [judge.question],
+        subjectEventId: ask.lastEventId,
+      });
+    }
+    return customerReply(input, ask)
+      ? Option.some({
+          ask,
+          questions: CUSTOMER_UPDATE_QUESTIONS,
+          subjectEventId: ask.lastEventId,
+        })
+      : Option.none();
+  });
+
+const judgedResolve = (input: PlanInput) =>
   Option.firstSomeOf(
-    open
-      .filter((ask) => ask.lastAskedAt < event.occurredAt)
+    input.open
+      .filter((ask) => ask.lastAskedAt < input.event.occurredAt)
       .sort((a, b) => b.lastAskedAt.getTime() - a.lastAskedAt.getTime())
-      .map((ask) =>
-        Option.flatMap(
-          resolveCueOf(ask, event),
-          ({ judge }): Option.Option<ResolveSubject> => {
-            if (judge._tag === "required") {
-              return Option.some({ ask, questions: [judge.question] });
-            }
-            const customerThreadReply =
-              event.sourceKind === "slack" &&
-              event.type === "slack.message.posted" &&
-              root === ask.root &&
-              event.subject !== root &&
-              event.actor === ask.addressee;
-            return customerThreadReply
-              ? Option.some({ ask, questions: CUSTOMER_UPDATE_QUESTIONS })
-              : Option.none();
-          }
-        )
+      .map((ask) => resolveOf(input, ask))
+  );
+
+const lateCustomerResolve = (input: PlanInput) =>
+  Option.map(
+    Option.fromNullable(
+      input.open.find(
+        (ask) =>
+          ask.firstAskedAt < input.event.occurredAt &&
+          input.event.occurredAt <= ask.lastAskedAt &&
+          customerReply(input, ask)
       )
+    ),
+    (ask): ResolveSubject => ({
+      ask,
+      questions: CUSTOMER_UPDATE_QUESTIONS,
+      subjectEventId: ask.firstEventId,
+    })
   );
 
 export const planAsks = (input: PlanInput): AskPlan => {
@@ -152,12 +183,15 @@ export const planAsks = (input: PlanInput): AskPlan => {
     }))
   );
   const asksJudged = judged.some(({ verdict }) => verdict === "judge");
-  const resolve = Option.orElse(judgedResolve(input), () => {
-    const ask = input.adjacentAsk;
-    return ask === undefined
-      ? Option.none()
-      : judgedResolve({ ...input, open: [ask] });
-  });
+  const resolve = judgedResolve(input).pipe(
+    Option.orElse(() => {
+      const ask = input.adjacentAsk;
+      return ask === undefined
+        ? Option.none()
+        : judgedResolve({ ...input, open: [ask] });
+    }),
+    Option.orElse(() => lateCustomerResolve(input))
+  );
   return {
     writes: judged
       .filter(({ verdict }) => verdict === true)
