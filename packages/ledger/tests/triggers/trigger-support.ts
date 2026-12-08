@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer, Schema } from "effect";
+import { AgentTurnOff } from "../../src/agent/agent-turn";
 import { Directory } from "../../src/api/directory";
 import { LedgerDatabase } from "../../src/db/ledger-database";
 import { OrganizationId, TriggerId } from "../../src/schema/ids";
@@ -8,6 +9,7 @@ import { LedgerTriggerDraft } from "../../src/schema/trigger";
 import { SentLogLive } from "../../src/sent/store/sent-log-live";
 import { SlackBotSenderLive } from "../../src/sources/slack/api/slack-bot-sender";
 import { hashedId } from "../../src/store/event-version";
+import { JevMeterLive } from "../../src/store/usage/jev-meter-live";
 import { TriggerMatcherLive } from "../../src/triggers/store/trigger-matcher-live";
 import { insertTrigger } from "../../src/triggers/store/trigger-repository";
 import { TriggerMatcher } from "../../src/triggers/trigger-matcher";
@@ -213,3 +215,5 @@ export const shipped = (
     yield* settle(org);
     return github;
   });
+
+export const agentOff = Layer.merge(AgentTurnOff, JevMeterLive);

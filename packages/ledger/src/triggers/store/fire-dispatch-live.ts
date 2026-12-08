@@ -1,5 +1,7 @@
 import { Listener } from "@avazal/db-client/listener";
+import { JevMeter } from "@avazal/jev/jev-meter";
 import { Duration, Effect, Layer, Option } from "effect";
+import { AgentTurn } from "../../agent/agent-turn";
 import { holdLease, now } from "../../db/lease-clock";
 import { LedgerDatabase } from "../../db/ledger-database";
 import { IntakeLimits } from "../../intake/intake-limits";
@@ -10,12 +12,12 @@ import { unsupported } from "../catalogue";
 import { deliver, notSent } from "../delivery";
 import { destinationsOf, EVALUATE_DESTINATION, ME } from "../destinations";
 import { FireDispatch } from "../fire-dispatch";
-import { fireText } from "../fire-text";
+import { type FireDraft, fireDrafts } from "../fire-message";
 import { SemanticTrigger } from "../semantic-trigger";
-import { slackOwnerText } from "../slack-owner-text";
 import { SlackSender } from "../slack-sender";
 import { slackSourceUrl } from "../slack-source-url";
 import { EventTriggersEnabled, TriggerConfig } from "../trigger-config";
+import { writeTrigger } from "../trigger-turn";
 import { fireMatch } from "./fire-match";
 import {
   type ClaimedFire,
@@ -51,6 +53,8 @@ export const FireDispatchLive = Layer.effect(
     const listener = yield* Listener;
     const sender = yield* SlackSender;
     const judge = yield* SemanticTrigger;
+    const agent = yield* AgentTurn;
+    const meter = yield* JevMeter;
     const eventTriggers = yield* EventTriggersEnabled;
     const { services } = yield* makeStoreMethods("FireDispatch");
     const { maxAttempts } = yield* IntakeLimits;
@@ -71,20 +75,37 @@ export const FireDispatchLive = Layer.effect(
                 label: "Open the chain",
               }
             : slackLink(facts.url, facts.slack.channelId);
-        const toOwner = fire.destination === ME;
-        const slack = toOwner ? facts.slack : undefined;
-        const text =
-          slack === undefined
-            ? fireText({
-                cause: fire.cause,
-                link,
-                note: trigger.draft.prompt,
-                tickets,
-                refs: trigger.draft.refs,
-                toOwner,
-                ...(facts.repo === undefined ? {} : { repo: facts.repo }),
-              })
-            : slackOwnerText({ reply: slack.reply }, undefined);
+        const drafts = fireDrafts({
+          cause: fire.cause,
+          facts,
+          link,
+          note: trigger.draft.prompt,
+          refs: trigger.draft.refs,
+          tickets,
+          toOwner: fire.destination === ME,
+        });
+        const write = ({ event, fallback }: FireDraft) =>
+          event === undefined
+            ? Effect.succeed(fallback)
+            : Effect.map(
+                writeTrigger(agent, meter, {
+                  address: fire.id,
+                  event,
+                  instruction: trigger.draft.prompt,
+                  link,
+                  orgId: fire.orgId,
+                }),
+                Option.getOrElse(() => fallback)
+              );
+        const text = yield* write(drafts.text);
+        const preview =
+          drafts.preview === undefined
+            ? undefined
+            : {
+                eventId: fire.eventId,
+                sourceId: drafts.preview.sourceId,
+                text: yield* write(drafts.preview),
+              };
         const held = yield* storeCall(() =>
           markSending(db, fire, token, trigger)
         );
@@ -99,15 +120,7 @@ export const FireDispatchLive = Layer.effect(
             reason: "trigger",
             refs: [trigger.id, fire.id],
             text,
-            ...(slack?.sourceId === undefined
-              ? {}
-              : {
-                  slackPreview: {
-                    eventId: fire.eventId,
-                    sourceId: slack.sourceId,
-                    text: slackOwnerText(slack, link),
-                  },
-                }),
+            ...(preview === undefined ? {} : { slackPreview: preview }),
           }),
           retries,
           backoff
