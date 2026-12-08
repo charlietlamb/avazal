@@ -4,7 +4,10 @@ import type { EventView } from "@/ledger/api/contract/event";
 import type { SourceSummary } from "@/ledger/api/contract/source";
 import { EventActorAvatar } from "@/ledger/components/person-avatar/event-actor-avatar";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
-import { describeEvent } from "@/ledger/features/log/describe-event";
+import {
+  describeEvent,
+  type EventSummary,
+} from "@/ledger/features/log/describe-event";
 import { eventPerson } from "@/ledger/features/log/event-person";
 import { useLogChainFocus } from "@/ledger/features/log/log-chain-focus";
 import { LogRef } from "@/ledger/features/log/log-ref";
@@ -19,6 +22,7 @@ export interface LogRowProps {
   readonly onOpen: (id: string | undefined) => void;
   readonly selected: boolean;
   readonly source: SourceSummary;
+  readonly summary?: EventSummary;
 }
 
 export const LogRow = memo(function LogRow({
@@ -28,8 +32,8 @@ export const LogRow = memo(function LogRow({
   source,
   selected,
   onOpen,
+  summary = describeEvent(event),
 }: LogRowProps) {
-  const summary = describeEvent(event);
   const person = eventPerson(event);
   const actor = person?.name.split(" ")[0] ?? source.name;
   const chainFocus = useLogChainFocus();

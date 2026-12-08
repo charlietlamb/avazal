@@ -1,7 +1,13 @@
+import {
+  chevronDownGlyph,
+  chevronRightGlyph,
+} from "@/ledger/components/icon/glyphs/common-glyphs";
+import { Icon } from "@/ledger/components/icon/icon";
 import { itemHolds, type LogItem } from "@/ledger/features/log/group-events";
 import { LogDayHeader } from "@/ledger/features/log/log-day-header";
 import { LogRow } from "@/ledger/features/log/log-row";
 import { useLogRuns } from "@/ledger/features/log/log-runs-context";
+import { recordingRunSummary } from "@/ledger/features/log/recording-run";
 import type { useSourceOf } from "@/ledger/features/log/use-log-events";
 import { runFace } from "@/ledger/features/timeline/check-outcome";
 import { RunBadge } from "@/ledger/features/timeline/run-badge";
@@ -38,7 +44,11 @@ export function LogListItem({
     );
   }
   const [latest] = item.events;
-  return latest ? (
+  if (!latest) {
+    return null;
+  }
+  const summary = recordingRunSummary(latest, item.events);
+  return (
     <LogRow
       event={runFace(latest, item.events)}
       expanded={item.open ?? false}
@@ -50,8 +60,17 @@ export function LogListItem({
       }}
       selected={itemHolds(item, openId)}
       source={sourceOf(latest)}
+      summary={summary}
     >
-      <RunBadge run={item.events} />
+      {summary ? (
+        <Icon
+          className="shrink-0 text-icon"
+          glyph={item.open ? chevronDownGlyph : chevronRightGlyph}
+          size={12}
+        />
+      ) : (
+        <RunBadge run={item.events} />
+      )}
     </LogRow>
-  ) : null;
+  );
 }
