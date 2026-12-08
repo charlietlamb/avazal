@@ -12,6 +12,7 @@ import {
   targetItems,
 } from "@/ledger/features/sources/target-item";
 import {
+  confirmLabelOf,
   type Editing,
   SAVES_TO,
   type TargetTab,
@@ -52,7 +53,7 @@ function TargetsChooser({
   return (
     <ScopeChooser
       active={active}
-      confirmLabel={confirmLabel}
+      confirmLabel={confirmLabelOf(via, confirmLabel)}
       disabled={!manager && (source.kind !== "slack" || organization)}
       items={targetItems(source.kind, data, via)}
       noun={noun}

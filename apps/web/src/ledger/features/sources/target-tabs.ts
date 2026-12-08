@@ -21,6 +21,9 @@ export const SAVES_TO = {
   organization: "saves to the organization bot",
 } as const satisfies Record<Editing, string>;
 
+export const confirmLabelOf = (via: Editing | undefined, label: string) =>
+  via === "organization" ? "Join channels" : label;
+
 export const targetTabsOf = (
   source: ConnectionSource,
   manager: boolean

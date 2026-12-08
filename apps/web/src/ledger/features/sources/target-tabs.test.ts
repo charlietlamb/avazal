@@ -5,7 +5,11 @@ import {
   SLACK_CONNECT,
   targetItems,
 } from "@/ledger/features/sources/target-item";
-import { tabDetail, targetTabsOf } from "@/ledger/features/sources/target-tabs";
+import {
+  confirmLabelOf,
+  tabDetail,
+  targetTabsOf,
+} from "@/ledger/features/sources/target-tabs";
 
 const slackSource = (
   status: ConnectionSource["status"],
@@ -60,6 +64,12 @@ test("a revoked personal connection shows as not connected", () => {
 test("a connected tab shows its count and a missing one reads Off", () => {
   expect(tabDetail({ value: "personal", connected: true }, 4)).toBe("4");
   expect(tabDetail({ value: "organization", connected: false }, 0)).toBe("Off");
+});
+
+test("the organization tab joins channels and the personal tab keeps its label", () => {
+  expect(confirmLabelOf("organization", "Save")).toBe("Join channels");
+  expect(confirmLabelOf("personal", "Save")).toBe("Save");
+  expect(confirmLabelOf(undefined, "Start recording")).toBe("Start recording");
 });
 
 const CHANNELS: readonly Target[] = [
