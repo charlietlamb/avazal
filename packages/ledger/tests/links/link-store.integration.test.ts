@@ -12,7 +12,7 @@ import { OrganizationId } from "../../src/schema/ids";
 import { LinkAssertion } from "../../src/schema/link";
 import { AppendItem } from "../../src/store/append-request";
 import { identityOf } from "../../src/store/prepare-event";
-import { workEvents, workLinks } from "../../src/store/work-repository";
+import { workEvents, workLinks } from "../../src/store/work-trail-repository";
 import { openWork, workId } from "../support/graph";
 import { live, type NoteOptions, note } from "../support/notes";
 import {

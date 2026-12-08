@@ -2,12 +2,12 @@ import { sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
 import { THREAD_TYPES } from "../../asks/cues/ask-cues";
 import { RESOLVE_CUES } from "../../asks/cues/resolve-cues";
-import { EventRow, eventColumns } from "../../store/event-columns";
-import { openEvent } from "../../store/event-reader";
+import { bareEventColumns, EventRow } from "../../store/event-columns";
+import { openRows } from "../../store/event-reader";
 import type { LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { select } from "../../store/store-call";
-import { effectiveEdge, liveAt, visible } from "../../store/visible";
+import { effectiveEdge, liveAt, probe } from "../../store/visible";
 import type { WorkScope } from "../../store/work-repository";
 import type { ThreadEvent } from "../facts-of";
 
@@ -39,7 +39,7 @@ export const threadEvents = (
   select(
     db,
     RootedRow,
-    sql`select t.root, ${eventColumns(scope, scope.asOfSeq)}
+    sql`select t.root, ${bareEventColumns(scope.asOfSeq)}
       from unnest(${textArray(threads.map(({ root }) => root))}, ${textArray(threads.map(({ afterEvent }) => afterEvent))}) as t(root, after_event)
       left join ledger.events a on a.org_id = ${scope.orgId} and a.id = t.after_event
       join lateral (
@@ -51,28 +51,22 @@ export const threadEvents = (
       ) m on true
       join ledger.events e on e.org_id = ${scope.orgId} and e.id = m.id
         and (a.id is null or (e.occurred_at, e.seq) > (a.occurred_at, a.seq))
-      where e.type = any(${textArray(TYPES)}) and ${visible(scope, scope.asOfSeq)}
+      where e.type = any(${textArray(TYPES)}) and ${probe.visible(scope, scope.asOfSeq)}
       order by e.occurred_at, e.seq`
   ).pipe(
     Effect.flatMap((rows) =>
-      Effect.forEach(
-        rows,
-        (row) =>
-          Effect.map(
-            openEvent(row, "concise"),
-            Option.map(({ event, body }) => ({
-              root: row.root,
-              event: { event, data: body.data ?? {} } as ThreadEvent,
-            }))
-          ),
-        { concurrency: "unbounded" }
-      )
-    ),
-    Effect.map((opened) => {
-      const byRoot = new Map<string, ThreadEvent[]>();
-      for (const { root, event } of opened.flatMap(Option.toArray)) {
-        byRoot.set(root, [...(byRoot.get(root) ?? []), event]);
-      }
-      return byRoot;
-    })
+      Effect.map(openRows(rows, "concise"), (opened) => {
+        const byRoot = new Map<string, ThreadEvent[]>();
+        opened.forEach((maybe, index) => {
+          const root = rows[index]?.root;
+          if (Option.isSome(maybe) && root !== undefined) {
+            const { event, body } = maybe.value;
+            const thread = byRoot.get(root) ?? [];
+            thread.push({ event, data: body.data ?? {} } as ThreadEvent);
+            byRoot.set(root, thread);
+          }
+        });
+        return byRoot;
+      })
+    )
   );

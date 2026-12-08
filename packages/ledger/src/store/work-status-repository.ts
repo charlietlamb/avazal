@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { Schema } from "effect";
 import { Instant, Nullable } from "./event-columns";
 import { textArray } from "./pg-array";
-import { type Audience, liveAt, visible } from "./visible";
+import { type Audience, liveAt, probe } from "./visible";
 
 const MILESTONES = [
   "github.pull_request.opened",
@@ -49,6 +49,6 @@ export const statusJoin = (audience: Audience, asOfSeq: number) => sql`
     from ledger.work_members m
     join ledger.events e on e.org_id = m.org_id and e.subject = m.subject
     where m.org_id = w.org_id and m.work_id = w.id and m.kind in ('part_of', 'touches') and ${liveAt("m", asOfSeq)}
-      and e.type = any(${textArray(MILESTONES)}) and ${visible(audience, asOfSeq)}
+      and e.type = any(${textArray(MILESTONES)}) and ${probe.visible(audience, asOfSeq)}
     order by (e.type = 'github.commit.pushed' and ${mergedChain(asOfSeq)}) asc, e.occurred_at desc, e.seq desc limit 1
   ) status on true`;

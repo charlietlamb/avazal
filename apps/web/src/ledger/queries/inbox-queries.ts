@@ -19,7 +19,7 @@ export interface InboxMarked {
   readonly input: InboxMark;
 }
 
-const INBOX_LIMIT = 100;
+const INBOX_LIMIT = 500;
 
 export const inboxKeys = {
   all: ["ledger", "inbox"] as const,

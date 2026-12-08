@@ -6,7 +6,7 @@ import { Nullable } from "./event-columns";
 import type { LedgerDb } from "./ledger-db";
 import { textArray } from "./pg-array";
 import { select } from "./store-call";
-import { visibleAnchor } from "./visible";
+import { probe } from "./visible";
 import {
   HeadlineRow,
   headlineColumns,
@@ -36,7 +36,7 @@ export const eventWorkRows = (
     db,
     EventWorkRow,
     sql`
-    select distinct on (e.subject) e.subject, w.id, ${visibleAnchor(scope, asOfSeq, sql`w.anchor`)} as anchor,
+    select distinct on (e.subject) e.subject, w.id, ${probe.visibleAnchor(scope, asOfSeq, sql`w.anchor`)} as anchor,
       ${headlineColumns}
     from unnest(${textArray(events.map((event) => event.id))}, ${textArray(events.map((event) => event.subject))}) as e(id, subject)
     join ${chainMembership(orgId, asOfSeq)}

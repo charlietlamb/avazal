@@ -17,14 +17,18 @@ import {
 } from "../support/test-store";
 import { write } from "../work/work-support";
 
-export const inboxLayer = withStore(
-  Layer.mergeAll(
-    InboxStoreLive,
-    EventStoreLive,
-    LinkStoreLive,
-    WorkDeriverLive.pipe(Layer.provide(LinkModelLive))
-  )
-);
+export const inboxLayerWith = (config: Record<string, string> = {}) =>
+  withStore(
+    Layer.mergeAll(
+      InboxStoreLive,
+      EventStoreLive,
+      LinkStoreLive,
+      WorkDeriverLive.pipe(Layer.provide(LinkModelLive))
+    ),
+    config
+  );
+
+export const inboxLayer = inboxLayerWith();
 
 const SLACK = "src_slack";
 
