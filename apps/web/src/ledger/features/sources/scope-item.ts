@@ -1,5 +1,7 @@
+import type { Icon } from "@phosphor-icons/react";
+
 export interface ScopeItem {
-  readonly glyph?: string;
+  readonly icon?: Icon;
   readonly id: string;
   readonly meta?: string;
   readonly name: string;

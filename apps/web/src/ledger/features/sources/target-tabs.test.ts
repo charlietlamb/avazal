@@ -1,6 +1,10 @@
 import { expect, test } from "bun:test";
+import { HashIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import type { ConnectionSource, Target } from "@/ledger/api/contract/source";
-import { targetItems } from "@/ledger/features/sources/target-item";
+import {
+  SLACK_CONNECT,
+  targetItems,
+} from "@/ledger/features/sources/target-item";
 import { tabDetail, targetTabsOf } from "@/ledger/features/sources/target-tabs";
 
 const slackSource = (
@@ -71,13 +75,19 @@ const CHANNELS: readonly Target[] = [
   },
 ];
 
-test("personal rows tag members-only and Slack Connect channels", () => {
+test("personal rows lock private channels and tag only Slack Connect ones", () => {
   const items = targetItems("slack", CHANNELS, "personal");
   expect(items.map(({ meta }) => meta)).toEqual([
     undefined,
     undefined,
-    "Members only",
-    "Slack Connect",
+    undefined,
+    SLACK_CONNECT,
+  ]);
+  expect(items.map(({ icon }) => icon)).toEqual([
+    HashIcon,
+    HashIcon,
+    LockSimpleIcon,
+    HashIcon,
   ]);
   expect(items.every(({ pendingMeta }) => pendingMeta === undefined)).toBe(
     true

@@ -1,4 +1,5 @@
 import { plural } from "@avazal/ui/lib/text/plural";
+import { HashIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import type { ConnectionSource, Target } from "@/ledger/api/contract/source";
 import type { ScopeItem } from "@/ledger/features/sources/scope-item";
 import type { Editing } from "@/ledger/features/sources/target-tabs";
@@ -40,12 +41,10 @@ const metaOf = (target: Target) => {
     : [target.key, plural(target.issues, "issue")].filter(Boolean).join(" · ");
 };
 
-const channelTag = (target: Target) => {
-  if (target.shared) {
-    return "Slack Connect";
-  }
-  return target.restricted ? "Members only" : undefined;
-};
+export const SLACK_CONNECT = "Slack Connect";
+
+const channelIcon = (target: Target) =>
+  target.restricted && !target.shared ? LockSimpleIcon : HashIcon;
 
 const slackMeta = (
   target: Target,
@@ -60,7 +59,9 @@ const slackMeta = (
     via === undefined && target.members !== undefined
       ? plural(target.members, "member")
       : undefined;
-  const meta = [count, channelTag(target)].filter(Boolean).join(" · ");
+  const meta = [count, target.shared ? SLACK_CONNECT : undefined]
+    .filter(Boolean)
+    .join(" · ");
   return meta ? { meta } : {};
 };
 
@@ -71,7 +72,7 @@ const targetItem = (
 ): ScopeItem => {
   const base = { id: target.id, name: target.name, selected: target.recorded };
   if (kind === "slack") {
-    return { ...base, glyph: "#", ...slackMeta(target, via) };
+    return { ...base, icon: channelIcon(target), ...slackMeta(target, via) };
   }
   const meta = metaOf(target);
   return { ...base, ...(meta === undefined ? {} : { meta }) };

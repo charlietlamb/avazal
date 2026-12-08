@@ -388,9 +388,9 @@ test("Slack with many channels searches the whole list", async ({ page }) => {
   await expect(slack.getByText("4 of 600")).toBeVisible();
   await slack.getByRole("button", { name: "Add channel" }).click();
   await page
-    .getByRole("searchbox", { name: "Search channels" })
+    .getByRole("combobox", { name: "Search channels" })
     .fill("channel-17");
-  await page.getByRole("checkbox", { name: CHANNEL_17 }).first().click();
+  await page.getByRole("option", { name: CHANNEL_17 }).first().click();
   await page.keyboard.press("Escape");
   await expect(slack.getByText("5 of 600")).toBeVisible();
   await shot(page, "edge-many-channels");
@@ -449,7 +449,7 @@ test("Select all picks every channel, members-only ones included, and the defaul
   await expect(slack.getByText("4 of 8")).toBeVisible();
   await slack.getByRole("button", { name: "Add channel" }).click();
   await expect(
-    page.getByRole("checkbox", { name: PARTNER_CHANNEL })
+    page.getByRole("option", { name: PARTNER_CHANNEL })
   ).toBeEnabled();
   await shot(page, "edge-select-partial");
   await page.getByRole("checkbox", { name: "Select all" }).click();
@@ -459,7 +459,7 @@ test("Select all picks every channel, members-only ones included, and the defaul
   await expect(slack.getByText("8 of 8")).toBeVisible();
   await expect(slack.getByText("+ 4 more")).toBeVisible();
   await shot(page, "edge-select-all");
-  await page.getByRole("searchbox", { name: "Search channels" }).fill("de");
+  await page.getByRole("combobox", { name: "Search channels" }).fill("de");
   const matching = page.getByRole("checkbox", { name: "Select 3 matching" });
   await expect(matching).toBeChecked();
   await matching.click();

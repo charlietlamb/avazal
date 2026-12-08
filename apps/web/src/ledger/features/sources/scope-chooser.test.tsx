@@ -5,38 +5,21 @@ import { createRoot } from "react-dom/client";
 import type { ScopeItem } from "@/ledger/features/sources/scope-item";
 
 const { restore, window } = installDom();
-const previousObserver = Object.getOwnPropertyDescriptor(
-  globalThis,
-  "MutationObserver"
-);
-Object.defineProperty(globalThis, "MutationObserver", {
-  configurable: true,
-  value: window.MutationObserver,
-});
 
-afterAll(async () => {
-  if (previousObserver) {
-    Object.defineProperty(globalThis, "MutationObserver", previousObserver);
-  } else {
-    Reflect.deleteProperty(globalThis, "MutationObserver");
-  }
-  await restore();
-});
+afterAll(restore);
 
 const ITEMS: readonly ScopeItem[] = [
-  { id: "C1", name: "eng", glyph: "#", meta: "14 members", selected: true },
+  { id: "C1", name: "eng", meta: "14 members", selected: true },
   {
     id: "C2",
     name: "general",
-    glyph: "#",
     pendingMeta: "Will join",
     selected: false,
   },
   {
     id: "C3",
     name: "design",
-    glyph: "#",
-    meta: "Members only",
+    meta: "Slack Connect",
     selected: false,
   },
 ];
@@ -75,7 +58,7 @@ const type = (input: HTMLInputElement, value: string) =>
   });
 
 const searchOf = (host: Awaited<ReturnType<typeof render>>) => {
-  const input = host.querySelector('input[type="search"]') as unknown as
+  const input = host.querySelector("input[cmdk-input]") as unknown as
     | HTMLInputElement
     | undefined;
   if (!input) {
@@ -106,15 +89,15 @@ test("starts from the current choice and saves the whole set", async () => {
   const host = await render(onSave);
   expect(host.textContent).toContain("1 of 3");
   expect(host.textContent).not.toContain("Will join");
-  const rows = host.querySelectorAll('[role="checkbox"]');
-  await act(() => (rows[2] as unknown as HTMLElement).click());
+  const rows = host.querySelectorAll('[role="option"]');
+  await act(() => (rows[1] as unknown as HTMLElement).click());
   expect(host.textContent).toContain("2 of 3");
-  expect(rows[2]?.textContent).toContain("Will join");
+  expect(rows[1]?.textContent).toContain("Will join");
   await act(() => buttonNamed(host, "Start recording").click());
   expect(onSave).toHaveBeenCalledWith(["C1", "C2"]);
 });
 
-test("select all picks every item, members-only ones included, then clears them", async () => {
+test("select all picks every item, Slack Connect ones included, then clears them", async () => {
   const onSave = mock<(ids: readonly string[]) => void>();
   const host = await render(onSave);
   const bulk = host.querySelectorAll(
@@ -150,7 +133,29 @@ test("filters by name and says when nothing matches", async () => {
   const host = await render(() => undefined);
   const search = searchOf(host);
   await type(search, "des");
-  expect(host.querySelectorAll('[role="checkbox"]')).toHaveLength(2);
+  expect(host.querySelectorAll('[role="option"]')).toHaveLength(1);
   await type(search, "billing");
   expect(host.textContent).toContain("No channels match “billing”");
+});
+
+const press = (input: HTMLInputElement, key: string) =>
+  act(() => {
+    input.dispatchEvent(
+      new window.KeyboardEvent("keydown", { key, bubbles: true }) as never
+    );
+  });
+
+test("arrow keys move through the matches and space toggles one", async () => {
+  const onSave = mock<(ids: readonly string[]) => void>();
+  const host = await render(onSave);
+  const search = searchOf(host);
+  await type(search, "#de");
+  await press(search, "ArrowDown");
+  await press(search, " ");
+  expect(host.textContent).toContain("2 of 3");
+  await type(search, "gen");
+  await press(search, "ArrowDown");
+  await press(search, " ");
+  await act(() => buttonNamed(host, "Start recording").click());
+  expect(onSave).toHaveBeenLastCalledWith(["C1", "C3", "C2"]);
 });

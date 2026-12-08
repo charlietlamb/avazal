@@ -32,7 +32,7 @@ export function ScopeBulkRow({
       indeterminate={check === "some"}
       onCheckedChange={() => onToggle(check !== "all")}
     >
-      <ScopeCheck />
+      <ScopeCheck check={check} />
       <span className="min-w-0 truncate font-medium text-ink text-label/4.5">
         {label}
       </span>
