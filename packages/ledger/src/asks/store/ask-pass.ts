@@ -6,6 +6,7 @@ import { ASK_WINDOW_MS } from "../ask-window";
 import { askedSeq, saveCursor } from "./ask-cursor-repository";
 import { enqueueJobs, storedJobs } from "./ask-jobs-repository";
 import { openAsks, writeAsks } from "./asks-repository";
+import { adjacentSlackAsks } from "./slack-adjacency";
 import { storedLabels } from "./stored-labels";
 import { lastSpeakers, rootAuthors, rootsOf } from "./thread-context";
 
@@ -44,14 +45,28 @@ export const askPass =
           ? []
           : [{ id, actor, at: occurredAt, root: rootOf(subject) }]
     );
+    const adjacency = judge
+      ? await adjacentSlackAsks(
+          tx,
+          orgId,
+          events.map(({ event }) => event),
+          rootOf
+        )
+      : new Map();
     const batch = planBatch({
+      adjacency,
       orgId,
       events,
       rootOf,
       held: walk.held,
       authors: await rootAuthors(tx, orgId, roots),
       speakers: await lastSpeakers(tx, orgId, replies),
-      open: await openAsks(tx, orgId, roots),
+      open: await openAsks(tx, orgId, [
+        ...new Set([
+          ...roots,
+          ...Array.from(adjacency.values(), ({ root }) => root),
+        ]),
+      ]),
       labels: judge ? await storedLabels(tx, orgId, ids) : new Map(),
       jobs: judge ? await storedJobs(tx, orgId, ids) : new Map(),
       judge,

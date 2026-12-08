@@ -110,7 +110,7 @@ const unnamedFacts = (
         chainsOf(db, scope, roots),
         askLabels(
           db,
-          scope.orgId,
+          scope,
           asks.map(({ ask }) => ask.id),
           asks.map(({ ask }) => ask.event.id)
         ),
@@ -124,7 +124,11 @@ const unnamedFacts = (
     const [events, moves] = yield* Effect.all(
       [
         threadEvents(db, scope, [
-          ...asks.map(({ ask, root }) => ({ root, afterEvent: ask.event.id })),
+          ...asks.map(({ ask, root }) => ({
+            root,
+            afterEvent: ask.event.id,
+            withdrawals: labels.withdrawals(ask.id),
+          })),
           ...chainIds.map((id) => wholeThread(chainSubject(id))),
         ]),
         chainMoves(db, scope, chainIds),

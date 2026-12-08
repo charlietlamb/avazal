@@ -43,6 +43,10 @@ export interface SeqEvent {
 }
 
 export interface BatchInput {
+  readonly adjacency?: ReadonlyMap<
+    string,
+    { readonly previous: string; readonly root: string }
+  >;
   readonly authors: ReadonlyMap<string, string>;
   readonly events: readonly SeqEvent[];
   readonly held: ReadonlySet<string>;
@@ -104,11 +108,24 @@ export const planBatch = (input: BatchInput): Batch => {
   let holdAt: Option.Option<number> = Option.none();
   for (const { event, seq } of input.events) {
     const root = input.rootOf(event.subject);
-    if (held.has(root)) {
+    const adjacent = input.adjacency?.get(event.id);
+    if (held.has(root) || (adjacent !== undefined && held.has(adjacent.root))) {
+      held.add(root);
       continue;
     }
+    const adjacentAsks =
+      adjacent === undefined
+        ? []
+        : [...open.values()].filter(
+            (ask) =>
+              ask.root === adjacent.root &&
+              ask.lastEventId === adjacent.previous &&
+              ask.asker === event.actor &&
+              ask.kind === "reply"
+          );
     const step = stepOf(input, event, (verdict) =>
       planAsks({
+        ...(adjacentAsks.length === 1 ? { adjacentAsk: adjacentAsks[0] } : {}),
         orgId: input.orgId,
         event,
         root,
