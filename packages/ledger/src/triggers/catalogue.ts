@@ -10,6 +10,7 @@ import {
 } from "@avazal/triggers/schema/github-when";
 import type { Selection } from "@avazal/triggers/schema/selection";
 import {
+  type LedgerTriggerDraft,
   type LedgerTriggerSource,
   SlackMessageEvent,
   type TriggerEvent,
@@ -82,11 +83,14 @@ export const CATALOGUE = GITHUB_EVENTS.map((event) => ({
 
 const EVENTS: readonly TriggerEvent[] = [
   ...GITHUB_EVENTS,
-  slack("message", "Message posted"),
-  slack("reply", "Thread reply posted"),
+  slack("message", "Slack message posted"),
+  slack("reply", "Slack thread reply posted"),
 ];
 
-export const triggerEvents = () => EVENTS;
+export const triggerEvents = (eventTriggers = false) =>
+  EVENTS.map((event) =>
+    event.provider === "slack" ? { ...event, ready: eventTriggers } : event
+  );
 
 export const eventFor = (pick: string) =>
   EVENTS.find((candidate) => candidate.pick === pick);
@@ -134,6 +138,16 @@ export const typesOf = (source: LedgerTriggerSource) => [
   ...new Set(picksOf(source).flatMap((pick) => eventFor(pick)?.types ?? [])),
 ];
 
+export const usesEventMatcher = ({
+  condition,
+  when,
+}: {
+  readonly condition?: LedgerTriggerDraft["condition"];
+  readonly when: { readonly sources: readonly LedgerTriggerSource[] };
+}) =>
+  condition !== undefined ||
+  when.sources.some(({ _tag }) => _tag === "Message");
+
 export const typesOfWhen = (when: {
   readonly sources: readonly LedgerTriggerSource[];
 }) => [...new Set(when.sources.flatMap(typesOf))];
@@ -167,9 +181,13 @@ const usedConditions = (source: LedgerGithubWhen): readonly Condition[] =>
     source.bots === true && ("bots" as const),
   ].filter((condition) => condition !== false);
 
-export const unsupported = (source: LedgerTriggerSource): readonly string[] => {
+export const unsupported = (
+  source: LedgerTriggerSource,
+  eventTriggers = false
+): readonly string[] => {
   if (source._tag === "Message") {
-    return picksOf(source).every((pick) => eventFor(pick)?.ready)
+    return eventTriggers &&
+      picksOf(source).every((pick) => eventFor(pick) !== undefined)
       ? []
       : ["Slack message events aren't available in the Ledger yet."];
   }

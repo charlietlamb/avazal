@@ -281,6 +281,13 @@
       "when": 1796692491467,
       "tag": "0039_fire_queue_compat",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1796694069700,
+      "tag": "0040_event_trigger_activation",
+      "breakpoints": true
     }
   ]
 }

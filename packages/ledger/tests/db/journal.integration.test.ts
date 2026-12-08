@@ -33,6 +33,7 @@ const TABLES = [
   "delivery_events",
   "edges",
   "erasures",
+  "event_trigger_cursors",
   "events",
   "fires",
   "github_install_intents",

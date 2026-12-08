@@ -2,7 +2,6 @@ import { DateTime } from "effect";
 import type { EventId, FireId, TriggerId, WorkId } from "../schema/ids";
 import type { LedgerTrigger } from "../schema/trigger";
 import {
-  type ChainRef,
   MAX_PAST_MATCHES,
   type Run,
   type RunDestination,
@@ -72,12 +71,12 @@ const destinationOf = (
 
 export const runView = (
   row: RunFacts,
-  chain: ChainRef,
+  source: Pick<Run, "chain" | "eventLabel" | "sourceUrl">,
   channelLabel?: string
 ): Run => ({
   id: row.id as FireId,
   triggerId: row.trigger_id as TriggerId,
-  chain,
+  ...source,
   destination: destinationOf(row.destination, channelLabel),
   ...statusOf(row.state, row.outcome, row.reason),
   at: DateTime.unsafeFromDate(row.created_at),
