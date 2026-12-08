@@ -8,8 +8,6 @@ import {
   suggestionKeys,
 } from "@/ledger/queries/suggestion-queries";
 
-const chainDetails = [...chainKeys.all, "detail"] as const;
-
 const samePair = (a: LinkPair) => (b: LinkPair) =>
   a.from === b.from && a.to === b.to && a.rel === b.rel;
 
@@ -43,11 +41,11 @@ export const applyLinkDecision = async (
   decision: LinkDecision
 ) => {
   await Promise.all([
-    client.cancelQueries({ queryKey: chainDetails }),
+    client.cancelQueries({ queryKey: chainKeys.details() }),
     client.cancelQueries({ queryKey: suggestionKeys }),
   ]);
   const saved: [QueryKey, unknown][] = [
-    ...client.getQueriesData({ queryKey: chainDetails }),
+    ...client.getQueriesData({ queryKey: chainKeys.details() }),
     ...client.getQueriesData({ queryKey: suggestionKeys }),
   ];
   client.setQueriesData<readonly Suggestion[]>(
@@ -55,7 +53,7 @@ export const applyLinkDecision = async (
     (suggestions) =>
       suggestions?.filter(({ decide }) => unlisted(links)(decide))
   );
-  client.setQueriesData<Chain>({ queryKey: chainDetails }, (chain) =>
+  client.setQueriesData<Chain>({ queryKey: chainKeys.details() }, (chain) =>
     chain && "confirmedLinks" in chain ? decided(chain, links, decision) : chain
   );
   return () => {
