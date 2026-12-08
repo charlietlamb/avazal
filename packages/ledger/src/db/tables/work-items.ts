@@ -1,5 +1,6 @@
 import { instant, oneOf } from "@avazal/accounts/tables/columns";
-import { primaryKey, text } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { index, primaryKey, text } from "drizzle-orm/pg-core";
 import { WorkState } from "../../schema/work";
 import { orgId, seq } from "../columns";
 import { ledger } from "../ledger-schema";
@@ -18,6 +19,11 @@ export const workItems = ledger.table(
   },
   (table) => [
     primaryKey({ columns: [table.orgId, table.id] }),
+    index("work_items_last_idx").on(
+      table.orgId,
+      sql`${table.lastAt} desc`,
+      sql`${table.id} desc`
+    ),
     oneOf("work_items_state_check", table.state, WorkState.literals),
   ]
 );
