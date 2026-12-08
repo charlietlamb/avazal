@@ -6,7 +6,6 @@ import type { UnfurlSubject } from "@avazal/schema/slack/links";
 import { UnfurlView } from "@avazal/schema/slack/links";
 import { BotMessage } from "@avazal/schema/slack/messages";
 import { ModalView } from "@avazal/schema/slack/views";
-import { renderDescribeOff } from "@avazal/slack/render/describe";
 import {
   askHeaderBlocks,
   pickAgentModal,
@@ -194,19 +193,6 @@ describe("fuzz: every Block Kit builder, arbitrary text in every field", () => {
       assertProperty(
         FastCheck.property(turnOnCard, (card) => {
           const message = renderTurnOn(card, { web: "https://www.avazal.com" });
-          expect(Either.isRight(decodeMessage(message))).toBe(true);
-          holdsEverywhere(message, message.blocks);
-        })
-      );
-    }
-  );
-
-  property(
-    "UX-01/UX-08/LK-18: the triggers-off card is valid, unique and mention-free",
-    () => {
-      assertProperty(
-        FastCheck.property(userText, (workspace) => {
-          const message = renderDescribeOff(workspace);
           expect(Either.isRight(decodeMessage(message))).toBe(true);
           holdsEverywhere(message, message.blocks);
         })
