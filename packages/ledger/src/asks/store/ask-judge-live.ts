@@ -40,7 +40,8 @@ export const AskJudgeLive = Layer.effect(
       const call = judgeCall(
         job.questions ?? [],
         judgedText(found.cue.event),
-        found.askText
+        found.askText,
+        found.recipientEngaged
       );
       return Object.keys(call.questions).length === 0
         ? Effect.succeed(Option.some({ answers: {}, model: "" }))
