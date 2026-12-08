@@ -82,20 +82,25 @@ const smaller = (view: EntityView) =>
     undefined
   );
 
+const noted = (view: EntityView): EntityView => ({
+  ...view,
+  omitted: OMITTED,
+});
+
 export const withinBudget = (view: EntityView): EntityView => {
   if (fits(encode(view))) {
     return view;
   }
-  let current = view;
+  let current = noted(view);
   for (let step = 0; step < MAX_STEPS; step++) {
     const next = smaller(current);
     if (next === undefined) {
       break;
     }
-    current = next;
+    current = noted(next);
     if (fits(encode(current))) {
       break;
     }
   }
-  return { ...current, omitted: OMITTED };
+  return current;
 };
