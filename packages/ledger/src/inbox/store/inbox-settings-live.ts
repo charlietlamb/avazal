@@ -6,6 +6,9 @@ import { Clock, Effect, Layer, Option } from "effect";
 import { LedgerDatabase } from "../../db/ledger-database";
 import { LedgerJevConfig } from "../../links/judge/link-judge-live";
 import { NoteUnread } from "../../schema/errors";
+import type { PersonId } from "../../schema/ids";
+import type { StoredInboxSettings } from "../../schema/inbox-settings";
+import { canDm } from "../../sources/slack/store/connection-repository";
 import { makeStoreMethods } from "../../store/store-methods";
 import { InboxSettingsStore } from "../inbox-settings";
 import { NOTE_QUESTIONS, picksOf } from "../note-picks";
@@ -44,7 +47,7 @@ export const InboxSettingsStoreLive = Layer.effect(
     const picksFor = (
       orgId: string,
       note: string,
-      saved: typeof DEFAULT_SETTINGS
+      saved: StoredInboxSettings
     ) => {
       if (note === saved.note) {
         return Effect.succeed(saved.picks);
@@ -52,26 +55,41 @@ export const InboxSettingsStoreLive = Layer.effect(
       return note === "" ? Effect.succeed<NotePicks>({}) : read(orgId, note);
     };
 
+    const withSlack = (
+      orgId: string,
+      person: PersonId,
+      settings: StoredInboxSettings
+    ) =>
+      Effect.map(canDm(db, orgId, person), (slackConnected) => ({
+        ...settings,
+        slackConnected,
+      }));
+
+    const nobody = { ...DEFAULT_SETTINGS, slackConnected: false };
+
     return InboxSettingsStore.of({
       get: asViewer("get", ({ orgId, person }) =>
         person === undefined
-          ? Effect.succeed(DEFAULT_SETTINGS)
-          : readSettings(db, orgId, person)
+          ? Effect.succeed(nobody)
+          : Effect.flatMap(readSettings(db, orgId, person), (settings) =>
+              withSlack(orgId, person, settings)
+            )
       ),
-      set: (input) =>
+      set: ({ slackDms, ...input }) =>
         asViewer("set", ({ orgId, person }) =>
           Effect.gen(function* () {
             if (person === undefined) {
-              return { ...input, picks: {} };
+              return { ...nobody, ...input };
             }
             const saved = yield* readSettings(db, orgId, person);
             const settings = {
               ...input,
               picks: yield* picksFor(orgId, input.note, saved),
+              slackDms: slackDms ?? saved.slackDms,
             };
             const now = new Date(yield* Clock.currentTimeMillis);
             yield* writeSettings(db, orgId, person, settings, now);
-            return settings;
+            return yield* withSlack(orgId, person, settings);
           })
         ),
     });

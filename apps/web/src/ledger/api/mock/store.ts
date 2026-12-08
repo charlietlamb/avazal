@@ -82,6 +82,8 @@ const seedStore = () => ({
     sensitivity: "quiet",
     note: "",
     picks: {},
+    slackDms: false,
+    slackConnected: true,
   },
   keys: seedKeys(),
   apps: seedApps(),

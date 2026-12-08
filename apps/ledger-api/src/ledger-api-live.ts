@@ -17,6 +17,10 @@ import {
   IdentityMatcherWorkersLive,
 } from "@avazal/ledger/identity/match/identity-matcher";
 import { PhotoReaderLive } from "@avazal/ledger/identity/match/photo-reader";
+import {
+  InboxDmsLive,
+  InboxDmsWorkersLive,
+} from "@avazal/ledger/inbox/store/inbox-dms-live";
 import { InboxSettingsLive } from "@avazal/ledger/inbox/store/inbox-settings-live";
 import { InboxStoreLive } from "@avazal/ledger/inbox/store/inbox-store-live";
 import { IntakeLimitsLive } from "@avazal/ledger/intake/intake-limits";
@@ -108,7 +112,11 @@ const storesLayer = <E, R>(
     WorkDeriverLive.pipe(Layer.provide(LinkModelLive)),
     AskDeriverLive,
     TriggerMatcherLive,
-    Layer.merge(TriggerStoreLive, FireDispatchLive).pipe(
+    Layer.mergeAll(
+      TriggerStoreLive,
+      FireDispatchLive,
+      InboxDmsLive.pipe(Layer.provide(InboxStoreLive))
+    ).pipe(
       Layer.provide(
         Layer.mergeAll(
           SlackSenderLive,
@@ -141,6 +149,7 @@ export const ledgerApiLayer = <R, E, RIn, CE, CR>(
     LinkMarkerWorkersLive,
     PublicOriginLive,
     TriggerWorkersLive,
+    InboxDmsWorkersLive,
     IdentityMatcherWorkersLive.pipe(
       Layer.provide(IdentityMatcherLive),
       Layer.provide(Layer.merge(ProfileContactsLive, PhotoReaderLive)),

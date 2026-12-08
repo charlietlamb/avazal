@@ -42,6 +42,7 @@ const TABLES = [
   "gmail_mailboxes",
   "identities",
   "identity_log",
+  "inbox_dms",
   "inbox_marks",
   "inbox_settings",
   "keys",

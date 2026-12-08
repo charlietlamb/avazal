@@ -2,12 +2,16 @@ import { sql } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import { inboxSettings } from "../../db/tables/inbox-settings";
 import type { PersonId } from "../../schema/ids";
-import { InboxSettings } from "../../schema/inbox-settings";
+import { StoredInboxSettings } from "../../schema/inbox-settings";
 import type { LedgerDb, LedgerReader } from "../../store/ledger-db";
 import { selectOne, storeCall } from "../../store/store-call";
 import { DEFAULT_TUNING } from "../sensitivity";
 
-export const DEFAULT_SETTINGS: InboxSettings = { ...DEFAULT_TUNING, note: "" };
+export const DEFAULT_SETTINGS: StoredInboxSettings = {
+  ...DEFAULT_TUNING,
+  note: "",
+  slackDms: false,
+};
 
 export const readSettings = (
   db: LedgerReader,
@@ -17,8 +21,9 @@ export const readSettings = (
   Effect.map(
     selectOne(
       db,
-      InboxSettings,
-      sql`select sensitivity, note, picks from ledger.inbox_settings
+      StoredInboxSettings,
+      sql`select sensitivity, note, picks, slack_dms_at is not null as "slackDms"
+        from ledger.inbox_settings
         where org_id = ${orgId} and person_id = ${person}`
     ),
     Option.getOrElse(() => DEFAULT_SETTINGS)
@@ -28,15 +33,27 @@ export const writeSettings = (
   db: LedgerDb,
   orgId: string,
   person: PersonId,
-  settings: InboxSettings,
+  { slackDms, ...tuning }: StoredInboxSettings,
   updatedAt: Date
 ) =>
   storeCall(() =>
     db
       .insert(inboxSettings)
-      .values({ orgId, personId: person, ...settings, updatedAt })
+      .values({
+        orgId,
+        personId: person,
+        ...tuning,
+        slackDmsAt: slackDms ? updatedAt : null,
+        updatedAt,
+      })
       .onConflictDoUpdate({
         target: [inboxSettings.orgId, inboxSettings.personId],
-        set: { ...settings, updatedAt },
+        set: {
+          ...tuning,
+          slackDmsAt: slackDms
+            ? sql`coalesce(${inboxSettings.slackDmsAt}, excluded.slack_dms_at)`
+            : null,
+          updatedAt,
+        },
       })
   );
