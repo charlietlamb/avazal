@@ -84,7 +84,7 @@ export const FireDispatchLive = Layer.effect(
                 toOwner,
                 ...(facts.repo === undefined ? {} : { repo: facts.repo }),
               })
-            : slackOwnerText({ reply: slack.reply }, link);
+            : slackOwnerText({ reply: slack.reply }, undefined);
         const held = yield* storeCall(() =>
           markSending(db, fire, token, trigger)
         );
