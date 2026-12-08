@@ -48,6 +48,7 @@
       "dependsOn": ["transit"],
       "inputs": [
         "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/.infisical.json",
         "$TURBO_ROOT$/apps/server/Dockerfile",
         "$TURBO_ROOT$/infra/{deploy-server,deploy-server.test,migrations}.sh",
         "$TURBO_ROOT$/packages/ledger/drizzle-ledger/**"
@@ -67,8 +68,12 @@
         "scripts/**",
         ".github/workflows/deploy-server.yml",
         "biome.jsonc",
-        "{apps,packages}/*/package.json",
-        "{apps,packages}/*/src/**/*.{ts,tsx,mts}"
+        "tsconfig.json",
+        "{apps,packages}/*/{package,tsconfig}.json",
+        "{apps,packages}/*/src/**/*.{ts,tsx,mts}",
+        "{apps/ledger-*,packages/ledger*}/**/*.{ts,tsx}",
+        "packages/ledger/src/links/model/invocations.json",
+        "!**/{node_modules,dist,.output}/**"
       ],
       "outputs": []
     },
