@@ -15,7 +15,7 @@ export const audienceOf = (viewer: {
   readonly person?: string;
 }): Audience => ({ orgId: viewer.orgId, viewer: viewer.person ?? "" });
 
-export const liveAt = (alias: string, asOfSeq: number): SQL => {
+export const liveAt = (alias: string, asOfSeq: number | SQL): SQL => {
   const row = sql.raw(alias);
   return sql`${row}.seq <= ${asOfSeq} and (${row}.until_seq is null or ${row}.until_seq > ${asOfSeq})`;
 };
@@ -55,7 +55,7 @@ const sourceVisible = (viewer: string | null) => sql`exists (
   where s.org_id = e.org_id and s.id = e.source_id and s.enabled${sharedWith(viewer)}
 )${scopeOpenTo(viewer)}`;
 
-const currentAt = (asOfSeq: number) => sql`exists (
+const currentAt = (asOfSeq: number | SQL) => sql`exists (
   select 1 from ledger.current_versions v
   where v.org_id = e.org_id and v.logical_id = e.logical_id and v.event_id = e.id
     and ${liveAt("v", asOfSeq)}
@@ -75,7 +75,7 @@ export const holds = (condition: SQL): SQL =>
   sql`(select 1 where ${condition}) is not null`;
 
 const visibility = (wrap: (condition: SQL) => SQL) => {
-  const visible = ({ orgId, viewer }: Audience, asOfSeq: number): SQL =>
+  const visible = ({ orgId, viewer }: Audience, asOfSeq: number | SQL): SQL =>
     sql`e.org_id = ${orgId} and e.seq <= ${asOfSeq} and ${wrap(sourceVisible(viewer))} and ${wrap(currentAt(asOfSeq))} and ${wrap(notErased)}`;
 
   const visibleEvent = (audience: Audience, asOfSeq: number, ref: SQL) =>
