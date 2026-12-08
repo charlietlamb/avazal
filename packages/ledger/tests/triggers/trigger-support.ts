@@ -24,10 +24,6 @@ import {
 } from "../work/deploy-support";
 import { link, ticket, write } from "../work/work-support";
 
-export const triggerLayer = TriggerMatcherLive.pipe(
-  Layer.provideMerge(deployLayer)
-);
-
 export const triggerEventConfig = (enabled?: boolean) =>
   Layer.setConfigProvider(
     ConfigProvider.fromMap(
@@ -38,6 +34,14 @@ export const triggerEventConfig = (enabled?: boolean) =>
       )
     )
   );
+
+export const makeTriggerLayer = (enabled?: boolean) =>
+  TriggerMatcherLive.pipe(
+    Layer.provide(triggerEventConfig(enabled)),
+    Layer.provideMerge(deployLayer)
+  );
+
+export const triggerLayer = makeTriggerLayer();
 
 export const OWNER_USER = "usr_charlie";
 const OWNER = personOf(OWNER_USER);

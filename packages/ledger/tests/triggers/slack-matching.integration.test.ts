@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
-import { Effect, Layer, Option, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { LedgerDatabase } from "../../src/db/ledger-database";
 import { IntakeStore } from "../../src/intake/store/intake-store";
 import { SourceId } from "../../src/schema/ids";
@@ -33,10 +33,9 @@ import { execute } from "../support/test-store";
 import {
   arm,
   fired,
+  makeTriggerLayer,
   match,
   OWNER_USER,
-  triggerEventConfig,
-  triggerLayer,
 } from "./trigger-support";
 
 const sourceOf = (
@@ -54,7 +53,7 @@ const sourceOf = (
 const owner = personOf(OWNER_USER);
 const epoch = new Date(0);
 
-const legacyLayer = triggerLayer.pipe(Layer.provide(triggerEventConfig(false)));
+const legacyLayer = makeTriggerLayer(false);
 
 it.live(legacyLayer)("Slack trigger candidates", (test) => {
   test.effect("live bot replies are distinct, scoped, and deduplicated", () =>

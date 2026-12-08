@@ -41,13 +41,13 @@ import {
   botIn,
   botLeaves,
   fired,
+  makeTriggerLayer,
   match,
   mentioning,
   OWNER_USER,
   senderLayer,
   shipped,
   triggerEventConfig,
-  triggerLayer,
 } from "./trigger-support";
 
 const WORK_ID = /^wrk_/;
@@ -62,9 +62,9 @@ const makeStoreLayer = (
   judge = SemanticTriggerOff
 ) =>
   TriggerStoreLive.pipe(
+    Layer.provide(triggerEventConfig(enabled)),
     Layer.provide(Layer.merge(senderLayer, judge)),
-    Layer.provideMerge(triggerLayer),
-    Layer.provide(triggerEventConfig(enabled))
+    Layer.provideMerge(makeTriggerLayer(enabled))
   );
 
 const storeLayer = makeStoreLayer(false, configuredJudge);
