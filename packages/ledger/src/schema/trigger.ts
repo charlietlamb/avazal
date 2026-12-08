@@ -6,6 +6,7 @@ import {
   REFS_MISPLACED,
   refsPointAt,
 } from "@avazal/triggers/schema/prompt";
+import { MAX_SELECTED, Selection } from "@avazal/triggers/schema/selection";
 import {
   TriggerName,
   TriggerPrompt,
@@ -15,8 +16,35 @@ import { PersonId, TriggerId, WorkId } from "./ids";
 
 export const MAX_TRIGGERS = 100;
 
+export const SlackMessageEvent = Schema.Literal("message", "reply");
+
+const SlackChannelId = Schema.String.pipe(Schema.pattern(/^[CG][A-Z0-9]+$/));
+
+export const LedgerSlackWhen = Schema.TaggedStruct("Message", {
+  events: Selection(SlackMessageEvent),
+  conditions: Schema.Tuple(
+    Schema.Struct({
+      fieldId: Schema.Literal("where"),
+      op: Schema.TaggedStruct("Is", {
+        values: Schema.NonEmptyArray(SlackChannelId).pipe(
+          Schema.maxItems(MAX_SELECTED),
+          Schema.filter((values) => new Set(values).size === values.length)
+        ),
+      }),
+    })
+  ),
+  bots: Schema.optional(Schema.Boolean),
+});
+export type LedgerSlackWhen = typeof LedgerSlackWhen.Type;
+
+export const LedgerTriggerSource = Schema.Union(
+  LedgerGithubWhen,
+  LedgerSlackWhen
+);
+export type LedgerTriggerSource = typeof LedgerTriggerSource.Type;
+
 export const LedgerWhen = Schema.Struct({
-  sources: Schema.Tuple(LedgerGithubWhen),
+  sources: Schema.Tuple(LedgerTriggerSource),
 });
 export type LedgerWhen = typeof LedgerWhen.Type;
 
@@ -25,6 +53,7 @@ const LedgerTriggerFields = Schema.Struct({
   scope: Schema.Literal("personal"),
   when: LedgerWhen,
   prompt: TriggerPrompt,
+  condition: Schema.optional(TriggerPrompt),
   refs: Schema.optional(PromptRefs),
   routes: Schema.Tuple(Schema.TaggedStruct("Me", {})),
   origin: Schema.optional(Schema.Struct({ chainId: WorkId })),
@@ -74,12 +103,13 @@ export type TriggerUpdate = typeof TriggerUpdate.Type;
 
 export const TriggerEvent = Schema.Struct({
   pick: Schema.String,
-  family: Schema.Literal("deployments", "pullRequests"),
+  provider: Schema.Literal("github", "slack"),
+  family: Schema.Literal("deployments", "pullRequests", "messages"),
   value: Schema.String,
   label: Schema.String,
   types: Schema.Array(Schema.String),
   conditions: Schema.Array(
-    Schema.Literal("repositories", "branches", "chain", "bots")
+    Schema.Literal("repositories", "branches", "chain", "bots", "where")
   ),
   ready: Schema.Boolean,
 }).annotations({ identifier: "TriggerEvent" });

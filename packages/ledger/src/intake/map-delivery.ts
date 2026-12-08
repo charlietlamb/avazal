@@ -44,6 +44,9 @@ const itemOf =
       target: target ?? mapped.target,
       delivery,
       event: mapped.event,
+      ...(mapped.slackTriggerMessage === undefined
+        ? {}
+        : { slackTriggerMessage: mapped.slackTriggerMessage }),
       refTier: mapped.refTier,
       basis,
     };

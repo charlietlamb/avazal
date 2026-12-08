@@ -128,10 +128,7 @@ describe("catalogue", () => {
       { deployments: ANY, repositories: only("42"), branches: only("main") },
       [],
     ],
-    [
-      { pullRequests: only("merged") },
-      ["Pull request events aren't available in the Ledger yet."],
-    ],
+    [{ pullRequests: only("merged") }, []],
     [{ issues: ANY }, ["Issue events aren't available in the Ledger yet."]],
     [{ bots: true }, ["Deployed to production can't filter on bot senders."]],
   ])("%j is refused with %j", (when, problems) => {

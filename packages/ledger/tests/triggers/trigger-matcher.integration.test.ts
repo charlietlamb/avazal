@@ -46,6 +46,39 @@ it.live(triggerLayer)("trigger matching", (test) => {
     })
   );
 
+  test.effect(
+    "pull requests match on base branch without a Linear ticket",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_trg_pull";
+        yield* arm(org, {
+          when: {
+            deployments: undefined,
+            pullRequests: { _tag: "Only", values: ["opened", "merged"] },
+            branches: { _tag: "Only", values: ["main"] },
+            chain: undefined,
+          },
+        });
+        const github = yield* githubOf(org);
+        const wrong = opened(2);
+        yield* github("pull_request", {
+          ...wrong,
+          pull_request: { ...wrong.pull_request, base: { ref: "staging" } },
+        });
+        yield* github("pull_request", opened(1, "PR evidence"));
+        yield* github("pull_request", merged(1, shaOf(1)));
+        yield* settle(org);
+        expect(yield* match(org)).toBe(2);
+        yield* github("pull_request", opened(1, "PR evidence"));
+        yield* settle(org);
+        expect(yield* match(org)).toBe(0);
+        expect((yield* fired(org)).map(({ cause }) => cause).sort()).toEqual([
+          "pullRequests.merged",
+          "pullRequests.opened",
+        ]);
+      })
+  );
+
   test.effect("a preview deploy does not fire", () =>
     Effect.gen(function* () {
       const org = "org_trg_preview";
