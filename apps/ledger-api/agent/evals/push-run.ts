@@ -13,6 +13,7 @@ import { countBy, measure } from "./measure";
 import type { PushCase } from "./push-cases";
 import type { Arm, Score } from "./types";
 import { SITE } from "./urls";
+import { sumNoise, voiceNoise } from "./voice";
 
 export interface Sent {
   readonly items: readonly InboxItem[];
@@ -88,6 +89,7 @@ export const scorePush = (
         (item) => pushModeOf(item) === "digest"
       ),
       mutedPushes: countBy(delivered, ({ ask }) => muted.has(ask)),
+      ...sumNoise(sent.map(({ text }) => voiceNoise(text))),
     },
   };
 };

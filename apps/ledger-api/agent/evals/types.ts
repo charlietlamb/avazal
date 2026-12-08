@@ -10,6 +10,8 @@ export interface Score {
   readonly linked: number;
   readonly messages: number;
   readonly noise: Readonly<Record<string, number>>;
+  readonly text?: string;
+  readonly voice?: number;
 }
 
 export type Sections = Partial<Record<Kind, readonly Score[]>>;

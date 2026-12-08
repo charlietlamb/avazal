@@ -14,6 +14,7 @@ const { values } = parseArgs({
     arm: { type: "string" },
     only: { type: "string" },
     instructions: { type: "string", default: DEFAULT_INSTRUCTIONS },
+    tag: { type: "string", default: new Date().toISOString().slice(0, 10) },
   },
 });
 
@@ -25,13 +26,13 @@ const isKind = (value: string | undefined): value is Kind | undefined =>
 
 if (!(isArm(values.arm) && isKind(values.only))) {
   throw new Error(
-    "usage: --arm before|after [--only replies|pushes] [--instructions path]"
+    "usage: --arm before|after [--only replies|pushes] [--instructions path] [--tag name]"
   );
 }
 
 const { arm, only } = { arm: values.arm, only: values.only };
-const date = new Date().toISOString().slice(0, 10);
-const dataPath = (name: Arm) => join(REPORTS, `${date}-${name}.json`);
+const tag = values.tag ?? "";
+const dataPath = (name: Arm) => join(REPORTS, `${tag}-${name}.json`);
 
 const load = async (name: Arm): Promise<Sections> => {
   const file = Bun.file(dataPath(name));
@@ -57,10 +58,10 @@ const own: Sections = {
 
 const report = renderReport(
   arm,
-  date,
+  tag,
   own,
   await load(arm === "before" ? "after" : "before")
 );
 await Bun.write(dataPath(arm), JSON.stringify(own, null, 2));
-await Bun.write(join(REPORTS, `${date}-${arm}.md`), report);
+await Bun.write(join(REPORTS, `${tag}-${arm}.md`), report);
 console.log(report);

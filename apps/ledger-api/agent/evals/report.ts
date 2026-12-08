@@ -25,13 +25,14 @@ const table = (header: readonly string[], rows: readonly string[][]) =>
 const caseTable = (scores: readonly Score[]) => {
   const keys = noiseKeys(scores);
   return table(
-    ["case", "messages", "chars", "lines", "links", ...keys],
+    ["case", "messages", "chars", "lines", "links", "voice", ...keys],
     scores.map((score) => [
       score.id,
       String(score.messages),
       mean(score.chars, score.messages, 0),
       mean(score.lines, score.messages, 1),
       `${score.linked}/${score.expected}`,
+      score.voice === undefined ? "–" : String(score.voice),
       ...keys.map((key) => String(score.noise[key] ?? 0)),
     ])
   );
@@ -54,6 +55,15 @@ const metricsOf = (scores: readonly Score[]): Record<string, string> => ({
     sum(scores, ({ linked }) => linked),
     sum(scores, ({ expected }) => expected)
   ),
+  ...(scores.some(({ voice }) => voice !== undefined)
+    ? {
+        "voice score (/100)": mean(
+          sum(scores, ({ voice }) => voice ?? 0),
+          scores.length,
+          0
+        ),
+      }
+    : {}),
   ...Object.fromEntries(
     noiseKeys(scores).map((key) => [
       key,

@@ -1,8 +1,25 @@
 import { expect, test } from "bun:test";
+import {
+  commandReply,
+  type PushCommand,
+} from "@avazal/ledger/inbox/push/push-commands";
 import { pushModeOf } from "@avazal/ledger/inbox/push/push-plan";
 import { DIGEST_LINES } from "@avazal/ledger/inbox/push/push-text";
+import {
+  ANSWERED_PRIVATELY,
+  STRANGER_REPLY,
+  UNAVAILABLE_REPLY,
+} from "../../src/agent/slack-agent-live";
 import { PUSH_CASES } from "./push-cases";
 import { runPush, scorePush } from "./push-run";
+import { voiceNoise } from "./voice";
+
+const COMMANDS: readonly PushCommand[] = [
+  { _tag: "mute" },
+  { _tag: "unmute" },
+  { _tag: "resume" },
+  { _tag: "quiet", hours: 4 },
+];
 
 const afterRuns = PUSH_CASES.map((pushCase) => ({
   pushCase,
@@ -49,6 +66,31 @@ test("each scenario sends the expected realtime and digest messages", () => {
     expect(
       realtime?.items.every((item) => pushModeOf(item) === "realtime") ?? true
     ).toBe(true);
+  }
+});
+
+test("fixed bot copy has no voice noise", () => {
+  const copy = [
+    STRANGER_REPLY,
+    UNAVAILABLE_REPLY,
+    ANSWERED_PRIVATELY,
+    ...afterRuns.flatMap(({ sent }) => sent.map(({ text }) => text)),
+    ...[true, false].flatMap((found) =>
+      COMMANDS.map((command) => commandReply(command, found))
+    ),
+  ];
+  for (const text of copy) {
+    expect({ text, ...voiceNoise(text) }).toEqual({
+      text,
+      botOpeners: 0,
+      botClosers: 0,
+      capabilityLists: 0,
+      hedges: 0,
+      aiTells: 0,
+      exclamations: 0,
+      emoji: 0,
+      emDashes: 0,
+    });
   }
 });
 

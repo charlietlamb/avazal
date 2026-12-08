@@ -17,9 +17,9 @@ const SOURCE: Record<IntakeKind, string> = {
 };
 
 const VERB: Record<ShownAs, string> = {
-  decide: "needs your decision",
+  decide: "needs your call",
   reply: "asked you",
-  tell: "is waiting for an update",
+  tell: "is waiting on you",
 };
 
 const LINKABLE = /^https:\/\/[^\s<>|]+$/;
@@ -70,7 +70,7 @@ export const realtimeText = (items: readonly PushItem[], site: string) => {
     ].join("\n");
   }
   return [
-    `*${plural(items.length, "thing")} need you*`,
+    `${items.length} things need you`,
     ...items.map((item) => line(item, site)),
   ].join("\n");
 };
@@ -79,7 +79,7 @@ export const digestText = (items: readonly PushItem[], site: string) => {
   const shown = items.slice(0, DIGEST_LINES);
   const more = items.length - shown.length;
   return [
-    `*Morning digest: ${plural(items.length, "item")} need${items.length === 1 ? "s" : ""} you*`,
+    `morning. ${plural(items.length, "thing")} need${items.length === 1 ? "s" : ""} you today`,
     ...shown.map((item) => line(item, site)),
     ...(more > 0 ? link(inboxUrl(site), `${more} more in Avazal`) : []),
   ].join("\n");
