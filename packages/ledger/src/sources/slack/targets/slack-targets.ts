@@ -14,6 +14,7 @@ import { EventStore } from "../../../store/event-store";
 import {
   isAccessLost,
   isSlackFailure,
+  type PersonalWriteRefused,
   SlackApi,
   type SlackFailure,
 } from "../api/slack-api";
@@ -22,6 +23,7 @@ import {
   conversationsInfo,
   conversationsJoin,
   conversationsList,
+  isExternal,
   isRestricted,
   usersConversations,
 } from "../api/slack-methods";
@@ -50,10 +52,12 @@ export interface ChannelItem {
     | undefined;
   readonly backfillDays: number | undefined;
   readonly id: string;
+  readonly joined: boolean | undefined;
   readonly memberCount: number | undefined;
   readonly name: string;
   readonly pauseReason: string | undefined;
   readonly restricted: boolean;
+  readonly shared: boolean;
   readonly state: string | undefined;
 }
 
@@ -108,6 +112,8 @@ const CONNECT_FIRST = {
 
 const PUBLIC_ONLY =
   "The organization records only public channels that aren't archived or shared";
+
+const BOT_ONLY = "Only the organization connection can add Avazal to a channel";
 
 const pickOf = (userId: string, via: Via): HolderPick =>
   via === "organization" ? { bot: true } : { userId };
@@ -168,25 +174,27 @@ export const SlackTargetsLive = Layer.effect(
             (mine) => (row: TargetRow) => mine.has(row.target)
           );
 
-    const guarded = <A>(
+    const guarded = <A, E extends SlackFailure | PersonalWriteRefused>(
       orgId: string,
       sourceId: string,
       failed: { readonly channel?: string; readonly holder: Holder },
-      call: Effect.Effect<A, SlackFailure, SlackApi>
+      call: Effect.Effect<A, E, SlackApi>
     ) =>
       call.pipe(
         withApi,
         Effect.tapError((failure) =>
-          lifecycle.callFailed(
-            { orgId, sourceId },
-            {
-              slackUserId: failed.holder.slackUserId,
-              ...(failed.channel === undefined
-                ? {}
-                : { channel: failed.channel }),
-            },
-            failure
-          )
+          failure._tag === "PersonalWriteRefused"
+            ? Effect.void
+            : lifecycle.callFailed(
+                { orgId, sourceId },
+                {
+                  slackUserId: failed.holder.slackUserId,
+                  ...(failed.channel === undefined
+                    ? {}
+                    : { channel: failed.channel }),
+                },
+                failure
+              )
         )
       );
 
@@ -212,7 +220,12 @@ export const SlackTargetsLive = Layer.effect(
           orgId,
           sourceId,
           { holder, channel: info.id },
-          conversationsJoin(sourceId, holder.token, info.id)
+          conversationsJoin(sourceId, holder, info.id)
+        ).pipe(
+          Effect.catchTag(
+            "PersonalWriteRefused",
+            () => new NotChoosable({ hint: BOT_ONLY })
+          )
         );
         return holder.slackUserId;
       });
@@ -232,26 +245,25 @@ export const SlackTargetsLive = Layer.effect(
     ) =>
       Effect.gen(function* () {
         const at = DateTime.unsafeMake(yield* Clock.currentTimeMillis);
-        const label = detail.restricted
-          ? "A private Slack channel"
-          : `Slack channel #${detail.name}`;
         const request = yield* decodeAppend({
           sourceId,
           mode: "live",
           items: [
             {
               logicalId: `${sourceId}:target:${detail.channel}:${kind}:${detail.generation}`,
+              target: detail.channel,
               refTier: "asserted",
               basis: "avazal",
               event: {
                 type: `avazal.source.target_${kind}`,
                 subject: `source:${sourceId}`,
-                title: `${label} ${kind === "added" ? "recorded" : "stopped"}`,
+                title: `${kind === "added" ? "Started" : "Stopped"} recording #${detail.name}`,
                 occurredAt: DateTime.formatIso(at),
                 actor: `avazal:user:${actor.userId}`,
                 data: {
                   target: detail.channel,
-                  ...(detail.restricted ? {} : { name: detail.name }),
+                  name: detail.name,
+                  ...(detail.restricted ? { restricted: true } : {}),
                   generation: detail.generation,
                   chosenBy: actor.userId,
                   ...(detail.backfillDays === undefined
@@ -297,8 +309,11 @@ export const SlackTargetsLive = Layer.effect(
                 return {
                   id: channel.id,
                   name: channel.name,
+                  joined:
+                    via === "organization" ? channel.is_member : undefined,
                   memberCount: channel.num_members ?? undefined,
                   restricted: isRestricted(channel),
+                  shared: isExternal(channel),
                   state: target?.state,
                   backfillDays: target?.backfill_days,
                   pauseReason: target?.pause_reason ?? undefined,

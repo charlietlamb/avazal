@@ -21,6 +21,7 @@ export interface Membership {
 const HolderRow = Schema.Struct({
   slack_user_id: Schema.String,
   token: Schema.Uint8ArrayFromSelf,
+  bot: Schema.Boolean,
 });
 
 export interface HolderPick {
@@ -62,7 +63,7 @@ export const readHolder = (
   selectOne(
     db,
     HolderRow,
-    sql`select k.slack_user_id, k.token from ledger.slack_connections k
+    sql`select k.slack_user_id, k.token, k.bot from ledger.slack_connections k
       where k.org_id = ${orgId} and k.source_id = ${sourceId} and k.token is not null ${pickOf(pick)}
       order by k.bot, k.synced_at desc nulls last, k.connected_at desc limit 1`
   );

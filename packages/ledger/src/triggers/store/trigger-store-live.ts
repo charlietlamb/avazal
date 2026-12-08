@@ -226,7 +226,7 @@ export const TriggerStoreLive = Layer.effect(
           if (!(yield* retryRun(db, viewer.orgId, owner, id))) {
             return yield* new RunNotRetryable({
               id,
-              hint: "Only a run that wasn't sent, or might not have been, can be retried.",
+              hint: "Only a run that wasn't sent can be retried. A DM Slack may have delivered is never sent again.",
             });
           }
           const after = yield* runRow(db, viewer.orgId, owner, id);

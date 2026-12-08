@@ -178,6 +178,7 @@ export const SlackDoorLive = Layer.effect(
               name: known.name,
               topic: known.topic,
               teamId: known.teamId || route.team_id,
+              restricted: known.restricted,
             }))
           : Option.none<ChannelRecord>();
       });

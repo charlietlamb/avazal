@@ -24,7 +24,7 @@ export function PaneRuns({
   readonly names: SourceNames;
   readonly trigger: Trigger;
 }) {
-  const { paths } = useTriggersBackend();
+  const { copy, paths } = useTriggersBackend();
   const now = useNow();
   const shown = entries.slice(0, SHOWN);
   const problem = shown.find((entry) => entry.fix !== null);
@@ -56,9 +56,7 @@ export function PaneRuns({
         </Link>
       </div>
       {shown.length === 0 ? (
-        <p className="px-5 text-ink-body text-label leading-5">
-          No runs yet. Run it now from the menu to see it work.
-        </p>
+        <p className="px-5 text-ink-body text-label leading-5">{copy.noRuns}</p>
       ) : (
         <ul className="mx-3 flex flex-col">
           {shown.map((entry) =>

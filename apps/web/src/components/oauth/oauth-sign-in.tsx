@@ -8,22 +8,23 @@ import { appName } from "@/oauth/oauth-request";
 
 const PROVIDER_BUTTON = cn(
   buttonVariants({ size: "lg", variant: "outline" }),
-  "mt-7 justify-center"
+  "mt-8 w-full"
 );
 
 export function OAuthSignIn({
   app,
+  redirectHost,
   signIn,
 }: {
   readonly app: OAuthApp | undefined;
+  readonly redirectHost: string | null;
   readonly signIn: () => void;
 }) {
-  const name = appName(app);
   return (
     <OAuthFrame
-      body={`${name} wants to connect to your Avazal workspace. Sign in, then choose what it can do.`}
+      host={redirectHost}
       mark={<OAuthMarks app={app} />}
-      title={`Sign in to connect ${name}`}
+      title={`Sign in to connect ${appName(app)}`}
     >
       <button className={PROVIDER_BUTTON} onClick={signIn} type="button">
         <GoogleMark />

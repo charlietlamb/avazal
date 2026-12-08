@@ -245,6 +245,7 @@ export const BackfillRunnerLive = Layer.effect(
           name: known.value.name,
           topic: known.value.topic,
           teamId: known.value.teamId,
+          restricted: known.value.restricted,
         };
         return yield* (
           row.history_done

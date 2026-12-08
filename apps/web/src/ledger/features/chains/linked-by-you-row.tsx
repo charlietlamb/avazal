@@ -13,14 +13,14 @@ export function LinkedByYouRow({ join }: { readonly join: ChainJoin }) {
   return (
     <div
       className={cn(
-        "group flex h-8 shrink-0 items-center rounded-[7px] pr-1 text-label/4.5 transition-opacity hover:bg-alpha-4 has-focus-visible:bg-alpha-4",
+        "group -mx-2.5 flex h-8 shrink-0 items-center rounded-[7px] pr-1 text-label/4.5 transition-opacity hover:bg-alpha-4 has-focus-visible:bg-alpha-4",
         row.className,
         pending && "opacity-50"
       )}
     >
       <button
         aria-current={row.selected || undefined}
-        className="flex h-full min-w-0 grow basis-0 items-center gap-2.5 pl-1.5 text-left outline-none"
+        className="flex h-full min-w-0 grow basis-0 items-center gap-2.5 pl-2.5 text-left outline-none"
         onClick={row.toggle}
         ref={row.ref}
         type="button"

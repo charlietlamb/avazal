@@ -1,8 +1,11 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
-import { Effect, Either } from "effect";
+import { Effect, Either, Option } from "effect";
 import { LedgerDatabase } from "../../src/db/ledger-database";
+import { personOf } from "../../src/schema/person-of";
+import { readDmRoute } from "../../src/sources/slack/store/connection-repository";
+import { SlackConnections } from "../../src/sources/slack/store/slack-connections";
 import { slackTeams } from "../../src/sources/slack/store/slack-teams";
 import { SlackTargets } from "../../src/sources/slack/targets/slack-targets";
 import { APP_BOT_USER, writesOf } from "../support/slack-fake";
@@ -154,6 +157,53 @@ it.live(slackLayer)("slack organization connection", (test) => {
         ]);
         yield* targets.save(org, person.sourceId, ADMIN, ["CBOTH"]);
         expect(writesOf(fake)).toEqual([]);
+      })
+  );
+
+  test.effect(
+    "Connecting personal Slack after the organization keeps the bot, and revoking the person's token leaves the bot connected",
+    () =>
+      Effect.gen(function* () {
+        const org = `org_slack_botkept_${RUN}`;
+        const bot = yield* connectOrganization(org);
+        const person = yield* installWorkspace(org, { teamId: bot.teamId });
+        expect(person.sourceId).toBe(bot.sourceId);
+        const admin = personOf(ADMIN.userId);
+        const db = yield* LedgerDatabase;
+        const connections = yield* SlackConnections;
+        const botHolder = () =>
+          Effect.map(
+            connections.holder(org, bot.sourceId, { bot: true }),
+            Option.map((holder) => holder.slackUserId)
+          );
+        expect(yield* slackTeams(db, org, admin)).toEqual([
+          expect.objectContaining({
+            people: 1,
+            connected: true,
+            organization: true,
+          }),
+        ]);
+        expect(yield* botHolder()).toEqual(Option.some(APP_BOT_USER));
+        const at = yield* nowMillis;
+        yield* deliver(
+          person,
+          { type: "tokens_revoked", tokens: { oauth: [person.slackUserId] } },
+          { nowMillis: at }
+        );
+        expect(yield* slackTeams(db, org, admin)).toEqual([
+          expect.objectContaining({
+            people: 0,
+            connected: false,
+            organization: true,
+          }),
+        ]);
+        expect(yield* botHolder()).toEqual(Option.some(APP_BOT_USER));
+        expect(
+          Option.map(
+            yield* readDmRoute(db, org, admin),
+            (route) => route.source_id
+          )
+        ).toEqual(Option.some(bot.sourceId));
       })
   );
 

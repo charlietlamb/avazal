@@ -344,12 +344,6 @@ const step = async (
   };
 };
 
-const toggle = (page: Page, name: string) =>
-  page
-    .getByRole("radiogroup", { name: "Group the log" })
-    .getByText(name, { exact: true })
-    .click();
-
 const navLink = (page: Page, name: string) =>
   page
     .locator("[data-slot=sidebar-wrapper]")
@@ -383,14 +377,6 @@ const session = async (browser: Browser, state: State, run: number) => {
   );
   await search.fill("");
   await page.waitForTimeout(800);
-  rows["log view → chains"] = await step(
-    page,
-    () => toggle(page, "Chains"),
-    "Log",
-    `view-chains-${run}`
-  );
-  await toggle(page, "Events");
-  await ready(page, "Log");
   const scroller = page.locator("[data-index]").first();
   await scroller.hover();
   const scrollFrom = await now(page);

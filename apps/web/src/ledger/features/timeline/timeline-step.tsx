@@ -11,6 +11,9 @@ export const TIMELINE_ROW =
 
 export const TIMELINE_BODY = "flex min-w-0 pt-0.5 pb-3 pl-3.5";
 
+export const TIMELINE_NAME =
+  "inline-block max-w-40 truncate align-bottom font-medium text-ink max-sm:max-w-24";
+
 export function TimelineStep({
   event,
   first,

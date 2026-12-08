@@ -29,7 +29,7 @@ export const deliver = <R>(
       schedule: Schedule.exponential(backoff).pipe(
         Schedule.intersect(Schedule.recurs(retries))
       ),
-      while: (failure) => failure.retryable,
+      while: (failure) => failure.retryable && !failure.maybeSent,
     }),
     Effect.either,
     Effect.map(settlementOf)

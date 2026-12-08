@@ -42,7 +42,7 @@ export const openLedger = async (
   await expect(async () => {
     await page.goto(path);
     await expect(
-      page.locator("main h1").filter({ hasNotText: UNREACHABLE_TITLE })
+      page.locator("main h1").filter({ hasNotText: UNREACHABLE_TITLE }).first()
     ).toBeVisible({ timeout: READY_MS });
   }).toPass({ timeout: LOAD_MS });
   await page.evaluate(() => document.fonts.ready);

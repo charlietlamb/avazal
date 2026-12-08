@@ -64,6 +64,9 @@ export const CONSENT_STATES = [
   "default",
   "workspaces",
   "sign-in",
+  "loading",
+  "expired",
+  "no-workspace",
   "allowed",
   "denied",
 ] as const;

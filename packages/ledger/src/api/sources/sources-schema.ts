@@ -188,6 +188,8 @@ export const TargetView = Schema.Struct({
   recorded: Schema.Boolean,
   paused: Schema.optional(Schema.Boolean),
   restricted: Schema.optional(Schema.Boolean),
+  shared: Schema.optional(Schema.Boolean),
+  joined: Schema.optional(Schema.Boolean),
   key: Schema.optional(Schema.String),
   members: Schema.optional(Schema.NonNegativeInt),
   issues: Schema.optional(Schema.NonNegativeInt),

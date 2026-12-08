@@ -3,7 +3,7 @@ import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { CloseIcon } from "@/components/icons/app-icons";
 import { PaneDeliveryFix } from "@/components/triggers/pane/pane-delivery-fix";
 import {
@@ -42,6 +42,7 @@ export function TriggerPane({
   const { paths } = useTriggersBackend();
   const names = useSourceNames(meta);
   const runNow = useRunNow();
+  const navigate = useNavigate();
   const editable = meta.canEdit(trigger);
   const agent = meta.shownOf(trigger.agent);
   const { when } = trigger;
@@ -66,6 +67,9 @@ export function TriggerPane({
         </span>
         {editable ? (
           <TriggerMenu
+            onEdit={() =>
+              navigate({ params: { triggerId: trigger.id }, to: paths.trigger })
+            }
             onRemove={onRemove}
             onRun={() => runNow.mutate(trigger.id)}
             trigger={trigger}

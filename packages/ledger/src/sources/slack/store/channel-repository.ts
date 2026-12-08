@@ -27,6 +27,7 @@ export const ChannelRow = Schema.Struct({
   name: Schema.NullOr(Schema.String),
   topic: Schema.NullOr(Schema.String),
   pause_reason: Schema.NullOr(Schema.String),
+  restricted: Schema.NullOr(Schema.Boolean),
 });
 export type ChannelRow = typeof ChannelRow.Type;
 
@@ -39,7 +40,7 @@ export const readChannel = (
   selectOne(
     db,
     ChannelRow,
-    sql`select t.target as id, t.state, t.generation, c.team_id, c.name, c.topic, c.pause_reason
+    sql`select t.target as id, t.state, t.generation, c.team_id, c.name, c.topic, c.pause_reason, c.restricted
       from ledger.source_targets t
       left join ledger.slack_channels c
         on c.org_id = t.org_id and c.source_id = t.source_id and c.channel_id = t.target

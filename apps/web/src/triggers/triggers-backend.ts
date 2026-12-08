@@ -1,11 +1,15 @@
 import type { Connection } from "@avazal/schema/agents/connections/connection";
+import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
 import type { Conversation, Member } from "@avazal/schema/chat/chat";
 import type { CanvasEntry } from "@avazal/schema/chat/surfaces";
 import type { GithubRepositoryId } from "@avazal/triggers/schema/github-when";
+import type { LinkOptions } from "@tanstack/react-router";
 import { createContext, use } from "react";
 import type { FileRouteTypes } from "@/routeTree.gen";
+import type { GithubEvents } from "@/triggers/github-events";
 import type { TriggerValues } from "@/triggers/trigger-draft";
+import type { RunWords } from "@/triggers/trigger-runs";
 import type { TriggersApi } from "@/triggers/triggers-api";
 import type { WhenOption } from "@/triggers/use-when-options";
 
@@ -25,12 +29,24 @@ export interface TriggerPlaces {
 
 export type TriggerFeature =
   | "agents"
-  | "chain"
   | "fits"
+  | "mentions"
   | "routes"
   | "schedule"
   | "slack"
   | "team";
+
+interface TriggerCopy {
+  readonly compose: string;
+  readonly noRuns: string;
+  readonly prompt: string;
+  readonly promptLabel: string;
+}
+
+interface RunLink {
+  readonly label: string;
+  readonly to: LinkOptions;
+}
 
 type RoutePath = FileRouteTypes["to"];
 
@@ -49,10 +65,15 @@ export const triggerPaths = <Root extends TriggersRoot>(
 
 export interface TriggersBackend {
   readonly api: TriggersApi;
+  readonly copy: TriggerCopy;
   readonly draftOf: (values: TriggerValues) => TriggerDraft | null;
   readonly features: ReadonlySet<TriggerFeature>;
+  readonly githubEvents: GithubEvents;
   readonly key: string;
+  readonly layout: "dialog" | "inline";
   readonly paths: TriggerPaths<TriggersRoot>;
+  readonly runLink: (run: RunView) => RunLink | null;
+  readonly runWords: RunWords;
   readonly useAccess: () => TriggerAccess;
   readonly usePlaces: () => TriggerPlaces;
   readonly useRepositories: () => readonly WhenOption<GithubRepositoryId>[];

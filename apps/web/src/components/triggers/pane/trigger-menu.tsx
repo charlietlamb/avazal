@@ -15,21 +15,20 @@ import {
 } from "@avazal/ui/lib/styles/table-toolbar/tool-class";
 import { cn } from "@avazal/ui/lib/utils";
 import { PlayIcon, TrashIcon } from "@phosphor-icons/react";
-import { useNavigate } from "@tanstack/react-router";
-import { useTriggersBackend } from "@/triggers/triggers-backend";
+import { useTriggerFeature } from "@/triggers/triggers-backend";
 
 export function TriggerMenu({
+  onEdit,
   onRemove,
   onRun,
   trigger,
 }: {
+  readonly onEdit: () => void;
   readonly onRemove: () => void;
   readonly onRun: () => void;
   readonly trigger: Trigger;
 }) {
-  const { features, paths } = useTriggersBackend();
-  const runs = features.has("agents");
-  const navigate = useNavigate();
+  const runs = useTriggerFeature("agents");
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
@@ -47,14 +46,7 @@ export function TriggerMenu({
             Run now
           </DropdownMenuItem>
         ) : null}
-        <DropdownMenuItem
-          onClick={() =>
-            navigate({
-              params: { triggerId: trigger.id },
-              to: paths.trigger,
-            })
-          }
-        >
+        <DropdownMenuItem onClick={onEdit}>
           <span className={MENU_ICON}>
             <MenuPencilGlyph />
           </span>
