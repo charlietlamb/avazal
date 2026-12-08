@@ -5,7 +5,6 @@ import { Panel } from "@/ledger/components/panel/panel";
 import { useScrolledPast } from "@/ledger/components/panel/use-scrolled-past";
 import { ChainHeading } from "@/ledger/features/chains/chain-heading";
 import { ChainSidebar } from "@/ledger/features/chains/chain-sidebar";
-import { LinkedByYou } from "@/ledger/features/chains/linked-by-you";
 import { useChainPosition } from "@/ledger/features/chains/use-chain-position";
 import { EventPaneContext } from "@/ledger/features/event/event-pane-context";
 import { EventPaneLayout } from "@/ledger/features/event/event-pane-layout";
@@ -40,8 +39,7 @@ export function ChainPage({ chainId }: { readonly chainId: string }) {
               <ChainHeading chain={chain} titleRef={titleRef} />
               <Timeline timeline={timeline} />
               {showsSampleData ? null : (
-                <div className="flex flex-col gap-5 pt-2 pb-9 pl-8.5 sm:pl-29.5">
-                  <LinkedByYou chain={chain} />
+                <div className="pt-2 pb-9 pl-8.5 sm:pl-29.5">
                   <Suspense>
                     <SuggestedLinks
                       query={chainSuggestionsOptions(chain.id)}
