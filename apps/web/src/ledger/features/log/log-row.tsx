@@ -65,7 +65,7 @@ export const LogRow = memo(function LogRow({
       >
         {clockTime(event.occurredAt)}
       </div>
-      <div className="flex min-w-0 grow basis-0 items-center gap-1.5 overflow-clip max-sm:flex-wrap max-sm:gap-y-1">
+      <div className="-mb-1.5 flex min-w-0 grow basis-0 items-center gap-1.5 overflow-clip pb-1.5 max-sm:flex-wrap max-sm:gap-y-1">
         <LogActorAvatar kind={source.kind} person={person} />
         <TruncatedText className="max-w-40 shrink-0 font-medium text-ink text-label/4.5">
           {actor}
