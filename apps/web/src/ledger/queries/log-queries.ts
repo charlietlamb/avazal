@@ -7,6 +7,7 @@ import type { EventView } from "@/ledger/api/contract/event";
 import type { LogFilters, LogPage } from "@/ledger/api/contract/log";
 import { ledger } from "@/ledger/api/ledger";
 import { UNAVAILABLE_INLINE } from "@/ledger/api/ledger-error";
+import { KEEP_ON_DEVICE_MS } from "@/ledger/lib/on-device";
 import { chainsBySubject } from "@/ledger/queries/event-chains";
 import { peopleById } from "@/ledger/queries/log-people";
 import { type LogPages, mergeLogHead } from "@/ledger/queries/merge-log-head";
@@ -14,7 +15,6 @@ import { toEventView } from "@/ledger/queries/to-event-view";
 
 const PAGE_SIZE = 25;
 const PERSISTED_PAGES = 4;
-const KEEP_ON_DEVICE_MS = 24 * 60 * 60_000;
 const DETAIL_STALE_MS = 60_000;
 
 const logKeys = {
