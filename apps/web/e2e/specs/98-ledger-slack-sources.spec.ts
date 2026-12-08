@@ -23,6 +23,7 @@ const SHIPPED = /shipped/;
 const INCIDENTS = /incidents/;
 const SOURCES_URL = /\/sources$/;
 const CLOCK = /^\d{2}:\d{2}$/;
+const TRIGGER_DMS = /send trigger DMs/;
 
 const SLACK = slackSource({
   id: "src_slack_fixture",
@@ -541,6 +542,7 @@ test("an admin with only their own Slack is offered the organization bot on its 
   await expect(
     dialog.getByText("Slack shows “Avazal joined” in each channel you pick")
   ).toBeVisible();
+  await expect(dialog.getByText(TRIGGER_DMS)).toBeVisible();
   await dialog
     .getByRole("button", { name: "Connect for organization" })
     .click();

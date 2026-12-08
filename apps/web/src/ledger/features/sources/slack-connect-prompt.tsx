@@ -12,7 +12,7 @@ const CONNECT_PROMPT = {
   },
   organization: {
     title: "Record public channels for everyone",
-    body: "Connect the Avazal bot to capture public channels nobody connected is in. You pick each channel, and the app visibly joins it.",
+    body: "Connect the Avazal bot to capture public channels nobody connected is in and to send trigger DMs. You pick each channel, and the app visibly joins it.",
     note: "Slack shows “Avazal joined” in each channel you pick",
   },
 } as const satisfies Record<
