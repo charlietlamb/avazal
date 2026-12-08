@@ -10,6 +10,7 @@ export const USER_SCOPES = [
 export const BOT_SCOPES = [
   "app_mentions:read",
   "im:history",
+  "im:read",
   "im:write",
   "channels:read",
   "channels:history",

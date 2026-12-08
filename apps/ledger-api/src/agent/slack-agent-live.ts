@@ -91,7 +91,9 @@ export const SlackAgentLive = Layer.scoped(
             conversationsInfo(source, bot.token, ask.channel)
           ))
         ) {
-          return;
+          return yield* Effect.logWarning(
+            "ledger agent could not read the DM channel; the install may lack im:read"
+          );
         }
         yield* Effect.gen(function* () {
           const member = yield* readSlackMember(db, route.team_id, ask.user);
