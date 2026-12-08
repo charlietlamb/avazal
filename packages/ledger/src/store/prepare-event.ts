@@ -96,7 +96,13 @@ export const prepareEvent = (
       occurredAt: occurredAt ? DateTime.toDateUtc(occurredAt) : receivedAt,
       receivedAt,
       timeSource: occurredAt ? "occurred" : "received",
-      body: yield* sealBody(keyScope, orgId, id, { title, text, url, data }),
+      body: yield* sealBody(keyScope, orgId, id, {
+        title,
+        text,
+        url,
+        data,
+        slackTriggerMessage: item.slackTriggerMessage,
+      }),
       searchTerms: indexTerms(searchKeys, [title, text ?? ""]),
       refs: item.event.refs.map(({ to, rel }) =>
         preparedRef({ id, subject: item.event.subject }, to, rel)

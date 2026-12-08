@@ -7,7 +7,7 @@ import { makeStoreMethods } from "../../store/store-methods";
 import { followTail } from "../../store/tail-follower";
 import { audienceOf } from "../../store/visible";
 import { readWatermark } from "../../store/watermark";
-import { typesOfWhen } from "../catalogue";
+import { typesOfWhen, unsupported } from "../catalogue";
 import { firesOf } from "../decide";
 import { TriggerMatcher } from "../trigger-matcher";
 import { candidates } from "./candidates";
@@ -32,8 +32,13 @@ export const TriggerMatcherLive = Layer.effect(
       upTo: number,
       owned: readonly StoredTrigger[]
     ) => {
-      const triggers = owned.map(armedOf);
-      const [first] = owned;
+      const eligible = owned.filter(
+        ({ draft }) =>
+          draft.condition === undefined &&
+          draft.when.sources.every((source) => unsupported(source).length === 0)
+      );
+      const triggers = eligible.map(armedOf);
+      const [first] = eligible;
       if (first === undefined) {
         return Effect.succeed([]);
       }
@@ -45,7 +50,7 @@ export const TriggerMatcherLive = Layer.effect(
             Math.min(...triggers.map(({ enabledAt }) => enabledAt.getTime()))
           ),
           types: typesOfWhen({
-            sources: owned.flatMap(({ draft }) => draft.when.sources),
+            sources: eligible.flatMap(({ draft }) => draft.when.sources),
           }),
         }),
         (found) => firesOf(triggers, found)

@@ -4,8 +4,10 @@ import { Effect, Option, Schema } from "effect";
 import { EventData } from "../schema/envelope";
 import { Text } from "../schema/text";
 import { WebUrl } from "../schema/web-url";
+import { SlackTriggerMessage } from "./append-request";
 
 export const EventBody = Schema.Struct({
+  slackTriggerMessage: Schema.optional(SlackTriggerMessage),
   title: Text(300),
   text: Schema.optional(Text(65_536)),
   url: Schema.optional(Text(2048)),
