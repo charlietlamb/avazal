@@ -64,7 +64,8 @@
         "bench/bench-log.ts",
         "bench/bench-seed.ts",
         "bench/bench-shell.ts",
-        "bench/bench-watch.ts"
+        "bench/bench-watch.ts",
+        "tests/support/fake-eve.ts"
       ]
     },
     "packages/slack": {

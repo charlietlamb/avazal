@@ -9,4 +9,5 @@ export default slackChannel({
     botToken: ({ teamId }) => agentHost().botToken(teamId),
     webhookVerifier: (request) => agentHost().verify(request),
   },
+  onMessageEdited: () => null,
 });

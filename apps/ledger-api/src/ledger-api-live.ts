@@ -66,7 +66,7 @@ import {
   LedgerApiConfigLive,
 } from "./config";
 import { DirectoryLive } from "./directory-live";
-import { SlackAppLive, SlackSenderLive } from "./slack-live";
+import { SlackApiHttpLive, SlackAppLive, SlackSenderLive } from "./slack-live";
 
 const ledgerAuthLayer = <R, E, RIn>(database: Layer.Layer<R, E, RIn>) =>
   Layer.mergeAll(LedgerAuthLive, LedgerGrantsLive).pipe(
@@ -150,7 +150,7 @@ export const ledgerApiLayer = <R, E, RIn, CE, CR>(
   ).pipe(
     Layer.provideMerge(
       EveLive.pipe(
-        Layer.provide(SlackConnectionsLive),
+        Layer.provide(Layer.merge(SlackConnectionsLive, SlackApiHttpLive)),
         Layer.provideMerge(AgentAskersLive)
       )
     ),

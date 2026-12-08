@@ -34,7 +34,10 @@ flowchart LR
 
 ## 2. Identity
 
-- `SlackDoor` checks the Slack signature, routes the install, drops Slack retries, and passes user DMs to the bot and @mentions to `SlackAgent`. An unconnected Slack user gets a fixed refusal and eve never runs.
+- `SlackDoor` checks the Slack signature, routes the install, drops Slack retries, and passes user DMs to the bot and @mentions to `SlackAgent`. Bots, edits and deletions never reach eve. An unconnected Slack user gets a fixed refusal and eve never runs.
+- Answers are private. An @mention in a channel (public, private or Slack Connect) is answered in the asker's DM with the bot: the door opens a DM thread quoting the question, tells the asker in the channel with an ephemeral note, and hands eve that DM thread. Nobody else's question or answer shares the session. Thread replies without a mention are not answered, and edits never rerun.
+- If the Ledger or eve fails before answering, the asker gets a short "couldn't reach the Ledger" note instead of silence.
+- `agent/instructions/now.ts` tells the model the current date and time in the asker's Slack time zone (`users.info` `tz`, UTC if unknown), so "today" and "this week" mean the asker's day.
 - The door forwards the original body to eve's `/eve/v1/slack` with a per-process hand-off secret; eve's `webhookVerifier` accepts only that, so nothing outside the process reaches eve's Slack route.
 - eve's bot token comes from `ledger.slack_installs` per team. No `SLACK_*` secrets for the agent.
 - For each MCP connection eve asks `AgentAskers` for a 5-minute `avs_` token held in memory. `Callers` resolves it with `readSlackMember` to a `ledger:read` claim. No shared secret: the token never leaves the process.

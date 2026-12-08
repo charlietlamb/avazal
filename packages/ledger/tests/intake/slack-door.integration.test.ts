@@ -317,12 +317,26 @@ it.live(slackLayer)("slack install and door", (test) => {
             channel_type: "im",
             bot_id: "B1",
           }),
+          { ...mention, ts: slackTs(at, 5), bot_id: "B2" },
+          { ...mention, ts: slackTs(at, 6), user: undefined },
         ]) {
           yield* deliver(workspace, event, { nowMillis: at });
         }
         expect(agentAsks).toEqual([
-          { channel: "DASK", direct: true, ts: dm.ts, user: "UAUTHOR" },
-          { channel: "CASK", direct: false, ts: mention.ts, user: "UAUTHOR" },
+          {
+            channel: "DASK",
+            direct: true,
+            text: "what needs me?",
+            ts: dm.ts,
+            user: "UAUTHOR",
+          },
+          {
+            channel: "CASK",
+            direct: false,
+            text: mention.text,
+            ts: mention.ts,
+            user: "UAUTHOR",
+          },
         ]);
       })
   );

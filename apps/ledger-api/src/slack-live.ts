@@ -44,7 +44,7 @@ const ShredderLive = Layer.effect(
   }))
 );
 
-const SlackApiHttpLive = SlackBudgetLive.pipe(
+export const SlackApiHttpLive = SlackBudgetLive.pipe(
   Layer.provide(SlackApiLive.pipe(Layer.provide(FetchHttpClient.layer))),
   Layer.provideMerge(SlackLimitsLive)
 );

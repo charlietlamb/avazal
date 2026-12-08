@@ -121,6 +121,9 @@ const AppMention = Schema.Struct({
   channel: Schema.String,
   user: maybe(Schema.String),
   ts: Schema.String,
+  text: maybe(Schema.String),
+  bot_id: maybe(Schema.String),
+  subtype: maybe(Schema.String),
 });
 
 export const SlackEvent = Schema.Union(

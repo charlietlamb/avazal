@@ -3,8 +3,10 @@ import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
 import type { RawDelivery } from "@avazal/ledger/intake/schemes/scheme";
 import { SlackApi } from "@avazal/ledger/sources/slack/api/slack-api";
 import {
+  chatPostEphemeral,
   chatPostMessage,
   conversationsInfo,
+  conversationsOpen,
 } from "@avazal/ledger/sources/slack/api/slack-methods";
 import type { AgentAsk } from "@avazal/ledger/sources/slack/door/agent-asks";
 import { readSlackMember } from "@avazal/ledger/sources/slack/store/connection-repository";
@@ -13,11 +15,26 @@ import {
   type Holder,
   SlackConnections,
 } from "@avazal/ledger/sources/slack/store/slack-connections";
-import { Effect, FiberSet, Layer, Option } from "effect";
-import { Eve, type EveShape } from "./eve";
+import { Effect, FiberSet, Layer, Option, Schema } from "effect";
+import { Eve, type EveShape, type SlackCallback } from "./eve";
 
 export const STRANGER_REPLY =
   "I can only answer people who have connected Slack to Avazal. Connect it at https://www.avazal.com and ask again.";
+
+const UNAVAILABLE_REPLY =
+  "I couldn't reach the Ledger just now. Ask me again in a minute.";
+
+export const ANSWERED_PRIVATELY =
+  "I've answered you in a DM, so only you see what the Ledger shows you.";
+
+const decodeCallback = Schema.decodeUnknown(
+  Schema.parseJson(Schema.Record({ key: Schema.String, value: Schema.Unknown }))
+);
+
+const decoder = new TextDecoder();
+
+export const withoutMention = (text: string, botUserId: string) =>
+  text.replaceAll(`<@${botUserId}>`, "").trim();
 
 export const SlackAgentLive = Layer.scoped(
   SlackAgent,
@@ -36,6 +53,54 @@ export const SlackAgentLive = Layer.scoped(
           )
         : Effect.succeed(true);
 
+    const tell = (
+      route: InstallRoute,
+      bot: Holder,
+      ask: AgentAsk,
+      text: string
+    ) =>
+      ask.direct
+        ? chatPostMessage(route.source_id, bot, { channel: ask.channel, text })
+        : chatPostEphemeral(route.source_id, bot, {
+            channel: ask.channel,
+            text,
+            user: ask.user,
+          });
+
+    const inDm = (
+      route: InstallRoute,
+      bot: Holder,
+      ask: AgentAsk,
+      callback: SlackCallback
+    ) =>
+      Effect.gen(function* () {
+        const channel = yield* conversationsOpen(
+          route.source_id,
+          bot,
+          ask.user
+        );
+        const text = withoutMention(ask.text, bot.slackUserId);
+        const root = yield* chatPostMessage(route.source_id, bot, {
+          channel,
+          text: `You asked in <#${ask.channel}>: ${text}`,
+        });
+        yield* tell(route, bot, ask, ANSWERED_PRIVATELY);
+        return {
+          ...callback,
+          event_id: `${String(callback.event_id)}:dm`,
+          event: {
+            type: "message",
+            channel_type: "im",
+            channel,
+            user: ask.user,
+            team: route.team_id,
+            text,
+            ts: root.ts,
+            event_ts: root.ts,
+          },
+        };
+      });
+
     const answer = (
       agent: EveShape,
       delivery: RawDelivery,
@@ -49,21 +114,26 @@ export const SlackAgentLive = Layer.scoped(
         if (!(yield* isBotDm(route, bot, ask))) {
           return;
         }
-        const member = yield* readSlackMember(db, route.team_id, ask.user);
-        if (Option.isNone(member)) {
-          yield* chatPostMessage(route.source_id, bot, {
-            channel: ask.channel,
-            text: STRANGER_REPLY,
-            thread_ts: ask.direct ? undefined : ask.ts,
-          });
-          return;
-        }
-        const reply = yield* agent.slack(delivery);
-        if (!reply.ok) {
-          yield* Effect.logWarning("ledger agent refused a Slack ask").pipe(
-            Effect.annotateLogs({ status: reply.status })
+        yield* Effect.gen(function* () {
+          const member = yield* readSlackMember(db, route.team_id, ask.user);
+          if (Option.isNone(member)) {
+            yield* tell(route, bot, ask, STRANGER_REPLY);
+            return;
+          }
+          const callback = yield* decodeCallback(decoder.decode(delivery.body));
+          const reply = yield* agent.slack(
+            ask.direct ? callback : yield* inDm(route, bot, ask, callback)
           );
-        }
+          if (!reply.ok) {
+            return yield* Effect.fail(
+              new Error(`ledger agent refused a Slack ask: ${reply.status}`)
+            );
+          }
+        }).pipe(
+          Effect.tapErrorCause(() =>
+            Effect.ignore(tell(route, bot, ask, UNAVAILABLE_REPLY))
+          )
+        );
       }).pipe(
         Effect.provideService(SlackApi, api),
         Effect.catchAllCause((cause) =>
