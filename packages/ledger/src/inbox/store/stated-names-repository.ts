@@ -19,10 +19,11 @@ const NameRow = Schema.Struct({
   body: Schema.Uint8ArrayFromSelf,
 });
 
-export const statedNames = (
+const namesIn = (
   db: LedgerReader,
   scope: WorkScope,
-  actors: readonly string[]
+  actors: readonly string[],
+  recent: number
 ) =>
   actors.length === 0
     ? Effect.succeed<StatedNames>(new Map())
@@ -34,7 +35,7 @@ export const statedNames = (
           cross join lateral (
             select e.* from ledger.events e
             where e.org_id = ${scope.orgId} and e.actor = t.actor and ${probe.visible(scope, scope.asOfSeq)}
-            order by e.occurred_at desc, e.id desc limit ${RECENT}
+            order by e.occurred_at desc, e.id desc limit ${recent}
           ) e
           order by e.actor, e.occurred_at desc, e.id desc`
       ).pipe(
@@ -53,3 +54,20 @@ export const statedNames = (
           })
         )
       );
+
+export const statedNames = (
+  db: LedgerReader,
+  scope: WorkScope,
+  actors: readonly string[]
+) =>
+  Effect.flatMap(namesIn(db, scope, actors, 1), (latest) =>
+    Effect.map(
+      namesIn(
+        db,
+        scope,
+        actors.filter((actor) => !latest.has(actor)),
+        RECENT
+      ),
+      (older): StatedNames => new Map([...latest, ...older])
+    )
+  );
