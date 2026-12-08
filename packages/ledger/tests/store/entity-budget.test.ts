@@ -105,13 +105,37 @@ test("non-ASCII text is budgeted by its UTF-8 size, not its UTF-16 length", () =
   expectWithinBudget(bounded(eventView(emoji, 0)));
 });
 
-test("a view that cannot shrink below the budget still returns", () => {
+test("a trimmed view fits the budget with the omitted note attached, at the exact boundary", () => {
+  const view = (pad: number) => eventView("a".repeat(10_000 + pad), 186);
+  const kept = (pad: number) => {
+    const full = view(pad);
+    return { ...full, evidence: full.evidence.slice(0, 93) };
+  };
+  const pads = Array.from({ length: 2000 }, (_, pad) => pad);
+  const edge = pads.find(
+    (pad) => tokensOf(JSON.parse(serialized(kept(pad)))) === TOKEN_BUDGET
+  );
+  expect(edge).toBeDefined();
+  expect(
+    tokensOf(JSON.parse(serialized({ ...kept(edge ?? 0), omitted: OMITTED })))
+  ).toBeGreaterThan(TOKEN_BUDGET);
+
+  for (const pad of pads.slice(Math.max(0, (edge ?? 0) - 120), edge)) {
+    expectWithinBudget(bounded(view(pad)));
+  }
+  expectWithinBudget(bounded(view(edge ?? 0)));
+});
+
+test("a view that cannot shrink below the budget still returns, over budget and marked", () => {
   const view = workView(0, `avazal://${"x".repeat(40_000)}`);
 
   const result = bounded(view);
 
   expect(result.omitted).toBe(OMITTED);
   expect(result.evidence).toHaveLength(0);
+  expect(tokensOf(JSON.parse(serialized(result)))).toBeGreaterThan(
+    TOKEN_BUDGET
+  );
 });
 
 test("a view within the budget is returned unchanged", () => {
