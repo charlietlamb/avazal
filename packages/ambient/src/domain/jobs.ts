@@ -56,23 +56,6 @@ export const TrackRun = Schema.TaggedStruct("TrackRun", {
 });
 export type TrackRun = typeof TrackRun.Type;
 
-export const DescribeStep = Schema.Union(
-  Schema.TaggedStruct("Describe", { text: Schema.String }),
-  Schema.TaggedStruct("Save", { draft: TriggerDraft })
-);
-export type DescribeStep = typeof DescribeStep.Type;
-
-export const DescribeInDm = Schema.TaggedStruct("DescribeInDm", {
-  actor: Member,
-  workspaceId: ChatWorkspaceId,
-  userExternalId: ExternalId,
-  channel: ExternalId,
-  ts: ExternalId,
-  step: DescribeStep,
-  clickId: Schema.optional(Schema.String),
-});
-export type DescribeInDm = typeof DescribeInDm.Type;
-
 export const RouteRun = Schema.TaggedStruct("RouteRun", {
   organizationId: OrganizationId,
   runId: AgentRunId,
@@ -95,7 +78,6 @@ export const AmbientJob = Schema.Union(
   FireTrigger,
   TriggerTick,
   TrackRun,
-  DescribeInDm,
   RouteRun,
   UnfurlLinks
 );
@@ -111,7 +93,6 @@ export const ambientGroupOf = Match.typeTags<AmbientJob>()({
   FireTrigger: ({ triggerId }) => `${triggerId}`,
   TriggerTick: () => "trigger-tick",
   TrackRun: ({ runId }) => `run:${runId}`,
-  DescribeInDm: ({ actor }) => `assistant:${actor.userId}`,
   RouteRun: ({ runId }) => `run:${runId}`,
   UnfurlLinks: ({ workspaceId }) => `unfurl:${workspaceId}`,
 });
@@ -181,21 +162,6 @@ export const ambientDedupOf = (
       };
     case "TrackRun":
       return { id: `track:${job.runId}:${job.seq}` };
-    case "DescribeInDm":
-      return {
-        id: digest(
-          [
-            "dm",
-            job.actor.userId,
-            job.channel,
-            job.ts,
-            job.step._tag,
-            job.step._tag === "Save" ? undefined : job.clickId,
-          ]
-            .filter((part) => part !== undefined)
-            .join(":")
-        ),
-      };
     case "RouteRun":
       return { id: `route:${job.runId}:${job.seq}` };
     case "UnfurlLinks":
