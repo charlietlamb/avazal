@@ -32,6 +32,8 @@ A migration file that both adds and drops is `mixed` and blocks too, as does a c
 
 When a short burst of errors is acceptable (nothing uses the feature yet), list the tag in `packages/db/drizzle/breaking.json` with the reason instead; the whole batch then runs before the update. `bun run test` runs `bash infra/migrations.sh check`, which fails for any breaking or mixed migration missing from that file, so this shows up in the PR rather than at deploy time. `bash infra/migrations.sh plan <applied count>` prints what a deploy would do from a given point.
 
+The migrator applies every pending migration in one transaction, so `CREATE INDEX CONCURRENTLY` cannot run there, and a lock it takes on an existing table is held until the last pending migration commits. A migration that locks an existing table starts with `SET LOCAL lock_timeout = '5s';`, the only `SET` the ledger additive check accepts: if a long transaction holds that table, the deploy fails and rolls back after 5 seconds instead of queueing every write behind the wait. The timeout applies to each lock wait separately. It does not bound an index build, and it does not bound the total time writes wait across the batch.
+
 The deploy script attempts to reconcile the following. These are repository targets, not a live configuration check:
 
 - The App Runner health check: `HTTP /healthz` every 5s, 5s timeout, healthy after 1 pass, unhealthy after 6 misses. A stall has to last about 30 seconds before App Runner replaces the instance; with 3 misses a 5 second event-loop stall killed the only instance.

@@ -178,6 +178,15 @@ ALTER TABLE "ledger"."edges" ADD COLUMN "note" text NOT NULL;
 ALTER TABLE "ledger"."edges" RENAME COLUMN "seq" TO "position";
 UPDATE "ledger"."edges" SET "tier" = 'rejected';
 CREATE OR REPLACE FUNCTION "ledger"."f"() RETURNS int LANGUAGE sql AS $$ select 1 $$;
+SET lock_timeout = '5s';
+SET LOCAL lock_timeout = 0;
+SET LOCAL lock_timeout = '0';
+SET LOCAL lock_timeout TO '5s';
+SET LOCAL statement_timeout = '5s';
+SET LOCAL search_path = ledger;
+SET LOCAL lock_timeout = '5s', search_path = ledger;
+SET LOCAL lock_timeout = '5s'; DROP TABLE "ledger"."edges";
+SET LOCAL lock_timeout = '5s';--> statement-breakpoint DROP INDEX "ledger"."edges_rejected_pair_idx";
 SQL
 
 while IFS= read -r sql; do
@@ -187,6 +196,7 @@ while IFS= read -r sql; do
 done <<'SQL'
 ALTER TABLE "ledger"."edges" ADD COLUMN "note" text;
 CREATE TABLE "ledger"."notes" ("id" text PRIMARY KEY, "org_id" text NOT NULL);--> statement-breakpoint CREATE INDEX "notes_org_idx" ON "ledger"."notes" USING btree ("org_id");
+SET LOCAL lock_timeout = '5s';--> statement-breakpoint CREATE INDEX IF NOT EXISTS "edges_org_idx" ON "ledger"."edges" USING btree ("org_id");
 SQL
 
 jq --arg tag "$FIXTURE" '.[$tag] = "fixture"' "$tmp/breaking.json" >"$LEDGER_MIGRATIONS/breaking.json"

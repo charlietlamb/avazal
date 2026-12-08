@@ -1,3 +1,4 @@
+SET LOCAL lock_timeout = '5s';--> statement-breakpoint
 CREATE TABLE "ledger"."event_trigger_cursors" (
 	"org_id" text PRIMARY KEY NOT NULL,
 	"seq" bigint DEFAULT 0 NOT NULL,

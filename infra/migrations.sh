@@ -94,7 +94,7 @@ first_non_additive() {
       or (test("^ADD\\b") and (test("\\bNOT NULL\\b") and (test("\\bDEFAULT\\b|\\bGENERATED\\b") | not) | not));
     def additive:
       ascii_upcase as $s
-      | if $s | test("^CREATE (UNIQUE )?INDEX\\b|^CREATE (TABLE|TYPE|SCHEMA|SEQUENCE|EXTENSION|FUNCTION)\\b|^CREATE (CONSTRAINT )?TRIGGER\\b|^ALTER TYPE \\S+ ADD VALUE\\b")
+      | if $s | test("^SET LOCAL LOCK_TIMEOUT = \\x27[1-9][0-9]*M?S\\x27$|^CREATE (UNIQUE )?INDEX\\b|^CREATE (TABLE|TYPE|SCHEMA|SEQUENCE|EXTENSION|FUNCTION)\\b|^CREATE (CONSTRAINT )?TRIGGER\\b|^ALTER TYPE \\S+ ADD VALUE\\b")
         then true
         elif $s | test("^ALTER TABLE (IF EXISTS )?(ONLY )?\\S+ ADD\\b") then
           $s | unparenthesised | sub("^ALTER TABLE (IF EXISTS )?(ONLY )?\\S+ "; "") | split(",")
