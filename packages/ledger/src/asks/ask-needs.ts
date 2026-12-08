@@ -43,14 +43,13 @@ export const specOf = (
   plan: AskPlan,
   labels: EventLabels
 ): Option.Option<JobSpec> => {
-  const resolve = Option.filter(plan.resolve, ({ ask, questions }) =>
+  const subject = plan.resolve.find(({ ask, questions }) =>
     questions.some((question) => labels.get(question)?.subjectAskId !== ask.id)
   );
   const rate = plan.targeted && !labels.has(RATED_BY);
-  if (!(plan.asksJudged || rate) && Option.isNone(resolve)) {
+  if (!(plan.asksJudged || rate) && subject === undefined) {
     return Option.none();
   }
-  const subject = Option.getOrUndefined(resolve);
   return Option.some({
     eventId,
     questions: [

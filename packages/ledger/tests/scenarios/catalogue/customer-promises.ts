@@ -205,6 +205,62 @@ export const lateCustomerReply = (
     }),
   });
 
+const competingReply = (outcome: "open" | "withdrawn" | "not withdrawn") =>
+  scenario({
+    name: `customer promise: a late update is judged alongside a same-thread Reply (${outcome})`,
+    story: (org) =>
+      Effect.gen(function* () {
+        const ask = yield* promised(org);
+        yield* globexShipped(org);
+        yield* say(
+          org,
+          "charlie",
+          `${mention("maya")} Can you check whether the CSV export still drops rows?`,
+          { in: "support", at: { day: 3, hour: 15 }, thread: ask }
+        );
+        const roots = { ask: ask.subject };
+        if (outcome === "open") {
+          return roots;
+        }
+        yield* org.transport.settle;
+        yield* nudge(org, ask, 5);
+        yield* org.transport.settle;
+        yield* say(
+          org,
+          "charlie",
+          outcome === "withdrawn"
+            ? `${delivered} Never mind, Maya, I no longer need you to check.`
+            : delivered,
+          {
+            in: "support",
+            at: { day: 4, hour: 9 },
+            thread: ask,
+          }
+        );
+        return roots;
+      }),
+    sees: ({ ask }) =>
+      outcome === "open"
+        ? {
+            maya: { needsYou: [{ root: ask, shownAs: "reply" }] },
+            charlie: { needsYou: [{ root: ask, shownAs: "tell" }] },
+          }
+        : {
+            maya: {
+              needsYou: [],
+              waiting: [],
+              done: [
+                {
+                  root: ask,
+                  cause:
+                    outcome === "withdrawn" ? "resolved withdrawn" : "none",
+                },
+              ],
+            },
+            charlie: { needsYou: [], waiting: [], done: [{ root: ask }] },
+          },
+  });
+
 export const customerPromises = [
   customerPromise("waiting"),
   customerPromise("needsYou"),
@@ -213,6 +269,9 @@ export const customerPromises = [
   lateCustomerPromise,
   lateCustomerReply("replyOnly"),
   lateCustomerReply("both"),
+  competingReply("open"),
+  competingReply("not withdrawn"),
+  competingReply("withdrawn"),
   lateCustomerReply("beforeProduction"),
   supersededCustomerPromise("withdrawn"),
   supersededCustomerPromise("deleted"),

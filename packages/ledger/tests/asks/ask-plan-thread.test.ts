@@ -86,7 +86,7 @@ describe("ask plan in a thread", () => {
     for (const actor of [teammate.actor, MAYA]) {
       expect(
         plan({ ...teammate, actor }, { ...context, open: [refreshed] }).resolve
-      ).toEqual(Option.none());
+      ).toEqual([]);
     }
   });
   test("a late customer update uses the original ask, not a future nudge", () => {
@@ -106,16 +106,16 @@ describe("ask plan in a thread", () => {
       subject: "slack:C1/5.000",
     });
     const context = { root: ROOT, open: [refreshed] };
-    expect(plan(reply, context).resolve).toEqual(Option.none());
+    expect(plan(reply, context).resolve).toEqual([]);
     expect(
       plan({ ...reply, occurredAt: new Date("2026-12-06T11:00:00Z") }, context)
         .resolve
-    ).toEqual(
-      Option.some({
+    ).toEqual([
+      {
         ask: refreshed,
         questions: CUSTOMER_UPDATE_QUESTIONS,
         subjectEventId: refreshed.firstEventId,
-      })
-    );
+      },
+    ]);
   });
 });

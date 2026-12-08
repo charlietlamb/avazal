@@ -57,7 +57,7 @@ interface ResolveSubject {
 export interface AskPlan {
   readonly asksJudged: boolean;
   readonly judge: boolean;
-  readonly resolve: Option.Option<ResolveSubject>;
+  readonly resolve: readonly ResolveSubject[];
   readonly targeted: boolean;
   readonly writes: readonly AskWrite[];
 }
@@ -65,7 +65,7 @@ export interface AskPlan {
 const NOTHING: AskPlan = {
   writes: [],
   asksJudged: false,
-  resolve: Option.none(),
+  resolve: [],
   judge: false,
   targeted: false,
 };
@@ -154,22 +154,39 @@ const judgedResolve = (input: PlanInput) =>
       .map((ask) => resolveOf(input, ask))
   );
 
-const lateCustomerResolve = (input: PlanInput) =>
+const customerResolve = (input: PlanInput): Option.Option<ResolveSubject> =>
   Option.map(
     Option.fromNullable(
       input.open.find(
         (ask) =>
-          ask.firstAskedAt < input.event.occurredAt &&
-          input.event.occurredAt <= ask.lastAskedAt &&
-          customerReply(input, ask)
+          ask.firstAskedAt < input.event.occurredAt && customerReply(input, ask)
       )
     ),
-    (ask): ResolveSubject => ({
+    (ask) => ({
       ask,
       questions: CUSTOMER_UPDATE_QUESTIONS,
-      subjectEventId: ask.firstEventId,
+      subjectEventId:
+        input.event.occurredAt <= ask.lastAskedAt
+          ? ask.firstEventId
+          : ask.lastEventId,
     })
   );
+
+const resolveSubjects = (input: PlanInput) => {
+  const primary = judgedResolve(input).pipe(
+    Option.orElse(() => {
+      const ask = input.adjacentAsk;
+      return ask === undefined
+        ? Option.none()
+        : judgedResolve({ ...input, open: [ask] });
+    })
+  );
+  const customer = Option.filter(
+    customerResolve(input),
+    ({ ask }) => !Option.exists(primary, (subject) => subject.ask.id === ask.id)
+  );
+  return [...Option.toArray(primary), ...Option.toArray(customer)];
+};
 
 export const planAsks = (input: PlanInput): AskPlan => {
   const asker = input.event.actor;
@@ -183,22 +200,14 @@ export const planAsks = (input: PlanInput): AskPlan => {
     }))
   );
   const asksJudged = judged.some(({ verdict }) => verdict === "judge");
-  const resolve = judgedResolve(input).pipe(
-    Option.orElse(() => {
-      const ask = input.adjacentAsk;
-      return ask === undefined
-        ? Option.none()
-        : judgedResolve({ ...input, open: [ask] });
-    }),
-    Option.orElse(() => lateCustomerResolve(input))
-  );
+  const resolve = resolveSubjects(input);
   return {
     writes: judged
       .filter(({ verdict }) => verdict === true)
       .map(({ write }) => write),
     asksJudged,
     resolve,
-    judge: asksJudged || Option.isSome(resolve),
+    judge: asksJudged || resolve.length > 0,
     targeted: judged.length > 0,
   };
 };
