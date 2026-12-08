@@ -16,6 +16,7 @@ import type { ThreadReply } from "@avazal/triggers/runs/run-replies";
 import type { WatchedRunsShape } from "@avazal/triggers/runs/watched-runs";
 import { Data, type Effect, type Option } from "effect";
 import type { RunRow } from "./run-rows";
+import type { RunTx } from "./run-store-context";
 
 export interface Appended {
   readonly event: RunEvent;
@@ -75,7 +76,19 @@ export interface RunQuota {
 export class DailyRunLimit extends Data.TaggedError("DailyRunLimit") {}
 export class HourlyRunLimit extends Data.TaggedError("HourlyRunLimit") {}
 
+export type RunRef = Pick<RunRow, "id" | "organizationId">;
+export type LockedRun = Pick<RunRow, "state" | "requesterUserId">;
+export type PlanAppend<A> = (
+  tx: RunTx,
+  run: LockedRun
+) => Promise<{ readonly value: A; readonly take: number }>;
+
 export interface RunStoreShape extends WatchedRunsShape {
+  readonly appendLocked: <A>(
+    row: RunRef,
+    events: readonly Appended[],
+    plan: PlanAppend<A>
+  ) => Effect.Effect<A | undefined>;
   readonly append: (
     row: Pick<RunRow, "id" | "organizationId">,
     events: readonly Appended[],
