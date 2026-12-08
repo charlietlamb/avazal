@@ -14,12 +14,9 @@ export const INBOX_GROUPS = ["needsYou", "waiting"] as const;
 export type InboxGroup = (typeof INBOX_GROUPS)[number];
 export type InboxMark = ServerInput<"inbox.mark">;
 
-export interface InboxMarked {
-  readonly group: InboxGroup;
-  readonly input: InboxMark;
-}
-
 const INBOX_LIMIT = 500;
+
+const MARK_SCOPE = { id: "ledger-inbox-mark" };
 
 export const inboxKeys = {
   all: ["ledger", "inbox"] as const,
@@ -92,13 +89,15 @@ export const inboxItemOptions = (ask: string) =>
 export const markMutation = () =>
   mutationOptions({
     mutationKey: [...inboxKeys.all, "mark"],
-    mutationFn: ({ input }: InboxMarked) => ledger("inbox.mark", input),
+    mutationFn: (input: InboxMark) => ledger("inbox.mark", input),
+    scope: MARK_SCOPE,
   });
 
 export const unmarkMutation = () =>
   mutationOptions({
     mutationKey: [...inboxKeys.all, "unmark"],
     mutationFn: (ask: string) => ledger("inbox.unmark", { ask }),
+    scope: MARK_SCOPE,
   });
 
 export const seenMutation = () =>
