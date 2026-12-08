@@ -1,6 +1,5 @@
 import { Effect, Runtime } from "effect";
-import { fits } from "../../api/budget";
-import type { EntityQuery, EntityView } from "../../schema/entities-get";
+import type { EntityQuery } from "../../schema/entities-get";
 import type { EntityRef } from "../../schema/entity-ref";
 import type { LedgerDb, LedgerReader } from "../ledger-db";
 import { unavailable } from "../store-call";
@@ -10,40 +9,12 @@ import { audienceOf } from "../visible";
 import { readWatermark } from "../watermark";
 import { edgesWithEvidence } from "./edge-evidence";
 import { entityEdges } from "./edge-repository";
+import { OMITTED, withinBudget } from "./entity-budget";
 import { citationOf, missing, RELATED_LIMIT } from "./entity-shape";
 import { resolveEntity } from "./resolve-entity";
 
 type StoredQuery = EntityQuery & {
   ref: Exclude<EntityRef, { kind: "ask" }>;
-};
-
-const OMITTED =
-  "Showing a bounded view. Open an individual link or search events for more.";
-
-const withinBudget = (view: EntityView): EntityView => {
-  if (fits(view)) {
-    return view;
-  }
-  const { entity, evidence, links } = view;
-  if (links.length > 0) {
-    const dropped = links.at(-1)?.ref.id;
-    return withinBudget({
-      entity,
-      links: links.slice(0, -1),
-      evidence: evidence.filter((item) => item.forLink?.id !== dropped),
-      omitted: OMITTED,
-    });
-  }
-  const kept = evidence.slice(0, -1);
-  return withinBudget({
-    entity:
-      "evidence" in entity
-        ? { ...entity, evidence: [...new Set(kept.map(({ ref }) => ref.id))] }
-        : entity,
-    links,
-    evidence: kept,
-    omitted: OMITTED,
-  });
 };
 
 const readEntity = (
