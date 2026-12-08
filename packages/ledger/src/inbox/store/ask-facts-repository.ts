@@ -5,7 +5,7 @@ import { Nullable } from "../../store/event-columns";
 import type { LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { select } from "../../store/store-call";
-import { probe, visible, visibleSubject } from "../../store/visible";
+import { probe, visible } from "../../store/visible";
 import { headlinesOf } from "../../store/work-headline";
 import {
   headlineColumns,
@@ -48,7 +48,7 @@ const rangeRows = (db: LedgerReader, scope: WorkScope, roots: string[]) =>
       ${headlineJoin(scope, scope.asOfSeq, visible)}
       where m.org_id = ${scope.orgId} and m.subject = any(${textArray(roots)})
         and m.kind = 'part_of' and m.seq <= ${scope.asOfSeq}
-        and ${visibleSubject(scope, scope.asOfSeq, sql`m.subject`)}`
+        and ${probe.visibleSubject(scope, scope.asOfSeq, sql`m.subject`)}`
   );
 
 const isLive = (scope: WorkScope, row: RangeRow) =>
