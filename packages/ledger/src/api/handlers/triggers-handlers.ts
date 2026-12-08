@@ -11,7 +11,12 @@ export const TriggersLive = HttpApiBuilder.group(
   (handlers) =>
     Effect.map(TriggerStore, (store) =>
       handlers
-        .handle("events", () => Effect.succeed({ items: triggerEvents() }))
+        .handle("events", () =>
+          Effect.succeed({
+            items: triggerEvents(store.eventTriggers),
+            semanticConditions: store.semanticConditions,
+          })
+        )
         .handle("list", () =>
           asViewer(Effect.map(store.list, (items) => ({ items })))
         )

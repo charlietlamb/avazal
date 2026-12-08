@@ -8,7 +8,7 @@ import type { LedgerDb, LedgerReader } from "../../store/ledger-db";
 import { select, storeCall } from "../../store/store-call";
 import { typesOfWhen } from "../catalogue";
 import type { ArmedTrigger } from "../decide";
-import { destinationsOf } from "../destinations";
+import { destinationsOf, EVALUATE_DESTINATION } from "../destinations";
 import { openSpec, sealSpec } from "./trigger-spec";
 
 const TriggerRow = Schema.Struct({
@@ -87,13 +87,20 @@ export const armedOf = (trigger: StoredTrigger): ArmedTrigger => ({
   sources: trigger.draft.when.sources,
 });
 
-const triggersWhere = (db: LedgerReader, orgId: string, where: SQL) =>
+const triggersWhere = (
+  db: LedgerReader,
+  orgId: string,
+  where: SQL,
+  includeEvents = false
+) =>
   select(
     db,
     TriggerRow,
     sql`select t.id, t.owner_id, t.spec, t.enabled, t.enabled_at, t.created_at,
         (select max(f.created_at) from ledger.fires f
-          where f.org_id = t.org_id and f.trigger_id = t.id and not f.per_event) as last_run_at
+          where f.org_id = t.org_id and f.trigger_id = t.id
+            and (${includeEvents} or not f.per_event)
+            and f.destination <> ${EVALUATE_DESTINATION}) as last_run_at
       from ledger.triggers t where t.org_id = ${orgId} and ${where}
       order by t.created_at desc, t.id`
   ).pipe(
@@ -117,14 +124,16 @@ export const ownedTriggers = (
   db: LedgerReader,
   orgId: string,
   ownerId: PersonId,
-  id?: TriggerId
+  id?: TriggerId,
+  includeEvents = false
 ) =>
   triggersWhere(
     db,
     orgId,
     id === undefined
       ? sql`t.owner_id = ${ownerId}`
-      : sql`t.owner_id = ${ownerId} and t.id = ${id}`
+      : sql`t.owner_id = ${ownerId} and t.id = ${id}`,
+    includeEvents
   );
 
 export const armedOrgs = (db: LedgerReader) =>
@@ -138,6 +147,7 @@ export interface TriggerChange {
   readonly draft?: LedgerTriggerDraft;
   readonly enabled: boolean;
   readonly now: Date;
+  readonly restart?: boolean;
 }
 
 const sealedChange = (
@@ -157,13 +167,17 @@ export const changeTrigger = (
   db: LedgerDb,
   orgId: string,
   id: TriggerId,
-  { draft, enabled, now }: TriggerChange
+  { draft, enabled, now, restart = false }: TriggerChange
 ) =>
   Effect.flatMap(sealedChange(orgId, id, draft), (spec) =>
     storeCall(() =>
       db.execute(sql`
         update ledger.triggers set ${spec}
-          enabled_at = case when not ${enabled} then null when enabled then enabled_at else ${now} end,
+          enabled_at = case
+            when not ${enabled} then null
+            when enabled and not ${restart} then enabled_at
+            else ${now}
+          end,
           enabled = ${enabled}, updated_at = ${now}
         where org_id = ${orgId} and id = ${id}`)
     )

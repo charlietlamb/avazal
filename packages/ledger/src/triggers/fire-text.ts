@@ -4,7 +4,7 @@ import type { Ticket } from "./decide";
 
 export interface FireFacts {
   readonly cause: string;
-  readonly chainUrl: string;
+  readonly link?: { readonly url: string; readonly label: string } | undefined;
   readonly note: string;
   readonly refs?: readonly PromptRef[] | undefined;
   readonly repo?: string;
@@ -35,7 +35,7 @@ const ticketLine = ({ key, title }: Pick<Ticket, "key" | "title">) =>
 
 export const fireText = ({
   cause,
-  chainUrl,
+  link,
   note,
   refs = [],
   repo,
@@ -49,7 +49,7 @@ export const fireText = ({
       ? [`${toOwner ? "Your" : "A"} chain ${live}`]
       : tickets.map((ticket) => `${ticketLine(ticket)} ${live}`);
   const heads =
-    event?.family === "pullRequests"
+    event !== undefined && event.family !== "deployments"
       ? [escapeMrkdwn(event.label)]
       : deployHeads;
   const quoted = linked(note, refs)
@@ -59,7 +59,7 @@ export const fireText = ({
     .map((line) => `> ${line}`);
   const footer = [
     ...(repo === undefined ? [] : [escapeMrkdwn(repo)]),
-    `<${chainUrl}|Open the chain>`,
+    ...(link === undefined ? [] : [`<${link.url}|${link.label}>`]),
   ].join(" · ");
-  return [...heads, ...quoted, footer].join("\n");
+  return [...heads, ...quoted, ...(footer === "" ? [] : [footer])].join("\n");
 };

@@ -5,6 +5,7 @@ import { ConfigProvider, Effect, Layer } from "effect";
 import { LedgerDatabase } from "../../src/db/ledger-database";
 import { personOf } from "../../src/schema/person-of";
 import { FireDispatch } from "../../src/triggers/fire-dispatch";
+import { SemanticTriggerOff } from "../../src/triggers/semantic-trigger";
 import { FireDispatchLive } from "../../src/triggers/store/fire-dispatch-live";
 import { INTERRUPTED } from "../../src/triggers/store/fires-repository";
 import {
@@ -35,7 +36,7 @@ const FastRetry = Layer.setConfigProvider(
 );
 
 const dispatchLayer = FireDispatchLive.pipe(
-  Layer.provide(senderLayer),
+  Layer.provide(Layer.merge(senderLayer, SemanticTriggerOff)),
   Layer.provide(FastRetry),
   Layer.provideMerge(triggerLayer)
 );
@@ -401,8 +402,8 @@ it.live(dispatchLayer)("fire dispatch", (test) => {
         }
         yield* dispatch;
         yield* dispatch;
-        expect(postsTo(left.id)).toHaveLength(1);
-        expect(postsTo(archived)).toHaveLength(1);
+        expect(postsTo(left.id)).toHaveLength(0);
+        expect(postsTo(archived)).toHaveLength(0);
         const unavailable = {
           outcome: "not_sent",
           reason: "slack_channel_unavailable",

@@ -23,6 +23,8 @@ type Call<A, E = never> = Effect.Effect<A, E | StoreUnavailable, Viewer>;
 export class TriggerStore extends Context.Tag("@avazal/ledger/TriggerStore")<
   TriggerStore,
   {
+    readonly eventTriggers: boolean;
+    readonly semanticConditions: boolean;
     readonly list: Call<readonly LedgerTrigger[]>;
     readonly channels: Call<readonly TriggerChannel[]>;
     readonly get: (id: TriggerId) => Call<LedgerTrigger, TriggerNotFound>;
