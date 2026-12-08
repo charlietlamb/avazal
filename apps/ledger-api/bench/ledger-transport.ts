@@ -20,12 +20,13 @@ export interface Options {
 export const makeTransport =
   (base: string, { cookie, key }: Credentials) =>
   (path: string, body: object, { anonymous, headers, session }: Options = {}) =>
-    Effect.promise(async (): Promise<Sent> => {
+    Effect.promise(async (signal): Promise<Sent> => {
       const credentials: Record<string, string> =
         session && cookie ? { cookie } : { authorization: `Bearer ${key}` };
       const began = performance.now();
       const response = await fetch(`${base}${path}`, {
         method: "POST",
+        signal,
         headers: {
           "content-type": "application/json",
           "user-agent": "avazal-ledger-bench",

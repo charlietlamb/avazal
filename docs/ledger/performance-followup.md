@@ -1,13 +1,13 @@
 # Ledger performance follow-up
 
-This audit follows [#1672](https://github.com/charlietlamb/avazal/pull/1672). All measurements below used the local benchmark setup based on #1672, with synthetic data. They do not establish signed-in production latency.
+This audit follows [#1672](https://github.com/charlietlamb/avazal/pull/1672) and [#1674](https://github.com/charlietlamb/avazal/pull/1674). All measurements used local synthetic data. They do not establish signed-in production latency.
 
 ## Uncovered Ledger paths
 
 Four runs restored the same synthetic snapshot (50,444 event rows, 3,000 asks, 4,612 work items) into private local PostgreSQL. The private benchmark instance disables WAL durability settings, so write results are not production durability measurements. Each sampled 100 reads or 30 writes after 10 warm-ups. Set `SNAPSHOT` to a synthetic snapshot directory created by the existing Ledger benchmark on the same schema; omit `--snapshot` to generate a new fixture.
 
 ```sh
-env -u E2E_ADMIN_URL -u LOCALSTACK_URL -u TEST_DATABASE_URL \
+env -u E2E_ADMIN_URL -u LOCALSTACK_URL -u TEST_DATABASE_URL -u E2E_OFFLINE_ALLOW \
   E2E_SERVICES=private bun run bench:ledger --snapshot "$SNAPSHOT" \
   --endpoints --only '^targets\.list' --runs 100 --writes 30 --warmup 10
 ```
@@ -30,7 +30,34 @@ Each intake request used a signed synthetic delivery routed to a matching local 
 
 Expanded B verified 40 deliveries per provider, including warm-ups. Intake acknowledgements and GitHub scope updates were markedly slower at p95 than in Expanded A. The rerun did not isolate the cause; the results show local run-to-run variability, not a measured regression.
 
-The target timings are for Linear, not the GitHub repository, Slack channel or Gmail label variants. Live provider APIs, redirects, OAuth exchange and signed-in production behavior are outside these local timings. The endpoint bench also writes EXPLAIN JSON for recorded statements. In the first three runs, the source-removal edge update took about 22–24 ms in the replayed plan and the Linear target-list install lookup took about 8–12 ms. The Expanded B artifact contains 87 statements. Its slowest replays were the source-removal edge update (29.9 ms), the latest-event lookup used by source mutations (20.5 ms), and a subject lookup captured during the GitHub intake probe (13.8 ms). These are standalone replays, not per-request spans. Some runs logged a background fire-claim deadlock (`40P01`); all sampled ingress requests still completed and their deliveries mapped to events. SQL statement counts come from one instrumented request per scenario; ingress worker activity can overlap that probe.
+The target timings above are for Linear; see the expanded provider baselines below. Live provider APIs, redirects, OAuth exchange and signed-in production behavior are outside these local timings. The endpoint bench also writes EXPLAIN JSON for recorded statements. In the first three runs, the source-removal edge update took about 22–24 ms in the replayed plan and the Linear target-list install lookup took about 8–12 ms. The Expanded B artifact contains 87 statements. Its slowest replays were the source-removal edge update (29.9 ms), the latest-event lookup used by source mutations (20.5 ms), and a subject lookup captured during the GitHub intake probe (13.8 ms). These are standalone replays, not per-request spans. Some runs logged a background fire-claim deadlock (`40P01`); all sampled ingress requests still completed and their deliveries mapped to events. SQL statement counts come from one instrumented request per scenario; ingress worker activity can overlap that probe.
+
+## Expanded provider target lists and Inbox sensitivity
+
+Two independent passes per suite restored the same synthetic snapshot (50,284 events, 3,000 asks, 4,572 work items) into private PostgreSQL. Reads used 100 timed requests after 10 warm-ups; the Inbox write/read-back cycle used 30 after 10. Both passes used the final runner: restore first, workers second, outbound traffic guarded, and judges disabled. They are repeat baselines, not before/after comparisons. Run each command twice with a distinct `--label` and the same `--snapshot "$SNAPSHOT"`.
+
+```sh
+env -u E2E_ADMIN_URL -u LOCALSTACK_URL -u TEST_DATABASE_URL -u E2E_OFFLINE_ALLOW \
+  E2E_SERVICES=private bun run bench:ledger --snapshot "$SNAPSHOT" \
+  --endpoints --only '^targets\.list' --writes 0 --runs 100 --warmup 10
+env -u E2E_ADMIN_URL -u LOCALSTACK_URL -u TEST_DATABASE_URL -u E2E_OFFLINE_ALLOW \
+  E2E_SERVICES=private bun run bench:ledger --snapshot "$SNAPSHOT" \
+  --sensitivity --only '^inbox\.settings' --runs 100 --writes 30 --warmup 10
+```
+
+| Scenario | A p50 / p95 (ms) | B p50 / p95 (ms) | SQL statements per probe |
+| --- | ---: | ---: | ---: |
+| targets.list Linear | 16.1 / 20.7 | 16.2 / 22.2 | 8 |
+| targets.list Linear disconnected | 15.2 / 17.6 | 14.0 / 16.5 | 7 |
+| targets.list GitHub | 15.1 / 17.1 | 17.4 / 71.2 | 9 |
+| targets.list Slack personal | 6.3 / 11.8 | 8.0 / 17.8 | 9 |
+| targets.list Slack organization | 5.6 / 9.8 | 7.6 / 14.3 | 9 |
+| targets.list Gmail | 2.5 / 7.6 | 2.6 / 8.2 | 7 |
+| inbox.settings default | 4.1 / 34.0 | 2.7 / 28.5 | 5 |
+| inbox.tune | 4.8 / 11.7 | 3.4 / 9.3 | 6 |
+| inbox.settings saved | 4.4 / 9.6 | 2.6 / 8.4 | 5 |
+
+The GitHub installation-token and repository requests hit a loopback fake and list two repos, one recorded. Slack's fake serves distinct user/bot calls: two public channels (one recorded), plus one private channel for the personal list only. Gmail uses a local connected mailbox and the built-in label list, not Gmail sync or a live Google list. The Inbox cycle alternates `all` and `balanced` from a default of `quiet`; it validates the write response and the immediate saved-settings read. It does not measure nonempty tuning notes or judge-assisted picks. GitHub and Linear target listing also ran a source-status lookup that was not used in the list response. The GitHub negative event lookup sequentially scanned 50,284 rows (3,618 shared buffer hits); the source-detail statement replay took 8.1–8.5 ms for GitHub and 10.7–11.0 ms for Linear. These are standalone plans and a candidate for follow-up, not request spans or a measured optimization.
 
 ## Web proxy
 
@@ -59,10 +86,31 @@ Build the web app in production mode (the hermetic page command below also produ
 | `/v1/agents/pictures/fixture` | 0 | 0.16 | 0.22 | 0.18 |
 | `/v1/chat/workspaces/fixture/files/example` | 0 | 0.17 | 0.25 | 0.21 |
 
+## Realtime long-poll through the web proxy
+
+With a local production web build in place, run from the repository root:
+
+```sh
+env -u E2E_ADMIN_URL -u LOCALSTACK_URL -u TEST_DATABASE_URL -u E2E_OFFLINE_ALLOW \
+  E2E_SERVICES=private bash scripts/e2e/services.sh \
+  bun apps/ledger-api/bench/bench-watch.ts
+```
+
+The benchmark starts the built Node web server and a real local Ledger API on loopback. Each wake parks a signed-in watch for 250 ms, appends a synthetic note, and checks that the response advances to the appended watermark before the five-second watch timeout. It records both the interval from append acknowledgement and the full request. A separate idle run checks that the watermark stays unchanged and the request holds for the full 25 seconds. This measures one watcher over the local proxy, not browser rendering, production latency or concurrent fan-out. The client verifies the watch is still pending when it appends; it does not instrument the exact point at which PostgreSQL notifications are subscribed.
+
+| Scenario | Samples | p50 (ms) | p95 (ms) |
+| --- | ---: | ---: | ---: |
+| Wake from append acknowledgement | 20 | 156.8 | 161.7 |
+| Whole wake request | 20 | 416.7 | 422.8 |
+| Idle request (25 s hold) | 3 | 25,013.9 | 25,022.6 |
+
+Three wake warm-ups are excluded. A repeat of the full run measured p95 of 157.3 ms from acknowledgement and 424.4 ms for the full wake request. The idle p95 is the maximum of just three samples per run; it is a timeout check, not a stable tail estimate.
+
 ## Repeatable dashboard pages
 
 ```sh
-E2E_LEDGER_LIVE=1 E2E_SERVICES=private PERF_SEED=1 PERF_RUNS=5 \
+env -u E2E_ADMIN_URL -u LOCALSTACK_URL -u TEST_DATABASE_URL -u E2E_OFFLINE_ALLOW \
+  E2E_OFFLINE=1 E2E_LEDGER_LIVE=1 E2E_SERVICES=private PERF_SEED=1 PERF_RUNS=5 \
   PERF_ONLY='^/$|^/settings/(general|profile|members)$' \
   PERF_OUT=/tmp/dashboard-pages.json bun --cwd apps/web run perf:dashboard
 ```
@@ -101,7 +149,24 @@ In the same sweep, a fresh context loaded Log, then clicked through Settings Gen
 | Settings → Members | 224.7 | 93.9 |
 | Settings → Log | 183.7 | 143.4 |
 
-Settings Sessions, People, API keys and Data are selectable but were not sampled. Omit `PERF_ONLY` to run the interactive dashboard sequence (sidebar navigation, Settings entry and return, Log search, scroll and idle).
+Omit `PERF_ONLY` to run the interactive dashboard sequence (sidebar navigation, Settings entry and return, Log search, scroll and idle).
+
+### Sessions, API keys, People and Data
+
+Use the same dashboard command with `E2E_OFFLINE=1` and `PERF_SETTINGS_NAV=1` and `PERF_ONLY='^/settings/(sessions|api-keys)$'` for the signed-in fixture. For People and Data, use `VITE_DEMO_SITE=true PERF_DEMO=1` with a fresh demo build, omit `PERF_SEED`, and select `^/settings/(people|data)$`. Those boards are gated by sample data and redirect to Log in the signed-in build; the demo measures built-in data, not authenticated People or Data requests.
+
+| Page / pass | Fixture | Cold / warm ready median (ms) | First / repeat navigation median (ms) |
+| --- | --- | ---: | ---: |
+| Sessions A | Signed-in | 1429.4 / 773.6 | 228.2 / 84.5 |
+| Sessions B | Signed-in | 1473.6 / 771.9 | 201.2 / 79.0 |
+| API keys A | Signed-in | 1477.2 / 747.8 | 321.8 / 88.3 |
+| API keys B | Signed-in | 1459.1 / 736.6 | 218.6 / 83.0 |
+| People A | Demo | 1484.5 / 855.7 | 221.7 / 90.5 |
+| People B | Demo | 1426.9 / 798.2 | 214.7 / 92.2 |
+| Data A | Demo | 1371.5 / 828.8 | 197.6 / 88.0 |
+| Data B | Demo | 1351.0 / 804.2 | 193.9 / 92.9 |
+
+Each pass completed five runs over local HTTP/1.1 with 4× CPU throttling and 100 ms added RTT. All sampled page loads and navigation had zero layout shift. These are baselines and repeats, not before/after UI changes.
 
 ## Inbox shared decoding trial
 
@@ -118,16 +183,34 @@ The four unprofiled runs restored the same snapshot on the same machine. Each ti
 
 The trial did not deliver a repeatable win; its second p95 was slower than both baselines. It was reverted, so the existing privacy behavior and cap are unchanged. The baseline remains above the 150 ms p95 goal. The trial validates wire parity for the timed fixture only; it is not a broader proof of a new decoding path.
 
+## Inbox visibility and identity SQL trial
+
+A separate trial reused the event fetched by the visibility check and resolved identities once per distinct actor. Across two restores per variant on the same synthetic snapshot, the standalone query went from 29.2–34.9 ms to 12.2–14.2 ms, with about 60% fewer shared buffer hits. The plan removed 500 duplicate event reads and reduced identity lookups from 1,500 to 231. Visibility still ran before the unchanged 500-ask cap.
+
+| Request (100 alternating samples per variant) | Baseline p50 / p95 (ms) | Trial p50 / p95 (ms) |
+| --- | ---: | ---: |
+| `inbox.list needsYou` | 174.1 / 248.5 | 158.6 / 223.8 |
+| `inbox.list waiting` | 151.2 / 176.4 | 136.1 / 166.1 |
+
+Responses were byte-identical in both sampled groups. The waiting fixture returned no items, and independent runs did not show a consistent waiting p95 improvement. The heavier needs-you fixture still missed the 150 ms goal. The measured SQL gain is worth following up, but no production Inbox query change is included: the paired timings are not broad privacy or endpoint-tail proof, and the benchmark-only merge must not trigger a deployment. A populated waiting fixture and a full visibility/identity regression run are the next checks for a separately authorized product change.
+
+## Trigger-claim startup deadlocks
+
+Earlier local snapshot runs logged PostgreSQL `40P01` from `FireDispatch.claim` about 1.1 seconds after worker startup. A smoke run logged a deadlocked intake claim and a Slack status read instead. The affected provider benchmarks completed and verified mapped deliveries; that proves intake recovery, not trigger recovery. The failed fire claim is not retried in place: the worker stays alive and claims again on a later notification, reconnect, or 30-second fallback, but the logs do not verify a subsequent successful fire claim.
+
+The snapshot contains no fires or triggers. A private PostgreSQL replay with lock logging captured the actual cycle: the fire claim (`UPDATE ledger.fires` joined to `ledger.events`) waited for an `AccessShareLock` held by the benchmark restore, and the restore's per-table `TRUNCATE … CASCADE` waited for an `AccessExclusiveLock` blocked by the claim. The local Ledger endpoint benchmark now restores after schema setup and before starting workers. Five consecutive private snapshot smoke runs completed with no deadlock in either the benchmark output or PostgreSQL log. This removes the observed overlap; it is not a change to fire claiming or evidence about production deadlocks.
+
 ## Linker seed interruption
 
 The earlier `bun --cwd apps/web run perf:ledger-pages` run configured 2,000 chain creates, 20,000 updates and 300 actors. It seeded the Inbox scenario board, then lost the local API connection while posting chain creates in 50-item batches, before the seed printed `seeded 2000 chains`. The last server log showed 19 judge steps over 2.347 seconds using the fake `jev-memory` model, with 1–11 candidates per step. The seed failed before sending its follow-up updates.
 
-This is evidence of a server interruption during the seed, not a confirmed OOM or a measured 2,000-chain threshold. The saved output has no process exit reason, RSS/heap trace, cgroup OOM counter or correlated PostgreSQL load. For triage, rerun the same local fixture with the fake judge enabled and then disabled. Record accepted batches, queue depth, API exit status, peak RSS and cgroup `memory.events`, plus the hottest SQL statements. Start instrumentation at the judge's `signalSubjects` path, where candidate events are opened and actor names resolved. No linker changes are included here.
+The historical log did not capture the API process exit status. A private replay reproduced the client’s connection refusal through `api.localhost` on Bun 1.3.14 while health returned 200 on numeric loopback; the same create batch returned 202 on numeric loopback with the link judge both on and off. That makes loopback resolution the leading explanation for the original connection refusal, not a confirmed crash or OOM. With the client pointed at numeric loopback, two private replays, one with the fake linker judge enabled and one with it disabled, each accepted all 40 create batches. The later update stage stopped at HTTP 503 (`Server busy`) after 16 and 50 accepted update batches, respectively. The API logged its 850 MiB memory guard shedding requests in both runs; observed peak RSS was about 870 MiB and 900 MiB respectively. The API was alive at explicit teardown, and observed OOM counters did not increase. These replays show local overload shedding with or without judge calls, not the original connection failure or an OOM. Acceptance did not imply all work had drained: the last queue snapshots showed 401 and 551 pending link jobs. The organization watermark row lock dominated sampled SQL time in both replays (about 22 s and 16 s aggregate, not request latency). Neither replay completed the 20,000 updates. No linker changes are included here.
 
 ## Remaining coverage
 
-- Realtime long polling has functional browser coverage from the earlier audit, but no endpoint latency benchmark. The Inbox sensitivity read and write endpoints (`inbox.settings` and `inbox.tune`) were not timed.
-- Settings Sessions, People, API keys and Data were not sampled. The target-list benchmark covers Linear only; GitHub, Slack and Gmail variants remain unmeasured.
+- Provider baselines do not cover OAuth, live provider latency, pagination or large provider catalogs. Target lists are only measured for the supported Linear, GitHub, Slack and Gmail cases above; no other source types are inferred from those results.
+- Inbox sensitivity with nonempty notes or judge-assisted picks remains unmeasured. Inbox p95 remains above target; a populated waiting fixture is still needed to evaluate the SQL trial.
+- Settings People and Data are demo-only; signed-in timings are unavailable while those routes redirect. The long-poll benchmark does not measure browser refresh, notification subscription readiness or concurrent fan-out.
 - No signed-in production timing, including the sub-two-second realtime goal, was verified. The local background trigger deadlocks and the separate linker seed interruption have not been established as production regressions.
 
 ## Migration caveat

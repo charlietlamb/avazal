@@ -23,13 +23,29 @@ export const DASHBOARD_PAGES: readonly DashboardPage[] = [
     title: "Profile",
     content: 'input[aria-label="Name"]',
   },
-  { path: "/settings/sessions", title: "Sessions" },
+  {
+    path: "/settings/sessions",
+    title: "Sessions",
+    content: "section button",
+  },
   {
     path: "/settings/members",
     title: "Members",
     content: 'input[placeholder="Search members"]',
   },
-  { path: "/settings/people", title: "People" },
-  { path: "/settings/api-keys", title: "API keys" },
-  { path: "/settings/data", title: "Data" },
+  {
+    path: "/settings/people",
+    title: "People",
+    content: 'input[placeholder="Search people and accounts"]',
+  },
+  {
+    path: "/settings/api-keys",
+    title: "API keys",
+    content: 'button[aria-label="Copy MCP server"]',
+  },
+  {
+    path: "/settings/data",
+    title: "Data",
+    content: 'button[aria-label="Person"]',
+  },
 ];

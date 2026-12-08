@@ -96,13 +96,18 @@ const ledgerGrantOnly = (provider: Layer.Layer<KeyProvider>) =>
     )
   ).pipe(Layer.provide(provider));
 
-export const harnessWith = (provider: Layer.Layer<KeyProvider>) =>
+export const harnessWithSetup = <R, E>(
+  provider: Layer.Layer<KeyProvider>,
+  setup: Layer.Layer<R, E, DatabaseConfig>,
+  fallback = ConfigProvider.fromEnv()
+) =>
   ledgerApiLayer(
     Layer.merge(RuntimeRole, DatabaseActivityLive),
     cryptoWithProvider(ledgerGrantOnly(provider))
   ).pipe(
     Layer.provideMerge(GmailFeedNone),
     Layer.provideMerge(Layer.scope),
+    Layer.provideMerge(setup),
     Layer.provideMerge(AuthTables),
     Layer.provideMerge(DatabaseActivityLive),
     Layer.provideMerge(TestDatabaseConfig),
@@ -120,10 +125,13 @@ export const harnessWith = (provider: Layer.Layer<KeyProvider>) =>
             ["SLACK_CLIENT_SECRET", "slack-client-secret"],
             ["SLACK_SIGNING_SECRET", SLACK_SIGNING_SECRET],
           ])
-        ).pipe(ConfigProvider.orElse(() => ConfigProvider.fromEnv()))
+        ).pipe(ConfigProvider.orElse(() => fallback))
       )
     )
   );
+
+export const harnessWith = (provider: Layer.Layer<KeyProvider>) =>
+  harnessWithSetup(provider, Layer.empty);
 
 export const Harness = harnessWith(MemoryKeyProviderLive);
 
