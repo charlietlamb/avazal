@@ -14,6 +14,7 @@ import {
   type TriggersBackend,
   triggerPaths,
 } from "@/triggers/triggers-backend";
+import { useLedgerRepositories } from "@/triggers/use-ledger-repositories";
 
 const NOTHING: readonly never[] = [];
 
@@ -72,5 +73,5 @@ export const ledgerTriggers: TriggersBackend = {
   runWords: DM_WORDS,
   useAccess: useLedgerAccess,
   usePlaces: () => ({ channels: NOTHING, lists: NOTHING, people: NOTHING }),
-  useRepositories: () => NOTHING,
+  useRepositories: useLedgerRepositories,
 };
