@@ -2,12 +2,12 @@ import {
   DescribedRoute,
   DescribedWhen,
 } from "@avazal/schema/ambient/triggers/describe";
+import { TriggerScope } from "@avazal/schema/ambient/triggers/trigger";
 import {
   type PromptRef,
   PromptRefTarget,
   refText,
-} from "@avazal/schema/ambient/triggers/prompt";
-import { TriggerScope } from "@avazal/schema/ambient/triggers/trigger";
+} from "@avazal/triggers/schema/prompt";
 import { Schema } from "effect";
 
 const Clarifies = Schema.Struct({ kind: Schema.Literal("Clarify") });

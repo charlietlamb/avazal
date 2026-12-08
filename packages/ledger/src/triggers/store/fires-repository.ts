@@ -7,12 +7,14 @@ import type { LedgerDb, LedgerReader } from "../../store/ledger-db";
 import { rowsOf } from "../../store/store-call";
 import { sweepTables } from "../../sweeper/sweep-job";
 import type { Settlement } from "../delivery";
+import { ME } from "../destinations";
 
 export const FIRES_CHANNEL = sweepTables.fires.channel;
 export const INTERRUPTED = "interrupted";
 
 export interface NewFire {
   readonly cause: string;
+  readonly destination: string;
   readonly eventId: string;
   readonly triggerId: string;
   readonly workId: string;
@@ -21,7 +23,14 @@ export interface NewFire {
 const Cursor = Schema.Struct({ seq: Schema.NumberFromString });
 
 const fireIdOf = (orgId: string, fire: NewFire) =>
-  hashedId("fir", orgId, fire.triggerId, fire.workId, fire.cause);
+  hashedId(
+    "fir",
+    orgId,
+    fire.triggerId,
+    fire.workId,
+    fire.cause,
+    ...(fire.destination === ME ? [] : [fire.destination])
+  );
 
 export const matchedSeq = async (db: LedgerReader, orgId: string) =>
   rowsOf(Cursor)(
@@ -33,13 +42,13 @@ export const matchedSeq = async (db: LedgerReader, orgId: string) =>
   )[0]?.seq ?? 0;
 
 const insertFire = (orgId: string, fire: NewFire, now: Date) => sql`
-  insert into ledger.fires (org_id, id, trigger_id, work_id, cause, event_id, created_at)
-  select ${orgId}, ${fireIdOf(orgId, fire)}, ${fire.triggerId}, ${fire.workId}, ${fire.cause}, ${fire.eventId}, ${now}
+  insert into ledger.fires (org_id, id, trigger_id, work_id, cause, destination, event_id, created_at)
+  select ${orgId}, ${fireIdOf(orgId, fire)}, ${fire.triggerId}, ${fire.workId}, ${fire.cause}, ${fire.destination}, ${fire.eventId}, ${now}
   where not exists (
     select 1 from ledger.fires f
     join ledger.work_items w on w.org_id = f.org_id and w.id = f.work_id
     where f.org_id = ${orgId} and f.trigger_id = ${fire.triggerId} and f.cause = ${fire.cause}
-      and w.merged_into = ${fire.workId})
+      and f.destination = ${fire.destination} and w.merged_into = ${fire.workId})
   on conflict do nothing
   returning id`;
 
@@ -70,6 +79,7 @@ export const ClaimedFire = Schema.Struct({
   triggerId: Schema.String,
   workId: Schema.String,
   cause: Schema.String,
+  destination: Schema.String,
   eventId: Schema.String,
   seq: Nullable(Schema.NumberFromString),
   type: Nullable(Schema.String),
@@ -103,10 +113,10 @@ export const claimFires = async (
         order by created_at limit ${limit}
         for update skip locked
       )
-      returning f.org_id, f.id, f.trigger_id, f.work_id, f.cause, f.event_id
+      returning f.org_id, f.id, f.trigger_id, f.work_id, f.cause, f.destination, f.event_id
     )
     select c.org_id as "orgId", c.id, c.trigger_id as "triggerId", c.work_id as "workId",
-      c.cause, c.event_id as "eventId", e.seq::text as seq, e.type
+      c.cause, c.destination, c.event_id as "eventId", e.seq::text as seq, e.type
     from claimed c
     left join ledger.events e on e.org_id = c.org_id and e.id = c.event_id`);
   return rowsOf(ClaimedFire)(rows);

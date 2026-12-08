@@ -12,7 +12,7 @@ import {
 import { LedgerDatabase } from "../../src/db/ledger-database";
 import { FireId, OrganizationId, PersonId } from "../../src/schema/ids";
 import { personOf } from "../../src/schema/person-of";
-import { LedgerTriggerDraft, type LedgerWhen } from "../../src/schema/trigger";
+import { LedgerTriggerDraft, LedgerWhen } from "../../src/schema/trigger";
 import { Viewer } from "../../src/store/viewer";
 import { requeueDead } from "../../src/sweeper/sweep-repository";
 import { INTERRUPTED } from "../../src/triggers/store/fires-repository";
@@ -20,16 +20,23 @@ import { TriggerStoreLive } from "../../src/triggers/store/trigger-store-live";
 import { TriggerStore } from "../../src/triggers/trigger-store";
 import { execute } from "../support/test-store";
 import {
+  botIn,
+  botLeaves,
   fired,
   match,
+  mentioning,
   OWNER_USER,
+  senderLayer,
   shipped,
   triggerLayer,
 } from "./trigger-support";
 
 const WORK_ID = /^wrk_/;
 
-const storeLayer = TriggerStoreLive.pipe(Layer.provideMerge(triggerLayer));
+const storeLayer = TriggerStoreLive.pipe(
+  Layer.provide(senderLayer),
+  Layer.provideMerge(triggerLayer)
+);
 
 const as =
   (org: string, user = OWNER_USER) =>
@@ -41,7 +48,7 @@ const as =
     });
 
 const production = (patch: object = {}): LedgerWhen =>
-  Schema.decodeUnknownSync(LedgerTriggerDraft.fields.when)({
+  Schema.decodeUnknownSync(LedgerWhen)({
     sources: [
       {
         _tag: "Github",
@@ -54,13 +61,14 @@ const production = (patch: object = {}): LedgerWhen =>
     ],
   });
 
-const draft = (patch: object = {}) =>
+const draft = (patch: object = {}, note: object = {}) =>
   Schema.decodeUnknownSync(LedgerTriggerDraft)({
     name: "Customer issue shipped",
     scope: "personal",
     when: production(patch),
     prompt: "Update the customer it's fixed.",
     routes: [{ _tag: "Me" }],
+    ...note,
   });
 
 const store = <A, E>(
@@ -147,6 +155,102 @@ it.live(storeLayer)("trigger store", (test) => {
           problems: ["Pull request events aren't available in the Ledger yet."],
         });
         expect(yield* store((s) => s.list, "org_store_refused")).toEqual([]);
+      })
+  );
+
+  test.effect(
+    "a note mentions only channels the bot can post to, checked on every save",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_store_channels";
+        const [team, eng] = yield* botIn(org, "team", "eng");
+        const teamId = team?.id ?? "";
+        const engId = eng?.id ?? "";
+        expect(yield* store((s) => s.channels, org)).toEqual([
+          { id: engId, name: "eng" },
+          { id: teamId, name: "team" },
+        ]);
+
+        const posting = mentioning([{ id: teamId, name: "team" }]);
+        const created = yield* store((s) => s.create(draft({}, posting)), org);
+        expect(created.refs).toEqual([
+          expect.objectContaining({ kind: "channel", id: teamId }),
+        ]);
+
+        const unknown = yield* Effect.flip(
+          store(
+            (s) =>
+              s.create(
+                draft(
+                  {},
+                  mentioning([
+                    { id: teamId, name: "team" },
+                    { id: "CNOWHERE", name: "nowhere" },
+                  ])
+                )
+              ),
+            org
+          )
+        );
+        expect(unknown).toMatchObject({
+          _tag: "TriggerUnsupported",
+          problems: ["#nowhere"],
+          hint: "The Avazal bot isn't in #nowhere, so it can't post there.",
+        });
+
+        yield* botLeaves({ id: teamId, name: "team" });
+        expect(yield* store((s) => s.channels, org)).toEqual([
+          { id: engId, name: "eng" },
+        ]);
+        const left = yield* Effect.flip(
+          store(
+            (s) => s.update({ id: created.id, draft: draft({}, posting) }),
+            org
+          )
+        );
+        expect(left).toMatchObject({
+          _tag: "TriggerUnsupported",
+          hint: "The Avazal bot isn't in #team, so it can't post there.",
+        });
+        expect(
+          yield* store((s) => s.update({ id: created.id, enabled: false }), org)
+        ).toMatchObject({ enabled: false });
+        expect(yield* store((s) => s.list, org)).toHaveLength(1);
+      })
+  );
+
+  test.effect(
+    "a channel run names its channel, and a maybe-sent post can't be retried",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_store_channel_runs";
+        const [team] = yield* botIn(org, "team");
+        const teamId = team?.id ?? "";
+        const trigger = yield* store(
+          (s) =>
+            s.create(draft({}, mentioning([{ id: teamId, name: "team" }]))),
+          org
+        );
+        yield* execute(
+          sql`update ledger.triggers set enabled_at = '2026-11-01T00:00:00Z' where org_id = ${org}`
+        );
+        yield* shipped(org);
+        expect(yield* match(org)).toBe(1);
+        yield* execute(
+          sql`update ledger.fires set state = 'done', outcome = 'unknown', reason = 'slack_unreachable', settled_at = now() where org_id = ${org}`
+        );
+        const [maybeSent] = yield* store(
+          (s) => s.runs({ triggerId: trigger.id }),
+          org
+        );
+        expect(maybeSent).toMatchObject({
+          destination: { _tag: "Channel", id: teamId, name: "team" },
+          status: "unknown",
+        });
+        const refused = yield* Effect.flip(
+          store((s) => s.retry(FireId.make(maybeSent?.id ?? "")), org)
+        );
+        expect(refused._tag).toBe("RunNotRetryable");
       })
   );
 

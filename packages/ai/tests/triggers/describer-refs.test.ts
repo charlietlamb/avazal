@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { PromptRefTarget } from "@avazal/schema/ambient/triggers/prompt";
+import type { PromptRefTarget } from "@avazal/triggers/schema/prompt";
 import { nameFrom } from "@avazal/triggers/schema/trigger-text";
 import { promptOf } from "../../evals/trigger-describe/case";
 import { answer, makeHarness } from "./describer-harness";

@@ -1,13 +1,16 @@
 import { sql } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
+import { Directory } from "../../src/api/directory";
 import { LedgerDatabase } from "../../src/db/ledger-database";
 import { OrganizationId, TriggerId } from "../../src/schema/ids";
 import { personOf } from "../../src/schema/person-of";
 import { LedgerTriggerDraft } from "../../src/schema/trigger";
+import { SlackBotSenderLive } from "../../src/sources/slack/api/slack-bot-sender";
 import { hashedId } from "../../src/store/event-version";
 import { TriggerMatcherLive } from "../../src/triggers/store/trigger-matcher-live";
 import { insertTrigger } from "../../src/triggers/store/trigger-repository";
 import { TriggerMatcher } from "../../src/triggers/trigger-matcher";
+import { fake, installWorkspace, uniqueId } from "../support/test-slack";
 import { rows } from "../support/test-store";
 import {
   deployed,
@@ -28,7 +31,77 @@ export const triggerLayer = TriggerMatcherLive.pipe(
 export const OWNER_USER = "usr_charlie";
 const OWNER = personOf(OWNER_USER);
 
-const draft = (patch: object = {}) =>
+export interface BotChannel {
+  readonly id: string;
+  readonly name: string;
+}
+
+export const OWNER_EMAIL = "charlie@acme.test";
+
+const OwnerDirectory = Layer.succeed(
+  Directory,
+  Directory.of({
+    role: () => Effect.succeedNone,
+    members: () =>
+      Effect.succeed({
+        items: [
+          {
+            personId: OWNER,
+            name: "Charlie",
+            email: OWNER_EMAIL,
+            role: "owner",
+          },
+        ],
+      }),
+    settings: () => Effect.die("unused"),
+    apps: () => Effect.die("unused"),
+  })
+);
+
+export const senderLayer = SlackBotSenderLive.pipe(
+  Layer.provide(OwnerDirectory)
+);
+
+export const botIn = (org: string, ...names: readonly string[]) =>
+  Effect.gen(function* () {
+    const bot = uniqueId("UBOT");
+    yield* installWorkspace(org, { teamId: uniqueId("T"), bot });
+    const channels = names.map(
+      (name): BotChannel => ({ id: uniqueId("C"), name })
+    );
+    for (const { id, name } of channels) {
+      fake.channels.set(id, {
+        id,
+        name,
+        isPrivate: false,
+        members: [bot],
+        topic: "",
+      });
+    }
+    return channels;
+  }).pipe(Effect.orDie);
+
+export const botLeaves = ({ id }: BotChannel) =>
+  Effect.sync(() => fake.channels.get(id)?.members.splice(0));
+
+export const mentioning = (channels: readonly BotChannel[]) => {
+  const prompt = `Tell ${channels.map(({ name }) => `#${name}`).join(" and ")} it's live.`;
+  return {
+    prompt,
+    refs: channels.map(({ id, name }) => {
+      const start = prompt.indexOf(`#${name}`);
+      return {
+        kind: "channel",
+        id,
+        label: name,
+        start,
+        end: start + name.length + 1,
+      };
+    }),
+  };
+};
+
+const draft = (patch: object = {}, note: object = {}) =>
   Schema.decodeUnknownSync(LedgerTriggerDraft)({
     name: "Customer issue shipped",
     scope: "personal",
@@ -48,17 +121,23 @@ const draft = (patch: object = {}) =>
     },
     prompt: "Update the customer it's fixed.",
     routes: [{ _tag: "Me" }],
+    ...note,
   });
 
 export const arm = (
   org: string,
-  { since = "2026-11-01T00:00:00Z", when = {} as object, n = 1 } = {}
+  {
+    since = "2026-11-01T00:00:00Z",
+    when = {} as object,
+    n = 1,
+    note = {} as object,
+  } = {}
 ) =>
   Effect.flatMap(LedgerDatabase, (db) =>
     insertTrigger(db, org, {
       id: TriggerId.make(hashedId("trg", org, n)),
       ownerId: OWNER,
-      draft: draft(when),
+      draft: draft(when, note),
       enabled: true,
       now: new Date(since),
     })

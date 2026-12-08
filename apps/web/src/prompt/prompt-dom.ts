@@ -3,7 +3,7 @@ import {
   PromptRefTarget,
   refSigil,
   refText,
-} from "@avazal/schema/ambient/triggers/prompt";
+} from "@avazal/triggers/schema/prompt";
 import {
   INLINE_REF_ICON,
   type InlineRefTone,

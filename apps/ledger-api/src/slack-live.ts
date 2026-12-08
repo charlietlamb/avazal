@@ -1,6 +1,6 @@
 import { Keyring } from "@avazal/crypto/keys/keyring";
 import { SlackApiLive } from "@avazal/ledger/sources/slack/api/slack-api-live";
-import { SlackBotDmLive } from "@avazal/ledger/sources/slack/api/slack-bot-dm";
+import { SlackBotSenderLive } from "@avazal/ledger/sources/slack/api/slack-bot-sender";
 import {
   SlackBudgetLive,
   SlackLimitsLive,
@@ -9,7 +9,7 @@ import { Shredder } from "@avazal/ledger/sources/slack/purge/shredder";
 import { SlackApp } from "@avazal/ledger/sources/slack/slack-app";
 import { SlackRuntimeLive } from "@avazal/ledger/sources/slack/slack-live";
 import { SlackConnectionsLive } from "@avazal/ledger/sources/slack/store/slack-connections";
-import { SlackDmOff } from "@avazal/ledger/triggers/slack-dm-sender";
+import { SlackSenderOff } from "@avazal/ledger/triggers/slack-sender";
 import { FetchHttpClient } from "@effect/platform";
 import { Config, Effect, Layer, Option } from "effect";
 import { SlackActorsLive } from "./auth/slack-actors";
@@ -58,17 +58,17 @@ const slackRuntime = (app: typeof SlackApp.Service) =>
 
 type SlackRuntime = ReturnType<typeof slackRuntime>;
 
-const SlackBotDmHttpLive = SlackBotDmLive.pipe(
+const SlackBotSenderHttpLive = SlackBotSenderLive.pipe(
   Layer.provide(SlackConnectionsLive),
   Layer.provide(SlackApiHttpLive)
 );
 
-export const SlackDmSenderLive = Layer.unwrapEffect(
+export const SlackSenderLive = Layer.unwrapEffect(
   Effect.map(
     slackApp,
     Option.match({
-      onNone: (): typeof SlackBotDmHttpLive => SlackDmOff,
-      onSome: () => SlackBotDmHttpLive,
+      onNone: (): typeof SlackBotSenderHttpLive => SlackSenderOff,
+      onSome: () => SlackBotSenderHttpLive,
     })
   )
 );

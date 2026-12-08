@@ -77,6 +77,7 @@ export interface Candidate {
 }
 
 export interface ArmedTrigger {
+  readonly destinations: readonly string[];
   readonly enabledAt: Date;
   readonly id: string;
   readonly sources: readonly LedgerGithubWhen[];
@@ -87,10 +88,17 @@ export const firesOf = (
   found: readonly Candidate[]
 ) =>
   found.flatMap(({ eventId, workId, facts }) =>
-    triggers.flatMap(({ id, enabledAt, sources }) =>
+    triggers.flatMap(({ id, enabledAt, sources, destinations }) =>
       sources.flatMap((source) =>
-        Option.toArray(decide({ enabledAt, source }, facts)).map(
-          ({ cause }) => ({ triggerId: id, workId, cause, eventId })
+        Option.toArray(decide({ enabledAt, source }, facts)).flatMap(
+          ({ cause }) =>
+            destinations.map((destination) => ({
+              triggerId: id,
+              workId,
+              cause,
+              destination,
+              eventId,
+            }))
         )
       )
     )

@@ -1,0 +1,224 @@
+import {
+  Array as Arr,
+  Effect,
+  Layer,
+  Option,
+  Order,
+  type Redacted,
+} from "effect";
+import { Directory } from "../../../api/directory";
+import { LedgerDatabase } from "../../../db/ledger-database";
+import { OrganizationId } from "../../../schema/ids";
+import {
+  MAX_TRIGGER_CHANNELS,
+  type TriggerChannel,
+} from "../../../schema/trigger";
+import { ME } from "../../../triggers/destinations";
+import {
+  type Owner,
+  refused,
+  SendFailed,
+  SlackSender,
+} from "../../../triggers/slack-sender";
+import { readDmRoute } from "../store/connection-repository";
+import { type Holder, SlackConnections } from "../store/slack-connections";
+import { isRevoked, SlackApi, type SlackFailure } from "./slack-api";
+import {
+  chatPostMessage,
+  everyChannel,
+  isExternal,
+  publicConversations,
+  usersLookupByEmail,
+} from "./slack-methods";
+
+export const NO_SLACK = "no_slack_connection";
+export const NO_BOT = "slack_bot_not_connected";
+export const REINSTALL = "slack_reinstall_needed";
+export const CHANNEL_GONE = "slack_channel_unavailable";
+
+const TRANSIENT: ReadonlySet<string> = new Set([
+  "ratelimited",
+  "service_unavailable",
+  "internal_error",
+  "fatal_error",
+]);
+const MAYBE_SENT: ReadonlySet<string> = new Set([
+  "internal_error",
+  "fatal_error",
+]);
+const NEEDS_REINSTALL: ReadonlySet<string> = new Set([
+  "missing_scope",
+  "not_authed",
+  "not_allowed_token_type",
+]);
+const OUT_OF_CHANNEL: ReadonlySet<string> = new Set([
+  "slack:not_in_channel",
+  "slack:channel_not_found",
+  "slack:is_archived",
+]);
+
+export const sendFailureOf = (failure: SlackFailure): SendFailed => {
+  if (failure._tag === "SlackUnreachable") {
+    return new SendFailed({
+      reason: "slack_unreachable",
+      retryable: true,
+      maybeSent: true,
+    });
+  }
+  if (isRevoked(failure) || NEEDS_REINSTALL.has(failure.code)) {
+    return refused(REINSTALL);
+  }
+  return new SendFailed({
+    reason: `slack:${failure.code}`,
+    retryable: TRANSIENT.has(failure.code),
+    maybeSent: MAYBE_SENT.has(failure.code),
+  });
+};
+
+const storeDown = new SendFailed({
+  reason: "store_unavailable",
+  retryable: true,
+  maybeSent: false,
+});
+
+const lookupFailureOf = (failure: SlackFailure) =>
+  failure._tag === "SlackApiError" && failure.code === "users_not_found"
+    ? refused(NO_SLACK)
+    : sendFailureOf(failure);
+
+const outOfChannel = (failed: SendFailed) =>
+  OUT_OF_CHANNEL.has(failed.reason) ? refused(CHANNEL_GONE) : failed;
+
+export const SlackBotSenderLive = Layer.effect(
+  SlackSender,
+  Effect.gen(function* () {
+    const db = yield* LedgerDatabase;
+    const connections = yield* SlackConnections;
+    const directory = yield* Directory;
+    const api = yield* SlackApi;
+
+    const emailOf = (orgId: string, personId: string) =>
+      directory.members(OrganizationId.make(orgId)).pipe(
+        Effect.mapError(() => storeDown),
+        Effect.map(({ items }) =>
+          Option.fromNullable(
+            items.find((member) => member.personId === personId)?.email
+          )
+        )
+      );
+
+    const recipient = (
+      orgId: string,
+      personId: string,
+      sourceId: string,
+      token: Redacted.Redacted
+    ) =>
+      emailOf(orgId, personId).pipe(
+        Effect.flatMap(
+          Option.match({
+            onNone: () => Effect.fail(refused(NO_SLACK)),
+            onSome: (email) =>
+              usersLookupByEmail(sourceId, token, email).pipe(
+                Effect.mapError(lookupFailureOf)
+              ),
+          })
+        )
+      );
+
+    const botOf = (orgId: string, sourceId: string) =>
+      connections.holder(orgId, sourceId, { bot: true }).pipe(
+        Effect.mapError(() => storeDown),
+        Effect.flatMap(
+          Option.match({
+            onNone: () => Effect.fail(refused(NO_BOT)),
+            onSome: Effect.succeed,
+          })
+        )
+      );
+
+    const post = (
+      sourceId: string,
+      bot: Holder,
+      channel: string,
+      text: string
+    ) =>
+      chatPostMessage(sourceId, bot, { channel, text }).pipe(
+        Effect.mapError((failure) =>
+          failure._tag === "PersonalWriteRefused"
+            ? refused(NO_BOT)
+            : sendFailureOf(failure)
+        )
+      );
+
+    const routeOf = ({ orgId, ownerId }: Owner) =>
+      Effect.gen(function* () {
+        const route = yield* readDmRoute(db, orgId, ownerId).pipe(
+          Effect.mapError(() => storeDown)
+        );
+        if (Option.isNone(route)) {
+          return yield* refused(NO_BOT);
+        }
+        const sourceId = route.value.source_id;
+        const bot = yield* botOf(orgId, sourceId);
+        return { sourceId, bot, ownerSlackId: route.value.slack_user_id };
+      });
+
+    const toOwner = (owner: Owner, text: string) =>
+      Effect.gen(function* () {
+        const { sourceId, bot, ownerSlackId } = yield* routeOf(owner);
+        const channel =
+          ownerSlackId ??
+          (yield* recipient(owner.orgId, owner.ownerId, sourceId, bot.token));
+        return yield* post(sourceId, bot, channel, text);
+      });
+
+    const toChannel = (owner: Owner, channel: string, text: string) =>
+      Effect.flatMap(routeOf(owner), ({ sourceId, bot }) =>
+        post(sourceId, bot, channel, text).pipe(Effect.mapError(outOfChannel))
+      );
+
+    const byName = Order.mapInput(
+      Order.string,
+      ({ name }: TriggerChannel) => name
+    );
+
+    const channels = (owner: Owner) =>
+      routeOf(owner).pipe(
+        Effect.flatMap(({ sourceId, bot }) =>
+          everyChannel(publicConversations)(sourceId, bot.token).pipe(
+            Effect.mapError(sendFailureOf)
+          )
+        ),
+        Effect.map((found) =>
+          Arr.sort(
+            found
+              .filter((channel) => !isExternal(channel))
+              .map(({ id, name }) => ({ id, name })),
+            byName
+          ).slice(0, MAX_TRIGGER_CHANNELS)
+        ),
+        Effect.catchIf(
+          ({ reason }) => reason === NO_BOT,
+          () => Effect.succeed([])
+        ),
+        Effect.provideService(SlackApi, api),
+        Effect.withSpan("SlackSender.channels", {
+          attributes: { orgId: owner.orgId },
+        })
+      );
+
+    return SlackSender.of({
+      channels,
+      send: ({ destination, text, ...owner }) =>
+        (destination === ME
+          ? toOwner(owner, text)
+          : toChannel(owner, destination, text)
+        ).pipe(
+          Effect.provideService(SlackApi, api),
+          Effect.withSpan("SlackSender.send", {
+            attributes: { orgId: owner.orgId, toChannel: destination !== ME },
+          })
+        ),
+    });
+  })
+);

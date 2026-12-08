@@ -2,9 +2,6 @@ import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer } from "effect";
-import { Directory } from "../../src/api/directory";
-import { personOf } from "../../src/schema/person-of";
-import { SlackBotDmLive } from "../../src/sources/slack/api/slack-bot-dm";
 import { FireDispatch } from "../../src/triggers/fire-dispatch";
 import { FireDispatchLive } from "../../src/triggers/store/fire-dispatch-live";
 import { INTERRUPTED } from "../../src/triggers/store/fires-repository";
@@ -14,8 +11,13 @@ import { execute, rows } from "../support/test-store";
 import { deployed, settle, shaOf } from "../work/deploy-support";
 import {
   arm,
+  botIn,
+  botLeaves,
   match,
+  mentioning,
+  OWNER_EMAIL,
   OWNER_USER,
+  senderLayer,
   shipped,
   triggerLayer,
 } from "./trigger-support";
@@ -26,30 +28,8 @@ const FastRetry = Layer.setConfigProvider(
   ).pipe(ConfigProvider.orElse(() => ConfigProvider.fromEnv()))
 );
 
-const OWNER_EMAIL = "charlie@acme.test";
-
-const OwnerDirectory = Layer.succeed(
-  Directory,
-  Directory.of({
-    role: () => Effect.succeedNone,
-    members: () =>
-      Effect.succeed({
-        items: [
-          {
-            personId: personOf(OWNER_USER),
-            name: "Charlie",
-            email: OWNER_EMAIL,
-            role: "owner",
-          },
-        ],
-      }),
-    settings: () => Effect.die("unused"),
-    apps: () => Effect.die("unused"),
-  })
-);
-
 const dispatchLayer = FireDispatchLive.pipe(
-  Layer.provide(SlackBotDmLive.pipe(Layer.provide(OwnerDirectory))),
+  Layer.provide(senderLayer),
   Layer.provide(FastRetry),
   Layer.provideMerge(triggerLayer)
 );
@@ -70,11 +50,11 @@ const outcomes = (org: string) =>
     sql`select state, outcome, reason, delivery from ledger.fires where org_id = ${org} order by created_at, id`
   );
 
-const dmsTo = (slackUser: string) =>
+const postsTo = (channel?: string) =>
   fake.calls.filter(
     (call) =>
       call.method === "chat.postMessage" &&
-      call.params.get("channel") === slackUser
+      (channel === undefined || call.params.get("channel") === channel)
   );
 
 const connect = (org: string, { bot = true, personal = true } = {}) =>
@@ -89,6 +69,33 @@ const connect = (org: string, { bot = true, personal = true } = {}) =>
     }
     return slackUserId;
   }).pipe(Effect.orDie);
+
+const settledBy = (org: string) =>
+  Effect.map(
+    rows<{
+      destination: string;
+      outcome: string | null;
+      reason: string | null;
+    }>(
+      sql`select destination, outcome, reason from ledger.fires where org_id = ${org}`
+    ),
+    (found) =>
+      Object.fromEntries(
+        found.map(({ destination, outcome, reason }) => [
+          destination,
+          { outcome, reason },
+        ])
+      )
+  );
+
+const postedAfterShipping = (org: string, ...names: readonly string[]) =>
+  Effect.gen(function* () {
+    const channels = yield* botIn(org, ...names);
+    yield* arm(org, { note: mentioning(channels) });
+    const github = yield* shipped(org);
+    expect(yield* match(org)).toBe(channels.length);
+    return { channels, github };
+  });
 
 const answering = <A, E, R>(
   reply: (call: Call, n: number) => ReturnType<typeof postAsBot>,
@@ -131,7 +138,8 @@ it.live(dispatchLayer)("fire dispatch", (test) => {
         reason: null,
         delivery: { channel: `D${user}` },
       });
-      const [dm] = dmsTo(user);
+      expect(Object.keys(yield* settledBy(org))).toEqual(["me"]);
+      const [dm] = postsTo(user);
       expect(fake.bots.has(fake.tokens.get(dm?.token ?? "") ?? "")).toBe(true);
       expect(dm?.params.get("text")?.split("\n")).toEqual([
         expect.stringMatching(HEADLINE),
@@ -143,7 +151,7 @@ it.live(dispatchLayer)("fire dispatch", (test) => {
       yield* settle(org);
       expect(yield* match(org)).toBe(0);
       yield* dispatch;
-      expect(dmsTo(user)).toHaveLength(1);
+      expect(postsTo(user)).toHaveLength(1);
       expect(yield* outcomes(org)).toHaveLength(1);
     })
   );
@@ -154,7 +162,7 @@ it.live(dispatchLayer)("fire dispatch", (test) => {
       const user = yield* connect(org);
       yield* firedAndShipped(org);
       yield* answering((call, n) => (n < 2 ? busy : postAsBot(call)), dispatch);
-      expect(dmsTo(user)).toHaveLength(3);
+      expect(postsTo(user)).toHaveLength(3);
       expect((yield* outcomes(org))[0]).toMatchObject({ outcome: "sent" });
     })
   );
@@ -165,7 +173,7 @@ it.live(dispatchLayer)("fire dispatch", (test) => {
       const user = yield* connect(org);
       yield* firedAndShipped(org);
       yield* answering(() => busy, dispatch);
-      expect(dmsTo(user)).toHaveLength(5);
+      expect(postsTo(user)).toHaveLength(5);
       expect(yield* outcomes(org)).toEqual([
         {
           state: "done",
@@ -175,7 +183,7 @@ it.live(dispatchLayer)("fire dispatch", (test) => {
         },
       ]);
       yield* dispatch;
-      expect(dmsTo(user)).toHaveLength(5);
+      expect(postsTo(user)).toHaveLength(5);
     })
   );
 
@@ -187,7 +195,7 @@ it.live(dispatchLayer)("fire dispatch", (test) => {
       yield* firedAndShipped(org);
       yield* dispatch;
       fake.emails.delete(OWNER_EMAIL);
-      expect(dmsTo(user)).toHaveLength(1);
+      expect(postsTo(user)).toHaveLength(1);
       expect((yield* outcomes(org))[0]).toMatchObject({ outcome: "sent" });
     })
   );
@@ -219,7 +227,7 @@ it.live(dispatchLayer)("fire dispatch", (test) => {
         const user = yield* connect(org, { bot: false });
         yield* firedAndShipped(org);
         yield* dispatch;
-        expect(dmsTo(user)).toHaveLength(0);
+        expect(postsTo(user)).toHaveLength(0);
         expect((yield* outcomes(org))[0]).toMatchObject({
           outcome: "not_sent",
           reason: "slack_bot_not_connected",
@@ -238,7 +246,7 @@ it.live(dispatchLayer)("fire dispatch", (test) => {
           () => ({ body: { ok: false, error: "missing_scope" } }),
           dispatch
         );
-        expect(dmsTo(user)).toHaveLength(1);
+        expect(postsTo(user)).toHaveLength(1);
         expect((yield* outcomes(org))[0]).toMatchObject({
           outcome: "not_sent",
           reason: "slack_reinstall_needed",
@@ -255,12 +263,120 @@ it.live(dispatchLayer)("fire dispatch", (test) => {
         sql`update ledger.triggers set enabled = false where org_id = ${org}`
       );
       yield* dispatch;
-      expect(dmsTo(user)).toHaveLength(0);
+      expect(postsTo(user)).toHaveLength(0);
       expect((yield* outcomes(org))[0]).toMatchObject({
         outcome: "not_sent",
         reason: "trigger_off",
       });
     })
+  );
+
+  test.effect(
+    "a note that mentions a channel posts there, not to its owner",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_post_one";
+        const {
+          channels: [team],
+        } = yield* postedAfterShipping(org, "team");
+        const id = team?.id ?? "";
+        const before = postsTo().length;
+        yield* dispatch;
+        const [post, ...others] = postsTo().slice(before);
+        expect(others).toEqual([]);
+        expect(post?.params.get("channel")).toBe(id);
+        expect(post?.params.get("text")?.split("\n")).toEqual([
+          expect.stringMatching(HEADLINE),
+          `> Tell <#${id}> it's live.`,
+          expect.stringMatching(FOOTER),
+        ]);
+        expect(yield* settledBy(org)).toEqual({
+          [id]: { outcome: "sent", reason: null },
+        });
+      })
+  );
+
+  test.effect(
+    "a note that mentions two channels posts once to each, however often it ships",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_post_two";
+        const { channels, github } = yield* postedAfterShipping(
+          org,
+          "team",
+          "eng"
+        );
+        yield* dispatch;
+        yield* github("deployment_status", deployed(8, shaOf(1), "success"));
+        yield* settle(org);
+        expect(yield* match(org)).toBe(0);
+        yield* dispatch;
+        for (const { id } of channels) {
+          expect(postsTo(id)).toHaveLength(1);
+        }
+        expect(yield* settledBy(org)).toEqual(
+          Object.fromEntries(
+            channels.map(({ id }) => [id, { outcome: "sent", reason: null }])
+          )
+        );
+      })
+  );
+
+  test.effect(
+    "an ambiguous post settles maybe sent and is never resent, while the other channel posts",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_post_ambiguous";
+        const {
+          channels: [team, eng],
+        } = yield* postedAfterShipping(org, "team", "eng");
+        const lost = team?.id ?? "";
+        const fine = eng?.id ?? "";
+        yield* answering(
+          (call) =>
+            call.params.get("channel") === lost
+              ? { body: { ok: false, error: "internal_error" } }
+              : postAsBot(call),
+          Effect.zipRight(dispatch, dispatch)
+        );
+        yield* dispatch;
+        expect(postsTo(lost)).toHaveLength(1);
+        expect(postsTo(fine)).toHaveLength(1);
+        expect(yield* settledBy(org)).toEqual({
+          [lost]: { outcome: "unknown", reason: "slack:internal_error" },
+          [fine]: { outcome: "sent", reason: null },
+        });
+      })
+  );
+
+  test.effect(
+    "a channel the bot left or that was archived settles not_sent: slack_channel_unavailable",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_post_left";
+        const {
+          channels: [team, eng],
+        } = yield* postedAfterShipping(org, "team", "eng");
+        const left = team ?? { id: "", name: "" };
+        const archived = eng?.id ?? "";
+        yield* botLeaves(left);
+        const channel = fake.channels.get(archived);
+        if (channel !== undefined) {
+          fake.channels.set(archived, { ...channel, isArchived: true });
+        }
+        yield* dispatch;
+        yield* dispatch;
+        expect(postsTo(left.id)).toHaveLength(1);
+        expect(postsTo(archived)).toHaveLength(1);
+        const unavailable = {
+          outcome: "not_sent",
+          reason: "slack_channel_unavailable",
+        };
+        expect(yield* settledBy(org)).toEqual({
+          [left.id]: unavailable,
+          [archived]: unavailable,
+        });
+      })
   );
 
   test.effect(
@@ -277,7 +393,7 @@ it.live(dispatchLayer)("fire dispatch", (test) => {
         );
         yield* dispatch;
         yield* dispatch;
-        expect(dmsTo(user)).toHaveLength(0);
+        expect(postsTo(user)).toHaveLength(0);
         expect(yield* outcomes(org)).toEqual([
           {
             state: "done",
