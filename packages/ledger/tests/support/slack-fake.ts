@@ -53,7 +53,7 @@ export interface FakeSlack {
   readonly channels: Map<string, FakeChannel>;
   readonly emails: Map<string, string>;
   readonly grants: Map<string, FakeGrant>;
-  readonly handlers: Map<string, (call: Call) => Reply>;
+  readonly handlers: Map<string, (call: Call) => Reply | Effect.Effect<Reply>>;
   readonly tokens: Map<string, string>;
 }
 
@@ -256,7 +256,7 @@ const userCall = (fake: FakeSlack, call: Call, user: string): Reply => {
     : failed("channel_not_found");
 };
 
-const answer = (fake: FakeSlack, call: Call): Reply => {
+const answer = (fake: FakeSlack, call: Call) => {
   const handler = fake.handlers.get(call.method);
   if (handler !== undefined) {
     return handler(call);
@@ -283,7 +283,8 @@ export const FakeSlackHttp = (fake: FakeSlack) =>
   Layer.succeed(
     HttpClient.HttpClient,
     HttpClient.make((request) =>
-      Effect.map(Clock.currentTimeMillis, (at) => {
+      Effect.gen(function* () {
+        const at = yield* Clock.currentTimeMillis;
         const method = new URL(request.url).pathname.replace("/api/", "");
         const text = paramsOf(request.body);
         const call: Call = {
@@ -297,7 +298,8 @@ export const FakeSlackHttp = (fake: FakeSlack) =>
               : new URLSearchParams(text),
         };
         fake.calls.push(call);
-        const reply = answer(fake, call);
+        const result = answer(fake, call);
+        const reply = Effect.isEffect(result) ? yield* result : result;
         return HttpClientResponse.fromWeb(
           request,
           new Response(JSON.stringify(reply.body), {
