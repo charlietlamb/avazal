@@ -1,9 +1,6 @@
 import type { AmbientJob } from "@avazal/ambient/domain/jobs";
 import { Membership } from "@avazal/auth/membership/membership";
-import type {
-  Announced,
-  DirectMessaged,
-} from "@avazal/chat/ports/ingest-announcements";
+import type { Announced } from "@avazal/chat/ports/ingest-announcements";
 import { SlackActors } from "@avazal/chat/repositories/accounts/slack-actors";
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import { type Member, OrganizationId, UserId } from "@avazal/schema/principal";
@@ -63,22 +60,6 @@ export const AppEventsGateLive = Layer.effect(
           : Option.none<Speaker>();
       });
 
-    const describeOf = (announced: Announced, event: DirectMessaged) =>
-      Effect.map(
-        speakerOf(announced, event.workspaceExternalId, event.userExternalId),
-        Option.map(
-          ({ member, workspaceId }): AmbientJob => ({
-            _tag: "DescribeInDm",
-            actor: member,
-            workspaceId,
-            userExternalId: event.userExternalId,
-            channel: event.channel,
-            ts: event.ts,
-            step: { _tag: "Describe", text: event.text },
-          })
-        )
-      );
-
     const jobOf = (
       announced: Announced
     ): Effect.Effect<Option.Option<AmbientJob>> => {
@@ -101,8 +82,6 @@ export const AppEventsGateLive = Layer.effect(
                 )
               )
             : Effect.succeed(Option.none());
-        case "DirectMessaged":
-          return describeOf(announced, event);
         case "LinksShared": {
           const { _tag, workspaceExternalId, ...shared } = event;
           return Effect.succeed(

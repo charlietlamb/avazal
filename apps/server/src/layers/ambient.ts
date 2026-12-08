@@ -39,8 +39,6 @@ import { AccessGrantsLive } from "../access-live";
 import { IssueTeamsLive } from "../ambient/issue-teams";
 import { RunEffectsLive } from "../ambient/run-effects";
 import { AmbientQueueLive } from "../assistant/ambient-jobs";
-import { BotDmsLive } from "../assistant/bot-dms";
-import { DmDescribeLive } from "../assistant/dm-describe";
 import { LinkUnfurlsLive } from "../assistant/link-unfurls";
 import { ReactionRunsLive } from "../assistant/run-reaction";
 import { TrackingFactsLive } from "../assistant/tracking-facts";
@@ -120,11 +118,6 @@ const AssistantSurfacesLive = Layer.mergeAll(
   LinkUnfurlsLive.pipe(
     Layer.provide(
       Layer.mergeAll(SlackSurfacesLive, SlackActorsLive, RostersLive)
-    )
-  ),
-  DmDescribeLive.pipe(
-    Layer.provide(
-      Layer.mergeAll(SlackSurfacesLive, WorkspaceFeaturesLive, BotDmsLive)
     )
   )
 );
