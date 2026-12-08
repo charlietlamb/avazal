@@ -17,6 +17,7 @@ export interface Owner {
 
 export interface Message extends Owner {
   readonly destination: string;
+  readonly parse?: "none" | undefined;
   readonly text: string;
 }
 

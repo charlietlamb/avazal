@@ -17,6 +17,8 @@ const MessageRow = Schema.Struct({
 
 const MessageData = Schema.Struct({
   channel: Schema.String,
+  channelName: Schema.optional(Schema.String),
+  actorName: Schema.optional(Schema.String),
   parent: Schema.optional(Schema.String),
   attachments: Schema.optionalWith(
     Schema.Array(
@@ -69,6 +71,9 @@ export const slackCandidates = (
                   channelId: data.channel,
                   reply: data.parent !== undefined,
                   bot: message.bot,
+                  channelName: data.channelName,
+                  authorName: message.bot ? undefined : data.actorName,
+                  messageText: body.text?.trim() || message.blockText,
                 },
                 title: body.title,
                 ...(body.url === undefined ? {} : { url: body.url }),

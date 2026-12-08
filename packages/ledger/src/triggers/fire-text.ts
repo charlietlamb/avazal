@@ -12,7 +12,7 @@ export interface FireFacts {
   readonly toOwner: boolean;
 }
 
-const escapeMrkdwn = (text: string) =>
+export const escapeMrkdwn = (text: string) =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 const linked = (note: string, refs: readonly PromptRef[]) => {

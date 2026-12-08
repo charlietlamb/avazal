@@ -141,9 +141,10 @@ export const SlackBotSenderLive = Layer.effect(
       sourceId: string,
       bot: Holder,
       channel: string,
-      text: string
+      text: string,
+      parse?: "none"
     ) =>
-      chatPostMessage(sourceId, bot, { channel, text }).pipe(
+      chatPostMessage(sourceId, bot, { channel, text, parse }).pipe(
         Effect.mapError((failure) =>
           failure._tag === "PersonalWriteRefused"
             ? refused(NO_BOT)
@@ -164,13 +165,13 @@ export const SlackBotSenderLive = Layer.effect(
         return { sourceId, bot, ownerSlackId: route.value.slack_user_id };
       });
 
-    const toOwner = (owner: Owner, text: string) =>
+    const toOwner = (owner: Owner, text: string, parse?: "none") =>
       Effect.gen(function* () {
         const { sourceId, bot, ownerSlackId } = yield* routeOf(owner);
         const channel =
           ownerSlackId ??
           (yield* recipient(owner.orgId, owner.ownerId, sourceId, bot.token));
-        return yield* post(sourceId, bot, channel, text);
+        return yield* post(sourceId, bot, channel, text, parse);
       });
 
     const toChannel = (owner: Owner, channel: string, text: string) =>
@@ -231,9 +232,9 @@ export const SlackBotSenderLive = Layer.effect(
 
     return SlackSender.of({
       channels,
-      send: ({ destination, text, ...owner }) =>
+      send: ({ destination, text, parse, ...owner }) =>
         (destination === ME
-          ? toOwner(owner, text)
+          ? toOwner(owner, text, parse)
           : toChannel(owner, destination, text)
         ).pipe(
           Effect.provideService(SlackApi, api),

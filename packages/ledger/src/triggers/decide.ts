@@ -19,6 +19,9 @@ export interface Facts {
     readonly channelId: string;
     readonly reply: boolean;
     readonly bot: boolean;
+    readonly channelName?: string | undefined;
+    readonly authorName?: string | undefined;
+    readonly messageText?: string | undefined;
   };
   readonly text?: string;
   readonly tickets: readonly Ticket[];
