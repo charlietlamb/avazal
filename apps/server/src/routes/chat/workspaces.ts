@@ -141,9 +141,7 @@ export const ChatWorkspacesApiLive = HttpApiBuilder.group(
         )
         .handle("importEmoji", ({ path, payload }) =>
           manageImport(path.workspaceId).pipe(
-            Effect.flatMap(({ workspace }) =>
-              importChatEmoji(workspace, payload)
-            )
+            Effect.flatMap((connection) => importChatEmoji(connection, payload))
           )
         )
         .handle("disconnect", ({ path }) =>

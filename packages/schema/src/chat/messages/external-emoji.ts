@@ -28,7 +28,12 @@ export const isExternalSlackEmoji = (
 };
 
 export const hasMessageEmoji = (
-  message: ChatMessage,
+  message: Pick<ChatMessage, "content" | "deletedAt" | "restricted"> & {
+    readonly reactions: readonly {
+      readonly emoji: string;
+      readonly url?: string | null;
+    }[];
+  },
   name: string,
   url: string
 ) =>

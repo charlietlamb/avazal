@@ -248,6 +248,17 @@ test("external emoji import is local, validated and idempotent", async ({
     name: NAME,
     url: DISPLAY_URL,
   };
+  await slackControl("/chaos", { errorRate: 1, methods: ["reactions.get"] });
+  try {
+    expect((await page.request.post(path, { data: input })).status()).toBe(404);
+    const { stats } = await slackControl<{ stats: { errors: number } }>(
+      "/chaos"
+    );
+    expect(stats.errors).toBeGreaterThan(0);
+  } finally {
+    await slackControl("/chaos", {});
+  }
+
   const wrongFile = { ...input, url: DISPLAY_URL.replace("4f2a9c", "other") };
   expect((await page.request.post(path, { data: wrongFile })).status()).toBe(
     404

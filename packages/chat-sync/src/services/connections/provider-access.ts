@@ -19,7 +19,7 @@ import { ChatTokens, providerToken } from "./chat-tokens";
 
 export interface ProviderAccessShape {
   readonly asAccount: <A, E extends ChatProviderError | ProviderNotVisible>(
-    workspace: SyncWorkspace,
+    workspace: Pick<SyncWorkspace, "id" | "provider">,
     accountId: ChatAccountId,
     use: (
       session: ChatSession,
@@ -51,7 +51,7 @@ export const ProviderAccessLive = Layer.effect(
     const provider = (id: ChatProviderId) => providers.forProvider(id);
 
     const asAccount = <A, E extends ChatProviderError | ProviderNotVisible>(
-      workspace: SyncWorkspace,
+      workspace: Pick<SyncWorkspace, "id" | "provider">,
       accountId: ChatAccountId,
       use: (
         session: ChatSession,

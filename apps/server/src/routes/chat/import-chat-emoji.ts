@@ -1,21 +1,28 @@
 import { ChatReads } from "@avazal/chat/repositories/chat-reads";
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
-import type { ImportChatEmoji } from "@avazal/schema/chat/api/workspaces";
-import type { Workspace } from "@avazal/schema/chat/chat";
+import { ProviderAccess } from "@avazal/chat-sync/services/connections/provider-access";
+import type {
+  ImportChatEmoji,
+  WorkspaceConnection,
+} from "@avazal/schema/chat/api/workspaces";
 import {
   hasMessageEmoji,
   isExternalSlackEmoji,
 } from "@avazal/schema/chat/messages/external-emoji";
 import { CurrentMember } from "@avazal/schema/principal";
 import { STANDARD_GLYPHS } from "@avazal/search/text/emoji";
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 import { conflict, found, notFound } from "../../http/api-errors";
 
-export const importChatEmoji = (workspace: Workspace, input: ImportChatEmoji) =>
+export const importChatEmoji = (
+  { workspace, account }: WorkspaceConnection,
+  input: ImportChatEmoji
+) =>
   Effect.gen(function* () {
     const { conversationId, messageId, name, url } = input;
     if (
       workspace.provider !== "slack" ||
+      account.status !== "active" ||
       STANDARD_GLYPHS.has(name) ||
       !isExternalSlackEmoji(workspace.externalId, name, url)
     ) {
@@ -37,6 +44,24 @@ export const importChatEmoji = (workspace: Workspace, input: ImportChatEmoji) =>
     if (!messages.some((message) => hasMessageEmoji(message, name, url))) {
       return yield* notFound();
     }
+    const access = yield* ProviderAccess;
+    const observed = yield* access
+      .asAccount(
+        workspace,
+        account.id,
+        (session) =>
+          session.hasObservedEmoji?.(
+            conversation.externalId,
+            messageId,
+            name,
+            url
+          ) ?? Effect.succeed(false)
+      )
+      .pipe(Effect.catchAll(() => Effect.succeed(Option.none())));
+    if (!Option.getOrElse(observed, () => false)) {
+      return yield* notFound();
+    }
+
     const catalog = () => found(reads.emoji(member, workspace.id));
     const existing = (yield* catalog()).find((entry) => entry.name === name);
     if (existing !== undefined) {
