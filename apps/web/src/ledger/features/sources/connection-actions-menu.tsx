@@ -22,7 +22,7 @@ const CONSEQUENCE = {
 } as const;
 
 const ORGANIZATION_CONSEQUENCE =
-  "This stops recording channels nobody connected is in. Past events stay.";
+  "This stops recording channels nobody connected is in and stops trigger DMs. Past events stay.";
 
 function disconnectsOf(
   source: ConnectionSource,
