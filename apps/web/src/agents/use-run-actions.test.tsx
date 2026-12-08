@@ -138,6 +138,37 @@ for (const action of ["answer", "send", "steer"] as const) {
     }));
 }
 
+test("an approval decision goes to the owner decision endpoint", () =>
+  withDom(async () => {
+    const { client, hook } = await setup();
+    const writePath = "/v1/agents/asks/aask_fixture";
+    const fetch = mockFetch((input, init) => {
+      if (input === writePath && init?.method === "POST") {
+        expect(init.body).toBe(JSON.stringify({ decision: "approved" }));
+        return Promise.resolve(new Response(null, { status: 204 }));
+      }
+      if (input === path) {
+        return Promise.resolve(snapshotResponse());
+      }
+      throw new Error(`Unexpected request: ${String(input)}`);
+    });
+    try {
+      await act(async () => {
+        await hook
+          .current()
+          .actions.answer("aask_fixture", "Approve", "approved");
+      });
+      expect(fetch.mock.calls.map(([input]) => input)).toEqual([
+        writePath,
+        path,
+      ]);
+    } finally {
+      await hook.unmount();
+      client.clear();
+      fetch.mockRestore();
+    }
+  }));
+
 test("a late HTTP snapshot cannot roll back newer streamed events", () =>
   withDom(async () => {
     const { client, hook } = await setup();

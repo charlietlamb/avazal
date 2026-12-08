@@ -67,6 +67,7 @@ export interface QuestionPart {
   readonly _tag: "Question";
   readonly action: AskAction | null;
   readonly answer: QuestionAnswer | null;
+  readonly approval?: true;
   readonly detail: string | null;
   readonly id: string;
   readonly link: string | null;

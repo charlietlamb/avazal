@@ -16,6 +16,7 @@ import { RunWakeLive } from "@avazal/triggers/runs/run-wake";
 import { Layer } from "effect";
 import { GithubRepoAccessLive } from "../agents/github-repo-access";
 import { IdentityRouterLive } from "../agents/identity-router";
+import { RunApprovalAccessLive } from "../agents/run-approval-access";
 import { RunSettledLive, SettledObserversLive } from "../agents/run-settled";
 import { RunSlackLive } from "../agents/run-slack";
 import { AmbientQueueLive } from "../assistant/ambient-jobs";
@@ -62,7 +63,9 @@ export const withRunControl = <A, E, R>(features: Layer.Layer<A, E, R>) =>
   IdentityRouterLive.pipe(
     Layer.provideMerge(
       Layer.mergeAll(
-        RunControlLive.pipe(Layer.provide(TodoRunContextLive)),
+        RunControlLive.pipe(
+          Layer.provide(Layer.merge(TodoRunContextLive, RunApprovalAccessLive))
+        ),
         DeviceRunsLive
       )
     ),

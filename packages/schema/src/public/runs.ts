@@ -3,6 +3,7 @@ import { RunState } from "@avazal/harnesses/schema/run-state";
 import { HttpApiEndpoint, HttpApiGroup, OpenApi } from "@effect/platform";
 import { Schema } from "effect";
 import {
+  ApprovalStatus,
   AskAnswer,
   AskExpired,
   AskNotFound,
@@ -18,10 +19,10 @@ import { describedId } from "../ids/prefixed-id";
 import { FeatureOff } from "../workspace-features";
 import { AgentAuthentication, OutsideRun } from "./agent-authentication";
 import { AskTracking } from "./asks";
-import { RUN_STATUS_PATH } from "./endpoints";
+import { APPROVAL_OPERATIONS, RUN_STATUS_PATH } from "./endpoints";
 import { publicId } from "./ids";
 import { RequiredScope, rpc } from "./rpc";
-import { AskInput } from "./run-ask";
+import { ApprovalConflict, ApprovalInput, AskInput } from "./run-ask";
 
 export const AskResult = Schema.Union(
   Schema.Struct({
@@ -115,6 +116,44 @@ const describeAccepted = (operation: Record<string, unknown>) => {
   };
 };
 
+const ApprovalId = Schema.Struct({ id: AskId });
+
+const createApproval = rpc("runs", APPROVAL_OPERATIONS.create, {
+  scope: null,
+  risk: "inApp",
+  summary: "Request a structured approval from the run owner",
+})
+  .setPayload(ApprovalInput)
+  .addSuccess(ApprovalStatus.pick("askId", "status"))
+  .addError(OutsideRun)
+  .addError(AskNotFound)
+  .addError(NotApprover)
+  .addError(ApprovalConflict)
+  .addError(QuestionClosed);
+
+const approvalStatus = rpc("runs", APPROVAL_OPERATIONS.status, {
+  scope: null,
+  risk: "read",
+  summary: "Read the outcome of an approval requested by this run",
+})
+  .setPayload(ApprovalId)
+  .addSuccess(ApprovalStatus)
+  .addError(OutsideRun)
+  .addError(AskNotFound);
+
+const withdrawApproval = rpc("runs", APPROVAL_OPERATIONS.withdraw, {
+  scope: null,
+  risk: "inApp",
+  summary: "Withdraw this run's pending approval request",
+})
+  .setPayload(ApprovalId)
+  .addSuccess(Schema.Struct({}))
+  .addError(OutsideRun)
+  .addError(AskNotFound)
+  .addError(NotApprover)
+  .addError(AskExpired)
+  .addError(QuestionClosed);
+
 export class PublicRunsApi extends HttpApiGroup.make("runs")
   .add(
     rpc("runs", "create", {
@@ -140,6 +179,9 @@ export class PublicRunsApi extends HttpApiGroup.make("runs")
       .addError(AgentUnavailable)
   )
   .add(runStatus)
+  .add(createApproval)
+  .add(approvalStatus)
+  .add(withdrawApproval)
   .add(
     rpc("runs", "update", {
       scope: null,

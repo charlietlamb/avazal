@@ -35,6 +35,13 @@ const catalogPaths = new Set(
   publicOperations().map((operation) => operation.path)
 );
 
+const privateApprovalPaths = new Set([
+  "/v1/entities.get",
+  "/v1/inbox.counts",
+  "/v1/inbox.get",
+  "/v1/inbox.list",
+]);
+
 const pathOf = (url: string) => url.split("?")[0] ?? "";
 
 const logFailure = (cause: Cause.Cause<unknown>) =>
@@ -60,22 +67,32 @@ export const makeApi = Effect.gen(function* () {
     Effect.flatMap(compactDecodeError)
   );
   return Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) => {
-    if (!catalogPaths.has(pathOf(request.url))) {
+    const path = pathOf(request.url);
+    if (!catalogPaths.has(path)) {
       return Effect.succeed(HttpServerResponse.empty({ status: 404 }));
     }
+    const respond = privateApprovalPaths.has(path)
+      ? Effect.map(answer, (response) =>
+          HttpServerResponse.setHeader(
+            response,
+            "cache-control",
+            "private, no-store"
+          )
+        )
+      : answer;
     return request.method === "POST"
       ? Effect.flatMap(checkBody, (body) =>
           Either.match(body, {
             onLeft: Effect.succeed,
             onRight: (checked) =>
               Effect.provideService(
-                answer,
+                respond,
                 HttpServerRequest.HttpServerRequest,
                 checked
               ),
           })
         )
-      : answer;
+      : respond;
   });
 });
 

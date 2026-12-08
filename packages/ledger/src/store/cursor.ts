@@ -9,6 +9,7 @@ export const Position = Schema.Struct({
   micros: Schema.Int,
   id: Schema.String,
   rank: Schema.optional(Schema.Int),
+  blocker: Schema.optional(Schema.Boolean),
 });
 export type Position = typeof Position.Type;
 
@@ -18,6 +19,7 @@ const CursorState = Schema.Struct({
   filter: Schema.String,
   asOfSeq: Seq,
   position: Schema.optional(Position),
+  approvalBefore: Schema.optional(Schema.NonNegativeInt),
   windowDays: Schema.optional(Schema.Int.pipe(Schema.positive())),
 });
 type CursorState = typeof CursorState.Type;
