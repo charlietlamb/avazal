@@ -32,6 +32,7 @@ export const RESOURCE_METADATA_PATH =
 export const RESOURCE_METADATA = `${API}${RESOURCE_METADATA_PATH}`;
 export const SECRET = "test-secret-at-least-32-characters-long";
 export const SLACK_SIGNING_SECRET = "slack-signing-secret-for-tests";
+export const AGENT_TOKEN = "agent-token-for-tests";
 const DAY_MS = 86_400_000;
 export const RUNTIME_ROLE = "ledger_runtime";
 const RUNTIME_PASSWORD = "ledger-runtime-test";
@@ -124,6 +125,7 @@ export const harnessWithSetup = <R, E>(
             ["SLACK_CLIENT_ID", "slack-client"],
             ["SLACK_CLIENT_SECRET", "slack-client-secret"],
             ["SLACK_SIGNING_SECRET", SLACK_SIGNING_SECRET],
+            ["LEDGER_AGENT_TOKEN", AGENT_TOKEN],
           ])
         ).pipe(ConfigProvider.orElse(() => fallback))
       )

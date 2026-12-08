@@ -1,7 +1,4 @@
-import type {
-  DescribeInDm,
-  RunAssistantCall,
-} from "@avazal/ambient/domain/jobs";
+import type { RunAssistantCall } from "@avazal/ambient/domain/jobs";
 import { AmbientQueue } from "@avazal/ambient/ports/ambient-queue";
 import {
   type DraftEdit,
@@ -66,7 +63,6 @@ const MEMBERS = new Map([
 ]);
 
 export interface Recorder {
-  readonly describes: Ref.Ref<readonly DescribeInDm[]>;
   readonly jobs: Ref.Ref<readonly RunAssistantCall[]>;
   readonly lookups: Ref.Ref<readonly string[]>;
   readonly modals: Ref.Ref<readonly ModalView[]>;
@@ -177,20 +173,12 @@ const fakes = (recorder: Recorder, options: Options) =>
       AmbientQueue,
       AmbientQueue.of({
         enqueue: (jobs) =>
-          Effect.zipRight(
-            Ref.update(recorder.jobs, (list) => [
-              ...list,
-              ...jobs.flatMap((job) =>
-                job._tag === "RunAssistantCall" ? [job] : []
-              ),
-            ]),
-            Ref.update(recorder.describes, (list) => [
-              ...list,
-              ...jobs.flatMap((job) =>
-                job._tag === "DescribeInDm" ? [job] : []
-              ),
-            ])
-          ),
+          Ref.update(recorder.jobs, (list) => [
+            ...list,
+            ...jobs.flatMap((job) =>
+              job._tag === "RunAssistantCall" ? [job] : []
+            ),
+          ]),
       })
     ),
     Layer.succeed(
@@ -232,7 +220,6 @@ const fakes = (recorder: Recorder, options: Options) =>
 export const interactionsWith = (options: Options = {}) =>
   Effect.gen(function* () {
     const recorder: Recorder = {
-      describes: yield* Ref.make<readonly DescribeInDm[]>([]),
       jobs: yield* Ref.make<readonly RunAssistantCall[]>([]),
       updates: yield* Ref.make<readonly BotMessage[]>([]),
       modals: yield* Ref.make<readonly ModalView[]>([]),

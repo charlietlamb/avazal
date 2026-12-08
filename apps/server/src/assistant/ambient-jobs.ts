@@ -13,7 +13,6 @@ import { TriggerTicker } from "@avazal/ambient/services/trigger-ticker";
 import { type Envelope, JobQueue } from "@avazal/jobs";
 import { dedupHash } from "@avazal/jobs/dedup-hash";
 import { Clock, Context, Effect, Layer, Match, Schema } from "effect";
-import { DmDescribe } from "./dm-describe";
 import { LinkUnfurls } from "./link-unfurls";
 import { AssistantCalls } from "./run-assistant-call";
 import { ReactionRuns } from "./run-reaction";
@@ -40,7 +39,6 @@ export const AmbientJobsLive = Layer.effect(
     const dispatch = yield* TriggerDispatch;
     const ticker = yield* TriggerTicker;
     const tracking = yield* TrackingVerbs;
-    const dmDescribe = yield* DmDescribe;
     const routes = yield* TriggerRoutes;
     const unfurls = yield* LinkUnfurls;
 
@@ -55,7 +53,6 @@ export const AmbientJobsLive = Layer.effect(
             dispatch.fire(triggerId, fired),
           TriggerTick: () => Effect.asVoid(ticker.tick),
           TrackRun: tracking.settled,
-          DescribeInDm: dmDescribe.run,
           RouteRun: routes.route,
           UnfurlLinks: unfurls.unfurl,
         }).pipe(
