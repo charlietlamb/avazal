@@ -3,7 +3,8 @@ import { slackApiUrl } from "@avazal/config";
 import { AgentAskers } from "@avazal/ledger/agent/agent-askers";
 import { AGENT_ORIGIN, setAgentHost } from "@avazal/ledger/agent/agent-host";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
-import type { RawDelivery } from "@avazal/ledger/intake/schemes/scheme";
+import { SlackApi } from "@avazal/ledger/sources/slack/api/slack-api";
+import { usersInfo } from "@avazal/ledger/sources/slack/api/slack-methods";
 import { readInstallByWorkspace } from "@avazal/ledger/sources/slack/store/install-repository";
 import { SlackConnections } from "@avazal/ledger/sources/slack/store/slack-connections";
 import {
@@ -18,12 +19,15 @@ import {
 
 type Handler = (request: Request) => Promise<Response>;
 
+export type SlackCallback = Readonly<Record<string, unknown>>;
+
 const SLACK_ROUTE = "/eve/v1/slack";
 const HANDOFF_HEADER = "x-avazal-handoff";
+const DEFAULT_ZONE = "UTC";
 
 export interface EveShape {
   readonly fetch: Handler;
-  readonly slack: (delivery: RawDelivery) => Effect.Effect<Response>;
+  readonly slack: (callback: SlackCallback) => Effect.Effect<Response>;
 }
 
 export class Eve extends Context.Tag("@avazal/ledger-api/Eve")<
@@ -49,22 +53,41 @@ const start = ({ bundle, anthropicKey, databaseUrl }: EveInputs) =>
     const askers = yield* AgentAskers;
     const connections = yield* SlackConnections;
     const db = yield* LedgerDatabase;
+    const api = yield* SlackApi;
     const run = Runtime.runPromise(yield* Effect.runtime<never>());
     const handoff = Buffer.from(randomBytes(32).toString("base64url"));
 
-    const botToken = (teamId: string | undefined) =>
+    const botOf = (teamId: string | undefined) =>
       Effect.gen(function* () {
         const team = yield* Effect.fromNullable(teamId);
         const install = yield* Effect.flatten(readInstallByWorkspace(db, team));
         const bot = yield* Effect.flatten(
           connections.holder(install.org_id, install.source_id, { bot: true })
         );
-        return Redacted.value(bot.token);
-      }).pipe(Effect.withSpan("Eve.botToken"));
+        return { sourceId: install.source_id, token: bot.token };
+      });
+
+    const timeZone = (teamId: string, userId: string) =>
+      botOf(teamId).pipe(
+        Effect.flatMap(({ sourceId, token }) =>
+          usersInfo(sourceId, token, userId)
+        ),
+        Effect.provideService(SlackApi, api),
+        Effect.map(({ timeZone: zone }) => zone ?? DEFAULT_ZONE),
+        Effect.orElseSucceed(() => DEFAULT_ZONE),
+        Effect.withSpan("Eve.timeZone")
+      );
 
     setAgentHost({
       askerToken: (teamId, userId) => run(askers.issue({ teamId, userId })),
-      botToken: (teamId) => run(botToken(teamId)),
+      botToken: (teamId) =>
+        run(
+          botOf(teamId).pipe(
+            Effect.map(({ token }) => Redacted.value(token)),
+            Effect.withSpan("Eve.botToken")
+          )
+        ),
+      timeZone: (teamId, userId) => run(timeZone(teamId, userId)),
       verify: (request) =>
         sameSecret(handoff, request.headers.get(HANDOFF_HEADER)),
     });
@@ -82,16 +105,16 @@ const start = ({ bundle, anthropicKey, databaseUrl }: EveInputs) =>
 
     return Option.some<EveShape>({
       fetch,
-      slack: (delivery) =>
+      slack: (callback) =>
         Effect.promise(() =>
           fetch(
             new Request(`${AGENT_ORIGIN}${SLACK_ROUTE}`, {
               method: "POST",
               headers: {
-                ...delivery.headers,
+                "content-type": "application/json",
                 [HANDOFF_HEADER]: handoff.toString(),
               },
-              body: new Uint8Array(delivery.body),
+              body: JSON.stringify(callback),
             })
           )
         ).pipe(Effect.withSpan("Eve.slack")),

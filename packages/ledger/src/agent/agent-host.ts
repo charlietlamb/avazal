@@ -7,6 +7,7 @@ export const AGENT_MCP_URL = `${AGENT_ORIGIN}${MCP_PATH}`;
 export interface AgentHost {
   readonly askerToken: (teamId: string, userId: string) => Promise<string>;
   readonly botToken: (teamId: string | undefined) => Promise<string>;
+  readonly timeZone: (teamId: string, userId: string) => Promise<string>;
   readonly verify: (request: Request) => boolean;
 }
 
