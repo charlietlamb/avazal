@@ -96,6 +96,8 @@ export const FireDispatchLive = Layer.effect(
             orgId: fire.orgId,
             ownerId: trigger.ownerId,
             destination: fire.destination,
+            reason: "trigger",
+            refs: [trigger.id, fire.id],
             text,
             ...(slack?.sourceId === undefined
               ? {}

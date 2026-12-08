@@ -121,6 +121,7 @@ const AppMention = Schema.Struct({
   channel: Schema.String,
   user: maybe(Schema.String),
   ts: Schema.String,
+  thread_ts: maybe(Schema.String),
   text: maybe(Schema.String),
   bot_id: maybe(Schema.String),
   subtype: maybe(Schema.String),

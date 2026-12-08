@@ -1,17 +1,20 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
-import { Effect, Layer } from "effect";
+import { ConfigProvider, Effect, Layer } from "effect";
+import { LedgerDatabase } from "../../src/db/ledger-database";
 import { InboxDms } from "../../src/inbox/inbox-dms";
 import { InboxSettingsStore } from "../../src/inbox/inbox-settings";
 import { InboxDmsLive } from "../../src/inbox/store/inbox-dms-live";
 import { InboxSettingsStoreLive } from "../../src/inbox/store/inbox-settings-live";
+import { setMuted, setQuiet } from "../../src/inbox/store/push-controls";
 import { AskId, OrganizationId } from "../../src/schema/ids";
+import type { AskReason } from "../../src/schema/inbox";
 import { personOf } from "../../src/schema/person-of";
 import { JevMeterLive } from "../../src/store/usage/jev-meter-live";
 import { Viewer } from "../../src/store/viewer";
 import { fake, installWorkspace, uniqueId } from "../support/test-slack";
-import { rows } from "../support/test-store";
+import { execute, rows } from "../support/test-store";
 import {
   OWNER_USER,
   senderLayer,
@@ -19,10 +22,28 @@ import {
 } from "../triggers/trigger-support";
 import { ask, CHARLIE, join, post } from "./inbox-support";
 
-const layer = Layer.mergeAll(
-  InboxDmsLive.pipe(Layer.provide(senderLayer)),
-  InboxSettingsStoreLive.pipe(Layer.provide(JevMeterLive))
-).pipe(Layer.provideMerge(triggerLayer));
+const layerWith = (digestHour: number, realtimePerHour = 3) =>
+  Layer.mergeAll(
+    InboxDmsLive.pipe(
+      Layer.provide(senderLayer),
+      Layer.provide(
+        Layer.setConfigProvider(
+          ConfigProvider.fromMap(
+            new Map([
+              ["LEDGER_DIGEST_HOUR", String(digestHour)],
+              ["LEDGER_REALTIME_PUSHES_PER_HOUR", String(realtimePerHour)],
+            ])
+          )
+        )
+      )
+    ),
+    InboxSettingsStoreLive.pipe(Layer.provide(JevMeterLive))
+  ).pipe(Layer.provideMerge(triggerLayer));
+
+const NEVER = 24;
+const MIDNIGHT = 0;
+const TWO_MINUTES_AGO = -120_000;
+const TEN_MINUTES_AGO = -600_000;
 
 const OWNER = personOf(OWNER_USER);
 
@@ -42,11 +63,24 @@ const settings = (org: string) =>
 const dmsOn = (org: string, slackDms: boolean) =>
   Effect.flatMap(InboxSettingsStore, (store) =>
     store.set({ sensitivity: "quiet", note: "", slackDms })
-  ).pipe(asOwner(org), Effect.orDie);
+  ).pipe(
+    asOwner(org),
+    Effect.tap(() =>
+      execute(sql`update ledger.inbox_settings
+        set slack_dms_at = slack_dms_at - interval '5 minutes'
+        where org_id = ${org} and slack_dms_at is not null`)
+    ),
+    Effect.orDie
+  );
 
 const pass = Effect.flatMap(InboxDms, (dms) => dms.runOnce).pipe(Effect.orDie);
 
-const asked = (org: string, n: number, offsetMs: number) =>
+const asked = (
+  org: string,
+  n: number,
+  reason: AskReason = "mention",
+  offsetMs = TWO_MINUTES_AGO
+) =>
   Effect.gen(function* () {
     const at = new Date(Date.now() + offsetMs).toISOString();
     const event = yield* post(org, `slack:C1/${n}.000`, undefined, {
@@ -54,15 +88,17 @@ const asked = (org: string, n: number, offsetMs: number) =>
       text: `@charlie can you check invoice ${n}?`,
     });
     const id = AskId.make(`ask_${String(n).padStart(26, "0")}`);
-    yield* ask(org, { id, event, root: `slack:C1/${n}.000` });
+    yield* ask(org, { id, event, reason, root: `slack:C1/${n}.000` });
     return id;
   });
 
 const dmsTo = (slackUserId: string) =>
-  fake.calls.filter(
-    ({ method, params }) =>
-      method === "chat.postMessage" && params.get("channel") === slackUserId
-  );
+  fake.calls
+    .filter(
+      ({ method, params }) =>
+        method === "chat.postMessage" && params.get("channel") === slackUserId
+    )
+    .map(({ params }) => params.get("text") ?? "");
 
 const connect = (org: string) =>
   Effect.gen(function* () {
@@ -70,47 +106,83 @@ const connect = (org: string) =>
     const slackUserId = uniqueId("U");
     yield* installWorkspace(org, { teamId, bot: uniqueId("UBOT") });
     yield* installWorkspace(org, { teamId, userId: OWNER_USER, slackUserId });
+    yield* join(org, CHARLIE, OWNER);
     return slackUserId;
   });
 
-it.live(layer)("inbox Slack DMs", (test) => {
-  test.effect("one DM per new inbox item while the toggle is on", () =>
+const dmRows = (org: string) =>
+  rows(
+    sql`select ask_id, mode, outcome from ledger.inbox_dms where org_id = ${org} order by ask_id`
+  );
+
+it.live(layerWith(NEVER))("inbox Slack pushes in real time", (test) => {
+  test.effect("a mention pushes once; a thread item waits for the digest", () =>
     Effect.gen(function* () {
       const org = uniqueId("org_inbox_dms_");
       const slackUserId = yield* connect(org);
-      yield* join(org, CHARLIE, OWNER);
       expect(yield* settings(org)).toMatchObject({
         slackDms: false,
         slackConnected: true,
       });
 
-      yield* asked(org, 1, -60_000);
+      yield* asked(org, 1, "mention", TEN_MINUTES_AGO);
       expect(yield* pass).toBe(0);
 
       expect(yield* dmsOn(org, true)).toMatchObject({ slackDms: true });
-      expect(yield* pass).toBe(0);
-
-      const second = yield* asked(org, 2, 60_000);
+      const mention = yield* asked(org, 2);
+      yield* asked(org, 3, "thread");
       expect(yield* pass).toBe(1);
-      expect(yield* pass).toBe(0);
-      yield* dmsOn(org, true);
       expect(yield* pass).toBe(0);
 
       const sent = dmsTo(slackUserId);
       expect(sent).toHaveLength(1);
-      const text = sent[0]?.params.get("text") ?? "";
-      expect(text).toContain("needs you");
-      expect(text).toContain(`/inbox?open=${second}|Open in Avazal>`);
+      expect(sent[0]).toContain("asked you");
+      expect(sent[0]).toContain(`/inbox?open=${mention}|Avazal>`);
+      expect(yield* dmRows(org)).toEqual([
+        { ask_id: mention, mode: "realtime", outcome: "sent" },
+      ]);
       expect(
         yield* rows(
-          sql`select ask_id, outcome from ledger.inbox_dms where org_id = ${org}`
+          sql`select person_id, reason, refs from ledger.bot_messages where org_id = ${org}`
         )
-      ).toEqual([{ ask_id: second, outcome: "sent" }]);
+      ).toEqual([
+        { person_id: OWNER, reason: "inbox.realtime", refs: [mention] },
+      ]);
 
       yield* dmsOn(org, false);
-      yield* asked(org, 3, 120_000);
+      yield* asked(org, 4);
       expect(yield* pass).toBe(0);
       expect(dmsTo(slackUserId)).toHaveLength(1);
+    })
+  );
+
+  test.effect("a muted thread and a quiet person get no pushes", () =>
+    Effect.gen(function* () {
+      const org = uniqueId("org_inbox_dms_mute_");
+      const slackUserId = yield* connect(org);
+      yield* dmsOn(org, true);
+      const db = yield* LedgerDatabase;
+
+      const muted = yield* asked(org, 5);
+      yield* setMuted(db, org, OWNER, [muted], true, new Date()).pipe(
+        Effect.orDie
+      );
+      expect(yield* pass).toBe(0);
+
+      yield* setQuiet(db, org, OWNER, new Date(Date.now() + 3_600_000)).pipe(
+        Effect.orDie
+      );
+      yield* asked(org, 6);
+      expect(yield* pass).toBe(0);
+
+      yield* setQuiet(db, org, OWNER, null).pipe(Effect.orDie);
+      expect(yield* pass).toBe(1);
+      expect(dmsTo(slackUserId)).toHaveLength(1);
+
+      yield* setMuted(db, org, OWNER, [muted], false, new Date()).pipe(
+        Effect.orDie
+      );
+      expect(yield* pass).toBe(1);
     })
   );
 
@@ -123,13 +195,47 @@ it.live(layer)("inbox Slack DMs", (test) => {
         slackDms: true,
         slackConnected: false,
       });
-      yield* asked(org, 4, 60_000);
+      yield* asked(org, 7);
       expect(yield* pass).toBe(0);
-      expect(
-        yield* rows(
-          sql`select ask_id from ledger.inbox_dms where org_id = ${org}`
-        )
-      ).toEqual([]);
+      expect(yield* dmRows(org)).toEqual([]);
+    })
+  );
+});
+
+it.live(layerWith(NEVER, 1))("inbox Slack push rate limit", (test) => {
+  test.effect("past the hourly limit mentions wait for the digest", () =>
+    Effect.gen(function* () {
+      const org = uniqueId("org_inbox_dms_rate_");
+      const slackUserId = yield* connect(org);
+      yield* dmsOn(org, true);
+      yield* asked(org, 8);
+      expect(yield* pass).toBe(1);
+      yield* asked(org, 9);
+      expect(yield* pass).toBe(0);
+      expect(dmsTo(slackUserId)).toHaveLength(1);
+    })
+  );
+});
+
+it.live(layerWith(MIDNIGHT))("inbox Slack digest", (test) => {
+  test.effect("routine items go out once a day in one digest", () =>
+    Effect.gen(function* () {
+      const org = uniqueId("org_inbox_dms_digest_");
+      const slackUserId = yield* connect(org);
+      yield* dmsOn(org, true);
+      const first = yield* asked(org, 10, "thread");
+      const second = yield* asked(org, 11, "review");
+      expect(yield* pass).toBe(2);
+      yield* asked(org, 12, "thread");
+      expect(yield* pass).toBe(0);
+
+      const sent = dmsTo(slackUserId);
+      expect(sent).toHaveLength(1);
+      expect(sent[0]).toContain("Morning digest: 2 items need you");
+      expect(yield* dmRows(org)).toEqual([
+        { ask_id: first, mode: "digest", outcome: "sent" },
+        { ask_id: second, mode: "digest", outcome: "sent" },
+      ]);
     })
   );
 });

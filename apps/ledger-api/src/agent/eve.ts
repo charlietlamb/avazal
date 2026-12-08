@@ -1,10 +1,17 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { slackApiUrl } from "@avazal/config";
 import { AgentAskers } from "@avazal/ledger/agent/agent-askers";
-import { AGENT_ORIGIN, setAgentHost } from "@avazal/ledger/agent/agent-host";
+import {
+  AGENT_ORIGIN,
+  type AgentReply,
+  setAgentHost,
+} from "@avazal/ledger/agent/agent-host";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
+import { personOf } from "@avazal/ledger/schema/person-of";
+import { SentLog } from "@avazal/ledger/sent/sent-log";
 import { SlackApi } from "@avazal/ledger/sources/slack/api/slack-api";
 import { usersInfo } from "@avazal/ledger/sources/slack/api/slack-methods";
+import { readSlackMember } from "@avazal/ledger/sources/slack/store/connection-repository";
 import { readInstallByWorkspace } from "@avazal/ledger/sources/slack/store/install-repository";
 import { SlackConnections } from "@avazal/ledger/sources/slack/store/slack-connections";
 import {
@@ -54,6 +61,7 @@ const start = ({ bundle, anthropicKey, databaseUrl }: EveInputs) =>
     const connections = yield* SlackConnections;
     const db = yield* LedgerDatabase;
     const api = yield* SlackApi;
+    const sentLog = yield* SentLog;
     const run = Runtime.runPromise(yield* Effect.runtime<never>());
     const handoff = Buffer.from(randomBytes(32).toString("base64url"));
 
@@ -78,6 +86,35 @@ const start = ({ bundle, anthropicKey, databaseUrl }: EveInputs) =>
         Effect.withSpan("Eve.timeZone")
       );
 
+    const recordReply = ({
+      teamId,
+      userId,
+      channel,
+      threadTs,
+      text,
+      reason,
+    }: AgentReply) =>
+      Effect.gen(function* () {
+        const install = yield* Effect.flatten(
+          readInstallByWorkspace(db, teamId)
+        );
+        const member =
+          userId === undefined
+            ? Option.none()
+            : yield* readSlackMember(db, teamId, userId);
+        yield* sentLog.record({
+          orgId: install.org_id,
+          sourceId: install.source_id,
+          personId: Option.getOrUndefined(
+            Option.map(member, ({ user_id }) => personOf(user_id))
+          ),
+          reason,
+          channel,
+          threadTs,
+          text,
+        });
+      }).pipe(Effect.ignore, Effect.withSpan("Eve.recordReply"));
+
     setAgentHost({
       askerToken: (teamId, userId) => run(askers.issue({ teamId, userId })),
       botToken: (teamId) =>
@@ -87,6 +124,7 @@ const start = ({ bundle, anthropicKey, databaseUrl }: EveInputs) =>
             Effect.withSpan("Eve.botToken")
           )
         ),
+      sent: (reply) => run(recordReply(reply)),
       timeZone: (teamId, userId) => run(timeZone(teamId, userId)),
       verify: (request) =>
         sameSecret(handoff, request.headers.get(HANDOFF_HEADER)),

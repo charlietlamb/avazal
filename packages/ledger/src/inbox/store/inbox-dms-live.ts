@@ -1,8 +1,9 @@
 import { Listener } from "@avazal/db-client/listener";
-import { DateTime, Effect, Layer } from "effect";
+import { Cache, Config, DateTime, Duration, Effect, Layer } from "effect";
 import { now } from "../../db/lease-clock";
 import { LedgerDatabase } from "../../db/ledger-database";
 import { OrganizationId } from "../../schema/ids";
+import type { InboxItem } from "../../schema/inbox";
 import { MAX_INBOX_PAGE } from "../../schema/inbox-list";
 import { canDm } from "../../sources/slack/store/connection-repository";
 import { followTail } from "../../store/tail-follower";
@@ -11,17 +12,37 @@ import { deliver } from "../../triggers/delivery";
 import { ME } from "../../triggers/destinations";
 import { SlackSender } from "../../triggers/slack-sender";
 import { TriggerConfig } from "../../triggers/trigger-config";
-import { inboxDmText, inboxDmUrl } from "../dm-text";
 import { InboxDms } from "../inbox-dms";
 import { InboxStore } from "../inbox-store";
 import {
+  DEFAULT_POLICY,
+  type PushMode,
+  pendingPushes,
+  planPushes,
+  pushReason,
+} from "../push/push-plan";
+import { digestText, realtimeText } from "../push/push-text";
+import {
   claimDms,
+  markDigested,
+  pushHistory,
+  realtimeSince,
   type Subscriber,
-  settleDm,
+  settleDms,
   subscribers,
 } from "./dms-repository";
 
-const SEND_CONCURRENCY = 4;
+const PushConfig = Config.all({
+  digestHour: Config.integer("LEDGER_DIGEST_HOUR").pipe(
+    Config.withDefault(DEFAULT_POLICY.digestHour)
+  ),
+  realtimePerHour: Config.integer("LEDGER_REALTIME_PUSHES_PER_HOUR").pipe(
+    Config.withDefault(DEFAULT_POLICY.realtimePerHour)
+  ),
+});
+
+const ZONE_TTL = Duration.hours(6);
+const HOUR = Duration.toMillis(Duration.hours(1));
 
 export const InboxDmsLive = Layer.effect(
   InboxDms,
@@ -31,6 +52,15 @@ export const InboxDmsLive = Layer.effect(
     const store = yield* InboxStore;
     const sender = yield* SlackSender;
     const { retries, backoff, site } = yield* TriggerConfig;
+    const policy = { ...DEFAULT_POLICY, ...(yield* PushConfig) };
+    const zones = yield* Cache.make({
+      capacity: 10_000,
+      timeToLive: ZONE_TTL,
+      lookup: (key: string) => {
+        const [orgId = "", ownerId = ""] = key.split("|");
+        return sender.zone({ orgId, ownerId });
+      },
+    });
 
     const needsYou = (subscriber: Subscriber) =>
       store.list({ group: "needsYou", limit: MAX_INBOX_PAGE }).pipe(
@@ -47,6 +77,48 @@ export const InboxDmsLive = Layer.effect(
         )
       );
 
+    const push = (
+      subscriber: Subscriber,
+      mode: PushMode,
+      items: readonly InboxItem[],
+      at: Date
+    ) =>
+      Effect.gen(function* () {
+        const claimed = new Set(
+          yield* claimDms(
+            db,
+            subscriber,
+            items.map(({ ask }) => ask),
+            mode,
+            at
+          )
+        );
+        const sending = items.filter(({ ask }) => claimed.has(ask));
+        if (sending.length === 0) {
+          return 0;
+        }
+        const asks = sending.map(({ ask }) => ask);
+        const settlement = yield* deliver(
+          sender.send({
+            orgId: subscriber.org_id,
+            ownerId: subscriber.person_id,
+            destination: ME,
+            reason: pushReason(mode),
+            refs: asks,
+            text:
+              mode === "realtime"
+                ? realtimeText(sending, site)
+                : digestText(sending, site),
+          }),
+          retries,
+          backoff
+        );
+        yield* Effect.flatMap(now, (settledAt) =>
+          settleDms(db, subscriber, asks, settlement, settledAt)
+        );
+        return sending.length;
+      });
+
     const notify = (subscriber: Subscriber) =>
       Effect.gen(function* () {
         const { org_id: orgId, person_id: person } = subscriber;
@@ -54,36 +126,37 @@ export const InboxDmsLive = Layer.effect(
           return 0;
         }
         const items = yield* needsYou(subscriber);
-        const claimed = new Set(
-          yield* claimDms(
+        const pending = pendingPushes(
+          items,
+          yield* pushHistory(
             db,
             subscriber,
-            items.map(({ ask }) => ask),
-            yield* now
+            items.map(({ ask }) => ask)
           )
         );
-        yield* Effect.forEach(
-          items.filter(({ ask }) => claimed.has(ask)),
-          (item) =>
-            deliver(
-              sender.send({
-                orgId,
-                ownerId: person,
-                destination: ME,
-                text: inboxDmText(item, inboxDmUrl(site, item.ask)),
-              }),
-              retries,
-              backoff
-            ).pipe(
-              Effect.flatMap((settlement) =>
-                Effect.flatMap(now, (at) =>
-                  settleDm(db, subscriber, item.ask, settlement, at)
-                )
-              )
+        const at = yield* now;
+        const plan = planPushes(
+          pending,
+          {
+            now: at.getTime(),
+            zone: yield* zones.get(`${orgId}|${person}`),
+            quietUntil: subscriber.quiet_until,
+            digestedAt: subscriber.digested_at,
+            realtimeLastHour: yield* realtimeSince(
+              db,
+              subscriber,
+              new Date(at.getTime() - HOUR)
             ),
-          { concurrency: SEND_CONCURRENCY, discard: true }
+          },
+          policy
         );
-        return claimed.size;
+        const realtime = yield* push(subscriber, "realtime", plan.realtime, at);
+        if (plan.digest === undefined) {
+          return realtime;
+        }
+        const digest = yield* push(subscriber, "digest", plan.digest, at);
+        yield* markDigested(db, subscriber, at);
+        return realtime + digest;
       }).pipe(
         Effect.catchAll((error) =>
           Effect.as(Effect.logWarning("inbox DMs failed", error), 0)

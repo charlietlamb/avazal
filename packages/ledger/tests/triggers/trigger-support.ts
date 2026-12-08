@@ -5,6 +5,7 @@ import { LedgerDatabase } from "../../src/db/ledger-database";
 import { OrganizationId, TriggerId } from "../../src/schema/ids";
 import { personOf } from "../../src/schema/person-of";
 import { LedgerTriggerDraft } from "../../src/schema/trigger";
+import { SentLogLive } from "../../src/sent/store/sent-log-live";
 import { SlackBotSenderLive } from "../../src/sources/slack/api/slack-bot-sender";
 import { hashedId } from "../../src/store/event-version";
 import { TriggerMatcherLive } from "../../src/triggers/store/trigger-matcher-live";
@@ -74,6 +75,7 @@ const OwnerDirectory = Layer.succeed(
 );
 
 export const senderLayer = SlackBotSenderLive.pipe(
+  Layer.provide(SentLogLive),
   Layer.provide(OwnerDirectory)
 );
 

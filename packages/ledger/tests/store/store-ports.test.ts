@@ -28,6 +28,7 @@ const PORTS = [
   "packages/ledger/src/asks/store/",
   "packages/ledger/src/inbox/store/",
   "packages/ledger/src/triggers/store/",
+  "packages/ledger/src/sent/store/",
 ];
 
 const dataTables = readdirSync(join(ROOT, "packages/ledger/src/db/tables"))

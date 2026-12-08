@@ -1,6 +1,17 @@
 import { SlackAgent } from "@avazal/ledger/agent/slack-agent";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
+import {
+  commandReply,
+  type PushCommand,
+  pushCommandOf,
+} from "@avazal/ledger/inbox/push/push-commands";
+import {
+  pushAt,
+  setMuted,
+  setQuiet,
+} from "@avazal/ledger/inbox/store/push-controls";
 import type { RawDelivery } from "@avazal/ledger/intake/schemes/scheme";
+import { personOf } from "@avazal/ledger/schema/person-of";
 import { SlackApi } from "@avazal/ledger/sources/slack/api/slack-api";
 import {
   chatPostEphemeral,
@@ -12,7 +23,15 @@ import type { AgentAsk } from "@avazal/ledger/sources/slack/door/agent-asks";
 import { readSlackMember } from "@avazal/ledger/sources/slack/store/connection-repository";
 import type { InstallRoute } from "@avazal/ledger/sources/slack/store/install-repository";
 import { SlackConnections } from "@avazal/ledger/sources/slack/store/slack-connections";
-import { Effect, FiberSet, Layer, Option, Schema } from "effect";
+import {
+  Clock,
+  Duration,
+  Effect,
+  FiberSet,
+  Layer,
+  Option,
+  Schema,
+} from "effect";
 import { Eve, type EveShape } from "./eve";
 
 export const STRANGER_REPLY =
@@ -28,6 +47,9 @@ const decodeCallback = Schema.decodeUnknown(
   Schema.parseJson(Schema.Record({ key: Schema.String, value: Schema.Unknown }))
 );
 
+const commandOf = (ask: AgentAsk) =>
+  ask.direct ? pushCommandOf(ask.text) : Option.none<PushCommand>();
+
 export const withoutMention = (text: string, botUserId: string) =>
   text.replaceAll(`<@${botUserId}>`, "").trim();
 
@@ -40,8 +62,46 @@ export const SlackAgentLive = Layer.scoped(
     const db = yield* LedgerDatabase;
     const running = yield* FiberSet.make();
 
+    const control = (
+      { org_id: orgId, user_id: userId }: { org_id: string; user_id: string },
+      ask: AgentAsk,
+      command: PushCommand
+    ) =>
+      Effect.gen(function* () {
+        const person = personOf(userId);
+        const at = yield* Clock.currentTimeMillis;
+        if (command._tag === "quiet" || command._tag === "resume") {
+          yield* setQuiet(
+            db,
+            orgId,
+            person,
+            command._tag === "quiet"
+              ? new Date(at + Duration.toMillis(Duration.hours(command.hours)))
+              : null
+          );
+          return true;
+        }
+        const push =
+          ask.threadTs === undefined
+            ? Option.none()
+            : yield* pushAt(db, orgId, ask.channel, ask.threadTs);
+        const mine = Option.filter(push, (found) => found.person_id === person);
+        if (Option.isNone(mine)) {
+          return false;
+        }
+        yield* setMuted(
+          db,
+          orgId,
+          person,
+          mine.value.refs,
+          command._tag === "mute",
+          new Date(at)
+        );
+        return true;
+      }).pipe(Effect.withSpan("SlackAgent.control"));
+
     const answer = (
-      agent: EveShape,
+      agent: Option.Option<EveShape>,
       delivery: RawDelivery,
       route: InstallRoute,
       ask: AgentAsk
@@ -100,10 +160,25 @@ export const SlackAgentLive = Layer.scoped(
           if (Option.isNone(member)) {
             return yield* say(STRANGER_REPLY);
           }
+          const command = commandOf(ask);
+          if (Option.isSome(command)) {
+            return yield* control(member.value, ask, command.value).pipe(
+              Effect.flatMap((found) =>
+                chatPostMessage(source, bot, {
+                  channel: ask.channel,
+                  text: commandReply(command.value, found),
+                  thread_ts: ask.threadTs ?? ask.ts,
+                })
+              )
+            );
+          }
+          if (Option.isNone(agent)) {
+            return;
+          }
           const callback = yield* decodeCallback(
             new TextDecoder().decode(delivery.body)
           );
-          const reply = yield* agent.slack(
+          const reply = yield* agent.value.slack(
             ask.direct ? callback : yield* inDm(callback)
           );
           if (!reply.ok) {
@@ -123,9 +198,10 @@ export const SlackAgentLive = Layer.scoped(
 
     return SlackAgent.of({
       ask: (delivery, route, ask) =>
-        Option.isNone(eve) || "x-slack-retry-num" in delivery.headers
+        "x-slack-retry-num" in delivery.headers ||
+        (Option.isNone(eve) && Option.isNone(commandOf(ask)))
           ? Effect.void
-          : FiberSet.run(running, answer(eve.value, delivery, route, ask)).pipe(
+          : FiberSet.run(running, answer(eve, delivery, route, ask)).pipe(
               Effect.asVoid,
               Effect.withSpan("SlackAgent.ask")
             ),

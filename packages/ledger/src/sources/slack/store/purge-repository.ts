@@ -135,6 +135,9 @@ const eraseLockedSource = async (
   await tx.execute(
     sql`delete from ledger.slack_installs where org_id = ${orgId} and source_id = ${sourceId}`
   );
+  await tx.execute(
+    sql`delete from ledger.bot_messages where org_id = ${orgId} and source_id = ${sourceId}`
+  );
   return seq;
 };
 

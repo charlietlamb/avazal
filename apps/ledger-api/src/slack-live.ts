@@ -1,4 +1,5 @@
 import { Keyring } from "@avazal/crypto/keys/keyring";
+import { SentLogLive } from "@avazal/ledger/sent/store/sent-log-live";
 import { SlackApiLive } from "@avazal/ledger/sources/slack/api/slack-api-live";
 import { SlackBotSenderLive } from "@avazal/ledger/sources/slack/api/slack-bot-sender";
 import {
@@ -61,6 +62,7 @@ const slackRuntime = (app: typeof SlackApp.Service) =>
 type SlackRuntime = ReturnType<typeof slackRuntime>;
 
 const SlackBotSenderHttpLive = SlackBotSenderLive.pipe(
+  Layer.provide(SentLogLive),
   Layer.provide(SlackConnectionsLive),
   Layer.provide(SlackApiHttpLive)
 );
