@@ -34,7 +34,7 @@ export const LogRow = memo(function LogRow({
   const actor = person?.name.split(" ")[0] ?? source.name;
   const chainFocus = useLogChainFocus();
   const chainId = event.chain?.id;
-  const prefetch = useHoverPrefetch(event.id);
+  const prefetch = useHoverPrefetch(event.id, chainId);
   const faded =
     chainFocus?.focused !== undefined && chainFocus.focused !== chainId;
   return (
@@ -47,12 +47,14 @@ export const LogRow = memo(function LogRow({
           ? "opacity-35 delay-(--transition-duration-exit) duration-reveal"
           : "duration-enter"
       )}
+      onBlur={prefetch.cancel}
       onClick={() => onOpen(selected ? undefined : event.id)}
+      onFocus={prefetch.schedule}
       onMouseEnter={() => {
         chainFocus?.focus(chainId);
-        prefetch.onMouseEnter();
+        prefetch.schedule();
       }}
-      onMouseLeave={prefetch.onMouseLeave}
+      onMouseLeave={prefetch.cancel}
       type="button"
     >
       <div

@@ -20,12 +20,14 @@ export const chainKeys = {
   all: ["ledger", "chains"] as const,
   list: () => [...chainKeys.all, "list"] as const,
   pages: (filter: ChainsFilter) => [...chainKeys.all, "pages", filter] as const,
-  detail: (id: string) => [...chainKeys.all, "detail", id] as const,
+  details: () => [...chainKeys.all, "detail"] as const,
+  detail: (id: string) => [...chainKeys.details(), id] as const,
   earlier: (id: string, leading: number, omitted: number) =>
     [...chainKeys.detail(id), "earlier", leading, omitted] as const,
 };
 
 const PAGE_SIZE = 100;
+const PREVIEW_STALE_MS = 10_000;
 
 export interface ChainsFilter {
   readonly board?: ChainState;
@@ -95,6 +97,9 @@ export const chainOptions = (id: string) =>
       return composeChain(work, people);
     },
   });
+
+export const chainPreviewOptions = (id: string) =>
+  queryOptions({ ...chainOptions(id), staleTime: PREVIEW_STALE_MS });
 
 const earlierEvents = async (
   id: string,

@@ -9,7 +9,7 @@ import {
   phraseKey,
 } from "@/ledger/features/timeline/collapse-events";
 import { useExpandedRuns } from "@/ledger/features/timeline/use-expanded-runs";
-import { chainOptions } from "@/ledger/queries/chain-queries";
+import { chainPreviewOptions } from "@/ledger/queries/chain-queries";
 
 export function EventChainList({
   chainId,
@@ -18,7 +18,7 @@ export function EventChainList({
   readonly chainId: string;
   readonly eventId: string;
 }) {
-  const { data: chain } = useSuspenseQuery(chainOptions(chainId));
+  const { data: chain } = useSuspenseQuery(chainPreviewOptions(chainId));
   const { entries, expand } = useExpandedRuns(
     keepVisible(collapseRepeats(chain.items, phraseKey), eventId)
   );
