@@ -19,7 +19,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     await openLedger(page, "/people");
     const main = page.locator("main");
     for (const column of ["Name", "Sources", "Latest", "Chain", "Active"]) {
-      await expect(main.getByText(column, { exact: true })).toBeVisible();
+      await expect(main.getByText(column, { exact: true })).toHaveCount(0);
     }
     const charlie = main.getByRole("link", { name: CHARLIE });
     await expect(charlie).toContainText("Merged");
@@ -44,6 +44,44 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
     await first.click();
     await expect(page).toHaveURL(CHAIN_URL);
+  });
+}
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test(`scrolled rows never show above the list (${colorScheme})`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize({ width: 1440, height: 420 });
+    await page.emulateMedia({ colorScheme });
+    await openLedger(page, "/people");
+    const scroller = page.getByTestId("people-scroll");
+    await scroller.evaluate((node) => {
+      node.scrollTop = node.scrollHeight - node.clientHeight - 20;
+    });
+    await expect
+      .poll(() => scroller.evaluate((node) => node.scrollTop))
+      .toBeGreaterThan(40);
+    const search = await page.getByLabel("Search people").boundingBox();
+    const showing = await scroller.evaluate(
+      (node, above) => {
+        const box = node.getBoundingClientRect();
+        const hits: string[] = [];
+        for (let y = Math.floor(above); y < box.top; y += 1) {
+          for (let x = box.left; x < box.right; x += 16) {
+            if (document.elementFromPoint(x, y)?.closest("a")) {
+              hits.push(`${Math.round(x)},${y}`);
+            }
+          }
+        }
+        return hits;
+      },
+      search ? search.y : 0
+    );
+    expect(search).not.toBeNull();
+    expect(showing).toEqual([]);
+    await page.screenshot({
+      path: info.outputPath(`people-scrolled-${colorScheme}.png`),
+    });
   });
 }
 
