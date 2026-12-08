@@ -1,26 +1,48 @@
-import { fits, ITEM_BUDGET, tokensOf } from "../../api/budget";
-import type { EntityView } from "../../schema/entities-get";
+import { Schema } from "effect";
+import { clipText, fits, ITEM_BUDGET, tokensOf } from "../../api/budget";
+import { type Entity, EntityView } from "../../schema/entities-get";
 
 export const OMITTED =
   "Showing a bounded view. Open an individual link or search events for more.";
 
-const fewerMembers = (view: EntityView): EntityView | undefined => {
-  const { entity } = view;
-  if (
-    !("members" in entity) ||
-    entity.members.length === 0 ||
-    tokensOf(entity) <= ITEM_BUDGET
-  ) {
+const MAX_STEPS = 64;
+const MIN_TEXT = 200;
+
+const encode = Schema.encodeSync(EntityView);
+
+type Step = (view: EntityView) => EntityView | undefined;
+
+const shrinkable = (key: string, value: unknown) =>
+  Array.isArray(value)
+    ? value.length > 0
+    : key === "text" && typeof value === "string" && value.length > MIN_TEXT;
+
+const halved = (value: unknown) =>
+  Array.isArray(value)
+    ? value.slice(0, Math.floor(value.length / 2))
+    : clipText(
+        String(value),
+        Math.max(MIN_TEXT, Math.floor(String(value).length / 2))
+      );
+
+const compactEntity: Step = (view) => {
+  const fields = Object.entries(view.entity);
+  if (!fields.some(([key, value]) => shrinkable(key, value))) {
     return;
   }
-  const members = entity.members.slice(
-    0,
-    Math.floor(entity.members.length / 2)
-  );
-  return { ...view, entity: { ...entity, members } };
+  const entity = Object.fromEntries(
+    fields.map(([key, value]) => [
+      key,
+      shrinkable(key, value) ? halved(value) : value,
+    ])
+  ) as Entity;
+  return { ...view, entity };
 };
 
-const fewerLinks = ({ entity, links, evidence }: EntityView) => {
+const compactLargeEntity: Step = (view) =>
+  tokensOf(encode(view).entity) > ITEM_BUDGET ? compactEntity(view) : undefined;
+
+const fewerLinks: Step = ({ entity, links, evidence }) => {
   if (links.length === 0) {
     return;
   }
@@ -32,11 +54,11 @@ const fewerLinks = ({ entity, links, evidence }: EntityView) => {
   };
 };
 
-const fewerEvidence = ({ entity, links, evidence }: EntityView) => {
+const fewerEvidence: Step = ({ entity, links, evidence }) => {
   if (evidence.length === 0) {
     return;
   }
-  const kept = evidence.slice(0, -1);
+  const kept = evidence.slice(0, Math.floor(evidence.length / 2));
   return {
     entity:
       "evidence" in entity
@@ -47,17 +69,33 @@ const fewerEvidence = ({ entity, links, evidence }: EntityView) => {
   };
 };
 
-const smaller = (view: EntityView): EntityView | undefined =>
-  fewerMembers(view) ?? fewerLinks(view) ?? fewerEvidence(view);
+const STEPS: readonly Step[] = [
+  compactLargeEntity,
+  fewerLinks,
+  fewerEvidence,
+  compactEntity,
+];
+
+const smaller = (view: EntityView) =>
+  STEPS.reduce<EntityView | undefined>(
+    (found, step) => found ?? step(view),
+    undefined
+  );
 
 export const withinBudget = (view: EntityView): EntityView => {
+  if (fits(encode(view))) {
+    return view;
+  }
   let current = view;
-  while (!fits(current)) {
+  for (let step = 0; step < MAX_STEPS; step++) {
     const next = smaller(current);
     if (next === undefined) {
-      return { ...current, omitted: OMITTED };
+      break;
     }
-    current = { ...next, omitted: OMITTED };
+    current = next;
+    if (fits(encode(current))) {
+      break;
+    }
   }
-  return current;
+  return { ...current, omitted: OMITTED };
 };

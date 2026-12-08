@@ -4,6 +4,7 @@ import type { LedgerEvent } from "../../schema/ledger-event";
 import {
   BUDGET_HEADER,
   BUDGET_TOKENS,
+  clipText,
   fits,
   ITEM_BUDGET,
   TRIMMED_TEXT,
@@ -25,7 +26,7 @@ export const trimmed = (event: LedgerEvent): LedgerEvent => {
   const short =
     event.text === undefined || event.text.length <= TRIMMED_TEXT
       ? event
-      : { ...event, text: event.text.slice(0, TRIMMED_TEXT) };
+      : { ...event, text: clipText(event.text, TRIMMED_TEXT) };
   return tokensOf(short) <= ITEM_BUDGET ? short : withoutData(short);
 };
 

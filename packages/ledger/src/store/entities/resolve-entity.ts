@@ -1,6 +1,6 @@
 import { type SQL, sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
-import { TRIMMED_TEXT } from "../../api/budget";
+import { clipText, TRIMMED_TEXT } from "../../api/budget";
 import { publicKind, sourceStatus } from "../../api/sources/wire-kinds";
 import { readSourceSummary } from "../../intake/store/source-repository";
 import type {
@@ -58,7 +58,10 @@ const resolveEvent = (
         seq: event.seq,
         occurredAt: event.occurred_at,
         ...(format === "detailed"
-          ? { text: event.text?.slice(0, TRIMMED_TEXT), url: event.url }
+          ? {
+              text: event.text ? clipText(event.text, TRIMMED_TEXT) : undefined,
+              url: event.url,
+            }
           : {}),
       },
       receipts: [event],
