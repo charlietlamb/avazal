@@ -20,14 +20,20 @@ import { live, type note } from "./notes";
 import { ScriptedListener } from "./scripted-listener";
 import { TestLedger } from "./test-ledger";
 
-export const withStore = <A, E, R>(store: Layer.Layer<A, E, R>) =>
+export const withStore = <A, E, R>(
+  store: Layer.Layer<A, E, R>,
+  config: Record<string, string> = {}
+) =>
   store.pipe(
     Layer.provideMerge(CryptoMemoryLive),
     Layer.provideMerge(TestLedger),
     Layer.provide(
       Layer.setConfigProvider(
         ConfigProvider.fromMap(
-          new Map([["LEDGER_CURSOR_KEY", "test-cursor-key"]])
+          new Map([
+            ["LEDGER_CURSOR_KEY", "test-cursor-key"],
+            ...Object.entries(config),
+          ])
         ).pipe(ConfigProvider.orElse(() => ConfigProvider.fromEnv()))
       )
     )

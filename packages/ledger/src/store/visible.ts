@@ -107,6 +107,7 @@ const visibility = (wrap: (condition: SQL) => SQL) => {
 
   return {
     visible,
+    visibleEvent,
     visibleSubject,
     visibleAnchor,
     visibleRef,

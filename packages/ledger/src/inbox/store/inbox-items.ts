@@ -33,12 +33,8 @@ interface Found {
   readonly facts: readonly AskFacts[];
 }
 
-export const makeInboxItems = (
-  db: LedgerDb,
-  maxAsks: number,
-  shareMs: number
-) => {
-  const shared = makeSharedResult<Found, StoreUnavailable>(shareMs);
+export const makeInboxItems = (db: LedgerDb, maxAsks: number) => {
+  const shared = makeSharedResult<Found, StoreUnavailable>();
 
   const found = (scope: WorkScope, person: PersonId, filter: AskFilter) =>
     Effect.flatMap(viewerAsks(db, scope, person, filter), (drafted) =>
@@ -104,12 +100,10 @@ export const makeInboxItems = (
         filter,
         false,
         tuned(scope.orgId, person),
-        shareMs === 0
-          ? window
-          : shared(
-              [scope.orgId, scope.viewer, person, scope.asOfSeq].join("|"),
-              window
-            )
+        shared(
+          JSON.stringify([scope.orgId, scope.viewer, person, scope.asOfSeq]),
+          window
+        )
       );
       return { items, hidden } satisfies Tuned;
     });

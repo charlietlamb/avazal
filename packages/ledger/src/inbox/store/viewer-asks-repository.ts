@@ -16,7 +16,7 @@ import type { LedgerReader } from "../../store/ledger-db";
 import { personActors } from "../../store/person-actors";
 import { textArray } from "../../store/pg-array";
 import { select } from "../../store/store-call";
-import { appliedIdentity, liveAt, visible } from "../../store/visible";
+import { appliedIdentity, liveAt, probe } from "../../store/visible";
 import type { WorkScope } from "../../store/work-repository";
 import type { OpenAsk } from "../facts";
 import { placeOf } from "../place";
@@ -162,6 +162,7 @@ const askRows = (
     sql`with a as materialized (
         select a.* from ledger.asks a
         where a.org_id = ${orgId} and ${liveAt("a", asOfSeq)} and ${addressed}
+          and ${probe.visibleEvent(scope, asOfSeq, sql`a.last_event_id`)}
           and ${narrowed(filter)}
       )
       select ${bareEventColumns(asOfSeq)}, a.id as ask_id, a.root, a.addressee, a.asker,
@@ -171,7 +172,6 @@ const askRows = (
       from a
       join ledger.events e on e.org_id = a.org_id and e.id = a.last_event_id
       join ledger.sources s on s.org_id = e.org_id and s.id = e.source_id
-      where ${visible(scope, asOfSeq)}
       order by a.last_asked_at desc, a.id`
   ).pipe(
     Effect.flatMap(openAsks),
