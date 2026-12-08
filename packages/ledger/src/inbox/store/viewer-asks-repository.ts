@@ -55,15 +55,15 @@ export interface Drafted {
 
 const narrowed = (filter: AskFilter): SQL => {
   if ("ask" in filter) {
-    return sql`a.id = ${filter.ask} limit 1`;
+    return sql`a.id = ${filter.ask}`;
   }
   if ("roots" in filter) {
-    return sql`a.root = any(${textArray(filter.roots)})
-      order by a.last_asked_at desc, a.id limit ${filter.limit}`;
+    return sql`a.root = any(${textArray(filter.roots)})`;
   }
-  return sql`a.last_asked_at >= ${filter.since.toISOString()}::timestamptz
-      order by a.last_asked_at desc, a.id limit ${filter.limit}`;
+  return sql`a.last_asked_at >= ${filter.since.toISOString()}::timestamptz`;
 };
+
+const capOf = (filter: AskFilter) => ("ask" in filter ? 1 : filter.limit);
 
 const personOf = (actor: SQL, asOfSeq: number) => sql`(
   select i.person_id from ledger.identities i
@@ -160,10 +160,14 @@ const askRows = (
     db,
     AskRow,
     sql`with a as materialized (
-        select a.* from ledger.asks a
-        where a.org_id = ${orgId} and ${liveAt("a", asOfSeq)} and ${addressed}
-          and ${probe.visibleEvent(scope, asOfSeq, sql`a.last_event_id`)}
-          and ${narrowed(filter)}
+        select a.* from (
+          select a.* from ledger.asks a
+          where a.org_id = ${orgId} and ${liveAt("a", asOfSeq)} and ${addressed}
+            and ${narrowed(filter)}
+          order by a.last_asked_at desc, a.id offset 0
+        ) a
+        where ${probe.visibleEvent(scope, asOfSeq, sql`a.last_event_id`)}
+        order by a.last_asked_at desc, a.id limit ${capOf(filter)}
       )
       select ${bareEventColumns(asOfSeq)}, a.id as ask_id, a.root, a.addressee, a.asker,
         ${personOf(sql`a.asker`, asOfSeq)} as asker_person,
