@@ -1,13 +1,25 @@
 import { expect, test } from "bun:test";
 import { Schema } from "effect";
-import { fits } from "../../src/api/budget";
+import { TOKEN_BUDGET, tokensOf } from "../../src/api/budget";
 import { EntityView } from "../../src/schema/entities-get";
 import { OMITTED, withinBudget } from "../../src/store/entities/entity-budget";
 
 const WORK = "wrk_3m86gqr4iprv69040wrdx7rlik";
-const EVENT = "evt_0000000000000000000000000a";
+const eventId = (index: number) => `evt_${String(index).padStart(26, "0")}`;
+const BOUNDED_MS = 1000;
+const LONE_SURROGATE_ESCAPE = /\\ud[89a-f]/i;
+const UNICODE = "決定🚀é👩‍💻";
 
 const decode = Schema.decodeUnknownSync(EntityView);
+const serialized = (view: EntityView) =>
+  JSON.stringify(Schema.encodeSync(EntityView)(view));
+
+const citation = (index: number) => ({
+  ref: { kind: "event", id: eventId(index) },
+  uri: `avazal://o/entities/event/${eventId(index)}`,
+  title: `${UNICODE} merged the importer ${index}`,
+  occurredAt: "2026-12-08T22:06:00.000Z",
+});
 
 const workView = (members: number, uri = `avazal://o/entities/work/${WORK}`) =>
   decode({
@@ -25,40 +37,81 @@ const workView = (members: number, uri = `avazal://o/entities/work/${WORK}`) =>
       waiting: [],
     },
     links: [],
-    evidence: [
-      {
-        ref: { kind: "event", id: EVENT },
-        uri: `avazal://o/entities/event/${EVENT}`,
-        title: "Merged the importer",
-        occurredAt: "2026-12-08T22:06:00.000Z",
-      },
-    ],
+    evidence: [citation(0)],
   });
 
-test("a work item too big for the budget returns trimmed instead of spinning", () => {
-  const view = workView(2169);
-  expect(fits(view)).toBe(false);
+const eventView = (text: string, evidence: number) =>
+  decode({
+    entity: {
+      ref: { kind: "event", id: eventId(99_999) },
+      uri: `avazal://o/entities/event/${eventId(99_999)}`,
+      title: `${UNICODE} release notes`,
+      sourceId: "src_slack",
+      subject: { kind: "subject", id: "slack:C0123456789:1796000000.000001" },
+      type: "slack.message.posted",
+      seq: 1,
+      occurredAt: "2026-12-08T22:06:00.000Z",
+      text,
+    },
+    links: [],
+    evidence: Array.from({ length: evidence }, (_, index) => citation(index)),
+  });
 
+const bounded = (view: EntityView) => {
   const started = performance.now();
-  const bounded = withinBudget(view);
+  const result = withinBudget(view);
+  expect(performance.now() - started).toBeLessThan(BOUNDED_MS);
+  return result;
+};
 
-  expect(performance.now() - started).toBeLessThan(1000);
-  expect(fits(bounded)).toBe(true);
-  expect(bounded.omitted).toBe(OMITTED);
-  expect(bounded.evidence).toHaveLength(1);
+const expectWithinBudget = (view: EntityView) => {
+  const wire = serialized(view);
+  expect(tokensOf(JSON.parse(wire))).toBeLessThanOrEqual(TOKEN_BUDGET);
+  expect(wire.isWellFormed()).toBe(true);
+  expect(wire).not.toMatch(LONE_SURROGATE_ESCAPE);
+  expect(view.omitted).toBe(OMITTED);
+};
+
+test("a work item with thousands of members returns trimmed instead of spinning", () => {
+  const view = workView(2169);
+  expect(tokensOf(JSON.parse(serialized(view)))).toBeGreaterThan(TOKEN_BUDGET);
+
+  const result = bounded(view);
+
+  expectWithinBudget(result);
+  expect(result.evidence).toHaveLength(1);
   expect(
-    "members" in bounded.entity ? bounded.entity.members.length : 0
+    "members" in result.entity ? result.entity.members.length : 0
   ).toBeGreaterThan(0);
+});
+
+test("an entity whose own text exhausts the budget is clipped on a code point boundary", () => {
+  const view = eventView(UNICODE.repeat(40_000), 200);
+
+  const result = bounded(view);
+
+  expectWithinBudget(result);
+  expect(
+    "text" in result.entity ? result.entity.text?.length : 0
+  ).toBeGreaterThan(0);
+});
+
+test("non-ASCII text is budgeted by its UTF-8 size, not its UTF-16 length", () => {
+  const ascii = "a".repeat(TOKEN_BUDGET * 3);
+  const emoji = "🚀".repeat((TOKEN_BUDGET * 3) / 2);
+  expect(ascii.length).toBe(emoji.length);
+
+  expect(withinBudget(eventView(ascii, 0)).omitted).toBeUndefined();
+  expectWithinBudget(bounded(eventView(emoji, 0)));
 });
 
 test("a view that cannot shrink below the budget still returns", () => {
   const view = workView(0, `avazal://${"x".repeat(40_000)}`);
 
-  const bounded = withinBudget(view);
+  const result = bounded(view);
 
-  expect(fits(bounded)).toBe(false);
-  expect(bounded.omitted).toBe(OMITTED);
-  expect(bounded.evidence).toHaveLength(0);
+  expect(result.omitted).toBe(OMITTED);
+  expect(result.evidence).toHaveLength(0);
 });
 
 test("a view within the budget is returned unchanged", () => {
