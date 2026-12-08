@@ -11,6 +11,7 @@ export const AskStatus = Schema.Literal(
   "edited",
   "dismissed",
   "replied",
+  "withdrawn",
   "expired"
 );
 export type AskStatus = typeof AskStatus.Type;
@@ -24,6 +25,13 @@ export const AskAnswer = Schema.Union(
   })
 );
 export type AskAnswer = typeof AskAnswer.Type;
+
+export const ApprovalStatus = Schema.Struct({
+  askId: AskId,
+  status: AskStatus,
+  answer: Schema.optional(AskAnswer),
+});
+export type ApprovalStatus = typeof ApprovalStatus.Type;
 
 export const AskView = Schema.Struct({
   ...AskInput.fields,

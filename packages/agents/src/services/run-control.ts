@@ -31,6 +31,7 @@ import type { Member } from "@avazal/schema/principal";
 import { startOnce } from "@avazal/triggers/runs/start-once";
 import { Array as Arr, Context, Effect, Layer, Match, Option } from "effect";
 import { RepoAccess, usesRepos } from "../ports/repo-access";
+import { RunApprovalAccess } from "../ports/run-approval-access";
 import { RunTodoContext } from "../ports/run-todo-context";
 import { Connections } from "../repositories/connections";
 import { requesterOf } from "../repositories/requesters";
@@ -187,6 +188,7 @@ export const RunControlLive = Layer.effect(
     const repos = yield* RepoAccess;
     const sessionOf = yield* makeSessionOf;
     const sessionLinks = yield* SessionLinks;
+    const approvalAccess = yield* Effect.serviceOption(RunApprovalAccess);
     const todoContext = yield* Effect.serviceOption(RunTodoContext);
 
     const secretsFor = (
@@ -394,8 +396,19 @@ export const RunControlLive = Layer.effect(
                   key: "prompt",
                 },
               ]);
-              const external = yield* client
-                .start({
+              const external = yield* Effect.gen(function* () {
+                const approval =
+                  row.harness === "codex" &&
+                  row.access === "key" &&
+                  Option.isSome(approvalAccess)
+                    ? yield* approvalAccess.value.provision(member, id)
+                    : undefined;
+                const secrets = yield* secretsFor(
+                  member,
+                  connection.harness,
+                  draft.targetId
+                );
+                return yield* client.start({
                   requestId: id,
                   prompt,
                   images: draft.images ?? [],
@@ -404,33 +417,32 @@ export const RunControlLive = Layer.effect(
                   captainId: draft.captainId ?? null,
                   model: model?.id ?? null,
                   requester,
-                  secrets: yield* secretsFor(
-                    member,
-                    connection.harness,
-                    draft.targetId
-                  ),
-                })
-                .pipe(
-                  Effect.tapError((error) =>
-                    error.startNotAccepted ? notAccepted : Effect.void
-                  ),
-                  Effect.tapError((error) =>
-                    Effect.zipRight(
-                      store.append(row, [
-                        {
-                          event: {
-                            _tag: "StateChanged",
-                            state: "failed",
-                            detail: error.message,
-                          },
-                          key: "start-failed",
+                  ...(approval === undefined
+                    ? {}
+                    : { instructions: approval.instructions }),
+                  secrets: { ...secrets, ...approval?.env },
+                });
+              }).pipe(
+                Effect.tapError((error) =>
+                  error.startNotAccepted ? notAccepted : Effect.void
+                ),
+                Effect.tapError((error) =>
+                  Effect.zipRight(
+                    store.append(row, [
+                      {
+                        event: {
+                          _tag: "StateChanged",
+                          state: "failed",
+                          detail: error.message,
                         },
-                      ]),
-                      store.stop(id)
-                    )
-                  ),
-                  Effect.mapError(rejected)
-                );
+                        key: "start-failed",
+                      },
+                    ]),
+                    store.stop(id)
+                  )
+                ),
+                Effect.mapError(rejected)
+              );
               yield* store.attach(id, external);
               yield* delivered;
               const attached = {
@@ -530,12 +542,15 @@ export const RunControlLive = Layer.effect(
     ) {
       const { row, deliver, deliveries } = yield* live(member, runId);
       const events = yield* store.events(row.organizationId, row.id, 0);
-      const has = (tag: "Asked" | "Answered") =>
-        events.some(
-          ({ event }) =>
-            event._tag === tag && event.questionId === reply.questionId
-        );
-      if (!has("Asked") || has("Answered")) {
+      const asked = events.find(
+        ({ event }) =>
+          event._tag === "Asked" && event.questionId === reply.questionId
+      )?.event;
+      const answered = events.some(
+        ({ event }) =>
+          event._tag === "Answered" && event.questionId === reply.questionId
+      );
+      if (asked?._tag !== "Asked" || asked.approval || answered) {
         return yield* questionClosed();
       }
       yield* deliver({

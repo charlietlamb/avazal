@@ -49,6 +49,7 @@
     "./links/judge/link-judge": "./src/links/judge/link-judge.ts",
     "./links/model/link-model-live": "./src/links/model/link-model-live.ts",
     "./links/store/link-store": "./src/links/store/link-store.ts",
+    "./inbox/pending-approvals": "./src/inbox/pending-approvals.ts",
     "./inbox/store/inbox-settings-live": "./src/inbox/store/inbox-settings-live.ts",
     "./inbox/store/inbox-store-live": "./src/inbox/store/inbox-store-live.ts",
     "./links/store/link-store-live": "./src/links/store/link-store-live.ts",

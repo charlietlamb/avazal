@@ -15,6 +15,24 @@ export const API_KEY_EXAMPLE = `${API_KEY_PREFIX}…`;
 export const API_KEY_ENV = "AVAZAL_API_KEY";
 export const API_URL_ENV = "AVAZAL_URL";
 
-export const operationPath = (operation: string) => `${API_PATH}/${operation}`;
+export const operationPath = <A extends string>(operation: A) =>
+  `${API_PATH}/${operation}` as const;
+
+export const APPROVAL_OPERATIONS = {
+  create: "createApproval",
+  status: "approvalStatus",
+  withdraw: "withdrawApproval",
+} as const;
+
+export const approvalPath = (action: keyof typeof APPROVAL_OPERATIONS) =>
+  operationPath(`runs.${APPROVAL_OPERATIONS[action]}`);
+
+const approvalPaths = new Set<string>([
+  approvalPath("create"),
+  approvalPath("status"),
+  approvalPath("withdraw"),
+]);
+
+export const isApprovalPath = (path: string) => approvalPaths.has(path);
 
 export const operationOf = (path: string) => path.replace(`${API_PATH}/`, "");

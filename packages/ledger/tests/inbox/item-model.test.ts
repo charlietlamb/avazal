@@ -106,6 +106,34 @@ describe("priority", () => {
     expect(second.next).toBeUndefined();
   });
 
+  test("pages through customer follow-ups, older blockers and routine asks", () => {
+    const tell = Option.getOrThrow(
+      itemOf(
+        { ...parked, finish: { event: finish, news: "live" } },
+        undefined,
+        0
+      )
+    );
+    const decide = (n: number, minute: number) => ({
+      ...tell,
+      ...item(n, "decide", minute),
+    });
+    const ranked = {
+      items: [decide(2, 40), decide(3, 2), { ...tell, ...item(1, "tell", 1) }],
+      followUps: new Set([askId(1)]),
+      blockers: new Set([askId(3)]),
+    };
+    const first = groupPage(ranked, "needsYou", 1);
+    const second = groupPage(ranked, "needsYou", 1, first.next);
+    const third = groupPage(ranked, "needsYou", 1, second.next);
+    expect([
+      first.items[0]?.ask,
+      second.items[0]?.ask,
+      third.items[0]?.ask,
+    ]).toEqual([askId(1), askId(3), askId(2)]);
+    expect(third.next).toBeUndefined();
+  });
+
   test("orders Waiting by the latest ask", () => {
     const items = [item(1, undefined, 5), item(2, undefined, 40)];
     expect(Arr.sort(items, inboxOrder).map((it) => it.ask)).toEqual(

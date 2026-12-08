@@ -1,15 +1,29 @@
 import type { Delivery } from "@avazal/harnesses/schema/harness";
 import { RunQuestionId } from "@avazal/harnesses/schema/harness-event";
-import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import type { AskAnswer } from "@avazal/schema/agents/runs/decisions-api";
+import { type AgentRunId, AskId } from "@avazal/schema/agents/runs/ids";
 import type { FollowUp, RunAnswer } from "@avazal/schema/agents/runs/run";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Schema } from "effect";
 import { createContext, use } from "react";
-import { answerQuestion, cancelRun, sendFollowUp } from "@/agents/agents-api";
+import {
+  answerQuestion,
+  cancelRun,
+  decideAsk,
+  sendFollowUp,
+} from "@/agents/agents-api";
 import { runKeys } from "@/agents/agents-queries";
 import { type ErrorMeta, INLINE_ERRORS } from "@/errors/error-policy";
 
+type Decision = Extract<AskAnswer, { decision: "approved" | "dismissed" }>;
+type AnswerInput = RunAnswer | { askId: AskId; decision: Decision["decision"] };
+
 export interface RunActions {
-  readonly answer: (questionId: string, answer: string) => Promise<void>;
+  readonly answer: (
+    questionId: string,
+    answer: string,
+    decision?: Decision["decision"]
+  ) => Promise<void>;
   readonly cancel: () => Promise<void>;
   readonly send: (text: string, delivery: Delivery) => Promise<void>;
 }
@@ -44,7 +58,10 @@ export function useRunActions(runId: AgentRunId): RunActions {
   const queryClient = useQueryClient();
   const override = use(RunActionsOverride);
   const answer = useMutation({
-    mutationFn: (input: RunAnswer) => answerQuestion(runId, input),
+    mutationFn: (input: AnswerInput) =>
+      "askId" in input
+        ? decideAsk(input.askId, { decision: input.decision })
+        : answerQuestion(runId, input),
     onSuccess: () =>
       queryClient.invalidateQueries({
         exact: true,
@@ -62,11 +79,12 @@ export function useRunActions(runId: AgentRunId): RunActions {
   });
   return (
     override?.(runId) ?? {
-      answer: (questionId, text) =>
-        answer.mutateAsync({
-          questionId: RunQuestionId.make(questionId),
-          answer: text,
-        }),
+      answer: (questionId, text, decision) =>
+        answer.mutateAsync(
+          decision === undefined
+            ? { questionId: RunQuestionId.make(questionId), answer: text }
+            : { askId: Schema.decodeUnknownSync(AskId)(questionId), decision }
+        ),
       cancel: () => cancel.mutateAsync(),
       send: (text, delivery) => send({ runId, input: { text, delivery } }),
     }

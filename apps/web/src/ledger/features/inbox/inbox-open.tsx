@@ -6,10 +6,13 @@ import {
   BUTTON_VARIANT,
 } from "@/ledger/components/controls/button-styles";
 
-const OPEN_IN: Partial<Record<SourceKind, string>> = {
+type OpenKind = SourceKind | "workspace";
+
+const OPEN_IN: Partial<Record<OpenKind, string>> = {
   github: "Open on GitHub",
   gmail: "Open in Gmail",
   linear: "Open in Linear",
+  workspace: "Open in Workspace",
 };
 
 export function InboxOpen({
@@ -17,7 +20,7 @@ export function InboxOpen({
   kind,
 }: {
   readonly href: string;
-  readonly kind: SourceKind;
+  readonly kind: OpenKind;
 }) {
   return (
     <a
