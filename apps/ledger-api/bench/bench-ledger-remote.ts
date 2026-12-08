@@ -40,9 +40,13 @@ const bench = Effect.gen(function* () {
     );
     return MISSING_KEY;
   }
-  const send = makeTransport(url, Redacted.value(key.value));
+  const send = makeTransport(url, { key: Redacted.value(key.value) });
   const context = yield* benchContext(send, values.query);
-  const results = yield* measureAll(send, ledgerReads(context), runs);
+  const results = yield* measureAll(
+    send,
+    ledgerReads(context).filter((read) => !read.options.session),
+    runs
+  );
   return yield* finish(values.out, { mode: "remote", url, ...runs }, results);
 });
 
