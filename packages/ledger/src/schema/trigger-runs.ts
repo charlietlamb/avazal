@@ -48,7 +48,9 @@ export type RunDestination = typeof RunDestination.Type;
 export const Run = Schema.Struct({
   id: FireId,
   triggerId: TriggerId,
-  chain: ChainRef,
+  chain: Schema.NullOr(ChainRef),
+  eventLabel: Schema.optional(Schema.String),
+  sourceUrl: Schema.optional(Schema.String),
   destination: RunDestination,
   status: RunStatus,
   reason: Schema.NullOr(Schema.String),
@@ -57,7 +59,7 @@ export const Run = Schema.Struct({
 }).annotations({
   identifier: "TriggerRun",
   description:
-    "One fire of a trigger for a chain and destination. `reason` says why a run was not sent: `no_slack_connection` (connect Slack to get trigger DMs), `slack_bot_not_connected` or `slack_reinstall_needed` (reconnect the Avazal bot), `slack_channel_unavailable` (the bot can't post in the channel), `destination_removed` (the note no longer mentions it), `trigger_off`, or `slack:<error>`. An `unknown` run may have reached Slack, so it can't be retried.",
+    "One fire of a trigger for a source event and destination. A run without a chain can include an event label and a link to its source. `reason` says why a run was not sent: `no_slack_connection` (connect Slack to get trigger DMs), `slack_bot_not_connected` or `slack_reinstall_needed` (reconnect the Avazal bot), `slack_channel_unavailable` (the bot can't post in the channel), `destination_removed` (the note no longer mentions it), `trigger_off`, or `slack:<error>`. An `unknown` run may have reached Slack, so it can't be retried.",
 });
 export type Run = typeof Run.Type;
 

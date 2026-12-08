@@ -157,7 +157,10 @@ describe("sendFailureOf", () => {
 describe("fireText", () => {
   const base = {
     cause: "deployments.production",
-    chainUrl: "https://www.avazal.com/chains/wrk_1",
+    link: {
+      url: "https://www.avazal.com/chains/wrk_1",
+      label: "Open the chain",
+    },
     note: "Update the customer it's fixed.",
     toOwner: true,
   };

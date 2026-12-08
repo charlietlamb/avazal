@@ -288,6 +288,20 @@
       "when": 1796693747162,
       "tag": "0040_perf_indexes",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1796695865314,
+      "tag": "0041_event_trigger_activation",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1796695866426,
+      "tag": "0042_trigger_usage",
+      "breakpoints": true
     }
   ]
 }

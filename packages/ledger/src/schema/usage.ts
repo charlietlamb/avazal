@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 
 export const USAGE_DAYS = 30;
+export const TRIGGER_USAGE_METER = "triggers";
 
 export const Meter = Schema.Literal(
   "events",

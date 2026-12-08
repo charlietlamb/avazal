@@ -60,7 +60,7 @@ export class TriggersApi extends HttpApiGroup.make("triggers")
       "triggers",
       "events",
       "List trigger events",
-      "The events a trigger can start on, each with its label, the ledger event types it covers, the conditions it supports and whether it is `ready`."
+      "The events a trigger can start on, each with its label, the ledger event types it covers, the conditions it supports and whether it is `ready`. `semanticConditions` reports whether new plain-English conditions can be armed."
     ).addSuccess(TriggerEvents)
   )
   .add(
