@@ -41,7 +41,6 @@ export function TriggersToolbar({
         <div className="ml-auto flex items-center gap-2">
           <Segmented
             aria-label="Triggers views"
-            className="[&_[role=radio]:focus-visible]:inset-ring [&_[role=radio]:focus-visible]:inset-ring-ink-muted"
             onValueChange={onView}
             options={[VIEWS[0], { ...VIEWS[1], ref: runsViewRef }]}
             value={view}

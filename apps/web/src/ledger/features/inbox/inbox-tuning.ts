@@ -4,23 +4,21 @@ type Sensitivity = InboxSettings["sensitivity"];
 type Picks = InboxSettings["picks"];
 type Kind = keyof Picks;
 
-export const STOPS = [
-  "quiet",
-  "balanced",
-  "all",
-] as const satisfies readonly Sensitivity[];
-
 export const STOP_LABEL: Readonly<Record<Sensitivity, string>> = {
   quiet: "Quiet",
   balanced: "Balanced",
   all: "Everything",
 };
 
-export const STOP_HINT: Readonly<Record<Sensitivity, string>> = {
+const STOP_HINT: Readonly<Record<Sensitivity, string>> = {
   quiet: "Only what clearly needs you",
   balanced: "Adds routine asks",
   all: "Every ask",
 };
+
+export const STOP_OPTIONS = (["quiet", "balanced", "all"] as const).map(
+  (value) => ({ value, label: STOP_LABEL[value], hint: STOP_HINT[value] })
+);
 
 const KIND_LABEL: Readonly<Record<Kind, string>> = {
   slack: "Slack",
