@@ -173,10 +173,10 @@ export const deleteTrigger = (db: LedgerDb, orgId: string, id: TriggerId) =>
   storeCall(() =>
     db.transaction(async (tx) => {
       await tx.execute(
-        sql`delete from ledger.triggers where org_id = ${orgId} and id = ${id}`
+        sql`delete from ledger.fires where org_id = ${orgId} and trigger_id = ${id}`
       );
       await tx.execute(
-        sql`delete from ledger.fires where org_id = ${orgId} and trigger_id = ${id}`
+        sql`delete from ledger.triggers where org_id = ${orgId} and id = ${id}`
       );
     })
   );

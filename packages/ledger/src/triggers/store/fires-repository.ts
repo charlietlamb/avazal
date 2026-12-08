@@ -130,6 +130,14 @@ export const markSending = async (
   trigger: StoredTrigger
 ) =>
   db.transaction(async (tx) => {
+    const held = await tx.execute(sql`
+      select id from ledger.fires
+      where org_id = ${fire.orgId} and id = ${fire.id} and lease_token = ${token}
+        and not per_event and outcome is null
+      for update`);
+    if (held.rows.length === 0) {
+      return false;
+    }
     const current = await tx.execute(sql`
       select id from ledger.triggers
       where org_id = ${fire.orgId} and id = ${fire.triggerId} and enabled

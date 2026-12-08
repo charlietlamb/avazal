@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
-import { Effect, Option } from "effect";
+import { Effect, Option, Schedule } from "effect";
 import { LedgerDatabase } from "../../src/db/ledger-database";
 import { FireId } from "../../src/schema/ids";
 import { personOf } from "../../src/schema/person-of";
@@ -94,6 +94,55 @@ it.live(triggerLayer)("fire queue compatibility", (test) => {
       expect(after?.lastRunAt).toEqual(trigger?.lastRunAt);
       expect(yield* activationRows).toEqual(before);
     })
+  );
+
+  test.effect(
+    "an old worker can delete a trigger while the send fence waits",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_fire_delete_overlap";
+        const db = yield* LedgerDatabase;
+        yield* arm(org);
+        yield* shipped(org);
+        yield* match(org);
+        const [fire] = yield* Effect.promise(() => claimFires(db, 25, lease));
+        const [trigger] = yield* ownedTriggers(db, org, owner);
+        const claimed = yield* Option.fromNullable(fire);
+        const snapshot = yield* Option.fromNullable(trigger);
+        const { sending } = yield* Effect.promise(() =>
+          db.transaction(async (tx) => {
+            await tx.execute(
+              sql`delete from ledger.fires where org_id = ${org} and trigger_id = ${snapshot.id}`
+            );
+            const sending = markSending(db, claimed, lease.token, snapshot);
+            await Effect.runPromise(
+              Effect.tryPromise(async () => {
+                const { rows: waiting } = await tx.execute(sql`
+                select 1 from pg_stat_activity
+                where pg_backend_pid() = any(pg_blocking_pids(pid))
+              `);
+                if (waiting.length === 0) {
+                  throw new Error("send fence did not wait for the old worker");
+                }
+              }).pipe(
+                Effect.retry(
+                  Schedule.spaced("10 millis").pipe(
+                    Schedule.intersect(Schedule.recurs(100))
+                  )
+                )
+              )
+            );
+            await tx.execute(
+              sql`select id from ledger.triggers where org_id = ${org} and id = ${snapshot.id} for update nowait`
+            );
+            await tx.execute(
+              sql`delete from ledger.triggers where org_id = ${org} and id = ${snapshot.id}`
+            );
+            return { sending };
+          })
+        );
+        expect(yield* Effect.promise(() => sending)).toBe(false);
+      })
   );
 
   test.effect(
