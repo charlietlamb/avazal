@@ -91,7 +91,7 @@ export const mentioning = (channels: readonly BotChannel[]) => {
     refs: channels.map(({ id, name }) => {
       const start = prompt.indexOf(`#${name}`);
       return {
-        kind: "channel",
+        kind: "channel" as const,
         id,
         label: name,
         start,

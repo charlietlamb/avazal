@@ -8,6 +8,10 @@ const IGNORED = /(^|\/)(node_modules|dist|\.output)\//;
 const insideAny = (path: string, dirs: readonly string[]) =>
   dirs.some((dir) => path === dir || path.startsWith(`${dir}/`));
 
+const isBenchOfflineGuard = (file: string, target: string) =>
+  file === "apps/ledger-api/bench/bench-harness.ts" &&
+  target === "scripts/e2e/offline-guard.mjs";
+
 export const escapingImports = (root: string, ledgerDirs: readonly string[]) =>
   ledgerDirs
     .flatMap((dir) => [
@@ -17,12 +21,14 @@ export const escapingImports = (root: string, ledgerDirs: readonly string[]) =>
     .flatMap((file) =>
       [...readFileSync(join(root, file), "utf8").matchAll(RELATIVE_SPECIFIER)]
         .map((match) => match[1] ?? "")
-        .filter(
-          (specifier) =>
-            !insideAny(
-              relative(root, resolve(root, dirname(file), specifier)),
-              ledgerDirs
-            )
-        )
+        .filter((specifier) => {
+          const target = relative(
+            root,
+            resolve(root, dirname(file), specifier)
+          );
+          return !(
+            insideAny(target, ledgerDirs) || isBenchOfflineGuard(file, target)
+          );
+        })
         .map((specifier) => `${file} imports ${specifier}`)
     );

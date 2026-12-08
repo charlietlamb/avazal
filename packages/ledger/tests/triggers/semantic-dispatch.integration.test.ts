@@ -363,6 +363,72 @@ it.live(layer)("synthetic semantic Slack direct dispatch", (test) => {
   }
 
   test.effect(
+    "changing the destination drops the approved send and routes only a fresh match",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_semantic_destination_change";
+        const [previous, next] = yield* botIn(org, "releases", "support");
+        if (!(previous && next)) {
+          return yield* Effect.dieMessage("Expected two approved channels");
+        }
+        yield* armReply(org, 1, [previous], CONDITION);
+        const old = yield* reply(org, 1, COMPLETED);
+        expect(yield* match(org)).toBe(1);
+        yield* dispatch;
+        const oldRun = {
+          chain: null,
+          destination: { _tag: "Channel", id: previous.id },
+          sourceUrl: old.url,
+        };
+        expect(yield* visibleRuns(org)).toMatchObject([
+          { ...oldRun, status: "pending" },
+        ]);
+
+        const id = TriggerId.make(hashedId("trg", org, 1));
+        const draft = yield* ownerCall(org, (store) => store.get(id));
+        yield* ownerCall(org, (store) =>
+          store.update({ id, draft: { ...draft, ...mentioning([next]) } })
+        );
+        yield* dispatch;
+        expect(posts(previous.id)).toEqual([]);
+        expect(posts(next.id)).toEqual([]);
+        const refused = {
+          ...oldRun,
+          status: "not_sent",
+          reason: "rule_changed",
+        };
+        expect(yield* visibleRuns(org)).toMatchObject([refused]);
+
+        const { url } = yield* reply(org, 2, COMPLETED);
+        expect(yield* match(org)).toBe(1);
+        yield* dispatch;
+        yield* dispatch;
+        yield* execute(
+          sql`update ledger.event_trigger_cursors set seq = 0 where org_id = ${org}`
+        );
+        expect(yield* match(org)).toBe(0);
+        yield* dispatch;
+
+        expect(posts(previous.id)).toEqual([]);
+        expect(posts(next.id).map(({ params }) => params.get("text"))).toEqual([
+          `Slack thread reply posted\n> Tell <#${next.id}> it's live.\n<${url}|Open in Slack>`,
+        ]);
+        expect(yield* visibleRuns(org)).toMatchObject([
+          {
+            chain: null,
+            destination: { _tag: "Channel", id: next.id, name: next.name },
+            sourceUrl: url,
+            status: "sent",
+          },
+          refused,
+        ]);
+        expect(
+          yield* rows(sql`select meter from ledger.usage where org_id = ${org}`)
+        ).toEqual([]);
+      })
+  );
+
+  test.effect(
     "unavailable evaluations are private and bounded while an unconditional reply sends",
     () =>
       Effect.gen(function* () {
