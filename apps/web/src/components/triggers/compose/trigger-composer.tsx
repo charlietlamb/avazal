@@ -13,6 +13,7 @@ import { SendButton } from "@/components/chat/composer/toolbar/send-button";
 import { PromptInput } from "@/components/prompt/prompt-input";
 import { ComposeNotes } from "@/components/triggers/compose/compose-notes";
 import { TimePicker } from "@/components/triggers/compose/time-picker";
+import { TriggerConditionField } from "@/components/triggers/compose/trigger-condition-field";
 import { AgentPicker } from "@/components/triggers/editor/agent-picker";
 import { AgentIcon, agentName } from "@/components/triggers/pills/agent-icon";
 import { WhenMenu } from "@/components/triggers/when/when-menu";
@@ -52,6 +53,11 @@ export function TriggerComposer({
             when={state.values.when}
           />
         </ComposerFrame.Field>
+        <TriggerConditionField
+          edited={state.editedCondition}
+          field={state.condition}
+          onChange={actions.condition}
+        />
         <ComposerFrame.Prompt>
           <PromptInput className="text-title leading-5.5" prompt={prompt} />
         </ComposerFrame.Prompt>

@@ -8,6 +8,7 @@ import type { LinkOptions } from "@tanstack/react-router";
 import { createContext, use } from "react";
 import type { FileRouteTypes } from "@/routeTree.gen";
 import type { GithubEvents } from "@/triggers/github-events";
+import type { LedgerCatalog } from "@/triggers/ledger-catalog";
 import type { TriggerValues } from "@/triggers/trigger-draft";
 import type { RunWords } from "@/triggers/trigger-runs";
 import type { TriggersApi } from "@/triggers/triggers-api";
@@ -71,6 +72,7 @@ export interface TriggersBackend {
   readonly githubEvents: GithubEvents;
   readonly key: string;
   readonly layout: "dialog" | "inline";
+  readonly ledgerCatalog?: LedgerCatalog | null;
   readonly paths: TriggerPaths<TriggersRoot>;
   readonly runLink: (run: RunView) => RunLink | null;
   readonly runWords: RunWords;

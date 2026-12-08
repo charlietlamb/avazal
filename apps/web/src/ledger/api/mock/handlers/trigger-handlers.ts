@@ -1,3 +1,4 @@
+import { triggerEvents } from "@avazal/ledger/triggers/catalogue";
 import type {
   DashboardOperations,
   ServerInput,
@@ -14,6 +15,7 @@ type TriggerHandlers = Pick<
   | "triggers.channels"
   | "triggers.create"
   | "triggers.delete"
+  | "triggers.events"
   | "triggers.get"
   | "triggers.list"
   | "triggers.update"
@@ -51,6 +53,7 @@ const refuseUnpostable = (
 export const triggerHandlers: TriggerHandlers = {
   "triggers.list": (store) => ({ items: store.triggers }),
   "triggers.channels": () => ({ items: [...TRIGGER_CHANNELS] }),
+  "triggers.events": () => ({ items: triggerEvents() }),
   "triggers.get": (store, { id }) => triggerOf(store, id),
   "triggers.create": (store, draft) => {
     refuseUnpostable("triggers.create", draft);
@@ -72,9 +75,9 @@ export const triggerHandlers: TriggerHandlers = {
     if (draft !== undefined) {
       refuseUnpostable("triggers.update", draft);
     }
+    const { condition: _, refs: __, ...required } = current;
     const next = {
-      ...current,
-      ...draft,
+      ...(draft === undefined ? current : { ...required, ...draft }),
       ...(enabled === undefined ? {} : { enabled }),
     };
     store.triggers = store.triggers.map((trigger) =>

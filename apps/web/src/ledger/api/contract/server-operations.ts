@@ -62,6 +62,7 @@ export type DashboardOperations = Pick<
   | "triggers.channels"
   | "triggers.create"
   | "triggers.delete"
+  | "triggers.events"
   | "triggers.get"
   | "triggers.list"
   | "triggers.update"
