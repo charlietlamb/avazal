@@ -1,4 +1,3 @@
-import { sql } from "drizzle-orm";
 import { Effect, Runtime } from "effect";
 import { fits } from "../../api/budget";
 import type { EntityQuery, EntityView } from "../../schema/entities-get";
@@ -60,7 +59,7 @@ const readEntity = (
       const [edge] = yield* entityEdges(
         db,
         scope,
-        sql`g.key = ${Buffer.from(ref.id, "hex")}`,
+        { key: Buffer.from(ref.id, "hex") },
         1
       );
       if (edge === undefined) {
@@ -75,9 +74,14 @@ const readEntity = (
     }
     const resolved = yield* resolveEntity(db, scope, viewer, { ref, format });
     const edges =
-      resolved.edgeFilter === undefined
+      resolved.edgeRefs === undefined
         ? []
-        : yield* entityEdges(db, scope, resolved.edgeFilter, RELATED_LIMIT + 1);
+        : yield* entityEdges(
+            db,
+            scope,
+            { refs: resolved.edgeRefs },
+            RELATED_LIMIT + 1
+          );
     const links = yield* Effect.forEach(edges.slice(0, RELATED_LIMIT), (edge) =>
       edgeWithEvidence(db, scope, edge, format)
     );
