@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Option } from "effect";
 import { sessionOptions } from "@/ledger/queries/settings-queries";
+import { useLedgerPlaces } from "@/triggers/ledger-channels";
 import { LEDGER_GITHUB } from "@/triggers/ledger-github-events";
 import {
   chainIdOf,
@@ -18,9 +19,9 @@ import { useLedgerRepositories } from "@/triggers/use-ledger-repositories";
 
 const NOTHING: readonly never[] = [];
 
-const NOTE = "A note to send with the DM, like “Tell Maya the fix shipped”";
+const NOTE = "A note to DM you, or type # to post it in a channel";
 
-const DM_WORDS: RunWords = {
+const SEND_WORDS: RunWords = {
   labels: {
     ...STATUS_LABEL,
     running: "Queued",
@@ -48,15 +49,18 @@ export const ledgerTriggers: TriggersBackend = {
   api: ledgerTriggersApi,
   copy: {
     compose: `${NOTE}…`,
-    noRuns: "No runs yet. It DMs you the next time it fires.",
+    noRuns: "No runs yet. It sends the next time it fires.",
     prompt: NOTE,
     promptLabel: "Note",
   },
   draftOf: ({ name, prompt, when }) =>
     Option.getOrNull(
-      Option.map(ledgerDraftOf({ name, prompt: prompt.text, when }), viewDraft)
+      Option.map(
+        ledgerDraftOf({ name, prompt: prompt.text, refs: prompt.refs, when }),
+        viewDraft
+      )
     ),
-  features: new Set(),
+  features: new Set(["mentions"]),
   githubEvents: LEDGER_GITHUB,
   key: "ledger",
   layout: "dialog",
@@ -70,8 +74,8 @@ export const ledgerTriggers: TriggersBackend = {
           to: { params: { chainId }, to: "/chains/$chainId" },
         };
   },
-  runWords: DM_WORDS,
+  runWords: SEND_WORDS,
   useAccess: useLedgerAccess,
-  usePlaces: () => ({ channels: NOTHING, lists: NOTHING, people: NOTHING }),
+  usePlaces: useLedgerPlaces,
   useRepositories: useLedgerRepositories,
 };
