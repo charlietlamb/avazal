@@ -1,33 +1,106 @@
-import { and, eq, sql } from "drizzle-orm";
-import { Effect, Schema } from "effect";
-import { inboxDms } from "../../db/tables/inbox-dms";
+import { sql } from "drizzle-orm";
+import { Effect, Option, Schema } from "effect";
 import { AskId, PersonId } from "../../schema/ids";
-import type { LedgerDb } from "../../store/ledger-db";
+import { Nullable } from "../../store/event-columns";
+import type { LedgerDb, LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
-import { select, storeCall } from "../../store/store-call";
+import { select, selectOne, storeCall } from "../../store/store-call";
 import type { Settlement } from "../../triggers/delivery";
+import {
+  type HoldReason,
+  type PushHistory,
+  type PushMode,
+  pushReason,
+} from "../push/push-plan";
+
+const HELD = "held";
+
+const Millis = Schema.NumberFromString;
 
 const Subscriber = Schema.Struct({
   org_id: Schema.String,
   person_id: PersonId,
-  since: Schema.NumberFromString,
+  since: Millis,
+  quiet_until: Nullable(Millis),
+  digested_at: Nullable(Millis),
 });
 export type Subscriber = typeof Subscriber.Type;
 
-const Claimed = Schema.Struct({ ask_id: AskId });
+const epoch = (column: string) =>
+  sql.raw(`(extract(epoch from ${column}) * 1000)::int8::text`);
 
-export const subscribers = (db: LedgerDb) =>
+export const subscribers = (db: LedgerReader) =>
   select(
     db,
     Subscriber,
-    sql`select org_id, person_id, (extract(epoch from slack_dms_at) * 1000)::int8::text as since
+    sql`select org_id, person_id, ${epoch("slack_dms_at")} as since,
+        ${epoch("quiet_until")} as quiet_until, ${epoch("digested_at")} as digested_at
       from ledger.inbox_settings where slack_dms_at is not null`
   );
+
+const HistoryRow = Schema.Struct({
+  ask_id: AskId,
+  claimed: Schema.Boolean,
+  muted: Schema.Boolean,
+});
+
+export const pushHistory = (
+  db: LedgerReader,
+  { org_id, person_id }: Subscriber,
+  asks: readonly AskId[]
+): Effect.Effect<
+  PushHistory,
+  Effect.Effect.Error<ReturnType<typeof select>>
+> =>
+  asks.length === 0
+    ? Effect.succeed({ claimed: new Set(), muted: new Set() })
+    : Effect.map(
+        select(
+          db,
+          HistoryRow,
+          sql`select a.id as ask_id,
+              exists (select 1 from ledger.inbox_dms d
+                where d.org_id = a.org_id and d.person_id = ${person_id} and d.ask_id = a.id
+                  and d.outcome is distinct from ${HELD}) as claimed,
+              exists (select 1 from ledger.inbox_mutes m
+                where m.org_id = a.org_id and m.person_id = ${person_id} and m.root = a.root) as muted
+            from ledger.asks a
+            where a.org_id = ${org_id} and a.id = any(${textArray(asks)})`
+        ),
+        (rows) => ({
+          claimed: new Set(rows.filter((row) => row.claimed).map(idOf)),
+          muted: new Set(rows.filter((row) => row.muted).map(idOf)),
+        })
+      );
+
+const idOf = ({ ask_id }: { readonly ask_id: AskId }) => ask_id;
+
+const Count = Schema.Struct({ count: Schema.NumberFromString });
+
+export const realtimeSince = (
+  db: LedgerReader,
+  { org_id, person_id }: Subscriber,
+  since: Date
+) =>
+  Effect.map(
+    selectOne(
+      db,
+      Count,
+      sql`select count(*)::text as count from ledger.bot_messages
+        where org_id = ${org_id} and person_id = ${person_id}
+          and reason = ${pushReason("realtime")} and sent_at > ${since.toISOString()}::timestamptz`
+    ),
+    (row) =>
+      Option.match(row, { onNone: () => 0, onSome: ({ count }) => count })
+  );
+
+const Claimed = Schema.Struct({ ask_id: AskId });
 
 export const claimDms = (
   db: LedgerDb,
   { org_id, person_id }: Subscriber,
   asks: readonly AskId[],
+  mode: PushMode,
   now: Date
 ) =>
   asks.length === 0
@@ -36,29 +109,63 @@ export const claimDms = (
         select(
           db,
           Claimed,
-          sql`insert into ledger.inbox_dms (org_id, person_id, ask_id, created_at)
-            select ${org_id}, ${person_id}, unnest(${textArray(asks)}), ${now.toISOString()}::timestamptz
-            on conflict do nothing returning ask_id`
+          sql`insert into ledger.inbox_dms (org_id, person_id, ask_id, mode, created_at)
+            select ${org_id}, ${person_id}, unnest(${textArray(asks)}), ${mode}, ${now.toISOString()}::timestamptz
+            on conflict (org_id, person_id, ask_id) do update
+              set mode = excluded.mode, created_at = excluded.created_at,
+                outcome = null, reason = null, settled_at = null
+              where inbox_dms.outcome = ${HELD}
+            returning ask_id`
         ),
-        (rows) => rows.map(({ ask_id }) => ask_id)
+        (rows) => rows.map(idOf)
       );
 
-export const settleDm = (
+export const settleDms = (
   db: LedgerDb,
   { org_id, person_id }: Subscriber,
-  ask: AskId,
+  asks: readonly AskId[],
   { outcome, reason }: Settlement,
   settledAt: Date
 ) =>
   storeCall(() =>
-    db
-      .update(inboxDms)
-      .set({ outcome, reason: reason ?? null, settledAt })
-      .where(
-        and(
-          eq(inboxDms.orgId, org_id),
-          eq(inboxDms.personId, person_id),
-          eq(inboxDms.askId, ask)
-        )
-      )
+    db.execute(sql`update ledger.inbox_dms
+      set outcome = ${outcome}, reason = ${reason ?? null}, settled_at = ${settledAt.toISOString()}::timestamptz
+      where org_id = ${org_id} and person_id = ${person_id} and ask_id = any(${textArray(asks)})`)
+  );
+
+export interface Hold {
+  readonly ask: AskId;
+  readonly mode: PushMode;
+  readonly reason: HoldReason;
+}
+
+export const recordHolds = (
+  db: LedgerDb,
+  { org_id, person_id }: Subscriber,
+  holds: readonly Hold[],
+  at: Date
+) =>
+  holds.length === 0
+    ? Effect.void
+    : storeCall(() =>
+        db.execute(sql`insert into ledger.inbox_dms
+            (org_id, person_id, ask_id, mode, outcome, reason, created_at, settled_at)
+          select ${org_id}, ${person_id}, hold.ask, hold.mode, ${HELD}, hold.reason,
+            ${at.toISOString()}::timestamptz, ${at.toISOString()}::timestamptz
+          from unnest(${textArray(holds.map(({ ask }) => ask))}, ${textArray(holds.map(({ mode }) => mode))},
+            ${textArray(holds.map(({ reason }) => reason))}) as hold(ask, mode, reason)
+          on conflict (org_id, person_id, ask_id) do update
+            set mode = excluded.mode, reason = excluded.reason, settled_at = excluded.settled_at
+            where inbox_dms.outcome = ${HELD}
+              and (inbox_dms.mode, inbox_dms.reason) is distinct from (excluded.mode, excluded.reason)`)
+      );
+
+export const markDigested = (
+  db: LedgerDb,
+  { org_id, person_id }: Subscriber,
+  at: Date
+) =>
+  storeCall(() =>
+    db.execute(sql`update ledger.inbox_settings set digested_at = ${at.toISOString()}::timestamptz
+      where org_id = ${org_id} and person_id = ${person_id}`)
   );

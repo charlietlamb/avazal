@@ -40,6 +40,7 @@ import {
 import { LinkJudgeLive } from "@avazal/ledger/links/judge/link-judge-live";
 import { LinkModelLive } from "@avazal/ledger/links/model/link-model-live";
 import { LinkStoreLive } from "@avazal/ledger/links/store/link-store-live";
+import { SentLogLive } from "@avazal/ledger/sent/store/sent-log-live";
 import {
   GmailSyncLive,
   GmailSyncWorkersLive,
@@ -159,7 +160,9 @@ export const ledgerApiLayer = <R, E, RIn, CE, CR>(
   ).pipe(
     Layer.provideMerge(
       EveLive.pipe(
-        Layer.provide(Layer.merge(SlackConnectionsLive, SlackApiHttpLive)),
+        Layer.provide(
+          Layer.mergeAll(SlackConnectionsLive, SlackApiHttpLive, SentLogLive)
+        ),
         Layer.provideMerge(AgentAskersLive)
       )
     ),

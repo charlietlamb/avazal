@@ -5,6 +5,7 @@ export interface AgentAsk {
   readonly channel: string;
   readonly direct: boolean;
   readonly text: string;
+  readonly threadTs?: string | undefined;
   readonly ts: string;
   readonly user: string;
 }
@@ -23,6 +24,7 @@ export const agentAskOf = (event: SlackEvent): Option.Option<AgentAsk> => {
     channel: event.channel,
     direct,
     text: event.text ?? "",
+    threadTs: event.thread_ts,
     ts: event.ts,
     user: event.user,
   });
