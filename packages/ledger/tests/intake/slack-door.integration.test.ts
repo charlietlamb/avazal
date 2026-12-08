@@ -8,6 +8,7 @@ import { SlackDoor } from "../../src/sources/slack/door/slack-door";
 import { SlackOAuth } from "../../src/sources/slack/install/slack-oauth";
 import { nowMillis } from "../support/test-intake";
 import {
+  agentAsks,
   chooseChannel,
   deliver,
   deliveryRows,
@@ -289,6 +290,41 @@ it.live(slackLayer)("slack install and door", (test) => {
         })
       );
     })
+  );
+
+  test.effect(
+    "DMs and mentions are handed to the agent, other messages are not",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* installWorkspace(`org_slack_agent_${RUN}`);
+        const at = yield* nowMillis;
+        const dm = message("DASK", slackTs(at, 1), "what needs me?", {
+          channel_type: "im",
+        });
+        const mention = {
+          type: "app_mention",
+          channel: "CASK",
+          user: "UAUTHOR",
+          ts: slackTs(at, 2),
+          text: "<@UBOT> what changed?",
+        };
+        agentAsks.length = 0;
+        for (const event of [
+          dm,
+          mention,
+          message("CASK", slackTs(at, 3), "just chatting"),
+          message("DASK", slackTs(at, 4), "bot", {
+            channel_type: "im",
+            bot_id: "B1",
+          }),
+        ]) {
+          yield* deliver(workspace, event, { nowMillis: at });
+        }
+        expect(agentAsks).toEqual([
+          { channel: "DASK", direct: true, ts: dm.ts, user: "UAUTHOR" },
+          { channel: "CASK", direct: false, ts: mention.ts, user: "UAUTHOR" },
+        ]);
+      })
   );
 
   test.effect("An event_id redelivery adds nothing", () =>

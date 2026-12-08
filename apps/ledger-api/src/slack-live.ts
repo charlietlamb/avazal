@@ -12,6 +12,7 @@ import { SlackConnectionsLive } from "@avazal/ledger/sources/slack/store/slack-c
 import { SlackSenderOff } from "@avazal/ledger/triggers/slack-sender";
 import { FetchHttpClient } from "@effect/platform";
 import { Config, Effect, Layer, Option } from "effect";
+import { SlackAgentLive } from "./agent/slack-agent-live";
 import { SlackActorsLive } from "./auth/slack-actors";
 import { SITE_ORIGIN } from "./config";
 import { SLACK_CALLBACK_PATH } from "./routes/slack";
@@ -52,6 +53,7 @@ const slackRuntime = (app: typeof SlackApp.Service) =>
   SlackRuntimeLive.pipe(
     Layer.provideMerge(SlackActorsLive),
     Layer.provideMerge(Layer.succeed(SlackApp, app)),
+    Layer.provide(SlackAgentLive.pipe(Layer.provide(SlackConnectionsLive))),
     Layer.provide(SlackApiHttpLive),
     Layer.provide(ShredderLive)
   );

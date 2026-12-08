@@ -10,6 +10,7 @@ export const AUTH_PATH = `${LEDGER_PATH}/auth`;
 export const AUTH_SERVER_METADATA_PATH = `/.well-known/oauth-authorization-server${AUTH_PATH}`;
 
 const SHARED_KEYS: ReadonlySet<string> = new Set([
+  "ANTHROPIC_API_KEY",
   "BETTER_AUTH_SECRET",
   "BUILD_REVISION",
   "CONTEXT_API_KEY",

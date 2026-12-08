@@ -106,6 +106,17 @@ jobs:
           secret-path: /deploy
           secret-name: LEDGER_MIGRATOR_DATABASE_URL
 
+      - name: Read the Slack agent's database URL from Infisical prod
+        continue-on-error: true
+        uses: Infisical/secrets-action@v1.0.18
+        with:
+          method: oidc
+          identity-id: ${{ vars.INFISICAL_CI_IDENTITY_ID }}
+          project-id: ${{ steps.infisical.outputs.project }}
+          env-slug: prod
+          secret-path: /ledger
+          secret-name: LEDGER_AGENT_DATABASE_URL
+
       - uses: aws-actions/configure-aws-credentials@v4
         with:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}

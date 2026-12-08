@@ -3,6 +3,7 @@ import { signBody } from "@avazal/crypto/webhooks/slack-v0";
 import { Headers } from "@effect/platform";
 import { sql } from "drizzle-orm";
 import { Effect, Layer, Option, Redacted } from "effect";
+import { SlackAgent } from "../../src/agent/slack-agent";
 import { DoorLive } from "../../src/intake/door";
 import { EventsWriteLive } from "../../src/intake/events-write";
 import { IntakeLimitsLive } from "../../src/intake/intake-limits";
@@ -14,6 +15,7 @@ import {
   SlackBudgetLive,
   SlackLimitsLive,
 } from "../../src/sources/slack/api/slack-budget";
+import type { AgentAsk } from "../../src/sources/slack/door/agent-asks";
 import { SlackDoor } from "../../src/sources/slack/door/slack-door";
 import { SlackOAuth } from "../../src/sources/slack/install/slack-oauth";
 import { Shredder } from "../../src/sources/slack/purge/shredder";
@@ -71,6 +73,12 @@ const ShredderTest = Layer.effect(
   }))
 );
 
+export const agentAsks: AgentAsk[] = [];
+
+const SlackAgentTest = Layer.succeed(SlackAgent, {
+  ask: (_delivery, _route, ask) => Effect.sync(() => agentAsks.push(ask)),
+});
+
 const IntakeStoreAndLimits = IntakeStoreLive.pipe(
   Layer.provideMerge(IntakeLimitsLive)
 );
@@ -82,6 +90,7 @@ export const slackServices = Layer.mergeAll(
   EventsWriteLive
 ).pipe(
   Layer.provideMerge(ShredderTest),
+  Layer.provideMerge(SlackAgentTest),
   Layer.provideMerge(SlackAppTest),
   Layer.provideMerge(SlackActorsTest),
   Layer.provideMerge(SlackApiTest),

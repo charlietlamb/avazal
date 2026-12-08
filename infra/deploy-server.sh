@@ -201,6 +201,14 @@ migrate_ledger() {
   (cd "$ROOT" && DATABASE_URL="$url" bun run --cwd packages/ledger db:reproject)
 }
 
+bootstrap_agent() {
+  local url
+  url="$(infisical_secret LEDGER_AGENT_DATABASE_URL /ledger)" \
+    || { log "the Slack agent has no database role yet; run infra/ledger-database.sh"; return 0; }
+  [ -z "${GITHUB_ACTIONS:-}" ] || echo "::add-mask::$url"
+  (cd "$ROOT" && WORKFLOW_POSTGRES_URL="$url" bun run --cwd apps/ledger-api agent:bootstrap >/dev/null)
+}
+
 pending_data_loss() {
   local from="${1:-$(applied_migrations)}" to="${2:-$(migration_count)}"
   jq -r --argjson from "$from" --argjson to "$to" --slurpfile loss "$MIGRATIONS_DIR/data-loss.json" \
@@ -520,6 +528,7 @@ main() {
 
   if [ "$SKIP_MIGRATE" != 1 ]; then
     migrate_ledger "$ledger_url" || fail "ledger migrations failed; $tag is not deployed"
+    bootstrap_agent || fail "the Slack agent's workflow schema did not apply; $tag is not deployed"
   fi
 
   if [ "$SKIP_MIGRATE" != 1 ] && [ "$applied" != "$total" ]; then

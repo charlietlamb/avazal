@@ -1,6 +1,7 @@
 import type { HttpServerRequest } from "@effect/platform";
 import type { RequestError } from "@effect/platform/HttpServerError";
 import { Context, Effect, Either, Layer, Option, Schema } from "effect";
+import { SlackAgent } from "../../../agent/slack-agent";
 import type { DoorResult } from "../../../intake/delivery";
 import { makeDeliveryGuard } from "../../../intake/delivery-guard";
 import type {
@@ -27,6 +28,7 @@ import { SlackApp } from "../slack-app";
 import type { InstallRoute } from "../store/install-repository";
 import { SlackChannels } from "../store/slack-channels";
 import { SlackInstalls } from "../store/slack-installs";
+import { agentAskOf } from "./agent-asks";
 import { type Control, type Plan, planOf } from "./slack-routing";
 import { slackV0 } from "./slack-scheme";
 
@@ -93,6 +95,7 @@ export const SlackDoorLive = Layer.effect(
     const store = yield* IntakeStore;
     const rate = yield* IntakeRate;
     const guard = yield* makeDeliveryGuard;
+    const agent = yield* SlackAgent;
 
     const verify = (delivery: RawDelivery) =>
       Effect.zipRight(
@@ -269,6 +272,10 @@ export const SlackDoorLive = Layer.effect(
             return { _tag: "ack", outcome: "dropped" } as const;
           }
           yield* rate.take(route.value.org_id, 1);
+          const ask = agentAskOf(event.value);
+          if (route.value.enabled && Option.isSome(ask)) {
+            yield* agent.ask(delivery, route.value, ask.value);
+          }
           const outcome = yield* handle(
             route.value,
             callback,

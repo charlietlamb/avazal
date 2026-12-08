@@ -3,4 +3,5 @@ import { anthropic } from "eve/models/anthropic";
 
 export default defineAgent({
   model: anthropic("claude-sonnet-5-5"),
+  experimental: { workflow: { world: "@workflow/world-postgres" } },
 });

@@ -28,7 +28,9 @@ RUN bun build apps/server/src/server.ts --target=bun --sourcemap=external \
       --external tiktoken --outdir dist \
     && mkdir -p dist/node_modules \
     && cp -RL node_modules/.bun/tiktoken@*/node_modules/tiktoken dist/node_modules/ \
-    && cp -R packages/fixtures/assets assets
+    && cp -R packages/fixtures/assets assets \
+    && bun run --cwd apps/ledger-api agent:build \
+    && mv apps/ledger-api/.output agent
 
 FROM oven/bun:1.4.5-alpine AS infisical
 
@@ -54,6 +56,9 @@ COPY --from=infisical /usr/local/bin/infisical /usr/local/bin/infisical
 COPY .infisical.json apps/server/infisical-run.sh ./
 COPY --from=build /app/dist ./dist
 COPY --from=build /app/assets ./assets
+COPY --from=build /app/agent ./agent
+
+ENV LEDGER_AGENT_BUNDLE=/app/agent/server/index.mjs
 
 ENV HOST=0.0.0.0
 ENV PORT=3003
