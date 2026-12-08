@@ -1,6 +1,6 @@
 import type { EventView } from "@/ledger/api/contract/event";
+import { ActorAvatar } from "@/ledger/components/person-avatar/actor-avatar";
 import type { PhraseSegment } from "@/ledger/features/timeline/phrase-segment";
-import { TimelineActor } from "@/ledger/features/timeline/timeline-actor";
 import {
   eventActorName,
   eventSource,
@@ -22,7 +22,7 @@ export function TimelineSummary({
   const name = eventActorName(event);
   return (
     <>
-      <TimelineActor kind={eventSource(event)} person={timelinePerson(event)} />
+      <ActorAvatar kind={eventSource(event)} person={timelinePerson(event)} />
       <span
         className="min-w-0 truncate text-sm/5"
         title={[name, ...segments.map(({ text }) => text)].join(" ")}

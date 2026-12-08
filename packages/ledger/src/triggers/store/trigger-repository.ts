@@ -7,6 +7,7 @@ import type { LedgerDb, LedgerReader } from "../../store/ledger-db";
 import { select, storeCall } from "../../store/store-call";
 import { typesOfWhen } from "../catalogue";
 import type { ArmedTrigger } from "../decide";
+import { destinationsOf } from "../destinations";
 import { openSpec, sealSpec } from "./trigger-spec";
 
 const TriggerRow = Schema.Struct({
@@ -78,6 +79,7 @@ const opened = (orgId: string, row: typeof TriggerRow.Type) =>
 
 export const armedOf = (trigger: StoredTrigger): ArmedTrigger => ({
   id: trigger.id,
+  destinations: destinationsOf(trigger.draft),
   enabledAt: trigger.enabledAt ?? trigger.createdAt,
   sources: trigger.draft.when.sources,
 });

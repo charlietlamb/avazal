@@ -2,6 +2,7 @@ import { HttpApiGroup } from "@effect/platform";
 import {
   LedgerTrigger,
   LedgerTriggerDraft,
+  TriggerChannels,
   TriggerEvents,
   TriggerRef,
   Triggers,
@@ -25,7 +26,7 @@ import {
 import { operation } from "../operation";
 
 const OWN =
-  "Triggers are personal: each one DMs its owner on Slack from the Avazal bot when it fires.";
+  "Triggers are personal: when one fires, the Avazal bot posts its note to each Slack channel the note mentions, or DMs its owner when it mentions none.";
 
 const read = <const R extends string, const A extends string>(
   resource: R,
@@ -69,6 +70,14 @@ export class TriggersApi extends HttpApiGroup.make("triggers")
       "List your triggers",
       "Your triggers, newest first."
     ).addSuccess(Triggers)
+  )
+  .add(
+    read(
+      "triggers",
+      "channels",
+      "List trigger channels",
+      "The Slack channels a trigger's note can mention, by name: public channels the Avazal bot is in. A note that mentions one posts there instead of DMing you."
+    ).addSuccess(TriggerChannels)
   )
   .add(
     read("triggers", "get", "Get a trigger", "One of your triggers.")
@@ -129,7 +138,7 @@ export class RunsApi extends HttpApiGroup.make("runs")
       "runs",
       "list",
       "List trigger runs",
-      "Your triggers' runs, newest first, at most 100: the chain, whether the DM was sent and why not."
+      "Your triggers' runs, newest first, at most 100: one per chain and destination, whether it was sent and why not."
     )
       .setPayload(RunsQuery)
       .addSuccess(Runs)
@@ -139,7 +148,7 @@ export class RunsApi extends HttpApiGroup.make("runs")
       "runs",
       "retry",
       "Retry a trigger run",
-      "Sends a run's DM again if it wasn't sent, or might not have been."
+      "Sends a run again if it wasn't sent. A run Slack may have delivered is never sent again."
     )
       .setPayload(RunRef)
       .addSuccess(Run)

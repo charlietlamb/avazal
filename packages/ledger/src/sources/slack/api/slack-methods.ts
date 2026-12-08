@@ -177,6 +177,31 @@ export const conversationsList = channelPage(
   "public_channel"
 );
 
+export const publicConversations = channelPage(
+  "users.conversations",
+  "public_channel"
+);
+
+export const everyChannel =
+  (page: typeof usersConversations) =>
+  (sourceId: string, token: Redacted.Redacted) =>
+    Effect.iterate(
+      {
+        cursor: undefined as string | undefined,
+        seen: [] as readonly SlackChannel[],
+        done: false,
+      },
+      {
+        while: (state) => !state.done,
+        body: (state) =>
+          Effect.map(page(sourceId, token, state.cursor), (next) => ({
+            cursor: next.nextCursor,
+            done: next.nextCursor === undefined,
+            seen: [...state.seen, ...next.channels],
+          })),
+      }
+    ).pipe(Effect.map((state) => state.seen));
+
 export const conversationsJoin = (
   sourceId: string,
   holder: Holder,

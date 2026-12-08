@@ -21,7 +21,7 @@ export function InboxList() {
     );
   }
   return (
-    <div className="flex grow basis-0 flex-col gap-0.5 overflow-y-auto overscroll-y-contain px-2 pb-2">
+    <div className="flex grow basis-0 flex-col gap-0.5 overflow-y-auto overscroll-y-contain px-[calc(var(--panel-inset)-var(--spacing)*3)] pb-2">
       {groups.map((group) => (
         <InboxGroup group={group} key={group.group} open={open} />
       ))}

@@ -7,12 +7,6 @@ export const CHECK_RUN = "github.check_run.completed";
 
 export type CheckOutcome = "failed" | "passed" | "skipped";
 
-export const CHECK_OUTCOMES: readonly CheckOutcome[] = [
-  "failed",
-  "passed",
-  "skipped",
-];
-
 export const CHECK_STATE: Readonly<Record<CheckOutcome, WorkState>> = {
   passed: "done",
   failed: "blocked",

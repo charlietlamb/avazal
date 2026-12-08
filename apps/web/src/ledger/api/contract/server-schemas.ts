@@ -74,6 +74,7 @@ import {
 import {
   LedgerTrigger,
   LedgerTriggerDraft,
+  TriggerChannels,
   TriggerEvents,
   TriggerRef,
   Triggers,
@@ -135,6 +136,7 @@ export const serverSchemas = {
   "targets.list": [TargetsQuery, TargetPage],
   "targets.set": [SetTargets, SetTargets],
   "timeline.get": [TimelineQuery, Hinted(TimelineResult)],
+  "triggers.channels": [null, TriggerChannels],
   "triggers.create": [LedgerTriggerDraft, LedgerTrigger],
   "triggers.delete": [TriggerRef, TriggerRef],
   "triggers.events": [null, TriggerEvents],

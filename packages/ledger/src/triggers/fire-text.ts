@@ -1,15 +1,29 @@
+import type { PromptRef } from "@avazal/triggers/schema/prompt";
 import type { Ticket } from "./decide";
 
-export interface DmFacts {
+export interface FireFacts {
   readonly cause: string;
   readonly chainUrl: string;
   readonly note: string;
+  readonly refs?: readonly PromptRef[] | undefined;
   readonly repo?: string;
   readonly tickets: readonly Pick<Ticket, "key" | "title">[];
+  readonly toOwner: boolean;
 }
 
 const escapeMrkdwn = (text: string) =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
+const linked = (note: string, refs: readonly PromptRef[]) => {
+  const { text, at } = refs.reduce(
+    (done, ref) => ({
+      text: `${done.text}${escapeMrkdwn(note.slice(done.at, ref.start))}<#${ref.id}>`,
+      at: ref.end,
+    }),
+    { text: "", at: 0 }
+  );
+  return `${text}${escapeMrkdwn(note.slice(at))}`;
+};
 
 const stageOf = (cause: string) => cause.slice(cause.indexOf(".") + 1);
 
@@ -18,17 +32,25 @@ const ticketLine = ({ key, title }: Pick<Ticket, "key" | "title">) =>
     ? `*${escapeMrkdwn(key)}*`
     : `*${escapeMrkdwn(key)}* ${escapeMrkdwn(title.trim())}`;
 
-export const dmText = ({ cause, chainUrl, note, repo, tickets }: DmFacts) => {
+export const fireText = ({
+  cause,
+  chainUrl,
+  note,
+  refs = [],
+  repo,
+  tickets,
+  toOwner,
+}: FireFacts) => {
   const live = `is live in ${stageOf(cause)}.`;
   const heads =
     tickets.length === 0
-      ? [`Your chain ${live}`]
+      ? [`${toOwner ? "Your" : "A"} chain ${live}`]
       : tickets.map((ticket) => `${ticketLine(ticket)} ${live}`);
-  const quoted = note
+  const quoted = linked(note, refs)
     .trim()
     .split("\n")
     .filter((line) => line.trim() !== "")
-    .map((line) => `> ${escapeMrkdwn(line)}`);
+    .map((line) => `> ${line}`);
   const footer = [
     ...(repo === undefined ? [] : [escapeMrkdwn(repo)]),
     `<${chainUrl}|Open the chain>`,

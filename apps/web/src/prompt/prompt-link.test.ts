@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { refsPointAt } from "@avazal/schema/ambient/triggers/prompt";
 import { toConversationId } from "@avazal/schema/chat/ids";
+import { refsPointAt } from "@avazal/triggers/schema/prompt";
 import { linkedPrompt } from "@/prompt/prompt-link";
 
 const CHANNELS = [

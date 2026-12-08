@@ -1,13 +1,17 @@
-import type { DashboardOperations } from "@/ledger/api/contract/server-operations";
+import type {
+  DashboardOperations,
+  ServerInput,
+} from "@/ledger/api/contract/server-operations";
 import { LedgerError } from "@/ledger/api/ledger-error";
 import { found, type HandlersOf } from "@/ledger/api/mock/handler";
-import { hashedId } from "@/ledger/api/mock/seed/triggers";
+import { hashedId, TRIGGER_CHANNELS } from "@/ledger/api/mock/seed/triggers";
 import type { MockStore } from "@/ledger/api/mock/store";
 
 type TriggerHandlers = Pick<
   HandlersOf<DashboardOperations>,
   | "runs.list"
   | "runs.retry"
+  | "triggers.channels"
   | "triggers.create"
   | "triggers.delete"
   | "triggers.get"
@@ -22,10 +26,34 @@ const triggerOf = (store: MockStore, id: string) =>
     id
   );
 
+const postable = new Set(TRIGGER_CHANNELS.map(({ id }) => id));
+
+const OR = new Intl.ListFormat("en", { type: "disjunction" });
+
+const refuseUnpostable = (
+  operation: "triggers.create" | "triggers.update",
+  { refs = [] }: Pick<ServerInput<"triggers.create">, "refs">
+) => {
+  const problems = [
+    ...new Set(
+      refs.filter(({ id }) => !postable.has(id)).map(({ label }) => `#${label}`)
+    ),
+  ];
+  if (problems.length > 0) {
+    throw new LedgerError(operation, 422, {
+      _tag: "TriggerUnsupported",
+      problems,
+      hint: `The Avazal bot isn't in ${OR.format(problems)}, so it can't post there.`,
+    });
+  }
+};
+
 export const triggerHandlers: TriggerHandlers = {
   "triggers.list": (store) => ({ items: store.triggers }),
+  "triggers.channels": () => ({ items: [...TRIGGER_CHANNELS] }),
   "triggers.get": (store, { id }) => triggerOf(store, id),
   "triggers.create": (store, draft) => {
+    refuseUnpostable("triggers.create", draft);
     const now = new Date().toISOString();
     const created = {
       ...draft,
@@ -41,6 +69,9 @@ export const triggerHandlers: TriggerHandlers = {
   },
   "triggers.update": (store, { draft, enabled, id }) => {
     const current = triggerOf(store, id);
+    if (draft !== undefined) {
+      refuseUnpostable("triggers.update", draft);
+    }
     const next = {
       ...current,
       ...draft,
@@ -72,7 +103,7 @@ export const triggerHandlers: TriggerHandlers = {
       throw new LedgerError("runs.retry", 409, {
         _tag: "RunNotRetryable",
         id,
-        hint: "Only a run that wasn't sent can be retried. A DM Slack may have delivered is never sent again.",
+        hint: "Only a run that wasn't sent can be retried. A message Slack may have delivered is never sent again.",
       });
     }
     const retried = {

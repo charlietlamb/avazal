@@ -7,7 +7,7 @@ const ROWS = Array.from({ length: 16 }, (_, index) => index);
 
 export function PendingRows() {
   return (
-    <div className="skeleton-fade flex min-h-0 grow basis-0 flex-col overflow-hidden px-6 pt-1">
+    <div className="skeleton-fade flex min-h-0 grow basis-0 flex-col overflow-hidden px-(--panel-inset) pt-1">
       <div className="flex h-9 shrink-0 items-center px-3">
         <SkeletonText className="text-xs/4" width={56} />
       </div>

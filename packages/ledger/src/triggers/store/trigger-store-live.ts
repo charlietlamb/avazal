@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto";
+import { refText } from "@avazal/triggers/schema/prompt";
 import { Clock, DateTime, Duration, Effect, Layer, Option } from "effect";
 import { LedgerDatabase } from "../../db/ledger-database";
+import { StoreUnavailable } from "../../schema/errors";
 import { type FireId, type PersonId, TriggerId } from "../../schema/ids";
 import {
   type LedgerTriggerDraft,
@@ -23,6 +25,8 @@ import { audienceOf } from "../../store/visible";
 import { readWatermark } from "../../store/watermark";
 import { typesOfWhen, unsupported } from "../catalogue";
 import { firesOf } from "../decide";
+import { destinationsOf, ME } from "../destinations";
+import { SlackSender } from "../slack-sender";
 import { TriggerStore } from "../trigger-store";
 import { pastMatchesOf, runView, triggerView } from "../trigger-views";
 import { candidates } from "./candidates";
@@ -51,6 +55,17 @@ const supported = (when: LedgerWhen) => {
       );
 };
 
+const OR = new Intl.ListFormat("en", { type: "disjunction" });
+
+const slackDown = new StoreUnavailable({
+  hint: "Slack didn't answer while listing the Avazal bot's channels; retry shortly",
+});
+
+const unpostable = (
+  { refs = [] }: LedgerTriggerDraft,
+  postable: ReadonlySet<string>
+) => [...new Set(refs.filter(({ id }) => !postable.has(id)).map(refText))];
+
 const notFound = (id: TriggerId) =>
   new TriggerNotFound({
     id,
@@ -61,6 +76,7 @@ export const TriggerStoreLive = Layer.effect(
   TriggerStore,
   Effect.gen(function* () {
     const db = yield* LedgerDatabase;
+    const sender = yield* SlackSender;
     const { asViewer } = yield* makeStoreMethods("TriggerStore");
 
     const owned = (viewer: ViewerShape, id: TriggerId) =>
@@ -72,8 +88,32 @@ export const TriggerStoreLive = Layer.effect(
         )
       );
 
+    const channelsOf = (viewer: ViewerShape) =>
+      Effect.flatMap(ownerOf(viewer), (ownerId) =>
+        sender
+          .channels({ orgId: viewer.orgId, ownerId })
+          .pipe(Effect.mapError(() => slackDown))
+      );
+
+    const postable = (viewer: ViewerShape, draft: LedgerTriggerDraft) =>
+      Effect.gen(function* () {
+        if (destinationsOf(draft).every((to) => to === ME)) {
+          return;
+        }
+        const found = yield* channelsOf(viewer);
+        const problems = unpostable(draft, new Set(found.map(({ id }) => id)));
+        if (problems.length > 0) {
+          return yield* new TriggerUnsupported({
+            problems,
+            hint: `The Avazal bot isn't in ${OR.format(problems)}, so it can't post there.`,
+          });
+        }
+      });
+
     const get = (id: TriggerId) =>
       asViewer("get", (viewer) => Effect.map(owned(viewer, id), triggerView));
+
+    const channels = asViewer("channels", channelsOf);
 
     const list = asViewer("list", (viewer) =>
       Effect.flatMap(ownerOf(viewer), (owner) =>
@@ -87,6 +127,7 @@ export const TriggerStoreLive = Layer.effect(
       asViewer("create", (viewer) =>
         Effect.gen(function* () {
           yield* supported(draft.when);
+          yield* postable(viewer, draft);
           const owner = yield* ownerOf(viewer);
           const mine = yield* ownedTriggers(db, viewer.orgId, owner);
           if (mine.length >= MAX_TRIGGERS) {
@@ -119,6 +160,7 @@ export const TriggerStoreLive = Layer.effect(
           const found = yield* owned(viewer, id);
           if (draft !== undefined) {
             yield* supported(draft.when);
+            yield* postable(viewer, draft);
           }
           const now = new Date(yield* Clock.currentTimeMillis);
           yield* changeTrigger(db, viewer.orgId, id, {
@@ -158,7 +200,14 @@ export const TriggerStoreLive = Layer.effect(
           );
           const matched = pastMatchesOf(
             firesOf(
-              [{ id: PREVIEW, enabledAt: since, sources: when.sources }],
+              [
+                {
+                  id: PREVIEW,
+                  enabledAt: since,
+                  sources: when.sources,
+                  destinations: [ME],
+                },
+              ],
               found
             ),
             found
@@ -188,20 +237,24 @@ export const TriggerStoreLive = Layer.effect(
       owner: PersonId,
       rows: readonly RunRow[]
     ) =>
-      Effect.map(
-        chainRefs(
+      Effect.gen(function* () {
+        const chains = yield* chainRefs(
           db,
           orgId,
           owner,
           rows.map(({ work_id }) => work_id)
-        ),
-        (chains) =>
-          rows.flatMap((row) =>
-            Option.toArray(Option.fromNullable(chains.get(row.work_id))).map(
-              (chain) => runView(row, chain)
-            )
+        );
+        const labels = new Map(
+          (yield* ownedTriggers(db, orgId, owner)).flatMap(({ draft }) =>
+            (draft.refs ?? []).map(({ id, label }) => [id, label] as const)
           )
-      );
+        );
+        return rows.flatMap((row) =>
+          Option.toArray(Option.fromNullable(chains.get(row.work_id))).map(
+            (chain) => runView(row, chain, labels.get(row.destination))
+          )
+        );
+      });
 
     const runs = ({ triggerId }: { readonly triggerId?: TriggerId }) =>
       asViewer("runs", (viewer) =>
@@ -226,7 +279,7 @@ export const TriggerStoreLive = Layer.effect(
           if (!(yield* retryRun(db, viewer.orgId, owner, id))) {
             return yield* new RunNotRetryable({
               id,
-              hint: "Only a run that wasn't sent can be retried. A DM Slack may have delivered is never sent again.",
+              hint: "Only a run that wasn't sent can be retried. A message Slack may have delivered is never sent again.",
             });
           }
           const after = yield* runRow(db, viewer.orgId, owner, id);
@@ -237,6 +290,7 @@ export const TriggerStoreLive = Layer.effect(
 
     return TriggerStore.of({
       list,
+      channels,
       get,
       create,
       update,

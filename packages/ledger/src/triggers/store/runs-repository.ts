@@ -11,6 +11,7 @@ export const RunRow = Schema.Struct({
   id: Schema.String,
   trigger_id: Schema.String,
   work_id: Schema.String,
+  destination: Schema.String,
   state: Schema.String,
   outcome: Nullable(Schema.String),
   reason: Nullable(Schema.String),
@@ -20,7 +21,7 @@ export const RunRow = Schema.Struct({
 export type RunRow = typeof RunRow.Type;
 
 const ownedRuns = (orgId: string, ownerId: PersonId, where: SQL) => sql`
-  select f.id, f.trigger_id, f.work_id, f.state, f.outcome, f.reason, f.created_at, f.settled_at
+  select f.id, f.trigger_id, f.work_id, f.destination, f.state, f.outcome, f.reason, f.created_at, f.settled_at
   from ledger.fires f
   join ledger.triggers t on t.org_id = f.org_id and t.id = f.trigger_id
   where f.org_id = ${orgId} and t.owner_id = ${ownerId} and ${where}

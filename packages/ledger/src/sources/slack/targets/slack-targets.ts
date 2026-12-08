@@ -9,6 +9,7 @@ import {
 } from "effect";
 import type { StoreUnavailable } from "../../../schema/errors";
 import { OrganizationId } from "../../../schema/ids";
+import { memberActor } from "../../../schema/person-of";
 import { AppendRequest } from "../../../store/append-request";
 import { EventStore } from "../../../store/event-store";
 import {
@@ -259,7 +260,7 @@ export const SlackTargetsLive = Layer.effect(
                 subject: `source:${sourceId}`,
                 title: `${kind === "added" ? "Started" : "Stopped"} recording #${detail.name}`,
                 occurredAt: DateTime.formatIso(at),
-                actor: `avazal:user:${actor.userId}`,
+                actor: memberActor(actor.userId),
                 data: {
                   target: detail.channel,
                   name: detail.name,

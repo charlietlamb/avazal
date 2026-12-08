@@ -18,6 +18,7 @@ const TICKET = "linear:ENG-409";
 const ACME = /Acme says their webhook retries back off forever/;
 const REMOVE = /from this chain$/;
 const RAW_MENTION = /<@U/;
+const LINKED = /^Linked( \d+)?$/;
 
 interface Work {
   readonly events: readonly { readonly id: string }[];
@@ -38,8 +39,16 @@ const decide = (page: Page, decision: string) =>
     decision,
   });
 
-const linkedByYou = (page: Page) =>
-  page.locator("section", { has: page.getByText("Linked by you") });
+const linked = (page: Page) =>
+  page.locator("section", { has: page.getByRole("heading", { name: LINKED }) });
+
+const unlink = (page: Page) =>
+  linked(page).getByRole("button", { name: REMOVE });
+
+const unlinkable = (page: Page) =>
+  linked(page).locator(".group", {
+    has: page.getByRole("button", { name: REMOVE }),
+  });
 
 const openChain = async (page: Page) => {
   const chain = await work(page, TICKET);
@@ -76,18 +85,20 @@ test("a wrong link joins the chain and a repeated decision is skipped", async ({
 });
 
 for (const scheme of ["light", "dark"] as const) {
-  test(`the chain lists the link under Linked by you, ${scheme}`, async ({
+  test(`the chain lists the link in Linked with a way to unlink it, ${scheme}`, async ({
     page,
   }, info) => {
     await page.emulateMedia({ colorScheme: scheme });
     await page.setViewportSize({ width: 1440, height: 900 });
     await openChain(page);
-    const section = linkedByYou(page);
-    await expect(section.getByText(ACME)).toBeVisible();
+    await expect(page.getByText("Linked by you")).toHaveCount(0);
     await expect(page.getByText(RAW_MENTION)).toHaveCount(0);
-    await section.getByText(ACME).hover();
+    await unlinkable(page).hover();
+    await expect(unlink(page)).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    await section.screenshot({ path: info.outputPath(`linked-${scheme}.png`) });
+    await linked(page).screenshot({
+      path: info.outputPath(`linked-${scheme}.png`),
+    });
   });
 }
 
@@ -96,26 +107,23 @@ test("unlink, undo and unlink again, and the rejection survives a reload", async
 }, info) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await openChain(page);
-  const section = linkedByYou(page);
-  await section.getByText(ACME).hover();
-  await section.getByRole("button", { name: REMOVE }).click();
+  await unlinkable(page).hover();
+  await unlink(page).click();
   const toast = page.getByText("Removed from this chain");
   await expect(toast).toBeVisible();
+  await expect(unlink(page)).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("unlinked-toast.png") });
-  await expect(linkedByYou(page)).toHaveCount(0, { timeout: DERIVE_MS });
   await holds(page, false);
   await page.getByRole("button", { name: "Undo" }).click();
+  await expect(unlink(page)).toHaveCount(1);
   await holds(page, true);
-  await expect(linkedByYou(page).getByText(ACME)).toBeVisible({
-    timeout: DERIVE_MS,
-  });
-  await linkedByYou(page).getByText(ACME).hover();
-  await linkedByYou(page).getByRole("button", { name: REMOVE }).click();
+  await unlinkable(page).hover();
+  await unlink(page).click();
   await holds(page, false);
   expect((await decide(page, "reject")).body.outcome._tag).toBe("skipped");
   await page.reload();
   await expect(page.locator("main h1").first()).toBeVisible();
-  await expect(linkedByYou(page)).toHaveCount(0);
+  await expect(unlink(page)).toHaveCount(0);
   await expect(page.getByText(ACME)).toHaveCount(0);
   const home = await work(page, "linear:ENG-412");
   expect(home.events.some(({ id }) => id === acme)).toBe(true);

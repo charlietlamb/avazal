@@ -24,7 +24,7 @@ const STATUS_OPTIONS: readonly FilterOption<StatusFilter>[] = [
 export function SourcesToolbar() {
   const { search, update } = useSourcesSearch();
   return (
-    <Toolbar className="h-auto min-h-14 flex-wrap py-2 pr-3 pl-3 sm:pr-4 sm:pl-6">
+    <Toolbar className="h-auto min-h-14 flex-wrap py-2">
       <SearchBox
         className="mr-1 w-full min-w-0 sm:w-65"
         onChange={(event) =>

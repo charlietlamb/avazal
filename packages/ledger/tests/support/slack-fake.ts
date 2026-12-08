@@ -203,6 +203,16 @@ const lookupByEmail = (fake: FakeSlack, call: Call): Reply => {
     : { body: { ok: true, user: { id } } };
 };
 
+const postTo = (fake: FakeSlack, call: Call, user: string): Reply => {
+  const channel = fake.channels.get(call.params.get("channel") ?? "");
+  if (channel?.isArchived === true) {
+    return failed("is_archived");
+  }
+  return channel === undefined || channel.members.includes(user)
+    ? postAsBot(call)
+    : failed("not_in_channel");
+};
+
 const botCall = (
   fake: FakeSlack,
   call: Call,
@@ -218,7 +228,7 @@ const botCall = (
     return failed("not_allowed_token_type");
   }
   return call.method === "chat.postMessage"
-    ? postAsBot(call)
+    ? postTo(fake, call, user)
     : lookupByEmail(fake, call);
 };
 

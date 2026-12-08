@@ -10,9 +10,10 @@ import { audienceOf } from "../../store/visible";
 import { readWatermark } from "../../store/watermark";
 import { decide } from "../decide";
 import { deliver, notSent } from "../delivery";
-import { dmText } from "../dm-text";
+import { destinationsOf, ME } from "../destinations";
 import { FireDispatch } from "../fire-dispatch";
-import { SlackDmSender } from "../slack-dm-sender";
+import { fireText } from "../fire-text";
+import { SlackSender } from "../slack-sender";
 import { TriggerConfig } from "../trigger-config";
 import { candidates } from "./candidates";
 import {
@@ -28,18 +29,19 @@ const CLAIM_BATCH = 25;
 const SEND_CONCURRENCY = 4;
 const FIRE_LEASE = Duration.minutes(5);
 const EPOCH = new Date(0);
+const DESTINATION_REMOVED = "destination_removed";
 
 export const FireDispatchLive = Layer.effect(
   FireDispatch,
   Effect.gen(function* () {
     const db = yield* LedgerDatabase;
     const listener = yield* Listener;
-    const sender = yield* SlackDmSender;
+    const sender = yield* SlackSender;
     const { services } = yield* makeStoreMethods("FireDispatch");
     const { maxAttempts } = yield* IntakeLimits;
     const { retries, backoff, site } = yield* TriggerConfig;
 
-    const dmTextFor = (
+    const textFor = (
       fire: ClaimedFire & { readonly seq: number; readonly type: string },
       trigger: StoredTrigger
     ) =>
@@ -68,11 +70,13 @@ export const FireDispatchLive = Layer.effect(
           )
           .find(({ cause }) => cause === fire.cause);
         return Option.map(Option.fromNullable(decision), ({ tickets, repo }) =>
-          dmText({
+          fireText({
             cause: fire.cause,
             chainUrl: new URL(`/chains/${fire.workId}`, site).href,
             note: trigger.draft.prompt,
             tickets,
+            refs: trigger.draft.refs,
+            toOwner: fire.destination === ME,
             ...(repo === undefined ? {} : { repo }),
           })
         );
@@ -84,11 +88,14 @@ export const FireDispatchLive = Layer.effect(
         if (Option.isNone(trigger) || !trigger.value.enabled) {
           return Option.some(notSent("trigger_off"));
         }
+        if (!destinationsOf(trigger.value.draft).includes(fire.destination)) {
+          return Option.some(notSent(DESTINATION_REMOVED));
+        }
         const { seq, type } = fire;
         if (seq === undefined || type === undefined) {
           return Option.some(notSent("event_gone"));
         }
-        const text = yield* dmTextFor({ ...fire, seq, type }, trigger.value);
+        const text = yield* textFor({ ...fire, seq, type }, trigger.value);
         if (Option.isNone(text)) {
           return Option.some(notSent("no_longer_matches"));
         }
@@ -100,7 +107,8 @@ export const FireDispatchLive = Layer.effect(
           yield* deliver(
             sender.send({
               orgId: fire.orgId,
-              personId: trigger.value.ownerId,
+              ownerId: trigger.value.ownerId,
+              destination: fire.destination,
               text: text.value,
             }),
             retries,

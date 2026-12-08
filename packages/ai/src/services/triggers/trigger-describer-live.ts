@@ -7,8 +7,8 @@ import {
   type DescribeInput,
   type DescribeReply,
 } from "@avazal/schema/ambient/triggers/describe";
-import { type PromptRef, refsOf } from "@avazal/schema/ambient/triggers/prompt";
 import type { Member } from "@avazal/schema/principal";
+import { type PromptRef, refsOf } from "@avazal/triggers/schema/prompt";
 import {
   Array as Arr,
   Effect,

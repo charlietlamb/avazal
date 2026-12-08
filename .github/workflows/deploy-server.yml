@@ -117,3 +117,6 @@ jobs:
           API_URL: ${{ vars.AVAZAL_API_URL || 'https://api.avazal.com' }}
           INFISICAL_MACHINE_IDENTITY_ID: ${{ vars.INFISICAL_MACHINE_IDENTITY_ID }}
         run: bash infra/deploy-server.sh
+
+      - name: Converge alarms and the Jev dashboard
+        run: bash infra/alarms.sh

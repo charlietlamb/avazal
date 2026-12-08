@@ -1,5 +1,5 @@
 {
-  "id": "6f7890ca-bdc4-4296-a0ba-db12243fb4e3",
+  "id": "393a0015-5246-479a-be20-716c97847c1e",
   "prevId": "a7d22040-8039-4610-9958-ef2589ec312b",
   "version": "7",
   "dialect": "postgresql",
@@ -447,33 +447,6 @@
           ],
           "isUnique": false,
           "where": "\"ledger\".\"asks\".\"until_seq\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "asks_addressee_idx": {
-          "name": "asks_addressee_idx",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "addressee",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "\"last_asked_at\" desc",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -1874,6 +1847,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "destination": {
+          "name": "destination",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'me'"
+        },
         "event_id": {
           "name": "event_id",
           "type": "text",
@@ -1938,8 +1918,8 @@
         }
       },
       "indexes": {
-        "fires_cause_idx": {
-          "name": "fires_cause_idx",
+        "fires_destination_idx": {
+          "name": "fires_destination_idx",
           "columns": [
             {
               "expression": "org_id",
@@ -1961,6 +1941,12 @@
             },
             {
               "expression": "cause",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "destination",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -5856,35 +5842,7 @@
           "notNull": true
         }
       },
-      "indexes": {
-        "work_items_last_idx": {
-          "name": "work_items_last_idx",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "\"last_at\" desc",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "\"id\" desc",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "work_items_org_id_id_pk": {

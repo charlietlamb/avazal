@@ -5,6 +5,7 @@ import type {
   LedgerTrigger,
   LedgerTriggerDraft,
   LedgerWhen,
+  TriggerChannel,
   TriggerUpdate,
 } from "../schema/trigger";
 import type {
@@ -23,6 +24,7 @@ export class TriggerStore extends Context.Tag("@avazal/ledger/TriggerStore")<
   TriggerStore,
   {
     readonly list: Call<readonly LedgerTrigger[]>;
+    readonly channels: Call<readonly TriggerChannel[]>;
     readonly get: (id: TriggerId) => Call<LedgerTrigger, TriggerNotFound>;
     readonly create: (
       draft: LedgerTriggerDraft

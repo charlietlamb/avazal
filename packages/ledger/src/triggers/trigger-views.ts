@@ -5,9 +5,11 @@ import {
   type ChainRef,
   MAX_PAST_MATCHES,
   type Run,
+  type RunDestination,
   type RunStatus,
 } from "../schema/trigger-runs";
 import type { Candidate } from "./decide";
+import { ME } from "./destinations";
 import { INTERRUPTED } from "./store/fires-repository";
 import type { StoredTrigger } from "./store/trigger-repository";
 
@@ -51,6 +53,7 @@ export const statusOf = (
 
 export interface RunFacts {
   readonly created_at: Date;
+  readonly destination: string;
   readonly id: string;
   readonly outcome?: string;
   readonly reason?: string;
@@ -59,10 +62,23 @@ export interface RunFacts {
   readonly trigger_id: string;
 }
 
-export const runView = (row: RunFacts, chain: ChainRef): Run => ({
+const destinationOf = (
+  destination: string,
+  label = destination
+): RunDestination =>
+  destination === ME
+    ? { _tag: "Me" }
+    : { _tag: "Channel", id: destination, name: label };
+
+export const runView = (
+  row: RunFacts,
+  chain: ChainRef,
+  channelLabel?: string
+): Run => ({
   id: row.id as FireId,
   triggerId: row.trigger_id as TriggerId,
   chain,
+  destination: destinationOf(row.destination, channelLabel),
   ...statusOf(row.state, row.outcome, row.reason),
   at: DateTime.unsafeFromDate(row.created_at),
   settledAt: utc(row.settled_at),

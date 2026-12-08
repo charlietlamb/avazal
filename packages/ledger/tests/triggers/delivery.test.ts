@@ -5,28 +5,28 @@ import {
   SlackApiError,
   SlackUnreachable,
 } from "../../src/sources/slack/api/slack-api";
-import { dmFailureOf } from "../../src/sources/slack/api/slack-bot-dm";
+import { sendFailureOf } from "../../src/sources/slack/api/slack-bot-sender";
 import { deliver } from "../../src/triggers/delivery";
-import { dmText } from "../../src/triggers/dm-text";
+import { fireText } from "../../src/triggers/fire-text";
 import {
-  DmFailed,
-  type DmSent,
   refused,
-} from "../../src/triggers/slack-dm-sender";
+  SendFailed,
+  type Sent,
+} from "../../src/triggers/slack-sender";
 
-const SENT: DmSent = { channel: "DU1", ts: "1.000100" };
-const busy = new DmFailed({
+const SENT: Sent = { channel: "DU1", ts: "1.000100" };
+const busy = new SendFailed({
   reason: "slack:service_unavailable",
   retryable: true,
   maybeSent: false,
 });
-const lost = new DmFailed({
+const lost = new SendFailed({
   reason: "slack_unreachable",
   retryable: true,
   maybeSent: true,
 });
 
-const scripted = (failures: readonly DmFailed[]) =>
+const scripted = (failures: readonly SendFailed[]) =>
   Effect.map(Ref.make(0), (calls) => ({
     calls,
     send: Effect.flatMap(
@@ -41,7 +41,7 @@ const scripted = (failures: readonly DmFailed[]) =>
   }));
 
 const settle = (
-  failures: readonly DmFailed[],
+  failures: readonly SendFailed[],
   waited: Duration.DurationInput = "1 minute"
 ) =>
   Effect.gen(function* () {
@@ -54,7 +54,7 @@ const settle = (
     };
   });
 
-const settled = (failures: readonly DmFailed[]) =>
+const settled = (failures: readonly SendFailed[]) =>
   Effect.map(settle(failures), ({ settled: done, calls }) => ({
     settlement: Option.map(done, (exit) =>
       exit._tag === "Success" ? exit.value : undefined
@@ -127,7 +127,7 @@ describe("deliver", () => {
   );
 });
 
-describe("dmFailureOf", () => {
+describe("sendFailureOf", () => {
   const api = (code: string) =>
     new SlackApiError({ method: "chat.postMessage", code });
 
@@ -147,18 +147,19 @@ describe("dmFailureOf", () => {
       true,
     ],
   ] as const)("%o → %s", (failure, reason, retryable, maybeSent) =>
-    expect(dmFailureOf(failure)).toMatchObject({
+    expect(sendFailureOf(failure)).toMatchObject({
       reason,
       retryable,
       maybeSent,
     }));
 });
 
-describe("dmText", () => {
+describe("fireText", () => {
   const base = {
     cause: "deployments.production",
     chainUrl: "https://www.avazal.com/chains/wrk_1",
     note: "Update the customer it's fixed.",
+    toOwner: true,
   };
 
   test.each([
@@ -206,6 +207,24 @@ describe("dmText", () => {
         "<https://www.avazal.com/chains/wrk_1|Open the chain>",
       ],
     ],
+    [
+      "a channel post links the channels its note mentions",
+      {
+        ...base,
+        note: "Tell #team & #eng it's out",
+        refs: [
+          { kind: "channel", id: "C1", label: "team", start: 5, end: 10 },
+          { kind: "channel", id: "C2", label: "eng", start: 13, end: 17 },
+        ],
+        tickets: [],
+        toOwner: false,
+      },
+      [
+        "A chain is live in production.",
+        "> Tell <#C1> &amp; <#C2> it's out",
+        "<https://www.avazal.com/chains/wrk_1|Open the chain>",
+      ],
+    ],
   ] as const)("%s", (_, facts, lines) =>
-    expect(dmText(facts).split("\n")).toEqual([...lines]));
+    expect(fireText(facts).split("\n")).toEqual([...lines]));
 });

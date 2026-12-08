@@ -9,6 +9,7 @@ test.skip(
 test.use({
   storageState: { cookies: [], origins: [] },
   viewport: { width: 1440, height: 900 },
+  video: { mode: "on", size: { width: 1440, height: 900 } },
 });
 test.setTimeout(240_000);
 
@@ -17,6 +18,10 @@ const OPENED = /\/chains\/wrk_[a-z0-9]+$/;
 const RELATED = /^Possibly related/;
 const LINK = /^Link /;
 const DISMISS = /^Dismiss /;
+const LINKED = /^Linked( \d+)?$/;
+const REMOVE = /from this chain$/;
+const started = Date.now();
+const elapsed = () => String((Date.now() - started) / 1000);
 
 interface Suggested {
   readonly confidence: number;
@@ -130,21 +135,28 @@ const rows = (page: Page) => section(page).getByRole("listitem");
 const leftOf = async (locator: Locator) =>
   (await locator.boundingBox())?.x ?? Number.NaN;
 
-const capture = async (page: Page, name: string) => {
+const linked = (page: Page) =>
+  page.locator("section", { has: page.getByRole("heading", { name: LINKED }) });
+
+const timelineEnd = async (page: Page) => {
+  const last = page.locator("main ol > li").last();
+  const top = (await last.boundingBox())?.y ?? 0;
+  const box = await section(page).boundingBox();
+  return {
+    x: 0,
+    y: Math.max(0, top - 60),
+    width: 1440,
+    height: (box?.y ?? 0) + (box?.height ?? 0) - top + 100,
+  };
+};
+
+const capture = async (page: Page, name: string, whole = false) => {
   for (const colorScheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme });
     await page.evaluate(() => document.fonts.ready);
-    const last = page.locator("main ol > li").last();
-    const top = (await last.boundingBox())?.y ?? 0;
-    const box = await section(page).boundingBox();
     await page.screenshot({
       path: test.info().outputPath(`${name}-${colorScheme}.png`),
-      clip: {
-        x: 0,
-        y: Math.max(0, top - 60),
-        width: 1440,
-        height: (box?.y ?? 0) + (box?.height ?? 0) - top + 100,
-      },
+      ...(whole ? {} : { clip: await timelineEnd(page) }),
     });
   }
 };
@@ -215,12 +227,31 @@ test("possibly related sits in the event column and links or dismisses in place"
   });
   await expect(rows(page)).toHaveCount(3, { timeout: 15_000 });
 
+  const joined = linked(page).locator(".group", { hasText: linear(1) });
+  await expect(joined).toHaveCount(0);
+  await expect(page.getByText("Linked by you")).toHaveCount(0);
+  test.info().annotations.push({ type: "link", description: elapsed() });
   await firstLink.focus();
   await page.keyboard.press("Enter");
+  await expect(joined).toBeVisible({ timeout: 500 });
+  await expect(rows(page)).toHaveCount(2, { timeout: 500 });
   await expect(page.getByText(`Linked ${linear(1)}`)).toBeVisible();
   expect(decided.at(-1)).toMatchObject({ decision: "confirm", to: refs[0] });
-  await expect(rows(page)).toHaveCount(2, { timeout: 15_000 });
   await expect(section(page).getByRole("heading")).toHaveText(
     "Possibly related2"
   );
+  await page.waitForTimeout(2500);
+  await expect(joined).toBeVisible();
+  await capture(page, "linked", true);
+
+  await joined.hover();
+  const unlink = joined.getByRole("button", { name: REMOVE });
+  await expect(unlink).toBeVisible();
+  await capture(page, "unlink", true);
+  await unlink.click();
+  await expect(page.getByText("Removed from this chain")).toBeVisible();
+  expect(decided.at(-1)).toMatchObject({ decision: "reject", to: refs[0] });
+  await expect(joined).toHaveCount(0, { timeout: 15_000 });
+  await page.waitForTimeout(1000);
+  test.info().annotations.push({ type: "end", description: elapsed() });
 });

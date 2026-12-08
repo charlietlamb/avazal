@@ -9,8 +9,6 @@ test.use({ viewport: { width: 1440, height: 900 } });
 const HEAD_OPEN = /[?&]open=evt_checks_head/;
 const SELECTED = /bg-selected/;
 const CI_LINT = /CI \/ lint/;
-const CHECKS_BADGE = /^\d+ checks$/;
-const TALLY = /1 failed\W+9 passed\W+1 skipped/;
 const CHECKS_URL =
   /^https:\/\/github\.com\/avazal\/avazal\/commit\/02f29da7c41e8b9d3f6a5c2e1b0d9f8e7a6c5b4d\/checks\?check_suite_id=/;
 
@@ -22,10 +20,11 @@ const paneOf = (page: Page) =>
 const checkRows = (page: Page) =>
   scrollOf(page).locator("button", { hasText: "ran checks on" });
 
-const fold = (page: Page, count: number) =>
-  scrollOf(page).locator("button", {
-    has: page.getByTitle(`${count} checks`, { exact: true }),
-  });
+const bigFold = (page: Page) =>
+  checkRows(page).filter({ has: page.getByTitle("1 failed") });
+
+const lateFold = (page: Page) =>
+  checkRows(page).filter({ hasText: "02f29da" }).first();
 
 const opened = (id: string) => new RegExp(`[?&]open=${id}(&|$)`);
 
@@ -43,15 +42,13 @@ test("repeated checks fold into one counted row that opens its latest check and 
   page,
 }, info) => {
   await openLedger(page, "/");
-  const big = fold(page, 11);
+  const big = bigFold(page);
   await expect(big).toHaveAttribute("aria-expanded", "false");
   await expect(big.getByTitle("1 failed")).toBeVisible();
-  await expect(big.getByTitle("9 passed")).toBeVisible();
-  await expect(big.getByTitle("1 skipped")).toBeVisible();
-  await expect(big).toContainText(TALLY);
+  await expect(big).not.toContainText("passed");
   await expect(big.getByTitle("11 events")).toHaveCount(0);
   await expect(big).not.toContainText("×");
-  await expect(fold(page, 2)).toBeVisible();
+  await expect(lateFold(page)).toBeVisible();
   await expect(checkRows(page)).toHaveCount(4);
   await page.screenshot({ path: info.outputPath("log-folded.png") });
 
@@ -111,10 +108,10 @@ test("j and k step over a folded run as one row", async ({ page }) => {
   await expect(pane).toContainText("Ledger ingest for Linear");
 
   await step("j", opened("evt_checks_late1"), "02f29da");
-  await expect(fold(page, 2)).toHaveClass(SELECTED);
+  await expect(lateFold(page)).toHaveClass(SELECTED);
   await step("j", opened("evt_checks_other"), "e088093");
   await step("j", HEAD_OPEN, "02f29da");
-  await expect(fold(page, 11)).toHaveClass(SELECTED);
+  await expect(bigFold(page)).toHaveClass(SELECTED);
   await step("k", opened("evt_checks_other"), "e088093");
   await step("k", opened("evt_checks_late1"), "02f29da");
   await step("k", opened("evt_01log1042githubmerged1184"), "Ledger ingest");
@@ -158,7 +155,7 @@ test("the event pane's chain card opens a folded check and its expanded rows in 
   await openLedger(page, "/?open=evt_checks_late1");
   const card = paneOf(page).getByRole("region", { name: "Chain" });
   const run = card
-    .locator("button", { has: page.getByTitle(CHECKS_BADGE) })
+    .locator("button[aria-expanded]", { hasText: "02f29da" })
     .first();
   await expect(run).not.toContainText("×");
   await page.screenshot({ path: info.outputPath("pane-mini-folded.png") });

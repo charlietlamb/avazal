@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { NEW_GITHUB } from "@avazal/triggers/schema/github-when";
+import {
+  type GithubRepositoryId,
+  NEW_GITHUB,
+} from "@avazal/triggers/schema/github-when";
 import { EMPTY_PROMPT } from "@/prompt/prompt-dom";
 import { ledgerTriggers } from "@/triggers/ledger-triggers";
 import { newValues } from "@/triggers/trigger-draft";
@@ -41,6 +44,26 @@ describe("ledger triggers backend", () => {
     expect((await api.toggle(created.id, false)).enabled).toBe(false);
     await api.remove(created.id);
     expect((await api.list()).some(({ id }) => id === created.id)).toBe(false);
+  });
+
+  test("keeps a repository filter through a save", async () => {
+    const shop = {
+      ...NEW_GITHUB,
+      repositories: { _tag: "Only", values: ["77" as GithubRepositoryId] },
+    } as const;
+    const draft = draftOf({
+      ...newValues("personal"),
+      name: "Shop merges",
+      prompt: { ...EMPTY_PROMPT, text: "Tell me." },
+      when: { sources: [shop], fitsPrompt: false },
+    });
+    expect(draft).not.toBeNull();
+    if (draft === null) {
+      return;
+    }
+    const created = await api.create(draft);
+    expect(created.when.sources).toEqual([shop]);
+    await api.remove(created.id);
   });
 
   test("a Ledger trigger needs a GitHub event", () => {

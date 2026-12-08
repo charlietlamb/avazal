@@ -5,6 +5,7 @@ import {
   TooltipTrigger,
 } from "@avazal/ui/components/overlays/tooltip";
 import { useSidebar } from "@avazal/ui/components/ui/sidebar/sidebar-provider";
+import { cn } from "@avazal/ui/lib/utils";
 import { use } from "react";
 import { IconButton } from "@/ledger/components/controls/icon-button";
 import { sidebarGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
@@ -12,7 +13,7 @@ import { LayoutMotion } from "@/ledger/components/shell/layout-motion";
 
 export const SIDEBAR_KEYS = "mod+b";
 
-export function SidebarToggle() {
+export function SidebarToggle({ className }: { readonly className?: string }) {
   const { open, isMobile, openMobile, toggleSidebar } = useSidebar();
   const shown = isMobile ? openMobile : open;
   const animateLayout = use(LayoutMotion);
@@ -23,7 +24,10 @@ export function SidebarToggle() {
           <IconButton
             aria-label="Toggle sidebar"
             aria-pressed={shown}
-            className="text-icon hover:bg-alpha-4 hover:text-ink"
+            className={cn(
+              "text-icon hover:bg-alpha-4 hover:text-ink",
+              className
+            )}
             glyph={sidebarGlyph}
             onClick={() =>
               isMobile ? toggleSidebar() : animateLayout(toggleSidebar)

@@ -2,11 +2,10 @@ import { cn } from "@avazal/ui/lib/utils";
 import { memo, type ReactNode } from "react";
 import type { EventView } from "@/ledger/api/contract/event";
 import type { SourceSummary } from "@/ledger/api/contract/source";
-import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
+import { ActorAvatar } from "@/ledger/components/person-avatar/actor-avatar";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { describeEvent } from "@/ledger/features/log/describe-event";
 import { eventPerson } from "@/ledger/features/log/event-person";
-import { LogActorAvatar } from "@/ledger/features/log/log-actor-avatar";
 import { useLogChainFocus } from "@/ledger/features/log/log-chain-focus";
 import { LogRef } from "@/ledger/features/log/log-ref";
 import { LogSummary } from "@/ledger/features/log/log-summary";
@@ -17,7 +16,6 @@ export interface LogRowProps {
   readonly children?: ReactNode;
   readonly event: EventView;
   readonly expanded?: boolean;
-  readonly member?: boolean;
   readonly onOpen: (id: string | undefined) => void;
   readonly selected: boolean;
   readonly source: SourceSummary;
@@ -27,7 +25,6 @@ export const LogRow = memo(function LogRow({
   children,
   event,
   expanded,
-  member = false,
   source,
   selected,
   onOpen,
@@ -66,18 +63,8 @@ export const LogRow = memo(function LogRow({
       >
         {clockTime(event.occurredAt)}
       </div>
-      <div className="flex shrink-0 items-center gap-1 self-stretch pr-1 max-sm:h-4.5">
-        {member ? (
-          <div className="flex w-3.5 justify-center self-stretch">
-            <div className="w-px bg-line-strong" />
-          </div>
-        ) : (
-          <SourceIcon className="rounded-[3px]" kind={source.kind} size={14} />
-        )}
-        <div className="h-px w-2.5 bg-line-strong" />
-      </div>
       <div className="flex min-w-0 grow basis-0 items-center gap-1.5 overflow-clip max-sm:flex-wrap max-sm:gap-y-1">
-        <LogActorAvatar person={person} />
+        <ActorAvatar kind={source.kind} person={person} />
         <TruncatedText className="max-w-40 shrink-0 font-medium text-ink text-label/4.5">
           {actor}
         </TruncatedText>
