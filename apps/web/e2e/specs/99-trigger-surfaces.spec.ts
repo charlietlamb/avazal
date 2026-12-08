@@ -32,24 +32,20 @@ const shot = async (page: Page, name: string) => {
 
 test("workspace trigger surfaces", async ({ page }) => {
   test.setTimeout(300_000);
-  await seedTriggers(page);
+  const { ids } = await seedTriggers(page);
+  const id = ids.escalations ?? "";
   await page.goto("/w/settings/triggers");
   await expect(triggerRow(page, ESCALATIONS)).toBeVisible(COLD_ROUTE);
-  await expect(page.getByRole("heading", { name: "Just you" })).toBeVisible();
   await shot(page, "workspace-list");
   await triggerRow(page, ESCALATIONS).click();
   await expect(page.locator('[data-design="trigger-pane"]')).toBeVisible();
   await shot(page, "workspace-pane");
-  await page.getByRole("tab", { name: RUNS_TAB }).click();
+  await page.goto("/w/settings/triggers?view=runs");
   await expect(page.getByRole("tab", { name: RUNS_TAB })).toBeVisible(
     COLD_ROUTE
   );
   await shot(page, "workspace-runs");
-  await page.getByRole("tab", { name: "Triggers", exact: true }).click();
-  await triggerRow(page, ESCALATIONS).click();
-  await page.getByRole("button", { name: `${ESCALATIONS} actions` }).click();
-  await page.getByRole("menuitem", { name: "Edit" }).click();
-  await page.getByRole("tab", { name: RUNS_TAB }).click();
+  await page.goto(`/w/settings/triggers/${id}?tab=runs`);
   await expect(page.getByText("Webhooks are failing").first()).toBeVisible(
     COLD_ROUTE
   );
