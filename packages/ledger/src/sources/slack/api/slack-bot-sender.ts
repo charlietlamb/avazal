@@ -25,8 +25,9 @@ import { type Holder, SlackConnections } from "../store/slack-connections";
 import { isRevoked, SlackApi, type SlackFailure } from "./slack-api";
 import {
   chatPostMessage,
+  conversationsInfo,
   everyChannel,
-  isExternal,
+  isRestricted,
   publicConversations,
   usersLookupByEmail,
 } from "./slack-methods";
@@ -173,9 +174,30 @@ export const SlackBotSenderLive = Layer.effect(
       });
 
     const toChannel = (owner: Owner, channel: string, text: string) =>
-      Effect.flatMap(routeOf(owner), ({ sourceId, bot }) =>
-        post(sourceId, bot, channel, text).pipe(Effect.mapError(outOfChannel))
-      );
+      Effect.gen(function* () {
+        const { sourceId, bot } = yield* routeOf(owner);
+        const current = yield* conversationsInfo(
+          sourceId,
+          bot.token,
+          channel
+        ).pipe(
+          Effect.mapError((failure) => {
+            const { reason, retryable } = outOfChannel(sendFailureOf(failure));
+            return new SendFailed({ reason, retryable, maybeSent: false });
+          })
+        );
+        if (
+          current.id !== channel ||
+          isRestricted(current) ||
+          current.is_archived ||
+          !current.is_member
+        ) {
+          return yield* refused(CHANNEL_GONE);
+        }
+        return yield* post(sourceId, bot, channel, text).pipe(
+          Effect.mapError(outOfChannel)
+        );
+      });
 
     const byName = Order.mapInput(
       Order.string,
@@ -192,7 +214,7 @@ export const SlackBotSenderLive = Layer.effect(
         Effect.map((found) =>
           Arr.sort(
             found
-              .filter((channel) => !isExternal(channel))
+              .filter((channel) => !isRestricted(channel))
               .map(({ id, name }) => ({ id, name })),
             byName
           ).slice(0, MAX_TRIGGER_CHANNELS)

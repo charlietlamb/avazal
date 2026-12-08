@@ -12,19 +12,38 @@ import {
   totalRenders,
 } from "../../e2e/render-probe";
 import {
+  DASHBOARD_PAGES,
+  type DashboardPage,
+  SETTINGS_GENERAL,
+} from "./dashboard-pages";
+import {
   type DashboardTrace,
   type FrameState,
   observeDashboard,
 } from "./dashboard-probe";
 import { startH2Proxy, trustArgs } from "./h2-proxy";
 
-const ORIGIN = process.env.PERF_BASE_URL ?? "http://www.localhost:3075";
+const ORIGIN =
+  process.env.PERF_BASE_URL ??
+  process.env.E2E_WEB_URL ??
+  "http://www.localhost:3075";
+const ONLY = process.env.PERF_ONLY ? new RegExp(process.env.PERF_ONLY) : null;
+const selectedPages = ONLY
+  ? DASHBOARD_PAGES.filter(({ path }) => ONLY.test(path))
+  : null;
+if (selectedPages?.length === 0) {
+  throw new Error("PERF_ONLY did not match any dashboard paths");
+}
+
 const H2 = process.env.PERF_TRANSPORT === "h2";
 const proxy = H2
   ? await startH2Proxy(ORIGIN.replace("//www.localhost", "//127.0.0.1"))
   : null;
 const BASE = proxy?.url ?? ORIGIN;
-const LEDGER = process.env.LEDGER_API_URL ?? "http://127.0.0.1:3073";
+const LEDGER = new URL(process.env.LEDGER_API_URL ?? "http://127.0.0.1:3073");
+const LEDGER_HOST = LEDGER.host;
+LEDGER.hostname = "127.0.0.1";
+const WEBHOOKS = `${LEDGER.href.replace(/\/$/, "")}/webhooks/in`;
 const RUNS = Number(process.env.PERF_RUNS ?? 3);
 const EVENTS = Number(process.env.PERF_EVENTS ?? 3000);
 const CPU = Number(process.env.PERF_CPU ?? 4);
@@ -35,17 +54,13 @@ const SHOTS = process.env.PERF_SHOTS;
 const STEP_MS = 30_000;
 const SETTLE_MS = 8000;
 const IDLE_MS = 15_000;
+const SETTINGS_NAV = process.env.PERF_SETTINGS_NAV === "1";
+const PAGE_SETTLE_MS = 1500;
+const WARM_PRIME_MS = 4000;
 const SECRET = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw";
 const SOURCE = "Perf issues";
 const BATCH = 50;
 const NAV = ["Inbox", "Chains", "People", "Sources", "Log"] as const;
-const READY: Record<string, string> = {
-  Inbox: "Inbox",
-  Chains: "Chains",
-  People: "People",
-  Sources: "Sources",
-  Log: "Log",
-};
 const BUSY = '[data-skeleton], [aria-busy="true"], .animate-pulse';
 const MAPPING = {
   version: "v1",
@@ -113,34 +128,39 @@ const traceOf = (page: Page) => page.evaluate(() => window.__dash);
 
 const now = (page: Page) => page.evaluate(() => performance.now());
 
-const ready = (page: Page, title: string) =>
+const ready = (page: Page, title: string, target?: DashboardPage) =>
   page
     .waitForFunction(
-      ({ title, busy }) => {
+      ({ title, busy, target }) => {
+        const visible = (selector: string) =>
+          [...document.querySelectorAll(selector)].some(
+            (element) => element.getClientRects().length > 0
+          );
+        if (target && location.pathname !== target.path) {
+          return false;
+        }
+        if (target?.content && !visible(target.content)) {
+          return false;
+        }
         const heading = [...document.querySelectorAll("h1")].find(
           (element) =>
             element.textContent === title && element.getClientRects().length > 0
         );
-        const loading = [...document.querySelectorAll(busy)].some(
-          (element) => element.getClientRects().length > 0
-        );
+        const loading = visible(busy);
         const rows =
           title !== "Log" ||
-          document.querySelector("[data-index]") !== null ||
+          visible("[data-index]") ||
           (document.body?.innerText ?? "").includes("No events");
         return heading && rows && !loading ? performance.now() : false;
       },
-      { title, busy: BUSY },
+      { title, busy: BUSY, target },
       { polling: "raf", timeout: STEP_MS }
     )
     .then(async (handle) => (await handle.jsonValue()) as number)
     .catch(async (error: unknown) => {
       const stuck = `stuck-${title}-${Date.now()}`;
       await shoot(page, stuck);
-      const text = await page.evaluate(() =>
-        document.body?.innerText.slice(0, 400)
-      );
-      log(`${stuck} at ${page.url()}: ${JSON.stringify(text)}`);
+      log(`${stuck} at ${new URL(page.url()).pathname}`);
       throw error;
     });
 
@@ -193,9 +213,10 @@ const deliver = async (sourceId: string, id: string, items: object[]) => {
   )
     .update(`${id}.${timestamp}.${body}`)
     .digest("base64");
-  const response = await fetch(`${LEDGER}/webhooks/in/${sourceId}`, {
+  const response = await fetch(`${WEBHOOKS}/${sourceId}`, {
     method: "POST",
     headers: {
+      host: LEDGER_HOST,
       "content-type": "application/json",
       "webhook-id": id,
       "webhook-timestamp": timestamp,
@@ -272,59 +293,72 @@ const shoot = async (page: Page, name: string) => {
   }
 };
 
-const fcpOf = (page: Page) =>
-  page.evaluate(
-    () =>
-      performance.getEntriesByName("first-contentful-paint")[0]?.startTime ??
-      Number.NaN
-  );
-
-const countTraffic = (page: Page) => {
-  const traffic = { requests: 0, scripts: 0, scriptKb: 0 };
-  page.on("request", () => {
-    traffic.requests += 1;
+const navigationMetrics = (page: Page) =>
+  page.evaluate(() => {
+    const [navigation] = performance.getEntriesByType(
+      "navigation"
+    ) as PerformanceNavigationTiming[];
+    const resources = performance.getEntriesByType(
+      "resource"
+    ) as PerformanceResourceTiming[];
+    const scripts = resources.filter(
+      ({ initiatorType, name }) =>
+        initiatorType === "script" || new URL(name).pathname.endsWith(".js")
+    );
+    return {
+      fcp:
+        performance.getEntriesByName("first-contentful-paint")[0]?.startTime ??
+        Number.NaN,
+      ttfb: navigation?.responseStart ?? Number.NaN,
+      scripts: scripts.length,
+      scriptKb:
+        scripts.reduce((sum, entry) => sum + entry.transferSize, 0) / 1024,
+    };
   });
-  page.on("requestfinished", async (request) => {
-    if (request.resourceType() === "script") {
-      traffic.scripts += 1;
-      traffic.scriptKb += (await request.sizes()).responseBodySize / 1024;
-    }
-  });
-  return traffic;
-};
 
-const loadRow = async (page: Page, path: string, title: string) => {
-  const traffic = countTraffic(page);
-  await page.goto(path, { waitUntil: "commit", timeout: STEP_MS });
-  const at = await ready(page, title);
-  await page.waitForTimeout(SETTLE_MS);
-  const trace = await traceOf(page);
-  page.removeAllListeners("request");
-  page.removeAllListeners("requestfinished");
-  return {
-    fcp: await fcpOf(page),
-    firstFrame:
-      trace.frames.find(({ state }) => state !== "blank")?.t ?? Number.NaN,
-    ready: at,
-    blankMs: timeIn(trace, 0, at, ["blank"]),
-    emptyMs: timeIn(trace, 0, at, ["empty"]),
-    tbt: blocking(trace, 0, at),
-    settleTbt: blocking(trace, at, at + SETTLE_MS),
-    longTasks: longTasks(trace, 0, at + SETTLE_MS),
-    cls: shiftsIn(trace, 0, at + SETTLE_MS),
-    ...traffic,
+const loadRow = async (
+  page: Page,
+  target: DashboardPage,
+  settleMs = SETTLE_MS
+) => {
+  let requests = 0;
+  const countRequest = () => {
+    requests += 1;
   };
+  page.on("request", countRequest);
+  try {
+    await page.goto(target.path, { waitUntil: "commit", timeout: STEP_MS });
+    const at = await ready(page, target.title, target);
+    await page.waitForTimeout(settleMs);
+    const trace = await traceOf(page);
+    return {
+      ...(await navigationMetrics(page)),
+      firstFrame:
+        trace.frames.find(({ state }) => state !== "blank")?.t ?? Number.NaN,
+      ready: at,
+      blankMs: timeIn(trace, 0, at, ["blank"]),
+      emptyMs: timeIn(trace, 0, at, ["empty"]),
+      tbt: blocking(trace, 0, at),
+      settleTbt: blocking(trace, at, at + settleMs),
+      longTasks: longTasks(trace, 0, at + settleMs),
+      cls: shiftsIn(trace, 0, at + settleMs),
+      requests,
+    };
+  } finally {
+    page.off("request", countRequest);
+  }
 };
 
 const step = async (
   page: Page,
   act: () => Promise<unknown>,
   title: string,
-  name: string
+  name: string,
+  target?: DashboardPage
 ) => {
   const from = await now(page);
   await act();
-  const at = await ready(page, title);
+  const at = await ready(page, title, target);
   await page.waitForTimeout(600);
   const trace = await traceOf(page);
   await shoot(page, name);
@@ -344,23 +378,98 @@ const navLink = (page: Page, name: string) =>
     .getByRole("link", { name, exact: true })
     .first();
 
+const settingsNavigation = async (page: Page, pass: string, run: number) => {
+  const rows: Record<string, Row> = {};
+  rows[`nav Log → Settings (${pass})`] = await step(
+    page,
+    () => navLink(page, "Settings").click(),
+    SETTINGS_GENERAL.title,
+    `nav-settings-${pass}-${run}`,
+    SETTINGS_GENERAL
+  );
+  for (const target of DASHBOARD_PAGES.filter(({ path }) =>
+    ["/settings/profile", "/settings/members"].includes(path)
+  )) {
+    rows[`nav Settings → ${target.title} (${pass})`] = await step(
+      page,
+      () => navLink(page, target.title).click(),
+      target.title,
+      `nav-settings-${target.title}-${pass}-${run}`,
+      target
+    );
+  }
+  rows[`nav Settings → Log (${pass})`] = await step(
+    page,
+    () => navLink(page, "Settings").click(),
+    "Log",
+    `nav-settings-log-${pass}-${run}`
+  );
+  return rows;
+};
+
+const pageTiming = async (
+  browser: Browser,
+  state: State,
+  pages: readonly DashboardPage[],
+  run: number
+) => {
+  const rows: Record<string, Row> = {};
+  for (const target of pages) {
+    const context = await newContext(browser, state, false);
+    try {
+      const page = await context.newPage();
+      await throttle(context, page);
+      rows[`cold load ${target.path}`] = await loadRow(
+        page,
+        target,
+        PAGE_SETTLE_MS
+      );
+      await page.waitForTimeout(WARM_PRIME_MS);
+      rows[`warm load ${target.path}`] = await loadRow(
+        page,
+        target,
+        PAGE_SETTLE_MS
+      );
+      const name = target.path.slice(1).replaceAll("/", "-") || "log";
+      await shoot(page, `warm-${name}-${run}`);
+    } finally {
+      await context.close();
+    }
+  }
+  if (SETTINGS_NAV) {
+    const context = await newContext(browser, state, false);
+    try {
+      const page = await context.newPage();
+      await throttle(context, page);
+      await loadRow(page, { path: "/", title: "Log" }, PAGE_SETTLE_MS);
+      for (const pass of ["first", "repeat"]) {
+        Object.assign(rows, await settingsNavigation(page, pass, run));
+      }
+    } finally {
+      await context.close();
+    }
+  }
+  return rows;
+};
+
 const session = async (browser: Browser, state: State, run: number) => {
   const rows: Record<string, Row> = {};
   const context = await newContext(browser, state, run === 0);
   const page = await context.newPage();
   await throttle(context, page);
   await recordRenders(page);
-  rows["cold load /"] = await loadRow(page, "/", "Log");
+  rows["cold load /"] = await loadRow(page, { path: "/", title: "Log" });
   await shoot(page, `cold-log-${run}`);
   for (const pass of ["first", "repeat"]) {
     for (const name of NAV) {
       rows[`nav → ${name} (${pass})`] = await step(
         page,
         () => navLink(page, name).click(),
-        READY[name] ?? name,
+        name,
         `nav-${name}-${pass}-${run}`
       );
     }
+    Object.assign(rows, await settingsNavigation(page, pass, run));
   }
   const search = page.getByPlaceholder("Search events");
   rows["log search typing"] = await step(
@@ -392,12 +501,14 @@ const session = async (browser: Browser, state: State, run: number) => {
   await page.waitForTimeout(2000);
   await takeRenders(page);
   let requests = 0;
-  page.on("request", () => {
+  const countRequest = () => {
     requests += 1;
-  });
+  };
+  page.on("request", countRequest);
   const idleFrom = await now(page);
   await page.waitForTimeout(IDLE_MS);
   const idleTo = await now(page);
+  page.off("request", countRequest);
   const idleTrace = await traceOf(page);
   rows["log idle 15s"] = {
     tbt: blocking(idleTrace, idleFrom, idleTo),
@@ -405,13 +516,11 @@ const session = async (browser: Browser, state: State, run: number) => {
     renders: totalRenders(await takeRenders(page)),
     requests,
   };
-  rows["warm reload /"] = await loadRow(page, "/", "Log");
-  for (const [path, title] of [
-    ["/chains", "Chains"],
-    ["/people", "People"],
-    ["/inbox", "Inbox"],
-  ] as const) {
-    rows[`reload ${path}`] = await loadRow(page, path, title);
+  rows["warm reload /"] = await loadRow(page, { path: "/", title: "Log" });
+  for (const target of DASHBOARD_PAGES.filter(({ path }) =>
+    ["/chains", "/people", "/inbox", SETTINGS_GENERAL.path].includes(path)
+  )) {
+    rows[`reload ${target.path}`] = await loadRow(page, target);
   }
   await context.close();
   return rows;
@@ -429,10 +538,15 @@ const state = await signedState(browser);
 const runs: Record<string, Row>[] = [];
 for (let run = 0; run < RUNS; run += 1) {
   try {
-    runs.push(await session(browser, state, run));
+    runs.push(
+      selectedPages
+        ? await pageTiming(browser, state, selectedPages, run)
+        : await session(browser, state, run)
+    );
     log(`run ${run + 1}/${RUNS} done`);
   } catch (error) {
     log(`run ${run + 1}/${RUNS} failed: ${String(error).split("\n")[0]}`);
+    await Promise.all(browser.contexts().map((context) => context.close()));
   }
 }
 await browser.close();
@@ -453,5 +567,27 @@ const table = Object.fromEntries(
 );
 console.log(JSON.stringify(table, null, 2));
 if (OUT) {
-  writeFileSync(OUT, JSON.stringify({ table, runs }, null, 2));
+  writeFileSync(
+    OUT,
+    JSON.stringify(
+      {
+        config: {
+          cpu: CPU,
+          rttMs: RTT,
+          transport: H2 ? "h2" : "http/1.1",
+          paths: selectedPages?.map(({ path }) => path),
+          settingsNavigation: selectedPages === null || SETTINGS_NAV,
+          requestedRuns: RUNS,
+          successfulRuns: runs.length,
+        },
+        table,
+        runs,
+      },
+      null,
+      2
+    )
+  );
+}
+if (runs.length !== RUNS) {
+  process.exitCode = 1;
 }

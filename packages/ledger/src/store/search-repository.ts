@@ -42,7 +42,7 @@ const feedFilter = ({ query }: Scope) =>
     ? feedOnly
     : sql`true`;
 
-const filters = ({ query, asOfSeq }: Scope) =>
+const filters = ({ query, orgId, asOfSeq }: Scope) =>
   and(
     sql`true`,
     query.type === undefined ? undefined : sql`e.type = ${query.type}`,
@@ -52,7 +52,7 @@ const filters = ({ query, asOfSeq }: Scope) =>
     query.subject === undefined ? undefined : sql`e.subject = ${query.subject}`,
     query.actor === undefined ? undefined : sql`e.actor = ${query.actor}`,
     query.source === undefined ? undefined : sql`e.source_id = ${query.source}`,
-    logFilters(query, asOfSeq)
+    logFilters(query, orgId, asOfSeq)
   ) ?? sql`true`;
 
 const window = ({ query }: Scope) =>

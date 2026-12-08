@@ -4,6 +4,7 @@ import type { StoreUnavailable } from "../../schema/errors";
 import type { PersonId } from "../../schema/ids";
 import type { InboxItem } from "../../schema/inbox";
 import type { LedgerDb } from "../../store/ledger-db";
+import { makeSharedResult } from "../../store/shared-result";
 import type { ViewerShape } from "../../store/viewer";
 import type { WorkScope } from "../../store/work-repository";
 import type { AskFacts } from "../facts";
@@ -12,7 +13,11 @@ import { shows } from "../sensitivity";
 import { askFacts } from "./ask-facts-repository";
 import { readMarks } from "./marks-repository";
 import { readSettings } from "./settings-repository";
-import { type AskFilter, viewerAsks } from "./viewer-asks-repository";
+import {
+  type AskFilter,
+  type ViewerAsk,
+  viewerAsks,
+} from "./viewer-asks-repository";
 
 type Keep = Effect.Effect<(fact: AskFacts) => boolean, StoreUnavailable>;
 
@@ -23,40 +28,58 @@ interface Tuned {
   readonly items: readonly InboxItem[];
 }
 
+interface Found {
+  readonly asks: readonly ViewerAsk[];
+  readonly facts: readonly AskFacts[];
+}
+
 export const makeInboxItems = (db: LedgerDb, maxAsks: number) => {
+  const found = (scope: WorkScope, person: PersonId, filter: AskFilter) =>
+    Effect.flatMap(viewerAsks(db, scope, person, filter), (drafted) =>
+      Effect.map(
+        askFacts(db, scope, drafted),
+        (facts): Found => ({ asks: drafted.asks, facts })
+      )
+    );
+
+  const shared = makeSharedResult<
+    Found,
+    StoreUnavailable,
+    Effect.Effect.Context<ReturnType<typeof found>>
+  >();
+
   const itemsOf = (
     scope: WorkScope,
     person: PersonId,
     filter: AskFilter,
     unhidden = false,
-    keeping: Keep = KEEP_ALL
+    keeping: Keep = KEEP_ALL,
+    facts = found(scope, person, filter)
   ) =>
     Effect.gen(function* () {
       const now = yield* Clock.currentTimeMillis;
-      const asks = yield* viewerAsks(db, scope, person, filter);
-      const ids = asks.map(({ ask }) => ask.id);
-      const [facts, marks, keep] = yield* Effect.all(
-        [
-          askFacts(db, scope, asks),
-          readMarks(db, { scope, person }, ids),
-          keeping,
-        ],
-        { concurrency: "unbounded" }
+      const [{ asks, facts: all }, keep] = yield* Effect.all([facts, keeping], {
+        concurrency: "unbounded",
+      });
+      const marks = yield* readMarks(
+        db,
+        { scope, person },
+        asks.map(({ ask }) => ask.id)
       );
-      const found = facts.flatMap((fact) => {
+      const shown = all.flatMap((fact) => {
         const marked = itemOf(fact, marks.get(fact.ask.id), now);
         const item = unhidden
           ? Option.orElse(marked, () => itemOf(fact, undefined, now))
           : marked;
         return Option.toArray(
-          Option.map(item, (shown) => ({
-            item: shown,
-            kept: shown.stage !== "needsYou" || keep(fact),
+          Option.map(item, (shownItem) => ({
+            item: shownItem,
+            kept: shownItem.stage !== "needsYou" || keep(fact),
           }))
         );
       });
-      const items = found.flatMap(({ item, kept }) => (kept ? [item] : []));
-      return { asks, items, hidden: found.length - items.length };
+      const items = shown.flatMap(({ item, kept }) => (kept ? [item] : []));
+      return { asks, items, hidden: shown.length - items.length };
     });
 
   const tuned = (orgId: string, person: PersonId): Keep =>
@@ -73,12 +96,18 @@ export const makeInboxItems = (db: LedgerDb, maxAsks: number) => {
         return { items: [], hidden: 0 } satisfies Tuned;
       }
       const since = new Date((yield* Clock.currentTimeMillis) - ASK_WINDOW_MS);
+      const filter = { since, limit: maxAsks };
+      const window = found(scope, person, filter);
       const { items, hidden } = yield* itemsOf(
         scope,
         person,
-        { since, limit: maxAsks },
+        filter,
         false,
-        tuned(scope.orgId, person)
+        tuned(scope.orgId, person),
+        shared(
+          JSON.stringify([scope.orgId, scope.viewer, person, scope.asOfSeq]),
+          window
+        )
       );
       return { items, hidden } satisfies Tuned;
     });

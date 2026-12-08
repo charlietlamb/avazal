@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { STATED_TYPE_PREFIX, typedLifecycle } from "../work/lifecycle-state";
 import { Nullable } from "./event-columns";
 import { textArray } from "./pg-array";
-import { type Audience, liveAt, visible } from "./visible";
+import { type Audience, liveAt, probe } from "./visible";
 
 export const DEPLOYED = [
   "github.deployment.success",
@@ -48,23 +48,27 @@ export type HeadlineRow = typeof HeadlineRow.Type;
 
 export const headlineColumns = sql`head.head_id, head.head_type, head.head_body, deploy.deploy_id, deploy.deploy_type, moved.moved_after_deploy, change.open_change`;
 
-export const headlineJoin = (audience: Audience, asOfSeq: number): SQL => sql`
+export const headlineJoin = (
+  audience: Audience,
+  asOfSeq: number,
+  check = probe.visible
+): SQL => sql`
   left join lateral (
     select e.id as head_id, e.type as head_type, e.body as head_body from ledger.events e
-    where e.subject = w.anchor and ${visible(audience, asOfSeq)}
+    where e.subject = w.anchor and ${check(audience, asOfSeq)}
     order by ${definesStateSql} desc, e.occurred_at desc, e.seq desc limit 1
   ) head on true
   left join lateral (
     select e.id as deploy_id, e.type as deploy_type, e.occurred_at as deploy_at, e.seq as deploy_seq from ledger.work_members m
     join ledger.events e on e.org_id = m.org_id and e.subject = m.subject
     where m.org_id = w.org_id and m.work_id = w.id and m.kind in ('part_of', 'touches') and ${liveAt("m", asOfSeq)}
-      and e.type = any(${textArray(TERMINAL_DEPLOYMENT)}) and ${visible(audience, asOfSeq)}
+      and e.type = any(${textArray(TERMINAL_DEPLOYMENT)}) and ${check(audience, asOfSeq)}
     order by e.occurred_at desc, e.seq desc limit 1
   ) deploy on true
   cross join lateral (
     select exists (
       select 1 from ledger.events e
-      where e.subject = w.anchor and e.type = any(${textArray(STATE_MOVES)}) and ${visible(audience, asOfSeq)}
+      where e.subject = w.anchor and e.type = any(${textArray(STATE_MOVES)}) and ${check(audience, asOfSeq)}
         and (e.occurred_at, e.seq) > (deploy.deploy_at, deploy.deploy_seq)
     ) as moved_after_deploy
   ) moved
@@ -75,7 +79,7 @@ export const headlineJoin = (audience: Audience, asOfSeq: number): SQL => sql`
         and m.subject like 'github:%/pull/%'
         and (
           select e.type from ledger.events e
-          where e.subject = m.subject and e.type = any(${textArray(CHANGE_LIFECYCLE)}) and ${visible(audience, asOfSeq)}
+          where e.subject = m.subject and e.type = any(${textArray(CHANGE_LIFECYCLE)}) and ${check(audience, asOfSeq)}
           order by e.occurred_at desc, e.seq desc limit 1
         ) = any(${textArray(OPEN_CHANGE)})
     ) as open_change

@@ -1,13 +1,13 @@
 import { sql } from "drizzle-orm";
-import { Effect } from "effect";
+import { Array as Arr, Effect } from "effect";
 import type { WorkId } from "../../schema/ids";
 import type { LedgerEvent } from "../../schema/ledger-event";
 import type { BoardState } from "../../schema/work";
 import type { LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { select } from "../../store/store-call";
-import { liveAt, visible } from "../../store/visible";
-import { headlineOf } from "../../store/work-headline";
+import { liveAt, probe } from "../../store/visible";
+import { headlinesOf } from "../../store/work-headline";
 import { DEPLOYED } from "../../store/work-headline-repository";
 import { pinnedItems } from "../../store/work-pinned";
 import type { WorkScope } from "../../store/work-repository";
@@ -32,7 +32,7 @@ const candidateRows = (
         select e.id as head_id, e.type as head_type, e.body as head_body,
           null::text as deploy_id, null::text as deploy_type, e.seq
         from ledger.events e
-        where e.subject = w.anchor and ${visible(scope, scope.asOfSeq)}
+        where e.subject = w.anchor and ${probe.visible(scope, scope.asOfSeq)}
           and (e.type = any(${textArray(typedLifecycle)}) or starts_with(e.type, ${STATED_TYPE_PREFIX}))
         union all
         select null, null, null, e.id, e.type, e.seq
@@ -40,7 +40,7 @@ const candidateRows = (
         join ledger.events e on e.org_id = m.org_id and e.subject = m.subject
         where m.org_id = w.org_id and m.work_id = w.id and m.kind in ('part_of', 'touches')
           and ${liveAt("m", scope.asOfSeq)} and e.type = any(${textArray(DEPLOYED)})
-          and ${visible(scope, scope.asOfSeq)}
+          and ${probe.visible(scope, scope.asOfSeq)}
       ) c on true
       where w.id = any(${textArray(chains)})
       order by c.seq`
@@ -65,9 +65,10 @@ export const chainMoves = (
     );
     const moves = new Map<string, ChainMoves>();
     const boards = new Map<string, BoardState>();
-    for (const row of rows) {
+    const headlines = yield* headlinesOf(scope.orgId, rows);
+    for (const [row, headline] of Arr.zip(rows, headlines)) {
       const event = events.get(row.deploy_id ?? row.head_id ?? "");
-      const { board } = yield* headlineOf(scope.orgId, row);
+      const { board } = headline;
       const deployed = row.deploy_id !== undefined;
       const before = boards.get(row.id);
       if (!deployed) {

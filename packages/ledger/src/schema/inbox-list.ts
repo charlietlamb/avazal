@@ -1,15 +1,17 @@
 import { Schema } from "effect";
 import { InboxItem, Stage } from "./inbox";
-import { Cursor, Page, PageLimit } from "./page";
+import { Cursor, Page, pageLimit } from "./page";
+
+export const MAX_INBOX_PAGE = 500;
 
 export const InboxQuery = Schema.Struct({
   group: Stage,
   cursor: Schema.optional(Cursor),
-  limit: PageLimit,
+  limit: pageLimit(MAX_INBOX_PAGE),
 });
 export type InboxQuery = typeof InboxQuery.Type;
 
-export const InboxPage = Page(InboxItem);
+export const InboxPage = Page(InboxItem, MAX_INBOX_PAGE);
 export type InboxPage = typeof InboxPage.Type;
 
 export const InboxCounts = Schema.Struct({

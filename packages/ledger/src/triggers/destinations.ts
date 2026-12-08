@@ -2,6 +2,7 @@ import { refsOf } from "@avazal/triggers/schema/prompt";
 import type { LedgerTriggerDraft } from "../schema/trigger";
 
 export const ME = "me";
+export const EVALUATE_DESTINATION = "semantic_evaluation";
 
 export const destinationsOf = ({
   refs = [],

@@ -2,7 +2,7 @@ import { type SQL, sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
 import { EventType, SubjectKey } from "../../schema/envelope";
 import { EventId, Seq, SourceId } from "../../schema/ids";
-import { openBody } from "../event-body";
+import { openBodies } from "../event-body";
 import { newestFirst } from "../event-columns";
 import type { LedgerReader } from "../ledger-db";
 import { select } from "../store-call";
@@ -33,25 +33,25 @@ const receiptRows = (
       order by ${newestFirst} limit ${limit}`
   );
 
-const openReceipt = (orgId: string, { body, ...row }: typeof ReceiptRow.Type) =>
-  Effect.map(openBody(orgId, row.id, body), (maybe) =>
-    Option.map(maybe, (opened) => ({
-      ...row,
-      ...opened,
-    }))
-  );
-
 export const receipts = (
   db: LedgerReader,
   scope: WorkScope,
   where: SQL,
   limit: number
 ) =>
-  receiptRows(db, scope, where, limit).pipe(
-    Effect.flatMap((rows) =>
-      Effect.forEach(rows, (row) => openReceipt(scope.orgId, row))
-    ),
-    Effect.map((opened) => opened.flatMap(Option.toArray))
+  Effect.flatMap(receiptRows(db, scope, where, limit), (rows) =>
+    Effect.map(
+      openBodies(rows.map((row) => ({ ...row, org_id: scope.orgId }))),
+      (bodies) =>
+        rows.flatMap(({ body: _sealed, ...row }, index) =>
+          Option.toArray(
+            Option.map(bodies[index] ?? Option.none(), (opened) => ({
+              ...row,
+              ...opened,
+            }))
+          )
+        )
+    )
   );
 
 export type Receipt = Effect.Effect.Success<

@@ -14,6 +14,7 @@ import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Data, DateTime, Option, Schema } from "effect";
 import { slackRefsOf, viewRefsOf } from "@/triggers/ledger-channels";
 import { type LedgerRun, ledgerRunSource } from "@/triggers/ledger-run-source";
+import { slackSourceOf, viewSourceOf } from "@/triggers/ledger-trigger-source";
 import { AVAZAL } from "@/triggers/trigger-draft";
 
 const RUN_PREFIX = "arun_";
@@ -30,17 +31,19 @@ const dateOf = (at: DateTime.Utc | null) =>
   at === null ? null : DateTime.toDate(at);
 
 export const ledgerDraftOf = ({
+  condition,
   name,
   prompt,
   refs = [],
   when,
-}: Pick<TriggerDraft, "name" | "prompt" | "refs"> & {
+}: Pick<TriggerDraft, "condition" | "name" | "prompt" | "refs"> & {
   readonly when: WhenSources;
 }) =>
   decodeDraft({
     name,
     scope: "personal",
-    when: { sources: when.sources.filter(({ _tag }) => _tag === "Github") },
+    when: { sources: when.sources.map(slackSourceOf) },
+    ...(condition === undefined ? {} : { condition }),
     prompt,
     ...(refs.length === 0 ? {} : { refs: slackRefsOf(refs) }),
     routes: [{ _tag: "Me" }],
@@ -52,11 +55,12 @@ const viewRoutesOf = ({ refs, routes }: LedgerTriggerDraft) =>
 export const viewDraft = (draft: LedgerTriggerDraft): TriggerDraft => ({
   agent: AVAZAL,
   name: draft.name,
+  ...(draft.condition === undefined ? {} : { condition: draft.condition }),
   prompt: draft.prompt,
   ...(draft.refs === undefined ? {} : { refs: viewRefsOf(draft.refs) }),
   routes: viewRoutesOf(draft),
   scope: "personal",
-  when: { sources: draft.when.sources, fitsPrompt: false },
+  when: { sources: [viewSourceOf(draft.when.sources[0])], fitsPrompt: false },
 });
 
 class LedgerTriggerDraftInvalid extends Data.TaggedError(
@@ -70,7 +74,7 @@ export const requireLedgerDraft = (draft: TriggerDraft) =>
     ledgerDraftOf(draft),
     () =>
       new LedgerTriggerDraftInvalid({
-        message: "A Ledger trigger starts from one GitHub event.",
+        message: "A Ledger trigger starts from one event.",
       })
   );
 

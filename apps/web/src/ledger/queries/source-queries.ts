@@ -8,6 +8,7 @@ import { Data } from "effect";
 import type { ServerInput } from "@/ledger/api/contract/server-operations";
 import type { NewSource } from "@/ledger/api/contract/source";
 import { ledger } from "@/ledger/api/ledger";
+import { onDevice } from "@/ledger/lib/on-device";
 import { isConnectUrl } from "@/ledger/lib/safe-url";
 
 class UnexpectedConnectUrl extends Data.TaggedError("UnexpectedConnectUrl")<{
@@ -29,13 +30,14 @@ export const sourcesOptions = () =>
   queryOptions({
     queryKey: sourceKeys.list(),
     queryFn: () => ledger("sources.list", {}),
+    ...onDevice(0),
   });
 
 export const sourceCatalogOptions = () =>
   queryOptions({
     queryKey: sourceKeys.catalog(),
     queryFn: () => ledger("sources.catalog", {}),
-    staleTime: Number.POSITIVE_INFINITY,
+    ...onDevice(Number.POSITIVE_INFINITY),
   });
 
 export const sourceOptions = (id: string) =>

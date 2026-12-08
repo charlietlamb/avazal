@@ -1,5 +1,5 @@
 import { Listener } from "@avazal/db-client/listener";
-import { Clock, Effect, Layer } from "effect";
+import { Clock, Effect, Either, Layer } from "effect";
 import { LedgerDatabase } from "../../db/ledger-database";
 import { OrganizationId } from "../../schema/ids";
 import { storeCall } from "../../store/store-call";
@@ -7,10 +7,12 @@ import { makeStoreMethods } from "../../store/store-methods";
 import { followTail } from "../../store/tail-follower";
 import { audienceOf } from "../../store/visible";
 import { readWatermark } from "../../store/watermark";
-import { typesOfWhen, unsupported } from "../catalogue";
+import { typesOfWhen, unsupported, usesEventMatcher } from "../catalogue";
 import { firesOf } from "../decide";
+import { EventTriggersEnabled } from "../trigger-config";
 import { TriggerMatcher } from "../trigger-matcher";
 import { candidates } from "./candidates";
+import { matchEvents } from "./event-matcher";
 import { matchedSeq, saveFires } from "./fires-repository";
 import {
   armedOf,
@@ -24,6 +26,7 @@ export const TriggerMatcherLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* LedgerDatabase;
     const listener = yield* Listener;
+    const eventTriggers = yield* EventTriggersEnabled;
     const { forOrg } = yield* makeStoreMethods("TriggerMatcher");
 
     const ownerFires = (
@@ -33,9 +36,11 @@ export const TriggerMatcherLive = Layer.effect(
       owned: readonly StoredTrigger[]
     ) => {
       const eligible = owned.filter(
-        ({ draft }) =>
-          draft.condition === undefined &&
-          draft.when.sources.every((source) => unsupported(source).length === 0)
+        (trigger) =>
+          !usesEventMatcher(trigger.draft) &&
+          trigger.draft.when.sources.every(
+            (source) => unsupported(source).length === 0
+          )
       );
       const triggers = eligible.map(armedOf);
       const [first] = eligible;
@@ -57,7 +62,7 @@ export const TriggerMatcherLive = Layer.effect(
       );
     };
 
-    const match = (orgId: OrganizationId) =>
+    const matchLegacy = (orgId: OrganizationId) =>
       forOrg(
         "match",
         orgId
@@ -81,6 +86,16 @@ export const TriggerMatcherLive = Layer.effect(
           );
         })
       );
+
+    const match = (orgId: OrganizationId) =>
+      eventTriggers
+        ? Effect.zipWith(
+            Effect.either(matchLegacy(orgId)),
+            Effect.either(forOrg("matchEvents", orgId)(matchEvents(db, orgId))),
+            (legacy, events) => Either.zipWith(legacy, events, (a, b) => a + b),
+            { concurrent: true }
+          ).pipe(Effect.flatten)
+        : matchLegacy(orgId);
 
     const catchUp = Effect.flatMap(armedOrgs(db), (rows) =>
       Effect.forEach(

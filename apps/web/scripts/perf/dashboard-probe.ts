@@ -14,6 +14,7 @@ declare global {
 }
 
 export const observeDashboard = () => {
+  performance.setResourceTimingBufferSize(2000);
   const trace: DashboardTrace = {
     events: [],
     frames: [],
@@ -58,11 +59,16 @@ export const observeDashboard = () => {
       });
     }
   }).observe({ type: "longtask", buffered: true });
+  const eventOptions = {
+    type: "event",
+    buffered: true,
+    durationThreshold: 16,
+  };
   new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) {
       trace.events.push({ start: entry.startTime, duration: entry.duration });
     }
-  }).observe({ type: "event", buffered: true, durationThreshold: 16 });
+  }).observe(eventOptions);
   new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) {
       if (

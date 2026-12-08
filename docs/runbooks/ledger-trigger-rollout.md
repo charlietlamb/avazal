@@ -17,3 +17,9 @@ For the baseline, use the normal [server release procedure](deploy-server.md), i
 ## Activation release
 
 Keep activation separate and disabled by default. Verify the independent matching cursor, per-event queue dispatch and rollback against the compatibility binary. Verify nullable run handling on the deployed web client before emitting event-only history. Do not dispatch production test messages as a rollout probe.
+
+The activation image requires additive migrations `0041_event_trigger_activation` and `0042_trigger_usage` even when `LEDGER_EVENT_TRIGGERS` is unset or false. On an isolated system, enabling the flag moves rules with a Slack Message source or a plain-English condition onto the independent event cursor; unconditional GitHub-only rules stay on the legacy cursor. The event cursor checkpoints and writes its queue in the same transaction. The worker catches up on notifications and every 30 seconds.
+
+Without an approved judge endpoint and credential, do not enable semantic rules. A missing judge does not stop unconditional rules, but it holds conditional jobs, including approved jobs not yet sent. Prove the private evaluation and delivery paths with a loopback judge and Slack fake only. Scripted verdicts do not establish live model accuracy.
+
+To rehearse rollback after migrations 0041 and 0042, run the already-built compatibility image or start the activation image with `LEDGER_EVENT_TRIGGERS=false`. The older deploy script rejects a database with a newer migration journal; do not try to downgrade the schema. Trigger evaluations use a separate daily budget in `ledger.trigger_usage` so old workers can keep reading the original usage meters after rollback. Flag-off workers leave the event cursor and per-event queue alone. When the isolated activation worker resumes, check it catches up from its own cursor without re-sending completed jobs.

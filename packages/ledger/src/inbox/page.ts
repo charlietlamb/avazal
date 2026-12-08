@@ -25,7 +25,14 @@ export const groupPage = (
   };
 };
 
-export const countsOf = (items: readonly InboxItem[]) => ({
+export const countsOf = ({
+  items,
+  hidden,
+}: {
+  readonly items: readonly InboxItem[];
+  readonly hidden: number;
+}) => ({
   needsYou: items.filter((item) => item.stage === "needsYou").length,
   waiting: items.filter((item) => item.stage === "waiting").length,
+  hidden,
 });

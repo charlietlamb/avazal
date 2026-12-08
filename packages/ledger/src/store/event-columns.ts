@@ -54,7 +54,7 @@ const person = (asOfSeq: number) => sql`(
   where i.org_id = e.org_id and i.actor = e.actor and ${appliedIdentity(asOfSeq)}
 )`;
 
-const refs = (audience: Audience, asOfSeq: number) => sql`coalesce((
+export const refsOf = (audience: Audience, asOfSeq: number) => sql`coalesce((
   select jsonb_agg(jsonb_build_object('from', g.from_ref, 'to', g.to_ref, 'rel', g.rel, 'tier', g.tier, 'basis', g.basis, 'confidence', g.confidence) order by g.seq, g.to_ref)
   from (
     select g.* from (
@@ -72,10 +72,16 @@ const refs = (audience: Audience, asOfSeq: number) => sql`coalesce((
   ) g
 ), '[]'::jsonb)`;
 
-export const eventColumns = (audience: Audience, asOfSeq: number): SQL =>
+const columnsWith = (refs: SQL, asOfSeq: number): SQL =>
   sql`e.id, e.seq, e.org_id, e.source_id, e.logical_id, e.type, e.subject, e.actor,
     e.occurred_at, ${microsOf(sql`e.occurred_at`)} as occurred_micros, e.received_at, e.time_source, e.body,
-    ${person(asOfSeq)} as person, ${refs(audience, asOfSeq)} as refs`;
+    ${person(asOfSeq)} as person, ${refs} as refs`;
+
+export const eventColumns = (audience: Audience, asOfSeq: number): SQL =>
+  columnsWith(refsOf(audience, asOfSeq), asOfSeq);
+
+export const bareEventColumns = (asOfSeq: number): SQL =>
+  columnsWith(sql`'[]'::jsonb`, asOfSeq);
 
 export const newestFirst = sql`e.occurred_at desc, e.id desc`;
 
