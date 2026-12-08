@@ -2,7 +2,7 @@ import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence"
 import { useSidebar } from "@avazal/ui/components/ui/sidebar/sidebar-provider";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useAccount } from "@/ledger/api/account-context";
 import { showsSampleData } from "@/ledger/api/ledger";
 import {
@@ -11,12 +11,18 @@ import {
 } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 import { Menu } from "@/ledger/components/menu/menu";
-import { CreateWorkspaceDialog } from "@/ledger/components/shell/create-workspace-dialog";
 import { useSidebarSession } from "@/ledger/components/shell/use-sidebar-session";
 import { WorkspaceMenu } from "@/ledger/components/shell/workspace-menu";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { WorkspaceIcon } from "@/ledger/components/workspace-icon/workspace-icon";
 import { setDashboardMenuOpen } from "@/ledger/features/command-menu/dashboard-menu-store";
+
+const loadDialog = () =>
+  import("@/ledger/components/shell/create-workspace-dialog");
+
+const CreateWorkspaceDialog = lazy(() =>
+  loadDialog().then((module) => ({ default: module.CreateWorkspaceDialog }))
+);
 
 export function SidebarWorkspace() {
   const { setOpenMobile } = useSidebar();
@@ -32,7 +38,10 @@ export function SidebarWorkspace() {
     <div className="flex h-10 shrink-0 items-center gap-1 px-0.5">
       <SkeletonScope loading={loading}>
         <Menu>
-          <Menu.Trigger className="flex h-8 min-w-0 cursor-default items-center gap-2.25 rounded-[7px] px-1.5 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4 data-popup-open:bg-alpha-4">
+          <Menu.Trigger
+            className="flex h-8 min-w-0 cursor-default items-center gap-2.25 rounded-[7px] px-1.5 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4 data-popup-open:bg-alpha-4"
+            onPointerEnter={loadDialog}
+          >
             <WorkspaceIcon logo={session.workspace.logo} size={20} />
             <TruncatedText className="font-semibold text-ink text-sm/5 tracking-[-0.01em]">
               {session.workspace.name}
@@ -47,7 +56,11 @@ export function SidebarWorkspace() {
         </Menu>
       </SkeletonScope>
       <DialogPresence value={creating || null}>
-        {() => <CreateWorkspaceDialog onClose={() => setCreating(false)} />}
+        {() => (
+          <Suspense fallback={null}>
+            <CreateWorkspaceDialog onClose={() => setCreating(false)} />
+          </Suspense>
+        )}
       </DialogPresence>
       <span className="grow basis-0" />
       <button
