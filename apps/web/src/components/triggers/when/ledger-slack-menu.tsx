@@ -1,5 +1,5 @@
 import { SlackMessageEvent } from "@avazal/ledger/schema/trigger";
-import { picked } from "@avazal/triggers/schema/selection";
+import { ANY, picked } from "@avazal/triggers/schema/selection";
 import { Schema } from "effect";
 import { PickItem } from "@/components/triggers/when/pick-item";
 import { PickList } from "@/components/triggers/when/pick-list";
@@ -13,7 +13,10 @@ import {
   MessagesGlyph,
 } from "@/components/triggers/when/when-icons";
 import type { ProviderCatalog } from "@/triggers/ledger-catalog";
-import { conditionsForLedgerEvents } from "@/triggers/ledger-when-catalog";
+import {
+  catalogSelection,
+  conditionsForLedgerEvents,
+} from "@/triggers/ledger-when-catalog";
 import { channelsOf, listHint } from "@/triggers/when-labels";
 import {
   findSource,
@@ -37,7 +40,11 @@ export function LedgerSlackMenu({
   const options = events.flatMap(({ family, label, value }) =>
     family === "messages" && isSlackEvent(value) ? [{ id: value, label }] : []
   );
-  const selected = message === undefined ? [] : picked(message.events);
+  const selection = catalogSelection(
+    message?.events,
+    options.map(({ id }) => id)
+  );
+  const selected = picked(selection ?? ANY);
   const selectedOptions = options.filter(({ id }) => selected.includes(id));
   const conditions = conditionsForLedgerEvents(
     events,
@@ -67,11 +74,11 @@ export function LedgerSlackMenu({
       >
         <PickList
           onToggle={(event) => {
-            const selection = toggleFamily(message?.events, event);
-            if (selection === undefined) {
+            const next = toggleFamily(selection, event);
+            if (next === undefined) {
               actions.remove("Message");
             } else {
-              actions.put({ ...current, events: selection });
+              actions.put({ ...current, events: next });
             }
           }}
           options={options}

@@ -1,6 +1,9 @@
 import { describe, expect, test } from "bun:test";
+import { ANY, picked } from "@avazal/triggers/schema/selection";
 import { LEDGER_GITHUB } from "@/triggers/ledger-github-events";
+import { toggleFamily } from "@/triggers/when-values";
 import {
+  catalogSelection,
   conditionsForLedgerEvents,
   ledgerWhenCatalog,
 } from "./ledger-when-catalog";
@@ -87,6 +90,16 @@ describe("Ledger When catalog", () => {
     expect(
       ledgerWhenCatalog({ ...catalog, semanticConditions: true }).semanticReady
     ).toBe(true);
+  });
+
+  test("shows saved Any as selected catalog events and deselects the clicked event", () => {
+    const events = ["production", "preview"] as const;
+    const selection = catalogSelection(ANY, events);
+    expect(picked(selection ?? ANY)).toEqual(events);
+    const remaining = toggleFamily(selection, "production");
+    expect(remaining).toEqual({ _tag: "Only", values: ["preview"] });
+    expect(toggleFamily(remaining, "preview")).toBeUndefined();
+    expect(catalogSelection(undefined, events)).toBeUndefined();
   });
 
   test("offers only filters supported by all selected events", () => {

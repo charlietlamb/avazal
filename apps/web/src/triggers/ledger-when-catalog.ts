@@ -1,3 +1,6 @@
+import type { Selection } from "@avazal/triggers/schema/selection";
+import { Array as Arr } from "effect";
+
 type CatalogProvider = "github" | "slack";
 
 interface CatalogEntry {
@@ -63,4 +66,16 @@ export const conditionsForLedgerEvents = <Condition>(
   return first.conditions.filter((condition) =>
     events.every((event) => event?.conditions.includes(condition))
   );
+};
+
+export const catalogSelection = <A>(
+  selection: Selection<A> | undefined,
+  events: readonly A[]
+): Selection<A> | undefined => {
+  if (selection?._tag !== "Any") {
+    return selection;
+  }
+  return Arr.isNonEmptyReadonlyArray(events)
+    ? { _tag: "Only", values: events }
+    : undefined;
 };

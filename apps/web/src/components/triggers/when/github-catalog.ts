@@ -3,11 +3,14 @@ import {
   type LedgerGithubWhen,
   PullRequestEvent,
 } from "@avazal/triggers/schema/github-when";
-import { picked } from "@avazal/triggers/schema/selection";
+import { ANY, picked } from "@avazal/triggers/schema/selection";
 import { Schema } from "effect";
 import type { GithubEvents } from "@/triggers/github-events";
 import type { ProviderCatalog } from "@/triggers/ledger-catalog";
-import { conditionsForLedgerEvents } from "@/triggers/ledger-when-catalog";
+import {
+  catalogSelection,
+  conditionsForLedgerEvents,
+} from "@/triggers/ledger-when-catalog";
 
 export const githubCatalog = (
   entries: ProviderCatalog["github"],
@@ -22,18 +25,12 @@ export const githubCatalog = (
     .map(({ value }) => value)
     .filter(Schema.is(PullRequestEvent));
   const picks = [
-    ...(source.deployments === undefined
-      ? []
-      : (source.deployments._tag === "Any"
-          ? DeploymentEvent.literals
-          : picked(source.deployments)
-        ).map((event) => `deployments.${event}`)),
-    ...(source.pullRequests === undefined
-      ? []
-      : (source.pullRequests._tag === "Any"
-          ? PullRequestEvent.literals
-          : picked(source.pullRequests)
-        ).map((event) => `pullRequests.${event}`)),
+    ...picked(catalogSelection(source.deployments, deployments) ?? ANY).map(
+      (event) => `deployments.${event}`
+    ),
+    ...picked(catalogSelection(source.pullRequests, pullRequests) ?? ANY).map(
+      (event) => `pullRequests.${event}`
+    ),
   ];
   const conditions = conditionsForLedgerEvents(
     entries,
