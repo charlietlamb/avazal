@@ -22,10 +22,6 @@ import {
   UnknownTimeZone,
 } from "@avazal/schema/ambient/triggers/errors";
 import { itemListOf } from "@avazal/schema/ambient/triggers/item-list";
-import {
-  isPlaceId,
-  type PromptRef,
-} from "@avazal/schema/ambient/triggers/prompt";
 import type { TriggerSkip } from "@avazal/schema/ambient/triggers/skip";
 import {
   canRunTriggers,
@@ -42,6 +38,7 @@ import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { RateLimited } from "@avazal/schema/errors";
 import type { Member } from "@avazal/schema/principal";
 import { namedZone } from "@avazal/triggers/schedules/schedule";
+import { isPlaceId, type PromptRef } from "@avazal/triggers/schema/prompt";
 import { HttpApiError } from "@effect/platform";
 import {
   Array as Arr,

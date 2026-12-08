@@ -1,6 +1,10 @@
+import {
+  PromptRefs,
+  REFS_MISPLACED,
+  refsPointAt,
+} from "@avazal/triggers/schema/prompt";
 import { Schema } from "effect";
 import { TriggerSensitivity } from "../policy";
-import { PromptRefs, REFS_MISPLACED, refsPointAt } from "./prompt";
 import { WHEN_SOURCES } from "./sources";
 import { ListAction, TriggerDraft, TriggerScope } from "./trigger";
 

@@ -62,7 +62,7 @@ import {
   LedgerApiConfigLive,
 } from "./config";
 import { DirectoryLive } from "./directory-live";
-import { SlackAppLive, SlackDmSenderLive } from "./slack-live";
+import { SlackAppLive, SlackSenderLive } from "./slack-live";
 
 const ledgerAuthLayer = <R, E, RIn>(database: Layer.Layer<R, E, RIn>) =>
   Layer.mergeAll(LedgerAuthLive, LedgerGrantsLive).pipe(
@@ -104,9 +104,9 @@ const storesLayer = <E, R>(
     WorkDeriverLive.pipe(Layer.provide(LinkModelLive)),
     AskDeriverLive,
     TriggerMatcherLive,
-    TriggerStoreLive,
+    TriggerStoreLive.pipe(Layer.provide(SlackSenderLive)),
     FireDispatchLive.pipe(
-      Layer.provide(Layer.mergeAll(SlackDmSenderLive, IntakeLimitsLive))
+      Layer.provide(Layer.mergeAll(SlackSenderLive, IntakeLimitsLive))
     ),
     AskJudgeWorkersLive.pipe(
       Layer.provide(Layer.mergeAll(JevMeterLive, IntakeLimitsLive))

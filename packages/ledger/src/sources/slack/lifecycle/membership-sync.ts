@@ -9,7 +9,11 @@ import {
 } from "effect";
 import type { StoreUnavailable } from "../../../schema/errors";
 import { isSlackFailure, SlackApi } from "../api/slack-api";
-import { isRestricted, usersConversations } from "../api/slack-methods";
+import {
+  everyChannel,
+  isRestricted,
+  usersConversations,
+} from "../api/slack-methods";
 import type { Membership } from "../store/connection-repository";
 import { SlackConnections } from "../store/slack-connections";
 import { SlackLifecycle } from "./slack-lifecycle";
@@ -45,32 +49,17 @@ export const MembershipSyncLive = Layer.effect(
     const lifecycle = yield* SlackLifecycle;
 
     const pages = (sourceId: string, token: Redacted.Redacted) =>
-      Effect.iterate(
-        {
-          cursor: undefined as string | undefined,
-          seen: [] as readonly Membership[],
-          done: false,
-        },
-        {
-          while: (state) => !state.done,
-          body: (state) =>
-            Effect.map(
-              usersConversations(sourceId, token, state.cursor),
-              (page) => ({
-                cursor: page.nextCursor,
-                done: page.nextCursor === undefined,
-                seen: [
-                  ...state.seen,
-                  ...page.channels.map((channel) => ({
-                    id: channel.id,
-                    name: channel.name,
-                    restricted: isRestricted(channel),
-                  })),
-                ],
-              })
-            ),
-        }
-      ).pipe(Effect.map((state) => state.seen));
+      everyChannel(usersConversations)(sourceId, token).pipe(
+        Effect.map((channels) =>
+          channels.map(
+            (channel): Membership => ({
+              id: channel.id,
+              name: channel.name,
+              restricted: isRestricted(channel),
+            })
+          )
+        )
+      );
 
     const sync = ({ orgId, sourceId, slackUserId }: Connected) =>
       Effect.gen(function* () {

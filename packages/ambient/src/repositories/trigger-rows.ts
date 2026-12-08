@@ -2,7 +2,6 @@ import { agentRun, trigger } from "@avazal/db/schema";
 import { parseOrganizationRole } from "@avazal/schema/access/org-permissions";
 import { AgentConnectionId } from "@avazal/schema/agents/runs/ids";
 import { TriggerSensitivity } from "@avazal/schema/ambient/policy";
-import type { PromptRef } from "@avazal/schema/ambient/triggers/prompt";
 import { StoredRule } from "@avazal/schema/ambient/triggers/sources";
 import {
   defaultRoutesOf,
@@ -15,6 +14,7 @@ import {
 } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Member } from "@avazal/schema/principal";
+import type { PromptRef } from "@avazal/triggers/schema/prompt";
 import { sql } from "drizzle-orm";
 import { Option, Schema } from "effect";
 

@@ -12,12 +12,13 @@ The first shippable slice of phase 6 ([plan §11](plan.md#11-triggers)): event-s
 | 2 | **Event-scoped.** A catalogue maps each picked event (`deployments.production`, …) to the Ledger event types it matches and the conditions it supports. The matcher reads only events whose type some enabled trigger picked, through `events_type_idx`; chain conditions run only after that hit | Every other event is never read |
 | 3 | "Deployed to production" is `github.deployment.success`, "Deployed to a preview" is `github.preview.success` | The only deploy events an adapter writes (§1). `vercel.deployment.*` exist only in a status list and the web mock. Vercel's production deploys arrive as GitHub `deployment_status` |
 | 4 | Labels are read **as of the deploy**: each ticket's latest Linear event at or before the deploy's `seq`. A label added after the deploy does not fire | The rule says "when this is deployed". Firing later needs a second cause and a window, for a guessed case |
-| 5 | A fire is unique on `(trigger, work_id, cause)`, `cause` = the picked event (`deployments.production`). A chain DMs once, however often it ships | Redeploys and later deploys of the same fix send nothing more |
+| 5 | A fire is unique on `(trigger, work_id, cause, destination)`, `cause` = the picked event (`deployments.production`). A chain sends once to each destination, however often it ships | Redeploys and later deploys of the same fix send nothing more |
 | 6 | Admission: the event's `occurredAt` must be at or after the trigger's `enabledAt` | Backfills, replays and late old deploys never fire, the Workspace's `BeforeEnabled` rule |
 | 7 | The DM is a **template** filled from chain facts, with the trigger's `prompt` as the owner's note. No model call | Deterministic, free, table-testable. A model-written message is the agent action (phase 7), which reuses the same `prompt` |
-| 8 | DMs go through a `SlackDmSender` port. v1 posts as the Avazal bot to the trigger's owner (Charlie's call), using the organization bot connection from #1620 with `chat:write` added to its scopes | One bot, one token store. Another sender is one new implementation |
+| 8 | Messages go through a `SlackSender` port. v1 posts as the Avazal bot to the trigger's owner or the note's channels (Charlie's call), using the organization bot connection from #1620 with `chat:write` added to its scopes | One bot, one token store. Another sender is one new implementation |
 | 9 | Without a sender a fire settles `not_sent` with a reason: `slack_bot_not_connected`, `no_slack_connection` ("Connect Slack to get trigger DMs") or `slack_reinstall_needed` | A clear failed run, never a crash or a silent drop |
 | 10 | v1 defers support checks, compensation, restoration, `followAuto` and timeline events (§5) | A DM to its own author cannot be unsent, and a wrong one costs a glance |
+| 11 | **The note's `#channel` mentions are the destinations** (§2.5). A note that mentions channels is posted to each of them; one that mentions none DMs its owner. `destinationsOf(draft)` derives them from `refs` on the server; `routes` stays `[Me]` | One source of truth, the same mention token the Workspace uses. Nothing to keep in sync |
 
 ## 1. What main gives us
 
@@ -47,7 +48,8 @@ const LedgerTriggerDraft = Schema.Struct({
   name: Name,                                   // the Workspace's 1–60 chars
   scope: Schema.Literal("personal"),
   when: LedgerWhen,
-  prompt: Prompt,                               // the note in the DM, 1–2000 chars
+  prompt: Prompt,                               // the note, 1–2000 chars
+  refs: Schema.optional(PromptRefs),            // its #channel mentions, the destinations (§2.5)
   routes: Schema.Tuple(Schema.TaggedStruct("Me", {})),
   origin: Schema.optional(Schema.Struct({ chainId: WorkId })),
 });
@@ -67,9 +69,10 @@ const LedgerTrigger = Schema.Struct({
 |---|---|---|---|
 | `name`, `scope`, `prompt`, `ownerId`, `enabled`, `lastRunAt`, `id` | ✓ | | |
 | `when.sources` | ✓ shape, one `LedgerGithubWhen` | `deployments`, `chain` | `Message`, `Schedule` sources, `fitsPrompt` |
+| `refs` | ✓ `PromptRefs` | only `channel` refs to Slack channel ids | `person`, `agent`, `list`, places |
 | `routes` | ✓ `Me` | | `Thread`, `Channel`, `List` |
 | `origin`, `enabledAt`, `createdAt` | | ✓ | |
-| `agent`, `refs`, `sensitivity`, `paused`, `suggested` | | | ✓ |
+| `agent`, `sensitivity`, `paused`, `suggested` | | | ✓ |
 
 No `agent` means "send the template". The agent action (phase 7) adds `agent` back from the same field. Charlie's rule:
 
@@ -119,7 +122,19 @@ ENG-412 Login loops on SSO redirect is live in production.
 PR #6812 in acme/app · Open the chain: https://www.avazal.com/chains/<work id>
 ```
 
-One line per matched ticket. Text is escaped for Slack `mrkdwn` by one pure function. Linear Customer Requests are not ingested, so the customer is not named.
+One line per matched ticket. Text is escaped for Slack `mrkdwn` by one pure function (`fireText`). Linear Customer Requests are not ingested, so the customer is not named. A channel post is the same message, with "A chain" for "Your chain" when no ticket matched, and each `#channel` mention in the note rendered as a Slack channel link `<#C…>`.
+
+### 2.5 Channel posts
+
+`PromptRefs` and `PromptRef` move from `@avazal/schema` to `@avazal/triggers/schema/prompt` (re-exported at the old path), so the Ledger shares the Workspace's mention token: `{ kind: "channel", id, label, start, end }` over the `#label` words in the note.
+
+- **Draft.** `LedgerTriggerDraft` takes optional `refs`. Decoding refuses any ref that is not a Slack channel (people, agents, lists, places) and refs that don't point at their words (`REFS_MISPLACED`).
+- **Destinations.** `destinationsOf(draft)` is the distinct channel ids in mention order, or `["me"]` when there are none. The matcher fans each decision out to one fire per destination, so a fire is unique per channel and each channel keeps every DM guarantee independently: an ambiguous post settles `unknown` without touching the others.
+- **Postable channels.** Slack is the source of truth, not the recorded channels: `SlackSender.channels({ orgId, ownerId })` pages `users.conversations` (`types=public_channel`, `exclude_archived`) with the bot token of the owner's DM route (§4.4) and drops externally shared channels. Bot memberships are only recorded for channels the organization connection records, so a database read would miss a channel Charlie simply invited the bot to. `triggers.channels` serves the list (at most 500, by name) for the `#` menu; no bot gives an empty list.
+- **Save.** Create and update refuse a mention outside that list with `TriggerUnsupported` (422), `hint` = "The Avazal bot isn't in #team, so it can't post there." Slack failing to answer is `StoreUnavailable` (503).
+- **Send.** `SlackSender.send({ orgId, ownerId, destination, text })` DMs the owner for `me`, else posts with `channel` = the id from the same bot. A channel the bot left, that was archived or that Slack can't find (`not_in_channel`, `is_archived`, `channel_not_found`) settles `not_sent: slack_channel_unavailable`.
+- **Runs** name a channel by the label its trigger's note mentions it with.
+- **Edits.** Dispatch re-reads the trigger; a pending fire whose channel the note no longer mentions settles `not_sent: destination_removed`.
 
 ## 3. Evaluation
 
@@ -177,7 +192,7 @@ The tickets read is the inbox finish join (`finish-repository.ts`) with the even
 |---|---|---|
 | `triggers` | `org_id`, `id`, `owner_id`, `spec bytea` (the draft, `origin` included, sealed under `ledger:<org>:triggers`), `types text[]` (the picks' event types, plaintext for the matcher), `enabled`, `enabled_at`, `created_at`, `updated_at` | PK `(org_id, id)`, index `(org_id) where enabled` |
 | `trigger_cursors` | `cursorColumns()` | PK `org_id` |
-| `fires` | `org_id`, `id`, `trigger_id`, `work_id`, `cause`, `event_id`, `lease()`, `outcome`, `reason`, `delivery jsonb`, `created_at`, `settled_at` | PK `(org_id, id)`, **unique `(org_id, trigger_id, work_id, cause)`**, index `(org_id, trigger_id, created_at)` |
+| `fires` | `org_id`, `id`, `trigger_id`, `work_id`, `cause`, `destination` (`me` or a Slack channel id, default `me`), `event_id`, `lease()`, `outcome`, `reason`, `delivery jsonb`, `created_at`, `settled_at` | PK `(org_id, id)`, **unique `(org_id, trigger_id, work_id, cause, destination)`**, index `(org_id, trigger_id, created_at)` |
 
 Delivery adds no table: the bot token is the `bot` row of `slack_connections` (#1620).
 
@@ -188,18 +203,18 @@ Delivery adds no table: the bot token is the `bot` row of `slack_connections` (#
 | Outcome | When |
 |---|---|
 | `sent` | Slack answered `ok`; `delivery = { channel, ts }` |
-| `not_sent` | `trigger_off`, `slack_bot_not_connected`, `no_slack_connection`, `slack_reinstall_needed`, a definite Slack error (`reason = slack:<code>`), or retries ran out |
+| `not_sent` | `trigger_off`, `destination_removed`, `slack_bot_not_connected`, `no_slack_connection`, `slack_reinstall_needed`, `slack_channel_unavailable`, a definite Slack error (`reason = slack:<code>`), or retries ran out |
 | `unknown` | Slack was unreachable or answered `internal_error`/`fatal_error` on the last attempt, or the worker died mid-send (`reason = interrupted`), so the message may have landed |
 
 ### 4.3 Dispatch
 
-`FireDispatch` follows `ledger_fires` like `AskJudge`: claim a batch with `reclaimable`, then for each fire re-read the trigger, render the DM, call `SlackDmSender.send`, and settle fenced by the lease token. Before the Slack call the worker marks the fire `outcome = unknown`, fenced by the same token, and skips the send if it lost the lease. Claims only take fires with no outcome, so a fire whose sender died mid-send is never reclaimed: the next pass settles it `done`/`unknown`/`interrupted`, the Sweeper's dead-letter replay skips it, and `runs.retry` refuses it. The Sweeper re-wakes fires whose lease expired (`fires` joins its tables).
+`FireDispatch` follows `ledger_fires` like `AskJudge`: claim a batch with `reclaimable`, then for each fire re-read the trigger, render the message, call `SlackSender.send` with the fire's destination, and settle fenced by the lease token. Before the Slack call the worker marks the fire `outcome = unknown`, fenced by the same token, and skips the send if it lost the lease. Claims only take fires with no outcome, so a fire whose sender died mid-send is never reclaimed: the next pass settles it `done`/`unknown`/`interrupted`, the Sweeper's dead-letter replay skips it, and `runs.retry` refuses it. The Sweeper re-wakes fires whose lease expired (`fires` joins its tables).
 
 **Retry.** `ratelimited`, `service_unavailable` and other definite 5xx-style errors back off under `Schedule.exponential(LEDGER_TRIGGER_BACKOFF).pipe(Schedule.intersect(Schedule.recurs(LEDGER_TRIGGER_RETRIES)))`, 1 second and 4 by default. Other Slack errors are definite and not retried. Slack allows about one message per second per channel, with bursts ([chat.postMessage][pm]). `chat.postMessage` takes no idempotency key, so an ambiguous failure (unreachable, `internal_error`, `fatal_error`) is never retried: it settles `unknown` on the first try, a settled fire is never resent, and `runs.retry` refuses an `unknown` one.
 
 ### 4.4 The sender
 
-`SlackDmSender.send({ orgId, personId, text }) → Effect<DmSent, DmFailed>`. The bot implementation (`sources/slack/api/slack-bot-dm.ts`):
+`SlackSender.send({ orgId, ownerId, destination, text }) → Effect<Sent, SendFailed>`. Channel posts are §2.5. For a DM the bot implementation (`sources/slack/api/slack-bot-sender.ts`):
 
 1. The org's live bot connection (`slack_connections.bot`, enabled install), preferring the Slack team where the owner has a personal connection. None → `slack_bot_not_connected`.
 2. The owner's Slack user: their personal connection's `slack_user_id` on that team, else `users.lookupByEmail` with their member email (the bot holds `users:read.email`). Neither → `no_slack_connection`.
@@ -227,11 +242,12 @@ On the Ledger API: `triggers:write` for writes, `ledger:read` for reads.
 |---|---|
 | `triggers.events` | → the catalogue (§2.2): picks with label, types, conditions, `ready` |
 | `triggers.list` / `triggers.get` | → the caller's `LedgerTrigger`s |
-| `triggers.create` | `LedgerTriggerDraft` → `LedgerTrigger`, on; refused with `TriggerUnsupported { problems, hint }` (422) or `TriggerQuotaReached` past 100 |
-| `triggers.update` | `{ id, draft?, enabled? }` → `LedgerTrigger`; turning on sets `enabledAt` to now, turning off clears it |
+| `triggers.channels` | → `{ items: { id, name }[] }`, the Slack channels a note can mention (§2.5) |
+| `triggers.create` | `LedgerTriggerDraft` → `LedgerTrigger`, on; refused with `TriggerUnsupported { problems, hint }` (422) for an unsupported pick or a channel the bot can't post to, or `TriggerQuotaReached` past 100 |
+| `triggers.update` | `{ id, draft?, enabled? }` → `LedgerTrigger`; a new draft is checked like `create`; turning on sets `enabledAt` to now, turning off clears it |
 | `triggers.delete` | `{ id }` |
 | `triggers.preview` | `{ when }` → past matches in the last 14 days, at most 50, as `{ chain: { id, key, title }, eventId, at }`, one per chain (its first deploy), newest first, through the same candidates query and `decide`, writing nothing. The Workspace's `PAST_MATCH_DAYS` and `MAX_PAST_MATCHES` |
-| `runs.list` | `{ triggerId? }` → the newest 100 `{ id, triggerId, chain, status, reason, at, settledAt }`; `status` is `pending`, `sent`, `not_sent` or `unknown`, and a fire whose attempts ran out reads `not_sent: attempts_exhausted` |
+| `runs.list` | `{ triggerId? }` → the newest 100 `{ id, triggerId, chain, destination, status, reason, at, settledAt }`, one per chain and destination, `destination` = `{ _tag: "Me" }` or `{ _tag: "Channel", id, name }`; `status` is `pending`, `sent`, `not_sent` or `unknown`, and a fire whose attempts ran out reads `not_sent: attempts_exhausted` |
 | `runs.retry` | `{ id }` → a `not_sent` fire back to `pending`; anything else, including an `unknown` fire that may already have reached Slack, is `RunNotRetryable` (409) |
 
 `origin.chainId` records a trigger made from a chain's "Notify me when this ships"; it changes no matching. No per-chain watches and no parse-from-words endpoint.
@@ -240,17 +256,18 @@ On the Ledger API: `triggers:write` for writes, `ledger:read` for reads.
 
 | Service | Module | Spans |
 |---|---|---|
-| Pure domain | `triggers/{catalogue,holds,decide,dm-text}.ts` | none |
+| Pure domain | `triggers/{catalogue,holds,decide,destinations,fire-text}.ts` | none |
 | `TriggerStore` | `triggers/trigger-store.ts`, `triggers/store/*` | `TriggerStore.<op>` |
 | `TriggerMatcher` | `triggers/trigger-matcher.ts`, `triggers/store/{matcher-live,candidates,fires}.ts` | `TriggerMatcher.pass`, `.run` |
 | `FireDispatch` | `triggers/fire-dispatch.ts`, `triggers/store/dispatch-live.ts` | `FireDispatch.claim`, `.deliver` |
-| `SlackDmSender` (port) | `triggers/slack-dm-sender.ts`; bot implementation `sources/slack/api/slack-bot-dm.ts` | `SlackDmSender.send` |
+| `SlackSender` (port) | `triggers/slack-sender.ts`; bot implementation `sources/slack/api/slack-bot-sender.ts` | `SlackSender.send` |
 
 `TriggerConfig`: `LEDGER_TRIGGERS` (default on; off means the workers are not forked and the API still saves), `LEDGER_TRIGGER_RETRIES` (4). The matcher reads a pass's whole window: the cursor starts at the watermark and admission filters by `occurred_at` in SQL, so a window holds only the deploys since the last pass. In `apps/ledger-api/src/ledger-api-live.ts`, `TriggerStoreLive` joins the stores layer and a `Layer.scopedDiscard` forks the matcher and dispatch beside `AskDeriverWorkersLive`.
 
 ## 8. Tests
 
-- **Pure, table-driven.** Catalogue lookups and `unsupported`; `holds` over every condition; `decide` over admission and cause; `dmText`; the label mapper.
+- **Pure, table-driven.** Catalogue lookups and `unsupported`; `holds` over every condition; `decide` over admission and cause; `destinationsOf` and draft refs decoding; `fireText`, channel links included; the label mapper.
+- **Channel posts, real Postgres.** Save refuses an unknown channel and one the bot is not in with 422 on create and update; a one-channel note posts there and not to the owner; a two-channel note posts once to each, however often it ships; an ambiguous post settles `unknown`, is never resent and can't be retried while the other channel posts; a channel the bot left settles `not_sent: slack_channel_unavailable`; a note with no mention DMs its owner (every DM row below).
 - **Integration, real Postgres** (`bun run test:integration`) with the deploy fixtures in `tests/work/deploy-support.ts` and the Slack fake: a labelled chain's production deploy fires exactly once; a preview deploy, an unlabelled ticket and a label added after the deploy do not; a redeploy does not DM twice; a backfilled deploy and a replay fire nothing; a restart mid-cursor does not refire; a late attachment fires once; `ratelimited` retries then sends; a persistent failure ends `not_sent` with a reason; an owner without a personal connection is found by email; an owner Slack can't find ends `not_sent: no_slack_connection`; no bot ends `slack_bot_not_connected`; a bot without `chat:write` ends `slack_reinstall_needed`.
 
 ## 9. Ship plan
@@ -261,6 +278,7 @@ On the Ledger API: `triggers:write` for writes, `ledger:read` for reads.
 | ✓ **#1611 This doc** | this file, plan §8 and §11 notes | Merged |
 | ✓ **#1616 Engine** | `schema/trigger.ts`, `triggers/{catalogue,holds,decide,trigger-config,trigger-matcher}.ts`, store, tables and migration, `work_members_seq_idx`, `data.repositoryId`, `linear.issue.labeled` | Every matcher row of §8 |
 | ✓ **#1623 Delivery** | `SlackDmSender` on the #1620 bot, the `chat:write` bot scope, `FireDispatch`, `dm-text.ts`, the Sweeper entry, wiring | Every dispatch row of §8 |
+| **Channel posts** | §2.5: `refs`, `destinationsOf`, `fires.destination`, `SlackSender.channels`, `triggers.channels`, `SlackSender.send`; then the web `#` menu through the triggers backend seam | Every channel row of §8 |
 | **3. API** | `triggers.*`, `runs.*`: `TriggerStore` (`triggers/trigger-store.ts`, `store/trigger-store-live.ts`, `store/runs-repository.ts`, `store/chain-refs.ts`), pure `trigger-views.ts` | CRUD, refusal hints, preview, retry |
 
 **Needs Charlie.** After PR 2 deploys: make sure the Slack app config has bot `chat:write` and the App Home Messages tab on (both already in `infra/slack/manifest.{prod,dev}.yml`), then reconnect the organization bot in Sources so its token carries `chat:write` (one consent screen). Until the web editor lands, create the rule with `triggers.create`. Production deploys must reach the Ledger as GitHub `deployment_status` events for the chain's repository: Vercel's GitHub integration sends them; Avazal's hand-dispatched server deploy workflows declare no `environment:` and likely send none (**unverified**).

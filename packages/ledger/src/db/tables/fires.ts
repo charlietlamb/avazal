@@ -17,6 +17,7 @@ export const fires = ledger.table(
     triggerId: text("trigger_id").notNull(),
     workId: text("work_id").notNull(),
     cause: text("cause").notNull(),
+    destination: text("destination").notNull().default("me"),
     eventId: text("event_id").notNull(),
     ...lease(),
     outcome: text("outcome"),
@@ -27,11 +28,12 @@ export const fires = ledger.table(
   },
   (table) => [
     primaryKey({ columns: [table.orgId, table.id] }),
-    uniqueIndex("fires_cause_idx").on(
+    uniqueIndex("fires_destination_idx").on(
       table.orgId,
       table.triggerId,
       table.workId,
-      table.cause
+      table.cause,
+      table.destination
     ),
     index("fires_trigger_idx").on(
       table.orgId,

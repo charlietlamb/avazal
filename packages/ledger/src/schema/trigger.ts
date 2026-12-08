@@ -1,5 +1,12 @@
 import { LedgerGithubWhen } from "@avazal/triggers/schema/github-when";
 import {
+  isPlaceId,
+  type PromptRef,
+  PromptRefs,
+  REFS_MISPLACED,
+  refsPointAt,
+} from "@avazal/triggers/schema/prompt";
+import {
   TriggerName,
   TriggerPrompt,
 } from "@avazal/triggers/schema/trigger-text";
@@ -13,22 +20,36 @@ export const LedgerWhen = Schema.Struct({
 });
 export type LedgerWhen = typeof LedgerWhen.Type;
 
-export const LedgerTriggerDraft = Schema.Struct({
+const LedgerTriggerFields = Schema.Struct({
   name: TriggerName,
   scope: Schema.Literal("personal"),
   when: LedgerWhen,
   prompt: TriggerPrompt,
+  refs: Schema.optional(PromptRefs),
   routes: Schema.Tuple(Schema.TaggedStruct("Me", {})),
   origin: Schema.optional(Schema.Struct({ chainId: WorkId })),
-}).annotations({
+});
+
+const isSlackChannel = ({ id, kind }: PromptRef) =>
+  kind === "channel" && !isPlaceId(id);
+
+export const LedgerTriggerDraft = LedgerTriggerFields.pipe(
+  Schema.filter(
+    ({ refs = [] }) =>
+      refs.every(isSlackChannel) || "A note can mention only Slack channels."
+  ),
+  Schema.filter(
+    ({ prompt, refs = [] }) => refsPointAt(prompt, refs) || REFS_MISPLACED
+  )
+).annotations({
   identifier: "LedgerTriggerDraft",
   description:
-    "A trigger's name, when and note. The note is sent to its owner when it fires.",
+    "A trigger's name, when and note. When it fires, the note is posted to every Slack channel `refs` mentions in it, or sent to its owner as a DM when it mentions none.",
 });
 export type LedgerTriggerDraft = typeof LedgerTriggerDraft.Type;
 
 export const LedgerTrigger = Schema.Struct({
-  ...LedgerTriggerDraft.fields,
+  ...LedgerTriggerFields.fields,
   id: TriggerId,
   ownerId: PersonId,
   enabled: Schema.Boolean,
@@ -66,4 +87,22 @@ export type TriggerEvent = typeof TriggerEvent.Type;
 
 export const TriggerEvents = Schema.Struct({
   items: Schema.Array(TriggerEvent),
+});
+
+export const MAX_TRIGGER_CHANNELS = 500;
+
+export const TriggerChannel = Schema.Struct({
+  id: Schema.NonEmptyTrimmedString,
+  name: Schema.String,
+}).annotations({
+  identifier: "TriggerChannel",
+  description:
+    "A Slack channel the Avazal bot is in, so a trigger's note can mention it and post there.",
+});
+export type TriggerChannel = typeof TriggerChannel.Type;
+
+export const TriggerChannels = Schema.Struct({
+  items: Schema.Array(TriggerChannel).pipe(
+    Schema.maxItems(MAX_TRIGGER_CHANNELS)
+  ),
 });

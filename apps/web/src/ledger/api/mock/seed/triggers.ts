@@ -4,6 +4,7 @@ import { charlie } from "@/ledger/api/mock/seed/people";
 
 type Trigger = ServerOutput<"triggers.get">;
 type Run = ServerOutput<"runs.retry">;
+type Channel = ServerOutput<"triggers.channels">["items"][number];
 
 export const hashedId = (
   prefix: string,
@@ -15,6 +16,30 @@ export const hashedId = (
 const ACME = hashedId("trg", "acme");
 const PRODUCTION = hashedId("trg", "production");
 const PREVIEW = hashedId("trg", "preview");
+
+const SHIPPED: Channel = { id: "C0SHIPPED", name: "shipped" };
+const DESIGN: Channel = { id: "C0DESIGN", name: "design" };
+
+export const TRIGGER_CHANNELS: readonly Channel[] = [
+  { id: "C0ENG", name: "eng" },
+  { id: "C0LEADERSHIP", name: "leadership" },
+  SHIPPED,
+  { id: "C0TEAM", name: "team" },
+];
+
+const mentioning = (prompt: string, ...channels: readonly Channel[]) => ({
+  prompt,
+  refs: channels.map(({ id, name }) => {
+    const start = prompt.indexOf(`#${name}`);
+    return {
+      kind: "channel" as const,
+      id,
+      label: name,
+      start,
+      end: start + name.length + 1,
+    };
+  }),
+});
 
 const trigger = (
   id: string,
@@ -35,10 +60,11 @@ const run = (
   id: string,
   triggerId: string,
   minutes: number,
-  fields: Pick<Run, "chain" | "reason" | "status">
+  fields: Pick<Run, "chain" | "reason" | "status"> & Partial<Run>
 ): Run => ({
   id: hashedId("fir", id),
   triggerId,
+  destination: { _tag: "Me" },
   at: minutesAgo(minutes),
   settledAt: fields.status === "pending" ? null : minutesAgo(minutes - 1),
   ...fields,
@@ -89,7 +115,7 @@ export const seedTriggers = (): Trigger[] => [
         },
       ],
     },
-    prompt: "Tell me what reached production.",
+    ...mentioning("Post what reached production in #shipped.", SHIPPED),
     lastRunAt: minutesAgo(95),
   }),
   trigger(PREVIEW, {
@@ -104,7 +130,7 @@ export const seedTriggers = (): Trigger[] => [
         },
       ],
     },
-    prompt: "Send me the preview link.",
+    ...mentioning("Share the preview link in #design.", DESIGN),
   }),
 ];
 
@@ -116,9 +142,16 @@ export const seedRuns = (): Run[] => [
     reason: "slack_unreachable",
   }),
   run("acme1", ACME, 42, { chain: SSO, status: "sent", reason: null }),
-  run("production1", PRODUCTION, 95, {
+  run("production2", PRODUCTION, 95, {
+    chain: SSO,
+    destination: { _tag: "Channel", ...SHIPPED },
+    status: "sent",
+    reason: null,
+  }),
+  run("production1", PRODUCTION, 300, {
     chain: WEBHOOKS,
+    destination: { _tag: "Channel", ...SHIPPED },
     status: "not_sent",
-    reason: "no_slack_connection",
+    reason: "slack_channel_unavailable",
   }),
 ];

@@ -1,8 +1,8 @@
 import { type Duration, Effect, Either, Schedule } from "effect";
-import type { DmFailed, DmSent } from "./slack-dm-sender";
+import type { SendFailed, Sent } from "./slack-sender";
 
 export interface Settlement {
-  readonly delivery?: DmSent;
+  readonly delivery?: Sent;
   readonly outcome: "sent" | "not_sent" | "unknown";
   readonly reason?: string;
 }
@@ -12,7 +12,7 @@ export const notSent = (reason: string): Settlement => ({
   reason,
 });
 
-const settlementOf = (result: Either.Either<DmSent, DmFailed>): Settlement =>
+const settlementOf = (result: Either.Either<Sent, SendFailed>): Settlement =>
   Either.match(result, {
     onRight: (delivery) => ({ outcome: "sent", delivery }),
     onLeft: ({ reason, maybeSent }) =>
@@ -20,7 +20,7 @@ const settlementOf = (result: Either.Either<DmSent, DmFailed>): Settlement =>
   });
 
 export const deliver = <R>(
-  send: Effect.Effect<DmSent, DmFailed, R>,
+  send: Effect.Effect<Sent, SendFailed, R>,
   retries: number,
   backoff: Duration.DurationInput
 ) =>

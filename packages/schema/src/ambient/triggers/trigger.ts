@@ -3,6 +3,11 @@ import {
   filtersBranchlessEvents,
   GithubWhen,
 } from "@avazal/triggers/schema/github-when";
+import {
+  PromptRefs,
+  REFS_MISPLACED,
+  refsPointAt,
+} from "@avazal/triggers/schema/prompt";
 import { ANY, Selection, selectsOnly } from "@avazal/triggers/schema/selection";
 import {
   TriggerName,
@@ -15,7 +20,6 @@ import { ConversationId, SlackFileId } from "../../chat/ids";
 import { ClockTime } from "../../chat/messages/saved";
 import { TriggerSensitivity } from "../policy";
 import { itemListKey, itemListOf } from "./item-list";
-import { PromptRefs, REFS_MISPLACED, refsPointAt } from "./prompt";
 import { TriggerId } from "./trigger-id";
 import {
   MAX_REF_ID,

@@ -1,8 +1,8 @@
 import { itemListKey } from "@avazal/schema/ambient/triggers/item-list";
-import type { PromptRefTarget } from "@avazal/schema/ambient/triggers/prompt";
 import type { Conversation, Member } from "@avazal/schema/chat/chat";
 import type { CanvasEntry } from "@avazal/schema/chat/surfaces";
 import { rankBy } from "@avazal/schema/match";
+import type { PromptRefTarget } from "@avazal/triggers/schema/prompt";
 import {
   channelSuggestions,
   type Suggestion,
