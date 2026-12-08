@@ -1,4 +1,5 @@
 import type { EventView } from "@/ledger/api/contract/event";
+import { recordingRunKeys } from "@/ledger/features/log/recording-run";
 import {
   collapseRepeats,
   entryKey,
@@ -33,11 +34,13 @@ export type LogItem =
 const logKey = (event: EventView) =>
   [event.sourceId, event.chain?.id, repeatKey(event)].join("\n");
 
-const fold = (events: readonly EventView[]): LogItem[] =>
-  collapseRepeats(
+const fold = (events: readonly EventView[]): LogItem[] => {
+  const recording = recordingRunKeys(events);
+  return collapseRepeats(
     gatherRuns(events.toReversed(), deployKey).toReversed(),
-    logKey
+    (event) => recording.get(event.id) ?? logKey(event)
   );
+};
 
 const bucket = (
   events: readonly EventView[],
