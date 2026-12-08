@@ -4,7 +4,10 @@ import type { Person } from "@/ledger/api/contract/person";
 import type { ServerInput } from "@/ledger/api/contract/server-operations";
 import { ledger, sample } from "@/ledger/api/ledger";
 import { bySource } from "@/ledger/lib/by-source";
+import { onDevice } from "@/ledger/lib/on-device";
 import { composePeople } from "@/ledger/queries/compose-people";
+
+const DIRECTORY_STALE_MS = 60_000;
 
 export const peopleKeys = {
   all: ["ledger", "people"] as const,
@@ -17,6 +20,7 @@ export const peopleOptions = () =>
   queryOptions({
     queryKey: peopleKeys.directory(),
     queryFn: async () => composePeople(await ledger("people.directory", {})),
+    ...onDevice(DIRECTORY_STALE_MS),
   });
 
 export const personOf = (
