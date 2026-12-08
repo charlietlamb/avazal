@@ -20,6 +20,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { chatConversation } from "../chat/conversations";
 import { chatWorkspace } from "../chat/workspaces";
+import { sameTenant } from "../columns";
 import { sealed } from "../crypto/columns";
 
 export const fileNode = pgTable(
@@ -74,11 +75,11 @@ export const documentRevision = pgTable(
       t.documentId,
       t.organizationId
     ),
-    foreignKey({
-      name: "document_revisions_node_fk",
-      columns: [t.documentId, t.organizationId],
-      foreignColumns: [fileNode.id, fileNode.organizationId],
-    }).onDelete("cascade"),
+    sameTenant(
+      "document_revisions_node_fk",
+      [t.documentId, t.organizationId],
+      [fileNode.id, fileNode.organizationId]
+    ),
     foreignKey({
       name: "document_revisions_parent_fk",
       columns: [t.parentRevisionId, t.documentId, t.organizationId],
@@ -107,11 +108,11 @@ export const documentDraft = pgTable(
   },
   (t) => [
     primaryKey({ columns: [t.documentId, t.authorId] }),
-    foreignKey({
-      name: "document_drafts_node_fk",
-      columns: [t.documentId, t.organizationId],
-      foreignColumns: [fileNode.id, fileNode.organizationId],
-    }).onDelete("cascade"),
+    sameTenant(
+      "document_drafts_node_fk",
+      [t.documentId, t.organizationId],
+      [fileNode.id, fileNode.organizationId]
+    ),
     foreignKey({
       name: "document_drafts_revision_fk",
       columns: [t.revisionId, t.documentId, t.organizationId],
@@ -155,11 +156,11 @@ export const documentBinding = pgTable(
     refreshedAt: instant("refreshed_at"),
   },
   (t) => [
-    foreignKey({
-      name: "document_bindings_node_fk",
-      columns: [t.documentId, t.organizationId],
-      foreignColumns: [fileNode.id, fileNode.organizationId],
-    }).onDelete("cascade"),
+    sameTenant(
+      "document_bindings_node_fk",
+      [t.documentId, t.organizationId],
+      [fileNode.id, fileNode.organizationId]
+    ),
     foreignKey({
       name: "document_bindings_base_fk",
       columns: [t.baseRevisionId, t.documentId, t.organizationId],
@@ -169,11 +170,11 @@ export const documentBinding = pgTable(
         documentRevision.organizationId,
       ],
     }),
-    foreignKey({
-      name: "document_bindings_workspace_fk",
-      columns: [t.workspaceId, t.organizationId],
-      foreignColumns: [chatWorkspace.id, chatWorkspace.organizationId],
-    }).onDelete("cascade"),
+    sameTenant(
+      "document_bindings_workspace_fk",
+      [t.workspaceId, t.organizationId],
+      [chatWorkspace.id, chatWorkspace.organizationId]
+    ),
     index("document_bindings_workspace_idx").on(
       t.workspaceId,
       t.remoteObjectId
@@ -216,11 +217,11 @@ export const documentSyncOperation = pgTable(
     updatedAt: instant("updated_at").notNull(),
   },
   (t) => [
-    foreignKey({
-      name: "document_operations_node_fk",
-      columns: [t.documentId, t.organizationId],
-      foreignColumns: [fileNode.id, fileNode.organizationId],
-    }).onDelete("cascade"),
+    sameTenant(
+      "document_operations_node_fk",
+      [t.documentId, t.organizationId],
+      [fileNode.id, fileNode.organizationId]
+    ),
     foreignKey({
       name: "document_operations_base_fk",
       columns: [t.baseRevisionId, t.documentId, t.organizationId],
