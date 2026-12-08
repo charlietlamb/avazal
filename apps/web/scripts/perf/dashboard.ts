@@ -18,13 +18,18 @@ import {
 } from "./dashboard-probe";
 import { startH2Proxy, trustArgs } from "./h2-proxy";
 
-const ORIGIN = process.env.PERF_BASE_URL ?? "http://www.localhost:3075";
+const ORIGIN =
+  process.env.PERF_BASE_URL ??
+  process.env.E2E_WEB_URL ??
+  "http://www.localhost:3075";
 const H2 = process.env.PERF_TRANSPORT === "h2";
 const proxy = H2
   ? await startH2Proxy(ORIGIN.replace("//www.localhost", "//127.0.0.1"))
   : null;
 const BASE = proxy?.url ?? ORIGIN;
-const LEDGER = process.env.LEDGER_API_URL ?? "http://127.0.0.1:3073";
+const LEDGER = new URL(process.env.LEDGER_API_URL ?? "http://127.0.0.1:3073");
+const LEDGER_HOST = LEDGER.host;
+LEDGER.hostname = "127.0.0.1";
 const RUNS = Number(process.env.PERF_RUNS ?? 3);
 const EVENTS = Number(process.env.PERF_EVENTS ?? 3000);
 const CPU = Number(process.env.PERF_CPU ?? 4);
@@ -193,9 +198,10 @@ const deliver = async (sourceId: string, id: string, items: object[]) => {
   )
     .update(`${id}.${timestamp}.${body}`)
     .digest("base64");
-  const response = await fetch(`${LEDGER}/webhooks/in/${sourceId}`, {
+  const response = await fetch(`${LEDGER.href.replace(/\/$/, "")}/webhooks/in/${sourceId}`, {
     method: "POST",
     headers: {
+      host: LEDGER_HOST,
       "content-type": "application/json",
       "webhook-id": id,
       "webhook-timestamp": timestamp,
