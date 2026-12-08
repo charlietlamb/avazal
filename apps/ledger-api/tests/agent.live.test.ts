@@ -20,21 +20,10 @@ import {
 
 useAgent(`${import.meta.dir}/../.output/server/index.mjs`);
 
-const replyIn = (channel: string) =>
-  waitFor(() => postedTo(channel), 180).pipe(Effect.map((text) => text ?? ""));
-
-const answerIn = (channel: string, after: number) =>
+const replyIn = (channel: string, from = 0) =>
   waitFor(() => {
-    const posts = slackCalls
-      .slice(after)
-      .filter(
-        ({ method, body }) =>
-          (method === "chat.postMessage" || method === "chat.update") &&
-          body.channel === channel
-      )
-      .map(({ body }) => body.markdown_text ?? body.text ?? "")
-      .filter((text) => text !== "" && !text.startsWith("You asked in"));
-    return posts.at(-1);
+    const text = postedTo(channel, from);
+    return text?.startsWith("You asked in") ? undefined : text;
   }, 180).pipe(Effect.map((text) => text ?? ""));
 
 it.live(Harness, 600_000)("the Ledger agent on a real model", (it) => {
@@ -55,7 +44,7 @@ it.live(Harness, 600_000)("the Ledger agent on a real model", (it) => {
 
         const before = slackCalls.length;
         yield* mention(ledger, ASKER, "What did we decide this week?");
-        const privately = yield* answerIn(`D${ASKER}`, before);
+        const privately = yield* replyIn(`D${ASKER}`, before);
 
         yield* directMessage(ledger, "USTRANGER", "What needs me right now?");
         const stranger = yield* replyIn("DUSTRANGER");

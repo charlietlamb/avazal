@@ -138,8 +138,9 @@ export const mention = (
     ...fields,
   });
 
-export const postedTo = (channel: string) =>
+export const postedTo = (channel: string, from = 0) =>
   slackCalls
+    .slice(from)
     .filter(
       ({ method, body }) =>
         (method === "chat.postMessage" || method === "chat.update") &&
