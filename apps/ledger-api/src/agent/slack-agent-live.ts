@@ -35,13 +35,12 @@ import {
 import { Eve, type EveShape } from "./eve";
 
 export const STRANGER_REPLY =
-  "I can only answer people who have connected Slack to Avazal. Connect it at https://www.avazal.com and ask again.";
+  "connect slack to avazal first so i can see what you can see: https://www.avazal.com";
 
-const UNAVAILABLE_REPLY =
-  "I couldn't reach the Ledger just now. Ask me again in a minute.";
+export const UNAVAILABLE_REPLY =
+  "can't reach the ledger right now, try again in a minute";
 
-export const ANSWERED_PRIVATELY =
-  "I've answered you in a DM, so only you see what the Ledger shows you.";
+export const ANSWERED_PRIVATELY = "answered in a DM so only you see it";
 
 const decodeCallback = Schema.decodeUnknown(
   Schema.parseJson(Schema.Record({ key: Schema.String, value: Schema.Unknown }))

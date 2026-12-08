@@ -292,7 +292,7 @@ it.live(layerWith(MIDNIGHT))("inbox Slack digest", (test) => {
 
       const texts = dmsTo(slackUserId);
       expect(texts).toHaveLength(1);
-      expect(texts[0]).toContain("Morning digest: 2 items need you");
+      expect(texts[0]).toContain("morning. 2 things need you today");
       expect(yield* dmRows(org)).toEqual([
         sent(first, "digest"),
         sent(second, "digest"),

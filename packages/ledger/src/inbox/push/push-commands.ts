@@ -52,13 +52,15 @@ export const commandReply = (command: PushCommand, found: boolean) => {
   switch (command._tag) {
     case "mute":
       return found
-        ? "Muted. I won't push this thread again. Reply `unmute` to undo."
-        : "Reply `mute` under one of my pushes to mute that thread.";
+        ? "muted, you won't hear about this thread again. `unmute` brings it back."
+        : "reply `mute` under one of my pushes to mute that thread.";
     case "unmute":
-      return found ? "Unmuted." : "Reply `unmute` under the push you muted.";
+      return found
+        ? "unmuted, you're back on this thread."
+        : "reply `unmute` under the push you muted.";
     case "quiet":
-      return `Quiet for ${command.hours} hours. New items wait for your morning digest. Reply \`resume\` to undo.`;
+      return `going quiet for ${command.hours}h. anything new waits for your morning digest. \`resume\` to undo.`;
     default:
-      return "Pushes are back on.";
+      return "back on, pushes are flowing again.";
   }
 };
