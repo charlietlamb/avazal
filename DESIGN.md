@@ -425,6 +425,8 @@ Read-only people (the participants line, message headers, member rows) follow op
 | `Avatar.Presence` | `span` | `status`: `live` (`success` fill), `approximate` (`panel` with a `success` ring), `away` (`panel` with an `ink-ghost` ring); a `rounded-tile` dot sized and placed by `className` (absolute corner offsets and an `outline` in the surface colour beside an avatar, or inline as an icon). |
 | `Avatar.Stack` | `span` | Overlapping faces: `size={20}` (20px `rounded-item`, 4px overlap, 2px `panel` ring) or `size={56}` (56px `rounded-panel`, 10px overlap, 3px ring). |
 
+Ledger chain stacks use a solid `avatar-gray` tile and `avatar-gray-foreground` text for the overflow count, with the same `panel` ring as the faces.
+
 Avatars show one initial at every size (`packages/ui/src/lib/text/initials.ts`), so a person reads the same in the sidebar and in member lists. App wrappers only map data onto these parts: `ContactAvatar` (`apps/web/src/contacts/contact-avatar.tsx`: name, address, photo, `owner` gets `teal`), `ChatAvatar` (`chat/chat-avatar.tsx`: a chat speaker, its squircle radius per size, or the emoji tile for apps), `PresenceAvatar` (`chat/presence-avatar.tsx`: a speaker plus the live presence dot), `MemberStack` (`chat/member-stack.tsx`) and `RailAvatar` (`shell/rail-avatar.tsx`: the owner at 30px with a presence child).
 
 ### People
