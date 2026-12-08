@@ -1,9 +1,9 @@
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
-import { Link } from "@tanstack/react-router";
 import { useNow } from "@/agents/use-now";
 import { AgentMark } from "@/components/agents/agent-mark";
 import { TableMessage } from "@/components/tasks/messages/table-message";
+import { RunLink } from "@/components/triggers/runs/run-link";
 import { StatusDot } from "@/components/triggers/status-dot";
 import { sourceLine } from "@/triggers/run-source";
 import {
@@ -102,12 +102,12 @@ export function TriggerRunTable({
                 {link === null ? (
                   sourceLine(entry, names)
                 ) : (
-                  <Link
-                    {...link.to}
+                  <RunLink
                     className="outline-none hover:underline focus-visible:underline"
+                    destination={link}
                   >
                     {sourceLine(entry, names)}
-                  </Link>
+                  </RunLink>
                 )}
               </td>
               {agents ? (
