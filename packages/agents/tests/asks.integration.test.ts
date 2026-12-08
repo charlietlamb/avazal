@@ -148,6 +148,18 @@ it.live(TestLive)("asks", (it) => {
       expect(events.filter(({ event }) => event._tag === "Asked")).toHaveLength(
         1
       );
+      const db = yield* Database;
+      const [row] = yield* Effect.promise(() =>
+        db.select().from(agentAsk).where(eq(agentAsk.id, ids[0]))
+      );
+      expect(row?.request).toBeInstanceOf(Uint8Array);
+      expect(row?.requestLookup).toBeInstanceOf(Uint8Array);
+      expect(
+        yield* asks.createApproval(run, {
+          ...input,
+          approval: { ...input.approval, requestId: "FIRST" },
+        })
+      ).not.toBe(ids[0]);
     })
   );
 

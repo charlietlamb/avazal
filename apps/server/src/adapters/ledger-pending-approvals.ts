@@ -45,7 +45,7 @@ export const LedgerPendingApprovalsLive = Layer.effect(
                   eq(agentAsk.organizationId, orgId),
                   eq(agentRun.requesterUserId, owner),
                   eq(agentAsk.status, "pending"),
-                  isNotNull(agentAsk.requestId),
+                  isNotNull(agentAsk.requestLookup),
                   notInArray(agentRun.state, [...FINAL_STATES]),
                   gt(agentAsk.expiresAt, now),
                   lte(agentAsk.createdAt, before)

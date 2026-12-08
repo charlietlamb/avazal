@@ -63,6 +63,10 @@ export const SealedAsks = sealedTable(agentAsk, {
     question: AskInput.omit("action"),
     action: AskAction,
     answer: AskAnswer,
+    request: Schema.Struct({ key: Schema.String, fingerprint: Schema.String }),
+  },
+  lookups: {
+    requestLookup: { from: "request", value: ({ request }) => request.key },
   },
 });
 

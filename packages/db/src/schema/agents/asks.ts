@@ -8,7 +8,7 @@ import {
   uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { organizationId } from "../columns";
-import { sealed } from "../crypto/columns";
+import { lookup, sealed } from "../crypto/columns";
 import { agentRun } from "./coding-agents";
 
 export const agentAsk = pgTable(
@@ -22,8 +22,8 @@ export const agentAsk = pgTable(
     question: sealed("question").notNull(),
     action: sealed("action"),
     actionHash: text("action_hash"),
-    requestId: text("request_id"),
-    requestHash: text("request_hash"),
+    request: sealed("request"),
+    requestLookup: lookup("request_lookup"),
     blocker: boolean("blocker"),
     status: text("status").$type<AskStatus>().notNull(),
     answer: sealed("answer"),
@@ -40,7 +40,7 @@ export const agentAsk = pgTable(
       table.expiresAt
     ),
     index("agent_asks_run_idx").on(table.runId),
-    uniqueIndex("agent_asks_request_idx").on(table.runId, table.requestId),
+    uniqueIndex("agent_asks_request_idx").on(table.runId, table.requestLookup),
     oneOf("agent_asks_status_check", table.status, AskStatus.literals),
   ]
 );

@@ -1532,15 +1532,15 @@
           "primaryKey": false,
           "notNull": false
         },
-        "request_id": {
-          "name": "request_id",
-          "type": "text",
+        "request_lookup": {
+          "name": "request_lookup",
+          "type": "bytea",
           "primaryKey": false,
           "notNull": false
         },
-        "request_hash": {
-          "name": "request_hash",
-          "type": "text",
+        "request": {
+          "name": "request",
+          "type": "bytea",
           "primaryKey": false,
           "notNull": false
         },
@@ -1646,7 +1646,7 @@
               "nulls": "last"
             },
             {
-              "expression": "request_id",
+              "expression": "request_lookup",
               "isExpression": false,
               "asc": true,
               "nulls": "last"

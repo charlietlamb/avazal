@@ -1,4 +1,3 @@
-import type { SealedTablesShape } from "@avazal/crypto/sealing/sealed-tables";
 import { isFinal } from "@avazal/harnesses/schema/run-state";
 import type {
   ApprovalStatus,
@@ -12,7 +11,7 @@ import {
   type ApprovalInput,
 } from "@avazal/schema/public/run-ask";
 import { Clock, Duration, Effect } from "effect";
-import { approvalRows } from "../repositories/approval-rows";
+import type { ApprovalRows } from "../repositories/approval-rows";
 import type { AskRecord } from "../repositories/ask-rows";
 import { requesterOf } from "../repositories/requesters";
 import { stateOf } from "../repositories/run-rows";
@@ -35,11 +34,10 @@ type Created =
 
 export const makeStructuredApprovals = (
   db: RunDb,
-  sealed: SealedTablesShape,
+  rows: ApprovalRows["Type"],
   store: RunStoreShape,
   ttl: Duration.Duration
 ) => {
-  const rows = approvalRows(db, sealed);
   const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
 
   const createApproval = Effect.fn("Asks.createApproval")(function* (
@@ -49,7 +47,9 @@ export const makeStructuredApprovals = (
     const id = yield* makeBrandedId(AskId, "aask");
     const at = yield* now;
     const { approval, action, ...question } = input;
-    const hash = contentHash(input);
+    const key = contentHash([run.id, approval.requestId]);
+    const fingerprint = contentHash(input);
+    const match = yield* rows.matchRequest(run, key);
     const row = yield* rows.prepare({
       id,
       organizationId: run.organizationId,
@@ -60,8 +60,7 @@ export const makeStructuredApprovals = (
       status: "pending",
       createdAt: at,
       expiresAt: new Date(at.getTime() + Duration.toMillis(ttl)),
-      requestId: approval.requestId,
-      requestHash: hash,
+      request: { key, fingerprint },
       blocker: approval.blocker,
     });
     if (row === undefined) {
@@ -74,11 +73,11 @@ export const makeStructuredApprovals = (
         if (locked.requesterUserId !== approval.approver) {
           return { value: { tag: "owner" } as const, take: 0 };
         }
-        const existing = await rows.byRequest(tx, run, approval.requestId);
+        const existing = await rows.byRequest(tx, run, match);
         if (existing !== undefined) {
           return {
             value:
-              existing.hash === hash
+              existing.request?.fingerprint === fingerprint
                 ? ({ tag: "created", id: existing.id as AskId } as const)
                 : ({ tag: "conflict" } as const),
             take: 0,

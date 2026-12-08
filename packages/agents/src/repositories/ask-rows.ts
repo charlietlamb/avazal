@@ -32,7 +32,7 @@ export interface AskRecord {
   readonly id: string;
   readonly organizationId: string;
   readonly question: Omit<AskInput, "action">;
-  readonly requestId?: string | null;
+  readonly requestLookup?: Uint8Array | null;
   readonly runId: string;
   readonly status: AskStatus;
 }
@@ -151,7 +151,7 @@ export const AskRowsLive = Layer.effect(
               eq(agentAsk.status, "pending"),
               gt(agentAsk.expiresAt, at),
               or(
-                isNull(agentAsk.requestId),
+                isNull(agentAsk.requestLookup),
                 notInArray(agentRun.state, [...FINAL_STATES])
               )
             )

@@ -1,4 +1,3 @@
-import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import type {
   AskAnswer,
@@ -15,6 +14,7 @@ import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
 import type { AskInput } from "@avazal/schema/public/run-ask";
 import { Clock, Config, Context, Duration, Effect, Layer } from "effect";
+import { ApprovalRows, ApprovalRowsLive } from "../repositories/approval-rows";
 import { AskRows, AskRowsLive } from "../repositories/ask-rows";
 import { requesterOf } from "../repositories/requesters";
 import type { RunRow } from "../repositories/run-rows";
@@ -63,7 +63,7 @@ export const AsksLive = Layer.effect(
   Effect.gen(function* () {
     const db = yield* Database;
     const rows = yield* AskRows;
-    const sealed = yield* SealedTables;
+    const approvalRows = yield* ApprovalRows;
     const store = yield* RunStore;
     const ttl = yield* Config.duration("AGENT_ASK_TTL").pipe(
       Config.withDefault(Duration.hours(24))
@@ -72,7 +72,7 @@ export const AsksLive = Layer.effect(
 
     const { decideApproval, ...approvals } = makeStructuredApprovals(
       db,
-      sealed,
+      approvalRows,
       store,
       ttl
     );
@@ -113,7 +113,7 @@ export const AsksLive = Layer.effect(
       const run = yield* Effect.flatten(
         store.find(member, ask.runId as AgentRunId)
       ).pipe(Effect.mapError(notApprover));
-      if (ask.requestId != null) {
+      if (ask.requestLookup != null) {
         return yield* decideApproval(
           { id: run.id, organizationId: member.organizationId },
           id,
@@ -177,4 +177,4 @@ export const AsksLive = Layer.effect(
 
     return Asks.of({ create, decide, pending, unlocks, ...approvals });
   })
-).pipe(Layer.provide(AskRowsLive));
+).pipe(Layer.provide(Layer.merge(AskRowsLive, ApprovalRowsLive)));

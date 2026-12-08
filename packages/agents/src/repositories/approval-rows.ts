@@ -1,15 +1,19 @@
-import type { SealedTablesShape } from "@avazal/crypto/sealing/sealed-tables";
+import {
+  SealedTables,
+  type SealedTablesShape,
+} from "@avazal/crypto/sealing/sealed-tables";
+import { Database } from "@avazal/db/client";
 import { agentAsk } from "@avazal/db/schema";
 import type { AskAnswer } from "@avazal/schema/agents/runs/decisions-api";
 import type { AskId } from "@avazal/schema/agents/runs/ids";
-import { and, eq, gt, isNotNull, ne } from "drizzle-orm";
-import { Effect } from "effect";
+import { and, eq, gt, isNotNull, ne, type SQL } from "drizzle-orm";
+import { Context, Effect, Layer } from "effect";
 import type { AskRecord } from "./ask-rows";
 import type { RunDb, RunTx } from "./run-store-context";
 import type { RunRef } from "./run-store-shape";
 import { SealedAsks } from "./sealed-rows";
 
-export const approvalRows = (db: RunDb, sealed: SealedTablesShape) => {
+const approvalRows = (db: RunDb, sealed: SealedTablesShape) => {
   const forRun = (run: RunRef) =>
     and(
       eq(agentAsk.runId, run.id),
@@ -18,8 +22,7 @@ export const approvalRows = (db: RunDb, sealed: SealedTablesShape) => {
 
   const prepare = (
     row: AskRecord & {
-      readonly requestId: string;
-      readonly requestHash: string;
+      readonly request: typeof SealedAsks.cells.request.Type;
       readonly blocker: boolean;
     }
   ) => Effect.map(sealed.seal(SealedAsks, [{ ...row }]), ([value]) => value);
@@ -29,16 +32,24 @@ export const approvalRows = (db: RunDb, sealed: SealedTablesShape) => {
     row: NonNullable<Effect.Effect.Success<ReturnType<typeof prepare>>>
   ) => tx.insert(agentAsk).values(row);
 
-  const byRequest = async (tx: RunTx, run: RunRef, requestId: string) => {
-    const [row] = await tx
-      .select({ id: agentAsk.id, hash: agentAsk.requestHash })
+  const matchRequest = (run: RunRef, key: string) =>
+    sealed.lookup(SealedAsks, "requestLookup", run.organizationId, key);
+
+  const byRequest = async (tx: RunTx, run: RunRef, match: SQL) => {
+    const rows = await tx
+      .select({
+        id: agentAsk.id,
+        organizationId: agentAsk.organizationId,
+        request: agentAsk.request,
+      })
       .from(agentAsk)
-      .where(and(forRun(run), eq(agentAsk.requestId, requestId)));
+      .where(and(forRun(run), match));
+    const [row] = await Effect.runPromise(sealed.open(SealedAsks, rows));
     return row;
   };
 
   const approvalById = (run: RunRef, id: AskId) =>
-    and(forRun(run), eq(agentAsk.id, id), isNotNull(agentAsk.requestId));
+    and(forRun(run), eq(agentAsk.id, id), isNotNull(agentAsk.requestLookup));
 
   const status = (run: RunRef, id: AskId) =>
     Effect.gen(function* () {
@@ -114,5 +125,25 @@ export const approvalRows = (db: RunDb, sealed: SealedTablesShape) => {
     return waiting === undefined ? "settled" : "waiting";
   };
 
-  return { prepare, insert, byRequest, status, prepareAnswer, transition };
+  return {
+    prepare,
+    insert,
+    matchRequest,
+    byRequest,
+    status,
+    prepareAnswer,
+    transition,
+  };
 };
+
+export class ApprovalRows extends Context.Tag("@avazal/agents/ApprovalRows")<
+  ApprovalRows,
+  ReturnType<typeof approvalRows>
+>() {}
+
+export const ApprovalRowsLive = Layer.effect(
+  ApprovalRows,
+  Effect.gen(function* () {
+    return approvalRows(yield* Database, yield* SealedTables);
+  })
+);

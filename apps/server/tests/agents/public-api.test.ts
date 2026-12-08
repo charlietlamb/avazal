@@ -11,7 +11,7 @@ import {
   requiredScopes,
   triggerTools,
 } from "@avazal/schema/public/catalog";
-import { RUN_STATUS_PATH } from "@avazal/schema/public/endpoints";
+import { approvalPath, RUN_STATUS_PATH } from "@avazal/schema/public/endpoints";
 import { PublicApi } from "@avazal/schema/public/public-api";
 import { OpenApi } from "@effect/platform";
 import { agentTools } from "../../src/public/mcp/mcp-server";
@@ -20,6 +20,11 @@ const TOOL_NAME = /^[a-z]+_[a-z_]+$/;
 const RPC_PATH = /^\/workspace\/v1\/[a-z]+\.[a-z_]+$/;
 const REMOVED_SCOPE = /^(chat|mail|calendar|contacts|linear):/;
 const WRITE_VERBS = ["create", "update", "delete", "send", "reply", "publish"];
+const RUN_APPROVAL_PATHS = [
+  approvalPath("create"),
+  approvalPath("status"),
+  approvalPath("withdraw"),
+];
 
 const accessOf = (scope: AgentScope | { readonly access: string }) =>
   typeof scope === "string" ? (scope.split(":")[1] ?? "") : scope.access;
@@ -50,22 +55,27 @@ describe("public api", () => {
       .filter(([, scope]) => scope === null)
       .map(([path]) => path);
 
-    expect(requiredScopes().size).toBe(73);
+    expect(requiredScopes().size).toBe(76);
     expect(requiredScopes().get(RUN_STATUS_PATH)).toBe("automations:write");
     for (const [path, scope] of requiredScopes()) {
-      expect(path).toMatch(RPC_PATH);
+      if (!RUN_APPROVAL_PATHS.some((approval) => approval === path)) {
+        expect(path).toMatch(RPC_PATH);
+      }
       if (scope !== null && !isTargetScope(scope)) {
         expect(AGENT_SCOPES).toContain(scope);
       }
     }
-    expect(unscoped.sort()).toEqual([
-      "/workspace/v1/accounts.list",
-      "/workspace/v1/documents.save",
-      "/workspace/v1/me.get",
-      "/workspace/v1/runs.answer",
-      "/workspace/v1/runs.ask",
-      "/workspace/v1/runs.update",
-    ]);
+    expect(unscoped.sort()).toEqual(
+      [
+        "/workspace/v1/accounts.list",
+        "/workspace/v1/documents.save",
+        "/workspace/v1/me.get",
+        "/workspace/v1/runs.answer",
+        "/workspace/v1/runs.ask",
+        ...RUN_APPROVAL_PATHS,
+        "/workspace/v1/runs.update",
+      ].sort()
+    );
   });
 
   test("writes need a write or send scope", () => {
@@ -84,15 +94,14 @@ describe("public api", () => {
     }
   });
 
-  test("the REST status endpoint does not change the MCP tool catalog", () => {
+  test("REST status and run-bound approval endpoints stay out of the MCP tool catalog", () => {
+    const httpOnly = new Set<string>([RUN_STATUS_PATH, ...RUN_APPROVAL_PATHS]);
     expect(
       publicOperations()
         .map((tool) => tool.path)
         .sort()
     ).toEqual(
-      [...requiredScopes().keys()]
-        .filter((path) => path !== RUN_STATUS_PATH)
-        .sort()
+      [...requiredScopes().keys()].filter((path) => !httpOnly.has(path)).sort()
     );
     for (const tool of publicOperations()) {
       expect(tool.name).toMatch(TOOL_NAME);
