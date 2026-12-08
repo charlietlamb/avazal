@@ -1,9 +1,13 @@
 import { ledgerSiteOrigin } from "@avazal/config";
-import { Config, Duration } from "effect";
+import { Config, Duration, Option } from "effect";
 
-export const EventTriggersEnabled = Config.boolean(
-  "LEDGER_EVENT_TRIGGERS"
-).pipe(Config.withDefault(false));
+export const EventTriggersOverride = Config.option(
+  Config.boolean("LEDGER_EVENT_TRIGGERS")
+);
+
+export const EventTriggersEnabled = EventTriggersOverride.pipe(
+  Config.map(Option.getOrElse(() => true))
+);
 
 export const TriggerConfig = Config.all({
   enabled: Config.boolean("LEDGER_TRIGGERS").pipe(Config.withDefault(true)),
