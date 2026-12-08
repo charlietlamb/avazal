@@ -7,7 +7,10 @@ import type { LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { select } from "../../store/store-call";
 import { type Audience, liveAt, visible } from "../../store/visible";
-import type { Candidate, Ticket } from "../decide";
+import { eventFor } from "../catalogue";
+import type { Candidate, Facts, Ticket } from "../decide";
+import { liveCandidate } from "./live-candidate";
+import { slackCandidates } from "./slack-candidates";
 
 const ISSUE_PREFIX = "linear:";
 
@@ -41,7 +44,7 @@ const candidateRows = (
 ) => {
   const { orgId } = audience;
   const pinned = eventId === undefined ? sql`` : sql` and e.id = ${eventId}`;
-  const picked = sql`e.type = any(${textArray(types)}) and e.occurred_at >= ${since} and ${visible(audience, upTo)}${pinned}`;
+  const picked = sql`e.type = any(${textArray(types)}) and e.occurred_at >= ${since} and ${visible(audience, upTo)} and ${liveCandidate(upTo)}${pinned}`;
   return select(
     db,
     CandidateRow,
@@ -92,19 +95,27 @@ const ticketOf = (orgId: string, row: CandidateRow) => {
     Option.map(opened, (body: EventBody) => ({
       key: ticket.slice(ISSUE_PREFIX.length),
       title: body.title,
+      ...(body.url === undefined ? {} : { url: body.url }),
       labels: labelsOf(body.data?.labels),
     }))
   );
 };
 
-const factsOf = (row: CandidateRow, body: EventBody, tickets: Ticket[]) => {
+const factsOf = (
+  row: CandidateRow,
+  body: EventBody,
+  tickets: Ticket[]
+): Facts => {
   const repositoryId = text(body.data?.repositoryId);
-  const branch = text(body.data?.branch);
+  const branch = text(body.data?.branch ?? body.data?.base);
   const repo = text(body.data?.repo);
   return {
     type: row.type,
     occurredAt: row.occurred_at,
     tickets,
+    title: body.title,
+    ...(body.url === undefined ? {} : { url: body.url }),
+    ...(body.text === undefined ? {} : { text: body.text.slice(0, 8000) }),
     ...(repo === undefined ? {} : { repo }),
     ...(repositoryId === undefined
       ? {}
@@ -113,7 +124,7 @@ const factsOf = (row: CandidateRow, body: EventBody, tickets: Ticket[]) => {
   };
 };
 
-export const candidates = (
+const chainCandidates = (
   db: LedgerReader,
   audience: Audience,
   window: Window
@@ -146,4 +157,24 @@ export const candidates = (
       { concurrency: "unbounded" }
     );
     return found.flatMap(Option.toArray);
+  });
+
+const SLACK_POST = eventFor("messages.message")?.types[0];
+
+export const candidates = (
+  db: LedgerReader,
+  audience: Audience,
+  window: Window
+) =>
+  Effect.gen(function* () {
+    const types = window.types.filter((type) => type !== SLACK_POST);
+    const chains =
+      types.length === 0
+        ? []
+        : yield* chainCandidates(db, audience, { ...window, types });
+    const slack =
+      SLACK_POST !== undefined && window.types.includes(SLACK_POST)
+        ? yield* slackCandidates(db, audience, window, SLACK_POST)
+        : [];
+    return [...chains, ...slack];
   });

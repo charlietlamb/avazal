@@ -128,7 +128,7 @@ export const filesOf = (files: readonly SlackFile[]) =>
 
 const MAX_ATTACHMENT_TEXT = 2000;
 
-const blockTexts = (value: unknown): string[] => {
+export const blockTexts = (value: unknown): string[] => {
   if (Array.isArray(value)) {
     return value.flatMap(blockTexts);
   }

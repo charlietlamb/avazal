@@ -1,6 +1,6 @@
 import { HttpApiBuilder } from "@effect/platform";
 import { Effect } from "effect";
-import { CATALOGUE } from "../../triggers/catalogue";
+import { triggerEvents } from "../../triggers/catalogue";
 import { TriggerStore } from "../../triggers/trigger-store";
 import { LedgerApi } from "../ledger-api";
 import { asViewer } from "../services/viewer-of";
@@ -11,7 +11,7 @@ export const TriggersLive = HttpApiBuilder.group(
   (handlers) =>
     Effect.map(TriggerStore, (store) =>
       handlers
-        .handle("events", () => Effect.succeed({ items: CATALOGUE }))
+        .handle("events", () => Effect.succeed({ items: triggerEvents() }))
         .handle("list", () =>
           asViewer(Effect.map(store.list, (items) => ({ items })))
         )

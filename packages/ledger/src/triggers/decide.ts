@@ -1,9 +1,7 @@
-import type {
-  GithubRepositoryId,
-  LedgerGithubWhen,
-} from "@avazal/triggers/schema/github-when";
+import type { GithubRepositoryId } from "@avazal/triggers/schema/github-when";
 import { type Selection, selects } from "@avazal/triggers/schema/selection";
 import { Option } from "effect";
+import type { LedgerTriggerSource } from "../schema/trigger";
 import { pickFor } from "./catalogue";
 
 export interface Ticket {
@@ -17,13 +15,21 @@ export interface Facts {
   readonly occurredAt: Date;
   readonly repo?: string;
   readonly repositoryId?: GithubRepositoryId;
+  readonly slack?: {
+    readonly channelId: string;
+    readonly reply: boolean;
+    readonly bot: boolean;
+  };
+  readonly text?: string;
   readonly tickets: readonly Ticket[];
+  readonly title?: string;
   readonly type: string;
+  readonly url?: string;
 }
 
 export interface Armed {
   readonly enabledAt: Date;
-  readonly source: LedgerGithubWhen;
+  readonly source: LedgerTriggerSource;
 }
 
 export interface Decision {
@@ -51,10 +57,28 @@ export const decide = (
   { enabledAt, source }: Armed,
   facts: Facts
 ): Option.Option<Decision> => {
+  if (facts.occurredAt < enabledAt) {
+    return Option.none();
+  }
+  if (source._tag === "Message") {
+    const slack = facts.slack;
+    if (
+      slack === undefined ||
+      (slack.bot && source.bots !== true) ||
+      !source.conditions[0].op.values.includes(slack.channelId)
+    ) {
+      return Option.none();
+    }
+    return Option.map(
+      Option.fromNullable(
+        pickFor(source, facts.type, slack.reply ? "reply" : "message")
+      ),
+      (cause) => ({ cause, tickets: [] })
+    );
+  }
   const cause = pickFor(source, facts.type);
   if (
     cause === undefined ||
-    facts.occurredAt < enabledAt ||
     !matches(source.repositories, facts.repositoryId) ||
     !matches(source.branches, facts.branch)
   ) {
@@ -80,7 +104,7 @@ export interface ArmedTrigger {
   readonly destinations: readonly string[];
   readonly enabledAt: Date;
   readonly id: string;
-  readonly sources: readonly LedgerGithubWhen[];
+  readonly sources: readonly LedgerTriggerSource[];
 }
 
 export const firesOf = (
