@@ -8,6 +8,7 @@ import { anyFamily, toggleFamily } from "@/triggers/when-values";
 
 export function FamilyMenu<A extends string>({
   all,
+  catalogLabels,
   events,
   icon,
   label,
@@ -16,6 +17,7 @@ export function FamilyMenu<A extends string>({
   words,
 }: {
   readonly all: string;
+  readonly catalogLabels?: ReadonlyMap<string, string>;
   readonly events: readonly A[];
   readonly icon: ReactNode;
   readonly label: string;
@@ -31,14 +33,20 @@ export function FamilyMenu<A extends string>({
       label={label}
     >
       <PickList
-        any={{ checked: selection?._tag === "Any", label: all }}
+        {...(catalogLabels === undefined
+          ? { any: { checked: selection?._tag === "Any", label: all } }
+          : {})}
         onAny={() => onChange(anyFamily(selection))}
         onToggle={(event) => onChange(toggleFamily(selection, event))}
         options={events.map((event) => ({
           id: event,
-          label: words[event].label,
+          label: catalogLabels?.get(event) ?? words[event].label,
         }))}
-        picked={selection === undefined ? [] : picked(selection)}
+        picked={
+          catalogLabels !== undefined && selection?._tag === "Any"
+            ? events
+            : picked(selection ?? { _tag: "Any" })
+        }
       />
     </PickSub>
   );

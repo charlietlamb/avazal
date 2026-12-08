@@ -4,6 +4,7 @@ import { mockOnly } from "../ledger/support/tier";
 import { ESCALATIONS, seedTriggers, triggerRow } from "../trigger-seed";
 
 const RUNS_TAB = /Runs/;
+const SLACK = /^Slack/;
 const GITHUB = /^GitHub/;
 const DEPLOYS = /^Deploys/;
 const PULL_REQUESTS = /^Pull requests/;
@@ -112,7 +113,14 @@ test.describe("ledger", () => {
       await shot(page, `ledger-new-${colorScheme}`);
       await dialog.locator('[data-design="when-chip"]').click();
       await expect(page.locator('[data-design="when-menu"]')).toBeVisible();
+      await expect(page.getByRole("textbox", { name: "Only if" })).toHaveCount(
+        0
+      );
+      await expect(page.getByRole("menuitem", { name: SLACK })).toHaveCount(0);
       await page.getByRole("menuitem", { name: GITHUB }).click();
+      await expect(
+        page.getByRole("menuitem", { name: PULL_REQUESTS })
+      ).toBeVisible();
       await page.getByRole("menuitem", { name: DEPLOYS }).click();
       await expect(
         page.getByRole("menuitemcheckbox", { name: "Deployed to production" })

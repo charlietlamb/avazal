@@ -82,6 +82,7 @@ export type SlackEvent = typeof SlackEvent.Type;
 export const MessageWhen = Schema.TaggedStruct("Message", {
   events: Schema.optionalWith(Selection(SlackEvent), { default: () => ANY }),
   conditions: TriggerConditions,
+  bots: Schema.optional(Schema.Boolean),
 });
 export type MessageWhen = typeof MessageWhen.Type;
 
@@ -354,6 +355,7 @@ const TriggerFields = Schema.Struct({
   when: TriggerWhen,
   agent: TriggerAgent,
   prompt: TriggerPrompt,
+  condition: Schema.optional(TriggerPrompt),
   refs: Schema.optional(PromptRefs),
   routes: Schema.optional(
     Schema.Array(ReportRoute).pipe(Schema.maxItems(MAX_TRIGGER_ROUTES))

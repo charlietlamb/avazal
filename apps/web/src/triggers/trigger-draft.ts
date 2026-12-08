@@ -27,6 +27,7 @@ export const AVAZAL: TriggerAgent = { _tag: "Avazal" };
 
 export interface TriggerValues {
   readonly agent: TriggerAgent;
+  readonly condition?: string;
   readonly name: string;
   readonly prompt: PromptValue;
   readonly routes: readonly ReportRoute[];
@@ -96,6 +97,7 @@ export const withScope = (
 
 export const valuesOf = ({
   agent,
+  condition,
   name,
   prompt,
   refs = [],
@@ -104,8 +106,12 @@ export const valuesOf = ({
   sensitivity = DEFAULT_SENSITIVITY,
   when,
 }: Pick<Trigger, "agent" | "name" | "prompt" | "scope" | "when"> &
-  Pick<TriggerDraft, "refs" | "routes" | "sensitivity">): TriggerValues => ({
+  Pick<
+    TriggerDraft,
+    "condition" | "refs" | "routes" | "sensitivity"
+  >): TriggerValues => ({
   agent: agent ?? AVAZAL,
+  ...(condition === undefined ? {} : { condition }),
   name,
   prompt: { text: prompt, refs },
   routes,
@@ -116,6 +122,7 @@ export const valuesOf = ({
 
 export const draftFrom = ({
   agent,
+  condition,
   name,
   prompt,
   refs,
@@ -128,6 +135,7 @@ export const draftFrom = ({
     ? null
     : {
         agent,
+        ...(condition === undefined ? {} : { condition }),
         name,
         prompt,
         ...(refs === undefined ? {} : { refs }),

@@ -43,13 +43,16 @@ const mapChannelIds = (
     ref.kind === "channel" ? { ...ref, id: idOf(ref.id) } : ref
   );
 
+export const slackChannelIdOf = (id: string) =>
+  id.startsWith(VIEW_PREFIX) ? id.slice(VIEW_PREFIX.length) : id;
+
+export const viewChannelIdOf = (id: string) => `${VIEW_PREFIX}${id}`;
+
 export const slackRefsOf = (refs: readonly PromptRef[]) =>
-  mapChannelIds(refs, (id) =>
-    id.startsWith(VIEW_PREFIX) ? id.slice(VIEW_PREFIX.length) : id
-  );
+  mapChannelIds(refs, slackChannelIdOf);
 
 export const viewRefsOf = (refs: readonly PromptRef[]) =>
-  mapChannelIds(refs, (id) => `${VIEW_PREFIX}${id}`);
+  mapChannelIds(refs, viewChannelIdOf);
 
 const ledgerChannelsOptions = () =>
   queryOptions({

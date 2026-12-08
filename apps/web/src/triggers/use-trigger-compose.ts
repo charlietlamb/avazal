@@ -8,6 +8,7 @@ import type {
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { nameFrom } from "@avazal/triggers/schema/trigger-text";
+import { useForm, useStore } from "@tanstack/react-form";
 import { hashKey, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -16,6 +17,10 @@ import { toAppError } from "@/errors/app-error";
 import { hasStatus } from "@/lib/network/api";
 import { EMPTY_PROMPT, type PromptValue } from "@/prompt/prompt-dom";
 import { usePromptInput } from "@/prompt/use-prompt-input";
+import {
+  ledgerConditionField,
+  ledgerConditionForDraft,
+} from "@/triggers/ledger-condition";
 import {
   newValues,
   runnableAgent,
@@ -96,7 +101,16 @@ export function useTriggerCompose({
   values: saved,
 }: ComposeStart) {
   const navigate = useNavigate();
-  const { copy, draftOf, paths } = useTriggersBackend();
+  const { copy, draftOf, ledgerCatalog, paths } = useTriggersBackend();
+  const condition = ledgerConditionField(
+    ledgerCatalog?.semanticReady === true,
+    saved?.condition
+  );
+  const conditionForm = useForm({
+    defaultValues: { edited: undefined as string | undefined },
+  });
+  const edited = useStore(conditionForm.store, ({ values }) => values.edited);
+  const conditionDraft = ledgerConditionForDraft(condition, edited);
   const { credentials, zoneOf } = useTriggerMeta();
   const scope = saved?.scope ?? "personal";
   const [agentPin, setAgentPin] = useState<TriggerAgent | null>(null);
@@ -136,10 +150,11 @@ export function useTriggerCompose({
     reply: DescribeReply | null,
     value: PromptValue
   ): TriggerValues => {
-    const base = saved ?? newValues(scope);
+    const { condition: _, ...base } = saved ?? newValues(scope);
     const scoped = withScope(
       {
         ...base,
+        ...conditionDraft,
         ...(reply?._tag === "Drafted"
           ? {
               routes: reply.draft.routes ?? base.routes,
@@ -162,6 +177,7 @@ export function useTriggerCompose({
 
   const reset = () => {
     setAgentPin(null);
+    conditionForm.reset();
     setWhen(saved?.when ?? NO_WHEN);
     setDismissed(new Set());
   };
@@ -228,10 +244,17 @@ export function useTriggerCompose({
 
   return {
     state: {
+      condition,
+      editedCondition: edited,
       clarify: when.sources.length === 0 ? NEEDS_SOURCE : clarify,
       dirty:
         saved !== null &&
-        !(unchanged(live) && agentPin === null && same(when, saved.when)),
+        !(
+          unchanged(live) &&
+          agentPin === null &&
+          same(when, saved.when) &&
+          conditionDraft.condition === saved.condition
+        ),
       failure: saveFailure(save) ?? failure,
       fresh,
       ready:
@@ -256,6 +279,7 @@ export function useTriggerCompose({
       },
       pinAgent: setAgentPin,
       when: setWhen,
+      condition: (next: string) => conditionForm.setFieldValue("edited", next),
       submit: () => submit(live),
     },
     meta: {
