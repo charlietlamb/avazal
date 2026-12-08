@@ -15,7 +15,7 @@ export function InboxGroup({
     <section className="group/section flex flex-col gap-0.5">
       <GroupHeader
         className="mt-2 group-first/section:mt-0"
-        count={group.count}
+        count={group.views.length}
         title={TITLE[group.group]}
       />
       {group.views.map((view) => (

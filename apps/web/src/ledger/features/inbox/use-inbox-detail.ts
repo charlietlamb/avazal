@@ -13,8 +13,7 @@ export function useInboxDetail(ask: string) {
   const [tab, setTab] = useState<InboxTab>("activity");
   const mark = useInboxMark();
   const { openUrl, stage } = view.item;
-  const done =
-    stage === "done" ? undefined : () => mark(view, { mark: "done" });
+  const done = stage === "done" ? undefined : () => mark(ask, { mark: "done" });
   const openSource =
     openUrl === undefined
       ? undefined

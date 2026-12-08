@@ -9,27 +9,19 @@ import {
 } from "@/ledger/queries/inbox-queries";
 
 export interface InboxListGroup {
-  readonly count: number;
   readonly group: InboxGroup;
   readonly views: readonly InboxView[];
 }
-
-const shown = (open: string | undefined) => (view: InboxView) =>
-  view.item.stage !== "done" || view.item.ask === open;
 
 export function useInboxList() {
   const { open, select } = useInboxSearch();
   const results = useSuspenseQueries({
     queries: INBOX_GROUPS.map((group) => inboxListOptions(group)),
   });
-  const groups: InboxListGroup[] = INBOX_GROUPS.map((group, index) => {
-    const views = results[index]?.data ?? [];
-    return {
-      group,
-      views: views.filter(shown(open)),
-      count: views.filter(({ item }) => item.stage !== "done").length,
-    };
-  }).filter(({ views }) => views.length > 0);
+  const groups: InboxListGroup[] = INBOX_GROUPS.map((group, index) => ({
+    group,
+    views: results[index]?.data ?? [],
+  })).filter(({ views }) => views.length > 0);
   const order = groups.flatMap(({ views }) =>
     views.map(({ item }) => item.ask)
   );
