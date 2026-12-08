@@ -7,6 +7,7 @@ import type { Chain, ChainState } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
 import { ledger } from "@/ledger/api/ledger";
 import { UNAVAILABLE_INLINE } from "@/ledger/api/ledger-error";
+import { onDevice } from "@/ledger/lib/on-device";
 import {
   composeChain,
   composeChainEvents,
@@ -25,6 +26,8 @@ export const chainKeys = {
 };
 
 const PAGE_SIZE = 100;
+const LIST_STALE_MS = 30_000;
+const PERSISTED_PAGES = 1;
 
 export interface ChainsFilter {
   readonly board?: ChainState;
@@ -58,14 +61,19 @@ export const chainsOptions = () =>
   queryOptions({
     queryKey: chainKeys.list(),
     queryFn: ({ client }) => chainPage(client, {}),
+    ...onDevice(LIST_STALE_MS),
   });
 
 export const chainPagesOptions = (filter: ChainsFilter) =>
   infiniteQueryOptions({
     queryKey: chainKeys.pages(filter),
-    queryFn: ({ client, pageParam }) => chainPage(client, filter, pageParam),
-    initialPageParam: undefined as string | undefined,
+    queryFn: ({ client, pageParam }) =>
+      chainPage(client, filter, pageParam || undefined),
+    initialPageParam: "",
     getNextPageParam: (page) => page.nextCursor ?? undefined,
+    ...onDevice(LIST_STALE_MS),
+    ...(filter.q === undefined ? {} : { gcTime: undefined }),
+    meta: { persistPages: PERSISTED_PAGES },
   });
 
 export const chainOptions = (id: string) =>
