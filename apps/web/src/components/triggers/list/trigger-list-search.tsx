@@ -13,7 +13,7 @@ export function TriggerListSearch({
   return (
     <SearchBox
       aria-label="Search triggers"
-      className="mr-auto min-w-0 max-w-65 flex-1 rounded-md"
+      className="w-full min-w-0 max-w-65"
       onChange={(event) => onChange(event.target.value)}
       onKeyDown={(event) => {
         if (event.key === "Escape" && value !== "") {

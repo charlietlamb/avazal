@@ -7,6 +7,7 @@ import type { RunEntry } from "@/triggers/trigger-runs";
 
 export function RunRow({
   entry,
+  ledger = false,
   name,
   onSelect,
   ref,
@@ -14,12 +15,24 @@ export function RunRow({
   source,
 }: {
   readonly entry: RunEntry;
+  readonly ledger?: boolean;
   readonly name: string;
   readonly onSelect: () => void;
   readonly ref?: Ref<HTMLButtonElement> | undefined;
   readonly selected: boolean;
   readonly source: string;
 }) {
+  const time = (
+    <time
+      className={cn(
+        "w-10 shrink-0 text-ink-muted text-xs tabular-nums",
+        !ledger && "text-right"
+      )}
+      dateTime={entry.at.toISOString()}
+    >
+      {clock24(entry.at)}
+    </time>
+  );
   return (
     <li
       className="last:[&>button]:border-b-0"
@@ -29,26 +42,39 @@ export function RunRow({
       <button
         aria-pressed={selected}
         className={cn(
-          "flex h-8.75 w-full items-center gap-3 border-divider border-b px-3.5 text-left outline-none hover:bg-alpha-4 focus-visible:inset-ring focus-visible:inset-ring-ink-muted",
+          "flex w-full items-center gap-3 border-divider border-b px-3.5 text-left outline-none hover:bg-alpha-4 focus-visible:inset-ring focus-visible:inset-ring-ink-muted",
+          ledger ? "h-8.5 gap-2 sm:gap-3" : "h-8.75",
           selected && "bg-selected hover:bg-selected"
         )}
         onClick={onSelect}
         ref={ref}
         type="button"
       >
-        <span className="flex w-32 shrink-0 items-center gap-2 text-ink-body text-xs max-sm:w-24">
+        {ledger ? time : null}
+        <span
+          className={cn(
+            "flex shrink-0 items-center gap-2 text-ink-body text-xs",
+            ledger ? "w-19" : "w-32 max-sm:w-24"
+          )}
+        >
           <StatusDot tone={entry.status} />
           {entry.label}
         </span>
-        <span className="min-w-0 flex-1 truncate text-ink-body text-label">
-          {name} · {source}
-        </span>
-        <time
-          className="w-10 shrink-0 text-right text-ink-muted text-xs tabular-nums"
-          dateTime={entry.at.toISOString()}
-        >
-          {clock24(entry.at)}
-        </time>
+        {ledger ? (
+          <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 overflow-hidden text-label sm:flex-nowrap">
+            <span className="min-w-0 truncate font-medium text-ink">
+              {name}
+            </span>
+            <span className="min-w-0 shrink-0 truncate text-ink-muted max-sm:max-w-full sm:max-w-[55%]">
+              {source}
+            </span>
+          </span>
+        ) : (
+          <span className="min-w-0 flex-1 truncate text-ink-body text-label">
+            {name} · {source}
+          </span>
+        )}
+        {ledger ? null : time}
         <CaretRightIcon aria-hidden className="size-2.5 shrink-0 text-icon" />
       </button>
     </li>
