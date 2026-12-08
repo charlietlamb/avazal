@@ -48,20 +48,17 @@ export const ledgerDraftOf = ({
     routes: [{ _tag: "Me" }],
   });
 
-export const viewDraft = ({
-  name,
-  prompt,
-  refs,
-  routes,
-  when,
-}: LedgerTriggerDraft): TriggerDraft => ({
+const viewRoutesOf = ({ refs, routes }: LedgerTriggerDraft) =>
+  refs?.some(({ kind }) => kind === "channel") ? [] : routes;
+
+export const viewDraft = (draft: LedgerTriggerDraft): TriggerDraft => ({
   agent: AVAZAL,
-  name,
-  prompt,
-  ...(refs === undefined ? {} : { refs: viewRefsOf(refs) }),
-  routes,
+  name: draft.name,
+  prompt: draft.prompt,
+  ...(draft.refs === undefined ? {} : { refs: viewRefsOf(draft.refs) }),
+  routes: viewRoutesOf(draft),
   scope: "personal",
-  when: { sources: when.sources, fitsPrompt: false },
+  when: { sources: draft.when.sources, fitsPrompt: false },
 });
 
 export const requireLedgerDraft = (draft: TriggerDraft) =>
@@ -73,7 +70,7 @@ export const requireLedgerDraft = (draft: TriggerDraft) =>
 export const triggerView = (trigger: LedgerTrigger): Trigger => ({
   ...viewDraft(trigger),
   id: triggerIdOf(trigger.id),
-  routes: trigger.routes,
+  routes: viewRoutesOf(trigger),
   ownerId: trigger.ownerId,
   sensitivity: DEFAULT_SENSITIVITY,
   enabled: trigger.enabled,
