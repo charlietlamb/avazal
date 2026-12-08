@@ -10,18 +10,18 @@ import { seedBenchOrg } from "./support/bench-org";
 import { BENCH_QUERY } from "./support/bench-org-events";
 import { Harness } from "./support/harness";
 
-const EVENTS = 400;
+const SCALE = { events: 400, people: 40, asks: 30 };
 const TOOL_COUNT = 6;
 
 it.live(Harness, 300_000)("ledger mcp budgets", (it) => {
   it.effect("every MCP read fits its token budget on a seeded org", () =>
     Effect.gen(function* () {
-      const { key } = yield* seedBenchOrg(EVENTS);
-      const send = makeTransport(yield* serveLedger, key);
+      const { key } = yield* seedBenchOrg(SCALE);
+      const send = makeTransport(yield* serveLedger, { key });
       const listed = yield* send(
         "/mcp",
         { jsonrpc: "2.0", id: 1, method: "tools/list", params: {} },
-        { accept: "application/json, text/event-stream" }
+        { headers: { accept: "application/json, text/event-stream" } }
       );
       const tools = JSON.parse(listed.text).result.tools;
       expect(tools).toHaveLength(TOOL_COUNT);

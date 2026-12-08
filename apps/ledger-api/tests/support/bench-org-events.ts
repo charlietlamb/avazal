@@ -51,7 +51,6 @@ const SPAN_DAYS = 90;
 const THREAD_REPLIES = 8;
 const CHATTER = 4;
 const REPO = "acme/app";
-const BENCH_PEOPLE = 40;
 
 export interface BenchEvent {
   readonly actor: string;
@@ -67,21 +66,29 @@ export interface BenchEvent {
 const pick = <A>(items: readonly A[], n: number) =>
   items[n % items.length] as A;
 
-export const benchPeople = Array.from({ length: BENCH_PEOPLE }, (_, n) => ({
-  n,
-  name: `${pick(FIRST, n)} ${pick(LAST, n * 3 + 1)}`,
-  slack: `slack:user:T1:U${n}`,
-  github: `github:user:dev${n}`,
-  linear: `linear:user:u${n}`,
-}));
+export const benchPeople = (count: number) =>
+  Array.from({ length: count }, (_, n) => ({
+    n,
+    name: `${pick(FIRST, n)} ${pick(LAST, n * 3 + 1)}`,
+    slack: `slack:user:T1:U${n}`,
+    github: `github:user:dev${n}`,
+    linear: `linear:user:u${n}`,
+  }));
+
+export type BenchPerson = ReturnType<typeof benchPeople>[number];
 
 export const BENCH_QUERY = "checkout timeout";
 
 const MIN_EVENTS_PER_WORK = 4 + THREAD_REPLIES + CHATTER;
 
-const workEvents = (w: number, start: number, step: number): BenchEvent[] => {
-  const owner = pick(benchPeople, w);
-  const reviewer = pick(benchPeople, w * 7 + 3);
+const workEvents = (
+  people: readonly BenchPerson[],
+  w: number,
+  start: number,
+  step: number
+): BenchEvent[] => {
+  const owner = pick(people, w);
+  const reviewer = pick(people, w * 7 + 3);
   const area = pick(AREAS, w);
   const problem = pick(PROBLEMS, Math.floor(w / AREAS.length));
   const ticket = `linear:ENG-${w + 1}`;
@@ -92,7 +99,7 @@ const workEvents = (w: number, start: number, step: number): BenchEvent[] => {
   const title = `Fix ${problem} in ${area}`;
   const at = (k: number) => new Date(start + k * step).toISOString();
   const shipped = w % 4 !== 0;
-  const said = (person: typeof owner) => ({ actorName: person.name });
+  const said = (person: BenchPerson) => ({ actorName: person.name });
   const events: BenchEvent[] = [
     {
       type: "linear.issue.moved",
@@ -138,7 +145,7 @@ const workEvents = (w: number, start: number, step: number): BenchEvent[] => {
       };
     }),
     ...Array.from({ length: CHATTER }, (_, c) => {
-      const person = pick(benchPeople, w * 5 + c);
+      const person = pick(people, w * 5 + c);
       return {
         type: "slack.message.posted",
         subject: `slack:T1:C_RANDOM:${ts}${c}`,
@@ -199,13 +206,17 @@ const workEvents = (w: number, start: number, step: number): BenchEvent[] => {
   return [...events, ...finished];
 };
 
-export function* benchEvents(total: number, now: number) {
+export function* benchEvents(
+  total: number,
+  now: number,
+  people: readonly BenchPerson[]
+) {
   const works = Math.ceil(total / MIN_EVENTS_PER_WORK);
   const first = now - SPAN_DAYS * DAY_MS;
   const gap = (SPAN_DAYS * DAY_MS) / works;
   let emitted = 0;
   for (let w = 0; emitted < total; w++) {
-    for (const event of workEvents(w, first + w * gap, gap / 16)) {
+    for (const event of workEvents(people, w, first + w * gap, gap / 16)) {
       if (emitted === total) {
         return;
       }
