@@ -2,7 +2,6 @@ import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import {
-  ConfigProvider,
   type Context,
   Effect,
   Layer,
@@ -47,6 +46,7 @@ import {
   OWNER_USER,
   senderLayer,
   shipped,
+  triggerEventConfig,
   triggerLayer,
 } from "./trigger-support";
 
@@ -62,19 +62,9 @@ const makeStoreLayer = (
   judge = SemanticTriggerOff
 ) =>
   TriggerStoreLive.pipe(
-    Layer.provide(
-      Layer.setConfigProvider(
-        ConfigProvider.fromMap(
-          new Map(
-            enabled === undefined
-              ? []
-              : [["LEDGER_EVENT_TRIGGERS", String(enabled)]]
-          )
-        )
-      )
-    ),
     Layer.provide(Layer.merge(senderLayer, judge)),
-    Layer.provideMerge(triggerLayer)
+    Layer.provideMerge(triggerLayer),
+    Layer.provide(triggerEventConfig(enabled))
   );
 
 const storeLayer = makeStoreLayer(false, configuredJudge);

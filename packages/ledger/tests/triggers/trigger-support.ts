@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { Effect, Layer, Schema } from "effect";
+import { ConfigProvider, Effect, Layer, Schema } from "effect";
 import { Directory } from "../../src/api/directory";
 import { LedgerDatabase } from "../../src/db/ledger-database";
 import { OrganizationId, TriggerId } from "../../src/schema/ids";
@@ -27,6 +27,17 @@ import { link, ticket, write } from "../work/work-support";
 export const triggerLayer = TriggerMatcherLive.pipe(
   Layer.provideMerge(deployLayer)
 );
+
+export const triggerEventConfig = (enabled?: boolean) =>
+  Layer.setConfigProvider(
+    ConfigProvider.fromMap(
+      new Map(
+        enabled === undefined
+          ? []
+          : [["LEDGER_EVENT_TRIGGERS", String(enabled)]]
+      )
+    )
+  );
 
 export const OWNER_USER = "usr_charlie";
 const OWNER = personOf(OWNER_USER);
