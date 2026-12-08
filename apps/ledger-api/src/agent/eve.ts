@@ -19,7 +19,7 @@ import {
 
 type Handler = (request: Request) => Promise<Response>;
 
-export type SlackCallback = Readonly<Record<string, unknown>>;
+type SlackCallback = Readonly<Record<string, unknown>>;
 
 const SLACK_ROUTE = "/eve/v1/slack";
 const HANDOFF_HEADER = "x-avazal-handoff";
