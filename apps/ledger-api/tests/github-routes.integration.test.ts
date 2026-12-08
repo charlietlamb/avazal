@@ -588,6 +588,24 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           });
           expect((yield* repos(member.cookie)).status).toBe(200);
           expect((yield* repos(other.cookie)).status).toBe(404);
+          const orgRepos = (id: string, cookie: string) =>
+            call("targets.list", { sourceId: id, organization: true }, cookie);
+          expect((yield* orgRepos(sourceId, org.cookie)).status).toBe(200);
+          expect((yield* orgRepos(sourceId, member.cookie)).body._tag).toBe(
+            "AdminRequired"
+          );
+          expect((yield* orgRepos(sourceId, other.cookie)).body._tag).toBe(
+            "SourceNotFound"
+          );
+          const orphan = "src_github_orphan";
+          yield* Effect.promise(() =>
+            db.execute(sql`insert into ledger.sources
+              (org_id, id, kind, name, created_by, granted_at, created_at)
+              values (${org.orgId}, ${orphan}, 'github_app', 'Orphan', ${org.userId}, now(), now())`)
+          );
+          expect((yield* orgRepos(orphan, member.cookie)).body._tag).toBe(
+            "SourceNotFound"
+          );
           expect((yield* save([REPO], member.cookie)).body._tag).toBe(
             "AdminRequired"
           );
@@ -679,6 +697,7 @@ it.live(Harness, 120_000)("Ledger GitHub connector", (test) => {
           expect((yield* disconnect(member.cookie)).status).toBe(403);
           expect((yield* disconnect()).body).toEqual({ id: sourceId });
           expect(yield* status()).toMatchObject([{ status: "disconnected" }]);
+          expect((yield* repos()).body._tag).toBe("SourceNotFound");
           expect(yield* callback(staleRefresh)).toEndWith("?github=failed");
           expect((yield* deliver(ADDED_REPO)).status).toBe(202);
           expect(yield* deliveries()).toHaveLength(1);

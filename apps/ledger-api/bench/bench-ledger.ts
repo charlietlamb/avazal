@@ -17,6 +17,7 @@ import {
   inboxSettingsRead,
   measureInboxSensitivity,
 } from "./inbox-sensitivity";
+import { populateWaiting, verifyWaiting } from "./inbox-waiting-fixture";
 import { ledgerReads } from "./ledger-reads";
 import { makeTransport } from "./ledger-transport";
 import { measureWrites } from "./ledger-writes";
@@ -32,6 +33,7 @@ const { values } = parseArgs({
   options: {
     ...scaleOptions,
     endpoints: { type: "boolean", default: false },
+    "populated-waiting": { type: "boolean", default: false },
     sensitivity: { type: "boolean", default: false },
     runs: { type: "string", default: "100" },
     warmup: { type: "string", default: "10" },
@@ -67,6 +69,9 @@ const bench = Effect.gen(function* () {
   const { key, cookie, scale } =
     restored ?? (yield* saveSnapshot(values.snapshot, scaleConfig));
   const send = makeTransport(yield* serveLedger, { key, cookie });
+  const waiting = values["populated-waiting"]
+    ? yield* Effect.zipRight(populateWaiting, verifyWaiting(send))
+    : undefined;
   const context = yield* benchContext(send, values.query);
   const fixtures = values.endpoints
     ? yield* providerFixtures(cookie)
@@ -116,6 +121,7 @@ const bench = Effect.gen(function* () {
       ...runs,
       writes: writeRuns,
       context,
+      ...(waiting !== undefined && { waiting }),
       ...(fixtures && { endpoints: true }),
       ...(values.sensitivity && { sensitivity: true }),
     },
