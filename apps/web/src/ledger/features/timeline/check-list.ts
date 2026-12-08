@@ -1,6 +1,5 @@
 import type { EventView } from "@/ledger/api/contract/event";
 import {
-  CHECK_OUTCOMES,
   CHECK_RUN,
   type CheckOutcome,
   checkOutcome,
@@ -82,12 +81,6 @@ export const checkItems = (events: readonly EventView[]): CheckItem[] => {
     })
     .sort((a, b) => RANK[a.outcome] - RANK[b.outcome]);
 };
-
-export const outcomeCounts = (outcomes: readonly CheckOutcome[]) =>
-  CHECK_OUTCOMES.map((outcome) => ({
-    outcome,
-    count: outcomes.filter((each) => each === outcome).length,
-  })).filter(({ count }) => count > 0);
 
 const leadOf = (items: readonly CheckItem[]): PhraseSegment[] => {
   const failed = items.filter(({ outcome }) => outcome === "failed");

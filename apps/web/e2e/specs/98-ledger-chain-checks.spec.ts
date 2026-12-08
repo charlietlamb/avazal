@@ -37,7 +37,7 @@ test("every check on a commit is one row, a failure names itself and opens its l
   await expect(failing).toContainText("CI / test failed on");
   await expect(failing).toHaveAttribute("aria-expanded", "true");
   await expect(failing.getByTitle("1 failed")).toBeVisible();
-  await expect(failing.getByTitle("4 passed")).toBeVisible();
+  await expect(failing).not.toContainText("4 passed");
 
   const failed = checkList(page, "9c1e7b2").getByRole("listitem");
   await expect(failed).toHaveCount(5);
@@ -52,7 +52,7 @@ test("every check on a commit is one row, a failure names itself and opens its l
   const passing = checksRow(page, "7d41c0e");
   await expect(passing).toContainText("checks passed on");
   await expect(passing).toHaveAttribute("aria-expanded", "false");
-  await expect(passing.getByTitle("4 passed")).toBeVisible();
+  await expect(passing).not.toContainText("4 passed");
   await expect(checkList(page, "7d41c0e")).toHaveCount(0);
 
   await passing.click();
