@@ -1,5 +1,5 @@
 import { type SQL, sql } from "drizzle-orm";
-import { Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import type { LedgerDb, LedgerTx } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
 import { select, selectOne, storeCall } from "../../../store/store-call";
@@ -104,6 +104,12 @@ export const readDmRoute = (
       order by p.slack_user_id is null, b.connected_at desc limit 1`
   );
 };
+
+export const canDm = (db: LedgerDb, orgId: string, personId: string) =>
+  Effect.map(
+    readDmRoute(db, orgId, personId),
+    Option.exists(({ slack_user_id }) => slack_user_id !== null)
+  );
 
 const member = sql`exists (select 1 from ledger.slack_memberships m
     join ledger.slack_connections k on k.org_id = m.org_id and k.source_id = m.source_id and k.slack_user_id = m.slack_user_id

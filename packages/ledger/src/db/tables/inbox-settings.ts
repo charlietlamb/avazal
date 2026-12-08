@@ -14,6 +14,7 @@ export const inboxSettings = ledger.table(
     sensitivity: text("sensitivity").notNull(),
     note: text("note").notNull(),
     picks: jsonb("picks").$type<NotePicks>().notNull(),
+    slackDmsAt: instant("slack_dms_at"),
     updatedAt: instant("updated_at").notNull(),
   },
   (table) => [

@@ -73,7 +73,12 @@ export const inboxHandlers: InboxHandlers = {
   },
   "inbox.settings": (store) => store.inboxSettings,
   "inbox.tune": (store, input) => {
-    store.inboxSettings = { ...input, picks: {} };
+    store.inboxSettings = {
+      ...store.inboxSettings,
+      ...input,
+      slackDms: input.slackDms ?? store.inboxSettings.slackDms,
+      picks: {},
+    };
     return store.inboxSettings;
   },
   "inbox.seen": (store, { asks }) => {

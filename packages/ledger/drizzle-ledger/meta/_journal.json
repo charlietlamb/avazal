@@ -309,6 +309,13 @@
       "when": 1796745620272,
       "tag": "0043_slack_bot_grant_generation",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1796755626647,
+      "tag": "0044_inbox_slack_dms",
+      "breakpoints": true
     }
   ]
 }
