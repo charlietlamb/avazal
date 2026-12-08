@@ -31,7 +31,6 @@ export function LogListItem({
     return (
       <LogRow
         event={item.event}
-        member={item.member}
         onOpen={onOpen}
         selected={item.event.id === openId}
         source={sourceOf(item.event)}

@@ -27,11 +27,7 @@ const labeller = () => {
 
 export type LogItem =
   | { readonly kind: "day"; readonly label: string }
-  | {
-      readonly kind: "event";
-      readonly event: EventView;
-      readonly member?: boolean;
-    }
+  | { readonly kind: "event"; readonly event: EventView }
   | { readonly kind: "run"; readonly events: Run; readonly open?: boolean };
 
 const logKey = (event: EventView) =>
@@ -75,11 +71,7 @@ export const openRuns = (
     item.kind === "run" && isOpen(item.events)
       ? [
           { ...item, open: true },
-          ...item.events.map((event) => ({
-            kind: "event" as const,
-            event,
-            member: true,
-          })),
+          ...item.events.map((event) => ({ kind: "event" as const, event })),
         ]
       : [item]
   );

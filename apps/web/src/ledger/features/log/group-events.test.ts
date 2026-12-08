@@ -36,7 +36,7 @@ const pushed = (id: string) =>
 const shape = (items: readonly LogItem[]) =>
   items.flatMap((item) => {
     if (item.kind === "event") {
-      return [item.member ? `  ${item.event.id}` : item.event.id];
+      return [item.event.id];
     }
     if (item.kind === "run") {
       return [
@@ -84,9 +84,9 @@ test("an open run keeps its header and lists its events beneath it", () => {
   );
   expect(shape(items)).toEqual([
     "open(c1,c2,c3)",
-    "  c1",
-    "  c2",
-    "  c3",
+    "c1",
+    "c2",
+    "c3",
     "c4",
     "c5",
     "p1",

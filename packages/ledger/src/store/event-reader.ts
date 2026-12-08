@@ -1,5 +1,6 @@
 import { Array as Arr, Effect, Option, Schema } from "effect";
 import { LedgerEvent, type ListFormat } from "../schema/ledger-event";
+import { memberPersonOf } from "../schema/person-of";
 import { type EventBody, openBody } from "./event-body";
 import type { EventRow } from "./event-columns";
 
@@ -53,7 +54,7 @@ const eventOf = (row: EventRow, body: EventBody, format: ListFormat) =>
     receivedAt: row.received_at.toISOString(),
     timeSource: row.time_source,
     actor: row.actor,
-    person: row.person,
+    person: row.person ?? memberPersonOf(row.actor),
     refs: row.refs,
     ...projected[format](body),
   });
