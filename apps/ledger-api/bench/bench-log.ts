@@ -1,6 +1,5 @@
-import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname } from "node:path";
 import { parseArgs } from "node:util";
 import { memoryKeyProvider } from "@avazal/crypto/keys/memory-key-provider";
 import { DatabaseConfig } from "@avazal/db-client/database-config";
@@ -10,21 +9,21 @@ import pg from "pg";
 import { BENCH_QUERY } from "../tests/support/bench-org-events";
 import { harnessWith } from "../tests/support/harness";
 import { benchContext } from "./bench-context";
-import { BENCH_MASTER, loadSnapshot, saveSnapshot } from "./bench-snapshot";
+import { scaleOf, scaleOptions } from "./bench-scale";
+import { BENCH_MASTER, ensureOrg } from "./bench-snapshot";
 import { makeTransport, type Transport } from "./ledger-transport";
 import { call, cursorsOf, measure } from "./log-measure";
 import { serveLedger } from "./serve";
 
 const { values } = parseArgs({
   options: {
-    events: { type: "string", default: "30000" },
+    ...scaleOptions,
     runs: { type: "string", default: "60" },
     pages: { type: "string", default: "40" },
     first: { type: "string", default: "25" },
     next: { type: "string", default: "25" },
     format: { type: "string", default: "detailed" },
     out: { type: "string", default: ".e2e/ledger-bench-log.json" },
-    snapshot: { type: "string", default: ".e2e/log-seed" },
     fixture: { type: "string" },
   },
 });
@@ -52,13 +51,11 @@ const fixtureOf = (send: Transport, path: string) =>
 
 const bench = Effect.gen(function* () {
   const began = yield* Clock.currentTimeMillis;
-  const key = yield* existsSync(join(values.snapshot, "seed.json"))
-    ? loadSnapshot(values.snapshot)
-    : saveSnapshot(values.snapshot, Number(values.events));
+  const { key } = yield* ensureOrg(values.snapshot, scaleOf(values));
   console.log(
     `org ready in ${((yield* Clock.currentTimeMillis) - began) / 1000}s`
   );
-  const send = makeTransport(yield* serveLedger, key);
+  const send = makeTransport(yield* serveLedger, { key });
   const context = yield* benchContext(send, BENCH_QUERY);
   const { url } = yield* DatabaseConfig;
   const pool = yield* Effect.acquireRelease(
