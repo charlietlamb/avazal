@@ -2,11 +2,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { BOARDS } from "@/ledger/components/shell/dashboard-pages";
-import { liveOptions } from "@/ledger/queries/live-queries";
+import { liveKey } from "@/ledger/queries/live-key";
 import { loadRouteChunks } from "@/lib/load-route-chunks";
 import { whenIdle } from "@/lib/when-idle";
 
-const liveKey = liveOptions().queryKey;
 const isNotLive = ({ queryKey }: { readonly queryKey: readonly unknown[] }) =>
   queryKey[1] !== liveKey[1];
 

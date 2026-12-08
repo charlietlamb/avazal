@@ -30,6 +30,7 @@ const BASE = proxy?.url ?? ORIGIN;
 const LEDGER = new URL(process.env.LEDGER_API_URL ?? "http://127.0.0.1:3073");
 const LEDGER_HOST = LEDGER.host;
 LEDGER.hostname = "127.0.0.1";
+const WEBHOOKS = `${LEDGER.href.replace(/\/$/, "")}/webhooks/in`;
 const RUNS = Number(process.env.PERF_RUNS ?? 3);
 const EVENTS = Number(process.env.PERF_EVENTS ?? 3000);
 const CPU = Number(process.env.PERF_CPU ?? 4);
@@ -198,7 +199,7 @@ const deliver = async (sourceId: string, id: string, items: object[]) => {
   )
     .update(`${id}.${timestamp}.${body}`)
     .digest("base64");
-  const response = await fetch(`${LEDGER.href.replace(/\/$/, "")}/webhooks/in/${sourceId}`, {
+  const response = await fetch(`${WEBHOOKS}/${sourceId}`, {
     method: "POST",
     headers: {
       host: LEDGER_HOST,
