@@ -56,12 +56,9 @@
       ],
       "project": ["scripts/**/*.ts"]
     },
-    "apps/ledger-agent": {
-      "entry": ["agent/**/*.ts"],
-      "ignoreDependencies": ["ai"]
-    },
     "apps/ledger-api": {
       "entry": [
+        "agent/**/*.ts",
         "bench/bench-ledger.ts",
         "bench/bench-ledger-remote.ts",
         "bench/bench-log.ts",

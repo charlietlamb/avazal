@@ -44,7 +44,9 @@ main() {
   psql "$admin" -Xq -f "$SQL/roles.sql"
   ensure_database_role "$admin" ledger_migrator LEDGER_MIGRATOR_DATABASE_URL /deploy "$admin"
   ensure_database_role "$admin" ledger_runtime LEDGER_DATABASE_URL /ledger "$pooled"
+  ensure_database_role "$admin" ledger_agent LEDGER_AGENT_DATABASE_URL /ledger "$admin"
   migrate_ledger "$(ledger_database_url)"
+  bootstrap_agent
   psql "$admin" -Xq -f "$SQL/ledger-runtime.sql"
   if ! secret_exists LEDGER_CURSOR_KEY /ledger; then
     openssl rand -hex 32 | tr -d '\n' >"$VALUES/LEDGER_CURSOR_KEY"

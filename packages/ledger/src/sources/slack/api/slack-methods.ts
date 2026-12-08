@@ -105,6 +105,7 @@ export const chatPostMessage = (
     readonly channel: string;
     readonly text: string;
     readonly parse?: "none" | undefined;
+    readonly thread_ts?: string | undefined;
   }
 ) =>
   botWrite(

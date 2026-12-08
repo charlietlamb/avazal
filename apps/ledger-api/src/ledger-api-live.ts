@@ -2,6 +2,7 @@ import { CryptoLive } from "@avazal/crypto/layers";
 import { DatabaseActivityLive } from "@avazal/db-client/database-activity";
 import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { JevHealthLive } from "@avazal/jev/jev-health";
+import { AgentAskersLive } from "@avazal/ledger/agent/agent-askers";
 import { PublicOrigin } from "@avazal/ledger/api/sources/public-origin";
 import {
   AskDeriverLive,
@@ -39,6 +40,7 @@ import {
   GmailSyncLive,
   GmailSyncWorkersLive,
 } from "@avazal/ledger/sources/gmail/gmail-sync";
+import { SlackConnectionsLive } from "@avazal/ledger/sources/slack/store/slack-connections";
 import { EventStoreLive } from "@avazal/ledger/store/event-store-live";
 import { KeyStoreLive } from "@avazal/ledger/store/keys/key-store-live";
 import { JevMeterLive } from "@avazal/ledger/store/usage/jev-meter-live";
@@ -53,6 +55,7 @@ import {
   WorkDeriverWorkersLive,
 } from "@avazal/ledger/work/store/work-deriver-live";
 import { Effect, Layer } from "effect";
+import { EveLive } from "./agent/eve";
 import { AuthDatabaseLive } from "./auth/auth-database";
 import { CallersLive } from "./auth/callers";
 import { LedgerAuthLive } from "./auth/ledger-auth";
@@ -145,6 +148,12 @@ export const ledgerApiLayer = <R, E, RIn, CE, CR>(
     ),
     WorkDeriverWorkersLive
   ).pipe(
+    Layer.provideMerge(
+      EveLive.pipe(
+        Layer.provide(SlackConnectionsLive),
+        Layer.provideMerge(AgentAskersLive)
+      )
+    ),
     Layer.provideMerge(
       storesLayer(crypto).pipe(Layer.provideMerge(DirectoryLive))
     ),
