@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { Asks, actionHash } from "@avazal/agents/services/asks";
+import { actionHash } from "@avazal/agents/services/ask-content";
+import { Asks } from "@avazal/agents/services/asks";
 import type { AskAction, ToolInput } from "@avazal/schema/agents/runs/events";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";

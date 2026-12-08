@@ -11,6 +11,12 @@ import { useAnswerKeys } from "@/components/agents/thread/use-answer-keys";
 const OPTION =
   "flex h-9 w-full items-center gap-3 rounded-md px-2 text-left text-ink-body text-label outline-none";
 
+const APPROVAL_OPTIONS = [
+  { label: "Approve", recommended: false, decision: "approved" },
+  { label: "Dismiss", recommended: false, decision: "dismissed" },
+] as const;
+type Option = Question["options"][number] | (typeof APPROVAL_OPTIONS)[number];
+
 export function QuestionPart({
   part,
   run,
@@ -21,10 +27,12 @@ export function QuestionPart({
   const actions = useRunActions(run.id);
   const answered = part.answer !== null;
   const closed = answered || isFinal(run.state);
-  const answer = (option: { readonly label: string }) => {
-    actions.answer(part.id, option.label).catch(() => undefined);
+  const options = part.approval ? APPROVAL_OPTIONS : part.options;
+  const answer = (option: Option) => {
+    const decision = "decision" in option ? option.decision : undefined;
+    actions.answer(part.id, option.label, decision).catch(() => undefined);
   };
-  useAnswerKeys(part.options, !closed, answer);
+  useAnswerKeys(options, !closed, answer);
   return (
     <section
       aria-label="Question"
@@ -41,10 +49,18 @@ export function QuestionPart({
         <h3 className="font-semibold text-ink text-label leading-5">
           {part.text}
         </h3>
+        {part.approval && part.action ? (
+          <pre className="whitespace-pre-wrap break-all text-ink-body text-xs">
+            {part.action.tool} {JSON.stringify(part.action.input, null, 2)}
+          </pre>
+        ) : null}
       </header>
       <ul className="flex flex-col">
-        {part.options.map((option, index) => {
-          const chosen = part.answer?.text === option.label;
+        {options.map((option, index) => {
+          const chosen =
+            "decision" in option
+              ? part.answer?.decision === option.decision
+              : part.answer?.text === option.label;
           return (
             <li key={option.label}>
               <button

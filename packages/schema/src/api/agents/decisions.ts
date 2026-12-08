@@ -13,7 +13,7 @@ import { QuestionClosed, RunNotFound } from "../../agents/runs/errors";
 import { AgentRunId, AskId } from "../../agents/runs/ids";
 import { Authentication } from "../authentication";
 
-const ASKS_PATH = "/v1/agents/asks";
+export const ASKS_PATH = "/v1/agents/asks";
 const RUNS_PATH = "/v1/agents/runs";
 
 export class AgentDecisionsApi extends HttpApiGroup.make("agentDecisions")

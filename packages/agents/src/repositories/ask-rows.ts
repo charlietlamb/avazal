@@ -1,6 +1,7 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { agentAsk, agentRun } from "@avazal/db/schema";
+import { FINAL_STATES } from "@avazal/harnesses/schema/run-state";
 import type {
   AskAnswer,
   AskStatus,
@@ -9,7 +10,17 @@ import type { AskAction } from "@avazal/schema/agents/runs/events";
 import type { AgentRunId, AskId } from "@avazal/schema/agents/runs/ids";
 import type { Member, OrganizationId } from "@avazal/schema/principal";
 import type { AskInput } from "@avazal/schema/public/run-ask";
-import { and, eq, gt, inArray, isNull, ne, type SQL } from "drizzle-orm";
+import {
+  and,
+  eq,
+  gt,
+  inArray,
+  isNull,
+  ne,
+  notInArray,
+  or,
+  type SQL,
+} from "drizzle-orm";
 import { Array as Arr, Context, Effect, Layer, type Option } from "effect";
 import { SealedAsks } from "./sealed-rows";
 
@@ -21,6 +32,7 @@ export interface AskRecord {
   readonly id: string;
   readonly organizationId: string;
   readonly question: Omit<AskInput, "action">;
+  readonly requestId?: string | null;
   readonly runId: string;
   readonly status: AskStatus;
 }
@@ -137,7 +149,11 @@ export const AskRowsLive = Layer.effect(
               eq(agentAsk.organizationId, member.organizationId),
               eq(agentRun.requesterUserId, member.userId),
               eq(agentAsk.status, "pending"),
-              gt(agentAsk.expiresAt, at)
+              gt(agentAsk.expiresAt, at),
+              or(
+                isNull(agentAsk.requestId),
+                notInArray(agentRun.state, [...FINAL_STATES])
+              )
             )
           )
       );

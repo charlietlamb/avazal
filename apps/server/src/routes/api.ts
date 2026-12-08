@@ -2,6 +2,7 @@ import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import {
   API_PATH,
   API_REFERENCE_PATH,
+  isApprovalPath,
   MCP_PATH,
   OPENAPI_PATH,
   RUN_STATUS_PATH,
@@ -93,6 +94,9 @@ import { WorkspaceFeaturesApiLive } from "./workspace-features";
 
 const OPERATION_PATH = new RegExp(`^${API_PATH}/[a-z_]+\\.[a-z_]+$`);
 
+const isOperationPath = (path: string) =>
+  OPERATION_PATH.test(path) || isApprovalPath(path);
+
 const GroupsLive = Layer.mergeAll(
   DocumentsApiLive,
   InboxApiLive,
@@ -181,7 +185,7 @@ type PublicAppServices = Effect.Effect.Context<
 const isPublicPath = (pathname: string) =>
   pathname === OPENAPI_PATH ||
   pathname === API_REFERENCE_PATH ||
-  OPERATION_PATH.test(pathname);
+  isOperationPath(pathname);
 
 export const makeDashboardApp = Effect.gen(function* () {
   const context = yield* Layer.build(ApiLive);
@@ -230,7 +234,7 @@ export const makeApiHandler = Effect.gen(function* () {
       return mcp(request);
     }
     const poll = request.method === "GET" && pathname === RUN_STATUS_PATH;
-    if (poll || (request.method === "POST" && OPERATION_PATH.test(pathname))) {
+    if (poll || (request.method === "POST" && isOperationPath(pathname))) {
       return publicApi(request)
         .catch((error: unknown) =>
           Runtime.runSync(runtime)(unhandledResponse(error))
