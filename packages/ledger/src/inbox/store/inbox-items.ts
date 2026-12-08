@@ -1,4 +1,3 @@
-import type { Cipher } from "@avazal/crypto/sealing/cipher";
 import { Clock, Effect, Option } from "effect";
 import { ASK_WINDOW_MS } from "../../asks/ask-window";
 import type { StoreUnavailable } from "../../schema/errors";
@@ -35,8 +34,6 @@ interface Found {
 }
 
 export const makeInboxItems = (db: LedgerDb, maxAsks: number) => {
-  const shared = makeSharedResult<Found, StoreUnavailable, Cipher>();
-
   const found = (scope: WorkScope, person: PersonId, filter: AskFilter) =>
     Effect.flatMap(viewerAsks(db, scope, person, filter), (drafted) =>
       Effect.map(
@@ -44,6 +41,12 @@ export const makeInboxItems = (db: LedgerDb, maxAsks: number) => {
         (facts): Found => ({ asks: drafted.asks, facts })
       )
     );
+
+  const shared = makeSharedResult<
+    Found,
+    StoreUnavailable,
+    Effect.Effect.Context<ReturnType<typeof found>>
+  >();
 
   const itemsOf = (
     scope: WorkScope,
