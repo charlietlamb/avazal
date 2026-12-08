@@ -38,9 +38,18 @@ export interface PlanInput {
   readonly verdict: Verdict;
 }
 
+export const CUSTOMER_UPDATE_QUESTIONS = [
+  "promisesCustomerUpdate",
+  "deliversCustomerUpdate",
+] as const;
+
 interface ResolveSubject {
   readonly ask: OpenAsk;
-  readonly question: "answers" | "withdraws";
+  readonly questions: readonly (
+    | "answers"
+    | "withdraws"
+    | (typeof CUSTOMER_UPDATE_QUESTIONS)[number]
+  )[];
 }
 
 export interface AskPlan {
@@ -105,16 +114,28 @@ const writeOf = (
   });
 };
 
-const judgedResolve = ({ event, open }: PlanInput) =>
+const judgedResolve = ({ event, open, root }: PlanInput) =>
   Option.firstSomeOf(
     open
       .filter((ask) => ask.lastAskedAt < event.occurredAt)
       .sort((a, b) => b.lastAskedAt.getTime() - a.lastAskedAt.getTime())
       .map((ask) =>
-        Option.flatMap(resolveCueOf(ask, event), ({ judge }) =>
-          judge._tag === "required"
-            ? Option.some({ ask, question: judge.question })
-            : Option.none()
+        Option.flatMap(
+          resolveCueOf(ask, event),
+          ({ judge }): Option.Option<ResolveSubject> => {
+            if (judge._tag === "required") {
+              return Option.some({ ask, questions: [judge.question] });
+            }
+            const customerThreadReply =
+              event.sourceKind === "slack" &&
+              event.type === "slack.message.posted" &&
+              root === ask.root &&
+              event.subject !== root &&
+              event.actor === ask.addressee;
+            return customerThreadReply
+              ? Option.some({ ask, questions: CUSTOMER_UPDATE_QUESTIONS })
+              : Option.none();
+          }
         )
       )
   );

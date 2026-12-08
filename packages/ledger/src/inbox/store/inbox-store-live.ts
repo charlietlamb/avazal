@@ -74,12 +74,7 @@ export const InboxStoreLive = Layer.effect(
                 : yield* cursors.open(query.cursor, viewer, filter);
             const scope = { ...audienceOf(viewer), asOfSeq };
             const shown = yield* inWindow(viewer, scope);
-            const page = groupPage(
-              shown.items,
-              query.group,
-              query.limit,
-              position
-            );
+            const page = groupPage(shown, query.group, query.limit, position);
             return {
               items: yield* withCauseRefs(db, scope, page.items),
               counts: countsOf(shown),

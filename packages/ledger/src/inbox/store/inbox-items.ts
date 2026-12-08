@@ -24,6 +24,7 @@ type Keep = Effect.Effect<(fact: AskFacts) => boolean, StoreUnavailable>;
 const KEEP_ALL: Keep = Effect.succeed(() => true);
 
 interface Tuned {
+  readonly followUps: ReadonlySet<InboxItem["ask"]>;
   readonly hidden: number;
   readonly items: readonly InboxItem[];
 }
@@ -74,12 +75,21 @@ export const makeInboxItems = (db: LedgerDb, maxAsks: number) => {
         return Option.toArray(
           Option.map(item, (shownItem) => ({
             item: shownItem,
+            followUp:
+              fact.customerUpdate === true && shownItem.stage === "needsYou",
             kept: shownItem.stage !== "needsYou" || keep(fact),
           }))
         );
       });
-      const items = shown.flatMap(({ item, kept }) => (kept ? [item] : []));
-      return { asks, items, hidden: shown.length - items.length };
+      const kept = shown.filter((row) => row.kept);
+      return {
+        asks,
+        items: kept.map(({ item }) => item),
+        followUps: new Set(
+          kept.flatMap(({ item, followUp }) => (followUp ? [item.ask] : []))
+        ),
+        hidden: shown.length - kept.length,
+      };
     });
 
   const tuned = (orgId: string, person: PersonId): Keep =>
@@ -93,12 +103,16 @@ export const makeInboxItems = (db: LedgerDb, maxAsks: number) => {
     Effect.gen(function* () {
       const { person } = viewer;
       if (person === undefined) {
-        return { items: [], hidden: 0 } satisfies Tuned;
+        return {
+          items: [],
+          followUps: new Set<InboxItem["ask"]>(),
+          hidden: 0,
+        } satisfies Tuned;
       }
       const since = new Date((yield* Clock.currentTimeMillis) - ASK_WINDOW_MS);
       const filter = { since, limit: maxAsks };
       const window = found(scope, person, filter);
-      const { items, hidden } = yield* itemsOf(
+      const { items, followUps, hidden } = yield* itemsOf(
         scope,
         person,
         filter,
@@ -109,7 +123,7 @@ export const makeInboxItems = (db: LedgerDb, maxAsks: number) => {
           window
         )
       );
-      return { items, hidden } satisfies Tuned;
+      return { items, followUps, hidden } satisfies Tuned;
     });
 
   return { itemsOf, inWindow };

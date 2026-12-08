@@ -105,7 +105,8 @@ export const deploymentStatus = (
   pull: Pull,
   id: number,
   state: "success" | "failure" | "in_progress",
-  at: string
+  at: string,
+  environment = "Production"
 ) => ({
   repository,
   sender: senderOf("vercel"),
@@ -113,13 +114,13 @@ export const deploymentStatus = (
     id,
     sha: mergeSha(pull),
     ref: "main",
-    environment: "Production",
+    environment,
     description: null,
     created_at: at,
   },
   deployment_status: {
     state,
-    environment: "Production",
+    environment,
     description:
       state === "success" ? "Deployment has completed" : `Deployment ${state}`,
     target_url: `https://core-${mergeSha(pull).slice(0, 9)}-avazal.vercel.app`,

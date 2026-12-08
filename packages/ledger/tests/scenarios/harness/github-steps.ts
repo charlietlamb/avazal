@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import type { Pull, Who } from "../org/cast";
 import {
   deploymentStatus,
@@ -132,16 +133,27 @@ export const toDraft = (org: Org, pull: Pull, by: Who, at: When) =>
 export const readyForReview = (org: Org, pull: Pull, by: Who, at: When) =>
   act(org, pull, "ready_for_review", by, at, { draft: false });
 
-export const deploy = (org: Org, pull: Pull, at: When) => {
-  org.tick.value += 1;
-  return receive(
-    org,
-    "deployment_status",
-    deploymentStatus(
+export const deploy = (
+  org: Org,
+  pull: Pull,
+  at: When,
+  options: {
+    readonly state?: Parameters<typeof deploymentStatus>[2];
+    readonly environment?: string;
+    readonly retry?: boolean;
+  } = {}
+) =>
+  Effect.gen(function* () {
+    org.tick.value += 1;
+    const body = deploymentStatus(
       pull,
       700 + org.tick.value,
-      "success",
-      isoAt(org.start, at)
-    )
-  );
-};
+      options.state ?? "success",
+      isoAt(org.start, at),
+      options.environment
+    );
+    yield* receive(org, "deployment_status", body);
+    if (options.retry) {
+      yield* receive(org, "deployment_status", body);
+    }
+  });

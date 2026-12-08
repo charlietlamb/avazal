@@ -1,6 +1,7 @@
 import { ASKS_THRESHOLD } from "@avazal/asks/ask-questions";
 import { sql } from "drizzle-orm";
 import { Effect, Schema } from "effect";
+import { CUSTOMER_UPDATE_QUESTIONS } from "../../asks/ask-plan";
 import type { AskId } from "../../schema/ids";
 import { Nullable } from "../../store/event-columns";
 import type { LedgerReader } from "../../store/ledger-db";
@@ -37,8 +38,9 @@ export const askLabels = (
       sql`select distinct on (l.event_id, l.question, l.subject_ask_id) l.event_id, l.question, l.subject_ask_id, l.p
         from ledger.ask_labels l
         where l.org_id = ${scope.orgId} and (
-          (l.question in ('answers', 'withdraws') and l.subject_ask_id = any(${textArray(asks)})
-            and (l.question <> 'withdraws' or l.seq <= ${scope.asOfSeq}))
+          (l.question = any(${textArray(["answers", "withdraws", ...CUSTOMER_UPDATE_QUESTIONS])})
+            and l.subject_ask_id = any(${textArray(asks)})
+            and (l.question = 'answers' or l.seq <= ${scope.asOfSeq}))
           or (l.question in ('requestsWork', 'important', 'aboutCode') and l.event_id = any(${textArray(askEvents)})))
         order by l.event_id, l.question, l.subject_ask_id, l.seq desc`
     ),

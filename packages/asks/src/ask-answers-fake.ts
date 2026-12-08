@@ -54,9 +54,20 @@ export const noteAnswerOf = (key: string, state: unknown) => {
       });
 };
 
+const CUSTOMER_PROMISE =
+  /\bI[’']ll update Globex when the export fix is live\b/i;
+const CUSTOMER_ASK = /\bGlobex\b.*\bCSV export\b/i;
+const CUSTOMER_UPDATE = /^Hi Globex, the export fix is live\b/i;
+
 const RULES: Readonly<
   Record<string, (message: string, ask: string | undefined) => boolean | number>
 > = {
+  promisesCustomerUpdate: (message, ask) =>
+    ask !== undefined && CUSTOMER_PROMISE.test(message),
+  deliversCustomerUpdate: (message, ask) =>
+    ask !== undefined &&
+    CUSTOMER_ASK.test(ask) &&
+    CUSTOMER_UPDATE.test(message),
   important: (message) => (LOW.test(message) ? ROUTINE : YES),
   aboutCode: (message) => CODE.test(message),
   asksAction: (message) => ASKS.test(message),

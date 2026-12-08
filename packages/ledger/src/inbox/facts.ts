@@ -34,6 +34,7 @@ export interface AskFacts {
   readonly chain?: AskChain;
   readonly chainAtAnswer?: AskChain;
   readonly chainSinceAnswer?: AskChain;
+  readonly customerUpdate?: true;
   readonly finish?: Finish;
   readonly rating?: Rating;
   readonly reopened?: LedgerEvent;

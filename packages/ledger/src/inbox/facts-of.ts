@@ -1,6 +1,7 @@
 import { DateTime, Option } from "effect";
 import { THREAD_TYPES } from "../asks/cues/ask-cues";
 import { resolveCueOf } from "../asks/cues/resolve-cues";
+import { isAgentEvent } from "../schema/agent-actor";
 import type { AskChain } from "../schema/inbox";
 import type { LedgerEvent } from "../schema/ledger-event";
 import type { AskFacts, OpenAsk } from "./facts";
@@ -81,26 +82,53 @@ const liveAt = (seq: number) => (membership: Membership) =>
 const since = (seq: number) => (membership: Membership) =>
   membership.untilSeq === undefined || membership.untilSeq > seq;
 
+const customerEvents = (
+  thread: Thread,
+  addressee: (actor: string | undefined) => boolean,
+  question: "promisesCustomerUpdate" | "deliversCustomerUpdate"
+) =>
+  thread.events.flatMap(({ event, data, withdrawalOnly }) =>
+    !withdrawalOnly &&
+    event.type === "slack.message.posted" &&
+    addressee(event.actor) &&
+    !isAgentEvent({ ...event, data }) &&
+    thread.judged.has(judgedKey(event.id, question))
+      ? [event]
+      : []
+  );
+
 export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
   const addressee = isAddressee(ask, thread);
-  const answer = answerOf(ask, thread, addressee);
+  const promise = customerEvents(
+    thread,
+    addressee,
+    "promisesCustomerUpdate"
+  )[0];
+  const answer = promise
+    ? { by: "answered" as const, event: promise }
+    : answerOf(ask, thread, addressee);
   const ranges = [...thread.memberships].sort((a, b) => b.seq - a.seq);
   const sinceAnswer = answer && ranges.find(since(answer.event.seq));
   const atAnswer = answer && ranges.find(liveAt(answer.event.seq));
   const { finish, told, reopened } = tellingOf(
     answer?.event ?? ask.event,
-    thread.finishes,
-    thread.reopens,
-    thread.events.flatMap(({ event, withdrawalOnly }) =>
-      !withdrawalOnly &&
-      addressee(event.actor) &&
-      THREAD_TYPES.includes(event.type)
-        ? [event]
-        : []
-    )
+    promise
+      ? thread.finishes.filter((finish) => finish.confirmedProduction)
+      : thread.finishes,
+    promise ? [] : thread.reopens,
+    promise
+      ? customerEvents(thread, addressee, "deliversCustomerUpdate")
+      : thread.events.flatMap(({ event, withdrawalOnly }) =>
+          !withdrawalOnly &&
+          addressee(event.actor) &&
+          THREAD_TYPES.includes(event.type)
+            ? [event]
+            : []
+        )
   );
   return {
     ask,
+    ...(promise ? { customerUpdate: true as const } : {}),
     ...(answer ? { answer } : {}),
     ...(thread.chain ? { chain: thread.chain } : {}),
     ...(atAnswer ? { chainAtAnswer: atAnswer.chain } : {}),

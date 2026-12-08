@@ -58,6 +58,17 @@ const STAGE_ROWS: readonly Row[] = [
     verdict: hidden,
   },
   {
+    when: ({ customerUpdate }) => customerUpdate === true,
+    verdict: (facts) => {
+      if (facts.told !== undefined) {
+        return done();
+      }
+      return facts.finish === undefined
+        ? { stage: "waiting", cause: resolved(facts) }
+        : { stage: "needsYou", shownAs: "tell", cause: finished(facts) };
+    },
+  },
+  {
     when: ({ ask, answer }) => ask.kind === "decide" && answer !== undefined,
     verdict: (facts) => ({ stage: "done", cause: resolvedByOthers(facts) }),
   },

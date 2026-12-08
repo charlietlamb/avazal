@@ -43,9 +43,8 @@ export const specOf = (
   plan: AskPlan,
   labels: EventLabels
 ): Option.Option<JobSpec> => {
-  const resolve = Option.filter(
-    plan.resolve,
-    ({ ask, question }) => labels.get(question)?.subjectAskId !== ask.id
+  const resolve = Option.filter(plan.resolve, ({ ask, questions }) =>
+    questions.some((question) => labels.get(question)?.subjectAskId !== ask.id)
   );
   const rate = plan.targeted && !labels.has(RATED_BY);
   if (!(plan.asksJudged || rate) && Option.isNone(resolve)) {
@@ -57,7 +56,7 @@ export const specOf = (
     questions: [
       ...(plan.asksJudged ? ASK_QUESTIONS : []),
       ...(rate ? RATING_QUESTIONS : []),
-      ...(subject === undefined ? [] : [subject.question]),
+      ...(subject?.questions ?? []),
     ],
     subjectAskId: subject?.ask.id ?? null,
     subjectEventId: subject?.ask.lastEventId ?? null,
