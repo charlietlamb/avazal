@@ -98,6 +98,7 @@ describe("ledger triggers backend", () => {
     }
     const created = await api.create(draft);
     expect(created.refs).toEqual(noteFor("team").refs);
+    expect(created.routes).toEqual([]);
     await api.remove(created.id);
   });
 
