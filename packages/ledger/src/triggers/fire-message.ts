@@ -3,7 +3,7 @@ import { eventFor } from "./catalogue";
 import type { Facts, Ticket } from "./decide";
 import { type FireFacts, fireText } from "./fire-text";
 import { slackOwnerText } from "./slack-owner-text";
-import { type FiredEvent, slackFacts } from "./trigger-turn";
+import { type FiredEvent, LINK, slackFacts } from "./trigger-turn";
 
 export interface FireDraft {
   readonly event?: FiredEvent;
@@ -39,7 +39,7 @@ export const fireDrafts = ({
     event: eventFor(cause)?.label ?? cause,
     to: toOwner ? "owner" : "channel",
     tickets: tickets.map(({ key, title }) => ({ key, title })),
-    ...(link === undefined ? {} : { link: link.url }),
+    ...(link === undefined ? {} : { link: LINK }),
     ...repo,
   };
   const slack = toOwner ? facts.slack : undefined;

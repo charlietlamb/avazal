@@ -1,4 +1,4 @@
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Option, Schema } from "effect";
 import type { TriggerChannel } from "../schema/trigger";
 
 export class SendFailed extends Schema.TaggedError<SendFailed>()("SendFailed", {
@@ -25,6 +25,7 @@ export interface Message extends Owner {
     readonly text: string;
   };
   readonly text: string;
+  readonly unfurl?: boolean;
 }
 
 export interface Sent {
@@ -38,6 +39,11 @@ export class SlackSender extends Context.Tag("@avazal/ledger/SlackSender")<
     readonly channels: (
       owner: Owner
     ) => Effect.Effect<readonly TriggerChannel[], SendFailed>;
+    readonly permalink: (
+      owner: Owner,
+      channel: string,
+      messageTs: string
+    ) => Effect.Effect<Option.Option<string>>;
     readonly send: (message: Message) => Effect.Effect<Sent, SendFailed>;
     readonly zone: (owner: Owner) => Effect.Effect<string>;
   }
@@ -47,6 +53,7 @@ export const DEFAULT_ZONE = "UTC";
 
 export const SlackSenderOff = Layer.succeed(SlackSender, {
   channels: () => Effect.succeed([]),
+  permalink: () => Effect.succeed(Option.none()),
   send: () => Effect.fail(refused("slack_not_configured")),
   zone: () => Effect.succeed(DEFAULT_ZONE),
 });
