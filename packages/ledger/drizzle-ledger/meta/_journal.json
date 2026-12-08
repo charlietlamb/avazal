@@ -302,6 +302,13 @@
       "when": 1796695866426,
       "tag": "0042_trigger_usage",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1796745620272,
+      "tag": "0043_slack_bot_grant_generation",
+      "breakpoints": true
     }
   ]
 }

@@ -9,6 +9,7 @@ import { audienceOf, visible } from "../../../store/visible";
 export interface ConnectionFields {
   readonly bot: boolean;
   readonly personId: string;
+  readonly recordBotGrant?: boolean;
   readonly scopes: readonly string[];
   readonly slackUserId: string;
   readonly userId: string;
@@ -171,11 +172,11 @@ export const upsertConnection = (
     orgId,
     sourceId
   )(async (tx) => {
-    await tx.execute(sql`insert into ledger.slack_connections (org_id, source_id, slack_user_id, user_id, person_id, token, scopes, bot, connected_at)
-      values (${orgId}, ${sourceId}, ${fields.slackUserId}, ${fields.userId}, ${fields.personId}, ${token}, ${textArray(fields.scopes)}, ${fields.bot}, ${at})
+    await tx.execute(sql`insert into ledger.slack_connections (org_id, source_id, slack_user_id, user_id, person_id, token, scopes, bot, bot_grant_generation, connected_at)
+      values (${orgId}, ${sourceId}, ${fields.slackUserId}, ${fields.userId}, ${fields.personId}, ${token}, ${textArray(fields.scopes)}, ${fields.bot}, case when ${fields.bot && fields.recordBotGrant === true} then gen_random_uuid() end, ${at})
       on conflict (org_id, source_id, slack_user_id) do update set
         user_id = excluded.user_id, person_id = excluded.person_id, token = excluded.token,
-        scopes = excluded.scopes, bot = excluded.bot, connected_at = excluded.connected_at, synced_at = null`);
+        scopes = excluded.scopes, bot = excluded.bot, bot_grant_generation = excluded.bot_grant_generation, connected_at = excluded.connected_at, synced_at = null`);
     return true;
   });
 
@@ -206,7 +207,7 @@ export const revokeConnections = (
     sourceId
   )(async (tx) => {
     const { rows } =
-      await tx.execute(sql`update ledger.slack_connections k set token = null
+      await tx.execute(sql`update ledger.slack_connections k set token = null, bot_grant_generation = null
       where k.org_id = ${orgId} and k.source_id = ${sourceId} and k.token is not null and ${which}
       returning k.slack_user_id`);
     const users = rows.map((row) => String(row.slack_user_id));

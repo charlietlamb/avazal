@@ -1,6 +1,14 @@
 import { slackApiUrl } from "@avazal/config";
 import { HttpApiSchema } from "@effect/platform";
-import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
+import {
+  Config,
+  Context,
+  Effect,
+  Layer,
+  Option,
+  Redacted,
+  Schema,
+} from "effect";
 import { LedgerDatabase } from "../../../db/ledger-database";
 import type { SourceQuotaReached } from "../../../intake/intake-errors";
 import { IntakeStore } from "../../../intake/store/intake-store";
@@ -15,9 +23,17 @@ import { BOT_SCOPES, USER_SCOPES } from "../slack-scopes";
 import type { InstallFields, InstallRow } from "../store/install-repository";
 import { SlackConnections } from "../store/slack-connections";
 import { SlackInstalls } from "../store/slack-installs";
+import { SlackActors } from "../targets/choice";
 import { assertSlackInstaller } from "./slack-identity";
 
 const AUTHORIZE_PATH = "/oauth/v2/authorize";
+
+const recordOrganizationBotGrants = Config.boolean(
+  "LEDGER_ORGANIZATION_BOT_GRANTS"
+).pipe(
+  Config.withDefault(false),
+  Effect.orElseSucceed(() => false)
+);
 
 export class StateRejected extends Schema.TaggedError<StateRejected>()(
   "StateRejected",
@@ -113,6 +129,7 @@ export const SlackOAuthLive = Layer.effect(
   SlackOAuth,
   Effect.gen(function* () {
     const app = yield* SlackApp;
+    const actors = yield* SlackActors;
     const api = yield* SlackApi;
     const installs = yield* SlackInstalls;
     const connections = yield* SlackConnections;
@@ -120,6 +137,20 @@ export const SlackOAuthLive = Layer.effect(
     const store = yield* IntakeStore;
     const db = yield* LedgerDatabase;
     const authorizeUrl = new URL(AUTHORIZE_PATH, yield* slackApiUrl).href;
+
+    const canRecordBotGrant = (orgId: string, userId: string, bot: boolean) =>
+      Effect.gen(function* () {
+        if (!(bot && (yield* recordOrganizationBotGrants))) {
+          return false;
+        }
+        const actor = yield* actors.fromUser(orgId, userId);
+        if (Option.isNone(actor) || actor.value.role !== "admin") {
+          return yield* new StateRejected({
+            hint: "An organization admin must connect the Slack bot",
+          });
+        }
+        return true;
+      });
 
     const place = (
       orgId: string,
@@ -210,6 +241,7 @@ export const SlackOAuthLive = Layer.effect(
             teamId: grant.team?.id ?? workspaceKey,
             workspaceKey,
           };
+          const recordBotGrant = yield* canRecordBotGrant(orgId, userId, bot);
           const installed = yield* place(orgId, userId, owner, install, {
             name: team,
           });
@@ -218,6 +250,7 @@ export const SlackOAuthLive = Layer.effect(
             installed.sourceId,
             {
               bot,
+              recordBotGrant,
               slackUserId,
               userId,
               personId: personOf(userId),

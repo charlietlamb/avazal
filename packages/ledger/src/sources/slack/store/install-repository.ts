@@ -152,7 +152,7 @@ export const disableInstall = (
         where org_id = ${orgId} and source_id = ${sourceId} and disabled_at is null
         returning source_id`);
       await tx.execute(sql`
-        update ledger.slack_connections set token = null
+        update ledger.slack_connections set token = null, bot_grant_generation = null
         where org_id = ${orgId} and source_id = ${sourceId}`);
       await tx.execute(sql`
         delete from ledger.slack_memberships
