@@ -38,7 +38,7 @@ export function RunFilters({
   const source = filters.cause === null ? null : CAUSE_LABEL[filters.cause];
   return (
     <div
-      className="flex shrink-0 flex-wrap items-center gap-2"
+      className="flex min-w-0 max-w-full shrink-0 flex-wrap items-center gap-2"
       data-design="run-filters"
     >
       <TableToolbar.Choice<TriggerId | null>
