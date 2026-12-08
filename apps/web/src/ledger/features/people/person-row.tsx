@@ -4,9 +4,13 @@ import type { Person } from "@/ledger/api/contract/person";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
+import { describeEvent } from "@/ledger/features/people/describe-event";
+import { PEOPLE_COLUMN } from "@/ledger/features/people/people-columns";
+import { PersonLatest } from "@/ledger/features/people/person-latest";
 import { lastSeen } from "@/ledger/lib/format-time";
 
 export function PersonRow({ person }: { readonly person: Person }) {
+  const ticket = person.latest && describeEvent(person.latest).ticket;
   return (
     <Link
       className="flex h-10 shrink-0 items-center gap-2.5 rounded-[7px] px-2 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4"
@@ -22,15 +26,41 @@ export function PersonRow({ person }: { readonly person: Person }) {
         )}
         person={person}
       />
-      <TruncatedText className="w-57.5 shrink font-medium text-ink text-label/4.5">
+      <TruncatedText
+        className={cn(
+          PEOPLE_COLUMN.name,
+          "font-medium text-ink text-label/4.5"
+        )}
+      >
         {person.name}
       </TruncatedText>
-      <span className="flex min-w-0 shrink grow basis-0 items-center gap-2.5 text-icon">
+      <span
+        className={cn(
+          PEOPLE_COLUMN.sources,
+          "flex items-center gap-2.5 text-icon"
+        )}
+      >
         {person.accounts.map((account) => (
           <SourceIcon key={account.key} kind={account.kind} size={12} />
         ))}
       </span>
-      <span className="w-14 shrink-0 text-right font-mono text-ink-faint text-xs/4">
+      <span className={cn(PEOPLE_COLUMN.latest, "flex")}>
+        {person.latest && <PersonLatest latest={person.latest} />}
+      </span>
+      <span
+        className={cn(
+          PEOPLE_COLUMN.chain,
+          "truncate font-mono text-ink-muted text-xs/4"
+        )}
+      >
+        {ticket}
+      </span>
+      <span
+        className={cn(
+          PEOPLE_COLUMN.active,
+          "font-mono text-ink-faint text-xs/4"
+        )}
+      >
         {person.lastSeenAt ? lastSeen(person.lastSeenAt) : null}
       </span>
     </Link>

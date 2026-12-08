@@ -40,7 +40,7 @@ const BY_TYPE: Readonly<Record<string, WorkState>> = {
 export const pullRequestStatusOf = ({
   type,
   data,
-}: EventView): PullRequestStatus => {
+}: Pick<EventView, "data" | "type">): PullRequestStatus => {
   if (type === "github.pull_request.merged" || data?.state === "merged") {
     return "merged";
   }
@@ -55,7 +55,9 @@ const linearStateOf = (stateType: unknown) =>
     ? LINEAR_TYPE[stateType.toLowerCase()]
     : undefined;
 
-export const workStateOf = (event: EventView): WorkState | undefined => {
+export const workStateOf = (
+  event: Pick<EventView, "data" | "type">
+): WorkState | undefined => {
   if (event.type.startsWith("linear.issue.")) {
     return linearStateOf(event.data?.stateType);
   }

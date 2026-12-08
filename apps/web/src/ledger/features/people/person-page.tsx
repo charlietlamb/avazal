@@ -7,6 +7,7 @@ import { EventPaneLayout } from "@/ledger/features/event/event-pane-layout";
 import { usePeekEvent } from "@/ledger/features/event/use-peek-event";
 import { PersonAccounts } from "@/ledger/features/people/person-accounts";
 import { PersonActivity } from "@/ledger/features/people/person-activity";
+import { PersonChains } from "@/ledger/features/people/person-chains";
 import { SamePersonPicker } from "@/ledger/features/people/same-person-picker";
 import { usePerson } from "@/ledger/features/people/use-person";
 import { usePersonActivity } from "@/ledger/features/people/use-person-activity";
@@ -42,7 +43,12 @@ export function PersonPage() {
               </div>
               <PersonActivity activity={activity} />
             </Panel.Main>
-            {peek.openId ? null : <PersonAccounts person={person} />}
+            {peek.openId ? null : (
+              <Panel.Aside>
+                <PersonAccounts person={person} />
+                <PersonChains events={activity.events} />
+              </Panel.Aside>
+            )}
           </Panel.Split>
         </EventPaneLayout>
       </Panel>

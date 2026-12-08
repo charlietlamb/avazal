@@ -90,6 +90,33 @@ describe("people directory", () => {
     ]);
   });
 
+  test("carries the newest event across every linked account", () => {
+    const latest = (actor: string, day: number, title: string) => ({
+      ...seen(actor, day),
+      latest: {
+        id: `evt_${title}`,
+        type: "github.pull_request.opened",
+        title,
+        occurredAt: new Date(Date.UTC(2026, 11, day)),
+      },
+    });
+    const [person] = peopleDirectory(
+      { items: [] } as unknown as Members,
+      [
+        join("github:user:og2701", "per_owen"),
+        join("slack:user:T1:UOW", "per_owen"),
+      ],
+      [
+        latest("github:user:og2701", 5, "older"),
+        latest("slack:user:T1:UOW", 7, "newer"),
+      ]
+    ).items;
+    expect(person?.latest?.title).toBe("newer");
+    expect(person?.latest?.occurredAt).toEqual(
+      DateTime.unsafeMake(Date.UTC(2026, 11, 7))
+    );
+  });
+
   test("GitHub's ghost and agent users like Capy are not people", () => {
     const { items } = peopleDirectory(
       { items: [] } as unknown as Members,

@@ -31,6 +31,10 @@ export const mergedPerson = (
     .filter((at) => at !== undefined)
     .sort()
     .at(-1);
+  const latest = [target.latest, source.latest]
+    .filter((event) => event !== undefined)
+    .sort((a, b) => a.occurredAt.localeCompare(b.occurredAt))
+    .at(-1);
   const personId = target.personId ?? source.personId;
   return {
     id,
@@ -42,6 +46,7 @@ export const mergedPerson = (
     ...(email ? { email } : {}),
     ...(image ? { image } : {}),
     ...(lastSeenAt ? { lastSeenAt } : {}),
+    ...(latest ? { latest } : {}),
   };
 };
 
