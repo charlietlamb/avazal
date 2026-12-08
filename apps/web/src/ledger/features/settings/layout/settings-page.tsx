@@ -1,4 +1,3 @@
-import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import type { ReactNode } from "react";
 
 export function SettingsPageRoot({
@@ -7,8 +6,8 @@ export function SettingsPageRoot({
   readonly children: ReactNode;
 }) {
   return (
-    <SettingsFrame>
-      <div className="flex flex-col gap-8">{children}</div>
-    </SettingsFrame>
+    <div className="@container min-w-0 flex-1 overflow-y-auto px-(--panel-inset) @xl:py-14 py-8">
+      <div className="flex max-w-160 flex-col gap-8">{children}</div>
+    </div>
   );
 }

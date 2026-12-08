@@ -26,7 +26,7 @@ export function LogScroll({
   );
   return (
     <div
-      className="min-h-0 grow basis-0 overflow-y-auto px-6 pt-1 [scrollbar-width:none]"
+      className="min-h-0 grow basis-0 overflow-y-auto px-(--panel-inset) pt-1 [scrollbar-width:none]"
       data-testid="log-scroll"
       ref={attach}
     >

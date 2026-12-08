@@ -27,12 +27,12 @@ export function PanelHeader({
   return (
     <header
       className={cn(
-        "flex h-13 shrink-0 items-center gap-1 pr-4 pl-3 shadow-[inset_0_-0.5px_0_var(--color-border-subtle)]",
+        "flex h-13 shrink-0 items-center gap-1 pr-4 pl-(--panel-inset) shadow-[inset_0_-0.5px_0_var(--color-border-subtle)]",
         className
       )}
       {...props}
     >
-      {docked ? null : <SidebarToggle />}
+      {docked ? null : <SidebarToggle className="max-md:-ml-1.75 md:-ml-8" />}
       <div
         className="flex min-w-0 grow items-center gap-2"
         data-layout-rider=""
