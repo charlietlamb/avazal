@@ -1,3 +1,4 @@
+import type { DBAdapter } from "@better-auth/core/db/adapter";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter";
 import {
   type BetterAuthOptions,
@@ -28,6 +29,9 @@ type ProductOptions = Omit<
   | "trustedOrigins"
 > & {
   readonly accountModel?: string;
+  readonly accountAdditionalFields?: NonNullable<
+    BetterAuthOptions["account"]
+  >["additionalFields"];
   readonly trustedOrigins?: string[];
 };
 
@@ -37,6 +41,7 @@ interface AccountsSpec<Plugins extends BetterAuthPlugin[]> {
   readonly options?: ProductOptions;
   readonly plugins: Plugins;
   readonly schema: Record<string, unknown>;
+  readonly wrapAdapter?: (adapter: DBAdapter) => DBAdapter;
 }
 
 const cachedOnlyWithOrganization = (session: Record<string, unknown>) =>
@@ -46,8 +51,19 @@ export const createAccounts = <Plugins extends BetterAuthPlugin[]>(
   spec: AccountsSpec<Plugins>
 ) =>
   Effect.map(AccountsConfig, (config) => {
-    const { accountModel, disabledPaths, session, trustedOrigins, ...options } =
-      spec.options ?? {};
+    const {
+      accountAdditionalFields,
+      accountModel,
+      disabledPaths,
+      session,
+      trustedOrigins,
+      ...options
+    } = spec.options ?? {};
+    const adapter = drizzleAdapter(spec.database, {
+      provider: "pg",
+      schema: spec.schema,
+    });
+    const wrapAdapter = spec.wrapAdapter;
     return betterAuth({
       ...options,
       baseURL: config.url,
@@ -75,16 +91,18 @@ export const createAccounts = <Plugins extends BetterAuthPlugin[]>(
       },
       account: {
         ...(accountModel ? { modelName: accountModel } : {}),
+        ...(accountAdditionalFields
+          ? { additionalFields: accountAdditionalFields }
+          : {}),
         encryptOAuthTokens: true,
         accountLinking: {
           allowDifferentEmails: true,
           updateUserInfoOnLink: true,
         },
       },
-      database: drizzleAdapter(spec.database, {
-        provider: "pg",
-        schema: spec.schema,
-      }),
+      database: wrapAdapter
+        ? (options) => wrapAdapter(adapter(options))
+        : adapter,
       plugins: [oauthIssuer(spec.issuer), ...spec.plugins],
     });
   });

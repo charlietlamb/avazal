@@ -48,6 +48,10 @@ import {
   githubConnectProvider,
   githubLinkOnly,
 } from "./connections/github-provider";
+import {
+  gmailCredentialFields,
+  guardGmailRefreshWrites,
+} from "./connections/gmail-refresh-write";
 import { desktopLink } from "./desktop-link";
 import { rememberDeviceSession } from "./device-session";
 import { makeMemberResolver } from "./membership/ensure-membership";
@@ -225,9 +229,11 @@ const makeAuth = Effect.gen(function* () {
   });
   const auth = yield* createAccounts({
     database: db,
+    wrapAdapter: guardGmailRefreshWrites,
     schema,
     issuer: mcpIssuer(config),
     options: {
+      accountAdditionalFields: gmailCredentialFields,
       trustedOrigins: [
         ...Object.values(linkOrigins),
         `${DESKTOP_SCHEME}:/`,

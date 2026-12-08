@@ -1,0 +1,205 @@
+import { expect } from "bun:test";
+import { Auth, type AuthInstance } from "@avazal/auth";
+import { Database } from "@avazal/db/client";
+import { account, user } from "@avazal/db/schema";
+import { it } from "@avazal/testing/effect-test";
+import { symmetricEncrypt } from "better-auth/crypto";
+import { eq } from "drizzle-orm";
+import { Effect, Layer, Redacted } from "effect";
+import { authHarness } from "./auth-test-layer";
+
+const pendingRefresh = () => ({
+  requested: Promise.withResolvers<void>(),
+  release: Promise.withResolvers<void>(),
+});
+
+class FakeGmail extends Effect.Service<FakeGmail>()("FakeGmail", {
+  scoped: Effect.acquireRelease(
+    Effect.sync(() => {
+      let pending: ReturnType<typeof pendingRefresh> | undefined;
+      const server = Bun.serve({
+        port: 0,
+        hostname: "127.0.0.1",
+        async fetch(request) {
+          if (new URL(request.url).pathname !== "/token") {
+            return Response.json({
+              sub: "gmail-test",
+              email: "owner@example.test",
+            });
+          }
+          const body = new URLSearchParams(await request.text());
+          if (body.get("refresh_token") !== "original-refresh") {
+            return Response.json({ error: "invalid_grant" }, { status: 400 });
+          }
+          const current = pending;
+          current?.requested.resolve();
+          await current?.release.promise;
+          return Response.json({
+            access_token: "fake-refreshed",
+            expires_in: 3600,
+            refresh_token: "fake-rotated",
+            token_type: "Bearer",
+          });
+        },
+      });
+      return {
+        server,
+        holdRefresh: () => {
+          pending = pendingRefresh();
+          return pending;
+        },
+      };
+    }),
+    ({ server }) => Effect.promise(() => server.stop(true))
+  ),
+}) {}
+
+const harness = Layer.unwrapEffect(
+  Effect.map(FakeGmail, ({ server }) =>
+    authHarness({
+      passwordSignIn: false,
+      gmail: {
+        clientId: "fake-client",
+        clientSecret: Redacted.make("fake-secret"),
+        authorizationUrl: new URL("/authorize", server.url).href,
+        tokenUrl: new URL("/token", server.url).href,
+        userInfoUrl: new URL("/userinfo", server.url).href,
+      },
+    })
+  )
+).pipe(Layer.provideMerge(FakeGmail.Default));
+
+interface Connection {
+  readonly accountId: string;
+  readonly providerId: "gmail";
+  readonly userId: string;
+}
+
+const refreshers = {
+  getAccessToken: (auth: AuthInstance, connection: Connection) =>
+    auth.api.getAccessToken({ body: connection }),
+  refreshToken: (auth: AuthInstance, connection: Connection) =>
+    auth.api.refreshToken({ body: connection }),
+  accountInfo: (auth: AuthInstance, connection: Connection) =>
+    auth.api.accountInfo({ query: connection }),
+};
+
+const seedAccount = Effect.gen(function* () {
+  const db = yield* Database;
+  const auth = yield* Auth;
+  return yield* Effect.promise(async () => {
+    const { secretConfig: key } = await auth.$context;
+    const now = new Date(0);
+    const id = crypto.randomUUID();
+    const connection = {
+      providerId: "gmail",
+      accountId: "gmail-test",
+      userId: id,
+    } as const;
+    const refreshToken = await symmetricEncrypt({
+      key,
+      data: "original-refresh",
+    });
+    await db.insert(user).values({
+      id: connection.userId,
+      name: "Owner",
+      email: `${id}@example.test`,
+      emailVerified: true,
+      createdAt: now,
+      updatedAt: now,
+    });
+    await db.insert(account).values({
+      ...connection,
+      id,
+      refreshToken,
+      accessTokenExpiresAt: now,
+      createdAt: now,
+      updatedAt: now,
+    });
+    return { auth, connection, db, key, row: eq(account.id, id) };
+  });
+});
+
+type SeededAccount = Effect.Effect.Success<typeof seedAccount>;
+type Refresh = (typeof refreshers)[keyof typeof refreshers];
+
+const refuseInvalidatedRefresh = (
+  refresh: Refresh,
+  invalidate: (seeded: SeededAccount) => Promise<unknown>
+) =>
+  Effect.gen(function* () {
+    const seeded = yield* seedAccount;
+    const { auth, connection, db, row } = seeded;
+    const fake = yield* FakeGmail;
+    yield* Effect.promise(async () => {
+      const pending = fake.holdRefresh();
+      const result = refresh(auth, connection).then(
+        () => "returned token or profile",
+        () => "refused"
+      );
+      try {
+        await Promise.race([
+          pending.requested.promise,
+          result.then((outcome) => {
+            throw new Error(`fake Google was not called: ${outcome}`);
+          }),
+        ]);
+        const expected = await invalidate(seeded);
+        pending.release.resolve();
+        expect(await result).toBe("refused");
+        expect(await db.select().from(account).where(row)).toEqual(expected);
+      } finally {
+        pending.release.resolve();
+        await result;
+      }
+    });
+  });
+
+it.live(harness, 60_000)("Gmail refresh write fence", (it) => {
+  for (const [route, refresh] of Object.entries(refreshers)) {
+    it.effect(
+      `rejects ${route} when the stored grant changes during refresh`,
+      () =>
+        refuseInvalidatedRefresh(refresh, async ({ db, key, row }) => {
+          const replacement = await symmetricEncrypt({
+            key,
+            data: "replacement",
+          });
+          return db
+            .update(account)
+            .set({ refreshToken: replacement })
+            .where(row)
+            .returning();
+        })
+    );
+
+    it.effect(`persists ${route} on a pre-migration account`, () =>
+      Effect.gen(function* () {
+        const { auth, connection, db, row } = yield* seedAccount;
+        yield* Effect.promise(async () => {
+          const [before] = await db
+            .update(account)
+            .set({ gmailCredentialVersion: null })
+            .where(row)
+            .returning();
+          await refresh(auth, connection);
+          const [after] = await db.select().from(account).where(row);
+          expect(after?.refreshToken).not.toBe(before?.refreshToken);
+          expect(after?.gmailCredentialVersion).not.toBeNull();
+        });
+      })
+    );
+  }
+
+  it.effect(
+    "does not return a refresh after the linked account is removed",
+    () =>
+      refuseInvalidatedRefresh(
+        refreshers.getAccessToken,
+        async ({ db, row }) => {
+          await db.delete(account).where(row);
+          return [];
+        }
+      )
+  );
+});

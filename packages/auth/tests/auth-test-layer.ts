@@ -1,6 +1,6 @@
 import { AuthLive } from "@avazal/auth";
 import { AccountHooks } from "@avazal/auth/account-hooks";
-import { AuthConfig } from "@avazal/auth/config";
+import { AuthConfig, type GmailOAuthConfig } from "@avazal/auth/config";
 import {
   MemberAccounts,
   MemberLifecycleLive,
@@ -20,8 +20,10 @@ export const WEB_ORIGIN = "http://localhost:3005";
 
 export const authHarness = ({
   passwordSignIn,
+  gmail,
 }: {
   readonly passwordSignIn: boolean;
+  readonly gmail?: GmailOAuthConfig;
 }) =>
   MembershipLive.pipe(
     Layer.provideMerge(
@@ -31,7 +33,7 @@ export const authHarness = ({
           Layer.mergeAll(
             Layer.succeed(AuthConfig, {
               github: undefined,
-              gmail: undefined,
+              gmail,
               google: undefined,
               secret: Redacted.make("test-secret-at-least-32-characters-long"),
               trustedOrigins: [WEB_ORIGIN],
