@@ -8,6 +8,10 @@ export const USER_SCOPES = [
 ] as const;
 
 export const BOT_SCOPES = [
+  "app_mentions:read",
+  "im:history",
+  "im:read",
+  "im:write",
   "channels:read",
   "channels:history",
   "channels:join",

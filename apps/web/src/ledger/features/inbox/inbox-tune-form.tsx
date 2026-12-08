@@ -1,6 +1,12 @@
 import { NOTE_MAX } from "@avazal/ledger/schema/inbox-settings";
 import { Textarea } from "@avazal/ui/components/inputs/textarea";
+import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import {
+  BUTTON_BASE,
+  BUTTON_VARIANT,
+} from "@/ledger/components/controls/button-styles";
 import {
   noteReading,
   STOP_OPTIONS,
@@ -9,7 +15,7 @@ import { useInboxTune } from "@/ledger/features/inbox/use-inbox-tune";
 import { inboxCountsOptions } from "@/ledger/queries/inbox-queries";
 
 export function InboxTuneForm() {
-  const { form, save, settings } = useInboxTune();
+  const { form, save, toggleDms, settings } = useInboxTune();
   const counts = useQuery(inboxCountsOptions()).data;
   return (
     <form className="contents" onSubmit={(event) => event.preventDefault()}>
@@ -75,6 +81,28 @@ export function InboxTuneForm() {
           </div>
         )}
       </form.Field>
+      <div className="h-px shrink-0 bg-border-subtle" />
+      <div className="flex min-h-12 items-center justify-between gap-3 px-3.5 py-2.5">
+        <label className="font-medium text-ink text-label/4" htmlFor="slackDms">
+          DM me in Slack
+        </label>
+        {settings.slackConnected || settings.slackDms ? (
+          <form.AppField
+            listeners={{ onChange: ({ value }) => toggleDms(value) }}
+            name="slackDms"
+          >
+            {(field) => <field.SwitchField />}
+          </form.AppField>
+        ) : (
+          <Link
+            className={cn(BUTTON_BASE, BUTTON_VARIANT.outline)}
+            search={{ view: "grid" }}
+            to="/sources"
+          >
+            Connect Slack
+          </Link>
+        )}
+      </div>
     </form>
   );
 }

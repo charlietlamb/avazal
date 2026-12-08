@@ -107,7 +107,7 @@ export const seenMutation = () =>
   });
 
 export type InboxSettings = ServerOutput<"inbox.settings">;
-type InboxTune = ServerInput<"inbox.tune">;
+export type InboxTune = ServerInput<"inbox.tune">;
 
 export const inboxSettingsOptions = () =>
   queryOptions({

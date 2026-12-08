@@ -1,5 +1,6 @@
 import { AccountsConfig } from "@avazal/accounts/accounts-config";
 import { session } from "@avazal/accounts/tables/sessions";
+import { AgentAskers, ASKER_PREFIX } from "@avazal/ledger/agent/agent-askers";
 import { bearerToken } from "@avazal/ledger/api/bearer-token";
 import {
   type CallerShape,
@@ -7,10 +8,6 @@ import {
   heldScopes,
 } from "@avazal/ledger/api/caller";
 import { Directory } from "@avazal/ledger/api/directory";
-import {
-  readSlackAgentToken,
-  SLACK_AGENT_PREFIX,
-} from "@avazal/ledger/api/slack-agent-token";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
 import { KeyRequired } from "@avazal/ledger/schema/api-errors";
 import type { StoreUnavailable } from "@avazal/ledger/schema/errors";
@@ -21,17 +18,7 @@ import { readSlackMember } from "@avazal/ledger/sources/slack/store/connection-r
 import { KeyStore } from "@avazal/ledger/store/keys/key-store";
 import { storeCall } from "@avazal/ledger/store/store-call";
 import { eq } from "drizzle-orm";
-import {
-  Clock,
-  Config,
-  Context,
-  type DateTime,
-  Effect,
-  Layer,
-  Option,
-  Redacted,
-  Schema,
-} from "effect";
+import { Context, type DateTime, Effect, Layer, Option, Schema } from "effect";
 import { AuthDatabase } from "./auth-database";
 import { LedgerAuth } from "./ledger-auth";
 import { LedgerGrants } from "./ledger-grants";
@@ -75,24 +62,18 @@ export const CallersLive = Layer.effect(
     const directory = yield* Directory;
     const { trustedOrigins } = yield* AccountsConfig;
     const ledger = yield* LedgerDatabase;
-    const agentSecret = yield* Config.option(
-      Config.redacted("LEDGER_AGENT_TOKEN")
-    );
+    const askers = yield* AgentAskers;
 
-    const fromSlackAgent = (secret: Redacted.Redacted, token: string) =>
+    const fromSlackAgent = (token: string) =>
       Effect.gen(function* () {
-        const asker = readSlackAgentToken(
-          Redacted.value(secret),
-          token,
-          yield* Clock.currentTimeMillis
-        );
-        if (asker === undefined) {
+        const asker = yield* askers.read(token);
+        if (Option.isNone(asker)) {
           return Option.none<Claim>();
         }
         const found = yield* readSlackMember(
           ledger,
-          asker.teamId,
-          asker.userId
+          asker.value.teamId,
+          asker.value.userId
         );
         return Option.map(
           found,
@@ -129,9 +110,7 @@ export const CallersLive = Layer.effect(
       );
 
     const fromToken = (token: string) =>
-      token.startsWith(SLACK_AGENT_PREFIX) && Option.isSome(agentSecret)
-        ? fromSlackAgent(agentSecret.value, token)
-        : fromKey(token);
+      token.startsWith(ASKER_PREFIX) ? fromSlackAgent(token) : fromKey(token);
 
     const isForged = (headers: Headers) => {
       const origin = headers.get("origin");

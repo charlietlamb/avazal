@@ -116,6 +116,16 @@ const AppUninstalled = Schema.Struct({
   type: Schema.Literal("app_uninstalled"),
 });
 
+const AppMention = Schema.Struct({
+  type: Schema.Literal("app_mention"),
+  channel: Schema.String,
+  user: maybe(Schema.String),
+  ts: Schema.String,
+  text: maybe(Schema.String),
+  bot_id: maybe(Schema.String),
+  subtype: maybe(Schema.String),
+});
+
 export const SlackEvent = Schema.Union(
   Message,
   renameEvent("channel_rename"),
@@ -132,7 +142,8 @@ export const SlackEvent = Schema.Union(
   memberEvent("member_joined_channel"),
   memberEvent("member_left_channel"),
   TokensRevoked,
-  AppUninstalled
+  AppUninstalled,
+  AppMention
 );
 export type SlackEvent = typeof SlackEvent.Type;
 

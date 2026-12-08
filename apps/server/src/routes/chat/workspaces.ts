@@ -18,6 +18,7 @@ import { HttpApiBuilder, HttpServerRequest } from "@effect/platform";
 import { Effect, Option } from "effect";
 import { found, notFound } from "../../http/api-errors";
 import { requirePermission } from "../../http/permit";
+import { importChatEmoji } from "./import-chat-emoji";
 
 export const ChatWorkspacesApiLive = HttpApiBuilder.group(
   AvazalApi,
@@ -136,6 +137,11 @@ export const ChatWorkspacesApiLive = HttpApiBuilder.group(
             Effect.catchTag("ChatImportTargetMissing", notFound),
             Effect.withSpan("ChatWorkspacesApi.setChannelImport"),
             Effect.annotateLogs(path)
+          )
+        )
+        .handle("importEmoji", ({ path, payload }) =>
+          manageImport(path.workspaceId).pipe(
+            Effect.flatMap((connection) => importChatEmoji(connection, payload))
           )
         )
         .handle("disconnect", ({ path }) =>

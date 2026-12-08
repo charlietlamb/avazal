@@ -105,6 +105,7 @@ export const chatPostMessage = (
     readonly channel: string;
     readonly text: string;
     readonly parse?: "none" | undefined;
+    readonly thread_ts?: string | undefined;
   }
 ) =>
   botWrite(
@@ -123,6 +124,41 @@ export const chatPostMessage = (
         },
       }
     )
+  );
+
+export const chatPostEphemeral = (
+  sourceId: string,
+  holder: Holder,
+  message: {
+    readonly channel: string;
+    readonly text: string;
+    readonly user: string;
+    readonly thread_ts?: string | undefined;
+  }
+) =>
+  botWrite(
+    "chat.postEphemeral",
+    holder,
+    withToken("chat.postEphemeral", sourceId, holder.token, Schema.Struct({}), {
+      params: message,
+    })
+  );
+
+export const conversationsOpen = (
+  sourceId: string,
+  holder: Holder,
+  user: string
+) =>
+  botWrite(
+    "conversations.open",
+    holder,
+    withToken(
+      "conversations.open",
+      sourceId,
+      holder.token,
+      Schema.Struct({ channel: Schema.Struct({ id: Schema.String }) }),
+      { params: { users: user } }
+    ).pipe(Effect.map((reply) => reply.channel.id))
   );
 
 export const usersLookupByEmail = (
@@ -280,6 +316,7 @@ const SlackUser = Schema.Struct({
     is_restricted: flag,
     is_ultra_restricted: flag,
     is_stranger: flag,
+    tz: nullable(Schema.String),
     profile: Schema.Struct({
       email: nullable(Schema.String),
       display_name: nullable(Schema.String),
@@ -312,6 +349,7 @@ export const usersInfo = (
       email: found.is_email_confirmed ? found.profile.email : undefined,
       bot: found.is_bot || found.is_app_user || user === "USLACKBOT",
       homeTeam: found.team_id,
+      timeZone: found.tz,
       guest:
         found.is_restricted || found.is_ultra_restricted || found.is_stranger,
     }))

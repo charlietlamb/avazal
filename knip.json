@@ -56,18 +56,16 @@
       ],
       "project": ["scripts/**/*.ts"]
     },
-    "apps/ledger-agent": {
-      "entry": ["agent/**/*.ts"],
-      "ignoreDependencies": ["ai"]
-    },
     "apps/ledger-api": {
       "entry": [
+        "agent/**/*.ts",
         "bench/bench-ledger.ts",
         "bench/bench-ledger-remote.ts",
         "bench/bench-log.ts",
         "bench/bench-seed.ts",
         "bench/bench-shell.ts",
-        "bench/bench-watch.ts"
+        "bench/bench-watch.ts",
+        "tests/support/fake-eve.ts"
       ]
     },
     "packages/slack": {

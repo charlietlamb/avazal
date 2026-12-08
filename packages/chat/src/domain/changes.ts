@@ -135,6 +135,7 @@ export const OrgUpserted = Schema.TaggedStruct("OrgUpserted", {
 
 export const EmojiChanged = Schema.TaggedStruct("EmojiChanged", {
   added: Schema.Array(ChatEmoji),
+  preserveExisting: Schema.optional(Schema.Boolean),
   removed: Schema.Array(Schema.String),
 });
 

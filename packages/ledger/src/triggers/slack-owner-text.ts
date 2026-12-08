@@ -12,7 +12,7 @@ const short = (value: string, limit: number) => {
         .trimEnd()}…`;
 };
 
-const safe = (value: string, limit: number) =>
+export const safe = (value: string, limit: number) =>
   escapeMrkdwn(
     short(value.replace(/[*_`~\p{Bidi_Control}]/gu, "").trim(), limit)
   );

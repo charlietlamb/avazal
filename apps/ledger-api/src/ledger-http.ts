@@ -1,5 +1,6 @@
 import { HttpApp, HttpServerResponse } from "@effect/platform";
 import { Cause, Config, Context, Effect, Layer, Option } from "effect";
+import { serveAgent } from "./agent/agent-listener";
 import { LedgerApiConfigLive, withLedgerConfig } from "./config";
 import { LedgerApiLive } from "./ledger-api-live";
 import { routeLedger } from "./ledger-mount";
@@ -27,7 +28,9 @@ const Served = Layer.scoped(
   Effect.gen(function* () {
     const router = yield* makeRouter;
     const runtime = yield* Effect.runtime<never>();
-    return mounted(HttpApp.toWebHandlerRuntime(runtime)(router));
+    const handle = HttpApp.toWebHandlerRuntime(runtime)(router);
+    yield* serveAgent(handle);
+    return mounted(handle);
   })
 ).pipe(Layer.provide(LedgerApiLive));
 

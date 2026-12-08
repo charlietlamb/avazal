@@ -194,6 +194,7 @@
     "./chat/featured-workflows": "./src/chat/featured-workflows.ts",
     "./chat/ids": "./src/chat/ids.ts",
     "./chat/live-events": "./src/chat/live-events.ts",
+    "./chat/messages/external-emoji": "./src/chat/messages/external-emoji.ts",
     "./chat/messages/emoji-text": "./src/chat/messages/emoji-text.ts",
     "./chat/messages/import": "./src/chat/messages/import.ts",
     "./chat/messages/message": "./src/chat/messages/message.ts",

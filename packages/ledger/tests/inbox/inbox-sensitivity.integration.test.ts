@@ -93,6 +93,8 @@ it.live(layer)("inbox sensitivity", (test) => {
         sensitivity: "quiet",
         note: "",
         picks: {},
+        slackDms: false,
+        slackConnected: false,
       });
       const quiet = yield* shown(org);
       expect(quiet).toHaveLength(2);

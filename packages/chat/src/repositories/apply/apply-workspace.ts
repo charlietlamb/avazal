@@ -95,19 +95,22 @@ export const changeEmoji = async (
   change: ChatChangeOf<"EmojiChanged">
 ) => {
   for (const emoji of change.added) {
-    await context.tx
-      .insert(chatEmoji)
-      .values({
-        workspaceId: context.workspaceId,
-        name: emoji.name,
-        organizationId: context.organizationId,
-        url: emoji.url,
-        aliasFor: emoji.aliasFor,
-      })
-      .onConflictDoUpdate({
-        target: [chatEmoji.workspaceId, chatEmoji.name],
+    const target = [chatEmoji.workspaceId, chatEmoji.name];
+    const insert = context.tx.insert(chatEmoji).values({
+      workspaceId: context.workspaceId,
+      name: emoji.name,
+      organizationId: context.organizationId,
+      url: emoji.url,
+      aliasFor: emoji.aliasFor,
+    });
+    if (change.preserveExisting) {
+      await insert.onConflictDoNothing({ target });
+    } else {
+      await insert.onConflictDoUpdate({
+        target,
         set: { url: emoji.url, aliasFor: emoji.aliasFor },
       });
+    }
   }
   if (change.removed.length > 0) {
     await context.tx

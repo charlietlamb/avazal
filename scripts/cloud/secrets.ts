@@ -7,6 +7,7 @@ const secretPath = process.env.INFISICAL_E2E_PATH ?? "/e2e";
 const clientId = process.env.INFISICAL_E2E_CLIENT_ID;
 const clientSecret = process.env.INFISICAL_E2E_CLIENT_SECRET;
 const projectId = process.env.INFISICAL_E2E_PROJECT_ID;
+const recursive = process.env.INFISICAL_E2E_RECURSIVE === "1";
 const out = resolve(import.meta.dirname, "../../.e2e");
 
 interface RawSecret {
@@ -46,6 +47,7 @@ const readSecrets = async () => {
   url.searchParams.set("workspaceId", projectId);
   url.searchParams.set("environment", environment);
   url.searchParams.set("secretPath", secretPath);
+  url.searchParams.set("recursive", String(recursive));
   const response = await fetch(url, { headers: await authorization() });
   if (!response.ok) {
     throw new Error(

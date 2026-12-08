@@ -1,5 +1,7 @@
 import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { nextInboxAsk } from "@/ledger/features/inbox/next-inbox-ask";
+import { useInboxSearch } from "@/ledger/features/inbox/use-inbox-search";
 import type { InboxView } from "@/ledger/queries/compose-inbox";
 import {
   INBOX_GROUPS,
@@ -34,8 +36,9 @@ const isAsk = (ask: string) => (view: InboxView) => view.item.ask === ask;
 
 const toastId = (ask: string) => `inbox:${ask}`;
 
-export function useInboxMark() {
+export function useInboxMark(ask: string) {
   const client = useQueryClient();
+  const { replaceSelection } = useInboxSearch();
   const listKey = (group: InboxGroup) => inboxListOptions(group).queryKey;
   const shift = (group: InboxGroup, by: number) =>
     client.setQueryData(
@@ -48,14 +51,27 @@ export function useInboxMark() {
       inboxItemOptions(ask).queryKey,
       (detail) => detail && { ...detail, item: { ...detail.item, stage: next } }
     );
+  const lists = () =>
+    INBOX_GROUPS.map((group) => ({
+      group,
+      views: client.getQueryData(listKey(group)) ?? [],
+    }));
   const locate = (ask: string) =>
-    INBOX_GROUPS.map((group) => {
-      const views = client.getQueryData(listKey(group)) ?? [];
-      const index = views.findIndex(isAsk(ask));
-      return { group, index, view: views[index] };
-    }).find((found): found is Removal => found.view !== undefined);
+    lists()
+      .map(({ group, views }) => {
+        const index = views.findIndex(isAsk(ask));
+        return { group, index, view: views[index] };
+      })
+      .find((found): found is Removal => found.view !== undefined);
   const remove = (ask: string) => {
     client.cancelQueries({ queryKey: inboxKeys.lists() });
+    const previousStage = client.getQueryData(inboxItemOptions(ask).queryKey)
+      ?.item.stage;
+    const next = nextInboxAsk(
+      lists().flatMap(({ views }) => views.map(({ item }) => item.ask)),
+      ask
+    );
+    const advanced = replaceSelection(ask, next);
     stage(ask, "done");
     const removal = locate(ask);
     if (removal !== undefined) {
@@ -64,18 +80,21 @@ export function useInboxMark() {
       );
       shift(removal.group, -1);
     }
-    return removal;
-  };
-  const restore = (removal: Removal | undefined) => {
-    if (removal === undefined || locate(removal.view.item.ask) !== undefined) {
-      return;
-    }
-    const { group, index, view } = removal;
-    client.setQueryData(listKey(group), (views) =>
-      views?.toSpliced(index, 0, view)
-    );
-    shift(group, 1);
-    stage(view.item.ask, view.item.stage);
+    return () => {
+      if (removal !== undefined && locate(ask) === undefined) {
+        const { group, index, view } = removal;
+        client.setQueryData(listKey(group), (views) =>
+          views?.toSpliced(index, 0, view)
+        );
+        shift(group, 1);
+      }
+      if (previousStage !== undefined) {
+        stage(ask, previousStage);
+      }
+      if (advanced) {
+        replaceSelection(next, ask);
+      }
+    };
   };
   const unmark = useMutation({
     ...unmarkMutation(),
@@ -87,26 +106,25 @@ export function useInboxMark() {
   const mark = useMutation({
     ...markMutation(),
     onMutate: (input: InboxMark) => {
-      const removal = remove(input.ask);
+      const restore = remove(input.ask);
       toast.success({
         id: toastId(input.ask),
         title: MARKED[input.mark],
         action: {
           label: "Undo",
           run: () => {
-            restore(removal);
+            restore();
             unmark.mutate(input.ask);
           },
           shortcut: "undo",
         },
       });
-      return removal;
+      return restore;
     },
-    onError: (_error, { ask }, removal) => {
-      restore(removal);
+    onError: (_error, { ask }, restore) => {
+      restore?.();
       toast.error({ id: toastId(ask), title: "Couldn't update it" });
     },
   });
-  return (ask: string, marking: InboxMarking) =>
-    mark.mutate({ ...marking, ask });
+  return (marking: InboxMarking) => mark.mutate({ ...marking, ask });
 }
