@@ -6,7 +6,11 @@ import type {
 import { LedgerError } from "@/ledger/api/ledger-error";
 import { readFixture } from "@/ledger/api/mock/fixture";
 import { found, type HandlersOf } from "@/ledger/api/mock/handler";
-import { hashedId, TRIGGER_CHANNELS } from "@/ledger/api/mock/seed/triggers";
+import {
+  hashedId,
+  RECORDED_TRIGGER_CHANNELS,
+  TRIGGER_CHANNELS,
+} from "@/ledger/api/mock/seed/triggers";
 import type { MockStore } from "@/ledger/api/mock/store";
 
 type TriggerHandlers = Pick<
@@ -14,6 +18,7 @@ type TriggerHandlers = Pick<
   | "runs.list"
   | "runs.retry"
   | "triggers.channels"
+  | "triggers.recordedChannels"
   | "triggers.create"
   | "triggers.delete"
   | "triggers.events"
@@ -54,6 +59,7 @@ const refuseUnpostable = (
 export const triggerHandlers: TriggerHandlers = {
   "triggers.list": (store) => ({ items: store.triggers }),
   "triggers.channels": () => ({ items: [...TRIGGER_CHANNELS] }),
+  "triggers.recordedChannels": () => ({ items: RECORDED_TRIGGER_CHANNELS }),
   "triggers.events": () => ({
     items: triggerEvents(readFixture().slackTriggers),
   }),

@@ -28,6 +28,20 @@ export const TRIGGER_CHANNELS: readonly Channel[] = [
   { id: "C0TEAM", name: "team" },
 ];
 
+export const RECORDED_TRIGGER_CHANNELS = [
+  ...TRIGGER_CHANNELS.filter(({ id }) => id !== "C0TEAM").map((channel) => ({
+    ...channel,
+    workspace: "Acme",
+  })),
+  { id: "C0RESEARCH", name: "research", workspace: "Studio" },
+  ...Array.from({ length: 51 }, (_, index) => ({
+    id: `C0PROJECT${index}`,
+    name: `studio-project-${String(index + 1).padStart(2, "0")}`,
+    workspace: "Studio",
+  })),
+  { id: "C0WRITERS", name: "writers-room", workspace: "Studio" },
+];
+
 const mentioning = (prompt: string, ...channels: readonly Channel[]) => ({
   prompt,
   refs: channels.map(({ id, name }) => {

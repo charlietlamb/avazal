@@ -33,6 +33,7 @@ import { TriggerStore } from "../trigger-store";
 import { pastMatchesOf, triggerView } from "../trigger-views";
 import { candidates } from "./candidates";
 import { chainRefs } from "./chain-refs";
+import { recordedSlackChannels } from "./recorded-slack-channels";
 import { runsWithSources } from "./run-source";
 import { type RunRow, retryRun, runRow, runRows } from "./runs-repository";
 import {
@@ -135,6 +136,12 @@ export const TriggerStoreLive = Layer.effect(
       asViewer("get", (viewer) => Effect.map(owned(viewer, id), triggerView));
 
     const channels = asViewer("channels", channelsOf);
+
+    const recordedChannels = asViewer("recordedChannels", (viewer) =>
+      Effect.flatMap(ownerOf(viewer), (person) =>
+        recordedSlackChannels(db, viewer.orgId, person)
+      )
+    );
 
     const list = asViewer("list", (viewer) =>
       Effect.flatMap(ownerOf(viewer), (owner) =>
@@ -383,6 +390,7 @@ export const TriggerStoreLive = Layer.effect(
       semanticConditions,
       list,
       channels,
+      recordedChannels,
       get,
       create,
       update,

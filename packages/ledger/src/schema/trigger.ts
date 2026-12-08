@@ -120,6 +120,16 @@ export const TriggerEvents = Schema.Struct({
   semanticConditions: Schema.optional(Schema.Boolean),
 });
 
+export const RecordedTriggerChannel = Schema.Struct({
+  id: Schema.NonEmptyTrimmedString,
+  name: Schema.String,
+  workspace: Schema.String,
+});
+
+export const RecordedTriggerChannels = Schema.Struct({
+  items: Schema.Array(RecordedTriggerChannel),
+});
+
 export const MAX_TRIGGER_CHANNELS = 500;
 
 export const TriggerChannel = Schema.Struct({
