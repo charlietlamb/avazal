@@ -1,6 +1,5 @@
 import { unconfirmedWrite } from "@/chat/composer/sending/send-failure";
-import { isWorkspaceScopedKey } from "@/chat/data/chat-keys";
-import { workspacesQuery } from "@/chat/data/chat-queries";
+import { chatKeys, isWorkspaceScopedKey } from "@/chat/data/chat-keys";
 import type { QueryErrorRule } from "@/lib/network/make-query-client";
 
 export const chatErrorRule: QueryErrorRule = {
@@ -9,7 +8,7 @@ export const chatErrorRule: QueryErrorRule = {
       return false;
     }
     client
-      .invalidateQueries({ queryKey: workspacesQuery.queryKey })
+      .invalidateQueries({ queryKey: chatKeys.workspaces })
       .catch(() => undefined);
     return true;
   },
