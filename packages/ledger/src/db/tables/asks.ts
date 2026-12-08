@@ -35,5 +35,10 @@ export const asks = ledger.table(
     index("asks_root_idx")
       .on(table.orgId, table.root)
       .where(isNull(table.untilSeq)),
+    index("asks_addressee_idx").on(
+      table.orgId,
+      table.addressee,
+      sql`${table.lastAskedAt} desc`
+    ),
   ]
 );

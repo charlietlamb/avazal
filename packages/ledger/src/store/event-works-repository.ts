@@ -5,7 +5,7 @@ import { Nullable } from "./event-columns";
 import type { LedgerDb } from "./ledger-db";
 import { textArray } from "./pg-array";
 import { select } from "./store-call";
-import { liveAt, visibleAnchor } from "./visible";
+import { liveAt, probe } from "./visible";
 import {
   HeadlineRow,
   headlineColumns,
@@ -30,7 +30,7 @@ export const eventWorkRows = (
     db,
     EventWorkRow,
     sql`
-    select m.subject, w.id, ${visibleAnchor(scope, asOfSeq, sql`w.anchor`)} as anchor,
+    select m.subject, w.id, ${probe.visibleAnchor(scope, asOfSeq, sql`w.anchor`)} as anchor,
       ${headlineColumns}
     from ledger.work_members m
     join ledger.work_items w on w.org_id = m.org_id and w.id = m.work_id
