@@ -6,6 +6,7 @@ import { Nullable } from "../../store/event-columns";
 import type { LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { select } from "../../store/store-call";
+import type { WorkScope } from "../../store/work-repository";
 import { judgedKey } from "../facts-of";
 import type { Rating } from "../sensitivity";
 
@@ -20,11 +21,12 @@ export interface Labels {
   readonly judged: (ask: AskId) => ReadonlySet<string>;
   readonly rating: (event: string) => Rating;
   readonly request: (event: string) => boolean | undefined;
+  readonly withdrawals: (ask: AskId) => readonly string[];
 }
 
 export const askLabels = (
   db: LedgerReader,
-  orgId: string,
+  scope: WorkScope,
   asks: readonly AskId[],
   askEvents: readonly string[]
 ) =>
@@ -34,13 +36,15 @@ export const askLabels = (
       LabelRow,
       sql`select distinct on (l.event_id, l.question, l.subject_ask_id) l.event_id, l.question, l.subject_ask_id, l.p
         from ledger.ask_labels l
-        where l.org_id = ${orgId} and (
-          (l.question in ('answers', 'withdraws') and l.subject_ask_id = any(${textArray(asks)}))
+        where l.org_id = ${scope.orgId} and (
+          (l.question in ('answers', 'withdraws') and l.subject_ask_id = any(${textArray(asks)})
+            and (l.question <> 'withdraws' or l.seq <= ${scope.asOfSeq}))
           or (l.question in ('requestsWork', 'important', 'aboutCode') and l.event_id = any(${textArray(askEvents)})))
         order by l.event_id, l.question, l.subject_ask_id, l.seq desc`
     ),
     (rows): Labels => {
       const judged = new Map<string, Set<string>>();
+      const withdrawals = new Map<string, string[]>();
       const onEvent = new Map<string, Record<string, number>>();
       for (const row of rows) {
         if (row.subject_ask_id === undefined) {
@@ -49,6 +53,11 @@ export const askLabels = (
             [row.question]: row.p,
           });
         } else if (row.p >= ASKS_THRESHOLD) {
+          if (row.question === "withdraws") {
+            const events = withdrawals.get(row.subject_ask_id) ?? [];
+            events.push(row.event_id);
+            withdrawals.set(row.subject_ask_id, events);
+          }
           const keys = judged.get(row.subject_ask_id) ?? new Set();
           judged.set(
             row.subject_ask_id,
@@ -63,6 +72,7 @@ export const askLabels = (
       return {
         judged: (ask) => judged.get(ask) ?? new Set(),
         request,
+        withdrawals: (ask) => withdrawals.get(ask) ?? [],
         rating: (event) => {
           const { important, aboutCode } = onEvent.get(event) ?? {};
           return { important, aboutCode };
