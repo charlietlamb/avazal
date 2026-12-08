@@ -5,12 +5,12 @@ import type { Glyph } from "@/ledger/components/icon/glyph";
 import {
   chainsGlyph,
   profileGlyph,
-  settingsGlyph,
   signOutGlyph,
 } from "@/ledger/components/icon/glyphs/nav-glyphs";
 import { AccountContext } from "@/ledger/components/shell/account-context";
 import {
   BOARDS,
+  SETTINGS_PAGE,
   WORKSPACE_SETTINGS,
 } from "@/ledger/components/shell/dashboard-pages";
 import { boardAvailable } from "@/ledger/lib/pending-boards";
@@ -57,7 +57,7 @@ export function useDashboardCommands(searching: boolean) {
       heading: "Go to",
       items: [
         ...available(BOARDS).map((board) => page(board)),
-        page({ glyph: settingsGlyph, label: "Settings", to: "/settings" }),
+        page(SETTINGS_PAGE),
       ],
     },
     {
