@@ -76,10 +76,13 @@ const workIn = (repository: string) =>
 const sessionBody = (input: StartInput, repository: Option.Option<string>) => ({
   agent: {
     model: input.model ?? AGENT_MODELS.codex.fallback,
-    instructions: Option.match(repository, {
-      onNone: () => INSTRUCTIONS,
-      onSome: (repo) => `${INSTRUCTIONS} ${workIn(repo)}`,
-    }),
+    instructions: [
+      INSTRUCTIONS,
+      input.instructions,
+      Option.getOrUndefined(Option.map(repository, workIn)),
+    ]
+      .filter(Boolean)
+      .join(" "),
   },
   environment: {
     type: "openai_hosted",
@@ -187,7 +190,8 @@ const codexClient = (api: VendorHttp): SessionHarnessClient => ({
         HttpClientRequest.setHeader("idempotency-key", input.requestId),
         HttpClientRequest.bodyUnsafeJson(sessionBody(input, repository))
       ),
-      Created
+      Created,
+      { omitErrorDetail: true }
     );
     return { id: session.id, url: null };
   }),

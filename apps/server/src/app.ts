@@ -13,6 +13,7 @@ import { LedgerHttp, LedgerHttpLive } from "@avazal/ledger-api/ledger-http";
 import { Context, Effect, Layer, Option, Record, Runtime } from "effect";
 import { GrantFollowUpsLive } from "./adapters/grant-follow-ups";
 import { LedgerGmailFeedLive } from "./adapters/ledger-gmail-feed";
+import { LedgerPendingApprovalsLive } from "./adapters/ledger-pending-approvals";
 import { AssistantCallsLive } from "./assistant/run-assistant-call";
 import { ServerConfig } from "./config";
 import { DevSandbox } from "./dev/dev-sandbox";
@@ -169,7 +170,9 @@ export const main = Layer.launch(
   Layer.mergeAll(
     HttpServerLive.pipe(
       Layer.provide(LedgerHttpLive),
-      Layer.provide(LedgerGmailFeedLive)
+      Layer.provide(
+        Layer.merge(LedgerGmailFeedLive, LedgerPendingApprovalsLive)
+      )
     ),
     WorkerLive.pipe(Layer.provide(AssistantCallsLive)),
     GrantFollowUpsLive,
