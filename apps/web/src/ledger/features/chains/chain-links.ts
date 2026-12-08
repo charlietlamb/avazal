@@ -1,3 +1,4 @@
+import type { ConfirmedLink } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
 import type { SourceKind } from "@/ledger/api/contract/source";
 import {
@@ -25,9 +26,10 @@ import { pullRequestStatus } from "@/ledger/features/timeline/pull-request-histo
 import { eventSource } from "@/ledger/features/timeline/timeline-event-actor";
 
 export interface ChainLink {
+  readonly confirmed?: readonly ConfirmedLink[];
   readonly detail?: string;
   readonly id: string;
-  readonly kind: SourceKind;
+  readonly kind: SourceKind | undefined;
   readonly label: string;
   readonly mono: boolean;
   readonly state?: WorkState;

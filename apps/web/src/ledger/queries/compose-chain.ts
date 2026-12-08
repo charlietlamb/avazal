@@ -23,6 +23,11 @@ type WorkLink = Work["links"][number];
 export const isSourceKind = (kind: string): kind is SourceKind =>
   (SOURCE_KINDS as readonly string[]).includes(kind);
 
+export const subjectKind = (subject: string) => {
+  const prefix = subject.split(":")[0] ?? "";
+  return isSourceKind(prefix) ? prefix : undefined;
+};
+
 const basisOf = (tier: WorkLink["tier"]): RefBasis =>
   tier === "verified" || tier === "asserted" ? tier : "derived";
 
@@ -93,6 +98,7 @@ export const composeChain = (work: Work, people: People): Chain => {
       ).values(),
     ],
     lastEventAt: work.item.lastAt,
+    ...(work.item.anchor ? { anchor: work.item.anchor } : {}),
     ...(work.url ? { url: work.url } : {}),
     items,
     refs: work.links.map(refOf),

@@ -4,8 +4,8 @@ import { PersonStack } from "@/ledger/components/person-avatar/person-stack";
 import { chainDeploy } from "@/ledger/features/chains/chain-deploy";
 import { ChainDeployProperty } from "@/ledger/features/chains/chain-deploy-property";
 import { chainFacts } from "@/ledger/features/chains/chain-facts";
+import { linkedOf } from "@/ledger/features/chains/chain-joins";
 import { ChainLinked } from "@/ledger/features/chains/chain-linked";
-import { chainLinks } from "@/ledger/features/chains/chain-links";
 import { chainOrigin } from "@/ledger/features/chains/chain-origin";
 import { ChainOriginProperty } from "@/ledger/features/chains/chain-origin-property";
 import { ChainProperty } from "@/ledger/features/chains/chain-property";
@@ -44,7 +44,7 @@ export function ChainSidebar({ chain }: { readonly chain: Chain }) {
           <ChainPropertyValue>{factStamp(ended.at)}</ChainPropertyValue>
         </ChainProperty>
       )}
-      <ChainLinked key={chain.id} links={chainLinks(chain.items)} />
+      <ChainLinked key={chain.id} links={linkedOf(chain)} />
       <ChainWaiting rows={chain.waiting} />
     </Panel.Aside>
   );

@@ -1,5 +1,6 @@
 import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { applyLinkDecision } from "@/ledger/features/suggestions/link-decision-cache";
 import {
   decideLinks,
   type LinkDecision,
@@ -28,15 +29,25 @@ export function useLinkDecision() {
     settled().then(invalidate);
     return invalidate();
   };
-  const failed = (links: readonly LinkPair[]) => () =>
+  const failed = (links: readonly LinkPair[]) =>
     toast.error({ id: toastId(links), title: "Couldn’t save that" });
-  const undo = (links: readonly LinkPair[], restore: LinkDecision) =>
-    decideLinks(links, restore).then(refresh, failed(links));
+  const undo = async (links: readonly LinkPair[], restore: LinkDecision) => {
+    const rollback = await applyLinkDecision(client, links, restore);
+    return decideLinks(links, restore).then(refresh, () => {
+      rollback();
+      failed(links);
+    });
+  };
   const decide = useMutation({
     mutationKey: [...suggestionKeys, "decide"],
     mutationFn: ({ links, decision }: LinkChoice) =>
       decideLinks(links, decision),
-    onError: (_error, { links }) => failed(links)(),
+    onMutate: ({ links, decision }) =>
+      applyLinkDecision(client, links, decision),
+    onError: (_error, { links }, rollback) => {
+      rollback?.();
+      failed(links);
+    },
     onSuccess: (_data, { links, restore, title }) =>
       toast.success({
         id: toastId(links),

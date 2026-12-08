@@ -1,11 +1,11 @@
 import { type QueryClient, queryOptions } from "@tanstack/react-query";
 import type { SuggestedRef } from "@/ledger/api/contract/event";
 import type { ServerInput } from "@/ledger/api/contract/server-operations";
-import { SOURCE_KINDS, type SourceKind } from "@/ledger/api/contract/source";
 import { ledger } from "@/ledger/api/ledger";
 import { eventLine } from "@/ledger/features/event/event-line";
 import { channelOf } from "@/ledger/features/log/event-channel";
 import { eventSource } from "@/ledger/features/timeline/timeline-event-actor";
+import { subjectKind } from "@/ledger/queries/compose-chain";
 import { eventOptions } from "@/ledger/queries/log-queries";
 import {
   type LinkPair,
@@ -21,13 +21,6 @@ export type LinkDecision = ServerInput<"links.decide">["decision"];
 
 export const suggestionKeys = ["ledger", "suggestions"] as const;
 
-const kindOf = (subject: string) => {
-  const prefix = subject.split(":")[0] ?? "";
-  return (SOURCE_KINDS as readonly string[]).includes(prefix)
-    ? (prefix as SourceKind)
-    : undefined;
-};
-
 const workOf = (ref: string) =>
   ledger("work.get", { ref, format: "concise" }).catch(() => undefined);
 
@@ -39,7 +32,7 @@ const chainPlace = async (
     work && {
       id: work.item.id,
       key: work.key,
-      kind: kindOf(ref),
+      kind: subjectKind(ref),
       link: { to: "/chains/$chainId", params: { chainId: work.item.id } },
       title: work.title,
     }
