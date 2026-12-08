@@ -4,6 +4,7 @@ import {
   buildEvent,
   type EventSpec,
 } from "@/ledger/api/mock/seed/event-builder";
+import { maya } from "@/ledger/api/mock/seed/people";
 import type { MockStore } from "@/ledger/api/mock/store";
 
 const UNBROKEN = "Supercalifragilisticexpialidocious".repeat(4);
@@ -125,6 +126,7 @@ const specs = (): EventSpec[] => [
     at: at(0, "10:49"),
     sourceId: "src_extreme",
     type: "deploy.finished",
+    person: maya,
     subject: "service:api",
     title: `Deployed ${UNBROKEN}`,
     refs: [{ to: `linear:${CHAIN_KEY}`, rel: "about" }],
