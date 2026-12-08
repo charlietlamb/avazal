@@ -12,15 +12,16 @@ import {
   unique,
   uuid,
 } from "drizzle-orm/pg-core";
+import { organizationId } from "./columns";
 
 export const workItem = pgTable(
   "work_item",
   {
     id: uuid("id").defaultRandom().primaryKey(),
     keyNumber: serial("key_number").notNull().unique(),
-    organizationId: text("organization_id")
-      .notNull()
-      .references(() => organization.id, { onDelete: "cascade" }),
+    organizationId: organizationId().references(() => organization.id, {
+      onDelete: "cascade",
+    }),
     sourceProvider: text("source_provider").notNull(),
     sourceWorkspaceId: text("source_workspace_id").notNull(),
     sourceListId: text("source_list_id").notNull(),
