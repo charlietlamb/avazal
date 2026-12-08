@@ -1,7 +1,7 @@
 import { Button } from "@avazal/ui/components/buttons/button";
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { PlusIcon } from "@phosphor-icons/react";
-import type { Ref } from "react";
+import type { ReactNode, Ref } from "react";
 import { Segmented } from "@/ledger/components/controls/segmented";
 import { useTriggersBackend } from "@/triggers/triggers-backend";
 
@@ -14,12 +14,14 @@ const VIEWS = [
 
 export function TriggersToolbar({
   counts,
+  leading,
   onCompose,
   onView,
   runsTabRef,
   view,
 }: {
   readonly counts: Readonly<Record<View, number | "">>;
+  readonly leading: ReactNode;
   readonly onCompose: () => void;
   readonly onView: (view: View) => void;
   readonly runsTabRef: Ref<HTMLButtonElement>;
@@ -29,6 +31,7 @@ export function TriggersToolbar({
   if (layout === "dialog") {
     return (
       <div className="flex h-7 shrink-0 items-center justify-end gap-2">
+        {view === "triggers" ? leading : null}
         <Segmented
           aria-label="Triggers views"
           onValueChange={onView}
@@ -36,7 +39,7 @@ export function TriggersToolbar({
           value={view}
         />
         <Button
-          className="h-7 gap-1.5 pr-3 pl-2.5"
+          className="h-7 shrink-0 gap-1.5 pr-3 pl-2.5"
           onClick={onCompose}
           size="mail"
           variant="brand"

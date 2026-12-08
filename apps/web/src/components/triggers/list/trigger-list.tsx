@@ -1,8 +1,11 @@
 import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { useNow } from "@/agents/use-now";
 import { TriggerRow } from "@/components/triggers/list/trigger-row";
 import { CARD } from "@/components/triggers/trigger-card";
+import { matchesLedgerTrigger } from "@/triggers/ledger-trigger-labels";
 import { SCOPE_LABEL, triggerGroups } from "@/triggers/trigger-list";
 import type { RunEntry } from "@/triggers/trigger-runs";
 import {
@@ -11,18 +14,24 @@ import {
 } from "@/triggers/use-trigger-meta";
 import { useWhenOptions } from "@/triggers/use-when-options";
 
+const WHITESPACE = /\s+/;
+
 export function TriggerList({
   latest,
   ledger,
   meta,
+  onClearSearch,
   onOpen,
+  query,
   selected,
   triggers,
 }: {
   readonly ledger: boolean;
   readonly latest: ReadonlyMap<TriggerId, RunEntry>;
   readonly meta: TriggerMeta;
+  readonly onClearSearch: () => void;
   readonly onOpen: (id: TriggerId) => void;
+  readonly query: string;
   readonly selected: TriggerId | undefined;
   readonly triggers: readonly Trigger[];
 }) {
@@ -51,7 +60,25 @@ export function TriggerList({
     />
   );
   if (ledger) {
-    return <ul data-design="triggers-list">{triggers.map(renderRow)}</ul>;
+    const terms = query.trim().toLowerCase().split(WHITESPACE).filter(Boolean);
+    const matching = terms.length
+      ? triggers.filter((trigger) =>
+          matchesLedgerTrigger(trigger, fields[trigger.scope], terms)
+        )
+      : triggers;
+    if (matching.length === 0 && terms.length > 0) {
+      return (
+        <EmptyState variant="list">
+          <EmptyState.Title>No triggers match this search</EmptyState.Title>
+          <EmptyState.Actions>
+            <Button onClick={onClearSearch} variant="outline">
+              Clear search
+            </Button>
+          </EmptyState.Actions>
+        </EmptyState>
+      );
+    }
+    return <ul data-design="triggers-list">{matching.map(renderRow)}</ul>;
   }
   return (
     <div className="flex flex-col gap-6" data-design="triggers-list">

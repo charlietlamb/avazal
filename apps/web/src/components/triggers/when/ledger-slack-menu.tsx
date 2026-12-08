@@ -18,6 +18,17 @@ export function LedgerSlackMenu() {
   const message = findSource(state.when, "Message");
   const current = message ?? NEW_SOURCE.Message;
   const places = channelsOf(current, names);
+  const picked = picksOf(current.conditions, "where");
+  const available = new Set(channels.map(({ id }) => id));
+  const options = [
+    ...picked
+      .filter((id) => !available.has(id))
+      .map((id) => ({
+        id,
+        label: `Unavailable channel · ${names.channel(id)}`,
+      })),
+    ...channels,
+  ];
   return (
     <PickSub
       className="w-64"
@@ -33,9 +44,10 @@ export function LedgerSlackMenu() {
       >
         <PickList
           iconOf={() => <ChannelGlyph />}
+          limit={options.length}
           onToggle={(id) => actions.put(togglePick(current, "where", id))}
-          options={channels}
-          picked={picksOf(current.conditions, "where")}
+          options={options}
+          picked={picked}
           search="Search channels"
         />
       </PickSub>

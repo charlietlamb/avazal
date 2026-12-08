@@ -1,4 +1,5 @@
 import type { TriggerScope } from "@avazal/schema/ambient/triggers/trigger";
+import { slackChannelIdOf } from "@/triggers/ledger-channels";
 import { isPlaceToken, PLACES } from "@/triggers/places";
 import { personOptions } from "@/triggers/trigger-fields";
 import { useTriggersBackend } from "@/triggers/triggers-backend";
@@ -12,23 +13,35 @@ export interface WhenOption<Id extends string = string> {
   readonly locked?: boolean;
 }
 
+const unknownChannelName = (id: string, ledger: boolean) =>
+  ledger ? slackChannelIdOf(id) : "channel";
+
+const noWhenChannels = () => null;
+
 export function useWhenOptions(scope: TriggerScope) {
   const { channels, people } = useTriggerFields(scope);
-  const repositories = useTriggersBackend().useRepositories();
-  const channelOptions = channels.map(
-    (channel): WhenOption => ({
-      id: channel.id,
-      label: channel.name ?? "channel",
-      locked: channel.kind === "private",
-    })
-  );
+  const backend = useTriggersBackend();
+  const repositories = backend.useRepositories();
+  const useWhenChannels = backend.useWhenChannels ?? noWhenChannels;
+  const recorded = useWhenChannels();
+  const channelOptions =
+    recorded ??
+    channels.map(
+      (channel): WhenOption => ({
+        id: channel.id,
+        label: channel.name ?? "channel",
+        locked: channel.kind === "private",
+      })
+    );
   const personChoices = personOptions({ people });
   const labelIn = (options: readonly WhenOption[], id: string) =>
     options.find((option) => option.id === id)?.label;
   const names: WhenNames = {
     channel: (id) =>
       labelIn(channelOptions, id) ??
-      (isPlaceToken(id) ? PLACES[id].label : "channel"),
+      (isPlaceToken(id)
+        ? PLACES[id].label
+        : unknownChannelName(id, recorded !== null)),
     person: (value) => labelIn(personChoices, value) ?? "someone",
     repository: (id) => labelIn(repositories, id) ?? "a repository",
   };

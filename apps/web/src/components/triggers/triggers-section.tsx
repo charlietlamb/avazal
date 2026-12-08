@@ -7,6 +7,7 @@ import { SettingsQueryState } from "@/components/settings/layout/settings-query-
 import { NewTriggerDialog } from "@/components/triggers/compose/new-trigger-dialog";
 import { DeleteTriggerDialog } from "@/components/triggers/delete-trigger-dialog";
 import { TriggerList } from "@/components/triggers/list/trigger-list";
+import { TriggerListSearch } from "@/components/triggers/list/trigger-list-search";
 import { TriggersListHead } from "@/components/triggers/list/triggers-list-head";
 import { TriggersNone } from "@/components/triggers/list/triggers-none";
 import { TriggerPane } from "@/components/triggers/pane/trigger-pane";
@@ -53,6 +54,8 @@ export function TriggersSection({
   const names = useSourceNames(meta);
   const navigate = useNavigate();
   const [removing, setRemoving] = useState<Trigger | null>(null);
+  const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
   const runsTabRef = useRef<HTMLButtonElement>(null);
   const selectedRowRef = useRef<HTMLButtonElement>(null);
   const restoreFocus = useRef<{ row: HTMLButtonElement | null } | null>(null);
@@ -145,6 +148,13 @@ export function TriggersSection({
                 runs: runs.query.data === undefined ? "" : runs.entries.length,
                 triggers: triggers.data?.length ?? "",
               }}
+              leading={
+                <TriggerListSearch
+                  onChange={setQuery}
+                  ref={searchRef}
+                  value={query}
+                />
+              }
               onCompose={compose}
               onView={(view) => open(view === "runs" ? { view } : {})}
               runsTabRef={runsTabRef}
@@ -191,7 +201,12 @@ export function TriggersSection({
                       latest={latestRuns(runs.entries)}
                       ledger={ledger}
                       meta={meta}
+                      onClearSearch={() => {
+                        setQuery("");
+                        searchRef.current?.focus();
+                      }}
                       onOpen={openTrigger}
+                      query={query}
                       selected={selected?.id}
                       triggers={loaded}
                     />
