@@ -26,11 +26,12 @@ export function useInboxSeen({ item }: InboxView) {
     },
   });
   const markSeen = useEffectEvent(() => seen.mutate(item.ask));
+  const shouldMarkSeen = item.reason !== "approval" && item.unread;
   useEffect(() => {
-    if (!item.unread) {
+    if (!shouldMarkSeen) {
       return;
     }
     const timer = setTimeout(markSeen, SEEN_AFTER_MS);
     return () => clearTimeout(timer);
-  }, [item.unread]);
+  }, [shouldMarkSeen]);
 }

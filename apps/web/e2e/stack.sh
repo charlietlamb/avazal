@@ -61,6 +61,10 @@ DATABASE_URL="$DB_URL" bun --cwd packages/ledger db:migrate >>"$WORK/migrate.log
 
 eval "$(bun "$ROOT/packages/testing/scripts/aws-resources.ts" create "$QUEUE_PREFIX")"
 stack_env
+if [ "${E2E_CODEX_APPROVALS:-}" = 1 ]; then
+  export OPENAI_API_URL="http://127.0.0.1:$(free_port)/v1"
+  export API_ORIGIN="$AUTH_SERVER_URL"
+fi
 stack_ledger_env
 stack_autumn_env
 start_autumn_fake "$WORK"

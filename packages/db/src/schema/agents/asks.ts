@@ -1,8 +1,14 @@
 import { instant, oneOf } from "@avazal/accounts/tables/columns";
 import { AskStatus } from "@avazal/schema/agents/runs/decisions-api";
-import { index, pgTable, text } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  index,
+  pgTable,
+  text,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 import { organizationId } from "../columns";
-import { sealed } from "../crypto/columns";
+import { lookup, sealed } from "../crypto/columns";
 import { agentRun } from "./coding-agents";
 
 export const agentAsk = pgTable(
@@ -16,6 +22,9 @@ export const agentAsk = pgTable(
     question: sealed("question").notNull(),
     action: sealed("action"),
     actionHash: text("action_hash"),
+    request: sealed("request"),
+    requestLookup: lookup("request_lookup"),
+    blocker: boolean("blocker"),
     status: text("status").$type<AskStatus>().notNull(),
     answer: sealed("answer"),
     usedAt: instant("used_at"),
@@ -31,6 +40,7 @@ export const agentAsk = pgTable(
       table.expiresAt
     ),
     index("agent_asks_run_idx").on(table.runId),
+    uniqueIndex("agent_asks_request_idx").on(table.runId, table.requestLookup),
     oneOf("agent_asks_status_check", table.status, AskStatus.literals),
   ]
 );

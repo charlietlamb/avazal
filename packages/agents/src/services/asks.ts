@@ -1,29 +1,40 @@
-import { createHash } from "node:crypto";
 import { Database } from "@avazal/db/client";
-import { RunQuestionId } from "@avazal/harnesses/schema/harness-event";
-import {
-  type AskAnswer,
+import type {
+  AskAnswer,
   AskExpired,
   AskNotFound,
-  type AskStatus,
-  type AskView,
+  AskStatus,
+  AskView,
   NotApprover,
 } from "@avazal/schema/agents/runs/decisions-api";
-import { QuestionClosed } from "@avazal/schema/agents/runs/errors";
-import type { AskAction, RunEvent } from "@avazal/schema/agents/runs/events";
+import type { QuestionClosed } from "@avazal/schema/agents/runs/errors";
+import type { AskAction } from "@avazal/schema/agents/runs/events";
 import { type AgentRunId, AskId } from "@avazal/schema/agents/runs/ids";
 import { makeBrandedId } from "@avazal/schema/ids/make-id";
 import type { Member } from "@avazal/schema/principal";
 import type { AskInput } from "@avazal/schema/public/run-ask";
 import { Clock, Config, Context, Duration, Effect, Layer } from "effect";
+import { ApprovalRows, ApprovalRowsLive } from "../repositories/approval-rows";
 import { AskRows, AskRowsLive } from "../repositories/ask-rows";
 import { requesterOf } from "../repositories/requesters";
 import type { RunRow } from "../repositories/run-rows";
 import { RunStore } from "../repositories/run-store";
 
+import {
+  actionHash,
+  answeredEvents,
+  askedEvents,
+  closed,
+  expired,
+  notApprover,
+  notFound,
+} from "./ask-content";
+import { makeStructuredApprovals } from "./structured-approvals";
+
 type RunRef = Pick<RunRow, "id" | "organizationId">;
 
-export interface AsksShape {
+export interface AsksShape
+  extends Omit<ReturnType<typeof makeStructuredApprovals>, "decideApproval"> {
   readonly create: (run: RunRef, input: AskInput) => Effect.Effect<AskId>;
   readonly decide: (
     member: Member,
@@ -45,62 +56,26 @@ export class Asks extends Context.Tag("@avazal/agents/Asks")<
   AsksShape
 >() {}
 
-const canonical = (value: unknown): unknown => {
-  if (Array.isArray(value)) {
-    return value.map(canonical);
-  }
-  if (value !== null && typeof value === "object") {
-    return Object.fromEntries(
-      Object.keys(value)
-        .sort()
-        .map((key) => [key, canonical((value as Record<string, unknown>)[key])])
-    );
-  }
-  return value;
-};
-
-export const actionHash = (action: AskAction) =>
-  createHash("sha256")
-    .update(JSON.stringify(canonical(action)))
-    .digest("hex");
-
-const ANSWER_LABEL: Readonly<Record<AskAnswer["decision"], string>> = {
-  approved: "Approved",
-  edited: "Approved with edits",
-  dismissed: "Dismissed",
-  replied: "Replied",
-};
-
-const answerText = (answer: AskAnswer) =>
-  answer.decision === "replied" ? answer.text : ANSWER_LABEL[answer.decision];
-
 const UNLOCKING: readonly AskStatus[] = ["approved", "edited"];
-
-const notFound = () => new AskNotFound({ message: "No ask with that id." });
-
-const notApprover = () =>
-  new NotApprover({
-    message: "Only the person who started this run can answer its asks.",
-  });
-
-const closed = () =>
-  new QuestionClosed({ message: "That ask has already been answered." });
-
-const expired = () =>
-  new AskExpired({
-    message: "That ask expired. The agent will need to ask again.",
-  });
 
 export const AsksLive = Layer.effect(
   Asks,
   Effect.gen(function* () {
     const db = yield* Database;
     const rows = yield* AskRows;
+    const approvalRows = yield* ApprovalRows;
     const store = yield* RunStore;
     const ttl = yield* Config.duration("AGENT_ASK_TTL").pipe(
       Config.withDefault(Duration.hours(24))
     );
     const now = Effect.map(Clock.currentTimeMillis, (ms) => new Date(ms));
+
+    const { decideApproval, ...approvals } = makeStructuredApprovals(
+      db,
+      approvalRows,
+      store,
+      ttl
+    );
 
     const create = Effect.fn("Asks.create")(function* (
       run: RunRef,
@@ -120,22 +95,7 @@ export const AsksLive = Layer.effect(
         createdAt: at,
         expiresAt: new Date(at.getTime() + Duration.toMillis(ttl)),
       });
-      const asked: RunEvent = {
-        _tag: "Asked",
-        questionId: RunQuestionId.make(id),
-        text: input.question,
-        options: (input.options ?? []).map((label) => ({
-          label,
-          recommended: false,
-        })),
-        detail: input.detail,
-        link: input.link,
-        action,
-      };
-      yield* store.append(run, [
-        { event: asked, key: `ask:${id}` },
-        { event: { _tag: "StateChanged", state: "needs_input" }, key: null },
-      ]);
+      yield* store.append(run, askedEvents(id, input));
       return id;
     });
 
@@ -144,12 +104,24 @@ export const AsksLive = Layer.effect(
       id: AskId,
       answer: AskAnswer
     ) {
+      if (member.agent !== undefined) {
+        return yield* notApprover();
+      }
       const ask = yield* Effect.flatten(
         rows.find(member.organizationId, id)
       ).pipe(Effect.mapError(notFound));
       const run = yield* Effect.flatten(
         store.find(member, ask.runId as AgentRunId)
       ).pipe(Effect.mapError(notApprover));
+      if (ask.requestLookup != null) {
+        return yield* decideApproval(
+          { id: run.id, organizationId: member.organizationId },
+          id,
+          member,
+          ask,
+          answer
+        );
+      }
       if (ask.status !== "pending") {
         return yield* closed();
       }
@@ -173,26 +145,8 @@ export const AsksLive = Layer.effect(
       }
       const waiting = yield* rows.hasOtherPending(run.id, id);
       const requester = yield* requesterOf(db, member);
-      yield* store.append(run, [
-        {
-          event: {
-            _tag: "Answered",
-            questionId: RunQuestionId.make(id),
-            answer: answerText(answer),
-            by: requester.name,
-            decision: answer.decision,
-          },
-          key: `answer:${id}`,
-        },
-        ...(waiting
-          ? []
-          : [
-              {
-                event: { _tag: "StateChanged", state: "working" } as const,
-                key: null,
-              },
-            ]),
-      ]);
+      const events = answeredEvents(id, requester.name, answer);
+      yield* store.append(run, waiting ? events.slice(0, 1) : events);
     });
 
     const pending = Effect.fn("Asks.pending")(function* (member: Member) {
@@ -221,6 +175,6 @@ export const AsksLive = Layer.effect(
       );
     });
 
-    return Asks.of({ create, decide, pending, unlocks });
+    return Asks.of({ create, decide, pending, unlocks, ...approvals });
   })
-).pipe(Layer.provide(AskRowsLive));
+).pipe(Layer.provide(Layer.merge(AskRowsLive, ApprovalRowsLive)));

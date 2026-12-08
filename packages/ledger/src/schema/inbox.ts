@@ -82,7 +82,7 @@ const shownWhenNeeded = <A extends { stage: Stage; shownAs?: ShownAs }>(
 
 export const InboxItem = Schema.Struct({
   ...AskStage,
-  reason: AskReason,
+  reason: Schema.Union(AskReason, Schema.Literal("approval")),
   cause: Schema.optional(Cause),
   place: Place,
   chain: Schema.optional(AskChain),

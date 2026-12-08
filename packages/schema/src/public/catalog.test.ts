@@ -14,7 +14,12 @@ import {
 } from "./catalog";
 import { PublicConversation } from "./conversations";
 import { PublicDocument } from "./documents";
-import { operationOf, RUN_STATUS_PATH } from "./endpoints";
+import {
+  approvalPath,
+  isApprovalPath,
+  operationOf,
+  RUN_STATUS_PATH,
+} from "./endpoints";
 import { PublicEvent } from "./events";
 import { PublicList } from "./lists";
 import { PublicMessage } from "./messages";
@@ -293,10 +298,22 @@ describe("public catalog", () => {
     expect(paths).toContain(RUN_STATUS_PATH);
     expect(namesOf(publicOperations())).toEqual(
       paths
-        .filter((path) => path !== RUN_STATUS_PATH)
+        .filter((path) => path !== RUN_STATUS_PATH && !isApprovalPath(path))
         .map(operationName)
         .toSorted()
     );
+  });
+
+  test("credential-only approvals are HTTP endpoints but not general-purpose tools", () => {
+    const paths = endpointPaths();
+    for (const action of ["create", "status", "withdraw"] as const) {
+      const path = approvalPath(action);
+      expect(paths).toContain(path);
+      const name = operationName(path);
+      expect(Option.isNone(operationNamed(name))).toBe(true);
+      expect(personTools()).not.toContain(name);
+      expect(triggerTools()).not.toContain(name);
+    }
   });
 
   test("operations from the provider-shaped surface are gone, with no aliases", () => {

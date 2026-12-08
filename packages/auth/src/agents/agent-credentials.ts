@@ -47,14 +47,22 @@ const decodeThrottle = Schema.decodeUnknownOption(
 export interface VerifiedKey {
   readonly agent: Agent;
   readonly organizationId: OrganizationId;
+  readonly purpose?: "approval";
   readonly runId: Option.Option<AgentRunId>;
   readonly userId: UserId;
 }
 
-interface KeyBinding {
-  readonly identityId?: string;
-  readonly runId?: AgentRunId;
-}
+type KeyBinding =
+  | {
+      readonly identityId?: string;
+      readonly runId?: AgentRunId;
+      readonly purpose?: never;
+    }
+  | {
+      readonly purpose: "approval";
+      readonly runId: AgentRunId;
+      readonly identityId?: never;
+    };
 
 export interface AgentCredentialsShape {
   readonly create: (
@@ -129,7 +137,12 @@ export const AgentCredentialsLive = Layer.effect(
               name: request.name,
               permissions: scopesToPermissions(request.scopes),
               metadata: {
-                organizationId: member.organizationId,
+                ...(binding?.purpose === "approval"
+                  ? {
+                      approvalOrganizationId: member.organizationId,
+                      purpose: binding.purpose,
+                    }
+                  : { organizationId: member.organizationId }),
                 ...(binding?.identityId === undefined
                   ? {}
                   : { identityId: binding.identityId }),
@@ -217,6 +230,9 @@ export const AgentCredentialsLive = Layer.effect(
         userId: userId.value,
         organizationId: metadata.value.organizationId,
         runId: Option.fromNullable(metadata.value.runId),
+        ...(metadata.value.purpose === undefined
+          ? {}
+          : { purpose: metadata.value.purpose }),
         agent: {
           agentId: agentId.value,
           credential: "api_key",
