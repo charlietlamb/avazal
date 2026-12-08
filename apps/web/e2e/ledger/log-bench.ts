@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
+import { serveWatch } from "./serve-watch";
 
 interface Fixture {
   readonly detailed: readonly { readonly seq: number }[];
@@ -28,9 +29,7 @@ const latency = (cursor: string | undefined) =>
 export const serveFixture = async (page: Page, served: Served) => {
   const { detailed, preview } = fixture();
   const nextSeq = detailed[0]?.seq ?? 0;
-  await page.route("**/api/ledger/v1/events.tail", (route) =>
-    route.fulfill({ json: { items: [], nextSeq } })
-  );
+  await serveWatch(page, () => nextSeq);
   await page.route("**/api/ledger/v1/events.search", async (route) => {
     const { cursor, format, limit } = route.request().postDataJSON();
     const rows = format === "preview" ? preview : detailed;
