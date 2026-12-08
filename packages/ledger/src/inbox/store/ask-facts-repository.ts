@@ -24,7 +24,7 @@ import {
   threadEvents,
   wholeThread,
 } from "./thread-events-repository";
-import type { ViewerAsk } from "./viewer-asks-repository";
+import type { Drafted, ViewerAsk } from "./viewer-asks-repository";
 
 const RangeRow = Schema.Struct({
   root: Schema.String,
@@ -82,6 +82,22 @@ const chainsOf = (db: LedgerReader, scope: WorkScope, roots: string[]) =>
   });
 
 export const askFacts = (
+  db: LedgerReader,
+  scope: WorkScope,
+  { asks, named }: Drafted
+) =>
+  Effect.map(
+    Effect.all([unnamedFacts(db, scope, asks), named], {
+      concurrency: "unbounded",
+    }),
+    ([facts, names]) =>
+      facts.map((fact) => ({
+        ...fact,
+        ask: names.get(fact.ask.id) ?? fact.ask,
+      }))
+  );
+
+const unnamedFacts = (
   db: LedgerReader,
   scope: WorkScope,
   asks: readonly ViewerAsk[]

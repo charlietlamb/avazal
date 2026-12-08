@@ -7,7 +7,7 @@ import { openRows } from "../../store/event-reader";
 import type { LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { select } from "../../store/store-call";
-import { effectiveEdge, liveAt, visible } from "../../store/visible";
+import { effectiveEdge, liveAt, probe } from "../../store/visible";
 import type { WorkScope } from "../../store/work-repository";
 import type { ThreadEvent } from "../facts-of";
 
@@ -51,7 +51,7 @@ export const threadEvents = (
       ) m on true
       join ledger.events e on e.org_id = ${scope.orgId} and e.id = m.id
         and (a.id is null or (e.occurred_at, e.seq) > (a.occurred_at, a.seq))
-      where e.type = any(${textArray(TYPES)}) and ${visible(scope, scope.asOfSeq)}
+      where e.type = any(${textArray(TYPES)}) and ${probe.visible(scope, scope.asOfSeq)}
       order by e.occurred_at, e.seq`
   ).pipe(
     Effect.flatMap((rows) =>

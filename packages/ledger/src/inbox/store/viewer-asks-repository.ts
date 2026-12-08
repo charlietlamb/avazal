@@ -48,6 +48,11 @@ export interface ViewerAsk {
   readonly root: string;
 }
 
+export interface Drafted {
+  readonly asks: readonly ViewerAsk[];
+  readonly named: ReturnType<typeof namedAsks>;
+}
+
 const narrowed = (filter: AskFilter): SQL => {
   if ("ask" in filter) {
     return sql`a.id = ${filter.ask} limit 1`;
@@ -154,35 +159,55 @@ const askRows = (
   return select(
     db,
     AskRow,
-    sql`select ${bareEventColumns(asOfSeq)}, a.id as ask_id, a.root, a.addressee, a.asker,
+    sql`with a as materialized (
+        select a.* from ledger.asks a
+        where a.org_id = ${orgId} and ${liveAt("a", asOfSeq)} and ${addressed}
+          and ${narrowed(filter)}
+      )
+      select ${bareEventColumns(asOfSeq)}, a.id as ask_id, a.root, a.addressee, a.asker,
         ${personOf(sql`a.asker`, asOfSeq)} as asker_person,
         ${personOf(sql`a.addressee`, asOfSeq)} as addressee_person,
         a.kind, a.reason, s.kind as source_kind
-      from ledger.asks a
+      from a
       join ledger.events e on e.org_id = a.org_id and e.id = a.last_event_id
       join ledger.sources s on s.org_id = e.org_id and s.id = e.source_id
-      where a.org_id = ${orgId} and ${liveAt("a", asOfSeq)} and ${addressed}
-        and ${visible(scope, asOfSeq)}
-        and ${narrowed(filter)}`
+      where ${visible(scope, asOfSeq)}
+      order by a.last_asked_at desc, a.id`
   ).pipe(
-    Effect.flatMap((rows) =>
-      Effect.all([openAsks(rows), linkedAccounts(db, scope, personsOf(rows))], {
-        concurrency: "unbounded",
-      })
-    ),
-    Effect.flatMap(([allOpened, accounts]) => {
+    Effect.flatMap(openAsks),
+    Effect.map((allOpened): Drafted => {
       const opened = allOpened.filter(askedByPerson);
+      return {
+        asks: opened.map(askOf(new Map(), new Map())),
+        named: namedAsks(db, scope, opened),
+      };
+    })
+  );
+};
+
+const namedAsks = (
+  db: LedgerReader,
+  scope: WorkScope,
+  opened: readonly OpenedAsk[]
+) =>
+  Effect.flatMap(
+    linkedAccounts(db, scope, personsOf(opened.map(({ row }) => row))),
+    (accounts) => {
       const actors = [
         ...opened.flatMap(unnamed),
         ...accounts.map(({ actor }) => actor),
       ];
       return Effect.map(
         statedNames(db, scope, [...new Set(actors)]),
-        (stated) => opened.map(askOf(stated, linkedNames(accounts, stated)))
+        (stated) =>
+          new Map(
+            opened
+              .map(askOf(stated, linkedNames(accounts, stated)))
+              .map(({ ask }) => [ask.id, ask])
+          ) as ReadonlyMap<AskId, OpenAsk>
       );
-    })
+    }
   );
-};
 
 export const viewerAsks = (
   db: LedgerReader,

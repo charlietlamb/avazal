@@ -52,7 +52,7 @@ const waitingOf = (org: string, root: string) =>
         { orgId: org, viewer: null, asOfSeq: Number.MAX_SAFE_INTEGER },
         [root],
         10
-      )
+      ).pipe(Effect.map(({ asks }) => asks))
     );
   }).pipe(Effect.orDie);
 

@@ -28,7 +28,8 @@ export const InboxStoreLive = Layer.effect(
     const cursors = makeCursors(yield* Config.redacted("LEDGER_CURSOR_KEY"));
     const { itemsOf, inWindow } = makeInboxItems(
       db,
-      yield* Config.integer("INBOX_MAX_ASKS").pipe(Config.withDefault(500))
+      yield* Config.integer("INBOX_MAX_ASKS").pipe(Config.withDefault(500)),
+      yield* Config.integer("INBOX_SHARE_MS").pipe(Config.withDefault(1000))
     );
     const { asViewer } = yield* makeStoreMethods("InboxStore");
 

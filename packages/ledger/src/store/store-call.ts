@@ -75,8 +75,17 @@ export const boxedCall = <A>(run: () => Promise<A>) =>
     )
   );
 
-export const rowsOf = <A, I>(row: Schema.Schema<A, I>) =>
-  Schema.decodeUnknownSync(Schema.Array(row));
+const decoders = new WeakMap<object, (rows: unknown) => unknown>();
+
+export const rowsOf = <A, I>(row: Schema.Schema<A, I>) => {
+  const known = decoders.get(row);
+  if (known) {
+    return known as (rows: unknown) => readonly A[];
+  }
+  const decode = Schema.decodeUnknownSync(Schema.Array(row));
+  decoders.set(row, decode);
+  return decode;
+};
 
 export const select = <A, I>(
   db: LedgerReader,
