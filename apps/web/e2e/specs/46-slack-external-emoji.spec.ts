@@ -6,6 +6,7 @@ import {
   prepareChat,
   threadPane,
 } from "../chat";
+import { expectHydrated } from "../hydration";
 import {
   disconnectSlack,
   linkSlack,
@@ -19,8 +20,11 @@ import {
 const PARTNER_CHANNEL = "C0PARTNER";
 const PARTNER = /^acme-partner\b/;
 const NAME = "bufo-wave";
+const HINT = "Right-click to add to your organisation";
+const ADD = "Add to your organisation";
 const SHORTCODE = `:${NAME}:`;
 const DISPLAY_URL = `https://emoji.slack-edge.com/T0PARTNER/${NAME}/4f2a9c.png`;
+const CONFLICT_URL = DISPLAY_URL.replace(NAME, "partyparrot");
 const LEAD = "Partner says hi";
 const REACTED = "Partner reacted to this";
 const THREAD_ROOT = "Partner thread root";
@@ -38,7 +42,17 @@ const external = (lead?: string) => ({
     {
       type: "rich_text_section",
       elements: [
-        ...(lead === undefined ? [] : [{ type: "text", text: `${lead} ` }]),
+        ...(lead === undefined
+          ? []
+          : [
+              { type: "text", text: `${lead} ` },
+              { type: "emoji", name: "wave" },
+              { type: "text", text: " " },
+              { type: "emoji", name: "partyparrot", display_url: CONFLICT_URL },
+              { type: "text", text: " " },
+              { type: "emoji", name: "bufo-unresolved" },
+              { type: "text", text: " " },
+            ]),
         { type: "emoji", name: NAME, display_url: DISPLAY_URL },
       ],
     },
@@ -57,10 +71,16 @@ const openPartner = async (page: Page) => {
   await page.route("https://emoji.slack-edge.com/**", (route) =>
     route.fulfill({ contentType: "image/svg+xml", body: BUFO })
   );
-  await page.goto(`/w/chat?workspace=${workspaceId}`);
+  await page.goto(`/w/chat?workspace=${workspaceId}&tab=all`);
   const partner = chatSidebar(page).getByRole("link", { name: PARTNER });
   await expect(partner).toBeVisible({ timeout: SYNC_TIMEOUT_MS });
-  await partner.click();
+  const href = new URL((await partner.getAttribute("href")) ?? "", page.url());
+  const conversationId = href.searchParams.get("open");
+  expect(conversationId).not.toBeNull();
+  await page.goto(
+    `/w/chat?workspace=${workspaceId}&tab=all&conversation=${conversationId}`
+  );
+  return conversationId;
 };
 
 test.use({ storageState: CHAT_STATE });
@@ -107,6 +127,7 @@ test("Slack Connect custom emoji render as their image, inline and jumbo", async
   await expect(images.first()).toHaveJSProperty("naturalWidth", 32);
   await expect(page.getByText(SHORTCODE, { exact: true })).toHaveCount(0);
   await inline.locator(`img[alt="${SHORTCODE}"]`).hover();
+  await expect(page.getByText(HINT)).toBeVisible();
   const name = page.getByText(SHORTCODE, { exact: true });
   await expect(name).toBeVisible();
   const preview = name.locator("..").locator(`img[alt="${SHORTCODE}"]`);
@@ -146,6 +167,15 @@ test("Slack Connect custom emoji reactions render as their image", async ({
     32
   );
   await pill.hover();
+  await expect(page.getByText(HINT)).toBeVisible();
+  await pill.click({ button: "right" });
+  await expect(page.getByRole("menuitem", { name: ADD })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(pill).toHaveAttribute("aria-pressed", "false");
+  await pill.click();
+  await expect(
+    reacted.getByRole("button", { name: `${SHORTCODE} 2` })
+  ).toHaveAttribute("aria-pressed", "true");
   await page.screenshot({
     path: test.info().outputPath("external-emoji-reaction.png"),
   });
@@ -187,4 +217,94 @@ test("Slack Connect custom emoji reactions on a thread reply render as their ima
   await page.screenshot({
     path: test.info().outputPath("external-emoji-thread-reaction.png"),
   });
+});
+
+test("external emoji import is local, validated and idempotent", async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+  const conversationId = await openPartner(page);
+  const inline = message(page, LEAD);
+  await expectHydrated(inline);
+  const emoji = inline.locator(`[data-emoji="${NAME}"]`);
+  const add = page.getByRole("menuitem", { name: ADD });
+  const menu = page.getByRole("menu");
+
+  for (const name of ["wave", "partyparrot", "bufo-unresolved"]) {
+    const other = inline.locator(`[data-emoji="${name}"]`);
+    await other.hover();
+    await expect(other).toHaveAttribute("data-popup-open", "");
+    await expect(page.getByText(HINT)).toHaveCount(0);
+    await other.click({ button: "right" });
+    await expect(menu.getByText("Copy text", { exact: true })).toBeVisible();
+    await expect(add).toHaveCount(0);
+    await page.keyboard.press("Escape");
+  }
+
+  const path = `/v1/chat/workspaces/${workspaceId}/emoji`;
+  const input = {
+    conversationId,
+    messageId: await inline.getAttribute("data-message"),
+    name: NAME,
+    url: DISPLAY_URL,
+  };
+  const wrongFile = { ...input, url: DISPLAY_URL.replace("4f2a9c", "other") };
+  expect((await page.request.post(path, { data: wrongFile })).status()).toBe(
+    404
+  );
+  const wrongHost = {
+    ...input,
+    url: DISPLAY_URL.replace("emoji.slack-edge.com", "example.invalid"),
+  };
+  expect((await page.request.post(path, { data: wrongHost })).status()).toBe(
+    400
+  );
+
+  const conflict = { ...input, name: "partyparrot", url: CONFLICT_URL };
+  expect((await page.request.post(path, { data: conflict })).status()).toBe(
+    409
+  );
+
+  await emoji.click({ button: "right" });
+  await expect(add).toBeVisible();
+  await expect(menu.getByText("Copy text", { exact: true })).toHaveCount(0);
+  await page.screenshot({
+    path: test.info().outputPath("external-emoji-add-menu.png"),
+  });
+  const saved = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(path) && response.request().method() === "POST"
+  );
+  await add.click();
+  expect((await saved).status()).toBe(204);
+  await expect(page.getByText("Emoji available in your picker")).toBeVisible();
+  expect((await page.request.post(path, { data: input })).status()).toBe(204);
+  const catalog = await page.request.get(path);
+  expect(catalog.ok()).toBe(true);
+  expect(
+    (await catalog.json()).filter(
+      (entry: { name: string }) => entry.name === NAME
+    )
+  ).toEqual([{ name: NAME, url: DISPLAY_URL, aliasFor: null }]);
+
+  await inline.hover();
+  await inline.getByRole("button", { name: "Add reaction" }).click();
+  await page.getByRole("textbox", { name: "Search emoji" }).fill(NAME);
+  const pickerEmoji = page.getByRole("button", {
+    name: SHORTCODE,
+    exact: true,
+  });
+  await expect(pickerEmoji.locator("img")).toHaveAttribute("src", DISPLAY_URL);
+  await page.screenshot({
+    path: test.info().outputPath("external-emoji-picker.png"),
+  });
+
+  await page.reload();
+  await expectHydrated(inline);
+  await emoji.hover();
+  await expect(emoji).toHaveAttribute("data-popup-open", "");
+  await expect(page.getByText(HINT)).toHaveCount(0);
+  await emoji.click({ button: "right" });
+  await expect(menu.getByText("Copy text", { exact: true })).toBeVisible();
+  await expect(add).toHaveCount(0);
 });

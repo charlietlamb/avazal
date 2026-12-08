@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { ChatAccount, Workspace } from "../chat";
-import { ChatProviderId } from "../ids";
+import { ChatProviderId, ConversationId, SlackMessageId } from "../ids";
+import { ExternalEmojiName, SlackEmojiUrl } from "../messages/external-emoji";
 
 export const SyncProgress = Schema.Struct({
   conversations: Schema.NonNegativeInt,
@@ -24,3 +25,11 @@ export const ChatProviders = Schema.Struct({
   connectable: Schema.Array(ChatProviderId),
 });
 export type ChatProviders = typeof ChatProviders.Type;
+
+export const ImportChatEmoji = Schema.Struct({
+  conversationId: ConversationId,
+  messageId: SlackMessageId,
+  name: ExternalEmojiName,
+  url: SlackEmojiUrl,
+});
+export type ImportChatEmoji = typeof ImportChatEmoji.Type;
