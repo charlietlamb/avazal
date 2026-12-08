@@ -3,11 +3,8 @@ import { Option } from "effect";
 import { sessionOptions } from "@/ledger/queries/settings-queries";
 import { useLedgerPlaces } from "@/triggers/ledger-channels";
 import { LEDGER_GITHUB } from "@/triggers/ledger-github-events";
-import {
-  chainIdOf,
-  ledgerDraftOf,
-  viewDraft,
-} from "@/triggers/ledger-trigger-view";
+import { ledgerRunLink } from "@/triggers/ledger-run-source";
+import { ledgerDraftOf, viewDraft } from "@/triggers/ledger-trigger-view";
 import { ledgerTriggersApi } from "@/triggers/ledger-triggers-api";
 import { type RunWords, STATUS_LABEL } from "@/triggers/trigger-runs";
 import {
@@ -65,15 +62,7 @@ export const ledgerTriggers: TriggersBackend = {
   key: "ledger",
   layout: "dialog",
   paths: triggerPaths("/triggers"),
-  runLink: (run) => {
-    const chainId = chainIdOf(run);
-    return chainId === null
-      ? null
-      : {
-          label: "Open chain",
-          to: { params: { chainId }, to: "/chains/$chainId" },
-        };
-  },
+  runLink: ledgerRunLink,
   runWords: SEND_WORDS,
   useAccess: useLedgerAccess,
   usePlaces: useLedgerPlaces,

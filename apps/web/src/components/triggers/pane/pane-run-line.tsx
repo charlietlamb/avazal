@@ -1,5 +1,5 @@
 import { cn } from "@avazal/ui/lib/utils";
-import { Link } from "@tanstack/react-router";
+import { RunLink } from "@/components/triggers/runs/run-link";
 import { StatusDot } from "@/components/triggers/status-dot";
 import { ROW_LINK } from "@/components/triggers/trigger-card";
 import { personTime } from "@/mail/mail-time";
@@ -25,10 +25,10 @@ export function PaneRunLine({
       data-status={entry.status}
     >
       {link === null ? null : (
-        <Link
-          {...link.to}
+        <RunLink
           aria-label={`Open run from ${personTime(entry.at, now)}`}
           className={cn(ROW_LINK, "rounded-sm")}
+          destination={link}
         />
       )}
       <StatusDot tone={entry.status} />
