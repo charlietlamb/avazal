@@ -26,19 +26,7 @@ export const openNewTab = async (page: Page, theme?: Theme) => {
     );
   }
   await page.goto("/w");
-  await page.evaluate(() =>
-    localStorage.setItem(
-      "avazal:tabs:v1",
-      JSON.stringify([{ id: "calendar", kind: "section" }])
-    )
-  );
-  await page.goto("/w/calendar");
-  await page.evaluate(() =>
-    document.documentElement.setAttribute("data-desktop", "")
-  );
-  const tab = page.locator('[data-tab-id="calendar"]');
-  await tab.hover();
-  await tab.locator("[data-tab-close]").click();
+  await page.locator("[data-tab-new]").click();
   await expect(page.locator('[data-design="new-tab"]')).toBeVisible();
 };
 

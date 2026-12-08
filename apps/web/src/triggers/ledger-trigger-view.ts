@@ -2,7 +2,6 @@ import {
   LedgerTrigger,
   LedgerTriggerDraft,
 } from "@avazal/ledger/schema/trigger";
-import { Run } from "@avazal/ledger/schema/trigger-runs";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { RunReport, RunView } from "@avazal/schema/agents/runs/run";
 import { DEFAULT_SENSITIVITY } from "@avazal/schema/ambient/policy";
@@ -14,6 +13,7 @@ import type {
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Data, DateTime, Option, Schema } from "effect";
 import { slackRefsOf, viewRefsOf } from "@/triggers/ledger-channels";
+import { type LedgerRun, ledgerRunSource } from "@/triggers/ledger-run-source";
 import { AVAZAL } from "@/triggers/trigger-draft";
 
 const RUN_PREFIX = "arun_";
@@ -21,8 +21,6 @@ const RUN_PREFIX = "arun_";
 const triggerIdOf = Schema.decodeUnknownSync(TriggerId);
 
 export const decodeTrigger = Schema.decodeUnknownSync(LedgerTrigger);
-
-export const decodeRun = Schema.decodeUnknownSync(Run);
 
 export const encodeDraft = Schema.encodeSync(LedgerTriggerDraft);
 
@@ -102,10 +100,10 @@ const REASONS: Readonly<Record<string, string>> = {
 
 const SLACK_ERROR = "slack:";
 
-const messageOf = ({ destination }: Run) =>
+const messageOf = ({ destination }: LedgerRun) =>
   destination._tag === "Me" ? "the DM" : `the post in #${destination.name}`;
 
-const reasonText = (run: Run) => {
+const reasonText = (run: LedgerRun) => {
   if (run.reason === null) {
     return `Didn’t send ${messageOf(run)}`;
   }
@@ -114,7 +112,7 @@ const reasonText = (run: Run) => {
     : (REASONS[run.reason] ?? run.reason);
 };
 
-const reportOf = (run: Run, at: Date): RunReport | undefined => {
+const reportOf = (run: LedgerRun, at: Date): RunReport | undefined => {
   const report = { summary: null, failure: null, outputs: [], deliveries: [] };
   switch (run.status) {
     case "pending":
@@ -143,34 +141,32 @@ const reportOf = (run: Run, at: Date): RunReport | undefined => {
   }
 };
 
-const CHAIN_PATH = "/chains/";
-
 const STATE = {
   pending: "queued",
   sent: "done",
   not_sent: "failed",
   unknown: "failed",
-} as const satisfies Readonly<Record<Run["status"], RunView["state"]>>;
+} as const satisfies Readonly<Record<LedgerRun["status"], RunView["state"]>>;
 
-export const runView = (run: Run): RunView => {
+export const runView = (run: LedgerRun): RunView => {
   const createdAt = DateTime.toDate(run.at);
   const updatedAt = dateOf(run.settledAt) ?? createdAt;
   const report = reportOf(run, updatedAt);
+  const { title, externalUrl } = ledgerRunSource(run);
   return {
     id: AgentRunId.make(`${RUN_PREFIX}${run.id}`),
     harness: "hoplite",
     connectionId: null,
     access: "credits",
     title: [
-      run.chain.key,
-      run.chain.title,
+      title,
       ...(run.destination._tag === "Channel"
         ? [`#${run.destination.name}`]
         : []),
     ].join(" · "),
     target: null,
     state: STATE[run.status],
-    externalUrl: `${CHAIN_PATH}${run.chain.id}`,
+    externalUrl,
     replyId: null,
     source: { _tag: "Direct" },
     bound: false,
@@ -185,8 +181,3 @@ export const runView = (run: Run): RunView => {
 };
 
 export const fireIdOf = (runId: AgentRunId) => runId.slice(RUN_PREFIX.length);
-
-export const chainIdOf = ({ externalUrl }: RunView) =>
-  externalUrl?.startsWith(CHAIN_PATH)
-    ? externalUrl.slice(CHAIN_PATH.length)
-    : null;

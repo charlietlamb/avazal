@@ -76,13 +76,13 @@ test("new tab greeting stays put for the tab and changes for the next one", asyn
   await expect(greeting).toHaveCSS("opacity", "1");
   await expect(greeting).toHaveText(first ?? "");
 
-  await page.keyboard.press("ControlOrMeta+t");
+  await page.locator("[data-tab-new]").click();
   await expect(greeting).toHaveText(first ?? "");
 
   const tab = page.locator("[data-tab-id]").filter({ hasText: "New tab" });
   await tab.hover();
   await tab.locator("[data-tab-close]").click();
-  await page.keyboard.press("ControlOrMeta+t");
+  await page.locator("[data-tab-new]").click();
   await expect(search).toBeFocused();
   await expect(greeting).not.toHaveText(first ?? "");
 });
@@ -201,4 +201,46 @@ test("an animated GIF background keeps playing through the dither", async ({
   await expect(
     page.locator('[data-design="new-tab-backdrop"] img')
   ).toHaveAttribute("src", BLOB_URL);
+});
+
+test("new tab search works when an animated background fails to load", async ({
+  page,
+}, info) => {
+  const backgroundPath = "/e2e-unavailable-background.gif";
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.addInitScript((path) => {
+    const createObjectURL = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = (source) =>
+      source instanceof Blob && source.type === "image/gif"
+        ? new URL(path, location.origin).href
+        : createObjectURL(source);
+  }, backgroundPath);
+  await page.route(`**${backgroundPath}`, (route) =>
+    route.fulfill({ status: 404 })
+  );
+  await openNewTab(page, "dark");
+
+  const failedFetch = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(backgroundPath) &&
+      response.request().resourceType() === "fetch" &&
+      response.status() === 404
+  );
+  await page.getByLabel("Upload background").setInputFiles({
+    name: "bg.gif",
+    mimeType: "image/gif",
+    buffer: RED_BLUE_GIF,
+  });
+  await failedFetch;
+
+  const search = page.getByRole("combobox", { name: "Search commands" });
+  await search.fill("ca");
+  await expect(search).toHaveValue("ca");
+  await expect(
+    page.locator('[data-design="new-tab-search-results"]')
+  ).toBeVisible();
+  await page.screenshot({ path: info.outputPath("broken-background.png") });
+  await page.keyboard.press("Escape");
+  await expect(search).toHaveValue("");
+  await expect(search).toBeFocused();
 });

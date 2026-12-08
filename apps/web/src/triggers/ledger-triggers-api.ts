@@ -7,8 +7,8 @@ import { Data, Option, Schema } from "effect";
 import { ledger } from "@/ledger/api/ledger";
 import { LedgerError } from "@/ledger/api/ledger-error";
 import { ApiError } from "@/lib/network/api";
+import { decodeRun } from "@/triggers/ledger-run-source";
 import {
-  decodeRun,
   decodeTrigger,
   encodeDraft,
   fireIdOf,
