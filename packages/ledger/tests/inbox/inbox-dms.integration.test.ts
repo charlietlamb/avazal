@@ -11,6 +11,7 @@ import { setMuted, setQuiet } from "../../src/inbox/store/push-controls";
 import { AskId, OrganizationId } from "../../src/schema/ids";
 import type { AskReason } from "../../src/schema/inbox";
 import { personOf } from "../../src/schema/person-of";
+import { sentReport } from "../../src/sent/store/sent-report";
 import { JevMeterLive } from "../../src/store/usage/jev-meter-live";
 import { Viewer } from "../../src/store/viewer";
 import { fake, installWorkspace, uniqueId } from "../support/test-slack";
@@ -112,8 +113,22 @@ const connect = (org: string) =>
 
 const dmRows = (org: string) =>
   rows(
-    sql`select ask_id, mode, outcome from ledger.inbox_dms where org_id = ${org} order by ask_id`
+    sql`select ask_id, mode, outcome, reason from ledger.inbox_dms where org_id = ${org} order by ask_id`
   );
+
+const sent = (ask_id: string, mode = "realtime") => ({
+  ask_id,
+  mode,
+  outcome: "sent",
+  reason: null,
+});
+
+const held = (ask_id: string, reason: string, mode = "realtime") => ({
+  ask_id,
+  mode,
+  outcome: "held",
+  reason,
+});
 
 it.live(layerWith(NEVER))("inbox Slack pushes in real time", (test) => {
   test.effect("a mention pushes once; a thread item waits for the digest", () =>
@@ -130,16 +145,19 @@ it.live(layerWith(NEVER))("inbox Slack pushes in real time", (test) => {
 
       expect(yield* dmsOn(org, true)).toMatchObject({ slackDms: true });
       const mention = yield* asked(org, 2);
-      yield* asked(org, 3, "thread");
+      const thread = yield* asked(org, 3, "thread");
+      const fresh = yield* asked(org, 13, "mention", 0);
       expect(yield* pass).toBe(1);
       expect(yield* pass).toBe(0);
 
-      const sent = dmsTo(slackUserId);
-      expect(sent).toHaveLength(1);
-      expect(sent[0]).toContain("asked you");
-      expect(sent[0]).toContain(`/inbox?open=${mention}|Avazal>`);
+      const texts = dmsTo(slackUserId);
+      expect(texts).toHaveLength(1);
+      expect(texts[0]).toContain("asked you");
+      expect(texts[0]).toContain(`/inbox?open=${mention}|Avazal>`);
       expect(yield* dmRows(org)).toEqual([
-        { ask_id: mention, mode: "realtime", outcome: "sent" },
+        sent(mention),
+        held(thread, "awaiting_digest", "digest"),
+        held(fresh, "too_fresh"),
       ]);
       expect(
         yield* rows(
@@ -172,8 +190,12 @@ it.live(layerWith(NEVER))("inbox Slack pushes in real time", (test) => {
       yield* setQuiet(db, org, OWNER, new Date(Date.now() + 3_600_000)).pipe(
         Effect.orDie
       );
-      yield* asked(org, 6);
+      const quiet = yield* asked(org, 6);
       expect(yield* pass).toBe(0);
+      expect(yield* dmRows(org)).toEqual([
+        held(muted, "muted"),
+        held(quiet, "quiet"),
+      ]);
 
       yield* setQuiet(db, org, OWNER, null).pipe(Effect.orDie);
       expect(yield* pass).toBe(1);
@@ -183,7 +205,45 @@ it.live(layerWith(NEVER))("inbox Slack pushes in real time", (test) => {
         Effect.orDie
       );
       expect(yield* pass).toBe(1);
+      expect(yield* pass).toBe(0);
+      expect(yield* dmRows(org)).toEqual([sent(muted), sent(quiet)]);
     })
+  );
+
+  test.effect(
+    "the report counts sends, holds and threads muted after a push",
+    () =>
+      Effect.gen(function* () {
+        const org = uniqueId("org_inbox_dms_report_");
+        yield* connect(org);
+        yield* dmsOn(org, true);
+        const db = yield* LedgerDatabase;
+        const pushed = yield* asked(org, 14);
+        yield* asked(org, 15, "thread");
+        expect(yield* pass).toBe(1);
+        yield* setMuted(db, org, OWNER, [pushed], true, new Date()).pipe(
+          Effect.orDie
+        );
+
+        const report = yield* sentReport(
+          db,
+          org,
+          new Date(Date.now() + TEN_MINUTES_AGO)
+        ).pipe(Effect.orDie);
+        expect(report.holds).toEqual([
+          { person_id: OWNER, reason: "awaiting_digest", items: 1 },
+        ]);
+        expect(report.mutes).toEqual([{ person_id: OWNER, threads: 1 }]);
+        expect(report.sends).toEqual([
+          {
+            person_id: OWNER,
+            reason: "inbox.realtime",
+            messages: 1,
+            linked: 1,
+            chars: expect.any(Number),
+          },
+        ]);
+      })
   );
 
   test.effect("without a Slack connection the toggle sends nothing", () =>
@@ -210,9 +270,10 @@ it.live(layerWith(NEVER, 1))("inbox Slack push rate limit", (test) => {
       yield* dmsOn(org, true);
       yield* asked(org, 8);
       expect(yield* pass).toBe(1);
-      yield* asked(org, 9);
+      const capped = yield* asked(org, 9);
       expect(yield* pass).toBe(0);
       expect(dmsTo(slackUserId)).toHaveLength(1);
+      expect((yield* dmRows(org))[1]).toEqual(held(capped, "rate_limited"));
     })
   );
 });
@@ -226,15 +287,16 @@ it.live(layerWith(MIDNIGHT))("inbox Slack digest", (test) => {
       const first = yield* asked(org, 10, "thread");
       const second = yield* asked(org, 11, "review");
       expect(yield* pass).toBe(2);
-      yield* asked(org, 12, "thread");
+      const later = yield* asked(org, 12, "thread");
       expect(yield* pass).toBe(0);
 
-      const sent = dmsTo(slackUserId);
-      expect(sent).toHaveLength(1);
-      expect(sent[0]).toContain("Morning digest: 2 items need you");
+      const texts = dmsTo(slackUserId);
+      expect(texts).toHaveLength(1);
+      expect(texts[0]).toContain("Morning digest: 2 items need you");
       expect(yield* dmRows(org)).toEqual([
-        { ask_id: first, mode: "digest", outcome: "sent" },
-        { ask_id: second, mode: "digest", outcome: "sent" },
+        sent(first, "digest"),
+        sent(second, "digest"),
+        held(later, "awaiting_digest", "digest"),
       ]);
     })
   );

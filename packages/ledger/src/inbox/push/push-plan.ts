@@ -30,8 +30,24 @@ export interface PushState {
   readonly zone: string;
 }
 
+export const HOLD_REASONS = [
+  "muted",
+  "quiet",
+  "rate_limited",
+  "too_fresh",
+  "stale",
+  "awaiting_digest",
+] as const;
+export type HoldReason = (typeof HOLD_REASONS)[number];
+
+export interface Held<A> {
+  readonly item: A;
+  readonly reason: HoldReason;
+}
+
 export interface PushPlan<A> {
   readonly digest?: readonly A[];
+  readonly held: readonly Held<A>[];
   readonly realtime: readonly A[];
 }
 
@@ -41,11 +57,6 @@ export interface PushHistory {
   readonly claimed: ReadonlySet<string>;
   readonly muted: ReadonlySet<string>;
 }
-
-export const pendingPushes = <A extends Pick<Pushable, "ask">>(
-  items: readonly A[],
-  { claimed, muted }: PushHistory
-) => items.filter(({ ask }) => !(claimed.has(ask) || muted.has(ask)));
 
 export const pushModeOf = ({ reason, shownAs }: Pushable): PushMode =>
   reason === "mention" || shownAs === "decide" ? "realtime" : "digest";
@@ -78,26 +89,60 @@ export const digestDue = (
   );
 };
 
+const holdOf = (
+  item: Pushable,
+  state: PushState,
+  policy: PushPolicy
+): HoldReason | undefined => {
+  const age = state.now - DateTime.toEpochMillis(item.lastAskedAt);
+  if (pushModeOf(item) === "digest") {
+    return "awaiting_digest";
+  }
+  if ((state.quietUntil ?? 0) > state.now) {
+    return "quiet";
+  }
+  if (state.realtimeLastHour >= policy.realtimePerHour) {
+    return "rate_limited";
+  }
+  if (age < Duration.toMillis(policy.settle)) {
+    return "too_fresh";
+  }
+  return age > Duration.toMillis(policy.stale) ? "stale" : undefined;
+};
+
 export const planPushes = <A extends Pushable>(
   items: readonly A[],
+  { claimed, muted }: PushHistory,
   state: PushState,
   policy: PushPolicy = DEFAULT_POLICY
 ): PushPlan<A> => {
-  const age = (item: A) => state.now - DateTime.toEpochMillis(item.lastAskedAt);
-  const open =
-    (state.quietUntil ?? 0) <= state.now &&
-    state.realtimeLastHour < policy.realtimePerHour;
-  const realtime = open
-    ? items.filter(
-        (item) =>
-          pushModeOf(item) === "realtime" &&
-          age(item) >= Duration.toMillis(policy.settle) &&
-          age(item) <= Duration.toMillis(policy.stale)
-      )
-    : [];
-  if (!digestDue(state, policy.digestHour)) {
-    return { realtime };
+  const open = items.filter(({ ask }) => !claimed.has(ask));
+  const pending = open.filter(({ ask }) => !muted.has(ask));
+  const mutedHolds = open
+    .filter(({ ask }) => muted.has(ask))
+    .map((item): Held<A> => ({ item, reason: "muted" }));
+  const decided = pending.map((item) => ({
+    item,
+    reason: holdOf(item, state, policy),
+  }));
+  const realtime = decided
+    .filter(({ reason }) => reason === undefined)
+    .map(({ item }) => item);
+  if (digestDue(state, policy.digestHour)) {
+    const sent = new Set(realtime.map(({ ask }) => ask));
+    return {
+      realtime,
+      digest: pending.filter(({ ask }) => !sent.has(ask)),
+      held: mutedHolds,
+    };
   }
-  const sent = new Set(realtime.map(({ ask }) => ask));
-  return { realtime, digest: items.filter(({ ask }) => !sent.has(ask)) };
+  return {
+    realtime,
+    held: [
+      ...mutedHolds,
+      ...decided.flatMap(({ item, reason }) =>
+        reason === undefined ? [] : [{ item, reason }]
+      ),
+    ],
+  };
 };
