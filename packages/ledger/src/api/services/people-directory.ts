@@ -8,11 +8,25 @@ import type {
 import type { IdentityJoin } from "../../schema/people-list";
 import type { Member, Members } from "../../schema/settings";
 import type { ActorSeen } from "../../store/actors-seen";
+import type { SeenEvent } from "../../store/seen-event";
 import { githubImage } from "./linked-images";
 
 const GITHUB_LOGIN = /^github:(?:user|bot):(.+)$/;
 
 type Account = DirectoryPerson["accounts"][number];
+type Latest = NonNullable<DirectoryPerson["latest"]>;
+
+const latestOf = (events: readonly SeenEvent[]): Latest | undefined => {
+  const [newest] = events.toSorted(
+    (a, b) => b.occurredAt.getTime() - a.occurredAt.getTime()
+  );
+  return newest
+    ? ({
+        ...newest,
+        occurredAt: DateTime.unsafeMake(newest.occurredAt),
+      } as Latest)
+    : undefined;
+};
 
 const byName = Order.mapInput(Order.string, (person: DirectoryPerson) =>
   person.name.toLowerCase()
@@ -53,6 +67,9 @@ export const peopleDirectory = (
     const lastSeen = actors.flatMap(
       (actor) => seenBy.get(actor)?.lastSeenAt ?? []
     );
+    const latest = latestOf(
+      actors.flatMap((actor) => seenBy.get(actor)?.latest ?? [])
+    );
     const image =
       member?.image ??
       ranked
@@ -67,6 +84,7 @@ export const peopleDirectory = (
       accounts,
       ...(member ? { email: member.email } : {}),
       ...(image ? { image } : {}),
+      ...(latest ? { latest } : {}),
       ...(lastSeen.length > 0
         ? { lastSeenAt: DateTime.unsafeMake(Math.max(...lastSeen.map(Number))) }
         : {}),

@@ -1,3 +1,4 @@
+import { LATEST_TEXT_MAX } from "@avazal/ledger/schema/people-directory";
 import type { Account, Identities } from "@/ledger/api/contract/person";
 import type { DashboardOperations } from "@/ledger/api/contract/server-operations";
 import {
@@ -112,32 +113,62 @@ export const peopleHandlers = {
   "identities.link": linkAccount,
 } satisfies Partial<Handlers>;
 
+const latestOf = (
+  store: MockStore,
+  person: { readonly id: string; readonly accounts: readonly Account[] }
+) => {
+  const keys = new Set(person.accounts.map((account) => account.key));
+  const newest = store.events
+    .filter(
+      (event) =>
+        event.person?.id === person.id ||
+        (event.actor !== undefined && keys.has(event.actor))
+    )
+    .reduce<(typeof store.events)[number] | undefined>(
+      (best, event) =>
+        best === undefined || event.occurredAt > best.occurredAt ? event : best,
+      undefined
+    );
+  return newest
+    ? {
+        id: newest.id,
+        type: newest.type,
+        title: newest.title,
+        occurredAt: newest.occurredAt,
+        ...(newest.text ? { text: newest.text.slice(0, LATEST_TEXT_MAX) } : {}),
+        ...(newest.data ? { data: newest.data } : {}),
+      }
+    : undefined;
+};
+
 export const peopleServerHandlers: PeopleServerHandlers = {
   "people.directory": (store) => ({
     items: store.people
-      .flatMap(
-        ({
+      .flatMap((stored) => {
+        const {
           accounts: [first, ...rest],
           email,
           image,
           lastSeenAt,
           ...person
-        }) =>
-          first
-            ? [
-                {
-                  personId: person.id,
-                  name: person.name,
-                  member: person.member,
-                  team: person.team,
-                  accounts: [toEntry(first), ...rest.map(toEntry)] as const,
-                  ...(email ? { email } : {}),
-                  ...(image ? { image } : {}),
-                  ...(lastSeenAt ? { lastSeenAt } : {}),
-                },
-              ]
-            : []
-      )
+        } = stored;
+        const latest = latestOf(store, stored);
+        return first
+          ? [
+              {
+                personId: person.id,
+                name: person.name,
+                member: person.member,
+                team: person.team,
+                accounts: [toEntry(first), ...rest.map(toEntry)] as const,
+                ...(email ? { email } : {}),
+                ...(image ? { image } : {}),
+                ...(lastSeenAt ? { lastSeenAt } : {}),
+                ...(latest ? { latest } : {}),
+              },
+            ]
+          : [];
+      })
       .concat(
         store.identities.suggestions.map(({ account }) => ({
           personId: `per_${account.handle}` as const,

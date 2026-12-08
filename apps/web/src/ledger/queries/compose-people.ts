@@ -36,6 +36,7 @@ export const composePeople = (directory: Directory) => ({
       member,
       team,
       lastSeenAt,
+      latest,
       accounts,
     }): Person => ({
       id: personId ?? accounts[0].actor,
@@ -51,6 +52,7 @@ export const composePeople = (directory: Directory) => ({
       ...(email ? { email } : {}),
       ...(image ? { image } : {}),
       ...(lastSeenAt ? { lastSeenAt } : {}),
+      ...(latest ? { latest: latest as Person["latest"] } : {}),
     })
   ),
 });

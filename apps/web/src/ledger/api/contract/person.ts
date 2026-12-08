@@ -1,5 +1,11 @@
 import type { IdentityTier } from "@avazal/ledger/schema/tier";
+import type { EventView } from "@/ledger/api/contract/event";
 import type { SourceKind } from "@/ledger/api/contract/source";
+
+export type PersonLatest = Pick<
+  EventView,
+  "data" | "id" | "occurredAt" | "text" | "title" | "type"
+>;
 
 type PersonId = `per_${string}`;
 
@@ -20,6 +26,7 @@ export interface Person extends ActorPerson {
   readonly accounts: readonly Account[];
   readonly email?: string;
   readonly lastSeenAt?: string;
+  readonly latest?: PersonLatest;
   readonly member: boolean;
   readonly personId?: PersonId;
   readonly team: boolean;

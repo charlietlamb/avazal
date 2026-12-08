@@ -13,7 +13,7 @@ const actors = (org: string) =>
 
 it.live(storeLayer())("event store actors", (test) => {
   test.effect(
-    "names each actor from its recent events and keeps its latest sighting",
+    "names each actor from its recent events and keeps its latest sighting and event",
     () =>
       Effect.gen(function* () {
         const org = "org_actors_seen";
@@ -41,10 +41,17 @@ it.live(storeLayer())("event store actors", (test) => {
           name: "Jim Bob",
           image: "https://img.test/jim.png",
           lastSeenAt: new Date("2026-12-02T10:00:00.000Z"),
+          latest: expect.objectContaining({
+            type: "note.added",
+            occurredAt: new Date("2026-12-02T10:00:00.000Z"),
+          }),
         });
         expect(seen.find((row) => row.actor === DAN)).toEqual({
           actor: DAN,
           lastSeenAt: new Date("2026-12-03T10:00:00.000Z"),
+          latest: expect.objectContaining({
+            occurredAt: new Date("2026-12-03T10:00:00.000Z"),
+          }),
         });
         expect(yield* actors("org_actors_seen_other")).toEqual([]);
       })

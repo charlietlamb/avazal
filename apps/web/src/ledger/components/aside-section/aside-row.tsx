@@ -4,7 +4,7 @@ import { StateIcon } from "@/ledger/components/state-icon/state-icon";
 import type { WorkState } from "@/ledger/components/state-icon/work-state";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 
-const ROW =
+export const ASIDE_ROW =
   "-mx-2 flex h-8 min-w-0 items-center gap-2 rounded-[7px] px-2 text-label/4.5 outline-none";
 
 const MAKES_ROOM =
@@ -56,7 +56,7 @@ export function AsideRow({
     </>
   );
   const rowClass = cn(
-    ROW,
+    ASIDE_ROW,
     action
       ? "group-hover:bg-alpha-4 group-has-focus-visible:bg-alpha-4"
       : href && "hover:bg-alpha-4 focus-visible:bg-alpha-4",

@@ -29,7 +29,9 @@ const shown = (value: unknown) =>
     ? String(value)
     : undefined;
 
-export const describeEvent = (event: EventView): EventDescription => {
+export const describeEvent = (
+  event: Pick<EventView, "data" | "text" | "title" | "type">
+): EventDescription => {
   const verb = PULL_REQUEST_VERB[event.type.slice(PULL_REQUEST_PREFIX.length)];
   if (event.type.startsWith(PULL_REQUEST_PREFIX) && verb) {
     const number = shown(event.data?.number);

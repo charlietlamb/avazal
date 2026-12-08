@@ -63,5 +63,6 @@ for (const [name, path] of Object.entries(PAGES)) {
       issues.push(...found.map((issue) => `${width} focus: ${issue}`));
     }
     expect(issues).toEqual([]);
+    expect(await page.evaluate(() => "__xss" in window)).toBe(false);
   });
 }
