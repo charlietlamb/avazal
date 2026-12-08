@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { EventView } from "@/ledger/api/contract/event";
+import type { SourceSummary } from "@/ledger/api/contract/source";
 import { LogRow } from "@/ledger/features/log/log-row";
 
 const source = {
@@ -25,14 +26,14 @@ const pushed = (actor: string | undefined): EventView => ({
   type: "github.push",
 });
 
-const row = (event: EventView) =>
+const row = (event: EventView, eventSource: SourceSummary = source) =>
   renderToStaticMarkup(
     <QueryClientProvider client={new QueryClient()}>
       <LogRow
         event={event}
         onOpen={() => undefined}
         selected={false}
-        source={source}
+        source={eventSource}
       />
     </QueryClientProvider>
   );
@@ -100,6 +101,7 @@ test("an unlinked GitHub bot without a stored avatar shows its initial", () => {
   const html = row(pushed("github:bot:cubic-dev-ai[bot]"));
   expect(html).not.toContain("<img");
   expect(html).toContain(">c<");
+  expect(html).toContain(">Source: GitHub<");
 });
 
 test("a linked person without a picture keeps their name and borrows the GitHub avatar", () => {
@@ -124,6 +126,8 @@ test("an event with no GitHub actor falls back to the source", () => {
   const html = row(pushed(undefined));
   expect(html).not.toContain("<img");
   expect(html).toContain(source.name);
+  expect(html.match(/<svg/g)).toHaveLength(1);
+  expect(html).not.toContain("Source: GitHub");
 });
 
 test("an unlinked Linear user shows the name and avatar Linear sent", () => {
@@ -134,4 +138,19 @@ test("an unlinked Linear user shows the name and avatar Linear sent", () => {
   });
   expect(html).toContain('src="https://linear.app/ada.png"');
   expect(html).toContain(">Ada<");
+});
+
+test("the source badge uses the event provider even with a GitHub actor avatar", () => {
+  const html = row(
+    {
+      ...pushed("github:user:ada"),
+      sourceId: "src_slack",
+      type: "slack.message.posted",
+      person: { id: "per_ada", name: "Ada Park" },
+    },
+    { id: "src_slack", kind: "slack", name: "Slack · Acme" }
+  );
+  expect(html).toContain('src="https://github.com/ada.png?size=64"');
+  expect(html).toContain(">Source: Slack<");
+  expect(html).not.toContain("Source: GitHub");
 });
