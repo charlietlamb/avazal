@@ -1,12 +1,19 @@
+import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DatabaseConfig } from "@avazal/db-client/database-config";
 import { Effect, Redacted } from "effect";
-import { seedBenchOrg } from "../tests/support/bench-org";
+import { type BenchScale, seedBenchOrg } from "../tests/support/bench-org";
 
 const PG_BIN = process.env.PG_BIN ?? "/usr/lib/postgresql/16/bin";
 
 export const BENCH_MASTER = Buffer.alloc(32, 7);
+
+interface BenchOrg {
+  readonly cookie: string;
+  readonly key: string;
+  readonly scale: BenchScale;
+}
 
 const run = (tool: string, args: readonly string[]) =>
   Effect.promise(async () => {
@@ -22,9 +29,9 @@ const databaseUrl = Effect.map(DatabaseConfig, ({ url }) =>
   Redacted.value(url)
 );
 
-export const saveSnapshot = (dir: string, events: number) =>
+const saveSnapshot = (dir: string, scale: BenchScale) =>
   Effect.gen(function* () {
-    const { key } = yield* seedBenchOrg(events);
+    const { key, session } = yield* seedBenchOrg(scale);
     yield* Effect.promise(() => mkdir(dir, { recursive: true }));
     yield* run("pg_dump", [
       "--data-only",
@@ -33,10 +40,11 @@ export const saveSnapshot = (dir: string, events: number) =>
       `--file=${join(dir, "seed.dump")}`,
       yield* databaseUrl,
     ]);
+    const org: BenchOrg = { key, cookie: session.tokenCookie, scale };
     yield* Effect.promise(() =>
-      writeFile(join(dir, "seed.json"), JSON.stringify({ key, events }))
+      writeFile(join(dir, "seed.json"), JSON.stringify(org))
     );
-    return key;
+    return org;
   });
 
 const EMPTY_TABLES = `do $$ declare t record; begin
@@ -45,9 +53,11 @@ const EMPTY_TABLES = `do $$ declare t record; begin
   loop execute format('truncate %I.%I cascade', t.schemaname, t.tablename); end loop;
 end $$`;
 
-export const loadSnapshot = (dir: string) =>
+const loadSnapshot = (dir: string) =>
   Effect.gen(function* () {
-    yield* run("psql", [yield* databaseUrl, "-qc", EMPTY_TABLES]);
+    yield* run("psql", [yield* databaseUrl, "-qc", EMPTY_TABLES]).pipe(
+      Effect.retry({ times: 5 })
+    );
     yield* run("pg_restore", [
       "--data-only",
       "--disable-triggers",
@@ -55,9 +65,32 @@ export const loadSnapshot = (dir: string) =>
       `--dbname=${yield* databaseUrl}`,
       join(dir, "seed.dump"),
     ]);
-    yield* run("psql", [yield* databaseUrl, "-qc", "analyze"]);
-    const saved = yield* Effect.promise(() =>
-      readFile(join(dir, "seed.json"), "utf8")
-    );
-    return (JSON.parse(saved) as { key: string }).key;
+    yield* run("psql", [
+      yield* databaseUrl,
+      "-qc",
+      "delete from ledger.link_jobs; analyze",
+    ]);
+  });
+
+const savedOrg = (dir: string) =>
+  Effect.promise(async () => {
+    const path = join(dir, "seed.json");
+    return existsSync(path)
+      ? (JSON.parse(await readFile(path, "utf8")) as BenchOrg)
+      : undefined;
+  });
+
+const sameScale = (saved: BenchScale, wanted: BenchScale) =>
+  saved.events === wanted.events &&
+  saved.people === wanted.people &&
+  saved.asks === wanted.asks;
+
+export const ensureOrg = (dir: string, scale: BenchScale) =>
+  Effect.gen(function* () {
+    const saved = yield* savedOrg(dir);
+    if (saved && sameScale(saved.scale, scale)) {
+      yield* loadSnapshot(dir);
+      return saved;
+    }
+    return yield* saveSnapshot(dir, scale);
   });

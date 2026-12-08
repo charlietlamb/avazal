@@ -78,6 +78,7 @@ export const InboxStoreLive = Layer.effect(
             const page = groupPage(items, query.group, query.limit, position);
             return {
               items: page.items,
+              counts: countsOf(items),
               nextCursor: page.next
                 ? cursors.sign(viewer, filter, { asOfSeq, position: page.next })
                 : null,
