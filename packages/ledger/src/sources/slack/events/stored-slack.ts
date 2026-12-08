@@ -26,6 +26,8 @@ const StoredEvent = Schema.Struct({
   people: People,
   eventId: Schema.String,
   eventTime: Schema.Number,
+  appId: Schema.optional(Schema.String),
+  appBotUsers: Schema.optional(Schema.Array(Schema.String)),
   event: Schema.Unknown,
 });
 

@@ -46,8 +46,11 @@ const ownerOf = (viewer: ViewerShape) =>
     ? Effect.dieMessage("Triggers belong to a person")
     : Effect.succeed(viewer.person);
 
-const supported = (when: LedgerWhen) => {
+const supported = (when: LedgerWhen, condition?: string) => {
   const problems = when.sources.flatMap(unsupported);
+  if (condition !== undefined) {
+    problems.push("Semantic conditions aren't available in the Ledger yet.");
+  }
   return problems.length === 0
     ? Effect.void
     : Effect.fail(
@@ -126,7 +129,7 @@ export const TriggerStoreLive = Layer.effect(
     const create = (draft: LedgerTriggerDraft) =>
       asViewer("create", (viewer) =>
         Effect.gen(function* () {
-          yield* supported(draft.when);
+          yield* supported(draft.when, draft.condition);
           yield* postable(viewer, draft);
           const owner = yield* ownerOf(viewer);
           const mine = yield* ownedTriggers(db, viewer.orgId, owner);
@@ -159,7 +162,7 @@ export const TriggerStoreLive = Layer.effect(
         Effect.gen(function* () {
           const found = yield* owned(viewer, id);
           if (draft !== undefined) {
-            yield* supported(draft.when);
+            yield* supported(draft.when, draft.condition);
             yield* postable(viewer, draft);
           }
           const now = new Date(yield* Clock.currentTimeMillis);

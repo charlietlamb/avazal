@@ -43,9 +43,9 @@ const whileDisabled: ReadonlySet<Control["_tag"]> = new Set([
   "uninstall",
 ]);
 
-const authorizedUsers = (callback: EventCallback) =>
-  (callback.authorizations ?? []).flatMap((authorization) =>
-    authorization.user_id == null ? [] : [authorization.user_id]
+const authorizedUsers = (callback: EventCallback, botsOnly = false) =>
+  (callback.authorizations ?? []).flatMap(({ user_id, is_bot }) =>
+    user_id == null || (botsOnly && is_bot !== true) ? [] : [user_id]
   );
 
 export type SlackOutcome =
@@ -231,6 +231,8 @@ export const SlackDoorLive = Layer.effect(
               people: named,
               eventId: callback.event_id,
               eventTime: callback.event_time,
+              appId: route.api_app_id,
+              appBotUsers: authorizedUsers(callback, true),
               event: callback.event,
             }),
           },

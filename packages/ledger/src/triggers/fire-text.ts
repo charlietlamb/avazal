@@ -1,4 +1,5 @@
 import type { PromptRef } from "@avazal/triggers/schema/prompt";
+import { eventFor } from "./catalogue";
 import type { Ticket } from "./decide";
 
 export interface FireFacts {
@@ -42,10 +43,15 @@ export const fireText = ({
   toOwner,
 }: FireFacts) => {
   const live = `is live in ${stageOf(cause)}.`;
-  const heads =
+  const event = eventFor(cause);
+  const deployHeads =
     tickets.length === 0
       ? [`${toOwner ? "Your" : "A"} chain ${live}`]
       : tickets.map((ticket) => `${ticketLine(ticket)} ${live}`);
+  const heads =
+    event?.family === "pullRequests"
+      ? [escapeMrkdwn(event.label)]
+      : deployHeads;
   const quoted = linked(note, refs)
     .trim()
     .split("\n")
