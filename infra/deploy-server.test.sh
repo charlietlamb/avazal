@@ -4,8 +4,7 @@ set -euo pipefail
 script="$(dirname "${BASH_SOURCE[0]}")/deploy-server.sh"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
-REAL_GIT="$(command -v git)"
-export PATH="$tmp:$PATH" AWS_REGION=us-east-2 STATE="$tmp/service.json" ORIGINAL="$tmp/original.json" BUN_CALLS="$tmp/bun-calls" REAL_GIT
+export PATH="$tmp:$PATH" AWS_REGION=us-east-2 STATE="$tmp/service.json" ORIGINAL="$tmp/original.json" BUN_CALLS="$tmp/bun-calls"
 export SKIP_BUILD=1 LEDGER_MIGRATIONS="$tmp/migrations" GITHUB_ACTIONS=true INFISICAL_MACHINE_IDENTITY_ID=server-identity
 export DATABASE_URL=postgres://owner@db.example.invalid/neondb LEDGER_MIGRATOR_DATABASE_URL=postgres://migrator@db.example.invalid/ledger
 WORKSPACE_APPLIED="$(jq '.entries | length' "$(dirname "${BASH_SOURCE[0]}")/../packages/db/drizzle/meta/_journal.json")"
@@ -104,7 +103,7 @@ if [ "$3" = show ] && [[ $4 == new:apps/server/Dockerfile ]]; then
   echo 'CMD ["bun", "new.js"]'
   exit 0
 fi
-exec "$REAL_GIT" "$@"
+exit 1
 GIT
 
 cat >"$tmp/psql" <<'PSQL'

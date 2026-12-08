@@ -51,10 +51,26 @@ const deployed = (start: string) =>
 
 describe("deploy start command", () => {
   test("reads the start command from the revision's Dockerfile", () => {
-    const head = run("start_command HEAD");
+    const head = run(`
+      fixture=$(mktemp -d)
+      trap 'rm -rf "$fixture"' EXIT
+      while IFS= read -r name; do unset "$name"; done < <(git rev-parse --local-env-vars)
+      DOCKERFILE=apps/server/Dockerfile
+      mkdir -p "$fixture/apps/server"
+      cp "$ROOT/$DOCKERFILE" "$fixture/$DOCKERFILE"
+      ROOT=$fixture
+      git -C "$ROOT" init -q
+      git -C "$ROOT" add -f -- "$DOCKERFILE"
+      git -C "$ROOT" -c core.hooksPath=/dev/null -c commit.gpgSign=false \\
+        -c user.name=Fixture -c user.email=fixture@example.invalid commit -qm 'Dockerfile fixture'
+      printf '\\nCMD ["fixture-dirty-command"]\\n' >> "$ROOT/$DOCKERFILE"
+      start_command HEAD
+      if start_command missing-fixture-revision > "$fixture/missing-command"; then exit 1; fi
+      test ! -s "$fixture/missing-command"
+    `);
     expect(head.code).toBe(0);
     expect(head.stdout).toBe(imageCommand);
-    expect(run("start_command 0000000").stdout).toBe("");
+    expect(head.stdout).not.toBe("fixture-dirty-command");
   });
 
   test("replaces the pinned start command so new images boot", () => {
