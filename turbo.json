@@ -44,12 +44,31 @@
       "dependsOn": ["transit"],
       "cache": false
     },
+    "@avazal/db#test": {
+      "dependsOn": ["transit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/server/Dockerfile",
+        "$TURBO_ROOT$/infra/{deploy-server,deploy-server.test,migrations}.sh",
+        "$TURBO_ROOT$/packages/ledger/drizzle-ledger/**"
+      ],
+      "outputs": []
+    },
+    "@avazal/ui#test": {
+      "dependsOn": ["transit"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/apps/web/src/**/*.{ts,tsx,css}"
+      ],
+      "outputs": []
+    },
     "//#test:scripts": {
       "inputs": [
         "scripts/**",
         ".github/workflows/deploy-server.yml",
-        "apps/*/package.json",
-        "packages/*/package.json"
+        "biome.jsonc",
+        "{apps,packages}/*/package.json",
+        "{apps,packages}/*/src/**/*.{ts,tsx,mts}"
       ],
       "outputs": []
     },
