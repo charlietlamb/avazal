@@ -69,9 +69,13 @@ it.live(triggerLayer)("fire queue compatibility", (test) => {
           (${org}, ${failedFire}, ${id}, 'event3', 'messages.reply', 'me',
            'event3', true, 'failed', null, 'attempts', 3, '2000-01-01', null),
           (${org}, 'fir_stuck', ${id}, 'event4', 'messages.reply', 'me',
-           'event4', true, 'pending', null, null, 0, '2000-01-01', null)
+           'event4', true, 'leased', null, null, 1, '2000-01-01', '2000-01-01'),
+          (${org}, 'fir_broadcast', ${id}, 'event5', 'messages.reply', 'CBROADCAST',
+           'event5', true, 'leased', null, null, 1, '2000-01-01', '2000-01-01'),
+          (${org}, 'fir_broadcast_crashed', ${id}, 'event6', 'messages.reply', 'CBROADCAST',
+           'event6', true, 'leased', 'unknown', null, 1, '2000-01-01', '2000-01-01')
       `);
-      const activationRows = rows(
+      const activationRows = rows<{ destination: string }>(
         sql`select * from ledger.fires where org_id = ${org} and per_event order by id`
       );
       const before = yield* activationRows;
@@ -93,6 +97,49 @@ it.live(triggerLayer)("fire queue compatibility", (test) => {
       const [after] = yield* ownedTriggers(db, org, owner);
       expect(after?.lastRunAt).toEqual(trigger?.lastRunAt);
       expect(yield* activationRows).toEqual(before);
+      const broadcast = yield* Effect.promise(() =>
+        claimFires(db, 25, lease, "event")
+      );
+      expect(broadcast.map(({ id, attempts }) => ({ id, attempts }))).toEqual([
+        { id: "fir_broadcast", attempts: 2 },
+      ]);
+      const afterBroadcast = yield* activationRows;
+      expect(afterBroadcast).toContainEqual(
+        expect.objectContaining({
+          id: "fir_broadcast_crashed",
+          state: "done",
+          outcome: "unknown",
+          reason: "interrupted",
+        })
+      );
+      expect(afterBroadcast.filter((row) => row.destination === "me")).toEqual(
+        before.filter((row) => row.destination === "me")
+      );
+      const ownerDms = yield* Effect.promise(() =>
+        claimFires(db, 25, { ...lease, token: "slack-dm-worker" }, "slackOwner")
+      );
+      expect(ownerDms.map(({ id, attempts }) => ({ id, attempts }))).toEqual([
+        { id: "fir_stuck", attempts: 2 },
+      ]);
+      const afterOwner = yield* activationRows;
+      expect(afterOwner).toContainEqual(
+        expect.objectContaining({
+          id: eventFire,
+          state: "done",
+          outcome: "unknown",
+          reason: "interrupted",
+        })
+      );
+      expect(afterOwner).toContainEqual(
+        expect.objectContaining({
+          id: "fir_exhausted",
+          state: "failed",
+          reason: "attempts",
+        })
+      );
+      expect(afterOwner.filter((row) => row.destination !== "me")).toEqual(
+        afterBroadcast.filter((row) => row.destination !== "me")
+      );
     })
   );
 

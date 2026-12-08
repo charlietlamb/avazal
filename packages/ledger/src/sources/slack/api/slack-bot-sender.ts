@@ -15,6 +15,7 @@ import {
 } from "../../../schema/trigger";
 import { ME } from "../../../triggers/destinations";
 import {
+  type Message,
   type Owner,
   refused,
   SendFailed,
@@ -141,9 +142,10 @@ export const SlackBotSenderLive = Layer.effect(
       sourceId: string,
       bot: Holder,
       channel: string,
-      text: string
+      text: string,
+      parse?: "none"
     ) =>
-      chatPostMessage(sourceId, bot, { channel, text }).pipe(
+      chatPostMessage(sourceId, bot, { channel, text, parse }).pipe(
         Effect.mapError((failure) =>
           failure._tag === "PersonalWriteRefused"
             ? refused(NO_BOT)
@@ -151,9 +153,12 @@ export const SlackBotSenderLive = Layer.effect(
         )
       );
 
-    const routeOf = ({ orgId, ownerId }: Owner) =>
+    const routeOf = (
+      { orgId, ownerId }: Owner,
+      preview?: Message["slackPreview"]
+    ) =>
       Effect.gen(function* () {
-        const route = yield* readDmRoute(db, orgId, ownerId).pipe(
+        const route = yield* readDmRoute(db, orgId, ownerId, preview).pipe(
           Effect.mapError(() => storeDown)
         );
         if (Option.isNone(route)) {
@@ -161,16 +166,32 @@ export const SlackBotSenderLive = Layer.effect(
         }
         const sourceId = route.value.source_id;
         const bot = yield* botOf(orgId, sourceId);
-        return { sourceId, bot, ownerSlackId: route.value.slack_user_id };
+        return {
+          sourceId,
+          bot,
+          ownerSlackId: route.value.slack_user_id,
+          canPreview: route.value.can_preview,
+        };
       });
 
-    const toOwner = (owner: Owner, text: string) =>
+    const toOwner = (
+      owner: Owner,
+      text: string,
+      preview: Message["slackPreview"]
+    ) =>
       Effect.gen(function* () {
-        const { sourceId, bot, ownerSlackId } = yield* routeOf(owner);
+        const { sourceId, bot, ownerSlackId, canPreview } = yield* routeOf(
+          owner,
+          preview
+        );
         const channel =
           ownerSlackId ??
           (yield* recipient(owner.orgId, owner.ownerId, sourceId, bot.token));
-        return yield* post(sourceId, bot, channel, text);
+        return yield* canPreview &&
+        ownerSlackId !== null &&
+        preview !== undefined
+          ? post(sourceId, bot, channel, preview.text, "none")
+          : post(sourceId, bot, channel, text);
       });
 
     const toChannel = (owner: Owner, channel: string, text: string) =>
@@ -231,9 +252,9 @@ export const SlackBotSenderLive = Layer.effect(
 
     return SlackSender.of({
       channels,
-      send: ({ destination, text, ...owner }) =>
+      send: ({ destination, text, slackPreview, ...owner }) =>
         (destination === ME
-          ? toOwner(owner, text)
+          ? toOwner(owner, text, slackPreview)
           : toChannel(owner, destination, text)
         ).pipe(
           Effect.provideService(SlackApi, api),

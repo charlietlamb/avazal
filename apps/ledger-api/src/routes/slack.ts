@@ -1,8 +1,4 @@
-import { doorRefusals } from "@avazal/ledger/intake/door-route";
-import {
-  SlackDoor,
-  type SlackReply,
-} from "@avazal/ledger/sources/slack/door/slack-door";
+import { slackEventsRoute } from "@avazal/ledger/sources/slack/door/slack-events-route";
 import { SlackOAuth } from "@avazal/ledger/sources/slack/install/slack-oauth";
 import { SlackApp } from "@avazal/ledger/sources/slack/slack-app";
 import {
@@ -31,15 +27,6 @@ const navigationHeaders = {
   "cache-control": "no-store",
   "referrer-policy": "no-referrer",
 };
-
-const replyOf = (reply: SlackReply) =>
-  reply._tag === "challenge"
-    ? HttpServerResponse.unsafeJson({ challenge: reply.challenge })
-    : HttpServerResponse.unsafeJson({}, { status: 202 });
-
-const eventsRoute = Effect.flatMap(SlackDoor, (door) =>
-  Effect.flatMap(door.read, door.events)
-).pipe(Effect.map(replyOf), Effect.catchTags(doorRefusals));
 
 const sessionCaller = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
@@ -101,7 +88,7 @@ const callbackRoute = Effect.gen(function* () {
 });
 
 export const slackRoutes = HttpRouter.empty.pipe(
-  HttpRouter.post(EVENTS_PATH, eventsRoute),
-  HttpRouter.post(SHARED_EVENTS_PATH, eventsRoute),
+  HttpRouter.post(EVENTS_PATH, slackEventsRoute),
+  HttpRouter.post(SHARED_EVENTS_PATH, slackEventsRoute),
   HttpRouter.get(SLACK_CALLBACK_PATH, callbackRoute)
 );

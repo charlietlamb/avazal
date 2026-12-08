@@ -12,6 +12,7 @@ import { destinationsOf, EVALUATE_DESTINATION, ME } from "../destinations";
 import { FireDispatch } from "../fire-dispatch";
 import { fireText } from "../fire-text";
 import { SemanticTrigger } from "../semantic-trigger";
+import { slackOwnerText } from "../slack-owner-text";
 import { SlackSender } from "../slack-sender";
 import { slackSourceUrl } from "../slack-source-url";
 import { EventTriggersEnabled, TriggerConfig } from "../trigger-config";
@@ -63,21 +64,27 @@ export const FireDispatchLive = Layer.effect(
     ) =>
       Effect.gen(function* () {
         const { facts, tickets, workId } = matched;
-        const text = fireText({
-          cause: fire.cause,
-          link:
-            facts.slack === undefined
-              ? {
-                  url: new URL(`/chains/${workId}`, site).href,
-                  label: "Open the chain",
-                }
-              : slackLink(facts.url, facts.slack.channelId),
-          note: trigger.draft.prompt,
-          tickets,
-          refs: trigger.draft.refs,
-          toOwner: fire.destination === ME,
-          ...(facts.repo === undefined ? {} : { repo: facts.repo }),
-        });
+        const link =
+          facts.slack === undefined
+            ? {
+                url: new URL(`/chains/${workId}`, site).href,
+                label: "Open the chain",
+              }
+            : slackLink(facts.url, facts.slack.channelId);
+        const toOwner = fire.destination === ME;
+        const slack = toOwner ? facts.slack : undefined;
+        const text =
+          slack === undefined
+            ? fireText({
+                cause: fire.cause,
+                link,
+                note: trigger.draft.prompt,
+                tickets,
+                refs: trigger.draft.refs,
+                toOwner,
+                ...(facts.repo === undefined ? {} : { repo: facts.repo }),
+              })
+            : slackOwnerText({ reply: slack.reply }, link);
         const held = yield* storeCall(() =>
           markSending(db, fire, token, trigger)
         );
@@ -90,6 +97,15 @@ export const FireDispatchLive = Layer.effect(
             ownerId: trigger.ownerId,
             destination: fire.destination,
             text,
+            ...(slack?.sourceId === undefined
+              ? {}
+              : {
+                  slackPreview: {
+                    eventId: fire.eventId,
+                    sourceId: slack.sourceId,
+                    text: slackOwnerText(slack, link),
+                  },
+                }),
           }),
           retries,
           backoff
@@ -171,6 +187,7 @@ export const FireDispatchLive = Layer.effect(
       ? [
           drain("legacy"),
           drain("event"),
+          drain("slackOwner"),
           ...(judge.available ? [drain("evaluation")] : []),
         ]
       : [drain("legacy")];
