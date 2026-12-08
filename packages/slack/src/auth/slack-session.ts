@@ -27,6 +27,7 @@ import { fileUpserted } from "../mapping/messages/files";
 import { emojiChanges } from "../mapping/rich-text/emoji";
 import { commentChannel } from "../mapping/tasks/task-comments";
 import { makeFiles } from "../provider/files/slack-files";
+import { hasObservedMessageEmoji } from "../provider/reads/observed-message-emoji";
 import type { ListSchemas } from "../provider/reads/slack-list-reads";
 import { makePresence } from "../provider/reads/slack-presence";
 import { setProfilePhoto } from "../provider/reads/slack-profile-photo";
@@ -56,6 +57,7 @@ import {
   Empty,
   FileInfo,
   MessagePage,
+  MessageReactionsGet,
   Permalink,
   ReactionsGet,
   UserInfo,
@@ -138,6 +140,16 @@ export const makeSession = (
     params: Params,
     schema: Schema.Schema<A, I>
   ) => raw(method, params, schema).pipe(Effect.mapError(lookupError));
+  const readMessageReactions = <A, I>(
+    conversationId: ExternalId,
+    messageId: ExternalId,
+    schema: Schema.Schema<A, I>
+  ) =>
+    lookup(
+      "reactions.get",
+      { channel: conversationId, timestamp: messageId, full: true },
+      schema
+    );
   const write = (
     method: SlackMethod,
     params: Params,
@@ -294,16 +306,19 @@ export const makeSession = (
     fileStream,
     reactions: (conversationId, messageId) =>
       Effect.map(
-        lookup(
-          "reactions.get",
-          { channel: conversationId, timestamp: messageId, full: true },
-          ReactionsGet
-        ),
+        readMessageReactions(conversationId, messageId, ReactionsGet),
         ({ result }) =>
           page(
             [reactionsReplaced(conversationId, messageId, result.message)],
             Option.none()
           )
+      ),
+    hasObservedEmoji: (conversationId, messageId, name, url) =>
+      readMessageReactions(conversationId, messageId, MessageReactionsGet).pipe(
+        Effect.map(({ result }) =>
+          hasObservedMessageEmoji(result, conversationId, messageId, name, url)
+        ),
+        Effect.withSpan("SlackSession.hasObservedEmoji")
       ),
     markRead: (conversationId, messageId) =>
       write("conversations.mark", { channel: conversationId, ts: messageId }),

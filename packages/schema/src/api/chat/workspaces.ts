@@ -9,6 +9,7 @@ import { WorkspacePath } from "../../chat/api/chat";
 import {
   ChatDisconnected,
   ChatProviders,
+  ImportChatEmoji,
   WorkspaceConnection,
 } from "../../chat/api/workspaces";
 import { HistoryDays } from "../../chat/chat";
@@ -84,6 +85,18 @@ export class ChatWorkspacesApi extends HttpApiGroup.make("chatWorkspaces")
       )
       .setPayload(SetChannelImport)
       .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.NotFound)
+      .addError(HttpApiError.Forbidden)
+  )
+  .add(
+    HttpApiEndpoint.post(
+      "importEmoji",
+      "/v1/chat/workspaces/:workspaceId/emoji"
+    )
+      .setPath(WorkspacePath)
+      .setPayload(ImportChatEmoji)
+      .addSuccess(HttpApiSchema.NoContent)
+      .addError(HttpApiError.Conflict)
       .addError(HttpApiError.NotFound)
       .addError(HttpApiError.Forbidden)
   )

@@ -4,21 +4,18 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@avazal/ui/components/overlays/popover";
-import {
-  Tooltip,
-  TooltipTrigger,
-} from "@avazal/ui/components/overlays/tooltip";
+import { TooltipTrigger } from "@avazal/ui/components/overlays/tooltip";
 import { cn } from "@avazal/ui/lib/utils";
 import { use } from "react";
 import { reactedBy } from "@/chat/emoji/who-reacted";
 import { AddReactionIcon } from "@/components/chat/chat-icons";
+import { ChatEmojiTarget } from "@/components/chat/emoji/chat-emoji-target";
 import { EmojiGlyph } from "@/components/chat/emoji/emoji-glyph";
 import {
   EmojiPicker,
   PICKER_SURFACE,
   pickerIntent,
 } from "@/components/chat/emoji/emoji-picker";
-import { EmojiTooltipContent } from "@/components/chat/emoji/emoji-tooltip-content";
 import { RollingCount } from "@/components/chat/feedback/rolling-count";
 import { addReaction } from "@/components/chat/message/hover-bar/add-reaction";
 import { MessageContext } from "@/components/chat/message/message-context";
@@ -51,7 +48,16 @@ export function ReactionPills({
   return (
     <div className="flex flex-wrap items-center gap-1">
       {reactions.map((reaction) => (
-        <Tooltip key={reaction.emoji}>
+        <ChatEmojiTarget
+          key={reaction.emoji}
+          name={reaction.emoji}
+          tooltip={
+            <span className="text-ink-muted">
+              <Reactors me={me} reaction={reaction} />
+            </span>
+          }
+          url={reaction.url}
+        >
           <TooltipTrigger
             aria-pressed={reactedBy(reaction, me)}
             className={reactionPill({
@@ -65,12 +71,7 @@ export function ReactionPills({
             <EmojiGlyph name={reaction.emoji} url={reaction.url} />
             <RollingCount count={reaction.count} />
           </TooltipTrigger>
-          <EmojiTooltipContent name={reaction.emoji} url={reaction.url}>
-            <span className="text-ink-muted">
-              <Reactors me={me} reaction={reaction} />
-            </span>
-          </EmojiTooltipContent>
-        </Tooltip>
+        </ChatEmojiTarget>
       ))}
       {live ? (
         <Popover

@@ -1,4 +1,7 @@
-import { ChatDisconnected } from "@avazal/schema/chat/api/workspaces";
+import {
+  ChatDisconnected,
+  type ImportChatEmoji,
+} from "@avazal/schema/chat/api/workspaces";
 import type { HistoryDays, ImportMode } from "@avazal/schema/chat/chat";
 import { ImportSettings } from "@avazal/schema/chat/connections/import-settings";
 import type {
@@ -82,3 +85,13 @@ export const editSidebarSections = async (
     `${workspacePath(workspaceId)}/sidebar-sections`,
     jsonBody("PATCH", Schema.encodeSync(SidebarEdit)(edit))
   );
+
+export const importChatEmoji = async ({
+  workspaceId,
+  emoji,
+}: {
+  readonly workspaceId: ChatWorkspaceId;
+  readonly emoji: ImportChatEmoji;
+}) => {
+  await request(`${workspacePath(workspaceId)}/emoji`, jsonBody("POST", emoji));
+};

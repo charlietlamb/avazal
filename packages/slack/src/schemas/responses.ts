@@ -103,6 +103,12 @@ export const FileInfo = Schema.Struct({ file: SlackFile });
 
 export const ReactionsGet = Schema.Struct({ message: SlackMessage });
 
+export const MessageReactionsGet = Schema.Struct({
+  ...ReactionsGet.fields,
+  type: Schema.Literal("message"),
+  channel: Schema.String,
+});
+
 export const Permalink = Schema.Struct({ permalink: Schema.String });
 
 export const PresenceInfo = Schema.Struct({
