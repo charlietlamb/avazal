@@ -19,6 +19,7 @@ const LabelRow = Schema.Struct({
 });
 
 export interface Labels {
+  readonly hasPromise: (ask: AskId) => boolean;
   readonly judged: (ask: AskId) => ReadonlySet<string>;
   readonly rating: (event: string) => Rating;
   readonly request: (event: string) => boolean | undefined;
@@ -46,6 +47,7 @@ export const askLabels = (
     ),
     (rows): Labels => {
       const judged = new Map<string, Set<string>>();
+      const promises = new Set<string>();
       const withdrawals = new Map<string, string[]>();
       const onEvent = new Map<string, Record<string, number>>();
       for (const row of rows) {
@@ -55,6 +57,9 @@ export const askLabels = (
             [row.question]: row.p,
           });
         } else if (row.p >= ASKS_THRESHOLD) {
+          if (row.question === "promisesCustomerUpdate") {
+            promises.add(row.subject_ask_id);
+          }
           if (row.question === "withdraws") {
             const events = withdrawals.get(row.subject_ask_id) ?? [];
             events.push(row.event_id);
@@ -74,6 +79,7 @@ export const askLabels = (
       return {
         judged: (ask) => judged.get(ask) ?? new Set(),
         request,
+        hasPromise: (ask) => promises.has(ask),
         withdrawals: (ask) => withdrawals.get(ask) ?? [],
         rating: (event) => {
           const { important, aboutCode } = onEvent.get(event) ?? {};

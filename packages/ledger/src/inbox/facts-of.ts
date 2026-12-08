@@ -14,6 +14,7 @@ export interface Membership {
 }
 
 export interface ThreadEvent {
+  readonly customerOnly?: boolean;
   readonly data: Readonly<Record<string, unknown>>;
   readonly event: LedgerEvent;
   readonly withdrawalOnly?: boolean;
@@ -48,7 +49,10 @@ const answerOf = (
     addressee: ask.addressee.actor,
     asker: ask.asker.actor,
   };
-  for (const { event, data, withdrawalOnly } of thread.events) {
+  for (const { event, data, customerOnly, withdrawalOnly } of thread.events) {
+    if (customerOnly) {
+      continue;
+    }
     const cue = resolveCueOf(parties, {
       id: event.id,
       type: event.type,
@@ -118,8 +122,8 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
     promise ? [] : thread.reopens,
     promise
       ? customerEvents(thread, addressee, "deliversCustomerUpdate")
-      : thread.events.flatMap(({ event, withdrawalOnly }) =>
-          !withdrawalOnly &&
+      : thread.events.flatMap(({ event, customerOnly, withdrawalOnly }) =>
+          !(customerOnly || withdrawalOnly) &&
           addressee(event.actor) &&
           THREAD_TYPES.includes(event.type)
             ? [event]

@@ -12,7 +12,7 @@ test.skip(
   "needs a live Ledger stack with the Slack fake (E2E_LEDGER_LIVE=1 E2E_SLACK_PORT)"
 );
 
-const CUSTOMER = /Globex says the CSV export drops/;
+const CUSTOMER = /Globex says the CSV export still needs an update/;
 const REVIEW = /asked you to review #1192/;
 const DONE = /^Done(?: E)?$/;
 

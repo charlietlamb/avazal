@@ -124,9 +124,11 @@ const unnamedFacts = (
     const [events, moves] = yield* Effect.all(
       [
         threadEvents(db, scope, [
-          ...asks.map(({ ask, root }) => ({
+          ...asks.map(({ ask, root, firstEventId }) => ({
+            key: ask.id,
             root,
             afterEvent: ask.event.id,
+            ...(labels.hasPromise(ask.id) ? { firstEvent: firstEventId } : {}),
             withdrawals: labels.withdrawals(ask.id),
           })),
           ...chainIds.map((id) => wholeThread(chainSubject(id))),
@@ -151,7 +153,7 @@ const unnamedFacts = (
         addressee: actorsOf(ask.addressee.person),
         finishes: moved.finishes,
         reopens: [...moved.reopens, ...lifecycle],
-        events: events.get(root) ?? [],
+        events: events.get(ask.id) ?? [],
         judged: labels.judged(ask.id),
         ...(labels.request(ask.event.id) === undefined
           ? {}

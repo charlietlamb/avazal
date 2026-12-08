@@ -1,7 +1,8 @@
 import { Effect } from "effect";
 import { deploy, openPull } from "../harness/github-steps";
-import { botSay, say } from "../harness/slack-steps";
+import { botSay, mention, say } from "../harness/slack-steps";
 import type { Org } from "../harness/synthetic-org";
+import type { Posted } from "../org/slack-events";
 import { globexAsked, globexMerged } from "../stories/globex";
 import { retriesReviewAsked } from "../stories/questions";
 import { scenario } from "./scenario";
@@ -15,7 +16,24 @@ const promised = (org: Org) =>
       "I’ll update Globex when the export fix is live. https://linear.app/avazal/issue/ENG-409",
       { in: "support", at: { day: 1, hour: 11 }, thread: ask }
     );
+    yield* say(
+      org,
+      "maya",
+      `${mention("charlie")} Globex says the CSV export drops rows. Can you check when we can tell them it's fixed?`,
+      { in: "support", at: { day: 2, hour: 9 }, thread: ask }
+    );
     return ask;
+  });
+
+const mergedAndNudged = (org: Org, ask: Posted) =>
+  Effect.gen(function* () {
+    yield* globexMerged(org);
+    yield* say(
+      org,
+      "maya",
+      `${mention("charlie")} Globex says the CSV export still needs an update. Can you check in with them?`,
+      { in: "support", at: { day: 3, hour: 10, minute: 30 }, thread: ask }
+    );
   });
 
 const notProduction = (org: Org) =>
@@ -49,7 +67,7 @@ export const customerPromise = (
     story: (org) =>
       Effect.gen(function* () {
         const ask = yield* promised(org);
-        yield* globexMerged(org);
+        yield* mergedAndNudged(org, ask);
         yield* notProduction(org);
         if (state !== "waiting") {
           const update =
@@ -102,7 +120,7 @@ export const customerFollowUpOrder = scenario({
   story: (org) =>
     Effect.gen(function* () {
       const ask = yield* promised(org);
-      yield* globexMerged(org);
+      yield* mergedAndNudged(org, ask);
       yield* deploy(org, "exportFix", { day: 3, hour: 11 });
       const review = yield* retriesReviewAsked(org);
       return { ask: ask.subject, review };

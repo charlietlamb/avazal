@@ -112,7 +112,9 @@ The first row that matches wins.
 | 12 | P, and F exists | Needs you | Tell | The finish |
 | 13 | P | Waiting | | The answer |
 
-An explicit promise to update a customer when a fix goes live follows a stricter path. The addressee’s promise in the original Slack thread waits through merge and becomes Tell only on a successful production deployment whose shipped commit belongs to a linked PR. The addressee’s customer-facing update in that thread closes it; an internal note, acknowledgment, or bot message does not. Jev judges the language, not whether the change is live.
+An explicit promise to update a customer when a fix goes live follows a stricter path. The addressee’s promise in the original Slack thread survives repeat mentions and later requests that refresh the same ask, waits through merge and becomes Tell only on a successful production deployment whose shipped commit belongs to a linked PR. The addressee’s customer-facing update in that thread closes it; an internal note, acknowledgment, or bot message does not. Jev judges the language, not whether the change is live.
+
+This applies to promises processed by the ask deriver after upgrade. Organizations with an already-advanced cursor keep their existing asks and marks; unlabeled historical promises retain ordinary Inbox behavior. The existing epoch reset rebuilds all asks and may prune marks for any asks not recreated, so this change does not trigger that reset.
 
 Tell is worded by the finish. A successful deploy event on a chain member reads "is live". A merge with no deploy source for its repository reads "fixed, rolling out", as the Workspace says today. A closed or canceled chain reads "won't ship", because the asker is still owed that answer.
 
