@@ -35,16 +35,29 @@ for (const theme of ["light", "dark"] as const) {
       name: SLACK_ROW,
     });
     const avatar = slack.getByTitle("Source: Slack");
-    const badge = avatar.locator("svg");
-    await expect(avatar.locator("img")).toBeVisible();
-    await expect(badge).toBeVisible();
+    const photo = avatar.locator("img");
+    const glyph = avatar.locator("svg");
+    const badge = glyph.locator("..");
+    await expect(photo).toBeVisible();
+    await expect(glyph).toBeVisible();
+    await expect(badge).toHaveCSS(
+      "border-top-left-radius",
+      await photo.evaluate(
+        (image) => getComputedStyle(image).borderTopLeftRadius
+      )
+    );
 
-    const face = await avatar.boundingBox();
-    const glyph = await badge.boundingBox();
+    const face = await photo.boundingBox();
     expect(face).toMatchObject({ width: 18, height: 18 });
-    expect(glyph).toMatchObject({
-      x: (face?.x ?? 0) + 9,
-      y: (face?.y ?? 0) + 9,
+    expect(await badge.boundingBox()).toMatchObject({
+      x: (face?.x ?? 0) + 12,
+      y: (face?.y ?? 0) + 12,
+      width: 12,
+      height: 12,
+    });
+    expect(await glyph.boundingBox()).toMatchObject({
+      x: (face?.x ?? 0) + 14,
+      y: (face?.y ?? 0) + 14,
       width: 8,
       height: 8,
     });
@@ -69,7 +82,7 @@ for (const theme of ["light", "dark"] as const) {
     if (theme === "light") {
       await slack.press("Enter");
     } else {
-      await avatar.click({ position: { x: 13, y: 13 } });
+      await page.mouse.click((face?.x ?? 0) + 20, (face?.y ?? 0) + 20);
     }
 
     const pane = page.getByRole("complementary", { name: "Event" });
