@@ -118,9 +118,12 @@ export interface FireLease {
   readonly until: Date;
 }
 
+const slackOwner = sql`destination = ${ME} and cause in ('messages.message', 'messages.reply')`;
+
 const scopeOf = {
   legacy: sql`not per_event`,
-  event: sql`per_event and destination <> ${EVALUATE_DESTINATION}`,
+  event: sql`per_event and destination <> ${EVALUATE_DESTINATION} and not (${slackOwner})`,
+  slackOwner: sql`per_event and ${slackOwner}`,
   evaluation: sql`per_event and destination = ${EVALUATE_DESTINATION}`,
 } satisfies Record<string, SQL>;
 
@@ -132,8 +135,8 @@ export const claimFires = async (
   judgeAvailable = true
 ) => {
   const scope =
-    lane === "event" && !judgeAvailable
-      ? sql`${scopeOf.event} and not exists (
+    (lane === "event" || lane === "slackOwner") && !judgeAvailable
+      ? sql`${scopeOf[lane]} and not exists (
         select 1 from ledger.fires evaluation
         where evaluation.org_id = queued.org_id and evaluation.trigger_id = queued.trigger_id
           and evaluation.event_id = queued.event_id and evaluation.per_event
