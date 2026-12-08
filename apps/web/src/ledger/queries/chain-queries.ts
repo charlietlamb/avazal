@@ -1,4 +1,5 @@
 import {
+  type InfiniteData,
   infiniteQueryOptions,
   type QueryClient,
   queryOptions,
@@ -15,7 +16,7 @@ import {
 import type { People } from "@/ledger/queries/compose-inbox";
 import { peopleById } from "@/ledger/queries/log-people";
 
-const chainKeys = {
+export const chainKeys = {
   all: ["ledger", "chains"] as const,
   list: () => [...chainKeys.all, "list"] as const,
   pages: (filter: ChainsFilter) => [...chainKeys.all, "pages", filter] as const,
@@ -67,6 +68,20 @@ export const chainPagesOptions = (filter: ChainsFilter) =>
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
+
+type ChainPages = InfiniteData<Awaited<ReturnType<typeof chainPage>>>;
+
+export const cachedChainLists = (client: QueryClient) =>
+  client
+    .getQueryCache()
+    .findAll({ queryKey: [...chainKeys.all, "pages"] })
+    .toSorted((one, two) => two.state.dataUpdatedAt - one.state.dataUpdatedAt)
+    .map(
+      ({ state }) =>
+        (state.data as ChainPages | undefined)?.pages.flatMap(
+          (page) => page.items
+        ) ?? []
+    );
 
 export const chainOptions = (id: string) =>
   queryOptions({

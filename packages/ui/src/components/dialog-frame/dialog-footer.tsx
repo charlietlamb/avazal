@@ -1,6 +1,7 @@
 import { Button } from "@avazal/ui/components/buttons/button";
 import { KbdChord } from "@avazal/ui/components/kbd";
 import { useShortcut } from "@avazal/ui/hooks/keyboard/use-shortcut";
+import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 
 export function DialogFooter({
@@ -13,6 +14,7 @@ export function DialogFooter({
   pending = false,
   pendingLabel = "Working…",
   tone = "brand",
+  wide = false,
 }: {
   readonly cancelLabel?: string;
   readonly children?: ReactNode;
@@ -23,6 +25,7 @@ export function DialogFooter({
   readonly pending?: boolean;
   readonly pendingLabel?: string;
   readonly tone?: "brand" | "destructive";
+  readonly wide?: boolean;
 }) {
   useShortcut("enter", {
     meta: true,
@@ -31,10 +34,12 @@ export function DialogFooter({
   });
   return (
     <footer className="flex items-center gap-2">
-      <span className="min-w-0 flex-1 truncate text-ink-subtle text-xs">
-        {children}
-      </span>
-      {onCancel === undefined ? null : (
+      {wide ? null : (
+        <span className="min-w-0 flex-1 truncate text-ink-subtle text-xs">
+          {children}
+        </span>
+      )}
+      {wide || onCancel === undefined ? null : (
         <Button
           className="h-7.5 px-3"
           disabled={pending}
@@ -47,7 +52,10 @@ export function DialogFooter({
         </Button>
       )}
       <Button
-        className="h-7.5 min-w-0 shrink gap-1.5 pr-2 pl-3 disabled:opacity-60"
+        className={cn(
+          "h-7.5 min-w-0 shrink gap-1.5 pr-2 pl-3 disabled:opacity-60",
+          wide && "relative w-full justify-center"
+        )}
         disabled={pending || disabled}
         onClick={onConfirm}
         size="mail"
@@ -60,6 +68,7 @@ export function DialogFooter({
         {pending ? null : (
           <KbdChord
             aria-hidden
+            className={wide ? "absolute right-2" : undefined}
             keys="mod+enter"
             variant={tone === "destructive" ? "inline" : "brand-tile"}
           />

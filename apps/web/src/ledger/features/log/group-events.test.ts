@@ -1,9 +1,7 @@
 import { expect, test } from "bun:test";
 import type { EventChain, EventView } from "@/ledger/api/contract/event";
 import {
-  groupByChain,
   groupEvents,
-  itemKey,
   type LogItem,
   navEvents,
   openRuns,
@@ -15,13 +13,6 @@ const chain = (id: string): EventChain => ({
   title: `Chain ${id}`,
   state: "in_review",
 });
-
-const event = (id: string, chainId?: string) =>
-  ({
-    id,
-    title: id,
-    ...(chainId === undefined ? {} : { chain: chain(chainId) }),
-  }) as unknown as EventView;
 
 const check = (id: string, sha: string, conclusion = "success") =>
   ({
@@ -121,23 +112,21 @@ test("the pane steps over a closed run as one row, showing the open event", () =
   ]);
 });
 
-test("groups events under their chain by most recent event, unchained last", () => {
-  const items = groupByChain([
-    event("evt_1"),
-    event("evt_2", "wrk_b"),
-    event("evt_3", "wrk_a"),
-    event("evt_4", "wrk_b"),
-  ]);
-  expect(items.map(itemKey)).toEqual([
-    "chain:wrk_b",
-    "evt_2",
-    "evt_4",
-    "chain:wrk_a",
-    "evt_3",
-    "chain:",
-    "evt_1",
-  ]);
+test("a production deploy's start and result fold into one row at its result", () => {
+  const deploy = (id: string, type: string) =>
+    ({
+      ...check(id, "a"),
+      type: `slack.deployment.${type}`,
+      actor: "slack:bot:T1:BDEPLOY",
+      subject: "slack-deploy:CSHIP:1764000000.000100",
+    }) as unknown as EventView;
   expect(
-    items.flatMap((item) => (item.kind === "chain" ? [item.count] : []))
-  ).toEqual([2, 1, 1]);
+    shape(
+      groupEvents([
+        deploy("d2", "succeeded"),
+        pushed("p1"),
+        deploy("d1", "started"),
+      ])
+    )
+  ).toEqual(["run(d2,d1)", "p1"]);
 });

@@ -38,7 +38,7 @@ it.live(judgeLayer)("ask judge leases", (test) => {
       yield* judgeAll(org);
       expect(jev.calls()).toHaveLength(1);
       expect((yield* asksOf(org)).map((row) => row.addressee)).toEqual([DAN]);
-      expect(yield* labelsOf(org)).toHaveLength(2);
+      expect(yield* labelsOf(org)).toHaveLength(4);
       expect(yield* jobsOf(org)).toEqual([{ state: "done", reason: null }]);
     })
   );

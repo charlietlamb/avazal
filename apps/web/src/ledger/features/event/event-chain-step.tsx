@@ -28,14 +28,6 @@ export function EventChainStep({
   return nav ? (
     <button {...step} onClick={() => nav.open(event.id)} type="button" />
   ) : (
-    <Link
-      {...step}
-      search={({ view, ...prev }) => ({
-        ...prev,
-        open: event.id,
-        view: view === "chains" ? view : undefined,
-      })}
-      to="/"
-    />
+    <Link {...step} search={(prev) => ({ ...prev, open: event.id })} to="/" />
   );
 }

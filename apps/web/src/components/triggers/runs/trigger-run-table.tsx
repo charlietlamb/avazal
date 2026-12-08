@@ -13,7 +13,7 @@ import {
   statusLine,
   whenLabel,
 } from "@/triggers/trigger-runs";
-import { useTriggerFeature } from "@/triggers/triggers-backend";
+import { useTriggersBackend } from "@/triggers/triggers-backend";
 import { useRetryRun } from "@/triggers/triggers-queries";
 import { useSourceNames } from "@/triggers/use-run-entries";
 import type { TriggerMeta } from "@/triggers/use-trigger-meta";
@@ -57,7 +57,8 @@ export function TriggerRunTable({
   const now = useNow();
   const names = useSourceNames(meta);
   const retry = useRetryRun();
-  const agents = useTriggerFeature("agents");
+  const { features, runLink } = useTriggersBackend();
+  const agents = features.has("agents");
   if (entries.length === 0) {
     return <TableMessage title="No runs yet" />;
   }
@@ -86,6 +87,7 @@ export function TriggerRunTable({
         {entries.map((entry) => {
           const skipped = entry.status === "skipped";
           const { run } = entry;
+          const link = run === null ? null : runLink(run);
           return (
             <tr
               className="border-hairline border-b"
@@ -97,13 +99,12 @@ export function TriggerRunTable({
                 {whenLabel(entry.at, now)}
               </td>
               <td className={cn(CELL, "text-ink")}>
-                {run === null || !agents ? (
+                {link === null ? (
                   sourceLine(entry, names)
                 ) : (
                   <Link
+                    {...link.to}
                     className="outline-none hover:underline focus-visible:underline"
-                    search={{ run: run.id }}
-                    to="/w/agents"
                   >
                     {sourceLine(entry, names)}
                   </Link>

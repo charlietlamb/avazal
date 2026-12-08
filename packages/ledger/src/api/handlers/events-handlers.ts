@@ -36,6 +36,16 @@ export const EventsLive = HttpApiBuilder.group(
             )
           )
         )
+        .handle("watch", ({ payload }) =>
+          asViewer(
+            Effect.map(
+              store.watch(payload.afterSeq, payload.waitMs),
+              (seq) => ({
+                seq,
+              })
+            )
+          )
+        )
         .handle("get", ({ payload }) =>
           asViewer(Effect.map(store.event(payload), trimmedOne))
         )

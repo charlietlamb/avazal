@@ -16,6 +16,7 @@ import {
   IdentityMatcherWorkersLive,
 } from "@avazal/ledger/identity/match/identity-matcher";
 import { PhotoReaderLive } from "@avazal/ledger/identity/match/photo-reader";
+import { InboxSettingsLive } from "@avazal/ledger/inbox/store/inbox-settings-live";
 import { InboxStoreLive } from "@avazal/ledger/inbox/store/inbox-store-live";
 import { IntakeLimitsLive } from "@avazal/ledger/intake/intake-limits";
 import {
@@ -83,6 +84,7 @@ const storesLayer = <E, R>(
     IntakeLive,
     LinkStoreLive,
     InboxStoreLive,
+    InboxSettingsLive.pipe(Layer.provide(JevMeterLive)),
     KeyStoreLive,
     UsageStoreLive,
     LinkMarkerLive.pipe(

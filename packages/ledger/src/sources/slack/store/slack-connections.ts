@@ -37,6 +37,7 @@ const aadOf = (orgId: string, sourceId: string, slackUserId: string) =>
   `ledger.slack_connections:${orgId}:${sourceId}:${slackUserId}`;
 
 export interface Holder {
+  readonly bot: boolean;
   readonly slackUserId: string;
   readonly token: Redacted.Redacted;
 }
@@ -157,6 +158,7 @@ export const SlackConnectionsLive = Layer.effect(
               )
               .pipe(Effect.orDie);
             return Option.some<Holder>({
+              bot: row.value.bot,
               slackUserId: row.value.slack_user_id,
               token: Redacted.make(decoder.decode(bytes)),
             });

@@ -12,7 +12,10 @@ import {
   SlackActors,
   type Via,
 } from "@avazal/ledger/sources/slack/targets/choice";
-import { SlackTargets } from "@avazal/ledger/sources/slack/targets/slack-targets";
+import {
+  type ChannelItem,
+  SlackTargets,
+} from "@avazal/ledger/sources/slack/targets/slack-targets";
 import { Effect, Option } from "effect";
 
 const unreachable = () =>
@@ -27,6 +30,19 @@ const failures = {
   SlackApiError: unreachable,
   SlackUnreachable: unreachable,
 };
+
+const targetView = (channel: ChannelItem) => ({
+  id: channel.id,
+  name: channel.name,
+  recorded: channel.state === "recording" || channel.state === "paused",
+  ...(channel.state === "paused" ? { paused: true } : {}),
+  ...(channel.restricted ? { restricted: true } : {}),
+  ...(channel.shared ? { shared: true } : {}),
+  ...(channel.joined === undefined ? {} : { joined: channel.joined }),
+  ...(channel.memberCount === undefined
+    ? {}
+    : { members: channel.memberCount }),
+});
 
 const viaOf = (organization: boolean): Via =>
   organization ? "organization" : "personal";
@@ -101,17 +117,7 @@ export const makeSlackConnector = Effect.gen(function* () {
           )
         ).pipe(
           Effect.map((page) => ({
-            items: page.items.map((channel) => ({
-              id: channel.id,
-              name: channel.name,
-              recorded:
-                channel.state === "recording" || channel.state === "paused",
-              ...(channel.state === "paused" ? { paused: true } : {}),
-              ...(channel.restricted ? { restricted: true } : {}),
-              ...(channel.memberCount === undefined
-                ? {}
-                : { members: channel.memberCount }),
-            })),
+            items: page.items.map(targetView),
             nextCursor: page.nextCursor ?? null,
           })),
           Effect.catchTags(failures)

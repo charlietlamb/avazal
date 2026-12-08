@@ -9,7 +9,6 @@ import { pageOf } from "@/ledger/api/mock/page";
 import type { MockStore } from "@/ledger/api/mock/store";
 
 const WHITESPACE = /\s+/;
-const DEFAULT_TAIL_LIMIT = 25;
 
 type Filters = Pick<
   ServerInput<"events.search">,
@@ -18,7 +17,7 @@ type Filters = Pick<
 
 type LogHandlers = Pick<
   HandlersOf<DashboardOperations>,
-  "events.get" | "events.search" | "events.tail"
+  "events.get" | "events.search" | "events.watch"
 >;
 
 const matches = (store: MockStore, filters: Filters) => {
@@ -133,16 +132,5 @@ export const logHandlers: LogHandlers = {
       works: worksOf(store, page.items),
     };
   },
-  "events.tail": (store, { afterSeq, limit, ...filters }) => {
-    const matching = matches(store, filters);
-    const items = store.events
-      .filter((event) => event.seq > afterSeq && matching(event))
-      .toSorted((a, b) => a.seq - b.seq)
-      .slice(0, limit ?? DEFAULT_TAIL_LIMIT);
-    return {
-      items: items.map(wireEvents(store)),
-      nextSeq: items.at(-1)?.seq ?? afterSeq,
-      ...(items.length > 0 ? { works: worksOf(store, items) } : {}),
-    };
-  },
+  "events.watch": (store) => ({ seq: latestSeq(store) }),
 };

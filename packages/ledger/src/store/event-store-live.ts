@@ -18,6 +18,7 @@ import { readTailAfter } from "./tail-read";
 import { makeTimeline } from "./timeline";
 import { Viewer, type ViewerShape } from "./viewer";
 import { audienceOf } from "./visible";
+import { makeWatch } from "./watch";
 import { readWatermark } from "./watermark";
 import { makeWork } from "./work";
 import { makeWorkList } from "./work-list";
@@ -38,7 +39,9 @@ export const makeEventStore = (searchBoxMs: number) =>
       const work = makeWork(db);
       const workList = makeWorkList(db);
       const search = makeSearch(db, searchBoxMs);
-      const tail = makeTail(db, yield* Listener);
+      const listener = yield* Listener;
+      const tail = makeTail(db, listener);
+      const watch = makeWatch(db, listener);
       const eventWorks = makeEventWorks(db);
       const refLabels = makeRefLabels(db);
 
@@ -177,6 +180,9 @@ export const makeEventStore = (searchBoxMs: number) =>
               readKnownActors(db, { ...audienceOf(viewer), asOfSeq })
             )
           ),
+
+        watch: (afterSeq, waitMs) =>
+          asViewer("watch", (viewer) => watch(viewer.orgId, afterSeq, waitMs)),
 
         tail: (afterSeq, format) =>
           Stream.unwrap(

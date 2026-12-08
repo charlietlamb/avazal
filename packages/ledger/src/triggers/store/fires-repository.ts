@@ -9,6 +9,7 @@ import { sweepTables } from "../../sweeper/sweep-job";
 import type { Settlement } from "../delivery";
 
 export const FIRES_CHANNEL = sweepTables.fires.channel;
+export const INTERRUPTED = "interrupted";
 
 export interface NewFire {
   readonly cause: string;
@@ -87,13 +88,18 @@ export const claimFires = async (
   limit: number,
   lease: FireLease
 ) => {
+  await db.execute(sql`
+    update ledger.fires
+    set state = 'done', reason = ${INTERRUPTED}, settled_at = ${lease.now},
+      lease_until = null, lease_token = null
+    where state = 'leased' and lease_until < ${lease.now} and outcome = 'unknown'`);
   const { rows } = await db.execute(sql`
     with claimed as (
       update ledger.fires f
       set state = 'leased', lease_until = ${lease.until}, lease_token = ${lease.token}, attempts = f.attempts + 1
       where (f.org_id, f.id) in (
         select org_id, id from ledger.fires
-        where ${reclaimable(lease.now, lease.maxAttempts)}
+        where ${reclaimable(lease.now, lease.maxAttempts)} and outcome is null
         order by created_at limit ${limit}
         for update skip locked
       )
@@ -104,6 +110,19 @@ export const claimFires = async (
     from claimed c
     left join ledger.events e on e.org_id = c.org_id and e.id = c.event_id`);
   return rowsOf(ClaimedFire)(rows);
+};
+
+export const markSending = async (
+  db: LedgerDb,
+  fire: ClaimedFire,
+  token: string
+) => {
+  const { rows } = await db.execute(sql`
+    update ledger.fires set outcome = 'unknown'
+    where org_id = ${fire.orgId} and id = ${fire.id} and lease_token = ${token}
+      and outcome is null
+    returning id`);
+  return rows.length > 0;
 };
 
 export const settleFire = (

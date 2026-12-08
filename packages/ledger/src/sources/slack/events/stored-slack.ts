@@ -5,6 +5,7 @@ export const ChannelRecord = Schema.Struct({
   name: Schema.String,
   topic: Schema.String,
   teamId: Schema.String,
+  restricted: Schema.optional(Schema.Boolean),
 });
 export type ChannelRecord = typeof ChannelRecord.Type;
 

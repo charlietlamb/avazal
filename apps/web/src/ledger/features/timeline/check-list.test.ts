@@ -3,9 +3,9 @@ import type { EventView } from "@/ledger/api/contract/event";
 import {
   checkItems,
   checksPhrase,
-  gatherChecks,
   tookBetween,
 } from "@/ledger/features/timeline/check-list";
+import { gatherRuns } from "@/ledger/features/timeline/collapse-events";
 
 let seq = 0;
 
@@ -112,18 +112,29 @@ describe("checksPhrase", () => {
   });
 });
 
-describe("gatherChecks", () => {
+describe("gatherRuns", () => {
   test("every check on a commit moves to its latest place, other events stay", () => {
     const first = run("CI / lint", "success");
     const push = event("github.commit.pushed", { sha: "bbbbbbb" });
     const other = run("CI / lint", "success", "bbbbbbb11");
     const last = run("CI / test", "failure");
-    expect(gatherChecks([first, push, other, last])).toEqual([
+    expect(gatherRuns([first, push, other, last])).toEqual([
       push,
       other,
       first,
       last,
     ]);
+  });
+
+  test("a production deploy's progress gathers at its latest place as one run", () => {
+    const deploy = (type: string) => ({
+      ...event(`slack.deployment.${type}`),
+      subject: "slack-deploy:CSHIP:1764000000.000100",
+    });
+    const started = deploy("started");
+    const push = event("github.commit.pushed", { sha: "bbbbbbb" });
+    const done = deploy("succeeded");
+    expect(gatherRuns([started, push, done])).toEqual([push, started, done]);
   });
 });
 

@@ -1,6 +1,4 @@
 import { itemHolds, type LogItem } from "@/ledger/features/log/group-events";
-import { LogChainEventRow } from "@/ledger/features/log/log-chain-event-row";
-import { LogChainHeader } from "@/ledger/features/log/log-chain-header";
 import { LogDayHeader } from "@/ledger/features/log/log-day-header";
 import { LogRow } from "@/ledger/features/log/log-row";
 import { useLogRuns } from "@/ledger/features/log/log-runs-context";
@@ -9,14 +7,12 @@ import { runFace } from "@/ledger/features/timeline/check-outcome";
 import { RunBadge } from "@/ledger/features/timeline/run-badge";
 
 export function LogListItem({
-  chains,
   item,
   first,
   openId,
   onOpen,
   sourceOf,
 }: {
-  readonly chains: boolean;
   readonly first: boolean;
   readonly item: LogItem;
   readonly onOpen: (id: string | undefined) => void;
@@ -24,7 +20,6 @@ export function LogListItem({
   readonly sourceOf: ReturnType<typeof useSourceOf>;
 }) {
   const { toggle } = useLogRuns();
-  const Row = chains ? LogChainEventRow : LogRow;
   if (item.kind === "day") {
     return (
       <div className={first ? undefined : "pt-2"}>
@@ -32,14 +27,9 @@ export function LogListItem({
       </div>
     );
   }
-  if (item.kind === "chain") {
-    return (
-      <LogChainHeader chain={item.chain} count={item.count} first={first} />
-    );
-  }
   if (item.kind === "event") {
     return (
-      <Row
+      <LogRow
         event={item.event}
         member={item.member}
         onOpen={onOpen}
@@ -50,7 +40,7 @@ export function LogListItem({
   }
   const [latest] = item.events;
   return latest ? (
-    <Row
+    <LogRow
       event={runFace(latest, item.events)}
       expanded={item.open ?? false}
       onOpen={() => {
@@ -63,6 +53,6 @@ export function LogListItem({
       source={sourceOf(latest)}
     >
       <RunBadge run={item.events} />
-    </Row>
+    </LogRow>
   ) : null;
 }

@@ -10,7 +10,6 @@ import { ScheduledChatJobsLive } from "@avazal/chat-sync/services/reply-schedule
 import { Layer } from "effect";
 import { AccountHooksLive } from "../adapters/account-hooks";
 import { MemberAccountsLive } from "../adapters/member-accounts";
-import { WorkspaceFeaturesLive } from "../workspace-features/workspace-features";
 import { ChatProvidersLive } from "./chat-providers";
 import { MailAccountsServicesLive } from "./mail";
 
@@ -24,7 +23,7 @@ export const AccountConnectionsLive = BindConnectionsLive.pipe(
   Layer.provideMerge(AuthLive),
   Layer.provideMerge(MemberLifecycleLive),
   Layer.provideMerge(MemberAccountsLive),
-  Layer.provide(AccountHooksLive.pipe(Layer.provide(WorkspaceFeaturesLive))),
+  Layer.provide(AccountHooksLive),
   Layer.provideMerge(
     Layer.mergeAll(SlackConnectionsLive, MailAccountsServicesLive)
   ),

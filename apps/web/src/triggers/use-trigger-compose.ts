@@ -2,7 +2,10 @@ import type {
   DescribeInput,
   DescribeReply,
 } from "@avazal/schema/ambient/triggers/describe";
-import type { TriggerAgent } from "@avazal/schema/ambient/triggers/trigger";
+import type {
+  Trigger,
+  TriggerAgent,
+} from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { nameFrom } from "@avazal/triggers/schema/trigger-text";
 import { hashKey, useQuery } from "@tanstack/react-query";
@@ -80,6 +83,7 @@ function useStructure(
 export interface ComposeStart {
   readonly id: TriggerId | null;
   readonly linked?: string;
+  readonly onSaved?: (trigger: Trigger) => void;
   readonly ownerId?: string | null;
   readonly values: TriggerValues | null;
 }
@@ -87,11 +91,12 @@ export interface ComposeStart {
 export function useTriggerCompose({
   id,
   linked,
+  onSaved,
   ownerId = null,
   values: saved,
 }: ComposeStart) {
   const navigate = useNavigate();
-  const { draftOf, paths } = useTriggersBackend();
+  const { copy, draftOf, paths } = useTriggersBackend();
   const { credentials, zoneOf } = useTriggerMeta();
   const scope = saved?.scope ?? "personal";
   const [agentPin, setAgentPin] = useState<TriggerAgent | null>(null);
@@ -187,6 +192,10 @@ export function useTriggerCompose({
             prompt.actions.clear();
             reset();
           }
+          if (onSaved !== undefined) {
+            onSaved(trigger);
+            return;
+          }
           navigate({
             replace: id === null,
             search: id === null ? {} : { trigger: trigger.id },
@@ -203,7 +212,7 @@ export function useTriggerCompose({
     label: "Describe a trigger",
     onChange: (value) => settle(value),
     onSubmit: submit,
-    placeholder: "Summarise each merged pull request in #shipped…",
+    placeholder: copy.compose,
     sources,
   });
 

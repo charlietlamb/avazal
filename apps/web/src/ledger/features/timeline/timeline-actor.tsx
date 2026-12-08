@@ -1,16 +1,22 @@
-import type { EventView } from "@/ledger/api/contract/event";
+import type { ActorPerson } from "@/ledger/api/contract/person";
+import type { SourceKind } from "@/ledger/api/contract/source";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
-import {
-  eventSource,
-  timelinePerson,
-} from "@/ledger/features/timeline/timeline-event-actor";
 
-export function TimelineActor({ event }: { readonly event: EventView }) {
-  const person = timelinePerson(event);
+export function TimelineActor({
+  kind,
+  person,
+}: {
+  readonly kind: SourceKind | undefined;
+  readonly person?: ActorPerson | undefined;
+}) {
   return (
     <>
-      <SourceIcon kind={eventSource(event)} size={14} />
+      {kind ? (
+        <SourceIcon kind={kind} size={14} />
+      ) : (
+        <span className="size-3.5 shrink-0" />
+      )}
       {person ? (
         <PersonAvatar className="ml-0.75" person={person} size={18} />
       ) : (

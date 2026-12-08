@@ -3,7 +3,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import type { Ref } from "react";
 import { StatusDot } from "@/components/triggers/status-dot";
-import { type RunEntry, STATUS_LABEL } from "@/triggers/trigger-runs";
+import type { RunEntry } from "@/triggers/trigger-runs";
 
 export function RunRow({
   entry,
@@ -38,7 +38,7 @@ export function RunRow({
       >
         <span className="flex w-32 shrink-0 items-center gap-2 text-ink-body text-xs max-sm:w-24">
           <StatusDot tone={entry.status} />
-          {STATUS_LABEL[entry.status]}
+          {entry.label}
         </span>
         <span className="min-w-0 flex-1 truncate text-ink-body text-label">
           {name} · {source}

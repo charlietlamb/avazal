@@ -253,6 +253,20 @@
       "when": 1796672284077,
       "tag": "0035_source_sender",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1796674156699,
+      "tag": "0036_events_feed_idx",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1796681125676,
+      "tag": "0037_inbox_settings",
+      "breakpoints": true
     }
   ]
 }

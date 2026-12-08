@@ -24,6 +24,8 @@ export interface StoredJob {
 }
 
 const ASK_QUESTIONS = ["asksAction", "requestsWork"];
+const RATING_QUESTIONS = ["important", "aboutCode"];
+const RATED_BY = "important";
 const SETTLED = new Set(["done", "skipped", "failed"]);
 
 export const labelledVerdict =
@@ -45,7 +47,8 @@ export const specOf = (
     plan.resolve,
     ({ ask, question }) => labels.get(question)?.subjectAskId !== ask.id
   );
-  if (!plan.asksJudged && Option.isNone(resolve)) {
+  const rate = plan.targeted && !labels.has(RATED_BY);
+  if (!(plan.asksJudged || rate) && Option.isNone(resolve)) {
     return Option.none();
   }
   const subject = Option.getOrUndefined(resolve);
@@ -53,6 +56,7 @@ export const specOf = (
     eventId,
     questions: [
       ...(plan.asksJudged ? ASK_QUESTIONS : []),
+      ...(rate ? RATING_QUESTIONS : []),
       ...(subject === undefined ? [] : [subject.question]),
     ],
     subjectAskId: subject?.ask.id ?? null,

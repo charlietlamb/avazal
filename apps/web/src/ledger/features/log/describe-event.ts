@@ -11,10 +11,16 @@ import {
   checkedSha,
   checkState,
 } from "@/ledger/features/timeline/check-outcome";
+import { deployVerb } from "@/ledger/features/timeline/deploy-outcome";
 
 export type SummaryPart =
   | { readonly kind: "word"; readonly text: string }
-  | { readonly kind: "chip"; readonly text: string; readonly state?: WorkState }
+  | {
+      readonly kind: "chip";
+      readonly text: string;
+      readonly state?: WorkState;
+      readonly locked?: boolean;
+    }
   | { readonly kind: "message"; readonly text: string }
   | { readonly kind: "title"; readonly text: string };
 
@@ -31,6 +37,20 @@ const chip = (text: string, state?: WorkState): SummaryPart => ({
 });
 
 const text = (event: EventView, key: string) => String(event.data?.[key] ?? "");
+
+const slackChannel = (event: EventView, name: string | undefined) =>
+  name
+    ? {
+        kind: "chip" as const,
+        text: `# ${name}`,
+        locked: event.data?.restricted === true,
+      }
+    : { kind: "chip" as const, text: "private channel", locked: true };
+
+const recording = (verb: string) => (event: EventView) => ({
+  verb,
+  parts: [slackChannel(event, text(event, "name"))],
+});
 
 const titled = (verb: string) => (event: EventView) => ({
   verb,
@@ -54,6 +74,11 @@ const deployment = (verb: string) => (event: EventView) => ({
   ],
 });
 
+const toProduction = (event: EventView) => ({
+  verb: deployVerb(event),
+  parts: [chip("production", workStateOf(event))],
+});
+
 const checkChip = (event: EventView) =>
   chip(checkedSha(event) ?? "", checkState(event));
 
@@ -62,10 +87,12 @@ const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
     "slack.message.posted": (event) => ({
       verb: "in",
       parts: [
-        chip(`# ${channelOf(event) ?? ""}`),
+        slackChannel(event, channelOf(event)),
         { kind: "message", text: event.text ?? "" },
       ],
     }),
+    "avazal.source.target_added": recording("started recording"),
+    "avazal.source.target_removed": recording("stopped recording"),
     "gmail.message.received": email("emailed"),
     "gmail.message.sent": email("replied to"),
     "github.pull_request.opened": titled("opened"),
@@ -118,6 +145,9 @@ const SUMMARIES: Readonly<Record<string, (event: EventView) => EventSummary>> =
     }),
     "vercel.deployment.succeeded": deployment("deployed"),
     "vercel.deployment.failed": deployment("failed to deploy"),
+    "slack.deployment.started": toProduction,
+    "slack.deployment.succeeded": toProduction,
+    "slack.deployment.failed": toProduction,
     "capy.session.started": titled("started a session on"),
     "capy.session.finished": titled("finished a session on"),
   };

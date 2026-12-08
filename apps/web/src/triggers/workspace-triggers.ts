@@ -5,7 +5,11 @@ import type {
   CanvasEntry,
 } from "@avazal/schema/chat/surfaces";
 import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
-import type { GithubRepositoryId } from "@avazal/triggers/schema/github-when";
+import {
+  type GithubRepositoryId,
+  IssueEvent,
+  PullRequestEvent,
+} from "@avazal/triggers/schema/github-when";
 import {
   type UseQueryResult,
   useQueries,
@@ -25,7 +29,9 @@ import {
   organizationSettingsQuery,
 } from "@/settings/api/settings-queries";
 import { githubRepositoriesQuery } from "@/tasks/api/github-connection";
+import type { GithubEvents } from "@/triggers/github-events";
 import { draftOf } from "@/triggers/trigger-draft";
+import { AGENT_RUN_WORDS } from "@/triggers/trigger-runs";
 import { workspaceTriggersApi } from "@/triggers/triggers-api";
 import {
   type TriggerAccess,
@@ -92,12 +98,41 @@ const useWorkspaceRepositories = () =>
       choices.map(({ id, name }) => ({ id, label: name })),
   }).data ?? NO_REPOSITORIES;
 
+const WORKSPACE_GITHUB: GithubEvents = {
+  conditions: new Set(["repositories", "branches", "bots"]),
+  deployments: [],
+  issues: IssueEvent.literals,
+  pullRequests: PullRequestEvent.literals,
+};
+
 export const workspaceTriggers: TriggersBackend = {
   api: workspaceTriggersApi,
+  copy: {
+    compose: "Summarise each merged pull request in #shipped…",
+    noRuns: "No runs yet. Run it now from the menu to see it work.",
+    prompt:
+      "What should the agent do? Type # or @ to pick a channel, person, agent or list",
+    promptLabel: "Prompt",
+  },
   draftOf,
-  features: new Set(["agents", "fits", "routes", "schedule", "slack", "team"]),
+  features: new Set([
+    "agents",
+    "fits",
+    "mentions",
+    "routes",
+    "schedule",
+    "slack",
+    "team",
+  ]),
+  githubEvents: WORKSPACE_GITHUB,
   key: "workspace",
+  layout: "inline",
   paths: triggerPaths(WORKSPACE_PATHS.triggers),
+  runLink: ({ id }) => ({
+    label: "Open agent run",
+    to: { search: { run: id }, to: "/w/agents" },
+  }),
+  runWords: AGENT_RUN_WORDS,
   useAccess: useWorkspaceAccess,
   usePlaces: useWorkspacePlaces,
   useRepositories: useWorkspaceRepositories,

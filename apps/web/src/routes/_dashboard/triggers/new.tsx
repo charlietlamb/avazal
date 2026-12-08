@@ -1,12 +1,11 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { NewTriggerPage } from "@/components/triggers/editor/new-trigger-page";
-import { validateNewTriggerSearch } from "@/triggers/trigger-search";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_dashboard/triggers/new")({
-  validateSearch: validateNewTriggerSearch,
-  component: LedgerNewTrigger,
+  beforeLoad: () => {
+    throw redirect({
+      replace: true,
+      search: { compose: "new" },
+      to: "/triggers",
+    });
+  },
 });
-
-function LedgerNewTrigger() {
-  return <NewTriggerPage search={Route.useSearch()} />;
-}

@@ -75,7 +75,7 @@ test("the ledger issuer runs on www by path, shares the Workspace sign-in and ne
   await signInWithTestOrg(page);
   await page.goto(authorize);
   await expect(
-    page.getByRole("heading", { name: `${CLIENT} wants to access Avazal` })
+    page.getByRole("heading", { name: `Connect ${CLIENT}` })
   ).toBeVisible();
   const access = page.getByRole("group", { name: "Access" });
   await expect(access.getByRole("listitem")).toHaveText([

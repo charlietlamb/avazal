@@ -1,9 +1,7 @@
 import type { ConnectionSource } from "@/ledger/api/contract/source";
 import { Menu } from "@/ledger/components/menu/menu";
-import {
-  type Editing,
-  ORGANIZATION_CHANNELS,
-} from "@/ledger/features/sources/targets-dialog";
+import type { Editing } from "@/ledger/features/sources/target-tabs";
+import { ORGANIZATION_CHANNELS } from "@/ledger/features/sources/targets-dialog";
 import { isGithubUrl } from "@/ledger/lib/safe-url";
 
 export function ConnectionMenuItems({

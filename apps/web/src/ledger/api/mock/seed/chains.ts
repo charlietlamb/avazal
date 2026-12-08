@@ -1,5 +1,6 @@
 import type { ChainSummary } from "@/ledger/api/contract/chain";
 import { at } from "@/ledger/api/mock/clock";
+import { autumnChain } from "@/ledger/api/mock/seed/autumn-chain";
 import { longChain } from "@/ledger/api/mock/seed/long-chain";
 import { charlie, dan, maya, priya } from "@/ledger/api/mock/seed/people";
 
@@ -98,4 +99,5 @@ export const seedChains = (): ChainSummary[] => [
     url: "https://github.com/avazal/avazal/issues/1388",
   },
   longChain,
+  autumnChain,
 ];

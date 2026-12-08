@@ -17,8 +17,15 @@ const deadReason = (table: SweepTable) =>
 const clearReason = (table: SweepTable) =>
   sweepTables[table].reasoned ? sql`reason = null, ` : sql``;
 
-const replayable = (table: SweepTable) =>
-  sweepTables[table].reasoned ? sql`reason = 'attempts' and ` : sql``;
+const replayable = (table: SweepTable) => {
+  const config: { readonly reasoned: boolean; readonly replayable?: string } =
+    sweepTables[table];
+  return sql`${config.reasoned ? sql`reason = 'attempts' and ` : sql``}${
+    config.replayable === undefined
+      ? sql``
+      : sql`${sql.raw(config.replayable)} and `
+  }`;
+};
 
 const inKeyOrder = (table: SweepTable, where: SQL) => {
   const key = sql.raw(sweepTables[table].key);

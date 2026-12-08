@@ -1,10 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
+import { serveWatch } from "../ledger/serve-watch";
 
 const SEARCH = "**/api/ledger/v1/events.search";
-const TAIL = "**/api/ledger/v1/events.tail";
 const TOTAL = 450;
 const GAP = "gap";
-const GAP_AT = 50;
+const GAP_AT = 125;
 const PAGE_DELAY_MS = 400;
 const LABEL = /event \d{4}/;
 const OPEN_PARAM = /open=/;
@@ -57,9 +57,7 @@ const serveEvents = async (
   failing: { pages: number },
   cursors: (string | undefined)[] = []
 ) => {
-  await page.route(TAIL, (route) =>
-    route.fulfill({ json: { items: [], nextSeq: TOTAL } })
-  );
+  await serveWatch(page, () => 0);
   await page.route(SEARCH, async (route) => {
     const { cursor, limit } = route.request().postDataJSON();
     cursors.push(cursor);
@@ -156,24 +154,22 @@ test("scrolling fast to the bottom loads every event once", async ({
   expect(labels).toHaveLength(TOTAL);
 });
 
-for (const view of ["events", "chains"] as const) {
-  for (const scheme of ["light", "dark"] as const) {
-    test(`the ${view} Log ends with its footer below the last row in ${scheme}`, async ({
-      page,
-    }, info) => {
-      await serveEvents(page, { pages: 0 });
-      await page.emulateMedia({ colorScheme: scheme });
-      await page.goto(view === "chains" ? "/?view=chains" : "/");
-      await expect(page.getByText("event 0000")).toBeVisible({
-        timeout: 60_000,
-      });
-      await flingToEnd(page);
-      await expect.poll(() => rowsBelowEnd(page)).toEqual([]);
-      await page.screenshot({
-        path: info.outputPath(`log-end-${view}-${scheme}.png`),
-      });
+for (const scheme of ["light", "dark"] as const) {
+  test(`the Log ends with its footer below the last row in ${scheme}`, async ({
+    page,
+  }, info) => {
+    await serveEvents(page, { pages: 0 });
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto("/");
+    await expect(page.getByText("event 0000")).toBeVisible({
+      timeout: 60_000,
     });
-  }
+    await flingToEnd(page);
+    await expect.poll(() => rowsBelowEnd(page)).toEqual([]);
+    await page.screenshot({
+      path: info.outputPath(`log-end-${scheme}.png`),
+    });
+  });
 }
 
 test("a narrow light Log prefetches ahead and shows skeletons only while a page is pending", async ({
