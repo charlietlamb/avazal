@@ -4,7 +4,7 @@ This audit follows [#1672](https://github.com/charlietlamb/avazal/pull/1672). Al
 
 ## Uncovered Ledger paths
 
-Three runs restored the same synthetic snapshot (50,444 event rows, 3,000 asks, 4,612 work items) into private local PostgreSQL. The private benchmark instance disables WAL durability settings, so write results are not production durability measurements. Each sampled 100 reads or 30 writes after 10 warm-ups. Set `SNAPSHOT` to a synthetic snapshot directory created by the existing Ledger benchmark on the same schema; omit `--snapshot` to generate a new fixture.
+Four runs restored the same synthetic snapshot (50,444 event rows, 3,000 asks, 4,612 work items) into private local PostgreSQL. The private benchmark instance disables WAL durability settings, so write results are not production durability measurements. Each sampled 100 reads or 30 writes after 10 warm-ups. Set `SNAPSHOT` to a synthetic snapshot directory created by the existing Ledger benchmark on the same schema; omit `--snapshot` to generate a new fixture.
 
 ```sh
 env -u E2E_ADMIN_URL -u LOCALSTACK_URL -u TEST_DATABASE_URL \
@@ -12,23 +12,25 @@ env -u E2E_ADMIN_URL -u LOCALSTACK_URL -u TEST_DATABASE_URL \
   --endpoints --only '^targets\.list' --runs 100 --writes 30 --warmup 10
 ```
 
-Each intake request used a signed synthetic delivery routed to a matching local installation. Timings end at HTTP 202, not when the asynchronous worker finishes. The benchmark separately verifies that all deliveries produce events. The Linear target list reads a seeded two-team catalog with one recorded team. The webhook source lifecycle creates, renames and removes an isolated source, and the expanded third run also rotates its secret and updates GitHub recording scope; Linear reconnects between disconnect samples, outside the timed request.
+Each intake request used a signed synthetic delivery routed to a matching local installation. Timings end at HTTP 202, not when the asynchronous worker finishes. The benchmark separately verifies that all deliveries produce events. The Linear target list reads a seeded two-team catalog with one recorded team. The webhook source lifecycle creates, renames and removes an isolated source, and both expanded runs also rotate its secret and update GitHub recording scope; Linear reconnects between disconnect samples, outside the timed request.
 
-| Scenario | A p50 / p95 (ms) | B p50 / p95 (ms) | Expanded p50 / p95 (ms) | SQL statements A / B / expanded |
-| --- | ---: | ---: | ---: | ---: |
-| targets.list Linear | 15.2 / 18.6 | 14.9 / 19.4 | 23.7 / 31.9 | 8 / 8 / 8 |
-| targets.list Linear disconnected | — | — | 16.4 / 24.1 | — / — / 7 |
-| sources.create | 22.2 / 28.0 | 24.9 / 29.6 | 32.0 / 41.4 | 15 / 15 / 15 |
-| sources.update | 20.6 / 25.8 | 25.0 / 30.6 | 29.2 / 35.4 | 12 / 12 / 12 |
-| sources.rotateSecret | — | — | 30.8 / 34.7 | — / — / 11 |
-| sources.remove | 50.5 / 75.0 | 63.6 / 72.8 | 75.1 / 94.0 | 20 / 20 / 20 |
-| sources.update GitHub scope | — | — | 38.3 / 46.2 | — / — / 16 |
-| sources.disconnect Linear | 4.2 / 8.0 | 5.3 / 9.6 | 6.4 / 12.2 | 6 / 6 / 6 |
-| slack ingress | 3.9 / 10.9 | 4.3 / 15.2 | 11.2 / 18.8 | 12 / 9 / 12 |
-| github ingress | 2.8 / 10.7 | 4.2 / 10.2 | 6.3 / 12.1 | 8 / 8 / 14 |
-| linear ingress | 2.6 / 7.4 | 3.2 / 11.2 | 10.5 / 16.6 | 9 / 8 / 22 |
+| Scenario | A p50 / p95 (ms) | B p50 / p95 (ms) | Expanded A p50 / p95 (ms) | Expanded B p50 / p95 (ms) | SQL statements A / B / expanded A / expanded B |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| targets.list Linear | 15.2 / 18.6 | 14.9 / 19.4 | 23.7 / 31.9 | 20.1 / 27.7 | 8 / 8 / 8 / 8 |
+| targets.list Linear disconnected | — | — | 16.4 / 24.1 | 15.8 / 21.5 | — / — / 7 / 7 |
+| sources.create | 22.2 / 28.0 | 24.9 / 29.6 | 32.0 / 41.4 | 32.8 / 39.6 | 15 / 15 / 15 / 15 |
+| sources.update | 20.6 / 25.8 | 25.0 / 30.6 | 29.2 / 35.4 | 29.9 / 42.2 | 12 / 12 / 12 / 13 |
+| sources.rotateSecret | — | — | 30.8 / 34.7 | 31.0 / 41.9 | — / — / 11 / 11 |
+| sources.remove | 50.5 / 75.0 | 63.6 / 72.8 | 75.1 / 94.0 | 77.4 / 111.3 | 20 / 20 / 20 / 20 |
+| sources.update GitHub scope | — | — | 38.3 / 46.2 | 40.4 / 208.9 | — / — / 16 / 16 |
+| sources.disconnect Linear | 4.2 / 8.0 | 5.3 / 9.6 | 6.4 / 12.2 | 4.9 / 26.7 | 6 / 6 / 6 / 6 |
+| slack ingress | 3.9 / 10.9 | 4.3 / 15.2 | 11.2 / 18.8 | 78.9 / 218.2 | 12 / 9 / 12 / 15 |
+| github ingress | 2.8 / 10.7 | 4.2 / 10.2 | 6.3 / 12.1 | 67.8 / 141.0 | 8 / 8 / 14 / 48 |
+| linear ingress | 2.6 / 7.4 | 3.2 / 11.2 | 10.5 / 16.6 | 77.2 / 149.8 | 9 / 8 / 22 / 16 |
 
-The target timings are for Linear, not the GitHub repository, Slack channel or Gmail label variants. Live provider APIs, redirects, OAuth exchange and signed-in production behavior are outside these local timings. The endpoint bench also writes EXPLAIN JSON for recorded statements. Across the runs, the source-removal edge update took about 22–24 ms in the replayed plan; the install lookup in the Linear target list took about 8–12 ms. These are standalone replays, not per-request spans. Some runs logged a background fire-claim deadlock (`40P01`); all sampled ingress requests still completed and their deliveries mapped to events. SQL statement counts come from one instrumented request per scenario; ingress worker activity can overlap that probe.
+Expanded B verified 40 deliveries per provider, including warm-ups. Intake acknowledgements and GitHub scope updates were markedly slower at p95 than in Expanded A. The rerun did not isolate the cause; the results show local run-to-run variability, not a measured regression.
+
+The target timings are for Linear, not the GitHub repository, Slack channel or Gmail label variants. Live provider APIs, redirects, OAuth exchange and signed-in production behavior are outside these local timings. The endpoint bench also writes EXPLAIN JSON for recorded statements. In the first three runs, the source-removal edge update took about 22–24 ms in the replayed plan and the Linear target-list install lookup took about 8–12 ms. The Expanded B artifact contains 87 statements. Its slowest replays were the source-removal edge update (29.9 ms), the latest-event lookup used by source mutations (20.5 ms), and a subject lookup captured during the GitHub intake probe (13.8 ms). These are standalone replays, not per-request spans. Some runs logged a background fire-claim deadlock (`40P01`); all sampled ingress requests still completed and their deliveries mapped to events. SQL statement counts come from one instrumented request per scenario; ingress worker activity can overlap that probe.
 
 ## Web proxy
 
