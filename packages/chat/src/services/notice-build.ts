@@ -1,4 +1,3 @@
-import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
 import type {
   Attachment,
   ChatMessage,
@@ -18,6 +17,7 @@ import type {
   NoticeRoute,
   NoticeSettings,
 } from "@avazal/schema/chat/notices/notice-settings";
+import { shortcodeText } from "@avazal/search/text/emoji";
 import { messageKey } from "../domain/messages/message-key";
 import {
   messageNoticeRoute,

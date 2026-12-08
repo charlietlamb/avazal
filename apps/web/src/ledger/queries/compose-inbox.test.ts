@@ -39,9 +39,11 @@ test.each([
         },
       },
       place: { source: "slack" },
+      title: "Can you check this :eyes:",
     } as unknown as InboxItem,
     people
   );
+  expect(view.item.title).toBe("Can you check this 👀");
   const ayush = { id: actor, name: "Ayush", image };
   expect(view.asker).toEqual(ayush);
   expect(view.face).toEqual({ kind: "person", person: ayush });
@@ -74,6 +76,7 @@ test.each([
       asker,
       cause: shipped,
       place: { source: "slack" },
+      title: "Ship it",
     } as unknown as InboxItem,
     new Map([["per_dominik", { id: "per_dominik", name: "Dominik" }]])
   );

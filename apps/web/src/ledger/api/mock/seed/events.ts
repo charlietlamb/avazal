@@ -168,7 +168,7 @@ export const seedEventSpecs = (): EventSpec[] => [
     person: priya,
     subject: "slack:T01/C05REL/1733218440",
     title: "Message in #releases",
-    text: "staging is green, cutting the release after lunch",
+    text: ":white_check_mark: staging is green, cutting the release after lunch :rocket:",
     data: { channel: "releases" },
   },
   {

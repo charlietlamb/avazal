@@ -65,6 +65,37 @@ test("fences become code blocks and quoted lines group into a quote", () => {
   ]);
 });
 
+test("shortcodes, aliases and skin tones become emoji, outside code only", () => {
+  expect(
+    slackBlocks(
+      ":white_check_mark: *:tada: done* :+1::skin-tone-3: :thumbsup: `:eyes:` <https://a.co|:rocket: ship>"
+    )
+  ).toEqual([
+    {
+      kind: "text",
+      runs: [
+        { kind: "text", text: "✅ " },
+        { kind: "text", text: "🎉 done", style: { bold: true } },
+        { kind: "text", text: " 👍🏼 👍 " },
+        { kind: "text", text: ":eyes:", style: { code: true } },
+        { kind: "text", text: " " },
+        { kind: "link", text: "🚀 ship", url: "https://a.co" },
+      ],
+    },
+  ]);
+});
+
+test("unknown and custom emoji names stay as written", () => {
+  expect(slackBlocks(":not_an_emoji: :partyparrot: at 16:05:30")).toEqual([
+    {
+      kind: "text",
+      runs: [
+        { kind: "text", text: ":not_an_emoji: :partyparrot: at 16:05:30" },
+      ],
+    },
+  ]);
+});
+
 test("asterisks inside words are left alone", () => {
   expect(slackBlocks("2*3*4 is a_b_c")).toEqual([
     { kind: "text", runs: [{ kind: "text", text: "2*3*4 is a_b_c" }] },
