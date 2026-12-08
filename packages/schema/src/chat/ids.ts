@@ -94,6 +94,10 @@ export const ChatWorkspaceId = PrefixedId(
 );
 export type ChatWorkspaceId = typeof ChatWorkspaceId.Type;
 
+export const ChatWorkspaceWireId = Schema.String.pipe(
+  Schema.brand("ChatWorkspaceId")
+);
+
 export const ChatAccountId = PrefixedId(
   "chac_",
   "ChatAccountId",

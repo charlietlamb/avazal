@@ -1,8 +1,9 @@
 import { isFromOwner } from "@avazal/mail-rules/automated";
 import type { ThreadDetail } from "@avazal/schema/mail/ai";
-import type { InboxPage } from "@avazal/schema/mail/api/inbox";
+import { InboxMailbox, type InboxPage } from "@avazal/schema/mail/api/inbox";
 import { ReceivedAttachment } from "@avazal/schema/mail/content/attachment";
 import { parseAddress } from "@avazal/schema/mail/sending/recipient";
+import { MailMessageWireId } from "@avazal/schema/mail/wire-ids";
 import type { Session } from "@avazal/schema/principal";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 import { displayName } from "../domain/address";
@@ -49,7 +50,7 @@ export const InboxLive = Layer.effect(
     const toMessage = (message: StoredMessage) => {
       const sender = parseAddress(message.fromAddress);
       return {
-        id: message.id,
+        id: MailMessageWireId.make(message.id),
         from: displayName(sender),
         fromEmail: sender.email,
         to: message.toAddress,
@@ -83,6 +84,7 @@ export const InboxLive = Layer.effect(
             mailboxes: mailboxes.map(
               ({ backfillCompletedAt, sorted, total, ...mailbox }) => ({
                 ...mailbox,
+                id: InboxMailbox.fields.id.make(mailbox.id),
                 needsReply: needsReplyByMailbox.get(mailbox.id) ?? 0,
                 sorting: sortProgress(
                   { ...mailbox, backfillCompletedAt, sorted, total },

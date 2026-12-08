@@ -104,9 +104,11 @@ export const ObjectSummary = Schema.Union(
     ...Base,
     id: ArtifactId,
     kind: ArtifactKind,
-    workspaceId: Schema.String.annotations({
-      description: "The workspace the run posted in.",
-    }),
+    workspaceId: Schema.String.pipe(Schema.brand("OrganizationId")).annotations(
+      {
+        description: "The workspace the run posted in.",
+      }
+    ),
     workspaceName: Schema.String,
     runId: AgentRunId,
     harness: HarnessId,

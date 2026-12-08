@@ -5,6 +5,7 @@ import {
   ExternalId,
 } from "@avazal/schema/chat/ids";
 import type { FieldSync, TaskField } from "@avazal/schema/tasks/tasks";
+import { TaskFieldId } from "@avazal/schema/tasks/tasks";
 import { fieldWrites } from "@/tasks/api/field-writes";
 import type { TaskSourceKey } from "@/tasks/api/tasks-queries";
 
@@ -15,7 +16,7 @@ const KEY: TaskSourceKey = {
 };
 
 const NOTES: TaskField = {
-  id: "avz:notes",
+  id: TaskFieldId.make("avz:notes"),
   name: "Notes",
   type: { _tag: "Text" },
   role: null,
@@ -29,7 +30,7 @@ const NOTES: TaskField = {
 
 const SLACK_NOTES: TaskField = {
   ...NOTES,
-  id: "Col01",
+  id: TaskFieldId.make("Col01"),
   origin: "source",
   visibility: undefined,
 };

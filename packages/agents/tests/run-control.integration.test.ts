@@ -1,5 +1,6 @@
 import { expect } from "bun:test";
 import { FAKE_CAPTAINS } from "@avazal/harnesses/fake/fake";
+import { RunQuestionId } from "@avazal/harnesses/schema/harness-event";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { it } from "@avazal/testing/effect-test";
 import { Chunk, Effect, Option, Stream } from "effect";
@@ -56,16 +57,24 @@ it.live(AgentsTestLive)("run control", (it) => {
       const run = yield* startedRun(alice);
       const row = { id: run.id, organizationId: alice.organizationId };
       const unknown = yield* Effect.flip(
-        control.answer(alice, run.id, { questionId: "nope", answer: "Yes" })
+        control.answer(alice, run.id, {
+          questionId: RunQuestionId.make("nope"),
+          answer: "Yes",
+        })
       );
       expect(unknown._tag).toBe("QuestionClosed");
       yield* store.append(row, [
         {
-          event: { _tag: "Asked", questionId: "q1", text: "PR?", options: [] },
+          event: {
+            _tag: "Asked",
+            questionId: RunQuestionId.make("q1"),
+            text: "PR?",
+            options: [],
+          },
           key: "ask",
         },
       ]);
-      const reply = { questionId: "q1", answer: "Yes" };
+      const reply = { questionId: RunQuestionId.make("q1"), answer: "Yes" };
       yield* control.answer(alice, run.id, reply);
       const twice = yield* Effect.flip(control.answer(alice, run.id, reply));
       expect(twice._tag).toBe("QuestionClosed");

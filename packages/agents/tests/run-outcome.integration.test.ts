@@ -1,6 +1,7 @@
 import { expect } from "bun:test";
 import { Database } from "@avazal/db/client";
 import { trigger } from "@avazal/db/schema";
+import { RunStepId } from "@avazal/harnesses/schema/harness-event";
 import type { RunEvent } from "@avazal/schema/agents/runs/events";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { Probability } from "@avazal/schema/ai/probability";
@@ -124,10 +125,15 @@ it.live(AgentsTestLive)("run outcomes", (it) => {
         triggerId,
       });
       yield* finish(alice, id, [
-        { _tag: "StepStarted", stepId: "s", kind: "tool", title: "Post" },
+        {
+          _tag: "StepStarted",
+          stepId: RunStepId.make("s"),
+          kind: "tool",
+          title: "Post",
+        },
         {
           _tag: "StepFinished",
-          stepId: "s",
+          stepId: RunStepId.make("s"),
           outcome: "failed",
           summary: "not_in_channel",
         },

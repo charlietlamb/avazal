@@ -6,9 +6,14 @@ import type {
   ThreadRow,
 } from "@avazal/schema/mail/ai";
 import { draftSummary } from "@avazal/schema/mail/content/draft-summary";
+import { MailAccountId } from "@avazal/schema/mail/events";
+import {
+  MailMessageWireId,
+  MailThreadWireId,
+} from "@avazal/schema/mail/wire-ids";
 
 export const FIXTURE_NOW = new Date(2026, 9, 19, 10, 15);
-export const ACCOUNT_ID = "macc_charlie";
+export const ACCOUNT_ID = MailAccountId.make("macc_charlie");
 export const OWNER = "Charlie Lamb <charlie@avazal.com>";
 
 export const at = (day: number, hour: number, minute = 0) =>
@@ -30,7 +35,7 @@ export const message = (
   id: string,
   { from, to, cc = "", sentAt, text }: MessageInput
 ): ThreadMessage => ({
-  id,
+  id: MailMessageWireId.make(id),
   from,
   fromEmail: emailOf(from),
   to,
@@ -69,7 +74,7 @@ export const thread = (
   { draft = null, from, messages, subject, tab, unread = false }: ThreadInput
 ): ThreadDetail => ({
   thread: {
-    id,
+    id: MailThreadWireId.make(id),
     accountId: ACCOUNT_ID,
     subject,
     snippet: snippetOf(messages),

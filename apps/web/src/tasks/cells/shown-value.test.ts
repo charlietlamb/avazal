@@ -1,10 +1,15 @@
 import { describe, expect, test } from "bun:test";
 import { ExternalId } from "@avazal/schema/chat/ids";
-import { EMPTY_VALUE, type TaskField } from "@avazal/schema/tasks/tasks";
+import {
+  ChoiceOptionId,
+  EMPTY_VALUE,
+  type TaskField,
+  TaskFieldId,
+} from "@avazal/schema/tasks/tasks";
 import { isBlankValue, shownValue } from "@/tasks/cells/shown-value";
 
 const field = (type: TaskField["type"]): TaskField => ({
-  id: "F",
+  id: TaskFieldId.make("F"),
   name: "F",
   type,
   role: null,
@@ -19,8 +24,18 @@ const STATUS = field({
   variant: "select",
   multi: true,
   options: [
-    { id: "doing", label: "In progress", color: null, group: null },
-    { id: "done", label: "Done", color: null, group: null },
+    {
+      id: ChoiceOptionId.make("doing"),
+      label: "In progress",
+      color: null,
+      group: null,
+    },
+    {
+      id: ChoiceOptionId.make("done"),
+      label: "Done",
+      color: null,
+      group: null,
+    },
   ],
 });
 

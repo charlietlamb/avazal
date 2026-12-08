@@ -7,7 +7,7 @@ export function ChoiceChip({
   option,
 }: {
   readonly icon?: ReactNode;
-  readonly option: ChoiceOption;
+  readonly option: Pick<ChoiceOption, "label" | "color">;
 }) {
   return (
     <span

@@ -3,6 +3,7 @@ import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { DocumentId } from "@avazal/schema/documents/documents";
 import type { TaskSource } from "@avazal/schema/tasks/tasks";
 import { WorkItemId } from "@avazal/schema/tasks/work";
+import { WorkCompletionRequestId } from "@avazal/schema/tasks/work-completion";
 import type { WorkItemDetail } from "@avazal/schema/tasks/work-detail";
 import {
   environmentManager,
@@ -273,7 +274,9 @@ describe("todo detail read recovery", () => {
             const fetch = spyOn(globalThis, "fetch").mockReturnValue(response);
             const invalidate = spyOn(view.client, "invalidateQueries");
             const operation = {
-              id: "80af68c5-3a5e-4571-8805-6604ba754e41",
+              id: WorkCompletionRequestId.make(
+                "80af68c5-3a5e-4571-8805-6604ba754e41"
+              ),
               state: "queued",
               origin: "manual",
               version: 1,
@@ -432,7 +435,9 @@ describe("todo detail read recovery", () => {
           completion: {
             ...detail.completion,
             operation: {
-              id: "80af68c5-3a5e-4571-8805-6604ba754e41",
+              id: WorkCompletionRequestId.make(
+                "80af68c5-3a5e-4571-8805-6604ba754e41"
+              ),
               state: "queued" as const,
               origin: "manual" as const,
               version: 1,

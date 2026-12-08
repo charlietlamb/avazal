@@ -1,5 +1,6 @@
 import type { Table } from "drizzle-orm";
 import { indexTerms, lookupHash } from "../blind/blind-index";
+import { SealedTableInvariant } from "../errors";
 import { openBytes, type ScopeKeys, sealBytes } from "../scopes/scope-keys";
 import type { CellSchemas, CellValues, Row, SealedTable } from "./sealed-table";
 
@@ -14,7 +15,10 @@ const derived = <C extends CellSchemas>(
   const search = spec.search;
   if (search?.from.some(present)) {
     if (!search.from.every(present)) {
-      throw new Error("search terms need every source cell in the same write");
+      throw new SealedTableInvariant({
+        reason: "partial-search-write",
+        message: "search terms need every source cell in the same write",
+      });
     }
     out.searchTerms = indexTerms(
       keys,

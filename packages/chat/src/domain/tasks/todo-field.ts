@@ -4,6 +4,7 @@ import {
   type FieldValue,
   isShownIn,
   type TaskField,
+  TaskFieldId,
 } from "@avazal/schema/tasks/tasks";
 import { todoFieldKey } from "@avazal/schema/tasks/todo-fields";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
@@ -57,7 +58,7 @@ export const taskFieldOf = (
   field: TodoField,
   actor: FieldActor
 ): TaskField => ({
-  id: todoFieldKey(field.id),
+  id: TaskFieldId.make(todoFieldKey(field.id)),
   name: field.name,
   type: field.type,
   role: null,

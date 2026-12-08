@@ -40,7 +40,7 @@ const sendBytes = (
   return fetch(url, init).catch(() => null);
 };
 
-const plainFile = (form: FormData) => {
+const plainFile = (form: Awaited<ReturnType<typeof formOf>>) => {
   const file = form.get("file");
   const extras = form.has("title") || form.has("snippetType");
   return file instanceof File && file.size > 0 && !extras ? file : null;

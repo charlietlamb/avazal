@@ -1,5 +1,6 @@
 import type { ReplyRequest, ThreadMessage } from "@avazal/schema/mail/ai";
 import type { SendAccepted } from "@avazal/schema/mail/sending/outbox";
+import { MailMessageWireId } from "@avazal/schema/mail/wire-ids";
 import type { TrackedSend } from "@/mail/sending/send-phase";
 
 const INGEST_TOLERANCE_MS = 2000;
@@ -8,7 +9,7 @@ export const pendingReplyMessage = (
   reply: ReplyRequest,
   accepted: SendAccepted
 ): ThreadMessage => ({
-  id: `pending:${accepted.outboxId}`,
+  id: MailMessageWireId.make(`pending:${accepted.outboxId}`),
   from: "",
   fromEmail: "",
   to: reply.recipients.to.join(", "),

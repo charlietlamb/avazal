@@ -122,7 +122,11 @@ describe("sidebar sections", () => {
         client,
         sidebarEditMutation(client, null, () => Promise.resolve([]))
       ).mutate(collapse)
-    ).rejects.toThrow("No chat workspace");
+    ).rejects.toMatchObject({
+      _tag: "ChatWorkspaceRequired",
+      reason: "EditSidebar",
+      message: "No chat workspace",
+    });
   });
 });
 

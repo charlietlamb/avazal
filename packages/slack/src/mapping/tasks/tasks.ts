@@ -4,6 +4,7 @@ import {
   type FieldValue,
   type Task,
   type TaskField,
+  TaskFieldId,
   valueFits,
 } from "@avazal/schema/tasks/tasks";
 import { Option, Schema } from "effect";
@@ -14,7 +15,7 @@ import { codecOf, roleOf } from "./task-codecs";
 export const toTaskField = (column: SlackListColumn): TaskField => {
   const codec = codecOf(column);
   return {
-    id: column.id,
+    id: TaskFieldId.make(column.id),
     name: column.name ?? column.key ?? column.id,
     type: codec.type(column),
     role: roleOf(column, codec),
@@ -83,7 +84,10 @@ export const slackCell = (
   }
   return {
     _tag: "Cell",
-    cell: { column_id: column.id, [codec.key]: codec.encode(value) },
+    cell: {
+      column_id: TaskFieldId.make(column.id),
+      [codec.key]: codec.encode(value),
+    },
   };
 };
 

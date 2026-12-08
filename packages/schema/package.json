@@ -261,6 +261,7 @@
     "./mail/sending/recipient": "./src/mail/sending/recipient.ts",
     "./mail/sending/send-as": "./src/mail/sending/send-as.ts",
     "./mail/settings": "./src/mail/settings.ts",
+    "./mail/wire-ids": "./src/mail/wire-ids.ts",
     "./match": "./src/match.ts",
     "./organization": "./src/organization.ts",
     "./principal": "./src/principal.ts",

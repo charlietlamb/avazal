@@ -3,6 +3,7 @@ import { useField, useForm, useStore } from "@tanstack/react-form";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useBlocker } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
+import { DocumentWriteBlocked } from "@/documents/api/document-write-blocked";
 import { saveDocument } from "@/documents/api/documents-api";
 import {
   documentQuery,
@@ -37,7 +38,7 @@ export function useDocumentForm(document: Document) {
         return base;
       }
       if (base.node.revisionId === null) {
-        throw new Error("This document has no saved revision.");
+        throw new DocumentWriteBlocked("NoSavedRevision");
       }
       const result =
         base.source === null

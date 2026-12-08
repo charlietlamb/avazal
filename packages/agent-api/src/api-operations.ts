@@ -2,17 +2,7 @@ import { type HttpApi, type HttpApiGroup, OpenApi } from "@effect/platform";
 import type { ApiOperation } from "./api-operation";
 import type { EndpointAnnotations } from "./endpoint-annotations";
 import { operationName } from "./operation-name";
-import {
-  type Definitions,
-  inputSchemaOf,
-  type OpenApiOperation,
-  outputSchemaOf,
-} from "./operation-schemas";
-
-interface Spec {
-  readonly components: { readonly schemas: Definitions };
-  readonly paths: Record<string, { readonly post?: OpenApiOperation }>;
-}
+import { inputSchemaOf, outputSchemaOf } from "./operation-schemas";
 
 export const apiOperations = <
   Scope,
@@ -25,7 +15,7 @@ export const apiOperations = <
   annotations: ReadonlyMap<string, EndpointAnnotations<Scope>>,
   base: string
 ): readonly ApiOperation<Scope>[] => {
-  const spec = OpenApi.fromApi(api) as unknown as Spec;
+  const spec = OpenApi.fromApi(api);
   return Object.entries(spec.paths).flatMap(([path, operations]) => {
     const operation = operations.post;
     const annotated = annotations.get(path);

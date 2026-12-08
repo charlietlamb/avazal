@@ -16,15 +16,7 @@ export function WorkObjectFieldValue({
       return (
         <span className="flex flex-wrap gap-1">
           {value.tags.map((tag) => (
-            <ChoiceChip
-              key={tag.label}
-              option={{
-                id: tag.label,
-                label: tag.label,
-                color: tag.color,
-                group: null,
-              }}
-            />
+            <ChoiceChip key={tag.label} option={tag} />
           ))}
         </span>
       );

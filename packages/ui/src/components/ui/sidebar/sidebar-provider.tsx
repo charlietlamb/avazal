@@ -3,6 +3,7 @@ import "@avazal/ui/lib/theme/css-variables"
 
 import { ResizablePanelGroup } from "@avazal/ui/components/ui/resizable"
 import { useIsMobile } from "@avazal/ui/hooks/use-mobile"
+import { MissingProvider } from "@avazal/ui/lib/missing-provider"
 import {
   SIDEBAR_COOKIE_MAX_AGE,
   SIDEBAR_COOKIE_NAME,
@@ -55,7 +56,7 @@ const writeOpen = (value: boolean) => {
 function useSidebar() {
   const context = React.use(SidebarContext)
   if (!context) {
-    throw new Error("useSidebar must be used within a SidebarProvider.")
+    throw new MissingProvider({ provider: "SidebarProvider", message: "useSidebar must be used within a SidebarProvider." })
   }
 
   return context

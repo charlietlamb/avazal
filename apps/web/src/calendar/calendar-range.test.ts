@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { CalendarEventView } from "@avazal/schema/calendar/api";
+import { CalendarEventWireId, CalendarId } from "@avazal/schema/calendar/api";
 import { CalendarDate } from "@avazal/schema/calendar/calendar";
 import { localDateKey, parseLocalDate } from "@avazal/schema/time/zoned-time";
 import {
@@ -88,8 +89,8 @@ const event = (
   id: string,
   time: CalendarEventView["time"]
 ): CalendarEventView => ({
-  id,
-  calendarId: "cal_1",
+  id: CalendarEventWireId.make(id),
+  calendarId: CalendarId.make("cal_1"),
   title: id,
   time,
   kind: "default",
@@ -107,6 +108,15 @@ const timed = (id: string, start: string, end: string) =>
   });
 
 describe("daysWindow", () => {
+  test("uses the same day for both bounds when the range is one day", () => {
+    const window = daysWindow(
+      rangeDays("day", date("2026-10-21")),
+      "Europe/London"
+    );
+    expect(window.from.toISOString()).toBe("2026-10-20T23:00:00.000Z");
+    expect(window.to.toISOString()).toBe("2026-10-21T23:00:00.000Z");
+  });
+
   test("runs from the first midnight to the midnight after the last day", () => {
     const window = daysWindow(
       rangeDays("week", date("2026-10-21")),
@@ -132,13 +142,20 @@ describe("eventsOn", () => {
   test("keeps the day's events, all-day first, then by start", () => {
     expect(
       eventsOn(events, date("2026-10-21"), "Europe/London").map(({ id }) => id)
-    ).toEqual(["out", "early", "late"]);
+    ).toEqual([
+      CalendarEventWireId.make("out"),
+      CalendarEventWireId.make("early"),
+      CalendarEventWireId.make("late"),
+    ]);
   });
 
   test("spans all-day events across their days", () => {
     expect(
       eventsOn(events, date("2026-10-22"), "Europe/London").map(({ id }) => id)
-    ).toEqual(["out", "tomorrow"]);
+    ).toEqual([
+      CalendarEventWireId.make("out"),
+      CalendarEventWireId.make("tomorrow"),
+    ]);
   });
 });
 

@@ -35,20 +35,21 @@ export function OperationFailure({
   const id = operationReceiptId(error);
   const client = useQueryClient();
   const check = useMutation({
-    mutationFn: () => {
-      if (!(workspaceId && id)) {
-        throw new Error("No operation receipt available");
-      }
-      return fetchOperationReceipt(workspaceId, id);
-    },
+    mutationFn: ({
+      workspace,
+      receipt,
+    }: {
+      workspace: NonNullable<typeof workspaceId>;
+      receipt: NonNullable<typeof id>;
+    }) => fetchOperationReceipt(workspace, receipt),
     retry: false,
-    onSuccess: async (receipt) => {
+    onSuccess: async (receipt, { workspace }) => {
       if (receipt.outcome._tag === "Rejected") {
         onRejected?.();
       }
       if (receipt.outcome._tag === "Succeeded") {
         await client.invalidateQueries({
-          queryKey: chatKeys.workspace(workspaceId),
+          queryKey: chatKeys.workspace(workspace),
         });
         onConfirmed();
       }
@@ -64,7 +65,7 @@ export function OperationFailure({
       {id && workspaceId ? (
         <Button
           disabled={check.isPending}
-          onClick={() => check.mutate()}
+          onClick={() => check.mutate({ workspace: workspaceId, receipt: id })}
           size="mail"
           type="button"
           variant="line"

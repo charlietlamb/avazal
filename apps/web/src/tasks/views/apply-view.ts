@@ -90,7 +90,7 @@ const byKey = (left: Bucket, right: Bucket) => compareKeys(left.key, right.key);
 
 const columnOrder = (source: TaskSource, tab: ViewTab) => {
   const columns = tab.slack?.columns ?? [];
-  const order = new Map(
+  const order = new Map<string, number>(
     source.fields.map((field, index) => [field.id, columns.length + index])
   );
   for (const [index, column] of columns.entries()) {
@@ -102,7 +102,9 @@ const columnOrder = (source: TaskSource, tab: ViewTab) => {
 
 export function applyView(input: ApplyInput): AppliedView {
   const { holds, me, nameOf, search, source, tab, tabs, today, view } = input;
-  const byId = new Map(source.fields.map((field) => [field.id, field]));
+  const byId = new Map<string, TaskField>(
+    source.fields.map((field) => [field.id, field])
+  );
   const doneField = fieldWithRole(source.fields, "done");
   const keys = (task: Task, field: TaskField) =>
     keysOf(task.values[field.id], field, nameOf);

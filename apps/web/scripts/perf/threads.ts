@@ -53,6 +53,19 @@ interface Milestones {
   readonly skeleton: number | null;
 }
 
+type ThreadWatchResult = Milestones & { origin: number };
+
+declare global {
+  interface Window {
+    __threadAutoResult?: ThreadWatchResult;
+    __threadWatch: (
+      tag: string,
+      lastReply: string,
+      images: number
+    ) => Promise<ThreadWatchResult>;
+  }
+}
+
 interface Sample {
   readonly imageBytes: number;
   readonly kind: Kind;
@@ -220,20 +233,23 @@ const seedRecent = async (runs: number) => {
 const installWatcher = (page: Page) =>
   page.addInitScript((limit: number) => {
     performance.setResourceTimingBufferSize(100_000);
-    const target = window as unknown as Record<string, unknown>;
-    target.__threadWatch = (tag: string, lastReply: string, images: number) =>
+    window.__threadWatch = (tag, lastReply, images) =>
       new Promise((resolve) => {
         const start =
           sessionStorage.getItem("__threadAuto") === null
             ? performance.now()
             : 0;
-        const seen: Record<string, number | null> = {
+        const seen: Record<keyof Milestones, number | null> = {
           root: null,
           replies: null,
           images: images === 0 ? 0 : null,
           skeleton: null,
         };
-        const markOnce = (key: string, now: number, reached: boolean) => {
+        const markOnce = (
+          key: keyof Milestones,
+          now: number,
+          reached: boolean
+        ) => {
           if (seen[key] === null && reached) {
             seen[key] = now;
           }
@@ -274,15 +290,9 @@ const installWatcher = (page: Page) =>
     const auto = sessionStorage.getItem("__threadAuto");
     if (auto !== null) {
       const [tag, last, images] = JSON.parse(auto) as [string, string, number];
-      (
-        target.__threadWatch as (
-          t: string,
-          l: string,
-          i: number
-        ) => Promise<unknown>
-      )(tag, last, images).then((result) => {
+      window.__threadWatch(tag, last, images).then((result) => {
         sessionStorage.removeItem("__threadAuto");
-        target.__threadAutoResult = result;
+        window.__threadAutoResult = result;
       });
     }
   }, WAIT_MS);
@@ -376,39 +386,30 @@ const measure = async (
     filesInfo: await slackCalls("files.info"),
   };
   const args = [thread.tag, lastReply, thread.images] as const;
-  let result: Milestones & { origin: number };
+  let result: ThreadWatchResult;
   if (reload) {
     await page.evaluate(
       (value) => sessionStorage.setItem("__threadAuto", value),
       JSON.stringify(args)
     );
     await act();
-    await page.waitForFunction(
-      () => "__threadAutoResult" in window,
+    const handle = await page.waitForFunction(
+      () => window.__threadAutoResult,
       undefined,
       { timeout: WAIT_MS + 10_000 }
     );
-    result = (await page.evaluate(
-      () =>
-        (window as unknown as { __threadAutoResult: unknown })
-          .__threadAutoResult
-    )) as typeof result;
+    const watched = await handle.jsonValue();
+    if (watched === undefined) {
+      throw new Error("Thread watcher finished without a result");
+    }
+    result = watched;
   } else {
     const watch = page.evaluate(
-      ([tag, last, images]) =>
-        (
-          window as unknown as {
-            __threadWatch: (
-              t: string,
-              l: string,
-              i: number
-            ) => Promise<unknown>;
-          }
-        ).__threadWatch(tag, last, images),
+      ([tag, last, images]) => window.__threadWatch(tag, last, images),
       args
     );
     await act();
-    result = (await watch) as typeof result;
+    result = await watch;
   }
   if (result.replies === null) {
     const pane = await page

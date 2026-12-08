@@ -1,12 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import { DraftId, type ThreadRow } from "@avazal/schema/mail/ai";
+import {
+  MailAccountWireId,
+  MailThreadWireId,
+} from "@avazal/schema/mail/wire-ids";
 import { rowChip } from "@/mail/list/row-chip";
 
 const NOW = new Date("2026-10-21T09:15:00.000Z");
 
 const row = (overrides: Partial<ThreadRow>): ThreadRow => ({
-  id: "thr_1",
-  accountId: "macc_1",
+  id: MailThreadWireId.make("thr_1"),
+  accountId: MailAccountWireId.make("macc_1"),
   subject: "Subject",
   snippet: "Snippet",
   from: "Ada",

@@ -211,7 +211,7 @@ test.beforeAll(async ({ browser }) => {
     data: {
       providerId: "gmail",
       scopes: [...scopesFor(["mail", "calendar"])],
-      callbackURL: `${origin}/`,
+      callbackURL: `${origin}/w`,
     },
   });
   const { url } = (await link.json()) as { url: string };

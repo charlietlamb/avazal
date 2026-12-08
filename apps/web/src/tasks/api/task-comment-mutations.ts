@@ -20,6 +20,7 @@ import { failureNotice } from "@/components/chat/feedback/chat-toasts";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { snapshotOf } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
+import { TaskWriteBlocked } from "@/tasks/api/task-write-blocked";
 import { type TaskSourceKey, taskCommentsKey } from "@/tasks/api/tasks-queries";
 
 interface CommentVars {
@@ -51,7 +52,7 @@ export function useCommentOnTask(
     if (!readable()) {
       throw (
         queryClient.getQueryState(queryKey)?.error ??
-        new Error("Comments are unavailable")
+        new TaskWriteBlocked("CommentsNotLoaded")
       );
     }
   };

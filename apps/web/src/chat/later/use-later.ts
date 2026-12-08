@@ -9,6 +9,7 @@ import type {
 import { SetSaved } from "@avazal/schema/desktop/slack/slack-personal-requests";
 import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Data } from "effect";
 import { useSlackSession } from "@/chat/channels/use-slack-actions";
 import { chatKeys } from "@/chat/data/chat-keys";
 import { conversationWithId } from "@/chat/directory/chat-directory";
@@ -28,6 +29,11 @@ import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { optimisticMutation } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { askSlack } from "@/lib/desktop/ask-slack";
+import { DesktopRequired } from "@/lib/desktop/desktop-required";
+
+class ConversationNotSynced extends Data.TaggedError("ConversationNotSynced")<{
+  readonly message: string;
+}> {}
 
 const SLACK_ONLY_ON_DESKTOP =
   "Open the Avazal desktop app to change items saved in Slack";
@@ -80,13 +86,15 @@ export function useLater(workspaceId: ChatWorkspaceId | null) {
     }
     if (session === null) {
       if (request.kind !== "save" && request.owner === "slack") {
-        throw new Error(SLACK_ONLY_ON_DESKTOP);
+        throw new DesktopRequired({ message: SLACK_ONLY_ON_DESKTOP });
       }
       return false;
     }
     const conversation = conversationWithId(conversations, key.conversationId);
     if (conversation === undefined) {
-      throw new Error("This conversation isn't synced from Slack");
+      throw new ConversationNotSynced({
+        message: "This conversation isn't synced from Slack",
+      });
     }
     for (const change of changes) {
       await askSlack(

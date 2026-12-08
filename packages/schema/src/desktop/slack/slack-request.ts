@@ -60,11 +60,15 @@ export const SlackRequest = Schema.Union(
 export type SlackRequest = typeof SlackRequest.Type;
 export type SlackRequestTag = SlackRequest["_tag"];
 
-export const resultOf = (request: SlackRequest) =>
-  request as unknown as Schema.WithResult<
-    unknown,
-    unknown,
-    SlackFailure,
-    typeof SlackFailure.Encoded,
-    never
-  >;
+export function resultOf<R extends SlackRequest>(
+  request: R
+): Schema.WithResult<
+  Schema.WithResult.Success<R>,
+  Schema.WithResult.SuccessEncoded<R>,
+  SlackFailure,
+  typeof SlackFailure.Encoded,
+  never
+>;
+export function resultOf(request: SlackRequest): Schema.WithResult.All {
+  return Schema.asWithResult(request);
+}

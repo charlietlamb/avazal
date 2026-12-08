@@ -1,5 +1,6 @@
 import type { Connection } from "@avazal/schema/agents/connections/connection";
 import { useQueryClient } from "@tanstack/react-query";
+import { failureMessage } from "@/agents/agent-failure";
 import { runKeys } from "@/agents/agents-queries";
 import type { ConnectState } from "@/agents/connect-step";
 import { useAuthorize } from "@/agents/use-credential-actions";
@@ -17,7 +18,7 @@ export function useSignIn(
     ).map(({ id }) => id);
     authorize(state.harness).then(
       (url) => onState({ ...state, failure: null, waiting: { known, url } }),
-      (error: Error) => onState({ ...state, failure: error.message })
+      (error: unknown) => onState({ ...state, failure: failureMessage(error) })
     );
   };
 }

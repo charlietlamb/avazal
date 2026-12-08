@@ -1,8 +1,13 @@
 import { randomBytes } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { Data } from "effect";
 import { app, safeStorage } from "electron";
 import { missingFile } from "../media/missing-file";
+
+class SecureStorageUnavailable extends Data.TaggedError(
+  "SecureStorageUnavailable"
+)<{ readonly message: string }> {}
 
 const KEY_BYTES = 32;
 const KEY_FILE = "device-cache.key";
@@ -34,7 +39,9 @@ export const makeDeviceCacheKey = (file: () => string, cipher: KeyCipher) => {
 
   const load = async () => {
     if (!cipher.available()) {
-      throw new Error("Secure storage is unavailable");
+      throw new SecureStorageUnavailable({
+        message: "Secure storage is unavailable",
+      });
     }
     return (await readKey()) ?? createKey();
   };

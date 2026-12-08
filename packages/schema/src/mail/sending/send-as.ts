@@ -1,5 +1,6 @@
 import { HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
+import { MailAccountWireId } from "../wire-ids";
 import { EmailAddress } from "./recipient";
 
 export const SendAsAlias = Schema.Struct({
@@ -20,7 +21,7 @@ export const defaultAlias = (aliases: SendAsAliases): SendAsAlias =>
   aliases[0];
 
 export const ComposeSenders = Schema.Struct({
-  accountId: Schema.String.annotations({
+  accountId: MailAccountWireId.annotations({
     description:
       "The mailbox the aliases belong to, an id from mailboxes_list.",
   }),

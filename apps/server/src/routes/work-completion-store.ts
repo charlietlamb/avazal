@@ -3,6 +3,7 @@ import { workCompletion, workItem } from "@avazal/db/schema";
 import { tracedQuery } from "@avazal/db-client/traced-query";
 import type { WorkItemId } from "@avazal/schema/tasks/work";
 import type { WorkCompletion } from "@avazal/schema/tasks/work-completion";
+import { WorkCompletionRequestId } from "@avazal/schema/tasks/work-completion";
 import { and, eq } from "drizzle-orm";
 
 export type CompletionRow = typeof workCompletion.$inferSelect;
@@ -56,7 +57,7 @@ export const lockCompletionItem = async (
 };
 
 export const receiptOf = (row: CompletionRow): WorkCompletion => ({
-  id: row.id,
+  id: WorkCompletionRequestId.make(row.id),
   version: row.version,
   desired: row.desired,
   state: row.state,

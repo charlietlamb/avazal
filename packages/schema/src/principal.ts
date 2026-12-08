@@ -72,7 +72,9 @@ export const Agent = Schema.Struct({
   credential: AgentCredential,
   name: Schema.String,
   scopes: AgentScopes,
-  identityId: Schema.optional(Schema.NonEmptyTrimmedString),
+  identityId: Schema.optional(
+    Schema.NonEmptyTrimmedString.pipe(Schema.brand("AgentIdentityId"))
+  ),
   identity: Schema.optional(ActingIdentity),
   run: Schema.optional(RunGrant),
   client: Schema.optional(Schema.Literal("mcp")),

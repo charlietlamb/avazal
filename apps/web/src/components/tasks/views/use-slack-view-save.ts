@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { optimisticMutation } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
+import { TaskWriteBlocked } from "@/tasks/api/task-write-blocked";
 import { type TaskSourceKey, tasksKey } from "@/tasks/api/tasks-queries";
 import {
   columnsFor,
@@ -43,7 +44,7 @@ export function useSlackViewSave({
       meta: INLINE_ERRORS,
       run: ({ target, saved }) => {
         if (key.workspaceId === null) {
-          return Promise.reject(new Error("No workspace"));
+          return Promise.reject(new TaskWriteBlocked("WorkspaceNotSelected"));
         }
         return backend.writeSlackListView({
           workspaceId: key.workspaceId,

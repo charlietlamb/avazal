@@ -47,7 +47,11 @@ export function PhotoDialog({
             ref={(node) => {
               canvas.current = node;
               if (node) {
-                drawPhoto(node, image, photo.crop);
+                const error = drawPhoto(node, image, photo.crop);
+                if (error !== null) {
+                  canvas.current = null;
+                  photo.failCrop(error);
+                }
               }
             }}
           />

@@ -9,29 +9,26 @@ import {
   writeFile,
 } from "node:fs/promises";
 import { join, relative } from "node:path";
+import type babel from "@rolldown/plugin-babel";
 
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
-interface Result {
-  code: string;
-  map?: unknown;
-}
-
-interface Compiler {
-  transform: {
-    handler: (
-      this: unknown,
-      code: string,
-      id: string,
-      ...rest: unknown[]
-    ) => Promise<unknown>;
-  };
-}
-
-const cacheable = (result: unknown): result is Result =>
-  typeof result === "object" &&
-  result !== null &&
-  typeof (result as Result).code === "string";
+const cachedCode = (json: string) => {
+  try {
+    const value: unknown = JSON.parse(json);
+    if (
+      typeof value === "object" &&
+      value !== null &&
+      "code" in value &&
+      typeof value.code === "string" &&
+      (!("map" in value) || value.map == null)
+    ) {
+      return { code: value.code };
+    }
+  } catch {
+    return;
+  }
+};
 
 const prune = async (dir: string) => {
   const cutoff = Date.now() - MAX_AGE_MS;
@@ -46,12 +43,15 @@ const prune = async (dir: string) => {
   );
 };
 
-export const compilerCache = async <P>(
-  pending: Promise<P>,
+export const compilerCache = async (
+  pending: ReturnType<typeof babel>,
   { dir, salt }: { dir: string; salt: string }
-): Promise<P> => {
+) => {
   const plugin = await pending;
-  const { transform } = plugin as unknown as Compiler;
+  const { transform } = plugin;
+  if (transform === undefined || typeof transform === "function") {
+    return plugin;
+  }
   const compile = transform.handler;
   await mkdir(dir, { recursive: true });
   await prune(dir);
@@ -60,18 +60,23 @@ export const compilerCache = async <P>(
       .update(`${salt}\0${relative(dir, id)}\0${code}`)
       .digest("hex");
     const file = join(dir, `${key}.json`);
-    const hit = await readFile(file, "utf8").catch(() => undefined);
-    if (hit) {
+    const cached = await readFile(file, "utf8").then(
+      cachedCode,
+      () => undefined
+    );
+    if (cached !== undefined) {
       const now = new Date();
       await utimes(file, now, now);
-      return JSON.parse(hit) as Result;
+      return cached;
     }
     const result = await compile.call(this, code, id, ...rest);
-    if (cacheable(result)) {
-      await writeFile(
-        file,
-        JSON.stringify({ code: result.code, map: result.map })
-      );
+    if (
+      result &&
+      typeof result === "object" &&
+      typeof result.code === "string" &&
+      result.map == null
+    ) {
+      await writeFile(file, JSON.stringify({ code: result.code }));
     }
     return result;
   };

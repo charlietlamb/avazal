@@ -4,11 +4,16 @@ import {
   queryOptions,
   skipToken,
 } from "@tanstack/react-query";
+import { Data } from "effect";
 import type { ServerInput } from "@/ledger/api/contract/server-operations";
 import type { NewSource } from "@/ledger/api/contract/source";
 import { ledger } from "@/ledger/api/ledger";
 import { onDevice } from "@/ledger/lib/on-device";
 import { isConnectUrl } from "@/ledger/lib/safe-url";
+
+class UnexpectedConnectUrl extends Data.TaggedError("UnexpectedConnectUrl")<{
+  readonly message: string;
+}> {}
 
 const REVEALED_SECRET_GC_MS = 5 * 60_000;
 
@@ -82,7 +87,7 @@ export const enableSourceMutation = () =>
 export const connectSource = async (input: ServerInput<"sources.connect">) => {
   const connecting = await ledger("sources.connect", input);
   if (!isConnectUrl(connecting.url)) {
-    throw new Error("Unexpected sign-in address");
+    throw new UnexpectedConnectUrl({ message: "Unexpected sign-in address" });
   }
   return connecting;
 };

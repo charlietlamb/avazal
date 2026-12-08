@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { AgentScopes } from "./agent-scopes";
+import { AgentIdentityWireId } from "./identity";
 
 export const AgentKeyId = Schema.NonEmptyTrimmedString.pipe(
   Schema.brand("AgentKeyId")
@@ -11,7 +12,7 @@ export const AgentKey = Schema.Struct({
   name: Schema.String,
   start: Schema.NullOr(Schema.String),
   scopes: AgentScopes,
-  identityId: Schema.NullOr(Schema.String),
+  identityId: Schema.NullOr(AgentIdentityWireId),
   createdAt: Schema.Date,
   expiresAt: Schema.NullOr(Schema.Date),
   lastUsedAt: Schema.NullOr(Schema.Date),

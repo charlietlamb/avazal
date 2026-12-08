@@ -1,7 +1,8 @@
 import type { TaskField } from "@avazal/schema/tasks/tasks";
+import { ChoiceOptionId, TaskFieldId } from "@avazal/schema/tasks/tasks";
 
 export const STATUS_PICKER_FIELD: TaskField = {
-  id: "Status",
+  id: TaskFieldId.make("Status"),
   name: "Status",
   role: "status",
   editable: true,
@@ -13,11 +14,36 @@ export const STATUS_PICKER_FIELD: TaskField = {
     variant: "status",
     multi: false,
     options: [
-      { id: "backlog", label: "Backlog", group: "backlog", color: null },
-      { id: "todo", label: "Todo", group: "todo", color: null },
-      { id: "doing", label: "In progress", group: "doing", color: null },
-      { id: "done", label: "Done", group: "done", color: null },
-      { id: "canceled", label: "Canceled", group: "canceled", color: null },
+      {
+        id: ChoiceOptionId.make("backlog"),
+        label: "Backlog",
+        group: "backlog",
+        color: null,
+      },
+      {
+        id: ChoiceOptionId.make("todo"),
+        label: "Todo",
+        group: "todo",
+        color: null,
+      },
+      {
+        id: ChoiceOptionId.make("doing"),
+        label: "In progress",
+        group: "doing",
+        color: null,
+      },
+      {
+        id: ChoiceOptionId.make("done"),
+        label: "Done",
+        group: "done",
+        color: null,
+      },
+      {
+        id: ChoiceOptionId.make("canceled"),
+        label: "Canceled",
+        group: "canceled",
+        color: null,
+      },
     ],
   },
 };

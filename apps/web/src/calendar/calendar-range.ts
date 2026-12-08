@@ -47,17 +47,22 @@ const addMonths = (date: LocalDate, months: number): LocalDate => {
   return { year: Math.floor(index / 12), month: (index % 12) + 1, day: 1 };
 };
 
-export const monthGrid = (date: LocalDate): readonly LocalDate[] => {
-  const [start = date] = weekDays(firstOfMonth(date));
-  return Array.from({ length: MONTH_CELLS }, (_, offset) =>
-    addDays(start, offset)
-  );
+type CalendarDays = readonly [LocalDate, ...LocalDate[]];
+
+export const monthGrid = (date: LocalDate): CalendarDays => {
+  const [start] = weekDays(firstOfMonth(date));
+  return [
+    start,
+    ...Array.from({ length: MONTH_CELLS - 1 }, (_, offset) =>
+      addDays(start, offset + 1)
+    ),
+  ];
 };
 
 export const rangeDays = (
   view: CalendarView,
   date: LocalDate
-): readonly LocalDate[] => {
+): CalendarDays => {
   if (view === "day") {
     return [date];
   }
@@ -118,14 +123,11 @@ export const relativeDay = (day: LocalDate, today: LocalDate) => {
 };
 
 export const daysWindow = (
-  days: readonly LocalDate[],
+  days: CalendarDays,
   timeZone: string
 ): CalendarWindow => {
   const first = days[0];
-  const last = days.at(-1);
-  if (first === undefined || last === undefined) {
-    throw new Error("A calendar range needs at least one day");
-  }
+  const last = days.at(-1) ?? first;
   return {
     from: dayWindow(first, timeZone).from,
     to: dayWindow(last, timeZone).to,

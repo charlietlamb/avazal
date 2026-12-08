@@ -27,7 +27,7 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
-import { Schema } from "effect";
+import { Data, Schema } from "effect";
 import { optimisticMutation } from "@/data/mutate";
 import { POLL, pollWhile } from "@/data/policy";
 import { INLINE_ERRORS } from "@/errors/error-policy";
@@ -266,6 +266,12 @@ export function useToggleTrigger() {
   return (id: TriggerId, enabled: boolean) => toggle.mutate({ enabled, id });
 }
 
+class TriggerAgentNotConnected extends Data.TaggedError(
+  "TriggerAgentNotConnected"
+)<{
+  readonly message: string;
+}> {}
+
 export function useSetSensitivity(trigger: Trigger) {
   const cache = useTriggerCache();
   return useMutation(
@@ -274,7 +280,11 @@ export function useSetSensitivity(trigger: Trigger) {
       run: (sensitivity) => {
         const draft = draftFrom(trigger);
         return draft === null
-          ? Promise.reject(new Error("Reconnect the agent first."))
+          ? Promise.reject(
+              new TriggerAgentNotConnected({
+                message: "Reconnect the agent first.",
+              })
+            )
           : cache.api.update(trigger.id, { ...draft, sensitivity });
       },
       scope: () => [cache.keys.triggers],

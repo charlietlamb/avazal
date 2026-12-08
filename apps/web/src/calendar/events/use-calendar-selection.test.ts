@@ -1,12 +1,12 @@
 import { expect, test } from "bun:test";
-import type { CalendarView } from "@avazal/schema/calendar/api";
+import { CalendarId, CalendarView } from "@avazal/schema/calendar/api";
 import { QueryClient, QueryObserver } from "@tanstack/react-query";
 import { calendarsQuery } from "@/calendar/calendar-queries";
 import { toggleCalendar } from "@/calendar/events/use-calendar-selection";
 
 const calendar = (id: string, selected: boolean): CalendarView => ({
-  id,
-  accountId: "account",
+  id: CalendarId.make(id),
+  accountId: CalendarView.fields.accountId.make("account"),
   googleId: id,
   summary: id,
   color: null,
@@ -33,7 +33,10 @@ test("a calendars fetch in flight does not undo a toggle", async () => {
   });
   const unsubscribe = observer.subscribe(() => undefined);
   await settle();
-  expect(toggleCalendar(client, "home")).toEqual(["work", "home"]);
+  expect(toggleCalendar(client, "home")).toEqual([
+    CalendarId.make("work"),
+    CalendarId.make("home"),
+  ]);
   land(before);
   await settle();
   expect(

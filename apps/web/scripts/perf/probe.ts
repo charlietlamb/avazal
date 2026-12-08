@@ -47,16 +47,29 @@ export const observe = () => {
     return `${node.tagName.toLowerCase()}${node.id ? `#${node.id}` : ""}${cls ? `.${cls}` : ""}`;
   };
   new PerformanceObserver((list) => {
-    for (const entry of list.getEntries() as unknown as {
-      startTime: number;
-      value: number;
-      sources: { node?: Node }[];
-    }[]) {
+    for (const entry of list.getEntries()) {
+      if (
+        !("value" in entry) ||
+        typeof entry.value !== "number" ||
+        !("sources" in entry) ||
+        !Array.isArray(entry.sources)
+      ) {
+        continue;
+      }
       window.__cls += entry.value;
       window.__shifts.push({
         t: Math.round(entry.startTime),
         v: Number(entry.value.toFixed(4)),
-        src: entry.sources.map((source) => describe(source.node)),
+        src: entry.sources.map((source: unknown) =>
+          describe(
+            typeof source === "object" &&
+              source !== null &&
+              "node" in source &&
+              source.node instanceof Node
+              ? source.node
+              : undefined
+          )
+        ),
       });
     }
   }).observe({ type: "layout-shift", buffered: true });

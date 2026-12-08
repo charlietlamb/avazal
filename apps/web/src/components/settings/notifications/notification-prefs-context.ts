@@ -3,6 +3,7 @@ import type {
   NoticeKind,
   NoticeSettings,
 } from "@avazal/schema/chat/notices/notice-settings";
+import { MissingProvider } from "@avazal/ui/lib/missing-provider";
 import { createContext, use } from "react";
 
 interface NotificationPrefsState {
@@ -38,7 +39,10 @@ export const NotificationPrefsContext =
 export const useNotificationPrefs = () => {
   const value = use(NotificationPrefsContext);
   if (value === null) {
-    throw new Error("useNotificationPrefs needs a NotificationPrefsProvider");
+    throw new MissingProvider({
+      provider: "NotificationPrefsContext",
+      message: "useNotificationPrefs needs a NotificationPrefsProvider",
+    });
   }
   return value;
 };

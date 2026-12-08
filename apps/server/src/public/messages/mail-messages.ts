@@ -1,4 +1,5 @@
 import type { ComposeCreate, ThreadDetail } from "@avazal/schema/mail/ai";
+import { MailThreadWireId } from "@avazal/schema/mail/wire-ids";
 import type { CreateMessage } from "@avazal/schema/public/messages";
 import { HttpServerResponse } from "@effect/platform";
 import { Effect } from "effect";
@@ -277,7 +278,7 @@ export const mailMessages: MessageProvider = {
             restored.source === "compose"
               ? composeDraft(restored.draft)
               : replyDraft(
-                  { id: restored.threadId, subject: "" },
+                  { id: MailThreadWireId.make(restored.threadId), subject: "" },
                   restored.draft
                 ),
         })

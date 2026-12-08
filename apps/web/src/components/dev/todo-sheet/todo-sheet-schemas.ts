@@ -5,6 +5,7 @@ import type {
   Task,
   TaskField,
 } from "@avazal/schema/tasks/tasks";
+import { ChoiceOptionId, TaskFieldId } from "@avazal/schema/tasks/tasks";
 import {
   sheetTaskId,
   tasksOf,
@@ -12,7 +13,7 @@ import {
 import { ROWS } from "@/components/dev/todo-sheet/todo-sheet-items";
 
 const option = (id: string, label: string): ChoiceOption => ({
-  id,
+  id: ChoiceOptionId.make(id),
   label,
   color: "blue",
   group: null,
@@ -24,7 +25,7 @@ const choice = (
   multi: boolean,
   options: readonly ChoiceOption[]
 ): TaskField => ({
-  id,
+  id: TaskFieldId.make(id),
   name,
   type: { _tag: "Choice", variant: "select", multi, options },
   role: null,
@@ -50,7 +51,7 @@ export const SCHEMA_FIELDS: readonly TaskField[] = [
   ]),
   choice("Stage", "Stage", false, []),
   {
-    id: "Reviewer",
+    id: TaskFieldId.make("Reviewer"),
     name: "Reviewer",
     type: { _tag: "Person", multi: false },
     role: null,
@@ -60,7 +61,7 @@ export const SCHEMA_FIELDS: readonly TaskField[] = [
     sync: null,
   },
   {
-    id: "Creator",
+    id: TaskFieldId.make("Creator"),
     name: "Created by",
     type: { _tag: "Person", multi: false },
     role: null,

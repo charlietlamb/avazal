@@ -9,7 +9,7 @@
     "dev:desktop": "ELECTRON_EXEC_PATH=\"$(bash scripts/dev-app.sh)\" AVAZAL_BACKGROUND=1 AVAZAL_RENDERER_URL=http://localhost:3007 electron-vite dev --watch",
     "build": "bun run build:renderer && electron-vite build",
     "build:renderer": "cd ../web && AVAZAL_TARGET=desktop bun x vite build",
-    "typecheck": "tsc --noEmit --checkers 1",
+    "typecheck": "tsc --noEmit --checkers 1 && tsc -p src/main --noEmit --checkers 1",
     "test": "bun test ./src --pass-with-no-tests",
     "test:e2e": "bash e2e/run.sh",
     "package:local": "bash scripts/package-local.sh",

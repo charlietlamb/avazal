@@ -1,4 +1,5 @@
 import { expect, spyOn, test } from "bun:test";
+import { RunQuestionId } from "@avazal/harnesses/schema/harness-event";
 import type { RunEvent } from "@avazal/schema/agents/runs/events";
 import { RUNS_PATH, RunSnapshot } from "@avazal/schema/agents/runs/runs-api";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -39,7 +40,7 @@ const answer = envelope({
   _tag: "Answered",
   answer: text,
   by: "Maya",
-  questionId: "q1",
+  questionId: RunQuestionId.make("q1"),
 });
 
 const snapshot = (next = events) => ({

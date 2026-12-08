@@ -10,6 +10,7 @@ import {
 } from "@avazal/schema/desktop/slack/slack-request";
 import { Cause, Exit, Option, Schema } from "effect";
 import { desktop } from "@/lib/desktop/desktop";
+import { DesktopRequired } from "@/lib/desktop/desktop-required";
 
 export type DesktopCaller = NonNullable<DesktopBridge["call"]>;
 
@@ -61,13 +62,17 @@ export const askSlack = async <R extends SlackRequest>(
   const decodeExit = Schema.decodeUnknownOption(
     Schema.exitSchema(resultOf(request))
   );
-  const exit = await call("slackRequest", encodeRequest(request)).then(
+  type Result = Exit.Exit<Schema.WithResult.Success<R>, SlackFailure>;
+  const exit = await call("slackRequest", encodeRequest(request)).then<
+    Result,
+    Result
+  >(
     (answer) =>
       Option.getOrElse(decodeExit(answer), () => Exit.fail(UNREADABLE)),
     () => Exit.fail(UNREACHABLE)
   );
   if (Exit.isSuccess(exit)) {
-    return exit.value as Schema.WithResult.Success<R>;
+    return exit.value;
   }
   throw new SlackRequestFailed(
     Option.getOrElse(Cause.failureOption(exit.cause), () => UNREADABLE)
@@ -88,6 +93,6 @@ export const askDesktopSlack = <R extends SlackRequest>(
 ) => {
   const call = desktop?.call;
   return call === undefined
-    ? Promise.reject(new Error(missing))
+    ? Promise.reject(new DesktopRequired({ message: missing }))
     : askSlack(call, request);
 };

@@ -57,7 +57,7 @@ describe("threadActionMutation", () => {
     });
     const unsubscribe = observer.subscribe(() => undefined);
     await settle();
-    const requests = new Map([
+    const requests = new Map<string, ReturnType<typeof deferred>>([
       [first?.id ?? "", deferred()],
       [second?.id ?? "", deferred()],
     ]);

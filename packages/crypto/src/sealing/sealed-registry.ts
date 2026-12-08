@@ -1,3 +1,4 @@
+import { SealedTableInvariant } from "../errors";
 import type { KeyScope } from "../scopes/scope";
 import type { AnySealedTable } from "./sealed-table";
 
@@ -31,7 +32,10 @@ export const sealedRegistry = (
   ];
   const repeated = names.find((name, index) => names.indexOf(name) !== index);
   if (repeated !== undefined) {
-    throw new Error(`${repeated} is registered twice`);
+    throw new SealedTableInvariant({
+      reason: "duplicate-registration",
+      message: `${repeated} is registered twice`,
+    });
   }
   return { tables, blobs };
 };

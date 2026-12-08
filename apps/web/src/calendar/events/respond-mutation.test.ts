@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { CalendarEventDetail } from "@avazal/schema/calendar/api";
+import { CalendarEventWireId, CalendarId } from "@avazal/schema/calendar/api";
 import { CalendarDate } from "@avazal/schema/calendar/calendar";
 import {
   MutationObserver,
@@ -10,8 +11,8 @@ import { eventDetailQuery } from "@/calendar/calendar-queries";
 import { respondMutation } from "@/calendar/events/respond-mutation";
 
 const DETAIL: CalendarEventDetail = {
-  id: "event",
-  calendarId: "cal",
+  id: CalendarEventWireId.make("event"),
+  calendarId: CalendarId.make("cal"),
   title: "Standup",
   time: {
     _tag: "AllDay",

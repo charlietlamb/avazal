@@ -1,4 +1,5 @@
 import { DISPOSABLE_SLACK_LIST } from "@avazal/schema/api/chat/slack-column-checks";
+import { ChatWorkspaceWireId } from "@avazal/schema/chat/ids";
 import type {
   SlackHistoryRequest,
   SlackImportStatuses,
@@ -113,7 +114,7 @@ export const makeDesktopSlack = ({
       Stream.runForEach(slack.statuses, (current) =>
         Effect.sync(() => {
           statuses = [...current].map(([workspaceId, status]) => ({
-            workspaceId,
+            workspaceId: ChatWorkspaceWireId.make(workspaceId),
             status,
           }));
           publish();

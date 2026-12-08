@@ -1,6 +1,7 @@
 import { Option, Schema } from "effect";
 import type { Framed } from "../harness";
 import type { HarnessEvent } from "../schema/harness-event";
+import { RunStepId } from "../schema/harness-event";
 import type { RunState } from "../schema/run-state";
 import type { SseFrame } from "../schema/sse";
 import { stepKind } from "../step-kind";
@@ -96,10 +97,11 @@ const state = (
   );
 
 const toolResult = (event: ClaudeEvent): Framed[] => {
-  const stepId = event.tool_use_id ?? event.mcp_tool_use_id;
-  if (stepId === undefined) {
+  const toolId = event.tool_use_id ?? event.mcp_tool_use_id;
+  if (toolId === undefined) {
     return one(event, null);
   }
+  const stepId = RunStepId.make(toolId);
   const output = clip(textOf(event.content));
   return [
     ...(output === ""
@@ -144,7 +146,7 @@ export const fromClaudeEvent = (event: ClaudeEvent): readonly Framed[] => {
     case "agent.custom_tool_use":
       return one(event, {
         _tag: "StepStarted",
-        stepId: event.id ?? "",
+        stepId: RunStepId.make(event.id ?? ""),
         kind: stepKind(event.name ?? ""),
         title: titleOf(event),
       });

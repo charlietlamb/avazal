@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import type { TaskField, TaskSource } from "@avazal/schema/tasks/tasks";
+import { TaskFieldId } from "@avazal/schema/tasks/tasks";
 import { MutationObserver, QueryClient } from "@tanstack/react-query";
 import { fieldSaveMutation } from "@/tasks/api/field-mutations";
 import type { FieldSave } from "@/tasks/api/field-writes";
@@ -13,7 +14,7 @@ const KEY: TaskSourceKey = {
 };
 
 const ESTIMATE: TaskField = {
-  id: "avz:6f1c2a4e-1b7d-4c55-9a51-0d1f9e3a0b11",
+  id: TaskFieldId.make("avz:6f1c2a4e-1b7d-4c55-9a51-0d1f9e3a0b11"),
   name: "Estimate",
   type: { _tag: "Number" },
   role: null,

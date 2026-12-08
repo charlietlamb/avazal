@@ -1,3 +1,4 @@
+import { RunQuestionId } from "@avazal/harnesses/schema/harness-event";
 import type { RunEvent } from "@avazal/schema/agents/runs/events";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { QueryClient } from "@tanstack/react-query";
@@ -19,7 +20,12 @@ export const localActions =
     };
     return {
       answer: (questionId, answer) => {
-        push({ _tag: "Answered", questionId, answer, by: ME });
+        push({
+          _tag: "Answered",
+          questionId: RunQuestionId.make(questionId),
+          answer,
+          by: ME,
+        });
         push({ _tag: "StateChanged", state: "working" });
         return Promise.resolve();
       },

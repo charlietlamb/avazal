@@ -1,3 +1,4 @@
+import { Data } from "effect";
 import { isNotFound } from "@/lib/network/api";
 import { sendComposeDraft } from "@/mail/api/compose-api";
 import type {
@@ -7,6 +8,10 @@ import type {
 import { sendTracker } from "@/mail/sending/send-tracker";
 import { composeSend } from "@/mail/sending/track-sends";
 
+class ComposeDraftNotSaved extends Data.TaggedError("ComposeDraftNotSaved")<{
+  readonly message: string;
+}> {}
+
 export const composeDelivery = async (
   saver: Pick<ReturnType<typeof makeComposeSaver>, "flush">,
   fields: ComposeInput,
@@ -14,7 +19,7 @@ export const composeDelivery = async (
 ) => {
   const id = await saver.flush(fields);
   if (id === null) {
-    throw new Error("The draft was not saved");
+    throw new ComposeDraftNotSaved({ message: "The draft was not saved" });
   }
   const accepted = await sendComposeDraft(id, {
     ...(sendAt === undefined ? {} : { sendAt }),

@@ -1,6 +1,7 @@
 import { Option, Schema } from "effect";
 import type { Framed } from "../harness";
 import type { HarnessEvent } from "../schema/harness-event";
+import { RunStepId } from "../schema/harness-event";
 import type { RunState } from "../schema/run-state";
 import type { SseFrame } from "../schema/sse";
 import { stepKind } from "../step-kind";
@@ -104,7 +105,7 @@ const succeeded = (item: CodexItem) =>
     item.exit_code === null ||
     item.exit_code === 0);
 
-const step = (item: CodexItem, stepId: string): Framed[] => {
+const step = (item: CodexItem, stepId: RunStepId): Framed[] => {
   const output = outputOf(item);
   return [
     framed(
@@ -166,7 +167,7 @@ export const fromCodexItem = (item: CodexItem): readonly Framed[] => {
         ]
       : [];
   }
-  return STEPS.has(item.type) ? step(item, id) : [];
+  return STEPS.has(item.type) ? step(item, RunStepId.make(id)) : [];
 };
 
 const isRoot = (turn: CodexTurn) =>

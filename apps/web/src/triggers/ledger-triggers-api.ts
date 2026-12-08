@@ -3,7 +3,7 @@ import type { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { NEW_GITHUB } from "@avazal/triggers/schema/github-when";
 import { nameFrom } from "@avazal/triggers/schema/trigger-text";
-import { Option, Schema } from "effect";
+import { Data, Option, Schema } from "effect";
 import { ledger } from "@/ledger/api/ledger";
 import { LedgerError } from "@/ledger/api/ledger-error";
 import { ApiError } from "@/lib/network/api";
@@ -40,9 +40,17 @@ const saved = (pending: Promise<unknown>) =>
 const draftInput = (draft: TriggerDraft) =>
   encodeDraft(requireLedgerDraft(draft));
 
+class LedgerTriggerHasNoAgent extends Data.TaggedError(
+  "LedgerTriggerHasNoAgent"
+)<{
+  readonly message: string;
+}> {}
+
 const unsupported = () =>
   Promise.reject(
-    new Error("Ledger triggers send you a DM; they have no agent.")
+    new LedgerTriggerHasNoAgent({
+      message: "Ledger triggers send you a DM; they have no agent.",
+    })
   );
 
 const update = async (id: TriggerId, draft: TriggerDraft) => {

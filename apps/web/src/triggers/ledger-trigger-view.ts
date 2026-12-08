@@ -11,7 +11,7 @@ import type {
   WhenSources,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
-import { DateTime, Option, Schema } from "effect";
+import { Data, DateTime, Option, Schema } from "effect";
 import { slackRefsOf, viewRefsOf } from "@/triggers/ledger-channels";
 import { type LedgerRun, ledgerRunSource } from "@/triggers/ledger-run-source";
 import { slackSourceOf, viewSourceOf } from "@/triggers/ledger-trigger-source";
@@ -63,10 +63,19 @@ export const viewDraft = (draft: LedgerTriggerDraft): TriggerDraft => ({
   when: { sources: [viewSourceOf(draft.when.sources[0])], fitsPrompt: false },
 });
 
+class LedgerTriggerDraftInvalid extends Data.TaggedError(
+  "LedgerTriggerDraftInvalid"
+)<{
+  readonly message: string;
+}> {}
+
 export const requireLedgerDraft = (draft: TriggerDraft) =>
   Option.getOrThrowWith(
     ledgerDraftOf(draft),
-    () => new Error("A Ledger trigger starts from one event.")
+    () =>
+      new LedgerTriggerDraftInvalid({
+        message: "A Ledger trigger starts from one event.",
+      })
   );
 
 export const triggerView = (trigger: LedgerTrigger): Trigger => ({

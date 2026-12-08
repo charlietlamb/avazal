@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import {
+  RunQuestionId,
+  RunStepId,
+} from "@avazal/harnesses/schema/harness-event";
+import {
   activityLine,
   describeSteps,
   latestPart,
@@ -67,11 +71,21 @@ describe("fold", () => {
   test("consecutive steps group, and text after them closes the group", () => {
     const transcript = run([
       ask,
-      { _tag: "StepStarted", stepId: "s1", kind: "read", title: "a.ts" },
-      { _tag: "StepFinished", stepId: "s1", outcome: "ok" },
-      { _tag: "StepStarted", stepId: "s2", kind: "run", title: "bun test" },
-      { _tag: "StepOutput", stepId: "s2", chunk: "1 failed" },
-      { _tag: "StepFinished", stepId: "s2", outcome: "failed" },
+      {
+        _tag: "StepStarted",
+        stepId: RunStepId.make("s1"),
+        kind: "read",
+        title: "a.ts",
+      },
+      { _tag: "StepFinished", stepId: RunStepId.make("s1"), outcome: "ok" },
+      {
+        _tag: "StepStarted",
+        stepId: RunStepId.make("s2"),
+        kind: "run",
+        title: "bun test",
+      },
+      { _tag: "StepOutput", stepId: RunStepId.make("s2"), chunk: "1 failed" },
+      { _tag: "StepFinished", stepId: RunStepId.make("s2"), outcome: "failed" },
       { _tag: "TextDone", partId: "t1", text: "One test fails." },
     ]);
     expect(transcript.parts.map((part) => part._tag)).toEqual([
@@ -93,7 +107,7 @@ describe("fold", () => {
       ask,
       {
         _tag: "Asked",
-        questionId: "q1",
+        questionId: RunQuestionId.make("q1"),
         text: "Same person?",
         options: [{ label: "No", recommended: true }],
       },
@@ -106,7 +120,12 @@ describe("fold", () => {
       runId,
       seq: 4,
       at: new Date(4000),
-      event: { _tag: "Answered", questionId: "q1", answer: "No", by: "Maya" },
+      event: {
+        _tag: "Answered",
+        questionId: RunQuestionId.make("q1"),
+        answer: "No",
+        by: "Maya",
+      },
     });
     const question = answered.parts.find((part) => part._tag === "Question");
     expect(liveLine(answered)).toBe("Needs you");
@@ -171,13 +190,23 @@ describe("fold", () => {
   test("a finished run settles its open steps and ignores late work", () => {
     const transcript = run([
       ask,
-      { _tag: "StepStarted", stepId: "s1", kind: "run", title: "bun test" },
+      {
+        _tag: "StepStarted",
+        stepId: RunStepId.make("s1"),
+        kind: "run",
+        title: "bun test",
+      },
       { _tag: "StateChanged", state: "failed" },
-      { _tag: "StepStarted", stepId: "s2", kind: "run", title: "late" },
-      { _tag: "StepOutput", stepId: "s1", chunk: "late" },
+      {
+        _tag: "StepStarted",
+        stepId: RunStepId.make("s2"),
+        kind: "run",
+        title: "late",
+      },
+      { _tag: "StepOutput", stepId: RunStepId.make("s1"), chunk: "late" },
       {
         _tag: "Asked",
-        questionId: "q1",
+        questionId: RunQuestionId.make("q1"),
         text: "Still there?",
         options: [],
       },
@@ -198,7 +227,12 @@ describe("fold", () => {
   test("a done run's open question no longer leads its summary", () => {
     const transcript = run([
       ask,
-      { _tag: "Asked", questionId: "q1", text: "Ship it?", options: [] },
+      {
+        _tag: "Asked",
+        questionId: RunQuestionId.make("q1"),
+        text: "Ship it?",
+        options: [],
+      },
       { _tag: "StateChanged", state: "done" },
     ]);
     expect(summaryLine(transcript)).toBe("Archived");
@@ -206,8 +240,18 @@ describe("fold", () => {
 
   test("a step started twice stays one step", () => {
     const transcript = run([
-      { _tag: "StepStarted", stepId: "s1", kind: "run", title: "a" },
-      { _tag: "StepStarted", stepId: "s1", kind: "run", title: "a" },
+      {
+        _tag: "StepStarted",
+        stepId: RunStepId.make("s1"),
+        kind: "run",
+        title: "a",
+      },
+      {
+        _tag: "StepStarted",
+        stepId: RunStepId.make("s1"),
+        kind: "run",
+        title: "a",
+      },
     ]);
     const steps = transcript.parts[0];
     expect(steps?._tag === "Steps" && steps.steps.length).toBe(1);
@@ -215,8 +259,17 @@ describe("fold", () => {
 
   test("trimmed output never starts with half an emoji", () => {
     const transcript = run([
-      { _tag: "StepStarted", stepId: "s1", kind: "run", title: "a" },
-      { _tag: "StepOutput", stepId: "s1", chunk: `${"😀".repeat(4001)}x` },
+      {
+        _tag: "StepStarted",
+        stepId: RunStepId.make("s1"),
+        kind: "run",
+        title: "a",
+      },
+      {
+        _tag: "StepOutput",
+        stepId: RunStepId.make("s1"),
+        chunk: `${"😀".repeat(4001)}x`,
+      },
     ]);
     const steps = transcript.parts[0];
     const output =
@@ -286,7 +339,12 @@ describe("activity", () => {
       [
         ask,
         working,
-        { _tag: "StepStarted", stepId: "s1", kind: "read", title: "a.ts" },
+        {
+          _tag: "StepStarted",
+          stepId: RunStepId.make("s1"),
+          kind: "read",
+          title: "a.ts",
+        },
       ],
       undefined,
     ],
@@ -320,7 +378,12 @@ describe("activity", () => {
   test("a reply to an open question goes back to thinking", () => {
     const replied = run([
       ask,
-      { _tag: "Asked", questionId: "q1", text: "Which branch?", options: [] },
+      {
+        _tag: "Asked",
+        questionId: RunQuestionId.make("q1"),
+        text: "Which branch?",
+        options: [],
+      },
       { _tag: "StateChanged", state: "needs_input" },
       { ...ask, messageId: "m2", text: "main" },
       working,
@@ -341,10 +404,13 @@ describe("activity", () => {
 
 const task = { tool: "tasks_create", ref: "task_1" } as const;
 
-const avazalStep = (stepId: string, undo = task): readonly RunEvent[] => [
-  { _tag: "StepStarted", stepId, kind: "tool", title: "tasks_create" },
-  { _tag: "StepFinished", stepId, outcome: "ok", risk: "inApp", undo },
-];
+const avazalStep = (id: string, undo = task): readonly RunEvent[] => {
+  const stepId = RunStepId.make(id);
+  return [
+    { _tag: "StepStarted", stepId, kind: "tool", title: "tasks_create" },
+    { _tag: "StepFinished", stepId, outcome: "ok", risk: "inApp", undo },
+  ];
+};
 
 const report = (summary: string): RunEvent => ({
   _tag: "Reported",
@@ -371,7 +437,7 @@ describe("run contract", () => {
       ...avazalStep("avazal:c1"),
       {
         _tag: "Asked",
-        questionId: "aask_1",
+        questionId: RunQuestionId.make("aask_1"),
         text: "Post the fix to #eng?",
         options: [],
         detail: "Draft below",
@@ -383,7 +449,7 @@ describe("run contract", () => {
       },
       {
         _tag: "Answered",
-        questionId: "aask_1",
+        questionId: RunQuestionId.make("aask_1"),
         answer: "Approved",
         by: "Maya",
         decision: "approved",
@@ -443,11 +509,16 @@ describe("run contract", () => {
       ask,
       ...avazalStep("avazal:c1"),
       ...avazalStep("avazal:c2"),
-      { _tag: "StepStarted", stepId: "vendor", kind: "run", title: "git push" },
-      { _tag: "StepFinished", stepId: "vendor", outcome: "ok" },
+      {
+        _tag: "StepStarted",
+        stepId: RunStepId.make("vendor"),
+        kind: "run",
+        title: "git push",
+      },
+      { _tag: "StepFinished", stepId: RunStepId.make("vendor"), outcome: "ok" },
       done,
-      { _tag: "Undone", stepId: "avazal:c1", by: "Maya" },
-      { _tag: "Undone", stepId: "vendor", by: "Maya" },
+      { _tag: "Undone", stepId: RunStepId.make("avazal:c1"), by: "Maya" },
+      { _tag: "Undone", stepId: RunStepId.make("vendor"), by: "Maya" },
     ] satisfies readonly RunEvent[];
     expect(run(events).state).toBe("done");
     expect(stepsOf(events)).toEqual([
@@ -473,8 +544,8 @@ describe("run contract", () => {
     ]);
     const undone = run([
       ...finished,
-      { _tag: "Undone", stepId: "avazal:c2", by: "Maya" },
-      { _tag: "Undone", stepId: "avazal:c1", by: "Maya" },
+      { _tag: "Undone", stepId: RunStepId.make("avazal:c2"), by: "Maya" },
+      { _tag: "Undone", stepId: RunStepId.make("avazal:c1"), by: "Maya" },
       { _tag: "StateChanged", state: "undone" },
       { _tag: "StateChanged", state: "working" },
     ]);

@@ -15,6 +15,7 @@ import {
 } from "../harness-error";
 import { imageBytes } from "../image-blob";
 import { type Captain, CaptainStatus } from "../schema/harness";
+import { RunQuestionId } from "../schema/harness-event";
 import type { RunImage } from "../schema/image";
 import { sseFrames } from "../sse-frames";
 import { bearer, type VendorHttp, vendorHttp } from "../vendor-http";
@@ -82,7 +83,7 @@ const askOf = (thread: CapyThread): readonly Framed[] =>
         {
           event: {
             _tag: "Asked" as const,
-            questionId: ask.key,
+            questionId: RunQuestionId.make(ask.key),
             text: ask.text ?? "",
             options: [],
           },

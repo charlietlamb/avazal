@@ -1,3 +1,4 @@
+import { MissingProvider } from "@avazal/ui/lib/missing-provider";
 import { createContext, use } from "react";
 import type { LogItem } from "@/ledger/features/log/group-events";
 import { openRuns } from "@/ledger/features/log/group-events";
@@ -9,7 +10,10 @@ export const LogRunsContext = createContext<OpenRuns | undefined>(undefined);
 export function useLogRuns() {
   const runs = use(LogRunsContext);
   if (runs === undefined) {
-    throw new Error("useLogRuns needs a LogRunsContext");
+    throw new MissingProvider({
+      provider: "LogRunsContext",
+      message: "useLogRuns needs a LogRunsContext",
+    });
   }
   return runs;
 }

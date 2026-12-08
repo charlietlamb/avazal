@@ -1,4 +1,4 @@
-import type { Task } from "@avazal/schema/tasks/tasks";
+import type { Task, TaskField } from "@avazal/schema/tasks/tasks";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
@@ -21,7 +21,9 @@ export function useTaskActivity(task: Task) {
     ),
     enabled: source.fields.some((field) => field.origin === "avazal"),
   });
-  const fields = new Map(source.fields.map((field) => [field.id, field]));
+  const fields = new Map<string, TaskField>(
+    source.fields.map((field) => [field.id, field])
+  );
   return {
     changes: (query.data?.pages ?? [])
       .flatMap((page) => page.entries)

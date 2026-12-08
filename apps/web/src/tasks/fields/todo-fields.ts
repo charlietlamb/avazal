@@ -256,7 +256,7 @@ export const withSharedVisibility = (
   tabId: string
 ): TaskView => {
   const shared = fields.filter(isTodoField);
-  const ids = new Set(shared.map((field) => field.id));
+  const ids = new Set<string>(shared.map((field) => field.id));
   return {
     ...view,
     hidden: [

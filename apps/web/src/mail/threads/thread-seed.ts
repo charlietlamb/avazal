@@ -3,11 +3,12 @@ import type {
   ThreadMessage,
   ThreadRow,
 } from "@avazal/schema/mail/ai";
+import { MailMessageWireId } from "@avazal/schema/mail/wire-ids";
 
 const placeholderMessage =
   (row: ThreadRow) =>
   (index: number): ThreadMessage => ({
-    id: `placeholder-${index}`,
+    id: MailMessageWireId.make(`placeholder-${index}`),
     from: row.from,
     fromEmail: row.fromEmail,
     to: "placeholder@avazal.test",

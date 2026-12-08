@@ -1,5 +1,6 @@
 import type { ScheduledMessage } from "@avazal/schema/chat/api/write";
 import type { ExternalId } from "@avazal/schema/chat/ids";
+import { MissingProvider } from "@avazal/ui/lib/missing-provider";
 import { createContext, use } from "react";
 import type { Snippet } from "@/chat/composer/attachments/use-share-snippet";
 import type {
@@ -47,7 +48,10 @@ export const ConversationComposerContext =
 export const useConversationComposer = (): ConversationComposerValue => {
   const value = use(ConversationComposerContext);
   if (value === null) {
-    throw new Error("This part needs a conversation composer provider");
+    throw new MissingProvider({
+      provider: "ConversationComposerContext",
+      message: "This part needs a conversation composer provider",
+    });
   }
   return value;
 };

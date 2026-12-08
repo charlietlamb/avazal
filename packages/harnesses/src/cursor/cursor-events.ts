@@ -2,6 +2,7 @@ import { Option, Schema } from "effect";
 import type { Framed } from "../harness";
 import { harnessError } from "../harness-error";
 import type { AgentFailure } from "../schema/agent-rejected";
+import { RunStepId } from "../schema/harness-event";
 import type { RunState } from "../schema/run-state";
 import type { SseFrame } from "../schema/sse";
 import type { Decoded } from "../sse-frames";
@@ -140,7 +141,7 @@ export const cursorDecoder = () => {
                   {
                     event: {
                       _tag: "StepFinished",
-                      stepId: call.callId,
+                      stepId: RunStepId.make(call.callId),
                       outcome: failedResult(call.result) ? "failed" : "ok",
                     },
                     key: `f:${call.callId}`,
@@ -152,7 +153,7 @@ export const cursorDecoder = () => {
                   {
                     event: {
                       _tag: "StepStarted",
-                      stepId: call.callId,
+                      stepId: RunStepId.make(call.callId),
                       kind: stepKind(call.name),
                       title: call.name,
                       detail: detailOf(call.args),

@@ -1,4 +1,5 @@
 import { expect } from "bun:test";
+import { RunStepId } from "@avazal/harnesses/schema/harness-event";
 import { NotUndoable } from "@avazal/schema/agents/runs/decisions-api";
 import { undoState } from "@avazal/schema/agents/runs/describe";
 import type { RunEvent, UndoToken } from "@avazal/schema/agents/runs/events";
@@ -56,7 +57,8 @@ const failure = <A, E extends { readonly _tag: string }, R>(
   effect: Effect.Effect<A, E, R>
 ) => Effect.map(Effect.flip(effect), (error) => error._tag);
 
-const effectStep = (stepId: string, ref: string): readonly RunEvent[] => {
+const effectStep = (id: string, ref: string): readonly RunEvent[] => {
+  const stepId = RunStepId.make(id);
   const undo: UndoToken = { tool: "tasks_create", ref };
   return [
     { _tag: "StepStarted", stepId, kind: "tool", title: "tasks_create" },

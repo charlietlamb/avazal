@@ -1,4 +1,5 @@
 import type { Task } from "@avazal/schema/tasks/tasks";
+import { TaskFieldId } from "@avazal/schema/tasks/tasks";
 import { fixtureTodoField } from "@/components/dev/chat/backends/fixture-fields";
 import { tasksOf } from "@/components/dev/todo-sheet/todo-sheet-fixture";
 import { ROWS } from "@/components/dev/todo-sheet/todo-sheet-items";
@@ -53,7 +54,7 @@ const SUMMARY = fixtureTodoField("9b3e4c60-3d9f-4e77-9c73-2f3b1a5c2d33", {
 });
 
 const slackText = (id: string, name: string, manageable: boolean) => ({
-  id,
+  id: TaskFieldId.make(id),
   name,
   type: { _tag: "Text" } as const,
   role: null,

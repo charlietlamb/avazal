@@ -3,7 +3,7 @@ import { sealedTable } from "@avazal/crypto/sealing/sealed-table";
 import { agentIdentity } from "@avazal/db/schema";
 import { AgentScope } from "@avazal/schema/agents/agent-scopes";
 import {
-  type AgentIdentity,
+  AgentIdentity,
   type AgentIdentityId,
   DEFAULT_MODEL,
   Fronts,
@@ -43,7 +43,7 @@ export const encodeTransfer = Schema.encodeSync(StoredTransfer);
 
 export const toIdentity = (row: Row): AgentIdentity => ({
   id: row.id as AgentIdentityId,
-  ownerUserId: row.ownerUserId,
+  ownerUserId: AgentIdentity.fields.ownerUserId.make(row.ownerUserId),
   name: row.name,
   handle: row.handle,
   picture: row.picture,

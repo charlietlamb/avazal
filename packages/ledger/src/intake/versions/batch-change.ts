@@ -1,5 +1,7 @@
 import { sql } from "drizzle-orm";
-import { Clock, Effect, Option, Schema } from "effect";
+import { Clock, Data, Effect, Option, Schema } from "effect";
+import type { StoreUnavailable } from "../../schema/errors";
+import type { RejectReason } from "../../schema/events-write";
 import { Text } from "../../schema/text";
 import { writeEvents } from "../../store/append-repository";
 import { AppendItem } from "../../store/append-request";
@@ -7,7 +9,7 @@ import type { LedgerDb, LedgerTx } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { prepareEvent } from "../../store/prepare-event";
 import { searchKeys } from "../../store/search-keys";
-import { rowsOf, selectOne, storeCall } from "../../store/store-call";
+import { rowsOf, selectOne, unavailable } from "../../store/store-call";
 import { seqWrite } from "../../store/watermark";
 import {
   backedByActive,
@@ -26,6 +28,14 @@ class BatchNotQuarantined extends Schema.TaggedError<BatchNotQuarantined>()(
   "BatchNotQuarantined",
   { batchId: Text(96) }
 ) {}
+
+type BatchAction = "quarantined" | "reactivated";
+
+class BatchEventRejected extends Data.TaggedError("BatchEventRejected")<{
+  readonly action: BatchAction;
+  readonly batchId: string;
+  readonly reason: RejectReason;
+}> {}
 
 const Dropped = Schema.Struct({ logicalId: Schema.String });
 const Restored = Schema.Struct({ logicalId: Schema.String, id: Schema.String });
@@ -73,7 +83,7 @@ const restorable = async (tx: LedgerTx, orgId: string, batchId: string) => {
 const batchItem = (
   sourceId: string,
   batchId: string,
-  action: "quarantined" | "reactivated",
+  action: BatchAction,
   at: number
 ) =>
   Schema.decodeUnknown(AppendItem)({
@@ -92,7 +102,7 @@ const changeBatch = (
   db: LedgerDb,
   orgId: string,
   batchId: string,
-  action: "quarantined" | "reactivated",
+  action: BatchAction,
   plan: (tx: LedgerTx) => Promise<readonly Swap[]>
 ) =>
   Effect.gen(function* () {
@@ -122,7 +132,7 @@ const changeBatch = (
       new Date(at),
       keys
     );
-    yield* storeCall(() =>
+    yield* Effect.tryPromise(() =>
       seqWrite(db, orgId, async (tx, floor) => {
         const written = await writeEvents(
           tx,
@@ -132,14 +142,28 @@ const changeBatch = (
           "live",
           [event]
         );
-        if (written.result.outcomes[0]?._tag === "rejected") {
-          throw new Error(`Batch ${batchId} ${action} event was rejected`);
+        const [outcome] = written.result.outcomes;
+        if (outcome?._tag === "rejected") {
+          throw new BatchEventRejected({
+            action,
+            batchId,
+            reason: outcome.reason,
+          });
         }
         const swaps = await plan(tx);
         const swapped =
           swaps.length > 0 ? await swapVersions(tx, orgId, swaps) : 0;
         return { seq: Math.max(written.seq, swapped), result: undefined };
       })
+    ).pipe(
+      Effect.catchAll(
+        (
+          failure
+        ): Effect.Effect<never, BatchEventRejected | StoreUnavailable> =>
+          failure.error instanceof BatchEventRejected
+            ? Effect.fail(failure.error)
+            : unavailable(Effect.fail(failure))
+      )
     );
   });
 

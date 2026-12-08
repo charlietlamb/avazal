@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { InboxPage } from "@avazal/schema/mail/api/inbox";
+import { MailThreadWireId } from "@avazal/schema/mail/wire-ids";
 import { NO_EDITS } from "@/components/dev/mail/fixtures/mail-fixture-edits";
 import { fixtureInbox } from "@/components/dev/mail/fixtures/mail-fixtures";
 import {
@@ -70,15 +71,22 @@ describe("read state edits", () => {
   const unreadRow = needsReply.threads.find((thread) => thread.unread);
 
   test("marking read clears the dot and drops the unread counts", () => {
-    expect(unreadRow?.id).toBe("mthr_maya");
+    expect(unreadRow?.id).toBe(MailThreadWireId.make("mthr_maya"));
     expect(unreadSummary(needsReply)).toEqual({
-      unread: ["mthr_maya", "mthr_daniel", "mthr_priya", "mthr_omar"],
+      unread: [
+        MailThreadWireId.make("mthr_maya"),
+        MailThreadWireId.make("mthr_daniel"),
+        MailThreadWireId.make("mthr_priya"),
+        MailThreadWireId.make("mthr_omar"),
+      ],
       unreadCounts: { needs_reply: 4, updates: 0, other: 1 },
     });
     expect(
       unreadRow && unreadSummary(PAGE_EDITS.markRead(needsReply, unreadRow))
     ).toEqual({
-      unread: ["mthr_daniel", "mthr_priya", "mthr_omar"],
+      unread: ["mthr_daniel", "mthr_priya", "mthr_omar"].map((id) =>
+        MailThreadWireId.make(id)
+      ),
       unreadCounts: { needs_reply: 3, updates: 0, other: 1 },
     });
   });

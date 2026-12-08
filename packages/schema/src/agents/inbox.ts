@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import {
+  ChatWorkspaceWireId,
   ConversationId,
   describedExternalId,
   SlackMessageId,
@@ -9,7 +10,7 @@ export const AgentPrompt = Schema.Struct({
   id: Schema.String.annotations({
     description: "The prompt, the cursor inbox_next resumes after.",
   }),
-  workspaceId: Schema.String.annotations({
+  workspaceId: ChatWorkspaceWireId.annotations({
     description: "The workspace the prompt arrived in.",
   }),
   conversationId: ConversationId,

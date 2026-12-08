@@ -4,6 +4,7 @@ import type { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
 import type { Conversation, Member } from "@avazal/schema/chat/chat";
 import type { CanvasEntry } from "@avazal/schema/chat/surfaces";
 import type { GithubRepositoryId } from "@avazal/triggers/schema/github-when";
+import { MissingProvider } from "@avazal/ui/lib/missing-provider";
 import type { LinkOptions } from "@tanstack/react-router";
 import { createContext, use } from "react";
 import type { FileRouteTypes } from "@/routeTree.gen";
@@ -88,7 +89,10 @@ export const TriggersBackendContext = createContext<TriggersBackend | null>(
 export const useTriggersBackend = () => {
   const backend = use(TriggersBackendContext);
   if (backend === null) {
-    throw new Error("Trigger screens need a TriggersBackendContext provider.");
+    throw new MissingProvider({
+      provider: "TriggersBackendContext",
+      message: "Trigger screens need a TriggersBackendContext provider.",
+    });
   }
   return backend;
 };
