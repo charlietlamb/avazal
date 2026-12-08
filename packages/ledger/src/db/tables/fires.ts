@@ -1,5 +1,6 @@
 import { instant, oneOf } from "@avazal/accounts/tables/columns";
 import {
+  boolean,
   index,
   jsonb,
   primaryKey,
@@ -19,6 +20,7 @@ export const fires = ledger.table(
     cause: text("cause").notNull(),
     destination: text("destination").notNull().default("me"),
     eventId: text("event_id").notNull(),
+    perEvent: boolean("per_event").notNull().default(false),
     ...lease(),
     outcome: text("outcome"),
     reason: text("reason"),

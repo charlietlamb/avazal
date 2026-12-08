@@ -93,7 +93,7 @@ const triggersWhere = (db: LedgerReader, orgId: string, where: SQL) =>
     TriggerRow,
     sql`select t.id, t.owner_id, t.spec, t.enabled, t.enabled_at, t.created_at,
         (select max(f.created_at) from ledger.fires f
-          where f.org_id = t.org_id and f.trigger_id = t.id) as last_run_at
+          where f.org_id = t.org_id and f.trigger_id = t.id and not f.per_event) as last_run_at
       from ledger.triggers t where t.org_id = ${orgId} and ${where}
       order by t.created_at desc, t.id`
   ).pipe(
