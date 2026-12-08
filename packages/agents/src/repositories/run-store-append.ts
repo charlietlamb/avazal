@@ -5,10 +5,10 @@ import { makeId } from "@avazal/schema/ids/make-id";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import { settledOutcomes } from "./run-outcomes";
-import { nextState, type RunRow, stateOf } from "./run-rows";
+import { nextState, stateOf } from "./run-rows";
 import type { StoreContext } from "./run-store-context";
 import { contained, type makeSettle } from "./run-store-settle";
-import type { Appended } from "./run-store-shape";
+import type { Appended, PlanAppend, RunRef } from "./run-store-shape";
 import { SealedRunEvents } from "./sealed-rows";
 
 export const AGENT_RUNS_CHANNEL = "agent_runs";
@@ -17,10 +17,11 @@ export const makeAppend = (
   { db, sealed, now }: StoreContext,
   settle: ReturnType<typeof makeSettle>
 ) =>
-  Effect.fn("RunStore.append")(function* (
-    row: Pick<RunRow, "id" | "organizationId">,
+  Effect.fn("RunStore.append")(function* <A>(
+    row: RunRef,
     events: readonly Appended[],
-    cursor: Option.Option<string> = Option.none()
+    cursor: Option.Option<string>,
+    plan?: PlanAppend<A>
   ) {
     const at = yield* now;
     const candidates = yield* Effect.forEach(events, (appended) =>
@@ -37,15 +38,24 @@ export const makeAppend = (
     const committed = yield* Effect.promise(() =>
       db.transaction(async (tx) => {
         const [locked] = await tx
-          .select({ lastSeq: agentRun.lastSeq, state: agentRun.state })
+          .select({
+            lastSeq: agentRun.lastSeq,
+            state: agentRun.state,
+            requesterUserId: agentRun.requesterUserId,
+          })
           .from(agentRun)
-          .where(eq(agentRun.id, row.id))
+          .where(and(eq(agentRun.id, row.id), eq(agentRun.organizationId, row.organizationId)))
           .for("update");
         if (locked === undefined) {
-          return { envelopes: [], settled: [] };
+          return { envelopes: [], settled: [], value: undefined };
         }
+        const planned = await plan?.(tx, locked);
+        if (planned?.take === 0) {
+          return { envelopes: [], settled: [], value: planned.value };
+        }
+        const selected = candidates.slice(0, planned?.take ?? candidates.length);
         let state = stateOf(locked);
-        const keys = candidates.flatMap(({ key }) =>
+        const keys = selected.flatMap(({ key }) =>
           key === null ? [] : [key]
         );
         const seen = new Set(
@@ -63,7 +73,7 @@ export const makeAppend = (
                   )
               ).map(({ key }) => key)
         );
-        const fresh = candidates
+        const fresh = selected
           .map((candidate, index) => ({
             candidate,
             sealedEvent: sealedRows[index]?.event,
@@ -131,10 +141,11 @@ export const makeAppend = (
         }
         return {
           envelopes,
+          value: planned?.value,
           settled: settledOutcomes(stateOf(locked), envelopes),
         };
       })
     );
     yield* settle(row.id, committed.settled).pipe(contained);
-    return committed.envelopes;
+    return committed;
   });

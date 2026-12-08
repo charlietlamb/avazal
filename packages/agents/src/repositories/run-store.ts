@@ -1,7 +1,7 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
 import { RunWake } from "@avazal/triggers/runs/run-wake";
-import { Config, Context, Duration, Effect, Layer } from "effect";
+import { Config, Context, Duration, Effect, Layer, Option } from "effect";
 import { RunSettled } from "../ports/run-settled";
 import { makeAppend } from "./run-store-append";
 import { makeStoreContext } from "./run-store-context";
@@ -32,13 +32,17 @@ export const RunStoreLive = Layer.effect(
     const events = makeRunEvents(context);
     const { one, ...reads } = makeRunReads(context);
     const settle = makeSettle(context, { one }, events, runSettled);
+    const append = makeAppend(context, settle);
     return RunStore.of({
       ...makeRunCreate(context, overlapMax),
       ...makeRunLease(context, runWake),
       ...makeRunWrites(context),
       ...reads,
       ...events,
-      append: makeAppend(context, settle),
+      append: (row, events, cursor = Option.none()) =>
+        Effect.map(append(row, events, cursor), ({ envelopes }) => envelopes),
+      appendLocked: (row, events, plan) =>
+        Effect.map(append(row, events, Option.none(), plan), ({ value }) => value),
     });
   })
 );
