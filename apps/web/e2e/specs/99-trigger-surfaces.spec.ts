@@ -12,6 +12,7 @@ const REPOSITORIES = /^Repositories/;
 const CHANNEL_GONE = "The Avazal bot can’t post in this channel";
 const BOT_LEFT = "The Avazal bot isn't in #design, so it can't post there.";
 const NOTE = "Describe a trigger";
+const WORKSPACE_PROMPT = /^(Prompt|Describe a trigger)$/;
 const ACME = "Tell me when Acme's fix ships";
 const PREVIEWS = "Preview deploys";
 const COLD_ROUTE = { timeout: 30_000 };
@@ -74,6 +75,11 @@ test("workspace trigger editor", async ({ page }) => {
     page.getByRole("menuitem", { name: PULL_REQUESTS })
   ).toBeVisible();
   await shot(page, "workspace-new-github");
+  await page.keyboard.press("Escape");
+  await page.getByRole("textbox", { name: WORKSPACE_PROMPT }).first().click();
+  await page.keyboard.type("Ask @");
+  await expect(page.getByRole("option").first()).toBeVisible();
+  await shot(page, "workspace-new-mention");
 });
 
 test.describe("ledger", () => {
