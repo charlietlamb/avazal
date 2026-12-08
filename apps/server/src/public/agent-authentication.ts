@@ -36,7 +36,10 @@ import {
   operationNamed,
   requiredScopes,
 } from "@avazal/schema/public/catalog";
-import { API_KEY_EXAMPLE } from "@avazal/schema/public/endpoints";
+import {
+  API_KEY_EXAMPLE,
+  isApprovalPath,
+} from "@avazal/schema/public/endpoints";
 import { conceptOf, targetIn } from "@avazal/schema/public/ids";
 import { isOAuthAccessToken } from "@avazal/schema/public/oauth";
 import { HttpServerRequest } from "@effect/platform";
@@ -107,6 +110,27 @@ const claimedRun = (verified: VerifiedKey, header: Option.Option<string>) =>
         : Effect.succeedSome<RunClaim>({ runId, gone: unauthorized }),
   });
 
+const approvalAccess = (
+  verified: VerifiedKey,
+  method: string,
+  path: string
+) => {
+  const approval = verified.purpose === "approval";
+  if (approval !== (method === "POST" && isApprovalPath(path))) {
+    return Effect.fail(
+      new ToolNotGranted({
+        tool: operationName(path),
+        message: approval
+          ? "This key only works on structured approval operations."
+          : "This operation requires the credential issued to the run for structured approvals.",
+      })
+    );
+  }
+  return approval && Option.isNone(verified.runId)
+    ? Effect.fail(unauthorized())
+    : Effect.succeed(approval);
+};
+
 export const AgentAuthenticationLive = Layer.effect(
   AgentAuthentication,
   Effect.gen(function* () {
@@ -144,6 +168,12 @@ export const AgentAuthenticationLive = Layer.effect(
         Effect.flatten,
         Effect.catchTag("NoSuchElementException", () => unauthorized())
       );
+      const pathname = new URL(request.url, INTERNAL_ORIGIN).pathname;
+      const approval = yield* approvalAccess(
+        verified,
+        request.method,
+        pathname
+      );
       const member = yield* membership
         .lookup(verified.userId, verified.organizationId)
         .pipe(Effect.flatten, Effect.mapError(unauthorized));
@@ -154,6 +184,20 @@ export const AgentAuthenticationLive = Layer.effect(
       const run = yield* Effect.transposeMapOption(claim, (found) =>
         grantOf(member, found)
       );
+      if (!(yield* billing.hasAccess({ id: member.organizationId }))) {
+        return yield* new AccessPending();
+      }
+      if (approval) {
+        const grant = yield* run.pipe(Effect.mapError(unauthorized));
+        const { runId, organizationId, place } = grant;
+        return {
+          ...member,
+          agent: {
+            ...verified.agent,
+            run: { runId, organizationId, place, tools: [] },
+          },
+        };
+      }
       const refined = yield* refine(member, verified.agent).pipe(
         Effect.flatten,
         Effect.mapError(unauthorized)
@@ -162,10 +206,6 @@ export const AgentAuthenticationLive = Layer.effect(
         request.headers[CLIENT_HEADER] === "mcp"
           ? { ...refined, client: "mcp" }
           : refined;
-      if (!(yield* billing.hasAccess({ id: member.organizationId }))) {
-        return yield* new AccessPending();
-      }
-      const pathname = new URL(request.url, INTERNAL_ORIGIN).pathname;
       const input = yield* request.text.pipe(
         Effect.flatMap(decodeInput),
         Effect.orElseSucceed(() => ({}))

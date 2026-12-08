@@ -45,7 +45,8 @@ export const bearer = (token: string): Headers => ({
 export interface VendorHttp {
   readonly json: <A, I>(
     request: HttpClientRequest.HttpClientRequest,
-    schema: Schema.Schema<A, I>
+    schema: Schema.Schema<A, I>,
+    options?: { readonly omitErrorDetail?: boolean }
   ) => Effect.Effect<A, HarnessError>;
   readonly open: (
     request: HttpClientRequest.HttpClientRequest
@@ -80,7 +81,10 @@ export const vendorHttp = (
   const unreachable = () =>
     harnessError("unavailable", `${vendor} unreachable`);
 
-  const open = (request: HttpClientRequest.HttpClientRequest) =>
+  const open = (
+    request: HttpClientRequest.HttpClientRequest,
+    omitErrorDetail = false
+  ) =>
     client.execute(request).pipe(
       Effect.catchTags({
         RequestError: () => Effect.fail(unreachable()),
@@ -91,7 +95,9 @@ export const vendorHttp = (
         (response) =>
           Effect.gen(function* () {
             const now = yield* Clock.currentTimeMillis;
-            const detail = yield* detailOf(response);
+            const detail = omitErrorDetail
+              ? Option.none()
+              : yield* detailOf(response);
             return yield* statusError(
               vendor,
               response.status,
@@ -122,9 +128,9 @@ export const vendorHttp = (
   return {
     vendor,
     open,
-    json: (request, schema) =>
+    json: (request, schema, options) =>
       finish(
-        Effect.flatMap(open(request), (response) =>
+        Effect.flatMap(open(request, options?.omitErrorDetail), (response) =>
           response.json.pipe(
             Effect.flatMap(Schema.decodeUnknown(schema)),
             Effect.mapError(() =>

@@ -11,9 +11,11 @@ import {
 } from "@avazal/schema/agents/connections/connections-api";
 import { Device } from "@avazal/schema/agents/devices/device";
 import { DEVICES_PATH } from "@avazal/schema/agents/devices/devices-api";
+import type { AskAnswer } from "@avazal/schema/agents/runs/decisions-api";
 import type {
   AgentConnectionId,
   AgentRunId,
+  AskId,
 } from "@avazal/schema/agents/runs/ids";
 import {
   type FollowUp,
@@ -22,6 +24,7 @@ import {
   RunView,
 } from "@avazal/schema/agents/runs/run";
 import { RUNS_PATH, RunSnapshot } from "@avazal/schema/agents/runs/runs-api";
+import { ASKS_PATH } from "@avazal/schema/api/agents/decisions";
 import { Schema } from "effect";
 import { jsonBody, request, requestJson } from "@/lib/network/api";
 
@@ -42,6 +45,13 @@ export const sendFollowUp = async (id: AgentRunId, input: FollowUp) => {
 
 export const answerQuestion = async (id: AgentRunId, input: RunAnswer) => {
   await request(`${runPath(id)}/answers`, jsonBody("POST", input));
+};
+
+export const decideAsk = async (id: AskId, input: AskAnswer) => {
+  await request(
+    `${ASKS_PATH}/${encodeURIComponent(id)}`,
+    jsonBody("POST", input)
+  );
 };
 
 export const cancelRun = async (id: AgentRunId) => {

@@ -3,7 +3,7 @@ import { makeCatalog } from "@avazal/agent-api/make-catalog";
 import { once } from "@avazal/agent-api/once";
 import { Context, Option } from "effect";
 import type { ScopeRule } from "../agents/agent-scopes";
-import { API_PATH } from "./endpoints";
+import { API_PATH, isApprovalPath } from "./endpoints";
 import { PublicApi } from "./public-api";
 import { RequiredScope } from "./rpc";
 
@@ -18,6 +18,7 @@ export const {
   requiredScopes,
 } = makeCatalog(PublicApi, {
   base: API_PATH,
+  include: (path) => !isApprovalPath(path),
   scope: (annotations) =>
     Option.getOrNull(Context.getOption(annotations, RequiredScope)),
 });

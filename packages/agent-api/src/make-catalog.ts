@@ -8,6 +8,7 @@ import type { Risk } from "./risk";
 
 export interface CatalogOptions<Scope> {
   readonly base: string;
+  readonly include?: (path: string) => boolean;
   readonly scope: ScopeReader<Scope>;
 }
 
@@ -19,10 +20,15 @@ export const makeCatalog = <
   R,
 >(
   api: HttpApi.HttpApi<Id, Groups, E, R>,
-  { base, scope }: CatalogOptions<Scope>
+  { base, include, scope }: CatalogOptions<Scope>
 ) => {
   const annotations = once(() => endpointAnnotations(api, scope));
-  const publicOperations = once(() => apiOperations(api, annotations(), base));
+  const publicOperations = once(() => {
+    const operations = apiOperations(api, annotations(), base);
+    return include === undefined
+      ? operations
+      : operations.filter(({ path }) => include(path));
+  });
   const byName = once(
     () =>
       new Map(

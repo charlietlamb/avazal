@@ -12,7 +12,7 @@ import { HttpApiEndpoint as Endpoint, OpenApi } from "@effect/platform";
 import { Context, Schema } from "effect";
 import { isTargetScope, type ScopeRule } from "../agents/agent-scopes";
 import { ScopeRequired } from "./agent-authentication";
-import { API_PATH } from "./endpoints";
+import { operationPath } from "./endpoints";
 import { InvalidId, Unsupported } from "./errors";
 import { InvalidCursor, PageRequest, pageFields } from "./page";
 
@@ -24,7 +24,7 @@ export class RequiredScope extends Context.Tag("@avazal/schema/RequiredScope")<
 export const rpcPath = <R extends string, A extends string>(
   resource: R,
   action: A
-) => `${API_PATH}/${resource}.${action}` as const;
+) => operationPath(`${resource}.${action}`);
 
 interface Docs {
   readonly askFirst?: boolean;
