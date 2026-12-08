@@ -6,15 +6,18 @@ export const groupPage = (
   {
     items,
     followUps,
+    blockers,
   }: {
     readonly items: readonly InboxItem[];
+    readonly blockers?: ReadonlySet<InboxItem["ask"]>;
     readonly followUps: ReadonlySet<InboxItem["ask"]>;
   },
   group: Stage,
   limit: number,
   after?: Rank
 ) => {
-  const key = (item: InboxItem) => rankOf(item, followUps.has(item.ask));
+  const key = (item: InboxItem) =>
+    rankOf(item, followUps.has(item.ask), blockers?.has(item.ask));
   const rest = Arr.sort(
     items.filter(
       (item) =>

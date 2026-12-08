@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./ports/repo-access": "./src/ports/repo-access.ts",
+    "./ports/run-approval-access": "./src/ports/run-approval-access.ts",
     "./ports/run-settled": "./src/ports/run-settled.ts",
     "./ports/run-todo-context": "./src/ports/run-todo-context.ts",
     "./repositories/artifact-content": "./src/repositories/artifact-content.ts",
@@ -21,6 +22,7 @@
     "./repositories/run-store-append": "./src/repositories/run-store-append.ts",
     "./repositories/run-store-shape": "./src/repositories/run-store-shape.ts",
     "./repositories/sealed-rows": "./src/repositories/sealed-rows.ts",
+    "./services/ask-content": "./src/services/ask-content.ts",
     "./services/asks": "./src/services/asks.ts",
     "./services/harnesses": "./src/services/harnesses.ts",
     "./services/run-captains": "./src/services/run-captains.ts",
