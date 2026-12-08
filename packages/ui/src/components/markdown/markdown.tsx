@@ -18,6 +18,7 @@ const HEADINGS = [
 ] as const;
 
 type CodeRenderer = ComponentType<{ readonly text: string }>;
+type HtmlBlockRenderer = (html: string) => ReactNode;
 
 export function InlineCode({ text }: { readonly text: string }) {
   return (
@@ -28,6 +29,9 @@ export function InlineCode({ text }: { readonly text: string }) {
 }
 
 const CodeContext = createContext<CodeRenderer>(InlineCode);
+const HtmlBlockContext = createContext<HtmlBlockRenderer | undefined>(
+  undefined
+);
 
 function CodeSpan({ text }: { readonly text: string }) {
   const Code = use(CodeContext);
@@ -114,6 +118,18 @@ function Block({
   readonly tail?: ReactNode;
   readonly token: Token;
 }): ReactNode {
+  const renderHtmlBlock = use(HtmlBlockContext);
+  if (token.type === "html" && token.block) {
+    const block = renderHtmlBlock?.(token.raw);
+    if (block != null) {
+      return (
+        <>
+          {block}
+          {tail}
+        </>
+      );
+    }
+  }
   switch (token.type) {
     case "heading": {
       const [Tag, size] = HEADINGS[Math.min(token.depth, 3) - 1] ?? HEADINGS[2];
@@ -221,17 +237,21 @@ function Block({
 
 export function Markdown({
   code = InlineCode,
+  renderHtmlBlock,
   tail,
   text,
 }: {
   readonly code?: CodeRenderer;
+  readonly renderHtmlBlock?: HtmlBlockRenderer;
   readonly tail?: ReactNode;
   readonly text: string;
 }) {
   const tokens = useMemo(() => markdown.lexer(text), [text]);
   return (
     <CodeContext value={code}>
-      <Blocks tail={tail} tokens={tokens} />
+      <HtmlBlockContext value={renderHtmlBlock}>
+        <Blocks tail={tail} tokens={tokens} />
+      </HtmlBlockContext>
     </CodeContext>
   );
 }

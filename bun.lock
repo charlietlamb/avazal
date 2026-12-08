@@ -171,7 +171,7 @@
     },
     "apps/web": {
       "name": "@avazal/web",
-      "version": "0.0.43",
+      "version": "0.0.44",
       "dependencies": {
         "@avazal/harnesses": "workspace:*",
         "@avazal/ledger": "workspace:*",
@@ -211,6 +211,7 @@
         "marked": "18.1.2",
         "next-themes": "catalog:",
         "nitro": "catalog:",
+        "parse5": "8.0.1",
         "react": "catalog:",
         "react-dom": "catalog:",
       },
