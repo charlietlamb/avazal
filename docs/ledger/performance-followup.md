@@ -206,11 +206,71 @@ The earlier `bun --cwd apps/web run perf:ledger-pages` run configured 2,000 chai
 
 The historical log did not capture the API process exit status. A private replay reproduced the client’s connection refusal through `api.localhost` on Bun 1.3.14 while health returned 200 on numeric loopback; the same create batch returned 202 on numeric loopback with the link judge both on and off. That makes loopback resolution the leading explanation for the original connection refusal, not a confirmed crash or OOM. With the client pointed at numeric loopback, two private replays, one with the fake linker judge enabled and one with it disabled, each accepted all 40 create batches. The later update stage stopped at HTTP 503 (`Server busy`) after 16 and 50 accepted update batches, respectively. The API logged its 850 MiB memory guard shedding requests in both runs; observed peak RSS was about 870 MiB and 900 MiB respectively. The API was alive at explicit teardown, and observed OOM counters did not increase. These replays show local overload shedding with or without judge calls, not the original connection failure or an OOM. Acceptance did not imply all work had drained: the last queue snapshots showed 401 and 551 pending link jobs. The organization watermark row lock dominated sampled SQL time in both replays (about 22 s and 16 s aggregate, not request latency). Neither replay completed the 20,000 updates. No linker changes are included here.
 
+## Post-#1676 local recheck
+
+All trials below are hermetic. Product code and database schema are unchanged by this pass.
+
+### GitHub target-list negative lookup
+
+Two control restores each replayed a status statement with a negative `events` lookup. In both `EXPLAIN (ANALYZE, BUFFERS)` captures, the events node was a sequential scan with zero returned rows, 50,284 rows removed and 3,618 shared buffer hits. The enclosing statement took 8.1 and 9.1 ms. None of the existing event indexes has `source_id` as a key; using only their organization prefix would still filter the fixture's event rows.
+
+The local candidate dropped only the GitHub target-list status/details call, not the scoped source lookup or installation and recording checks. It checked organization-list admin access after confirming the installation exists, preserving the 404 for an orphan source. Both after captures had eight statements instead of nine, with no event lookup at all; the 157-byte sampled response was identical across all runs. This eliminates that scan on the candidate route, not in source status for other callers.
+
+| Snapshot run in execution order | GitHub targets p50 / p95 (ms) | Event scan in captured plans |
+| --- | ---: | --- |
+| Control A1 | 16.4 / 24.2 | 50,284 rows filtered |
+| Candidate B1 | 8.3 / 12.1 | Absent |
+| Candidate B2 | 7.6 / 12.2 | Absent |
+| Control A2 | 16.2 / 21.9 | 50,284 rows filtered |
+
+Each run restored the same snapshot and used 100 requests after 10 warm-ups, with `--endpoints --only '^targets\.list GitHub$' --writes 0` and a loopback GitHub fake. The GitHub route and connected/private source suites passed on both versions, including connected member and admin calls, cross-org 404, orphan 404, and disconnected 404. No index or product change lands here: deploying server changes is out of scope. Source status itself can still hit the same scan.
+
+### Populated Inbox Waiting
+
+The follow-up adds 40 synthetic ask-and-reply pairs linked to open work. Repeat the control with the earlier private benchmark command using `--populated-waiting --only '^inbox\.list (needsYou|waiting)$' --writes 0` and the same snapshot. Both timed groups returned a full 25-item page; their reported totals were 291 Needs you and 40 Waiting. Two independent restored runs each alternated 100 samples per variant per group and reversed the group order between runs. Bodies matched byte for byte on both groups. The trial reuses the visible event and batches identity lookup without moving visibility after the 500-item cap. Focused regressions cover private, disabled, restricted and erased sources, retired event versions, pinned identity across cursor pages, and a linked reply moving only its owner's item into Waiting.
+
+| Group | Run 1 control / trial p95 (ms) | Run 2 control / trial p95 (ms) |
+| --- | ---: | ---: |
+| Needs you | 170.4 / 149.5 | 160.1 / 141.0 |
+| Waiting | 177.5 / 153.4 | 169.4 / 144.9 |
+
+The standalone visibility/identity SQL replay went from 27.6–29.8 ms to 10.0–10.1 ms, with shared hits dropping from 14,732–14,826 to 6,053. Both endpoint tails improved in both runs, but Waiting still missed 150 ms in one run and the current implementation misses it for both groups. An earlier candidate also failed the one-ask-query regression (two reads instead of one); a revised candidate passed that check but failed the response-budget test once before a clean Ledger API suite rerun. The measured Waiting miss still rules out shipping the candidate. The 500-item production cap and visibility rules are unchanged.
+
+### Compatible replay against `c1f7e99`
+
+One paired endpoint pass restored the same 50,284-event fixture on each revision and ran the #1676 benchmark support on both. The older worktree backported benchmark/test scaffolding, not product code. All six target-list cases, default/saved Inbox settings, tuning without notes and nine source/ingress cases completed in both passes. Reads used 100 samples; write scenarios used 30; both had 10 warm-ups. Representative p95s are below; this is one run per revision, not a regression verdict or a production comparison.
+
+| Request | `c1f7e99` p95 (ms) | `fc90d234` p95 (ms) |
+| --- | ---: | ---: |
+| Linear targets / disconnected | 18.1 / 15.7 | 16.2 / 24.7 |
+| GitHub targets | 18.8 | 27.6 |
+| Slack personal / organization targets | 13.8 / 12.8 | 16.0 / 13.9 |
+| Gmail targets | 7.5 | 7.7 |
+| Inbox default / saved settings | 6.9 / 9.4 | 5.3 / 6.5 |
+| Inbox tuning | 8.3 | 6.0 |
+| Source removal | 80.6 | 71.2 |
+| Slack / GitHub / Linear ingress | 12.1 / 11.5 / 9.3 | 10.7 / 12.0 / 12.8 |
+
+### Signed-in Settings browser replay
+
+The first five-run comparison is not usable: on the default local 850 MiB limit, the current run returned HTTP 503 while seeding at 858 MiB RSS, and the baseline logged shedding during browser measurements. The local retry used the checked-in container threshold (1,700 MiB) for both revisions, with three completed trials each, the same harness, 3,000 synthetic events, 4× CPU throttling and 100 ms added RTT over HTTP/1.1. These medians are a small local comparison, not a production regression verdict.
+
+| Page | `c1f7e99` cold / warm ready (ms) | `fc90d234` cold / warm ready (ms) | `c1f7e99` first / repeat click (ms) | `fc90d234` first / repeat click (ms) |
+| --- | ---: | ---: | ---: | ---: |
+| Sessions | 1321.4 / 701.0 | 1366.1 / 764.3 | 281.5 / 65.1 | 204.0 / 78.7 |
+| API keys | 1374.3 / 808.2 | 1428.2 / 767.5 | 281.6 / 66.8 | 294.2 / 76.6 |
+
+All reported median layout-shift values were zero.
+
+### Hermetic browser realtime
+
+The single-worker Chromium spec `98-ledger-realtime` passed on `fc90d234`. Signed synthetic fixture deliveries appeared without reload in Log (331 ms), Chains list (913 ms), the open chain detail (313 ms), and Inbox Needs you (873 ms), measured from sending the fixture to visible content. These are individual observations, not percentiles. The recorded run had no browser errors or failed HTTP requests. It does not cover production, managed Preview, native desktop, notification-subscription readiness, or watch fan-out.
+
 ## Remaining coverage
 
 - Provider baselines do not cover OAuth, live provider latency, pagination or large provider catalogs. Target lists are only measured for the supported Linear, GitHub, Slack and Gmail cases above; no other source types are inferred from those results.
-- Inbox sensitivity with nonempty notes or judge-assisted picks remains unmeasured. Inbox p95 remains above target; a populated waiting fixture is still needed to evaluate the SQL trial.
-- Settings People and Data are demo-only; signed-in timings are unavailable while those routes redirect. The long-poll benchmark does not measure browser refresh, notification subscription readiness or concurrent fan-out.
+- Inbox sensitivity with nonempty notes or judge-assisted picks remains unmeasured. Inbox p95 remains above target on the unchanged implementation; the populated Waiting trial above did not clear both endpoint budgets in both runs.
+- Settings People and Data are demo-only; signed-in timings are unavailable while those routes redirect. The focused browser run verifies refresh without reload, but not notification subscription readiness or concurrent fan-out.
 - No signed-in production timing, including the sub-two-second realtime goal, was verified. The local background trigger deadlocks and the separate linker seed interruption have not been established as production regressions.
 
 ## Migration caveat
