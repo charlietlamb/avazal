@@ -28,6 +28,7 @@ export interface AskWrite extends Omit<OpenAsk, "seq"> {
 export type Verdict = (cue: AskCue) => boolean | "judge";
 
 export interface PlanInput {
+  readonly adjacentAsk?: OpenAsk;
   readonly event: CueEvent;
   readonly lastSpeaker: Option.Option<string>;
   readonly open: readonly OpenAsk[];
@@ -130,7 +131,12 @@ export const planAsks = (input: PlanInput): AskPlan => {
     }))
   );
   const asksJudged = judged.some(({ verdict }) => verdict === "judge");
-  const resolve = judgedResolve(input);
+  const resolve = Option.orElse(judgedResolve(input), () => {
+    const ask = input.adjacentAsk;
+    return ask === undefined
+      ? Option.none()
+      : judgedResolve({ ...input, open: [ask] });
+  });
   return {
     writes: judged
       .filter(({ verdict }) => verdict === true)

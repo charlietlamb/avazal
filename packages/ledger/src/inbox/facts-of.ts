@@ -15,6 +15,7 @@ export interface Membership {
 export interface ThreadEvent {
   readonly data: Readonly<Record<string, unknown>>;
   readonly event: LedgerEvent;
+  readonly withdrawalOnly?: boolean;
 }
 
 export interface Thread {
@@ -46,7 +47,7 @@ const answerOf = (
     addressee: ask.addressee.actor,
     asker: ask.asker.actor,
   };
-  for (const { event, data } of thread.events) {
+  for (const { event, data, withdrawalOnly } of thread.events) {
     const cue = resolveCueOf(parties, {
       id: event.id,
       type: event.type,
@@ -54,13 +55,17 @@ const answerOf = (
       ...(event.actor === undefined
         ? {}
         : {
-            actor: addressee(event.actor) ? ask.addressee.actor : event.actor,
+            actor:
+              !withdrawalOnly && addressee(event.actor)
+                ? ask.addressee.actor
+                : event.actor,
           }),
       occurredAt: DateTime.toDate(event.occurredAt),
       data,
     });
     if (
       Option.isSome(cue) &&
+      (!withdrawalOnly || cue.value.resolvedAs === "withdrawn") &&
       (cue.value.judge._tag === "none" ||
         thread.judged.has(judgedKey(event.id, cue.value.judge.question)))
     ) {
@@ -86,8 +91,12 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
     answer?.event ?? ask.event,
     thread.finishes,
     thread.reopens,
-    thread.events.flatMap(({ event }) =>
-      addressee(event.actor) && THREAD_TYPES.includes(event.type) ? [event] : []
+    thread.events.flatMap(({ event, withdrawalOnly }) =>
+      !withdrawalOnly &&
+      addressee(event.actor) &&
+      THREAD_TYPES.includes(event.type)
+        ? [event]
+        : []
     )
   );
   return {
