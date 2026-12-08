@@ -13,6 +13,10 @@ const GITHUB_ROW = /Source: GitHub.*1201/;
 
 const VERCEL_ROW = /Vercel.*production/;
 
+const SLACK_SOURCE = /Source: Slack/;
+
+const VERCEL_ACTOR = /^Vercel/;
+
 const events = [
   "evt_04owen0930slackposted",
   "evt_04owen1105githubopened",
@@ -94,5 +98,44 @@ for (const theme of ["light", "dark"] as const) {
         path: info.outputPath("log-sources-pane-dark.png"),
       });
     }
+  });
+
+  test(`Chain timeline avatars reuse the Log source badge · ${theme}`, async ({
+    page,
+  }, info) => {
+    await page.addInitScript(
+      (value) => localStorage.setItem("theme", value),
+      theme
+    );
+    await openLedger(page, "/chains/ENG-412");
+
+    const timeline = page.locator("main ol").first();
+    const slack = timeline.getByRole("button", { name: SLACK_SOURCE }).first();
+    const avatar = slack.getByTitle("Source: Slack");
+    const face = await avatar.locator(":scope > :first-child").boundingBox();
+    expect(face).toMatchObject({ width: 18, height: 18 });
+    expect(
+      await avatar.locator("svg").locator("..").boundingBox()
+    ).toMatchObject({
+      x: (face?.x ?? 0) + 12,
+      y: (face?.y ?? 0) + 12,
+      width: 12,
+      height: 12,
+    });
+    expect((await slack.boundingBox())?.height).toBe(32);
+
+    const deploy = timeline.getByRole("button", { name: VERCEL_ACTOR }).first();
+    await expect(deploy.locator("[title^='Source:']")).toHaveCount(0);
+    await expect(deploy.locator("svg").first()).toBeVisible();
+
+    await page.screenshot({
+      path: info.outputPath(`chain-sources-${theme}.png`),
+    });
+    await slack.focus();
+    await slack.press("Enter");
+    await expect(slack).toHaveAttribute("aria-current", "true");
+    await page.screenshot({
+      path: info.outputPath(`chain-sources-selected-${theme}.png`),
+    });
   });
 }

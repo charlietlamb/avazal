@@ -5,7 +5,7 @@ import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { SOURCE_KIND_LABEL } from "@/ledger/features/sources/source-kind-label";
 
-export function LogActorAvatar({
+export function EventActorAvatar({
   kind,
   person,
 }: {
