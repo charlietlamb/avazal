@@ -1,5 +1,4 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { PeopleColumns } from "@/ledger/features/people/people-columns";
 import { PeopleEmpty } from "@/ledger/features/people/people-empty";
 import { PeopleGroup } from "@/ledger/features/people/people-group";
 import { matchesPeopleSearch } from "@/ledger/features/people/people-search";
@@ -19,8 +18,10 @@ export function PeopleList({ q }: { readonly q: string | undefined }) {
     return <PeopleEmpty q={q} />;
   }
   return (
-    <div className="flex min-h-0 grow basis-0 scroll-pt-9 flex-col overflow-y-auto px-(--panel-inset) pt-1">
-      <PeopleColumns />
+    <div
+      className="flex min-h-0 grow basis-0 flex-col overflow-y-auto px-(--panel-inset) pt-1"
+      data-testid="people-scroll"
+    >
       {matches.length > 0 && <PossibleMatches matches={matches} />}
       {team.length > 0 && (
         <PeopleGroup first={matches.length === 0} people={team} title="Team" />

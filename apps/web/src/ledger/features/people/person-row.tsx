@@ -5,9 +5,17 @@ import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { describeEvent } from "@/ledger/features/people/describe-event";
-import { PEOPLE_COLUMN } from "@/ledger/features/people/people-columns";
 import { PersonLatest } from "@/ledger/features/people/person-latest";
 import { lastSeen } from "@/ledger/lib/format-time";
+
+const PEOPLE_COLUMN = {
+  name: "min-w-0 w-50 shrink",
+  sources:
+    "w-20 shrink-0 overflow-clip max-lg:min-w-0 max-lg:shrink max-lg:grow max-lg:basis-0",
+  latest: "min-w-0 grow basis-0 max-lg:hidden",
+  chain: "w-24 shrink-0 max-xl:hidden",
+  active: "w-14 shrink-0 text-right",
+} as const;
 
 export function PersonRow({ person }: { readonly person: Person }) {
   const ticket = person.latest && describeEvent(person.latest).ticket;
