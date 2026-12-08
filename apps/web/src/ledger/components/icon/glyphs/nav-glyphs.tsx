@@ -65,16 +65,6 @@ export const sourcesGlyph: Glyph = {
   ),
 };
 
-export const viewGlyph: Glyph = {
-  body: (
-    <path
-      d="M3 4.5h10M5 8h6M7 11.5h2"
-      strokeLinecap="round"
-      strokeWidth="1.4"
-    />
-  ),
-};
-
 export const settingsGlyph: Glyph = {
   viewBox: "0 0 24 24",
   body: (

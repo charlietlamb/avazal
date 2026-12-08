@@ -1,12 +1,10 @@
 import type { LinkProps } from "@tanstack/react-router";
 import type { Glyph } from "@/ledger/components/icon/glyph";
-import {
-  logGlyph,
-  settingsGlyph,
-} from "@/ledger/components/icon/glyphs/nav-glyphs";
+import { logGlyph } from "@/ledger/components/icon/glyphs/nav-glyphs";
 import {
   ACCOUNT_SETTINGS,
   BOARDS,
+  SETTINGS_PAGE,
   WORKSPACE_SETTINGS,
 } from "@/ledger/components/shell/dashboard-pages";
 
@@ -22,7 +20,6 @@ interface RouteHeader {
 }
 
 const SETTINGS = [...ACCOUNT_SETTINGS, ...WORKSPACE_SETTINGS];
-const SETTINGS_CRUMB: Crumb = { label: "Settings", to: "/settings" };
 const LOG = BOARDS.find(({ to }) => to === "/");
 
 const parentOf = (pathname: string) =>
@@ -34,8 +31,8 @@ export const routeHeader = (pathname: string): RouteHeader => {
   const setting = SETTINGS.find(({ to }) => to === pathname);
   if (setting) {
     return {
-      glyph: settingsGlyph,
-      parent: SETTINGS_CRUMB,
+      glyph: SETTINGS_PAGE.glyph,
+      parent: SETTINGS_PAGE,
       title: setting.label,
     };
   }
