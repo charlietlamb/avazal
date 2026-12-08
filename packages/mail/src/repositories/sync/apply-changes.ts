@@ -1,6 +1,10 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
-import { mailAccount, mailMessage } from "@avazal/db/schema";
+import {
+  mailAccount,
+  mailMessage,
+  account as oauthAccount,
+} from "@avazal/db/schema";
 import {
   MAIL_EVENT_THREADS,
   type MailAccountId,
@@ -12,6 +16,8 @@ import { Array as Arr, Effect, Runtime } from "effect";
 import type { MailStoreShape, SyncedEvents } from "../mail-store";
 import { refreshThreads } from "../messages/thread-summaries";
 import { appendEvents, lockAccount, type Sealing, type Tx } from "./events";
+import { inboundGmailAdditions } from "./gmail-additions";
+import { gmailGrant } from "./gmail-grant";
 import { withLocalIntent } from "./pending-changes";
 import { cursorAdvances, encodeCursor } from "./sync-state";
 import {
@@ -21,7 +27,6 @@ import {
 } from "./upsert-messages";
 
 const CHUNK = 500;
-
 const batchEvents = (
   accountId: MailAccountId,
   synced: SyncedEvents,
@@ -110,11 +115,21 @@ export const makeApplyChanges = Effect.gen(function* () {
         await lockAccount(tx, account.accountId);
         const [state] = batch.cursor
           ? await tx
-              .select({ cursor: mailAccount.syncCursor })
+              .select({
+                cursor: mailAccount.syncCursor,
+                provider: mailAccount.provider,
+                status: mailAccount.status,
+                backfillCompletedAt: mailAccount.backfillCompletedAt,
+                grantId: oauthAccount.id,
+                organizationId: mailAccount.organizationId,
+                updatedAt: mailAccount.updatedAt,
+              })
               .from(mailAccount)
+              .leftJoin(oauthAccount, gmailGrant)
               .where(eq(mailAccount.id, account.accountId))
-              .for("update")
+              .for("update", { of: mailAccount })
           : [];
+        const additions = inboundGmailAdditions(batch, now, state, account);
         const headers = await withLocalIntent(
           tx,
           account.accountId,
@@ -131,7 +146,8 @@ export const makeApplyChanges = Effect.gen(function* () {
               headers.slice(start, start + CHUNK),
               newIds.slice(start, start + CHUNK),
               now,
-              batch.synced === "all"
+              batch.synced === "all",
+              additions
             ))
           );
         }

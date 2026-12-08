@@ -10,14 +10,12 @@ export const LedgerGmailFeedLive = Layer.effect(
   Effect.map(ReadyPages, (pages) =>
     GmailFeed.of({
       mailboxes: pages.mailboxes,
-      page: ({ mailboxId, after, limit, since }) =>
+      page: ({ mailboxId, ...request }) =>
         Clock.currentTimeMillis.pipe(
           Effect.flatMap((now) =>
             pages.page({
+              ...request,
               accountId: mailboxId,
-              after,
-              limit,
-              since,
               now: new Date(now),
             })
           )

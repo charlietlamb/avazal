@@ -605,6 +605,7 @@ const READABLE: Readonly<Record<string, string>> = {
   "mail_messages.account_id": ID,
   "mail_messages.thread_id": ID,
   "mail_messages.provider_message_id": "Gmail message id",
+  "mail_messages.gmail_added_history_id": CURSOR,
   "mail_messages.provider_labels": "Gmail label ids",
   "mail_message_bodies.message_id": ID,
   "mail_message_bodies.organization_id": ID,

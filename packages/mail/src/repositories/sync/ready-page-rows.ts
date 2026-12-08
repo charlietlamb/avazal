@@ -4,10 +4,12 @@ import {
   mailMessage,
   mailMessageBody,
   mailThread,
+  account as oauthAccount,
 } from "@avazal/db/schema";
 import { and, asc, eq, gte, lt, notInArray, or, sql } from "drizzle-orm";
 import { INACTIVE_STATUSES } from "../../domain/account";
 import { notDraft } from "../messages/provider-labels";
+import { gmailGrant } from "./gmail-grant";
 
 const SETTLE_MS = 30_000;
 
@@ -19,9 +21,12 @@ export interface PageCursor {
 export interface ReadyPageRequest {
   readonly accountId: string;
   readonly after: PageCursor | null;
+  readonly email: string;
   readonly limit: number;
   readonly now: Date;
+  readonly organizationId: string;
   readonly since: Date;
+  readonly userId: string;
 }
 
 const rootOf = sql<string>`(select r.provider_message_id from mail_messages r
@@ -40,7 +45,16 @@ const afterCursor = (after: PageCursor | null) =>
 
 export const pageRows = (
   db: typeof Database.Service,
-  { accountId, after, limit, now, since }: ReadyPageRequest
+  {
+    accountId,
+    after,
+    email,
+    limit,
+    now,
+    organizationId,
+    since,
+    userId,
+  }: ReadyPageRequest
 ) =>
   db
     .select({
@@ -67,10 +81,15 @@ export const pageRows = (
     .from(mailMessage)
     .innerJoin(mailThread, eq(mailThread.id, mailMessage.threadId))
     .innerJoin(mailAccount, eq(mailAccount.id, mailMessage.accountId))
+    .innerJoin(oauthAccount, gmailGrant)
     .leftJoin(mailMessageBody, eq(mailMessageBody.messageId, mailMessage.id))
     .where(
       and(
-        eq(mailMessage.accountId, accountId),
+        eq(mailAccount.id, accountId),
+        eq(mailAccount.organizationId, organizationId),
+        eq(mailAccount.userId, userId),
+        eq(mailAccount.provider, "gmail"),
+        sql`lower(${mailAccount.email}) = lower(${email})`,
         notInArray(mailAccount.status, [...INACTIVE_STATUSES]),
         gte(mailMessage.internalDate, since),
         lt(mailMessage.syncedAt, new Date(now.getTime() - SETTLE_MS)),

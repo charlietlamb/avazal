@@ -150,6 +150,7 @@ const upsertThreads = async (
 
 interface Upsert {
   readonly account: Account;
+  readonly gmailAdditions?: ReadonlyMap<string, string>;
   readonly needsBody: boolean;
   readonly now: Date;
   readonly sealing: Sealing;
@@ -182,6 +183,9 @@ const writeMessages = async (
         accountId: upsert.account.accountId,
         threadId: upsert.threadIds.get(header.providerThreadId) ?? ids.threadId,
         providerMessageId: header.providerMessageId,
+        gmailAddedHistoryId: upsert.gmailAdditions?.get(
+          header.providerMessageId
+        ),
         fromAddress: header.from,
         toAddress: header.to,
         ccAddress: header.cc,
@@ -330,7 +334,8 @@ export const upsertMessages = async (
   headers: readonly ProviderMessage[],
   newIds: readonly NewIds[],
   now: Date,
-  needsBody: boolean
+  needsBody: boolean,
+  gmailAdditions?: ReadonlyMap<string, string>
 ) => {
   const rows = lastPerKey(
     headers.flatMap((header, index) => {
@@ -364,6 +369,7 @@ export const upsertMessages = async (
     account,
     now,
     needsBody,
+    ...(gmailAdditions && { gmailAdditions }),
     threadIds: new Map(
       threads.map((thread) => [thread.providerThreadId, thread.id])
     ),

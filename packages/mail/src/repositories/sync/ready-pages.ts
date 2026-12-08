@@ -1,11 +1,12 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
-import { mailAccount } from "@avazal/db/schema";
+import { mailAccount, account as oauthAccount } from "@avazal/db/schema";
 import { parseAddressList } from "@avazal/schema/mail/sending/recipient";
 import { and, asc, eq, notInArray } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { INACTIVE_STATUSES } from "../../domain/account";
 import { MailBodies, MailMessages } from "../sealing/sealed-tables";
+import { gmailGrant } from "./gmail-grant";
 import { pageRows, type ReadyPageRequest } from "./ready-page-rows";
 
 const BODY_GRACE_MS = 600_000;
@@ -29,6 +30,7 @@ export const makeReadyPages = Effect.gen(function* () {
         db
           .select({ id: mailAccount.id, email: mailAccount.email })
           .from(mailAccount)
+          .innerJoin(oauthAccount, gmailGrant)
           .where(
             and(
               eq(mailAccount.organizationId, organizationId),
