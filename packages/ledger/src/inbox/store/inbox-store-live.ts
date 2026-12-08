@@ -10,6 +10,7 @@ import { readWatermark } from "../../store/watermark";
 import type { WorkScope } from "../../store/work-repository";
 import { InboxStore } from "../inbox-store";
 import { countsOf, groupPage } from "../page";
+import { withCauseRefs } from "./cause-refs-repository";
 import { makeInboxItems } from "./inbox-items";
 import { type Marker, writeMark, writeSeen } from "./marks-repository";
 import { threadOf } from "./thread-repository";
@@ -71,13 +72,17 @@ export const InboxStoreLive = Layer.effect(
               query.cursor === undefined
                 ? yield* scopeOf(viewer)
                 : yield* cursors.open(query.cursor, viewer, filter);
-            const { items } = yield* inWindow(viewer, {
-              ...audienceOf(viewer),
-              asOfSeq,
-            });
-            const page = groupPage(items, query.group, query.limit, position);
+            const scope = { ...audienceOf(viewer), asOfSeq };
+            const shown = yield* inWindow(viewer, scope);
+            const page = groupPage(
+              shown.items,
+              query.group,
+              query.limit,
+              position
+            );
             return {
-              items: page.items,
+              items: yield* withCauseRefs(db, scope, page.items),
+              counts: countsOf(shown),
               nextCursor: page.next
                 ? cursors.sign(viewer, filter, { asOfSeq, position: page.next })
                 : null,
@@ -87,10 +92,7 @@ export const InboxStoreLive = Layer.effect(
 
       counts: asViewer("counts", (viewer) =>
         Effect.flatMap(scopeOf(viewer), (scope) =>
-          Effect.map(inWindow(viewer, scope), ({ items, hidden }) => ({
-            ...countsOf(items),
-            hidden,
-          }))
+          Effect.map(inWindow(viewer, scope), countsOf)
         )
       ),
 
@@ -108,7 +110,14 @@ export const InboxStoreLive = Layer.effect(
             if (found === undefined || item === undefined) {
               return yield* Effect.fail(notFound(ask));
             }
-            return { item, ...(yield* threadOf(db, scope, found.root)) };
+            const [[withRefs], thread] = yield* Effect.all(
+              [
+                withCauseRefs(db, scope, [item]),
+                threadOf(db, scope, found.root),
+              ],
+              { concurrency: "unbounded" }
+            );
+            return { item: withRefs ?? item, ...thread };
           })
         ),
 

@@ -9,11 +9,10 @@ import {
   findWork,
   pendingJudgements,
   type WorkScope,
-  workEvents,
-  workLinks,
   workMembers,
 } from "./work-repository";
 import { itemOf } from "./work-row";
+import { workEvents, workLinks } from "./work-trail-repository";
 
 const decodeView = Schema.decodeUnknown(WorkView);
 

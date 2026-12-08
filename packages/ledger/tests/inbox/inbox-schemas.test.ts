@@ -92,7 +92,8 @@ describe("inbox schema bounds", () => {
       group: "waiting",
       limit: 25,
     });
-    expect(decodes(InboxQuery)({ group: "waiting", limit: 101 })).toBe(false);
+    expect(decodes(InboxQuery)({ group: "waiting", limit: 500 })).toBe(true);
+    expect(decodes(InboxQuery)({ group: "waiting", limit: 501 })).toBe(false);
   });
 
   test("marks between 1 and 100 asks seen", () => {

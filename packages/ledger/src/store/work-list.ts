@@ -1,4 +1,4 @@
-import { DateTime, Effect, Schema } from "effect";
+import { Array as Arr, DateTime, Effect, Schema } from "effect";
 import type { WorkHeadline } from "../schema/work";
 import {
   type WorkListQuery,
@@ -8,7 +8,7 @@ import {
 import type { Position } from "./cursor";
 import type { LedgerDb } from "./ledger-db";
 import type { Audience } from "./visible";
-import { headlineOf } from "./work-headline";
+import { headlinesOf } from "./work-headline";
 import { type ListRow, workListRows } from "./work-list-repository";
 import { memberSummaries } from "./work-member-summary-repository";
 import { itemOf } from "./work-row";
@@ -43,10 +43,10 @@ interface Scan {
   readonly scans: number;
 }
 
-const candidateOf = (orgId: string, row: ListRow) =>
+const candidateOf = (orgId: string, row: ListRow, headline: WorkHeadline) =>
   Effect.map(
-    Effect.all([headlineOf(orgId, row), statusOf(orgId, row)]),
-    ([headline, status]): Candidate => ({
+    statusOf(orgId, row),
+    (status): Candidate => ({
       row,
       headline,
       status,
@@ -75,8 +75,10 @@ export const makeWorkList =
       const step = (scan: Scan) =>
         Effect.gen(function* () {
           const rows = yield* workListRows(db, scope, scan.position, size);
-          const built = yield* Effect.forEach(rows, (row) =>
-            candidateOf(audience.orgId, row)
+          const headlines = yield* headlinesOf(audience.orgId, rows);
+          const built = yield* Effect.forEach(
+            Arr.zip(rows, headlines),
+            ([row, headline]) => candidateOf(audience.orgId, row, headline)
           );
           const kept = [
             ...scan.kept,

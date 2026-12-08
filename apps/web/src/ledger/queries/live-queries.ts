@@ -9,6 +9,7 @@ import { useEffect } from "react";
 import { ledger, showsSampleData } from "@/ledger/api/ledger";
 import { chainKeys } from "@/ledger/queries/chain-queries";
 import { inboxKeys } from "@/ledger/queries/inbox-queries";
+import { liveKey } from "@/ledger/queries/live-key";
 import {
   refreshLogHeads,
   refreshShownLogHeads,
@@ -17,8 +18,6 @@ import {
 const WAIT_MS = 25_000;
 const NEXT_WATCH_MS = 250;
 const RETRY_MS = 5000;
-
-const liveKey = ["ledger", "live"] as const;
 
 export const liveOptions = () =>
   queryOptions({

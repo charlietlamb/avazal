@@ -1,7 +1,7 @@
 import { Array as Arr, Effect, Option, Schema } from "effect";
 import { LedgerEvent, type ListFormat } from "../schema/ledger-event";
 import { memberPersonOf } from "../schema/person-of";
-import { type EventBody, openBody } from "./event-body";
+import { type EventBody, openBodies } from "./event-body";
 import type { EventRow } from "./event-columns";
 
 export interface OpenedEvent {
@@ -59,15 +59,19 @@ const eventOf = (row: EventRow, body: EventBody, format: ListFormat) =>
     ...projected[format](body),
   });
 
-export const openEvent = (row: EventRow, format: ListFormat) =>
-  Effect.gen(function* () {
-    const body = yield* openBody(row.org_id, row.id, row.body);
-    if (Option.isNone(body)) {
-      return Option.none<OpenedEvent>();
-    }
-    const event = yield* Effect.orDie(eventOf(row, body.value, format));
-    return Option.some<OpenedEvent>({ event, body: body.value });
-  });
+const openChunk = (rows: readonly EventRow[], format: ListFormat) =>
+  Effect.flatMap(openBodies(rows), (bodies) =>
+    Effect.forEach(rows, (row, index) =>
+      Option.match(bodies[index] ?? Option.none(), {
+        onNone: () => Effect.succeedNone,
+        onSome: (body) =>
+          Effect.map(
+            Effect.orDie(eventOf(row, body, format)),
+            (event): Option.Option<OpenedEvent> => Option.some({ event, body })
+          ),
+      })
+    )
+  );
 
 const OPEN_CHUNK = 100;
 
@@ -76,16 +80,21 @@ const yieldToLoop = Effect.async<void>((resume) => {
   return Effect.sync(() => clearImmediate(pending));
 });
 
+export const openRows = (rows: readonly EventRow[], format: ListFormat) =>
+  Effect.map(
+    Effect.forEach(Arr.chunksOf(rows, OPEN_CHUNK), (chunk, index) =>
+      Effect.zipRight(
+        index === 0 ? Effect.void : yieldToLoop,
+        openChunk(chunk, format)
+      )
+    ),
+    (chunks) => chunks.flat()
+  );
+
 export const openEvents = (rows: readonly EventRow[], format: ListFormat) =>
-  Effect.forEach(Arr.chunksOf(rows, OPEN_CHUNK), (chunk, index) =>
-    Effect.zipRight(
-      index === 0 ? Effect.void : yieldToLoop,
-      Effect.forEach(chunk, (row) => openEvent(row, format), {
-        concurrency: "unbounded",
-      })
-    )
-  ).pipe(
-    Effect.map((chunks) =>
-      chunks.flat().flatMap((event) => Option.toArray<OpenedEvent>(event))
-    )
+  Effect.map(openRows(rows, format), Arr.getSomes);
+
+export const openEvent = (row: EventRow, format: ListFormat) =>
+  Effect.map(openChunk([row], format), (opened) =>
+    Option.flatten(Arr.head(opened))
   );

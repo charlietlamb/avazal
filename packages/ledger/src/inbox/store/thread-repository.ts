@@ -7,7 +7,8 @@ import {
 import type { LedgerEvent } from "../../schema/ledger-event";
 import { openEvents } from "../../store/event-reader";
 import type { LedgerDb } from "../../store/ledger-db";
-import { type WorkScope, workEvents } from "../../store/work-repository";
+import type { WorkScope } from "../../store/work-repository";
+import { workEvents } from "../../store/work-trail-repository";
 
 const decodeFiles = Schema.decodeUnknownOption(Schema.Array(InboxFile));
 

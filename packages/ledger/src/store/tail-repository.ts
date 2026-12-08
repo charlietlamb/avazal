@@ -22,6 +22,6 @@ export const tailPage = (
     sql`
     select ${eventColumns(audience, watermark)} from ledger.events e
     where e.org_id = ${audience.orgId} and e.seq > ${after} and e.seq <= ${watermark}
-      and ${visible(audience, watermark)} and ${logFilters(filter, watermark)} and ${feedOnly}
+      and ${visible(audience, watermark)} and ${logFilters(filter, audience.orgId, watermark)} and ${feedOnly}
     order by e.seq limit ${limit}`
   );
