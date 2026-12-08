@@ -124,6 +124,12 @@ The earlier `bun --cwd apps/web run perf:ledger-pages` run configured 2,000 chai
 
 This is evidence of a server interruption during the seed, not a confirmed OOM or a measured 2,000-chain threshold. The saved output has no process exit reason, RSS/heap trace, cgroup OOM counter or correlated PostgreSQL load. For triage, rerun the same local fixture with the fake judge enabled and then disabled. Record accepted batches, queue depth, API exit status, peak RSS and cgroup `memory.events`, plus the hottest SQL statements. Start instrumentation at the judge's `signalSubjects` path, where candidate events are opened and actor names resolved. No linker changes are included here.
 
+## Remaining coverage
+
+- Realtime long polling has functional browser coverage from the earlier audit, but no endpoint latency benchmark. The Inbox sensitivity read and write endpoints (`inbox.settings` and `inbox.tune`) were not timed.
+- Settings Sessions, People, API keys and Data were not sampled. The target-list benchmark covers Linear only; GitHub, Slack and Gmail variants remain unmeasured.
+- No signed-in production timing, including the sub-two-second realtime goal, was verified. The local background trigger deadlocks and the separate linker seed interruption have not been established as production regressions.
+
 ## Migration caveat
 
 Migration `0040_perf_indexes` uses plain `CREATE INDEX` inside Drizzle's migration transaction. Reads continue; writes to `asks` and `work_items` can wait while the indexes are built. The audit does not establish the production lock duration.
