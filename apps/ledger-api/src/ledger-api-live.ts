@@ -60,7 +60,7 @@ import {
   WorkDeriverWorkersLive,
 } from "@avazal/ledger/work/store/work-deriver-live";
 import { Effect, Layer } from "effect";
-import { EveLive } from "./agent/eve";
+import { AgentTurnLive, EveLive } from "./agent/eve";
 import { AuthDatabaseLive } from "./auth/auth-database";
 import { CallersLive } from "./auth/callers";
 import { LedgerAuthLive } from "./auth/ledger-auth";
@@ -115,13 +115,11 @@ const storesLayer = <E, R>(
     TriggerMatcherLive,
     Layer.mergeAll(
       TriggerStoreLive,
-      FireDispatchLive,
       InboxDmsLive.pipe(Layer.provide(InboxStoreLive))
     ).pipe(
       Layer.provide(
         Layer.mergeAll(
           SlackSenderLive,
-          IntakeLimitsLive,
           SemanticTriggerLive.pipe(Layer.provide(JevMeterLive))
         )
       )
@@ -149,7 +147,21 @@ export const ledgerApiLayer = <R, E, RIn, CE, CR>(
     LinkJobsWorkersLive,
     LinkMarkerWorkersLive,
     PublicOriginLive,
-    TriggerWorkersLive,
+    TriggerWorkersLive.pipe(
+      Layer.provide(
+        FireDispatchLive.pipe(
+          Layer.provide(
+            Layer.mergeAll(
+              AgentTurnLive,
+              JevMeterLive,
+              SlackSenderLive,
+              IntakeLimitsLive,
+              SemanticTriggerLive.pipe(Layer.provide(JevMeterLive))
+            )
+          )
+        )
+      )
+    ),
     InboxDmsWorkersLive,
     IdentityMatcherWorkersLive.pipe(
       Layer.provide(IdentityMatcherLive),

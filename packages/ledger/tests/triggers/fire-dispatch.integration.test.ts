@@ -17,6 +17,7 @@ import { fake, installWorkspace, uniqueId } from "../support/test-slack";
 import { execute, rows } from "../support/test-store";
 import { deployed, settle, shaOf } from "../work/deploy-support";
 import {
+  agentOff,
   arm,
   botIn,
   botLeaves,
@@ -36,7 +37,7 @@ const FastRetry = Layer.setConfigProvider(
 );
 
 const dispatchLayer = FireDispatchLive.pipe(
-  Layer.provide(Layer.merge(senderLayer, SemanticTriggerOff)),
+  Layer.provide(Layer.mergeAll(senderLayer, SemanticTriggerOff, agentOff)),
   Layer.provide(FastRetry),
   Layer.provideMerge(triggerLayer)
 );

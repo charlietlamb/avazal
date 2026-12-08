@@ -32,6 +32,7 @@ import {
 } from "../support/test-store";
 import { deployLayer } from "../work/deploy-support";
 import {
+  agentOff,
   arm,
   botIn,
   match,
@@ -80,7 +81,7 @@ const eventConfig = Layer.setConfigProvider(
 );
 
 const layer = FireDispatchLive.pipe(
-  Layer.provide(Layer.merge(senderLayer, semanticLayer)),
+  Layer.provide(Layer.mergeAll(senderLayer, semanticLayer, agentOff)),
   Layer.provideMerge(
     TriggerStoreLive.pipe(
       Layer.provide(Layer.merge(senderLayer, semanticLayer))
@@ -99,7 +100,7 @@ const dispatch = Effect.flatMap(
 const dispatchWithoutJudge = dispatch.pipe(
   Effect.provide(
     FireDispatchLive.pipe(
-      Layer.provide(Layer.merge(senderLayer, SemanticTriggerOff)),
+      Layer.provide(Layer.mergeAll(senderLayer, SemanticTriggerOff, agentOff)),
       Layer.provide(eventConfig)
     )
   )

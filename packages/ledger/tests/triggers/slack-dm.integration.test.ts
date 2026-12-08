@@ -20,6 +20,7 @@ import {
 } from "../support/test-slack";
 import { rows } from "../support/test-store";
 import {
+  agentOff,
   arm,
   match,
   OWNER_USER,
@@ -28,7 +29,7 @@ import {
 } from "./trigger-support";
 
 const layer = FireDispatchLive.pipe(
-  Layer.provide(Layer.merge(senderLayer, SemanticTriggerOff)),
+  Layer.provide(Layer.mergeAll(senderLayer, SemanticTriggerOff, agentOff)),
   Layer.provideMerge(triggerLayer)
 );
 

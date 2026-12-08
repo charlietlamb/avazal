@@ -3,9 +3,16 @@ import { slackApiUrl } from "@avazal/config";
 import { AgentAskers } from "@avazal/ledger/agent/agent-askers";
 import {
   AGENT_ORIGIN,
+  AGENT_TURN_ROUTE,
   type AgentReply,
   setAgentHost,
 } from "@avazal/ledger/agent/agent-host";
+import {
+  AgentTurn,
+  AgentTurnFailed,
+  AgentTurnOff,
+  AgentTurnReply,
+} from "@avazal/ledger/agent/agent-turn";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
 import { personOf } from "@avazal/ledger/schema/person-of";
 import { SentLog } from "@avazal/ledger/sent/sent-log";
@@ -22,6 +29,7 @@ import {
   Option,
   Redacted,
   Runtime,
+  Schema,
 } from "effect";
 
 type Handler = (request: Request) => Promise<Response>;
@@ -35,7 +43,10 @@ const DEFAULT_ZONE = "UTC";
 export interface EveShape {
   readonly fetch: Handler;
   readonly slack: (callback: SlackCallback) => Effect.Effect<Response>;
+  readonly turn: (typeof AgentTurn.Service)["run"];
 }
+
+const decodeTurnReply = Schema.decodeUnknown(AgentTurnReply);
 
 export class Eve extends Context.Tag("@avazal/ledger-api/Eve")<
   Eve,
@@ -141,21 +152,43 @@ const start = ({ bundle, anthropicKey, databaseUrl }: EveInputs) =>
     );
     const fetch: Handler = (request) => app.fetch(request);
 
+    const handOff = (path: string, body: unknown, signal?: AbortSignal) =>
+      fetch(
+        new Request(`${AGENT_ORIGIN}${path}`, {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            [HANDOFF_HEADER]: handoff.toString(),
+          },
+          body: JSON.stringify(body),
+          ...(signal === undefined ? {} : { signal }),
+        })
+      );
+
     return Option.some<EveShape>({
       fetch,
       slack: (callback) =>
-        Effect.promise(() =>
-          fetch(
-            new Request(`${AGENT_ORIGIN}${SLACK_ROUTE}`, {
-              method: "POST",
-              headers: {
-                "content-type": "application/json",
-                [HANDOFF_HEADER]: handoff.toString(),
-              },
-              body: JSON.stringify(callback),
-            })
-          )
-        ).pipe(Effect.withSpan("Eve.slack")),
+        Effect.promise(() => handOff(SLACK_ROUTE, callback)).pipe(
+          Effect.withSpan("Eve.slack")
+        ),
+      turn: (address, message) =>
+        Effect.tryPromise(async (signal) => {
+          const response = await handOff(
+            `${AGENT_TURN_ROUTE}/${encodeURIComponent(address)}`,
+            { message },
+            signal
+          );
+          if (!response.ok) {
+            throw new Error(`agent turn returned ${response.status}`);
+          }
+          return response.json();
+        }).pipe(
+          Effect.flatMap(decodeTurnReply),
+          Effect.mapError(
+            (error) => new AgentTurnFailed({ reason: String(error) })
+          ),
+          Effect.withSpan("Eve.turn")
+        ),
     });
   });
 
@@ -171,6 +204,16 @@ export const EveLive = Layer.effect(
           Option.none<EveShape>()
         ),
       onSome: start,
+    })
+  )
+);
+
+export const AgentTurnLive = Layer.unwrapEffect(
+  Effect.map(
+    Eve,
+    Option.match({
+      onNone: () => AgentTurnOff,
+      onSome: ({ turn }) => Layer.succeed(AgentTurn, { run: turn }),
     })
   )
 );
