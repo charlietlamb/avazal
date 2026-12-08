@@ -107,6 +107,32 @@ export const PublicRunsLive = HttpApiBuilder.group(
             Effect.withSpan("PublicRuns.ask")
           )
         )
+        .handle("createApproval", ({ payload }) =>
+          currentRun.pipe(
+            Effect.map(runOf),
+            Effect.flatMap((run) =>
+              asks
+                .createApproval(run, payload)
+                .pipe(Effect.flatMap((id) => asks.approvalStatus(run, id)))
+            ),
+            Effect.withSpan("PublicRuns.createApproval")
+          )
+        )
+        .handle("approvalStatus", ({ payload: { id } }) =>
+          currentRun.pipe(
+            Effect.map(runOf),
+            Effect.flatMap((run) => asks.approvalStatus(run, id)),
+            Effect.withSpan("PublicRuns.approvalStatus")
+          )
+        )
+        .handle("withdrawApproval", ({ payload: { id } }) =>
+          currentRun.pipe(
+            Effect.map(runOf),
+            Effect.flatMap((run) => asks.withdrawApproval(run, id)),
+            Effect.as({}),
+            Effect.withSpan("PublicRuns.withdrawApproval")
+          )
+        )
         .handle("answer", ({ payload: { id, ...answer } }) =>
           personOnly.pipe(
             Effect.flatMap((member) => asks.decide(member, id, answer)),

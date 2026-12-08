@@ -12,6 +12,7 @@ const KeyMetadata = Schema.Struct({
   identityId: Agent.fields.identityId,
   sessionId: Schema.optional(Schema.NonEmptyTrimmedString),
   runId: Schema.optional(AgentRunId),
+  purpose: Schema.optional(Schema.Literal("approval")),
 });
 const StoredMetadata = Schema.Union(KeyMetadata, Schema.parseJson(KeyMetadata));
 export const decodeMetadata = Schema.decodeUnknownOption(StoredMetadata);
