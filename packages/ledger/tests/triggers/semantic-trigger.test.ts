@@ -226,13 +226,19 @@ test.each([
   );
 });
 
-test("the judge is off by default even with an endpoint and key", async () => {
-  const config = ConfigProvider.fromMap(
-    new Map([
-      ["LEDGER_TRIGGER_JUDGE_API_KEY", "fixture"],
-      ["LEDGER_TRIGGER_JUDGE_URL", "http://127.0.0.1:1"],
-    ])
-  );
+test.each([
+  [undefined, false],
+  ["false", false],
+  ["true", true],
+] as const)("configured judge availability with event override %s is %s", async (override, expected) => {
+  const entries = new Map([
+    ["LEDGER_TRIGGER_JUDGE_API_KEY", "fixture"],
+    ["LEDGER_TRIGGER_JUDGE_URL", "http://127.0.0.1:1"],
+  ]);
+  if (override !== undefined) {
+    entries.set("LEDGER_EVENT_TRIGGERS", override);
+  }
+  const config = ConfigProvider.fromMap(entries);
   const available = await Effect.runPromise(
     Effect.map(SemanticTrigger, (judge) => judge.available).pipe(
       Effect.provide(SemanticTriggerLive),
@@ -243,5 +249,5 @@ test("the judge is off by default even with an endpoint and key", async () => {
       Effect.withConfigProvider(config)
     )
   );
-  expect(available).toBe(false);
+  expect(available).toBe(expected);
 });

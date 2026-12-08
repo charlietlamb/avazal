@@ -30,7 +30,13 @@ import {
   uniqueId,
 } from "../support/test-slack";
 import { execute } from "../support/test-store";
-import { arm, fired, match, OWNER_USER, triggerLayer } from "./trigger-support";
+import {
+  arm,
+  fired,
+  makeTriggerLayer,
+  match,
+  OWNER_USER,
+} from "./trigger-support";
 
 const sourceOf = (
   channel: string,
@@ -47,7 +53,9 @@ const sourceOf = (
 const owner = personOf(OWNER_USER);
 const epoch = new Date(0);
 
-it.live(triggerLayer)("Slack trigger candidates", (test) => {
+const legacyLayer = makeTriggerLayer(false);
+
+it.live(legacyLayer)("Slack trigger candidates", (test) => {
   test.effect("live bot replies are distinct, scoped, and deduplicated", () =>
     Effect.gen(function* () {
       const org = `org_trg_slack_${RUN}`;

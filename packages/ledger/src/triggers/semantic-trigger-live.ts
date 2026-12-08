@@ -14,7 +14,7 @@ import {
   SemanticTrigger,
   SemanticTriggerOff,
 } from "./semantic-trigger";
-import { EventTriggersEnabled } from "./trigger-config";
+import { EventTriggersOverride } from "./trigger-config";
 
 const SemanticConfig = Config.option(
   Config.all({
@@ -42,7 +42,7 @@ const isHttpEndpoint = (value: string) => {
 
 export const SemanticTriggerLive = Layer.unwrapEffect(
   Effect.gen(function* () {
-    if (!(yield* EventTriggersEnabled)) {
+    if (!Option.contains(yield* EventTriggersOverride, true)) {
       return SemanticTriggerOff;
     }
     const config = yield* SemanticConfig;

@@ -2,7 +2,6 @@ import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import {
-  ConfigProvider,
   type Context,
   Effect,
   Layer,
@@ -42,12 +41,13 @@ import {
   botIn,
   botLeaves,
   fired,
+  makeTriggerLayer,
   match,
   mentioning,
   OWNER_USER,
   senderLayer,
   shipped,
-  triggerLayer,
+  triggerEventConfig,
 } from "./trigger-support";
 
 const WORK_ID = /^wrk_/;
@@ -57,17 +57,14 @@ const configuredJudge = Layer.succeed(SemanticTrigger, {
   evaluate: () => Effect.dieMessage("The trigger API must not call the judge"),
 });
 
-const makeStoreLayer = (enabled: boolean, judge = SemanticTriggerOff) =>
+const makeStoreLayer = (
+  enabled: boolean | undefined,
+  judge = SemanticTriggerOff
+) =>
   TriggerStoreLive.pipe(
-    Layer.provide(
-      Layer.setConfigProvider(
-        ConfigProvider.fromMap(
-          new Map([["LEDGER_EVENT_TRIGGERS", String(enabled)]])
-        ).pipe(ConfigProvider.orElse(() => ConfigProvider.fromEnv()))
-      )
-    ),
+    Layer.provide(triggerEventConfig(enabled)),
     Layer.provide(Layer.merge(senderLayer, judge)),
-    Layer.provideMerge(triggerLayer)
+    Layer.provideMerge(makeTriggerLayer(enabled))
   );
 
 const storeLayer = makeStoreLayer(false, configuredJudge);
@@ -200,8 +197,13 @@ it.live(storeLayer)("trigger store", (test) => {
       }));
       expect(catalog.semanticConditions).toBe(false);
       expect(
-        catalog.events.find(({ pick }) => pick === "messages.message")?.ready
-      ).toBe(false);
+        catalog.events
+          .filter(({ provider }) => provider === "slack")
+          .map(({ pick, ready }) => ({ pick, ready }))
+      ).toEqual([
+        { pick: "messages.message", ready: false },
+        { pick: "messages.reply", ready: false },
+      ]);
       const slack = yield* Effect.flip(
         store((s) => s.create(draft({}, { when: slackWhen("CROLLBACK") })), org)
       );
@@ -522,8 +524,8 @@ it.live(storeLayer)("trigger store", (test) => {
   );
 });
 
-it.live(makeStoreLayer(true))(
-  "trigger store with events enabled and no judge",
+it.live(makeStoreLayer(undefined))(
+  "trigger store with default event config and no judge",
   (test) => {
     test.effect(
       "exposes explicit Slack sources but cannot arm an unavailable condition",
@@ -536,11 +538,19 @@ it.live(makeStoreLayer(true))(
           }));
           expect(catalog.semanticConditions).toBe(false);
           expect(
-            catalog.events.find(({ pick }) => pick === "messages.message")
-          ).toMatchObject({
-            ready: true,
-            conditions: ["where", "bots"],
-          });
+            catalog.events.filter(({ provider }) => provider === "slack")
+          ).toMatchObject([
+            {
+              pick: "messages.message",
+              ready: true,
+              conditions: ["where", "bots"],
+            },
+            {
+              pick: "messages.reply",
+              ready: true,
+              conditions: ["where", "bots"],
+            },
+          ]);
           expect(() => slackWhen("")).toThrow();
           expect(
             yield* store(
