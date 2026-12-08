@@ -1,6 +1,9 @@
 import { WebUrl } from "@avazal/harnesses/schema/harness-event";
+import { HttpApiSchema } from "@effect/platform";
 import { Schema } from "effect";
 import { AskAction } from "../agents/runs/events";
+
+import { UserId } from "../principal";
 
 export const AskInput = Schema.Struct({
   question: Schema.NonEmptyTrimmedString.pipe(Schema.maxLength(200)),
@@ -15,3 +18,22 @@ export const AskInput = Schema.Struct({
   }),
 });
 export type AskInput = typeof AskInput.Type;
+
+export const ApprovalInput = Schema.extend(
+  AskInput.omit("action", "options"),
+  Schema.Struct({
+    action: AskAction,
+    approval: Schema.Struct({
+      requestId: Schema.NonEmptyTrimmedString.pipe(Schema.maxLength(128)),
+      approver: UserId,
+      blocker: Schema.Boolean,
+    }),
+  })
+);
+export type ApprovalInput = typeof ApprovalInput.Type;
+
+export class ApprovalConflict extends Schema.TaggedError<ApprovalConflict>()(
+  "ApprovalConflict",
+  { message: Schema.String },
+  HttpApiSchema.annotations({ status: 409 })
+) {}

@@ -1,0 +1,168 @@
+import { expect } from "bun:test";
+import {
+  API_KEY_HEADER,
+  RUN_HEADER,
+} from "@avazal/schema/public/agent-authentication";
+import {
+  approvalPath,
+  OPENAPI_PATH,
+  operationPath,
+} from "@avazal/schema/public/endpoints";
+import { it } from "@avazal/testing/effect-test";
+import { FetchHttpClient } from "@effect/platform";
+import { Effect, Layer, Schema } from "effect";
+import { makeFetch } from "../../src/app";
+import { ChatApiHarness, signedInWithBoard } from "../chat/chat-read-harness";
+import { API_ORIGIN } from "../worker/worker-harness";
+
+const CREATE = approvalPath("create");
+const STATUS = approvalPath("status");
+const WITHDRAW = approvalPath("withdraw");
+const KEY_ENV = "AVAZAL_APPROVAL_API_KEY";
+const URL_ENV = "AVAZAL_APPROVAL_URL";
+
+const decodeLaunch = Schema.decodeUnknownSync(
+  Schema.Struct({
+    agent: Schema.Struct({ instructions: Schema.String }),
+    environment: Schema.Struct({
+      env: Schema.Record({ key: Schema.String, value: Schema.String }),
+    }),
+    input: Schema.Unknown,
+  })
+);
+
+const captureCodexLaunch = () => {
+  let launched: ReturnType<typeof decodeLaunch> | undefined;
+  const fetcher: typeof globalThis.fetch = Object.assign(
+    async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request = new Request(input, init);
+      if (new URL(request.url).pathname === "/v1/agents/sessions") {
+        if (request.method === "POST") {
+          launched = decodeLaunch(await request.json());
+          return Response.json({ id: "sess_runner_approval" });
+        }
+        return Response.json({ data: [], has_more: false, last_id: null });
+      }
+      return await fetch(request);
+    },
+    { preconnect: fetch.preconnect }
+  );
+  return { fetcher, launch: () => launched };
+};
+
+const vendor = captureCodexLaunch();
+const Harness = ChatApiHarness.pipe(
+  Layer.provide(Layer.succeed(FetchHttpClient.Fetch, vendor.fetcher))
+);
+
+it.live(Harness, 120_000)("hosted Codex approval credential", (it) => {
+  it.effect("mints an approval-only credential for the launched run", () =>
+    Effect.gen(function* () {
+      const { call, owner } = yield* signedInWithBoard("runner-approval-key");
+      const connect = yield* call("/v1/agents/connections", {
+        method: "POST",
+        body: JSON.stringify({
+          _tag: "PasteKey",
+          key: "sk-proj-fixture",
+          shared: false,
+        }),
+      });
+      expect(connect.status).toBe(201);
+      const started = yield* call("/v1/agents/runs", {
+        method: "POST",
+        body: JSON.stringify({
+          connectionId: connect.body.id,
+          targetId: null,
+          source: { _tag: "Direct" },
+          bound: false,
+          prompt: "Prepare the document draft.",
+        }),
+      });
+      expect(started.status).toBe(201);
+      const launch = vendor.launch();
+      expect(launch).toBeDefined();
+      const secret = launch?.environment.env[KEY_ENV];
+      expect(Boolean(secret)).toBe(true);
+      if (secret === undefined || launch === undefined) {
+        return yield* Effect.dieMessage("Missing runner credential");
+      }
+      expect(launch.environment.env[URL_ENV]).toBe(API_ORIGIN);
+      expect(launch.agent.instructions).toContain(CREATE);
+      expect(launch.agent.instructions).toContain(OPENAPI_PATH);
+      expect(launch.agent.instructions.includes(secret)).toBe(false);
+      expect(JSON.stringify(launch.input).includes(secret)).toBe(false);
+
+      const fetchApp = yield* makeFetch;
+      const rpc = (
+        path: string,
+        body: unknown,
+        extra: Record<string, string> = {},
+        key = secret
+      ) =>
+        Effect.promise(async () => {
+          const response = await fetchApp(
+            new Request(new URL(path, API_ORIGIN), {
+              method: "POST",
+              headers: {
+                "content-type": "application/json",
+                [API_KEY_HEADER]: key,
+                ...extra,
+              },
+              body: JSON.stringify(body),
+            })
+          );
+          return { status: response.status, body: await response.json() };
+        });
+      const payload = {
+        question: "Publish this draft?",
+        action: {
+          tool: "documents_save",
+          input: { title: "Draft", body: "Contents" },
+        },
+        approval: {
+          requestId: "publish-draft",
+          approver: owner.userId,
+          blocker: true,
+        },
+      };
+      const created = yield* rpc(CREATE, payload);
+      expect(created.status).toBe(200);
+      const askId = created.body.askId;
+      expect(yield* rpc(STATUS, { id: askId })).toMatchObject({
+        status: 200,
+        body: { status: "pending" },
+      });
+      expect(
+        (yield* rpc(CREATE, payload, { [RUN_HEADER]: "arun_another" })).status
+      ).toBe(403);
+      for (const [operation, body] of [
+        ["runs.ask", { question: "Legacy question" }],
+        ["runs.answer", { id: askId, decision: "approved" }],
+        ["me.get", {}],
+      ] as const) {
+        expect((yield* rpc(operationPath(operation), body)).status).toBe(403);
+      }
+      const decision = yield* call(`/v1/agents/asks/${askId}`, {
+        method: "POST",
+        body: JSON.stringify({ decision: "approved" }),
+      });
+      expect(decision.status).toBe(204);
+      for (const _retry of [0, 1]) {
+        expect(yield* rpc(STATUS, { id: askId })).toMatchObject({
+          status: 200,
+          body: { status: "approved", answer: { decision: "approved" } },
+        });
+      }
+      const next = yield* rpc(CREATE, {
+        ...payload,
+        approval: { ...payload.approval, requestId: "second" },
+      });
+      expect(next.status).toBe(200);
+      expect((yield* rpc(WITHDRAW, { id: next.body.askId })).status).toBe(200);
+      expect(yield* rpc(STATUS, { id: next.body.askId })).toMatchObject({
+        status: 200,
+        body: { status: "withdrawn" },
+      });
+    }).pipe(Effect.scoped)
+  );
+});

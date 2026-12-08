@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./ports/repo-access": "./src/ports/repo-access.ts",
+    "./ports/run-approval-access": "./src/ports/run-approval-access.ts",
     "./ports/run-settled": "./src/ports/run-settled.ts",
     "./ports/run-todo-context": "./src/ports/run-todo-context.ts",
     "./repositories/artifact-content": "./src/repositories/artifact-content.ts",
