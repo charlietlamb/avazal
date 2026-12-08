@@ -67,8 +67,8 @@ const deviceIdIn = async (file: string) => {
 };
 
 export const startDevice = (options: DeviceOptions) => {
-  const deviceId = Effect.runSync(
-    Effect.cached(
+  const deviceId = Fiber.join(
+    Effect.runFork(
       Effect.tryPromise({
         try: () => deviceIdIn(options.idFile),
         catch: (cause) => new DeviceIdUnavailable({ cause }),
@@ -102,6 +102,7 @@ export const startDevice = (options: DeviceOptions) => {
       Effect.flatMap(register, (id) =>
         call(`${devicePath(id)}/commands`, {
           headers: { accept: "text/event-stream" },
+          signal,
         })
       ),
       { signal }
