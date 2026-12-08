@@ -8,7 +8,7 @@ import { makeStoreMethods } from "../store-methods";
 import type { ViewerShape } from "../viewer";
 import { audienceOf } from "../visible";
 import { readWatermark } from "../watermark";
-import { edgeWithEvidence } from "./edge-evidence";
+import { edgesWithEvidence } from "./edge-evidence";
 import { entityEdges } from "./edge-repository";
 import { citationOf, missing, RELATED_LIMIT } from "./entity-shape";
 import { resolveEntity } from "./resolve-entity";
@@ -62,10 +62,13 @@ const readEntity = (
         { key: Buffer.from(ref.id, "hex") },
         1
       );
-      if (edge === undefined) {
+      const [result] =
+        edge === undefined
+          ? []
+          : yield* edgesWithEvidence(db, scope, [edge], format);
+      if (result === undefined) {
         return yield* missing;
       }
-      const result = yield* edgeWithEvidence(db, scope, edge, format);
       return withinBudget({
         entity: result.link,
         links: [],
@@ -82,8 +85,11 @@ const readEntity = (
             { refs: resolved.edgeRefs },
             RELATED_LIMIT + 1
           );
-    const links = yield* Effect.forEach(edges.slice(0, RELATED_LIMIT), (edge) =>
-      edgeWithEvidence(db, scope, edge, format)
+    const links = yield* edgesWithEvidence(
+      db,
+      scope,
+      edges.slice(0, RELATED_LIMIT),
+      format
     );
     const omitted =
       resolved.textOmitted ||
