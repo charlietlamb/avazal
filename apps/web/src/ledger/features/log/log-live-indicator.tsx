@@ -17,8 +17,6 @@ const STATES: Readonly<
   offline: { label: "Offline", status: "disconnected" },
 };
 
-const LABELS = Object.values(STATES).map(({ label }) => label);
-
 export function LogLiveIndicator() {
   const state = useLogLiveState();
   const { label, status } = STATES[state];
@@ -31,19 +29,7 @@ export function LogLiveIndicator() {
         )}
         status={status}
       />
-      <div className="grid font-medium text-ink-muted text-xs/4">
-        {LABELS.map((option) => (
-          <div
-            className={cn(
-              "col-start-1 row-start-1",
-              option !== label && "invisible"
-            )}
-            key={option}
-          >
-            {option}
-          </div>
-        ))}
-      </div>
+      <span className="font-medium text-ink-muted text-xs/4">{label}</span>
     </div>
   );
 }
