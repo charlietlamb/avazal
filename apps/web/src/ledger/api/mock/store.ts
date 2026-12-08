@@ -48,7 +48,10 @@ const seedEvents = (): EventView[] => {
     a.at.localeCompare(b.at)
   );
   return specs
-    .map((spec, index) => buildEvent(spec, index + 1))
+    .map((spec, index) => {
+      const text = fixture.eventText?.[spec.id] ?? spec.text;
+      return buildEvent({ ...spec, text }, index + 1);
+    })
     .sort(newestFirst);
 };
 

@@ -109,3 +109,65 @@ test("a Linear comment renders its markdown", () => {
   expect(html).toContain("<ul");
   expect(html).not.toContain("**");
 });
+
+const githubComment = (text: string, type = "github.comment.created") =>
+  renderToStaticMarkup(<EventMessage event={posted({ text, type })} />);
+
+test("a GitHub comment renders a Socket table without changing Markdown or code", () => {
+  const table = [
+    "<table>",
+    "<thead><tr><th>Supply Chain<br/>Security</th></tr></thead>",
+    "<tbody><tr><td>",
+    '<a href="https://socket.dev/?tab=dependencies&amp;id=42"><img src="https://github-app-statics.socket.dev/score-61.svg" alt="61" width="9999" height="9999"></a>',
+    "</td></tr></tbody>",
+    "</table>",
+  ].join("\n");
+  const html = githubComment(
+    "**Review** and `<table>`.\n\n" +
+      table +
+      "\n\n```html\n<table><tr><td>example</td></tr></table>\n```"
+  );
+
+  expect(html).toContain(">Review</strong>");
+  expect(html).toContain("&lt;table&gt;</code>");
+  expect(html).toContain("data-code-block");
+  expect(html).toContain("&lt;td&gt;example&lt;/td&gt;");
+  expect(html).toContain("Supply Chain<br/>Security</th>");
+  expect(html).toContain(
+    'href="https://socket.dev/?tab=dependencies&amp;id=42"'
+  );
+  expect(html).toContain('rel="noreferrer noopener"');
+  expect(html).toContain(
+    'src="https://github-app-statics.socket.dev/score-61.svg"'
+  );
+  expect(html).toContain('height="20"');
+  expect(html).not.toContain("9999");
+  expect(githubComment(table, "linear.comment.created")).toContain(
+    "&lt;table&gt;"
+  );
+});
+
+test("a GitHub comment table only renders supported elements, links and images", () => {
+  const html = githubComment(
+    [
+      '<table id="untrusted" style="width:9999px"><tr><td>',
+      '<a href="ftp://example.test/item" class="untrusted">Unsupported link</a>',
+      '<img src="https://example.test/icon.svg" alt="Unsupported image">',
+      '<img src="https://github-app-statics.socket.dev/diff-added.svg" srcset="https://example.test/icon.svg" alt="Added">',
+      '<input value="Untrusted control"><iframe src="https://example.test/"></iframe>',
+      "</td></tr></table>",
+      "",
+      "<div>Other HTML</div>",
+    ].join("\n")
+  );
+
+  expect(html).toContain("</table>");
+  expect(html).toContain("Unsupported link");
+  expect(html).toContain("Unsupported image");
+  expect(html).toContain("&lt;div&gt;Other HTML&lt;/div&gt;");
+  expect(html).not.toContain("<a ");
+  expect(html).not.toContain("example.test");
+  expect(html).not.toContain("untrusted");
+  expect(html).not.toContain("<input");
+  expect(html).not.toContain("<iframe");
+});
