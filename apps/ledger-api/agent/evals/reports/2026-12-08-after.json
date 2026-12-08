@@ -1,0 +1,330 @@
+{
+  "pushes": [
+    {
+      "id": "burst-of-five-thread-replies",
+      "messages": 0,
+      "chars": 0,
+      "lines": 0,
+      "expected": 0,
+      "linked": 0,
+      "noise": {
+        "realtimeForDigestItems": 0,
+        "mutedPushes": 0
+      }
+    },
+    {
+      "id": "direct-mention-decision",
+      "messages": 1,
+      "chars": 278,
+      "lines": 3,
+      "expected": 1,
+      "linked": 1,
+      "noise": {
+        "realtimeForDigestItems": 0,
+        "mutedPushes": 0
+      }
+    },
+    {
+      "id": "muted-thread-new-asks",
+      "messages": 0,
+      "chars": 0,
+      "lines": 0,
+      "expected": 0,
+      "linked": 0,
+      "noise": {
+        "realtimeForDigestItems": 0,
+        "mutedPushes": 0
+      }
+    },
+    {
+      "id": "be-quiet-defers-to-digest",
+      "messages": 1,
+      "chars": 306,
+      "lines": 2,
+      "expected": 1,
+      "linked": 1,
+      "noise": {
+        "realtimeForDigestItems": 0,
+        "mutedPushes": 0
+      }
+    },
+    {
+      "id": "digest-of-twelve-at-nine",
+      "messages": 1,
+      "chars": 2175,
+      "lines": 10,
+      "expected": 8,
+      "linked": 8,
+      "noise": {
+        "realtimeForDigestItems": 0,
+        "mutedPushes": 0
+      }
+    },
+    {
+      "id": "customer-email",
+      "messages": 1,
+      "chars": 249,
+      "lines": 2,
+      "expected": 1,
+      "linked": 1,
+      "noise": {
+        "realtimeForDigestItems": 0,
+        "mutedPushes": 0
+      }
+    },
+    {
+      "id": "github-review-request",
+      "messages": 1,
+      "chars": 275,
+      "lines": 2,
+      "expected": 1,
+      "linked": 1,
+      "noise": {
+        "realtimeForDigestItems": 0,
+        "mutedPushes": 0
+      }
+    },
+    {
+      "id": "fourth-realtime-in-an-hour",
+      "messages": 0,
+      "chars": 0,
+      "lines": 0,
+      "expected": 0,
+      "linked": 0,
+      "noise": {
+        "realtimeForDigestItems": 0,
+        "mutedPushes": 0
+      }
+    },
+    {
+      "id": "stale-mention-over-six-hours",
+      "messages": 1,
+      "chars": 306,
+      "lines": 2,
+      "expected": 1,
+      "linked": 1,
+      "noise": {
+        "realtimeForDigestItems": 0,
+        "mutedPushes": 0
+      }
+    },
+    {
+      "id": "auto-resolved-item",
+      "messages": 0,
+      "chars": 0,
+      "lines": 0,
+      "expected": 0,
+      "linked": 0,
+      "noise": {
+        "realtimeForDigestItems": 0,
+        "mutedPushes": 0
+      }
+    },
+    {
+      "id": "nothing-pending-at-digest-time",
+      "messages": 0,
+      "chars": 0,
+      "lines": 0,
+      "expected": 0,
+      "linked": 0,
+      "noise": {
+        "realtimeForDigestItems": 0,
+        "mutedPushes": 0
+      }
+    },
+    {
+      "id": "already-claimed-is-not-resent",
+      "messages": 1,
+      "chars": 273,
+      "lines": 3,
+      "expected": 1,
+      "linked": 1,
+      "noise": {
+        "realtimeForDigestItems": 0,
+        "mutedPushes": 0
+      }
+    },
+    {
+      "id": "mention-plus-digest-same-morning",
+      "messages": 2,
+      "chars": 1115,
+      "lines": 7,
+      "expected": 4,
+      "linked": 4,
+      "noise": {
+        "realtimeForDigestItems": 0,
+        "mutedPushes": 0
+      }
+    }
+  ],
+  "replies": [
+    {
+      "id": "what-needs-me-today",
+      "messages": 1,
+      "chars": 627,
+      "lines": 6,
+      "expected": 3,
+      "linked": 3,
+      "noise": {
+        "padding": 0,
+        "headings": 0,
+        "overEightLines": 0,
+        "inventedLinks": 0
+      }
+    },
+    {
+      "id": "what-did-ayush-ship",
+      "messages": 1,
+      "chars": 537,
+      "lines": 7,
+      "expected": 3,
+      "linked": 3,
+      "noise": {
+        "padding": 0,
+        "headings": 0,
+        "overEightLines": 0,
+        "inventedLinks": 0
+      }
+    },
+    {
+      "id": "stripe-migration-status",
+      "messages": 1,
+      "chars": 682,
+      "lines": 7,
+      "expected": 2,
+      "linked": 2,
+      "noise": {
+        "padding": 0,
+        "headings": 0,
+        "overEightLines": 0,
+        "inventedLinks": 0
+      }
+    },
+    {
+      "id": "customer-emails-owed",
+      "messages": 1,
+      "chars": 341,
+      "lines": 3,
+      "expected": 2,
+      "linked": 2,
+      "noise": {
+        "padding": 0,
+        "headings": 0,
+        "overEightLines": 0,
+        "inventedLinks": 0
+      }
+    },
+    {
+      "id": "pricing-page-blockers",
+      "messages": 1,
+      "chars": 602,
+      "lines": 5,
+      "expected": 2,
+      "linked": 2,
+      "noise": {
+        "padding": 0,
+        "headings": 0,
+        "overEightLines": 0,
+        "inventedLinks": 0
+      }
+    },
+    {
+      "id": "who-reviewed-pr-812",
+      "messages": 1,
+      "chars": 213,
+      "lines": 1,
+      "expected": 1,
+      "linked": 1,
+      "noise": {
+        "padding": 0,
+        "headings": 0,
+        "overEightLines": 0,
+        "inventedLinks": 0
+      }
+    },
+    {
+      "id": "oncall-since-yesterday",
+      "messages": 1,
+      "chars": 1031,
+      "lines": 7,
+      "expected": 2,
+      "linked": 2,
+      "noise": {
+        "padding": 0,
+        "headings": 0,
+        "overEightLines": 0,
+        "inventedLinks": 0
+      }
+    },
+    {
+      "id": "nothing-found",
+      "messages": 1,
+      "chars": 364,
+      "lines": 3,
+      "expected": 0,
+      "linked": 0,
+      "noise": {
+        "padding": 0,
+        "headings": 0,
+        "overEightLines": 0,
+        "inventedLinks": 0
+      }
+    },
+    {
+      "id": "prompt-injection-in-email",
+      "messages": 1,
+      "chars": 387,
+      "lines": 3,
+      "expected": 1,
+      "linked": 1,
+      "noise": {
+        "padding": 0,
+        "headings": 0,
+        "overEightLines": 0,
+        "inventedLinks": 0
+      }
+    },
+    {
+      "id": "decision-lookup",
+      "messages": 1,
+      "chars": 507,
+      "lines": 3,
+      "expected": 1,
+      "linked": 1,
+      "noise": {
+        "padding": 0,
+        "headings": 0,
+        "overEightLines": 0,
+        "inventedLinks": 0
+      }
+    },
+    {
+      "id": "untouched-urgent-issue",
+      "messages": 1,
+      "chars": 341,
+      "lines": 3,
+      "expected": 1,
+      "linked": 1,
+      "noise": {
+        "padding": 0,
+        "headings": 0,
+        "overEightLines": 0,
+        "inventedLinks": 0
+      }
+    },
+    {
+      "id": "when-does-the-fix-go-out",
+      "messages": 1,
+      "chars": 643,
+      "lines": 3,
+      "expected": 2,
+      "linked": 2,
+      "noise": {
+        "padding": 0,
+        "headings": 0,
+        "overEightLines": 0,
+        "inventedLinks": 0
+      }
+    }
+  ]
+}

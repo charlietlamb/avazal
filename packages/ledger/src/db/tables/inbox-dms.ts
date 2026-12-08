@@ -9,6 +9,7 @@ export const inboxDms = ledger.table(
     orgId: orgId(),
     personId: text("person_id").notNull(),
     askId: text("ask_id").notNull(),
+    mode: text("mode").notNull().default("realtime"),
     outcome: text("outcome"),
     reason: text("reason"),
     createdAt: instant("created_at").notNull(),
@@ -21,5 +22,6 @@ export const inboxDms = ledger.table(
       "not_sent",
       "unknown",
     ]),
+    oneOf("inbox_dms_mode_check", table.mode, ["realtime", "digest"]),
   ]
 );

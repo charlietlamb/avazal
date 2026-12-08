@@ -13,8 +13,10 @@ import {
   MAX_TRIGGER_CHANNELS,
   type TriggerChannel,
 } from "../../../schema/trigger";
+import { SentLog } from "../../../sent/sent-log";
 import { ME } from "../../../triggers/destinations";
 import {
+  DEFAULT_ZONE,
   type Message,
   type Owner,
   refused,
@@ -30,6 +32,7 @@ import {
   everyChannel,
   isRestricted,
   publicConversations,
+  usersInfo,
   usersLookupByEmail,
 } from "./slack-methods";
 
@@ -98,6 +101,7 @@ export const SlackBotSenderLive = Layer.effect(
     const connections = yield* SlackConnections;
     const directory = yield* Directory;
     const api = yield* SlackApi;
+    const sentLog = yield* SentLog;
 
     const emailOf = (orgId: string, personId: string) =>
       directory.members(OrganizationId.make(orgId)).pipe(
@@ -174,24 +178,38 @@ export const SlackBotSenderLive = Layer.effect(
         };
       });
 
+    const slackIdOf = (
+      owner: Owner,
+      {
+        sourceId,
+        bot,
+        ownerSlackId,
+      }: Effect.Effect.Success<ReturnType<typeof routeOf>>
+    ) =>
+      ownerSlackId === null
+        ? recipient(owner.orgId, owner.ownerId, sourceId, bot.token)
+        : Effect.succeed(ownerSlackId);
+
     const toOwner = (
       owner: Owner,
       text: string,
       preview: Message["slackPreview"]
     ) =>
       Effect.gen(function* () {
-        const { sourceId, bot, ownerSlackId, canPreview } = yield* routeOf(
-          owner,
-          preview
+        const route = yield* routeOf(owner, preview);
+        const { sourceId, bot, ownerSlackId, canPreview } = route;
+        const channel = yield* slackIdOf(owner, route);
+        const previewing =
+          canPreview && ownerSlackId !== null && preview !== undefined;
+        const posted = previewing ? preview.text : text;
+        const sent = yield* post(
+          sourceId,
+          bot,
+          channel,
+          posted,
+          previewing ? "none" : undefined
         );
-        const channel =
-          ownerSlackId ??
-          (yield* recipient(owner.orgId, owner.ownerId, sourceId, bot.token));
-        return yield* canPreview &&
-        ownerSlackId !== null &&
-        preview !== undefined
-          ? post(sourceId, bot, channel, preview.text, "none")
-          : post(sourceId, bot, channel, text);
+        return { sent, sourceId, text: posted, personId: owner.ownerId };
       });
 
     const toChannel = (owner: Owner, channel: string, text: string) =>
@@ -215,9 +233,15 @@ export const SlackBotSenderLive = Layer.effect(
         ) {
           return yield* refused(CHANNEL_GONE);
         }
-        return yield* post(sourceId, bot, channel, text).pipe(
+        const sent = yield* post(sourceId, bot, channel, text).pipe(
           Effect.mapError(outOfChannel)
         );
+        return {
+          sent,
+          sourceId,
+          text,
+          personId: undefined as string | undefined,
+        };
       });
 
     const byName = Order.mapInput(
@@ -250,13 +274,41 @@ export const SlackBotSenderLive = Layer.effect(
         })
       );
 
+    const zone = (owner: Owner) =>
+      Effect.gen(function* () {
+        const route = yield* routeOf(owner);
+        const user = yield* slackIdOf(owner, route);
+        const found = yield* usersInfo(route.sourceId, route.bot.token, user);
+        return found.timeZone ?? DEFAULT_ZONE;
+      }).pipe(
+        Effect.provideService(SlackApi, api),
+        Effect.orElseSucceed(() => DEFAULT_ZONE),
+        Effect.withSpan("SlackSender.zone", {
+          attributes: { orgId: owner.orgId },
+        })
+      );
+
     return SlackSender.of({
       channels,
-      send: ({ destination, text, slackPreview, ...owner }) =>
+      zone,
+      send: ({ destination, text, slackPreview, reason, refs, ...owner }) =>
         (destination === ME
           ? toOwner(owner, text, slackPreview)
           : toChannel(owner, destination, text)
         ).pipe(
+          Effect.tap(({ sent, sourceId, text: posted, personId }) =>
+            sentLog.record({
+              orgId: owner.orgId,
+              sourceId,
+              personId,
+              reason,
+              refs,
+              channel: sent.channel,
+              ts: sent.ts,
+              text: posted,
+            })
+          ),
+          Effect.map(({ sent }) => sent),
           Effect.provideService(SlackApi, api),
           Effect.withSpan("SlackSender.send", {
             attributes: { orgId: owner.orgId, toChannel: destination !== ME },

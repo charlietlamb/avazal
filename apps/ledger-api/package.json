@@ -11,6 +11,7 @@
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts' --path-ignore-patterns='**/*.live.test.ts'",
     "agent:build": "NITRO_PRESET=standard eve build",
     "agent:bootstrap": "bootstrap",
+    "agent:eval": "bun agent/evals/cli.ts",
     "agent:live": "bun run agent:build && bun test tests/agent.live.test.ts --timeout 300000"
   },
   "dependencies": {

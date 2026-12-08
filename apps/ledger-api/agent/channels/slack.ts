@@ -10,4 +10,35 @@ export default slackChannel({
     webhookVerifier: (request) => agentHost().verify(request),
   },
   onMessageEdited: () => null,
+  renderers: [
+    {
+      events: {
+        "content.completed": async ({ data }, { channel }, next) => {
+          await next();
+          const { channelId, teamId, threadTs, triggeringUserId } =
+            channel.state;
+          if (
+            data.kind !== "text" ||
+            data.phase !== "reply" ||
+            typeof data.value !== "string" ||
+            data.value.length === 0 ||
+            channelId === null ||
+            teamId === null
+          ) {
+            return;
+          }
+          await agentHost()
+            .sent({
+              teamId,
+              channel: channelId,
+              text: data.value,
+              reason: "agent.reply",
+              ...(threadTs === null ? {} : { threadTs }),
+              ...(triggeringUserId ? { userId: triggeringUserId } : {}),
+            })
+            .catch(() => undefined);
+        },
+      },
+    },
+  ],
 });
