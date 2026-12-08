@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 import { Array as Arr, Effect, Option, Schema } from "effect";
-import { statedName } from "../schema/stated-name";
+import { statedImage, statedName } from "../schema/stated-name";
 import { type EventBody, openBodies } from "./event-body";
 import { Instant } from "./event-columns";
 import type { LedgerDb } from "./ledger-db";
@@ -30,9 +30,6 @@ const SeenRow = Schema.Struct({
 });
 type SeenRow = typeof SeenRow.Type;
 
-const textOf = (value: unknown) =>
-  typeof value === "string" && value !== "" ? value : undefined;
-
 interface Seen {
   readonly body: EventBody | undefined;
   readonly row: SeenRow;
@@ -44,9 +41,7 @@ const seenOf = ([
 ]: Arr.NonEmptyReadonlyArray<Seen>): ActorSeen => {
   const all = [first, ...rest];
   const name = all.map(({ body }) => statedName(body?.data)).find(Boolean);
-  const image = all
-    .map(({ body }) => textOf(body?.data?.actorImage))
-    .find(Boolean);
+  const image = all.map(({ body }) => statedImage(body?.data)).find(Boolean);
   const opened = all.find((seen) => seen.body !== undefined);
   return {
     actor: first.row.actor,

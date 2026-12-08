@@ -49,6 +49,7 @@ export const join = (org: string, actor: string, person = personOf(actor)) =>
 
 export interface Said {
   readonly at?: string;
+  readonly image?: string;
   readonly name?: string;
   readonly text?: string;
 }
@@ -57,7 +58,7 @@ export const post = (
   org: string,
   subject: string,
   actor = MAYA,
-  { at, name, text }: Said = {}
+  { at, image, name, text }: Said = {}
 ) =>
   Effect.gen(function* () {
     yield* seedSource(org, SLACK, "slack");
@@ -70,6 +71,7 @@ export const post = (
         teamId: "T1",
         files: [{ name: "export.csv", link: "https://files.test/export.csv" }],
         ...(name === undefined ? {} : { actorName: name }),
+        ...(image === undefined ? {} : { actorImage: image }),
       },
       SLACK,
       {
