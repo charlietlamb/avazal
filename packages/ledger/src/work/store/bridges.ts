@@ -4,12 +4,7 @@ import { bridgeTiers, LinkTier } from "../../schema/tier";
 import { Nullable } from "../../store/event-columns";
 import type { LedgerTx } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
-import {
-  effectiveEdge,
-  liveAt,
-  visibleEntityEndpoint,
-  wholeOrg,
-} from "../../store/visible";
+import { effectiveEdge, liveAt, probe, wholeOrg } from "../../store/visible";
 import { partOfOf } from "./members-read";
 import { txRows } from "./tx-rows";
 
@@ -51,7 +46,7 @@ const refOnlyCommit = (orgId: string, asOfSeq: number, ref: SQL) =>
   sql`(${ref} like 'github:%/commit/%' and not exists (select 1 from ledger.events e where e.org_id = ${orgId} and e.subject = ${ref} and e.seq <= ${asOfSeq}))`;
 
 const bridgeEnd = (orgId: string, asOfSeq: number, ref: SQL) =>
-  sql`(${refOnlyCommit(orgId, asOfSeq, ref)} or ${visibleEntityEndpoint(wholeOrg(orgId), asOfSeq, ref)})`;
+  sql`(${refOnlyCommit(orgId, asOfSeq, ref)} or ${probe.visibleEntityEndpoint(wholeOrg(orgId), asOfSeq, ref)})`;
 
 export const edgesAround = (
   tx: LedgerTx,
@@ -64,14 +59,22 @@ export const edgesAround = (
     tx,
     LinkEdge,
     sql`
-    with near as (select e.id from ledger.events e where e.org_id = ${orgId} and e.subject = any(${textArray(subjects)}))
+    with refs as materialized (
+      select unnest(${textArray(subjects)}) as ref
+      union
+      select e.id from ledger.events e where e.org_id = ${orgId} and e.subject = any(${textArray(subjects)})
+    ), candidates as (
+      select g.* from ledger.edges g
+      where g.org_id = ${orgId} and ${liveAt("g", asOfSeq)} and g.from_ref = any(array(select ref from refs))
+      union
+      select g.* from ledger.edges g
+      where g.org_id = ${orgId} and ${liveAt("g", asOfSeq)} and g.to_ref = any(array(select ref from refs))
+    )
     select * from (
       select encode(g.key, 'hex') as key, ${endpoint("from_ref")} as "from", ${endpoint("to_ref")} as "to", g.rel, g.tier, g.confidence, g.seq::text as seq
-      from ledger.edges g
-      where g.org_id = ${orgId} and ${liveAt("g", asOfSeq)} and ${effectiveEdge("g", asOfSeq)}
+      from candidates g
+      where ${effectiveEdge("g", asOfSeq)}
         and g.rel_class = any(${textArray(scope.classes)}) and g.tier = any(${textArray(scope.tiers)})
-        and (g.from_ref = any(${textArray(subjects)}) or g.to_ref = any(${textArray(subjects)})
-          or g.from_ref in (select id from near) or g.to_ref in (select id from near))
         and ${bridgeEnd(orgId, asOfSeq, sql`g.from_ref`)} and ${bridgeEnd(orgId, asOfSeq, sql`g.to_ref`)}
     ) x
     where x."from" <> x."to" and (x."from" = any(${textArray(subjects)}) or x."to" = any(${textArray(subjects)}))

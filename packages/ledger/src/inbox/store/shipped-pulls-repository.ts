@@ -4,11 +4,7 @@ import type { LedgerEvent } from "../../schema/ledger-event";
 import type { LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { select } from "../../store/store-call";
-import {
-  effectiveEdge,
-  liveAt,
-  visibleEntityEndpoint,
-} from "../../store/visible";
+import { effectiveEdge, liveAt, probe } from "../../store/visible";
 import type { WorkScope } from "../../store/work-repository";
 import { endpoint } from "../../work/store/bridges";
 
@@ -34,7 +30,7 @@ export const shippedPulls = (
           where g.org_id = ${scope.orgId} and g.from_ref = any(${textArray(commits)})
             and g.rel = 'child_of' and g.tier = 'verified'
             and ${liveAt("g", scope.asOfSeq)} and ${effectiveEdge("g", scope.asOfSeq)}
-            and ${visibleEntityEndpoint(scope, scope.asOfSeq, sql`g.to_ref`)}`
+            and ${probe.visibleEntityEndpoint(scope, scope.asOfSeq, sql`g.to_ref`)}`
       ).pipe(
         Effect.map((rows) => {
           const pulls = Map.groupBy(
