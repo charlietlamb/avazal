@@ -2,6 +2,7 @@ import type { JevShape } from "@avazal/jev/jev";
 import { JevMeter, meteredAsk } from "@avazal/jev/jev-meter";
 import { Question } from "@avazal/jev/question";
 import { Context, Effect, Layer, Schema } from "effect";
+import { TRIGGER_USAGE_METER } from "../schema/usage";
 
 const MATCH_MIN = 0.95;
 const MANIPULATION_MAX = 0.05;
@@ -81,7 +82,7 @@ export const makeSemanticTrigger = (jev: JevShape) =>
             return false;
           }
           const { answers } = yield* ask(
-            { account: orgId, meter: "triggers" },
+            { account: orgId, meter: TRIGGER_USAGE_METER },
             questions,
             {
               condition,
