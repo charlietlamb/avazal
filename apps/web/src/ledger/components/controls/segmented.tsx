@@ -6,14 +6,29 @@ import type { Ref } from "react";
 
 export interface SegmentedOption<T extends string> {
   readonly detail?: string;
+  readonly hint?: string;
   readonly label: string;
   readonly ref?: Ref<HTMLSpanElement>;
   readonly value: T;
 }
 
+const SIZES = {
+  sm: {
+    group: "rounded-[7px]",
+    radio:
+      "h-6 min-w-13 shrink-0 gap-1.5 rounded-[5px] px-2.5 font-medium text-ink-muted text-xs/4 data-checked:bg-raised data-checked:shadow-[0_0_0_0.5px_#FFFFFF1A,0_1px_2px_#00000066]",
+  },
+  md: {
+    group: "h-8 gap-0.5 rounded-md inset-ring-[0.5px] inset-ring-border-subtle",
+    radio:
+      "flex-1 rounded-sm text-ink-faint text-label/4 data-checked:bg-control data-checked:font-medium data-checked:shadow-(--shadow-control) dark:data-checked:bg-hairline",
+  },
+} as const;
+
 export function Segmented<T extends string>({
   className,
   options,
+  size = "sm",
   value,
   onValueChange,
   "aria-label": label,
@@ -22,18 +37,23 @@ export function Segmented<T extends string>({
   readonly className?: string;
   readonly onValueChange: (value: T) => void;
   readonly options: readonly SegmentedOption<T>[];
+  readonly size?: keyof typeof SIZES;
   readonly value: T;
 }) {
   return (
     <RadioGroup
       aria-label={label}
-      className={cn("flex rounded-[7px] bg-alpha-4 p-0.5", className)}
+      className={cn("flex bg-alpha-4 p-0.5", SIZES[size].group, className)}
       onValueChange={(next) => onValueChange(next as T)}
       value={value}
     >
       {options.map((option) => (
         <Radio.Root
-          className="flex h-6 min-w-13 shrink-0 cursor-default items-center justify-center gap-1.5 rounded-[5px] px-2.5 font-medium text-ink-muted text-xs/4 outline-none data-checked:bg-raised data-checked:text-ink data-checked:shadow-[0_0_0_0.5px_#FFFFFF1A,0_1px_2px_#00000066]"
+          aria-description={option.hint}
+          className={cn(
+            "flex cursor-default items-center justify-center outline-none focus-visible:inset-ring focus-visible:inset-ring-ink-muted data-checked:text-ink",
+            SIZES[size].radio
+          )}
           key={option.value}
           ref={option.ref}
           value={option.value}

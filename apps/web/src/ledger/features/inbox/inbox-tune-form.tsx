@@ -1,12 +1,9 @@
 import { NOTE_MAX } from "@avazal/ledger/schema/inbox-settings";
-import { StopSlider } from "@avazal/ui/components/inputs/stop-slider";
 import { Textarea } from "@avazal/ui/components/inputs/textarea";
 import { useQuery } from "@tanstack/react-query";
 import {
   noteReading,
-  STOP_HINT,
-  STOP_LABEL,
-  STOPS,
+  STOP_OPTIONS,
 } from "@/ledger/features/inbox/inbox-tuning";
 import { useInboxTune } from "@/ledger/features/inbox/use-inbox-tune";
 import { inboxCountsOptions } from "@/ledger/queries/inbox-queries";
@@ -16,26 +13,33 @@ export function InboxTuneForm() {
   const counts = useQuery(inboxCountsOptions()).data;
   return (
     <form className="contents" onSubmit={(event) => event.preventDefault()}>
-      <div className="flex flex-col gap-2.5 p-3.5">
-        <form.Field listeners={{ onChange: save }} name="sensitivity">
+      <div className="flex flex-col gap-2.5 px-3.5 pt-3.5 pb-3">
+        <span className="font-medium text-ink text-label/4">Sensitivity</span>
+        <form.AppField listeners={{ onChange: save }} name="sensitivity">
           {(field) => (
-            <StopSlider
-              hints={STOP_HINT}
-              label="Sensitivity"
-              labels={STOP_LABEL}
-              levels={STOPS}
-              onChange={field.handleChange}
-              value={field.state.value}
+            <field.SegmentedField
+              aria-label="Sensitivity"
+              options={STOP_OPTIONS}
+              size="md"
             />
           )}
-        </form.Field>
+        </form.AppField>
         <p
           className="min-h-4 text-ink-faint text-xs/4"
           data-design="inbox-shown"
         >
-          {counts === undefined
-            ? null
-            : `Showing ${counts.needsYou} · hiding ${counts.hidden}`}
+          {counts === undefined ? null : (
+            <>
+              <span className="text-ink-body tabular-nums">
+                {counts.needsYou}
+              </span>{" "}
+              in Inbox ·{" "}
+              <span className="text-ink-body tabular-nums">
+                {counts.hidden}
+              </span>{" "}
+              hidden
+            </>
+          )}
         </p>
       </div>
       <div className="h-px shrink-0 bg-border-subtle" />
@@ -44,7 +48,7 @@ export function InboxTuneForm() {
         name="note"
       >
         {(field) => (
-          <div className="flex flex-col gap-2 p-3.5">
+          <div className="flex flex-col gap-2 px-3.5 pt-3 pb-3.5">
             <label
               className="font-medium text-ink text-label/4"
               htmlFor={field.name}
@@ -64,7 +68,7 @@ export function InboxTuneForm() {
               <span className="text-ink-faint" data-design="inbox-note-reading">
                 {noteReading(settings)}
               </span>
-              <span className="shrink-0 text-ink-subtle tabular-nums">
+              <span className="ms-auto shrink-0 text-ink-subtle tabular-nums">
                 {field.state.value.length}/{NOTE_MAX}
               </span>
             </span>

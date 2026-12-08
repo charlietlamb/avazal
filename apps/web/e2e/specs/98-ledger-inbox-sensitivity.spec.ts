@@ -1,4 +1,4 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   ledger,
   SEED_TIMEOUT_MS,
@@ -16,8 +16,8 @@ test.use({ viewport: { width: 1280, height: 800 } });
 const ROUTINE = /update the handbook link/;
 const ACME = /Acme says their webhook retries/;
 const NOTE = "Ignore code events.";
-const QUIET = /^Quiet/;
-const EVERYTHING = /^Everything/;
+const HIDING_ONE = /^\d+ in Inbox · 1 hidden$/;
+const HIDING_NONE = /^\d+ in Inbox · 0 hidden$/;
 
 interface Item {
   readonly shownAs?: string;
@@ -34,6 +34,9 @@ const openTune = async (page: Page) => {
   await page.getByRole("button", { name: "Tune Inbox" }).click();
   return page.getByRole("dialog");
 };
+
+const shown = (popover: Locator) =>
+  popover.locator("[data-design=inbox-shown]");
 
 const row = (page: Page, name: RegExp | string) =>
   page.locator("section").getByRole("link", { name });
@@ -53,21 +56,36 @@ test("quiet by default; Everything brings the routine ask back", async ({
   await expect(row(page, ROUTINE)).toHaveCount(0);
 
   const popover = await openTune(page);
-  const slider = popover.getByRole("slider", { name: "Sensitivity" });
-  await expect(slider).toHaveAttribute("aria-valuetext", QUIET);
-  await expect(popover.getByText("hiding 1")).toBeVisible();
+  const levels = popover.getByRole("radiogroup", { name: "Sensitivity" });
+  const quiet = levels.getByRole("radio", { name: "Quiet" });
+  const balanced = levels.getByRole("radio", { name: "Balanced" });
+  const everything = levels.getByRole("radio", { name: "Everything" });
+  await expect(quiet).toBeChecked();
+  await expect(quiet).toHaveAccessibleDescription(
+    "Only what clearly needs you"
+  );
+  await expect(everything).toHaveAccessibleDescription("Every ask");
+  await expect(shown(popover)).toHaveText(HIDING_ONE);
 
   const saved = tuned(page);
-  await slider.press("End");
+  await everything.click();
   await saved;
-  await expect(slider).toHaveAttribute("aria-valuetext", EVERYTHING);
+  await expect(everything).toBeChecked();
   await expect(row(page, ROUTINE)).toBeVisible();
-  await expect(popover.getByText("hiding 0")).toBeVisible();
+  await expect(shown(popover)).toHaveText(HIDING_NONE);
+
+  const stepped = tuned(page);
+  await everything.press("ArrowLeft");
+  await stepped;
+  await expect(balanced).toBeChecked();
+  await expect(balanced).toBeFocused();
 
   const back = tuned(page);
-  await slider.press("Home");
+  await balanced.press("ArrowLeft");
   await back;
+  await expect(quiet).toBeChecked();
   await expect(row(page, ROUTINE)).toHaveCount(0);
+  await expect(shown(popover)).toHaveText(HIDING_ONE);
 });
 
 test("a note that skips code hides the review and says how it was read", async ({
