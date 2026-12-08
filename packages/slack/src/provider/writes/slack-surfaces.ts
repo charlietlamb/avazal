@@ -83,9 +83,6 @@ const openDm = (call: BotCall) => (to: BotTarget) =>
     (dm) => ExternalId.make(dm.channel.id)
   );
 
-export const makeBotDms = (workspaceBot: WorkspaceBot) =>
-  Effect.map(makeBotCall(workspaceBot), openDm);
-
 export const makeSlackSurfaces = (workspaceBot: WorkspaceBot) =>
   Effect.map(makeBotCall(workspaceBot), (call) => {
     const messageParams = (message: BotMessage) =>
