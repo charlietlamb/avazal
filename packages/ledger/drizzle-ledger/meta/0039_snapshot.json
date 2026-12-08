@@ -1,5 +1,5 @@
 {
-  "id": "37c207f0-5e4c-4d68-9d32-d3001586b85a",
+  "id": "aef8bfe8-ccd7-4030-a425-f9d716c9044b",
   "prevId": "393a0015-5246-479a-be20-716c97847c1e",
   "version": "7",
   "dialect": "postgresql",
@@ -447,33 +447,6 @@
           ],
           "isUnique": false,
           "where": "\"ledger\".\"asks\".\"until_seq\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "asks_addressee_idx": {
-          "name": "asks_addressee_idx",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "addressee",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "\"last_asked_at\" desc",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -1886,6 +1859,13 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "per_event": {
+          "name": "per_event",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
         },
         "state": {
           "name": "state",
@@ -5869,35 +5849,7 @@
           "notNull": true
         }
       },
-      "indexes": {
-        "work_items_last_idx": {
-          "name": "work_items_last_idx",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "\"last_at\" desc",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "\"id\" desc",
-              "asc": true,
-              "isExpression": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
+      "indexes": {},
       "foreignKeys": {},
       "compositePrimaryKeys": {
         "work_items_org_id_id_pk": {

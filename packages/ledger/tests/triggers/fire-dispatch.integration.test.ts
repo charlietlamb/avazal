@@ -2,9 +2,15 @@ import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer } from "effect";
+import { LedgerDatabase } from "../../src/db/ledger-database";
+import { personOf } from "../../src/schema/person-of";
 import { FireDispatch } from "../../src/triggers/fire-dispatch";
 import { FireDispatchLive } from "../../src/triggers/store/fire-dispatch-live";
 import { INTERRUPTED } from "../../src/triggers/store/fires-repository";
+import {
+  changeTrigger,
+  ownedTriggers,
+} from "../../src/triggers/store/trigger-repository";
 import { type Call, postAsBot } from "../support/slack-fake";
 import { fake, installWorkspace, uniqueId } from "../support/test-slack";
 import { execute, rows } from "../support/test-store";
@@ -250,6 +256,35 @@ it.live(dispatchLayer)("fire dispatch", (test) => {
         expect((yield* outcomes(org))[0]).toMatchObject({
           outcome: "not_sent",
           reason: "slack_reinstall_needed",
+        });
+      })
+  );
+
+  test.effect(
+    "a queued legacy fire cannot send once its rule gains a condition",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_dm_now_conditional";
+        const user = yield* connect(org);
+        yield* firedAndShipped(org);
+        const db = yield* LedgerDatabase;
+        const [trigger] = yield* ownedTriggers(db, org, personOf(OWNER_USER));
+        if (trigger === undefined) {
+          return yield* Effect.dieMessage("Expected a queued trigger");
+        }
+        yield* changeTrigger(db, org, trigger.id, {
+          enabled: true,
+          now: new Date("2026-12-08T00:00:00Z"),
+          draft: {
+            ...trigger.draft,
+            condition: "Only after the production swap completed.",
+          },
+        });
+        yield* dispatch;
+        expect(postsTo(user)).toHaveLength(0);
+        expect((yield* outcomes(org))[0]).toMatchObject({
+          outcome: "not_sent",
+          reason: "rule_changed",
         });
       })
   );

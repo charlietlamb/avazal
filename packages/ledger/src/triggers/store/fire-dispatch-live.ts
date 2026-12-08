@@ -8,6 +8,7 @@ import { makeStoreMethods } from "../../store/store-methods";
 import { followChannel } from "../../store/tail-follower";
 import { audienceOf } from "../../store/visible";
 import { readWatermark } from "../../store/watermark";
+import { unsupported } from "../catalogue";
 import { decide } from "../decide";
 import { deliver, notSent } from "../delivery";
 import { destinationsOf, ME } from "../destinations";
@@ -30,6 +31,10 @@ const SEND_CONCURRENCY = 4;
 const FIRE_LEASE = Duration.minutes(5);
 const EPOCH = new Date(0);
 const DESTINATION_REMOVED = "destination_removed";
+
+const isLegacyRule = ({ draft: { condition, when } }: StoredTrigger) =>
+  condition === undefined &&
+  when.sources.every((source) => unsupported(source).length === 0);
 
 export const FireDispatchLive = Layer.effect(
   FireDispatch,
@@ -88,6 +93,9 @@ export const FireDispatchLive = Layer.effect(
         if (Option.isNone(trigger) || !trigger.value.enabled) {
           return Option.some(notSent("trigger_off"));
         }
+        if (!isLegacyRule(trigger.value)) {
+          return Option.some(notSent("rule_changed"));
+        }
         if (!destinationsOf(trigger.value.draft).includes(fire.destination)) {
           return Option.some(notSent(DESTINATION_REMOVED));
         }
@@ -99,7 +107,9 @@ export const FireDispatchLive = Layer.effect(
         if (Option.isNone(text)) {
           return Option.some(notSent("no_longer_matches"));
         }
-        const held = yield* storeCall(() => markSending(db, fire, token));
+        const held = yield* storeCall(() =>
+          markSending(db, fire, token, trigger.value)
+        );
         if (!held) {
           return Option.none();
         }

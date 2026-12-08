@@ -51,9 +51,10 @@ describe("triggers backend seam", () => {
     expect(workspace.conditions.has("chain")).toBe(false);
   });
 
-  test("Ledger triggers have no agent, mentions or Run now", () => {
+  test("Ledger triggers mention channels but have no agent, places or Run now", () => {
     expect(ledgerTriggers.features.has("agents")).toBe(false);
-    expect(ledgerTriggers.features.has("mentions")).toBe(false);
+    expect(ledgerTriggers.features.has("slack")).toBe(false);
+    expect(ledgerTriggers.features.has("mentions")).toBe(true);
     expect(ledgerTriggers.copy.noRuns).not.toContain("Run it now");
     expect(workspaceTriggers.features.has("agents")).toBe(true);
     expect(workspaceTriggers.features.has("mentions")).toBe(true);

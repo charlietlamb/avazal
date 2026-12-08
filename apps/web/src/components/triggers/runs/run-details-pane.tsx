@@ -3,13 +3,13 @@ import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
-import { Link } from "@tanstack/react-router";
 import { useNow } from "@/agents/use-now";
 import { CloseIcon } from "@/components/icons/app-icons";
 import { PostElsewhere } from "@/components/triggers/post-elsewhere";
 import { RunFix } from "@/components/triggers/run-fix";
 import { RunChanges } from "@/components/triggers/runs/run-changes";
 import { RunDm } from "@/components/triggers/runs/run-dm";
+import { RunLink } from "@/components/triggers/runs/run-link";
 import { StatusDot } from "@/components/triggers/status-dot";
 import { TRIGGER_DETAIL_PLANE } from "@/components/triggers/trigger-plane-style";
 import { messageTime } from "@/mail/mail-time";
@@ -92,16 +92,16 @@ export function RunDetailsPane({
           ) : null}
         </div>
         {link === null ? null : (
-          <Link
-            {...link.to}
+          <RunLink
             className={buttonVariants({
               className: "self-start",
               size: "mail-sm",
               variant: "line",
             })}
+            destination={link}
           >
             {link.label}
-          </Link>
+          </RunLink>
         )}
       </SidePane.Body>
     </SidePane>

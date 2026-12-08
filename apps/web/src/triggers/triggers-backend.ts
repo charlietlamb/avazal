@@ -43,10 +43,10 @@ interface TriggerCopy {
   readonly promptLabel: string;
 }
 
-interface RunLink {
-  readonly label: string;
-  readonly to: LinkOptions;
-}
+export type RunLink = { readonly label: string } & (
+  | { readonly to: LinkOptions }
+  | { readonly href: string }
+);
 
 type RoutePath = FileRouteTypes["to"];
 
