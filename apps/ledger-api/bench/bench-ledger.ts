@@ -3,18 +3,22 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { memoryKeyProvider } from "@avazal/crypto/keys/memory-key-provider";
 import { DatabaseConfig } from "@avazal/db-client/database-config";
-import { Effect, Redacted } from "effect";
+import { ConfigProvider, Effect, Redacted } from "effect";
 import pg from "pg";
 import { BENCH_QUERY } from "../tests/support/bench-org-events";
 import { harnessWith } from "../tests/support/harness";
 import { benchContext } from "./bench-context";
 import { scaleOf, scaleOptions } from "./bench-scale";
 import { BENCH_MASTER, ensureOrg } from "./bench-snapshot";
+import { endpointReads } from "./endpoint-reads";
+import { measureEndpointWrites } from "./endpoint-writes";
 import { collector, explainAll } from "./explain";
 import { ledgerReads } from "./ledger-reads";
 import { makeTransport } from "./ledger-transport";
 import { measureWrites } from "./ledger-writes";
 import { measureAll } from "./measure";
+import { providerConfig } from "./provider-deliveries";
+import { providerFixtures } from "./provider-fixtures";
 import { finish } from "./report";
 import { serveLedger } from "./serve";
 import { tableCounts } from "./table-counts";
@@ -22,6 +26,7 @@ import { tableCounts } from "./table-counts";
 const { values } = parseArgs({
   options: {
     ...scaleOptions,
+    endpoints: { type: "boolean", default: false },
     runs: { type: "string", default: "100" },
     warmup: { type: "string", default: "10" },
     writes: { type: "string", default: "30" },
@@ -32,7 +37,7 @@ const { values } = parseArgs({
   },
 });
 const runs = { runs: Number(values.runs), warmup: Number(values.warmup) };
-const ASK_PAGE = 100;
+const writeRuns = Number(values.writes);
 
 const write = (name: string, value: unknown) =>
   Effect.promise(async () => {
@@ -50,6 +55,10 @@ const bench = Effect.gen(function* () {
   );
   const send = makeTransport(yield* serveLedger, { key, cookie });
   const context = yield* benchContext(send, values.query);
+  const fixtures = values.endpoints
+    ? yield* providerFixtures(cookie)
+    : undefined;
+  const targets = fixtures ? endpointReads(fixtures) : [];
   const { url } = yield* DatabaseConfig;
   const pool = yield* Effect.acquireRelease(
     Effect.sync(() => new pg.Pool({ connectionString: Redacted.value(url) })),
@@ -59,32 +68,23 @@ const bench = Effect.gen(function* () {
   const selected = new RegExp(values.only);
   const reads = yield* measureAll(
     send,
-    ledgerReads(context).filter((read) => selected.test(read.name)),
+    [...ledgerReads(context), ...targets].filter((read) =>
+      selected.test(read.name)
+    ),
     runs,
     record
   );
-  const asks = yield* Effect.map(
-    send("/v1/inbox.list", { group: "needsYou", limit: ASK_PAGE }),
-    (sent) =>
-      (JSON.parse(sent.text).items as { ask: string }[]).map(({ ask }) => ask)
-  );
   const writes =
-    Number(values.writes) === 0
+    writeRuns === 0
       ? []
-      : yield* measureWrites(
-          send,
-          context,
-          asks,
-          Number(values.writes),
-          record
-        ).pipe(
-          Effect.catchAllDefect((defect) =>
-            Effect.sync(() => {
-              console.log(`writes FAILED ${String(defect).slice(0, 400)}`);
-              return [];
-            })
-          )
-        );
+      : yield* fixtures
+          ? measureEndpointWrites(
+              send,
+              fixtures,
+              { runs: writeRuns, warmup: runs.warmup },
+              record
+            )
+          : measureWrites(send, context, writeRuns, record);
   yield* write(
     `explain-${values.label}.json`,
     yield* explainAll(pool, statements)
@@ -97,14 +97,26 @@ const bench = Effect.gen(function* () {
       scale,
       tables: yield* tableCounts(pool),
       ...runs,
-      writes: Number(values.writes),
+      writes: writeRuns,
       context,
+      ...(fixtures && { endpoints: true }),
     },
     [...reads, ...writes]
   );
-}).pipe(
+});
+const program = (
+  values.endpoints
+    ? Effect.configProviderWith((base) =>
+        bench.pipe(
+          Effect.withConfigProvider(
+            ConfigProvider.orElse(providerConfig, () => base)
+          )
+        )
+      )
+    : bench
+).pipe(
   Effect.provide(harnessWith(memoryKeyProvider(BENCH_MASTER))),
   Effect.scoped
 );
 
-process.exit(await Effect.runPromise(bench));
+process.exit(await Effect.runPromise(program));

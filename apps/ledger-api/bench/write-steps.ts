@@ -2,10 +2,10 @@ import { createHmac } from "node:crypto";
 import type { BenchContext } from "./bench-context";
 import type { Options } from "./ledger-transport";
 
-export const SECRET = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw";
+const SECRET = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw";
 const SNOOZE_MS = 2 * 86_400_000;
 const SEEN_BATCH = 20;
-export const MAPPING = {
+const MAPPING = {
   version: "v1",
   each: "$.items",
   slot: "$.id",
@@ -21,9 +21,10 @@ export interface Step {
   readonly name: string;
   readonly options: Options;
   readonly path: string;
+  readonly status?: number;
 }
 
-export const session: Options = { session: true };
+const session: Options = { session: true };
 
 const signed = (body: object, id: string): Options => {
   const timestamp = String(Math.floor(Date.now() / 1000));
@@ -34,6 +35,7 @@ const signed = (body: object, id: string): Options => {
     .update(`${id}.${timestamp}.${JSON.stringify(body)}`)
     .digest("base64");
   return {
+    anonymous: true,
     headers: {
       "webhook-id": id,
       "webhook-timestamp": timestamp,
@@ -42,12 +44,26 @@ const signed = (body: object, id: string): Options => {
   };
 };
 
-const rpc = (operation: string, body: object, label = operation): Step => ({
+export const writeRpc = (
+  operation: string,
+  body: object,
+  label = operation
+): Step => ({
   name: label,
   path: `/v1/${operation}`,
   body,
   options: session,
 });
+
+export const createWebhook = {
+  ...writeRpc("sources.create", {
+    name: "Bench deploys",
+    kind: "webhook",
+    mapping: MAPPING,
+    secret: SECRET,
+  }),
+  status: 201,
+};
 
 export const cycle = (
   context: BenchContext,
@@ -64,24 +80,33 @@ export const cycle = (
   };
   const delivery = { service: "api", items: [{ id: `d${turn}`, sha: "abc" }] };
   return [
-    rpc("inbox.mark", { ask, mark: "done" }, "inbox.mark done"),
-    rpc("inbox.unmark", { ask }),
-    rpc("inbox.mark", { ask, mark: "snoozed", until }, "inbox.mark snoozed"),
-    rpc("inbox.unmark", { ask }),
-    rpc("inbox.seen", { asks: asks.slice(0, SEEN_BATCH) }),
-    rpc(
+    writeRpc("inbox.mark", { ask, mark: "done" }, "inbox.mark done"),
+    writeRpc("inbox.unmark", { ask }),
+    writeRpc(
+      "inbox.mark",
+      { ask, mark: "snoozed", until },
+      "inbox.mark snoozed"
+    ),
+    writeRpc("inbox.unmark", { ask }),
+    writeRpc("inbox.seen", { asks: asks.slice(0, SEEN_BATCH) }),
+    writeRpc(
       "links.decide",
       { ...pair, decision: "confirm" },
       "links.decide confirm"
     ),
-    rpc("links.decide", { ...pair, decision: "undo" }, "links.decide undo"),
-    rpc("people.unlink", join),
-    rpc("people.link", join),
+    writeRpc(
+      "links.decide",
+      { ...pair, decision: "undo" },
+      "links.decide undo"
+    ),
+    writeRpc("people.unlink", join),
+    writeRpc("people.link", join),
     {
       name: "webhook ingress",
       path: `/webhooks/in/${webhookId}`,
       body: delivery,
       options: signed(delivery, `msg_${turn}`),
+      status: 202,
     },
   ];
 };
