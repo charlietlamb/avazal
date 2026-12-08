@@ -43,6 +43,7 @@ import { EventStoreLive } from "@avazal/ledger/store/event-store-live";
 import { KeyStoreLive } from "@avazal/ledger/store/keys/key-store-live";
 import { JevMeterLive } from "@avazal/ledger/store/usage/jev-meter-live";
 import { UsageStoreLive } from "@avazal/ledger/store/usage/usage-store-live";
+import { SemanticTriggerLive } from "@avazal/ledger/triggers/semantic-trigger-live";
 import { FireDispatchLive } from "@avazal/ledger/triggers/store/fire-dispatch-live";
 import { TriggerMatcherLive } from "@avazal/ledger/triggers/store/trigger-matcher-live";
 import { TriggerStoreLive } from "@avazal/ledger/triggers/store/trigger-store-live";
@@ -104,9 +105,14 @@ const storesLayer = <E, R>(
     WorkDeriverLive.pipe(Layer.provide(LinkModelLive)),
     AskDeriverLive,
     TriggerMatcherLive,
-    TriggerStoreLive.pipe(Layer.provide(SlackSenderLive)),
-    FireDispatchLive.pipe(
-      Layer.provide(Layer.mergeAll(SlackSenderLive, IntakeLimitsLive))
+    Layer.merge(TriggerStoreLive, FireDispatchLive).pipe(
+      Layer.provide(
+        Layer.mergeAll(
+          SlackSenderLive,
+          IntakeLimitsLive,
+          SemanticTriggerLive.pipe(Layer.provide(JevMeterLive))
+        )
+      )
     ),
     AskJudgeWorkersLive.pipe(
       Layer.provide(Layer.mergeAll(JevMeterLive, IntakeLimitsLive))

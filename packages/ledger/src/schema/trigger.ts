@@ -117,6 +117,7 @@ export type TriggerEvent = typeof TriggerEvent.Type;
 
 export const TriggerEvents = Schema.Struct({
   items: Schema.Array(TriggerEvent),
+  semanticConditions: Schema.optional(Schema.Boolean),
 });
 
 export const MAX_TRIGGER_CHANNELS = 500;

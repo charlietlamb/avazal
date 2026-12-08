@@ -1,6 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
 import { mockOnly } from "../ledger/support/tier";
-import { pickWhen } from "../trigger-seed";
 
 mockOnly();
 
@@ -13,7 +12,6 @@ const SOURCES_PARAM = /sources=/;
 const DEPLOY_TRIAGE = /Deploy failure triage/;
 const DEPLOY_PROMPT =
   "Deploy failure triage. When a production deploy fails, DM me a short fix plan.";
-const CREATE = /^Create/;
 const RUNS_TAB = /^Runs/;
 const RUNS_VIEW = /\/triggers\?view=runs/;
 
@@ -88,29 +86,38 @@ test("creates a deploy trigger in the shared trigger UI and retries a run", asyn
   page,
 }) => {
   await page.goto("/triggers");
-  const composer = page.locator('[data-design="trigger-composer"]');
-  await pickWhen(
-    page,
-    ["GitHub", "Deploys", "Deployed to production"],
-    composer
-  );
-  await composer
-    .getByRole("textbox", { name: "Describe a trigger" })
-    .pressSequentially(DEPLOY_PROMPT);
-  await composer.getByRole("button", { name: CREATE }).click();
+  await page.getByRole("button", { name: "New trigger" }).click();
+  const dialog = page.getByRole("dialog", { name: "New trigger" });
+  const note = dialog.getByRole("textbox", { name: "Describe a trigger" });
+  await note.click();
+  await page.keyboard.type(DEPLOY_PROMPT);
+  await dialog.locator('[data-design="when-chip"]').click();
+  await page.getByRole("menuitem", { name: "GitHub" }).click();
+  await page.getByRole("menuitem", { name: "Deploys" }).click();
+  const production = page.getByRole("menuitemcheckbox", {
+    name: "Deployed to production",
+  });
+  await production.click();
+  await expect(production).toBeChecked();
+  await dialog.getByText("New trigger", { exact: true }).click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Create trigger" }).click();
   await expect(
     page
       .locator('[data-design="trigger-row"]')
       .filter({ hasText: DEPLOY_TRIAGE })
   ).toBeVisible();
-  await page.getByRole("tab", { name: RUNS_TAB }).click();
+  await page.getByRole("radio", { name: RUNS_TAB }).click();
   await expect(page).toHaveURL(RUNS_VIEW);
   const unsent = page.locator(
     '[data-design="trigger-run"][data-status="failed"]'
   );
   await expect(unsent).toHaveCount(1);
   await unsent.click();
-  await page.getByRole("button", { name: "Retry", exact: true }).click();
+  await page
+    .getByRole("complementary", { name: "Run details" })
+    .getByRole("button", { name: "Retry", exact: true })
+    .click();
   await expect(unsent).toHaveCount(0);
 });
 
