@@ -64,7 +64,6 @@ export const decide = (
     const slack = facts.slack;
     if (
       slack === undefined ||
-      (slack.bot && source.bots !== true) ||
       !source.conditions[0].op.values.includes(slack.channelId)
     ) {
       return Option.none();

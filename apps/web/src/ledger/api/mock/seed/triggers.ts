@@ -1,5 +1,6 @@
 import type { ServerOutput } from "@/ledger/api/contract/server-operations";
 import { minutesAgo } from "@/ledger/api/mock/clock";
+import { readFixture } from "@/ledger/api/mock/fixture";
 import { charlie } from "@/ledger/api/mock/seed/people";
 
 type Trigger = ServerOutput<"triggers.get">;
@@ -86,7 +87,25 @@ const WEBHOOKS = {
   title: "Retry failed webhooks once",
 };
 
+const legacySlackTrigger = () =>
+  trigger(hashedId("trg", "slacklegacy"), {
+    name: "Watch new posts in #shipped",
+    prompt: "Send me a note when a new post appears in shipped.",
+    when: {
+      sources: [
+        {
+          _tag: "Message",
+          events: { _tag: "Only", values: ["message"] },
+          conditions: [
+            { fieldId: "where", op: { _tag: "Is", values: [SHIPPED.id] } },
+          ],
+        },
+      ],
+    },
+  });
+
 export const seedTriggers = (): Trigger[] => [
+  ...(readFixture().slackTriggers ? [legacySlackTrigger()] : []),
   trigger(ACME, {
     name: "Tell me when Acme's fix ships",
     when: {

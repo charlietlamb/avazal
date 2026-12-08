@@ -5,7 +5,7 @@ import type { TriggerValues } from "@/triggers/trigger-draft";
 import { type RouteNames, routeLabel } from "@/triggers/trigger-routes";
 import { type WhenNames, whenLabel } from "@/triggers/when-labels";
 
-const routesLabel = (
+export const routesLabel = (
   routes: readonly ReportRoute[],
   names: RouteNames
 ): string | null => {

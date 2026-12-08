@@ -5,6 +5,7 @@ export interface MockFixture {
   readonly eventText?: Readonly<Record<string, string>>;
   readonly extreme?: boolean;
   readonly fail?: readonly string[];
+  readonly slackTriggers?: boolean;
   readonly suggestions?: readonly string[];
   readonly waiting?: boolean;
 }

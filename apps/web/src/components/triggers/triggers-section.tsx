@@ -30,12 +30,23 @@ import { useOpenTrigger } from "@/triggers/use-open-trigger";
 import { useRunEntries, useSourceNames } from "@/triggers/use-run-entries";
 import { useTriggerMeta } from "@/triggers/use-trigger-meta";
 
+const orderedTriggers = (
+  list: readonly Trigger[],
+  runsView: boolean,
+  ledger: boolean
+) => {
+  if (runsView) {
+    return [];
+  }
+  return ledger ? list : triggerGroups(list).flatMap(({ rows }) => rows);
+};
+
 export function TriggersSection({
   search,
 }: {
   readonly search: TriggersSearch;
 }) {
-  const { layout, paths } = useTriggersBackend();
+  const { key, layout, paths } = useTriggersBackend();
   const triggers = useQuery(useTriggerQueries().triggers());
   const meta = useTriggerMeta();
   const runs = useRunEntries();
@@ -52,9 +63,8 @@ export function TriggersSection({
   };
   const list = triggers.data ?? [];
   const runsView = search.view === "runs";
-  const ordered = runsView
-    ? []
-    : triggerGroups(list).flatMap(({ rows }) => rows);
+  const ledger = key === "ledger";
+  const ordered = orderedTriggers(list, runsView, ledger);
   const selectedIndex = ordered.findIndex(({ id }) => id === search.trigger);
   const selected = ordered[selectedIndex];
   const visibleRuns = runsView ? filterEntries(runs.entries, filters) : [];
@@ -179,6 +189,7 @@ export function TriggersSection({
                   {(loaded) => (
                     <TriggerList
                       latest={latestRuns(runs.entries)}
+                      ledger={ledger}
                       meta={meta}
                       onOpen={openTrigger}
                       selected={selected?.id}
