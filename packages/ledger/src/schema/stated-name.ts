@@ -9,3 +9,8 @@ export const statedName = (data: unknown): string | undefined => {
     }
   }
 };
+
+export const statedImage = (data: unknown): string | undefined => {
+  const image = (data as Record<string, unknown> | undefined)?.actorImage;
+  return typeof image === "string" && image !== "" ? image : undefined;
+};

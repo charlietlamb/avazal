@@ -46,3 +46,36 @@ test.each([
   expect(view.asker).toEqual(ayush);
   expect(view.face).toEqual({ kind: "person", person: ayush });
 });
+
+const shipped = {
+  _tag: "finished",
+  news: "live",
+  event: {
+    actor: "github:bot:capy-ai",
+    type: "github.pull_request.closed",
+    data: { actorName: "capy-ai[bot]" },
+  },
+};
+
+test.each([
+  [
+    "on Slack",
+    { actor, person: "per_dominik", name: "Dominik", image: "/dominik.png" },
+    "/dominik.png",
+  ],
+  [
+    "on GitHub",
+    { actor: "github:user:dominik" },
+    "https://github.com/dominik.png?size=64",
+  ],
+] as const)("an asker %s keeps their photo when someone else caused the item", (_, asker, image) => {
+  const view = composeInboxItem(
+    {
+      asker,
+      cause: shipped,
+      place: { source: "slack" },
+    } as unknown as InboxItem,
+    new Map([["per_dominik", { id: "per_dominik", name: "Dominik" }]])
+  );
+  expect(view.asker.image).toBe(image);
+});

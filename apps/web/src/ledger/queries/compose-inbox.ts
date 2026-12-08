@@ -29,22 +29,28 @@ export const personOf = (
     actor,
     person,
     name,
+    image,
   }: {
     readonly actor: string;
     readonly person?: string;
     readonly name?: string;
+    readonly image?: string;
   },
   data?: Readonly<Record<string, unknown>>
-): ActorPerson =>
-  linkedPerson({
-    actor,
-    data,
-    person: person === undefined ? undefined : people.get(person),
-  }) ??
-  accountPerson(
-    actor,
-    name === undefined ? data : { ...data, actorName: name }
+): ActorPerson => {
+  const stated = {
+    ...data,
+    ...(name === undefined ? {} : { actorName: name }),
+    ...(image === undefined ? {} : { actorImage: image }),
+  };
+  return (
+    linkedPerson({
+      actor,
+      data: stated,
+      person: person === undefined ? undefined : people.get(person),
+    }) ?? accountPerson(actor, stated)
   );
+};
 
 export const causeEvent = ({ cause }: InboxItem) =>
   cause !== undefined && "event" in cause ? cause.event : undefined;

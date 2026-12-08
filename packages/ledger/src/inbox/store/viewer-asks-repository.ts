@@ -4,7 +4,7 @@ import { isAgentActor } from "../../schema/agent-actor";
 import { ActorKey } from "../../schema/envelope";
 import { AskId, PersonId } from "../../schema/ids";
 import { AskKind, AskReason } from "../../schema/inbox";
-import { statedName } from "../../schema/stated-name";
+import { statedImage, statedName } from "../../schema/stated-name";
 import { StoredSourceKind } from "../../sources/source-kind";
 import {
   bareEventColumns,
@@ -123,6 +123,7 @@ const askOf =
   (stated: StatedNames, linked: StatedNames) =>
   ({ row, event, body }: OpenedAsk): ViewerAsk => {
     const nameOf = (actor: string) => linked.get(actor) ?? stated.get(actor);
+    const image = statedImage(body.data);
     return {
       root: row.root,
       ask: {
@@ -134,13 +135,16 @@ const askOf =
           row.addressee_person,
           nameOf(row.addressee)
         ),
-        asker: actorOf(
-          row.asker,
-          row.asker_person,
-          linked.get(row.asker) ??
-            statedName(body.data) ??
-            stated.get(row.asker)
-        ),
+        asker: {
+          ...actorOf(
+            row.asker,
+            row.asker_person,
+            linked.get(row.asker) ??
+              statedName(body.data) ??
+              stated.get(row.asker)
+          ),
+          ...(image === undefined ? {} : { image }),
+        },
         event,
         title: askTitle(row.source_kind, body, row.addressee, nameOf),
         place: placeOf(row.source_kind, row.subject, body.data),

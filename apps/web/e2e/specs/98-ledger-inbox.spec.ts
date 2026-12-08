@@ -5,6 +5,8 @@ import { mockOnly } from "../ledger/support/tier";
 const ACME = "ask_01acmewebhookretriescharli";
 const ACME_TITLE = "Can you check the Acme webhook retries before their call?";
 const ACME_URL = new RegExp(ACME);
+const HALCYON = "ask_01halcyonssorenewal0000000";
+const ASKED = /asked you in/;
 const INBOX_LINK = /^Inbox/;
 const ACME_ROW = /Acme webhook retries/;
 const OPEN_IN_SLACK = /Open in Slack/;
@@ -126,6 +128,23 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
+test("the header shows the asker's photo when someone else moved the ask", async ({
+  page,
+}, info) => {
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openLedger(page, `/inbox?open=${HALCYON}`, WAITING);
+    const photo = detail(page)
+      .getByText(ASKED)
+      .locator("xpath=preceding-sibling::img");
+    await expect(photo).toHaveAttribute("src", "/demo/avatars/ingrid.svg");
+    await expect(photo).toHaveJSProperty("complete", true);
+    await page.screenshot({
+      path: info.outputPath(`inbox-asker-photo-${scheme}.png`),
+    });
+  }
+});
+
 test("the chain lists who is waiting, in the server's order", async ({
   page,
 }) => {
@@ -136,7 +155,7 @@ test("the chain lists who is waiting, in the server's order", async ({
   await expect(waiting.locator("h3")).toHaveText("Waiting3");
   await expect(waiting.locator(":scope > div")).toHaveText([
     "MMaya asked CharlieNeeds reply",
-    "IInes asked DanNeeds reply",
+    "Ines asked DanNeeds reply",
     "MMaya asked CharlieAnswered",
   ]);
 });

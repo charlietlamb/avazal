@@ -70,21 +70,28 @@ it.live(inboxLayer)("inbox reads", (test) => {
     })
   );
 
-  test.effect("a Slack ask names its asker and reads as its own words", () =>
-    Effect.gen(function* () {
-      const org = "org_inbox_words";
-      yield* join(org, CHARLIE);
-      const event = yield* post(org, message(1), MAYA, {
-        name: "Maya Patel",
-        text: "<@UCHARLIE> can Globex get the export fix this week?",
-      });
-      yield* ask(org, { id: askId(1), root: message(1), event });
-      const [item] = yield* group(org, CHARLIE, "needsYou");
-      expect(item).toMatchObject({
-        title: "Can Globex get the export fix this week?",
-        asker: { actor: MAYA, name: "Maya Patel" },
-      });
-    })
+  test.effect(
+    "a Slack ask names and pictures its asker and reads as its own words",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_inbox_words";
+        yield* join(org, CHARLIE);
+        const event = yield* post(org, message(1), MAYA, {
+          name: "Maya Patel",
+          image: "https://avatars.slack-edge.com/maya.png",
+          text: "<@UCHARLIE> can Globex get the export fix this week?",
+        });
+        yield* ask(org, { id: askId(1), root: message(1), event });
+        const [item] = yield* group(org, CHARLIE, "needsYou");
+        expect(item).toMatchObject({
+          title: "Can Globex get the export fix this week?",
+          asker: {
+            actor: MAYA,
+            name: "Maya Patel",
+            image: "https://avatars.slack-edge.com/maya.png",
+          },
+        });
+      })
   );
 
   test.effect(

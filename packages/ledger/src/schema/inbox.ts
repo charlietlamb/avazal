@@ -37,6 +37,7 @@ export const AskActor = Schema.Struct({
   actor: ActorKey,
   person: Schema.optional(PersonId),
   name: Schema.optional(Text(300)),
+  image: Schema.optional(Text(2048)),
 });
 export type AskActor = typeof AskActor.Type;
 
