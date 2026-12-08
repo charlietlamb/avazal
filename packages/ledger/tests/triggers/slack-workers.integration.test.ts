@@ -350,8 +350,7 @@ it.live(layer)("autonomous Slack trigger workers", (test) => {
     () =>
       Effect.scoped(
         Effect.gen(function* () {
-          const { armAt, now, org, send, slackUserId, source, teamId } =
-            yield* fixture(true);
+          const { armAt, org, send, slackUserId } = yield* fixture(true);
           yield* armAt(1);
           expect(yield* send(1, "Do not copy to another workspace")).toBe(202);
           expect(deliveredTo(slackUserId)).toHaveLength(0);
@@ -362,17 +361,14 @@ it.live(layer)("autonomous Slack trigger workers", (test) => {
           );
           expect(
             deliveredTo(slackUserId).map(({ params }) => params.get("text"))
-          ).toEqual([
-            `New in Slack\n<https://slack.com/app_redirect?team=${teamId}&channel=${source}&message_ts=${slackTs(now, 1)}|Open in Slack>`,
-          ]);
+          ).toEqual(["New in Slack"]);
         })
       )
   );
   test.effect("rechecks visibility before retrying owner DMs", () =>
     Effect.scoped(
       Effect.gen(function* () {
-        const { armAt, now, org, send, slackUserId, source, teamId } =
-          yield* fixture();
+        const { armAt, org, send, slackUserId } = yield* fixture();
         yield* armAt(1);
         const entered = yield* Deferred.make<void>();
         const release = yield* Deferred.make<void>();
@@ -399,7 +395,7 @@ it.live(layer)("autonomous Slack trigger workers", (test) => {
         );
         expect(copies).toEqual([
           expect.stringContaining("> Private excerpt"),
-          `New in Slack\n<https://slack.com/app_redirect?team=${teamId}&channel=${source}&message_ts=${slackTs(now, 1)}|Open in Slack>`,
+          "New in Slack",
         ]);
       })
     )
