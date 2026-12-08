@@ -4,6 +4,8 @@ import { mockOnly } from "../ledger/support/tier";
 import { ESCALATIONS, seedTriggers, triggerRow } from "../trigger-seed";
 
 const RUNS_TAB = /Runs/;
+const RUNS_VIEW = /view=runs/;
+const SELECTED_RUN = /[?&]run=/;
 const SLACK = /^Slack/;
 const GITHUB = /^GitHub/;
 const DEPLOYS = /^Deploys/;
@@ -179,22 +181,44 @@ test.describe("ledger", () => {
         .filter({ hasText: "ENG-418" })
         .filter({ hasText: "#shipped" });
       await expect(posted).toBeVisible(COLD_ROUTE);
-      await posted.click();
+      await shot(page, `ledger-runs-${colorScheme}`);
+      await posted.getByRole("button").press("Enter");
+      await expect(page).toHaveURL(SELECTED_RUN);
+      const runUrl = page.url();
+      await page.goto(runUrl);
+      await expect(posted.getByRole("button")).toHaveAttribute(
+        "aria-pressed",
+        "true"
+      );
       await expect(
         page.getByRole("complementary", { name: "Run details" })
       ).toContainText("#shipped");
       await shot(page, `ledger-channel-run-${colorScheme}`);
+      await page
+        .getByRole("button", { name: "Close run details" })
+        .press("Enter");
+      await expect(posted.getByRole("button")).toBeFocused();
     });
   }
 
   test("ledger runs", async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/triggers?view=runs");
+    await page.goto("/triggers");
+    const toolbar = page.getByRole("toolbar", { name: "Trigger controls" });
+    await toolbar.getByRole("radio", { name: "Triggers" }).press("ArrowRight");
+    await expect(page).toHaveURL(RUNS_VIEW);
+    await expect(toolbar.getByRole("radio", { name: "Runs" })).toBeChecked();
     const runs = page.locator('[data-design="trigger-run"]');
     const unsent = runs.filter({ hasText: "ENG-409" });
     await expect(unsent).toBeVisible(COLD_ROUTE);
     await shot(page, "ledger-runs");
+    const search = toolbar.getByRole("searchbox", { name: "Search runs" });
+    await search.fill("eng-409");
+    await expect(unsent).toBeVisible();
+    await expect(runs.filter({ hasText: "ENG-421" })).toHaveCount(0);
+    await search.press("Escape");
+    await expect(runs.filter({ hasText: "ENG-421" }).first()).toBeVisible();
     await unsent.click();
     await expect(page.getByText(CHANNEL_GONE).first()).toBeVisible();
     await shot(page, "ledger-run-pane");
@@ -202,5 +226,17 @@ test.describe("ledger", () => {
     await shot(page, "ledger-run-pane-pending");
     await runs.filter({ hasText: "ENG-421" }).nth(1).click();
     await shot(page, "ledger-run-pane-maybe-sent");
+
+    await page.getByRole("button", { name: "Close run details" }).click();
+    await page.setViewportSize({ width: 390, height: 844 });
+    const outcomes = toolbar.getByRole("button", { name: "Outcome" });
+    await outcomes.click();
+    await page.getByRole("menuitem", { name: "Not sent" }).click();
+    await expect(unsent).toBeVisible();
+    await expect(runs.filter({ hasText: "ENG-421" })).toHaveCount(0);
+    await expect(
+      toolbar.getByRole("button", { name: "New trigger" })
+    ).toBeInViewport();
+    await shot(page, "ledger-runs-narrow");
   });
 });

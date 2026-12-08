@@ -3,6 +3,7 @@ import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { ChipCloseGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
 import { TableToolbar } from "@avazal/ui/components/table-toolbar/table-toolbar";
 import { pillClass } from "@avazal/ui/lib/pill";
+import { cn } from "@avazal/ui/lib/utils";
 import { useRef } from "react";
 import {
   CAUSE_LABEL,
@@ -32,13 +33,16 @@ export function RunFilters({
   readonly onClearSource: () => void;
   readonly triggers: readonly Trigger[];
 }) {
-  const { runWords } = useTriggersBackend();
+  const { key, runWords } = useTriggersBackend();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const selected = triggers.find(({ id }) => id === filters.triggerId);
   const source = filters.cause === null ? null : CAUSE_LABEL[filters.cause];
   return (
     <div
-      className="flex shrink-0 flex-wrap items-center gap-2"
+      className={cn(
+        "flex shrink-0 flex-wrap items-center gap-2",
+        key === "ledger" && "min-w-0 max-w-full"
+      )}
       data-design="run-filters"
     >
       <TableToolbar.Choice<TriggerId | null>
