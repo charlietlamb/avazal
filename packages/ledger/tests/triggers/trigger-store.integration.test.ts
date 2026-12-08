@@ -145,7 +145,9 @@ it.live(storeLayer)("trigger store", (test) => {
           store(
             (s) =>
               s.create(
-                draft({ pullRequests: { _tag: "Only", values: ["merged"] } })
+                draft({
+                  pullRequests: { _tag: "Only", values: ["review_requested"] },
+                })
               ),
             "org_store_refused"
           )

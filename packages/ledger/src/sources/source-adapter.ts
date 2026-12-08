@@ -3,7 +3,7 @@ import type { Scheme } from "../intake/schemes/scheme";
 import { EventInput } from "../schema/envelope";
 import type { SourceId } from "../schema/ids";
 import { Text } from "../schema/text";
-import { RefTier } from "../store/append-request";
+import { RefTier, SlackTriggerMessage } from "../store/append-request";
 import type { Mapping } from "./generic/mapping";
 
 export const MAX_OUTPUTS = 100;
@@ -13,6 +13,7 @@ export const MappedEvent = Schema.Struct({
   eventKey: Schema.optional(Text(300)),
   target: Schema.optional(Text(256).pipe(Schema.pattern(/^[^:\s]+$/))),
   event: EventInput,
+  slackTriggerMessage: Schema.optional(SlackTriggerMessage),
   refTier: RefTier,
 });
 export type MappedEvent = typeof MappedEvent.Type;

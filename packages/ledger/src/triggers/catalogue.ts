@@ -9,66 +9,87 @@ import {
   PullRequestEvent,
 } from "@avazal/triggers/schema/github-when";
 import type { Selection } from "@avazal/triggers/schema/selection";
-import type { TriggerEvent } from "../schema/trigger";
+import {
+  type LedgerTriggerSource,
+  SlackMessageEvent,
+  type TriggerEvent,
+} from "../schema/trigger";
 
 type Condition = TriggerEvent["conditions"][number];
 
-type Family = TriggerEvent["family"];
+const GITHUB_CONDITIONS = ["repositories", "branches", "chain"] as const;
 
-type CatalogueEntry = TriggerEvent;
-
-const DEPLOY_CONDITIONS: readonly Condition[] = [
-  "repositories",
-  "branches",
-  "chain",
-];
-
-const entry = (
-  family: Family,
+const github = (
+  family: "deployments" | "pullRequests",
   value: string,
   label: string,
-  types: readonly string[],
-  ready: boolean
-): CatalogueEntry => ({
-  family,
-  value,
-  pick: `${family}.${value}`,
-  label,
-  types,
-  conditions: DEPLOY_CONDITIONS,
-  ready,
-});
+  type: string
+) =>
+  ({
+    provider: "github",
+    family,
+    value,
+    pick: `${family}.${value}`,
+    label,
+    types: [type],
+    conditions: GITHUB_CONDITIONS,
+    ready: true,
+  }) as const satisfies TriggerEvent;
 
-export const CATALOGUE: readonly CatalogueEntry[] = [
-  entry(
+const slack = (value: string, label: string) =>
+  ({
+    provider: "slack",
+    family: "messages",
+    value,
+    pick: `messages.${value}`,
+    label,
+    types: ["slack.message.posted"],
+    conditions: ["where", "bots"],
+    ready: false,
+  }) as const satisfies TriggerEvent;
+
+const GITHUB_EVENTS = [
+  github(
     "deployments",
     "production",
     DEPLOYMENT_WORDS.production.label,
-    ["github.deployment.success"],
-    true
+    "github.deployment.success"
   ),
-  entry(
+  github(
     "deployments",
     "preview",
     DEPLOYMENT_WORDS.preview.label,
-    ["github.preview.success"],
-    true
+    "github.preview.success"
   ),
-  entry(
+  github(
     "pullRequests",
     "merged",
     PULL_REQUEST_WORDS.merged.label,
-    ["github.pull_request.merged"],
-    false
+    "github.pull_request.merged"
   ),
-  entry(
+  github(
     "pullRequests",
     "opened",
     PULL_REQUEST_WORDS.opened.label,
-    ["github.pull_request.opened"],
-    false
+    "github.pull_request.opened"
   ),
 ];
+
+export const CATALOGUE = GITHUB_EVENTS.map((event) => ({
+  ...event,
+  ready: event.family === "deployments" && event.ready,
+}));
+
+const EVENTS: readonly TriggerEvent[] = [
+  ...GITHUB_EVENTS,
+  slack("message", "Message posted"),
+  slack("reply", "Thread reply posted"),
+];
+
+export const triggerEvents = () => EVENTS;
+
+export const eventFor = (pick: string) =>
+  EVENTS.find((candidate) => candidate.pick === pick);
 
 const ALL = {
   deployments: DeploymentEvent.literals,
@@ -102,28 +123,40 @@ const familyPicks = (source: LedgerGithubWhen) =>
     }))
   );
 
-const picksOf = (source: LedgerGithubWhen): readonly string[] =>
-  familyPicks(source).map(({ pick }) => pick);
+const picksOf = (source: LedgerTriggerSource): readonly string[] =>
+  source._tag === "Github"
+    ? familyPicks(source).map(({ pick }) => pick)
+    : valuesOf(source.events, SlackMessageEvent.literals).map(
+        (value) => `messages.${value}`
+      );
 
-const entryOf = (pick: string) =>
-  CATALOGUE.find((candidate) => candidate.pick === pick);
-
-export const typesOf = (source: LedgerGithubWhen) => [
-  ...new Set(picksOf(source).flatMap((pick) => entryOf(pick)?.types ?? [])),
+export const typesOf = (source: LedgerTriggerSource) => [
+  ...new Set(picksOf(source).flatMap((pick) => eventFor(pick)?.types ?? [])),
 ];
 
 export const typesOfWhen = (when: {
-  readonly sources: readonly LedgerGithubWhen[];
+  readonly sources: readonly LedgerTriggerSource[];
 }) => [...new Set(when.sources.flatMap(typesOf))];
 
-export const pickFor = (source: LedgerGithubWhen, type: string) =>
-  picksOf(source).find((pick) => entryOf(pick)?.types.includes(type));
+export const pickFor = (
+  source: LedgerTriggerSource,
+  type: string,
+  value?: string
+) =>
+  picksOf(source).find((pick) => {
+    const event = eventFor(pick);
+    return (
+      event?.types.includes(type) &&
+      (value === undefined || event.value === value)
+    );
+  });
 
 const NAMES: Readonly<Record<Condition, string>> = {
   repositories: "a repository",
   branches: "a branch",
   chain: "chain labels",
   bots: "bot senders",
+  where: "Slack channels",
 };
 
 const usedConditions = (source: LedgerGithubWhen): readonly Condition[] =>
@@ -134,10 +167,15 @@ const usedConditions = (source: LedgerGithubWhen): readonly Condition[] =>
     source.bots === true && ("bots" as const),
   ].filter((condition) => condition !== false);
 
-export const unsupported = (source: LedgerGithubWhen): readonly string[] => {
+export const unsupported = (source: LedgerTriggerSource): readonly string[] => {
+  if (source._tag === "Message") {
+    return picksOf(source).every((pick) => eventFor(pick)?.ready)
+      ? []
+      : ["Slack message events aren't available in the Ledger yet."];
+  }
   const used = usedConditions(source);
   const problems = familyPicks(source).flatMap(({ family, pick }) => {
-    const found = entryOf(pick);
+    const found = eventFor(pick);
     if (!found?.ready) {
       return [`${NOUNS[family]} events aren't available in the Ledger yet.`];
     }

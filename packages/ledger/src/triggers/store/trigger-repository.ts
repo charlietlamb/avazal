@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { type SQL, sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
 import type { PersonId, TriggerId } from "../../schema/ids";
@@ -28,6 +29,7 @@ export interface StoredTrigger {
   readonly id: TriggerId;
   readonly lastRunAt?: Date;
   readonly ownerId: PersonId;
+  readonly revision: string;
 }
 
 export interface NewTrigger {
@@ -67,6 +69,7 @@ const opened = (orgId: string, row: typeof TriggerRow.Type) =>
         id: row.id as TriggerId,
         ownerId: row.owner_id as PersonId,
         draft,
+        revision: createHash("sha256").update(row.spec).digest("hex"),
         enabled: row.enabled,
         ...(row.enabled_at === undefined ? {} : { enabledAt: row.enabled_at }),
         ...(row.last_run_at === undefined
