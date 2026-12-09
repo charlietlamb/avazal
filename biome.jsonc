@@ -99,8 +99,6 @@
                 "patterns": [
                   {
                     "group": [
-                      "@avazal/admin",
-                      "@avazal/admin/**",
                       "@avazal/cli",
                       "@avazal/cli/**",
                       "@avazal/desktop",

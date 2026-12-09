@@ -19,24 +19,22 @@ import {
   start,
 } from "./metrics-fixtures";
 
-const workspaceId = /^[a-f0-9]{16}$/;
 it.effect("staff metrics distinguish available zero from unavailable", () =>
   Effect.gen(function* () {
-    const empty = yield* read;
-    expect(empty.overview).toEqual({ workspaces: 0, users: 0, milestones: 0 });
-    expect(empty.workspaces).toEqual([]);
+    expect((yield* read).organizations).toEqual([]);
 
-    yield* seedOrganization("staff-metrics");
-    expect((yield* read).workspaces).toEqual([
+    const { organizationId } = yield* seedOrganization("staff-metrics");
+    expect((yield* read).organizations).toEqual([
       {
-        id: expect.stringMatching(workspaceId),
+        id: organizationId,
+        name: expect.any(String),
         members: 1,
         providers: 0,
         active: 0,
         channels: 0,
         repositories: 0,
         messages: 0,
-        externalEvents: 0,
+        milestones: 0,
         inboxCreated: 0,
         inboxMarkedDone: 0,
         notifications: 0,
@@ -111,25 +109,19 @@ it.effect(
       );
 
       const metrics = yield* read;
-      expect(metrics.window).toEqual({
-        start: new Date(start),
-        end: new Date(end),
-      });
-      expect(metrics.overview).toEqual({
-        workspaces: 1,
-        users: 1,
-        milestones: 2,
-      });
-      expect(metrics.workspaces).toEqual([
+      expect(metrics.start).toEqual(new Date(start));
+      expect(metrics.end).toEqual(new Date(end));
+      expect(metrics.organizations).toEqual([
         {
-          id: expect.stringMatching(workspaceId),
+          id: org,
+          name: expect.any(String),
           members: 1,
           providers: 2,
           active: 2,
           channels: 2,
           repositories: 1,
           messages: 4,
-          externalEvents: 2,
+          milestones: 2,
           inboxCreated: 0,
           inboxMarkedDone: 0,
           notifications: 0,
