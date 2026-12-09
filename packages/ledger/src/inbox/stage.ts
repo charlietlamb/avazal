@@ -30,9 +30,6 @@ const resolved = ({ answer }: Judged): Cause | undefined =>
     ? undefined
     : { _tag: "resolved", event: answer.event, by: answer.by };
 
-const resolvedByOthers = (facts: Judged) =>
-  facts.answer?.by === "answered" ? undefined : resolved(facts);
-
 const finished = ({ finish }: Judged): Cause | undefined =>
   finish && {
     _tag: "finished",
@@ -43,6 +40,12 @@ const finished = ({ finish }: Judged): Cause | undefined =>
 
 const hidden = (): Verdict => ({ stage: "hidden" });
 const done = (): Verdict => ({ stage: "done" });
+
+const needsReply = (facts: Judged): Verdict => ({
+  stage: "needsYou",
+  shownAs: "reply",
+  cause: asked(facts),
+});
 
 const STAGE_ROWS: readonly Row[] = [
   {
@@ -58,6 +61,29 @@ const STAGE_ROWS: readonly Row[] = [
     verdict: hidden,
   },
   {
+    when: ({ mark, answer, ask, parked, customerUpdate }) =>
+      answer !== undefined &&
+      answer.by !== "answered" &&
+      (mark?.keptSeq ?? -1) >= answer.event.seq &&
+      customerUpdate !== true &&
+      ask.kind !== "decide" &&
+      parked === undefined,
+    verdict: (facts) => {
+      const { latestAnswer, finish, mark } = facts;
+      const kept = mark?.keptSeq ?? -1;
+      if (latestAnswer && latestAnswer.event.seq > kept) {
+        return {
+          stage: "done",
+          cause: resolved({ ...facts, answer: latestAnswer }),
+        };
+      }
+      if (finish && finish.event.seq > kept) {
+        return { stage: "done", cause: finished(facts) };
+      }
+      return needsReply(facts);
+    },
+  },
+  {
     when: ({ customerUpdate }) => customerUpdate === true,
     verdict: (facts) => {
       if (facts.told !== undefined) {
@@ -70,7 +96,7 @@ const STAGE_ROWS: readonly Row[] = [
   },
   {
     when: ({ ask, answer }) => ask.kind === "decide" && answer !== undefined,
-    verdict: (facts) => ({ stage: "done", cause: resolvedByOthers(facts) }),
+    verdict: (facts) => ({ stage: "done", cause: resolved(facts) }),
   },
   {
     when: ({ ask }) => ask.kind === "decide",
@@ -86,15 +112,11 @@ const STAGE_ROWS: readonly Row[] = [
   },
   {
     when: ({ answer }) => answer === undefined,
-    verdict: (facts) => ({
-      stage: "needsYou",
-      shownAs: "reply",
-      cause: asked(facts),
-    }),
+    verdict: needsReply,
   },
   {
     when: ({ parked }) => parked === undefined,
-    verdict: (facts) => ({ stage: "done", cause: resolvedByOthers(facts) }),
+    verdict: (facts) => ({ stage: "done", cause: resolved(facts) }),
   },
   {
     when: ({ chain }) => chain === undefined,

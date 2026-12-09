@@ -1,4 +1,4 @@
-import { InboxRow } from "@/ledger/features/inbox/inbox-row";
+import { ClearedInboxRow, InboxRow } from "@/ledger/features/inbox/inbox-row";
 import type { InboxTierGroup } from "@/ledger/features/inbox/inbox-tier";
 import { InboxTierHeader } from "@/ledger/features/inbox/inbox-tier-header";
 
@@ -21,13 +21,21 @@ export function InboxGroup({
         tier={group.tier}
       />
       {expanded
-        ? group.views.map((view) => (
-            <InboxRow
-              key={view.item.ask}
-              selected={view.item.ask === open}
-              view={view}
-            />
-          ))
+        ? group.views.map((view) =>
+            group.tier === "cleared" ? (
+              <ClearedInboxRow
+                key={view.item.ask}
+                selected={view.item.ask === open}
+                view={view}
+              />
+            ) : (
+              <InboxRow
+                key={view.item.ask}
+                selected={view.item.ask === open}
+                view={view}
+              />
+            )
+          )
         : null}
     </section>
   );

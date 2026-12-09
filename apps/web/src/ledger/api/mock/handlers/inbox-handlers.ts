@@ -1,4 +1,5 @@
 import type { DashboardOperations } from "@/ledger/api/contract/server-operations";
+import { readFixture } from "@/ledger/api/mock/fixture";
 import { found, type HandlersOf } from "@/ledger/api/mock/handler";
 import type { MockAsk } from "@/ledger/api/mock/seed/asks";
 import type { MockStore } from "@/ledger/api/mock/store";
@@ -20,11 +21,32 @@ type InboxHandlers = HandlersOf<
 
 type Stage = MockAsk["item"]["stage"];
 
-const stageOf = (store: MockStore, { item }: MockAsk): Stage =>
-  store.marks.has(item.ask) ? "done" : item.stage;
+const listed = (
+  store: MockStore,
+  { item, thread }: MockAsk
+): MockAsk["item"] => {
+  const mark = store.marks.get(item.ask);
+  const answer =
+    item.ask === "ask_01acmewebhookretriescharli" ? thread[0] : undefined;
+  if (readFixture().cleared && answer !== undefined && mark === undefined) {
+    const { shownAs, exit, ...rest } = item;
+    return {
+      ...rest,
+      stage: "done",
+      cause: { _tag: "resolved", by: "teammate", event: wireEvent(answer) },
+    };
+  }
+  if (mark === undefined || mark.mark === "kept") {
+    return item;
+  }
+  const { shownAs, exit, ...rest } = item;
+  return { ...rest, stage: "done" };
+};
 
 const inStage = (store: MockStore, stage: Stage) =>
-  store.asks.filter((ask) => stageOf(store, ask) === stage);
+  store.asks
+    .map((ask) => listed(store, ask))
+    .filter((item) => item.stage === stage);
 
 const askOf = (store: MockStore, ask: string) =>
   found(
@@ -32,14 +54,6 @@ const askOf = (store: MockStore, ask: string) =>
     store.asks.find(({ item }) => item.ask === ask),
     ask
   );
-
-const doneItem = ({ shownAs, exit, ...item }: MockAsk["item"]) => ({
-  ...item,
-  stage: "done" as const,
-});
-
-const listed = (store: MockStore, ask: MockAsk) =>
-  stageOf(store, ask) === "done" ? doneItem(ask.item) : ask.item;
 
 const countsOf = (store: MockStore) => ({
   needsYou: inStage(store, "needsYou").length,
@@ -50,7 +64,7 @@ const countsOf = (store: MockStore) => ({
 export const inboxHandlers: InboxHandlers = {
   "inbox.counts": countsOf,
   "inbox.list": (store, { group }) => ({
-    items: inStage(store, group).map((ask) => listed(store, ask)),
+    items: inStage(store, group),
     nextCursor: null,
     counts: countsOf(store),
   }),

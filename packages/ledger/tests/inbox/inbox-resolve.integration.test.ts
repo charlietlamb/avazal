@@ -42,7 +42,8 @@ it.live(inboxLayer)("inbox resolve cues", (test) => {
       yield* post(org, message(1), CHARLIE);
       expect(yield* needsYou(org)).toEqual([]);
       const [done] = yield* group(org, CHARLIE, "done");
-      expect([done?.ask, done?.cause]).toEqual([askId(1), undefined]);
+      expect(done?.ask).toBe(askId(1));
+      expect(done?.cause).toMatchObject({ _tag: "resolved", by: "answered" });
     })
   );
 
@@ -63,6 +64,21 @@ it.live(inboxLayer)("inbox resolve cues", (test) => {
           String(item.cause?._tag === "resolved" && item.cause.event.id)
         ).toBe(answer);
         expect(item.exit).toBeUndefined();
+        if (item.cause?._tag !== "resolved") {
+          throw new Error("Expected a resolved cause");
+        }
+        const keptSeq = item.cause.event.seq;
+        yield* inbox(org, CHARLIE, (store) =>
+          store.mark({ ask: askId(1), mark: "kept", keptSeq })
+        );
+        expect(yield* needsYou(org)).toEqual([askId(1)]);
+        const later = yield* post(org, message(1), MAYA);
+        yield* label(org, later, "withdraws", 0.9, askId(1));
+        const [done] = yield* group(org, CHARLIE, "done");
+        expect(done?.cause).toMatchObject({
+          _tag: "resolved",
+          by: "withdrawn",
+        });
       })
   );
 

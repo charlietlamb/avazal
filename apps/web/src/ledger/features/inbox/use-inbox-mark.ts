@@ -16,14 +16,16 @@ import {
   unmarkMutation,
 } from "@/ledger/queries/inbox-queries";
 
-const MARKED: Readonly<Record<InboxMark["mark"], string>> = {
+type ManualMark = Exclude<InboxMark, { mark: "kept" }>;
+
+const MARKED: Readonly<Record<ManualMark["mark"], string>> = {
   done: "Marked done",
   snoozed: "Snoozed",
   not_mine: "Marked not yours",
   not_ask: "Marked not an ask",
 };
 
-export type InboxMarking = Omit<InboxMark, "ask">;
+export type InboxMarking = Omit<ManualMark, "ask">;
 
 interface Removal {
   readonly group: InboxGroup;
@@ -42,6 +44,7 @@ export function useInboxMark(ask: string) {
   const { replaceSelection } = useInboxSearch();
   const listKey = (group: InboxGroup) => inboxListOptions(group).queryKey;
   const shift = (group: InboxGroup, by: number) =>
+    group !== "done" &&
     client.setQueryData(
       inboxCountsOptions().queryKey,
       (counts) =>
@@ -110,6 +113,10 @@ export function useInboxMark(ask: string) {
   const mark = useMutation({
     ...markMutation(),
     onMutate: (input: InboxMark) => {
+      if (input.mark === "kept") {
+        return;
+      }
+
       const restore = remove(input.ask);
       toast.success({
         id: toastId(input.ask),

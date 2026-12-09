@@ -1,0 +1,1 @@
+ALTER TABLE "ledger"."inbox_marks" ADD COLUMN "kept_seq" bigint;

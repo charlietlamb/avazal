@@ -210,3 +210,27 @@ for (const scheme of ["light", "dark"] as const) {
     await page.screenshot({ path: info.outputPath(`undo-${scheme}.png`) });
   });
 }
+
+for (const scheme of ["light", "dark"] as const) {
+  test(`cleared ask explains its cause and Undo restores it in ${scheme}`, async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openLedger(page, "/inbox", { cleared: true });
+    const cleared = page
+      .locator("section")
+      .filter({
+        has: page.getByRole("heading", { name: "Cleared", exact: true }),
+      })
+      .last();
+    const row = cleared.getByRole("link", { name: ACME_ROW });
+    await expect(row).toContainText("Cleared ·");
+    await expect(row).toContainText("answered");
+    await page.screenshot({ path: info.outputPath(`cleared-${scheme}.png`) });
+    await cleared.getByRole("button", { name: "Undo" }).click();
+    await expect(cleared).toBeHidden();
+    await expect(page.getByRole("link", { name: ACME_ROW })).toBeVisible();
+    await revisitInbox(page);
+    await expect(page.getByRole("link", { name: ACME_ROW })).toBeVisible();
+  });
+}
