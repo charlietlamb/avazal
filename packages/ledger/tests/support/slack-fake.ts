@@ -188,6 +188,9 @@ const CHANNEL_METHODS: ReadonlySet<string> = new Set([
   "conversations.history",
 ]);
 
+export const fakePermalink = (channel: string, ts: string) =>
+  `https://avazal-test.slack.com/archives/${channel}/p${ts.replace(".", "")}`;
+
 export const postAsBot = (call: Call): Reply => ({
   body: {
     ok: true,
@@ -245,6 +248,17 @@ const userCall = (fake: FakeSlack, call: Call, user: string): Reply => {
   }
   if (call.method === "conversations.list") {
     return listed(fake, user, (channel) => !channel.isPrivate);
+  }
+  if (call.method === "chat.getPermalink") {
+    return {
+      body: {
+        ok: true,
+        permalink: fakePermalink(
+          call.params.get("channel") ?? "",
+          call.params.get("message_ts") ?? ""
+        ),
+      },
+    };
   }
   if (!CHANNEL_METHODS.has(call.method)) {
     return failed("unknown_method");

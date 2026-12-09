@@ -14,7 +14,7 @@ import { destinationsOf, EVALUATE_DESTINATION, ME } from "../destinations";
 import { FireDispatch } from "../fire-dispatch";
 import { type FireDraft, fireDrafts } from "../fire-message";
 import { SemanticTrigger } from "../semantic-trigger";
-import { SlackSender } from "../slack-sender";
+import { type Owner, SlackSender } from "../slack-sender";
 import { slackSourceUrl } from "../slack-source-url";
 import { EventTriggersEnabled, TriggerConfig } from "../trigger-config";
 import { writeTrigger } from "../trigger-turn";
@@ -68,13 +68,14 @@ export const FireDispatchLive = Layer.effect(
     ) =>
       Effect.gen(function* () {
         const { facts, tickets, workId } = matched;
+        const owner = { orgId: fire.orgId, ownerId: trigger.ownerId };
         const link =
           facts.slack === undefined
             ? {
                 url: new URL(`/chains/${workId}`, site).href,
                 label: "Open the chain",
               }
-            : slackLink(facts.url, facts.slack.channelId);
+            : yield* slackLink(sender, owner, facts.url, facts.slack.channelId);
         const drafts = fireDrafts({
           cause: fire.cause,
           facts,
@@ -114,12 +115,12 @@ export const FireDispatchLive = Layer.effect(
         }
         const settlement = yield* deliver(
           sender.send({
-            orgId: fire.orgId,
-            ownerId: trigger.ownerId,
+            ...owner,
             destination: fire.destination,
             reason: "trigger",
             refs: [trigger.id, fire.id],
             text,
+            unfurl: facts.slack !== undefined,
             ...(preview === undefined ? {} : { slackPreview: preview }),
           }),
           retries,
@@ -231,7 +232,22 @@ export const FireDispatchLive = Layer.effect(
   })
 );
 
-const slackLink = (raw: string | undefined, channelId: string) => {
+const slackLink = (
+  sender: typeof SlackSender.Service,
+  owner: Owner,
+  raw: string | undefined,
+  channelId: string
+) => {
   const url = slackSourceUrl(raw, channelId);
-  return url === undefined ? undefined : { url, label: "Open in Slack" };
+  if (url === undefined) {
+    return Effect.succeed(undefined);
+  }
+  const messageTs = new URL(url).searchParams.get("message_ts") ?? "";
+  return Effect.map(
+    sender.permalink(owner, channelId, messageTs),
+    (permalink) => ({
+      url: Option.getOrElse(permalink, () => url),
+      label: "Open in Slack",
+    })
+  );
 };

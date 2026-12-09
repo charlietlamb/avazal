@@ -106,6 +106,7 @@ export const chatPostMessage = (
     readonly text: string;
     readonly parse?: "none" | undefined;
     readonly thread_ts?: string | undefined;
+    readonly unfurl_links?: boolean | undefined;
   }
 ) =>
   botWrite(
@@ -119,7 +120,7 @@ export const chatPostMessage = (
       {
         params: {
           ...message,
-          unfurl_links: false,
+          unfurl_links: message.unfurl_links ?? false,
           ...(message.parse === undefined ? {} : { unfurl_media: false }),
         },
       }
@@ -186,6 +187,20 @@ export const conversationsInfo = (
     Schema.Struct({ channel: Channel }),
     { params: { channel } }
   ).pipe(Effect.map((reply) => reply.channel));
+
+export const chatGetPermalink = (
+  sourceId: string,
+  token: Redacted.Redacted,
+  channel: string,
+  messageTs: string
+) =>
+  withToken(
+    "chat.getPermalink",
+    sourceId,
+    token,
+    Schema.Struct({ permalink: Schema.String }),
+    { params: { channel, message_ts: messageTs } }
+  ).pipe(Effect.map((reply) => reply.permalink));
 
 const channelPage =
   (method: string, types: string) =>

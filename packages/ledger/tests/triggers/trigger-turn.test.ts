@@ -6,6 +6,7 @@ import { TRIGGER_USAGE_METER } from "../../src/schema/usage";
 import { fireDrafts } from "../../src/triggers/fire-message";
 import {
   type FiredEvent,
+  LINK,
   TRIGGER_TURN,
   turnMessage,
   turnText,
@@ -20,7 +21,7 @@ const link = {
 const event: FiredEvent = {
   event: "Slack message posted",
   to: "owner",
-  link: link.url,
+  link: LINK,
   tickets: [],
   slack: {
     reply: false,
@@ -45,7 +46,7 @@ test("a trigger turn carries the owner's instruction and the event as escaped da
 test("the reply keeps only the event link, with the agent's own label", () => {
   expect(
     turnText(
-      `hey, Charlie just posted in #lab: sky's blue, apparently. <${link.url}|here's the thread>`,
+      `hey, Charlie just posted in #lab: sky's blue, apparently. <LINK|here's the thread>`,
       link
     )
   ).toEqual(
@@ -66,8 +67,33 @@ test("the reply drops invented links, mentions and markup, and escapes the rest"
   );
 });
 
+test("the source link is placed by code with its exact case, never as the model wrote it", () => {
+  const permalink = {
+    url: "https://acme.slack.com/archives/C0BTG8XAP1S/p1796772927575529",
+    label: "Open in Slack",
+  };
+  expect(
+    turnText(
+      `charlie posted "hehe" in #lab. <${permalink.url.toLowerCase()}|the message>`,
+      permalink
+    )
+  ).toEqual(
+    Option.some(
+      `charlie posted "hehe" in #lab. the message\n<${permalink.url}|Open in Slack>`
+    )
+  );
+  expect(
+    turnText("charlie posted in #lab. <LINK|the message>", permalink)
+  ).toEqual(
+    Option.some(`charlie posted in #lab. <${permalink.url}|the message>`)
+  );
+  expect(turnMessage("overview", { ...event, link: LINK })).not.toContain(
+    "http"
+  );
+});
+
 test("the reply keeps one link and falls back when it is empty or too long", () => {
-  expect(turnText(`<${link.url}|one> and <${link.url}|two>`, link)).toEqual(
+  expect(turnText("<LINK|one> and <link|two>", link)).toEqual(
     Option.some(`<${link.url}|one> and`)
   );
   expect(turnText("  \n ", link)).toEqual(Option.none());
@@ -110,7 +136,7 @@ test("a written trigger message is metered on the trigger meter", async () => {
       {
         run: () =>
           Effect.succeed({
-            text: `charlie says the sky's blue <${link.url}|thread>`,
+            text: `charlie says the sky's blue <LINK|thread>`,
             inputTokens: 1000,
             outputTokens: 100,
           }),
@@ -195,6 +221,6 @@ test("Slack owner DMs write only the preview; the bare notice and channel posts 
     event: "Slack message posted",
     to: "channel",
     tickets: [],
-    link: link.url,
+    link: LINK,
   });
 });

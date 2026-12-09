@@ -15,7 +15,7 @@ import { SemanticTriggerOff } from "../../src/triggers/semantic-trigger";
 import { FireDispatchLive } from "../../src/triggers/store/fire-dispatch-live";
 import { FIRES_CHANNEL } from "../../src/triggers/store/fires-repository";
 import { TriggerMatcher } from "../../src/triggers/trigger-matcher";
-import { postAsBot } from "../support/slack-fake";
+import { fakePermalink, postAsBot } from "../support/slack-fake";
 import {
   chooseChannel,
   envelope,
@@ -208,7 +208,7 @@ it.live(layer)("autonomous Slack trigger workers", (test) => {
     () =>
       Effect.scoped(
         Effect.gen(function* () {
-          const { armAt, org, send, now, slackUserId, source, teamId } =
+          const { armAt, org, send, now, slackUserId, source } =
             yield* fixture();
           yield* armAt(1);
           const stages = yield* observe(org);
@@ -266,7 +266,7 @@ it.live(layer)("autonomous Slack trigger workers", (test) => {
                   ? "Taylor posted in #shipped"
                   : "Taylor replied in #shipped",
                 ...(text === "" ? [] : [`> ${text}`]),
-                `<https://slack.com/app_redirect?team=${teamId}&channel=${source}&message_ts=${slackTs(now, index)}|Open in Slack>`,
+                `<${fakePermalink(source, slackTs(now, index))}|Open in Slack>`,
               ].join("\n")
             );
             console.log(
@@ -324,7 +324,7 @@ it.live(layer)("autonomous Slack trigger workers", (test) => {
         expect(posts).toHaveLength(1);
         expect(posts[0]?.params.get("parse")).toBeNull();
         expect(posts[0]?.params.get("text")).toStartWith(
-          `Slack message posted\n> Tell <#${broadcast}> it's live.\n<https://slack.com/app_redirect?`
+          `Slack message posted\n> Tell <#${broadcast}> it's live.\n<https://avazal-test.slack.com/archives/`
         );
         expect(posts[0]?.params.get("text")).not.toContain("First");
         expect(yield* Deferred.isDone(release)).toBe(false);
