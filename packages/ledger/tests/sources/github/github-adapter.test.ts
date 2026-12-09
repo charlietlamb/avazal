@@ -62,6 +62,7 @@ describe("github adapter", () => {
         headSha: "aaa1111",
         base: "main",
         author: "ada",
+        pullAuthor: "github:user:ada",
         labels: ["bug"],
         requestedReviewers: ["grace"],
         commits: 2,
@@ -149,9 +150,19 @@ describe("github adapter", () => {
       type: "github.pull_request.edited",
       title: "Fix checkout total rounding",
     });
-    expect(only("pull_request", reopened).eventKey).toBe(
+    const reopenedPull = only("pull_request", {
+      ...reopened,
+      sender: { login: "maintainer", type: "User" },
+    });
+    expect(reopenedPull.eventKey).toBe(
       "pr:acme/shop:12:reopened:2026-12-03T08:00:00Z"
     );
+    expect(reopenedPull.event).toMatchObject({
+      type: "github.pull_request.reopened",
+      actor: "github:user:maintainer",
+      data: { pullAuthor: "github:user:ada" },
+    });
+    expect(at(reopenedPull)).toBe("2026-12-03T08:00:00.000Z");
   });
 
   test("a submitted review lands on the pull request with its body and state", () => {
@@ -162,6 +173,24 @@ describe("github adapter", () => {
       subject: "github:acme/shop/pull/12",
       text: "Looks right to me",
       data: { state: "approved", commitSha: "aaa1111" },
+    });
+  });
+
+  test("changes requested keeps the PR author separate from the reviewer", () => {
+    const result = only("pull_request_review", {
+      ...review,
+      sender: { login: "maintainer", type: "User" },
+      review: {
+        ...review.review,
+        state: "changes_requested",
+        user: { login: "grace", type: "User" },
+      },
+    });
+    expect(result.event).toMatchObject({
+      type: "github.review.changes_requested",
+      actor: "github:user:grace",
+      title: opened.pull_request.title,
+      data: { pullAuthor: "github:user:ada" },
     });
   });
 

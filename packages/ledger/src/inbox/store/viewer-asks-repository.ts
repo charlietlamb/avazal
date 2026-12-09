@@ -1,5 +1,6 @@
 import { type SQL, sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
+import { isLinearIntegrationIssue } from "../../asks/cues/ask-cues";
 import { isAgentActor } from "../../schema/agent-actor";
 import { ActorKey } from "../../schema/envelope";
 import { AskId, PersonId } from "../../schema/ids";
@@ -35,6 +36,7 @@ const AskRow = Schema.Struct({
   addressee_person: Nullable(PersonId),
   kind: AskKind,
   reason: AskReason,
+  native_linear: Schema.Boolean,
   source_kind: StoredSourceKind,
 });
 type AskRow = typeof AskRow.Type;
@@ -98,8 +100,11 @@ const openAsks = (rows: readonly AskRow[]) =>
     })
   );
 
-const askedByPerson = ({ row, body }: OpenedAsk) =>
-  !isAgentActor(row.asker, statedName(body.data));
+const eligibleAsker = ({ row, event, body }: OpenedAsk) =>
+  !isAgentActor(row.asker, statedName(body.data)) ||
+  (row.native_linear &&
+    row.reason === "issue" &&
+    isLinearIntegrationIssue(event.type, row.asker));
 
 const unnamed = ({ row, body }: OpenedAsk) => {
   const linked = (actor: string) =>
@@ -126,6 +131,11 @@ const askOf =
   ({ row, event, body }: OpenedAsk): ViewerAsk => {
     const nameOf = (actor: string) => linked.get(actor) ?? stated.get(actor);
     const image = statedImage(body.data);
+    const priorityNumber = body.data?.priorityNumber;
+    const asked =
+      row.reason === "issue" && typeof priorityNumber === "number"
+        ? { ...event, data: { priorityNumber } }
+        : event;
     return {
       root: row.root,
       firstEventId: row.first_event_id,
@@ -148,7 +158,7 @@ const askOf =
           ),
           ...(image === undefined ? {} : { image }),
         },
-        event,
+        event: asked,
         title: askTitle(row.source_kind, body, row.addressee, nameOf),
         place: placeOf(row.source_kind, row.subject, body.data),
         ...(body.url === undefined ? {} : { openUrl: body.url }),
@@ -179,7 +189,7 @@ const askRows = (
       select ${bareEventColumns(asOfSeq)}, a.id as ask_id, a.root, a.first_event_id, a.addressee, a.asker,
         ${personOf(sql`a.asker`, asOfSeq)} as asker_person,
         ${personOf(sql`a.addressee`, asOfSeq)} as addressee_person,
-        a.kind, a.reason, s.kind as source_kind
+        a.kind, a.reason, s.kind = 'linear' as native_linear, s.kind as source_kind
       from a
       join ledger.events e on e.org_id = a.org_id and e.id = a.last_event_id
       join ledger.sources s on s.org_id = e.org_id and s.id = e.source_id
@@ -187,7 +197,7 @@ const askRows = (
   ).pipe(
     Effect.flatMap(openAsks),
     Effect.map((allOpened): Drafted => {
-      const opened = allOpened.filter(askedByPerson);
+      const opened = allOpened.filter(eligibleAsker);
       return {
         asks: opened.map(askOf(new Map(), new Map())),
         named: namedAsks(db, scope, opened),
