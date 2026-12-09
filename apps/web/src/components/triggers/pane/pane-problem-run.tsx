@@ -4,6 +4,7 @@ import { messageTime } from "@/mail/mail-time";
 import { type SourceNames, sourceLine } from "@/triggers/run-source";
 import type { Trigger } from "@/triggers/trigger-model";
 import { durationOf, type RunEntry } from "@/triggers/trigger-runs";
+import { findSource } from "@/triggers/when-values";
 
 export function PaneProblemRun({
   editable,
@@ -38,7 +39,9 @@ export function PaneProblemRun({
           {sourceLine(entry, names)}
         </span>
         <RunFix
-          editable={editable}
+          editable={
+            editable && findSource(trigger.when, "GmailReceived") === undefined
+          }
           entry={entry}
           retryVariant="line"
           routes={trigger.routes}

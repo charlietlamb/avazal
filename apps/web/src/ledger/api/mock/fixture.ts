@@ -15,6 +15,7 @@ export interface MockFixture {
   readonly savedGmailTrigger?: NonNullable<
     ServerOutput<"triggers.events">["gmailMailbox"]
   >;
+  readonly slackConnected?: boolean;
   readonly slackTriggers?: boolean;
   readonly suggestions?: readonly string[];
   readonly waiting?: boolean;

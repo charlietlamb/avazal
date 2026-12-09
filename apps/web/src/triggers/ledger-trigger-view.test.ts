@@ -18,7 +18,7 @@ import {
 const decode = Schema.decodeUnknownSync(LedgerTriggerDraft);
 
 describe("Ledger trigger draft round trip", () => {
-  test("only sends the fixed Avazal result for a selected Gmail mailbox", () => {
+  test("decodes a legacy Gmail rule and saves an edited note as a private DM", () => {
     const draft = {
       name: "My inbox",
       scope: "personal",
@@ -27,16 +27,21 @@ describe("Ledger trigger draft round trip", () => {
       when: { sources: [{ _tag: "GmailReceived", mailboxId: "mailbox-1" }] },
     } as const;
     const view = viewDraft(decode(draft));
+    expect(view).toMatchObject({
+      prompt: GMAIL_RESULT,
+      routes: [{ _tag: "InAvazal" }],
+    });
+    expect(encodeDraft(requireLedgerDraft(view))).toEqual(draft);
     const edited = {
       ...view,
       name: "Renamed inbox",
-      condition: "Read every message",
-      prompt: "DM me the body",
-      routes: [{ _tag: "Me" }] as const,
+      prompt: "Tell me I have new mail",
     };
     expect(encodeDraft(requireLedgerDraft(edited))).toEqual({
       ...draft,
       name: "Renamed inbox",
+      prompt: edited.prompt,
+      routes: [{ _tag: "Me" }],
     });
   });
 

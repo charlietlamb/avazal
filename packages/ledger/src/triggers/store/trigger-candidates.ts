@@ -1,4 +1,5 @@
 import { Effect } from "effect";
+import type { LedgerWhen } from "../../schema/trigger";
 import type { LedgerReader } from "../../store/ledger-db";
 import { audienceOf, sharedOnly } from "../../store/visible";
 import type { Candidate, Facts } from "../decide";
@@ -6,9 +7,13 @@ import { candidates, type Window } from "./candidates";
 import {
   githubConnected,
   organizationChannelKeys,
-  sharedChannelKey,
 } from "./organization-shared";
+import { slackChannelKey } from "./recorded-slack-channels";
 import type { StoredTrigger } from "./trigger-repository";
+
+const inChannels = ({ slack }: Facts, channels: ReadonlySet<string>) =>
+  slack?.sourceId !== undefined &&
+  channels.has(slackChannelKey(slack.sourceId, slack.channelId));
 
 const organizationCandidates = (
   db: LedgerReader,
@@ -21,12 +26,24 @@ const organizationCandidates = (
       organizationChannelKeys(db, orgId),
       githubConnected(db, orgId),
     ]);
-    const shared = ({ slack }: Facts) =>
-      slack === undefined
-        ? github
-        : slack.sourceId !== undefined &&
-          channels.has(sharedChannelKey(slack.sourceId, slack.channelId));
-    return found.filter(({ facts }: Candidate) => shared(facts));
+    return found.filter(({ facts }: Candidate) =>
+      facts.slack === undefined ? github : inChannels(facts, channels)
+    );
+  });
+
+export const personalTriggerCandidates = (
+  db: LedgerReader,
+  orgId: string,
+  ownerId: string,
+  when: LedgerWhen,
+  window: Window
+) =>
+  candidates(db, audienceOf({ orgId, person: ownerId }), {
+    ...window,
+    ...(when.sources[0]._tag === "Message" &&
+    when.sources[0].conditions.length === 0
+      ? { slackMember: ownerId }
+      : {}),
   });
 
 export const triggerCandidates = (
@@ -37,4 +54,4 @@ export const triggerCandidates = (
 ) =>
   draft.scope === "organization"
     ? organizationCandidates(db, orgId, window)
-    : candidates(db, audienceOf({ orgId, person: ownerId }), window);
+    : personalTriggerCandidates(db, orgId, ownerId, draft.when, window);

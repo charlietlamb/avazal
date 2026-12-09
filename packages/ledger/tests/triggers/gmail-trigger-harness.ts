@@ -98,42 +98,44 @@ const gmailFeed = Layer.effect(
   })
 ).pipe(Layer.provide(GmailFeedNone));
 
-export const gmailTriggerLayer = Layer.mergeAll(
-  TriggerStoreLive,
-  TriggerMatcherLive,
-  FireDispatchLive
-).pipe(
-  Layer.provide(
-    Layer.mergeAll(
-      gmailFeed,
-      JevMeterLive,
-      IntakeLimitsLive,
-      Layer.succeed(SlackSender, {
-        channels: noExternalCalls,
-        permalink: noExternalCalls,
-        send: noExternalCalls,
-        visible: noExternalCalls,
-        zone: noExternalCalls,
-      }),
-      Layer.succeed(AgentTurn, { run: noExternalCalls }),
-      Layer.succeed(SemanticTrigger, {
-        available: true,
-        evaluate: noExternalCalls,
-      })
+export const gmailTriggerLayerWith = (
+  turn = Layer.succeed(AgentTurn, { run: noExternalCalls }),
+  sender = Layer.succeed(SlackSender, {
+    channels: noExternalCalls,
+    permalink: noExternalCalls,
+    send: noExternalCalls,
+    visible: noExternalCalls,
+    zone: noExternalCalls,
+  })
+) =>
+  Layer.mergeAll(TriggerStoreLive, TriggerMatcherLive, FireDispatchLive).pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        JevMeterLive,
+        IntakeLimitsLive,
+        sender,
+        turn,
+        Layer.succeed(SemanticTrigger, {
+          available: true,
+          evaluate: noExternalCalls,
+        })
+      )
+    ),
+    Layer.provideMerge(gmailFeed),
+    Layer.provideMerge(grantProbes),
+    Layer.provideMerge(EventStoreLive),
+    Layer.provideMerge(CryptoMemoryLive),
+    Layer.provideMerge(databases),
+    Layer.provide(
+      Layer.setConfigProvider(
+        ConfigProvider.fromMap(
+          new Map([
+            ["LEDGER_EVENT_TRIGGERS", "true"],
+            ["LEDGER_CURSOR_KEY", "test-cursor-key"],
+          ])
+        ).pipe(ConfigProvider.orElse(() => ConfigProvider.fromEnv()))
+      )
     )
-  ),
-  Layer.provideMerge(grantProbes),
-  Layer.provideMerge(EventStoreLive),
-  Layer.provideMerge(CryptoMemoryLive),
-  Layer.provideMerge(databases),
-  Layer.provide(
-    Layer.setConfigProvider(
-      ConfigProvider.fromMap(
-        new Map([
-          ["LEDGER_EVENT_TRIGGERS", "true"],
-          ["LEDGER_CURSOR_KEY", "test-cursor-key"],
-        ])
-      ).pipe(ConfigProvider.orElse(() => ConfigProvider.fromEnv()))
-    )
-  )
-);
+  );
+
+export const gmailTriggerLayer = gmailTriggerLayerWith();

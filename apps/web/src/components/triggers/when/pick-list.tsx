@@ -12,6 +12,7 @@ export function PickList<Id extends string>({
   any,
   creates,
   iconOf,
+  isDisabled,
   limit = MAX_SHOWN,
   onAny,
   onToggle,
@@ -19,9 +20,14 @@ export function PickList<Id extends string>({
   picked,
   search,
 }: {
-  readonly any?: { readonly checked: boolean; readonly label: string };
+  readonly any?: {
+    readonly checked: boolean;
+    readonly icon?: ReactNode;
+    readonly label: string;
+  };
   readonly creates?: (text: string) => WhenOption<Id>;
   readonly iconOf?: (option: WhenOption<Id>) => ReactNode;
+  readonly isDisabled?: (id: Id) => boolean;
   readonly limit?: number;
   readonly onAny?: () => void;
   readonly onToggle: (id: Id) => void;
@@ -51,7 +57,7 @@ export function PickList<Id extends string>({
             onChange={setQuery}
             onSubmit={() => {
               const [first] = shown;
-              if (first !== undefined) {
+              if (first !== undefined && !isDisabled?.(first.id)) {
                 onToggle(first.id);
               }
             }}
@@ -62,7 +68,12 @@ export function PickList<Id extends string>({
       )}
       {any === undefined || onAny === undefined ? null : (
         <>
-          <PickItem checked={any.checked} label={any.label} onToggle={onAny} />
+          <PickItem
+            checked={any.checked}
+            icon={any.icon}
+            label={any.label}
+            onToggle={onAny}
+          />
           <DropdownMenuSeparator />
         </>
       )}
@@ -76,6 +87,7 @@ export function PickList<Id extends string>({
         {shown.map((option) => (
           <PickItem
             checked={picked.includes(option.id)}
+            disabled={isDisabled?.(option.id) ?? false}
             icon={iconOf?.(option)}
             key={option.id}
             label={option.label}

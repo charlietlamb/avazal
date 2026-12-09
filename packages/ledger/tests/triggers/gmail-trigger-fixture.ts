@@ -1,15 +1,19 @@
 import { sql } from "drizzle-orm";
 import { Clock, Effect, Schema } from "effect";
 import { LedgerDatabase } from "../../src/db/ledger-database";
-import { OrganizationId } from "../../src/schema/ids";
+import { OrganizationId, TriggerId } from "../../src/schema/ids";
 import { personOf } from "../../src/schema/person-of";
 import { GMAIL_RESULT, LedgerTriggerDraft } from "../../src/schema/trigger";
 import {
   bindGmail,
   disconnectGmail,
 } from "../../src/sources/gmail/gmail-connections";
+import { GmailFeed } from "../../src/sources/gmail/gmail-feed";
+import { hashedId } from "../../src/store/event-version";
 import { Viewer } from "../../src/store/viewer";
 import { GMAIL_RECEIVED_TYPE } from "../../src/triggers/catalogue";
+import { gmailArmOf } from "../../src/triggers/store/gmail-arming";
+import { insertTrigger } from "../../src/triggers/store/trigger-repository";
 import { live, note, replay } from "../support/notes";
 import { append, execute, rows } from "../support/test-store";
 
@@ -124,13 +128,55 @@ export const seedGmail = (name: string) =>
         yield* advance(history);
         return yield* publish(id, mode);
       });
+    const viewer = {
+      orgId,
+      principal: userId,
+      person: personOf(userId),
+      session: true,
+    };
     return {
-      asOwner: Effect.provideService(Viewer, {
-        orgId,
-        principal: userId,
-        person: personOf(userId),
-        session: true,
+      ownerId: viewer.person,
+      seedLegacy: Effect.gen(function* () {
+        const feed = yield* GmailFeed;
+        const gmailArm = yield* gmailArmOf(db, feed, viewer, mailboxId);
+        const id = TriggerId.make(hashedId("trg", orgId, name));
+        const now = new Date(yield* Clock.currentTimeMillis);
+        if (
+          gmailArm === undefined ||
+          !(yield* insertTrigger(db, orgId, {
+            draft: draft(),
+            enabled: true,
+            gmailArm,
+            id,
+            now,
+            ownerId: viewer.person,
+          }))
+        ) {
+          return yield* Effect.dieMessage(
+            "Could not seed legacy Gmail trigger"
+          );
+        }
+        return id;
       }),
+      connectSlack: Effect.zipRight(
+        execute(sql`insert into ledger.sources
+          (org_id, id, kind, name, created_by, granted_at, created_at)
+          values (${orgId}, 'slack', 'slack', 'Slack', ${userId}, now(), now())`),
+        Effect.zipRight(
+          execute(sql`insert into ledger.slack_installs
+            (org_id, source_id, workspace_key, api_app_id, team_id, is_enterprise_install, installed_by, installed_at)
+            values (${orgId}, 'slack', ${orgId}, 'A_TEST', 'T_TEST', false, ${userId}, now())`),
+          execute(sql`insert into ledger.slack_connections
+            (org_id, source_id, slack_user_id, user_id, person_id, token, scopes, bot, bot_grant_generation, connected_at)
+            values (${orgId}, 'slack', 'U_OWNER', ${userId}, ${personOf(userId)}, ${sealed}, '{}', false, null, now()),
+                   (${orgId}, 'slack', 'U_BOT', ${userId}, ${personOf(userId)}, ${sealed}, '{}', true, gen_random_uuid(), now())`)
+        )
+      ),
+      reconnectSlack: execute(sql`update ledger.slack_installs
+        set disabled_at = null where org_id = ${orgId}`),
+      disconnectSlack: execute(sql`update ledger.slack_installs
+        set disabled_at = now() where org_id = ${orgId}`),
+      asOwner: Effect.provideService(Viewer, viewer),
       asPeer: Effect.provideService(Viewer, {
         orgId,
         principal: peer,

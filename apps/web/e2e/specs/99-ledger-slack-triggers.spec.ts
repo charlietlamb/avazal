@@ -6,20 +6,24 @@ import { triggerRow } from "../trigger-seed";
 
 const LEGACY = "Watch new posts in #shipped";
 const NOTE = "Send me a note about Slack activity";
+const ANY_NOTE = "Watch all recorded Slack channels";
 const SLACK = /^Slack/;
 const CHANNELS = /^Channels/;
 const MESSAGES = /^Messages$/;
 const WRITERS = "writers-room";
 const RECORDED_CHANNELS = [
   { id: "C0SHIPPED", name: "shipped", workspace: "Acme" },
+  { id: "C0WRITERS", name: WRITERS, workspace: "Studio" },
   ...Array.from({ length: 51 }, (_, index) => ({
     id: `C0PROJECT${index}`,
     name: `studio-project-${String(index + 1).padStart(2, "0")}`,
     workspace: "Studio",
   })),
-  { id: "C0WRITERS", name: WRITERS, workspace: "Studio" },
 ];
 const MESSAGES_IN_SHIPPED = "Messages in #shipped";
+const MESSAGES_IN_ANY = "Messages in any channel";
+const MESSAGES_IN_TWO = "Messages in 2 channels";
+const PAGE_READY_MS = 60_000;
 const SHOTS =
   process.env.SHOTS_DIR ??
   join(import.meta.dirname, "../test-results/trigger-shots");
@@ -27,10 +31,19 @@ const SHOTS =
 const whenChip = (page: Page) =>
   page.getByRole("dialog").locator('[data-design="when-chip"]');
 
+const channel = (page: Page, name: string) =>
+  page.getByRole("menuitemcheckbox", { name, exact: true });
+
 const openSlack = async (page: Page) => {
   await whenChip(page).click();
   await page.getByRole("menuitem", { name: SLACK }).click();
 };
+
+const openChannels = (page: Page) =>
+  page.getByRole("menuitem", { name: CHANNELS }).click();
+
+const openList = (page: Page) =>
+  page.getByRole("link", { name: "Triggers", exact: true }).last().click();
 
 const closeMenu = async (page: Page) => {
   await page.getByRole("dialog").getByRole("heading", { level: 2 }).click();
@@ -51,14 +64,14 @@ test.describe("Ledger Slack triggers", () => {
     });
     await triggerRow(page, LEGACY)
       .getByRole("button", { name: `Open ${LEGACY}` })
-      .click();
+      .click({ timeout: PAGE_READY_MS });
     await page.getByRole("button", { name: `${LEGACY} actions` }).click();
     await page.getByRole("menuitem", { name: "Edit" }).click();
     const unavailable = page.getByRole("menuitemcheckbox", {
       name: "Unavailable channel · C0SHIPPED",
     });
     await openSlack(page);
-    await page.getByRole("menuitem", { name: CHANNELS }).click();
+    await openChannels(page);
     await expect(unavailable).toBeChecked();
     await closeMenu(page);
     const dialog = page.getByRole("dialog");
@@ -73,7 +86,7 @@ test.describe("Ledger Slack triggers", () => {
     await page.getByRole("button", { name: `${NOTE} actions` }).click();
     await page.getByRole("menuitem", { name: "Edit" }).click();
     await openSlack(page);
-    await page.getByRole("menuitem", { name: CHANNELS }).click();
+    await openChannels(page);
     await expect(unavailable).toBeChecked();
   });
 
@@ -82,11 +95,18 @@ test.describe("Ledger Slack triggers", () => {
       test.setTimeout(180_000);
       await page.setViewportSize({ width: 1440, height: 900 });
       await page.emulateMedia({ colorScheme });
+      await page.addInitScript(
+        (mode) => localStorage.setItem("theme", mode),
+        colorScheme
+      );
       await openLedger(page, "/triggers", {
         bulk: false,
         recordedTriggerChannels: RECORDED_CHANNELS,
         slackTriggers: true,
       });
+      await expect(page.locator("html")).toHaveClass(
+        new RegExp(`\\b${colorScheme}\\b`)
+      );
       const legacy = triggerRow(page, LEGACY);
       await expect(
         page
@@ -95,7 +115,7 @@ test.describe("Ledger Slack triggers", () => {
             has: page.getByRole("heading", { name: "Personal", exact: true }),
           })
           .getByRole("button", { name: `Open ${LEGACY}` })
-      ).toBeVisible();
+      ).toBeVisible({ timeout: PAGE_READY_MS });
       await expect(legacy).toHaveCSS("height", "48px");
       await expect(legacy).toContainText(`Slack · ${MESSAGES_IN_SHIPPED}`);
       await expect(legacy).toContainText("Messages you");
@@ -152,10 +172,9 @@ test.describe("Ledger Slack triggers", () => {
       await page.getByRole("menuitem", { name: "Edit" }).click();
       await expect(whenChip(page)).toContainText(MESSAGES_IN_SHIPPED);
       await openSlack(page);
-      await page.getByRole("menuitem", { name: CHANNELS }).click();
-      await expect(
-        page.getByRole("menuitemcheckbox", { name: "shipped" })
-      ).toBeChecked();
+      await openChannels(page);
+      await expect(channel(page, "shipped")).toBeChecked();
+      await expect(channel(page, "Any channel")).not.toBeChecked();
       await closeMenu(page);
       const dialog = page.getByRole("dialog");
       const note = dialog.getByRole("textbox", { name: "Describe a trigger" });
@@ -164,10 +183,7 @@ test.describe("Ledger Slack triggers", () => {
       await page.keyboard.type(" Thanks.");
       await dialog.getByRole("button", { name: "Save", exact: true }).click();
       await expect(dialog).toBeHidden();
-      await page
-        .getByRole("link", { name: "Triggers", exact: true })
-        .last()
-        .click();
+      await openList(page);
       await expect(triggerRow(page, "Thanks.")).toContainText(
         `Slack · ${MESSAGES_IN_SHIPPED}`
       );
@@ -178,36 +194,59 @@ test.describe("Ledger Slack triggers", () => {
         page.getByRole("menuitemcheckbox", { name: "Include bots" })
       ).toHaveCount(0);
       await expect(
-        page.getByRole("menuitemcheckbox", { name: "All channels" })
-      ).toHaveCount(0);
-      await expect(
         page.getByRole("menuitem", { name: CHANNELS })
       ).toBeVisible();
       await expect(page.getByRole("menuitem", { name: MESSAGES })).toHaveCount(
         0
       );
-      await page.screenshot({
-        animations: "disabled",
-        path: join(SHOTS, `ledger-slack-picker-${colorScheme}.png`),
-      });
-
-      await page.getByRole("menuitem", { name: CHANNELS }).click();
-      const shipped = page.getByRole("menuitemcheckbox", { name: "shipped" });
+      await openChannels(page);
+      const any = channel(page, "Any channel");
+      const shipped = channel(page, "shipped");
+      const writers = channel(page, WRITERS);
+      await expect(any).not.toBeChecked();
       await shipped.click();
       await expect(shipped).toBeChecked();
-      await expect(whenChip(page)).toContainText("Messages in #shipped");
+      await expect(shipped).toBeDisabled();
+      await expect(whenChip(page)).toContainText(MESSAGES_IN_SHIPPED);
       await page.keyboard.press("Escape");
       await page
         .getByRole("menuitem", { name: "Remove Slack trigger" })
         .click();
       await expect(whenChip(page)).toHaveText("Add a trigger");
       await openSlack(page);
-      await page.getByRole("menuitem", { name: CHANNELS }).click();
-      const writers = page.getByRole("menuitemcheckbox", { name: WRITERS });
-      await expect(writers).toHaveCount(1);
-      await expect(
-        page.getByRole("menuitemcheckbox", { name: "team", exact: true })
-      ).toHaveCount(0);
+      await openChannels(page);
+      await any.click();
+      await expect(any).toBeChecked();
+      await expect(shipped).not.toBeChecked();
+      await expect(whenChip(page)).toContainText(MESSAGES_IN_ANY);
+      await page.screenshot({
+        animations: "disabled",
+        path: join(SHOTS, `ledger-slack-any-${colorScheme}.png`),
+      });
+
+      await closeMenu(page);
+      await note.fill(NOTE);
+      await dialog.getByRole("button", { name: "Create trigger" }).click();
+      await expect(dialog).toBeHidden();
+      const created = triggerRow(page, NOTE);
+      await expect(created).toContainText(`Slack · ${MESSAGES_IN_ANY}`);
+      await page.screenshot({
+        animations: "disabled",
+        path: join(SHOTS, `ledger-slack-list-any-${colorScheme}.png`),
+      });
+      await created.getByRole("button", { name: `Open ${NOTE}` }).click();
+      const edit = async () => {
+        await page.getByRole("button", { name: `${NOTE} actions` }).click();
+        await page.getByRole("menuitem", { name: "Edit" }).click();
+        await openSlack(page);
+        await openChannels(page);
+      };
+      await edit();
+      await expect(any).toBeChecked();
+      await shipped.click();
+      await expect(shipped).toBeChecked();
+      await expect(any).not.toBeChecked();
+      await expect(channel(page, "team")).toHaveCount(0);
 
       const search = page.getByRole("textbox", { name: "Search channels" });
       await search.fill("no such channel");
@@ -217,12 +256,20 @@ test.describe("Ledger Slack triggers", () => {
       await expect(writers).toBeVisible();
       await search.press("Enter");
       await expect(writers).toBeChecked();
+      await expect(whenChip(page)).toContainText(MESSAGES_IN_TWO);
       await page.screenshot({
         animations: "disabled",
         path: join(SHOTS, `ledger-slack-channel-search-${colorScheme}.png`),
       });
+      await search.fill("");
+      await expect(shipped).toBeChecked();
+      await expect(writers).toBeChecked();
+      await page.screenshot({
+        animations: "disabled",
+        path: join(SHOTS, `ledger-slack-multiple-${colorScheme}.png`),
+      });
       await closeMenu(page);
-      await note.click();
+      await note.press("End");
       await page.keyboard.type("#writers");
       await expect(
         page.getByRole("option").filter({ hasText: WRITERS })
@@ -230,19 +277,40 @@ test.describe("Ledger Slack triggers", () => {
       await page.keyboard.press("Escape");
       await note.fill(NOTE);
       await expect(note).toHaveText(NOTE);
+      await dialog.getByRole("button", { name: "Save", exact: true }).click();
+      await expect(dialog).toBeHidden();
+      await openList(page);
+      await expect(created).toContainText(`Slack · ${MESSAGES_IN_TWO}`);
+      await page.screenshot({
+        animations: "disabled",
+        path: join(SHOTS, `ledger-slack-list-multiple-${colorScheme}.png`),
+      });
+      await created.getByRole("button", { name: `Open ${NOTE}` }).click();
+      await edit();
+      await expect(whenChip(page)).toContainText(MESSAGES_IN_TWO);
+      await expect(any).not.toBeChecked();
+      await expect(shipped).toBeChecked();
+      await expect(writers).toBeChecked();
+      await closeMenu(page);
+      await page.keyboard.press("Escape");
+      await expect(dialog).toBeHidden();
+      await openList(page);
+      await page.getByRole("button", { name: "New trigger" }).click();
+      await openSlack(page);
+      await openChannels(page);
+      await any.click();
+      await closeMenu(page);
+      await note.fill(ANY_NOTE);
       await dialog.getByRole("button", { name: "Create trigger" }).click();
       await expect(dialog).toBeHidden();
-      await expect(triggerRow(page, NOTE)).toContainText(
-        `Slack · Messages in #${WRITERS}`
+      await expect(triggerRow(page, ANY_NOTE)).toContainText(
+        `Slack · ${MESSAGES_IN_ANY}`
       );
-      await triggerRow(page, NOTE)
-        .getByRole("button", { name: `Open ${NOTE}` })
-        .click();
-      await page.getByRole("button", { name: `${NOTE} actions` }).click();
-      await page.getByRole("menuitem", { name: "Edit" }).click();
-      await openSlack(page);
-      await page.getByRole("menuitem", { name: CHANNELS }).click();
-      await expect(writers).toBeChecked();
+      await expect(created).toContainText(`Slack · ${MESSAGES_IN_TWO}`);
+      await page.screenshot({
+        animations: "disabled",
+        path: join(SHOTS, `ledger-slack-list-both-${colorScheme}.png`),
+      });
     });
   }
 });

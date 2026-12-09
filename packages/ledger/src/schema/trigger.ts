@@ -22,16 +22,19 @@ const SlackChannelId = Schema.String.pipe(Schema.pattern(/^[CG][A-Z0-9]+$/));
 
 export const LedgerSlackWhen = Schema.TaggedStruct("Message", {
   events: Selection(SlackMessageEvent),
-  conditions: Schema.Tuple(
-    Schema.Struct({
-      fieldId: Schema.Literal("where"),
-      op: Schema.TaggedStruct("Is", {
-        values: Schema.NonEmptyArray(SlackChannelId).pipe(
-          Schema.maxItems(MAX_SELECTED),
-          Schema.filter((values) => new Set(values).size === values.length)
-        ),
-      }),
-    })
+  conditions: Schema.Union(
+    Schema.Tuple(),
+    Schema.Tuple(
+      Schema.Struct({
+        fieldId: Schema.Literal("where"),
+        op: Schema.TaggedStruct("Is", {
+          values: Schema.NonEmptyArray(SlackChannelId).pipe(
+            Schema.maxItems(MAX_SELECTED),
+            Schema.filter((values) => new Set(values).size === values.length)
+          ),
+        }),
+      })
+    )
   ),
   bots: Schema.optional(Schema.Boolean),
 });
@@ -77,16 +80,28 @@ const LedgerTriggerFields = Schema.Struct({
 const isSlackChannel = ({ id, kind }: PromptRef) =>
   kind === "channel" && !isPlaceId(id);
 
+const gmailDeliveryAllowed = ({
+  condition,
+  origin,
+  prompt,
+  refs = [],
+  routes,
+  scope,
+}: typeof LedgerTriggerFields.Type) =>
+  condition === undefined &&
+  refs.length === 0 &&
+  origin === undefined &&
+  (routes[0]._tag === "InAvazal"
+    ? prompt === GMAIL_RESULT
+    : scope === "personal");
+
 export const LedgerTriggerDraft = LedgerTriggerFields.pipe(
-  Schema.filter(({ when, routes, prompt, condition, refs = [], origin }) =>
-    when.sources[0]._tag === "GmailReceived"
-      ? (routes[0]._tag === "InAvazal" &&
-          prompt === GMAIL_RESULT &&
-          condition === undefined &&
-          refs.length === 0 &&
-          origin === undefined) ||
-        "Gmail triggers can only record a generic result in Avazal."
-      : routes[0]._tag === "Me" || "Only Gmail triggers can run in Avazal."
+  Schema.filter((draft) =>
+    draft.when.sources[0]._tag === "GmailReceived"
+      ? gmailDeliveryAllowed(draft) ||
+        "Gmail triggers can only send a private DM without Slack mentions or conditions."
+      : draft.routes[0]._tag === "Me" ||
+        "Only Gmail triggers can run in Avazal."
   ),
   Schema.filter(
     ({ refs = [] }) =>
@@ -98,7 +113,7 @@ export const LedgerTriggerDraft = LedgerTriggerFields.pipe(
 ).annotations({
   identifier: "LedgerTriggerDraft",
   description:
-    "A trigger's name, when and destination. Gmail triggers record a generic result in Avazal; other triggers post to the Slack channels mentioned in the note or DM the owner.",
+    "A trigger's name, when and destination. Gmail notes use only a generic event and DM the owner; legacy Gmail triggers record in Avazal. Other notes can post to Slack channels mentioned in the note.",
 });
 export type LedgerTriggerDraft = typeof LedgerTriggerDraft.Type;
 

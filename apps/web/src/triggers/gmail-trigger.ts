@@ -1,11 +1,23 @@
-import { GMAIL_RESULT } from "@avazal/ledger/schema/trigger";
-import type { PromptValue } from "@/prompt/prompt-dom";
-import type { ReportRoute } from "@/triggers/trigger-model";
+import { useQuery } from "@tanstack/react-query";
+import { inboxSettingsOptions } from "@/ledger/queries/inbox-queries";
 
 export const NEW_INBOX_MAIL = "New inbox mail";
 
 export const IN_AVAZAL_LABEL = "In Avazal";
 
-export const IN_AVAZAL = { _tag: "InAvazal" } as const satisfies ReportRoute;
-
-export const GMAIL_PROMPT: PromptValue = { text: GMAIL_RESULT, refs: [] };
+export function useGmailDelivery(selected: boolean, existingDm: boolean) {
+  const slack = useQuery({
+    ...inboxSettingsOptions(),
+    enabled: selected && !existingDm,
+  });
+  if (!selected) {
+    return "none";
+  }
+  if (existingDm) {
+    return "dm";
+  }
+  if (slack.isPending) {
+    return "pending";
+  }
+  return slack.data?.slackConnected === true ? "dm" : "blocked";
+}

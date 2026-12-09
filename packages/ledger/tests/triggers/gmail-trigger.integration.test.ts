@@ -21,9 +21,17 @@ it.live(gmailTriggerLayer)("Gmail triggers in Avazal", (test) => {
 
         yield* mail.receive("pre-arm", 101);
         expect(
-          yield* mail.asPeer(store.create(mail.draft())).pipe(Effect.flip)
+          yield* mail
+            .asPeer(
+              store.create({
+                ...mail.draft(),
+                prompt: "Send me a note",
+                routes: [{ _tag: "Me" }],
+              })
+            )
+            .pipe(Effect.flip)
         ).toMatchObject({ _tag: "TriggerUnsupported" });
-        const created = yield* mail.asOwner(store.create(mail.draft()));
+        const created = yield* mail.asOwner(store.get(yield* mail.seedLegacy));
         expect(created).toMatchObject({ enabled: true, name: "Gmail arrives" });
 
         yield* mail.publish("without-receipt");
@@ -118,7 +126,7 @@ it.live(gmailTriggerLayer)("Gmail triggers in Avazal", (test) => {
         const mail = yield* seedGmail("gmail-relink");
         const match = matcher.match(mail.orgId);
         const originalGrant = yield* mail.grant;
-        const trigger = yield* mail.asOwner(store.create(mail.draft()));
+        const trigger = yield* mail.asOwner(store.get(yield* mail.seedLegacy));
 
         yield* mail.receive("queued-before-relink", 101);
         expect(yield* match).toBe(1);

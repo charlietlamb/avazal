@@ -66,9 +66,10 @@ export const decide = (
   }
   if (source._tag === "Message") {
     const slack = facts.slack;
+    const channels = source.conditions[0]?.op.values;
     if (
       slack === undefined ||
-      !source.conditions[0].op.values.includes(slack.channelId)
+      (channels !== undefined && !channels.includes(slack.channelId))
     ) {
       return Option.none();
     }

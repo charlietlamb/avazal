@@ -20,11 +20,11 @@ import {
 } from "../../schema/trigger-errors";
 import { PAST_MATCH_DAYS } from "../../schema/trigger-runs";
 import { GmailFeed } from "../../sources/gmail/gmail-feed";
+import { canDm } from "../../sources/slack/store/connection-repository";
 import { hashedId } from "../../store/event-version";
 import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
 import type { ViewerShape } from "../../store/viewer";
-import { audienceOf } from "../../store/visible";
 import { readWatermark } from "../../store/watermark";
 import { typesOfWhen, unsupported, usesEventMatcher } from "../catalogue";
 import { firesOf } from "../decide";
@@ -35,13 +35,13 @@ import { SlackSender } from "../slack-sender";
 import { EventTriggersEnabled, TriggerConfig } from "../trigger-config";
 import { TriggerStore } from "../trigger-store";
 import { pastMatchesOf, triggerView } from "../trigger-views";
-import { candidates } from "./candidates";
 import { chainRefs } from "./chain-refs";
 import { gmailArmOf, lockGmailArm } from "./gmail-arming";
 import { githubConnected, organizationChannels } from "./organization-shared";
 import { recordedSlackChannels } from "./recorded-slack-channels";
 import { runsWithSources } from "./run-source";
 import { type RunRow, retryRun, runRow, runRows } from "./runs-repository";
+import { personalTriggerCandidates } from "./trigger-candidates";
 import {
   changeTrigger,
   deleteTrigger,
@@ -75,6 +75,12 @@ const unavailableMailbox = new TriggerUnsupported({
   problems: ["This Gmail mailbox isn't ready to receive trigger events."],
   hint: "Check your Gmail connection and try again.",
 });
+
+const gmailDm = (draft: LedgerTriggerDraft) =>
+  draft.when.sources[0]._tag === "GmailReceived" &&
+  draft.routes[0]._tag === "Me";
+
+const slackRequired = "Connect Slack to get Gmail trigger DMs.";
 
 const semanticProblem = "Semantic trigger conditions are not configured.";
 
@@ -175,6 +181,33 @@ export const TriggerStoreLive = Layer.effect(
           .pipe(Effect.mapError(() => slackDown))
       );
 
+    const requireGmailDm = (viewer: ViewerShape, draft: LedgerTriggerDraft) =>
+      gmailDm(draft)
+        ? Effect.flatMap(ownerOf(viewer), (owner) =>
+            Effect.flatMap(canDm(db, viewer.orgId, owner), (ready) =>
+              allowed(ready ? [] : [slackRequired])
+            )
+          )
+        : Effect.void;
+
+    const checkGmailDelivery = (
+      viewer: ViewerShape,
+      draft: LedgerTriggerDraft,
+      previous?: LedgerTriggerDraft,
+      turningOn = false
+    ) => {
+      if (
+        draft.when.sources[0]._tag === "GmailReceived" &&
+        draft.routes[0]._tag === "InAvazal" &&
+        previous?.routes[0]._tag !== "InAvazal"
+      ) {
+        return allowed(["New Gmail triggers need a note to DM you."]);
+      }
+      return !turningOn && previous !== undefined && gmailDm(previous)
+        ? Effect.void
+        : requireGmailDm(viewer, draft);
+    };
+
     const postable = (viewer: ViewerShape, draft: LedgerTriggerDraft) =>
       Effect.gen(function* () {
         if (
@@ -246,6 +279,7 @@ export const TriggerStoreLive = Layer.effect(
           yield* checkCondition(draft.condition);
           yield* organizationAllowed(viewer, draft);
           yield* postable(viewer, draft);
+          yield* checkGmailDelivery(viewer, draft);
           const owner = yield* ownerOf(viewer);
           const mine = yield* ownedTriggers(db, viewer.orgId, owner);
           if (mine.length >= MAX_TRIGGERS) {
@@ -316,6 +350,7 @@ export const TriggerStoreLive = Layer.effect(
           yield* supported(draft.when);
           yield* postable(viewer, draft);
         }
+        yield* checkGmailDelivery(viewer, nextDraft, found.draft, turningOn);
       });
 
     const draftForUpdate = (found: StoredTrigger, patch: TriggerUpdate) =>
@@ -371,9 +406,11 @@ export const TriggerStoreLive = Layer.effect(
           const since = new Date(
             now - Duration.toMillis(Duration.days(PAST_MATCH_DAYS))
           );
-          const found = yield* candidates(
+          const found = yield* personalTriggerCandidates(
             db,
-            audienceOf({ orgId: viewer.orgId, person: owner }),
+            viewer.orgId,
+            owner,
+            when,
             {
               after: 0,
               upTo: yield* readWatermark(db, viewer.orgId),

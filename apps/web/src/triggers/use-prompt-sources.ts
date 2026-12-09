@@ -13,13 +13,16 @@ const NO_SOURCES: PromptSources = {
   places: [],
 };
 
-export function usePromptSources(scope: TriggerScope): PromptSources {
+export function usePromptSources(
+  scope: TriggerScope,
+  enabled = true
+): PromptSources {
   const { channels, lists, people } = useTriggerFields(scope);
   const { credentials } = useTriggerMeta();
   const mentions = useTriggerFeature("mentions");
   const agents = useTriggerFeature("agents");
   const slack = useTriggerFeature("slack");
-  if (!mentions) {
+  if (!(enabled && mentions)) {
     return NO_SOURCES;
   }
   const usable = agents

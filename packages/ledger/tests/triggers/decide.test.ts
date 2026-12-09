@@ -139,6 +139,44 @@ describe("catalogue", () => {
 
 describe("Slack trigger matching", () => {
   test.each([
+    [[], "C123", true],
+    [[], "C999", true],
+    [["C123", "C456"], "C123", true],
+    [["C123", "C456"], "C456", true],
+    [["C123", "C456"], "C999", false],
+  ] as const)("channel selection %j on %s matches: %s", (channels, channelId, matches) => {
+    const source = Schema.decodeUnknownSync(LedgerSlackWhen)({
+      _tag: "Message",
+      events: ANY,
+      conditions:
+        channels.length === 0
+          ? []
+          : [{ fieldId: "where", op: { _tag: "Is", values: channels } }],
+    });
+    const message = facts({
+      type: "slack.message.posted",
+      slack: { channelId, bot: false, reply: false },
+    });
+    expect(Option.isSome(decide({ enabledAt: ENABLED, source }, message))).toBe(
+      matches
+    );
+  });
+
+  test("round-trips the saved single-channel shape without rewriting it", () => {
+    const legacy = {
+      _tag: "Message",
+      events: { _tag: "Only", values: ["message"] },
+      conditions: [{ fieldId: "where", op: { _tag: "Is", values: ["C123"] } }],
+      bots: false,
+    } as const;
+    expect(
+      Schema.encodeSync(LedgerSlackWhen)(
+        Schema.decodeUnknownSync(LedgerSlackWhen)(legacy)
+      )
+    ).toEqual(legacy);
+  });
+
+  test.each([
     ["message", undefined],
     ["reply", false],
   ] as const)("a legacy %s selection matches both third-party posts and replies", (event, bots) => {

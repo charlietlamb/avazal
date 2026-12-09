@@ -28,3 +28,6 @@ export const recordedSlackChannels = (
     ) channels
     order by lower(name), workspace, id`
   );
+
+export const slackChannelKey = (sourceId: string, channelId: string) =>
+  `${sourceId}:${channelId}`;

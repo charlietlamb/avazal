@@ -10,6 +10,7 @@ import { AgentTurn } from "../../agent/agent-turn";
 import { holdLease, now } from "../../db/lease-clock";
 import { LedgerDatabase } from "../../db/ledger-database";
 import { IntakeLimits } from "../../intake/intake-limits";
+import { GMAIL_RESULT } from "../../schema/trigger";
 import { GmailFeed } from "../../sources/gmail/gmail-feed";
 import { readAsker } from "../../sources/slack/store/connection-repository";
 import { storeCall } from "../../store/store-call";
@@ -38,13 +39,22 @@ import {
   markSending,
   settleFire,
 } from "./fires-repository";
-import { isGmailFire, settleGmailFire } from "./gmail-settlement";
+import {
+  gmailAuthorization,
+  isGmailFire,
+  settleGmailFire,
+} from "./gmail-settlement";
 import { endEvaluation, evaluateFire } from "./semantic-dispatch";
 import { type StoredTrigger, triggerById } from "./trigger-repository";
 
 const CLAIM_BATCH = 25;
 const SEND_CONCURRENCY = 4;
 const FIRE_LEASE = Duration.minutes(5);
+const NO_LONGER_MATCHES = new SendFailed({
+  reason: "no_longer_matches",
+  retryable: false,
+  maybeSent: false,
+});
 const SOURCE_HIDDEN = new SendFailed({
   reason: "slack_source_hidden",
   retryable: false,
@@ -52,6 +62,7 @@ const SOURCE_HIDDEN = new SendFailed({
 });
 
 type Matched = NonNullable<Effect.Effect.Success<ReturnType<typeof fireMatch>>>;
+type SendContext = { readonly matched: Matched } | { readonly gmail: true };
 
 const hasEvent = ({ seq, type }: ClaimedFire) =>
   seq !== undefined && type !== undefined;
@@ -65,6 +76,22 @@ const currentRule = (fire: ClaimedFire, trigger: StoredTrigger) =>
       trigger.draft.when.sources.every(
         (source) => unsupported(source).length === 0
       );
+
+const dispatchProblem = (
+  fire: ClaimedFire,
+  trigger: StoredTrigger,
+  evaluation: boolean
+) => {
+  if (!currentRule(fire, trigger)) {
+    return "rule_changed";
+  }
+  if (
+    !(evaluation || destinationsOf(trigger.draft).includes(fire.destination))
+  ) {
+    return "destination_removed";
+  }
+  return hasEvent(fire) ? undefined : "event_gone";
+};
 
 export const FireDispatchLive = Layer.effect(
   FireDispatch,
@@ -101,15 +128,27 @@ export const FireDispatchLive = Layer.effect(
               )
           );
 
-    const sendMatched = (
+    const settle = (fire: ClaimedFire, token: string, settlement: Settlement) =>
+      Effect.flatMap(now, (at) =>
+        storeCall(() => settleFire(db, fire, token, settlement, at))
+      );
+
+    const notificationOf = (
       fire: ClaimedFire,
-      token: string,
-      trigger: StoredTrigger,
-      matched: Matched
+      owner: Owner,
+      context: SendContext
     ) =>
       Effect.gen(function* () {
+        if ("gmail" in context) {
+          return {
+            message: { event: { event: GMAIL_RESULT, to: "owner" }, links: [] },
+            stillVisible: Effect.succeed(false),
+            visible: false,
+            unfurl: false,
+          };
+        }
+        const { matched } = context;
         const { facts, tickets } = matched;
-        const owner = { orgId: fire.orgId, ownerId: trigger.ownerId };
         const toOwner = fire.destination === ME;
         const sourceId = facts.slack?.sourceId;
         const stillVisible =
@@ -117,9 +156,70 @@ export const FireDispatchLive = Layer.effect(
             ? sender.visible(owner, { eventId: fire.eventId, sourceId })
             : Effect.succeed(false);
         const visible = yield* stillVisible;
-        const asker = toOwner
-          ? yield* readAsker(db, fire.orgId, trigger.ownerId)
-          : Option.none();
+        return {
+          message: fireMessage({
+            cause: fire.cause,
+            facts,
+            link: yield* sourceLink(owner, matched),
+            tickets,
+            toOwner,
+            visible,
+          }),
+          stillVisible,
+          visible,
+          unfurl: facts.slack !== undefined,
+        };
+      });
+
+    const sendAuthorizedGmail = (
+      fire: ClaimedFire,
+      token: string,
+      trigger: StoredTrigger,
+      send: ReturnType<typeof sender.send>
+    ) =>
+      Effect.gen(function* () {
+        const authorize = yield* gmailAuthorization(gmail, fire, trigger);
+        if (
+          authorize === undefined ||
+          !(yield* storeCall(() =>
+            markSending(db, fire, token, trigger, authorize)
+          ))
+        ) {
+          return yield* NO_LONGER_MATCHES;
+        }
+        return yield* send;
+      }).pipe(
+        Effect.catchTag("StoreUnavailable", () =>
+          Effect.fail(NO_LONGER_MATCHES)
+        )
+      );
+
+    const guardSource = (
+      send: ReturnType<typeof sender.send>,
+      visible: boolean,
+      stillVisible: ReturnType<typeof sender.visible>
+    ) =>
+      visible
+        ? Effect.flatMap(stillVisible, (still) =>
+            still ? send : Effect.fail(SOURCE_HIDDEN)
+          )
+        : send;
+
+    const sendNotification = (
+      fire: ClaimedFire,
+      token: string,
+      trigger: StoredTrigger,
+      context: SendContext
+    ) =>
+      Effect.gen(function* () {
+        const owner = { orgId: fire.orgId, ownerId: trigger.ownerId };
+        const { message, stillVisible, visible, unfurl } =
+          yield* notificationOf(fire, owner, context);
+        const isGmail = "gmail" in context;
+        const asker =
+          !isGmail && fire.destination === ME
+            ? yield* readAsker(db, fire.orgId, trigger.ownerId)
+            : Option.none();
         const composed = yield* composeMessage(agent, meter, {
           address: fire.id,
           orgId: fire.orgId,
@@ -128,34 +228,24 @@ export const FireDispatchLive = Layer.effect(
             onNone: () => ({}),
             onSome: (found) => ({ asker: found }),
           }),
-          ...fireMessage({
-            cause: fire.cause,
-            facts,
-            link: yield* sourceLink(owner, matched),
-            tickets,
-            toOwner,
-            visible,
-          }),
+          ...message,
         });
         if (composed._tag === "Unwritten") {
           return;
         }
         if (composed._tag === "Held") {
-          const at = yield* now;
-          return yield* storeCall(() =>
-            settleFire(
-              db,
-              fire,
-              token,
-              notSent(heldReason(composed.reason)),
-              at
-            )
+          return yield* settle(
+            fire,
+            token,
+            notSent(heldReason(composed.reason))
           );
         }
-        const sending = yield* storeCall(() =>
-          markSending(db, fire, token, trigger)
-        );
-        if (!sending) {
+        if (
+          !(
+            isGmail ||
+            (yield* storeCall(() => markSending(db, fire, token, trigger)))
+          )
+        ) {
           return;
         }
         const send = sender.send({
@@ -164,19 +254,13 @@ export const FireDispatchLive = Layer.effect(
           reason: "trigger",
           refs: [trigger.id, fire.id],
           text: composed.text,
-          unfurl: facts.slack !== undefined,
+          unfurl,
         });
-        const settlement = yield* deliver(
-          visible
-            ? Effect.flatMap(stillVisible, (still) =>
-                still ? send : Effect.fail(SOURCE_HIDDEN)
-              )
-            : send,
-          retries,
-          backoff
-        );
-        const at = yield* now;
-        yield* storeCall(() => settleFire(db, fire, token, settlement, at));
+        const guarded = isGmail
+          ? sendAuthorizedGmail(fire, token, trigger, send)
+          : guardSource(send, visible, stillVisible);
+        const settlement = yield* deliver(guarded, retries, backoff);
+        yield* settle(fire, token, settlement);
         yield* reportProblem(fire, trigger, settlement);
       });
 
@@ -191,7 +275,8 @@ export const FireDispatchLive = Layer.effect(
       if (
         outcome !== "not_sent" ||
         retryable ||
-        reason === SOURCE_HIDDEN.reason
+        reason === SOURCE_HIDDEN.reason ||
+        reason === NO_LONGER_MATCHES.reason
       ) {
         return Effect.void;
       }
@@ -235,14 +320,31 @@ export const FireDispatchLive = Layer.effect(
       });
     };
 
+    const sendGmail = (
+      fire: ClaimedFire,
+      token: string,
+      trigger: StoredTrigger
+    ) =>
+      Effect.gen(function* () {
+        const authorize = eventTriggers
+          ? yield* gmailAuthorization(gmail, fire, trigger)
+          : undefined;
+        if (
+          authorize === undefined ||
+          !(yield* storeCall(() => db.transaction(authorize)))
+        ) {
+          return yield* settle(fire, token, notSent("no_longer_matches"));
+        }
+        yield* sendNotification(fire, token, trigger, { gmail: true });
+      });
+
     const handle = (fire: ClaimedFire, token: string) => {
       const evaluation = fire.destination === EVALUATE_DESTINATION;
+      const gmailFire = isGmailFire(fire);
       const skip = (reason: string) =>
         evaluation
           ? endEvaluation(db, fire, token, reason)
-          : Effect.flatMap(now, (at) =>
-              storeCall(() => settleFire(db, fire, token, notSent(reason), at))
-            );
+          : settle(fire, token, notSent(reason));
 
       const dispatch = Effect.gen(function* () {
         const found = yield* triggerById(db, fire.orgId, fire.triggerId);
@@ -250,19 +352,12 @@ export const FireDispatchLive = Layer.effect(
           return yield* skip("trigger_off");
         }
         const trigger = found.value;
-        if (!currentRule(fire, trigger)) {
-          return yield* skip("rule_changed");
+        const problem = dispatchProblem(fire, trigger, evaluation);
+        if (problem !== undefined) {
+          return yield* skip(problem);
         }
-        if (
-          !(
-            evaluation ||
-            destinationsOf(trigger.draft).includes(fire.destination)
-          )
-        ) {
-          return yield* skip("destination_removed");
-        }
-        if (!hasEvent(fire)) {
-          return yield* skip("event_gone");
+        if (gmailFire) {
+          return yield* sendGmail(fire, token, trigger);
         }
         const matched = yield* fireMatch(db, fire, trigger);
         if (matched === undefined) {
@@ -279,10 +374,10 @@ export const FireDispatchLive = Layer.effect(
             matched.facts
           );
         }
-        yield* sendMatched(fire, token, trigger, matched);
+        yield* sendNotification(fire, token, trigger, { matched });
       });
       return (
-        isGmailFire(fire)
+        gmailFire && fire.destination !== ME
           ? settleGmailFire(db, gmail, fire, token, eventTriggers)
           : dispatch
       ).pipe(

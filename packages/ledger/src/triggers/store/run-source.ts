@@ -9,7 +9,7 @@ import { select } from "../../store/store-call";
 import { type Audience, audienceOf, visible } from "../../store/visible";
 import { readWatermark } from "../../store/watermark";
 import { eventFor, GMAIL_RECEIVED_PICK } from "../catalogue";
-import { IN_AVAZAL } from "../destinations";
+import { IN_AVAZAL, ME } from "../destinations";
 import { slackSource } from "../slack-permalink";
 import { runView } from "../trigger-views";
 import { chainRefs } from "./chain-refs";
@@ -84,7 +84,7 @@ export const runsWithSources = (
       if (gmailRun(row)) {
         return [
           runView(
-            { ...row, destination: IN_AVAZAL },
+            { ...row, destination: row.destination === ME ? ME : IN_AVAZAL },
             { chain: null, eventLabel: GMAIL_RESULT }
           ),
         ];

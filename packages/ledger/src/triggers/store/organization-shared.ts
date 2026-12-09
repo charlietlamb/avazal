@@ -3,6 +3,7 @@ import { Effect, Schema } from "effect";
 import { RecordedTriggerChannel } from "../../schema/trigger";
 import type { LedgerReader } from "../../store/ledger-db";
 import { select } from "../../store/store-call";
+import { slackChannelKey } from "./recorded-slack-channels";
 
 const SharedChannel = Schema.extend(
   RecordedTriggerChannel,
@@ -29,14 +30,10 @@ export const organizationChannels = (db: LedgerReader, orgId: string) =>
       order by lower(c.name), s.name, t.target`
   );
 
-export const sharedChannelKey = (sourceId: string, channelId: string) =>
-  `${sourceId}:${channelId}`;
-
 export const organizationChannelKeys = (db: LedgerReader, orgId: string) =>
   Effect.map(
     organizationChannels(db, orgId),
-    (rows) =>
-      new Set(rows.map((row) => sharedChannelKey(row.source_id, row.id)))
+    (rows) => new Set(rows.map((row) => slackChannelKey(row.source_id, row.id)))
   );
 
 export const githubConnected = (db: LedgerReader, orgId: string) =>

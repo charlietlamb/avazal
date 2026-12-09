@@ -200,21 +200,26 @@ export const markSending = (
   db: LedgerDb,
   fire: ClaimedFire,
   token: string,
-  trigger: StoredTrigger
+  trigger: StoredTrigger,
+  authorize?: (tx: LedgerTx) => Promise<boolean>
 ) =>
   db.transaction(async (tx) => {
+    const pending =
+      authorize === undefined
+        ? sql`outcome is null`
+        : sql`(outcome is null or outcome = 'unknown') and lease_until > clock_timestamp()`;
     const held = await tx.execute(sql`
       select id from ledger.fires
-      where ${sameLease(fire, token)} and outcome is null for update`);
+      where ${sameLease(fire, token)} and ${pending} for update`);
     if (
       held.rows.length === 0 ||
-      !(await holdCurrentTrigger(tx, fire, trigger))
+      !(await (authorize?.(tx) ?? holdCurrentTrigger(tx, fire, trigger)))
     ) {
       return false;
     }
     const { rows } = await tx.execute(sql`
       update ledger.fires set outcome = 'unknown'
-      where ${sameLease(fire, token)} and outcome is null
+      where ${sameLease(fire, token)} and ${pending}
       returning id`);
     return rows.length > 0;
   });

@@ -6,7 +6,8 @@ import { triggerRow } from "../trigger-seed";
 
 const MAILBOX = { id: "mailbox-1", email: "viewer@example.test" };
 const NEW_MAIL = "New inbox mail";
-const RENAMED = "My inbox mail";
+const NOTE = "Let me know I have new mail";
+const EDITED = "Send me a short inbox reminder";
 const SAVED = "Watch my Gmail inbox";
 const GMAIL = /^Gmail/;
 const TRIGGERS_URL = /\/triggers$/;
@@ -43,33 +44,42 @@ test.describe("Ledger Gmail triggers", () => {
       await expect(gmail).toContainText(MAILBOX.email);
       await gmail.click();
       await page.getByRole("menuitem", { name: NEW_MAIL }).click();
-      await expect(
-        dialog.getByText("In Avazal", { exact: true })
-      ).toBeVisible();
-      await expect(dialog.getByRole("textbox")).toHaveCount(0);
+      const prompt = dialog.getByRole("textbox", {
+        name: "Describe a trigger",
+      });
+      const create = dialog.getByRole("button", { name: "Create trigger" });
+      await expect(prompt).toBeVisible();
+      await expect(dialog.getByText("A note to DM you…")).toBeVisible();
+      await expect(create).toBeDisabled();
       await page.screenshot({
         animations: "disabled",
         path: join(SHOTS, `ledger-gmail-create-${colorScheme}.png`),
       });
-      await dialog.getByRole("button", { name: "Create trigger" }).click();
+      await prompt.fill(NOTE);
+      await create.click();
       await expect(dialog).toBeHidden();
-      const row = triggerRow(page, NEW_MAIL);
+      const row = triggerRow(page, NOTE);
       await expect(row).toContainText(`Gmail · ${NEW_MAIL}`);
-      await expect(row).toContainText("In Avazal");
+      await expect(row).toContainText("Messages you");
       await expect(
-        row.getByRole("switch", { name: `${NEW_MAIL} on` })
+        row.getByRole("switch", { name: `${NOTE} on` })
       ).toBeChecked();
-      await row.getByRole("button", { name: `Open ${NEW_MAIL}` }).click();
-      await page.getByRole("button", { name: `${NEW_MAIL} actions` }).click();
+      await row.getByRole("button", { name: `Open ${NOTE}` }).click();
+      await page.getByRole("button", { name: `${NOTE} actions` }).click();
       await page.getByRole("menuitem", { name: "Edit" }).click();
       await expect(dialog.getByRole("button", { name: "When" })).toBeDisabled();
-      await dialog.getByRole("textbox", { name: "Name" }).fill(RENAMED);
+      await expect(prompt).toHaveText(NOTE);
+      await prompt.fill(EDITED);
+      await page.screenshot({
+        animations: "disabled",
+        path: join(SHOTS, `ledger-gmail-edit-${colorScheme}.png`),
+      });
       await dialog.getByRole("button", { name: "Save", exact: true }).click();
       await expect(dialog).toBeHidden();
       await expect(
-        page.getByRole("heading", { level: 1, name: RENAMED })
+        page.getByRole("heading", { level: 1, name: EDITED })
       ).toBeVisible();
-      const enabled = page.getByRole("switch", { name: `${RENAMED} on` });
+      const enabled = page.getByRole("switch", { name: `${EDITED} on` });
       await enabled.click();
       await expect(enabled).not.toBeChecked();
       await expect(page.getByText("Off", { exact: true })).toBeVisible();
@@ -78,13 +88,44 @@ test.describe("Ledger Gmail triggers", () => {
       await expect(
         page.getByText("On · no runs yet", { exact: true })
       ).toBeVisible();
-      await page.getByRole("button", { name: `${RENAMED} actions` }).click();
+      await page.getByRole("button", { name: `${EDITED} actions` }).click();
       await page.getByRole("menuitem", { name: "Delete" }).click();
       await dialog.getByRole("button", { name: "Delete", exact: true }).click();
       await expect(page).toHaveURL(TRIGGERS_URL);
-      await expect(triggerRow(page, RENAMED)).toHaveCount(0);
+      await expect(triggerRow(page, EDITED)).toHaveCount(0);
     });
   }
+
+  test("keeps a saved in-app Gmail rule editable without Slack but blocks a switch to DMs", async ({
+    page,
+  }) => {
+    await openLedger(page, "/triggers", {
+      gmailTriggerMailbox: MAILBOX,
+      savedGmailTrigger: MAILBOX,
+      slackConnected: false,
+    });
+    await triggerRow(page, SAVED)
+      .getByRole("button", { name: `Open ${SAVED}` })
+      .click();
+    await page.getByRole("button", { name: `${SAVED} actions` }).click();
+    await page.getByRole("menuitem", { name: "Edit" }).click();
+    const dialog = page.getByRole("dialog");
+    const prompt = dialog.getByRole("textbox", { name: "Describe a trigger" });
+    const save = dialog.getByRole("button", { name: "Save", exact: true });
+    const fixed = "New Gmail mail was received.";
+    await expect(prompt).toHaveText(fixed);
+    await expect(save).toBeEnabled();
+    await prompt.fill(EDITED);
+    await expect(dialog.getByRole("status")).toContainText("Connect Slack");
+    await expect(save).toBeDisabled();
+    await prompt.fill(fixed);
+    await expect(save).toBeEnabled();
+    await save.click();
+    await expect(dialog).toBeHidden();
+    await expect(
+      page.getByText("In Avazal", { exact: true }).last()
+    ).toBeVisible();
+  });
 
   test("shows saved rules and generic run history even without a ready mailbox", async ({
     page,
