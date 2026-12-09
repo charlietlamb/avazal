@@ -1,5 +1,15 @@
 import { expect, test } from "bun:test";
-import { edgesWithin } from "../../src/api/services/within-budget";
+import { edgesWithin, withMore } from "../../src/api/services/within-budget";
+
+test("a page with a next cursor says more results exist", () => {
+  expect(withMore({ items: [1], nextCursor: "next" }).hint).toBe(
+    "More results exist beyond this page; pass nextCursor to read them."
+  );
+  expect(withMore({ items: [1], nextCursor: null }).hint).toBeUndefined();
+  expect(withMore({ items: [1], nextCursor: "next", hint: "cut" }).hint).toBe(
+    "cut"
+  );
+});
 
 const items = Array.from(
   { length: 400 },

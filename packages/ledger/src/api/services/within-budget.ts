@@ -17,6 +17,16 @@ type Hinted<A> = A & { readonly hint?: string };
 const PAGE_CUT =
   "This page was cut to stay under the response budget; narrow the query or pass nextCursor for more.";
 
+const MORE =
+  "More results exist beyond this page; pass nextCursor to read them.";
+
+export const withMore = <P extends object>(page: Hinted<P>): Hinted<P> =>
+  page.hint === undefined &&
+  "nextCursor" in page &&
+  typeof page.nextCursor === "string"
+    ? { ...page, hint: MORE }
+    : page;
+
 const DATA_OMITTED =
   "Its data is too large for one response and is omitted; the source system holds the full record.";
 
@@ -56,7 +66,7 @@ export const pageWithin = <P extends object, E, R>(
     HttpServerRequest.HttpServerRequest,
     ({ headers }): Effect.Effect<Hinted<P>, E, R> =>
       headers[BUDGET_HEADER] === BUDGET_TOKENS
-        ? cutWithin(limit, fetch)
+        ? Effect.map(cutWithin(limit, fetch), withMore)
         : fetch(limit)
   );
 

@@ -494,6 +494,54 @@ it.live(linkLayer)("link store", (test) => {
   );
 
   test.effect(
+    "the rollout drops a check's commit link once the check names its pull request, once",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_check_bridges";
+        const commit = "github:acme/app/commit/abc1234";
+        const pull = { to: "github:acme/app/pull/2", rel: "child_of" };
+        const check = (n: number, refs: NoteOptions["refs"]) =>
+          note(n, {
+            type: "github.check_run.completed",
+            subject: `github:acme/app/check_run/${n}`,
+            refs,
+          });
+        yield* seedSource(org, SOURCE);
+        yield* append(
+          org,
+          live(SOURCE, [
+            check(1, [{ to: commit, rel: "child_of" }, pull]),
+            check(2, [{ to: commit, rel: "child_of" }]),
+            note(3, { refs: [{ to: commit, rel: "child_of" }, pull] }),
+          ])
+        );
+        const live_ = () =>
+          rows<{ subject: string; to: string }>(
+            sql`select e.subject, g.to_ref as to from ledger.edges g
+              join ledger.events e on e.org_id = g.org_id and e.id = g.from_ref
+              where g.org_id = ${org} and g.until_seq is null and g.origin = 'envelope'
+              order by e.subject, g.to_ref`
+          );
+        yield* migrateLedger;
+        const after = yield* live_();
+        expect(after).toEqual([
+          { subject: "github:acme/app/check_run/1", to: pull.to },
+          { subject: "github:acme/app/check_run/2", to: commit },
+          { subject: "note:3", to: commit },
+          { subject: "note:3", to: pull.to },
+        ]);
+        const watermark = () =>
+          rows<{ seq: string }>(
+            sql`select seq::text from ledger.watermarks where org_id = ${org}`
+          );
+        const settled = yield* watermark();
+        yield* migrateLedger;
+        expect(yield* live_()).toEqual(after);
+        expect(yield* watermark()).toEqual(settled);
+      })
+  );
+
+  test.effect(
     "the migration rollout re-projects rows written under an older class mapping, per org, once, alongside appends",
     () =>
       Effect.gen(function* () {

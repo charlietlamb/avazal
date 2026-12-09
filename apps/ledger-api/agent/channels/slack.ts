@@ -1,5 +1,6 @@
 import { agentHost } from "@avazal/ledger/agent/agent-host";
 import { slackChannel } from "eve/channels/slack";
+import { keepSlackLinkLabels } from "./slack-links";
 
 export default slackChannel({
   api: {
@@ -13,8 +14,15 @@ export default slackChannel({
   renderers: [
     {
       events: {
-        "content.completed": async ({ data }, { channel }, next) => {
-          await next();
+        "content.completed": async (event, { channel }, next) => {
+          const data =
+            typeof event.data.value === "string"
+              ? {
+                  ...event.data,
+                  value: keepSlackLinkLabels(event.data.value),
+                }
+              : event.data;
+          await next({ ...event, data });
           const { channelId, teamId, threadTs, triggeringUserId } =
             channel.state;
           if (
