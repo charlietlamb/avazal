@@ -1,11 +1,9 @@
 import type { PastMatchesQuery } from "@avazal/schema/ambient/triggers/past-match";
-import {
-  TriggerConditions,
-  type WhenSources,
-} from "@avazal/schema/ambient/triggers/trigger";
+import { TriggerConditions } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { Option, Schema } from "effect";
+import type { WhenSources } from "@/triggers/trigger-model";
 import { isComplete } from "@/triggers/trigger-sentence";
 import { findSource } from "@/triggers/when-values";
 

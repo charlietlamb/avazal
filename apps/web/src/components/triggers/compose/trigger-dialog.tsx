@@ -1,8 +1,8 @@
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { TriggerComposer } from "@/components/triggers/compose/trigger-composer";
 import { valuesOf } from "@/triggers/trigger-draft";
+import type { Trigger } from "@/triggers/trigger-model";
 import { useTriggerCompose } from "@/triggers/use-trigger-compose";
 
 interface TriggerDialogProps {

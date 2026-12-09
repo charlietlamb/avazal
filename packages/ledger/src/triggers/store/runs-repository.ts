@@ -6,7 +6,8 @@ import { Instant, Nullable } from "../../store/event-columns";
 import type { LedgerDb, LedgerReader } from "../../store/ledger-db";
 import { select, storeCall } from "../../store/store-call";
 import { audienceOf, visible } from "../../store/visible";
-import { EVALUATE_DESTINATION } from "../destinations";
+import { GMAIL_RECEIVED_PICK, GMAIL_RECEIVED_TYPE } from "../catalogue";
+import { EVALUATE_DESTINATION, IN_AVAZAL } from "../destinations";
 import { FIRES_CHANNEL } from "./fires-repository";
 import { liveCandidate } from "./live-candidate";
 
@@ -101,7 +102,13 @@ export const retryRun = (
           settled_at = null, attempts = 0, lease_until = null, lease_token = null
         from ledger.triggers t
         where f.org_id = ${orgId} and f.id = ${id} and f.per_event = ${perEvent}
-          and f.destination <> ${EVALUATE_DESTINATION} and ${RETRYABLE} ${eventGate}
+          and f.destination not in (${EVALUATE_DESTINATION}, ${IN_AVAZAL})
+          and f.cause <> ${GMAIL_RECEIVED_PICK}
+          and not exists (
+            select 1 from ledger.events e where e.org_id = f.org_id and e.id = f.event_id
+              and e.type = ${GMAIL_RECEIVED_TYPE}
+          )
+          and ${RETRYABLE} ${eventGate}
           and t.org_id = f.org_id and t.id = f.trigger_id and t.owner_id = ${ownerId}
         returning f.id`);
       if (rows.length > 0) {

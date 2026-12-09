@@ -1,6 +1,6 @@
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
 import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
+import type { Trigger } from "@/triggers/trigger-model";
 import { useRemoveTrigger } from "@/triggers/triggers-queries";
 
 export function DeleteTriggerDialog({

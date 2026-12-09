@@ -1,10 +1,10 @@
-import type { SourceTag } from "@avazal/schema/ambient/triggers/trigger";
 import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { useWhen } from "@/components/triggers/when/when-context";
 import { RemoveGlyph } from "@/components/triggers/when/when-icons";
+import type { SourceTag } from "@/triggers/trigger-model";
 import { findSource } from "@/triggers/when-values";
 
 export function RemoveSource({

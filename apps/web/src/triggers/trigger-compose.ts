@@ -1,7 +1,7 @@
 import { DEFAULT_SENSITIVITY } from "@avazal/schema/ambient/policy";
-import type { ReportRoute } from "@avazal/schema/ambient/triggers/trigger";
 import { LEVEL_LABEL } from "@/triggers/sensitivity";
 import type { TriggerValues } from "@/triggers/trigger-draft";
+import type { ReportRoute } from "@/triggers/trigger-model";
 import { type RouteNames, routeLabel } from "@/triggers/trigger-routes";
 import { type WhenNames, whenLabel } from "@/triggers/when-labels";
 

@@ -1,3 +1,4 @@
+import type { GmailTriggerMailbox } from "@avazal/ledger/schema/trigger";
 import type { Selection } from "@avazal/triggers/schema/selection";
 import { Array as Arr } from "effect";
 
@@ -9,8 +10,11 @@ interface CatalogEntry {
   readonly ready: boolean;
 }
 
+type GmailMailbox = typeof GmailTriggerMailbox.Type;
+
 export interface ProviderCatalog<Entry extends CatalogEntry> {
   readonly github: readonly Entry[];
+  readonly gmailMailbox?: GmailMailbox;
   readonly semanticReady: boolean;
   readonly slack: readonly Entry[];
   readonly source: "catalog";
@@ -23,6 +27,7 @@ export type WhenCatalog<Entry extends CatalogEntry> =
 export const ledgerWhenCatalog = <Entry extends CatalogEntry>(
   catalog:
     | {
+        readonly gmailMailbox?: GmailMailbox;
         readonly items: readonly Entry[];
         readonly semanticConditions?: boolean;
       }
@@ -30,7 +35,8 @@ export const ledgerWhenCatalog = <Entry extends CatalogEntry>(
 ): WhenCatalog<Entry> => {
   if (
     catalog === undefined ||
-    (catalog.items.length > 0 &&
+    (catalog.gmailMailbox === undefined &&
+      catalog.items.length > 0 &&
       !catalog.items.some(({ provider }) => provider !== undefined))
   ) {
     return { source: "legacy", semanticReady: false } as const;
@@ -42,6 +48,9 @@ export const ledgerWhenCatalog = <Entry extends CatalogEntry>(
   return {
     source: "catalog",
     github: available("github"),
+    ...(catalog.gmailMailbox === undefined
+      ? {}
+      : { gmailMailbox: catalog.gmailMailbox }),
     slack: available("slack"),
     semanticReady: catalog.semanticConditions === true,
   } as const;

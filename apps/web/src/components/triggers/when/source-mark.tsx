@@ -1,9 +1,10 @@
-import type { SourceTag } from "@avazal/schema/ambient/triggers/trigger";
 import {
   GithubLogo,
   ScheduleGlyph,
   SlackLogo,
 } from "@/components/triggers/when/when-icons";
+import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
+import type { SourceTag } from "@/triggers/trigger-model";
 
 export function SourceMark({
   size,
@@ -13,6 +14,8 @@ export function SourceMark({
   readonly tag: SourceTag;
 }) {
   switch (tag) {
+    case "GmailReceived":
+      return <SourceIcon kind="gmail" size={size} />;
     case "Message":
       return <SlackLogo height={size} width={size} />;
     case "Github":

@@ -1,8 +1,6 @@
 import { PAUSE_LABEL } from "@avazal/schema/ambient/triggers/pause-notice";
-import type {
-  Trigger,
-  TriggerScope,
-} from "@avazal/schema/ambient/triggers/trigger";
+import type { TriggerScope } from "@avazal/schema/ambient/triggers/trigger";
+import type { Trigger } from "@/triggers/trigger-model";
 import {
   type RunEntry,
   type StatusTone,

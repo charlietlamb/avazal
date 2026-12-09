@@ -1,5 +1,4 @@
 import type { DescribeReply } from "@avazal/schema/ambient/triggers/describe";
-import type { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { NEW_GITHUB } from "@avazal/triggers/schema/github-when";
 import { nameFrom } from "@avazal/triggers/schema/trigger-text";
@@ -17,6 +16,7 @@ import {
   triggerView,
 } from "@/triggers/ledger-trigger-view";
 import { AVAZAL } from "@/triggers/trigger-draft";
+import type { TriggerDraft } from "@/triggers/trigger-model";
 import type { TriggersApi } from "@/triggers/triggers-api";
 
 const refusalOf = Schema.decodeUnknownOption(

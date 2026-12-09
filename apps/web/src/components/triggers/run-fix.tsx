@@ -1,9 +1,9 @@
-import type { ReportRoute } from "@avazal/schema/ambient/triggers/trigger";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { validateChatSearch } from "@/chat/search/chat-search";
+import type { ReportRoute } from "@/triggers/trigger-model";
 import {
   draftConversation,
   fixLine,

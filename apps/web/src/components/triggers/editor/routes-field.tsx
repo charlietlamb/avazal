@@ -1,9 +1,3 @@
-import {
-  hasSource,
-  type ReportRoute,
-  routeAllowed,
-  type WhenSources,
-} from "@avazal/schema/ambient/triggers/trigger";
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { CanvasEntry } from "@avazal/schema/chat/surfaces";
 import {
@@ -19,6 +13,7 @@ import {
 import { MENU_HINT, MENU_NOTE } from "@avazal/ui/lib/popup";
 import { RouteModeRow } from "@/components/triggers/editor/route-mode-row";
 import { RemovablePill } from "@/components/triggers/pills/removable-pill";
+import type { ReportRoute, WhenSources } from "@/triggers/trigger-model";
 import {
   channelMode,
   ITEM_MODES,
@@ -34,9 +29,11 @@ import {
   routesAllowed,
   withoutRoute,
   withRoute,
+  workspaceRouteAllowed,
 } from "@/triggers/trigger-routes";
+import { findSource } from "@/triggers/when-values";
 
-const DRAFT_IN_THREAD: ReportRoute = { _tag: "Thread", mode: "draft" };
+const DRAFT_IN_THREAD = { _tag: "Thread", mode: "draft" } as const;
 
 const MODE_LABEL: Readonly<Record<RouteMode, string>> = {
   draft: "Draft",
@@ -84,7 +81,7 @@ export function RoutesField({
             + route
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-70">
-            {routeAllowed(when, DRAFT_IN_THREAD) ? (
+            {workspaceRouteAllowed(when, DRAFT_IN_THREAD) ? (
               <DropdownMenuItem onClick={() => add(DRAFT_IN_THREAD)}>
                 <span className="truncate">Drafts in the thread</span>
                 <span className={MENU_HINT}>Message rules only</span>
@@ -131,7 +128,7 @@ export function RoutesField({
                 )}
               </DropdownMenuSubContent>
             </DropdownMenuSub>
-            {hasSource(when, "Message") ? (
+            {findSource(when, "Message") === undefined ? null : (
               <DropdownMenuSub>
                 <DropdownMenuSubTrigger>
                   Update the matched item…
@@ -157,7 +154,7 @@ export function RoutesField({
                   </p>
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
-            ) : null}
+            )}
             <DropdownMenuSeparator />
             <p className={MENU_NOTE}>
               Draft waits for you to send. Post sends straight away.

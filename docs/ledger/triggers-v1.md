@@ -289,3 +289,11 @@ On the Ledger API: `triggers:write` for writes, `ledger:read` for reads.
 2. Is the bot sender right, or should DMs come from someone else? Only the sender implementation changes.
 
 [pm]: https://docs.slack.dev/reference/methods/chat.postMessage
+
+## Gmail: New inbox mail
+
+This Ledger-only personal trigger records a generic result in its owner's run history. It never sends a notification, calls an agent, or puts a message's subject, sender, body, or source link in the run. Its picker requires exactly one eligible private inbox for the signed-in owner.
+
+Gmail's authenticated `messagesAdded` history and message date must both be later than the arm boundary. The receipt belongs to the same mailbox and grant and is written only on first insert. Avazal backfill, full recovery, relabels, replays, and old-dated additions do not qualify. Gmail-side imports may qualify if Gmail represents them as new inbound additions with a fresh message date; this is not proof of SMTP delivery.
+
+Before recording a matched run, Avazal checks the pinned grant with Gmail outside the database transaction. Settlement then rechecks the live local grant, receipt, mailbox binding, and event visibility under the transaction. A denial already observable to that check blocks settlement. A provider-side revocation after the successful check may not yet be visible locally: the provider check and database write cannot be atomic.

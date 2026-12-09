@@ -1,5 +1,5 @@
-import type { TriggerSource } from "@avazal/schema/ambient/triggers/trigger";
 import { slackChannelIdOf, viewChannelIdOf } from "@/triggers/ledger-channels";
+import type { TriggerSource } from "@/triggers/trigger-model";
 
 const mapChannels =
   (idOf: (id: string) => string) =>

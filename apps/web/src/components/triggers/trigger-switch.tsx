@@ -1,5 +1,5 @@
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { Switch } from "@avazal/ui/components/inputs/switch";
+import type { Trigger } from "@/triggers/trigger-model";
 import { useToggleTrigger } from "@/triggers/triggers-queries";
 
 export function TriggerSwitch({

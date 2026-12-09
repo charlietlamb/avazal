@@ -1,12 +1,9 @@
-import type {
-  ReportRoute,
-  TriggerScope,
-  WhenSources,
-} from "@avazal/schema/ambient/triggers/trigger";
+import type { TriggerScope } from "@avazal/schema/ambient/triggers/trigger";
 import { cn } from "@avazal/ui/lib/utils";
 import { agentName } from "@/components/triggers/pills/agent-icon";
 import { ruleParts } from "@/triggers/rule-sentence";
 import type { ShownAgent } from "@/triggers/shown-agent";
+import type { ReportRoute, WhenSources } from "@/triggers/trigger-model";
 import { useTriggerFields } from "@/triggers/use-trigger-meta";
 import { useWhenOptions } from "@/triggers/use-when-options";
 

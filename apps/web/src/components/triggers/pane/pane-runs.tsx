@@ -1,4 +1,3 @@
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretRightIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
@@ -7,6 +6,7 @@ import { PaneProblemRun } from "@/components/triggers/pane/pane-problem-run";
 import { PaneRunLine } from "@/components/triggers/pane/pane-run-line";
 import { TONE_FILL } from "@/components/triggers/status-dot";
 import type { SourceNames } from "@/triggers/run-source";
+import type { Trigger } from "@/triggers/trigger-model";
 import type { RunEntry } from "@/triggers/trigger-runs";
 import { useTriggersBackend } from "@/triggers/triggers-backend";
 
@@ -56,7 +56,11 @@ export function PaneRuns({
         </Link>
       </div>
       {shown.length === 0 ? (
-        <p className="px-5 text-ink-body text-label leading-5">{copy.noRuns}</p>
+        <p className="px-5 text-ink-body text-label leading-5">
+          {trigger.routes.some(({ _tag }) => _tag === "InAvazal")
+            ? "No runs yet"
+            : copy.noRuns}
+        </p>
       ) : (
         <ul className="mx-3 flex flex-col">
           {shown.map((entry) =>

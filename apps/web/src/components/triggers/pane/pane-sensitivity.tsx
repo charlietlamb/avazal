@@ -1,5 +1,4 @@
 import type { PastMatchesQuery } from "@avazal/schema/ambient/triggers/past-match";
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { StopSlider } from "@avazal/ui/components/inputs/stop-slider";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -9,6 +8,7 @@ import {
   LEVEL_LABEL,
   LEVELS,
 } from "@/triggers/sensitivity";
+import type { Trigger } from "@/triggers/trigger-model";
 import {
   useSetSensitivity,
   useTriggerQueries,

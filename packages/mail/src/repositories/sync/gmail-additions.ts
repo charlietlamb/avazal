@@ -15,6 +15,7 @@ export const inboundGmailAdditions = (
         provider: string;
         status: string;
         backfillCompletedAt: Date | null;
+        disconnectStartedAt: Date | null;
         grantId: string | null;
         gmailGrantGeneration: string | null;
         organizationId: string;
@@ -28,6 +29,7 @@ export const inboundGmailAdditions = (
     cursor?._tag !== "Gmail" ||
     state?.provider !== "gmail" ||
     state.status !== "Live" ||
+    state.disconnectStartedAt !== null ||
     state.grantId === null ||
     state.grantId !== account.authAccountId ||
     state.gmailGrantGeneration === null ||

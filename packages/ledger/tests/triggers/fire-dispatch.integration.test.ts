@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer } from "effect";
 import { LedgerDatabase } from "../../src/db/ledger-database";
 import { personOf } from "../../src/schema/person-of";
+import { GmailFeedNone } from "../../src/sources/gmail/gmail-feed";
 import { FireDispatch } from "../../src/triggers/fire-dispatch";
 import { SemanticTriggerOff } from "../../src/triggers/semantic-trigger";
 import { FireDispatchLive } from "../../src/triggers/store/fire-dispatch-live";
@@ -37,6 +38,7 @@ const FastRetry = Layer.setConfigProvider(
 );
 
 const dispatchLayer = FireDispatchLive.pipe(
+  Layer.provide(GmailFeedNone),
   Layer.provide(Layer.mergeAll(senderLayer, SemanticTriggerOff, agentOff)),
   Layer.provide(FastRetry),
   Layer.provideMerge(triggerLayer)

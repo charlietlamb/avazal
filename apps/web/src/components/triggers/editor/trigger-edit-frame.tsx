@@ -1,4 +1,3 @@
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
@@ -19,6 +18,7 @@ import { agentName } from "@/components/triggers/pills/agent-icon";
 import { StatusDot } from "@/components/triggers/status-dot";
 import { TriggersFrame } from "@/components/triggers/triggers-frame";
 import { pauseOf, titleState } from "@/triggers/trigger-list";
+import type { Trigger } from "@/triggers/trigger-model";
 import type { RunEntry } from "@/triggers/trigger-runs";
 import { useTriggersBackend } from "@/triggers/triggers-backend";
 import { useRunNow, useToggleTrigger } from "@/triggers/triggers-queries";

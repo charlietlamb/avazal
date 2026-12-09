@@ -1,4 +1,3 @@
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { ReactNode } from "react";
 import { StatusDot } from "@/components/triggers/status-dot";
 import { SourceMark } from "@/components/triggers/when/source-mark";
@@ -6,6 +5,7 @@ import { personTime } from "@/mail/mail-time";
 import { ledgerTriggerLabels } from "@/triggers/ledger-trigger-labels";
 import type { ChipNames } from "@/triggers/trigger-compose";
 import type { TriggerState } from "@/triggers/trigger-list";
+import type { Trigger } from "@/triggers/trigger-model";
 
 export function LedgerTriggerCells({
   action,

@@ -28,6 +28,7 @@ export const lockChangeState = async (
       status: mailAccount.status,
       backfillCompletedAt: mailAccount.backfillCompletedAt,
       authAccountId: mailAccount.authAccountId,
+      disconnectStartedAt: mailAccount.disconnectStartedAt,
       grantId: oauthAccount.id,
       gmailGrantGeneration: oauthAccount.gmailGrantGeneration,
       organizationId: mailAccount.organizationId,

@@ -7,7 +7,7 @@ export const TAIL_CHANNEL = "ledger_tail";
 
 const SeqRow = Schema.Struct({ seq: Schema.NumberFromString });
 
-const lockWatermark = async (tx: LedgerTx, orgId: string) => {
+export const lockWatermark = async (tx: LedgerTx, orgId: string) => {
   await tx.execute(
     sql`insert into ledger.watermarks (org_id) values (${orgId}) on conflict do nothing`
   );

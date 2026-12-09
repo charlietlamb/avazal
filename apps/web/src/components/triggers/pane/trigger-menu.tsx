@@ -1,4 +1,3 @@
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -15,6 +14,7 @@ import {
 } from "@avazal/ui/lib/styles/table-toolbar/tool-class";
 import { cn } from "@avazal/ui/lib/utils";
 import { PlayIcon, TrashIcon } from "@phosphor-icons/react";
+import type { Trigger } from "@/triggers/trigger-model";
 import { useTriggerFeature } from "@/triggers/triggers-backend";
 
 export function TriggerMenu({

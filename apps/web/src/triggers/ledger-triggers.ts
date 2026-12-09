@@ -1,3 +1,4 @@
+import { GMAIL_RESULT } from "@avazal/ledger/schema/trigger";
 import { useQuery } from "@tanstack/react-query";
 import { Option } from "effect";
 import { sessionOptions } from "@/ledger/queries/settings-queries";
@@ -20,6 +21,10 @@ const NOTHING: readonly never[] = [];
 const NOTE = "A note to DM you, or type # to post it in a channel";
 
 const SEND_WORDS: RunWords = {
+  labelOf: (run, status) =>
+    status === "done" && run.report?.summary === GMAIL_RESULT
+      ? "Recorded"
+      : undefined,
   labels: {
     ...STATUS_LABEL,
     running: "Queued",

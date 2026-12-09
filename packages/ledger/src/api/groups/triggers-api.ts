@@ -27,7 +27,7 @@ import {
 import { operation } from "../operation";
 
 const OWN =
-  "Triggers are personal: when one fires, the Avazal bot posts its note to each Slack channel the note mentions, or DMs its owner when it mentions none.";
+  "Triggers are personal. Gmail records a generic result in Avazal. For other triggers, the Avazal bot posts the note to the Slack channels it mentions or DMs the owner.";
 
 const read = <const R extends string, const A extends string>(
   resource: R,
@@ -61,7 +61,7 @@ export class TriggersApi extends HttpApiGroup.make("triggers")
       "triggers",
       "events",
       "List trigger events",
-      "The events a trigger can start on, each with its label, the ledger event types it covers, the conditions it supports and whether it is `ready`. `semanticConditions` reports whether new plain-English conditions can be armed."
+      "The events a trigger can start on, each with its label, the ledger event types it covers, the conditions it supports and whether it is `ready`. `semanticConditions` reports whether new plain-English conditions can be armed. `gmailMailbox` is present only in a signed-in session with one eligible connected Gmail inbox."
     ).addSuccess(TriggerEvents)
   )
   .add(
@@ -159,7 +159,7 @@ export class RunsApi extends HttpApiGroup.make("runs")
       "runs",
       "retry",
       "Retry a trigger run",
-      "Sends a run again if it wasn't sent. A run Slack may have delivered is never sent again."
+      "Sends a Slack run again if it wasn't sent. Gmail runs and Slack runs with uncertain delivery are never retried."
     )
       .setPayload(RunRef)
       .addSuccess(Run)

@@ -1,4 +1,3 @@
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { cn } from "@avazal/ui/lib/utils";
 import { PromptText } from "@/components/prompt/prompt-text";
 import { LedgerTriggerCells } from "@/components/triggers/list/ledger-trigger-cells";
@@ -12,6 +11,7 @@ import { personTime } from "@/mail/mail-time";
 import { type ChipNames, resolvedLabel } from "@/triggers/trigger-compose";
 import { valuesOf } from "@/triggers/trigger-draft";
 import { justFired, pauseOf, triggerState } from "@/triggers/trigger-list";
+import type { Trigger } from "@/triggers/trigger-model";
 import type { RunEntry } from "@/triggers/trigger-runs";
 import type { TriggerMeta } from "@/triggers/use-trigger-meta";
 

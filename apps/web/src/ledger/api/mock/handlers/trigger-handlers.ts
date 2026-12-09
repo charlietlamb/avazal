@@ -56,15 +56,39 @@ const refuseUnpostable = (
   }
 };
 
+const requireReadyMailbox = (
+  operation: "triggers.create" | "triggers.update",
+  { when }: Pick<ServerInput<"triggers.create">, "when">
+) => {
+  const [source] = when.sources;
+  if (
+    source._tag === "GmailReceived" &&
+    source.mailboxId !== readFixture().gmailTriggerMailbox?.id
+  ) {
+    throw new LedgerError(operation, 422, {
+      _tag: "TriggerUnsupported",
+      problems: ["This Gmail mailbox isn't ready to receive trigger events."],
+      hint: "Check your Gmail connection and try again.",
+    });
+  }
+};
+
 export const triggerHandlers: TriggerHandlers = {
   "triggers.list": (store) => ({ items: store.triggers }),
   "triggers.channels": () => ({ items: [...TRIGGER_CHANNELS] }),
   "triggers.recordedChannels": () => ({ items: recordedTriggerChannels() }),
-  "triggers.events": () => ({
-    items: triggerEvents(readFixture().slackTriggers),
-  }),
+  "triggers.events": () => {
+    const { gmailTriggerMailbox, slackTriggers } = readFixture();
+    return {
+      items: triggerEvents(slackTriggers),
+      ...(gmailTriggerMailbox === undefined
+        ? {}
+        : { gmailMailbox: gmailTriggerMailbox }),
+    };
+  },
   "triggers.get": (store, { id }) => triggerOf(store, id),
   "triggers.create": (store, draft) => {
+    requireReadyMailbox("triggers.create", draft);
     refuseUnpostable("triggers.create", draft);
     const now = new Date().toISOString();
     const created = {
@@ -83,6 +107,12 @@ export const triggerHandlers: TriggerHandlers = {
     const current = triggerOf(store, id);
     if (draft !== undefined) {
       refuseUnpostable("triggers.update", draft);
+    }
+    if (
+      (enabled ?? current.enabled) &&
+      (draft !== undefined || !current.enabled)
+    ) {
+      requireReadyMailbox("triggers.update", draft ?? current);
     }
     const { condition: _, refs: __, ...required } = current;
     const next = {

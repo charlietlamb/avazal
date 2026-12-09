@@ -1,16 +1,68 @@
 import { describe, expect, test } from "bun:test";
-import { LedgerTriggerDraft } from "@avazal/ledger/schema/trigger";
+import {
+  GMAIL_RESULT,
+  LedgerTriggerDraft,
+} from "@avazal/ledger/schema/trigger";
 import { Schema } from "effect";
+import { ledgerTriggers } from "@/triggers/ledger-triggers";
+import { runEntry } from "@/triggers/trigger-runs";
 import { viewChannelIdOf } from "./ledger-channels";
+import { decodeRun } from "./ledger-run-source";
 import {
   encodeDraft,
   requireLedgerDraft,
+  runView,
   viewDraft,
 } from "./ledger-trigger-view";
 
 const decode = Schema.decodeUnknownSync(LedgerTriggerDraft);
 
 describe("Ledger trigger draft round trip", () => {
+  test("only sends the fixed Avazal result for a selected Gmail mailbox", () => {
+    const draft = {
+      name: "My inbox",
+      scope: "personal",
+      prompt: GMAIL_RESULT,
+      routes: [{ _tag: "InAvazal" }],
+      when: { sources: [{ _tag: "GmailReceived", mailboxId: "mailbox-1" }] },
+    } as const;
+    const view = viewDraft(decode(draft));
+    const edited = {
+      ...view,
+      name: "Renamed inbox",
+      condition: "Read every message",
+      prompt: "DM me the body",
+      routes: [{ _tag: "Me" }] as const,
+    };
+    expect(encodeDraft(requireLedgerDraft(edited))).toEqual({
+      ...draft,
+      name: "Renamed inbox",
+    });
+  });
+
+  test("displays a generic recorded Gmail run without a source link or Slack delivery", () => {
+    const run = runView(
+      decodeRun({
+        id: "fir_gmail000000000000000000000",
+        triggerId: "trg_gmail000000000000000000000",
+        chain: null,
+        eventLabel: "Unexpected private details",
+        sourceUrl: "https://mail.google.com/mail/u/0/",
+        destination: { _tag: "InAvazal" },
+        status: "sent",
+        reason: null,
+        at: "2026-12-03T10:00:00Z",
+        settledAt: "2026-12-03T10:00:01Z",
+      })
+    );
+    expect(run).toMatchObject({ title: GMAIL_RESULT, externalUrl: null });
+    expect(runEntry(run, ledgerTriggers.runWords)).toMatchObject({
+      dm: null,
+      label: "Recorded",
+      result: GMAIL_RESULT,
+    });
+  });
+
   test("keeps the saved condition and Slack scope when editing only the note", () => {
     const raw = {
       name: "Support replies",

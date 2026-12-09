@@ -61,7 +61,7 @@ export const decide = (
   { enabledAt, source }: Armed,
   facts: Facts
 ): Option.Option<Decision> => {
-  if (facts.occurredAt < enabledAt) {
+  if (source._tag === "GmailReceived" || facts.occurredAt < enabledAt) {
     return Option.none();
   }
   if (source._tag === "Message") {

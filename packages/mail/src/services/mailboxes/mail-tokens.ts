@@ -6,6 +6,7 @@ import {
 import type { MailAccountId } from "@avazal/schema/mail/events";
 import { AuthRevoked, Transient } from "@avazal/schema/providers/errors";
 import { Context, DateTime, Effect, Layer, type Redacted } from "effect";
+import type { GmailProfileGrant } from "../../ports/mail-provider";
 import {
   MailAccounts,
   type TokenSubject,
@@ -17,6 +18,9 @@ type TokenLookup = (
 
 export interface MailTokensShape {
   readonly accessToken: TokenLookup;
+  readonly pinnedAccessToken: (
+    grant: GmailProfileGrant
+  ) => ReturnType<TokenLookup>;
   readonly refreshAccessToken: TokenLookup;
   readonly refreshToken: TokenLookup;
 }
@@ -107,6 +111,14 @@ export const MailTokensLive = Layer.effect(
       );
 
     return MailTokens.of({
+      pinnedAccessToken: ({ ref, pin }) =>
+        connections.accessToken(ref, pin).pipe(
+          Effect.catchTags({
+            ConnectionNotFound: () => Effect.fail(new AuthRevoked()),
+            TokenUnavailable: () =>
+              Effect.fail(new Transient({ reason: TOKEN_REFRESH_FAILED })),
+          })
+        ),
       accessToken: lookup("accessToken", true),
       refreshAccessToken: lookup("refreshAccessToken", false),
       refreshToken,

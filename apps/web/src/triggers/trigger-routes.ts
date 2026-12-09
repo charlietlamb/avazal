@@ -1,14 +1,16 @@
 import {
   type ListRoute,
-  type ReportRoute,
   routeAllowed,
   type TriggerScope,
   updatesItem,
-  type WhenSources,
+  type ReportRoute as WorkspaceRoute,
+  type TriggerSource as WorkspaceSource,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { CanvasEntry } from "@avazal/schema/chat/surfaces";
+import { IN_AVAZAL_LABEL } from "@/triggers/gmail-trigger";
 import { channelName } from "@/triggers/past-matches";
+import type { ReportRoute, WhenSources } from "@/triggers/trigger-model";
 
 export type RouteMode = "draft" | "post";
 
@@ -30,7 +32,7 @@ const OWNER_WORDS: Readonly<Record<TriggerScope, OwnerWords>> = {
   team: { pick: "Message the owner", pill: "Messages the owner" },
 };
 
-export const MESSAGE_OWNER: ReportRoute = { _tag: "Me" };
+export const MESSAGE_OWNER: WorkspaceRoute = { _tag: "Me" };
 
 export const listTitle = ({ title }: Pick<CanvasEntry, "title">) =>
   title ?? "Untitled list";
@@ -75,6 +77,8 @@ export const routeKey = (route: ReportRoute) => {
         : `list:${route.listId}`;
     case "Me":
       return "me";
+    case "InAvazal":
+      return "in-avazal";
     default:
       return route satisfies never;
   }
@@ -115,15 +119,36 @@ export const routeLabel = (route: ReportRoute, names: RouteNames) => {
       return listLabel(route, names);
     case "Me":
       return names.owner.pill;
+    case "InAvazal":
+      return IN_AVAZAL_LABEL;
     default:
       return route satisfies never;
   }
 };
 
+export const workspaceRoutes = (routes: readonly ReportRoute[]) =>
+  routes.filter((route): route is WorkspaceRoute => route._tag !== "InAvazal");
+
+const workspaceWhen = ({ sources }: WhenSources) => ({
+  sources: sources.filter(
+    (source): source is WorkspaceSource => source._tag !== "GmailReceived"
+  ),
+});
+
+export const workspaceRouteAllowed = (
+  when: WhenSources,
+  route: WorkspaceRoute
+) => routeAllowed(workspaceWhen(when), route);
+
 export const routesAllowed = (
   when: WhenSources,
   routes: readonly ReportRoute[]
-) => routes.filter((route) => routeAllowed(when, route));
+) => {
+  const allowedWhen = workspaceWhen(when);
+  return workspaceRoutes(routes).filter((route) =>
+    routeAllowed(allowedWhen, route)
+  );
+};
 
 export const channelMode = (
   routes: readonly ReportRoute[],

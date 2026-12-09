@@ -28,6 +28,7 @@ import { TriggerWhen } from "@/components/triggers/editor/trigger-when";
 import { WhenMenu } from "@/components/triggers/when/when-menu";
 import { matchesQueryOf } from "@/triggers/past-matches";
 import { type TriggerValues, withScope } from "@/triggers/trigger-draft";
+import { workspaceRoutes } from "@/triggers/trigger-routes";
 import { useTriggersBackend } from "@/triggers/triggers-backend";
 import { useTriggerForm } from "@/triggers/use-trigger-form";
 import { useTriggerFields, useTriggerMeta } from "@/triggers/use-trigger-meta";
@@ -193,7 +194,7 @@ export function TriggerEditor({
                           ...message,
                           conditions: watchingUpdates(
                             message.conditions,
-                            routes
+                            workspaceRoutes(routes)
                           ),
                         })
                       );

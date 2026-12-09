@@ -9,6 +9,10 @@ import { it } from "@avazal/testing/effect-test";
 import { eq, sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import type { ProviderMessage } from "../src/ports/mail-provider";
+import {
+  MailAccounts,
+  MailAccountsLive,
+} from "../src/repositories/accounts/mail-accounts";
 import { MailStore, MailStoreLive } from "../src/repositories/mail-store";
 import {
   ReadyPages,
@@ -39,7 +43,11 @@ const header = (
 
 const messageId = (id: string) => MailMessageId.make(`mmsg_${id}`);
 
-const Harness = Layer.mergeAll(MailStoreLive, ReadyPagesLive).pipe(
+const Harness = Layer.mergeAll(
+  MailStoreLive,
+  ReadyPagesLive,
+  MailAccountsLive
+).pipe(
   Layer.provideMerge(WorkspaceCryptoMemoryKmsLive),
   Layer.provideMerge(TestDatabase)
 );
@@ -200,6 +208,19 @@ it.layer(Harness)("ready pages", (it) => {
           ).toEqual({ messages: [], next: first.next });
         }
 
+        const mailboxes = yield* MailAccounts;
+        expect(yield* mailboxes.beginDisconnect(accountId, at(101))).toBe(true);
+        expect((yield* page(at(101), null)).messages).toEqual([
+          expect.objectContaining({ id: "a1", gmailAddition: null }),
+          expect.objectContaining({ id: "a2", gmailAddition: null }),
+        ]);
+
+        yield* Effect.promise(() =>
+          db
+            .update(mailAccount)
+            .set({ disconnectStartedAt: null })
+            .where(eq(mailAccount.id, accountId))
+        );
         const other = yield* seedOrganization("ready-other");
         for (const grant of [
           { providerId: "gmail", userId: other.userId },

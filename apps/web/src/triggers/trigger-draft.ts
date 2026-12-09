@@ -6,19 +6,22 @@ import {
   canRunTriggers,
   type MessageWhen,
   PRIVATE_PLACES,
-  type ReportRoute,
-  type Trigger,
   type TriggerAgent,
   type TriggerCondition,
-  TriggerDraft,
   type TriggerScope,
-  type TriggerSource,
   WHEN_ROUTES,
+  TriggerDraft as WorkspaceDraft,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { picked, toggle } from "@avazal/triggers/schema/selection";
 import { Option, Schema } from "effect";
 import { type AgentOption, choiceOf } from "@/agents/composer/agent-choices";
 import { EMPTY_PROMPT, type PromptValue } from "@/prompt/prompt-dom";
+import type {
+  ReportRoute,
+  Trigger,
+  TriggerDraft,
+  TriggerSource,
+} from "@/triggers/trigger-model";
 import { routesAllowed } from "@/triggers/trigger-routes";
 import { isComplete } from "@/triggers/trigger-sentence";
 import { NO_WHEN, type WhenValues } from "@/triggers/when-values";
@@ -150,7 +153,7 @@ const completeSource = (source: TriggerSource): TriggerSource =>
     ? { ...source, conditions: source.conditions.filter(isComplete) }
     : source;
 
-const decodeDraft = Schema.decodeUnknownOption(TriggerDraft);
+const decodeDraft = Schema.decodeUnknownOption(WorkspaceDraft);
 
 export const runnableAgent = (
   agent: TriggerAgent,

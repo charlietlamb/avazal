@@ -1,14 +1,12 @@
-import {
-  conditionsOf,
-  EXTERNAL_SENDER,
-  type WhenSources,
-} from "@avazal/schema/ambient/triggers/trigger";
+import { EXTERNAL_SENDER } from "@avazal/schema/ambient/triggers/trigger";
 import { ComposerFrame } from "@avazal/ui/components/composer-frame/composer-frame";
 import { WarningCircleIcon } from "@phosphor-icons/react";
+import type { WhenSources } from "@/triggers/trigger-model";
 import type { TriggerCompose } from "@/triggers/use-trigger-compose";
+import { findSource } from "@/triggers/when-values";
 
 const readsCustomers = (when: WhenSources) =>
-  conditionsOf(when).some(
+  findSource(when, "Message")?.conditions.some(
     ({ fieldId, op }) =>
       fieldId === "from" &&
       (op._tag === "Is" || op._tag === "IsNot") &&

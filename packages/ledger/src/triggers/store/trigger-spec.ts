@@ -3,8 +3,13 @@ import { ledgerScope } from "@avazal/crypto/scopes/scope";
 import { Cipher } from "@avazal/crypto/sealing/cipher";
 import { Effect, Schema } from "effect";
 import { LedgerTriggerDraft } from "../../schema/trigger";
+import { GmailArm } from "../gmail-arm";
 
-const SpecJson = Schema.parseJson(LedgerTriggerDraft);
+const StoredSpec = Schema.extend(
+  LedgerTriggerDraft,
+  Schema.Struct({ gmailArm: Schema.optional(GmailArm) })
+);
+const SpecJson = Schema.parseJson(StoredSpec);
 const SCOPE = "triggers";
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
@@ -15,7 +20,8 @@ const aadOf = (orgId: string, triggerId: string) =>
 export const sealSpec = (
   orgId: string,
   triggerId: string,
-  draft: LedgerTriggerDraft
+  draft: LedgerTriggerDraft,
+  gmailArm?: GmailArm
 ) =>
   Effect.gen(function* () {
     const scope = ledgerScope(orgId, SCOPE);
@@ -23,7 +29,12 @@ export const sealSpec = (
     return yield* (yield* Cipher).seal(
       scope,
       aadOf(orgId, triggerId),
-      encoder.encode(Schema.encodeSync(SpecJson)(draft))
+      encoder.encode(
+        Schema.encodeSync(SpecJson)({
+          ...draft,
+          ...(gmailArm === undefined ? {} : { gmailArm }),
+        })
+      )
     );
   }).pipe(Effect.orDie);
 

@@ -5,17 +5,20 @@ import {
 import type {
   MessageWhen,
   ScheduleWhen,
-  SourceOf,
-  SourceTag,
   TriggerCondition,
   TriggerField,
-  TriggerSource,
-  WhenSources,
+  SourceTag as WorkspaceSourceTag,
 } from "@avazal/schema/ambient/triggers/trigger";
 import { ConversationId } from "@avazal/schema/chat/ids";
 import { NEW_GITHUB } from "@avazal/triggers/schema/github-when";
 import { ANY, type Selection, toggle } from "@avazal/triggers/schema/selection";
 import { Schema } from "effect";
+import type {
+  SourceOf,
+  SourceTag,
+  TriggerSource,
+  WhenSources,
+} from "@/triggers/trigger-model";
 
 export interface WhenValues extends WhenSources {
   readonly fitsPrompt: boolean;
@@ -23,9 +26,14 @@ export interface WhenValues extends WhenSources {
 
 export const NO_WHEN: WhenValues = { sources: [], fitsPrompt: false };
 
-const ORDER: readonly SourceTag[] = ["Message", "Github", "Schedule"];
+const ORDER: readonly SourceTag[] = [
+  "Message",
+  "Github",
+  "Schedule",
+  "GmailReceived",
+];
 
-export const NEW_SOURCE: { readonly [T in SourceTag]: SourceOf<T> } = {
+export const NEW_SOURCE: { readonly [T in WorkspaceSourceTag]: SourceOf<T> } = {
   Message: { _tag: "Message", events: ANY, conditions: [] },
   Github: NEW_GITHUB,
   Schedule: {

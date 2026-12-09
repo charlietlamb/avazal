@@ -32,6 +32,14 @@ const recordingAccounts = (
       record(`local:${signal._tag}`);
       return { _tag: "Disconnected" };
     }),
+  beginDisconnect: () =>
+    Effect.sync(() => {
+      if (status === undefined || status._tag === "Disconnected") {
+        return false;
+      }
+      record("local:beginDisconnect");
+      return true;
+    }),
   clearTokenFailures: unused,
   create: unused,
   findByAuthAccount: unused,
@@ -89,24 +97,23 @@ const disconnectWith = ({
   });
 
 describe("DisconnectMailbox", () => {
-  it.effect(
-    "stops the watch, releases calendar state, revokes, then disconnects",
-    () =>
-      Effect.gen(function* () {
-        const steps = yield* disconnectWith({
-          releases: (record) => [
-            release(record)("calendar-channels"),
-            release(record)("calendar-holds"),
-          ],
-        });
-        expect(steps).toEqual([
-          "mail-watch",
-          `calendar-channels:${ACCOUNT}`,
-          `calendar-holds:${ACCOUNT}`,
-          "provider-grant",
-          "local:Disconnect",
-        ]);
-      })
+  it.effect("closes receipt authorization before remote release starts", () =>
+    Effect.gen(function* () {
+      const steps = yield* disconnectWith({
+        releases: (record) => [
+          release(record)("calendar-channels"),
+          release(record)("calendar-holds"),
+        ],
+      });
+      expect(steps).toEqual([
+        "local:beginDisconnect",
+        "mail-watch",
+        `calendar-channels:${ACCOUNT}`,
+        `calendar-holds:${ACCOUNT}`,
+        "provider-grant",
+        "local:Disconnect",
+      ]);
+    })
   );
 
   it.effect("keeps going past every failed remote step", () =>
@@ -122,6 +129,7 @@ describe("DisconnectMailbox", () => {
         ],
       });
       expect(steps).toEqual([
+        "local:beginDisconnect",
         "mail-watch",
         `calendar-channels:${ACCOUNT}`,
         `calendar-holds:${ACCOUNT}`,

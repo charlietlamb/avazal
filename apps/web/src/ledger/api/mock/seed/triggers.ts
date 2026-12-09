@@ -1,3 +1,4 @@
+import { GMAIL_RESULT } from "@avazal/ledger/schema/trigger";
 import type { ServerOutput } from "@/ledger/api/contract/server-operations";
 import { minutesAgo } from "@/ledger/api/mock/clock";
 import { readFixture } from "@/ledger/api/mock/fixture";
@@ -108,7 +109,24 @@ const legacySlackTrigger = () =>
     },
   });
 
+const gmailTrigger = (mailbox: { readonly id: string }): Trigger =>
+  trigger(hashedId("trg", "gmail"), {
+    name: "Watch my Gmail inbox",
+    prompt: GMAIL_RESULT,
+    when: { sources: [{ _tag: "GmailReceived", mailboxId: mailbox.id }] },
+    routes: [{ _tag: "InAvazal" }],
+    lastRunAt: minutesAgo(12),
+  });
+
+const gmailTriggers = () => {
+  const { savedGmailTrigger } = readFixture();
+  return savedGmailTrigger === undefined
+    ? []
+    : [gmailTrigger(savedGmailTrigger)];
+};
+
 export const seedTriggers = (): Trigger[] => [
+  ...gmailTriggers(),
   ...(readFixture().slackTriggers ? [legacySlackTrigger()] : []),
   trigger(ACME, {
     name: "Tell me when Acme's fix ships",
@@ -157,7 +175,19 @@ export const seedTriggers = (): Trigger[] => [
   }),
 ];
 
+const gmailRuns = () =>
+  gmailTriggers().map(({ id }) =>
+    run("gmail1", id, 12, {
+      chain: null,
+      destination: { _tag: "InAvazal" },
+      eventLabel: GMAIL_RESULT,
+      reason: null,
+      status: "sent",
+    })
+  );
+
 export const seedRuns = (): Run[] => [
+  ...gmailRuns(),
   run("acme3", ACME, 2, { chain: BILLING, status: "pending", reason: null }),
   run("acme2", ACME, 20, {
     chain: BILLING,

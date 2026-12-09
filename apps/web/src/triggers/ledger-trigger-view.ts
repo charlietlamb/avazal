@@ -1,21 +1,23 @@
 import {
+  GMAIL_RESULT,
   LedgerTrigger,
   LedgerTriggerDraft,
 } from "@avazal/ledger/schema/trigger";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { RunReport, RunView } from "@avazal/schema/agents/runs/run";
 import { DEFAULT_SENSITIVITY } from "@avazal/schema/ambient/policy";
-import type {
-  Trigger,
-  TriggerDraft,
-  WhenSources,
-} from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Data, DateTime, Option, Schema } from "effect";
+import { IN_AVAZAL } from "@/triggers/gmail-trigger";
 import { slackRefsOf, viewRefsOf } from "@/triggers/ledger-channels";
 import { type LedgerRun, ledgerRunSource } from "@/triggers/ledger-run-source";
 import { slackSourceOf, viewSourceOf } from "@/triggers/ledger-trigger-source";
 import { AVAZAL } from "@/triggers/trigger-draft";
+import type {
+  Trigger,
+  TriggerDraft,
+  WhenSources,
+} from "@/triggers/trigger-model";
 
 const RUN_PREFIX = "arun_";
 
@@ -38,8 +40,18 @@ export const ledgerDraftOf = ({
   when,
 }: Pick<TriggerDraft, "condition" | "name" | "prompt" | "refs"> & {
   readonly when: WhenSources;
-}) =>
-  decodeDraft({
+}) => {
+  const [source] = when.sources;
+  if (source?._tag === "GmailReceived") {
+    return decodeDraft({
+      name,
+      scope: "personal",
+      when,
+      prompt: GMAIL_RESULT,
+      routes: [IN_AVAZAL],
+    });
+  }
+  return decodeDraft({
     name,
     scope: "personal",
     when: { sources: when.sources.map(slackSourceOf) },
@@ -48,26 +60,32 @@ export const ledgerDraftOf = ({
     ...(refs.length === 0 ? {} : { refs: slackRefsOf(refs) }),
     routes: [{ _tag: "Me" }],
   });
+};
 
-const viewRoutesOf = ({ refs, routes }: LedgerTriggerDraft) =>
-  refs?.some(({ kind }) => kind === "channel") ? [] : routes;
-
-export const viewDraft = (draft: LedgerTriggerDraft): TriggerDraft => ({
-  agent: AVAZAL,
-  name: draft.name,
-  ...(draft.condition === undefined ? {} : { condition: draft.condition }),
-  prompt: draft.prompt,
-  ...(draft.refs === undefined ? {} : { refs: viewRefsOf(draft.refs) }),
-  routes: viewRoutesOf(draft),
-  scope: "personal",
-  when: { sources: [viewSourceOf(draft.when.sources[0])], fitsPrompt: false },
-});
+const viewRoutesOf = ({ refs, routes: [route] }: LedgerTriggerDraft) =>
+  refs?.some(({ kind }) => kind === "channel") ? [] : [route];
 
 class LedgerTriggerDraftInvalid extends Data.TaggedError(
   "LedgerTriggerDraftInvalid"
 )<{
   readonly message: string;
 }> {}
+
+export const viewDraft = (
+  draft: LedgerTriggerDraft
+): TriggerDraft & Pick<Trigger, "routes"> => {
+  const [source] = draft.when.sources;
+  return {
+    agent: AVAZAL,
+    name: draft.name,
+    ...(draft.condition === undefined ? {} : { condition: draft.condition }),
+    prompt: draft.prompt,
+    ...(draft.refs === undefined ? {} : { refs: viewRefsOf(draft.refs) }),
+    routes: viewRoutesOf(draft),
+    scope: "personal",
+    when: { sources: [viewSourceOf(source)], fitsPrompt: false },
+  };
+};
 
 export const requireLedgerDraft = (draft: TriggerDraft) =>
   Option.getOrThrowWith(
@@ -81,7 +99,6 @@ export const requireLedgerDraft = (draft: TriggerDraft) =>
 export const triggerView = (trigger: LedgerTrigger): Trigger => ({
   ...viewDraft(trigger),
   id: triggerIdOf(trigger.id),
-  routes: viewRoutesOf(trigger),
   ownerId: trigger.ownerId,
   sensitivity: DEFAULT_SENSITIVITY,
   enabled: trigger.enabled,
@@ -104,8 +121,16 @@ const REASONS: Readonly<Record<string, string>> = {
 
 const SLACK_ERROR = "slack:";
 
-const messageOf = ({ destination }: LedgerRun) =>
-  destination._tag === "Me" ? "the DM" : `the post in #${destination.name}`;
+const messageOf = ({ destination }: LedgerRun) => {
+  switch (destination._tag) {
+    case "Channel":
+      return `the post in #${destination.name}`;
+    case "InAvazal":
+      return "the result in Avazal";
+    default:
+      return "the DM";
+  }
+};
 
 const reasonText = (run: LedgerRun) => {
   if (run.reason === null) {
@@ -122,6 +147,9 @@ const reportOf = (run: LedgerRun, at: Date): RunReport | undefined => {
     case "pending":
       return;
     case "sent":
+      if (run.destination._tag === "InAvazal") {
+        return { ...report, summary: GMAIL_RESULT };
+      }
       return {
         ...report,
         deliveries: [
@@ -156,7 +184,10 @@ export const runView = (run: LedgerRun): RunView => {
   const createdAt = DateTime.toDate(run.at);
   const updatedAt = dateOf(run.settledAt) ?? createdAt;
   const report = reportOf(run, updatedAt);
-  const { title, externalUrl } = ledgerRunSource(run);
+  const { title, externalUrl } =
+    run.destination._tag === "InAvazal"
+      ? { title: GMAIL_RESULT, externalUrl: null }
+      : ledgerRunSource(run);
   return {
     id: AgentRunId.make(`${RUN_PREFIX}${run.id}`),
     harness: "hoplite",

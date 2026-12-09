@@ -62,6 +62,7 @@ export const pageRows = (
       gmailAddedHistoryId: mailMessage.gmailAddedHistoryId,
       gmailAddedGrantGeneration: sql<string | null>`CASE
         WHEN ${mailAccount.status} = 'Live'
+          AND ${mailAccount.disconnectStartedAt} IS NULL
           AND ${mailMessage.gmailAddedGrantGeneration} = ${oauthAccount.gmailGrantGeneration}
         THEN ${mailMessage.gmailAddedGrantGeneration} END`,
       accountId: mailMessage.accountId,

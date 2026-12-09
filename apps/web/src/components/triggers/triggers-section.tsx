@@ -1,4 +1,3 @@
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -20,6 +19,7 @@ import { TriggersFrame } from "@/components/triggers/triggers-frame";
 import { TriggersToolbar } from "@/components/triggers/triggers-toolbar";
 import { sourceLine } from "@/triggers/run-source";
 import { triggerGroups } from "@/triggers/trigger-list";
+import type { Trigger } from "@/triggers/trigger-model";
 import {
   type RunFilters as Filters,
   filterEntries,

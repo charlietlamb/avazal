@@ -1,10 +1,10 @@
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { ChipCloseGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
 import { TableToolbar } from "@avazal/ui/components/table-toolbar/table-toolbar";
 import { pillClass } from "@avazal/ui/lib/pill";
 import { cn } from "@avazal/ui/lib/utils";
 import { useRef } from "react";
+import type { Trigger } from "@/triggers/trigger-model";
 import {
   CAUSE_LABEL,
   type EntryStatus,

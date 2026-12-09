@@ -1,6 +1,5 @@
 import type { Connection } from "@avazal/schema/agents/connections/connection";
 import type { RunView } from "@avazal/schema/agents/runs/run";
-import type { TriggerDraft } from "@avazal/schema/ambient/triggers/trigger";
 import type { Conversation, Member } from "@avazal/schema/chat/chat";
 import type { CanvasEntry } from "@avazal/schema/chat/surfaces";
 import type { GithubRepositoryId } from "@avazal/triggers/schema/github-when";
@@ -11,6 +10,7 @@ import type { FileRouteTypes } from "@/routeTree.gen";
 import type { GithubEvents } from "@/triggers/github-events";
 import type { LedgerCatalog } from "@/triggers/ledger-catalog";
 import type { TriggerValues } from "@/triggers/trigger-draft";
+import type { TriggerDraft } from "@/triggers/trigger-model";
 import type { RunWords } from "@/triggers/trigger-runs";
 import type { TriggersApi } from "@/triggers/triggers-api";
 import type { WhenOption } from "@/triggers/use-when-options";

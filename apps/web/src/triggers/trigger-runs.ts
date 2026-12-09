@@ -12,13 +12,13 @@ import type {
   SkipReason,
   TriggerSkip,
 } from "@avazal/schema/ambient/triggers/skip";
-import type { ReportRoute } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import {
   dayLabel as nearDayLabel,
   shortAge,
 } from "@avazal/ui/lib/time/time-label";
 import { LEVEL_LABEL } from "@/triggers/sensitivity";
+import type { ReportRoute } from "@/triggers/trigger-model";
 
 export type EntryStatus =
   | "running"
@@ -40,6 +40,7 @@ export const STATUS_LABEL: Readonly<Record<EntryStatus, string>> = {
 };
 
 export interface RunWords {
+  readonly labelOf?: (run: RunView, status: EntryStatus) => string | undefined;
   readonly labels: Readonly<Record<EntryStatus, string>>;
   readonly statuses: readonly EntryStatus[];
   readonly working: string;
@@ -173,7 +174,7 @@ export const runEntry = (
     endedAt: status === "running" ? null : run.updatedAt,
     fix: fixOf(run, status),
     key: run.id,
-    label: words.labels[status],
+    label: words.labelOf?.(run, status) ?? words.labels[status],
     result: resultOf(run, status, words),
     run,
     skip: null,

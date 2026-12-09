@@ -6,6 +6,7 @@ import {
   AgentTurnFailed,
   type AgentTurnReply,
 } from "../../src/agent/agent-turn";
+import { GmailFeedNone } from "../../src/sources/gmail/gmail-feed";
 import { JevMeterLive } from "../../src/store/usage/jev-meter-live";
 import { FireDispatch } from "../../src/triggers/fire-dispatch";
 import { SemanticTriggerOff } from "../../src/triggers/semantic-trigger";
@@ -44,6 +45,7 @@ const agent = Layer.succeed(AgentTurn, {
 });
 
 const layer = FireDispatchLive.pipe(
+  Layer.provide(GmailFeedNone),
   Layer.provide(
     Layer.mergeAll(senderLayer, SemanticTriggerOff, agent, JevMeterLive)
   ),

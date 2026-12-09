@@ -1,0 +1,1 @@
+ALTER TABLE "mail_accounts" ADD COLUMN "disconnect_started_at" timestamp with time zone;

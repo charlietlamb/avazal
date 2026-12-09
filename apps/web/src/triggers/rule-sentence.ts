@@ -1,10 +1,7 @@
 import { SLACK_EVENT_WORDS } from "@avazal/schema/ambient/triggers/slack-event-words";
 import type {
   MessageWhen,
-  ReportRoute,
   ScheduleWhen,
-  TriggerSource,
-  WhenSources,
 } from "@avazal/schema/ambient/triggers/trigger";
 import {
   githubClause,
@@ -15,6 +12,11 @@ import type { GithubRepositoryId } from "@avazal/triggers/schema/github-when";
 import type { FilterField } from "@avazal/ui/lib/table-toolbar/filter-field";
 import { wallClock } from "@avazal/ui/lib/time/time-label";
 import { daysLabel } from "@/triggers/schedule-days";
+import type {
+  ReportRoute,
+  TriggerSource,
+  WhenSources,
+} from "@/triggers/trigger-model";
 import { type RouteNames, routeLabel } from "@/triggers/trigger-routes";
 import {
   type Clause,
@@ -103,6 +105,8 @@ const sourceParts = (
   repository: (id: GithubRepositoryId) => string
 ): readonly RulePart[] => {
   switch (source._tag) {
+    case "GmailReceived":
+      return [plain("When "), strong("new inbox mail arrives")];
     case "Message":
       return messageParts(source, fields);
     case "Github":
@@ -142,6 +146,12 @@ export const ruleParts = ({
   readonly routes: readonly ReportRoute[];
   readonly when: WhenSources;
 }): readonly RulePart[] => {
+  if (when.sources[0]?._tag === "GmailReceived") {
+    return [
+      ...whenParts(when, fields, repository),
+      plain(", Avazal records it here."),
+    ];
+  }
   const outcome =
     routes.length === 0
       ? "runs"

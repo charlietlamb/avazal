@@ -11,12 +11,9 @@ import type {
   PastMatch,
   PastMatchesQuery,
 } from "@avazal/schema/ambient/triggers/past-match";
-import {
-  pickOf,
-  type Trigger,
-  type TriggerDraft,
-} from "@avazal/schema/ambient/triggers/trigger";
+import { pickOf } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { toast } from "@avazal/ui/components/toast/show-toast";
 import {
   keepPreviousData,
   type QueryClient,
@@ -34,6 +31,7 @@ import { INLINE_ERRORS } from "@/errors/error-policy";
 import { apiErrorBody } from "@/lib/network/api";
 import { upsertById } from "@/lib/replace-by-id";
 import { draftFrom } from "@/triggers/trigger-draft";
+import type { Trigger, TriggerDraft } from "@/triggers/trigger-model";
 import {
   type TriggersBackend,
   useTriggersBackend,
@@ -263,7 +261,21 @@ export function useToggleTrigger() {
         cache.patch(id, (trigger) => ({ ...trigger, enabled })),
     })
   );
-  return (id: TriggerId, enabled: boolean) => toggle.mutate({ enabled, id });
+  return (id: TriggerId, enabled: boolean) =>
+    toggle.mutate(
+      { enabled, id },
+      cache.backend.key === "ledger"
+        ? {
+            onError: (error) =>
+              toast.error({
+                id: "trigger-toggle",
+                title:
+                  refusal(error)?.message ??
+                  "Couldn’t change the trigger. Try again.",
+              }),
+          }
+        : undefined
+    );
 }
 
 class TriggerAgentNotConnected extends Data.TaggedError(

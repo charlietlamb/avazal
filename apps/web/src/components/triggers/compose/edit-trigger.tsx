@@ -1,4 +1,3 @@
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { cn } from "@avazal/ui/lib/utils";
 import { LeaveGuard } from "@/components/settings/forms/leave-guard";
 import { TriggerComposer } from "@/components/triggers/compose/trigger-composer";
@@ -6,6 +5,7 @@ import { NextSlots } from "@/components/triggers/editor/next-slots";
 import { PastMatches } from "@/components/triggers/editor/past-matches";
 import { matchesQueryOf } from "@/triggers/past-matches";
 import { valuesOf } from "@/triggers/trigger-draft";
+import type { Trigger } from "@/triggers/trigger-model";
 import { useTriggerCompose } from "@/triggers/use-trigger-compose";
 import { findSource } from "@/triggers/when-values";
 
