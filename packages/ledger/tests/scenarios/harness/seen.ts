@@ -2,7 +2,7 @@ import { expect } from "bun:test";
 import { sql } from "drizzle-orm";
 import { Clock, Duration, Effect, TestClock, TestContext } from "effect";
 import { execute, rows } from "../../support/test-store";
-import type { Roots, Scenario } from "../catalogue/scenario";
+import type { Roots, Row, Scenario } from "../catalogue/scenario";
 import { everyone, type Who } from "../org/cast";
 import { applyMarks, detailsOf, viewOf, waitingOf } from "./inbox-view";
 import { run } from "./play";
@@ -68,7 +68,14 @@ export const seen = (scenario: Scenario, name: string) =>
         ...(yield* at(viewOf(org, who as Who, roots))),
       }).toMatchObject({
         who,
-        ...view,
+        ...Object.fromEntries(
+          Object.entries(view).map(
+            ([stage, rows]: [string, readonly Row[]]) => [
+              stage,
+              rows.map(({ lane: _, ...row }) => row),
+            ]
+          )
+        ),
       });
     }
     const details = yield* detailsOf(org);

@@ -46,6 +46,8 @@ export const issues = {
   hooli: { key: "ENG-424", title: "Hooli calendar sync duplicates events" },
   initech: { key: "ENG-427", title: "Initech invoice totals round wrong" },
   umbrella: { key: "ENG-430", title: "Umbrella dashboard loads blank" },
+  search: { key: "ENG-433", title: "Add workspace search filters" },
+  billing: { key: "ENG-436", title: "Restore invoice downloads" },
 } as const;
 
 export type Issue = keyof typeof issues;
@@ -57,6 +59,8 @@ export const pulls = {
   pagingFix: { number: 1201, title: "Bound the export paging cursor" },
   dedupe: { number: 1205, title: "Dedupe Hooli recurring calendar events" },
   rounding: { number: 1209, title: "Round Initech invoice lines first" },
+  archive: { number: 1213, title: "Add archive keyboard shortcut" },
+  settings: { number: 1217, title: "Organize workspace settings" },
 } as const;
 
 export type Pull = keyof typeof pulls;
