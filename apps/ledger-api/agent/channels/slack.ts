@@ -1,6 +1,6 @@
 import { agentHost } from "@avazal/ledger/agent/agent-host";
 import { slackChannel } from "eve/channels/slack";
-import { keepSlackLinkLabels } from "./slack-links";
+import { keepSlackLinkLabels } from "../lib/slack-links";
 
 export default slackChannel({
   api: {
