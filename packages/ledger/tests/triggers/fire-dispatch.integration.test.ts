@@ -19,6 +19,7 @@ import {
   changeTrigger,
   ownedTriggers,
 } from "../../src/triggers/store/trigger-repository";
+import { echoed } from "../support/agent-echo";
 import { type Call, postAsBot } from "../support/slack-fake";
 import { fake, installWorkspace, uniqueId } from "../support/test-slack";
 import { execute, rows } from "../support/test-store";
@@ -44,9 +45,11 @@ const FastRetry = Layer.setConfigProvider(
 
 const turns: { address: string; message: string }[] = [];
 const agentDown = () => Effect.fail(new AgentTurnFailed({ reason: "off" }));
+const echoing = (message: string) =>
+  Effect.succeed({ text: echoed(message), inputTokens: 100, outputTokens: 10 });
 let answer: (
   message: string
-) => Effect.Effect<AgentTurnReply, AgentTurnFailed> = agentDown;
+) => Effect.Effect<AgentTurnReply, AgentTurnFailed> = echoing;
 
 const dispatchLayer = FireDispatchLive.pipe(
   Layer.provide(GmailFeedNone),
@@ -145,12 +148,13 @@ const answering = <A, E, R>(
 
 const busy = { body: { ok: false, error: "service_unavailable" } };
 
-const HEADLINE = /^\*ENG-1\* .+ is live in production\.$/;
-const FOOTER =
-  /^acme\/app · <https:\/\/www\.avazal\.com\/chains\/wrk_\w+\|Open the chain>$/;
+const WRITTEN_FIRE =
+  /^.+ <https:\/\/www\.avazal\.com\/chains\/wrk_\w+\|link1>$/;
 
-const REINSTALL_FALLBACK =
-  /^your trigger .+ couldn't post to your DMs \(`slack_reinstall_needed`\)\. open it here to check: <https:\/\/www\.avazal\.com\/triggers\/trg_\w+\|.+>$/;
+const WRITTEN_PROBLEM =
+  /^Trigger couldn't post <https:\/\/www\.avazal\.com\/triggers\/trg_\w+\|link1>$/;
+
+const lastTurn = () => turns.at(-1)?.message ?? "";
 
 const firedAndShipped = (org: string) =>
   Effect.gen(function* () {
@@ -177,11 +181,12 @@ it.live(dispatchLayer)("fire dispatch", (test) => {
       expect(Object.keys(yield* settledBy(org))).toEqual(["me"]);
       const [dm] = postsTo(user);
       expect(fake.bots.has(fake.tokens.get(dm?.token ?? "") ?? "")).toBe(true);
-      expect(dm?.params.get("text")?.split("\n")).toEqual([
-        expect.stringMatching(HEADLINE),
-        "> Update the customer it's fixed.",
-        expect.stringMatching(FOOTER),
-      ]);
+      expect(dm?.params.get("text")).toMatch(WRITTEN_FIRE);
+      expect(lastTurn()).toContain(
+        "<instruction>\nUpdate the customer it's fixed.\n</instruction>"
+      );
+      expect(lastTurn()).toContain('"key": "ENG-1"');
+      expect(lastTurn()).toContain('"repo": "acme/app"');
 
       yield* github("deployment_status", deployed(8, shaOf(1), "success"));
       yield* settle(org);
@@ -286,7 +291,8 @@ it.live(dispatchLayer)("fire dispatch", (test) => {
           call.params.get("text")
         );
         expect(more).toEqual([]);
-        expect(notice).toMatch(REINSTALL_FALLBACK);
+        expect(notice).toMatch(WRITTEN_PROBLEM);
+        expect(lastTurn()).toContain('"reason": "slack_reinstall_needed"');
         expect((yield* outcomes(org))[0]).toMatchObject({
           outcome: "not_sent",
           reason: "slack_reinstall_needed",
@@ -323,6 +329,28 @@ it.live(dispatchLayer)("fire dispatch", (test) => {
       })
   );
 
+  test.effect(
+    "an unreachable agent sends nothing and leaves the fire to retry",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_dm_agent_down";
+        const user = yield* connect(org);
+        yield* firedAndShipped(org);
+        answer = agentDown;
+        yield* Effect.ensuring(
+          dispatch,
+          Effect.sync(() => {
+            answer = echoing;
+          })
+        );
+        expect(postsTo(user)).toHaveLength(0);
+        expect((yield* outcomes(org))[0]).toMatchObject({
+          outcome: null,
+          delivery: null,
+        });
+      })
+  );
+
   test.effect("a trigger turned off before delivery sends nothing", () =>
     Effect.gen(function* () {
       const org = "org_dm_off";
@@ -354,11 +382,9 @@ it.live(dispatchLayer)("fire dispatch", (test) => {
         const [post, ...others] = postsTo().slice(before);
         expect(others).toEqual([]);
         expect(post?.params.get("channel")).toBe(id);
-        expect(post?.params.get("text")?.split("\n")).toEqual([
-          expect.stringMatching(HEADLINE),
-          `> Tell <#${id}> it's live.`,
-          expect.stringMatching(FOOTER),
-        ]);
+        expect(post?.params.get("text")).toMatch(WRITTEN_FIRE);
+        expect(lastTurn()).toContain("Tell #team it's live.");
+        expect(lastTurn()).toContain('"to": "channel"');
         expect(yield* settledBy(org)).toEqual({
           [id]: { outcome: "sent", reason: null },
         });
@@ -476,15 +502,15 @@ it.live(dispatchLayer)("fire dispatch", (test) => {
         answer = (message) =>
           message.includes("Trigger couldn't post")
             ? Effect.succeed({
-                text: "i'm not in #team, so <LINK|deploy alerts> couldn't post. type /invite @Avazal in #team",
+                text: "i'm not in #team, so <LINK1|deploy alerts> couldn't post. type /invite @Avazal in #team",
                 inputTokens: 800,
                 outputTokens: 30,
               })
-            : agentDown();
+            : echoing(message);
 
         yield* botLeaves(channel);
         yield* dispatch;
-        answer = agentDown;
+        answer = echoing;
         expect(yield* settledBy(org)).toEqual({
           [channel.id]: { outcome: "not_sent", reason: "slack_not_in_channel" },
         });
@@ -524,7 +550,7 @@ it.live(dispatchLayer)("fire dispatch", (test) => {
         yield* refire;
         fake.emails.delete(OWNER_EMAIL);
         expect(postsTo(owner).at(-1)?.params.get("text")).toBe(
-          `your trigger ${trigger.draft.name} couldn't post to <#${channel.id}> (\`slack_not_in_channel\`). open it here to check: <${url}|${trigger.draft.name}>`
+          `Trigger couldn't post <${url}|link1>`
         );
         expect(postsTo(owner)).toHaveLength(3);
       })

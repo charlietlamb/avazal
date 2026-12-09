@@ -48,19 +48,36 @@ export const pushCommandOf = (text: string): Option.Option<PushCommand> => {
       });
 };
 
-export const commandReply = (command: PushCommand, found: boolean) => {
+export const COMMAND_INSTRUCTION = "Tell me what you just did.";
+
+const done = (command: PushCommand, found: boolean) => {
   switch (command._tag) {
     case "mute":
       return found
-        ? "muted, you won't hear about this thread again. `unmute` brings it back."
-        : "reply `mute` under one of my pushes to mute that thread.";
+        ? { did: "muted the thread under this push", undo: "unmute" }
+        : {
+            did: "nothing",
+            why: "mute works as a reply under one of my pushes",
+          };
     case "unmute":
       return found
-        ? "unmuted, you're back on this thread."
-        : "reply `unmute` under the push you muted.";
+        ? { did: "unmuted the thread under this push" }
+        : {
+            did: "nothing",
+            why: "unmute works as a reply under the muted push",
+          };
     case "quiet":
-      return `going quiet for ${command.hours}h. anything new waits for your morning digest. \`resume\` to undo.`;
+      return {
+        did: `paused pushes for ${command.hours}h, new items wait for the morning digest`,
+        undo: "resume",
+      };
     default:
-      return "back on, pushes are flowing again.";
+      return { did: "turned pushes back on" };
   }
 };
+
+export const commandEvent = (
+  command: PushCommand,
+  found: boolean,
+  said: string
+) => ({ event: "Push setting", to: "owner", said, ...done(command, found) });

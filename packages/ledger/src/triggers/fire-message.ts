@@ -1,74 +1,74 @@
-import type { PromptRef } from "@avazal/triggers/schema/prompt";
+import { keyedLinks, type Link } from "../agent/agent-message";
+import { plainText } from "../sources/slack/mapping/text-signals";
 import { eventFor } from "./catalogue";
 import type { Facts, Ticket } from "./decide";
-import { type FireFacts, fireText } from "./fire-text";
-import { slackOwnerText } from "./slack-owner-text";
-import { type FiredEvent, LINK, slackFacts } from "./trigger-turn";
 
-export interface FireDraft {
-  readonly event?: FiredEvent;
-  readonly fallback: string;
+const MAX_EVENT_TEXT = 2000;
+
+type SlackFacts = NonNullable<Facts["slack"]>;
+
+export interface FiredEvent {
+  readonly event: string;
+  readonly link?: string;
+  readonly repo?: string;
+  readonly slack?: {
+    readonly author?: string;
+    readonly channel?: string;
+    readonly reply: boolean;
+    readonly text?: string;
+  };
+  readonly tickets: readonly Pick<Ticket, "key" | "title">[];
+  readonly to: "owner" | "channel";
 }
 
-export interface FireDrafts {
-  readonly preview?: FireDraft & { readonly sourceId: string };
-  readonly text: FireDraft;
-}
+const slackFacts = ({
+  reply,
+  channelName,
+  authorName,
+  messageText,
+}: SlackFacts): NonNullable<FiredEvent["slack"]> => ({
+  reply,
+  ...(authorName === undefined ? {} : { author: authorName }),
+  ...(channelName === undefined ? {} : { channel: `#${channelName}` }),
+  ...(messageText === undefined
+    ? {}
+    : {
+        text: plainText(messageText, () => undefined).slice(0, MAX_EVENT_TEXT),
+      }),
+});
 
 interface FireMessageInput {
   readonly cause: string;
   readonly facts: Facts;
-  readonly link: FireFacts["link"];
-  readonly note: string;
-  readonly refs: readonly PromptRef[] | undefined;
+  readonly link: Link | undefined;
   readonly tickets: readonly Ticket[];
   readonly toOwner: boolean;
+  readonly visible: boolean;
 }
 
-export const fireDrafts = ({
+export const fireMessage = ({
   cause,
   facts,
   link,
-  note,
-  refs,
   tickets,
   toOwner,
-}: FireMessageInput): FireDrafts => {
-  const repo = facts.repo === undefined ? {} : { repo: facts.repo };
+  visible,
+}: FireMessageInput) => {
+  const { links, key } = keyedLinks();
+  const slack = toOwner ? facts.slack : undefined;
+  const linked = slack !== undefined && !visible ? undefined : key(link);
   const event: FiredEvent = {
     event: eventFor(cause)?.label ?? cause,
     to: toOwner ? "owner" : "channel",
-    tickets: tickets.map(({ key, title }) => ({ key, title })),
-    ...(link === undefined ? {} : { link: LINK }),
-    ...repo,
-  };
-  const slack = toOwner ? facts.slack : undefined;
-  if (slack === undefined) {
-    return {
-      text: {
-        event,
-        fallback: fireText({
-          cause,
-          link,
-          note,
-          tickets,
-          refs,
-          toOwner,
-          ...repo,
-        }),
-      },
-    };
-  }
-  return {
-    text: { fallback: slackOwnerText({ reply: slack.reply }, undefined) },
-    ...(slack.sourceId === undefined
+    tickets: tickets.map((ticket) => ({
+      key: ticket.key,
+      title: ticket.title,
+    })),
+    ...(linked === undefined ? {} : { link: linked }),
+    ...(facts.repo === undefined ? {} : { repo: facts.repo }),
+    ...(slack === undefined
       ? {}
-      : {
-          preview: {
-            sourceId: slack.sourceId,
-            event: { ...event, slack: slackFacts(slack) },
-            fallback: slackOwnerText(slack, link),
-          },
-        }),
+      : { slack: visible ? slackFacts(slack) : { reply: slack.reply } }),
   };
+  return { event, links };
 };

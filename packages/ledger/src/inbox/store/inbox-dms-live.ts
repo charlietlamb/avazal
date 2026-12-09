@@ -1,5 +1,17 @@
 import { Listener } from "@avazal/db-client/listener";
-import { Cache, Config, DateTime, Duration, Effect, Layer } from "effect";
+import { JevMeter } from "@avazal/jev/jev-meter";
+import {
+  Array as Arr,
+  Cache,
+  Config,
+  DateTime,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+} from "effect";
+import { writeMessage } from "../../agent/agent-message";
+import { AgentTurn } from "../../agent/agent-turn";
 import { now } from "../../db/lease-clock";
 import { LedgerDatabase } from "../../db/ledger-database";
 import { OrganizationId } from "../../schema/ids";
@@ -8,12 +20,14 @@ import { MAX_INBOX_PAGE } from "../../schema/inbox-list";
 import { canDm } from "../../sources/slack/store/connection-repository";
 import { followTail } from "../../store/tail-follower";
 import { Viewer } from "../../store/viewer";
-import { deliver } from "../../triggers/delivery";
+import { deliver, notSent } from "../../triggers/delivery";
 import { ME } from "../../triggers/destinations";
+import { slackPermalink } from "../../triggers/slack-permalink";
 import { SlackSender } from "../../triggers/slack-sender";
 import { TriggerConfig } from "../../triggers/trigger-config";
 import { InboxDms } from "../inbox-dms";
 import { InboxStore } from "../inbox-store";
+import { PUSH_ITEMS, pushMessage } from "../push/push-message";
 import {
   DEFAULT_POLICY,
   type PushMode,
@@ -21,7 +35,6 @@ import {
   pushModeOf,
   pushReason,
 } from "../push/push-plan";
-import { digestText, realtimeText } from "../push/push-text";
 import {
   claimDms,
   markDigested,
@@ -44,6 +57,8 @@ const PushConfig = Config.all({
 
 const ZONE_TTL = Duration.hours(6);
 const HOUR = Duration.toMillis(Duration.hours(1));
+const PERMALINK_CONCURRENCY = 4;
+const AGENT_UNAVAILABLE = "agent_unavailable";
 
 export const InboxDmsLive = Layer.effect(
   InboxDms,
@@ -52,6 +67,8 @@ export const InboxDmsLive = Layer.effect(
     const listener = yield* Listener;
     const store = yield* InboxStore;
     const sender = yield* SlackSender;
+    const agent = yield* AgentTurn;
+    const meter = yield* JevMeter;
     const { retries, backoff, site } = yield* TriggerConfig;
     const policy = { ...DEFAULT_POLICY, ...(yield* PushConfig) };
     const zones = yield* Cache.make({
@@ -99,21 +116,38 @@ export const InboxDmsLive = Layer.effect(
           return 0;
         }
         const asks = sending.map(({ ask }) => ask);
-        const settlement = yield* deliver(
-          sender.send({
-            orgId: subscriber.org_id,
-            ownerId: subscriber.person_id,
-            destination: ME,
-            reason: pushReason(mode),
-            refs: asks,
-            text:
-              mode === "realtime"
-                ? realtimeText(sending, site)
-                : digestText(sending, site),
-          }),
-          retries,
-          backoff
+        const owner = {
+          orgId: subscriber.org_id,
+          ownerId: subscriber.person_id,
+        };
+        const sources = yield* Effect.forEach(
+          sending.slice(0, PUSH_ITEMS),
+          ({ ask, openUrl }) =>
+            Effect.map(slackPermalink(sender, owner, openUrl), (url) =>
+              Option.map(url, (found) => [ask, found] as const)
+            ),
+          { concurrency: PERMALINK_CONCURRENCY }
         );
+        const text = yield* writeMessage(agent, meter, {
+          address: `${pushReason(mode)}:${subscriber.person_id}:${at.getTime()}`,
+          orgId: subscriber.org_id,
+          ...pushMessage(mode, sending, new Map(Arr.getSomes(sources)), site),
+        });
+        const [only] = sending;
+        const settlement = Option.isNone(text)
+          ? notSent(AGENT_UNAVAILABLE)
+          : yield* deliver(
+              sender.send({
+                ...owner,
+                destination: ME,
+                reason: pushReason(mode),
+                refs: asks,
+                text: text.value,
+                unfurl: sending.length === 1 && only?.place.source === "slack",
+              }),
+              retries,
+              backoff
+            );
         yield* Effect.flatMap(now, (settledAt) =>
           settleDms(db, subscriber, asks, settlement, settledAt)
         );

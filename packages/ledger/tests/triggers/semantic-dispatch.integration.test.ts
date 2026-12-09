@@ -23,6 +23,7 @@ import { FireDispatchLive } from "../../src/triggers/store/fire-dispatch-live";
 import { TriggerMatcherLive } from "../../src/triggers/store/trigger-matcher-live";
 import { TriggerStoreLive } from "../../src/triggers/store/trigger-store-live";
 import { TriggerStore } from "../../src/triggers/trigger-store";
+import { AgentEcho } from "../support/agent-echo";
 import { fakePermalink } from "../support/slack-fake";
 import { fake } from "../support/test-slack";
 import {
@@ -34,7 +35,6 @@ import {
 } from "../support/test-store";
 import { deployLayer } from "../work/deploy-support";
 import {
-  agentOff,
   arm,
   botIn,
   match,
@@ -84,7 +84,7 @@ const eventConfig = Layer.setConfigProvider(
 
 const layer = FireDispatchLive.pipe(
   Layer.provide(GmailFeedNone),
-  Layer.provide(Layer.mergeAll(senderLayer, semanticLayer, agentOff)),
+  Layer.provide(Layer.mergeAll(senderLayer, semanticLayer, AgentEcho)),
   Layer.provideMerge(
     TriggerStoreLive.pipe(
       Layer.provide(GmailFeedNone),
@@ -105,7 +105,7 @@ const dispatchWithoutJudge = dispatch.pipe(
   Effect.provide(
     FireDispatchLive.pipe(
       Layer.provide(GmailFeedNone),
-      Layer.provide(Layer.mergeAll(senderLayer, SemanticTriggerOff, agentOff)),
+      Layer.provide(Layer.mergeAll(senderLayer, SemanticTriggerOff, AgentEcho)),
       Layer.provide(eventConfig)
     )
   )
@@ -229,7 +229,7 @@ it.live(layer)("synthetic semantic Slack direct dispatch", (test) => {
           expect(calls).toHaveLength(1);
           const sent = calls[0]?.params.get("text") ?? "";
           expect(sent).toContain("Slack");
-          expect(sent).toContain(`<${permalink}|Open in Slack>`);
+          expect(sent).toContain(`<${permalink}|link1>`);
           expect(sent).not.toContain("is live in");
           expect(sent).not.toContain(COMPLETED);
         }
@@ -240,7 +240,10 @@ it.live(layer)("synthetic semantic Slack direct dispatch", (test) => {
           spent: number;
         }>(sql`select quantity::int, reserved_usd::float8 as reserved, spent_usd::float8 as spent
           from ledger.trigger_usage where org_id = ${org} and meter = 'triggers'`);
-        expect(usage).toMatchObject({ quantity: 3, reserved: 0 });
+        expect(usage).toMatchObject({
+          quantity: 3 + channels.length,
+          reserved: 0,
+        });
         expect(usage?.spent).toBeGreaterThan(0);
         expect(
           yield* rows(sql`select meter from ledger.usage where org_id = ${org}`)
@@ -417,7 +420,7 @@ it.live(layer)("synthetic semantic Slack direct dispatch", (test) => {
 
         expect(posts(previous.id)).toEqual([]);
         expect(posts(next.id).map(({ params }) => params.get("text"))).toEqual([
-          `Slack thread reply posted\n> Tell <#${next.id}> it's live.\n<${permalink}|Open in Slack>`,
+          `Slack thread reply posted <${permalink}|link1>`,
         ]);
         expect(yield* visibleRuns(org)).toMatchObject([
           {
