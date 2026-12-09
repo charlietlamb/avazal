@@ -19,9 +19,9 @@ const SIZES = {
       "h-6 min-w-13 shrink-0 gap-1.5 rounded-[5px] px-2.5 font-medium text-ink-muted text-xs/4 data-checked:bg-raised data-checked:shadow-[0_0_0_0.5px_#FFFFFF1A,0_1px_2px_#00000066]",
   },
   md: {
-    group: "h-8 gap-0.5 rounded-md inset-ring-[0.5px] inset-ring-border-subtle",
+    group: "h-8 gap-0.5 rounded-md p-0.75",
     radio:
-      "flex-1 rounded-sm text-ink-faint text-label/4 data-checked:bg-control data-checked:font-medium data-checked:shadow-(--shadow-control) dark:data-checked:bg-hairline",
+      "min-w-0 flex-1 rounded-control font-medium text-ink-faint text-xs/4 data-checked:bg-selected",
   },
 } as const;
 
