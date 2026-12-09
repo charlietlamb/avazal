@@ -177,19 +177,29 @@ it.live(layer)("inbox Slack pushes", (test) => {
     })
   );
 
-  test.effect("a thread reply is DMed when DMs are on", () =>
-    Effect.gen(function* () {
-      const org = uniqueId("org_inbox_dms_thread_");
-      const slackUserId = yield* connect(org);
-      yield* dmsOn(org, true);
-      const thread = yield* asked(org, 50, "thread");
-      expect(yield* pass).toBe(1);
-      expect(yield* pass).toBe(0);
-      const texts = dmsTo(slackUserId);
-      expect(texts).toHaveLength(1);
-      expect(texts[0]).toContain(`/inbox?open=${thread}|`);
-      expect(yield* dmRows(org)).toEqual([sent(thread)]);
-    })
+  test.effect(
+    "a new thread reply is DMed once and a previously held item never",
+    () =>
+      Effect.gen(function* () {
+        const org = uniqueId("org_inbox_dms_thread_");
+        const slackUserId = yield* connect(org);
+        yield* dmsOn(org, true);
+        const old = yield* asked(org, 51);
+        yield* execute(sql`insert into ledger.inbox_dms
+          (org_id, person_id, ask_id, outcome, reason, created_at, settled_at)
+          values (${org}, ${OWNER}, ${old}, 'held', 'awaiting_digest', now(), now())`);
+        const thread = yield* asked(org, 50, "thread");
+        expect(yield* pass).toBe(1);
+        expect(yield* pass).toBe(0);
+        const texts = dmsTo(slackUserId);
+        expect(texts).toHaveLength(1);
+        expect(texts[0]).toContain(`/inbox?open=${thread}|`);
+        expect(texts[0]).not.toContain(old);
+        expect(yield* dmRows(org)).toEqual([
+          sent(thread),
+          held(old, "awaiting_digest"),
+        ]);
+      })
   );
 
   test.effect("a muted thread and a quiet person get no pushes", () =>
@@ -216,15 +226,15 @@ it.live(layer)("inbox Slack pushes", (test) => {
       ]);
 
       yield* setQuiet(db, org, OWNER, null).pipe(Effect.orDie);
-      expect(yield* pass).toBe(1);
-      expect(dmsTo(slackUserId)).toHaveLength(1);
-
       yield* setMuted(db, org, OWNER, [muted], false, new Date()).pipe(
         Effect.orDie
       );
-      expect(yield* pass).toBe(1);
       expect(yield* pass).toBe(0);
-      expect(yield* dmRows(org)).toEqual([sent(muted), sent(quiet)]);
+      expect(dmsTo(slackUserId)).toHaveLength(0);
+      expect(yield* dmRows(org)).toEqual([
+        held(muted, "muted"),
+        held(quiet, "quiet"),
+      ]);
     })
   );
 
