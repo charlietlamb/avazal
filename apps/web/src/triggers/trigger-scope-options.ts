@@ -1,5 +1,4 @@
-import type { TriggerScope } from "@avazal/schema/ambient/triggers/trigger";
-import { LEDGER_SCOPE_LABEL } from "@/triggers/trigger-list";
+import { LEDGER_SCOPE_LABEL, LEDGER_SCOPES } from "@/triggers/trigger-list";
 
 export const triggerScopeOptions = ({
   admin,
@@ -9,12 +8,10 @@ export const triggerScopeOptions = ({
   readonly readOnly: boolean;
 }) => {
   const locked = !(admin || readOnly);
-  return (["personal", "team"] as const satisfies readonly TriggerScope[]).map(
-    (value) => ({
-      detail: value === "team" && locked ? "Admins only" : undefined,
-      disabled: value === "team" && locked,
-      label: LEDGER_SCOPE_LABEL[value],
-      value,
-    })
-  );
+  return LEDGER_SCOPES.map((value) => ({
+    detail: value === "team" && locked ? "Admins only" : undefined,
+    disabled: value === "team" && locked,
+    label: LEDGER_SCOPE_LABEL[value],
+    value,
+  }));
 };
