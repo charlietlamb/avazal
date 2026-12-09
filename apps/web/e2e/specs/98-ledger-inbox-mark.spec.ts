@@ -221,10 +221,15 @@ for (const scheme of ["light", "dark"] as const) {
     const cleared = page
       .locator("section")
       .filter({
-        has: page.getByRole("heading", { name: "Cleared", exact: true }),
+        has: page.getByRole("heading", { name: "Cleared today", exact: true }),
       })
       .last();
+    const disclosure = cleared.getByRole("button", { name: "Cleared today" });
     const row = cleared.getByRole("link", { name: ACME_ROW });
+    await expect(disclosure).toHaveAttribute("aria-expanded", "false");
+    await expect(row).toBeHidden();
+    await disclosure.click();
+    await expect(disclosure).toHaveAttribute("aria-expanded", "true");
     await expect(row).toContainText("Cleared ·");
     await expect(row).toContainText("answered");
     await page.screenshot({ path: info.outputPath(`cleared-${scheme}.png`) });
@@ -236,6 +241,31 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
+test("a newly cleared selection reopens Cleared today after it was collapsed", async ({
+  page,
+}) => {
+  await openLedger(page, `/inbox?open=${ACME}`, { cleared: ACME });
+  const disclosure = page.getByRole("button", { name: "Cleared today" });
+  await expect(disclosure).toHaveAttribute("aria-expanded", "true");
+  await disclosure.click();
+  await expect(disclosure).toHaveAttribute("aria-expanded", "false");
+  await expect(page.getByRole("link", { name: ACME_ROW })).toBeHidden();
+  const checkout = page.locator(`a[href*="open=${CHECKOUT}"]`);
+  await checkout.click();
+  await expect(page).toHaveURL(CHECKOUT_URL);
+  await page.evaluate((ask) => {
+    window.__LEDGER_FIXTURE__ = { ...window.__LEDGER_FIXTURE__, cleared: ask };
+  }, CHECKOUT);
+  await page.getByRole("button", { name: "Tune Inbox" }).click();
+  await page.getByRole("radio", { name: "Everything" }).click();
+  await page.keyboard.press("Escape");
+  await expect(disclosure).toHaveAttribute("aria-expanded", "true");
+  await expect(checkout).toContainText("Cleared ·");
+  await expect(
+    page.getByRole("button", { name: "Undo", exact: true })
+  ).toBeVisible();
+});
+
 test("yesterday's clears leave the list at local midnight", async ({
   page,
 }) => {
@@ -245,7 +275,10 @@ test("yesterday's clears leave the list at local midnight", async ({
     { cleared: ACME },
     new Date("2026-12-09T23:58:00Z")
   );
-  const cleared = page.getByRole("heading", { name: "Cleared", exact: true });
+  const cleared = page.getByRole("heading", {
+    name: "Cleared today",
+    exact: true,
+  });
   await expect(cleared).toBeVisible();
   await page.clock.fastForward(120_000);
   await expect(cleared).toBeHidden();
@@ -284,6 +317,7 @@ test("Undo defers Inbox reads until queued Done settles", async ({ page }) => {
       .split(",")
       .filter(Boolean);
 
+  await page.getByRole("button", { name: "Cleared today" }).click();
   const undo = page.getByRole("button", { name: "Undo", exact: true });
   await undo.click();
   await expect.poll(operations).toEqual(["inbox.mark"]);
@@ -294,7 +328,9 @@ test("Undo defers Inbox reads until queued Done settles", async ({ page }) => {
   await expect.poll(operations).toEqual(["inbox.mark", "inbox.mark"]);
   await page.clock.fastForward(holdMarkMs);
 
-  await expect(page.getByRole("heading", { name: "Cleared" })).toBeHidden();
+  await expect(
+    page.getByRole("heading", { name: "Cleared today" })
+  ).toBeHidden();
   await expect(page.getByRole("link", { name: ACME_ROW })).toBeVisible();
   await expect(checkout).toBeHidden();
   expect((await operations()).slice(0, 3)).toEqual([
@@ -317,7 +353,11 @@ test("Done during an Undo refresh still restores the cleared row", async ({
       delay: { "inbox.mark": 400, "inbox.list": 3000 },
     };
   });
-  const cleared = page.getByRole("heading", { name: "Cleared", exact: true });
+  const cleared = page.getByRole("heading", {
+    name: "Cleared today",
+    exact: true,
+  });
+  await page.getByRole("button", { name: "Cleared today" }).click();
   const undo = page.getByRole("button", { name: "Undo", exact: true });
   await undo.click();
   await expect(undo).toBeDisabled();
