@@ -16,7 +16,11 @@ export interface TriggerCase {
   readonly event: unknown;
   readonly expect:
     | { readonly send: false }
-    | { readonly send: true; readonly mentions: readonly string[] };
+    | {
+        readonly send: true;
+        readonly mentions: readonly string[];
+        readonly cased?: readonly string[];
+      };
   readonly id: string;
   readonly instruction: string;
   readonly links: readonly { readonly label: string; readonly url: string }[];
@@ -99,6 +103,16 @@ const contents = [
     title: "Sign in with Okta SSO",
     closes: [{ key: "AUT-388", title: "Okta SSO" }],
   },
+];
+
+const CASED_TITLES = [
+  ...contents.flatMap(({ title, closes }) => [
+    title,
+    ...closes.map((issue) => issue.title),
+  ]),
+  "Gmail",
+  "Northwind",
+  "Lumen",
 ];
 
 const realContents = [
@@ -289,6 +303,7 @@ export const TRIGGER_CASES: readonly TriggerCase[] = [
     expect: {
       send: true,
       mentions: ["snooze", "okta", "northwind", "lumen"],
+      cased: CASED_TITLES,
     },
   },
   {
@@ -300,6 +315,7 @@ export const TRIGGER_CASES: readonly TriggerCase[] = [
     expect: {
       send: true,
       mentions: ["snooze", "okta", "northwind", "lumen"],
+      cased: CASED_TITLES,
     },
   },
   {
@@ -332,6 +348,7 @@ export const TRIGGER_CASES: readonly TriggerCase[] = [
         "stack auth",
         "unkeyed",
       ],
+      cased: ["Quartz", "Exa", "ClickHouse", "Mintlify", "Stack Auth"],
     },
   },
 ];

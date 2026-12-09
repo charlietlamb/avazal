@@ -1,0 +1,108 @@
+{
+  "triggers": [
+    {
+      "id": "release-pr-opened-stays-quiet",
+      "messages": 0,
+      "chars": 0,
+      "lines": 0,
+      "expected": 0,
+      "linked": 0,
+      "noise": {
+        "wrongOutcome": 0,
+        "noLookup": 0,
+        "lostCasing": 0,
+        "overTenLines": 0,
+        "inventedLinks": 0
+      },
+      "text": "(quiet) The #shipped message is only a release PR (#6920) waiting for CI and a rocket reaction to merge. No infra swap has been confirmed yet."
+    },
+    {
+      "id": "swap-confirmed-lists-features-and-customers",
+      "messages": 1,
+      "chars": 446,
+      "lines": 4,
+      "expected": 4,
+      "linked": 4,
+      "noise": {
+        "wrongOutcome": 0,
+        "noLookup": 0,
+        "lostCasing": 0,
+        "overTenLines": 0,
+        "inventedLinks": 0,
+        "botOpeners": 0,
+        "botClosers": 0,
+        "capabilityLists": 0,
+        "hedges": 0,
+        "aiTells": 0,
+        "exclamations": 0,
+        "emoji": 0,
+        "emDashes": 0
+      },
+      "text": "release/2026-12-09T13.00 is live in prod, PR #6920. <https://slack.com/app_redirect?team=T0AUTUMN1&channel=C0SHIPPED&message_ts=1796821860.000300|the swap>\n• *Sign in with Okta SSO* (AUT-388): Marco at Lumen asked for it on 11/21 in #lumen-shared. Tell Lumen it's out.\n• *Snooze threads in the Gmail inbox* (AUT-402): Dana at Northwind asked for it by email on 11/30. Tell Northwind it's out.\n• *Batch Linear sync writes*: no customer tied to it."
+    },
+    {
+      "id": "lab-swap-dms-features-and-customers",
+      "messages": 1,
+      "chars": 488,
+      "lines": 4,
+      "expected": 4,
+      "linked": 4,
+      "noise": {
+        "wrongOutcome": 0,
+        "noLookup": 0,
+        "lostCasing": 0,
+        "overTenLines": 0,
+        "inventedLinks": 0,
+        "botOpeners": 0,
+        "botClosers": 0,
+        "capabilityLists": 0,
+        "hedges": 0,
+        "aiTells": 0,
+        "exclamations": 0,
+        "emoji": 0,
+        "emDashes": 0
+      },
+      "text": "the swap just hit #lab. release/2026-12-09T13.00 is live in prod, here's what's in it (<https://slack.com/app_redirect?team=T0AUTUMN1&channel=C0LAB&message_ts=1796822000.000100|swap message>):\n• Sign in with Okta SSO, AUT-388. customer: *Lumen*, Marco said they couldn't roll out Avazal team-wide without it (#lumen-shared)\n• Snooze threads in the Gmail inbox, AUT-402. customer: *Northwind*, Dana asked for it (email)\n• Batch Linear sync writes, PR 6915. internal, no customer tied to it"
+    },
+    {
+      "id": "lab-other-message-stays-quiet",
+      "messages": 0,
+      "chars": 0,
+      "lines": 0,
+      "expected": 0,
+      "linked": 0,
+      "noise": {
+        "wrongOutcome": 0,
+        "noLookup": 0,
+        "lostCasing": 0,
+        "overTenLines": 0,
+        "inventedLinks": 0
+      },
+      "text": "(quiet) The #lab message is about a slow staging db, not a \"🔄 Blue/green swap completed\" message, so no release has been reported."
+    },
+    {
+      "id": "swap-confirmed-names-every-pr-in-release-6920",
+      "messages": 1,
+      "chars": 897,
+      "lines": 6,
+      "expected": 12,
+      "linked": 12,
+      "noise": {
+        "wrongOutcome": 0,
+        "noLookup": 0,
+        "lostCasing": 0,
+        "overTenLines": 0,
+        "inventedLinks": 0,
+        "botOpeners": 0,
+        "botClosers": 0,
+        "capabilityLists": 0,
+        "hedges": 0,
+        "aiTells": 0,
+        "exclamations": 0,
+        "emoji": 0,
+        "emDashes": 0
+      },
+      "text": "release/2026-12-09T13.00 is live in prod. <https://slack.com/app_redirect?team=T0AUTUMN1&channel=C0SHIPPED&message_ts=1796821860.000300|the swap>\n• *Exa*: PR 6909, backdated starts_at on paid one-off plans, so manual credit top-ups can be backdated (their eval asked for it)\n• *ClickHouse, Mintlify Sales, morgane palomares (Mintlify), Stack Auth, Unkeyed*: PR 6910, pools now follow the live subscription (fixes the wrong dates and \"No such subscription\" errors)\n• *Quartz*: PR 6810, invoice lines rounded to the currency so they add up to the charge\n• no customer named: PR 6914 keeps custom entitlements on plan version moves (one customer's rate limit had dropped from 100 to 50/s), PR 6913 migrations now correctly add items back, PR 6916 stops double allowances on Team to Ultra upgrades with pooled seats\n• PR 6911 is a temporary internal balance-worker timing change, nothing for customers"
+    }
+  ]
+}
