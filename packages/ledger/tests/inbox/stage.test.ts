@@ -184,6 +184,56 @@ describe("stageOf, first matching row wins", () => {
     });
   });
 
+  test("a reply while linked work was closed cannot clear a reopened ask", () => {
+    const { ask } = asked();
+    const closed = {
+      event: event(15, "github.pull_request.closed"),
+      news: "wontShip",
+    } as const;
+    const withdrawal = { ...event(18), actor: ask.asker.actor };
+    const reopened = event(20, "github.pull_request.reopened");
+    const teammate = {
+      ...event(22),
+      actor: "slack:user:T1:UTEAMMATE" as typeof ask.addressee.actor,
+    };
+    const merged = {
+      event: event(24, "github.pull_request.merged"),
+      news: "live",
+    } as const;
+    const entries = [withdrawal, teammate].map((event) => ({
+      event,
+      data: {},
+    }));
+    const thread = {
+      addressee: new Set<string>(),
+      chain: ENG_409,
+      events: entries,
+      finishes: [closed],
+      judged: new Set([
+        judgedKey(withdrawal.id, "withdraws"),
+        judgedKey(teammate.id, "answers"),
+      ]),
+      memberships: [{ chain: ENG_409, seq: 11 }],
+      reopens: [reopened],
+    };
+    expect(
+      stageOf(
+        factsOf(ask, { ...thread, events: entries.slice(0, 1) }),
+        undefined,
+        NOW
+      ).stage
+    ).toBe("needsYou");
+    const facts = factsOf(ask, { ...thread, finishes: [closed, merged] });
+    expect(stageOf(facts, undefined, NOW)).toEqual({
+      stage: "done",
+      cause: { _tag: "resolved", by: "teammate", event: teammate },
+    });
+    expect(stageOf(facts, { keptSeq: teammate.seq }, NOW)).toEqual({
+      stage: "done",
+      cause: { _tag: "finished", ...merged },
+    });
+  });
+
   test("a bump after done brings the item back", () => {
     expect(stageOf(asked(), { doneSeq: 9 }, NOW).stage).toBe("needsYou");
   });
