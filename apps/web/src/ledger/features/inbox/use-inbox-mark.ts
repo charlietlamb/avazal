@@ -15,6 +15,7 @@ import {
   markMutation,
   unmarkMutation,
 } from "@/ledger/queries/inbox-queries";
+import { refreshInbox } from "@/ledger/queries/live-queries";
 
 type ManualMark = Exclude<InboxMark, { mark: "kept" }>;
 
@@ -68,7 +69,11 @@ export function useInboxMark(ask: string) {
       })
       .find((found): found is Removal => found.view !== undefined);
   const remove = (ask: string) => {
-    client.cancelQueries({ queryKey: inboxKeys.lists() });
+    const listQueries = { queryKey: inboxKeys.lists() };
+    if (client.isFetching(listQueries) > 0) {
+      client.cancelQueries(listQueries);
+      refreshInbox(client);
+    }
     const previousStage = client.getQueryData(inboxItemOptions(ask).queryKey)
       ?.item.stage;
     const next = nextInboxAsk(

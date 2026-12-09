@@ -162,6 +162,7 @@
     "./triggers/store/trigger-matcher-live": "./src/triggers/store/trigger-matcher-live.ts",
     "./triggers/store/trigger-store-live": "./src/triggers/store/trigger-store-live.ts",
     "./triggers/store/trigger-workers": "./src/triggers/store/trigger-workers.ts",
+    "./work/lifecycle-state": "./src/work/lifecycle-state.ts",
     "./work/store/work-deriver-live": "./src/work/store/work-deriver-live.ts"
   },
   "scripts": {
