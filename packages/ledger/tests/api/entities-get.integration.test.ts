@@ -78,6 +78,8 @@ it.live(linkLayer)("entities.get", (test) => {
           note(2, {
             subject: subject.id,
             occurredAt: "2026-12-02T00:00:00Z",
+            text: "Fixes the sync anchor for Acme.",
+            url: "https://tickets.test/ENG-7",
           })
         );
         const other = yield* write(org, SOURCE, note(3));
@@ -87,6 +89,13 @@ it.live(linkLayer)("entities.get", (test) => {
         expect(view.entity).toMatchObject({
           ref: subject,
           latestEvent: latest,
+        });
+        expect(view.entity).not.toHaveProperty("text");
+        expect(
+          opened(yield* get(org, subject, { format: "detailed" })).entity
+        ).toMatchObject({
+          text: "Fixes the sync anchor for Acme.",
+          url: "https://tickets.test/ENG-7",
         });
         expect(view.links).toMatchObject([{ from: other, to: older }]);
 
