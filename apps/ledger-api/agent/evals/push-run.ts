@@ -70,7 +70,11 @@ export const planned = ({
   muted,
   state,
 }: PushCase): Planned[] => {
-  const plan = planPushes(needsYou(items), { claimed, muted }, state);
+  const plan = planPushes(
+    needsYou(items),
+    { claimed, muted, settling: new Set() },
+    state
+  );
   return [
     { kind: "realtime" as const, items: plan.realtime },
     { kind: "digest" as const, items: plan.digest ?? [] },

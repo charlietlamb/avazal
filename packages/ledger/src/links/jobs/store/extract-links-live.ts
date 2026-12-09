@@ -9,6 +9,7 @@ import {
   extractThread,
   referencedSubjects,
 } from "../../extract/extract-thread";
+import { linearWorkspaceOf } from "../../extract/linear-workspace";
 import {
   createdOf,
   currentVersions,
@@ -124,9 +125,13 @@ export const ExtractLinksLive = Layer.effect(
           const seen = new Map<string, number>(
             first.map((event) => [event.subject, createdOf(event)])
           );
+          const workspaces = new Map<string, string | undefined>(
+            first.map((event) => [event.subject, linearWorkspaceOf(event)])
+          );
           const known = new Set(scopes.map(({ scope }) => scope));
           return {
             firstSeen: (subject) => seen.get(subject),
+            linearWorkspace: (subject) => workspaces.get(subject),
             keyspaceSeen: (subject) => known.has(keyspaceOf(subject) ?? ""),
           };
         })

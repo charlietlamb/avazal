@@ -2,6 +2,7 @@ import { Option } from "effect";
 import { isAgentEvent } from "../../schema/agent-actor";
 import type { AskKind, Resolution } from "../../schema/inbox";
 import type { JsonPath } from "../../sources/generic/mapping";
+import { workflowStateOf } from "../../work/lifecycle-state";
 import { addresseesOf, type CueEvent } from "./addressees";
 import { Addressing, type Judged, NO_JUDGE } from "./ask-cue";
 
@@ -108,3 +109,28 @@ const matches = (cue: ResolveCue, ask: AskParties, event: CueEvent) =>
 
 export const resolveCueOf = (ask: AskParties, event: CueEvent) =>
   Option.fromNullable(RESOLVE_CUES.find((cue) => matches(cue, ask, event)));
+
+const WORK_RESOLVE = [
+  { type: "github.pull_request.merged", board: "shipped" },
+  { type: "github.pull_request.closed", board: "closed" },
+  { type: "github.pull_request.reopened", board: "open" },
+  { type: "linear.issue.moved", state: "completed", board: "shipped" },
+  { type: "linear.issue.moved", state: "done", board: "shipped" },
+  { type: "linear.issue.moved", state: "closed", board: "closed" },
+  { type: "linear.issue.moved", state: "canceled", board: "canceled" },
+  { type: "linear.issue.moved", state: "cancelled", board: "canceled" },
+] as const;
+
+export const workResolveTypes = [
+  ...new Set(WORK_RESOLVE.map((cue) => cue.type)),
+];
+
+export const workResolveCueOf = (type: string, data: unknown) => {
+  const state = workflowStateOf(data);
+  return (
+    WORK_RESOLVE.find(
+      (cue) => cue.type === type && (!("state" in cue) || cue.state === state)
+    )?.board ??
+    (type === "linear.issue.moved" && state !== undefined ? "open" : undefined)
+  );
+};

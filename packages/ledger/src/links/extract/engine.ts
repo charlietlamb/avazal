@@ -11,6 +11,7 @@ import type { LinkEvent } from "./link-event";
 import { referenceRule, structureRule } from "./match";
 import { ownerVerified, provenanceOf } from "./provenance";
 import { type Lookup, type Reference, references } from "./resolve";
+import { WORK_REQUEST, workRequestOf } from "./work-request";
 
 const namesOf = (count: number): Names => {
   if (count === 0) {
@@ -98,7 +99,7 @@ export const extract = (
   const vouched = ({ rule, evidence }: (typeof structures)[number]) =>
     trusted(model, rule) &&
     evidence.every((item) => ownerVerified(item.provenance));
-  const refs = references(model, event, lookup);
+  const { resolved: refs, singleWork } = references(model, event, lookup);
   const names = namesOf(
     new Set(
       refs
@@ -108,9 +109,14 @@ export const extract = (
   );
   const from = roleOf(model, event.subject);
   const cited = refs.flatMap((ref) => {
+    const requested = singleWork && workRequestOf(event, ref);
     const rule = referenceRule(
       model,
-      { cue: ref.cue, names, pattern: ref.pattern.name },
+      {
+        cue: requested ? WORK_REQUEST : ref.cue,
+        names: requested ? "one" : names,
+        pattern: ref.pattern.name,
+      },
       { from, to: roleOf(model, ref.target) }
     );
     return rule
@@ -131,6 +137,11 @@ export const extract = (
           linkOf(model, rule, join.matcher.id, join.owner.subject, evidence)
         ),
       ...cited
+        .toSorted(
+          (a, b) =>
+            Number(b.rule.method === WORK_REQUEST) -
+            Number(a.rule.method === WORK_REQUEST)
+        )
         .filter(({ rule }) => rule.status === "context")
         .map(({ rule, to, evidence }) =>
           linkOf(model, rule, event.id, to, evidence)

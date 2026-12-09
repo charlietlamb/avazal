@@ -1,11 +1,11 @@
-import { DateTime, Option } from "effect";
+import { DateTime, Option, Order } from "effect";
 import { THREAD_TYPES } from "../asks/cues/ask-cues";
 import { resolveCueOf } from "../asks/cues/resolve-cues";
 import { isAgentEvent } from "../schema/agent-actor";
 import type { AskChain } from "../schema/inbox";
 import type { LedgerEvent } from "../schema/ledger-event";
 import type { AskFacts, OpenAsk } from "./facts";
-import { type Finish, tellingOf } from "./finish";
+import { byEventTime, type Finish, tellingOf } from "./finish";
 
 export interface Membership {
   readonly chain: AskChain;
@@ -20,14 +20,18 @@ export interface ThreadEvent {
   readonly withdrawalOnly?: boolean;
 }
 
-export interface Thread {
+export interface Lifecycle {
+  readonly finishes: readonly Finish[];
+  readonly reopens: readonly LedgerEvent[];
+}
+
+export interface Thread extends Lifecycle {
   readonly addressee: ReadonlySet<string>;
   readonly chain?: AskChain;
   readonly events: readonly ThreadEvent[];
-  readonly finishes: readonly Finish[];
   readonly judged: ReadonlySet<string>;
   readonly memberships: readonly Membership[];
-  readonly reopens: readonly LedgerEvent[];
+  readonly nativeLifecycle?: Lifecycle;
   readonly request?: boolean;
 }
 
@@ -70,6 +74,7 @@ const answerOf = (
     });
     if (
       Option.isSome(cue) &&
+      answeredBeforeFinish(ask, thread, event) &&
       (!withdrawalOnly || cue.value.resolvedAs === "withdrawn") &&
       (cue.value.judge._tag === "none" ||
         thread.judged.has(judgedKey(event.id, cue.value.judge.question)))
@@ -101,13 +106,60 @@ const customerEvents = (
       : []
   );
 
+const answeredBeforeFinish = (
+  ask: OpenAsk,
+  thread: Thread,
+  event: LedgerEvent
+) => {
+  if (!thread.nativeLifecycle) {
+    return true;
+  }
+  const beforeAnswer = Order.lessThan(byEventTime);
+  return (
+    tellingOf(
+      ask.event,
+      thread.nativeLifecycle.finishes.filter((finish) =>
+        beforeAnswer(finish.event, event)
+      ),
+      thread.nativeLifecycle.reopens.filter((reopen) =>
+        beforeAnswer(reopen, event)
+      ),
+      []
+    ).finish === undefined
+  );
+};
+
+const tellingPosts = (
+  thread: Thread,
+  addressee: ReturnType<typeof isAddressee>,
+  answered: boolean
+) => {
+  if (thread.nativeLifecycle && !answered) {
+    return [];
+  }
+  return thread.events.flatMap(
+    ({ event, data, customerOnly, withdrawalOnly }) =>
+      !(customerOnly || withdrawalOnly) &&
+      addressee(event.actor) &&
+      THREAD_TYPES.includes(event.type) &&
+      (!thread.nativeLifecycle ||
+        (event.type === "slack.message.posted" &&
+          !isAgentEvent({ ...event, data })))
+        ? [event]
+        : []
+  );
+};
+
 export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
   const addressee = isAddressee(ask, thread);
   const ordinaryAnswer = answerOf(ask, thread, addressee);
   const promise =
     ordinaryAnswer?.by === "withdrawn"
       ? undefined
-      : customerEvents(thread, addressee, "promisesCustomerUpdate")[0];
+      : customerEvents(thread, addressee, "promisesCustomerUpdate").find(
+          (event) => answeredBeforeFinish(ask, thread, event)
+        );
+  const lifecycle = thread.nativeLifecycle ?? thread;
   const answer = promise
     ? { by: "answered" as const, event: promise }
     : ordinaryAnswer;
@@ -118,17 +170,11 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
     answer?.event ?? ask.event,
     promise
       ? thread.finishes.filter((finish) => finish.confirmedProduction)
-      : thread.finishes,
-    promise ? [] : thread.reopens,
+      : lifecycle.finishes,
+    promise ? [] : lifecycle.reopens,
     promise
       ? customerEvents(thread, addressee, "deliversCustomerUpdate")
-      : thread.events.flatMap(({ event, customerOnly, withdrawalOnly }) =>
-          !(customerOnly || withdrawalOnly) &&
-          addressee(event.actor) &&
-          THREAD_TYPES.includes(event.type)
-            ? [event]
-            : []
-        )
+      : tellingPosts(thread, addressee, answer !== undefined)
   );
   return {
     ask,

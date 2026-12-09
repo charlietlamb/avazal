@@ -2,16 +2,20 @@ import { expect, test } from "bun:test";
 import { causePhrase } from "@/ledger/features/inbox/inbox-phrase";
 import type { InboxItem, InboxView } from "@/ledger/queries/compose-inbox";
 
-const told = (pr?: number) =>
+const told = (
+  pr?: number,
+  stage: InboxItem["stage"] = "needsYou",
+  news: "live" | "wontShip" = "live"
+) =>
   ({
     asker: { id: "per_maya", name: "Maya Patel" },
     item: {
-      stage: "needsYou",
+      stage,
       shownAs: "tell",
       chain: { id: "wrk_eng409", key: "ENG-409", title: "Globex export" },
       cause: {
         _tag: "finished",
-        news: "live",
+        news,
         event: { data: { number: 99 } },
         ...(pr === undefined ? {} : { pr }),
       },
@@ -21,6 +25,12 @@ const told = (pr?: number) =>
 test("a Tell names the shipped pull request, then the chain", () => {
   expect(causePhrase(told(1187))).toBe("#1187 is live, tell Maya");
   expect(causePhrase(told())).toBe("ENG-409 is live, tell Maya");
+});
+
+test("a canceled request in Done is not described as shipped", () => {
+  expect(causePhrase(told(undefined, "done", "wontShip"))).toBe(
+    "ENG-409 won't ship"
+  );
 });
 
 test("a Decide names the pull request from its concise ask event", () => {

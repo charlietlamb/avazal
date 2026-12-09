@@ -13,6 +13,7 @@ const orderedCues = memoOn((model: LinkModel) => {
     model.rules.flatMap((rule) => (rule.cue === undefined ? [] : [rule.cue]))
   );
   return model.cues
+    .filter((cue) => cue.words.length > 0)
     .toSorted(
       (left, right) =>
         Number(ruled.has(right.name)) - Number(ruled.has(left.name))

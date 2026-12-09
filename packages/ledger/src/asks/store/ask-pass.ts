@@ -7,6 +7,7 @@ import { askedSeq, saveCursor } from "./ask-cursor-repository";
 import { enqueueJobs, storedJobs } from "./ask-jobs-repository";
 import { openAsks, writeAsks } from "./asks-repository";
 import { adjacentSlackAsks } from "./slack-adjacency";
+import { slackAnswerCandidates } from "./slack-channel-answers";
 import { storedLabels } from "./stored-labels";
 import { lastSpeakers, rootAuthors, rootsOf } from "./thread-context";
 
@@ -45,16 +46,16 @@ export const askPass =
           ? []
           : [{ id, actor, at: occurredAt, root: rootOf(subject) }]
     );
+    const cues = events.map(({ event }) => event);
+    const channelAnswers = judge
+      ? await slackAnswerCandidates(tx, orgId, cues)
+      : [];
     const adjacency = judge
-      ? await adjacentSlackAsks(
-          tx,
-          orgId,
-          events.map(({ event }) => event),
-          rootOf
-        )
+      ? await adjacentSlackAsks(tx, orgId, cues, rootOf)
       : new Map();
     const batch = planBatch({
       adjacency,
+      channelAnswers: Map.groupBy(channelAnswers, ({ event }) => event),
       orgId,
       events,
       rootOf,
@@ -64,6 +65,7 @@ export const askPass =
       open: await openAsks(tx, orgId, [
         ...new Set([
           ...roots,
+          ...channelAnswers.map(({ root }) => root),
           ...Array.from(adjacency.values(), ({ root }) => root),
         ]),
       ]),

@@ -47,8 +47,8 @@ it.live(storeLayer())("effective edges", (test) => {
         expect(
           plan.filter((line) => line.includes("edges_rejected_pair_idx"))
         ).toEqual([
-          "Index Scan using edges_rejected_pair_idx on edges r",
-          "Index Scan using edges_rejected_pair_idx on edges r_1",
+          "Index Scan using edges_rejected_pair_idx on edges rejected",
+          "Index Scan using edges_rejected_pair_idx on edges rejected_1",
         ]);
         expect(plan).toContain(
           "Index Cond: ((org_id = g.org_id) AND (from_ref = g.from_ref) AND (to_ref = g.to_ref))"

@@ -70,11 +70,11 @@ describe("link model", () => {
     expect(seedModel.roles).toHaveLength(7);
     expect(seedModel.producers).toHaveLength(4);
     expect(seedModel.keys).toHaveLength(6);
-    expect(seedModel.cues).toHaveLength(3);
+    expect(seedModel.cues).toHaveLength(4);
     expect(seedModel.patterns).toHaveLength(6);
     expect(seedModel.signals).toHaveLength(7);
     expect(seedModel.nouls).toHaveLength(7);
-    expect(seedModel.rules).toHaveLength(26);
+    expect(seedModel.rules).toHaveLength(27);
   });
 
   test("the live layer serves the seed with its population hash", () => {

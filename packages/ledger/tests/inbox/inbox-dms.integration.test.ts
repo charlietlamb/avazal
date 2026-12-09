@@ -1,7 +1,14 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
-import { ConfigProvider, Effect, Layer } from "effect";
+import {
+  Clock,
+  ConfigProvider,
+  Effect,
+  Layer,
+  TestClock,
+  TestContext,
+} from "effect";
 import { LedgerDatabase } from "../../src/db/ledger-database";
 import { InboxDms } from "../../src/inbox/inbox-dms";
 import { InboxSettingsStore } from "../../src/inbox/inbox-settings";
@@ -14,6 +21,14 @@ import { personOf } from "../../src/schema/person-of";
 import { sentReport } from "../../src/sent/store/sent-report";
 import { JevMeterLive } from "../../src/store/usage/jev-meter-live";
 import { Viewer } from "../../src/store/viewer";
+import { deriveAsks } from "../asks/ask-support";
+import { answerWith, judgeAll, judgeStores } from "../asks/judge-support";
+import {
+  ACK,
+  askInSlack,
+  slackPost,
+  timestamp,
+} from "../asks/slack-reply-support";
 import { AgentEcho, echo } from "../support/agent-echo";
 import { fakePermalink } from "../support/slack-fake";
 import { fake, installWorkspace, uniqueId } from "../support/test-slack";
@@ -389,6 +404,76 @@ it.live(layerWith(NEVER, 1))("inbox Slack push rate limit", (test) => {
 });
 
 it.live(layerWith(MIDNIGHT))("inbox Slack digest", (test) => {
+  test.effect(
+    "a due digest waits for a fresh routine ask and retries the same day",
+    () =>
+      Effect.gen(function* () {
+        const org = uniqueId("org_inbox_dms_digest_hold_");
+        const slackUserId = yield* connect(org);
+        yield* dmsOn(org, true);
+        const now = yield* Clock.currentTimeMillis;
+        const fresh = yield* asked(org, 12, "thread", -10_000);
+
+        yield* Effect.gen(function* () {
+          yield* TestClock.setTime(now);
+          expect(yield* pass).toBe(0);
+          expect(dmsTo(slackUserId)).toEqual([]);
+          expect(yield* dmRows(org)).toEqual([
+            held(fresh, "too_fresh", "digest"),
+          ]);
+
+          yield* TestClock.adjust("1 minute");
+          expect(yield* pass).toBe(1);
+          expect(yield* pass).toBe(0);
+          expect(dmsTo(slackUserId)).toHaveLength(1);
+          expect(yield* dmRows(org)).toEqual([sent(fresh, "digest")]);
+        }).pipe(Effect.provide(TestContext.TestContext));
+      })
+  );
+
+  test.effect(
+    "a partial digest sends eligible asks and retries only deferred asks",
+    () =>
+      Effect.gen(function* () {
+        const org = uniqueId("org_inbox_dms_partial_digest_");
+        const slackUserId = yield* connect(org);
+        yield* dmsOn(org, true);
+        const now = yield* Clock.currentTimeMillis;
+        const eligible = yield* asked(org, 15, "thread");
+        const deferred = yield* asked(org, 16, "thread", -10_000);
+
+        yield* Effect.gen(function* () {
+          yield* TestClock.setTime(now);
+          expect(yield* pass).toBe(1);
+          expect(yield* pass).toBe(0);
+          expect(yield* dmRows(org)).toEqual([
+            sent(eligible, "digest"),
+            held(deferred, "too_fresh", "digest"),
+          ]);
+
+          yield* TestClock.adjust("1 minute");
+          expect(yield* pass).toBe(1);
+          expect(yield* pass).toBe(0);
+          expect(yield* dmRows(org)).toEqual([
+            sent(eligible, "digest"),
+            sent(deferred, "digest"),
+          ]);
+          const texts = dmsTo(slackUserId);
+          expect(texts).toHaveLength(2);
+          expect(texts[0]).toContain("invoice 15");
+          expect(texts[0]).not.toContain("invoice 16");
+          expect(texts[1]).toContain("invoice 16");
+          expect(texts[1]).not.toContain("invoice 15");
+
+          const later = yield* asked(org, 17, "thread");
+          expect(yield* pass).toBe(0);
+          expect(yield* dmRows(org)).toContainEqual(
+            held(later, "awaiting_digest", "digest")
+          );
+        }).pipe(Effect.provide(TestContext.TestContext));
+      })
+  );
+
   test.effect("a default person gets one digest of new asks", () =>
     Effect.gen(function* () {
       const org = uniqueId("org_inbox_dms_default_digest_");
@@ -425,5 +510,115 @@ it.live(layerWith(MIDNIGHT))("inbox Slack digest", (test) => {
         held(later, "awaiting_digest", "digest"),
       ]);
     })
+  );
+});
+
+it.live(
+  Layer.merge(
+    layerWith(MIDNIGHT),
+    judgeStores.pipe(Layer.provide(triggerLayer))
+  )
+)("inbox Slack push settlement", (test) => {
+  test.effect(
+    "a stalled reply holds just its mention without blocking the daily digest",
+    () =>
+      Effect.gen(function* () {
+        const org = uniqueId("org_inbox_dms_ack_");
+        const slackUserId = yield* connect(org);
+        yield* dmsOn(org, true);
+        const now = yield* Clock.currentTimeMillis;
+
+        yield* Effect.gen(function* () {
+          yield* TestClock.setTime(now);
+          const replied = yield* askInSlack(
+            org,
+            "UCHARLIE",
+            timestamp(now, -10)
+          );
+          const unanswered = yield* askInSlack(
+            org,
+            "UCHARLIE",
+            timestamp(now, -9),
+            "C2"
+          );
+          expect(yield* pass).toBe(0);
+          expect(yield* dmRows(org)).toEqual(
+            expect.arrayContaining([
+              held(replied.ask, "too_fresh"),
+              held(unanswered.ask, "too_fresh"),
+            ])
+          );
+
+          answerWith({ answers: 0.95 });
+          yield* slackPost(org, {
+            user: "UCHARLIE",
+            text: ACK,
+            ts: timestamp(now, -5),
+          });
+          yield* TestClock.adjust("1 minute");
+
+          const routine = yield* asked(org, 40, "thread");
+          expect(yield* pass).toBe(2);
+          const firstPass = yield* dmRows(org);
+          expect(firstPass).toContainEqual(
+            held(replied.ask, "awaiting_answer")
+          );
+          expect(firstPass).toContainEqual(sent(routine, "digest"));
+          expect(firstPass).toContainEqual(sent(unanswered.ask));
+
+          yield* deriveAsks(org);
+          expect(yield* pass).toBe(0);
+          expect(yield* dmRows(org)).toContainEqual(
+            held(replied.ask, "awaiting_answer")
+          );
+
+          yield* judgeAll(org);
+          expect(yield* pass).toBe(0);
+          const texts = dmsTo(slackUserId);
+          expect(texts).toHaveLength(2);
+          expect(texts[0]).toContain(`/inbox?open=${unanswered.ask}|`);
+          expect(texts[1]).toContain(`/inbox?open=${routine}|`);
+          expect(texts.join("\n")).not.toContain(replied.ask);
+          const outcomes = yield* dmRows(org);
+          expect(outcomes).toContainEqual(sent(unanswered.ask));
+          expect(outcomes).not.toContainEqual(sent(replied.ask));
+        }).pipe(Effect.provide(TestContext.TestContext));
+      })
+  );
+
+  test.effect(
+    "a rejected answer releases the only digest item the same day",
+    () =>
+      Effect.gen(function* () {
+        const org = uniqueId("org_inbox_dms_rejected_answer_");
+        const slackUserId = yield* connect(org);
+        yield* dmsOn(org, true);
+        const now = yield* Clock.currentTimeMillis;
+        const db = yield* LedgerDatabase;
+        yield* setQuiet(db, org, OWNER, new Date(now + 3_600_000)).pipe(
+          Effect.orDie
+        );
+
+        const { ask: pending } = yield* askInSlack(
+          org,
+          "UCHARLIE",
+          timestamp(now, -120)
+        );
+        answerWith({ answers: 0.05 });
+        yield* slackPost(org, {
+          user: "UCHARLIE",
+          text: "Lunch is in the kitchen.",
+          ts: timestamp(now, -90),
+        });
+        expect(yield* pass).toBe(0);
+        expect(yield* dmRows(org)).toEqual([held(pending, "awaiting_answer")]);
+
+        yield* judgeAll(org);
+
+        expect(yield* pass).toBe(1);
+        expect(yield* pass).toBe(0);
+        expect(yield* dmRows(org)).toEqual([sent(pending, "digest")]);
+        expect(dmsTo(slackUserId)).toHaveLength(1);
+      })
   );
 });

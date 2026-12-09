@@ -1,6 +1,6 @@
 import type { LinkModel } from "../model/link-model";
 import { memoOn } from "../model/memo";
-import { ALTERNATIVE } from "../model/roles";
+import { ALTERNATIVE, roleOf } from "../model/roles";
 import { PATTERN_FLAGS, type Pattern } from "../model/rows";
 import { cueOf } from "./cues";
 import type { Span } from "./extraction";
@@ -10,6 +10,7 @@ import { attributeOf, type LinkEvent, millisOf, textAt } from "./link-event";
 export interface Lookup {
   readonly firstSeen: (subject: string) => number | undefined;
   readonly keyspaceSeen: (subject: string) => boolean;
+  readonly linearWorkspace?: (subject: string) => string | undefined;
 }
 
 const SCOPE = /^[a-z]+:(?:[^/]+\/[^/]+\/|[A-Za-z][A-Za-z0-9]*-)/u;
@@ -83,42 +84,119 @@ const scanned = (model: LinkModel, event: LinkEvent, pattern: Pattern) =>
         return value === undefined ? [] : [{ path, value }];
       });
 
+const slackLabel = /^\|[^<>\r\n]*>/u;
+
+const endOf = (pattern: Pattern, match: RegExpExecArray, value: string) => {
+  const end = match.index + match[0].length;
+  if (pattern.name !== "url" || value[match.index - 1] !== "<") {
+    return end;
+  }
+  return end + (slackLabel.exec(value.slice(end))?.[0].length ?? 0);
+};
+
+const matchesOf = (model: LinkModel, event: LinkEvent) => {
+  const repo = attributeOf(event, "repo");
+  return compiled(model).flatMap(([pattern, regex]) =>
+    scanned(model, event, pattern).flatMap((field) =>
+      [...field.value.matchAll(regex)].map((match) => ({
+        pattern,
+        number: match.groups?.n,
+        subjects: expand(pattern.subject, { repo, ...match.groups }),
+        workspace: match.groups?.workspace,
+        path: field.path,
+        cue: cueOf(model, field.value, match.index),
+        end: endOf(pattern, match, field.value),
+        span: {
+          start: match.index,
+          end: match.index + Math.min(match[0].length, MAX_SPAN),
+        },
+      }))
+    )
+  );
+};
+
+type Match = ReturnType<typeof matchesOf>[number];
+
+const withoutUrlSubstrings = (matches: readonly Match[]) =>
+  [...Map.groupBy(matches, ({ path }) => path).values()].flatMap((field) => {
+    let urlEnd = 0;
+    return field
+      .sort((a, b) => a.span.start - b.span.start || b.end - a.end)
+      .filter((match) => {
+        if (match.end <= urlEnd) {
+          return false;
+        }
+        if (match.pattern.name === "url") {
+          urlEnd = match.end;
+        }
+        return true;
+      });
+  });
+
+const oneNamedWork = (
+  model: LinkModel,
+  matches: readonly Match[],
+  lookup: Lookup
+) => {
+  const references = new Set<string>();
+  for (const match of matches) {
+    if (match.path !== "text") {
+      continue;
+    }
+    const anchors = match.subjects.filter(
+      (subject) => roleOf(model, subject)?.anchor
+    );
+    if (anchors.length > 0) {
+      references.add(anchors.join("|"));
+      if (
+        match.pattern.name === "url" &&
+        anchors.some(
+          (subject) =>
+            subject.startsWith("linear:") &&
+            (match.workspace === undefined ||
+              match.workspace !== lookup.linearWorkspace?.(subject))
+        )
+      ) {
+        return false;
+      }
+    } else if (match.pattern.name === "number" && match.number !== undefined) {
+      references.add(`number:${match.number}`);
+    }
+  }
+  return references.size === 1;
+};
+
 export const references = (
   model: LinkModel,
   event: LinkEvent,
   lookup: Lookup
-): Reference[] => {
-  const repo = attributeOf(event, "repo");
-  const found = compiled(model).flatMap(([pattern, regex]) =>
-    scanned(model, event, pattern).flatMap((field) =>
-      [...field.value.matchAll(regex)].flatMap((match): Reference[] => {
-        const target = resolveTarget(
-          pattern,
-          expand(pattern.subject, { repo, ...match.groups }),
-          lookup,
-          millisOf(event)
-        );
-        return target === undefined || target === event.subject
-          ? []
-          : [
-              {
-                pattern,
-                target,
-                path: field.path,
-                cue: cueOf(model, field.value, match.index),
-                span: {
-                  start: match.index,
-                  end: match.index + Math.min(match[0].length, MAX_SPAN),
-                },
-              },
-            ];
-      })
-    )
+) => {
+  const matches = withoutUrlSubstrings(matchesOf(model, event));
+  const singleWork = oneNamedWork(model, matches, lookup);
+  const found = matches.flatMap(
+    ({
+      end: _end,
+      number: _number,
+      workspace: _workspace,
+      subjects,
+      ...match
+    }): Reference[] => {
+      const target = resolveTarget(
+        match.pattern,
+        subjects,
+        lookup,
+        millisOf(event)
+      );
+      return target === undefined || target === event.subject
+        ? []
+        : [{ ...match, target }];
+    }
   );
-  return [
+  const resolved = [
     ...Map.groupBy(found, (ref) => `${ref.target}|${ref.path}`).values(),
   ].flatMap((refs) => {
     const cued = refs.find((ref) => ref.cue !== undefined) ?? refs[0];
     return cued ? [cued] : [];
   });
+  return { resolved, singleWork };
 };

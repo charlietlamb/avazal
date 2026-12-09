@@ -30,6 +30,7 @@ export type Verdict = (cue: AskCue) => boolean | "judge";
 
 export interface PlanInput {
   readonly adjacentAsk?: OpenAsk;
+  readonly channelAsk?: OpenAsk;
   readonly event: CueEvent;
   readonly lastSpeaker: Option.Option<string>;
   readonly open: readonly OpenAsk[];
@@ -174,6 +175,13 @@ const customerResolve = (input: PlanInput): Option.Option<ResolveSubject> =>
 
 const resolveSubjects = (input: PlanInput) => {
   const primary = judgedResolve(input).pipe(
+    Option.orElse(() =>
+      Option.map(Option.fromNullable(input.channelAsk), (ask) => ({
+        ask,
+        questions: ["answers"] as const,
+        subjectEventId: ask.lastEventId,
+      }))
+    ),
     Option.orElse(() => {
       const ask = input.adjacentAsk;
       return ask === undefined

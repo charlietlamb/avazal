@@ -1,3 +1,4 @@
+import { WORK_REQUEST } from "../extract/work-request";
 import type { LinkModel } from "./link-model";
 
 const CLUSTER_BAR = 0.97;
@@ -53,7 +54,7 @@ const scored = (
 const cued = ["closing", "linking", "key", "branch", "url"];
 
 export const seed = {
-  version: "1.3.6",
+  version: "1.3.10",
   relations: [
     relation(
       "implements",
@@ -206,7 +207,7 @@ export const seed = {
     {
       name: "url",
       scope: "exact",
-      regex: String.raw`https?://(?:github\.com/(?<owner>[\w.-]+)/(?<repo>[\w.-]+)/(?<kind>pull|issues|commit)/(?<id>[0-9a-f]{1,40})|linear\.app/[\w-]+/issue/(?<key>[A-Za-z][A-Za-z0-9]*-\d+))`,
+      regex: String.raw`https?://(?:github\.com/(?<owner>[\w.-]+)/(?<repo>[\w.-]+)/(?<kind>pull|issues|commit)/(?<id>(?:(?<=commit/)[0-9a-f]{1,40}|(?<!commit/)\d+))|linear\.app/(?<workspace>[\w-]+)/issue/(?<key>[A-Za-z][A-Za-z0-9]*-\d+))(?:[/?#][^\s<>|"')\]}\x60]*)?(?=$|\|[^<>\r\n]*>|[\s<>"')\]}\x60]|[.,!;:](?=$|\s|[<>"')\]}\x60]))`,
       subject: "github:$<owner>/$<repo>/$<kind>/$<id> | linear:$<key:upper>",
     },
     {
@@ -311,6 +312,7 @@ export const seed = {
     },
   ],
   cues: [
+    { name: WORK_REQUEST, words: [] },
     {
       name: "closing",
       words: [
@@ -501,6 +503,16 @@ export const seed = {
       rel: "refs",
       status: "context",
       prior: 0.97,
+    },
+    {
+      method: WORK_REQUEST,
+      kind: "reference",
+      cue: WORK_REQUEST,
+      names: ["one"],
+      from: ["message"],
+      to: ["anchor"],
+      rel: "mentions",
+      status: "context",
     },
     {
       method: "reference",

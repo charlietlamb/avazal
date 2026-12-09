@@ -1,3 +1,4 @@
+import { ASKS_THRESHOLD } from "@avazal/asks/ask-questions";
 import { sql } from "drizzle-orm";
 import { Option } from "effect";
 import { askLabels } from "../../db/tables/ask-labels";
@@ -11,6 +12,7 @@ import {
 } from "../judge/judge-call";
 import { type AskJob, lockAskJob, settleAskJob } from "./ask-jobs-repository";
 import type { Judging } from "./judge-context";
+import { linkChannelAnswer } from "./slack-channel-answers";
 
 interface Judged {
   readonly answers: Answers;
@@ -78,5 +80,19 @@ export const judgeWrite =
       token,
       Option.isNone(found) ? "safeguard" : null
     );
-    return { seq, result: true };
+    const confidence = labels.find(({ question }) => question === "answers")?.p;
+    const linked =
+      judging.channelReply &&
+      confidence !== undefined &&
+      confidence >= ASKS_THRESHOLD &&
+      job.subjectEventId !== null
+        ? await linkChannelAnswer(
+            tx,
+            job.orgId,
+            job.eventId,
+            job.subjectEventId,
+            confidence
+          )
+        : 0;
+    return { seq: Math.max(seq, linked), result: true };
   };
