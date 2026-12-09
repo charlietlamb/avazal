@@ -1,3 +1,4 @@
+import { slackConversationUrl } from "@avazal/search/text/slack";
 import { HttpClient, HttpClientResponse } from "@effect/platform";
 import { Clock, Effect, Layer } from "effect";
 
@@ -189,7 +190,7 @@ const CHANNEL_METHODS: ReadonlySet<string> = new Set([
 ]);
 
 export const fakePermalink = (channel: string, ts: string) =>
-  `https://avazal-test.slack.com/archives/${channel}/p${ts.replace(".", "")}`;
+  slackConversationUrl("avazal-test", channel, ts);
 
 export const postAsBot = (call: Call): Reply => ({
   body: {

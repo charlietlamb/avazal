@@ -3,7 +3,7 @@ import {
   RemoteMessageParams,
 } from "@avazal/schema/chat/api/search";
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
-import { parseSlackLink } from "@avazal/schema/chat/slack/link";
+import { parseSlackLink } from "@avazal/search/text/slack";
 import { queryOptions } from "@tanstack/react-query";
 import { Data, Schema } from "effect";
 import { chatKeys } from "@/chat/data/chat-keys";

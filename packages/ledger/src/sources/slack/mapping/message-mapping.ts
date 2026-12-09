@@ -1,3 +1,4 @@
+import { slackRedirectUrl } from "@avazal/search/text/slack";
 import type { MessageCore } from "../events/slack-events";
 import type { ChannelRecord } from "../events/stored-slack";
 import { actorOf, type People, personFields } from "./message-people";
@@ -16,9 +17,6 @@ export const messageSubject = (channel: string, ts: string) =>
 export const messageKey = (channel: string, ts: string) => `${channel}:${ts}`;
 
 export const isoOf = (ts: string) => new Date(Number(ts) * 1000).toISOString();
-
-const permalink = (channel: ChannelRecord, ts: string) =>
-  `https://slack.com/app_redirect?team=${channel.teamId}&channel=${channel.id}&message_ts=${ts}`;
 
 export const isAgentMessage = (message: MessageCore) =>
   message.bot_id !== undefined ||
@@ -89,7 +87,7 @@ export const base = (
       subject: messageSubject(channel.id, message.ts),
       occurredAt: isoOf(occurredTs),
       actor: actorOf(channel, author.people, author.user, message.bot_id),
-      url: permalink(channel, message.ts),
+      url: slackRedirectUrl(channel.teamId, channel.id, message.ts),
       text: message.text ? labelled(message.text, author.people) : undefined,
       data,
       refs: parent === undefined ? [] : [{ to: parent, rel: "replies_to" }],

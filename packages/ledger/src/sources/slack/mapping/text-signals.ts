@@ -1,3 +1,4 @@
+import { unescapeMrkdwn } from "@avazal/search/text/slack";
 import type { SlackAttachment, SlackFile } from "../events/slack-events";
 
 export const MENTION = /<@([UW][A-Z0-9]+)(?:\|[^>]*)?>/g;
@@ -25,12 +26,6 @@ export const labelled = (
 const TOKEN = /<([@#!]?)([^>|]+)(?:\|([^>]*))?>/g;
 const BROADCASTS = new Set(["here", "channel", "everyone"]);
 const STYLE = /(^|[\s(])([*_~`])(\S(?:.*?\S)?)\2(?=$|[\s.,!?:;)])/g;
-const ENTITY = /&(amp|lt|gt);/g;
-const ENTITIES: Readonly<Record<string, string>> = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-};
 const SPACE = /\s+/g;
 
 type UserName = (user: string) => string | undefined;
@@ -65,9 +60,6 @@ const tokenText = (
   }
 };
 
-const unescaped = (text: string) =>
-  text.replace(ENTITY, (_, name: string) => ENTITIES[name] ?? "");
-
 const joined = (segments: SlackSegment[], next: SlackSegment) => {
   const previous = segments.at(-1);
   if (next.text === "") {
@@ -89,11 +81,11 @@ export const slackSegments = (
   let segments: SlackSegment[] = [];
   let from = 0;
   for (const match of text.matchAll(TOKEN)) {
-    const token = unescaped(tokenText(nameOf, urls, match));
+    const token = unescapeMrkdwn(tokenText(nameOf, urls, match));
     segments = joined(
       joined(segments, {
         mention: false,
-        text: unescaped(text.slice(from, match.index)),
+        text: unescapeMrkdwn(text.slice(from, match.index)),
       }),
       { mention: token.startsWith("@"), text: token }
     );
@@ -101,7 +93,7 @@ export const slackSegments = (
   }
   return joined(segments, {
     mention: false,
-    text: unescaped(text.slice(from)),
+    text: unescapeMrkdwn(text.slice(from)),
   });
 };
 

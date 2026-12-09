@@ -1,6 +1,5 @@
 import {
   parseSlack,
-  slackConversationUrl,
   slackFilePageUrl,
 } from "@avazal/schema/refs/parsers/slack";
 import type {
@@ -8,6 +7,7 @@ import type {
   TaskRef,
   TaskRefKind,
 } from "@avazal/schema/tasks/tasks";
+import { slackConversationUrl } from "@avazal/search/text/slack";
 import type { SlackListField } from "../../schemas/surfaces";
 import { orEmpty, record } from "../lists/list-values";
 

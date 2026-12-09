@@ -5,7 +5,8 @@ import {
   Unfurls,
   UnfurlView,
 } from "@avazal/schema/slack/links";
-import { escaped, linkUrl } from "@avazal/slack/render/text";
+import { escapeMrkdwn } from "@avazal/search/text/slack";
+import { linkUrl } from "@avazal/slack/render/text";
 import { unfurlBlocks } from "@avazal/slack/render/unfurl";
 import { assertProperty } from "@avazal/testing/property/runs";
 import {
@@ -129,7 +130,9 @@ const COLOURED = /"(color|attachments)"/;
 
 const withoutOwnLink = (text: string, url: string) => {
   const href = linkUrl(url);
-  return href === undefined ? text : text.replace(`<${escaped(href)}|`, "");
+  return href === undefined
+    ? text
+    : text.replace(`<${escapeMrkdwn(href)}|`, "");
 };
 
 describe("unfurlBlocks", () => {
@@ -176,7 +179,7 @@ describe("unfurlBlocks", () => {
     ).toEqual(["Avazal", "*Shared from Avazal*"]);
   });
 
-  test("an ampersand in the url is escaped in the title link and kept raw on the button", () => {
+  test("an ampersand in the url is escapeMrkdwn in the title link and kept raw on the button", () => {
     const url = "https://avazal.com/o/lst_F07QK2M9X1?view=open&sort=due";
     const blocks = unfurlBlocks({ ...LIST, url }, "full");
     expect(textsOf(blocks)[1]).toBe(

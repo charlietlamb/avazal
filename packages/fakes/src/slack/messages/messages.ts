@@ -1,3 +1,4 @@
+import { slackConversationUrl } from "@avazal/search/text/slack";
 import type { EventCallback } from "@avazal/slack/schemas/events/events";
 import { SlackError } from "../http/params";
 import {
@@ -51,6 +52,16 @@ export const replaceMessage = (
     conversation.replies.set(root, apply(list));
   }
 };
+
+export const permalinkOf = (
+  domain: string,
+  channel: string,
+  ts: string,
+  thread?: string
+) =>
+  thread === undefined
+    ? slackConversationUrl(domain, channel, ts)
+    : `${slackConversationUrl(domain, channel, ts, thread)}&cid=${channel}`;
 
 export const findMessage = (conversation: FakeConversation, ts: string) => {
   const message = [conversation.messages, ...conversation.replies.values()]

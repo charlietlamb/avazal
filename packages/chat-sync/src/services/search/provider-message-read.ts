@@ -2,6 +2,7 @@ import type {
   RemoteMessagePage,
   RemoteMessageParams,
 } from "@avazal/schema/chat/api/search";
+import { slackConversationUrl } from "@avazal/search/text/slack";
 import { Effect } from "effect";
 import type { Writer } from "../writes/write-context";
 import { providerMessageMembers } from "./provider-message-members";
@@ -35,7 +36,11 @@ export const providerMessageRead = (
                       channelName: message.channelName ?? null,
                       url:
                         message.url ??
-                        `https://app.slack.com/archives/${params.conversationId}/p${params.messageId.replace(".", "")}`,
+                        slackConversationUrl(
+                          "app",
+                          params.conversationId,
+                          params.messageId
+                        ),
                     },
               members,
               provider: "searched",

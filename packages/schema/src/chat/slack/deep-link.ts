@@ -1,6 +1,10 @@
+import {
+  parseSlackLink,
+  slackConversationUrl,
+  slackRedirectUrl,
+} from "@avazal/search/text/slack";
 import type { ProviderLink, ProviderTarget } from "../../providers/link";
-import { slackConversationUrl, slackFileUrl } from "../../refs/parsers/slack";
-import { parseSlackLink } from "./link";
+import { slackFileUrl } from "../../refs/parsers/slack";
 
 const FILE = /^\/(docs|lists)\/(T[A-Z0-9]+)\/(F[A-Z0-9]+)/;
 const SLACK_HOST = /^(?:[a-z0-9-]+\.)?(?:enterprise\.)?slack\.com$/;
@@ -39,7 +43,7 @@ export const slackLinkOut = (
     case "Conversation":
       return {
         appUrl: app("channel", { team, id: target.conversationId }),
-        webUrl: `https://slack.com/app_redirect?${new URLSearchParams({ team, channel: target.conversationId })}`,
+        webUrl: slackRedirectUrl(team, target.conversationId),
       };
     case "Message":
       return {

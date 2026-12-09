@@ -1,16 +1,12 @@
 import { describe, expect, test } from "bun:test";
+import { slackConversationUrl } from "@avazal/search/text/slack";
 import { type ObjectRef, refKey } from "./object-ref";
 import { parseRef } from "./parse-ref";
 import { objectUrl, runUrl } from "./parsers/avazal";
 import { gmailMessageUrl } from "./parsers/gmail";
 import { googleEventUrl } from "./parsers/google-calendar";
 import { linearIssueUrl } from "./parsers/linear";
-import {
-  slackConversationUrl,
-  slackFileUrl,
-  slackListUrl,
-  slackMemberUrl,
-} from "./parsers/slack";
+import { slackFileUrl, slackListUrl, slackMemberUrl } from "./parsers/slack";
 
 describe("Gmail", () => {
   test("reads the Message-ID from an rfc822 search link and restores its brackets", () => {

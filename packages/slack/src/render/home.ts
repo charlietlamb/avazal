@@ -14,9 +14,10 @@ import { messageId } from "@avazal/schema/public/ids";
 import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import type { Block, SlackOption } from "@avazal/schema/slack/blocks";
 import type { HomeView } from "@avazal/schema/slack/views";
+import { escapeMrkdwn } from "@avazal/search/text/slack";
 import { Array as Arr, type DateTime, Schema } from "effect";
 import { callValue, encodeIntent } from "./intents";
-import { clip, escaped, linked, linkUrl, note, plain, section } from "./text";
+import { clip, linked, linkUrl, note, plain, section } from "./text";
 import { ageOf, clockOf, shortDateOf, unixOf } from "./times";
 
 export interface HomeLinks {
@@ -236,7 +237,7 @@ const setupBlocks = (model: HomeModel, links: HomeLinks): Block[] => {
   if (count === setup.length) {
     return [];
   }
-  const workspace = escaped(clip(model.workspaceName, NAME_MAX));
+  const workspace = escapeMrkdwn(clip(model.workspaceName, NAME_MAX));
   const claim = model.settings.reactionTriggers.claim;
   const is = (id: SetupStep["id"]) => doneOf(setup, id);
   const lines = [
@@ -330,7 +331,7 @@ const progressOf = (row: InFlightAsk, now: DateTime.Utc) => {
     ...(isDrafted(row) ? ["reply drafted"] : []),
     ...(tracking.issue === undefined
       ? []
-      : [escaped(clip(tracking.issue.identifier, NAME_MAX))]),
+      : [escapeMrkdwn(clip(tracking.issue.identifier, NAME_MAX))]),
   ];
 };
 
@@ -371,13 +372,13 @@ const flightAccessory = (row: InFlightAsk, index: number) => {
 };
 
 const flightTitle = (ask: HomeAsk) => {
-  const title = escaped(firstLine(ask.preview));
+  const title = escapeMrkdwn(firstLine(ask.preview));
   const url = ask.permalink === undefined ? undefined : linkUrl(ask.permalink);
   return url === undefined ? `*${title}*` : `*${linked(url, title)}*`;
 };
 
 const flightPlace = (ask: HomeAsk) =>
-  isDirect(ask) ? "a direct message" : escaped(whereOf(ask));
+  isDirect(ask) ? "a direct message" : escapeMrkdwn(whereOf(ask));
 
 const flightRow =
   (now: DateTime.Utc) =>
@@ -385,7 +386,7 @@ const flightRow =
     {
       ...section(
         encodeAskBlockId(askRef(row.ask)),
-        `${flightTitle(row.ask)}\n${escaped(clip(row.ask.author.name, NAME_MAX))} in ${flightPlace(row.ask)}`
+        `${flightTitle(row.ask)}\n${escapeMrkdwn(clip(row.ask.author.name, NAME_MAX))} in ${flightPlace(row.ask)}`
       ),
       ...flightAccessory(row, index),
     },

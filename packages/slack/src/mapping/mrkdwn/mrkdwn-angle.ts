@@ -2,20 +2,12 @@ import type {
   BroadcastRange,
   Inline,
 } from "@avazal/schema/chat/messages/rich-text";
+import { unescapeMrkdwn } from "@avazal/search/text/slack";
 import { toId } from "../ids";
 import { text } from "../rich-text/rich-text-inline";
 import { epochSecondsToDate, isValidDate } from "../ts";
 
-const ENTITY = /&(amp|lt|gt);/g;
-const ENTITIES: Readonly<Record<string, string>> = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-};
 const EPOCH = /^\d+$/;
-
-export const decodeEntities = (value: string): string =>
-  value.replace(ENTITY, (_, name: string) => ENTITIES[name] ?? "");
 
 const BROADCASTS: Readonly<Record<string, BroadcastRange>> = {
   "!here": "here",
@@ -29,7 +21,7 @@ interface Angle {
 }
 
 const fallbackText = ({ label, target }: Angle): Inline =>
-  text(decodeEntities(label ?? target));
+  text(unescapeMrkdwn(label ?? target));
 
 const idInline =
   (make: (id: NonNullable<ReturnType<typeof toId>>) => Inline) =>
@@ -55,17 +47,17 @@ const date = (angle: Angle): Inline => {
     _tag: "Date",
     at,
     format,
-    fallback: decodeEntities(angle.label ?? at.toISOString()),
+    fallback: unescapeMrkdwn(angle.label ?? at.toISOString()),
   };
 };
 
 const link = ({ label, target }: Angle): Inline =>
   label === undefined
-    ? { _tag: "Link", url: decodeEntities(target) }
+    ? { _tag: "Link", url: unescapeMrkdwn(target) }
     : {
         _tag: "Link",
-        url: decodeEntities(target),
-        text: decodeEntities(label),
+        url: unescapeMrkdwn(target),
+        text: unescapeMrkdwn(label),
       };
 
 const special = (angle: Angle): Inline => {
@@ -79,7 +71,7 @@ const special = (angle: Angle): Inline => {
   if (angle.target.startsWith("!date^")) {
     return date(angle);
   }
-  return text(decodeEntities(angle.label ?? angle.target.slice(1)));
+  return text(unescapeMrkdwn(angle.label ?? angle.target.slice(1)));
 };
 
 const BY_PREFIX: Readonly<Record<string, (angle: Angle) => Inline>> = {

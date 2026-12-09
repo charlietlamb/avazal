@@ -1,5 +1,6 @@
 import type { ChatProviderError } from "@avazal/chat/domain/errors";
 import type { ChatSession } from "@avazal/chat/ports/chat-provider";
+import { slackConversationUrl } from "@avazal/search/text/slack";
 import { Effect } from "effect";
 import {
   recentQuery,
@@ -56,7 +57,12 @@ export const makeSearch = (
               id: request.conversationId,
               name: info.result.channel.name,
             },
-            permalink: `https://app.slack.com/archives/${request.conversationId}/p${request.messageId.replace(".", "")}${message.thread_ts === undefined ? "" : `?thread_ts=${message.thread_ts}`}`,
+            permalink: slackConversationUrl(
+              "app",
+              request.conversationId,
+              request.messageId,
+              message.thread_ts
+            ),
           });
     }),
   recentMessages: (request) =>

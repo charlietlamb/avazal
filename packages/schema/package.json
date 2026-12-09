@@ -216,7 +216,6 @@
     "./chat/sidebar/sections": "./src/chat/sidebar/sections.ts",
     "./chat/sidebar/slack-sidebar": "./src/chat/sidebar/slack-sidebar.ts",
     "./chat/slack/deep-link": "./src/chat/slack/deep-link.ts",
-    "./chat/slack/link": "./src/chat/slack/link.ts",
     "./chat/surfaces": "./src/chat/surfaces.ts",
     "./chat/usergroups": "./src/chat/usergroups.ts",
     "./contacts/api": "./src/contacts/api.ts",

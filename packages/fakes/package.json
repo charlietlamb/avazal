@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@avazal/crypto": "workspace:*",
+    "@avazal/search": "workspace:*",
     "@avazal/slack": "workspace:*",
     "effect": "catalog:"
   },
