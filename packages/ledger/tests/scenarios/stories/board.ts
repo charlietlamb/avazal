@@ -4,6 +4,7 @@ import { createIssue } from "../harness/linear-steps";
 import { unlink } from "../harness/link-steps";
 import { mention, say } from "../harness/slack-steps";
 import type { Org } from "../harness/synthetic-org";
+import { boardOpenWork, boardOpenWorkRows } from "./board-open-work";
 import {
   hooliReopened,
   hooliTold,
@@ -89,7 +90,9 @@ export const board = scenario({
       const hooli = yield* hooliTold(org);
       const initech = yield* initechRollingOut(org);
       const umbrella = yield* umbrellaWontShip(org);
+      const openWork = yield* boardOpenWork(org);
       return {
+        ...openWork,
         globex: globex.subject,
         halcyon,
         eu,
@@ -103,41 +106,51 @@ export const board = scenario({
     }),
   after: (org, { eu }) =>
     Effect.zipRight(unlink(org, eu, "charlie"), hooliReopened(org)),
-  sees: (roots) => ({
-    charlie: {
-      needsYou: [
-        { root: roots.review, shownAs: "decide", chain: "ENG-412" },
-        {
-          root: roots.umbrella,
-          shownAs: "tell",
-          cause: "finished wontShip",
-          chain: "ENG-430",
-        },
-        {
-          root: roots.initech,
-          shownAs: "tell",
-          cause: "finished rollingOut",
-          chain: "ENG-427",
-        },
-        {
-          root: roots.hooli,
-          shownAs: "tell",
-          cause: "reopened",
-          chain: "ENG-424",
-        },
-        {
-          root: roots.globex,
-          shownAs: "tell",
-          cause: "finished live",
-          chain: "ENG-409",
-        },
-        { root: roots.acme, shownAs: "reply", chain: "ENG-412" },
-        { root: roots.eu, shownAs: "reply", cause: "unlinked ENG-409" },
-      ],
-      waiting: [
-        { root: roots.halcyon, chain: "ENG-415", cause: "resolved answered" },
-      ],
-      done: [{ root: roots.northwind, cause: "resolved teammate" }],
-    },
-  }),
+  sees: (roots) => {
+    const openWork = boardOpenWorkRows(roots);
+    return {
+      charlie: {
+        needsYou: [
+          ...openWork.actionable,
+          {
+            root: roots.review,
+            reason: "review",
+            shownAs: "decide",
+            cause: "asked github.pull_request.review_requested",
+            chain: "ENG-412",
+          },
+          {
+            root: roots.umbrella,
+            shownAs: "tell",
+            cause: "finished wontShip",
+            chain: "ENG-430",
+          },
+          {
+            root: roots.initech,
+            shownAs: "tell",
+            cause: "finished rollingOut",
+            chain: "ENG-427",
+          },
+          {
+            root: roots.hooli,
+            shownAs: "tell",
+            cause: "reopened",
+            chain: "ENG-424",
+          },
+          {
+            root: roots.globex,
+            shownAs: "tell",
+            cause: "finished live",
+            chain: "ENG-409",
+          },
+          { root: roots.eu, shownAs: "reply", cause: "unlinked ENG-409" },
+          openWork.passive,
+        ],
+        waiting: [
+          { root: roots.halcyon, chain: "ENG-415", cause: "resolved answered" },
+        ],
+        done: [{ root: roots.northwind, cause: "resolved teammate" }],
+      },
+    };
+  },
 });

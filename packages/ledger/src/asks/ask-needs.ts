@@ -23,7 +23,7 @@ export interface StoredJob {
   readonly subjectAskId: string | null;
 }
 
-const ASK_QUESTIONS = ["asksAction", "requestsWork"];
+const ASK_QUESTIONS = ["asksAction", "requestsWork", "blocking"];
 const RATING_QUESTIONS = ["important", "aboutCode"];
 const RATED_BY = "important";
 const SETTLED = new Set(["done", "skipped", "failed"]);
