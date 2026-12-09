@@ -251,26 +251,71 @@ test("yesterday's clears leave the list at local midnight", async ({
   await expect(cleared).toBeHidden();
 });
 
-test("Undo and a queued Done both survive the Inbox refresh", async ({
-  page,
-}) => {
-  await openLedger(page, "/inbox", { cleared: ACME });
+test("Undo defers Inbox reads until queued Done settles", async ({ page }) => {
+  if (process.env.INBOX_IMMEDIATE_INVALIDATION === "1") {
+    await page.route(/\/inbox-row\.tsx(?:\?|$)/, async (route) => {
+      const response = await route.fetch();
+      const before = await response.text();
+      const body = before.replace(
+        "onSettled: () => refreshInbox(client)",
+        'onSettled: () => client.invalidateQueries({ queryKey: ["ledger", "inbox"] })'
+      );
+      expect(body).not.toBe(before);
+      await route.fulfill({ response, body });
+    });
+  }
+  const now = new Date("2026-12-03T10:55:00Z");
+  await openLedger(page, "/inbox", { cleared: ACME }, now);
   const checkout = page.locator(`a[href*="open=${CHECKOUT}"]`);
   await checkout.click();
   await expect(doneButton(page)).toBeEnabled();
-  await slowWrites(page);
-  const cleared = page
-    .locator("section")
-    .filter({
-      has: page.getByRole("heading", { name: "Cleared", exact: true }),
-    })
-    .last();
-  await cleared.getByRole("button", { name: "Undo" }).click();
+
+  const holdMarkMs = 60_000;
+  await page.evaluate((ms) => {
+    const operations: string[] = [];
+    const record = (name: string) => {
+      operations.push(name);
+      document.documentElement.dataset.inboxOperations = operations.join(",");
+    };
+    window.__LEDGER_FIXTURE__ = {
+      ...window.__LEDGER_FIXTURE__,
+      delay: {
+        get "inbox.mark"() {
+          record("inbox.mark");
+          return ms;
+        },
+        get "inbox.list"() {
+          record("inbox.list");
+          return 0;
+        },
+      },
+    };
+  }, holdMarkMs);
+  const operations = async () =>
+    (
+      (await page.locator("html").getAttribute("data-inbox-operations")) ?? ""
+    )
+      .split(",")
+      .filter(Boolean);
+
+  const undo = page.getByRole("button", { name: "Undo", exact: true });
+  await undo.click();
+  await expect.poll(operations).toEqual(["inbox.mark"]);
   await doneButton(page).click();
   await expect(checkout).toBeHidden();
-  await expect(cleared).toBeHidden();
+  await expect(undo).toBeDisabled();
+  await page.clock.fastForward(holdMarkMs);
+  await expect.poll(operations).toEqual(["inbox.mark", "inbox.mark"]);
+  await page.clock.fastForward(holdMarkMs);
+
+  await expect(page.getByRole("heading", { name: "Cleared" })).toBeHidden();
   await expect(page.getByRole("link", { name: ACME_ROW })).toBeVisible();
   await expect(checkout).toBeHidden();
+  expect((await operations()).slice(0, 3)).toEqual([
+    "inbox.mark",
+    "inbox.mark",
+    "inbox.list",
+  ]);
 });
 
 test("Done during an Undo refresh still restores the cleared row", async ({
