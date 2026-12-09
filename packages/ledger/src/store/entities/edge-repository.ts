@@ -32,6 +32,16 @@ const candidates = (scope: WorkScope, lookup: EdgeLookup) => {
       )`;
 };
 
+const CHILD_REL = "child_of";
+
+const endOf = (scope: WorkScope, lookup: EdgeLookup, ref: SQL): SQL =>
+  "key" in lookup
+    ? ref
+    : sql`case when ${ref} = any(array(select ref from refs)) then ''
+        else coalesce((select e.subject from ledger.events e where e.org_id = ${scope.orgId} and e.id = ${ref}), ${ref}) end`;
+
+const ranking = sql`g.rel = ${WORK_LEVEL_REL} desc, g.rel = ${CHILD_REL}, coalesce(g.confidence, 1) desc, g.seq, g.key`;
+
 export const entityEdges = (
   db: LedgerReader,
   scope: WorkScope,
@@ -41,14 +51,23 @@ export const entityEdges = (
   select(
     db,
     Edge,
-    sql`with ${candidates(scope, lookup)}
+    sql`with ${candidates(scope, lookup)},
+    distinct_edges as (
+      select distinct on (g.rel, ends.from_end, ends.to_end) g.*
+      from candidates g
+      cross join lateral (
+        select ${endOf(scope, lookup, sql`g.from_ref`)} as from_end,
+          ${endOf(scope, lookup, sql`g.to_ref`)} as to_end
+      ) ends
+      where (g.tier = 'rejected' or ${effectiveEdge("g", scope.asOfSeq)})
+        and ${probe.visibleEntityEndpoint(scope, scope.asOfSeq, sql`g.from_ref`)}
+        and ${probe.visibleEntityEndpoint(scope, scope.asOfSeq, sql`g.to_ref`)}
+      order by g.rel, ends.from_end, ends.to_end, g.tier = 'rejected', ${ranking}
+    )
     select encode(g.key, 'hex') as key, g.from_ref as "from", g.to_ref as "to",
       g.rel, g.tier, g.basis, g.confidence, g.event_id
-    from candidates g
-    where (g.tier = 'rejected' or ${effectiveEdge("g", scope.asOfSeq)})
-      and ${probe.visibleEntityEndpoint(scope, scope.asOfSeq, sql`g.from_ref`)}
-      and ${probe.visibleEntityEndpoint(scope, scope.asOfSeq, sql`g.to_ref`)}
-    order by g.rel = ${WORK_LEVEL_REL} desc, coalesce(g.confidence, 1) desc, g.seq, g.key
+    from distinct_edges g
+    order by ${ranking}
     limit ${limit}`
   );
 

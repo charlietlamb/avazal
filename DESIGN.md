@@ -427,6 +427,8 @@ Read-only people (the participants line, message headers, member rows) follow op
 
 Ledger chain stacks use a solid `avatar-gray` tile and `avatar-gray-foreground` text for the overflow count, with the same `panel` ring as the faces.
 
+Ledger Log and chain timeline event avatars (`event-actor-avatar.tsx`) overlap an 18px face with a 10px source badge. The badge uses a 1px inset `shadow-line` outline and a 1px cutout in the face.
+
 Avatars show one initial at every size (`packages/ui/src/lib/text/initials.ts`), so a person reads the same in the sidebar and in member lists. App wrappers only map data onto these parts: `ContactAvatar` (`apps/web/src/contacts/contact-avatar.tsx`: name, address, photo, `owner` gets `teal`), `ChatAvatar` (`chat/chat-avatar.tsx`: a chat speaker, its squircle radius per size, or the emoji tile for apps), `PresenceAvatar` (`chat/presence-avatar.tsx`: a speaker plus the live presence dot), `MemberStack` (`chat/member-stack.tsx`) and `RailAvatar` (`shell/rail-avatar.tsx`: the owner at 30px with a presence child).
 
 ### People

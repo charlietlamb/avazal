@@ -98,6 +98,54 @@ it.live(linkLayer)("entities.get", (test) => {
   );
 
   test.effect(
+    "lists what a release contains ahead of its checks, once per linked entity",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_entity_release";
+        const get = yield* entitiesApi;
+        const release = { kind: "subject" as const, id: "pr:acme/app:100" };
+        const feature = "pr:acme/app:1";
+        const fix = "pr:acme/app:2";
+        const ticket = "ticket:ENG-1";
+        for (const subject of [feature, fix, ticket]) {
+          yield* write(org, SOURCE, note(subject, { subject }));
+        }
+        for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) {
+          yield* write(
+            org,
+            SOURCE,
+            note(`check ${n}`, {
+              subject: `check:acme/app:${n}`,
+              refs: [{ to: release.id, rel: "child_of" }],
+            })
+          );
+        }
+        for (const n of [1, 2]) {
+          yield* write(
+            org,
+            SOURCE,
+            note(`release ${n}`, {
+              subject: release.id,
+              refs: [
+                { to: feature, rel: "refs" },
+                { to: fix, rel: "refs" },
+                { to: ticket, rel: "touches" },
+              ],
+            })
+          );
+        }
+
+        const { links } = opened(yield* get(org, release));
+        const contents = links.filter(({ title }) => title !== "child_of");
+        expect(
+          contents.map(({ title, to }) => `${title} ${to.id}`).toSorted()
+        ).toEqual([`refs ${feature}`, `refs ${fix}`, `touches ${ticket}`]);
+        expect(links.slice(0, contents.length)).toEqual(contents);
+        expect(links).toHaveLength(contents.length + 8);
+      }).pipe(Effect.scoped)
+  );
+
+  test.effect(
     "reads person, source and work in their org but refuses source summaries to runs",
     () =>
       Effect.gen(function* () {

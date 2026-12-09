@@ -22,7 +22,7 @@ const SIZES = {
   md: {
     group: "h-8 gap-0.5 rounded-md p-0.75",
     radio:
-      "min-w-0 flex-1 gap-1.5 rounded-control font-medium text-ink-faint text-xs/4 data-checked:bg-selected",
+      "min-w-0 flex-1 gap-1.5 rounded-control font-medium text-ink-faint text-xs/4 transition-colors duration-control hover:text-ink-body data-checked:bg-control data-checked:shadow-(--shadow-control) dark:data-checked:bg-alpha-8 dark:data-checked:shadow-none",
   },
 } as const;
 
