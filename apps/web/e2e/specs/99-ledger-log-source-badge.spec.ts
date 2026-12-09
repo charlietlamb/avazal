@@ -3,7 +3,7 @@ import { openLedger } from "../ledger/support/ledger-page";
 import { mockOnly } from "../ledger/support/tier";
 
 mockOnly();
-test.use({ viewport: { width: 1100, height: 620 }, deviceScaleFactor: 3 });
+test.use({ viewport: { width: 1100, height: 620 }, deviceScaleFactor: 2 });
 
 const SLACK_ROW = /Source: Slack.*retries are flaky again/;
 
@@ -20,6 +20,8 @@ const VERCEL_ACTOR = /^Vercel/;
 const INSET_1PX = /0px 0px 0px 1px inset|inset 0px 0px 0px 1px/;
 
 const SVG_MASK = /^url\("data:image\/svg\+xml/;
+
+const TOP_CUTOUT = / M(\d+) (\d+)H\d+A(\d+) \d+ /;
 
 const events = [
   "evt_04owen0930slackposted",
@@ -54,10 +56,19 @@ const expectSoftSeam = async (avatar: Locator, provider: Locator) => {
   });
   await expect(badge).toHaveCSS("border-top-left-radius", "3px");
   await expect(tile).toHaveCSS("border-top-left-radius", "5px");
-  expect(
-    await tile.evaluate((element) => getComputedStyle(element).maskImage)
-  ).toMatch(SVG_MASK);
+  const mask = await tile.evaluate(
+    (element) => getComputedStyle(element).maskImage
+  );
+  expect(mask).toMatch(SVG_MASK);
+  const [, start, top, radius] =
+    TOP_CUTOUT.exec(decodeURIComponent(mask)) ?? [];
+  expect([10 - Number(top), 10 - (Number(start) - Number(radius))]).toEqual([
+    1, 1,
+  ]);
 
+  await expect(badge).toHaveCSS("border-top-width", "0px");
+  await expect(badge).toHaveCSS("outline-style", "none");
+  await expect(badge).toHaveCSS("padding", "0px");
   const outline = await boxShadow(badge);
   expect(outline).toMatch(INSET_1PX);
   expect(await boxShadow(tile, "::after")).toBe(outline);
