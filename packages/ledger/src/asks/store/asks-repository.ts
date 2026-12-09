@@ -8,6 +8,7 @@ import type { LedgerTx } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { txRows } from "../../work/store/tx-rows";
 import type { AskWrite, OpenAsk } from "../ask-plan";
+import { storedAskReason } from "../ask-reason";
 
 const OpenRow = Schema.Struct({
   id: AskId,
@@ -68,6 +69,7 @@ export const writeAsks = async (
     writes.map(({ closes: _, firstAskedAt: __, ...write }) => ({
       orgId,
       ...write,
+      reason: storedAskReason(write.reason),
       seq,
     }))
   );

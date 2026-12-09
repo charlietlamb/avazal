@@ -1,9 +1,10 @@
 import { type SQL, sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
+import { readAskReason, StoredAskReason } from "../../asks/ask-reason";
 import { isAgentActor } from "../../schema/agent-actor";
 import { ActorKey } from "../../schema/envelope";
 import { AskId, PersonId } from "../../schema/ids";
-import { AskKind, AskReason } from "../../schema/inbox";
+import { AskKind } from "../../schema/inbox";
 import { statedImage, statedName } from "../../schema/stated-name";
 import { StoredSourceKind } from "../../sources/source-kind";
 import {
@@ -34,7 +35,7 @@ const AskRow = Schema.Struct({
   asker_person: Nullable(PersonId),
   addressee_person: Nullable(PersonId),
   kind: AskKind,
-  reason: AskReason,
+  reason: StoredAskReason,
   source_kind: StoredSourceKind,
 });
 type AskRow = typeof AskRow.Type;
@@ -126,13 +127,19 @@ const askOf =
   ({ row, event, body }: OpenedAsk): ViewerAsk => {
     const nameOf = (actor: string) => linked.get(actor) ?? stated.get(actor);
     const image = statedImage(body.data);
+    const reason = readAskReason(row.reason, event.type);
+    const priorityNumber = body.data?.priorityNumber;
+    const asked =
+      reason === "issue" && typeof priorityNumber === "number"
+        ? { ...event, data: { priorityNumber } }
+        : event;
     return {
       root: row.root,
       firstEventId: row.first_event_id,
       ask: {
         id: row.ask_id,
         kind: row.kind,
-        reason: row.reason,
+        reason,
         addressee: actorOf(
           row.addressee,
           row.addressee_person,
@@ -148,7 +155,7 @@ const askOf =
           ),
           ...(image === undefined ? {} : { image }),
         },
-        event,
+        event: asked,
         title: askTitle(row.source_kind, body, row.addressee, nameOf),
         place: placeOf(row.source_kind, row.subject, body.data),
         ...(body.url === undefined ? {} : { openUrl: body.url }),

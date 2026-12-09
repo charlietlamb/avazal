@@ -107,18 +107,18 @@ const STAGE_ROWS: readonly Row[] = [
     verdict: (facts) => ({ stage: "done", cause: resolved(facts) }),
   },
   {
+    when: ({ clearFinish }) => clearFinish !== undefined,
+    verdict: (facts) => ({
+      stage: "done",
+      cause: finished({ ...facts, finish: facts.clearFinish }),
+    }),
+  },
+  {
     when: ({ ask }) => ask.kind === "decide",
     verdict: (facts) => ({
       stage: "needsYou",
       shownAs: "decide",
       cause: asked(facts),
-    }),
-  },
-  {
-    when: ({ clearFinish }) => clearFinish !== undefined,
-    verdict: (facts) => ({
-      stage: "done",
-      cause: finished({ ...facts, finish: facts.clearFinish }),
     }),
   },
   {

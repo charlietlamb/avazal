@@ -21,6 +21,18 @@ export const tierOf = ({ item }: InboxView, now: number): InboxTier => {
   if (item.stage !== "needsYou" || age >= STALE) {
     return "later";
   }
+  switch (item.action) {
+    case "blocking":
+    case "changesRequested":
+    case "urgentIssue":
+      return "now";
+    case "inProgressIssue":
+      return "next";
+    case "openPr":
+      return "later";
+    default:
+      break;
+  }
   if (
     item.shownAs === "tell" ||
     (item.shownAs === "decide" && age < FRESH_REVIEW)
