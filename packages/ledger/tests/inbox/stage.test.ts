@@ -142,7 +142,10 @@ describe("stageOf, first matching row wins", () => {
     });
   });
 
-  test("a chain that reopens and ships does not keep the old closure cause", () => {
+  test.each([
+    false,
+    true,
+  ])("a chain that reopens and ships drops the old closure (promise during closure: %s)", (promise) => {
     const { ask } = asked();
     const reply = { ...event(18), actor: ask.addressee.actor };
     const shipped = {
@@ -157,7 +160,9 @@ describe("stageOf, first matching row wins", () => {
         { event: event(15, "github.pull_request.closed"), news: "wontShip" },
         shipped,
       ],
-      judged: new Set(),
+      judged: new Set(
+        promise ? [judgedKey(reply.id, "promisesCustomerUpdate")] : []
+      ),
       memberships: [{ chain: ENG_409, seq: 11 }],
       reopens: [event(20, "github.pull_request.reopened")],
     });
