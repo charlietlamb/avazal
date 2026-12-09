@@ -8,6 +8,7 @@ import {
 import {
   editedMessage,
   findMessage,
+  permalinkOf,
   removeMessage,
   replaceMessage,
 } from "../messages/messages";
@@ -87,17 +88,6 @@ const pin = (
   return {};
 };
 
-const permalinkOf = (
-  domain: string,
-  channel: string,
-  message: SlackMessageJson
-) => {
-  const base = `https://${domain}.slack.com/archives/${channel}/p${message.ts.replace(".", "")}`;
-  return message.thread_ts === undefined || message.thread_ts === message.ts
-    ? base
-    : `${base}?thread_ts=${message.thread_ts}&cid=${channel}`;
-};
-
 export const writeMethods: MethodFamily = {
   "chat.update": userMethod((context, caller) => {
     const { conversation, ts } = target(context, caller);
@@ -145,7 +135,8 @@ export const writeMethods: MethodFamily = {
       permalink: permalinkOf(
         state.workspace.team.domain,
         conversation.id,
-        message
+        message.ts,
+        message.thread_ts === message.ts ? undefined : message.thread_ts
       ),
     };
   }),

@@ -699,6 +699,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@avazal/crypto": "workspace:*",
+        "@avazal/search": "workspace:*",
         "@avazal/slack": "workspace:*",
         "effect": "catalog:",
       },
