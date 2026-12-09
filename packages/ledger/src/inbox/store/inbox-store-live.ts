@@ -146,7 +146,7 @@ export const InboxStoreLive = Layer.effect(
                 db,
                 marker,
                 input.ask,
-                input.keptSeq,
+                cause.event,
                 found.ask.event.seq
               ).pipe(Effect.flatMap(marked(input.ask)));
             });

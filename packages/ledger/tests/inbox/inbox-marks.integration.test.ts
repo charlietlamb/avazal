@@ -13,7 +13,7 @@ import { LedgerDatabase } from "../../src/db/ledger-database";
 import type { InboxStore } from "../../src/inbox/inbox-store";
 import type { InboxMarkInput } from "../../src/schema/inbox-mark";
 import { readWatermark } from "../../src/store/watermark";
-import { rows } from "../support/test-store";
+import { execute, rows } from "../support/test-store";
 import { message } from "../work/work-support";
 import {
   ask,
@@ -25,6 +25,7 @@ import {
   inboxLayer,
   join,
   label,
+  MAYA,
   personOf,
   post,
 } from "./inbox-support";
@@ -70,6 +71,67 @@ it.live(inboxLayer)("inbox marks", (test) => {
       yield* ask(org, { id: askId(1), root: message(1), event: bump });
       expect((yield* stages(org, CHARLIE)).needsYou).toEqual([askId(1)]);
     })
+  );
+
+  test.effect(
+    "Undo survives a late-ingested older answer until a new answer arrives",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_marks_keep_late";
+        const id = askId(1);
+        const root = message(1);
+        const now = Date.now();
+        const at = (minutes: number) =>
+          new Date(now + minutes * 60_000).toISOString();
+        yield* join(org, CHARLIE);
+        const request = yield* post(org, root, undefined, { at: at(-25) });
+        yield* ask(org, { id, root, event: request });
+        const withdrawal = yield* post(org, message(2), MAYA, { at: at(-15) });
+        yield* label(org, withdrawal, "withdraws", 0.9, id);
+        const [cleared] = yield* group(org, CHARLIE, "done");
+        const cause = cleared?.cause;
+        if (cause?._tag !== "resolved" || cause.by !== "withdrawn") {
+          throw new Error("Expected the withdrawal to clear the ask");
+        }
+        yield* Effect.orDie(
+          mark(org, CHARLIE, {
+            ask: id,
+            mark: "kept",
+            keptSeq: cause.event.seq,
+          })
+        );
+        const older = yield* post(org, root, DAN, { at: at(-20) });
+        yield* label(org, older, "answers", 0.9, id);
+        expect(yield* stages(org, CHARLIE)).toEqual({
+          needsYou: [id],
+          done: [],
+        });
+
+        yield* label(org, withdrawal, "withdraws", 0.1, id, "01");
+        expect(yield* stages(org, CHARLIE)).toEqual({
+          needsYou: [id],
+          done: [],
+        });
+
+        yield* execute(sql`
+          insert into ledger.erasures (org_id, scope, key, generation, source_id, erased_at)
+          select org_id, 'message', substring(logical_id from length(source_id) + 2), 1, source_id, now()
+          from ledger.events where org_id = ${org} and id = ${withdrawal}
+        `);
+        expect(yield* stages(org, CHARLIE)).toEqual({
+          needsYou: [id],
+          done: [],
+        });
+
+        const later = yield* post(org, root, DAN, { at: at(-5) });
+        yield* label(org, later, "answers", 0.9, id);
+        const [done] = yield* group(org, CHARLIE, "done");
+        expect(done?.cause).toMatchObject({
+          _tag: "resolved",
+          by: "teammate",
+          event: { id: later },
+        });
+      })
   );
 
   test.effect(

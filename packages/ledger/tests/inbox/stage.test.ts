@@ -160,6 +160,82 @@ describe("stageOf, first matching row wins", () => {
   });
 
   test.each([
+    false,
+    true,
+  ])("Undo ignores a late-ingested older reply (fresh reply: %s)", (fresh) => {
+    const { ask } = asked();
+    const withdrawal = { ...event(20), actor: ask.asker.actor };
+    const older = {
+      ...event(24, "slack.message.posted", 15),
+      actor: "slack:user:T1:UTEAMMATE" as typeof ask.addressee.actor,
+    };
+    const later = { ...event(25), actor: older.actor };
+    const facts = factsOf(ask, {
+      addressee: new Set(),
+      events: [older, withdrawal, ...(fresh ? [later] : [])].map((event) => ({
+        event,
+        data: {},
+      })),
+      finishes: [],
+      judged: new Set([
+        judgedKey(withdrawal.id, "withdraws"),
+        judgedKey(older.id, "answers"),
+        judgedKey(later.id, "answers"),
+      ]),
+      memberships: [],
+      reopens: [],
+    });
+    expect(stageOf(facts, { keptSeq: withdrawal.seq }, NOW)).toEqual(
+      fresh
+        ? {
+            stage: "done",
+            cause: { _tag: "resolved", by: "teammate", event: later },
+          }
+        : {
+            stage: "needsYou",
+            shownAs: "reply",
+            cause: { _tag: "asked", event: ask.event },
+          }
+    );
+  });
+
+  test.each([
+    "answered",
+    "teammate",
+  ] as const)("a later customer promise does not replace a clear by %s", (by) => {
+    const { ask } = asked();
+    const reply = {
+      ...event(20),
+      actor:
+        by === "answered"
+          ? ask.addressee.actor
+          : ("slack:user:T1:UTEAMMATE" as typeof ask.addressee.actor),
+    };
+    const promise = { ...event(24), actor: ask.addressee.actor };
+    const facts = factsOf(ask, {
+      addressee: new Set(),
+      events: [reply, promise].map((event) => ({ event, data: {} })),
+      finishes: [],
+      judged: new Set([
+        judgedKey(reply.id, "answers"),
+        judgedKey(promise.id, "promisesCustomerUpdate"),
+      ]),
+      memberships: [],
+      reopens: [],
+    });
+    expect(stageOf(facts, undefined, NOW)).toEqual({
+      stage: "done",
+      cause: { _tag: "resolved", by, event: reply },
+    });
+    if (by === "teammate") {
+      expect(stageOf(facts, { keptSeq: reply.seq }, NOW)).toEqual({
+        stage: "waiting",
+        cause: { _tag: "resolved", by: "answered", event: promise },
+      });
+    }
+  });
+
+  test.each([
     11, 24,
   ])("Undo does not activate a previously suppressed customer promise at seq %s", (seq) => {
     const { ask } = asked();
