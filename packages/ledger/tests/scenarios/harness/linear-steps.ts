@@ -20,10 +20,11 @@ export const createIssue = (
   issue: Issue,
   actor: Who,
   assignee: Who,
-  at: When
+  at: When,
+  priority?: number
 ) => {
   const createdAt = isoAt(org.start, at);
-  org.issues.set(issue, { assignee, createdAt, state: "unstarted" });
+  org.issues.set(issue, { assignee, createdAt, priority, state: "unstarted" });
   return store(
     org,
     issueEvent(org.linearOrganization, issue, {
@@ -32,6 +33,7 @@ export const createIssue = (
       at: createdAt,
       createdAt,
       state: "unstarted",
+      priority,
     })
   );
 };
@@ -56,6 +58,7 @@ export const moveIssue = (
       at: isoAt(org.start, at),
       createdAt: facts.createdAt,
       from: facts.state,
+      priority: facts.priority,
       state,
     })
   );
