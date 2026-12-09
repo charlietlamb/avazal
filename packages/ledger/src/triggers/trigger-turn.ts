@@ -33,6 +33,15 @@ export const FiredEvent = Schema.Struct({
       text: Schema.optional(Schema.String),
     })
   ),
+  problem: Schema.optional(
+    Schema.Struct({
+      trigger: Schema.String,
+      note: Schema.String,
+      postsTo: Schema.String,
+      reason: Schema.String,
+      hint: Schema.optional(Schema.String),
+    })
+  ),
 });
 export type FiredEvent = typeof FiredEvent.Type;
 

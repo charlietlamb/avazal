@@ -94,6 +94,7 @@ describe("deliver", () => {
         settlement: Option.some({
           outcome: "not_sent",
           reason: "slack:service_unavailable",
+          retryable: true,
         }),
         calls: 5,
       })
@@ -120,6 +121,7 @@ describe("deliver", () => {
         settlement: Option.some({
           outcome: "not_sent",
           reason: "no_slack_connection",
+          retryable: false,
         }),
         calls: 1,
       })

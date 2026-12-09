@@ -21,6 +21,7 @@ export const triggers = ledger.table(
     legacyArmedSeq: bigint("legacy_armed_seq", { mode: "number" })
       .notNull()
       .default(0),
+    broken: text("broken").array().notNull().default(sql`'{}'::text[]`),
     createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),
   },

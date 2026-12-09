@@ -16,9 +16,14 @@ import {
 import { SentLog } from "../../../sent/sent-log";
 import { ME } from "../../../triggers/destinations";
 import {
+  CHANNEL_GONE,
   DEFAULT_ZONE,
   type Message,
+  NO_BOT,
+  NO_SLACK,
+  NOT_IN_CHANNEL,
   type Owner,
+  REINSTALL,
   refused,
   SendFailed,
   SlackSender,
@@ -37,11 +42,6 @@ import {
   usersLookupByEmail,
 } from "./slack-methods";
 
-export const NO_SLACK = "no_slack_connection";
-export const NO_BOT = "slack_bot_not_connected";
-export const REINSTALL = "slack_reinstall_needed";
-export const CHANNEL_GONE = "slack_channel_unavailable";
-
 const TRANSIENT: ReadonlySet<string> = new Set([
   "ratelimited",
   "service_unavailable",
@@ -57,10 +57,10 @@ const NEEDS_REINSTALL: ReadonlySet<string> = new Set([
   "not_authed",
   "not_allowed_token_type",
 ]);
-const OUT_OF_CHANNEL: ReadonlySet<string> = new Set([
-  "slack:not_in_channel",
-  "slack:channel_not_found",
-  "slack:is_archived",
+const OUT_OF_CHANNEL: ReadonlyMap<string, string> = new Map([
+  ["slack:not_in_channel", NOT_IN_CHANNEL],
+  ["slack:channel_not_found", CHANNEL_GONE],
+  ["slack:is_archived", CHANNEL_GONE],
 ]);
 
 export const sendFailureOf = (failure: SlackFailure): SendFailed => {
@@ -105,8 +105,10 @@ const isSlackPermalink = (value: string) => {
   );
 };
 
-const outOfChannel = (failed: SendFailed) =>
-  OUT_OF_CHANNEL.has(failed.reason) ? refused(CHANNEL_GONE) : failed;
+const outOfChannel = (failed: SendFailed) => {
+  const reason = OUT_OF_CHANNEL.get(failed.reason);
+  return reason === undefined ? failed : refused(reason);
+};
 
 export const SlackBotSenderLive = Layer.effect(
   SlackSender,
@@ -258,10 +260,12 @@ export const SlackBotSenderLive = Layer.effect(
         if (
           current.id !== channel ||
           isRestricted(current) ||
-          current.is_archived ||
-          !current.is_member
+          current.is_archived
         ) {
           return yield* refused(CHANNEL_GONE);
+        }
+        if (!current.is_member) {
+          return yield* refused(NOT_IN_CHANNEL);
         }
         const sent = yield* post(sourceId, bot, {
           channel,
