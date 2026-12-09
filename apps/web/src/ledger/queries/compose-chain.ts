@@ -50,6 +50,7 @@ export const composeChainSummary = (
   people: work.people.map((person) => personOf(people, person)),
   lastEventAt: work.item.lastAt,
   ...(work.item.anchor ? { anchor: work.item.anchor } : {}),
+  ...(work.linearState ? { linearState: work.linearState } : {}),
   ...(work.status ? { status: work.status } : {}),
   ...(work.url ? { url: work.url } : {}),
 });
@@ -99,6 +100,7 @@ export const composeChain = (work: Work, people: People): Chain => {
     ],
     lastEventAt: work.item.lastAt,
     ...(work.item.anchor ? { anchor: work.item.anchor } : {}),
+    ...(work.linearState ? { linearState: work.linearState } : {}),
     ...(work.url ? { url: work.url } : {}),
     items,
     refs: work.links.map(refOf),

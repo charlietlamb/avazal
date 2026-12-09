@@ -24,7 +24,7 @@ export const typedLifecycle = [...TYPED_STATES.keys()];
 const lowered = (value: unknown) =>
   typeof value === "string" ? value.toLowerCase() : undefined;
 
-const statedOf = (data: unknown) => {
+export const statedOf = (data: unknown) => {
   const { state, stateType } = (data ?? {}) as Record<string, unknown>;
   const kind = lowered(stateType);
   return kind !== undefined && STATE_TYPES.has(kind) ? kind : lowered(state);

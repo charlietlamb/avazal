@@ -17,10 +17,17 @@ export const BoardState = Schema.Literal(
 );
 export type BoardState = typeof BoardState.Type;
 
+const LinearState = Schema.Struct({
+  name: Text(200),
+  type: Schema.optional(Text(100)),
+});
+export type LinearState = typeof LinearState.Type;
+
 export const WorkHeadline = Schema.Struct({
   key: Text(300),
   title: Text(300),
   board: BoardState,
+  linearState: Schema.optional(LinearState),
   url: Schema.optional(WebUrl),
 });
 export type WorkHeadline = typeof WorkHeadline.Type;
@@ -28,7 +35,7 @@ export type WorkHeadline = typeof WorkHeadline.Type;
 export const EventWork = Schema.Struct({
   subject: SubjectKey,
   id: WorkId,
-  ...WorkHeadline.fields,
+  ...WorkHeadline.omit("linearState").fields,
 });
 export type EventWork = typeof EventWork.Type;
 

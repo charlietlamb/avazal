@@ -19,7 +19,7 @@ export function ChainHeading({
       <div className="flex items-center gap-2">
         {anchor ? <SourceIcon kind={anchor} size={14} /> : null}
         <ChainKey origin={chainOrigin(chain)}>{chain.key}</ChainKey>
-        <ChainStateChip state={chain.state} />
+        <ChainStateChip chain={chain} />
       </div>
       <h2
         className="wrap-anywhere mt-2.5 min-w-0 font-semibold text-heading/7.5 text-ink tracking-heading max-md:text-page/7"

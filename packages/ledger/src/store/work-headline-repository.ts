@@ -2,8 +2,12 @@ import { type SQL, sql } from "drizzle-orm";
 import { Schema } from "effect";
 import { STATED_TYPE_PREFIX, typedLifecycle } from "../work/lifecycle-state";
 import { Nullable } from "./event-columns";
+import type { LedgerReader } from "./ledger-db";
 import { textArray } from "./pg-array";
+import { select } from "./store-call";
 import { type Audience, liveAt, probe } from "./visible";
+
+import type { WorkScope } from "./work-repository";
 
 export const DEPLOYED = [
   "github.deployment.success",
@@ -84,3 +88,23 @@ export const headlineJoin = (
         ) = any(${textArray(OPEN_CHANGE)})
     ) as open_change
   ) change`;
+
+const LinearStateRow = Schema.Struct({
+  id: Schema.String,
+  subject: Schema.String,
+  body: Schema.Uint8ArrayFromSelf,
+});
+
+export const linearStateRows = (
+  db: LedgerReader,
+  scope: WorkScope,
+  subjects: readonly string[]
+) =>
+  select(
+    db,
+    LinearStateRow,
+    sql`select e.id, e.subject, e.body from ledger.events e
+      where e.subject = any(${textArray(subjects)}) and starts_with(e.type, ${STATED_TYPE_PREFIX})
+        and ${probe.visible(scope, scope.asOfSeq)}
+      order by e.subject, e.occurred_at desc, e.seq desc`
+  );
