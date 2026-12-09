@@ -15,10 +15,17 @@ import {
   visible,
 } from "../../store/visible";
 import type { Settlement } from "../../triggers/delivery";
-import type { HoldReason, PushHistory } from "../push/push-plan";
+import {
+  type HoldReason,
+  type PushHistory,
+  SETTLE_HOLDS,
+} from "../push/push-plan";
 
 const HELD = "held";
 const LATEST = Number.MAX_SAFE_INTEGER;
+
+const settlingHold = (row: string) =>
+  sql`${sql.raw(row)}.outcome = ${HELD} and ${sql.raw(row)}.reason = any(${textArray(SETTLE_HOLDS)})`;
 
 const Millis = Schema.NumberFromString;
 
@@ -87,7 +94,7 @@ export const pushHistory = (
             select a.id as ask_id,
               exists (select 1 from ledger.inbox_dms d
                 where d.org_id = a.org_id and d.person_id = ${person_id} and d.ask_id = a.id
-                  and d.outcome is distinct from ${HELD}) as claimed,
+                  and not (${settlingHold("d")})) as claimed,
               (j.subject_ask_id is not null or exists (
                 select 1 from ledger.ask_cursors c
                 join ledger.events asked on asked.org_id = c.org_id and asked.id = a.last_event_id
@@ -150,7 +157,7 @@ export const claimDms = (
             on conflict (org_id, person_id, ask_id) do update
               set created_at = excluded.created_at,
                 outcome = null, reason = null, settled_at = null
-              where inbox_dms.outcome = ${HELD}
+              where ${settlingHold("inbox_dms")}
             returning ask_id`
         ),
         (rows) => rows.map(idOf)
