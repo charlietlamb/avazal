@@ -1,10 +1,16 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 import { openLedger } from "../ledger/support/ledger-page";
 import { mockOnly } from "../ledger/support/tier";
 
 const SELECTED_ASK = "ask_01acmewebhookretriescharli";
 const NEEDS_YOU = /^Needs you/;
-const SELECTED_ROW = /\bbg-selected\b/;
+async function box(locator: Locator) {
+  const rect = await locator.boundingBox();
+  if (!rect) {
+    throw new Error(`Inbox layout is not visible: ${locator}`);
+  }
+  return { ...rect, right: rect.x + rect.width, bottom: rect.y + rect.height };
+}
 
 mockOnly();
 test.use({ viewport: { width: 1440, height: 900 } });
@@ -22,7 +28,11 @@ for (const colorScheme of ["light", "dark"] as const) {
     const list = header.locator("..");
     const group = list.getByRole("heading", { name: NEEDS_YOU });
     const row = list.locator(`a[href$="${SELECTED_ASK}"]`);
-    const firstRow = list.locator('a[href*="open=ask_"]').first();
+    const rows = list.locator('a[href*="open=ask_"]');
+    const firstTitle = rows.first().locator("span[title]").first();
+    const filterIcon = header
+      .getByRole("button", { name: "Tune Inbox" })
+      .locator("svg");
     const detailHeader = main.locator("header").nth(1);
     const activity = main.getByRole("button", {
       name: "Activity",
@@ -30,7 +40,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
 
     await expect(activity).toBeVisible();
-    await expect(row).toHaveClass(SELECTED_ROW);
+    await expect(row).toHaveAttribute("aria-current", "page");
 
     const [
       column,
@@ -40,63 +50,65 @@ for (const colorScheme of ["light", "dark"] as const) {
       rowTitle,
       rowBox,
       first,
+      timestamp,
+      filterGlyph,
+      groupBox,
       detail,
       tab,
     ] = await Promise.all([
-      list.boundingBox(),
-      header.boundingBox(),
-      header.locator("[data-layout-rider] > svg").boundingBox(),
-      group.getByText("Needs you", { exact: true }).boundingBox(),
-      row.locator("span[title]").first().boundingBox(),
-      row.boundingBox(),
-      firstRow.boundingBox(),
-      detailHeader.boundingBox(),
-      activity.boundingBox(),
+      box(list),
+      box(header),
+      box(header.locator("[data-layout-rider] > svg")),
+      box(group.getByText("Needs you", { exact: true })),
+      box(row.locator("span[title]").first()),
+      box(row),
+      box(firstTitle),
+      box(row.locator("span.tabular-nums").first()),
+      box(filterIcon),
+      box(group),
+      box(detailHeader),
+      box(activity),
     ]);
 
-    if (
-      !(
-        column &&
-        listHeader &&
-        titleIcon &&
-        groupLabel &&
-        rowTitle &&
-        rowBox &&
-        first &&
-        detail &&
-        tab
-      )
-    ) {
-      throw new Error("Inbox layout is not visible");
-    }
-
-    const measured = {
-      backgroundInset: rowBox.x - column.x,
-      backgroundRightInset: column.x + column.width - rowBox.x - rowBox.width,
-      groupInset: groupLabel.x - column.x,
-      headerInset: titleIcon.x - column.x,
-      rowInset: rowTitle.x - column.x,
+    expect({
+      background: [rowBox.x - column.x, column.right - rowBox.right],
+      content: [
+        titleIcon.x - column.x,
+        groupLabel.x - column.x,
+        rowTitle.x - column.x,
+        column.right - timestamp.right,
+        column.right - filterGlyph.right,
+        column.right - groupBox.right + groupLabel.x - groupBox.x,
+      ],
+      rhythm: [groupLabel.y - listHeader.bottom, first.y - groupLabel.bottom],
       headerHeight: listHeader.height,
-      headerBottomDelta:
-        listHeader.y + listHeader.height - detail.y - detail.height,
-      firstRowOffset: first.y - (detail.y + detail.height),
+      headerBottomDelta: listHeader.bottom - detail.bottom,
       activityCenterDelta:
         groupLabel.y + groupLabel.height / 2 - tab.y - tab.height / 2,
-    };
-
-    await main.screenshot({
-      path: info.outputPath(`inbox-${colorScheme}.png`),
-    });
-    expect(measured).toEqual({
-      backgroundInset: 20,
-      backgroundRightInset: 20,
-      groupInset: 32,
-      headerInset: 32,
-      rowInset: 32,
+    }).toEqual({
+      background: [12, 12],
+      content: [20, 20, 20, 20, 20, 20],
+      rhythm: [10, 10],
       headerHeight: 52,
       headerBottomDelta: 0,
-      firstRowOffset: 38,
       activityCenterDelta: 0,
+    });
+
+    await list.screenshot({
+      path: info.outputPath(`inbox-${colorScheme}.png`),
+    });
+
+    const done = main.getByRole("button", { name: "Done" });
+    for (let remaining = await rows.count(); remaining > 0; remaining -= 1) {
+      await expect(done).toBeEnabled();
+      await page.keyboard.press("e");
+      await expect(rows).toHaveCount(remaining - 1);
+    }
+    await expect(list.getByText("Nothing needs you")).toBeVisible();
+    await expect(list.getByRole("link")).toHaveCount(0);
+    expect(await box(filterIcon)).toEqual(filterGlyph);
+    await list.screenshot({
+      path: info.outputPath(`inbox-empty-${colorScheme}.png`),
     });
   });
 }

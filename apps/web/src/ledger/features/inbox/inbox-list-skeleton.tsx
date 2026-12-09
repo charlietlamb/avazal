@@ -1,6 +1,5 @@
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
-import { GroupHeader } from "@/ledger/components/group-header/group-header";
-import { InboxRow } from "@/ledger/features/inbox/inbox-row";
+import { InboxGroup } from "@/ledger/features/inbox/inbox-group";
 import type { InboxView } from "@/ledger/queries/compose-inbox";
 
 const PLACEHOLDER_TITLES = [
@@ -37,12 +36,10 @@ const placeholders: readonly InboxView[] = PLACEHOLDER_TITLES.map(
 export function InboxListSkeleton() {
   return (
     <SkeletonScope label="Loading inbox">
-      <div className="flex flex-col gap-0.5 px-(--panel-inset) pb-2">
-        <GroupHeader title="Needs you" />
-        {placeholders.map((view) => (
-          <InboxRow key={view.item.ask} selected={false} view={view} />
-        ))}
-      </div>
+      <InboxGroup
+        group={{ group: "needsYou", views: placeholders }}
+        open={undefined}
+      />
     </SkeletonScope>
   );
 }
