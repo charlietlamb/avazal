@@ -8,16 +8,21 @@ import { Icon } from "@/ledger/components/icon/icon";
 import { NAV_ROW } from "@/ledger/components/shell/nav-row";
 import { boardAvailable } from "@/ledger/lib/pending-boards";
 
+type Leading =
+  | { readonly glyph: Glyph; readonly leading?: never }
+  | { readonly glyph?: never; readonly leading: ReactNode };
+
 function NavAnchor({
   children,
   className,
   glyph,
+  leading,
   trailing,
   ...props
-}: ComponentProps<"a"> & {
-  readonly glyph: Glyph;
-  readonly trailing?: ReactNode;
-}) {
+}: ComponentProps<"a"> &
+  Leading & {
+    readonly trailing?: ReactNode;
+  }) {
   const { setOpenMobile } = useSidebar();
   if (!boardAvailable(props.href ?? "")) {
     return null;
@@ -31,7 +36,7 @@ function NavAnchor({
         render={<a {...props} />}
       >
         <SidebarItem.Icon>
-          <Icon glyph={glyph} />
+          {glyph ? <Icon glyph={glyph} /> : leading}
         </SidebarItem.Icon>
         <SidebarItem.Label>{children}</SidebarItem.Label>
         {trailing}
