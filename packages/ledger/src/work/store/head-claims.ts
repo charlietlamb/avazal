@@ -2,10 +2,13 @@ import { type SQL, sql } from "drizzle-orm";
 
 const fromSubject = sql`coalesce((select v.subject from ledger.events v where v.org_id = g.org_id and v.id = g.from_ref), g.from_ref)`;
 
-const fromIs = (alias: string) => {
-  const edge = sql.raw(alias);
-  return sql`(${edge}.from_ref = ${fromSubject} or ${edge}.from_ref in (select c.id from ledger.events c where c.org_id = g.org_id and c.subject = ${fromSubject}))`;
-};
+const fromRefs = sql`array(
+  with s as (select ${fromSubject} as ref)
+  select ref from s
+  union select c.id from ledger.events c, s where c.org_id = g.org_id and c.subject = s.ref)`;
+
+const fromIs = (alias: string) =>
+  sql`${sql.raw(alias)}.from_ref = any(${fromRefs})`;
 
 const claimOf = (alias: string) => {
   const edge = sql.raw(alias);
