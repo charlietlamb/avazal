@@ -10,6 +10,9 @@ export const AGENT_TURN_ROUTE = "/eve/v1/turn";
 export const AGENT_CANCEL_ROUTE = "/eve/v1/cancel";
 export const HANDOFF_HEADER = "x-avazal-handoff";
 
+export const UNAVAILABLE_REPLY =
+  "can't reach the ledger right now, try again in a minute";
+
 export const handedOff = (handoff: string, request: Request) => {
   const expected = Buffer.from(handoff);
   const given = Buffer.from(request.headers.get(HANDOFF_HEADER) ?? "");

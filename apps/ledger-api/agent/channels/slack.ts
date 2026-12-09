@@ -1,5 +1,6 @@
 import { agentHost } from "@avazal/ledger/agent/agent-host";
 import { slackChannel } from "eve/channels/slack";
+import { failedTurnReplies } from "../lib/failed-turns";
 import { keepSlackLinkLabels } from "../lib/slack-links";
 
 export default slackChannel({
@@ -12,6 +13,7 @@ export default slackChannel({
   },
   onMessageEdited: () => null,
   renderers: [
+    { events: failedTurnReplies },
     {
       events: {
         "content.completed": async (event, { channel }, next) => {
