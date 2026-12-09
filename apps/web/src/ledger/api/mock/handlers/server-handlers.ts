@@ -1,4 +1,5 @@
 import type { DashboardOperations } from "@/ledger/api/contract/server-operations";
+import { readFixture } from "@/ledger/api/mock/fixture";
 import type { HandlersOf } from "@/ledger/api/mock/handler";
 import { connectionHandlers } from "@/ledger/api/mock/handlers/connection-handlers";
 import { inboxHandlers } from "@/ledger/api/mock/handlers/inbox-handlers";
@@ -27,7 +28,7 @@ export const serverHandlers: HandlersOf<DashboardOperations> = {
     id: store.workspace.id,
     name: store.workspace.name,
     logo: store.workspace.logo ?? undefined,
-    role: store.viewer.role,
+    role: readFixture().member ? "member" : store.viewer.role,
     person: store.viewer.person.id,
   }),
 };

@@ -377,6 +377,7 @@ export const SlackTargetsLive = Layer.effect(
             restricted,
             teamId: info.context_team_id ?? install.team_id,
             topic: info.topic?.value ?? "",
+            via,
           });
           if (generation === undefined) {
             return;

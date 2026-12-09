@@ -14,12 +14,14 @@ export const sourceTargets = ledger.table(
     backfillDays: integer("backfill_days").notNull().default(7),
     backfillBatchId: text("backfill_batch_id"),
     generation: integer("generation").notNull().default(1),
+    via: text("via").notNull().default("personal"),
     chosenBy: text("chosen_by").notNull(),
     chosenAt: instant("chosen_at").notNull(),
   },
   (table) => [
     primaryKey({ columns: [table.orgId, table.sourceId, table.target] }),
     ofSource("source_targets_source_fk", table.orgId, table.sourceId),
+    oneOf("source_targets_via_check", table.via, ["personal", "organization"]),
     oneOf("source_targets_state_check", table.state, [
       "recording",
       "paused",

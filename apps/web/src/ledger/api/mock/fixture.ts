@@ -10,6 +10,7 @@ export interface MockFixture {
   readonly gmailTriggerMailbox?: NonNullable<
     ServerOutput<"triggers.events">["gmailMailbox"]
   >;
+  readonly member?: boolean;
   readonly recordedTriggerChannels?: ServerOutput<"triggers.recordedChannels">["items"];
   readonly savedGmailTrigger?: NonNullable<
     ServerOutput<"triggers.events">["gmailMailbox"]

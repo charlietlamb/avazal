@@ -8,6 +8,12 @@ export class TriggerNotFound extends Schema.TaggedError<TriggerNotFound>()(
   HttpApiSchema.annotations({ status: 404 })
 ) {}
 
+export class OrganizationAdminRequired extends Schema.TaggedError<OrganizationAdminRequired>()(
+  "OrganizationAdminRequired",
+  { hint: Schema.String },
+  HttpApiSchema.annotations({ status: 403 })
+) {}
+
 export class TriggerUnsupported extends Schema.TaggedError<TriggerUnsupported>()(
   "TriggerUnsupported",
   { problems: Schema.Array(Schema.String), hint: Schema.String },

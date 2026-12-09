@@ -1,5 +1,6 @@
 import type { Connection } from "@avazal/schema/agents/connections/connection";
 import type { RunView } from "@avazal/schema/agents/runs/run";
+import type { TriggerScope } from "@avazal/schema/ambient/triggers/trigger";
 import type { Conversation, Member } from "@avazal/schema/chat/chat";
 import type { CanvasEntry } from "@avazal/schema/chat/surfaces";
 import type { GithubRepositoryId } from "@avazal/triggers/schema/github-when";
@@ -78,9 +79,9 @@ export interface TriggersBackend {
   readonly runLink: (run: RunView) => RunLink | null;
   readonly runWords: RunWords;
   readonly useAccess: () => TriggerAccess;
-  readonly usePlaces: () => TriggerPlaces;
+  readonly usePlaces: (scope: TriggerScope) => TriggerPlaces;
   readonly useRepositories: () => readonly WhenOption<GithubRepositoryId>[];
-  readonly useWhenChannels?: () => readonly WhenOption[];
+  readonly useWhenChannels?: (scope: TriggerScope) => readonly WhenOption[];
 }
 
 export const TriggersBackendContext = createContext<TriggersBackend | null>(

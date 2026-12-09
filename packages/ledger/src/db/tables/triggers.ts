@@ -1,4 +1,4 @@
-import { instant } from "@avazal/accounts/tables/columns";
+import { instant, oneOf } from "@avazal/accounts/tables/columns";
 import { bytea } from "@avazal/db-client/columns";
 import { sql } from "drizzle-orm";
 import { bigint, boolean, index, primaryKey, text } from "drizzle-orm/pg-core";
@@ -11,6 +11,7 @@ export const triggers = ledger.table(
     orgId: orgId(),
     id: text("id").notNull(),
     ownerId: text("owner_id").notNull(),
+    scope: text("scope").notNull().default("personal"),
     spec: bytea("spec").notNull(),
     types: text("types").array().notNull(),
     enabled: boolean("enabled").notNull(),
@@ -28,6 +29,7 @@ export const triggers = ledger.table(
   (table) => [
     primaryKey({ columns: [table.orgId, table.id] }),
     index("triggers_owner_idx").on(table.orgId, table.ownerId),
+    oneOf("triggers_scope_check", table.scope, ["personal", "organization"]),
     index("triggers_enabled_idx").on(table.orgId).where(sql`${table.enabled}`),
   ]
 );

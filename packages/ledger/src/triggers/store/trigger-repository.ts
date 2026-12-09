@@ -65,8 +65,8 @@ export const insertTrigger = (
             return false;
           }
           await tx.execute(sql`
-          insert into ledger.triggers (org_id, id, owner_id, spec, types, enabled, enabled_at, created_at, updated_at)
-          values (${orgId}, ${trigger.id}, ${trigger.ownerId}, ${Buffer.from(spec)},
+          insert into ledger.triggers (org_id, id, owner_id, scope, spec, types, enabled, enabled_at, created_at, updated_at)
+          values (${orgId}, ${trigger.id}, ${trigger.ownerId}, ${trigger.draft.scope}, ${Buffer.from(spec)},
             ${sql.param(typesOfWhen(trigger.draft.when))}::text[], ${trigger.enabled},
             ${trigger.enabled ? trigger.now : null}, ${trigger.now}, ${trigger.now})`);
           return true;
@@ -147,6 +147,22 @@ export const ownedTriggers = (
     id === undefined
       ? sql`t.owner_id = ${ownerId}`
       : sql`t.owner_id = ${ownerId} and t.id = ${id}`,
+    includeEvents
+  );
+
+export const readableTriggers = (
+  db: LedgerReader,
+  orgId: string,
+  viewer: PersonId,
+  id?: TriggerId,
+  includeEvents = false
+) =>
+  triggersWhere(
+    db,
+    orgId,
+    id === undefined
+      ? sql`(t.owner_id = ${viewer} or t.scope = 'organization')`
+      : sql`(t.owner_id = ${viewer} or t.scope = 'organization') and t.id = ${id}`,
     includeEvents
   );
 

@@ -11,6 +11,7 @@ import {
   type TriggerUpdate,
 } from "../../schema/trigger";
 import {
+  OrganizationAdminRequired,
   RunNotFound,
   RunNotRetryable,
   TriggerNotFound,
@@ -28,6 +29,7 @@ import { readWatermark } from "../../store/watermark";
 import { typesOfWhen, unsupported, usesEventMatcher } from "../catalogue";
 import { firesOf } from "../decide";
 import { destinationsOf, IN_AVAZAL, ME } from "../destinations";
+import { organizationProblems } from "../organization";
 import { SemanticTrigger } from "../semantic-trigger";
 import { SlackSender } from "../slack-sender";
 import { EventTriggersEnabled, TriggerConfig } from "../trigger-config";
@@ -36,6 +38,7 @@ import { pastMatchesOf, triggerView } from "../trigger-views";
 import { candidates } from "./candidates";
 import { chainRefs } from "./chain-refs";
 import { gmailArmOf, lockGmailArm } from "./gmail-arming";
+import { githubConnected, organizationChannels } from "./organization-shared";
 import { recordedSlackChannels } from "./recorded-slack-channels";
 import { runsWithSources } from "./run-source";
 import { type RunRow, retryRun, runRow, runRows } from "./runs-repository";
@@ -44,6 +47,7 @@ import {
   deleteTrigger,
   insertTrigger,
   ownedTriggers,
+  readableTriggers,
   type StoredTrigger,
 } from "./trigger-repository";
 
@@ -85,6 +89,17 @@ const unpostable = (
   postable: ReadonlySet<string>
 ) => [...new Set(refs.filter(({ id }) => !postable.has(id)).map(refText))];
 
+const requireAdmin = (viewer: ViewerShape) =>
+  viewer.role === "owner" || viewer.role === "admin"
+    ? Effect.void
+    : Effect.fail(
+        new OrganizationAdminRequired({
+          hint: "Only organization owners and admins can change organization triggers.",
+        })
+      );
+
+const scopeChange = "A trigger's owner can't change. Create a new trigger.";
+
 const notFound = (id: TriggerId) =>
   new TriggerNotFound({
     id,
@@ -124,13 +139,34 @@ export const TriggerStoreLive = Layer.effect(
     const owned = (viewer: ViewerShape, id: TriggerId) =>
       Effect.flatMap(ownerOf(viewer), (owner) =>
         Effect.flatMap(
-          ownedTriggers(db, viewer.orgId, owner, id, eventTriggers),
+          readableTriggers(db, viewer.orgId, owner, id, eventTriggers),
           ([found]) =>
             found === undefined
               ? Effect.fail(notFound(id))
               : Effect.succeed(found)
         )
       );
+
+    const managed = (viewer: ViewerShape, id: TriggerId) =>
+      Effect.tap(owned(viewer, id), ({ draft }) =>
+        draft.scope === "organization" ? requireAdmin(viewer) : Effect.void
+      );
+
+    const organizationAllowed = (
+      viewer: ViewerShape,
+      draft: LedgerTriggerDraft
+    ) =>
+      draft.scope === "personal"
+        ? Effect.void
+        : Effect.gen(function* () {
+            const shared = yield* organizationChannels(db, viewer.orgId);
+            yield* allowed(
+              organizationProblems(draft, {
+                channels: new Set(shared.map(({ id }) => id)),
+                github: yield* githubConnected(db, viewer.orgId),
+              })
+            );
+          });
 
     const channelsOf = (viewer: ViewerShape) =>
       Effect.flatMap(ownerOf(viewer), (ownerId) =>
@@ -185,10 +221,16 @@ export const TriggerStoreLive = Layer.effect(
       )
     );
 
+    const sharedChannels = asViewer("organizationChannels", (viewer) =>
+      Effect.map(organizationChannels(db, viewer.orgId), (rows) =>
+        rows.map(({ id, name, workspace }) => ({ id, name, workspace }))
+      )
+    );
+
     const list = asViewer("list", (viewer) =>
       Effect.flatMap(ownerOf(viewer), (owner) =>
         Effect.map(
-          ownedTriggers(db, viewer.orgId, owner, undefined, eventTriggers),
+          readableTriggers(db, viewer.orgId, owner, undefined, eventTriggers),
           (found) => found.map(triggerView)
         )
       )
@@ -197,8 +239,12 @@ export const TriggerStoreLive = Layer.effect(
     const create = (draft: LedgerTriggerDraft) =>
       asViewer("create", (viewer) =>
         Effect.gen(function* () {
+          if (draft.scope === "organization") {
+            yield* requireAdmin(viewer);
+          }
           yield* supported(draft.when);
           yield* checkCondition(draft.condition);
+          yield* organizationAllowed(viewer, draft);
           yield* postable(viewer, draft);
           const owner = yield* ownerOf(viewer);
           const mine = yield* ownedTriggers(db, viewer.orgId, owner);
@@ -237,25 +283,33 @@ export const TriggerStoreLive = Layer.effect(
         eventTriggers ? Effect.void : checkCondition(draft.condition)
       );
 
+    const unchangedKind = (
+      from: LedgerTriggerDraft,
+      to: LedgerTriggerDraft
+    ) => [
+      ...(to.scope === from.scope ? [] : [scopeChange]),
+      ...(usesEventMatcher(to) === usesEventMatcher(from)
+        ? []
+        : [matcherChange]),
+    ];
+
     const checkUpdate = (
       viewer: ViewerShape,
       found: StoredTrigger,
       { draft, enabled }: TriggerUpdate
     ) =>
       Effect.gen(function* () {
-        if (draft !== undefined || enabled === true) {
+        const arming = draft !== undefined || enabled === true;
+        if (arming) {
           yield* checkExistingDraft(found.draft);
         }
         const nextDraft = draft ?? found.draft;
-        yield* allowed(
-          usesEventMatcher(nextDraft) === usesEventMatcher(found.draft)
-            ? []
-            : [matcherChange]
-        );
-        if (
-          (enabled === true && !found.enabled) ||
-          nextDraft.condition !== found.draft.condition
-        ) {
+        yield* allowed(unchangedKind(found.draft, nextDraft));
+        if (arming) {
+          yield* organizationAllowed(viewer, nextDraft);
+        }
+        const turningOn = enabled === true && !found.enabled;
+        if (turningOn || nextDraft.condition !== found.draft.condition) {
           yield* checkCondition(nextDraft.condition);
         }
         if (draft !== undefined) {
@@ -274,7 +328,7 @@ export const TriggerStoreLive = Layer.effect(
       asViewer("update", (viewer) =>
         Effect.gen(function* () {
           const { id, enabled } = patch;
-          const found = yield* owned(viewer, id);
+          const found = yield* managed(viewer, id);
           yield* checkUpdate(viewer, found, patch);
           const nextEnabled = enabled ?? found.enabled;
           const savedDraft = draftForUpdate(found, patch);
@@ -300,7 +354,7 @@ export const TriggerStoreLive = Layer.effect(
 
     const remove = (id: TriggerId) =>
       asViewer("delete", (viewer) =>
-        Effect.flatMap(owned(viewer, id), () =>
+        Effect.flatMap(managed(viewer, id), () =>
           deleteTrigger(db, viewer.orgId, id)
         )
       );
@@ -454,6 +508,7 @@ export const TriggerStoreLive = Layer.effect(
       list,
       channels,
       recordedChannels,
+      organizationChannels: sharedChannels,
       get,
       create,
       update,

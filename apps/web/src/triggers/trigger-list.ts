@@ -17,11 +17,21 @@ const SCOPES: readonly TriggerScope[] = ["team", "personal"];
 export const pauseOf = ({ enabled, paused }: Trigger) =>
   enabled ? paused : null;
 
-export const triggerGroups = (triggers: readonly Trigger[]) =>
-  SCOPES.flatMap((scope) => {
-    const rows = triggers.filter((trigger) => trigger.scope === scope);
-    return rows.length === 0 ? [] : [{ rows, scope }];
-  });
+const groupsOf =
+  (scopes: readonly TriggerScope[]) => (triggers: readonly Trigger[]) =>
+    scopes.flatMap((scope) => {
+      const rows = triggers.filter((trigger) => trigger.scope === scope);
+      return rows.length === 0 ? [] : [{ rows, scope }];
+    });
+
+export const triggerGroups = groupsOf(SCOPES);
+
+export const LEDGER_SCOPE_LABEL: Readonly<Record<TriggerScope, string>> = {
+  team: "Organization",
+  personal: "Personal",
+};
+
+export const ledgerTriggerGroups = groupsOf(["personal", "team"]);
 
 export interface TriggerState {
   readonly at: Date | null;

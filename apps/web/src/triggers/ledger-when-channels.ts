@@ -1,4 +1,5 @@
 import type { RecordedTriggerChannel } from "@avazal/ledger/schema/trigger";
+import type { TriggerScope } from "@avazal/schema/ambient/triggers/trigger";
 import { useQuery } from "@tanstack/react-query";
 import { ledger } from "@/ledger/api/ledger";
 import { sessionOptions } from "@/ledger/queries/settings-queries";
@@ -28,17 +29,23 @@ const toOptions = ({
   );
 };
 
-export function useLedgerWhenChannels(): readonly WhenOption[] {
+export function useLedgerWhenChannels(
+  scope: TriggerScope
+): readonly WhenOption[] {
   const { data: session } = useQuery(sessionOptions());
+  const operation =
+    scope === "team"
+      ? "triggers.organizationChannels"
+      : "triggers.recordedChannels";
   const { data, isError } = useQuery({
     queryKey: [
       "ledger",
       "triggers",
-      "recordedChannels",
+      operation,
       session?.workspace.id,
       session?.person.id,
     ],
-    queryFn: () => ledger("triggers.recordedChannels", {}),
+    queryFn: () => ledger(operation, {}),
     enabled: session !== undefined,
     select: toOptions,
   });

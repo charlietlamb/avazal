@@ -3,13 +3,12 @@ import { Effect, Schema } from "effect";
 import type { LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { select } from "../../store/store-call";
-import { audienceOf } from "../../store/visible";
 import { typesOfWhen, unsupported } from "../catalogue";
 import { firesOf } from "../decide";
 import { EVALUATE_DESTINATION } from "../destinations";
-import { candidates } from "./candidates";
 import type { NewEventFire } from "./fires-repository";
 import { gmailEventMatches } from "./gmail-event-matches";
+import { triggerCandidates } from "./trigger-candidates";
 import { armedOf, type StoredTrigger } from "./trigger-repository";
 
 export const eventArmSequences = (db: LedgerReader, orgId: string) =>
@@ -35,26 +34,28 @@ export const eventMatches = (
   upTo: number
 ) =>
   Effect.gen(function* () {
-    const { ownerId, draft, revision } = trigger;
+    const { draft, revision } = trigger;
     if (
       draft.when.sources.some((source) => unsupported(source, true).length > 0)
     ) {
       return [];
     }
-    if (draft.when.sources.some(({ _tag }) => _tag === "GmailReceived")) {
+    const gmail = draft.when.sources.some(
+      ({ _tag }) => _tag === "GmailReceived"
+    );
+    if (gmail && draft.scope === "organization") {
+      return [];
+    }
+    if (gmail) {
       return yield* gmailEventMatches(db, orgId, trigger, armSeq, after, upTo);
     }
     const armed = armedOf(trigger);
-    const found = yield* candidates(
-      db,
-      audienceOf({ orgId, person: ownerId }),
-      {
-        after: Math.max(after, armSeq),
-        upTo,
-        since: armed.enabledAt,
-        types: typesOfWhen(draft.when),
-      }
-    );
+    const found = yield* triggerCandidates(db, orgId, trigger, {
+      after: Math.max(after, armSeq),
+      upTo,
+      since: armed.enabledAt,
+      types: typesOfWhen(draft.when),
+    });
     if (found.length === 0) {
       return [];
     }

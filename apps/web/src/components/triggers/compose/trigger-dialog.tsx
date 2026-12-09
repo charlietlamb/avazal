@@ -1,8 +1,10 @@
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { TriggerComposer } from "@/components/triggers/compose/trigger-composer";
+import { TriggerScopeField } from "@/components/triggers/compose/trigger-scope-field";
 import { valuesOf } from "@/triggers/trigger-draft";
 import type { Trigger } from "@/triggers/trigger-model";
+import { useTriggerFeature } from "@/triggers/triggers-backend";
 import { useTriggerCompose } from "@/triggers/use-trigger-compose";
 
 interface TriggerDialogProps {
@@ -20,8 +22,12 @@ function TriggerDialogBody({ linked, onClose, trigger }: TriggerDialogProps) {
     values: trigger === null ? null : valuesOf(trigger),
   });
   const { actions, meta, state } = compose;
+  const choosesScope = useTriggerFeature("team") && !meta.editing;
   return (
     <>
+      {choosesScope ? (
+        <TriggerScopeField onChange={actions.scope} scope={state.scope} />
+      ) : null}
       <TriggerComposer compose={compose} variant="well" />
       <DialogFooter
         disabled={!state.ready}

@@ -4,8 +4,14 @@ import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
 import { useNow } from "@/agents/use-now";
 import { TriggerRow } from "@/components/triggers/list/trigger-row";
 import { CARD } from "@/components/triggers/trigger-card";
+import { SettingsSection } from "@/ledger/features/settings/layout/settings-section";
 import { matchesLedgerTrigger } from "@/triggers/ledger-trigger-labels";
-import { SCOPE_LABEL, triggerGroups } from "@/triggers/trigger-list";
+import {
+  LEDGER_SCOPE_LABEL,
+  ledgerTriggerGroups,
+  SCOPE_LABEL,
+  triggerGroups,
+} from "@/triggers/trigger-list";
 import type { Trigger } from "@/triggers/trigger-model";
 import type { RunEntry } from "@/triggers/trigger-runs";
 import {
@@ -78,7 +84,15 @@ export function TriggerList({
         </EmptyState>
       );
     }
-    return <ul data-design="triggers-list">{matching.map(renderRow)}</ul>;
+    return (
+      <div className="flex flex-col gap-6" data-design="triggers-list">
+        {ledgerTriggerGroups(matching).map(({ rows, scope }) => (
+          <SettingsSection key={scope} title={LEDGER_SCOPE_LABEL[scope]}>
+            <ul>{rows.map(renderRow)}</ul>
+          </SettingsSection>
+        ))}
+      </div>
+    );
   }
   return (
     <div className="flex flex-col gap-6" data-design="triggers-list">

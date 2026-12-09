@@ -6,6 +6,7 @@ import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { QueryClient } from "@tanstack/react-query";
 import {
   justFired,
+  ledgerTriggerGroups,
   titleState,
   triggerGroups,
   triggerState,
@@ -124,6 +125,18 @@ describe("trigger list", () => {
     ).toEqual([
       ["team", 2],
       ["personal", 1],
+    ]);
+  });
+
+  test("groups Ledger triggers personal before organization", () => {
+    expect(
+      ledgerTriggerGroups(TRIGGERS).map(({ rows, scope }) => [
+        scope,
+        rows.length,
+      ])
+    ).toEqual([
+      ["personal", 1],
+      ["team", 2],
     ]);
   });
 

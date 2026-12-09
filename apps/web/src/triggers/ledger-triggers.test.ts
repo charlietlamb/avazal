@@ -46,6 +46,22 @@ describe("ledger triggers backend", () => {
     expect((await api.list()).some(({ id }) => id === created.id)).toBe(false);
   });
 
+  test("saves an organization trigger as organization-owned", async () => {
+    const draft = draftOf({
+      ...newValues("team"),
+      name: "Acme deploys",
+      prompt: { ...EMPTY_PROMPT, text: "Tell me." },
+      when: { sources: [DEPLOYS], fitsPrompt: false },
+    });
+    expect(draft?.scope).toBe("team");
+    if (draft === null) {
+      return;
+    }
+    const created = await api.create(draft);
+    expect(created.scope).toBe("team");
+    await api.remove(created.id);
+  });
+
   test("keeps a repository filter through a save", async () => {
     const shop = {
       ...NEW_GITHUB,

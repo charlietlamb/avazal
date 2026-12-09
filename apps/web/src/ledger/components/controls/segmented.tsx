@@ -6,6 +6,7 @@ import type { Ref } from "react";
 
 export interface SegmentedOption<T extends string> {
   readonly detail?: string;
+  readonly disabled?: boolean;
   readonly hint?: string;
   readonly label: string;
   readonly ref?: Ref<HTMLSpanElement>;
@@ -21,7 +22,7 @@ const SIZES = {
   md: {
     group: "h-8 gap-0.5 rounded-md p-0.75",
     radio:
-      "min-w-0 flex-1 rounded-control font-medium text-ink-faint text-xs/4 transition-colors duration-control hover:text-ink-body data-checked:bg-control data-checked:shadow-(--shadow-control) dark:data-checked:bg-alpha-8 dark:data-checked:shadow-none",
+      "min-w-0 flex-1 gap-1.5 rounded-control font-medium text-ink-faint text-xs/4 transition-colors duration-control hover:text-ink-body data-checked:bg-control data-checked:shadow-(--shadow-control) dark:data-checked:bg-alpha-8 dark:data-checked:shadow-none",
   },
 } as const;
 
@@ -51,9 +52,10 @@ export function Segmented<T extends string>({
         <Radio.Root
           aria-description={option.hint}
           className={cn(
-            "flex cursor-default items-center justify-center outline-none focus-visible:inset-ring focus-visible:inset-ring-ink-muted data-checked:text-ink",
+            "flex cursor-default items-center justify-center outline-none focus-visible:inset-ring focus-visible:inset-ring-ink-muted data-checked:text-ink data-disabled:opacity-50",
             SIZES[size].radio
           )}
+          disabled={option.disabled}
           key={option.value}
           ref={option.ref}
           value={option.value}
