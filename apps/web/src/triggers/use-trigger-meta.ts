@@ -34,7 +34,7 @@ export function useTriggerMeta() {
 export type TriggerMeta = ReturnType<typeof useTriggerMeta>;
 
 export function useTriggerFields(scope: TriggerScope) {
-  const { channels, lists, people } = useTriggersBackend().usePlaces();
+  const { channels, lists, people } = useTriggersBackend().usePlaces(scope);
   const fields = triggerFields({ channels, lists, people, scope });
   return {
     channels,

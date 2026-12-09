@@ -13,6 +13,7 @@ export interface ChosenChannel {
   readonly restricted: boolean;
   readonly teamId: string;
   readonly topic: string;
+  readonly via: "personal" | "organization";
 }
 
 export const chooseTarget = (
@@ -27,11 +28,11 @@ export const chooseTarget = (
     db.transaction(async (tx) => {
       await lockTarget(tx, orgId, sourceId, channelId);
       const { rows } = await tx.execute(sql`
-        insert into ledger.source_targets (org_id, source_id, target, state, backfill_days, chosen_by, chosen_at)
-        values (${orgId}, ${sourceId}, ${channelId}, 'recording', ${chosen.backfillDays}, ${chosen.chosenBy}, ${at})
+        insert into ledger.source_targets (org_id, source_id, target, state, backfill_days, via, chosen_by, chosen_at)
+        values (${orgId}, ${sourceId}, ${channelId}, 'recording', ${chosen.backfillDays}, ${chosen.via}, ${chosen.chosenBy}, ${at})
         on conflict (org_id, source_id, target) do update set
           state = 'recording', generation = ledger.source_targets.generation + 1,
-          backfill_days = excluded.backfill_days, backfill_batch_id = null,
+          backfill_days = excluded.backfill_days, via = excluded.via, backfill_batch_id = null,
           chosen_by = excluded.chosen_by, chosen_at = excluded.chosen_at
         where ledger.source_targets.state <> 'recording'
         returning generation`);

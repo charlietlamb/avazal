@@ -2,7 +2,10 @@ import type {
   DescribeInput,
   DescribeReply,
 } from "@avazal/schema/ambient/triggers/describe";
-import type { TriggerAgent } from "@avazal/schema/ambient/triggers/trigger";
+import type {
+  TriggerAgent,
+  TriggerScope,
+} from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { nameFrom } from "@avazal/triggers/schema/trigger-text";
 import { useForm, useStore } from "@tanstack/react-form";
@@ -132,7 +135,7 @@ export function useTriggerCompose({
   const { edited, name } = useStore(form.store, ({ values }) => values);
   const conditionDraft = ledgerConditionForDraft(condition, edited);
   const { credentials, zoneOf } = useTriggerMeta();
-  const scope = saved?.scope ?? "personal";
+  const [scope, setScope] = useState<TriggerScope>(saved?.scope ?? "personal");
   const [agentPin, setAgentPin] = useState<TriggerAgent | null>(null);
   const [when, setWhen] = useState<WhenValues>(saved?.when ?? NO_WHEN);
   const gmail = findSource(when, "GmailReceived");
@@ -326,6 +329,10 @@ export function useTriggerCompose({
         settle(value, 0);
       },
       pinAgent: setAgentPin,
+      scope: (next: TriggerScope) => {
+        setScope(next);
+        setWhen(NO_WHEN);
+      },
       when: setWhen,
       condition: (next: string) => form.setFieldValue("edited", next),
       name: (next: string) => form.setFieldValue("name", next),

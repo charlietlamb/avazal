@@ -2,10 +2,12 @@ import {
   GMAIL_RESULT,
   LedgerTrigger,
   LedgerTriggerDraft,
+  type LedgerTriggerScope,
 } from "@avazal/ledger/schema/trigger";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import type { RunReport, RunView } from "@avazal/schema/agents/runs/run";
 import { DEFAULT_SENSITIVITY } from "@avazal/schema/ambient/policy";
+import type { TriggerScope } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Data, DateTime, Option, Schema } from "effect";
 import { IN_AVAZAL } from "@/triggers/gmail-trigger";
@@ -29,6 +31,12 @@ export const encodeDraft = Schema.encodeSync(LedgerTriggerDraft);
 
 const decodeDraft = Schema.decodeUnknownOption(LedgerTriggerDraft);
 
+const ledgerScopeOf = (scope: TriggerScope) =>
+  scope === "team" ? "organization" : "personal";
+
+const viewScopeOf = (scope: LedgerTriggerScope): TriggerScope =>
+  scope === "organization" ? "team" : "personal";
+
 const dateOf = (at: DateTime.Utc | null) =>
   at === null ? null : DateTime.toDate(at);
 
@@ -37,8 +45,9 @@ export const ledgerDraftOf = ({
   name,
   prompt,
   refs = [],
+  scope,
   when,
-}: Pick<TriggerDraft, "condition" | "name" | "prompt" | "refs"> & {
+}: Pick<TriggerDraft, "condition" | "name" | "prompt" | "refs" | "scope"> & {
   readonly when: WhenSources;
 }) => {
   const [source] = when.sources;
@@ -53,7 +62,7 @@ export const ledgerDraftOf = ({
   }
   return decodeDraft({
     name,
-    scope: "personal",
+    scope: ledgerScopeOf(scope),
     when: { sources: when.sources.map(slackSourceOf) },
     ...(condition === undefined ? {} : { condition }),
     prompt,
@@ -82,7 +91,7 @@ export const viewDraft = (
     prompt: draft.prompt,
     ...(draft.refs === undefined ? {} : { refs: viewRefsOf(draft.refs) }),
     routes: viewRoutesOf(draft),
-    scope: draft.scope,
+    scope: viewScopeOf(draft.scope),
     when: { sources: [viewSourceOf(source)], fitsPrompt: false },
   };
 };

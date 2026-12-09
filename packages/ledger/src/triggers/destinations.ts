@@ -8,11 +8,12 @@ export const EVALUATE_DESTINATION = "semantic_evaluation";
 export const destinationsOf = ({
   refs = [],
   routes,
+  scope,
 }: Pick<LedgerTriggerDraft, "refs"> &
-  Partial<Pick<LedgerTriggerDraft, "routes">>): readonly string[] => {
+  Partial<Pick<LedgerTriggerDraft, "routes" | "scope">>): readonly string[] => {
   if (routes?.[0]._tag === "InAvazal") {
     return [IN_AVAZAL];
   }
   const channels = refsOf(refs, "channel");
-  return channels.length === 0 ? [ME] : channels;
+  return channels.length === 0 && scope !== "organization" ? [ME] : channels;
 };

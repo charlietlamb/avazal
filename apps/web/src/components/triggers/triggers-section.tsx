@@ -2,7 +2,7 @@ import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
 import { NewTriggerDialog } from "@/components/triggers/compose/new-trigger-dialog";
 import { DeleteTriggerDialog } from "@/components/triggers/delete-trigger-dialog";
@@ -20,7 +20,7 @@ import { TriggersFrame } from "@/components/triggers/triggers-frame";
 import { TriggersToolbar } from "@/components/triggers/triggers-toolbar";
 import { SettingsSection } from "@/ledger/features/settings/layout/settings-section";
 import { sourceLine } from "@/triggers/run-source";
-import { triggerGroups } from "@/triggers/trigger-list";
+import { ledgerTriggerGroups, triggerGroups } from "@/triggers/trigger-list";
 import type { Trigger } from "@/triggers/trigger-model";
 import {
   type RunFilters as Filters,
@@ -35,9 +35,6 @@ import { useOpenTrigger } from "@/triggers/use-open-trigger";
 import { useRunEntries, useSourceNames } from "@/triggers/use-run-entries";
 import { useTriggerMeta } from "@/triggers/use-trigger-meta";
 
-const visibleTriggers = (list: readonly Trigger[], ledger: boolean) =>
-  ledger ? list.filter(({ scope }) => scope === "personal") : list;
-
 const orderedTriggers = (
   list: readonly Trigger[],
   runsView: boolean,
@@ -46,7 +43,9 @@ const orderedTriggers = (
   if (runsView) {
     return [];
   }
-  return ledger ? list : triggerGroups(list).flatMap(({ rows }) => rows);
+  return (ledger ? ledgerTriggerGroups : triggerGroups)(list).flatMap(
+    ({ rows }) => rows
+  );
 };
 
 const runFilterSearch = (filters: Filters): TriggersSearch => ({
@@ -89,6 +88,20 @@ const useRunFocus = (run: string | undefined) => {
   return { restoreFocus, runsViewRef, selectedRowRef };
 };
 
+function LedgerListBody({
+  children,
+  grouped,
+}: {
+  readonly children: ReactNode;
+  readonly grouped: boolean;
+}) {
+  return grouped ? (
+    children
+  ) : (
+    <SettingsSection title="Personal">{children}</SettingsSection>
+  );
+}
+
 export function TriggersSection({
   search,
 }: {
@@ -105,7 +118,7 @@ export function TriggersSection({
   const searchRef = useRef<HTMLInputElement>(null);
   const { restoreFocus, runsViewRef, selectedRowRef } = useRunFocus(search.run);
   const ledger = key === "ledger";
-  const list = visibleTriggers(triggers.data ?? [], ledger);
+  const list = triggers.data ?? [];
   const { filters, runsView, selectedRun, visibleRuns } = runSelection(
     ledger ? {} : search,
     runs.entries
@@ -118,6 +131,7 @@ export function TriggersSection({
     navigate({ search: change, to: paths.list });
   const openTrigger = useOpenTrigger(selected?.id, open);
   const dialog = layout === "dialog";
+  const grouped = ledger && triggers.data !== undefined && list.length > 0;
   const empty = !runsView && triggers.data !== undefined && list.length === 0;
   if (empty && !dialog) {
     return (
@@ -205,9 +219,7 @@ export function TriggersSection({
                 <LedgerTriggersToolbar onCompose={compose}>
                   {triggerSearch}
                 </LedgerTriggersToolbar>
-                <SettingsSection title="Personal">
-                  {triggerList}
-                </SettingsSection>
+                <LedgerListBody grouped={grouped}>{triggerList}</LedgerListBody>
               </>
             ) : (
               <TriggersToolbar

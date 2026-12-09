@@ -55,9 +55,12 @@ export const LedgerWhen = Schema.Struct({
 });
 export type LedgerWhen = typeof LedgerWhen.Type;
 
+export const LedgerTriggerScope = Schema.Literal("personal", "organization");
+export type LedgerTriggerScope = typeof LedgerTriggerScope.Type;
+
 const LedgerTriggerFields = Schema.Struct({
   name: TriggerName,
-  scope: Schema.Literal("personal"),
+  scope: LedgerTriggerScope,
   when: LedgerWhen,
   prompt: TriggerPrompt,
   condition: Schema.optional(TriggerPrompt),

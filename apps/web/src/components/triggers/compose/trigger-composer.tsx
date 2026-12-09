@@ -51,7 +51,7 @@ export function TriggerComposer({
       >
         <ComposerFrame.Field label="When">
           <WhenMenu
-            allowGmail={!meta.editing}
+            allowGmail={!meta.editing && state.scope === "personal"}
             onChange={actions.when}
             readOnly={state.savedGmail}
             scope={state.scope}

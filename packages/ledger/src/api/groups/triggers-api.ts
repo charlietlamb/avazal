@@ -10,6 +10,7 @@ import {
   TriggerUpdate,
 } from "../../schema/trigger";
 import {
+  OrganizationAdminRequired,
   RunNotFound,
   RunNotRetryable,
   TriggerNotFound,
@@ -27,7 +28,7 @@ import {
 import { operation } from "../operation";
 
 const OWN =
-  "Triggers are personal. Gmail records a generic result in Avazal. For other triggers, the Avazal bot posts the note to the Slack channels it mentions or DMs the owner.";
+  "Triggers are personal unless scope is organization. Gmail records a generic result in Avazal. Other personal triggers post the note to the Slack channels it mentions or DM the owner. Organization triggers, managed only by owners and admins, watch organization-shared Slack channels and GitHub and always post to a mentioned channel.";
 
 const read = <const R extends string, const A extends string>(
   resource: R,
@@ -91,7 +92,22 @@ export class TriggersApi extends HttpApiGroup.make("triggers")
     }).addSuccess(RecordedTriggerChannels)
   )
   .add(
-    read("triggers", "get", "Get a trigger", "One of your triggers.")
+    operation("triggers", "organizationChannels", {
+      summary: "List organization Slack channels",
+      description:
+        "Slack channels the organization bot records for the whole organization, which organization triggers can watch.",
+      scope: null,
+      risk: "read",
+      personOnly: true,
+    }).addSuccess(RecordedTriggerChannels)
+  )
+  .add(
+    read(
+      "triggers",
+      "get",
+      "Get a trigger",
+      "One of your triggers, or an organization trigger."
+    )
       .setPayload(TriggerRef)
       .addSuccess(LedgerTrigger)
       .addError(TriggerNotFound)
@@ -117,6 +133,7 @@ export class TriggersApi extends HttpApiGroup.make("triggers")
       .setPayload(LedgerTriggerDraft)
       .addSuccess(LedgerTrigger)
       .addError(TriggerUnsupported)
+      .addError(OrganizationAdminRequired)
       .addError(TriggerQuotaReached)
   )
   .add(
@@ -130,6 +147,7 @@ export class TriggersApi extends HttpApiGroup.make("triggers")
       .addSuccess(LedgerTrigger)
       .addError(TriggerNotFound)
       .addError(TriggerUnsupported)
+      .addError(OrganizationAdminRequired)
   )
   .add(
     write(
@@ -141,6 +159,7 @@ export class TriggersApi extends HttpApiGroup.make("triggers")
       .setPayload(TriggerRef)
       .addSuccess(TriggerRef)
       .addError(TriggerNotFound)
+      .addError(OrganizationAdminRequired)
   ) {}
 
 export class RunsApi extends HttpApiGroup.make("runs")

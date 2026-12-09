@@ -154,12 +154,15 @@ export const typesOf = (source: LedgerTriggerSource) =>
 
 export const usesEventMatcher = ({
   condition,
+  scope,
   when,
 }: {
   readonly condition?: LedgerTriggerDraft["condition"];
+  readonly scope?: LedgerTriggerDraft["scope"];
   readonly when: { readonly sources: readonly LedgerTriggerSource[] };
 }) =>
   condition !== undefined ||
+  scope === "organization" ||
   when.sources.some(
     ({ _tag }) => _tag === "Message" || _tag === "GmailReceived"
   );

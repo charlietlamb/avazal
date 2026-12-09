@@ -8,8 +8,9 @@ export const asViewer = <A, E, R>(read: Effect.Effect<A, E, R>) =>
     Viewer,
     Effect.map(
       Caller,
-      ({ orgId, principal, person, credential, sessionId }) => ({
+      ({ orgId, principal, person, role, credential, sessionId }) => ({
         orgId,
+        role,
         principal,
         person,
         session: credential === "session" && sessionId !== undefined,

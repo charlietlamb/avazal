@@ -1,5 +1,6 @@
 import { Context } from "effect";
 import type { OrganizationId, PersonId } from "../schema/ids";
+import type { Role } from "../schema/settings";
 
 export class Viewer extends Context.Tag("@avazal/ledger/Viewer")<
   Viewer,
@@ -8,6 +9,7 @@ export class Viewer extends Context.Tag("@avazal/ledger/Viewer")<
     readonly principal: string;
     readonly session?: boolean;
     readonly person?: PersonId;
+    readonly role?: Role;
   }
 >() {}
 

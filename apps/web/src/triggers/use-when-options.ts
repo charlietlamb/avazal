@@ -16,14 +16,14 @@ export interface WhenOption<Id extends string = string> {
 const unknownChannelName = (id: string, ledger: boolean) =>
   ledger ? slackChannelIdOf(id) : "channel";
 
-const noWhenChannels = () => null;
+const noWhenChannels = (_scope: TriggerScope) => null;
 
 export function useWhenOptions(scope: TriggerScope) {
   const { channels, people } = useTriggerFields(scope);
   const backend = useTriggersBackend();
   const repositories = backend.useRepositories();
   const useWhenChannels = backend.useWhenChannels ?? noWhenChannels;
-  const recorded = useWhenChannels();
+  const recorded = useWhenChannels(scope);
   const channelOptions =
     recorded ??
     channels.map(

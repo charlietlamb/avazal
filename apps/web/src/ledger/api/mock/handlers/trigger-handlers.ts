@@ -19,6 +19,7 @@ type TriggerHandlers = Pick<
   | "runs.retry"
   | "triggers.channels"
   | "triggers.recordedChannels"
+  | "triggers.organizationChannels"
   | "triggers.create"
   | "triggers.delete"
   | "triggers.events"
@@ -77,6 +78,9 @@ export const triggerHandlers: TriggerHandlers = {
   "triggers.list": (store) => ({ items: store.triggers }),
   "triggers.channels": () => ({ items: [...TRIGGER_CHANNELS] }),
   "triggers.recordedChannels": () => ({ items: recordedTriggerChannels() }),
+  "triggers.organizationChannels": () => ({
+    items: recordedTriggerChannels(),
+  }),
   "triggers.events": () => {
     const { gmailTriggerMailbox, slackTriggers } = readFixture();
     return {

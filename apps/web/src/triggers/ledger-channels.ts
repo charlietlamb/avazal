@@ -1,4 +1,5 @@
 import type { TriggerChannel } from "@avazal/ledger/schema/trigger";
+import type { TriggerScope } from "@avazal/schema/ambient/triggers/trigger";
 import type { Conversation } from "@avazal/schema/chat/chat";
 import {
   ChatWorkspaceId,
@@ -54,16 +55,23 @@ export const slackRefsOf = (refs: readonly PromptRef[]) =>
 export const viewRefsOf = (refs: readonly PromptRef[]) =>
   mapChannelIds(refs, viewChannelIdOf);
 
-const ledgerChannelsOptions = () =>
+const channelsOptions = (
+  operation: "triggers.channels" | "triggers.organizationChannels"
+) =>
   queryOptions({
-    queryKey: ["ledger", "triggers", "channels"] as const,
-    queryFn: () => ledger("triggers.channels", {}),
+    queryKey: ["ledger", "triggers", operation] as const,
+    queryFn: () => ledger(operation, {}),
     select: ({ items }) => items.map(conversationOf),
   });
 
-export function useLedgerPlaces(): TriggerPlaces {
+export function useLedgerPlaces(scope: TriggerScope): TriggerPlaces {
+  const { data } = useQuery(
+    channelsOptions(
+      scope === "team" ? "triggers.organizationChannels" : "triggers.channels"
+    )
+  );
   return {
-    channels: useQuery(ledgerChannelsOptions()).data ?? NONE,
+    channels: data ?? NONE,
     lists: NONE,
     people: NONE,
   };

@@ -11,6 +11,7 @@ import type {
   TriggerUpdate,
 } from "../schema/trigger";
 import type {
+  OrganizationAdminRequired,
   RunNotFound,
   RunNotRetryable,
   TriggerNotFound,
@@ -31,16 +32,27 @@ export class TriggerStore extends Context.Tag("@avazal/ledger/TriggerStore")<
     readonly recordedChannels: Call<
       readonly (typeof RecordedTriggerChannel.Type)[]
     >;
+    readonly organizationChannels: Call<
+      readonly (typeof RecordedTriggerChannel.Type)[]
+    >;
     readonly list: Call<readonly LedgerTrigger[]>;
     readonly channels: Call<readonly TriggerChannel[]>;
     readonly get: (id: TriggerId) => Call<LedgerTrigger, TriggerNotFound>;
     readonly create: (
       draft: LedgerTriggerDraft
-    ) => Call<LedgerTrigger, TriggerUnsupported | TriggerQuotaReached>;
+    ) => Call<
+      LedgerTrigger,
+      OrganizationAdminRequired | TriggerUnsupported | TriggerQuotaReached
+    >;
     readonly update: (
       update: TriggerUpdate
-    ) => Call<LedgerTrigger, TriggerNotFound | TriggerUnsupported>;
-    readonly remove: (id: TriggerId) => Call<void, TriggerNotFound>;
+    ) => Call<
+      LedgerTrigger,
+      OrganizationAdminRequired | TriggerNotFound | TriggerUnsupported
+    >;
+    readonly remove: (
+      id: TriggerId
+    ) => Call<void, OrganizationAdminRequired | TriggerNotFound>;
     readonly preview: (
       when: LedgerWhen
     ) => Call<PastMatches, TriggerUnsupported>;
