@@ -13,6 +13,7 @@ import {
   readThrough,
   say,
   t,
+  withReplies,
 } from "@avazal/fixtures/chat-board-builders";
 import {
   launchTracker,
@@ -583,7 +584,27 @@ export const messageTypesConversation = (
     appSay(at(73), by("U0SARAH"), "Heads up", payloads.mixed, {
       kind: "message",
     }),
-    appSay(at(72), BILLING, "MRR chart", payloads.image),
+    ...withReplies(appSay(at(72), BILLING, "MRR chart", payloads.image), [
+      say(at(71.5), BILLING, plain("Design variations"), {
+        rootAt: at(72),
+        attachments: [
+          ...blocks(payloads.image),
+          ...blocks([
+            {
+              type: "image",
+              image_url: "/dev/images/fixture.svg",
+              alt_text: "Pricing variation",
+              image_width: 1440,
+              image_height: 900,
+            },
+          ]),
+        ],
+      }),
+      say(at(70.5), BILLING, plain("One final image"), {
+        rootAt: at(72),
+        attachments: blocks(payloads.image.slice(0, 1)),
+      }),
+    ]),
     appSay(at(71), BILLING, "Top accounts", payloads.table),
     appSay(at(70), LINEAR, "Cycle 42 summary", payloads.markdown),
     appSay(at(69), LOOM, "Walkthrough", payloads.video),
@@ -757,6 +778,27 @@ export const messageTypesConversation = (
     }),
     say(at(8), by("U0SARAH"), plain("And the exploration rounds:"), {
       files: ROUND_FILES,
+    }),
+    say(at(2.5), by("U0SARAH"), plain("Uploaded and app images:"), {
+      files: [
+        imageFile("F0MIXEDUPLOAD", "mixed-upload.png"),
+        imageFile("F0MIXEDSHARE", "shared-upload.png"),
+      ],
+      attachments: [
+        ...blocks(payloads.image.slice(0, 1)),
+        {
+          _tag: "MessageShare",
+          conversationExternalId: id("D0HYDEN"),
+          messageId: id("1793900000.000200"),
+          fileIds: [id("F0MIXEDSHARE")],
+          preview: {
+            authorName: "Hyden Polikoff",
+            authorIconUrl: null,
+            text: "Reference image",
+            replyCount: 0,
+          },
+        },
+      ],
     }),
     say(at(2), by("U0PRIYA"), plain("Can you take a look at this one?"), {
       files: [imageFile("F0ENDPOINT500", "endpoint-500.png")],

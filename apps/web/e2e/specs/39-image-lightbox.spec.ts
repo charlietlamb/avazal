@@ -108,18 +108,73 @@ test("pressing the image keeps the lightbox; pressing outside it closes", async 
   await expect(message(page, SINGLE)).toBeVisible();
 });
 
-test("an app's image block opens the lightbox from the thread pane", async ({
+test("stacked images in a channel open at the clicked image", async ({
   page,
 }) => {
+  await page.goto(`${SCENE}&message=${APP_IMAGE_MESSAGE}`);
+  const open = message(page, APP_IMAGE).getByRole("button", {
+    name: "Open Avazal",
+  });
+  await expectHydrated(open, 60_000);
+  await open.focus();
+  await page.keyboard.press("Enter");
+  const lightbox = page.getByRole("dialog", { name: "Avazal" });
+  await expect(lightbox.getByRole("img", { name: "Avazal" })).toBeVisible();
+  await expect(
+    lightbox.getByRole("button", { name: "Next image" })
+  ).toHaveCount(0);
+  await lightbox.getByRole("button", { name: "Previous image" }).click();
+  await expect(lightbox).toHaveCount(0);
+  await expect(page.getByRole("dialog", { name: APP_IMAGE })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("[data-lightbox]")).toHaveCount(0);
+  await expect(open).toBeFocused();
+});
+
+test("a thread reply previews its own image blocks across attachments", async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem("theme", "dark"));
   await page.goto(`${SCENE}&thread=${APP_IMAGE_MESSAGE}`);
-  const open = page.getByRole("button", { name: `Open ${APP_IMAGE}` });
-  await expect(open).toHaveCount(2, { timeout: 60_000 });
-  await open.last().click();
+  const open = page
+    .locator('[data-message="1792400610.000000"]')
+    .getByRole("button", {
+      name: "Open Avazal",
+    });
+  await expectHydrated(open, 60_000);
+  await open.click();
   const lightbox = page.locator("[data-lightbox]");
-  await expect(lightbox.locator("[data-lightbox-header]")).toContainText(
-    APP_IMAGE
-  );
+  const previous = lightbox.getByRole("button", { name: "Previous image" });
+  const next = lightbox.getByRole("button", { name: "Next image" });
+  await expect(lightbox).toHaveAccessibleName("Avazal");
+  await expect(previous).toBeVisible();
+  await next.click();
+  await expect(lightbox).toHaveAccessibleName("Pricing variation");
+  await expect(next).toHaveCount(0);
+  await expect(lightbox).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(lightbox).toHaveAccessibleName("Pricing variation");
+  await page.keyboard.press("ArrowLeft");
+  await expect(lightbox).toHaveAccessibleName("Avazal");
+  await page.keyboard.press("ArrowLeft");
+  await expect(lightbox).toHaveAccessibleName(APP_IMAGE);
+  await expect(previous).toHaveCount(0);
+  await page.keyboard.press("ArrowLeft");
+  await expect(lightbox).toHaveAccessibleName(APP_IMAGE);
+  await lightbox.getByRole("button", { name: "Close" }).click();
+  await expect(lightbox).toHaveCount(0);
+  await expect(open).toBeFocused();
+
+  const single = page
+    .locator('[data-message="1792400670.000000"]')
+    .getByRole("button", {
+      name: `Open ${APP_IMAGE}`,
+    });
+  await single.click();
   await expect(lightbox.getByRole("img", { name: APP_IMAGE })).toBeVisible();
+  await expect(lightbox.locator("[data-lightbox-step]")).toHaveCount(0);
+  await page.keyboard.press("ArrowRight");
+  await expect(lightbox).toHaveAccessibleName(APP_IMAGE);
   await page.keyboard.press("Escape");
   await expect(lightbox).toHaveCount(0);
 });
@@ -142,4 +197,60 @@ test("an image-only grid opens the lightbox at the pressed tile and steps", asyn
   await expect(header).toContainText("1 of 6");
   await page.keyboard.press("Escape");
   await expect(lightbox).toHaveCount(0);
+});
+
+test("uploaded and app images share a lightbox without including the shared message", async ({
+  page,
+}) => {
+  await openScene(page);
+  const upload = page.getByRole("button", { name: "Open mixed-upload.png" });
+  const row = page.locator("[data-message]").filter({ has: upload });
+  const app = row.getByRole("button", { name: `Open ${APP_IMAGE}` });
+  await app.click();
+  const lightbox = page.locator("[data-lightbox]");
+  const previous = lightbox.getByRole("button", { name: "Previous image" });
+  const next = lightbox.getByRole("button", { name: "Next image" });
+  await expect(lightbox.getByRole("img", { name: APP_IMAGE })).toBeVisible();
+  await expect(next).toHaveCount(0);
+
+  await previous.click();
+  await expect(lightbox).toHaveAccessibleName("Sarah Kim");
+  await expect(lightbox.locator("[data-lightbox-header]")).toContainText(
+    "mixed-upload.png"
+  );
+  await expect(
+    lightbox.getByRole("img", { name: "mixed-upload.png" })
+  ).toHaveAttribute("src", ORIGINAL);
+  await expect(
+    lightbox.getByRole("link", { name: "Go to message" })
+  ).toBeVisible();
+  const download = lightbox.getByRole("link", {
+    name: "Download mixed-upload.png",
+  });
+  await expect(download).toHaveAttribute("href", DOWNLOAD);
+  await expect(previous).toHaveCount(0);
+  await expect(lightbox).toBeFocused();
+  await download.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(lightbox).toHaveAccessibleName(APP_IMAGE);
+  await expect(lightbox).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(lightbox).toHaveCount(0);
+  await expect(app).toBeFocused();
+
+  await upload.click();
+  await expect(lightbox).toHaveAccessibleName("Sarah Kim");
+  await expect(lightbox.locator("[data-lightbox-header]")).toContainText(
+    "mixed-upload.png"
+  );
+  await next.click();
+  await expect(lightbox).toHaveAccessibleName(APP_IMAGE);
+  await page.keyboard.press("Escape");
+  await expect(upload).toBeFocused();
+
+  await row.getByRole("button", { name: "Open shared-upload.png" }).click();
+  await expect(
+    lightbox.getByRole("img", { name: "shared-upload.png" })
+  ).toBeVisible();
+  await expect(lightbox.locator("[data-lightbox-step]")).toHaveCount(0);
 });
