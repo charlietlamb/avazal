@@ -1,69 +1,29 @@
 import type { Fetch } from "../http/server-busy";
-import { CALLBACK, STAFF_HOST, STAFF_ORIGIN, type StaffConfig } from "./config";
-import { dashboard, signIn, unavailable } from "./dashboard";
-import { dashboardCss } from "./dashboard-css";
+import { type StaffAuth, staffAccess } from "./access";
+import { acceptSession, appSignIn } from "./app-sign-in";
 import {
-  clearFlow,
-  finishGoogleSignIn,
-  GOOGLE_ISSUER,
-  startGoogleSignIn,
-} from "./google";
+  APP_ORIGIN,
+  APP_SIGN_IN,
+  SESSION_HANDOFF,
+  STAFF_HOST,
+  STAFF_ORIGIN,
+  type StaffConfig,
+} from "./config";
+import { dashboard, unavailable } from "./dashboard";
+import { dashboardCss } from "./dashboard-css";
 import type { StaffMetrics } from "./metrics-schema";
 import { decodeCursor } from "./opaque-id";
-import { clearSession, newSession, staffSubject } from "./session";
+import { redirect, staffHtml, staffResponse } from "./response";
 
-const SIGN_IN = "/staff/sign-in";
 const SIGN_OUT = "/staff/sign-out";
 const STYLE = "/staff/style.css";
-const headers = {
-  "cache-control": "no-store",
-  "cross-origin-resource-policy": "same-origin",
-  "x-content-type-options": "nosniff",
-  "x-robots-tag": "noindex, nofollow",
-};
-
-const response = (
-  status: number,
-  body: string | null = null,
-  extra: HeadersInit = {},
-  googleForm = false
-) => {
-  const result = new Headers(extra);
-  for (const [key, value] of Object.entries(headers)) {
-    result.set(key, value);
-  }
-  if (!result.has("referrer-policy")) {
-    result.set("referrer-policy", "no-referrer");
-  }
-  result.set(
-    "content-security-policy",
-    `default-src 'none'; style-src 'self'; form-action 'self'${googleForm ? ` ${GOOGLE_ISSUER}` : ""}; base-uri 'none'; frame-ancestors 'none'`
-  );
-  return new Response(body, { status, headers: result });
-};
-
-const html = (status: number, body: string, googleForm = false) =>
-  response(
-    status,
-    body,
-    {
-      "content-type": "text/html; charset=utf-8",
-      "referrer-policy": "same-origin",
-    },
-    googleForm
-  );
-
-const redirect = (location: string, ...cookies: string[]) =>
-  response(303, null, [
-    ["location", location],
-    ...cookies.map((cookie): [string, string] => ["set-cookie", cookie]),
-  ]);
+const APP_SIGN_IN_PATH = new URL(APP_SIGN_IN).pathname;
 
 export interface StaffServices {
+  readonly api: StaffAuth;
   readonly audit: (
-    action: "sign-in" | "sign-out" | "read",
-    allowed: boolean,
-    subject?: string
+    action: "sign-out" | "read",
+    allowed: boolean
   ) => Promise<void>;
   readonly config: StaffConfig;
   readonly now: () => Date;
@@ -73,71 +33,49 @@ export interface StaffServices {
   ) => Promise<StaffMetrics | undefined>;
 }
 
-const finishSignIn = async (
-  {
-    config,
-    audit,
-    now: currentTime,
-  }: Pick<StaffServices, "config" | "audit" | "now">,
-  request: Request
-) => {
-  const flow = await finishGoogleSignIn(config, request, currentTime);
-  const subject = flow?.subject;
-  await audit("sign-in", subject !== undefined, subject);
-  if (subject) {
-    return redirect(
-      "/",
-      clearFlow(),
-      await newSession(config, subject, currentTime())
-    );
+const signOut = async (api: StaffAuth, request: Request) => {
+  if (request.headers.get("origin") !== STAFF_ORIGIN) {
+    return staffResponse(403);
   }
-  return flow ? redirect("/?denied", clearFlow()) : redirect("/?denied");
+  const result = await api.signOut(request.headers);
+  return result.ok ? redirect(APP_SIGN_IN, result) : staffResponse(503);
 };
 
 const handleStaff = async (
-  { config, audit, now: currentTime, read }: StaffServices,
+  { api, config, audit, now: currentTime, read }: StaffServices,
   request: Request,
-  url: URL
+  { pathname, searchParams }: URL
 ) => {
-  const { pathname } = url;
   const { method } = request;
+  if (method === "POST" && pathname === SESSION_HANDOFF) {
+    return acceptSession(api, request);
+  }
+
+  const action = pathname === SIGN_OUT ? "sign-out" : "read";
+  const access = await staffAccess(api, request.headers);
+  if (pathname !== STYLE || access !== "allowed") {
+    await audit(action, access === "allowed");
+  }
+  if (access === "signed-out") {
+    return redirect(APP_SIGN_IN);
+  }
+  if (access === "forbidden") {
+    return staffResponse(403, "A verified avazal.com email is required.");
+  }
+
   if (method === "GET" && pathname === STYLE) {
-    return response(200, dashboardCss, {
+    return staffResponse(200, dashboardCss, {
       "content-type": "text/css; charset=utf-8",
     });
   }
-  if (method === "POST" && request.headers.get("origin") !== STAFF_ORIGIN) {
-    return response(403);
+  if (method === "POST" && pathname === SIGN_OUT) {
+    return signOut(api, request);
   }
-
-  if (method === "POST" && pathname === SIGN_IN) {
-    const { location, cookie } = startGoogleSignIn(config);
-    return redirect(location, cookie);
+  if (method !== "GET" || pathname !== "/") {
+    return staffResponse(404);
   }
-  if (method === "GET" && pathname === CALLBACK) {
-    return finishSignIn({ config, audit, now: currentTime }, request);
-  }
-  if (
-    !(
-      (method === "GET" && pathname === "/") ||
-      (method === "POST" && pathname === SIGN_OUT)
-    )
-  ) {
-    return response(404);
-  }
-
   const now = currentTime();
-  const subject = await staffSubject(config, request, now);
-  if (method === "POST") {
-    await audit("sign-out", subject !== undefined, subject);
-    return redirect("/", clearSession(), clearFlow());
-  }
-  await audit("read", subject !== undefined, subject);
-  if (!subject) {
-    return html(200, signIn(url.searchParams.has("denied")), true);
-  }
-
-  const page = url.searchParams.get("page");
+  const page = searchParams.get("page");
   const after =
     page === null ? undefined : await decodeCursor(config, page, now);
   if (page !== null && after === undefined) {
@@ -145,8 +83,8 @@ const handleStaff = async (
   }
   const metrics = await read(now, after);
   return metrics
-    ? html(200, dashboard(metrics, page !== null))
-    : html(503, unavailable());
+    ? staffHtml(200, dashboard(metrics, page !== null), `'self' ${APP_ORIGIN}`)
+    : staffHtml(503, unavailable());
 };
 
 export const withStaff =
@@ -159,14 +97,19 @@ export const withStaff =
         url.host !== STAFF_HOST ||
         (host !== undefined && host !== STAFF_HOST)
       ) {
-        return Promise.resolve(response(404));
+        return Promise.resolve(staffResponse(404));
       }
       return services
-        ? handleStaff(services, request, url).catch(() => response(503))
-        : Promise.resolve(response(503));
+        ? handleStaff(services, request, url).catch(() => staffResponse(503))
+        : Promise.resolve(staffResponse(503));
+    }
+    if (url.pathname === APP_SIGN_IN_PATH) {
+      return services
+        ? appSignIn(services.api, request).catch(() => staffResponse(503))
+        : Promise.resolve(staffResponse(503));
     }
     if (url.pathname === "/staff" || url.pathname.startsWith("/staff/")) {
-      return Promise.resolve(response(404));
+      return Promise.resolve(staffResponse(404));
     }
     return fallback(request);
   };

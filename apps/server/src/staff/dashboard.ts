@@ -32,15 +32,13 @@ const columns = [
   string,
 ])[];
 
-const layout = (title: string, content: string, signedIn = false) =>
+const layout = (title: string, content: string) =>
   `<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} · Avazal Staff</title><link rel="stylesheet" href="/staff/style.css"></head>
-<body><header><div><span>Avazal<small>Staff</small></span>${
-    signedIn
-      ? '<form action="/staff/sign-out" method="post"><button class="control" type="submit">Sign out</button></form>'
-      : ""
-  }</div></header><main>${content}</main></body></html>`;
+<body><header><div><span>Avazal<small>Staff</small></span>
+<form action="/staff/sign-out" method="post"><button class="control" type="submit">Sign out</button></form>
+</div></header><main>${content}</main></body></html>`;
 
 const stat = (label: string, value: number | null) =>
   `<div><dt>${label}</dt><dd>${count(value)}</dd></div>`;
@@ -82,17 +80,8 @@ export const dashboard = (
       </nav>`
           : ""
       }
-    </section>`,
-    true
-  );
-
-export const signIn = (denied: boolean) =>
-  layout(
-    "Staff sign-in",
-    `<section class="sign-in"><h1>Staff sign-in</h1>
-    ${denied ? '<p role="alert">Staff access was not granted.</p>' : ""}
-    <form action="/staff/sign-in" method="post"><button class="control primary" type="submit">Continue with Google</button></form></section>`
+    </section>`
   );
 
 export const unavailable = () =>
-  layout("Dashboard unavailable", "<h1>Dashboard unavailable</h1>", true);
+  layout("Dashboard unavailable", "<h1>Dashboard unavailable</h1>");

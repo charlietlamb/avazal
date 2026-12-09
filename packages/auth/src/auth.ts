@@ -19,7 +19,12 @@ import { apiKey } from "@better-auth/api-key";
 import { electron } from "@better-auth/electron";
 import type { BetterAuthOptions } from "better-auth";
 import { APIError } from "better-auth/api";
-import { genericOAuth, multiSession, organization } from "better-auth/plugins";
+import {
+  genericOAuth,
+  multiSession,
+  oneTimeToken,
+  organization,
+} from "better-auth/plugins";
 import { eq } from "drizzle-orm";
 import {
   Context,
@@ -239,7 +244,11 @@ const makeAuth = Effect.gen(function* () {
         `${DESKTOP_SCHEME}:/`,
         `${DEV_DESKTOP_SCHEME}:/`,
       ],
-      disabledPaths: [...AGENT_KEY_PATHS],
+      disabledPaths: [
+        ...AGENT_KEY_PATHS,
+        "/one-time-token/generate",
+        "/one-time-token/verify",
+      ],
       hooks: { before: githubLinkOnly },
       onAPIError: { errorURL: new URL(SIGN_IN_RESULT_PATH, config.url).href },
       emailAndPassword: { enabled: config.passwordSignIn === true },
@@ -322,6 +331,11 @@ const makeAuth = Effect.gen(function* () {
       }),
       membershipPlugin(memberLifecycle),
       multiSession(),
+      oneTimeToken({
+        disableClientRequest: true,
+        expiresIn: 1,
+        storeToken: "hashed",
+      }),
       apiKey(agentKeyOptions),
       rememberDeviceSession(),
       electron({
