@@ -37,7 +37,7 @@ export function InboxListSkeleton() {
   return (
     <SkeletonScope label="Loading inbox">
       <InboxGroup
-        group={{ group: "needsYou", views: placeholders }}
+        group={{ tier: "next", views: placeholders }}
         open={undefined}
       />
     </SkeletonScope>
