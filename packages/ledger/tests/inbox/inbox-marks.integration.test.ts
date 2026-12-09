@@ -2,6 +2,7 @@ import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import {
+  Clock,
   DateTime,
   Effect,
   Exit,
@@ -196,6 +197,59 @@ it.live(inboxLayer)("inbox marks", (test) => {
         expect(yield* stages(org, CHARLIE)).toEqual({
           needsYou: [],
           done: [ask],
+        });
+      })
+  );
+
+  test.effect(
+    "Undo can keep a later clearing reply with a lower sequence",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_marks_keep_event_order";
+        const id = askId(1);
+        const root = message(1);
+        const now = yield* Clock.currentTimeMillis;
+        const at = (minutes: number) =>
+          new Date(now + minutes * 60_000).toISOString();
+        yield* join(org, CHARLIE);
+        const request = yield* post(org, root, undefined, { at: at(-25) });
+        yield* ask(org, { id, root, event: request });
+        const later = yield* post(org, root, DAN, { at: at(-5) });
+        const withdrawal = yield* post(org, message(2), MAYA, { at: at(-15) });
+        yield* label(org, withdrawal, "withdraws", 0.9, id);
+
+        const [first] = yield* group(org, CHARLIE, "done");
+        const withdrawalCause = first?.cause;
+        if (withdrawalCause?._tag !== "resolved") {
+          throw new Error("Expected a resolved cause");
+        }
+        expect(String(withdrawalCause.event.id)).toBe(withdrawal);
+        yield* Effect.orDie(
+          mark(org, CHARLIE, {
+            ask: id,
+            mark: "kept",
+            keptSeq: withdrawalCause.event.seq,
+          })
+        );
+
+        yield* label(org, later, "answers", 0.9, id);
+        const [second] = yield* group(org, CHARLIE, "done");
+        const laterCause = second?.cause;
+        if (laterCause?._tag !== "resolved") {
+          throw new Error("Expected a resolved cause");
+        }
+        expect(String(laterCause.event.id)).toBe(later);
+        yield* Effect.orDie(
+          mark(org, CHARLIE, {
+            ask: id,
+            mark: "kept",
+            keptSeq: laterCause.event.seq,
+          })
+        );
+
+        expect(yield* stages(org, CHARLIE)).toEqual({
+          needsYou: [id],
+          done: [],
         });
       })
   );
