@@ -1,13 +1,15 @@
 import type { Effect } from "effect";
-import type { ShownAs } from "../../../src/schema/inbox";
+import type { InboxItem, ShownAs } from "../../../src/schema/inbox";
 import type { Org, OrgOptions } from "../harness/synthetic-org";
 import type { Who } from "../org/cast";
 
 export type Roots = Readonly<Record<string, string>>;
 
 interface Row {
+  readonly action?: InboxItem["action"];
   readonly cause?: string;
   readonly chain?: string;
+  readonly reason?: InboxItem["reason"];
   readonly root: string;
   readonly shownAs?: ShownAs;
 }

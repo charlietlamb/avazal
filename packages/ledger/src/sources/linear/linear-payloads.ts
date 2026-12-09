@@ -29,6 +29,8 @@ export const Issue = Schema.Struct({
   title: Schema.String,
   description: Maybe(Schema.String),
   priorityLabel: Maybe(Schema.String),
+  priority: Maybe(Schema.Int),
+  assigneeId: Maybe(Schema.String),
   createdAt: Schema.String,
   updatedAt: Schema.String,
   state: Maybe(Schema.Struct({ name: Schema.String, type: Schema.String })),

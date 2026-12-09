@@ -106,7 +106,13 @@ export const board = scenario({
   sees: (roots) => ({
     charlie: {
       needsYou: [
-        { root: roots.review, shownAs: "decide", chain: "ENG-412" },
+        {
+          root: roots.review,
+          reason: "review",
+          shownAs: "decide",
+          cause: "asked github.pull_request.review_requested",
+          chain: "ENG-412",
+        },
         {
           root: roots.umbrella,
           shownAs: "tell",
@@ -131,7 +137,6 @@ export const board = scenario({
           cause: "finished live",
           chain: "ENG-409",
         },
-        { root: roots.acme, shownAs: "reply", chain: "ENG-412" },
         { root: roots.eu, shownAs: "reply", cause: "unlinked ENG-409" },
       ],
       waiting: [
