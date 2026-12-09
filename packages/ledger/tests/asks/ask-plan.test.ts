@@ -85,3 +85,127 @@ describe("ask plan addressing", () => {
     ]);
   });
 });
+
+describe("native open work", () => {
+  test("human-shaped provider actors from generic sources cannot create native asks", () => {
+    for (const type of [
+      "github.pull_request.opened",
+      "github.pull_request.reopened",
+      "github.review.changes_requested",
+    ]) {
+      expect(
+        plan(
+          event({
+            type,
+            sourceKind: "generic",
+            subject: PR,
+            actor: ADA,
+            data: { pullAuthor: ADA },
+          })
+        ).writes
+      ).toEqual([]);
+    }
+    for (const type of [
+      "linear.issue.assigned",
+      "linear.issue.moved",
+      "linear.issue.priority_changed",
+    ]) {
+      expect(
+        plan(
+          event({
+            type,
+            sourceKind: "generic",
+            subject: "linear:ENG-12",
+            actor: "linear:user:ada",
+            data: { assigneeId: "ada", stateType: "started" },
+          })
+        ).writes
+      ).toEqual([]);
+    }
+  });
+
+  test("opening a PR addresses its author even when they opened it themselves", () => {
+    const opened = plan(
+      event({
+        type: "github.pull_request.opened",
+        sourceKind: "github_app",
+        subject: PR,
+        actor: ADA,
+        data: { pullAuthor: ADA },
+      }),
+      { judge: true }
+    );
+    expect(opened).toMatchObject({ targeted: false, judge: false });
+    expect(opened.writes).toMatchObject([
+      { addressee: ADA, asker: ADA, reason: "pr" },
+    ]);
+  });
+
+  test("changes requested addresses the author, without replacing the open PR", () => {
+    const base = { subject: PR, data: { pullAuthor: ADA } };
+    const [opened] = plan(
+      event({
+        ...base,
+        type: "github.pull_request.opened",
+        sourceKind: "github_app",
+        actor: ADA,
+      })
+    ).writes;
+    if (!opened) {
+      throw new Error("Expected the open PR");
+    }
+    const [changes] = plan(
+      event({
+        ...base,
+        type: "github.review.changes_requested",
+        sourceKind: "github_app",
+        actor: GRACE,
+        occurredAt: new Date("2026-12-06T11:00:00Z"),
+      }),
+      { open: [{ ...opened, seq: 1 }] }
+    ).writes;
+    expect(changes).toMatchObject({
+      addressee: ADA,
+      asker: GRACE,
+      reason: "pr",
+      closes: Option.none(),
+    });
+    expect(changes?.id).not.toBe(opened.id);
+  });
+
+  test("assigned and moved issues ask only the known in-progress or Urgent assignee", () => {
+    const assigneeId = "ada";
+    const assigned = (type: string, data: Record<string, unknown>) =>
+      plan(
+        event({
+          type,
+          sourceKind: "linear",
+          actor: `linear:user:${assigneeId}`,
+          data,
+        })
+      );
+    for (const type of ["linear.issue.assigned", "linear.issue.moved"]) {
+      for (const data of [
+        { stateType: "started" },
+        { stateType: "unstarted", priorityNumber: 1 },
+      ]) {
+        expect(assigned(type, { ...data, assigneeId }).writes).toMatchObject([
+          { addressee: "linear:user:ada", reason: "issue" },
+        ]);
+      }
+      for (const data of [
+        { stateType: "started" },
+        { stateType: "started", assigneeId: null },
+        { stateType: "unstarted", priorityNumber: 2, assigneeId },
+        { stateType: "unstarted", priority: "Urgent", assigneeId },
+        { stateType: "completed", priorityNumber: 1, assigneeId },
+      ]) {
+        expect(assigned(type, data).writes).toEqual([]);
+      }
+    }
+    expect(
+      assigned("linear.issue.created", { stateType: "started", assigneeId })
+        .writes
+    ).toEqual([]);
+  });
+});
