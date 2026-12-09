@@ -320,6 +320,9 @@
   body:has([data-landing]) {
     @apply bg-panel;
   }
+  html:has([data-landing]) {
+    overscroll-behavior: none;
+  }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
@@ -404,6 +407,65 @@ html[data-pane-dragging] * {
 [data-pane-lifted] > * {
   opacity: 0.4;
   transition: opacity var(--transition-duration-enter) var(--ease-out);
+}
+
+.landing-rise,
+.landing-fade {
+  animation: landing-rise var(--transition-duration-entrance) var(--ease-out)
+    backwards;
+  animation-delay: calc(var(--landing-step, 0) * var(--landing-stagger));
+}
+
+.landing-fade {
+  animation-name: landing-fade;
+}
+
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    translate: 0 var(--landing-rise, 20%);
+  }
+}
+
+@keyframes landing-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-rise {
+    animation-name: landing-fade;
+  }
+}
+
+.landing-frame-fade {
+  mask-image: linear-gradient(
+    to bottom,
+    rgb(0 0 0 / 1) 78.0%,
+    rgb(0 0 0 / 0.987) 79.8%,
+    rgb(0 0 0 / 0.951) 81.4%,
+    rgb(0 0 0 / 0.896) 83.0%,
+    rgb(0 0 0 / 0.825) 84.4%,
+    rgb(0 0 0 / 0.741) 85.8%,
+    rgb(0 0 0 / 0.648) 87.0%,
+    rgb(0 0 0 / 0.55) 88.4%,
+    rgb(0 0 0 / 0.45) 89.6%,
+    rgb(0 0 0 / 0.352) 91.0%,
+    rgb(0 0 0 / 0.259) 92.2%,
+    rgb(0 0 0 / 0.175) 93.6%,
+    rgb(0 0 0 / 0.104) 95.1%,
+    rgb(0 0 0 / 0.049) 96.6%,
+    rgb(0 0 0 / 0.013) 98.2%,
+    rgb(0 0 0 / 0) 100.0%
+  );
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--transition-duration-layout-open);
+  animation-timing-function: var(--ease-out);
 }
 
 @keyframes fade-out {

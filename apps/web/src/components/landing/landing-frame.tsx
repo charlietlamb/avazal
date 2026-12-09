@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { LandingMark } from "@/components/landing/landing-mark";
+import { LandingHero } from "@/components/landing/landing-hero";
 import { LandingShell } from "@/components/landing/landing-shell";
 
 export function LandingFrame({
@@ -13,20 +13,13 @@ export function LandingFrame({
 }) {
   return (
     <LandingShell>
-      <section className="flex max-w-180 flex-1 flex-col items-start justify-center gap-11 py-16">
-        <LandingMark />
-        <div className="flex flex-col gap-4">
-          <h1 className="text-balance font-display font-medium text-display-sm text-ink tracking-display-sm sm:text-display">
-            {title}
-          </h1>
-          {body ? (
-            <p className="max-w-140 text-pretty text-lead text-muted-foreground">
-              {body}
-            </p>
-          ) : null}
-        </div>
+      <LandingHero
+        body={body}
+        className="flex-1 justify-center py-16"
+        title={title}
+      >
         {children}
-      </section>
+      </LandingHero>
     </LandingShell>
   );
 }
