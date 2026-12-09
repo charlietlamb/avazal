@@ -3,6 +3,7 @@ import { createChainSource, deliverChains } from "../ledger/support/chain-seed";
 
 const WORK = "**/api/ledger/v1/work.get";
 const CHAIN_COUNT = 28;
+const COLD_REVEAL_BUDGET_MS = 280;
 
 test.skip(
   !process.env.VITE_LEDGER_API_URL && process.env.E2E_WEB_MODE !== "production",
@@ -142,7 +143,12 @@ test("Log warms one intended chain and keeps the preview correct and live", asyn
   ).toBeVisible();
   await expectSelection(title);
   expect(refs).toHaveLength(1);
-  await pane.screenshot({ path: info.outputPath("log-chain-preview.png") });
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await pane.screenshot({
+      path: info.outputPath(`log-chain-preview-${colorScheme}.png`),
+    });
+  }
 
   await close();
   const repeat = await openAndMeasure(warm);
@@ -154,6 +160,7 @@ test("Log warms one intended chain and keeps the preview correct and live", asyn
   await expectSelection(coldTitle);
   expect(refs).toHaveLength(2);
   console.log(JSON.stringify({ warmed, repeat, cold: coldOpen }));
+  expect(coldOpen).toBeLessThan(COLD_REVEAL_BUDGET_MS);
 
   const lateResponse = page.waitForResponse((response) =>
     response.url().endsWith("/work.get")
@@ -161,6 +168,7 @@ test("Log warms one intended chain and keeps the preview correct and live", asyn
   try {
     await delayed.evaluate((button: HTMLButtonElement) => button.click());
     await expect.poll(() => refs.length).toBe(3);
+    await expect(heading).toHaveText(delayedTitle);
     await expect(chain).toBeHidden();
     await unlinked.evaluate((button: HTMLButtonElement) => button.click());
     await expect(heading).toHaveText(unlinkedTitle);
