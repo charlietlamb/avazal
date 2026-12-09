@@ -55,10 +55,12 @@ const keepsLive = (state: Telling, next: Finish) =>
   state.finish?.news === "live" &&
   next.news === "rollingOut";
 
-const step = (state: Telling, next: Moment): Telling => {
+const step = (state: Telling, next: Moment, firstFinish: boolean): Telling => {
   if (next._tag === "finish") {
     const settled = state.told !== undefined && state.reopened === undefined;
-    return settled || keepsLive(state, next.finish)
+    return settled ||
+      (firstFinish && state.finish !== undefined) ||
+      keepsLive(state, next.finish)
       ? state
       : { finish: next.finish };
   }
@@ -78,7 +80,8 @@ export const tellingOf = (
   after: LedgerEvent,
   finishes: readonly Finish[],
   reopens: readonly LedgerEvent[],
-  posts: readonly LedgerEvent[]
+  posts: readonly LedgerEvent[],
+  firstFinish = false
 ): Telling =>
   [
     ...finishes.map((finish): Moment => ({ _tag: "finish", finish })),
@@ -87,4 +90,4 @@ export const tellingOf = (
   ]
     .filter((moment) => Order.greaterThan(byEventTime)(eventOf(moment), after))
     .sort(inTime)
-    .reduce(step, {});
+    .reduce<Telling>((state, next) => step(state, next, firstFinish), {});

@@ -42,7 +42,7 @@ const shipped = (org: string) =>
   });
 
 it.live(inboxLayer)("inbox chains", (test) => {
-  test.effect("a chain that ships after the ask answers it", () =>
+  test.effect("a chain that ships keeps the merge as its clear cause", () =>
     Effect.gen(function* () {
       const org = "org_inbox_shipped";
       yield* opened(org, pr(1));
@@ -52,7 +52,10 @@ it.live(inboxLayer)("inbox chains", (test) => {
         store.get(askId(1))
       ).pipe(Effect.orDie);
       expect(item.stage).toBe("done");
-      expect(item.cause).toMatchObject({ _tag: "finished", news: "live" });
+      expect(item.cause).toMatchObject({
+        _tag: "finished",
+        event: { type: "github.pull_request.merged" },
+      });
       expect(item.exit).toBeUndefined();
     })
   );

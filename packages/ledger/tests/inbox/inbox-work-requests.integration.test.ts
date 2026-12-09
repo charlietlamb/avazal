@@ -29,6 +29,7 @@ import {
   askId,
   CHARLIE,
   group,
+  inbox,
   inboxServices,
   join,
   MAYA,
@@ -298,9 +299,34 @@ it.live(layer)("cross-source Inbox requests", (test) => {
           yield* derive(org, 0);
           expect(yield* group(org, CHARLIE, "needsYou")).toEqual([]);
           const [done] = yield* group(org, CHARLIE, "done");
-          expect(done?.ask).toBe(askId(1));
+          expect(done).toMatchObject({
+            ask: askId(1),
+            cause: {
+              _tag: "resolved",
+              by: followUp === "teammate" ? "teammate" : "answered",
+              event: { id: settlement.id },
+            },
+          });
           const chain = yield* work(org, done?.chain?.id ?? "");
           expect(chain.events.map(({ id }) => id)).toContain(settlement.id);
+          if (followUp === "teammate" && invalidation === undefined) {
+            yield* atNextSeq(org, (seq) => [
+              sql`insert into ledger.ask_labels (org_id, event_id, question, version_hash, p, model, policy_version, seq)
+                values (${org}, ${asked.id}, 'important', decode('00', 'hex'), 0.1, 'fake', 'v1', ${seq})`,
+            ]);
+            const cause = done?.cause;
+            if (cause?._tag !== "resolved") {
+              return yield* Effect.die("Expected teammate to clear Tell");
+            }
+            yield* inbox(org, CHARLIE, (store) =>
+              store.mark({
+                ask: askId(1),
+                mark: "kept",
+                keptSeq: cause.event.seq,
+              })
+            );
+            expect(yield* group(org, CHARLIE, "needsYou")).toEqual([tell]);
+          }
           if (invalidation === "settled") {
             const later = yield* reply("Ready for rollout.", -5, "channel");
             yield* judgeAll(org);

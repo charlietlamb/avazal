@@ -42,6 +42,7 @@ export interface AskFacts {
   readonly reopened?: LedgerEvent;
   readonly request?: boolean;
   readonly told?: LedgerEvent;
+  readonly toldByTeammate?: true;
   readonly unlinkedSeq?: number;
 }
 

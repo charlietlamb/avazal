@@ -1,7 +1,19 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
-import { DateTime, Effect, Exit, TestClock, TestContext } from "effect";
+import { sql } from "drizzle-orm";
+import {
+  DateTime,
+  Effect,
+  Exit,
+  Runtime,
+  TestClock,
+  TestContext,
+} from "effect";
+import { LedgerDatabase } from "../../src/db/ledger-database";
+import type { InboxStore } from "../../src/inbox/inbox-store";
 import type { InboxMarkInput } from "../../src/schema/inbox-mark";
+import { readWatermark } from "../../src/store/watermark";
+import { rows } from "../support/test-store";
 import { message } from "../work/work-support";
 import {
   ask,
@@ -12,6 +24,8 @@ import {
   inbox,
   inboxLayer,
   join,
+  label,
+  personOf,
   post,
 } from "./inbox-support";
 
@@ -56,6 +70,72 @@ it.live(inboxLayer)("inbox marks", (test) => {
       yield* ask(org, { id: askId(1), root: message(1), event: bump });
       expect((yield* stages(org, CHARLIE)).needsYou).toEqual([askId(1)]);
     })
+  );
+
+  test.effect(
+    "manual Done wins over an in-flight Undo of a judged answer",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_marks_keep_race";
+        const ask = askId(1);
+        const person = personOf(CHARLIE);
+        yield* opened(org);
+        const answer = yield* post(org, message(1), DAN);
+        yield* label(org, answer, "answers", 0.9, ask);
+        const [done] = yield* group(org, CHARLIE, "done");
+        const cause = done?.cause;
+        if (cause?._tag !== "resolved" || cause.by !== "teammate") {
+          throw new Error("Expected a judged answer to clear the ask");
+        }
+
+        const db = yield* LedgerDatabase;
+        const doneSeq = yield* readWatermark(db, org);
+        const run = Runtime.runPromise(yield* Effect.runtime<InboxStore>());
+        const { undo } = yield* Effect.promise(() =>
+          db.transaction(async (tx) => {
+            await tx.execute(sql`
+              insert into ledger.inbox_marks (org_id, person_id, ask_id, done_seq, updated_at)
+              values (${org}, ${person}, ${ask}, ${doneSeq}, now())
+            `);
+            const undo = run(
+              mark(org, CHARLIE, {
+                ask,
+                mark: "kept",
+                keptSeq: cause.event.seq,
+              }).pipe(Effect.either)
+            );
+            const blocked = await Effect.runPromise(
+              Effect.promise(async () => {
+                const { rows } = await tx.execute(sql`
+                select 1 from pg_locks
+                where not granted and pg_backend_pid() = any(pg_blocking_pids(pid))
+              `);
+                return rows.length > 0;
+              }).pipe(
+                Effect.delay("10 millis"),
+                Effect.repeat({ until: (waiting) => waiting, times: 100 })
+              )
+            );
+            expect(blocked).toBe(true);
+            return { undo };
+          })
+        );
+
+        expect(yield* Effect.promise(() => undo)).toMatchObject({
+          _tag: "Left",
+          left: { _tag: "AskNotFound", ask },
+        });
+        expect(
+          yield* rows(sql`
+            select done_seq, kept_seq from ledger.inbox_marks
+            where org_id = ${org} and person_id = ${person} and ask_id = ${ask}
+          `)
+        ).toEqual([{ done_seq: String(doneSeq), kept_seq: null }]);
+        expect(yield* stages(org, CHARLIE)).toEqual({
+          needsYou: [],
+          done: [ask],
+        });
+      })
   );
 
   test.effect("not mine hides an item and unmark restores it", () =>

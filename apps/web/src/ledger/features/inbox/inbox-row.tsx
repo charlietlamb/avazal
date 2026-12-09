@@ -10,7 +10,8 @@ import { clearedPhrase } from "@/ledger/features/inbox/inbox-phrase";
 import { InboxSentence } from "@/ledger/features/inbox/inbox-sentence";
 import { shortAge } from "@/ledger/lib/age";
 import type { InboxView } from "@/ledger/queries/compose-inbox";
-import { inboxKeys, markMutation } from "@/ledger/queries/inbox-queries";
+import { markMutation } from "@/ledger/queries/inbox-queries";
+import { refreshInbox } from "@/ledger/queries/live-queries";
 
 export function ClearedInboxRow({
   view,
@@ -24,7 +25,7 @@ export function ClearedInboxRow({
   const client = useQueryClient();
   const undo = useMutation({
     ...markMutation(),
-    onSettled: () => client.invalidateQueries({ queryKey: inboxKeys.all }),
+    onSettled: () => refreshInbox(client),
   });
   return (
     <div className="flex shrink-0 items-center gap-3 rounded-[10px] px-(--inbox-row-padding) py-2.5">
