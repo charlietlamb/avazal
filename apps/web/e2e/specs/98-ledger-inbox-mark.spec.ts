@@ -254,10 +254,10 @@ test("yesterday's clears leave the list at local midnight", async ({
 test("Undo and a queued Done both survive the Inbox refresh", async ({
   page,
 }) => {
-  await openLedger(page, `/inbox?open=${CHECKOUT}`, { cleared: ACME });
-  await expect(doneButton(page)).toBeEnabled();
+  await openLedger(page, "/inbox", { cleared: ACME });
   const checkout = page.locator(`a[href*="open=${CHECKOUT}"]`);
-  await expect(checkout).toBeVisible();
+  await checkout.click();
+  await expect(doneButton(page)).toBeEnabled();
   await slowWrites(page);
   const cleared = page
     .locator("section")
