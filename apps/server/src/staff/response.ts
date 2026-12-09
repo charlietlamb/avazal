@@ -13,6 +13,9 @@ export const staffResponse = (
     "x-content-type-options": "nosniff",
     "x-robots-tag": "noindex, nofollow",
   });
+  if (typeof body === "string") {
+    headers.set("content-type", "text/plain; charset=utf-8");
+  }
   for (const [name, value] of new Headers(extra)) {
     if (name === "set-cookie") {
       headers.append(name, value);
