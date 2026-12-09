@@ -40,9 +40,11 @@ type Moment =
   | { readonly _tag: "finish"; readonly finish: Finish }
   | { readonly _tag: "post" | "reopen"; readonly event: LedgerEvent };
 
-export const byEventTime: Order.Order<LedgerEvent> = Order.combine(
-  Order.mapInput(DateTime.Order, (event: LedgerEvent) => event.occurredAt),
-  Order.mapInput(Order.number, (event: LedgerEvent) => event.seq)
+type EventTime = Pick<LedgerEvent, "occurredAt" | "seq">;
+
+export const byEventTime: Order.Order<EventTime> = Order.combine(
+  Order.mapInput(DateTime.Order, (event: EventTime) => event.occurredAt),
+  Order.mapInput(Order.number, (event: EventTime) => event.seq)
 );
 
 const eventOf = (moment: Moment) =>

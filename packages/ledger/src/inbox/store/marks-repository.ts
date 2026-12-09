@@ -1,12 +1,13 @@
 import type { MarkKind } from "@avazal/asks/mark";
 import { type SQL, sql } from "drizzle-orm";
-import { Effect, Schema } from "effect";
+import { DateTime, Effect, Schema } from "effect";
 import type { AskId, PersonId } from "../../schema/ids";
-import { Nullable } from "../../store/event-columns";
+import { Instant, Nullable } from "../../store/event-columns";
 import type { LedgerDb, LedgerReader } from "../../store/ledger-db";
 import { personActors } from "../../store/person-actors";
 import { textArray } from "../../store/pg-array";
 import { select, storeCall } from "../../store/store-call";
+import { visible } from "../../store/visible";
 import type { WorkScope } from "../../store/work-repository";
 import type { InboxMark } from "../facts";
 
@@ -17,6 +18,7 @@ const MarkRow = Schema.Struct({
   dismissed: Nullable(Schema.Literal("not_mine", "not_ask")),
   done_seq: Count,
   kept_seq: Count,
+  kept_at: Nullable(Instant),
   seen_seq: Count,
   snoozed_until: Count,
 });
@@ -32,6 +34,9 @@ export interface Marker {
 const markOf = ({ ask_id: _, ...row }: typeof MarkRow.Type): InboxMark => ({
   ...(row.dismissed ? { dismissed: row.dismissed } : {}),
   ...(row.done_seq === undefined ? {} : { doneSeq: row.done_seq }),
+  ...(row.kept_at === undefined
+    ? {}
+    : { keptAt: DateTime.unsafeMake(row.kept_at) }),
   ...(row.kept_seq === undefined ? {} : { keptSeq: row.kept_seq }),
   ...(row.seen_seq === undefined ? {} : { seenSeq: row.seen_seq }),
   ...(row.snoozed_until === undefined
@@ -49,8 +54,11 @@ export const readMarks = (
       db,
       MarkRow,
       sql`select m.ask_id, m.dismissed, m.done_seq::text, m.kept_seq::text, m.seen_seq::text,
+          e.occurred_at as kept_at,
           (extract(epoch from m.snoozed_until) * 1000)::int8::text as snoozed_until
         from ledger.inbox_marks m
+        left join ledger.events e on e.org_id = m.org_id and e.seq = m.kept_seq
+          and ${visible(scope, scope.asOfSeq)}
         where m.org_id = ${scope.orgId} and m.person_id = ${person} and m.ask_id = any(${textArray(asks)})`
     ),
     (rows) => new Map(rows.map((row) => [row.ask_id, markOf(row)]))
