@@ -41,13 +41,11 @@ export const STATUS_LABEL: Readonly<Record<EntryStatus, string>> = {
 
 export interface RunWords {
   readonly labels: Readonly<Record<EntryStatus, string>>;
-  readonly statuses: readonly EntryStatus[];
   readonly working: string;
 }
 
 export const AGENT_RUN_WORDS: RunWords = {
   labels: STATUS_LABEL,
-  statuses: ["running", "failed", "undelivered", "skipped", "done"],
   working: "Working on it",
 };
 

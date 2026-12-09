@@ -88,7 +88,14 @@ test.describe("Ledger Slack triggers", () => {
         slackTriggers: true,
       });
       const legacy = triggerRow(page, LEGACY);
-      await expect(legacy).toBeVisible();
+      await expect(
+        page
+          .locator("section")
+          .filter({
+            has: page.getByRole("heading", { name: "Personal", exact: true }),
+          })
+          .getByRole("button", { name: `Open ${LEGACY}` })
+      ).toBeVisible();
       await expect(legacy).toHaveCSS("height", "48px");
       await expect(legacy).toContainText(`Slack · ${MESSAGES_IN_SHIPPED}`);
       await expect(legacy).toContainText("Messages you");
