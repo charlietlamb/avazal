@@ -85,13 +85,28 @@ const answerOf = (
   thread: Thread,
   addressee: ReturnType<typeof isAddressee>
 ) => {
+  let first: AskFacts["answer"];
+  let latest: AskFacts["latestAnswer"];
   for (const entry of thread.events) {
     const { event } = entry;
     const by = resolveBy(ask, thread, addressee, entry);
     if (by !== undefined && answeredBeforeFinish(ask, thread, event)) {
-      return { by, event };
+      const answer = { by, event };
+      first ??= answer;
+      if (
+        latest === undefined ||
+        (by === "answered" && latest.by !== "answered") ||
+        ((by === "answered") === (latest.by === "answered") &&
+          event.seq > latest.event.seq)
+      ) {
+        latest = answer;
+      }
     }
   }
+  return {
+    first,
+    laterAnswer: latest && latest !== first ? { latestAnswer: latest } : {},
+  };
 };
 
 const liveAt = (seq: number) => (membership: Membership) =>
@@ -169,7 +184,11 @@ const tellingPosts = (
 
 export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
   const addressee = isAddressee(ask, thread);
-  const ordinaryAnswer = answerOf(ask, thread, addressee);
+  const { first: ordinaryAnswer, laterAnswer } = answerOf(
+    ask,
+    thread,
+    addressee
+  );
   const promise =
     ordinaryAnswer?.by === "withdrawn"
       ? undefined
@@ -197,6 +216,7 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
     ask,
     ...(promise ? { customerUpdate: true as const } : {}),
     ...(answer ? { answer } : {}),
+    ...laterAnswer,
     ...(thread.chain ? { chain: thread.chain } : {}),
     ...(atAnswer ? { chainAtAnswer: atAnswer.chain } : {}),
     ...(sinceAnswer ? { chainSinceAnswer: sinceAnswer.chain } : {}),

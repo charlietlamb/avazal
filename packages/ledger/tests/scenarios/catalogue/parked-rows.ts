@@ -40,7 +40,7 @@ export const parkedRows: readonly Scenario[] = [
         );
         return { ask: ask.subject };
       }),
-    sees: ({ ask }) => ({ charlie: doneFor(ask, "none") }),
+    sees: ({ ask }) => ({ charlie: doneFor(ask, "resolved answered") }),
   }),
   scenario({
     name: "row 9: a parked request whose thread was unlinked, No longer linked",

@@ -68,7 +68,12 @@ export const makeInboxItems = (db: LedgerDb, maxAsks: number) => {
         asks.map(({ ask }) => ask.id)
       );
       const shown = all.flatMap((fact) => {
-        const marked = itemOf(fact, marks.get(fact.ask.id), now);
+        const mark = marks.get(fact.ask.id);
+        const marked = itemOf(fact, mark, now);
+        const keptOpen =
+          fact.answer !== undefined &&
+          fact.answer.by !== "answered" &&
+          (mark?.keptSeq ?? -1) >= fact.answer.event.seq;
         const item = unhidden
           ? Option.orElse(marked, () => itemOf(fact, undefined, now))
           : marked;
@@ -77,7 +82,7 @@ export const makeInboxItems = (db: LedgerDb, maxAsks: number) => {
             item: shownItem,
             followUp:
               fact.customerUpdate === true && shownItem.stage === "needsYou",
-            kept: shownItem.stage !== "needsYou" || keep(fact),
+            kept: shownItem.stage !== "needsYou" || keptOpen || keep(fact),
           }))
         );
       });

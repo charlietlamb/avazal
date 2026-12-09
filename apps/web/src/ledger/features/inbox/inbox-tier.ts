@@ -1,6 +1,6 @@
 import type { InboxView } from "@/ledger/queries/compose-inbox";
 
-const INBOX_TIERS = ["now", "next", "later"] as const;
+const INBOX_TIERS = ["now", "next", "later", "cleared"] as const;
 
 export type InboxTier = (typeof INBOX_TIERS)[number];
 
@@ -15,6 +15,9 @@ const STALE = 7 * DAY;
 
 export const tierOf = ({ item }: InboxView, now: number): InboxTier => {
   const age = now - new Date(item.lastAskedAt).getTime();
+  if (item.stage === "done") {
+    return "cleared";
+  }
   if (item.stage !== "needsYou" || age >= STALE) {
     return "later";
   }
@@ -33,5 +36,16 @@ export const groupByTier = (
 ): InboxTierGroup[] =>
   INBOX_TIERS.map((tier) => ({
     tier,
-    views: views.filter((view) => tierOf(view, now) === tier),
+    views: views.filter(({ item, ...view }) => {
+      if (item.stage === "done") {
+        const cause = item.cause;
+        return (
+          tier === "cleared" &&
+          (cause?._tag === "resolved" || cause?._tag === "finished") &&
+          new Date(cause.event.occurredAt).toDateString() ===
+            new Date(now).toDateString()
+        );
+      }
+      return tierOf({ item, ...view }, now) === tier;
+    }),
   })).filter((group) => group.views.length > 0);
