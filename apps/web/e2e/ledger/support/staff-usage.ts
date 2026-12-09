@@ -26,6 +26,8 @@ export const person = (
   notifications: events === 0 ? 0 : 61,
 });
 
+export const LARGE_EVENTS = 123_456_789;
+
 export const NORTHWIND = {
   id: "org-a",
   name: "Northwind Labs",
@@ -48,7 +50,10 @@ export const NORTHWIND = {
   inboxMarkedDone: 41,
   notifications: 90,
   people: [
-    person("member-maya", "Maya Okafor", "owner", 412, ["github", "slack"]),
+    person("member-maya", "Maya Okafor", "owner", LARGE_EVENTS, [
+      "github",
+      "slack",
+    ]),
     person("member-daniel", "Daniel Reyes", "member", 318, ["slack"]),
     person("member-alex", "Alex Moreau", "member", 0, []),
   ],
