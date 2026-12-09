@@ -10,6 +10,7 @@ import type { WorkScope } from "../../store/work-repository";
 import type { AskFacts } from "../facts";
 import { itemOf } from "../item-of";
 import { shows } from "../sensitivity";
+import { keptJudgments } from "../stage";
 import { askFacts } from "./ask-facts-repository";
 import { readMarks } from "./marks-repository";
 import { readSettings } from "./settings-repository";
@@ -68,7 +69,16 @@ export const makeInboxItems = (db: LedgerDb, maxAsks: number) => {
         asks.map(({ ask }) => ask.id)
       );
       const shown = all.flatMap((fact) => {
-        const marked = itemOf(fact, marks.get(fact.ask.id), now);
+        const mark = marks.get(fact.ask.id);
+        const keptSeq = mark?.keptSeq;
+        const { keptAnswer, keptTell, replayed } = keptJudgments(fact, mark);
+        const projected =
+          keptSeq !== undefined && fact.afterKeep !== undefined
+            ? { ...fact, afterKeep: () => replayed }
+            : fact;
+        const marked = itemOf(projected, mark, now);
+        const keptJudgment = keptAnswer || keptTell || replayed !== undefined;
+        const effective = Option.isSome(marked) ? (replayed ?? fact) : fact;
         const item = unhidden
           ? Option.orElse(marked, () => itemOf(fact, undefined, now))
           : marked;
@@ -76,8 +86,8 @@ export const makeInboxItems = (db: LedgerDb, maxAsks: number) => {
           Option.map(item, (shownItem) => ({
             item: shownItem,
             followUp:
-              fact.customerUpdate === true && shownItem.stage === "needsYou",
-            kept: shownItem.stage !== "needsYou" || keep(fact),
+              shownItem.shownAs === "tell" && effective.customerUpdate === true,
+            kept: shownItem.stage !== "needsYou" || keptJudgment || keep(fact),
           }))
         );
       });

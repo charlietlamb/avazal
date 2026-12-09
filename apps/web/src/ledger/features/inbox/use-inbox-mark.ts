@@ -15,15 +15,18 @@ import {
   markMutation,
   unmarkMutation,
 } from "@/ledger/queries/inbox-queries";
+import { refreshInbox } from "@/ledger/queries/live-queries";
 
-const MARKED: Readonly<Record<InboxMark["mark"], string>> = {
+type ManualMark = Exclude<InboxMark, { mark: "kept" }>;
+
+const MARKED: Readonly<Record<ManualMark["mark"], string>> = {
   done: "Marked done",
   snoozed: "Snoozed",
   not_mine: "Marked not yours",
   not_ask: "Marked not an ask",
 };
 
-export type InboxMarking = Omit<InboxMark, "ask">;
+export type InboxMarking = Omit<ManualMark, "ask">;
 
 interface Removal {
   readonly group: InboxGroup;
@@ -42,6 +45,7 @@ export function useInboxMark(ask: string) {
   const { replaceSelection } = useInboxSearch();
   const listKey = (group: InboxGroup) => inboxListOptions(group).queryKey;
   const shift = (group: InboxGroup, by: number) =>
+    group !== "done" &&
     client.setQueryData(
       inboxCountsOptions().queryKey,
       (counts) =>
@@ -65,14 +69,20 @@ export function useInboxMark(ask: string) {
       })
       .find((found): found is Removal => found.view !== undefined);
   const remove = (ask: string) => {
-    client.cancelQueries({ queryKey: inboxKeys.lists() });
+    const listQueries = { queryKey: inboxKeys.lists() };
+    if (client.isFetching(listQueries) > 0) {
+      client.cancelQueries(listQueries);
+      refreshInbox(client);
+    }
     const previousStage = client.getQueryData(inboxItemOptions(ask).queryKey)
       ?.item.stage;
     const next = nextInboxAsk(
       groupByTier(
         lists().flatMap(({ views }) => views),
         Date.now()
-      ).flatMap(({ views }) => views.map(({ item }) => item.ask)),
+      )
+        .filter(({ tier }) => tier !== "cleared")
+        .flatMap(({ views }) => views.map(({ item }) => item.ask)),
       ask
     );
     const advanced = replaceSelection(ask, next);
@@ -110,6 +120,10 @@ export function useInboxMark(ask: string) {
   const mark = useMutation({
     ...markMutation(),
     onMutate: (input: InboxMark) => {
+      if (input.mark === "kept") {
+        return;
+      }
+
       const restore = remove(input.ask);
       toast.success({
         id: toastId(input.ask),

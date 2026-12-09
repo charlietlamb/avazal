@@ -40,7 +40,7 @@ export const parkedRows: readonly Scenario[] = [
         );
         return { ask: ask.subject };
       }),
-    sees: ({ ask }) => ({ charlie: doneFor(ask, "none") }),
+    sees: ({ ask }) => ({ charlie: doneFor(ask, "resolved answered") }),
   }),
   scenario({
     name: "row 9: a parked request whose thread was unlinked, No longer linked",
@@ -74,13 +74,13 @@ export const parkedRows: readonly Scenario[] = [
   scenario({
     name: "row 11: a parked request told after the finish, done",
     story: toldAfterShipping,
-    sees: ({ ask }) => ({ charlie: doneFor(ask, "none") }),
+    sees: ({ ask }) => ({ charlie: doneFor(ask, "resolved answered") }),
   }),
   scenario({
     name: "row 11: a redeploy after the Tell stays done",
     story: toldAfterShipping,
     after: (org) => deploy(org, "exportFix", { day: 6, hour: 9 }),
-    sees: ({ ask }) => ({ charlie: doneFor(ask, "none") }),
+    sees: ({ ask }) => ({ charlie: doneFor(ask, "resolved answered") }),
   }),
   scenario({
     name: "row 13: shipped, then reopened before the Tell, Waiting",

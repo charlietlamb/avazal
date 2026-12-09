@@ -25,7 +25,7 @@ export const ANSWERED_CASES: readonly StageCase[] = [
     "8 an answered question is done",
     answered,
     undefined,
-    { stage: "done", cause: undefined },
+    { stage: "done", cause: resolvedBy("answered") },
   ],
   [
     "8 a teammate's answer is done with that cause",
@@ -43,7 +43,7 @@ export const ANSWERED_CASES: readonly StageCase[] = [
     "8 a request labelled as not one is done",
     { ...parked, request: false },
     undefined,
-    { stage: "done", cause: undefined },
+    { stage: "done", cause: resolvedBy("answered") },
   ],
   [
     "9 a rejected link leaves the request no longer linked",
@@ -74,7 +74,10 @@ export const ANSWERED_CASES: readonly StageCase[] = [
     "11 telling the asker after the finish is done",
     { ...parked, finish: finished("live"), told: event(40) },
     undefined,
-    { stage: "done" },
+    {
+      stage: "done",
+      cause: { _tag: "resolved", by: "answered", event: event(40) },
+    },
   ],
   tell("live"),
   tell("rollingOut"),

@@ -1,10 +1,72 @@
 import { cn } from "@avazal/ui/lib/utils";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { Button } from "@/ledger/components/controls/button";
+import { doneGlyph } from "@/ledger/components/icon/glyphs/inbox-glyphs";
+import { Icon } from "@/ledger/components/icon/icon";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { InboxAvatar } from "@/ledger/features/inbox/inbox-avatar";
+import { clearedPhrase } from "@/ledger/features/inbox/inbox-phrase";
 import { InboxSentence } from "@/ledger/features/inbox/inbox-sentence";
 import { shortAge } from "@/ledger/lib/age";
 import type { InboxView } from "@/ledger/queries/compose-inbox";
+import { markMutation } from "@/ledger/queries/inbox-queries";
+import { refreshInbox } from "@/ledger/queries/live-queries";
+
+export function ClearedInboxRow({
+  view,
+  selected,
+}: {
+  readonly view: InboxView;
+  readonly selected: boolean;
+}) {
+  const { item } = view;
+  const cause = item.cause;
+  const client = useQueryClient();
+  const undo = useMutation({
+    ...markMutation(),
+    onSettled: () => refreshInbox(client),
+  });
+  return (
+    <div className="flex shrink-0 items-center gap-3 rounded-[10px] px-(--inbox-row-padding) py-2.5">
+      <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-alpha-5">
+        <Icon className="text-success" glyph={doneGlyph} size={11} />
+      </span>
+      <Link
+        aria-current={selected ? "true" : undefined}
+        className="flex min-w-0 grow flex-col gap-0.5 rounded-sm focus-visible:outline"
+        replace
+        search={{ open: item.ask }}
+        to="/inbox"
+      >
+        <TruncatedText className="text-ink-muted text-label/5 line-through decoration-ink-faint">
+          {item.title}
+        </TruncatedText>
+        <span className="truncate text-ink-muted text-xs/4">
+          Cleared · {clearedPhrase(view)}
+        </span>
+      </Link>
+      {item.kind === "reply" &&
+      cause?._tag === "resolved" &&
+      (cause.by !== "answered" || cause.judged === true) ? (
+        <Button
+          className="h-6 shrink-0 rounded-md px-2 font-medium text-xs/4"
+          disabled={undo.isPending}
+          onClick={() =>
+            undo.mutate({
+              ask: item.ask,
+              mark: "kept",
+              keptSeq: cause.event.seq,
+            })
+          }
+          variant="outline"
+        >
+          Undo
+        </Button>
+      ) : null}
+    </div>
+  );
+}
 
 export function InboxRow({
   view,
@@ -19,8 +81,7 @@ export function InboxRow({
       aria-current={selected ? "true" : undefined}
       className={cn(
         "flex shrink-0 cursor-default gap-3 rounded-[10px] px-(--inbox-row-padding) pt-2.5 pb-2.75 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4",
-        selected && "bg-selected hover:bg-selected",
-        item.stage === "done" && "opacity-50"
+        selected && "bg-selected hover:bg-selected"
       )}
       replace
       search={{ open: item.ask }}
