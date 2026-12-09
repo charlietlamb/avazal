@@ -30,9 +30,6 @@ const resolved = ({ answer }: Judged): Cause | undefined =>
     ? undefined
     : { _tag: "resolved", event: answer.event, by: answer.by };
 
-const resolvedByOthers = (facts: Judged) =>
-  facts.answer?.by === "answered" ? undefined : resolved(facts);
-
 const finished = ({ finish }: Judged): Cause | undefined =>
   finish && {
     _tag: "finished",
@@ -43,6 +40,12 @@ const finished = ({ finish }: Judged): Cause | undefined =>
 
 const hidden = (): Verdict => ({ stage: "hidden" });
 const done = (): Verdict => ({ stage: "done" });
+
+const needsReply = (facts: Judged): Verdict => ({
+  stage: "needsYou",
+  shownAs: "reply",
+  cause: asked(facts),
+});
 
 const STAGE_ROWS: readonly Row[] = [
   {
@@ -70,7 +73,7 @@ const STAGE_ROWS: readonly Row[] = [
   },
   {
     when: ({ ask, answer }) => ask.kind === "decide" && answer !== undefined,
-    verdict: (facts) => ({ stage: "done", cause: resolvedByOthers(facts) }),
+    verdict: (facts) => ({ stage: "done", cause: resolved(facts) }),
   },
   {
     when: ({ ask }) => ask.kind === "decide",
@@ -81,20 +84,38 @@ const STAGE_ROWS: readonly Row[] = [
     }),
   },
   {
+    when: ({ answer, parked }) =>
+      answer !== undefined && answer.by !== "answered" && parked === undefined,
+    verdict: (facts) => {
+      const { answer, laterAnswers, finish, mark } = facts;
+      const direct = laterAnswers?.find(({ by }) => by === "answered");
+      if (direct) {
+        return { stage: "done", cause: resolved({ ...facts, answer: direct }) };
+      }
+      if (finish) {
+        return { stage: "done", cause: finished(facts) };
+      }
+      const kept = mark?.keptSeq ?? -1;
+      const effective =
+        answer && answer.event.seq > kept
+          ? answer
+          : laterAnswers?.find(({ event }) => event.seq > kept);
+      return effective
+        ? { stage: "done", cause: resolved({ ...facts, answer: effective }) }
+        : needsReply(facts);
+    },
+  },
+  {
     when: ({ answer, finish }) => answer === undefined && finish !== undefined,
     verdict: (facts) => ({ stage: "done", cause: finished(facts) }),
   },
   {
     when: ({ answer }) => answer === undefined,
-    verdict: (facts) => ({
-      stage: "needsYou",
-      shownAs: "reply",
-      cause: asked(facts),
-    }),
+    verdict: needsReply,
   },
   {
     when: ({ parked }) => parked === undefined,
-    verdict: (facts) => ({ stage: "done", cause: resolvedByOthers(facts) }),
+    verdict: (facts) => ({ stage: "done", cause: resolved(facts) }),
   },
   {
     when: ({ chain }) => chain === undefined,

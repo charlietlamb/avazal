@@ -19,6 +19,24 @@ const WAIT_MS = 25_000;
 const NEXT_WATCH_MS = 250;
 const RETRY_MS = 5000;
 
+const deferredInbox = new WeakSet<QueryClient>();
+
+const refreshInbox = (client: QueryClient) => {
+  const pending = () => client.isMutating({ mutationKey: inboxKeys.all }) > 0;
+  if (!pending()) {
+    client.invalidateQueries({ queryKey: inboxKeys.all });
+  } else if (!deferredInbox.has(client)) {
+    deferredInbox.add(client);
+    const unsubscribe = client.getMutationCache().subscribe(() => {
+      if (!pending()) {
+        unsubscribe();
+        deferredInbox.delete(client);
+        client.invalidateQueries({ queryKey: inboxKeys.all });
+      }
+    });
+  }
+};
+
 export const liveOptions = () =>
   queryOptions({
     queryKey: liveKey,
@@ -31,9 +49,7 @@ export const liveOptions = () =>
       refreshLogHeads(client, seq);
       if (seen !== undefined && seq > seen) {
         client.invalidateQueries({ queryKey: chainKeys.all });
-        if (client.isMutating({ mutationKey: inboxKeys.all }) === 0) {
-          client.invalidateQueries({ queryKey: inboxKeys.all });
-        }
+        refreshInbox(client);
       }
       return seq;
     },

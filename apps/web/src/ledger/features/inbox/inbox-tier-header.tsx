@@ -7,6 +7,7 @@ const TITLE: Record<InboxTier, string> = {
   now: "Now",
   next: "Next",
   later: "Later",
+  cleared: "Cleared",
 };
 
 const ROW =

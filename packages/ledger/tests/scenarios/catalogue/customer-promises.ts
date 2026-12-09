@@ -253,7 +253,9 @@ const competingReply = (outcome: "open" | "withdrawn" | "not withdrawn") =>
                 {
                   root: ask,
                   cause:
-                    outcome === "withdrawn" ? "resolved withdrawn" : "none",
+                    outcome === "withdrawn"
+                      ? "resolved withdrawn"
+                      : "resolved answered",
                 },
               ],
             },

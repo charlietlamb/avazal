@@ -36,6 +36,7 @@ export interface AskFacts {
   readonly chainSinceAnswer?: AskChain;
   readonly customerUpdate?: true;
   readonly finish?: Finish;
+  readonly laterAnswers?: readonly Answer[];
   readonly rating?: Rating;
   readonly reopened?: LedgerEvent;
   readonly request?: boolean;
@@ -46,6 +47,7 @@ export interface AskFacts {
 export interface InboxMark {
   readonly dismissed?: "not_mine" | "not_ask";
   readonly doneSeq?: number;
+  readonly keptSeq?: number;
   readonly seenSeq?: number;
   readonly snoozedUntil?: number;
 }
