@@ -30,7 +30,6 @@ const layer = gmailTriggerLayerWith(
     channels: unused,
     permalink: unused,
     visible: unused,
-    zone: unused,
     send: (input) =>
       Effect.sync(() => sent.push(input)).pipe(
         Effect.zipRight(Effect.suspend(() => beforeSend)),

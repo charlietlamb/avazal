@@ -68,7 +68,7 @@ const done = (command: PushCommand, found: boolean) => {
           };
     case "quiet":
       return {
-        did: `paused pushes for ${command.hours}h, new items wait for the morning digest`,
+        did: `paused pushes for ${command.hours}h`,
         undo: "resume",
       };
     default:

@@ -105,7 +105,6 @@ export const gmailTriggerLayerWith = (
     permalink: noExternalCalls,
     send: noExternalCalls,
     visible: noExternalCalls,
-    zone: noExternalCalls,
   })
 ) =>
   Layer.mergeAll(TriggerStoreLive, TriggerMatcherLive, FireDispatchLive).pipe(
