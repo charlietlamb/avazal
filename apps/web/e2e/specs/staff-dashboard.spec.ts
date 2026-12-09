@@ -114,8 +114,8 @@ test("staff signs in, browses aggregate data and signs out", async ({
   const table = page.getByRole("table", { name: "Workspaces" });
   for (const name of [
     "Shared Inbox items created",
-    "Shared Inbox items marked done",
-    "Confirmed trigger sends to recording channels",
+    "New shared Inbox items currently marked done",
+    "Recorded successful trigger sends to recording channels",
   ]) {
     await expect(table.getByRole("columnheader", { name })).toBeVisible();
   }

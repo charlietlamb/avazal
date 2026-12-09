@@ -25,8 +25,8 @@ const columns = [
   ["messages", "Captured messages"],
   ["externalEvents", "External events (milestones)"],
   ["inboxCreated", "Shared Inbox items created"],
-  ["inboxMarkedDone", "Shared Inbox items marked done"],
-  ["notifications", "Confirmed trigger sends to recording channels"],
+  ["inboxMarkedDone", "New shared Inbox items currently marked done"],
+  ["notifications", "Recorded successful trigger sends to recording channels"],
 ] as const satisfies readonly (readonly [
   keyof Omit<Workspace, "id">,
   string,

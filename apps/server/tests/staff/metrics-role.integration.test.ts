@@ -4,6 +4,7 @@ import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { makeMetrics } from "../../src/staff/metrics";
+import { metricsBootstrap } from "../../src/staff/metrics-bootstrap";
 import {
   STAFF_METRICS_ROLE,
   verifyMetricsRole,
@@ -46,6 +47,14 @@ it.effect(
         )
       );
       expect(yield* verifyMetricsRole(db)).toBe(false);
+      yield* execute(metricsBootstrap());
+      expect(yield* verifyMetricsRole(db)).toBe(true);
+      const denied = yield* Effect.flip(
+        Effect.tryPromise(() =>
+          db.$client.query("select user_id from public.member")
+        )
+      );
+      expect(denied.cause).toMatchObject({ code: "42501" });
     }).pipe(Effect.provide(StaffDatabase))
 );
 

@@ -1,3 +1,4 @@
+import { revokeLegacyLedgerGrants } from "@avazal/ledger/store/staff/legacy-grants";
 import {
   overviewQuery,
   workspacesQuery,
@@ -23,6 +24,11 @@ export const metricsBootstrap = () =>
     end if;
   end;
   $role$;
+
+  revoke usage on schema public, ledger from ${STAFF_METRICS_ROLE};
+  revoke select (id) on public.organization from ${STAFF_METRICS_ROLE};
+  revoke select (organization_id, user_id) on public.member from ${STAFF_METRICS_ROLE};
+  ${compile(revokeLegacyLedgerGrants(STAFF_METRICS_ROLE))}
 
   create schema if not exists staff_metrics;
   revoke all on schema staff_metrics from public;

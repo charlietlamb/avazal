@@ -30,18 +30,14 @@ const slackMilestones = milestoneTypes("slack.");
 const githubMilestones = milestoneTypes("github.");
 
 const inboxActivity = ({ start, end }: MetricsWindow) => sql`
-  with done_marks as materialized (
-    select m.ask_id, max(m.done_seq) as done_seq
-    from ledger.inbox_marks m
-    where m.org_id = o.id and m.done_seq is not null and m.dismissed is null
-      and m.updated_at >= ${start} and m.updated_at < ${end}
-    group by m.ask_id
-  )
-  select
-    case when count(*) <= ${EVENT_LIMIT} then count(*) filter (where created)::int end as created,
+  select ${bounded(EVENT_LIMIT)} as created,
     case when count(*) <= ${EVENT_LIMIT} then count(*) filter (where marked_done)::int end as marked_done
   from (
-    select first_event.occurred_at >= ${start} as created, mark.done_seq >= e.seq as marked_done
+    select exists (
+      select 1 from ledger.inbox_marks m
+      where m.org_id = a.org_id and m.ask_id = a.id
+        and m.done_seq >= e.seq and m.dismissed is null
+    ) as marked_done
     from ledger.asks a
     join ledger.events e on e.org_id = a.org_id and e.id = a.last_event_id
     join eligible t on t.source_id = e.source_id and t.scope = e.key_scope
@@ -50,9 +46,8 @@ const inboxActivity = ({ start, end }: MetricsWindow) => sql`
       where e.org_id = a.org_id and e.id = a.first_event_id
         and e.source_id = t.source_id and e.key_scope = t.scope and ${currentUnerasedEvent}
     ) first_event on true
-    left join done_marks mark on mark.ask_id = a.id
-    where a.org_id = o.id and a.until_seq is null and first_event.occurred_at < ${end}
-      and (first_event.occurred_at >= ${start} or mark.done_seq >= e.seq)
+    where a.org_id = o.id and a.until_seq is null
+      and first_event.occurred_at >= ${start} and first_event.occurred_at < ${end}
       and ${currentUnerasedEvent}
     limit ${EVENT_LIMIT + 1}
   ) activity
@@ -80,7 +75,7 @@ const notificationCount = ({ start, end }: MetricsWindow) => sql`
       and f.settled_at >= ${start}
       and starts_with(f.destination, 'C') and f.delivery->>'channel' = f.destination
       and nullif(f.delivery->>'ts', '') is not null and ${currentUnerasedEvent}
-      and (logged.shared is null or (logged.shared and logged.in_window))
+      and ((logged.shared is null and f.created_at < ${end}) or (logged.shared and logged.in_window))
     limit ${EVENT_LIMIT + 1}
   ) sends
 `;

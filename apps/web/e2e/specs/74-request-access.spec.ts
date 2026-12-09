@@ -111,9 +111,9 @@ test("RA-03: ?via and ?from survive sign-in and are stored on the request", asyn
   );
   await referrer.page.context().close();
   const page = await signedOut(browser);
-  await page.goto(`/?via=${referrerUser?.id}&from=${SOURCE}`);
+  await page.goto(`/w?via=${referrerUser?.id}&from=${SOURCE}`);
   await expect(
-    page.getByRole("button", { name: "Sign in", exact: true })
+    page.getByRole("heading", { name: "Sign in to Avazal" })
   ).toBeVisible();
   const email = await signUp(page, "ra-03");
   await page.reload();

@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./store/staff/legacy-grants": "./src/store/staff/legacy-grants.ts",
     "./store/staff/metrics-query": "./src/store/staff/metrics-query.ts",
     "./store/visible": "./src/store/visible.ts",
     "./api/bearer-token": "./src/api/bearer-token.ts",

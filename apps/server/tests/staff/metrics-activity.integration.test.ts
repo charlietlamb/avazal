@@ -51,7 +51,7 @@ it.effect(
       from ledger.events where org_id = ${org} and id = 'start'`);
       yield* execute(sql`
       insert into ledger.inbox_marks (org_id, person_id, ask_id, done_seq, seen_seq, updated_at)
-      select org_id, 'viewer', id, case when id <> 'start' then seq end, seq, ${start}::timestamptz
+      select org_id, 'viewer', id, seq, seq, ${start}::timestamptz
       from ledger.asks where org_id = ${org} and until_seq is null
       union all select org_id, 'other-viewer', id, seq, seq, ${start}::timestamptz
       from ledger.asks where org_id = ${org} and id = 'old'`);
@@ -61,10 +61,10 @@ it.effect(
       });
       yield* execute(sql`
       update ledger.inbox_marks set updated_at = ${end}
-      where org_id = ${org} and ask_id = 'old'`);
+      where org_id = ${org} and ask_id = 'start'`);
       expect((yield* read).workspaces[0]).toMatchObject({
         inboxCreated: 1,
-        inboxMarkedDone: 0,
+        inboxMarkedDone: 1,
       });
     }).pipe(Effect.provide(StaffDatabase))
 );
@@ -83,7 +83,7 @@ it.effect(
         destination, state, outcome, delivery, created_at, settled_at)
       select ${org}, id, 'trigger', id, 'cause', event_id, channel, state, outcome,
         case when channel <> 'in_avazal' then jsonb_build_object('channel', channel, 'ts', id) end,
-        ${before}, settled_at::timestamptz
+        case when id = 'later-missing' then ${end}::timestamptz else ${before}::timestamptz end, settled_at::timestamptz
       from (values ('confirmed', 'shared', 'Copen', 'done', 'sent', ${end}),
         ('restricted-destination', 'shared', 'Cscoped', 'done', 'sent', ${start}),
         ('private-destination', 'shared', 'Cprivate', 'done', 'sent', ${start}),
@@ -95,7 +95,8 @@ it.effect(
         ('not-sent', 'shared', 'Copen', 'done', 'not_sent', ${start}),
         ('pending', 'shared', 'Copen', 'pending', null, null),
         ('before', 'shared', 'Copen', 'done', 'sent', ${start}),
-        ('end', 'shared', 'Copen', 'done', 'sent', ${end}))
+        ('end', 'shared', 'Copen', 'done', 'sent', ${end}),
+        ('later-missing', 'shared', 'Copen', 'done', 'sent', ${end}))
         as results(id, event_id, channel, state, outcome, settled_at)`);
       yield* execute(sql`
       insert into ledger.bot_messages (org_id, id, reason, refs, source_id,
