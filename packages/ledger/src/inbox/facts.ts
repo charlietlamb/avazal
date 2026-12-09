@@ -29,11 +29,13 @@ interface Answer {
 }
 
 export interface AskFacts {
+  readonly afterKeep?: (seq: number) => AskFacts;
   readonly answer?: Answer;
   readonly ask: OpenAsk;
   readonly chain?: AskChain;
   readonly chainAtAnswer?: AskChain;
   readonly chainSinceAnswer?: AskChain;
+  readonly clearFinish?: Finish;
   readonly customerUpdate?: true;
   readonly finish?: Finish;
   readonly rating?: Rating;
@@ -46,6 +48,7 @@ export interface AskFacts {
 export interface InboxMark {
   readonly dismissed?: "not_mine" | "not_ask";
   readonly doneSeq?: number;
+  readonly keptSeq?: number;
   readonly seenSeq?: number;
   readonly snoozedUntil?: number;
 }

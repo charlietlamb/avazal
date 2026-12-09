@@ -12,7 +12,12 @@ import { InboxStore } from "../inbox-store";
 import { countsOf, groupPage } from "../page";
 import { withCauseRefs } from "./cause-refs-repository";
 import { makeInboxItems } from "./inbox-items";
-import { type Marker, writeMark, writeSeen } from "./marks-repository";
+import {
+  type Marker,
+  writeKeep,
+  writeMark,
+  writeSeen,
+} from "./marks-repository";
 import { threadOf } from "./thread-repository";
 
 const notFound = (ask: AskId) =>
@@ -116,13 +121,41 @@ export const InboxStoreLive = Layer.effect(
           })
         ),
 
-      mark: ({ ask, mark, until }) =>
-        asPerson("mark", ask, (marker) =>
-          writeMark(db, marker, ask, {
-            kind: mark,
-            ...(until ? { until: DateTime.toDate(until) } : {}),
-          }).pipe(Effect.flatMap(marked(ask)))
-        ),
+      mark: (input) =>
+        asPerson("mark", input.ask, (marker) => {
+          if (input.mark === "kept") {
+            return Effect.gen(function* () {
+              const {
+                asks: [found],
+                items: [item],
+              } = yield* itemsOf(marker.scope, marker.person, {
+                ask: input.ask,
+              });
+              const cause = item?.cause;
+              if (
+                found === undefined ||
+                item?.kind !== "reply" ||
+                item.stage !== "done" ||
+                cause?._tag !== "resolved" ||
+                cause.by === "answered" ||
+                cause.event.seq !== input.keptSeq
+              ) {
+                return yield* Effect.fail(notFound(input.ask));
+              }
+              yield* writeKeep(
+                db,
+                marker,
+                input.ask,
+                input.keptSeq,
+                found.ask.event.seq
+              ).pipe(Effect.flatMap(marked(input.ask)));
+            });
+          }
+          return writeMark(db, marker, input.ask, {
+            kind: input.mark,
+            ...(input.until ? { until: DateTime.toDate(input.until) } : {}),
+          }).pipe(Effect.flatMap(marked(input.ask)));
+        }),
 
       unmark: (ask) =>
         asPerson("unmark", ask, (marker) =>

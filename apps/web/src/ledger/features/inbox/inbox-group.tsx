@@ -1,4 +1,4 @@
-import { InboxRow } from "@/ledger/features/inbox/inbox-row";
+import { ClearedInboxRow, InboxRow } from "@/ledger/features/inbox/inbox-row";
 import type { InboxTierGroup } from "@/ledger/features/inbox/inbox-tier";
 import { InboxTierHeader } from "@/ledger/features/inbox/inbox-tier-header";
 
@@ -13,6 +13,7 @@ export function InboxGroup({
   readonly expanded?: boolean;
   readonly onToggle?: () => void;
 }) {
+  const Row = group.tier === "cleared" ? ClearedInboxRow : InboxRow;
   return (
     <section className="group/tier mx-[calc(var(--panel-inset)-var(--inbox-row-padding))] flex shrink-0 flex-col [--inbox-row-padding:--spacing(3)] last-of-type:mb-2">
       <InboxTierHeader
@@ -22,7 +23,7 @@ export function InboxGroup({
       />
       {expanded
         ? group.views.map((view) => (
-            <InboxRow
+            <Row
               key={view.item.ask}
               selected={view.item.ask === open}
               view={view}

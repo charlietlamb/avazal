@@ -1,9 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { Option, Schema } from "effect";
+import { factsOf, judgedKey } from "../../src/inbox/facts-of";
 import { itemOf } from "../../src/inbox/item-of";
 import { stageOf } from "../../src/inbox/stage";
 import { InboxItem } from "../../src/schema/inbox";
-import { asked, NOW } from "./inbox-facts";
+import { answer, asked, ENG_409, event, NOW } from "./inbox-facts";
 import { OPEN_CASES } from "./stage-rows";
 import { ANSWERED_CASES } from "./stage-rows-answered";
 
@@ -18,6 +19,143 @@ describe("stageOf, first matching row wins", () => {
     Option.map(itemOf(facts, mark, NOW), (item) =>
       expect(Schema.is(InboxItem)(item)).toBe(true)
     );
+  });
+
+  test("Undo keeps the observed answer open until another clearing event", () => {
+    const facts = { ...asked(), answer: answer("teammate") };
+    const kept = { keptSeq: 20 };
+    expect(stageOf(facts, kept, NOW).stage).toBe("needsYou");
+    expect(stageOf(facts, { ...kept, doneSeq: 20 }, NOW).stage).toBe("done");
+    expect(stageOf(facts, { ...kept, snoozedUntil: NOW + 1 }, NOW).stage).toBe(
+      "hidden"
+    );
+    const laterAnswer = answer("withdrawn", 21);
+    expect(
+      stageOf(
+        { ...facts, afterKeep: () => ({ ...facts, answer: laterAnswer }) },
+        kept,
+        NOW
+      )
+    ).toEqual({
+      stage: "done",
+      cause: { _tag: "resolved", ...laterAnswer },
+    });
+  });
+
+  test("finished linked work is a certain clear even after a teammate answers", () => {
+    const teammate = answer("teammate");
+    const finish = {
+      event: answer("answered", 21).event,
+      news: "live",
+    } as const;
+    const facts = { ...asked(), answer: teammate, finish };
+    const verdict = {
+      stage: "done",
+      cause: { _tag: "finished", ...finish },
+    } as const;
+    expect(stageOf(facts, undefined, NOW)).toEqual(verdict);
+    expect(stageOf(facts, { keptSeq: teammate.event.seq }, NOW)).toEqual(
+      verdict
+    );
+  });
+
+  test.each([
+    "direct",
+    "judged",
+  ] as const)("a linked finish stays the clear after a later %s reply", (reply) => {
+    const { ask } = asked();
+    const finish = {
+      event: event(20, "github.pull_request.merged"),
+      news: "live",
+    } as const;
+    const posted = {
+      ...event(21, "slack.message.posted", 23),
+      actor: reply === "direct" ? ask.addressee.actor : ask.asker.actor,
+    };
+    const facts = factsOf(ask, {
+      addressee: new Set(),
+      chain: ENG_409,
+      events: [{ event: posted, data: {} }],
+      finishes: [finish],
+      judged: new Set([judgedKey(posted.id, "withdraws")]),
+      memberships: [{ chain: ENG_409, seq: 11 }],
+      reopens: [],
+    });
+    const verdict = {
+      stage: "done",
+      cause: { _tag: "finished", ...finish },
+    } as const;
+    expect(stageOf(facts, undefined, NOW)).toEqual(verdict);
+    expect(stageOf(facts, { keptSeq: posted.seq }, NOW)).toEqual(verdict);
+  });
+
+  test("a certain finish after Undo stays cleared when you reply", () => {
+    const { ask } = asked();
+    const withdrawal = { ...event(12), actor: ask.asker.actor };
+    const reply = { ...event(24), actor: ask.addressee.actor };
+    const finish = {
+      event: event(20, "github.pull_request.merged"),
+      news: "live",
+    } as const;
+    const facts = factsOf(ask, {
+      addressee: new Set(),
+      chain: ENG_409,
+      events: [withdrawal, reply].map((event) => ({ event, data: {} })),
+      finishes: [finish],
+      judged: new Set([judgedKey(withdrawal.id, "withdraws")]),
+      memberships: [{ chain: ENG_409, seq: 11 }],
+      reopens: [],
+    });
+    expect(stageOf(facts, { keptSeq: withdrawal.seq }, NOW)).toEqual({
+      stage: "done",
+      cause: { _tag: "finished", ...finish },
+    });
+  });
+
+  test("a chain that reopens and ships does not keep the old closure cause", () => {
+    const { ask } = asked();
+    const reply = { ...event(18), actor: ask.addressee.actor };
+    const shipped = {
+      event: event(24, "github.pull_request.merged"),
+      news: "live",
+    } as const;
+    const facts = factsOf(ask, {
+      addressee: new Set(),
+      chain: ENG_409,
+      events: [{ event: reply, data: {} }],
+      finishes: [
+        { event: event(15, "github.pull_request.closed"), news: "wontShip" },
+        shipped,
+      ],
+      judged: new Set(),
+      memberships: [{ chain: ENG_409, seq: 11 }],
+      reopens: [event(20, "github.pull_request.reopened")],
+    });
+    expect(stageOf(facts, undefined, NOW)).toEqual({
+      stage: "done",
+      cause: { _tag: "finished", ...shipped },
+    });
+  });
+
+  test("Undo allows a new customer-update promise to wait for production", () => {
+    const { ask } = asked();
+    const withdrawal = { ...event(12), actor: ask.asker.actor };
+    const promise = { ...event(24), actor: ask.addressee.actor };
+    const facts = factsOf(ask, {
+      addressee: new Set(),
+      events: [withdrawal, promise].map((event) => ({ event, data: {} })),
+      finishes: [],
+      judged: new Set([
+        judgedKey(withdrawal.id, "withdraws"),
+        judgedKey(promise.id, "promisesCustomerUpdate"),
+      ]),
+      memberships: [],
+      reopens: [],
+    });
+    expect(stageOf(facts, { keptSeq: withdrawal.seq }, NOW)).toEqual({
+      stage: "waiting",
+      cause: { _tag: "resolved", by: "answered", event: promise },
+    });
   });
 
   test("a bump after done brings the item back", () => {

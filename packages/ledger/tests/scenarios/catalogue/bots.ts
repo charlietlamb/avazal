@@ -56,6 +56,6 @@ export const bots: readonly Scenario[] = [
   onReview(
     "bots: a bot merging the pull request still resolves the Decide",
     (org) => merge(org, "retries", "mergify", { day: 8, hour: 9 }),
-    "none"
+    "resolved answered"
   ),
 ];

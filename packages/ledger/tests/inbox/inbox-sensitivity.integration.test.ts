@@ -17,7 +17,7 @@ import {
   say,
 } from "../asks/judge-support";
 import { withStore } from "../support/test-store";
-import { CHARLIE, group, join, personOf } from "./inbox-support";
+import { CHARLIE, group, inbox, join, personOf } from "./inbox-support";
 
 const layer = withStore(
   Layer.mergeAll(
@@ -104,6 +104,50 @@ it.live(layer)("inbox sensitivity", (test) => {
       expect(yield* shown(org)).toHaveLength(3);
       yield* tune(org, { sensitivity: "all", note: "" });
       expect(yield* shown(org)).toHaveLength(3);
+    })
+  );
+
+  test.effect("Undo restores a judgment clear even in Quiet", () =>
+    Effect.gen(function* () {
+      const org = "org_sensitivity_keep";
+      answerBy(answering);
+      yield* seed(org);
+      yield* tune(org, { sensitivity: "balanced", note: "" });
+      const routine = (yield* group(org, CHARLIE, "needsYou")).find(
+        (item) =>
+          item.cause?._tag === "asked" &&
+          item.cause.event.subject === "slack:C2/3.000"
+      );
+      if (routine === undefined) {
+        throw new Error("Expected a routine ask in Balanced");
+      }
+
+      answerBy(() => ({ withdraws: 0.9 }));
+      yield* say(
+        org,
+        MAYA,
+        "never mind, fixed the link",
+        "2026-12-06T09:03:00Z",
+        {
+          reply: "slack:C2/3.000",
+        }
+      );
+      yield* judgeAll(org);
+      yield* tune(org, { sensitivity: "quiet", note: "" });
+      const [cleared] = yield* group(org, CHARLIE, "done");
+      if (
+        cleared?.cause?._tag !== "resolved" ||
+        cleared.cause.by !== "withdrawn"
+      ) {
+        throw new Error("Expected a resolved cause");
+      }
+      const keptSeq = cleared.cause.event.seq;
+      yield* inbox(org, CHARLIE, (store) =>
+        store.mark({ ask: routine.ask, mark: "kept", keptSeq })
+      );
+      expect(
+        (yield* group(org, CHARLIE, "needsYou")).map(({ ask }) => ask)
+      ).toContain(routine.ask);
     })
   );
 
