@@ -60,7 +60,7 @@ export const Run = Schema.Struct({
 }).annotations({
   identifier: "TriggerRun",
   description:
-    "One fire of a trigger for a source event and destination. A run without a chain can include an event label and a link to its source. `reason` says why a run was not sent: `no_slack_connection` (connect Slack to get trigger DMs), `slack_bot_not_connected` or `slack_reinstall_needed` (reconnect the Avazal bot), `slack_not_in_channel` (invite the bot to the channel), `slack_channel_unavailable` (the channel is archived, deleted or shared outside the workspace), `destination_removed` (the note no longer mentions it), `trigger_off`, or `slack:<error>`. An `unknown` run may have reached Slack, so it can't be retried.",
+    "One fire of a trigger for a source event and destination. A run without a chain can include an event label and a link to its source. `reason` says why a run was not sent: `no_slack_connection` (connect Slack to get trigger DMs), `slack_bot_not_connected` or `slack_reinstall_needed` (reconnect the Avazal bot), `slack_not_in_channel` (the bot couldn't join the channel, invite it), `slack_source_private` (the source message was in a private or externally shared channel, so it is never reposted in another channel), `slack_channel_unavailable` (the channel is archived, deleted or shared outside the workspace), `destination_removed` (the note no longer mentions it), `trigger_off`, or `slack:<error>`. An `unknown` run may have reached Slack, so it can't be retried.",
 });
 export type Run = typeof Run.Type;
 

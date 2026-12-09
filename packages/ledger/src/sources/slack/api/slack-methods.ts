@@ -246,11 +246,6 @@ export const conversationsList = channelPage(
   "public_channel"
 );
 
-export const publicConversations = channelPage(
-  "users.conversations",
-  "public_channel"
-);
-
 export const everyChannel =
   (page: typeof usersConversations) =>
   (sourceId: string, token: Redacted.Redacted) =>

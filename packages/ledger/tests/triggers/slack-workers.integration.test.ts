@@ -319,9 +319,8 @@ it.live(layer)("autonomous Slack trigger workers", (test) => {
         expect(posts).toHaveLength(1);
         expect(posts[0]?.params.get("parse")).toBeNull();
         expect(posts[0]?.params.get("text")).toStartWith(
-          "Slack message posted <https://avazal-test.slack.com/archives/"
+          "Slack message posted · First <https://avazal-test.slack.com/archives/"
         );
-        expect(posts[0]?.params.get("text")).not.toContain("First");
         expect(yield* Deferred.isDone(release)).toBe(false);
         expect(
           (yield* fireRows(org)).filter(

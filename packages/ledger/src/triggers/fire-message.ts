@@ -59,7 +59,7 @@ export const fireMessage = ({
   visible,
 }: FireMessageInput) => {
   const { links, key } = keyedLinks();
-  const slack = toOwner ? facts.slack : undefined;
+  const { slack } = facts;
   const linked = slack !== undefined && !visible ? undefined : key(link);
   const event: FiredEvent = {
     event: eventFor(cause)?.label ?? cause,

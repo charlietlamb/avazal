@@ -25,6 +25,7 @@ export interface Facts {
     readonly channelId: string;
     readonly reply: boolean;
     readonly bot: boolean;
+    readonly restricted?: boolean | undefined;
     readonly sourceId?: string | undefined;
     readonly channelName?: string | undefined;
     readonly authorName?: string | undefined;

@@ -266,11 +266,17 @@ test("a Slack trigger shows the message only when the owner can see it", () => {
     lines: 10,
   });
   expect(
-    fireMessage({ ...input, toOwner: false, visible: false }).event
+    fireMessage({ ...input, toOwner: false, visible: true }).event
   ).toEqual({
     event: "Slack message posted",
     to: "channel",
     tickets: [],
     link: linkKey(0),
+    slack: {
+      reply: false,
+      author: "Charlie Lamb",
+      channel: "#lab",
+      text: "the sky is blue",
+    },
   });
 });
