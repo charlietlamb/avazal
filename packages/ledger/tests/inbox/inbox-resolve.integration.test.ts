@@ -65,6 +65,8 @@ test("Undo restores Tell after a judged customer update but preserves newer judg
   const delivery = { ...event(25), actor: ask.addressee.actor };
   const newer = { ...event(26), actor: ask.addressee.actor };
   const withdrawal = { ...event(27), actor: ask.asker.actor };
+  const earlyWithdrawal = { ...event(11), actor: ask.asker.actor };
+  const interveningWithdrawal = { ...event(22), actor: ask.asker.actor };
   const deployment = event(20, "github.deployment.success");
   const thread = {
     addressee: new Set<string>(),
@@ -91,6 +93,8 @@ test("Undo restores Tell after a judged customer update but preserves newer judg
           judgedKey(delivery.id, "deliversCustomerUpdate"),
           judgedKey(newer.id, "deliversCustomerUpdate"),
           judgedKey(withdrawal.id, "withdraws"),
+          judgedKey(earlyWithdrawal.id, "withdraws"),
+          judgedKey(interveningWithdrawal.id, "withdraws"),
         ]),
       }),
       mark,
@@ -140,6 +144,32 @@ test("Undo restores Tell after a judged customer update but preserves newer judg
     shownAs: "tell",
     cause: finished,
   });
+  const afterWithdrawal = [earlyWithdrawal, promise, delivery];
+  expect(verdict(afterWithdrawal)).toMatchObject({
+    stage: "done",
+    cause: { by: "withdrawn", event: earlyWithdrawal },
+  });
+  expect(verdict(afterWithdrawal, { keptSeq: earlyWithdrawal.seq })).toEqual(
+    cleared
+  );
+  expect(verdict(afterWithdrawal, mark)).toEqual({
+    stage: "needsYou",
+    shownAs: "tell",
+    cause: finished,
+  });
+  for (const events of [
+    [earlyWithdrawal, promise, interveningWithdrawal],
+    [earlyWithdrawal, promise, interveningWithdrawal, delivery],
+  ]) {
+    expect(verdict(events, { keptSeq: earlyWithdrawal.seq })).toEqual({
+      stage: "done",
+      cause: {
+        _tag: "resolved",
+        by: "withdrawn",
+        event: interveningWithdrawal,
+      },
+    });
+  }
   expect(verdict([])).toEqual({ stage: "done", cause: finished });
 });
 
