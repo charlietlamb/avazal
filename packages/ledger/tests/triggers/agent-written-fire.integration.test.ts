@@ -114,11 +114,51 @@ const swapNote = {
 
 const SAVED = '"event": "trigger_saved"';
 
+const POST_NOTE =
+  'when a message containing "Blue/green swap completed" comes into lab, post a summary in #shipped of the features in the release and which customers can now use them';
+const POSTED_AT = POST_NOTE.indexOf("#shipped");
+
+const postNote = {
+  prompt: POST_NOTE,
+  refs: [
+    {
+      kind: "channel",
+      id: SHIPPED,
+      label: "shipped",
+      start: POSTED_AT,
+      end: POSTED_AT + "#shipped".length,
+    },
+  ],
+};
+
+const NOT_THE_SWAP = "no message text showing the swap completed";
+
+const swapAnswer = (sent: string) => {
+  if (sent.includes(SAVED)) {
+    return Effect.succeed({
+      text: "",
+      postIn: ["#shipped"],
+      inputTokens: 900,
+      outputTokens: 20,
+    });
+  }
+  return Effect.succeed(
+    sent.includes('"text": "🔄 Blue/green swap completed"')
+      ? {
+          text: "the swap's live: AUT-310 invoice totals, which acme asked for. <LINK1|the swap>",
+          inputTokens: 900,
+          outputTokens: 40,
+        }
+      : { text: "", held: NOT_THE_SWAP, inputTokens: 900, outputTokens: 20 }
+  );
+};
+
 const fireInLab = (
   note: object = { prompt: INSTRUCTION },
   text = "the sky is blue",
   botChannels: Record<string, string> = {},
-  saved = false
+  saved = false,
+  restricted = false
 ) =>
   Effect.gen(function* () {
     saves.length = 0;
@@ -142,7 +182,7 @@ const fireInLab = (
       slackUserId,
     });
     const channel = uniqueId("C");
-    yield* chooseChannel(workspace, channel, { name: "lab" });
+    yield* chooseChannel(workspace, channel, { name: "lab", restricted });
     const now = yield* nowMillis;
     const ts = slackTs(now, 2);
     yield* arm(org, {
@@ -180,6 +220,7 @@ const fireInLab = (
       view,
       owner: { teamId, userId: slackUserId },
       posted: posts.map(({ params }) => params.get("channel")),
+      bot,
       dms: posts
         .filter(({ params }) => params.get("channel") === slackUserId)
         .map(({ params }) => ({
@@ -291,48 +332,29 @@ it.live(layer)("a trigger DM is written by the Slackbot agent", (test) => {
   );
 
   test.effect(
-    "a note that asks to post in a channel posts there, written without the owner's data",
+    "a confirmed swap posts once in the channel the note asks for, judged on the whole message with the owner's tools",
     () =>
       Effect.gen(function* () {
         turns.length = 0;
         askers.length = 0;
-        const prompt =
-          "when a message comes into lab post a summary in #shipped";
-        const at = prompt.indexOf("#shipped");
-        answer = (sent) =>
-          Effect.succeed(
-            sent.includes(SAVED)
-              ? {
-                  text: "",
-                  postIn: ["#shipped"],
-                  inputTokens: 900,
-                  outputTokens: 20,
-                }
-              : { text: "new post in #lab", inputTokens: 900, outputTokens: 20 }
-          );
-        const { org } = yield* fireInLab(
-          {
-            prompt,
-            refs: [
-              {
-                kind: "channel",
-                id: SHIPPED,
-                label: "shipped",
-                start: at,
-                end: at + "#shipped".length,
-              },
-            ],
-          },
-          "secret plans",
-          { shipped: SHIPPED }
+        answer = swapAnswer;
+        const { org, owner, posted } = yield* fireInLab(
+          postNote,
+          "🔄 Blue/green swap completed",
+          { shipped: SHIPPED },
+          true
         );
         const before = fake.calls.length;
         yield* Effect.flatMap(FireDispatch, (dispatch) => dispatch.runOnce);
-        expect(postedIn(before)).toEqual([SHIPPED]);
-        expect(askers).toEqual([undefined]);
+        expect([...posted, ...postedIn(before)]).toEqual([SHIPPED]);
         expect(saves[0]).toContain('"channels": [\n    "#shipped"\n  ]');
+        expect(turns).toHaveLength(1);
+        expect(turns[0]).toContain('"text": "🔄 Blue/green swap completed"');
         expect(turns[0]).toContain('"to": "channel"');
-        expect(turns[0]).not.toContain("secret plans");
+        expect(askers).toEqual([owner]);
+        expect(yield* settled(org)).toEqual([
+          { state: "done", outcome: "sent", reason: null },
+        ]);
         expect(
           yield* rows<{ destination: string }>(
             sql`select destination from ledger.fires where org_id = ${org}`
@@ -341,30 +363,134 @@ it.live(layer)("a trigger DM is written by the Slackbot agent", (test) => {
       })
   );
 
+  test.effect("a message that isn't the swap posts nothing", () =>
+    Effect.gen(function* () {
+      turns.length = 0;
+      answer = swapAnswer;
+      const { org, posted } = yield* fireInLab(
+        postNote,
+        "deploy started",
+        { shipped: SHIPPED },
+        true
+      );
+      const before = fake.calls.length;
+      yield* Effect.flatMap(FireDispatch, (dispatch) => dispatch.runOnce);
+      expect([...posted, ...postedIn(before)]).toEqual([]);
+      expect(yield* settled(org)).toEqual([
+        { state: "done", outcome: "held", reason: NOT_THE_SWAP },
+      ]);
+    })
+  );
+
+  test.effect(
+    "a message in a private channel is never reposted in another channel, and the owner hears why",
+    () =>
+      Effect.gen(function* () {
+        turns.length = 0;
+        answer = (sent) =>
+          sent.includes(SAVED)
+            ? swapAnswer(sent)
+            : Effect.succeed({
+                text: "your #shipped trigger can't repost from a private channel",
+                inputTokens: 900,
+                outputTokens: 20,
+              });
+        const { dms, org, posted } = yield* fireInLab(
+          postNote,
+          "🔄 Blue/green swap completed",
+          { shipped: SHIPPED },
+          true,
+          true
+        );
+        const before = fake.calls.length;
+        yield* Effect.flatMap(FireDispatch, (dispatch) => dispatch.runOnce);
+        const after = postedIn(before);
+        expect([...posted, ...after]).not.toContain(SHIPPED);
+        expect(dms.length + after.length).toBe(1);
+        expect(turns.join("\n")).not.toContain("🔄");
+        expect(yield* settled(org)).toEqual([
+          {
+            state: "done",
+            outcome: "not_sent",
+            reason: "slack_source_private",
+          },
+        ]);
+      })
+  );
+
+  test.effect("a channel the bot isn't in is joined before posting", () =>
+    Effect.gen(function* () {
+      const id = uniqueId("C");
+      const name = `ops${id.toLowerCase()}`;
+      fake.channels.set(id, {
+        id,
+        name,
+        isPrivate: false,
+        members: [],
+        topic: "",
+      });
+      answer = (sent) =>
+        Effect.succeed(
+          sent.includes(SAVED)
+            ? {
+                text: "",
+                postIn: [`#${name}`],
+                inputTokens: 900,
+                outputTokens: 20,
+              }
+            : { text: "new post in #lab", inputTokens: 900, outputTokens: 20 }
+        );
+      const start = fake.calls.length;
+      const { bot, org, posted, view } = yield* fireInLab(
+        { prompt: `when a message comes into lab post it in #${name}` },
+        "the sky is blue",
+        {},
+        true
+      );
+      const before = fake.calls.length;
+      yield* Effect.flatMap(FireDispatch, (dispatch) => dispatch.runOnce);
+      expect(view?.postIn).toEqual([{ id, name }]);
+      expect([...posted, ...postedIn(before)]).toEqual([id]);
+      expect(
+        fake.calls
+          .slice(start)
+          .filter(({ method }) => method === "conversations.join")
+          .map(({ params }) => params.get("channel"))
+      ).toEqual([id]);
+      expect(fake.channels.get(id)?.members).toEqual([bot]);
+      expect(yield* settled(org)).toEqual([
+        { state: "done", outcome: "sent", reason: null },
+      ]);
+    })
+  );
+
   test.effect(
     "saving resolves a plain #channel the note asks to post in, and fires post there",
     () =>
       Effect.gen(function* () {
         turns.length = 0;
         const team = uniqueId("C");
+        const name = `team${team.toLowerCase()}`;
         answer = (sent) =>
           Effect.succeed(
             sent.includes(SAVED)
               ? {
                   text: "",
-                  postIn: ["#team"],
+                  postIn: [`#${name}`],
                   inputTokens: 900,
                   outputTokens: 20,
                 }
               : { text: "new post in #lab", inputTokens: 900, outputTokens: 20 }
           );
         const { org, posted, view } = yield* fireInLab(
-          { prompt: "when a message comes into lab send a message to #team" },
+          {
+            prompt: `when a message comes into lab send a message to #${name}`,
+          },
           "the sky is blue",
-          { team },
+          { [name]: team },
           true
         );
-        expect(view?.postIn).toEqual([{ id: team, name: "team" }]);
+        expect(view?.postIn).toEqual([{ id: team, name }]);
         const before = fake.calls.length;
         yield* Effect.flatMap(FireDispatch, (dispatch) => dispatch.runOnce);
         expect(postedIn(before)).toEqual([team]);
@@ -379,7 +505,7 @@ it.live(layer)("a trigger DM is written by the Slackbot agent", (test) => {
           yield* rows<{ post_in: unknown }>(
             sql`select post_in from ledger.triggers where org_id = ${org}`
           )
-        ).toEqual([{ post_in: [{ id: team, name: "team" }] }]);
+        ).toEqual([{ post_in: [{ id: team, name }] }]);
       })
   );
 
@@ -393,14 +519,14 @@ it.live(layer)("a trigger DM is written by the Slackbot agent", (test) => {
             sent.includes(SAVED)
               ? {
                   text: "",
-                  postIn: ["#team"],
+                  postIn: ["#nowhere"],
                   inputTokens: 900,
                   outputTokens: 20,
                 }
               : { text: "new post in #lab", inputTokens: 900, outputTokens: 20 }
           );
         const { dms, org } = yield* fireInLab({
-          prompt: "when a message comes into lab send a message to #team",
+          prompt: "when a message comes into lab send a message to #nowhere",
         });
         expect(dms).toHaveLength(1);
         expect(

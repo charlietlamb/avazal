@@ -30,7 +30,12 @@ import { fireMessage } from "../fire-message";
 import { resolvePostIn } from "../post-in";
 import { SemanticTrigger } from "../semantic-trigger";
 import { slackPermalink } from "../slack-permalink";
-import { type Owner, SendFailed, SlackSender } from "../slack-sender";
+import {
+  type Owner,
+  SendFailed,
+  SlackSender,
+  SOURCE_PRIVATE,
+} from "../slack-sender";
 import { EventTriggersEnabled, TriggerConfig } from "../trigger-config";
 import {
   PROBLEM_INSTRUCTION,
@@ -177,7 +182,7 @@ export const FireDispatchLive = Layer.effect(
             link: yield* sourceLink(owner, matched),
             tickets,
             toOwner,
-            visible,
+            visible: visible || !toOwner,
           }),
           stillVisible,
           visible,
@@ -235,15 +240,19 @@ export const FireDispatchLive = Layer.effect(
             );
           }
         }
+        if (
+          "matched" in context &&
+          fire.destination !== ME &&
+          context.matched.facts.slack?.restricted
+        ) {
+          const settlement = notSent(SOURCE_PRIVATE);
+          yield* settle(fire, token, settlement);
+          return yield* reportProblem(fire, trigger, settlement);
+        }
         const owner = { orgId: fire.orgId, ownerId: trigger.ownerId };
         const { message, stillVisible, visible, unfurl } =
           yield* notificationOf(fire, owner, trigger, context);
-        const composed = yield* composeFor(
-          fire,
-          trigger,
-          !isGmail && fire.destination === ME,
-          message
-        );
+        const composed = yield* composeFor(fire, trigger, !isGmail, message);
         if (composed._tag !== "Written") {
           return yield* unwritten(fire, token, composed);
         }
