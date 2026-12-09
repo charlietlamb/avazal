@@ -65,7 +65,7 @@ export class InboxApi extends HttpApiGroup.make("inbox")
     personal(
       "mark",
       "Mark an inbox item",
-      "Mark one of your asks done, snoozed until a time, not mine or not an ask. A later ask in the thread brings a done item back."
+      "Mark one of your asks done, snoozed until a time, not mine or not an ask. Keep an automatically cleared ask open with its clearing event sequence. A later ask in the thread brings a done item back."
     )
       .setPayload(InboxMarkInput)
       .addError(AskNotFound)

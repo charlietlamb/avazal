@@ -74,6 +74,30 @@ export const causePhrase = (view: InboxView): string => {
     : causePhrases(view, item.cause, asker);
 };
 
+export const clearedPhrase = (view: InboxView): string => {
+  const { item } = view;
+  const { cause } = item;
+  if (cause?._tag !== "resolved") {
+    return causePhrase(view);
+  }
+  switch (cause.event.type) {
+    case "github.pull_request.merged":
+      return `${refOf(item)} merged`;
+    case "github.pull_request.closed":
+      return `${refOf(item)} closed`;
+    case "github.pull_request.review_request_removed":
+      return "Review request removed";
+    default:
+      if (cause.by === "answered" && item.kind === "reply") {
+        return `you replied in ${placeLabel(item)}`;
+      }
+      if (cause.by === "teammate" && !view.cause?.name) {
+        return "a teammate answered";
+      }
+      return causePhrase(view);
+  }
+};
+
 export const rowPhrase = (view: InboxView): string => {
   const { item } = view;
   const asked =

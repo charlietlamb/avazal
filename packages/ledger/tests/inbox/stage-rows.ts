@@ -65,7 +65,7 @@ export const OPEN_CASES: readonly StageCase[] = [
     "4 a review answers a decide",
     { ...asked("decide"), answer: answer("answered") },
     undefined,
-    { stage: "done", cause: undefined },
+    { stage: "done", cause: resolvedBy("answered") },
   ],
   [
     "4 a removed review request withdraws a decide",
