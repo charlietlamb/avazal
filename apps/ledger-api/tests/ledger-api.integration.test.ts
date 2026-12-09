@@ -19,9 +19,9 @@ import {
   Harness,
   json,
   providerReturn,
-  SITE,
   workspaceSession,
 } from "./support/harness";
+import { SITE } from "./support/harness-config";
 import { addSource, appendEvents, call, mcp } from "./support/ledger-calls";
 
 const PR = "pr:acme/app:1";

@@ -28,13 +28,13 @@ export function GlowDither({ className }: { readonly className?: string }) {
     <div
       aria-hidden
       className={cn(
-        "pointer-events-none overflow-hidden bg-panel text-primary",
+        "pointer-events-none overflow-hidden bg-panel text-[rgb(0_60_255)] [--glow-reach:0.85] [--glow-start:0.2] [--glow-strength:0.45] dark:text-primary dark:[--glow-core:rgb(255_255_255/45%)] dark:[--glow-reach:0.95] dark:[--glow-start:0.3] dark:[--glow-strength:1]",
         className
       )}
       data-design="glow-dither"
     >
       <canvas
-        className="absolute top-0 left-0 [image-rendering:pixelated]"
+        className="absolute top-0 left-0 min-h-full min-w-full [image-rendering:pixelated]"
         ref={canvas}
         suppressHydrationWarning
       />

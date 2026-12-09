@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import { signBody } from "@avazal/crypto/webhooks/slack-v0";
 import { ConfigProvider } from "effect";
-import { SLACK_SIGNING_SECRET } from "../tests/support/harness";
+import { SLACK_SIGNING_SECRET } from "../tests/support/harness-config";
 import type { Step } from "./write-steps";
 
 export const github = { installation: 123_456, owner: 67_890, repo: 101 };

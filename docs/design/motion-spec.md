@@ -35,6 +35,8 @@ The `--transition-duration-*` names map straight to Tailwind (`duration-enter`, 
 | Reduced motion: a layout change fading in place | half of `layout-open` / `layout-close` | 150ms / 120ms | `--ease-layout`, opacity only |
 | Media scrub glide | `tick` | 250ms | `linear` |
 | Dither backdrop fade | `backdrop` | 700ms | `--ease-out` |
+| Landing hero and product reveal | `backdrop`, product delayed by `reveal` | 700ms | `--ease-out`, rises 12px out of a 4px blur; reduced motion keeps the fade |
+| Theme change from a pointer (header toggle, footer switch) | `layout-open` | 300ms | `--ease-out`, one view-transition crossfade of the page; keyboard and reduced motion switch instantly |
 | Collaborator edit marks | `linger` | 1200ms | `--ease-out` |
 | Typing dots cycle / step | `typing` / `--typing-dot-stagger` | 1.2s / 160ms | `ease-in-out` |
 | Typing line show delay | `--typing-delay` | 300ms | — |

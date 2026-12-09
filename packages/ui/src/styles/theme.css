@@ -289,6 +289,9 @@
   --transition-duration-sheet-exit: 200ms;
 
   --transition-duration-tick: 250ms;
+  --transition-duration-backdrop: 700ms;
+  --transition-duration-entrance: 1000ms;
+  --landing-stagger: 100ms;
   --transition-duration-linger: 1200ms;
   --transition-duration-typing: 1200ms;
   --transition-duration-shimmer: 2s;

@@ -29,7 +29,7 @@ const Served = Layer.scoped(
     const router = yield* makeRouter;
     const runtime = yield* Effect.runtime<never>();
     const handle = HttpApp.toWebHandlerRuntime(runtime)(router);
-    yield* serveAgent(handle);
+    yield* serveAgent;
     return mounted(handle);
   })
 ).pipe(Layer.provide(LedgerApiLive));
