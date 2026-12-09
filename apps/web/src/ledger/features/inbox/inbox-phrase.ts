@@ -89,7 +89,8 @@ export const clearedPhrase = (view: InboxView): string => {
       return "Review request removed";
     default:
       if (cause.by === "answered" && item.kind === "reply") {
-        return `you replied in ${placeLabel(item)}`;
+        const actor = view.cause ? firstName(view.cause.name) : undefined;
+        return `${actor ? `${actor} replied` : "Replied"} in ${placeLabel(item)}`;
       }
       if (cause.by === "teammate" && !view.cause?.name) {
         return "a teammate answered";

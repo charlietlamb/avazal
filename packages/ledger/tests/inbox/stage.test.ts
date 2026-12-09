@@ -112,6 +112,30 @@ describe("stageOf, first matching row wins", () => {
     });
   });
 
+  test("a later deploy does not change the clear caused by the merge", () => {
+    const { ask } = asked();
+    const merge = {
+      event: event(20, "github.pull_request.merged"),
+      news: "rollingOut",
+    } as const;
+    const facts = factsOf(ask, {
+      addressee: new Set(),
+      chain: ENG_409,
+      events: [],
+      finishes: [
+        merge,
+        { event: event(24, "github.deployment_status.success"), news: "live" },
+      ],
+      judged: new Set(),
+      memberships: [{ chain: ENG_409, seq: 11 }],
+      reopens: [],
+    });
+    expect(stageOf(facts, undefined, NOW)).toEqual({
+      stage: "done",
+      cause: { _tag: "finished", ...merge },
+    });
+  });
+
   test("a chain that reopens and ships does not keep the old closure cause", () => {
     const { ask } = asked();
     const reply = { ...event(18), actor: ask.addressee.actor };
