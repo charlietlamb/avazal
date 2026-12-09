@@ -31,6 +31,17 @@ import { resolveWork } from "./resolve-work";
 const around = (event: Receipt): SQL =>
   sql`select ${event.id}::text as ref union select ${event.subject}::text`;
 
+const detailOf = (event: Receipt, format: Format) =>
+  format === "detailed"
+    ? {
+        text: event.text ? clipText(event.text, TRIMMED_TEXT) : undefined,
+        url: event.url,
+      }
+    : {};
+
+const textOmitted = (event: Receipt, format: Format) =>
+  format === "detailed" && (event.text?.length ?? 0) > TRIMMED_TEXT;
+
 interface Resolved {
   readonly edgeRefs?: SQL;
   readonly entity: Entity;
@@ -57,17 +68,11 @@ const resolveEvent = (
         type: event.type,
         seq: event.seq,
         occurredAt: event.occurred_at,
-        ...(format === "detailed"
-          ? {
-              text: event.text ? clipText(event.text, TRIMMED_TEXT) : undefined,
-              url: event.url,
-            }
-          : {}),
+        ...detailOf(event, format),
       },
       receipts: [event],
       edgeRefs: around(event),
-      textOmitted:
-        format === "detailed" && (event.text?.length ?? 0) > TRIMMED_TEXT,
+      textOmitted: textOmitted(event, format),
     };
   });
 
@@ -101,9 +106,11 @@ export const resolveEntity = (
         entity: {
           ...displayOf(orgId, ref, latest.title),
           latestEvent: eventRef(latest.id),
+          ...detailOf(latest, format),
         },
         receipts: events,
         edgeRefs: subjectRefs(scope, ref.id),
+        textOmitted: textOmitted(latest, format),
       };
     }
     if (ref.kind === "work") {
