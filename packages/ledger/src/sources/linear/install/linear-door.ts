@@ -1,6 +1,7 @@
 import { Effect, Option, type Redacted, Schema } from "effect";
 import { LedgerDatabase } from "../../../db/ledger-database";
 import { makeDeliveryGuard } from "../../../intake/delivery-guard";
+import { logDropped, logRefused, logResult } from "../../../intake/door-logs";
 import { DOOR_CHARGE, IntakeRate } from "../../../intake/intake-rate";
 import { linear } from "../../../intake/schemes/linear";
 import type { RawDelivery } from "../../../intake/schemes/scheme";
@@ -53,14 +54,14 @@ export const makeLinearDoor = (secret: Redacted.Redacted<string>) =>
     const intake = yield* IntakeStore;
     const rate = yield* IntakeRate;
     const guard = yield* makeDeliveryGuard;
-    return (raw: RawDelivery) =>
-      Effect.gen(function* () {
+    return (raw: RawDelivery) => {
+      const body = decoder.decode(raw.body);
+      const data = decode(body);
+      return Effect.gen(function* () {
         yield* guard.sized(raw);
         const deliveryKey = yield* guard.signed(raw, linear, [secret]);
-        const body = decoder.decode(raw.body);
-        const data = decode(body);
         if (Option.isNone(data)) {
-          return;
+          return yield* logDropped("undecodable");
         }
         const { type, action, organizationId } = data.value;
         const scope = scopeOf(data.value.data);
@@ -69,25 +70,38 @@ export const makeLinearDoor = (secret: Redacted.Redacted<string>) =>
           return;
         }
         if (!LINEAR_MAPPERS.has(type)) {
-          return;
+          return yield* logDropped("untracked type", { type, action });
         }
         const binding = yield* linearTarget(db, organizationId, scope);
         if (Option.isNone(binding)) {
-          return;
+          return yield* logDropped("no recording team", { type, ...scope });
         }
         const { org_id, source_id, team_id } = binding.value;
         yield* rate.take(org_id, DOOR_CHARGE);
-        return yield* intake.store(org_id, {
-          sourceId: source_id,
-          target: team_id,
-          deliveryKey,
-          payload: {
-            body,
-            headers: {
-              "linear-event": type,
-              "linear-delivery": deliveryKey,
+        return yield* intake
+          .store(org_id, {
+            sourceId: source_id,
+            target: team_id,
+            deliveryKey,
+            payload: {
+              body,
+              headers: {
+                "linear-event": type,
+                "linear-delivery": deliveryKey,
+              },
             },
-          },
-        });
-      }).pipe(Effect.withSpan("LinearDoor.receive"));
+          })
+          .pipe(Effect.tap(logResult));
+      }).pipe(
+        Effect.tapError(logRefused),
+        Effect.annotateLogs({
+          door: "linear",
+          ...Option.match(data, {
+            onNone: () => ({}),
+            onSome: ({ organizationId }) => ({ organizationId }),
+          }),
+        }),
+        Effect.withSpan("LinearDoor.receive")
+      );
+    };
   });

@@ -1,9 +1,9 @@
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
-import { Link } from "@tanstack/react-router";
 import { useNow } from "@/agents/use-now";
 import { AgentMark } from "@/components/agents/agent-mark";
 import { TableMessage } from "@/components/tasks/messages/table-message";
+import { RunLink } from "@/components/triggers/runs/run-link";
 import { StatusDot } from "@/components/triggers/status-dot";
 import { sourceLine } from "@/triggers/run-source";
 import {
@@ -13,6 +13,7 @@ import {
   statusLine,
   whenLabel,
 } from "@/triggers/trigger-runs";
+import { useTriggersBackend } from "@/triggers/triggers-backend";
 import { useRetryRun } from "@/triggers/triggers-queries";
 import { useSourceNames } from "@/triggers/use-run-entries";
 import type { TriggerMeta } from "@/triggers/use-trigger-meta";
@@ -56,6 +57,8 @@ export function TriggerRunTable({
   const now = useNow();
   const names = useSourceNames(meta);
   const retry = useRetryRun();
+  const { features, runLink } = useTriggersBackend();
+  const agents = features.has("agents");
   if (entries.length === 0) {
     return <TableMessage title="No runs yet" />;
   }
@@ -67,7 +70,7 @@ export function TriggerRunTable({
       <colgroup>
         <col className="w-28" />
         <col />
-        <col className="w-44" />
+        {agents ? <col className="w-44" /> : null}
         <col className="w-32" />
         <col className="w-64" />
       </colgroup>
@@ -75,7 +78,7 @@ export function TriggerRunTable({
         <tr className="border-hairline border-b">
           <th className={HEAD}>Time</th>
           <th className={HEAD}>Fired by</th>
-          <th className={HEAD}>Agent</th>
+          {agents ? <th className={HEAD}>Agent</th> : null}
           <th className={HEAD}>Sent to</th>
           <th className={HEAD}>Status</th>
         </tr>
@@ -84,6 +87,7 @@ export function TriggerRunTable({
         {entries.map((entry) => {
           const skipped = entry.status === "skipped";
           const { run } = entry;
+          const link = run === null ? null : runLink(run);
           return (
             <tr
               className="border-hairline border-b"
@@ -95,21 +99,22 @@ export function TriggerRunTable({
                 {whenLabel(entry.at, now)}
               </td>
               <td className={cn(CELL, "text-ink")}>
-                {run === null ? (
+                {link === null ? (
                   sourceLine(entry, names)
                 ) : (
-                  <Link
+                  <RunLink
                     className="outline-none hover:underline focus-visible:underline"
-                    search={{ run: run.id }}
-                    to="/w/agents"
+                    destination={link}
                   >
                     {sourceLine(entry, names)}
-                  </Link>
+                  </RunLink>
                 )}
               </td>
-              <td className={CELL}>
-                <AgentCell entry={entry} />
-              </td>
+              {agents ? (
+                <td className={CELL}>
+                  <AgentCell entry={entry} />
+                </td>
+              ) : null}
               <td
                 className={cn(
                   CELL,

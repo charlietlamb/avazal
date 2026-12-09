@@ -12,7 +12,7 @@ import type { DoorResult } from "../../../intake/delivery";
 import { IntakeStore } from "../../../intake/store/intake-store";
 import type { StoreUnavailable } from "../../../schema/errors";
 import { SourceId } from "../../../schema/ids";
-import { SlackApi, type SlackFailure } from "../api/slack-api";
+import { isSlackFailure, SlackApi } from "../api/slack-api";
 import { SlackLimits } from "../api/slack-budget";
 import {
   conversationsHistory,
@@ -26,7 +26,7 @@ import { messageKey } from "../mapping/message-mapping";
 import { usersOf } from "../mapping/message-people";
 import type { BackfillRow } from "../store/backfill-repository";
 import { SlackChannels } from "../store/slack-channels";
-import { SlackInstalls } from "../store/slack-installs";
+import { SlackConnections } from "../store/slack-connections";
 import { SlackTargetsStore } from "../store/slack-targets-store";
 
 const BATCH = 10;
@@ -79,7 +79,7 @@ export const BackfillRunnerLive = Layer.effect(
   Effect.gen(function* () {
     const api = yield* SlackApi;
     const limits = yield* SlackLimits;
-    const installs = yield* SlackInstalls;
+    const connections = yield* SlackConnections;
     const channels = yield* SlackChannels;
     const store = yield* SlackTargetsStore;
     const intake = yield* IntakeStore;
@@ -228,36 +228,42 @@ export const BackfillRunnerLive = Layer.effect(
 
     const stepOf = (row: BackfillRow) =>
       Effect.gen(function* () {
-        const token = yield* installs.token(row.org_id, row.source_id);
+        const holder = yield* connections.holder(row.org_id, row.source_id, {
+          channel: row.channel_id,
+        });
         const known = yield* channels.read(
           row.org_id,
           row.source_id,
           row.channel_id
         );
-        if (Option.isNone(token) || Option.isNone(known)) {
+        if (Option.isNone(holder) || Option.isNone(known)) {
           return;
         }
+        const { token } = holder.value;
         const record: ChannelRecord = {
           id: row.channel_id,
           name: known.value.name,
           topic: known.value.topic,
           teamId: known.value.teamId,
+          restricted: known.value.restricted,
         };
-        return yield* row.history_done
-          ? repliesStep(row, token.value, record)
-          : historyStep(row, token.value, record);
-      }).pipe(
-        Effect.catchIf(
-          (failure): failure is SlackFailure =>
-            failure._tag === "SlackApiError" ||
-            failure._tag === "SlackUnreachable",
-          (failure) =>
+        return yield* (
+          row.history_done
+            ? repliesStep(row, token, record)
+            : historyStep(row, token, record)
+        ).pipe(
+          Effect.catchIf(isSlackFailure, (failure) =>
             lifecycle.callFailed(
               { orgId: row.org_id, sourceId: row.source_id },
-              row.channel_id,
+              {
+                channel: row.channel_id,
+                slackUserId: holder.value.slackUserId,
+              },
               failure
             )
-        ),
+          )
+        );
+      }).pipe(
         Effect.annotateLogs({ sourceId: row.source_id, batchId: row.batch_id }),
         Effect.withSpan("BackfillRunner.step")
       );

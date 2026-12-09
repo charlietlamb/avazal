@@ -4,7 +4,7 @@ import { TextField } from "@avazal/ui/components/form/text-field";
 import { fieldContext, formContext } from "@avazal/ui/hooks/form/form-context";
 import { createFormHook } from "@tanstack/react-form";
 
-export const { useAppForm } = createFormHook({
+export const { useAppForm, withForm } = createFormHook({
   fieldComponents: {
     SelectField,
     SwitchField,

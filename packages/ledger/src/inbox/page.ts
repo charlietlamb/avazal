@@ -1,31 +1,44 @@
 import { Array as Arr, Order } from "effect";
 import type { InboxItem, Stage } from "../schema/inbox";
-import { inboxOrder, type Rank, rankOf, rankOrder } from "./priority";
+import { type Rank, rankOf, rankOrder } from "./priority";
 
 export const groupPage = (
-  items: readonly InboxItem[],
+  {
+    items,
+    followUps,
+  }: {
+    readonly items: readonly InboxItem[];
+    readonly followUps: ReadonlySet<InboxItem["ask"]>;
+  },
   group: Stage,
   limit: number,
   after?: Rank
 ) => {
+  const key = (item: InboxItem) => rankOf(item, followUps.has(item.ask));
   const rest = Arr.sort(
     items.filter(
       (item) =>
         item.stage === group &&
-        (after === undefined ||
-          Order.greaterThan(rankOrder)(rankOf(item), after))
+        (after === undefined || Order.greaterThan(rankOrder)(key(item), after))
     ),
-    inboxOrder
+    Order.mapInput(rankOrder, key)
   );
   const page = rest.slice(0, limit);
   const last = page.at(-1);
   return {
     items: page,
-    next: rest.length > limit && last ? rankOf(last) : undefined,
+    next: rest.length > limit && last ? key(last) : undefined,
   };
 };
 
-export const countsOf = (items: readonly InboxItem[]) => ({
+export const countsOf = ({
+  items,
+  hidden,
+}: {
+  readonly items: readonly InboxItem[];
+  readonly hidden: number;
+}) => ({
   needsYou: items.filter((item) => item.stage === "needsYou").length,
   waiting: items.filter((item) => item.stage === "waiting").length,
+  hidden,
 });

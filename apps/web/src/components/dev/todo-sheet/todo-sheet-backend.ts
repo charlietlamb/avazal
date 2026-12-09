@@ -3,6 +3,7 @@ import type { ChatMessage } from "@avazal/schema/chat/messages/message";
 import type { SlackListViewWrite } from "@avazal/schema/desktop/slack/slack-list-requests";
 import { withAttachedFiles } from "@avazal/schema/tasks/task-files";
 import type { Task, TaskSource, TaskView } from "@avazal/schema/tasks/tasks";
+import { ListViewId } from "@avazal/schema/tasks/tasks";
 import { WorkItemId } from "@avazal/schema/tasks/work";
 import type { SurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { fixtureSurfacesBackend } from "@/components/dev/chat/backends/chat-surfaces-backend";
@@ -63,7 +64,7 @@ const COMMENTS: ReadonlyMap<string, readonly ChatMessage[]> = new Map([
 ]);
 
 const createdView = (id: string, write: SlackListViewWrite, name: string) => ({
-  id,
+  id: ListViewId.make(id),
   name,
   kind: "table" as const,
   preset: null,

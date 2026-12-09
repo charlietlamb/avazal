@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { SlackReadMark } from "@avazal/schema/chat/api/realtime";
+import { ChatWorkspaceWireId } from "@avazal/schema/chat/ids";
 import type { SlackEphemeralEvent } from "@avazal/schema/desktop/slack/slack-command-requests";
 import {
   Duration,
@@ -369,7 +370,7 @@ describe("slack live connection", () => {
         const live = yield* SlackLive;
         yield* connected;
         const typing = live.typing({
-          workspaceId: "chws_1",
+          workspaceId: ChatWorkspaceWireId.make("chws_1"),
           conversationId: "C1",
           threadRootId: thread,
         });
@@ -378,7 +379,7 @@ describe("slack live connection", () => {
         yield* TestClock.adjust(Duration.seconds(3));
         yield* typing;
         yield* live.typing({
-          workspaceId: "chws_9",
+          workspaceId: ChatWorkspaceWireId.make("chws_9"),
           conversationId: "C1",
           threadRootId: null,
         });

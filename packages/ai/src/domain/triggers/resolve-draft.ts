@@ -2,9 +2,7 @@ import type {
   Described,
   DescribedWhen,
 } from "@avazal/schema/ambient/triggers/describe";
-import type { PromptRef } from "@avazal/schema/ambient/triggers/prompt";
 import {
-  nameFrom,
   type ReportRoute,
   sourceOf,
   TriggerDraft,
@@ -13,7 +11,9 @@ import {
   watchingUpdates,
   whenOf,
 } from "@avazal/schema/ambient/triggers/trigger";
+import type { PromptRef } from "@avazal/triggers/schema/prompt";
 import { ANY } from "@avazal/triggers/schema/selection";
+import { nameFrom } from "@avazal/triggers/schema/trigger-text";
 import { Either, Option, ParseResult, Schema } from "effect";
 import type { Directory } from "./directory";
 import { clarify, type Resolution } from "./pick-named";

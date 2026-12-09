@@ -1,4 +1,8 @@
 import type { ThreadRow } from "@avazal/schema/mail/ai";
+import {
+  MailAccountWireId,
+  MailThreadWireId,
+} from "@avazal/schema/mail/wire-ids";
 
 const SAMPLES = [
   [
@@ -33,8 +37,8 @@ const EPOCH = new Date(0);
 
 export const PLACEHOLDER_ROWS: readonly ThreadRow[] = SAMPLES.map(
   ([from, subject, snippet], index) => ({
-    id: `placeholder-${index}`,
-    accountId: "placeholder",
+    id: MailThreadWireId.make(`placeholder-${index}`),
+    accountId: MailAccountWireId.make("placeholder"),
     subject,
     snippet,
     from,
@@ -48,8 +52,8 @@ export const PLACEHOLDER_ROWS: readonly ThreadRow[] = SAMPLES.map(
 );
 
 export const PLACEHOLDER_THREAD: ThreadRow = {
-  id: "placeholder-thread",
-  accountId: "placeholder",
+  id: MailThreadWireId.make("placeholder-thread"),
+  accountId: MailAccountWireId.make("placeholder"),
   subject: "Loading this conversation",
   snippet: "Here are the notes from today, plus a few follow ups",
   from: "Alex Morgan",

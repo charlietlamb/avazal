@@ -1,5 +1,5 @@
 import type { ExternalId } from "@avazal/schema/chat/ids";
-import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
+import { shortcodeText } from "@avazal/search/text/emoji";
 import { Avatar } from "@avazal/ui/components/avatar/avatar";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";

@@ -3,6 +3,7 @@ import type { Conversation } from "@avazal/schema/chat/chat";
 import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { textSection } from "@avazal/schema/chat/messages/rich-text";
 import type { TaskField } from "@avazal/schema/tasks/tasks";
+import { TaskFieldId } from "@avazal/schema/tasks/tasks";
 import type { GithubCandidate } from "@avazal/schema/tasks/work";
 import {
   candidateLink,
@@ -22,7 +23,7 @@ const field = (
   role: TaskField["role"] = null,
   editable = true
 ): TaskField => ({
-  id,
+  id: TaskFieldId.make(id),
   name: id,
   type,
   role,
@@ -64,13 +65,13 @@ describe("new item fields", () => {
   test("role pills come first in role order, then the rest in table order", () => {
     const fields = itemFields(FIELDS);
     expect(fields.roles.map(({ id }) => id)).toEqual([
-      "assignee",
-      "due",
-      "priority",
+      TaskFieldId.make("assignee"),
+      TaskFieldId.make("due"),
+      TaskFieldId.make("priority"),
     ]);
-    expect(fields.rest.map(({ id }) => id)).toEqual(["team"]);
-    expect(fields.context?.id).toBe("context");
-    expect(fields.message?.id).toBe("message");
+    expect(fields.rest.map(({ id }) => id)).toEqual([TaskFieldId.make("team")]);
+    expect(fields.context?.id).toBe(TaskFieldId.make("context"));
+    expect(fields.message?.id).toBe(TaskFieldId.make("message"));
   });
 
   test("a list without a Context column has no context box", () => {

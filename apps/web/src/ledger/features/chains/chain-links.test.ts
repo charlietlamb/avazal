@@ -1,50 +1,132 @@
 import { describe, expect, test } from "bun:test";
 import type { EventView } from "@/ledger/api/contract/event";
 import { anchorKind } from "@/ledger/features/chains/chain-anchor";
+import {
+  autumnChain,
+  event,
+  HEADS,
+  PASSED,
+  PR,
+  PR_URL,
+  pull,
+  pushed,
+  REPO,
+  suites,
+} from "@/ledger/features/chains/chain-link-fixtures";
 import { chainLinks } from "@/ledger/features/chains/chain-links";
 
-const event = (
-  type: string,
-  subject: string,
-  data: EventView["data"] = {}
-): EventView => ({
-  id: `evt_${type}_${subject}`,
-  seq: 1,
-  organizationId: "org",
-  sourceId: "src",
-  type,
-  subject,
-  title: "Title",
-  occurredAt: "2026-12-01T10:00:00Z",
-  receivedAt: "2026-12-01T10:00:00Z",
-  timeSource: "provided",
-  refs: [],
-  data,
-});
-
-const PR = "github:acme/app/pull/1402";
+const summary = (items: readonly EventView[]) =>
+  chainLinks(items).map(({ label, detail, state }) => [label, detail, state]);
 
 describe("chainLinks", () => {
-  test("names each source once with its latest state", () => {
-    const links = chainLinks([
-      event("linear.issue.created", "linear:ENG-1", { state: "Todo" }),
-      event("github.pull_request.opened", PR),
-      event("github.commit.pushed", "github:acme/app/commit/4c1e9a2ffff", {
-        branch: "chain-heads",
+  test("a merged PR's pushes, checks, merge commit and deploys fold away", () => {
+    expect(summary(autumnChain)).toEqual([
+      ["AUT-40", "In Progress", "doing"],
+      ["# team", "1 message", undefined],
+      ["autumn#6864", "Merged", "pr-merged"],
+    ]);
+    expect(chainLinks(autumnChain)[2]?.url).toBe(PR_URL);
+  });
+
+  test("only the latest head's red checks show on the PR", () => {
+    const fixed = [
+      pull("opened", { headSha: HEADS[0] ?? "", state: "open" }),
+      ...suites(HEADS[0], ["failure", "success"]),
+      pull("pushed", { headSha: HEADS[1] ?? "" }),
+      ...suites(HEADS[1], PASSED),
+    ];
+    expect(summary(fixed)).toEqual([["autumn#6864", "Open", "pr-open"]]);
+    const broken = [...fixed, ...suites(HEADS[1], ["failure", "timed_out"])];
+    expect(summary(broken)).toEqual([["autumn#6864", "2 failed", "blocked"]]);
+  });
+
+  test("checks on the PR branch name their PR without a known head sha", () => {
+    const items = [
+      pull("opened", { state: "open" }),
+      event("github.check_run.completed", `github:${REPO}/check_run/1`, {
+        repo: REPO,
+        sha: "ffff000",
+        name: "test",
+        conclusion: "failure",
+        branch: "aut-40",
       }),
-      event("slack.message.posted", "slack:T1/C1/1", { channelName: "eng" }),
-      event("slack.message.posted", "slack:T1/C1/2", { channelName: "eng" }),
-      event("linear.issue.moved", "linear:ENG-1", { state: "Canceled" }),
-      event("github.pull_request.closed", PR),
-    ]);
+    ];
+    expect(summary(items)).toEqual([["autumn#6864", "1 failed", "blocked"]]);
+  });
+
+  test("a direct push with no PR stays a commit with its branch and checks", () => {
+    const sha = "3fa91c2ee";
     expect(
-      links.map(({ kind, label, detail }) => [kind, label, detail])
-    ).toEqual([
-      ["linear", "ENG-1", "Canceled"],
-      ["github", "app#1402", "Closed"],
-      ["github", "4c1e9a2", "chain-heads"],
-      ["slack", "# eng", "2 messages"],
-    ]);
+      summary([pushed(sha, "main"), ...suites(sha, PASSED, "main")])
+    ).toEqual([["3fa91c2", "main", undefined]]);
+    expect(
+      summary([pushed(sha, "main"), ...suites(sha, ["failure"], "main")])
+    ).toEqual([["3fa91c2", "1 failed", "blocked"]]);
+    expect(chainLinks([pushed(sha, "main")])[0]?.url).toBe(
+      `https://github.com/${REPO}/commit/${sha}`
+    );
+  });
+
+  test("re-runs count once on the commit's latest checks", () => {
+    const run = (id: number, name: string, conclusion: string) =>
+      event("github.check_run.completed", `github:${REPO}/check_run/${id}`, {
+        sha: "9c1e7b2aa",
+        name,
+        conclusion,
+      });
+    expect(
+      summary([
+        run(1, "test", "failure"),
+        run(2, "lint", "success"),
+        run(3, "test", "success"),
+      ])
+    ).toEqual([["9c1e7b2", undefined, undefined]]);
+  });
+});
+
+describe("chainLinks state", () => {
+  const stateOf = (events: EventView[]) => {
+    const [link] = chainLinks(events);
+    return [link?.state, link?.detail];
+  };
+
+  test("a merged pull request stays merged after a later stateless event", () => {
+    expect(
+      stateOf([
+        event("github.pull_request.opened", PR, { state: "open" }),
+        event("github.pull_request.merged", PR, { state: "merged" }),
+        event("github.pull_request.edited", PR),
+      ])
+    ).toEqual(["pr-merged", "Merged"]);
+  });
+
+  test("a draft pull request reads as a draft, not open", () => {
+    expect(
+      stateOf([event("github.pull_request.opened", PR, { draft: true })])
+    ).toEqual(["pr-draft", "Draft"]);
+  });
+
+  test("an issue closed as not planned says so", () => {
+    expect(
+      stateOf([
+        event("github.issue.opened", "github:acme/app/issues/7"),
+        event("github.issue.closed", "github:acme/app/issues/7", {
+          stateReason: "not_planned",
+        }),
+      ])
+    ).toEqual(["issue-not-planned", "Not planned"]);
+  });
+
+  test("a Linear ticket keeps its latest state", () => {
+    expect(
+      stateOf([
+        event("linear.issue.created", "linear:ENG-1", { state: "Todo" }),
+        event("linear.issue.moved", "linear:ENG-1", {
+          state: "In Review",
+          stateType: "started",
+        }),
+      ])
+    ).toEqual(["doing", "In Review"]);
   });
 });
 

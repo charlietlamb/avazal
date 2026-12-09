@@ -19,20 +19,7 @@ const AppLinksShared = Schema.TaggedStruct("LinksShared", {
   ...LinksShared.fields,
 });
 
-export const DirectMessaged = Schema.TaggedStruct("DirectMessaged", {
-  workspaceExternalId: ExternalId,
-  userExternalId: ExternalId,
-  channel: ExternalId,
-  ts: ExternalId,
-  text: Schema.String,
-});
-export type DirectMessaged = typeof DirectMessaged.Type;
-
-export const AppEvent = Schema.Union(
-  HomeOpened,
-  AppLinksShared,
-  DirectMessaged
-);
+export const AppEvent = Schema.Union(HomeOpened, AppLinksShared);
 export type AppEvent = typeof AppEvent.Type;
 
 interface Place {

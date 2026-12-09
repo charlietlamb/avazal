@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { RunStepId } from "@avazal/harnesses/schema/harness-event";
 import { nextRunState, RunState } from "@avazal/harnesses/schema/run-state";
 import type { Envelope, RunEvent } from "@avazal/schema/agents/runs/events";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
@@ -134,10 +135,15 @@ describe("runOutcomeOf", () => {
   test("a failed run names the state's reason and the failed step", () => {
     expect(
       runOutcomeOf([
-        { _tag: "StepStarted", stepId: "s", kind: "tool", title: "Post" },
+        {
+          _tag: "StepStarted",
+          stepId: RunStepId.make("s"),
+          kind: "tool",
+          title: "Post",
+        },
         {
           _tag: "StepFinished",
-          stepId: "s",
+          stepId: RunStepId.make("s"),
           outcome: "failed",
           summary: "not_in_channel",
         },

@@ -1,4 +1,5 @@
 import type { Filter } from "@avazal/search/filters/filter";
+import { MissingProvider } from "@avazal/ui/lib/missing-provider";
 import type {
   FilterDates,
   FilterField,
@@ -33,7 +34,10 @@ export const TableToolbarContext =
 export const useTableToolbar = () => {
   const value = use(TableToolbarContext);
   if (value === null) {
-    throw new Error("useTableToolbar needs a TableToolbar.Root");
+    throw new MissingProvider({
+      provider: "TableToolbar.Root",
+      message: "useTableToolbar needs a TableToolbar.Root",
+    });
   }
   return value;
 };

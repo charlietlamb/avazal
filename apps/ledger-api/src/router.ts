@@ -18,7 +18,7 @@ import { LedgerAuth } from "./auth/ledger-auth";
 import {
   AUTH_PATH,
   AUTH_SERVER_METADATA_PATH,
-  LedgerApiConfig,
+  RESOURCE_METADATA_PATH,
 } from "./config";
 import { makeApi, makeOpenApiDocument } from "./routes/api";
 import { makeDiscovery } from "./routes/discovery";
@@ -79,8 +79,7 @@ export const makeRouter = Effect.gen(function* () {
   );
   const github = yield* makeGithubRoutes;
   const linear = yield* makeLinearRoutes;
-  const { mount, resourceMetadataPath } = yield* LedgerApiConfig;
-  const root = slack.pipe(
+  const router = slack.pipe(
     HttpRouter.concat(github),
     HttpRouter.concat(linear),
     HttpRouter.all(
@@ -92,11 +91,9 @@ export const makeRouter = Effect.gen(function* () {
     HttpRouter.all("/v1/*", withoutCookies(api)),
     HttpRouter.post(DOOR_PATH, door),
     HttpRouter.get("/healthz", HttpServerResponse.text("ok")),
-    HttpRouter.get("/healthz/deep", deepHealth)
-  );
-  const router = root.pipe(
-    HttpRouter.get(resourceMetadataPath, discovery.protectedResource),
-    HttpRouter.mount(mount, root.pipe(HttpRouter.post(MCP_PATH, mcp)))
+    HttpRouter.get("/healthz/deep", deepHealth),
+    HttpRouter.get(RESOURCE_METADATA_PATH, discovery.protectedResource),
+    HttpRouter.post(MCP_PATH, mcp)
   );
   return Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
     isCanonical(request.url)

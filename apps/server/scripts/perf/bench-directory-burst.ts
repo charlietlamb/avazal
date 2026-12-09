@@ -1,4 +1,5 @@
 import { ChatStore } from "@avazal/chat/repositories/chat-store";
+import { percentile } from "@avazal/testing/percentile";
 import { Effect } from "effect";
 import { makeFetch } from "../../src/app";
 import { seedChatFor } from "../../src/dev/seed/chat/seed-chat";
@@ -18,7 +19,6 @@ import {
   seedDirectory,
   setting,
 } from "./chat-load-fixture";
-import { percentile } from "./percentile";
 
 const SCALE = {
   ...directoryScale(),

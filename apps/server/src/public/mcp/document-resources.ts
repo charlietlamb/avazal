@@ -6,6 +6,7 @@ import {
 import type { Rpc } from "@avazal/agent-api/rpc";
 import { rpcFailure } from "@avazal/agent-api/rpc-response";
 import { PublicDocument } from "@avazal/schema/public/documents";
+import { operationPath } from "@avazal/schema/public/endpoints";
 import { Page } from "@avazal/schema/public/page";
 import { Schema } from "effect";
 
@@ -14,7 +15,7 @@ const decodeDocumentPage = Schema.decodeUnknownPromise(Page(PublicDocument));
 export const listDocumentResources =
   (rpc: Rpc): ResourceLister =>
   async (cursor) => {
-    const response = await rpc("/v1/documents.list", { cursor });
+    const response = await rpc(operationPath("documents.list"), { cursor });
     if (!response.ok) {
       throw await rpcFailure(response);
     }

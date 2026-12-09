@@ -46,6 +46,18 @@ const mapped = (event: string, body: unknown) =>
   Either.getOrThrow(map(event, body));
 
 describe("linear adapter", () => {
+  test("an agent app posing as a user is stored as an app", () => {
+    const [created] = mapped("Issue", {
+      action: "create",
+      type: "Issue",
+      actor: { id: "c1", type: "user", name: "Capy" },
+      url,
+      data: issue,
+    });
+    expect(String(created?.event.actor)).toBe("linear:app:c1");
+    expect(created?.event.data).toMatchObject({ actorName: "Capy" });
+  });
+
   test("an issue created keeps its key, state and author", () => {
     const [created] = mapped("Issue", {
       action: "create",
@@ -75,7 +87,7 @@ describe("linear adapter", () => {
     });
   });
 
-  test("a state change is a move and an assignee change is an assignment", () => {
+  test("a state change is a move, an assignee change an assignment and a label change a labelling", () => {
     const update = (updatedFrom: object) =>
       mapped("Issue", {
         action: "update",
@@ -87,6 +99,10 @@ describe("linear adapter", () => {
       }).map(({ event }) => String(event.type));
     expect(update({ stateId: "s0" })).toEqual(["linear.issue.moved"]);
     expect(update({ assigneeId: null })).toEqual(["linear.issue.assigned"]);
+    expect(update({ labelIds: [] })).toEqual(["linear.issue.labeled"]);
+    expect(update({ stateId: "s0", labelIds: [] })).toEqual([
+      "linear.issue.moved",
+    ]);
     expect(update({ title: "Old" })).toEqual([]);
   });
 

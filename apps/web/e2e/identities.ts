@@ -43,7 +43,7 @@ export const identity = (
   instructions: "",
   handle,
   name: handle.charAt(0).toUpperCase() + handle.slice(1),
-  ownerUserId: "user_e2e",
+  ownerUserId: AgentIdentity.fields.ownerUserId.make("user_e2e"),
   permissions: [...DEFAULT_IDENTITY_SCOPES],
   picture: "0123456789ab",
   reach: { _tag: "Owner" },

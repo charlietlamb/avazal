@@ -26,6 +26,8 @@ export function RunsTab({
 }) {
   const now = useNow();
   const byId = new Map(triggers.map(({ id, name }) => [id, name]));
+  const nameOf = (entry: RunEntry) =>
+    byId.get(entry.triggerId) ?? "Deleted trigger";
   const days = runDays(entries, now);
   if (days.length === 0) {
     return hasRuns ? (
@@ -52,7 +54,7 @@ export function RunsTab({
               <RunRow
                 entry={entry}
                 key={entry.key}
-                name={byId.get(entry.triggerId) ?? "Deleted trigger"}
+                name={nameOf(entry)}
                 onSelect={() => onSelect(entry.key)}
                 ref={selected === entry.key ? selectedRowRef : undefined}
                 selected={selected === entry.key}

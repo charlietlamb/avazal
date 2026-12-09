@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import type { Format } from "../schema/ledger-event";
+import type { ListFormat } from "../schema/ledger-event";
 import type { LogFilter } from "../schema/log-filters";
 import { openEvents } from "./event-reader";
 import type { LedgerDb } from "./ledger-db";
@@ -9,18 +9,20 @@ import { readWatermark } from "./watermark";
 export interface TailRead {
   readonly db: LedgerDb;
   readonly filter: LogFilter;
-  readonly format: Format;
+  readonly format: ListFormat;
   readonly limit: number;
   readonly orgId: string;
+  readonly viewer: string | null;
 }
 
 export const readTailPage = (
-  { db, orgId, limit, format, filter }: TailRead,
+  read: TailRead,
   after: number,
   watermark: number
 ) =>
   Effect.gen(function* () {
-    const page = yield* tailPage(db, orgId, after, watermark, limit, filter);
+    const { db, limit, format, filter } = read;
+    const page = yield* tailPage(db, read, after, watermark, limit, filter);
     const next =
       page.length === limit ? (page.at(-1)?.seq ?? watermark) : watermark;
     const opened = yield* openEvents(page, format);

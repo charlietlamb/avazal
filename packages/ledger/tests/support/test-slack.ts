@@ -3,6 +3,7 @@ import { signBody } from "@avazal/crypto/webhooks/slack-v0";
 import { Headers } from "@effect/platform";
 import { sql } from "drizzle-orm";
 import { Effect, Layer, Option, Redacted } from "effect";
+import { SlackAgent } from "../../src/agent/slack-agent";
 import { DoorLive } from "../../src/intake/door";
 import { EventsWriteLive } from "../../src/intake/events-write";
 import { IntakeLimitsLive } from "../../src/intake/intake-limits";
@@ -14,6 +15,7 @@ import {
   SlackBudgetLive,
   SlackLimitsLive,
 } from "../../src/sources/slack/api/slack-budget";
+import type { AgentAsk } from "../../src/sources/slack/door/agent-asks";
 import { SlackDoor } from "../../src/sources/slack/door/slack-door";
 import { SlackOAuth } from "../../src/sources/slack/install/slack-oauth";
 import { Shredder } from "../../src/sources/slack/purge/shredder";
@@ -26,20 +28,21 @@ import {
 import { SourceAdaptersLive } from "../../src/sources/source-adapters";
 import { openBody } from "../../src/store/event-body";
 import { EventStoreLive } from "../../src/store/event-store-live";
-import { FakeSlackHttp, makeFakeSlack } from "./slack-fake";
+import { type FakeChannel, FakeSlackHttp, makeFakeSlack } from "./slack-fake";
+import { SenderNamesTest } from "./test-senders";
 import { execute, rows, withStore } from "./test-store";
 
 const SIGNING_SECRET = "slack-signing-secret-for-tests";
 export const RUN = Date.now().toString(36);
 export const fake = makeFakeSlack();
 
+export const PERSONAL = { bot: false, teamId: undefined } as const;
+
 const encoder = new TextEncoder();
 
 export const actors = new Map<string, Actor>();
 
 const SlackActorsTest = Layer.succeed(SlackActors, {
-  fromSlack: (_org, _team, user) =>
-    Effect.succeed(Option.fromNullable(actors.get(user))),
   fromUser: (_org, user) =>
     Effect.succeed(Option.fromNullable(actors.get(user))),
 });
@@ -70,6 +73,12 @@ const ShredderTest = Layer.effect(
   }))
 );
 
+export const agentAsks: AgentAsk[] = [];
+
+const SlackAgentTest = Layer.succeed(SlackAgent, {
+  ask: (_delivery, _route, ask) => Effect.sync(() => agentAsks.push(ask)),
+});
+
 const IntakeStoreAndLimits = IntakeStoreLive.pipe(
   Layer.provideMerge(IntakeLimitsLive)
 );
@@ -81,9 +90,11 @@ export const slackServices = Layer.mergeAll(
   EventsWriteLive
 ).pipe(
   Layer.provideMerge(ShredderTest),
+  Layer.provideMerge(SlackAgentTest),
   Layer.provideMerge(SlackAppTest),
   Layer.provideMerge(SlackActorsTest),
   Layer.provideMerge(SlackApiTest),
+  Layer.provide(SenderNamesTest),
   Layer.provideMerge(IntakeRateLive),
   Layer.provideMerge(IntakeStoreAndLimits),
   Layer.provideMerge(SourceAdaptersLive),
@@ -118,19 +129,23 @@ export const uniqueId = (prefix: string) =>
 
 export interface Workspace {
   readonly appId: string;
-  readonly botUserId: string;
   readonly enterpriseId: string | undefined;
   readonly orgId: string;
+  readonly slackUserId: string;
   readonly sourceId: string;
   readonly teamId: string;
+  readonly userId: string;
 }
 
 export interface WorkspaceOptions {
   readonly appId?: string;
+  readonly bot?: string;
   readonly enterpriseId?: string;
   readonly isEnterpriseInstall?: boolean;
   readonly orgWide?: boolean;
+  readonly slackUserId?: string;
   readonly teamId?: string;
+  readonly userId?: string;
 }
 
 export const installWorkspace = (
@@ -140,11 +155,13 @@ export const installWorkspace = (
   Effect.gen(function* () {
     const oauth = yield* SlackOAuth;
     const teamId = options.teamId ?? uniqueId("T");
+    const userId = options.userId ?? "usr_admin";
     const grant = {
       appId: options.appId ?? "A_LEDGER",
-      botUserId: uniqueId("UBOT"),
+      userId: options.slackUserId ?? "UADMIN",
+      ...(options.bot === undefined ? {} : { bot: options.bot }),
       ...(options.orgWide === true ? {} : { teamId }),
-      token: `xoxb-${uniqueId("tok")}`,
+      token: `xoxp-${uniqueId("tok")}`,
       ...(options.enterpriseId === undefined
         ? {}
         : {
@@ -154,34 +171,60 @@ export const installWorkspace = (
     };
     const code = uniqueId("code");
     fake.grants.set(code, grant);
-    const url = yield* oauth.start(orgId, "usr_admin");
-    const state = new URL(url).searchParams.get("state") ?? "";
-    const installed = yield* oauth.callback({
-      code,
-      state,
-      orgId,
-      userId: "usr_admin",
+    const url = yield* oauth.start(orgId, userId, {
+      bot: options.bot !== undefined,
+      teamId: undefined,
     });
+    const state = new URL(url).searchParams.get("state") ?? "";
+    const installed = yield* oauth.callback({ code, state, orgId, userId });
     return {
       orgId,
       sourceId: installed.sourceId,
       teamId,
       appId: grant.appId,
-      botUserId: grant.botUserId,
+      slackUserId: options.bot ?? grant.userId,
+      userId,
       enterpriseId: options.enterpriseId,
     } satisfies Workspace;
+  });
+
+export const slackChannel = (
+  id: string,
+  options: Partial<Omit<FakeChannel, "id">> = {}
+) =>
+  fake.channels.set(id, {
+    id,
+    name: options.name ?? id.toLowerCase(),
+    topic: options.topic ?? "",
+    isPrivate: options.isPrivate ?? false,
+    members: options.members ?? ["UADMIN"],
+    ...(options.isExtShared === undefined
+      ? {}
+      : { isExtShared: options.isExtShared }),
+    ...(options.isArchived === undefined
+      ? {}
+      : { isArchived: options.isArchived }),
+    ...(options.messages === undefined ? {} : { messages: options.messages }),
   });
 
 export const chooseChannel = (
   workspace: Workspace,
   channel: string,
-  options: { readonly name?: string; readonly topic?: string } = {}
+  options: {
+    readonly name?: string;
+    readonly restricted?: boolean;
+    readonly topic?: string;
+  } = {}
 ) =>
   execute(sql`insert into ledger.source_targets (org_id, source_id, target, state, chosen_by, chosen_at)
-    values (${workspace.orgId}, ${workspace.sourceId}, ${channel}, 'recording', 'usr_admin', now())`).pipe(
+    values (${workspace.orgId}, ${workspace.sourceId}, ${channel}, 'recording', ${workspace.userId}, now())`).pipe(
     Effect.zipRight(
-      execute(sql`insert into ledger.slack_channels (org_id, source_id, channel_id, team_id, name, topic)
-        values (${workspace.orgId}, ${workspace.sourceId}, ${channel}, ${workspace.teamId}, ${options.name ?? "general"}, ${options.topic ?? ""})`)
+      execute(sql`insert into ledger.slack_channels (org_id, source_id, channel_id, team_id, name, topic, restricted)
+        values (${workspace.orgId}, ${workspace.sourceId}, ${channel}, ${workspace.teamId}, ${options.name ?? "general"}, ${options.topic ?? ""}, ${options.restricted ?? false})`)
+    ),
+    Effect.zipRight(
+      execute(sql`insert into ledger.slack_memberships (org_id, source_id, channel_id, slack_user_id)
+        values (${workspace.orgId}, ${workspace.sourceId}, ${channel}, ${workspace.slackUserId})`)
     )
   );
 
@@ -199,6 +242,7 @@ export const envelope = (
     : { enterprise_id: workspace.enterpriseId }),
   event_id: id,
   event_time: eventTimeSeconds,
+  authorizations: [{ user_id: workspace.slackUserId, is_bot: false }],
   event,
 });
 

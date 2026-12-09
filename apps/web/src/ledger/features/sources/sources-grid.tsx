@@ -14,10 +14,18 @@ import {
 import { useProviders } from "@/ledger/features/onboarding/use-providers";
 import type { SourceItem } from "@/ledger/features/sources/source-item";
 import { SOURCE_KIND_LABEL } from "@/ledger/features/sources/source-kind-label";
+import {
+  isPersonal,
+  type PersonalKind,
+  useConnect,
+} from "@/ledger/features/sources/use-connect";
 import { useCreateSource } from "@/ledger/features/sources/use-create-source";
 import { useSourceItems } from "@/ledger/features/sources/use-source-items";
 import { useToggleSet } from "@/ledger/lib/use-toggle-set";
-import { sourceCatalogOptions } from "@/ledger/queries/source-queries";
+import {
+  sourceCatalogOptions,
+  sourcesOptions,
+} from "@/ledger/queries/source-queries";
 
 const NOT_CONNECTED = (
   <span className="text-ink-faint text-xs">Not connected</span>
@@ -25,7 +33,7 @@ const NOT_CONNECTED = (
 
 function ConnectedTile({ item }: { readonly item: SourceItem }) {
   const body = (
-    <TileBody kind={item.kind} name={item.name}>
+    <TileBody kind={item.kind} logo={item.logo} name={item.name}>
       <StatusLabel label={item.statusLabel} status={item.status} />
     </TileBody>
   );
@@ -39,14 +47,21 @@ function ConnectedTile({ item }: { readonly item: SourceItem }) {
   );
 }
 
-function WebhookTile({ entry }: { readonly entry: CatalogEntry }) {
-  const create = useCreateSource();
+function CatalogTile({
+  entry,
+  busy,
+  onClick,
+}: {
+  readonly entry: CatalogEntry;
+  readonly busy: boolean;
+  readonly onClick: () => void;
+}) {
   return (
     <button
       aria-label={entry.name}
       className={cn(TILE, TILE_CARD, TILE_IDLE)}
-      disabled={create.isPending || create.isSuccess}
-      onClick={() => create.mutate({ kind: "webhook", name: entry.name })}
+      disabled={busy}
+      onClick={onClick}
       type="button"
     >
       <TileBody kind={entry.kind} name={entry.name}>
@@ -56,12 +71,49 @@ function WebhookTile({ entry }: { readonly entry: CatalogEntry }) {
   );
 }
 
+function WebhookTile({ entry }: { readonly entry: CatalogEntry }) {
+  const create = useCreateSource();
+  return (
+    <CatalogTile
+      busy={create.isPending || create.isSuccess}
+      entry={entry}
+      onClick={() => create.mutate({ kind: "webhook", name: entry.name })}
+    />
+  );
+}
+
+function PersonalTile({
+  entry,
+  kind,
+}: {
+  readonly entry: CatalogEntry;
+  readonly kind: PersonalKind;
+}) {
+  const connect = useConnect();
+  return (
+    <CatalogTile
+      busy={connect.isPending || connect.isSuccess}
+      entry={entry}
+      onClick={() => connect.mutate({ kind })}
+    />
+  );
+}
+
 export function SourcesGrid() {
   const { data: catalog } = useSuspenseQuery(sourceCatalogOptions());
+  const { data: sources } = useSuspenseQuery(sourcesOptions());
   const items = useSourceItems();
   const { providers } = useProviders();
   const { set, toggle, clear } = useToggleSet<(typeof providers)[number]>();
   const webhooks = catalog.items.filter(({ kind }) => kind === "webhook");
+  const personal = catalog.items.flatMap((entry) =>
+    isPersonal(entry.kind) &&
+    entry.connects.includes("oauth") &&
+    !providers.some((kind) => kind === entry.kind) &&
+    !sources.items.some((source) => source.kind === entry.kind)
+      ? [{ entry, kind: entry.kind }]
+      : []
+  );
   const picked = providers.filter((kind) => set.has(kind));
   return (
     <div className="flex grow flex-col pt-3 pb-7">
@@ -86,6 +138,9 @@ export function SourcesGrid() {
               )}
             </TileBody>
           </PickTile>
+        ))}
+        {personal.map(({ entry, kind }) => (
+          <PersonalTile entry={entry} key={entry.id} kind={kind} />
         ))}
         {webhooks.map((entry) => (
           <WebhookTile entry={entry} key={entry.id} />

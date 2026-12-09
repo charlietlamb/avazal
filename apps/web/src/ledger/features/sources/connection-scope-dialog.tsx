@@ -7,16 +7,18 @@ import { TargetsDialog } from "@/ledger/features/sources/targets-dialog";
 
 export function ConnectionScopeDialog({
   source,
+  organization,
   ...dialog
 }: {
   readonly confirmLabel: string;
   readonly onOpenChange: (open: boolean) => void;
   readonly open: boolean;
+  readonly organization?: boolean;
   readonly source: ConnectionSource;
 }) {
   return isGithubApp(source) ? (
     <GitHubScopeDialog source={source} {...dialog} />
   ) : (
-    <TargetsDialog source={source} {...dialog} />
+    <TargetsDialog organization={organization} source={source} {...dialog} />
   );
 }

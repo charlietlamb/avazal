@@ -8,7 +8,12 @@
   },
   "scripts": {
     "typecheck": "tsc --project tsconfig.json --noEmit --checkers 1",
-    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'"
+    "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts' --path-ignore-patterns='**/*.live.test.ts'",
+    "agent:build": "NITRO_PRESET=standard eve build",
+    "agent:bootstrap": "bootstrap",
+    "agent:eval": "bun agent/evals/cli.ts",
+    "sent:report": "bun scripts/sent-report.ts",
+    "agent:live": "bun run agent:build && bun test tests/agent.live.test.ts --timeout 300000"
   },
   "dependencies": {
     "@avazal/accounts": "workspace:*",
@@ -20,15 +25,19 @@
     "@avazal/ledger": "workspace:*",
     "@better-auth/oauth-provider": "catalog:",
     "@effect/platform": "catalog:",
+    "@workflow/world-postgres": "5.5.3",
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
-    "effect": "catalog:"
+    "effect": "catalog:",
+    "eve": "1.10.0"
   },
   "devDependencies": {
     "@avazal/testing": "workspace:*",
     "@types/bun": "catalog:",
     "@types/node": "catalog:",
+    "@types/pg": "catalog:",
     "drizzle-kit": "catalog:",
+    "pg": "catalog:",
     "typescript": "catalog:"
   }
 }

@@ -1,5 +1,5 @@
 import { MailAccountStatusTag } from "@avazal/schema/mail/events";
-import type { ConnectedMailbox } from "@avazal/schema/mail/settings";
+import { ConnectedMailbox } from "@avazal/schema/mail/settings";
 import { grantsOf } from "@avazal/schema/providers/capability";
 import type { StatusTone } from "@avazal/ui/lib/styles/buttons/badge-styles";
 import { Schema } from "effect";
@@ -48,7 +48,7 @@ export const mailboxRowView = (mailbox: ConnectedMailbox): MailboxRowView => {
 };
 
 export const PLACEHOLDER_MAILBOX: ConnectedMailbox = {
-  id: "placeholder",
+  id: ConnectedMailbox.fields.id.make("placeholder"),
   email: "mailbox@example.com",
   provider: "sandbox",
   status: "Live",

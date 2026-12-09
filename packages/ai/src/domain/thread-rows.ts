@@ -8,6 +8,10 @@ import type {
 } from "@avazal/schema/mail/ai";
 import type { ThreadKey } from "@avazal/schema/mail/api/inbox";
 import { parseAddress } from "@avazal/schema/mail/sending/recipient";
+import {
+  MailAccountWireId,
+  MailThreadWireId,
+} from "@avazal/schema/mail/wire-ids";
 import { displayName } from "./address";
 
 export interface ThreadFacts {
@@ -28,8 +32,8 @@ export interface ThreadFacts {
 export const toThreadRow = (facts: ThreadFacts): ThreadRow => {
   const sender = parseAddress(facts.counterpart);
   return {
-    id: facts.id,
-    accountId: facts.accountId,
+    id: MailThreadWireId.make(facts.id),
+    accountId: MailAccountWireId.make(facts.accountId),
     subject: facts.subject,
     snippet: facts.snippet,
     from: displayName(sender),

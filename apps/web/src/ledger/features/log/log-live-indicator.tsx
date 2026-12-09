@@ -21,7 +21,7 @@ export function LogLiveIndicator() {
   const state = useLogLiveState();
   const { label, status } = STATES[state];
   return (
-    <div className="ml-auto flex items-center gap-1.5 pr-2">
+    <div className="flex shrink-0 items-center gap-1.5">
       <StatusDot
         className={cn(
           state === "live" &&
@@ -29,7 +29,7 @@ export function LogLiveIndicator() {
         )}
         status={status}
       />
-      <div className="font-medium text-ink-muted text-xs/4">{label}</div>
+      <span className="font-medium text-ink-muted text-xs/4">{label}</span>
     </div>
   );
 }

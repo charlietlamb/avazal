@@ -7,13 +7,11 @@ import { it } from "@avazal/testing/effect-test";
 import { HttpApp } from "@effect/platform";
 import { sql } from "drizzle-orm";
 import { Duration, Effect, Schedule } from "effect";
-import { LedgerApiConfig } from "../src/config";
 import { routeLedger } from "../src/ledger-mount";
 import { makeRouter } from "../src/router";
 import { Admin } from "./support/auth-tables";
 import {
   API,
-  API_HOST,
   client,
   Harness,
   json,
@@ -23,7 +21,6 @@ import {
 } from "./support/harness";
 
 const SECRET = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw";
-const LEGACY = "https://ledger.avazal.com";
 
 const mapping = {
   version: "v1",
@@ -288,7 +285,6 @@ it.live(Harness, 120_000)("intake routes", (it) => {
             + (select count(*) from ledger.dedupe where source_id = ${created.body.id})
             + (select count(*) from ledger.batches where source_id = ${created.body.id})
             + (select count(*) from ledger.current_versions where event_id in (${eventIds}))
-            + (select count(*) from ledger.match_queue where event_id in (${eventIds}))
             + (select count(*) from ledger.sources where id = ${created.body.id})
             + (select count(*) from ledger.data_keys where scope like ${`%:${created.body.id}%`} and wrapped_key is not null) as rows`)
         );
@@ -385,7 +381,7 @@ it.live(Harness, 120_000)("intake routes", (it) => {
   );
 
   it.effect(
-    "webhook doors answer under /ledger on the API host, never on the bare API host or the retired ledger host",
+    "webhook doors answer at the root of the API host and on the old /ledger address",
     () =>
       Effect.gen(function* () {
         const { keyOf } = yield* signedIn("mount@ledger.test");
@@ -399,7 +395,7 @@ it.live(Harness, 120_000)("intake routes", (it) => {
         const handle = HttpApp.toWebHandlerRuntime(
           yield* Effect.runtime<never>()
         )(yield* makeRouter);
-        const route = routeLedger(yield* LedgerApiConfig, handle);
+        const route = routeLedger(handle);
         const status = (url: string, init: RequestInit) =>
           Effect.promise(
             async () => (await route(new Request(url, init)))?.status
@@ -410,12 +406,15 @@ it.live(Harness, 120_000)("intake routes", (it) => {
         expect(yield* status(`${API}${door}`, signed(payload, "msg_new"))).toBe(
           202
         );
-        expect(yield* status(`${API}/webhooks/slack/events`, slack)).toBe(401);
-        for (const host of [API_HOST, LEGACY]) {
-          expect(
-            yield* status(`${host}${door}`, signed(payload, "msg_bare"))
-          ).toBeUndefined();
+        expect(
+          yield* status(`${API}/ledger${door}`, signed(payload, "msg_old"))
+        ).toBe(202);
+        for (const path of ["/slack/events", "/ledger/webhooks/slack/events"]) {
+          expect(yield* status(`${API}${path}`, slack), path).toBe(401);
         }
+        expect(
+          yield* status(`${API}/webhooks/slack/events`, slack)
+        ).toBeUndefined();
       })
   );
 });

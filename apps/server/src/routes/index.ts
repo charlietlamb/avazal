@@ -3,7 +3,12 @@ import {
   ErrorResponseSchema,
   HealthResponseSchema,
 } from "@avazal/schema/api/api";
-import { API_PATH, ICON_URL, MCP_PATH } from "@avazal/schema/public/endpoints";
+import {
+  API_PATH,
+  DASHBOARD_API_PATH,
+  ICON_URL,
+  MCP_PATH,
+} from "@avazal/schema/public/endpoints";
 import { AUTH_BASE_PATH, DISCOVERY_PATHS } from "@avazal/schema/public/oauth";
 import { withBoundedBody } from "../http/bounded-body";
 import { withOpenCors } from "../http/cors";
@@ -24,6 +29,7 @@ const OAUTH_CLIENT_PATHS = ["register", "token", "revoke"].map(
 const isApiPath = (pathname: string) =>
   pathname === MCP_PATH ||
   pathname.startsWith(`${API_PATH}/`) ||
+  pathname.startsWith(`${DASHBOARD_API_PATH}/`) ||
   pathname.startsWith("/webhooks/");
 
 export type DevRoute = (request: Request) => Promise<Response>;

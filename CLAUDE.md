@@ -11,6 +11,7 @@ Read the matching skill in `.agents/skills` or `.claude/skills` before writing c
 - `charlie` for React and TypeScript in `apps/web` and `packages/ui`. It is the "opinionated" standard; follow it with `composition-patterns`, `tanstack-query-best-practices` and `design-system`.
 - `no-layout-shift` for loading and skeleton states; `layout-shifts` (`/layout-shifts`) to sweep the whole app for shifts and fix them with before and after videos.
 - `motion` for any animation or transition. It sets the order of Emil Kowalski's skills (`prototype`, `animate`, `break-ui`, `review-animations`, `learn-taste`), which are vendored in `.agents/skills` from `emilkowalski/skills`.
+- `feature-creep` (`/feature-creep`) on every feature or UI task: build exactly what was asked or designed, no extra UI, settings or changes.
 - `talk-to-customers` for customer discovery, interviews, research synthesis, and deciding whether a feature solves a real customer problem.
 - pstack (`poteto-mode`, `in-your-own-words`, `how`, `why`, `interrogate`, `swarm`, `tdd`, `unslop`, the `principle-*` skills and the rest) is vendored in `.agents/pstack` and linked into `.claude/skills`. Read `.agents/pstack/docs/harness/claude-code.md` once per session to map its Cursor names; `<pstack>` is `.agents/pstack`, and `pstack:poteto-agent` is the `poteto-agent` project agent. Update it with `bun run skills:pstack`, never by hand.
 

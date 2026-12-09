@@ -1,5 +1,6 @@
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { type ReactNode, Suspense } from "react";
-import { Dialog } from "@/ledger/components/dialog/dialog";
+import { ScopeDialogSkeleton } from "@/ledger/features/sources/scope-dialog-skeleton";
 
 export function ScopeDialog({
   open,
@@ -15,14 +16,16 @@ export function ScopeDialog({
   readonly children: ReactNode;
 }) {
   return (
-    <Dialog onOpenChange={onOpenChange} open={open}>
-      <Dialog.Popup className="w-130 gap-3 pb-4">
-        <Dialog.Header>{title}</Dialog.Header>
-        <Suspense fallback={<div className="h-93 shrink-0" />}>
-          <div className="-mt-1.5 flex min-w-0 items-center gap-2">{meta}</div>
-          {children}
-        </Suspense>
-      </Dialog.Popup>
-    </Dialog>
+    <DialogPanel
+      onClose={() => onOpenChange(false)}
+      open={open}
+      title={title}
+      width="picker"
+    >
+      <Suspense fallback={<ScopeDialogSkeleton />}>
+        <div className="-mt-1.5 flex min-w-0 items-center gap-2">{meta}</div>
+        {children}
+      </Suspense>
+    </DialogPanel>
   );
 }

@@ -1,25 +1,33 @@
 import {
+  type InfiniteData,
   infiniteQueryOptions,
   type QueryClient,
   queryOptions,
 } from "@tanstack/react-query";
-import type { ChainState } from "@/ledger/api/contract/chain";
+import type { Chain, ChainState } from "@/ledger/api/contract/chain";
+import type { EventView } from "@/ledger/api/contract/event";
 import { ledger } from "@/ledger/api/ledger";
 import { UNAVAILABLE_INLINE } from "@/ledger/api/ledger-error";
 import {
   composeChain,
+  composeChainEvents,
   composeChainSummary,
 } from "@/ledger/queries/compose-chain";
-import { membersOptions } from "@/ledger/queries/settings-queries";
+import type { People } from "@/ledger/queries/compose-inbox";
+import { peopleById } from "@/ledger/queries/log-people";
 
-const chainKeys = {
+export const chainKeys = {
   all: ["ledger", "chains"] as const,
   list: () => [...chainKeys.all, "list"] as const,
   pages: (filter: ChainsFilter) => [...chainKeys.all, "pages", filter] as const,
-  detail: (id: string) => [...chainKeys.all, "detail", id] as const,
+  details: () => [...chainKeys.all, "detail"] as const,
+  detail: (id: string) => [...chainKeys.details(), id] as const,
+  earlier: (id: string, leading: number, omitted: number) =>
+    [...chainKeys.detail(id), "earlier", leading, omitted] as const,
 };
 
 const PAGE_SIZE = 100;
+const PREVIEW_STALE_MS = 10_000;
 
 export interface ChainsFilter {
   readonly board?: ChainState;
@@ -35,16 +43,16 @@ const chainPage = async (
   filter: ChainsFilter,
   cursor?: string
 ) => {
-  const [work, members] = await Promise.all([
+  const [work, people] = await Promise.all([
     ledger("work.list", {
       ...filter,
       limit: PAGE_SIZE,
       ...(cursor === undefined ? {} : { cursor }),
     }),
-    client.ensureQueryData(membersOptions()),
+    peopleById(client),
   ]);
   return {
-    items: work.items.map((item) => composeChainSummary(item, members)),
+    items: work.items.map((item) => composeChainSummary(item, people)),
     nextCursor: work.nextCursor,
   };
 };
@@ -63,15 +71,67 @@ export const chainPagesOptions = (filter: ChainsFilter) =>
     getNextPageParam: (page) => page.nextCursor ?? undefined,
   });
 
+type ChainPages = InfiniteData<Awaited<ReturnType<typeof chainPage>>>;
+
+export const cachedChainLists = (client: QueryClient) =>
+  client
+    .getQueryCache()
+    .findAll({ queryKey: [...chainKeys.all, "pages"] })
+    .toSorted((one, two) => two.state.dataUpdatedAt - one.state.dataUpdatedAt)
+    .map(
+      ({ state }) =>
+        (state.data as ChainPages | undefined)?.pages.flatMap(
+          (page) => page.items
+        ) ?? []
+    );
+
 export const chainOptions = (id: string) =>
   queryOptions({
     queryKey: chainKeys.detail(id),
     meta: UNAVAILABLE_INLINE,
     queryFn: async ({ client }) => {
-      const [work, members] = await Promise.all([
+      const [work, people] = await Promise.all([
         ledger("work.get", { ref: refOf(id), format: "detailed" }),
-        client.ensureQueryData(membersOptions()),
+        peopleById(client),
       ]);
-      return composeChain(work, members);
+      return composeChain(work, people);
     },
+  });
+
+export const chainPreviewOptions = (id: string) =>
+  queryOptions({ ...chainOptions(id), staleTime: PREVIEW_STALE_MS });
+
+const earlierEvents = async (
+  id: string,
+  skip: number,
+  count: number,
+  people: People
+): Promise<EventView[]> => {
+  const events = composeChainEvents(
+    await ledger("work.get", { ref: refOf(id), format: "detailed", skip }),
+    people
+  ).slice(0, count);
+  return events.length === 0 || events.length >= count
+    ? events
+    : [
+        ...events,
+        ...(await earlierEvents(
+          id,
+          skip + events.length,
+          count - events.length,
+          people
+        )),
+      ];
+};
+
+export const chainEarlierOptions = ({
+  id,
+  leading,
+  omitted,
+}: Pick<Chain, "id" | "leading" | "omitted">) =>
+  queryOptions({
+    queryKey: chainKeys.earlier(id, leading, omitted),
+    meta: UNAVAILABLE_INLINE,
+    queryFn: async ({ client }) =>
+      earlierEvents(id, leading, omitted, await peopleById(client)),
   });

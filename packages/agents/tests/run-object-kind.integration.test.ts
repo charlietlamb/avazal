@@ -1,4 +1,5 @@
 import { expect } from "bun:test";
+import { RunStepId } from "@avazal/harnesses/schema/harness-event";
 import { refKey } from "@avazal/schema/refs/object-ref";
 import { runUrl } from "@avazal/schema/refs/parsers/avazal";
 import { it } from "@avazal/testing/effect-test";
@@ -24,7 +25,7 @@ it.live(AgentsTestLive)("run object kind", (it) => {
           {
             event: {
               _tag: "StepStarted",
-              stepId: "s1",
+              stepId: RunStepId.make("s1"),
               kind: "read",
               title: "README.md",
             },

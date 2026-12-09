@@ -7,9 +7,7 @@ import { ChainsToolbar } from "@/ledger/features/chains/chains-toolbar";
 export function ChainsPage() {
   return (
     <Panel>
-      <Panel.Header>
-        <Panel.Title>Chains</Panel.Title>
-      </Panel.Header>
+      <Panel.Header />
       <ChainsToolbar />
       <Suspense fallback={<ChainListSkeleton />}>
         <ChainList />

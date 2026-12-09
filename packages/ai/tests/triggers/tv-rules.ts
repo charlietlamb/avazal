@@ -1,4 +1,4 @@
-import { nameFrom } from "@avazal/schema/ambient/triggers/trigger";
+import { nameFrom } from "@avazal/triggers/schema/trigger-text";
 
 export const is = (fieldId: string, ...values: string[]) => ({
   fieldId,

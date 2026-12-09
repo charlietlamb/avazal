@@ -1,5 +1,6 @@
 import type { Person, PersonRef } from "@/ledger/api/contract/person";
 import { at } from "@/ledger/api/mock/clock";
+import { seedOwenPair } from "@/ledger/api/mock/seed/owen-pair";
 
 const CAPY_IMAGE = "/sources/capy.png";
 
@@ -22,6 +23,7 @@ export const seedPeople = (): SeedPerson[] => [
   {
     ...charlie,
     team: true,
+    member: true,
     email: "charlie@autumn.dev",
     lastSeenAt: at(0, "10:42"),
     accounts: [
@@ -37,38 +39,42 @@ export const seedPeople = (): SeedPerson[] => [
   {
     ...priya,
     team: true,
+    member: true,
     email: "priya@autumn.dev",
     lastSeenAt: at(0, "10:37"),
     accounts: [
+      { kind: "linear", handle: "Priya Raman", key: "linear:user:priya" },
       { kind: "slack", handle: "@priya", key: "slack:user:T01:U02" },
       { kind: "github", handle: "priyar", key: "github:user:priyar" },
-      { kind: "linear", handle: "Priya Raman", key: "linear:user:priya" },
     ],
   },
   {
     ...dan,
     team: true,
+    member: true,
     email: "dan@autumn.dev",
     lastSeenAt: at(0, "10:20"),
     accounts: [
-      { kind: "slack", handle: "Dan", key: "slack:user:T01:U03" },
       { kind: "github", handle: "danokafor", key: "github:user:danokafor" },
+      { kind: "slack", handle: "Dan", key: "slack:user:T01:U03" },
       { kind: "linear", handle: "dan", key: "linear:user:dan" },
     ],
   },
   {
     ...maya,
     team: true,
+    member: true,
     email: "maya@autumn.dev",
     lastSeenAt: at(0, "10:48"),
     accounts: [
-      { kind: "slack", handle: "Maya", key: "slack:user:T01:U04" },
       { kind: "linear", handle: "maya", key: "linear:user:maya" },
+      { kind: "slack", handle: "Maya", key: "slack:user:T01:U04" },
     ],
   },
   {
     ...capy,
     team: true,
+    member: false,
     lastSeenAt: at(0, "10:04"),
     accounts: [
       { kind: "github", handle: "capy-agent", key: "github:bot:capy" },
@@ -78,20 +84,22 @@ export const seedPeople = (): SeedPerson[] => [
   {
     ...jo,
     team: false,
+    member: false,
     email: "jo@acme.com",
     lastSeenAt: at(1, "16:10"),
     accounts: [
-      { kind: "slack", handle: "Jo Park", key: "slack:user:T02:U11" },
       {
         kind: "webhook",
         handle: "jo@acme.com",
         key: "webhook:email:jo@acme.com",
       },
+      { kind: "slack", handle: "Jo Park", key: "slack:user:T02:U11" },
     ],
   },
   {
     ...samReid,
     team: false,
+    member: false,
     email: "sam@globex.io",
     lastSeenAt: at(3, "12:40"),
     accounts: [
@@ -105,7 +113,9 @@ export const seedPeople = (): SeedPerson[] => [
   {
     ...sam,
     team: true,
+    member: true,
     email: "sam@autumn.dev",
     accounts: [],
   },
+  ...seedOwenPair(),
 ];

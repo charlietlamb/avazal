@@ -15,7 +15,13 @@ export const DeliveryLease = Schema.Struct({
 });
 export type DeliveryLease = typeof DeliveryLease.Type;
 
+export const SlackTriggerMessage = Schema.Struct({
+  bot: Schema.Boolean,
+  blockText: Schema.String.pipe(Schema.maxLength(8000)),
+});
+
 export const AppendItem = Schema.Struct({
+  slackTriggerMessage: Schema.optional(SlackTriggerMessage),
   delivery: Schema.optional(DeliveryLease),
   expects: Schema.optional(Schema.NullOr(EventId)),
   logicalId: Schema.optional(LogicalId),

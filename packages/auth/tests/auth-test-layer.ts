@@ -1,14 +1,14 @@
 import { AuthLive } from "@avazal/auth";
 import { AccountHooks } from "@avazal/auth/account-hooks";
-import { AuthConfig } from "@avazal/auth/config";
+import { AuthConfig, type GmailOAuthConfig } from "@avazal/auth/config";
 import {
   MemberAccounts,
   MemberLifecycleLive,
 } from "@avazal/auth/membership/member-lifecycle";
 import { MembershipLive } from "@avazal/auth/membership/membership";
-import { OrganizationBrand } from "@avazal/auth/organizations/organization-brand";
 import { OrganizationDeletion } from "@avazal/auth/organizations/organization-deletion";
 import { BillingOff } from "@avazal/billing/ports/billing";
+import { BrandLookup } from "@avazal/brand/brand-lookup";
 import { TestDatabase } from "@avazal/db/testing/test-database";
 import { EmailLive } from "@avazal/email";
 import { EmailConfig } from "@avazal/email/config";
@@ -20,8 +20,10 @@ export const WEB_ORIGIN = "http://localhost:3005";
 
 export const authHarness = ({
   passwordSignIn,
+  gmail,
 }: {
   readonly passwordSignIn: boolean;
+  readonly gmail?: GmailOAuthConfig;
 }) =>
   MembershipLive.pipe(
     Layer.provideMerge(
@@ -31,7 +33,7 @@ export const authHarness = ({
           Layer.mergeAll(
             Layer.succeed(AuthConfig, {
               github: undefined,
-              gmail: undefined,
+              gmail,
               google: undefined,
               secret: Redacted.make("test-secret-at-least-32-characters-long"),
               trustedOrigins: [WEB_ORIGIN],
@@ -53,7 +55,7 @@ export const authHarness = ({
             Layer.succeed(OrganizationDeletion, {
               beforeDelete: () => Promise.resolve(),
             }),
-            Layer.succeed(OrganizationBrand, {
+            Layer.succeed(BrandLookup, {
               lookup: () => Effect.succeedNone,
             }),
             MemberLifecycleLive.pipe(

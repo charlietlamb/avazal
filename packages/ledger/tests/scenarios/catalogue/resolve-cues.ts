@@ -129,9 +129,9 @@ export const resolveCues: readonly Scenario[] = [
     "none"
   ),
   onReview(
-    "resolve: the pull request closed",
+    "resolve: the pull request closed unmerged withdraws it",
     (org) => close(org, "retries", "dan", at),
-    "none"
+    "resolved withdrawn"
   ),
   onReview(
     "resolve: the review request removed",

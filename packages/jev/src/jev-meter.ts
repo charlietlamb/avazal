@@ -54,26 +54,36 @@ export const worstCaseUsd = (questions: Questions, input: unknown) =>
     output_tokens: 0,
   });
 
+export const metered = <A, E, R>(
+  meter: JevMeterShape,
+  charge: Charge,
+  use: Effect.Effect<A, E, R>,
+  spentUsd: (value: A) => number
+) =>
+  Effect.acquireUseRelease(
+    meter.reserve(charge),
+    () => use,
+    (reservation, exit) =>
+      meter
+        .settle(
+          reservation,
+          Exit.match(exit, { onFailure: () => 0, onSuccess: spentUsd })
+        )
+        .pipe(
+          Effect.catchAll((error) =>
+            Effect.logWarning("meter settle failed", error)
+          )
+        )
+  );
+
 export const meteredAsk =
   (jev: JevShape, meter: JevMeterShape) =>
   <Q extends Questions>(account: Account, questions: Q, input: unknown) =>
-    Effect.acquireUseRelease(
-      meter.reserve({ ...account, usd: worstCaseUsd(questions, input) }),
-      () => jev.ask(questions, input),
-      (reservation, exit) =>
-        meter
-          .settle(
-            reservation,
-            Exit.match(exit, {
-              onFailure: () => 0,
-              onSuccess: ({ usage }) => jevCostUsd(usage),
-            })
-          )
-          .pipe(
-            Effect.catchAll((error) =>
-              Effect.logWarning("jev settle failed", error)
-            )
-          )
+    metered(
+      meter,
+      { ...account, usd: worstCaseUsd(questions, input) },
+      jev.ask(questions, input),
+      ({ usage }) => jevCostUsd(usage)
     ).pipe(
       Effect.tapErrorTag("SafeguardReached", () =>
         recordJevCall("safeguard", 0)

@@ -11,6 +11,7 @@ import { resolveCueOf } from "./cues/resolve-cues";
 export interface OpenAsk {
   readonly addressee: string;
   readonly asker: string;
+  readonly firstAskedAt: Date;
   readonly firstEventId: string;
   readonly id: AskId;
   readonly kind: AskKind;
@@ -28,6 +29,7 @@ export interface AskWrite extends Omit<OpenAsk, "seq"> {
 export type Verdict = (cue: AskCue) => boolean | "judge";
 
 export interface PlanInput {
+  readonly adjacentAsk?: OpenAsk;
   readonly event: CueEvent;
   readonly lastSpeaker: Option.Option<string>;
   readonly open: readonly OpenAsk[];
@@ -37,23 +39,35 @@ export interface PlanInput {
   readonly verdict: Verdict;
 }
 
+export const CUSTOMER_UPDATE_QUESTIONS = [
+  "promisesCustomerUpdate",
+  "deliversCustomerUpdate",
+] as const;
+
 interface ResolveSubject {
   readonly ask: OpenAsk;
-  readonly question: "answers" | "withdraws";
+  readonly questions: readonly (
+    | "answers"
+    | "withdraws"
+    | (typeof CUSTOMER_UPDATE_QUESTIONS)[number]
+  )[];
+  readonly subjectEventId: string;
 }
 
 export interface AskPlan {
   readonly asksJudged: boolean;
   readonly judge: boolean;
-  readonly resolve: Option.Option<ResolveSubject>;
+  readonly resolve: readonly ResolveSubject[];
+  readonly targeted: boolean;
   readonly writes: readonly AskWrite[];
 }
 
 const NOTHING: AskPlan = {
   writes: [],
   asksJudged: false,
-  resolve: Option.none(),
+  resolve: [],
   judge: false,
+  targeted: false,
 };
 
 const implicit = (cue: AskCue) => cue.addressing._tag === "RootAuthor";
@@ -95,6 +109,7 @@ const writeOf = (
     asker,
     kind: cue.kind,
     reason: cue.reason,
+    firstAskedAt: current?.firstAskedAt ?? event.occurredAt,
     firstEventId: current?.firstEventId ?? event.id,
     lastEventId: event.id,
     lastAskedAt: event.occurredAt,
@@ -102,19 +117,76 @@ const writeOf = (
   });
 };
 
-const judgedResolve = ({ event, open }: PlanInput) =>
+const customerReply = ({ event, root }: PlanInput, ask: OpenAsk) =>
+  ask.kind === "reply" &&
+  event.sourceKind === "slack" &&
+  event.type === "slack.message.posted" &&
+  root === ask.root &&
+  event.subject !== root &&
+  event.actor === ask.addressee;
+
+const resolveOf = (
+  input: PlanInput,
+  ask: OpenAsk
+): Option.Option<ResolveSubject> =>
+  Option.flatMap(resolveCueOf(ask, input.event), ({ judge }) => {
+    if (judge._tag === "required") {
+      return Option.some({
+        ask,
+        questions: [judge.question],
+        subjectEventId: ask.lastEventId,
+      });
+    }
+    return customerReply(input, ask)
+      ? Option.some({
+          ask,
+          questions: CUSTOMER_UPDATE_QUESTIONS,
+          subjectEventId: ask.lastEventId,
+        })
+      : Option.none();
+  });
+
+const judgedResolve = (input: PlanInput) =>
   Option.firstSomeOf(
-    open
-      .filter((ask) => ask.lastAskedAt < event.occurredAt)
+    input.open
+      .filter((ask) => ask.lastAskedAt < input.event.occurredAt)
       .sort((a, b) => b.lastAskedAt.getTime() - a.lastAskedAt.getTime())
-      .map((ask) =>
-        Option.flatMap(resolveCueOf(ask, event), ({ judge }) =>
-          judge._tag === "required"
-            ? Option.some({ ask, question: judge.question })
-            : Option.none()
-        )
-      )
+      .map((ask) => resolveOf(input, ask))
   );
+
+const customerResolve = (input: PlanInput): Option.Option<ResolveSubject> =>
+  Option.map(
+    Option.fromNullable(
+      input.open.find(
+        (ask) =>
+          ask.firstAskedAt < input.event.occurredAt && customerReply(input, ask)
+      )
+    ),
+    (ask) => ({
+      ask,
+      questions: CUSTOMER_UPDATE_QUESTIONS,
+      subjectEventId:
+        input.event.occurredAt <= ask.lastAskedAt
+          ? ask.firstEventId
+          : ask.lastEventId,
+    })
+  );
+
+const resolveSubjects = (input: PlanInput) => {
+  const primary = judgedResolve(input).pipe(
+    Option.orElse(() => {
+      const ask = input.adjacentAsk;
+      return ask === undefined
+        ? Option.none()
+        : judgedResolve({ ...input, open: [ask] });
+    })
+  );
+  const customer = Option.filter(
+    customerResolve(input),
+    ({ ask }) => !Option.exists(primary, (subject) => subject.ask.id === ask.id)
+  );
+  return [...Option.toArray(primary), ...Option.toArray(customer)];
+};
 
 export const planAsks = (input: PlanInput): AskPlan => {
   const asker = input.event.actor;
@@ -128,13 +200,14 @@ export const planAsks = (input: PlanInput): AskPlan => {
     }))
   );
   const asksJudged = judged.some(({ verdict }) => verdict === "judge");
-  const resolve = judgedResolve(input);
+  const resolve = resolveSubjects(input);
   return {
     writes: judged
       .filter(({ verdict }) => verdict === true)
       .map(({ write }) => write),
     asksJudged,
     resolve,
-    judge: asksJudged || Option.isSome(resolve),
+    judge: asksJudged || resolve.length > 0,
+    targeted: judged.length > 0,
   };
 };

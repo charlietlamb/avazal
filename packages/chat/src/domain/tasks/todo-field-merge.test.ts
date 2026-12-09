@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { SlackFileId, SlackListItemId } from "@avazal/schema/chat/ids";
 import type { TaskField, TaskSource } from "@avazal/schema/tasks/tasks";
+import { ListViewId, TaskFieldId } from "@avazal/schema/tasks/tasks";
 import { WorkItemId } from "@avazal/schema/tasks/work";
 import type { TodoField } from "./todo-field";
 import { mergeTodoFields } from "./todo-field-merge";
@@ -11,7 +12,7 @@ const USER = { userId: "user", listOwner: false };
 const WORK = WorkItemId.make("00000000-0000-4000-8000-0000000000aa");
 
 const slackField = (id: string): TaskField => ({
-  id,
+  id: TaskFieldId.make(id),
   name: id,
   type: { _tag: "Text" },
   role: null,
@@ -35,7 +36,7 @@ const todoField = (id: string, patch: Partial<TodoField> = {}): TodoField => ({
 });
 
 const view = (id: string, fieldIds: readonly string[]) => ({
-  id,
+  id: ListViewId.make(id),
   name: id,
   kind: "table" as const,
   preset: null,
@@ -82,7 +83,10 @@ const source: TaskSource = {
 describe("mergeTodoFields", () => {
   test("a list without Avazal fields keeps its fields, views and tasks", () => {
     const merged = mergeTodoFields(source, [], new Map(), USER);
-    expect(merged.fields.map((field) => field.id)).toEqual(["Col0", "Col1"]);
+    expect(merged.fields.map((field) => field.id)).toEqual([
+      TaskFieldId.make("Col0"),
+      TaskFieldId.make("Col1"),
+    ]);
     expect(merged.views).toEqual(source.views);
     expect(merged.tasks).toEqual(source.tasks);
   });
@@ -108,10 +112,10 @@ describe("mergeTodoFields", () => {
       USER
     );
     expect(merged.fields.map((field) => field.id)).toEqual([
-      "Col0",
-      `avz:${ESTIMATE}`,
-      "Col1",
-      `avz:${OWNER}`,
+      TaskFieldId.make("Col0"),
+      TaskFieldId.make(`avz:${ESTIMATE}`),
+      TaskFieldId.make("Col1"),
+      TaskFieldId.make(`avz:${OWNER}`),
     ]);
     expect(merged.fields[1]).toMatchObject({ origin: "avazal", role: null });
   });
@@ -156,7 +160,10 @@ describe("mergeTodoFields", () => {
       userId: "someone",
       listOwner: false,
     });
-    expect(mine.fields.map((field) => field.id)).toEqual(["Col0", "Col1"]);
+    expect(mine.fields.map((field) => field.id)).toEqual([
+      TaskFieldId.make("Col0"),
+      TaskFieldId.make("Col1"),
+    ]);
     expect(mine.fields[1]).toMatchObject({
       origin: "source",
       manageable: true,
@@ -179,8 +186,8 @@ describe("mergeTodoFields", () => {
       USER
     );
     expect(merged.fields.map((field) => field.id)).toEqual([
-      "Col1",
-      `avz:${ESTIMATE}`,
+      TaskFieldId.make("Col1"),
+      TaskFieldId.make(`avz:${ESTIMATE}`),
     ]);
     expect(merged.fields[1]).toMatchObject({
       origin: "avazal",

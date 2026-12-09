@@ -11,6 +11,7 @@ import {
   searchLookups,
 } from "@/chat/search/search-lookups";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+import { MessageReferenceFailure } from "@/components/tasks/messages/message-reference-failure";
 import { messageSearchQuery } from "@/components/tasks/messages/message-search-query";
 import { messageSearchRefQuery } from "@/components/tasks/messages/message-search-ref-query";
 import { INLINE_ERRORS } from "@/errors/error-policy";
@@ -62,13 +63,13 @@ export const useMessageSearch = (
     mutationFn: async (message: RemoteMessageHit) => {
       const ref = slackMessageRef(message.url);
       if (ref === null) {
-        throw new Error("Couldn’t get a Slack message link");
+        throw new MessageReferenceFailure("MissingLink");
       }
       const current = await client.fetchQuery(
         messageSearchRefQuery(directory.workspaceId, ref.url, directory.me)
       );
       if (current.message === null) {
-        throw new Error("This message is no longer available");
+        throw new MessageReferenceFailure("MissingMessage");
       }
       return ref;
     },

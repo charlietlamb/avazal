@@ -1,45 +1,60 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useRef } from "react";
-import { itemKey, type LogItem } from "@/ledger/features/log/group-events";
-import { useLogItems } from "@/ledger/features/log/use-log-events";
+import {
+  itemHolds,
+  itemKey,
+  type LogItem,
+} from "@/ledger/features/log/group-events";
+import { LOADING_MORE_ROWS } from "@/ledger/features/log/log-placeholder-events";
+import { useLogRows } from "@/ledger/features/log/log-runs-context";
 import { useLogSearch } from "@/ledger/features/log/use-log-search";
 
-const FETCH_AHEAD_ROWS = 75;
+const FETCH_AHEAD_ROWS = 300;
 const ROW_HEIGHT = 34;
 const DAY_HEIGHT = 36;
 const DAY_GAP = 8;
-const FIRST_CHAIN_HEIGHT = 40;
-const CHAIN_HEIGHT = 52;
+const END_KEY = "end";
 
 export type LogListEndState = "loading" | "error" | "done";
 
-const sizeOf = (item: LogItem | undefined, first: boolean) => {
-  if (item?.kind === "day") {
+const sizeOf = (item: LogItem, first: boolean) => {
+  if (item.kind === "day") {
     return first ? DAY_HEIGHT : DAY_HEIGHT + DAY_GAP;
-  }
-  if (item?.kind === "chain") {
-    return first ? FIRST_CHAIN_HEIGHT : CHAIN_HEIGHT;
   }
   return ROW_HEIGHT;
 };
 
+const endSize = (end: LogListEndState) =>
+  end === "loading" ? ROW_HEIGHT * LOADING_MORE_ROWS : ROW_HEIGHT;
+
 export function useLogList() {
   const { search } = useLogSearch();
   const {
-    data: items,
-    fetchNextPage,
-    hasNextPage,
-    isFetching,
-    isFetchNextPageError,
-  } = useLogItems();
+    rows: items,
+    query: { fetchNextPage, hasNextPage, isFetching, isFetchNextPageError },
+  } = useLogRows();
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  let end: LogListEndState = "done";
+  if (isFetchNextPageError) {
+    end = "error";
+  } else if (hasNextPage) {
+    end = "loading";
+  }
+
   const virtualizer = useVirtualizer({
-    count: items.length,
+    count: items.length + 1,
     getScrollElement: () => scrollRef.current,
-    getItemKey: (index) => itemKey(items[index] as LogItem),
-    estimateSize: (index) => sizeOf(items[index], index === 0),
+    getItemKey: (index) => {
+      const item = items[index];
+      return item ? itemKey(item) : END_KEY;
+    },
+    estimateSize: (index) => {
+      const item = items[index];
+      return item ? sizeOf(item, index === 0) : endSize(end);
+    },
     overscan: 12,
+    anchorTo: "end",
   });
 
   const rows = virtualizer.getVirtualItems();
@@ -51,25 +66,18 @@ export function useLogList() {
     items.length - lastIndex < FETCH_AHEAD_ROWS;
   useEffect(() => {
     if (fetchAhead) {
-      fetchNextPage();
+      fetchNextPage({ cancelRefetch: false });
     }
   }, [fetchAhead, fetchNextPage]);
 
-  const openIndex = items.findIndex(
-    (item) => item.kind === "event" && item.event.id === search.open
-  );
+  const openIndex = items.findIndex((item) => itemHolds(item, search.open));
+  const revealed = useRef<string | undefined>(undefined);
   useEffect(() => {
-    if (openIndex >= 0) {
+    if (openIndex >= 0 && revealed.current !== search.open) {
+      revealed.current = search.open;
       virtualizer.scrollToIndex(openIndex);
     }
-  }, [openIndex, virtualizer]);
-
-  let end: LogListEndState = "done";
-  if (isFetchNextPageError) {
-    end = "error";
-  } else if (hasNextPage) {
-    end = "loading";
-  }
+  }, [openIndex, search.open, virtualizer]);
 
   return {
     items,
@@ -79,7 +87,6 @@ export function useLogList() {
     scrollRef,
     end,
     open: search.open,
-    chains: search.view === "chains",
     retry: () => fetchNextPage(),
   };
 }

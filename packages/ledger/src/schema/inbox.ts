@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { SourceKind } from "../sources/source-kind";
+import { IntakeKind } from "../sources/source-kind";
 import { ActorKey } from "./envelope";
 import { AskId, PersonId, WorkId } from "./ids";
 import { LedgerEvent } from "./ledger-event";
@@ -37,6 +37,7 @@ export const AskActor = Schema.Struct({
   actor: ActorKey,
   person: Schema.optional(PersonId),
   name: Schema.optional(Text(300)),
+  image: Schema.optional(Text(2048)),
 });
 export type AskActor = typeof AskActor.Type;
 
@@ -47,7 +48,7 @@ export const AskChain = Schema.Struct({
 });
 export type AskChain = typeof AskChain.Type;
 
-export const Place = Schema.Struct({ source: SourceKind, name: Text(300) });
+export const Place = Schema.Struct({ source: IntakeKind, name: Text(300) });
 export type Place = typeof Place.Type;
 
 export const Cause = Schema.Union(

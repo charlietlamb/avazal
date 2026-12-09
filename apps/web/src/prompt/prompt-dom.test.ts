@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { PromptRefTarget } from "@avazal/schema/ambient/triggers/prompt";
+import type { PromptRefTarget } from "@avazal/triggers/schema/prompt";
 import { Window } from "happy-dom";
 import { insertToken } from "@/chat/composer/editor/editor-dom";
 import { readPrompt, refElement, writePrompt } from "@/prompt/prompt-dom";

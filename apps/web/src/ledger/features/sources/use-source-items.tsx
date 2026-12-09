@@ -10,13 +10,20 @@ import {
   isActive,
 } from "@/ledger/features/sources/connection-state";
 import { filterSources } from "@/ledger/features/sources/filter-sources";
-import { SourceConnectionActions } from "@/ledger/features/sources/source-connection-actions";
 import type { SourceItem } from "@/ledger/features/sources/source-item";
 import { SOURCE_KIND_LABEL } from "@/ledger/features/sources/source-kind-label";
+import { SourceRowActions } from "@/ledger/features/sources/source-row-actions";
+import { senderLabel, senderOf } from "@/ledger/features/sources/source-sender";
 import { useSourcesSearch } from "@/ledger/features/sources/use-sources-search";
 import { sourcesOptions } from "@/ledger/queries/source-queries";
 
 const detailOf = (source: Source) => {
+  if (source.kind === "webhook") {
+    return senderLabel(source);
+  }
+  if (source.kind === "gmail") {
+    return source.gmail.email;
+  }
   if (isGithubApp(source)) {
     return `GitHub · ${plural(source.github.repositories, "repository", "repositories")}`;
   }
@@ -34,7 +41,7 @@ const linkable = (source: Source) =>
   !isConnection(source) || source.kind === "slack" || isActive(source.status);
 
 const sourceItem = (source: Source): SourceItem => ({
-  actions: <SourceConnectionActions source={source} />,
+  actions: <SourceRowActions source={source} />,
   detail: detailOf(source),
   id: source.id,
   kind: source.kind,
@@ -42,6 +49,7 @@ const sourceItem = (source: Source): SourceItem => ({
   link: linkable(source)
     ? { to: "/sources/$sourceId", params: { sourceId: source.id } }
     : undefined,
+  logo: senderOf(source)?.logo,
   name: source.name,
   status: CONNECTION_STATE[source.status].status,
   statusLabel: CONNECTION_STATE[source.status].label,

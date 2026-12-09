@@ -53,8 +53,9 @@ stack_env() {
 }
 
 stack_ledger_env() {
-  export LEDGER_API_URL="http://${API_HOST:-127.0.0.1}:$SERVER_PORT/ledger"
+  export LEDGER_API_URL="http://${API_HOST:-127.0.0.1}:$SERVER_PORT"
   export LEDGER_DATABASE_URL="$DATABASE_URL" LEDGER_CURSOR_KEY=e2e-ledger-cursor-key
+  export LEDGER_IDENTITY_MATCH_EVERY="2 seconds"
   export LEDGER_BETTER_AUTH_URL="$BETTER_AUTH_URL" LEDGER_AUTH_TRUSTED_ORIGINS="$AUTH_TRUSTED_ORIGINS"
   export LEDGER_SITE_ORIGIN="$E2E_WEB_URL" LEDGER_TYPESAFE_API_URL="$TYPESAFE_API_URL"
   export LEDGER_LINEAR_CLIENT_ID=e2e-linear LEDGER_LINEAR_CLIENT_SECRET=e2e-linear-secret
@@ -65,7 +66,7 @@ stack_ledger_env() {
 }
 
 wait_ledger_api() {
-  wait_for "ledger api" "curl -sf -m 10 $LEDGER_API_URL/healthz >/dev/null" 60
+  wait_for "ledger api" "curl -sf -m 10 $LEDGER_API_URL/v1/openapi.json >/dev/null" 60
 }
 
 stack_slack_env() {

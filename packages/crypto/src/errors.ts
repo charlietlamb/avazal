@@ -1,4 +1,14 @@
-import { Schema } from "effect";
+import { Data, Schema } from "effect";
+
+export class SealedTableInvariant extends Data.TaggedError(
+  "SealedTableInvariant"
+)<{
+  readonly reason:
+    | "duplicate-registration"
+    | "missing-column"
+    | "partial-search-write";
+  readonly message: string;
+}> {}
 
 export class SealError extends Schema.TaggedError<SealError>()("SealError", {
   reason: Schema.String,

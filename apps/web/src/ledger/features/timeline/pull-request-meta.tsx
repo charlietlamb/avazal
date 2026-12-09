@@ -43,7 +43,7 @@ export function PullRequestMeta({
   }
   return (
     <div className="flex items-center gap-2 pr-1 pl-5.5 text-ink-faint text-xs/4">
-      <span className="min-w-0 truncate" title={place}>
+      <span className="min-w-0 truncate">
         {repo ? <span className="text-ink-secondary">{repo}</span> : null}
         {repo && branch ? " · " : null}
         {branch ? (

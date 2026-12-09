@@ -11,7 +11,9 @@ import { and, eq, inArray } from "drizzle-orm";
 import { Array as Arr, Effect, Runtime } from "effect";
 import type { MailStoreShape, SyncedEvents } from "../mail-store";
 import { refreshThreads } from "../messages/thread-summaries";
-import { appendEvents, lockAccount, type Sealing, type Tx } from "./events";
+import { appendEvents, type Sealing, type Tx } from "./events";
+import { inboundGmailAdditions } from "./gmail-additions";
+import { lockChangeState } from "./lock-change-state";
 import { withLocalIntent } from "./pending-changes";
 import { cursorAdvances, encodeCursor } from "./sync-state";
 import {
@@ -21,7 +23,6 @@ import {
 } from "./upsert-messages";
 
 const CHUNK = 500;
-
 const batchEvents = (
   accountId: MailAccountId,
   synced: SyncedEvents,
@@ -107,14 +108,11 @@ export const makeApplyChanges = Effect.gen(function* () {
   ) =>
     Effect.promise(() =>
       db.transaction(async (tx) => {
-        await lockAccount(tx, account.accountId);
-        const [state] = batch.cursor
-          ? await tx
-              .select({ cursor: mailAccount.syncCursor })
-              .from(mailAccount)
-              .where(eq(mailAccount.id, account.accountId))
-              .for("update")
-          : [];
+        const state = await lockChangeState(tx, account, batch.cursor);
+        if (state === "stale-grant") {
+          return [];
+        }
+        const additions = inboundGmailAdditions(batch, now, state, account);
         const headers = await withLocalIntent(
           tx,
           account.accountId,
@@ -131,7 +129,8 @@ export const makeApplyChanges = Effect.gen(function* () {
               headers.slice(start, start + CHUNK),
               newIds.slice(start, start + CHUNK),
               now,
-              batch.synced === "all"
+              batch.synced === "all",
+              additions
             ))
           );
         }

@@ -5,8 +5,8 @@ import {
   signUp,
 } from "@avazal/testing/auth-session";
 import { makeVerdicts, requiredEnv, until } from "@avazal/testing/lane-probe";
+import { percentile } from "@avazal/testing/percentile";
 import { Effect } from "effect";
-import { percentile } from "./percentile";
 
 const SERVER = requiredEnv("BETTER_AUTH_URL");
 const WEB = requiredEnv("WEB_URL");

@@ -1,4 +1,5 @@
 import type { ListView, ListViewPreset } from "@avazal/schema/tasks/tasks";
+import { ListViewId } from "@avazal/schema/tasks/tasks";
 import type { SlackListView } from "../../schemas/lists/list-views";
 import { fromSlackFilter, textColumnsOf } from "./list-view-filters";
 
@@ -39,7 +40,7 @@ const toListView = (
   view: SlackListView & { readonly type: ListView["kind"] },
   textColumns: ReadonlySet<string>
 ): ListView => ({
-  id: view.id,
+  id: ListViewId.make(view.id),
   name: view.name ?? UNNAMED_VIEW,
   kind: view.type,
   preset: presetOf(view),

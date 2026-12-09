@@ -2,9 +2,10 @@ import { DateTime, Effect, Option, Schema } from "effect";
 import type { TimelineGroup, TimelineQuery } from "../schema/timeline-get";
 import { WorkItem } from "../schema/work";
 import type { Position } from "./cursor";
-import { openEvent } from "./event-reader";
+import { type OpenedEvent, openRows } from "./event-reader";
 import type { LedgerDb } from "./ledger-db";
 import { type GroupRow, timelineGroups } from "./timeline-repository";
+import type { Audience } from "./visible";
 
 const decodeWork = Schema.decodeUnknown(WorkItem);
 
@@ -18,27 +19,25 @@ const workOf = (row: GroupRow) =>
     lastAt: row.work_last_at?.toISOString(),
   }).pipe(Effect.orDie);
 
-const groupOf = (row: GroupRow) =>
-  Effect.flatMap(openEvent(row, "concise"), (opened) =>
-    Option.match(opened, {
-      onNone: () => Effect.succeedNone,
-      onSome: ({ event }) =>
-        row.work_id === undefined
-          ? Effect.succeed(
-              Option.some<TimelineGroup>({
-                _tag: "subject",
-                subject: event.subject,
-                latest: event,
-              })
-            )
-          : Effect.map(workOf(row), (work) =>
-              Option.some<TimelineGroup>({ _tag: "work", work, latest: event })
-            ),
-    })
-  );
+const groupOf = (row: GroupRow, opened: Option.Option<OpenedEvent>) =>
+  Option.match(opened, {
+    onNone: () => Effect.succeedNone,
+    onSome: ({ event }) =>
+      row.work_id === undefined
+        ? Effect.succeed(
+            Option.some<TimelineGroup>({
+              _tag: "subject",
+              subject: event.subject,
+              latest: event,
+            })
+          )
+        : Effect.map(workOf(row), (work) =>
+            Option.some<TimelineGroup>({ _tag: "work", work, latest: event })
+          ),
+  });
 
-const scopeOf = (orgId: string, asOfSeq: number, q: TimelineQuery) => ({
-  orgId,
+const scopeOf = (audience: Audience, asOfSeq: number, q: TimelineQuery) => ({
+  ...audience,
   asOfSeq,
   person: "person" in q ? q.person : undefined,
   actor: "actor" in q ? q.actor : undefined,
@@ -49,7 +48,7 @@ const scopeOf = (orgId: string, asOfSeq: number, q: TimelineQuery) => ({
 export const makeTimeline =
   (db: LedgerDb) =>
   (
-    orgId: string,
+    audience: Audience,
     asOfSeq: number,
     q: TimelineQuery,
     position: Position | undefined
@@ -57,12 +56,15 @@ export const makeTimeline =
     Effect.gen(function* () {
       const rows = yield* timelineGroups(
         db,
-        scopeOf(orgId, asOfSeq, q),
+        scopeOf(audience, asOfSeq, q),
         position,
         q.limit + 1
       );
       const page = rows.slice(0, q.limit);
-      const groups = yield* Effect.forEach(page, groupOf);
+      const opened = yield* openRows(page, "concise");
+      const groups = yield* Effect.forEach(page, (row, index) =>
+        groupOf(row, opened[index] ?? Option.none())
+      );
       const last = page.at(-1);
       return {
         items: groups.flatMap(Option.toArray),

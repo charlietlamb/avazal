@@ -1,7 +1,9 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
-import { Effect } from "effect";
+import { Array as Arr, Effect } from "effect";
+import { fits } from "../../src/api/budget";
+import { textArray } from "../../src/store/pg-array";
 import {
   entitiesApi,
   notFound,
@@ -11,9 +13,18 @@ import {
   write,
 } from "../support/entities-api";
 import { moveMember, openWork, workId } from "../support/graph";
-import { note } from "../support/notes";
+import { live, note } from "../support/notes";
 import { assertLinks, linkLayer } from "../support/test-links";
-import { atNextSeq, setSourceEnabled } from "../support/test-store";
+import {
+  append,
+  atNextSeq,
+  seedSource,
+  setSourceEnabled,
+} from "../support/test-store";
+
+const HUGE_WORK_MEMBERS = 2169;
+const APPEND_BATCH = 100;
+const HUGE_WORK_MILLIS = 5000;
 
 it.live(linkLayer)("entities.get work", (test) => {
   test.effect(
@@ -123,6 +134,51 @@ it.live(linkLayer)("entities.get work", (test) => {
             forLink: withOverlay.links[0]?.ref,
           }),
         ]);
+      }).pipe(Effect.scoped)
+  );
+
+  test.effect(
+    "returns a work item with thousands of members trimmed to the budget",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_entity_huge_work";
+        const get = yield* entitiesApi;
+        const subjects = Array.from(
+          { length: HUGE_WORK_MEMBERS },
+          (_, index) => `note:huge-${index}`
+        );
+        yield* seedSource(org, SOURCE);
+        yield* Effect.forEach(
+          Arr.chunksOf(subjects, APPEND_BATCH),
+          (batch) =>
+            append(
+              org,
+              live(
+                SOURCE,
+                batch.map((subject) => note(subject, { subject }))
+              )
+            ),
+          { discard: true }
+        );
+        const work = { kind: "work" as const, id: workId("a") };
+        yield* atNextSeq(org, (seq) => [
+          sql`insert into ledger.work_items (org_id, id, state, anchor, opened_at, last_at, seq)
+            values (${org}, ${work.id}, 'closed', ${subjects[0]}, now(), now(), ${seq})`,
+          sql`insert into ledger.work_members (org_id, subject, work_id, kind, seq)
+            select ${org}, s, ${work.id}, 'part_of', ${seq} from unnest(${textArray(subjects)}) s`,
+        ]);
+
+        for (const format of ["concise", "detailed"] as const) {
+          const started = performance.now();
+          const view = opened(yield* get(org, work, { format }));
+          expect(performance.now() - started).toBeLessThan(HUGE_WORK_MILLIS);
+          expect(fits(view)).toBe(true);
+          expect(view.omitted).toBeDefined();
+          expect(view.entity).toMatchObject({ ref: work, state: "closed" });
+          expect(
+            "members" in view.entity ? view.entity.members.length : 0
+          ).toBeGreaterThan(0);
+        }
       }).pipe(Effect.scoped)
   );
 });

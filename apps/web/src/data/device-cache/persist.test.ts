@@ -84,6 +84,22 @@ describe("device cache entries", () => {
     forgetResumes();
   });
 
+  test("an infinite list keeps only its first pages on the device", () => {
+    const before = new QueryClient();
+    before.setQueryDefaults(["log"], {
+      ...STREAMED,
+      meta: { persistPages: 2 },
+    });
+    before.setQueryData(["log"], {
+      pages: [["a"], ["b"], ["c"]],
+      pageParams: ["", "b", "c"],
+    });
+    expect(roundTrip(before)[0]?.state.data).toEqual({
+      pages: [["a"], ["b"]],
+      pageParams: ["", "b"],
+    });
+  });
+
   test("keeps restored data when a fetch that started before the restore is abandoned", async () => {
     const before = new QueryClient();
     before.setQueryDefaults(["chat"], STREAMED);

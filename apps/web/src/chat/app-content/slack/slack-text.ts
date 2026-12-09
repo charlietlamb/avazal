@@ -1,9 +1,9 @@
-import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
 import type { Inline, RichText } from "@avazal/schema/chat/messages/rich-text";
 import {
   blockInlines,
   plainRichText,
 } from "@avazal/schema/chat/messages/rich-text";
+import { shortcodeText } from "@avazal/search/text/emoji";
 import { mrkdwnToRichText } from "@avazal/slack/mapping/mrkdwn/mrkdwn";
 import { Schema } from "effect";
 

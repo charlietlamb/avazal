@@ -5,18 +5,18 @@ import { TableToolbar } from "@avazal/ui/components/table-toolbar/table-toolbar"
 import { pillClass } from "@avazal/ui/lib/pill";
 import { useRef } from "react";
 import {
+  AGENT_RUN_WORDS,
   CAUSE_LABEL,
   type EntryStatus,
   type RunFilters as Filters,
-  STATUS_LABEL,
 } from "@/triggers/trigger-runs";
 
-const OUTCOMES = [
-  { label: "All outcomes", value: null },
-  ...(Object.keys(STATUS_LABEL) as EntryStatus[]).map((value) => ({
-    label: STATUS_LABEL[value],
-    value,
-  })),
+const OUTCOMES: readonly EntryStatus[] = [
+  "running",
+  "failed",
+  "undelivered",
+  "skipped",
+  "done",
 ];
 
 const pill = pillClass({ variant: "filter" }, "h-6.5 rounded-full");
@@ -65,7 +65,13 @@ export function RunFilters({
         className={pill}
         label="Outcome"
         onChange={(status) => onChange({ status })}
-        options={OUTCOMES}
+        options={[
+          { label: "All outcomes", value: null },
+          ...OUTCOMES.map((value) => ({
+            label: AGENT_RUN_WORDS.labels[value],
+            value,
+          })),
+        ]}
         value={filters.status}
       />
       {source === null ? null : (

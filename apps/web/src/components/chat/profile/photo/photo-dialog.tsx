@@ -3,9 +3,9 @@ import { Button } from "@avazal/ui/components/buttons/button";
 import { ConfirmDialog } from "@avazal/ui/components/dialog/confirm-dialog";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { useRef, useState } from "react";
-import { ChatDialog } from "@/components/chat/chat-dialog";
 import { SlackPermissionNotice } from "@/components/chat/connect/slack-permission-notice";
 import { OperationFailure } from "@/components/chat/feedback/operation-failure";
 import { PHOTO_ACCEPT } from "@/components/chat/profile/photo/decode-photo";
@@ -33,7 +33,7 @@ export function PhotoDialog({
   const locked = !allowed || unresolved || busy;
   const { image } = photo;
   return (
-    <ChatDialog
+    <DialogPanel
       onClose={onClose}
       pending={busy}
       title="Change profile photo"
@@ -47,7 +47,11 @@ export function PhotoDialog({
             ref={(node) => {
               canvas.current = node;
               if (node) {
-                drawPhoto(node, image, photo.crop);
+                const error = drawPhoto(node, image, photo.crop);
+                if (error !== null) {
+                  canvas.current = null;
+                  photo.failCrop(error);
+                }
               }
             }}
           />
@@ -141,6 +145,6 @@ export function PhotoDialog({
           />
         )}
       </DialogPresence>
-    </ChatDialog>
+    </DialogPanel>
   );
 }

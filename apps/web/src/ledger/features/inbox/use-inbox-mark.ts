@@ -1,23 +1,21 @@
 import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { nextInboxAsk } from "@/ledger/features/inbox/next-inbox-ask";
+import { useInboxSearch } from "@/ledger/features/inbox/use-inbox-search";
 import type { InboxView } from "@/ledger/queries/compose-inbox";
-import type { InboxDetailView } from "@/ledger/queries/compose-inbox-detail";
 import {
+  INBOX_GROUPS,
   type InboxGroup,
   type InboxMark,
   inboxCountsOptions,
   inboxItemOptions,
   inboxKeys,
   inboxListOptions,
-  type InboxMarked as Marked,
   markMutation,
   unmarkMutation,
 } from "@/ledger/queries/inbox-queries";
-import { optimistic } from "@/ledger/queries/optimistic";
 
-type MarkKind = InboxMark["mark"];
-
-const MARKED: Readonly<Record<MarkKind, string>> = {
+const MARKED: Readonly<Record<InboxMark["mark"], string>> = {
   done: "Marked done",
   snoozed: "Snoozed",
   not_mine: "Marked not yours",
@@ -26,79 +24,107 @@ const MARKED: Readonly<Record<MarkKind, string>> = {
 
 export type InboxMarking = Omit<InboxMark, "ask">;
 
-const markDone = <T extends InboxView>(view: T): T => ({
-  ...view,
-  item: { ...view.item, stage: "done" },
-});
+interface Removal {
+  readonly group: InboxGroup;
+  readonly index: number;
+  readonly view: InboxView;
+}
 
-const groupOf = ({ item }: InboxView): InboxGroup =>
-  item.stage === "waiting" ? "waiting" : "needsYou";
+type Stage = InboxView["item"]["stage"];
 
-export function useInboxMark() {
+const isAsk = (ask: string) => (view: InboxView) => view.item.ask === ask;
+
+const toastId = (ask: string) => `inbox:${ask}`;
+
+export function useInboxMark(ask: string) {
   const client = useQueryClient();
-  const refresh = () => client.invalidateQueries({ queryKey: inboxKeys.all });
-  const unmark = useMutation({ ...unmarkMutation(), onSettled: refresh });
-  const list = (group: InboxGroup) =>
-    optimistic<Marked, InboxView[]>(client, {
-      queryKey: inboxListOptions(group).queryKey,
-      apply: (views, { input }) =>
-        views.map((view) =>
-          view.item.ask === input.ask ? markDone(view) : view
-        ),
-    });
-  const detail = (ask: string) =>
-    optimistic<Marked, InboxDetailView>(client, {
-      queryKey: inboxItemOptions(ask).queryKey,
-      apply: markDone,
-    });
-  const counts = optimistic<Marked, { needsYou: number; waiting: number }>(
-    client,
-    {
-      queryKey: inboxCountsOptions().queryKey,
-      apply: (current, { group }) => ({
-        ...current,
-        [group]: Math.max(0, current[group] - 1),
-      }),
+  const { replaceSelection } = useInboxSearch();
+  const listKey = (group: InboxGroup) => inboxListOptions(group).queryKey;
+  const shift = (group: InboxGroup, by: number) =>
+    client.setQueryData(
+      inboxCountsOptions().queryKey,
+      (counts) =>
+        counts && { ...counts, [group]: Math.max(0, counts[group] + by) }
+    );
+  const stage = (ask: string, next: Stage) =>
+    client.setQueryData(
+      inboxItemOptions(ask).queryKey,
+      (detail) => detail && { ...detail, item: { ...detail.item, stage: next } }
+    );
+  const lists = () =>
+    INBOX_GROUPS.map((group) => ({
+      group,
+      views: client.getQueryData(listKey(group)) ?? [],
+    }));
+  const locate = (ask: string) =>
+    lists()
+      .map(({ group, views }) => {
+        const index = views.findIndex(isAsk(ask));
+        return { group, index, view: views[index] };
+      })
+      .find((found): found is Removal => found.view !== undefined);
+  const remove = (ask: string) => {
+    client.cancelQueries({ queryKey: inboxKeys.lists() });
+    const previousStage = client.getQueryData(inboxItemOptions(ask).queryKey)
+      ?.item.stage;
+    const next = nextInboxAsk(
+      lists().flatMap(({ views }) => views.map(({ item }) => item.ask)),
+      ask
+    );
+    const advanced = replaceSelection(ask, next);
+    stage(ask, "done");
+    const removal = locate(ask);
+    if (removal !== undefined) {
+      client.setQueryData(listKey(removal.group), (views) =>
+        views?.filter((view) => !isAsk(ask)(view))
+      );
+      shift(removal.group, -1);
     }
-  );
+    return () => {
+      if (removal !== undefined && locate(ask) === undefined) {
+        const { group, index, view } = removal;
+        client.setQueryData(listKey(group), (views) =>
+          views?.toSpliced(index, 0, view)
+        );
+        shift(group, 1);
+      }
+      if (previousStage !== undefined) {
+        stage(ask, previousStage);
+      }
+      if (advanced) {
+        replaceSelection(next, ask);
+      }
+    };
+  };
+  const unmark = useMutation({
+    ...unmarkMutation(),
+    onError: (_error, ask) => {
+      toast.error({ id: toastId(ask), title: "Couldn't undo it" });
+      return client.invalidateQueries({ queryKey: inboxKeys.all });
+    },
+  });
   const mark = useMutation({
     ...markMutation(),
-    onMutate: async (marked: Marked) => ({
-      list: await list(marked.group).onMutate(marked),
-      counts: await counts.onMutate(marked),
-      detail: await detail(marked.input.ask).onMutate(marked),
-      group: marked.group,
-    }),
-    onError: (_error, { input }, snapshot) => {
-      if (snapshot !== undefined) {
-        list(snapshot.group).rollback(snapshot.list);
-        counts.rollback(snapshot.counts);
-        detail(input.ask).rollback(snapshot.detail);
-      }
-      toast.error({ id: `inbox:${input.ask}`, title: "Couldn't update it" });
-    },
-    onSuccess: (_data, { input }) =>
+    onMutate: (input: InboxMark) => {
+      const restore = remove(input.ask);
       toast.success({
-        id: `inbox:${input.ask}`,
+        id: toastId(input.ask),
         title: MARKED[input.mark],
         action: {
           label: "Undo",
-          run: () => unmark.mutate(input.ask),
+          run: () => {
+            restore();
+            unmark.mutate(input.ask);
+          },
           shortcut: "undo",
         },
-      }),
-    onSettled: () =>
-      Promise.all([
-        client.invalidateQueries({ queryKey: inboxCountsOptions().queryKey }),
-        client.invalidateQueries({
-          queryKey: inboxKeys.lists(),
-          refetchType: "none",
-        }),
-      ]),
+      });
+      return restore;
+    },
+    onError: (_error, { ask }, restore) => {
+      restore?.();
+      toast.error({ id: toastId(ask), title: "Couldn't update it" });
+    },
   });
-  return (view: InboxView, marking: InboxMarking) =>
-    mark.mutate({
-      group: groupOf(view),
-      input: { ...marking, ask: view.item.ask },
-    });
+  return (marking: InboxMarking) => mark.mutate({ ...marking, ask });
 }

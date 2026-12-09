@@ -8,7 +8,10 @@ test("reports an HTTP failure before decoding a dither image", async () => {
   try {
     await expect(
       coverAnimation("/missing.gif", new AbortController().signal)
-    ).rejects.toThrow("Could not load dither image: 404");
+    ).rejects.toMatchObject({
+      name: "DitherImageUnavailable",
+      status: 404,
+    });
   } finally {
     fetch.mockRestore();
   }

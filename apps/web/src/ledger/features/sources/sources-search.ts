@@ -16,7 +16,10 @@ const fields = {
   ),
   slack: Schema.Literal("connected", "cancelled", "failed", "conflict"),
   source: Schema.String,
+  via: Schema.Literal("organization"),
+  team: Schema.String,
   linear: Schema.Literal("connected", "cancelled", "failed", "conflict"),
+  gmail: Schema.Literal("connected", "link", "linked", "failed"),
   installation: Schema.Int.pipe(Schema.positive()),
 };
 

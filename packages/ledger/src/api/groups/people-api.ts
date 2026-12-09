@@ -1,6 +1,10 @@
 import { HttpApiGroup } from "@effect/platform";
 import { PeopleDirectory } from "../../schema/people-directory";
-import { JoinNotFound, PersonNotFound } from "../../schema/people-errors";
+import {
+  JoinNotFound,
+  MemberNotMovable,
+  PersonNotFound,
+} from "../../schema/people-errors";
 import { PeopleQuery, PeopleResult } from "../../schema/people-find";
 import {
   IdentityDecided,
@@ -54,7 +58,7 @@ export class PeopleApi extends HttpApiGroup.make("people")
     operation("people", "directory", {
       summary: "List everyone",
       description:
-        "Everyone seen in the ledger, by name: people with their linked accounts, then actors no person is linked to yet as one-account entries without a `personId`. Bots and apps are left out. Each has `member` and when they were last seen.",
+        "Everyone seen in Avazal, by name: people with their linked accounts, then actors no person is linked to yet as one-account entries without a `personId`. Bots and apps are left out. Each has `member` (signed in to Avazal), `team` (in the organization's own Slack workspace, GitHub organization or Linear workspace, or a member; guests, Slack Connect users and outside collaborators are not) and when they were last seen.",
       scope: "ledger:read",
       risk: "read",
     }).addSuccess(PeopleDirectory)
@@ -102,9 +106,11 @@ export class PeopleApi extends HttpApiGroup.make("people")
     admin(
       "merge",
       "Merge people",
-      "Move every applied actor key of one person onto another in one step: each applied join to `from` is rejected and confirmed on `into`. Unapplied suggestions stay. Returns how many keys moved."
+      "Mark two people as the same person. Each side is a person id, or an actor key no person is linked to yet, which then stands as its own person. Every applied actor key of `from` is rejected there and confirmed on `into`; unapplied suggestions stay. A workspace member, or an account applied to one, is never `from`. Returns the person they now share and how many keys moved."
     )
       .setPayload(PeopleMerge)
       .addSuccess(PeopleMerged)
       .addError(PersonNotFound)
+      .addError(JoinNotFound)
+      .addError(MemberNotMovable)
   ) {}

@@ -3,6 +3,7 @@ import {
   type ContactSummary,
 } from "@avazal/schema/contacts/contacts";
 import type { InboxMailbox } from "@avazal/schema/mail/api/inbox";
+import { MailAccountId } from "@avazal/schema/mail/events";
 import { EmailAddress } from "@avazal/schema/mail/sending/recipient";
 import type { ComposeSenders } from "@avazal/schema/mail/sending/send-as";
 import type { QueryClient } from "@tanstack/react-query";
@@ -19,11 +20,11 @@ const DECK_BYTES = Math.round(3.8 * MB);
 export const COMPOSE_EDGE_MAILBOXES: readonly InboxMailbox[] = [
   fixtureMailbox("Live"),
   fixtureMailbox("Live", null, {
-    id: "macc_work",
+    id: MailAccountId.make("macc_work"),
     email: "charlie@northwind.vc",
   }),
   fixtureMailbox("ReauthRequired", null, {
-    id: "macc_ops",
+    id: MailAccountId.make("macc_ops"),
     email: "ops@lamb.example",
   }),
 ];

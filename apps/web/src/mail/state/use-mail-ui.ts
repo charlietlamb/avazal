@@ -1,3 +1,4 @@
+import { MissingProvider } from "@avazal/ui/lib/missing-provider";
 import {
   createContext,
   type Dispatch,
@@ -63,7 +64,10 @@ export const MailUiContext = createContext<{
 function useMailUiContext() {
   const value = use(MailUiContext);
   if (!value) {
-    throw new Error("useMailUi needs a MailUiProvider");
+    throw new MissingProvider({
+      provider: "MailUiContext",
+      message: "useMailUi needs a MailUiProvider",
+    });
   }
   return value;
 }

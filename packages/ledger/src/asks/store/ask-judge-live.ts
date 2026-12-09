@@ -14,6 +14,7 @@ import { followChannel } from "../../store/tail-follower";
 import { seqWrite } from "../../store/watermark";
 import { AskJudge } from "../ask-judge";
 import { type Answers, judgeCall } from "../judge/judge-call";
+import { judgedText } from "../judge/judged-text";
 import {
   ASK_JOBS_CHANNEL,
   type AskJob,
@@ -38,8 +39,9 @@ export const AskJudgeLive = Layer.effect(
     const decide = (job: AskJob, found: Judging) => {
       const call = judgeCall(
         job.questions ?? [],
-        found.cue.event.text ?? "",
-        found.askText
+        judgedText(found.cue.event),
+        found.askText,
+        found.recipientEngaged
       );
       return Object.keys(call.questions).length === 0
         ? Effect.succeed(Option.some({ answers: {}, model: "" }))

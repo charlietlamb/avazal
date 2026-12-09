@@ -8,6 +8,11 @@ import {
   RecipientInput,
   RecipientLine,
 } from "./sending/recipient";
+import {
+  MailAccountWireId,
+  MailMessageWireId,
+  MailThreadWireId,
+} from "./wire-ids";
 
 export const Tab = Schema.Literal("needs_reply", "updates", "other");
 export type Tab = typeof Tab.Type;
@@ -236,11 +241,11 @@ export const ReplyRequest = Schema.Struct({
 export type ReplyRequest = typeof ReplyRequest.Type;
 
 export const ThreadRow = Schema.Struct({
-  id: Schema.String.annotations({
+  id: MailThreadWireId.annotations({
     description:
       "An email thread, the threadId threads_get and threads_reply take. From threads_list.",
   }),
-  accountId: Schema.String.annotations({
+  accountId: MailAccountWireId.annotations({
     description: "A connected mailbox, the id from mailboxes_list.",
   }),
   subject: Schema.String,
@@ -264,7 +269,7 @@ export const TabCounts = Schema.Struct({
 export type TabCounts = typeof TabCounts.Type;
 
 export const ThreadMessage = Schema.Struct({
-  id: Schema.String.annotations({
+  id: MailMessageWireId.annotations({
     description:
       "An email in a thread, the messageId threads_forward and attachments_get take. From threads_get.",
   }),

@@ -143,7 +143,7 @@ it.live(Harness, 120_000)("ledger mcp answers an agent's questions", (it) => {
       expect(deployed.items).toMatchObject([{ subject: DEPLOY }]);
 
       const inbox = yield* ask("inbox_list", { group: "needsYou" });
-      expect(inbox.counts).toEqual({ needsYou: 1, waiting: 0 });
+      expect(inbox.counts).toEqual({ needsYou: 1, waiting: 0, hidden: 0 });
       const opened = yield* ask("entities_get", {
         ref: { kind: "ask", id: inbox.items[0].ask },
       });

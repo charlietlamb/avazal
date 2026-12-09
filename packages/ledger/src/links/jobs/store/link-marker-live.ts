@@ -1,7 +1,7 @@
 import { Listener } from "@avazal/db-client/listener";
 import { parseSearchQuery } from "@avazal/search/search/query";
 import { normalise } from "@avazal/search/search/text";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Option, Ref } from "effect";
 import { LedgerDatabase } from "../../../db/ledger-database";
 import { OrganizationId } from "../../../schema/ids";
 import { searchMatch } from "../../../store/search-keys";
@@ -35,6 +35,7 @@ export const LinkMarkerLive = Layer.effect(
     const jobs = yield* LinkJobs;
     const { model } = yield* CurrentLinkModel;
     const { forOrg, open } = yield* makeLinkOpener("LinkMarker");
+    const reached = yield* Ref.make<ReadonlyMap<string, number>>(new Map());
 
     const citersOf = (orgId: string, after: number, subject: string) =>
       forOrg(
@@ -79,17 +80,26 @@ export const LinkMarkerLive = Layer.effect(
         }
         const next =
           changed.length < BATCH ? upTo : (changed.at(-1)?.seq ?? upTo);
-        yield* saveMark(db, orgId, next);
+        yield* saveMark(db, orgId, model.version, next);
+        yield* Ref.update(reached, (seqs) => new Map(seqs).set(orgId, next));
         return next;
       });
 
     const follow = (orgId: string, watermark: number) =>
-      Effect.flatMap(markedSeq(db, orgId, model.version), (after) =>
-        Effect.iterate(after, {
-          while: (at) => at < watermark,
-          body: (at) => step(orgId, at, watermark),
-        })
-      ).pipe(
+      Ref.get(reached).pipe(
+        Effect.flatMap((seqs) =>
+          markedSeq(db, orgId, model.version, seqs.get(orgId) ?? 0)
+        ),
+        Effect.flatMap(
+          Option.match({
+            onNone: () => Effect.logInfo("a newer linker holds the link mark"),
+            onSome: (after) =>
+              Effect.iterate(after, {
+                while: (at) => at < watermark,
+                body: (at) => step(orgId, at, watermark),
+              }),
+          })
+        ),
         Effect.catchAll((error) =>
           Effect.logWarning("link marking failed", error)
         ),

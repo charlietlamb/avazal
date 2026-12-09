@@ -5,10 +5,26 @@ import {
 import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import { parseSlackLink } from "@avazal/schema/chat/slack/link";
 import { queryOptions } from "@tanstack/react-query";
-import { Schema } from "effect";
+import { Data, Schema } from "effect";
 import { chatKeys } from "@/chat/data/chat-keys";
+import { ChatWorkspaceRequired } from "@/chat/workspace/chat-workspace-required";
+import { MessageReferenceFailure } from "@/components/tasks/messages/message-reference-failure";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { requestJson } from "@/lib/network/api";
+
+class MessageProviderUnavailable extends Data.TaggedError(
+  "MessageProviderUnavailable"
+)<{
+  readonly message: string;
+  readonly provider: Exclude<RemoteMessagePage["provider"], "searched">;
+}> {
+  constructor(provider: Exclude<RemoteMessagePage["provider"], "searched">) {
+    super({
+      provider,
+      message: "Slack is busy or unavailable. Retry loading this message.",
+    });
+  }
+}
 
 export const messageSearchRefQuery = (
   workspaceId: ChatWorkspaceId | null,
@@ -19,11 +35,11 @@ export const messageSearchRefQuery = (
     queryKey: [...chatKeys.search(workspaceId, "message-ref", url), memberId],
     queryFn: async ({ signal }) => {
       if (workspaceId === null) {
-        throw new Error("Choose a workspace to load this message");
+        throw new ChatWorkspaceRequired("LoadMessage");
       }
       const link = parseSlackLink(url);
       if (link?.channel == null || link.message === null) {
-        throw new Error("Invalid Slack message link");
+        throw new MessageReferenceFailure("InvalidLink");
       }
       const params = Schema.decodeUnknownSync(RemoteMessageParams)({
         workspaceId,
@@ -37,9 +53,7 @@ export const messageSearchRefQuery = (
         { signal, cache: "no-store" }
       );
       if (page.provider !== "searched") {
-        throw new Error(
-          "Slack is busy or unavailable. Retry loading this message."
-        );
+        throw new MessageProviderUnavailable(page.provider);
       }
       return page;
     },

@@ -1,5 +1,5 @@
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
-import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import type { ComponentProps } from "react";
 import { SlackPreview } from "@/components/settings/agents/identities/slack-preview";
 
@@ -19,16 +19,13 @@ export function PostAsMeConfirm({
   const name =
     preview.name.trim() === "" ? "this identity" : preview.name.trim();
   return (
-    <DialogFrame onClose={onClose} open={open} width="picker">
-      <DialogFrame.Header>
-        <DialogFrame.Heading>
-          <DialogFrame.Title>Let {name} post as you?</DialogFrame.Title>
-          <DialogFrame.Description>
-            Messages go out under your Slack name and picture, marked as sent
-            via {name}.
-          </DialogFrame.Description>
-        </DialogFrame.Heading>
-      </DialogFrame.Header>
+    <DialogPanel
+      description={`Messages go out under your Slack name and picture, marked as sent via ${name}.`}
+      onClose={onClose}
+      open={open}
+      title={`Let ${name} post as you?`}
+      width="picker"
+    >
       <SlackPreview {...preview} mode="owner" />
       <DialogFooter
         label="Post as me"
@@ -38,6 +35,6 @@ export function PostAsMeConfirm({
           onClose();
         }}
       />
-    </DialogFrame>
+    </DialogPanel>
   );
 }

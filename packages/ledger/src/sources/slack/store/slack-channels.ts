@@ -1,11 +1,10 @@
-import { Clock, Context, Effect, Layer, Option } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 import { LedgerDatabase } from "../../../db/ledger-database";
 import type { StoreUnavailable } from "../../../schema/errors";
 import {
   type ChannelRow,
   readChannel,
   renameChannel,
-  stampChecked,
   type Transition,
   transitionChannel,
 } from "./channel-repository";
@@ -15,6 +14,7 @@ export interface ChannelState {
   readonly id: string;
   readonly name: string;
   readonly pauseReason: string | undefined;
+  readonly restricted: boolean;
   readonly state: string;
   readonly teamId: string;
   readonly topic: string;
@@ -40,11 +40,6 @@ export class SlackChannels extends Context.Tag("@avazal/ledger/SlackChannels")<
       channelId: string,
       transition: Transition
     ) => Effect.Effect<boolean, StoreUnavailable>;
-    readonly stamp: (
-      orgId: string,
-      sourceId: string,
-      channelId: string
-    ) => Effect.Effect<void, StoreUnavailable>;
   }
 >() {}
 
@@ -56,6 +51,7 @@ const stateOf = (row: ChannelRow): ChannelState => ({
   name: row.name ?? "",
   topic: row.topic ?? "",
   pauseReason: row.pause_reason ?? undefined,
+  restricted: row.restricted ?? false,
 });
 
 export const SlackChannelsLive = Layer.effect(
@@ -77,10 +73,6 @@ export const SlackChannelsLive = Layer.effect(
         transitionChannel(db, orgId, sourceId, channelId, transition).pipe(
           Effect.withSpan("SlackChannels.transition")
         ),
-      stamp: (orgId, sourceId, channelId) =>
-        Effect.flatMap(Clock.currentTimeMillis, (millis) =>
-          stampChecked(db, orgId, sourceId, channelId, new Date(millis))
-        ).pipe(Effect.asVoid, Effect.withSpan("SlackChannels.stamp")),
     });
   })
 );

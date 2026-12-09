@@ -26,6 +26,7 @@ import {
   CreateSource,
   DeliveriesQuery,
   DeliveryView,
+  DisconnectSource,
   SetTargets,
   SourceCatalog,
   SourceList,
@@ -105,7 +106,7 @@ export class SourcesApi extends HttpApiGroup.make("sources")
       "sources",
       "connect",
       "Connect a source",
-      `Starts signing in to Slack, GitHub or Linear and returns the \`url\` the person opens to grant access. Pass \`id\` to reconnect an existing GitHub connection. ${ADMIN_SESSION}`,
+      `Starts signing in to Slack, GitHub or Linear and returns the \`url\` the person opens to grant access. Pass \`id\` to reconnect an existing GitHub connection or to connect to an existing Slack source's workspace. Slack connects your own account, or with \`organization\` the organization's bot, which only admins can. ${ADMIN_SESSION}`,
       true
     )
       .setPayload(ConnectSource)
@@ -151,11 +152,11 @@ export class SourcesApi extends HttpApiGroup.make("sources")
       "sources",
       "disconnect",
       "Disconnect a source",
-      `Revokes Avazal's access to a GitHub App or Linear connection and stops recording. Everything it recorded stays. Slack is disconnected by uninstalling the app in Slack. ${ADMIN_SESSION}`,
+      `Revokes Avazal's access to a GitHub App or Linear connection and stops recording. Everything it recorded stays. For Slack it removes your own connection, or with \`organization\` the organization's bot connection. ${ADMIN_SESSION}`,
       true
     )
-      .setPayload(SourceRef)
-      .addSuccess(SourceRef)
+      .setPayload(DisconnectSource)
+      .addSuccess(DisconnectSource)
       .addError(SourceNotFound)
       .addError(AdminRequired)
       .addError(KindUnsupported)
@@ -198,6 +199,7 @@ export class TargetsApi extends HttpApiGroup.make("targets")
       .setPayload(TargetsQuery)
       .addSuccess(TargetPage)
       .addError(SourceNotFound)
+      .addError(AdminRequired)
       .addError(KindUnsupported)
       .addError(ProviderUnreachable)
   )
@@ -206,7 +208,7 @@ export class TargetsApi extends HttpApiGroup.make("targets")
       "targets",
       "set",
       "Choose a source's targets",
-      "Replaces the set of channels, repos or teams a source records with `ids`. Stopped targets keep what they recorded. GitHub and Linear need an organization admin in the Avazal web app; Slack follows the workspace's who-may-choose setting."
+      "Replaces the set of channels, repos or teams a source records with `ids`. Stopped targets keep what they recorded. GitHub and Linear need an organization admin in the Avazal web app; Slack records channels you are in, or with `organization` public channels an admin picks for the organization."
     )
       .setPayload(SetTargets)
       .addSuccess(SetTargets)

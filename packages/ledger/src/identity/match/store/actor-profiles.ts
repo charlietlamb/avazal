@@ -15,6 +15,7 @@ export const StoredProfile = Schema.Struct({
   image: Schema.NullOr(Schema.String),
   photo: Schema.NullOr(Schema.String),
   contact: Schema.Uint8ArrayFromSelf,
+  team: Schema.Boolean,
   checkedAt: Instant,
 });
 export type StoredProfile = typeof StoredProfile.Type;
@@ -32,7 +33,7 @@ export const readProfiles = (db: LedgerDb, orgId: string) =>
   select(
     db,
     StoredProfile,
-    sql`select actor, image, photo, contact, checked_at as "checkedAt"
+    sql`select actor, image, photo, contact, team, checked_at as "checkedAt"
       from ledger.actor_profiles where org_id = ${orgId}`
   );
 
@@ -53,6 +54,7 @@ export const saveProfiles = (
               image: sql`excluded.image`,
               photo: sql`excluded.photo`,
               contact: sql`excluded.contact`,
+              team: sql`excluded.team`,
               checkedAt: sql`excluded.checked_at`,
             },
           })
@@ -65,6 +67,13 @@ export const currentJoins = (db: LedgerDb, orgId: string) =>
     CurrentJoinRow,
     sql`select actor, person_id as "personId", tier, applied from ledger.identities
       where org_id = ${orgId} and until_seq is null`
+  );
+
+export const matchedOrgs = (db: LedgerDb) =>
+  select(
+    db,
+    OrgRow,
+    sql`select distinct org_id as "orgId" from ledger.actor_profiles`
   );
 
 export const dueOrgs = (db: LedgerDb, staleBefore: Date) =>

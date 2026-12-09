@@ -12,6 +12,8 @@ type InboxHandlers = HandlersOf<
     | "inbox.list"
     | "inbox.mark"
     | "inbox.seen"
+    | "inbox.settings"
+    | "inbox.tune"
     | "inbox.unmark"
   >
 >;
@@ -42,6 +44,7 @@ const listed = (store: MockStore, ask: MockAsk) =>
 const countsOf = (store: MockStore) => ({
   needsYou: inStage(store, "needsYou").length,
   waiting: inStage(store, "waiting").length,
+  hidden: 0,
 });
 
 export const inboxHandlers: InboxHandlers = {
@@ -67,6 +70,16 @@ export const inboxHandlers: InboxHandlers = {
   "inbox.unmark": (store, { ask }) => {
     store.marks.delete(ask);
     return {};
+  },
+  "inbox.settings": (store) => store.inboxSettings,
+  "inbox.tune": (store, input) => {
+    store.inboxSettings = {
+      ...store.inboxSettings,
+      ...input,
+      slackDms: input.slackDms ?? store.inboxSettings.slackDms,
+      picks: {},
+    };
+    return store.inboxSettings;
   },
   "inbox.seen": (store, { asks }) => {
     store.asks = store.asks.map((entry) =>

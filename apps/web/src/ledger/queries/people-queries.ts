@@ -3,7 +3,11 @@ import type { PendingInput } from "@/ledger/api/contract/pending-operations";
 import type { Person } from "@/ledger/api/contract/person";
 import type { ServerInput } from "@/ledger/api/contract/server-operations";
 import { ledger, sample } from "@/ledger/api/ledger";
+import { bySource } from "@/ledger/lib/by-source";
+import { onDevice } from "@/ledger/lib/on-device";
 import { composePeople } from "@/ledger/queries/compose-people";
+
+const DIRECTORY_STALE_MS = 60_000;
 
 export const peopleKeys = {
   all: ["ledger", "people"] as const,
@@ -16,6 +20,7 @@ export const peopleOptions = () =>
   queryOptions({
     queryKey: peopleKeys.directory(),
     queryFn: async () => composePeople(await ledger("people.directory", {})),
+    ...onDevice(DIRECTORY_STALE_MS),
   });
 
 export const personOf = (
@@ -36,6 +41,13 @@ export const decideSuggestionMutation = () =>
       ledger("people.decide", input),
   });
 
+export const mergePeopleMutation = () =>
+  mutationOptions({
+    mutationKey: [...peopleKeys.all, "merge"],
+    mutationFn: (input: ServerInput<"people.merge">) =>
+      ledger("people.merge", input),
+  });
+
 export const unlinkAccountMutation = () =>
   mutationOptions({
     mutationKey: [...peopleKeys.all, "unlink"],
@@ -46,7 +58,16 @@ export const unlinkAccountMutation = () =>
 export const identitiesOptions = () =>
   queryOptions({
     queryKey: peopleKeys.identities(),
-    queryFn: () => sample("identities.list", {}),
+    queryFn: async () => {
+      const identities = await sample("identities.list", {});
+      return {
+        ...identities,
+        linked: identities.linked.map((entry) => ({
+          ...entry,
+          accounts: bySource(entry.accounts),
+        })),
+      };
+    },
   });
 
 export const linkAccountMutation = () =>

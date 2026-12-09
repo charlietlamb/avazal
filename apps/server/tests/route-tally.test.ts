@@ -25,15 +25,17 @@ test("uses known templates and a fixed fallback without echoing input", () => {
     "HEAD /v1/documents/:id"
   );
   expect(routeOf("GET", "/v1/documents")).toBe("GET /v1/documents");
-  expect(routeOf("POST", "/v1/documents.get")).toBe("POST /v1/documents.get");
+  expect(routeOf("POST", "/workspace/v1/documents.get")).toBe(
+    "POST /workspace/v1/documents.get"
+  );
   expect(routeOf("POST", "/webhooks/slack/events")).toBe(
     "POST /webhooks/slack/events"
   );
   expect(routeOf("GET", "/api/auth/callback/synthetic")).toBe("/api/auth/*");
-  expect(routeOf("POST", "/v1/synthetic.action")).toBe("other");
+  expect(routeOf("POST", "/workspace/v1/synthetic.action")).toBe("other");
   expect(routeOf("GET", "/v1/documents/%zz")).toBe("other");
   expect(routeOf("POST", "/healthz")).toBe("POST /healthz");
-  expect(routeOf("PUT", "/mcp")).toBe("PUT /mcp");
+  expect(routeOf("PUT", "/workspace/mcp")).toBe("PUT /workspace/mcp");
   expect(routeOf("GET", "/HEALTHZ")).toBe("other");
   expect(routeOf("GET", "/healthz/")).toBe("other");
   expect(routeOf("GET", "/V1/documents")).toBe("other");
@@ -56,7 +58,7 @@ test("keeps all observed routes while preserving the legacy top eight", async ()
     "/v1/health",
     "/v1/documents",
     "/v1/documents/synthetic",
-    "/v1/openapi.json",
+    "/workspace/v1/openapi.json",
   ];
   for (const path of paths) {
     await fetch(request(path));

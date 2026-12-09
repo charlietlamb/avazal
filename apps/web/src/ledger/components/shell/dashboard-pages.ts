@@ -7,17 +7,56 @@ import {
   keyGlyph,
   logGlyph,
   peopleGlyph,
+  profileGlyph,
+  sessionsGlyph,
+  settingsGlyph,
   sourcesGlyph,
   triggersGlyph,
 } from "@/ledger/components/icon/glyphs/nav-glyphs";
 
+export const INBOX_PAGE = {
+  glyph: inboxGlyph,
+  label: "Inbox",
+  to: "/inbox",
+} as const;
+
+export const BOARD_GROUPS = [
+  {
+    label: "Activity",
+    pages: [
+      { glyph: chainsGlyph, label: "Chains", to: "/chains" },
+      { glyph: logGlyph, label: "Log", to: "/" },
+    ],
+  },
+  {
+    label: "Workspace",
+    pages: [{ glyph: peopleGlyph, label: "People", to: "/people" }],
+  },
+  {
+    label: "Automate",
+    pages: [
+      { glyph: triggersGlyph, label: "Triggers", to: "/triggers" },
+      { glyph: sourcesGlyph, label: "Sources", to: "/sources" },
+    ],
+  },
+] as const;
+
+type GroupedBoard = (typeof BOARD_GROUPS)[number]["pages"][number];
+
 export const BOARDS = [
-  { glyph: inboxGlyph, label: "Inbox", to: "/inbox" },
-  { glyph: logGlyph, label: "Log", to: "/" },
-  { glyph: chainsGlyph, label: "Chains", to: "/chains" },
-  { glyph: peopleGlyph, label: "People", to: "/people" },
-  { glyph: triggersGlyph, label: "Triggers", to: "/triggers" },
-  { glyph: sourcesGlyph, label: "Sources", to: "/sources" },
+  INBOX_PAGE,
+  ...BOARD_GROUPS.flatMap<GroupedBoard>(({ pages }) => pages),
+];
+
+export const SETTINGS_PAGE = {
+  glyph: settingsGlyph,
+  label: "Settings",
+  to: "/settings",
+} as const;
+
+export const ACCOUNT_SETTINGS = [
+  { glyph: profileGlyph, label: "Profile", to: "/settings/profile" },
+  { glyph: sessionsGlyph, label: "Sessions", to: "/settings/sessions" },
 ] as const;
 
 export const WORKSPACE_SETTINGS = [

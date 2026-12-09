@@ -4,13 +4,13 @@ import type {
   DescribedWhen,
 } from "@avazal/schema/ambient/triggers/describe";
 import { itemListKey } from "@avazal/schema/ambient/triggers/item-list";
+import { EXTERNAL_SENDER } from "@avazal/schema/ambient/triggers/trigger";
 import {
   type PromptRef,
   type PromptRefKind,
   refsOf,
   refText,
-} from "@avazal/schema/ambient/triggers/prompt";
-import { EXTERNAL_SENDER } from "@avazal/schema/ambient/triggers/trigger";
+} from "@avazal/triggers/schema/prompt";
 import { Either } from "effect";
 import type { Directory } from "./directory";
 import { clarify, normalise, type Resolution } from "./pick-named";

@@ -1,6 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { TaskField, TaskSource } from "@avazal/schema/tasks/tasks";
+import { TaskFieldId } from "@avazal/schema/tasks/tasks";
 import { SKELETON_ROWS } from "@/components/tasks/cells/skeleton-cells";
 
 const field = (
@@ -9,7 +10,7 @@ const field = (
   type: TaskField["type"],
   role: TaskField["role"]
 ): TaskField => ({
-  id,
+  id: TaskFieldId.make(id),
   name,
   type,
   role,

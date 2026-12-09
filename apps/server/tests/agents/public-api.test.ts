@@ -17,7 +17,7 @@ import { OpenApi } from "@effect/platform";
 import { agentTools } from "../../src/public/mcp/mcp-server";
 
 const TOOL_NAME = /^[a-z]+_[a-z_]+$/;
-const RPC_PATH = /^\/v1\/[a-z]+\.[a-z_]+$/;
+const RPC_PATH = /^\/workspace\/v1\/[a-z]+\.[a-z_]+$/;
 const REMOVED_SCOPE = /^(chat|mail|calendar|contacts|linear):/;
 const WRITE_VERBS = ["create", "update", "delete", "send", "reply", "publish"];
 
@@ -34,7 +34,7 @@ describe("public api", () => {
       });
     }
     expect(
-      spec.paths["/v1/me.get"]?.post?.responses[429]?.content?.[
+      spec.paths["/workspace/v1/me.get"]?.post?.responses[429]?.content?.[
         "application/json"
       ]?.schema
     ).toMatchObject({
@@ -59,12 +59,12 @@ describe("public api", () => {
       }
     }
     expect(unscoped.sort()).toEqual([
-      "/v1/accounts.list",
-      "/v1/documents.save",
-      "/v1/me.get",
-      "/v1/runs.answer",
-      "/v1/runs.ask",
-      "/v1/runs.update",
+      "/workspace/v1/accounts.list",
+      "/workspace/v1/documents.save",
+      "/workspace/v1/me.get",
+      "/workspace/v1/runs.answer",
+      "/workspace/v1/runs.ask",
+      "/workspace/v1/runs.update",
     ]);
   });
 

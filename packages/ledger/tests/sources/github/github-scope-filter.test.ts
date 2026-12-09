@@ -9,10 +9,13 @@ import {
   branchMatches,
   inGithubScope,
 } from "../../../src/sources/github/github-scope-filter";
+import checkRun from "./fixtures/check_run.completed.json";
 import checkSuite from "./fixtures/check_suite.completed.json";
 import comment from "./fixtures/issue_comment.created.json";
+import issue from "./fixtures/issues.opened.json";
 import merged from "./fixtures/pull_request.merged.json";
 import opened from "./fixtures/pull_request.opened.json";
+import review from "./fixtures/pull_request_review.approved.json";
 import push from "./fixtures/push.json";
 
 const scoped = (change: Partial<GithubScope>): GithubScope => ({
@@ -79,6 +82,13 @@ describe("GitHub activity scope", () => {
     expect(inGithubScope(scope, "check_suite", JSON.stringify(failing))).toBe(
       true
     );
+    const run = (conclusion: string) =>
+      JSON.stringify({
+        ...checkRun,
+        check_run: { ...checkRun.check_run, conclusion },
+      });
+    expect(inGithubScope(scope, "check_run", run("success"))).toBe(false);
+    expect(inGithubScope(scope, "check_run", run("failure"))).toBe(true);
   });
 
   test("branch patterns match globs and the default branch", () => {
@@ -87,6 +97,33 @@ describe("GitHub activity scope", () => {
     expect(branchMatches(branches, "release/1.2", "main")).toBe(true);
     expect(branchMatches(branches, "releases", "main")).toBe(false);
     expect(branchMatches(branches, "feature/release/x", "main")).toBe(false);
+  });
+
+  test("actions that map to no Ledger event are dropped at the door", () => {
+    const dropped = (event: string, body: object) =>
+      inGithubScope(DEFAULT_GITHUB_SCOPE, event, JSON.stringify(body));
+    expect(dropped("pull_request", { ...opened, action: "labeled" })).toBe(
+      false
+    );
+    expect(
+      dropped("pull_request_review", {
+        ...review,
+        action: "dismissed",
+      })
+    ).toBe(false);
+    expect(
+      dropped("check_suite", {
+        ...checkSuite,
+        action: "requested",
+        check_suite: { ...checkSuite.check_suite, conclusion: null },
+      })
+    ).toBe(false);
+    expect(dropped("issue_comment", { ...comment, action: "edited" })).toBe(
+      false
+    );
+    expect(dropped("issues", { ...issue, action: "edited" })).toBe(false);
+    expect(dropped("issue_comment", comment)).toBe(true);
+    expect(dropped("pull_request_review", review)).toBe(true);
   });
 
   test("tags are never recorded as pushes", () => {

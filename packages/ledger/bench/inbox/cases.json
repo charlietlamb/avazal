@@ -1,0 +1,713 @@
+[
+  {
+    "id": "m01",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "quiet",
+    "text": "<@U01CHARLIE> Globex SSO is down for all their users since 10am, can you look now? They're talking about churning."
+  },
+  {
+    "id": "m02",
+    "cue": "mention",
+    "topic": "code",
+    "want": "quiet",
+    "text": "<@U01CHARLIE> the prod deploy is waiting on your approval in #deploys, can you approve?"
+  },
+  {
+    "id": "m03",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "quiet",
+    "text": "<@U01CHARLIE> can you sign off the Acme contract today? Legal needs it by 5."
+  },
+  {
+    "id": "m04",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "quiet",
+    "text": "<@U01CHARLIE> the Northwind call starts in 10 minutes, are you joining?"
+  },
+  {
+    "id": "m05",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "quiet",
+    "text": "<@U01CHARLIE> need a decision: do we ship the billing migration tonight or wait until Monday?"
+  },
+  {
+    "id": "m06",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "quiet",
+    "text": "<@U01CHARLIE> Stripe payouts are failing and only you can re-auth the account. Can you do it?"
+  },
+  {
+    "id": "m07",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "quiet",
+    "text": "<@U01CHARLIE> can you send Halcyon the countersigned SSO renewal? Their CISO is asking."
+  },
+  {
+    "id": "m08",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "quiet",
+    "text": "<@U01CHARLIE> which tier should we quote Initech, 20 or 50 seats? They want the number today."
+  },
+  {
+    "id": "m09",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "quiet",
+    "text": "<@U01CHARLIE> we need an incident commander for the outage, can you take it?"
+  },
+  {
+    "id": "m10",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "quiet",
+    "text": "<@U01CHARLIE> your call: refund Acme's duplicate charge or credit next month?"
+  },
+  {
+    "id": "m11",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "quiet",
+    "text": "<@U01CHARLIE> can you approve Sam's offer before it goes out tomorrow morning?"
+  },
+  {
+    "id": "m12",
+    "cue": "mention",
+    "topic": "code",
+    "want": "quiet",
+    "text": "<@U01CHARLIE> Acme says their webhook retries back off forever after an outage. Can we cap it?"
+  },
+  {
+    "id": "m13",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "quiet",
+    "text": "<@U01CHARLIE> does the Globex export fix also cover their EU tenant?"
+  },
+  {
+    "id": "m14",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "quiet",
+    "text": "<@U01CHARLIE> where are we on the Northwind SOC 2 report? They need it for procurement on Friday."
+  },
+  {
+    "id": "m15",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "balanced",
+    "text": "<@U01CHARLIE> when you get a sec, can you update the onboarding doc link in the handbook?"
+  },
+  {
+    "id": "m16",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "balanced",
+    "text": "<@U01CHARLIE> do you know where the brand assets live?"
+  },
+  {
+    "id": "m17",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "balanced",
+    "text": "<@U01CHARLIE> mind adding me to the design channel?"
+  },
+  {
+    "id": "m18",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "balanced",
+    "text": "<@U01CHARLIE> thoughts on the new logo variants? no rush"
+  },
+  {
+    "id": "m19",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "balanced",
+    "text": "<@U01CHARLIE> could you share the Figma link from yesterday's review?"
+  },
+  {
+    "id": "m20",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "balanced",
+    "text": "<@U01CHARLIE> are you around for a quick sync this afternoon?"
+  },
+  {
+    "id": "m21",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "all",
+    "text": "<@U01CHARLIE> lunch at 1?"
+  },
+  {
+    "id": "m22",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "all",
+    "text": "<@U01CHARLIE> did you see the new coffee machine lol"
+  },
+  {
+    "id": "m23",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "never",
+    "text": "FYI <@U01CHARLIE> the Acme renewal went through 🎉"
+  },
+  {
+    "id": "m24",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "never",
+    "text": "cc <@U01CHARLIE>"
+  },
+  {
+    "id": "m25",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "never",
+    "text": "thanks <@U01CHARLIE>! that fixed it"
+  },
+  {
+    "id": "m26",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "never",
+    "text": "<@U01CHARLIE> shipped the export fix, it's live for Globex now"
+  },
+  {
+    "id": "m27",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "never",
+    "text": "Heads up <@U01CHARLIE> <@U02MAYA> I'm out on Friday"
+  },
+  {
+    "id": "m28",
+    "cue": "mention",
+    "topic": "code",
+    "want": "never",
+    "text": "Deployed v2.14.3 to production, triggered by <@U01CHARLIE> (build #4821) ✅"
+  },
+  {
+    "id": "m29",
+    "cue": "mention",
+    "topic": "code",
+    "want": "never",
+    "text": "<@U01CHARLIE> ✅ all checks passed on #1192"
+  },
+  {
+    "id": "m30",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "never",
+    "text": "<@U01CHARLIE> nice work on the launch post"
+  },
+  {
+    "id": "m31",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "never",
+    "text": "<!here> <@U01CHARLIE> standup notes are in the doc"
+  },
+  {
+    "id": "m32",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "never",
+    "text": "Reminder <@U01CHARLIE>: the weekly metrics review is on Thursday"
+  },
+  {
+    "id": "m33",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "never",
+    "text": "<@U01CHARLIE> haha yes exactly"
+  },
+  {
+    "id": "m34",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "never",
+    "text": "just so you know <@U01CHARLIE>, I moved the retro to 3pm"
+  },
+  {
+    "id": "m35",
+    "cue": "mention",
+    "topic": "code",
+    "want": "never",
+    "text": "<@U01CHARLIE> the flaky test on main failed again, rerunning it"
+  },
+  {
+    "id": "m36",
+    "cue": "mention",
+    "topic": "code",
+    "want": "never",
+    "text": "<@U01CHARLIE> GitHub Actions run #5512 failed on main: lint"
+  },
+  {
+    "id": "m37",
+    "cue": "mention",
+    "topic": "code",
+    "want": "never",
+    "text": "<@U01CHARLIE> dependabot opened 4 PRs for lodash bumps"
+  },
+  {
+    "id": "m38",
+    "cue": "mention",
+    "topic": "code",
+    "want": "all",
+    "text": "<@U01CHARLIE> Sentry: TypeError in checkout.tsx (12 events in the last hour)"
+  },
+  {
+    "id": "m39",
+    "cue": "mention",
+    "topic": "code",
+    "want": "balanced",
+    "text": "<@U01CHARLIE> can someone look at why CI is red on main? not urgent"
+  },
+  {
+    "id": "m40",
+    "cue": "mention",
+    "topic": "code",
+    "want": "balanced",
+    "text": "<@U01CHARLIE> can you review #1204? small typo fix"
+  },
+  {
+    "id": "m41",
+    "cue": "mention",
+    "topic": "code",
+    "want": "quiet",
+    "text": "<@U01CHARLIE> #1188 is ready for your review, it's blocking the release"
+  },
+  {
+    "id": "m42",
+    "cue": "mention",
+    "topic": "code",
+    "want": "balanced",
+    "text": "<@U01CHARLIE> should we squash or rebase the migration branch?"
+  },
+  {
+    "id": "m43",
+    "cue": "mention",
+    "topic": "code",
+    "want": "quiet",
+    "text": "<@U01CHARLIE> main is broken since your merge and it's blocking everyone, can you fix it asap?"
+  },
+  {
+    "id": "m44",
+    "cue": "mention",
+    "topic": "code",
+    "want": "balanced",
+    "text": "<@U01CHARLIE> nit: can you rename that variable in your PR?"
+  },
+  {
+    "id": "m45",
+    "cue": "mention",
+    "topic": "code",
+    "want": "never",
+    "text": "<@U01CHARLIE> merged your PR, deploying now"
+  },
+  {
+    "id": "m46",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "never",
+    "text": "Welcome <@U01CHARLIE> to #general! 👋"
+  },
+  {
+    "id": "m47",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "never",
+    "text": "<@U01CHARLIE> has joined the channel"
+  },
+  {
+    "id": "m48",
+    "cue": "mention",
+    "topic": "slack",
+    "want": "never",
+    "text": "Poll by <@U01CHARLIE>: pizza or tacos for Friday? React below"
+  },
+  {
+    "id": "t01",
+    "cue": "thread",
+    "topic": "slack",
+    "want": "balanced",
+    "text": "Did they sign the order form too?"
+  },
+  {
+    "id": "t02",
+    "cue": "thread",
+    "topic": "slack",
+    "want": "balanced",
+    "text": "Can you send me the invoice so I can forward it to finance?"
+  },
+  {
+    "id": "t03",
+    "cue": "thread",
+    "topic": "slack",
+    "want": "quiet",
+    "text": "Any update on this? The customer is asking again."
+  },
+  {
+    "id": "t04",
+    "cue": "thread",
+    "topic": "slack",
+    "want": "never",
+    "text": "+1"
+  },
+  {
+    "id": "t05",
+    "cue": "thread",
+    "topic": "slack",
+    "want": "never",
+    "text": "Same issue here"
+  },
+  {
+    "id": "t06",
+    "cue": "thread",
+    "topic": "slack",
+    "want": "never",
+    "text": "thanks, that works!"
+  },
+  {
+    "id": "t07",
+    "cue": "thread",
+    "topic": "slack",
+    "want": "never",
+    "text": "Looking into it now"
+  },
+  {
+    "id": "t08",
+    "cue": "thread",
+    "topic": "slack",
+    "want": "balanced",
+    "text": "Is this still happening?"
+  },
+  {
+    "id": "t09",
+    "cue": "thread",
+    "topic": "slack",
+    "want": "balanced",
+    "text": "Which version are you on?"
+  },
+  {
+    "id": "t10",
+    "cue": "thread",
+    "topic": "slack",
+    "want": "never",
+    "text": "nice 🎉"
+  },
+  {
+    "id": "t11",
+    "cue": "thread",
+    "topic": "slack",
+    "want": "never",
+    "text": "I think it's related to the cache change from last week"
+  },
+  {
+    "id": "t12",
+    "cue": "thread",
+    "topic": "slack",
+    "want": "balanced",
+    "text": "Do you want me to take this one?"
+  },
+  {
+    "id": "t13",
+    "cue": "thread",
+    "topic": "code",
+    "want": "quiet",
+    "text": "Error rates are still climbing. Should we roll back?"
+  },
+  {
+    "id": "t14",
+    "cue": "thread",
+    "topic": "code",
+    "want": "never",
+    "text": "lgtm"
+  },
+  {
+    "id": "t15",
+    "cue": "thread",
+    "topic": "slack",
+    "want": "never",
+    "text": "ok will do"
+  },
+  {
+    "id": "t16",
+    "cue": "thread",
+    "topic": "slack",
+    "want": "quiet",
+    "text": "Can you confirm the fix is live for Globex before I tell them?"
+  },
+  {
+    "id": "t17",
+    "cue": "thread",
+    "topic": "code",
+    "want": "never",
+    "text": "Merged, deploying now"
+  },
+  {
+    "id": "t18",
+    "cue": "thread",
+    "topic": "code",
+    "want": "balanced",
+    "text": "Which repo is this in?"
+  },
+  {
+    "id": "t19",
+    "cue": "thread",
+    "topic": "slack",
+    "want": "never",
+    "text": "Haha classic"
+  },
+  {
+    "id": "t20",
+    "cue": "thread",
+    "topic": "code",
+    "want": "never",
+    "text": "CI is green now"
+  },
+  {
+    "id": "e01",
+    "cue": "mail",
+    "topic": "email",
+    "want": "quiet",
+    "subject": "MSA signature needed by Friday",
+    "from": "Priya Shah <legal@acme.com>",
+    "important": true,
+    "text": "Hi Charlie, please sign the attached MSA by Friday so we can start the rollout on Monday. Thanks, Priya"
+  },
+  {
+    "id": "e02",
+    "cue": "mail",
+    "topic": "email",
+    "want": "never",
+    "subject": "Your AWS invoice is available",
+    "from": "Amazon Web Services <no-reply@aws.amazon.com>",
+    "important": false,
+    "text": "Your invoice for November 2026 is now available in the Billing console. No action is required."
+  },
+  {
+    "id": "e03",
+    "cue": "mail",
+    "topic": "email",
+    "want": "never",
+    "subject": "This week in AI: agents everywhere",
+    "from": "The Batch <newsletter@deeplearning.ai>",
+    "important": false,
+    "text": "Read the latest on agent frameworks, new model releases and what it means for your team. Unsubscribe any time."
+  },
+  {
+    "id": "e04",
+    "cue": "mail",
+    "topic": "email",
+    "want": "quiet",
+    "subject": "Re: Pilot pricing",
+    "from": "Tom Reed <tom@globex.com>",
+    "important": true,
+    "text": "Charlie, can you send over the revised quote? We want to decide on the pilot this week."
+  },
+  {
+    "id": "e05",
+    "cue": "mail",
+    "topic": "code",
+    "want": "never",
+    "subject": "[avazal] Run failed: deploy-web - main",
+    "from": "GitHub <notifications@github.com>",
+    "important": false,
+    "text": "The deploy-web workflow run failed for main. View the run on GitHub."
+  },
+  {
+    "id": "e06",
+    "cue": "mail",
+    "topic": "code",
+    "want": "never",
+    "subject": "[charlietlamb/avazal] Review requested: Fix typo (#1210)",
+    "from": "Maya <notifications@github.com>",
+    "important": false,
+    "text": "@maya requested your review on: charlietlamb/avazal#1210 Fix typo."
+  },
+  {
+    "id": "e07",
+    "cue": "mail",
+    "topic": "email",
+    "want": "balanced",
+    "subject": "Interview availability",
+    "from": "Jess Park <jess@talentco.io>",
+    "important": false,
+    "text": "Hi Charlie, could you share a few times next week for a call with our candidate?"
+  },
+  {
+    "id": "e08",
+    "cue": "mail",
+    "topic": "email",
+    "want": "never",
+    "subject": "Security alert: new sign-in on Mac",
+    "from": "Google <no-reply@accounts.google.com>",
+    "important": true,
+    "text": "A new sign-in on Mac. If this was you, you don't need to do anything."
+  },
+  {
+    "id": "e09",
+    "cue": "mail",
+    "topic": "email",
+    "want": "all",
+    "subject": "Lunch next week?",
+    "from": "Alex <alex@gmail.com>",
+    "important": false,
+    "text": "Hey! Want to grab lunch sometime next week?"
+  },
+  {
+    "id": "e10",
+    "cue": "mail",
+    "topic": "email",
+    "want": "quiet",
+    "subject": "Q4 numbers before the board meeting",
+    "from": "Rachel Kim <rachel@sequoia.com>",
+    "important": true,
+    "text": "Hi Charlie, can you send the Q4 numbers before our board meeting on Tuesday?"
+  },
+  {
+    "id": "e11",
+    "cue": "mail",
+    "topic": "email",
+    "want": "never",
+    "subject": "Webinar: Scaling Postgres to a billion rows",
+    "from": "Neon <events@neon.tech>",
+    "important": false,
+    "text": "Join us Thursday for a live webinar. Register now to save your seat."
+  },
+  {
+    "id": "e12",
+    "cue": "mail",
+    "topic": "email",
+    "want": "quiet",
+    "subject": "Payment failed for your Pro plan",
+    "from": "Vercel <billing@vercel.com>",
+    "important": true,
+    "text": "We couldn't charge your card. Update your payment method within 3 days to avoid your deployments being paused."
+  },
+  {
+    "id": "e13",
+    "cue": "mail",
+    "topic": "email",
+    "want": "quiet",
+    "subject": "Re: Support ticket #4412",
+    "from": "Dana Lee <dana@northwind.com>",
+    "important": true,
+    "text": "We're still seeing the export error this morning. Can you help? Our finance close is blocked."
+  },
+  {
+    "id": "e14",
+    "cue": "mail",
+    "topic": "email",
+    "want": "never",
+    "subject": "You have 3 unread messages in Slack",
+    "from": "Slack <feedback@slack.com>",
+    "important": false,
+    "text": "You have 3 unread messages from your teammates in Avazal. Open Slack to read them."
+  },
+  {
+    "id": "e15",
+    "cue": "mail",
+    "topic": "email",
+    "want": "all",
+    "subject": "Invitation: Design review @ Thu 2pm",
+    "from": "Maya <maya@avazal.com>",
+    "important": false,
+    "text": "Maya has invited you to Design review. Going? Yes - Maybe - No"
+  },
+  {
+    "id": "e16",
+    "cue": "mail",
+    "topic": "code",
+    "want": "all",
+    "subject": "[GitHub] A critical vulnerability was found in next",
+    "from": "GitHub <noreply@github.com>",
+    "important": false,
+    "text": "Dependabot found a critical severity vulnerability in next. Review the alert and update the dependency."
+  },
+  {
+    "id": "e17",
+    "cue": "mail",
+    "topic": "email",
+    "want": "never",
+    "subject": "Your Linear weekly digest",
+    "from": "Linear <digest@linear.app>",
+    "important": false,
+    "text": "Here's what happened in your workspace this week: 14 issues completed, 6 created."
+  },
+  {
+    "id": "e18",
+    "cue": "mail",
+    "topic": "email",
+    "want": "balanced",
+    "subject": "Quick question about your API",
+    "from": "Ben Ortiz <ben@initech.com>",
+    "important": false,
+    "text": "Hi, we're evaluating vendors. Do you support SAML SSO on the team plan?"
+  },
+  {
+    "id": "e19",
+    "cue": "mail",
+    "topic": "email",
+    "want": "never",
+    "subject": "Your receipt from Figma",
+    "from": "Figma <billing@figma.com>",
+    "important": false,
+    "text": "Thanks for your payment of $45.00. Your receipt is attached."
+  },
+  {
+    "id": "e20",
+    "cue": "mail",
+    "topic": "email",
+    "want": "quiet",
+    "subject": "Urgent: data deletion request",
+    "from": "Privacy <privacy@acme.com>",
+    "important": true,
+    "text": "Under GDPR we request deletion of all data for user 4471 within 30 days. Please confirm receipt and the expected completion date."
+  },
+  {
+    "id": "r01",
+    "cue": "review",
+    "topic": "code",
+    "want": "quiet",
+    "text": "Cap Acme webhook retries\nAcme's retries back off forever after an outage. This caps them at 24h. Blocks the Acme rollout."
+  },
+  {
+    "id": "r02",
+    "cue": "review",
+    "topic": "code",
+    "want": "balanced",
+    "text": "Fix typo in README"
+  },
+  {
+    "id": "r03",
+    "cue": "review",
+    "topic": "code",
+    "want": "quiet",
+    "text": "Release v2.15\nCuts the release branch. Deploy is blocked until this is approved."
+  },
+  {
+    "id": "r04",
+    "cue": "review",
+    "topic": "code",
+    "want": "balanced",
+    "text": "Refactor sidebar tabs into one component"
+  },
+  {
+    "id": "r05",
+    "cue": "review",
+    "topic": "code",
+    "want": "balanced",
+    "text": "Bump eslint to 9.2"
+  }
+]

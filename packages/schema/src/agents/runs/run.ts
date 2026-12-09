@@ -4,6 +4,7 @@ import {
   HarnessId,
   Target,
 } from "@avazal/harnesses/schema/harness";
+import { RunQuestionId } from "@avazal/harnesses/schema/harness-event";
 import { RunImage } from "@avazal/harnesses/schema/image";
 import { RunModel } from "@avazal/harnesses/schema/models";
 import { RunState } from "@avazal/harnesses/schema/run-state";
@@ -40,6 +41,7 @@ export type RunSource = typeof RunSource.Type;
 export const RunFailure = Schema.Struct({
   reason: Schema.String,
   detail: Schema.NullOr(Schema.String),
+  uncertain: Schema.optional(Schema.Boolean),
 });
 export type RunFailure = typeof RunFailure.Type;
 
@@ -51,7 +53,7 @@ export const RunOutcome = Schema.Struct({
 export type RunOutcome = typeof RunOutcome.Type;
 
 export const ItemChange = Schema.Struct({
-  receiptId: Schema.String,
+  receiptId: Schema.String.pipe(Schema.brand("ReceiptId")),
   summary: Schema.String,
   undone: Schema.optional(Schema.Boolean),
 });
@@ -180,7 +182,7 @@ export const FollowUp = Schema.Struct({ text: Text, delivery: Delivery });
 export type FollowUp = typeof FollowUp.Type;
 
 export const RunAnswer = Schema.Struct({
-  questionId: Schema.String,
+  questionId: RunQuestionId,
   answer: Text,
 });
 export type RunAnswer = typeof RunAnswer.Type;

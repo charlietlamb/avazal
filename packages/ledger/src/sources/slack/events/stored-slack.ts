@@ -5,6 +5,7 @@ export const ChannelRecord = Schema.Struct({
   name: Schema.String,
   topic: Schema.String,
   teamId: Schema.String,
+  restricted: Schema.optional(Schema.Boolean),
 });
 export type ChannelRecord = typeof ChannelRecord.Type;
 
@@ -25,6 +26,8 @@ const StoredEvent = Schema.Struct({
   people: People,
   eventId: Schema.String,
   eventTime: Schema.Number,
+  appId: Schema.optional(Schema.String),
+  appBotUsers: Schema.optional(Schema.Array(Schema.String)),
   event: Schema.Unknown,
 });
 

@@ -32,6 +32,34 @@ const wire = {
   ],
 } as unknown as WireEvent;
 
+test("a shared Slack message keeps its author, text and link", () => {
+  const view = toEventView(
+    {
+      ...wire,
+      data: {
+        channelName: "team",
+        attachments: [
+          {
+            author: "sarath",
+            from: "https://acme.slack.com/archives/C1/p1",
+            text: "Medium has run clean",
+          },
+          { title: "PR 884", service: "GitHub" },
+        ],
+      },
+    } as unknown as WireEvent,
+    new Map()
+  );
+  expect(view.shared).toEqual([
+    {
+      author: "sarath",
+      link: "https://acme.slack.com/archives/C1/p1",
+      text: "Medium has run clean",
+    },
+  ]);
+  expect(view.data).toEqual({ channelName: "team" });
+});
+
 test("a suggested link is kept apart from the event's settled links", () => {
   const view = toEventView(wire, new Map());
   expect(view.refs).toEqual([{ rel: "replies_to", to: "slack:C1:0.5" }]);

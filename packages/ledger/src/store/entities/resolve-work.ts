@@ -5,7 +5,7 @@ import { SubjectRef } from "../../schema/entity-ref";
 import { WorkId } from "../../schema/ids";
 import { WorkMember, WorkState } from "../../schema/work";
 import type { LedgerReader } from "../ledger-db";
-import { visible } from "../visible";
+import { probe } from "../visible";
 import { headlineOf } from "../work-headline";
 import { visibleWorkMember } from "../work-populated";
 import {
@@ -14,7 +14,7 @@ import {
   type WorkScope,
   workMembers,
 } from "../work-repository";
-import { subjectLinks } from "./edge-repository";
+import { subjectRefs } from "./edge-repository";
 import {
   displayOf,
   missing,
@@ -36,9 +36,14 @@ const trustedMemberOf = (scope: WorkScope, workId: WorkId, subject: SQL) =>
     where m.org_id = ${scope.orgId} and m.work_id = ${workId} and m.subject = ${subject}
       and m.kind <> 'auto' and ${visibleWorkMember(scope)})`;
 
-const workEndpoint = (scope: WorkScope, workId: WorkId, ref: SQL) =>
-  sql`${trustedMemberOf(scope, workId, ref)} or exists (select 1 from ledger.events e
-    where e.id = ${ref} and ${visible(scope.orgId, scope.asOfSeq)} and ${trustedMemberOf(scope, workId, sql`e.subject`)})`;
+const trustedSubjects = (scope: WorkScope, workId: WorkId): SQL =>
+  sql`select m.subject from ledger.work_members m
+    where m.org_id = ${scope.orgId} and m.work_id = ${workId} and m.kind <> 'auto' and ${visibleWorkMember(scope)}`;
+
+const workRefs = (scope: WorkScope, workId: WorkId): SQL =>
+  sql`select s.subject as ref from (${trustedSubjects(scope, workId)}) s
+    union select e.id from ledger.events e
+    where e.org_id = ${scope.orgId} and e.subject in (${trustedSubjects(scope, workId)}) and ${probe.visible(scope, scope.asOfSeq)}`;
 
 export const resolveWork = (
   db: LedgerReader,
@@ -90,9 +95,9 @@ export const resolveWork = (
         waiting,
       },
       receipts: events,
-      edgeFilter:
+      edgeRefs:
         mergedInto !== undefined && anchor !== undefined
-          ? subjectLinks(scope, anchor)
-          : sql`${workEndpoint(scope, ref.id, sql`g.from_ref`)} or ${workEndpoint(scope, ref.id, sql`g.to_ref`)}`,
+          ? subjectRefs(scope, anchor)
+          : workRefs(scope, ref.id),
     };
   });

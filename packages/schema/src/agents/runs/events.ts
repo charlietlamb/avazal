@@ -3,6 +3,8 @@ import {
   Asked as HarnessAsked,
   StepFinished as HarnessStepFinished,
   PullRequestOpened,
+  RunQuestionId,
+  RunStepId,
   StateChanged,
   StepOutput,
   StepStarted,
@@ -78,7 +80,7 @@ export const Asked = Schema.Struct({
 });
 
 export const Answered = Schema.TaggedStruct("Answered", {
-  questionId: Schema.String,
+  questionId: RunQuestionId,
   answer: Schema.String,
   by: Schema.String,
   decision: Schema.optional(AskDecision),
@@ -90,7 +92,7 @@ export const Reported = Schema.TaggedStruct("Reported", {
 });
 
 export const Undone = Schema.TaggedStruct("Undone", {
-  stepId: Schema.String,
+  stepId: RunStepId,
   by: Schema.String,
 });
 

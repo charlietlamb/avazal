@@ -13,6 +13,7 @@ export const actorProfiles = ledger.table(
     photo: text("photo"),
     contact: bytea("contact").notNull(),
     listed: boolean("listed").notNull().default(false),
+    team: boolean("team").notNull().default(false),
     checkedAt: instant("checked_at").notNull(),
   },
   (table) => [primaryKey({ columns: [table.orgId, table.actor] })]

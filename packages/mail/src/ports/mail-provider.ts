@@ -37,6 +37,7 @@ export const CAPTURED_HEADERS = [
 export interface ProviderMessage {
   readonly cc: string;
   readonly from: string;
+  readonly gmailHistoryId?: string;
   readonly headers: Readonly<Record<string, string>>;
   readonly internalDate: Date;
   readonly labelIds: readonly string[];
@@ -84,6 +85,7 @@ export interface LabelChange {
 }
 
 export interface Changes {
+  readonly additions?: ReadonlyMap<string, string>;
   readonly cursor: SyncCursor;
   readonly deleted: readonly string[];
   readonly next: string | undefined;

@@ -60,15 +60,35 @@ const messageAt = (conversation: number, seq: number): ChatMessage => ({
   deletedAt: null,
 });
 
-const pageOf = (messages: readonly ChatMessage[]) =>
-  ({
-    messages,
-    members: [],
-    readCursor: null,
-    hasOlder: true,
-    hasNewer: false,
-    backfilling: false,
-  }) as unknown as MessagePage;
+const pageOf = (
+  index: number,
+  messages: readonly ChatMessage[]
+): MessagePage => ({
+  conversation: {
+    id: conversationAt(index),
+    workspaceId,
+    externalId: ExternalId.make(`C${index}`),
+    kind: "channel",
+    name: `bench-${index}`,
+    topic: null,
+    purpose: null,
+    dmMemberId: null,
+    shared: "none",
+    archived: false,
+    readOnly: false,
+    postingRestricted: false,
+    threadsRestricted: false,
+    tabs: [],
+    huddle: null,
+    latestMessageAt: messages.at(-1)?.sentAt ?? null,
+  },
+  messages,
+  members: [],
+  readCursor: null,
+  hasOlder: true,
+  hasNewer: false,
+  backfilling: false,
+});
 
 const frameAt = (conversation: number, seq: number) =>
   JSON.stringify(
@@ -109,6 +129,7 @@ const longSession = () => {
     queryClient.setQueryData(
       chatKeys.messages(workspaceId, conversationAt(conversation)),
       pageOf(
+        conversation,
         Array.from({ length: HISTORY }, (_, index) =>
           messageAt(conversation, conversation * HISTORY + index + 1)
         )

@@ -18,8 +18,8 @@ const PRIORITY: Record<ShownAs, number> = {
 export const priorityOf = (item: Ordered) =>
   item.shownAs === undefined ? 0 : PRIORITY[item.shownAs];
 
-export const rankOf = (item: Ordered): Rank => ({
-  rank: priorityOf(item),
+export const rankOf = (item: Ordered, customerFollowUp = false): Rank => ({
+  rank: customerFollowUp && item.shownAs === "tell" ? 0 : priorityOf(item),
   micros: DateTime.toEpochMillis(item.lastAskedAt) * 1000,
   id: item.ask,
 });
@@ -32,5 +32,5 @@ export const rankOrder: Order.Order<Rank> = Order.combineAll([
 
 export const inboxOrder: Order.Order<Ordered> = Order.mapInput(
   rankOrder,
-  rankOf
+  (item) => rankOf(item)
 );

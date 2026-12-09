@@ -1,45 +1,73 @@
+import type { ConfirmedLink } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
 import type { SourceKind } from "@/ledger/api/contract/source";
-import { shortSha } from "@/ledger/features/chains/chain-facts";
-import { channelOf } from "@/ledger/features/log/event-channel";
+import {
+  GITHUB_STATE,
+  isGithubState,
+} from "@/ledger/components/state-icon/github-state";
+import {
+  type WorkState,
+  workStateOf,
+} from "@/ledger/components/state-icon/work-state";
+import {
+  commitLink,
+  failingChecks,
+} from "@/ledger/features/chains/chain-link-code";
+import {
+  CHANNEL,
+  COMMIT,
+  dataOf,
+  linkKeyOf,
+  PULL_REQUEST,
+  PUSHED,
+  textOf,
+} from "@/ledger/features/chains/chain-link-key";
+import { pullRequestStatus } from "@/ledger/features/timeline/pull-request-history";
 import { eventSource } from "@/ledger/features/timeline/timeline-event-actor";
 
 export interface ChainLink {
+  readonly confirmed?: readonly ConfirmedLink[];
   readonly detail?: string;
   readonly id: string;
-  readonly kind: SourceKind;
+  readonly kind: SourceKind | undefined;
   readonly label: string;
   readonly mono: boolean;
+  readonly state?: WorkState;
   readonly url?: string;
 }
 
 const GITHUB_THREAD =
   /^github:(?:pr\/)?[^/]+\/([^/]+)\/(?:(?:pull|issues)\/)?(\d+)$/;
-const GITHUB_COMMIT = /^github:[^/]+\/[^/]+\/commit\/([0-9a-f]+)$/;
 const LINEAR_ISSUE = /^linear:(.+)$/;
 
-const THREAD_STATE: Readonly<Record<string, string>> = {
-  opened: "Open",
-  reopened: "Open",
-  merged: "Merged",
-  closed: "Closed",
+const lastState = (events: readonly EventView[]) =>
+  events.map(workStateOf).findLast((state) => state !== undefined);
+
+const threadState = (events: readonly EventView[]) => {
+  const pull = events.findLast(({ type }) => type.startsWith(PULL_REQUEST));
+  return pull
+    ? (`pr-${pullRequestStatus(pull, events)}` as const)
+    : lastState(events);
 };
 
-const textOf = (value: unknown) =>
-  typeof value === "string" && value !== "" ? value : undefined;
-
-const lastLifecycle = (events: readonly EventView[]) =>
-  events
-    .map((event) => THREAD_STATE[event.type.split(".").at(-1) ?? ""])
-    .findLast((state) => state !== undefined);
+const threadLink = (label: string, events: readonly EventView[]) => {
+  const state = threadState(events);
+  return {
+    label,
+    mono: false,
+    ...(state && isGithubState(state)
+      ? { state, detail: GITHUB_STATE[state].label }
+      : {}),
+    ...failingChecks(events),
+  };
+};
 
 const messages = (count: number) =>
   count === 1 ? "1 message" : `${count} messages`;
 
 const fallbackLink = (events: readonly EventView[]) => {
   const last = events.at(-1);
-  const kind = last ? eventSource(last) : undefined;
-  if (kind === "capy") {
+  if (last && eventSource(last) === "capy") {
     return {
       label: "Session",
       detail: events.some((event) => event.type === "capy.session.finished")
@@ -56,60 +84,55 @@ const fallbackLink = (events: readonly EventView[]) => {
 };
 
 const linkOf = (
-  subject: string,
+  key: string,
   events: readonly EventView[]
 ): Omit<ChainLink, "id" | "kind" | "url"> => {
-  const last = events.at(-1);
-  const thread = GITHUB_THREAD.exec(subject);
-  if (thread) {
+  if (key.startsWith(COMMIT)) {
+    return commitLink(events);
+  }
+  if (key.startsWith(CHANNEL)) {
     return {
-      label: `${thread[1]}#${thread[2]}`,
-      detail: lastLifecycle(events),
+      label: `# ${key.slice(CHANNEL.length)}`,
+      detail: messages(events.length),
       mono: false,
     };
   }
-  const commit = GITHUB_COMMIT.exec(subject);
-  if (commit) {
-    return {
-      label: shortSha(commit[1]) ?? subject,
-      detail: textOf(last?.data?.branch),
-      mono: true,
-    };
+  const thread = GITHUB_THREAD.exec(key);
+  if (thread) {
+    return threadLink(`${thread[1]}#${thread[2]}`, events);
   }
-  const issue = LINEAR_ISSUE.exec(subject);
+  const issue = LINEAR_ISSUE.exec(key);
   if (issue) {
     return {
-      label: issue[1] ?? subject,
-      detail: textOf(
-        events.findLast((event) => event.data?.state)?.data?.state
-      ),
+      label: issue[1] ?? key,
+      detail: textOf(dataOf(events.toReversed(), "state")),
+      state: lastState(events),
       mono: false,
     };
   }
   return fallbackLink(events);
 };
 
-const groupKey = (event: EventView) => {
-  const channel = eventSource(event) === "slack" ? channelOf(event) : undefined;
-  return channel === undefined ? event.subject : `slack#${channel}`;
-};
+const urlOf = (key: string, events: readonly EventView[]) =>
+  (
+    events.findLast((event) => event.subject === key && event.url) ??
+    events.findLast((event) => event.type === PUSHED && event.url) ??
+    events.findLast((event) => event.url)
+  )?.url;
 
 export const chainLinks = (items: readonly EventView[]): ChainLink[] =>
-  [...Map.groupBy(items, groupKey)].flatMap(([id, events]) => {
+  [...Map.groupBy(items, linkKeyOf(items))].flatMap(([key, events]) => {
     const first = events[0];
-    if (!first) {
+    if (key === undefined || !first) {
       return [];
     }
-    const kind = eventSource(first);
-    const channel = kind === "slack" ? channelOf(first) : undefined;
-    const url = events.findLast((event) => event.url)?.url;
-    const link =
-      channel === undefined
-        ? linkOf(first.subject, events)
-        : {
-            label: `# ${channel}`,
-            detail: messages(events.length),
-            mono: false,
-          };
-    return [{ id, kind, ...link, ...(url ? { url } : {}) }];
+    const url = urlOf(key, events);
+    return [
+      {
+        id: key,
+        kind: eventSource(first),
+        ...linkOf(key, events),
+        ...(url ? { url } : {}),
+      },
+    ];
   });

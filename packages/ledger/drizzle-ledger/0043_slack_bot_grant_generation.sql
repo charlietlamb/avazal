@@ -1,0 +1,1 @@
+ALTER TABLE "ledger"."slack_connections" ADD COLUMN "bot_grant_generation" uuid;

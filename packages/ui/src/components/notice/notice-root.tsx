@@ -9,6 +9,7 @@ import { useRender } from "@base-ui/react/use-render";
 
 const ROLE: Partial<Record<NoticeVariant, "alert" | "note">> = {
   strip: "note",
+  callout: "note",
   failure: "alert",
 };
 

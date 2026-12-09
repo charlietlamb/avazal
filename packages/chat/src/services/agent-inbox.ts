@@ -1,5 +1,5 @@
 import { type ActingIdentity, reaches } from "@avazal/schema/agents/identity";
-import type { AgentPrompt, InboxPage } from "@avazal/schema/agents/inbox";
+import { AgentPrompt, type InboxPage } from "@avazal/schema/agents/inbox";
 import type { RoutableIdentity } from "@avazal/schema/agents/route";
 import { type ExternalId, toExternalId } from "@avazal/schema/chat/ids";
 import type { Session } from "@avazal/schema/principal";
@@ -59,7 +59,7 @@ const toPrompt = (
   text: string
 ): AgentPrompt => ({
   id: `${found.message.conversationId}:${found.message.id}`,
-  workspaceId,
+  workspaceId: AgentPrompt.fields.workspaceId.make(workspaceId),
   conversationId: found.message.conversationId,
   messageId: found.message.id,
   threadRootId: toExternalId(found.message.thread?.rootId ?? found.message.id),

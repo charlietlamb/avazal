@@ -7,8 +7,13 @@ source "$INFRA/server.sh"
 
 SQL="$ROOT/apps/ledger-api/sql"
 
-parameter_exists() {
-  aws_ ssm get-parameter --name "$1" --query Parameter.Name --output text >/dev/null 2>&1
+secret_exists() {
+  infisical_secret "$1" "$2" >/dev/null 2>&1
+}
+
+store_secret() {
+  infisical_cli secrets set "$1=@$VALUES/$1" --path "$2" >/dev/null
+  note "stored $1 in Infisical $INFISICAL_ENV $2"
 }
 
 with_role() {
@@ -17,16 +22,15 @@ with_role() {
 }
 
 ensure_database_role() {
-  local admin="$1" role="$2" name="$3" base="$4" password
-  if parameter_exists "$name"; then
+  local admin="$1" role="$2" name="$3" path="$4" base="$5" password
+  if secret_exists "$name" "$path"; then
     note "database role $role ($name)"
     return
   fi
   password="$(openssl rand -hex 32 | tr -d '\n')"
   psql "$admin" -Xq -v role="$role" -v password="$password" <<<"alter role :\"role\" password :'password';"
-  with_role "$base" "$role" "$password" >"$VALUES/$role"
-  change ssm put-parameter --name "$name" --type SecureString --tier Standard --overwrite \
-    --value "file://$VALUES/$role" >/dev/null
+  with_role "$base" "$role" "$password" | tr -d '\n' >"$VALUES/$name"
+  store_secret "$name" "$path"
 }
 
 main() {
@@ -35,17 +39,18 @@ main() {
   VALUES="$(mktemp -d)"
   trap 'rm -rf "$VALUES"' EXIT
   umask 077
-  pooled="$(secret_value DATABASE_URL)"
+  pooled="$(infisical_secret DATABASE_URL /app)"
   admin="${pooled/-pooler./.}"
   psql "$admin" -Xq -f "$SQL/roles.sql"
-  ensure_database_role "$admin" ledger_migrator "$LEDGER_MIGRATOR_PARAMETER" "$admin"
-  ensure_database_role "$admin" ledger_runtime "/${LEDGER_SECRETS_PREFIX}/DATABASE_URL" "$pooled"
-  migrate_ledger
+  ensure_database_role "$admin" ledger_migrator LEDGER_MIGRATOR_DATABASE_URL /deploy "$admin"
+  ensure_database_role "$admin" ledger_runtime LEDGER_DATABASE_URL /ledger "$pooled"
+  ensure_database_role "$admin" ledger_agent LEDGER_AGENT_DATABASE_URL /ledger "$admin"
+  migrate_ledger "$(ledger_database_url)"
+  bootstrap_agent
   psql "$admin" -Xq -f "$SQL/ledger-runtime.sql"
-  if ! parameter_exists "/${LEDGER_SECRETS_PREFIX}/LEDGER_CURSOR_KEY"; then
-    openssl rand -hex 32 | tr -d '\n' >"$VALUES/cursor"
-    change ssm put-parameter --name "/${LEDGER_SECRETS_PREFIX}/LEDGER_CURSOR_KEY" --type SecureString \
-      --tier Standard --value "file://$VALUES/cursor" >/dev/null
+  if ! secret_exists LEDGER_CURSOR_KEY /ledger; then
+    openssl rand -hex 32 | tr -d '\n' >"$VALUES/LEDGER_CURSOR_KEY"
+    store_secret LEDGER_CURSOR_KEY /ledger
   fi
 }
 

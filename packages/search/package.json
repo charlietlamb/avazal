@@ -7,6 +7,7 @@
     "./filters/filter": "./src/filters/filter.ts",
     "./search/query": "./src/search/query.ts",
     "./search/text": "./src/search/text.ts",
+    "./text/emoji": "./src/text/emoji.ts",
     "./tasks/choice-group": "./src/tasks/choice-group.ts",
     "./time/format-date": "./src/time/format-date.ts",
     "./time/iso-day": "./src/time/iso-day.ts"

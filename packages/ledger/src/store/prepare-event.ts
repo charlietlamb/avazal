@@ -1,7 +1,7 @@
 import { indexTerms } from "@avazal/crypto/blind/blind-index";
 import { ledgerScope } from "@avazal/crypto/scopes/scope";
 import { DateTime, Effect, Schema } from "effect";
-import { canonicalOf, relationClass } from "../links/model/seed-model";
+import { envelopeLinkOf, relationClass } from "../links/model/seed-model";
 import { EventInput } from "../schema/envelope";
 import type { RelationClass } from "../schema/relation";
 import type { AppendItem, DeliveryLease, RefTier } from "./append-request";
@@ -19,8 +19,12 @@ interface PreparedRef {
   readonly to: string;
 }
 
-const preparedRef = (id: string, target: string, rel: string): PreparedRef => {
-  const link = canonicalOf({ from: id, to: target, rel });
+const preparedRef = (
+  event: { readonly id: string; readonly subject: string },
+  target: string,
+  rel: string
+): PreparedRef => {
+  const link = envelopeLinkOf(event, target, rel);
   return {
     ...link,
     target,
@@ -92,9 +96,17 @@ export const prepareEvent = (
       occurredAt: occurredAt ? DateTime.toDateUtc(occurredAt) : receivedAt,
       receivedAt,
       timeSource: occurredAt ? "occurred" : "received",
-      body: yield* sealBody(keyScope, orgId, id, { title, text, url, data }),
+      body: yield* sealBody(keyScope, orgId, id, {
+        title,
+        text,
+        url,
+        data,
+        slackTriggerMessage: item.slackTriggerMessage,
+      }),
       searchTerms: indexTerms(searchKeys, [title, text ?? ""]),
-      refs: item.event.refs.map(({ to, rel }) => preparedRef(id, to, rel)),
+      refs: item.event.refs.map(({ to, rel }) =>
+        preparedRef({ id, subject: item.event.subject }, to, rel)
+      ),
       refTier: item.refTier,
       basis: item.basis,
     } satisfies PreparedEvent;

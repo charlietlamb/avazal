@@ -4,6 +4,7 @@ import {
   OutboxId,
   type OutboxUpdate,
 } from "@avazal/schema/mail/sending/outbox";
+import { MailMessageWireId } from "@avazal/schema/mail/wire-ids";
 import {
   firstPhase,
   nextPhase,
@@ -145,7 +146,7 @@ describe("sendToastView", () => {
       kind: "reply" as const,
       threadId: "thr_1",
       message: {
-        id: "pending:mout_1",
+        id: MailMessageWireId.make("pending:mout_1"),
         from: "",
         fromEmail: "",
         to: "",

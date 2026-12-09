@@ -63,7 +63,7 @@ test("counts agree with the listed groups", async ({ page }) => {
     ["needsYou", "waiting"].map((name) => group(page, name))
   );
   const counts = await ledger(page, "inbox.counts");
-  expect(counts.body).toEqual({
+  expect(counts.body).toMatchObject({
     needsYou: needsYou?.length,
     waiting: waiting?.length,
   });

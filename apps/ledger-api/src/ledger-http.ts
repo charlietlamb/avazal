@@ -1,10 +1,7 @@
 import { HttpApp, HttpServerResponse } from "@effect/platform";
 import { Cause, Config, Context, Effect, Layer, Option } from "effect";
-import {
-  LedgerApiConfig,
-  LedgerApiConfigLive,
-  withLedgerConfig,
-} from "./config";
+import { serveAgent } from "./agent/agent-listener";
+import { LedgerApiConfigLive, withLedgerConfig } from "./config";
 import { LedgerApiLive } from "./ledger-api-live";
 import { routeLedger } from "./ledger-mount";
 import { makeRouter } from "./router";
@@ -21,26 +18,24 @@ export class LedgerHttp extends Context.Tag("@avazal/ledger-api/LedgerHttp")<
   LedgerHttpShape
 >() {}
 
-const mounted = (handle: Handler) =>
-  Effect.map(
-    LedgerApiConfig,
-    (config): LedgerHttpShape => ({
-      handle,
-      route: routeLedger(config, handle),
-    })
-  );
+const mounted = (handle: Handler): LedgerHttpShape => ({
+  handle,
+  route: routeLedger(handle),
+});
 
 const Served = Layer.scoped(
   LedgerHttp,
   Effect.gen(function* () {
     const router = yield* makeRouter;
     const runtime = yield* Effect.runtime<never>();
-    return yield* mounted(HttpApp.toWebHandlerRuntime(runtime)(router));
+    const handle = HttpApp.toWebHandlerRuntime(runtime)(router);
+    yield* serveAgent(handle);
+    return mounted(handle);
   })
 ).pipe(Layer.provide(LedgerApiLive));
 
 const unavailable = (reason: string) =>
-  Layer.effect(
+  Layer.succeed(
     LedgerHttp,
     mounted(
       HttpApp.toWebHandler(HttpServerResponse.text(reason, { status: 503 }))

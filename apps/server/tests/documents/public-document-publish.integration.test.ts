@@ -23,7 +23,7 @@ it.live(ApiHarness, 120_000)("public document publishing", (it) => {
       )(created.body);
       const call = yield* apiClient({ jar: { header: () => "" } });
       const request = (operation: string, body: object, key?: string) =>
-        call(`/v1/documents.${operation}`, {
+        call(`/workspace/v1/documents.${operation}`, {
           method: "POST",
           headers: {
             authorization: `Bearer ${secret}`,
@@ -100,7 +100,7 @@ it.live(ApiHarness, 120_000)("public document publishing", (it) => {
       );
       expect(replay.id).toBe(first.id);
       expect(replay.state).toBe("verified");
-      const mcp = yield* call("/mcp", {
+      const mcp = yield* call("/workspace/mcp", {
         method: "POST",
         headers: {
           accept: "application/json, text/event-stream",

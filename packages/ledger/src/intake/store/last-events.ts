@@ -39,7 +39,7 @@ export const readLastEvents = (
         cross join lateral (
           select e.id, e.org_id, e.source_id, ${microsOf(sql`e.occurred_at`)} as occurred_micros, e.body
           from ledger.events e
-          where e.source_id = s.id and ${visible(orgId, asOfSeq)}
+          where e.source_id = s.id and ${visible({ orgId, viewer: "" }, asOfSeq)}
           order by ${newestFirst}
           limit 1
         ) latest`

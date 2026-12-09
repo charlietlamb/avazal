@@ -2,6 +2,7 @@ export interface FixtureActor {
   readonly actor: string;
   readonly emails?: readonly string[];
   readonly name: string;
+  readonly outside?: boolean;
   readonly photo?: string;
   readonly profileNames?: readonly string[];
 }
@@ -48,12 +49,18 @@ export const FIXTURE: readonly FixtureActor[] = [
     name: "SirTenzin",
     photo: "00ff00ff00ff0000",
   },
-  { actor: "slack:user:T1:UJS", name: "John Smith", photo: "aaaa5555aaaa5555" },
+  {
+    actor: "slack:user:T1:UJS",
+    name: "John Smith",
+    photo: "aaaa5555aaaa5555",
+    outside: true,
+  },
   {
     actor: "github:user:johnd",
     name: "johnd",
     photo: "5555aaaa5555aaaa",
     profileNames: ["John Doe"],
+    outside: true,
   },
   { actor: "slack:user:T1:USA", name: "Sam" },
   { actor: "github:user:sam", name: "sam", profileNames: ["Sam"] },
@@ -64,6 +71,7 @@ const SAME_PERSON: readonly (readonly string[])[] = [
   ["slack:user:T1:UJY", "github:user:johnyeocx"],
   ["slack:user:T1:UOW", "github:user:og2701"],
   ["slack:user:T1:UTA", "github:user:SirTenzin"],
+  ["slack:user:T1:USA", "github:user:sam"],
 ];
 
 const pairsOf = (actors: readonly string[]) =>

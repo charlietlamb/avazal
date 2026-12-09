@@ -1,13 +1,17 @@
 import { describe, expect, test } from "bun:test";
 import type { ThreadRow } from "@avazal/schema/mail/ai";
+import {
+  MailAccountWireId,
+  MailThreadWireId,
+} from "@avazal/schema/mail/wire-ids";
 import { itemHeight, listItems, orderedRows } from "@/mail/list/list-items";
 
 const ZONE = "Europe/London";
 const NOW = new Date("2026-10-21T09:15:00.000Z");
 
 const row = (id: string, iso: string): ThreadRow => ({
-  id,
-  accountId: "macc_1",
+  id: MailThreadWireId.make(id),
+  accountId: MailAccountWireId.make("macc_1"),
   subject: id,
   snippet: "",
   from: id,

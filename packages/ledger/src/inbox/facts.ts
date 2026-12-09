@@ -9,6 +9,7 @@ import type {
 } from "../schema/inbox";
 import type { LedgerEvent } from "../schema/ledger-event";
 import type { Finish } from "./finish";
+import type { Rating } from "./sensitivity";
 
 export interface OpenAsk {
   readonly addressee: AskActor;
@@ -33,7 +34,9 @@ export interface AskFacts {
   readonly chain?: AskChain;
   readonly chainAtAnswer?: AskChain;
   readonly chainSinceAnswer?: AskChain;
+  readonly customerUpdate?: true;
   readonly finish?: Finish;
+  readonly rating?: Rating;
   readonly reopened?: LedgerEvent;
   readonly request?: boolean;
   readonly told?: LedgerEvent;

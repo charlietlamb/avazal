@@ -7,6 +7,7 @@ import type {
   FieldValue,
   TaskRefKind,
 } from "@avazal/schema/tasks/tasks";
+import { ChoiceOptionId } from "@avazal/schema/tasks/tasks";
 import type { ChoiceGroup } from "@avazal/search/tasks/choice-group";
 import type { SlackListColumn, SlackListField } from "../../schemas/surfaces";
 import { toRichTextBlock } from "../rich-text/to-rich-text-block";
@@ -49,9 +50,9 @@ const STATUS_GROUPS: readonly (readonly [RegExp, ChoiceGroup])[] = [
 ];
 
 const PRIORITY_OPTIONS: readonly ChoiceOption[] = [
-  { id: "1", label: "High", color: null, group: null },
-  { id: "2", label: "Medium", color: null, group: null },
-  { id: "3", label: "Low", color: null, group: null },
+  { id: ChoiceOptionId.make("1"), label: "High", color: null, group: null },
+  { id: ChoiceOptionId.make("2"), label: "Medium", color: null, group: null },
+  { id: ChoiceOptionId.make("3"), label: "Low", color: null, group: null },
 ];
 
 const MULTI_FORMATS: ReadonlySet<string> = new Set([
@@ -80,7 +81,7 @@ const choiceOptions = (column: SlackListColumn): readonly ChoiceOption[] =>
   (column.options?.choices ?? []).map((choice) => {
     const label = choice.label ?? choice.value;
     return {
-      id: choice.value,
+      id: ChoiceOptionId.make(choice.value),
       label,
       color: choice.color ?? null,
       group: isStatus(column) ? groupOf(label) : null,

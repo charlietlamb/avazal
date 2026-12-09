@@ -1,0 +1,2 @@
+ALTER TABLE "ledger"."inbox_dms" DROP CONSTRAINT "inbox_dms_outcome_check";--> statement-breakpoint
+ALTER TABLE "ledger"."inbox_dms" ADD CONSTRAINT "inbox_dms_outcome_check" CHECK ("ledger"."inbox_dms"."outcome" in ('sent', 'not_sent', 'unknown', 'held'));

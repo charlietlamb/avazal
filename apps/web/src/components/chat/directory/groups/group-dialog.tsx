@@ -1,8 +1,9 @@
 import type { Usergroup } from "@avazal/schema/chat/chat";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
+import { FIELD_SURFACE } from "@avazal/ui/lib/field";
 import { useId } from "react";
-import { ChatDialog } from "@/components/chat/chat-dialog";
 import { SlackPermissionNotice } from "@/components/chat/connect/slack-permission-notice";
 import {
   groupCommand,
@@ -10,7 +11,7 @@ import {
 } from "@/components/chat/directory/groups/group-command";
 import { useGroupWrite } from "@/components/chat/directory/groups/use-group-write";
 import { OperationFailure } from "@/components/chat/feedback/operation-failure";
-import { FIELD, FIELD_LABEL } from "@/components/chat/field-styles";
+import { FIELD_LABEL } from "@/components/chat/field-styles";
 
 export function GroupDialog({
   group,
@@ -35,7 +36,7 @@ export function GroupDialog({
     form.handleSubmit().catch(() => undefined);
   };
   return (
-    <ChatDialog
+    <DialogPanel
       onClose={onClose}
       pending={save.isPending}
       title={group ? "Edit user group" : "Create user group"}
@@ -55,7 +56,7 @@ export function GroupDialog({
           {(field) => (
             <input
               autoFocus
-              className={FIELD}
+              className={FIELD_SURFACE}
               disabled={save.isPending}
               id="group-name"
               maxLength={80}
@@ -71,7 +72,7 @@ export function GroupDialog({
           {(field) => (
             <input
               aria-describedby={handleHint}
-              className={FIELD}
+              className={FIELD_SURFACE}
               disabled={save.isPending}
               id="group-handle"
               maxLength={80}
@@ -90,7 +91,7 @@ export function GroupDialog({
         <form.Field name="description">
           {(field) => (
             <input
-              className={FIELD}
+              className={FIELD_SURFACE}
               disabled={save.isPending}
               id="group-description"
               maxLength={500}
@@ -124,6 +125,6 @@ export function GroupDialog({
           )}
         </form.Subscribe>
       </form>
-    </ChatDialog>
+    </DialogPanel>
   );
 }

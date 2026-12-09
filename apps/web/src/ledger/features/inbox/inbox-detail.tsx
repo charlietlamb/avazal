@@ -11,8 +11,8 @@ export function InboxDetail({ ask }: { readonly ask: string | undefined }) {
           errorComponent={InboxUnavailable}
           getResetKey={() => ask}
         >
-          <Suspense>
-            <InboxDetailBody ask={ask} key={ask} />
+          <Suspense key={ask}>
+            <InboxDetailBody ask={ask} />
           </Suspense>
         </CatchBoundary>
       )}

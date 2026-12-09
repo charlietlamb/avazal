@@ -1,37 +1,39 @@
-import type { ChainState } from "@/ledger/api/contract/chain";
-import type { EventView } from "@/ledger/api/contract/event";
-import { withoutMergeCommits } from "@/ledger/features/timeline/pull-request-history";
-import { TimelineLine } from "@/ledger/features/timeline/timeline-line";
+import { entryKey } from "@/ledger/features/timeline/collapse-events";
+import { TimelineEntryLine } from "@/ledger/features/timeline/timeline-entry-line";
 import { TimelineOmitted } from "@/ledger/features/timeline/timeline-omitted";
-import { timelineStamp } from "@/ledger/features/timeline/timeline-time";
+import type { TimelineModel } from "@/ledger/features/timeline/use-timeline";
 
 export function Timeline({
-  events,
-  omitted = 0,
-  state,
+  timeline: { chain, earlier, entries, events, expand, gap, hidden },
 }: {
-  readonly events: readonly EventView[];
-  readonly omitted?: number;
-  readonly state?: ChainState;
+  readonly timeline: TimelineModel;
 }) {
-  const shown = withoutMergeCommits(events);
+  const end = entries.length - 1;
   return (
     <ol className="mt-4.5 flex flex-col">
-      {shown.map((event, index) => {
-        const last = index === shown.length - 1;
+      {entries.map((entry, index) => {
         const line = (
-          <TimelineLine
-            event={event}
-            events={shown}
+          <TimelineEntryLine
+            entry={entry}
+            events={events}
             first={index === 0}
-            key={event.id}
-            last={last}
-            stamp={timelineStamp(event.occurredAt)}
-            terminal={last ? state : undefined}
+            key={entryKey(entry)}
+            last={index === end}
+            onExpand={expand}
+            terminal={index === end ? chain.state : undefined}
           />
         );
-        return index === 0 && omitted > 0 && !last
-          ? [line, <TimelineOmitted count={omitted} key="omitted" />]
+        return index === gap && hidden > 0
+          ? [
+              line,
+              <TimelineOmitted
+                count={hidden}
+                key="omitted"
+                loading={earlier.loading}
+                onToggle={earlier.toggle}
+                open={earlier.open}
+              />,
+            ]
           : line;
       })}
     </ol>

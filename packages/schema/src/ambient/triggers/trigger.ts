@@ -3,7 +3,16 @@ import {
   filtersBranchlessEvents,
   GithubWhen,
 } from "@avazal/triggers/schema/github-when";
+import {
+  PromptRefs,
+  REFS_MISPLACED,
+  refsPointAt,
+} from "@avazal/triggers/schema/prompt";
 import { ANY, Selection, selectsOnly } from "@avazal/triggers/schema/selection";
+import {
+  TriggerName,
+  TriggerPrompt,
+} from "@avazal/triggers/schema/trigger-text";
 import { Option, Schema } from "effect";
 import { ModelPick } from "../../agents/runs/run";
 import { Weekday } from "../../calendar/scheduling";
@@ -11,7 +20,6 @@ import { ConversationId, SlackFileId } from "../../chat/ids";
 import { ClockTime } from "../../chat/messages/saved";
 import { TriggerSensitivity } from "../policy";
 import { itemListKey, itemListOf } from "./item-list";
-import { PromptRefs, REFS_MISPLACED, refsPointAt } from "./prompt";
 import { TriggerId } from "./trigger-id";
 import {
   MAX_REF_ID,
@@ -74,6 +82,7 @@ export type SlackEvent = typeof SlackEvent.Type;
 export const MessageWhen = Schema.TaggedStruct("Message", {
   events: Schema.optionalWith(Selection(SlackEvent), { default: () => ANY }),
   conditions: TriggerConditions,
+  bots: Schema.optional(Schema.Boolean),
 });
 export type MessageWhen = typeof MessageWhen.Type;
 
@@ -340,29 +349,13 @@ export const TriggerPause = Schema.Struct({
 });
 export type TriggerPause = typeof TriggerPause.Type;
 
-export const TRIGGER_NAME_MAX = 60;
-
-export const TRIGGER_PROMPT_MAX = 2000;
-
-export const nameFrom = (text: string) => {
-  const line = text.trim().replace(/\s+/g, " ");
-  return line.length > TRIGGER_NAME_MAX
-    ? `${line.slice(0, TRIGGER_NAME_MAX - 1).trimEnd()}…`
-    : line;
-};
-
 const TriggerFields = Schema.Struct({
-  name: Schema.Trim.pipe(
-    Schema.minLength(1),
-    Schema.maxLength(TRIGGER_NAME_MAX)
-  ),
+  name: TriggerName,
   scope: TriggerScope,
   when: TriggerWhen,
   agent: TriggerAgent,
-  prompt: Schema.Trim.pipe(
-    Schema.minLength(1),
-    Schema.maxLength(TRIGGER_PROMPT_MAX)
-  ),
+  prompt: TriggerPrompt,
+  condition: Schema.optional(TriggerPrompt),
   refs: Schema.optional(PromptRefs),
   routes: Schema.optional(
     Schema.Array(ReportRoute).pipe(Schema.maxItems(MAX_TRIGGER_ROUTES))

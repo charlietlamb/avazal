@@ -1,14 +1,8 @@
 import { instant } from "@avazal/accounts/tables/columns";
-import {
-  foreignKey,
-  index,
-  pgTable,
-  primaryKey,
-  text,
-} from "drizzle-orm/pg-core";
+import { index, pgTable, primaryKey, text } from "drizzle-orm/pg-core";
 import { organizationId, sameTenant } from "../columns";
 import { chatConversation } from "./conversations";
-import { chatMessage } from "./messages";
+import { messageCascade } from "./message-cascade";
 
 export const chatReaction = pgTable(
   "chat_reactions",
@@ -32,11 +26,7 @@ export const chatReaction = pgTable(
         table.memberExternalId,
       ],
     }),
-    foreignKey({
-      name: "chat_reactions_message_fk",
-      columns: [table.conversationId, table.messageId],
-      foreignColumns: [chatMessage.conversationId, chatMessage.externalId],
-    }).onDelete("cascade"),
+    messageCascade("chat_reactions_message_fk", table),
     sameTenant(
       "chat_reactions_conversation_fk",
       [table.conversationId, table.organizationId],

@@ -1,5 +1,7 @@
 import { Keyring } from "@avazal/crypto/keys/keyring";
+import { SentLogLive } from "@avazal/ledger/sent/store/sent-log-live";
 import { SlackApiLive } from "@avazal/ledger/sources/slack/api/slack-api-live";
+import { SlackBotSenderLive } from "@avazal/ledger/sources/slack/api/slack-bot-sender";
 import {
   SlackBudgetLive,
   SlackLimitsLive,
@@ -7,9 +9,11 @@ import {
 import { Shredder } from "@avazal/ledger/sources/slack/purge/shredder";
 import { SlackApp } from "@avazal/ledger/sources/slack/slack-app";
 import { SlackRuntimeLive } from "@avazal/ledger/sources/slack/slack-live";
-import { SlackInstallsLive } from "@avazal/ledger/sources/slack/store/slack-installs";
+import { SlackConnectionsLive } from "@avazal/ledger/sources/slack/store/slack-connections";
+import { SlackSenderOff } from "@avazal/ledger/triggers/slack-sender";
 import { FetchHttpClient } from "@effect/platform";
 import { Config, Effect, Layer, Option } from "effect";
+import { SlackAgentLive } from "./agent/slack-agent-live";
 import { SlackActorsLive } from "./auth/slack-actors";
 import { SITE_ORIGIN } from "./config";
 import { SLACK_CALLBACK_PATH } from "./routes/slack";
@@ -41,20 +45,37 @@ const ShredderLive = Layer.effect(
   }))
 );
 
-const SlackApiHttpLive = SlackBudgetLive.pipe(
+export const SlackApiHttpLive = SlackBudgetLive.pipe(
   Layer.provide(SlackApiLive.pipe(Layer.provide(FetchHttpClient.layer))),
   Layer.provideMerge(SlackLimitsLive)
 );
 
 const slackRuntime = (app: typeof SlackApp.Service) =>
   SlackRuntimeLive.pipe(
-    Layer.provideMerge(SlackActorsLive.pipe(Layer.provide(SlackInstallsLive))),
+    Layer.provideMerge(SlackActorsLive),
     Layer.provideMerge(Layer.succeed(SlackApp, app)),
+    Layer.provide(SlackAgentLive.pipe(Layer.provide(SlackConnectionsLive))),
     Layer.provide(SlackApiHttpLive),
     Layer.provide(ShredderLive)
   );
 
 type SlackRuntime = ReturnType<typeof slackRuntime>;
+
+const SlackBotSenderHttpLive = SlackBotSenderLive.pipe(
+  Layer.provide(SentLogLive),
+  Layer.provide(SlackConnectionsLive),
+  Layer.provide(SlackApiHttpLive)
+);
+
+export const SlackSenderLive = Layer.unwrapEffect(
+  Effect.map(
+    slackApp,
+    Option.match({
+      onNone: (): typeof SlackBotSenderHttpLive => SlackSenderOff,
+      onSome: () => SlackBotSenderHttpLive,
+    })
+  )
+);
 
 export const SlackAppLive = Layer.unwrapEffect(
   Effect.map(

@@ -8,6 +8,7 @@ import type {
 import { harnessError } from "../harness-error";
 import type { Captain } from "../schema/harness";
 import type { HarnessEvent } from "../schema/harness-event";
+import { RunQuestionId, RunStepId } from "../schema/harness-event";
 
 const TICK = "120 millis";
 
@@ -68,7 +69,7 @@ export const archiveElsewhere = (email: string, id: string) =>
   );
 
 const scriptFor = (turn: number, text: string): readonly HarnessEvent[] => {
-  const step = `s${turn}`;
+  const step = RunStepId.make(`s${turn}`);
   const part = `t${turn}`;
   const reply = `Looked into "${text}". Everything checks out.`;
   const asking = text.includes("?");
@@ -89,7 +90,7 @@ const scriptFor = (turn: number, text: string): readonly HarnessEvent[] => {
       ? ([
           {
             _tag: "Asked",
-            questionId: `q${turn}`,
+            questionId: RunQuestionId.make(`q${turn}`),
             text: "Should I open a pull request?",
             options: [
               { label: "Yes", recommended: true },

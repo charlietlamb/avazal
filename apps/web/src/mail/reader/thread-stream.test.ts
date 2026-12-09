@@ -1,5 +1,6 @@
 import { expect, test } from "bun:test";
 import type { ThreadMessage } from "@avazal/schema/mail/ai";
+import { MailMessageWireId } from "@avazal/schema/mail/wire-ids";
 import { threadStream } from "@/mail/reader/thread-stream";
 
 const OWNER = { email: "charlie@avazal.com" };
@@ -10,7 +11,7 @@ const message = (
   sentAt: string,
   overrides: Partial<ThreadMessage> = {}
 ): ThreadMessage => ({
-  id,
+  id: MailMessageWireId.make(id),
   from: "Maya Chen <maya@northbeam.vc>",
   fromEmail: "maya@northbeam.vc",
   to: "Charlie Lamb <charlie@avazal.com>",

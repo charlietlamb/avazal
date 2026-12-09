@@ -7,6 +7,7 @@ import {
   text,
   unique,
   uniqueIndex,
+  uuid,
 } from "drizzle-orm/pg-core";
 import { organizationId, sameTenant } from "../columns";
 import { lookup, sealed, searchTerms } from "../crypto/columns";
@@ -34,6 +35,8 @@ export const mailMessage = pgTable(
       .default(sql`'{}'::text[]`),
     subject: sealed("subject").notNull(),
     snippet: sealed("snippet").notNull(),
+    gmailAddedGrantGeneration: uuid("gmail_added_grant_generation"),
+    gmailAddedHistoryId: text("gmail_added_history_id"),
     internalDate: instant("internal_date").notNull(),
     syncedAt: instant("synced_at").notNull(),
     needsBody: boolean("needs_body").notNull().default(false),

@@ -1,13 +1,11 @@
 import type { Person } from "@/ledger/api/contract/person";
-import type { ServerOutput } from "@/ledger/api/contract/server-operations";
 import { Button } from "@/ledger/components/controls/button";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { matchEvidence } from "@/ledger/features/people/match-evidence";
+import type { Suggestion } from "@/ledger/features/people/suggested-matches";
 import { useDecideSuggestion } from "@/ledger/features/people/use-decide-suggestion";
-
-type Suggestion = ServerOutput<"people.suggestions">["items"][number];
 
 const AVATAR = "text-[9px]/3 shadow-[0_0_0_1.5px_var(--color-panel)]";
 
@@ -46,7 +44,7 @@ export function MatchRow({
         <PersonAvatar className={AVATAR} person={person} />
         <PersonAvatar className={AVATAR} person={account} />
       </span>
-      <span className="flex min-w-0 max-w-1/2 shrink-0 items-center gap-2">
+      <span className="flex min-w-0 max-w-1/2 shrink items-center gap-2 overflow-clip">
         <Side person={person} />
         <span className="shrink-0 text-ink-faint text-label/4.5">and</span>
         <Side person={account} />

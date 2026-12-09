@@ -8,6 +8,7 @@ import { EventsWriteRequest } from "../../src/schema/events-write";
 import { OrganizationId } from "../../src/schema/ids";
 import { WipeJobs } from "../../src/sources/slack/purge/wipe-jobs";
 import { SlackPurgeStore } from "../../src/sources/slack/store/slack-purge-store";
+import { DEPLOY, deployBot } from "../sources/slack/deploy-fixtures";
 import { genericSource, nowMillis } from "../support/test-intake";
 import {
   bodyOf,
@@ -140,6 +141,23 @@ it.live(slackLayer)("slack erasure", (test) => {
           channelName: "general",
         });
       })
+  );
+
+  test.effect("A deleted deploy post takes its deploy fact with it", () =>
+    Effect.gen(function* () {
+      const { org, workspace, at } = yield* setup("deploydel", "CDEPDEL");
+      const ts = slackTs(at, 1);
+      yield* post(workspace, at, {
+        ...deployBot(ts, DEPLOY.started),
+        channel: "CDEPDEL",
+        channel_type: "channel",
+      });
+      expect((yield* search(org, { query: "main2prod" })).items.length).toBe(2);
+      yield* post(workspace, at, deleteOf("CDEPDEL", ts));
+      yield* wipe;
+      expect((yield* search(org, { query: "main2prod" })).items).toEqual([]);
+      expect((yield* bodyOf(org, `CDEPDEL:${ts}:deploy`)).text).toBeUndefined();
+    })
   );
 
   test.effect("A tombstoned thread parent erases like a delete", () =>

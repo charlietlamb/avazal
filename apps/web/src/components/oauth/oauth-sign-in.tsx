@@ -1,37 +1,35 @@
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { GoogleMark } from "@/components/brand/google-mark";
+import { OAuthFrame } from "@/components/oauth/oauth-frame";
 import { OAuthMarks } from "@/components/oauth/oauth-marks";
-import { SharedCardFrame } from "@/components/shared/shared-card-frame";
 import type { OAuthApp } from "@/oauth/oauth-api";
 import { appName } from "@/oauth/oauth-request";
 
 const PROVIDER_BUTTON = cn(
-  buttonVariants({ variant: "outline" }),
-  "h-9 flex-1 justify-center"
+  buttonVariants({ size: "lg", variant: "outline" }),
+  "mt-8 w-full"
 );
 
 export function OAuthSignIn({
   app,
+  redirectHost,
   signIn,
 }: {
   readonly app: OAuthApp | undefined;
+  readonly redirectHost: string | null;
   readonly signIn: () => void;
 }) {
-  const name = appName(app);
   return (
-    <SharedCardFrame
-      actions={
-        <button className={PROVIDER_BUTTON} onClick={signIn} type="button">
-          <GoogleMark />
-          Continue with Google
-        </button>
-      }
-      backdrop={null}
-      body={`${name} wants to connect to your Avazal workspace. Sign in, then choose what it can do.`}
+    <OAuthFrame
+      host={redirectHost}
       mark={<OAuthMarks app={app} />}
-      note="You'll review the access before anything is shared."
-      title={`Sign in to connect ${name}`}
-    />
+      title={`Sign in to connect ${appName(app)}`}
+    >
+      <button className={PROVIDER_BUTTON} onClick={signIn} type="button">
+        <GoogleMark />
+        Continue with Google
+      </button>
+    </OAuthFrame>
   );
 }

@@ -1,6 +1,6 @@
 import { type SQL, sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
-import { TRIMMED_TEXT } from "../../api/budget";
+import { clipText, TRIMMED_TEXT } from "../../api/budget";
 import { publicKind, sourceStatus } from "../../api/sources/wire-kinds";
 import { readSourceSummary } from "../../intake/store/source-repository";
 import type {
@@ -16,7 +16,7 @@ import { selectOne } from "../store-call";
 import type { ViewerShape } from "../viewer";
 import { appliedIdentity } from "../visible";
 import type { WorkScope } from "../work-repository";
-import { subjectLinks } from "./edge-repository";
+import { subjectRefs } from "./edge-repository";
 import {
   displayOf,
   eventRef,
@@ -28,11 +28,11 @@ import {
 import { type Receipt, receipts } from "./receipt-repository";
 import { resolveWork } from "./resolve-work";
 
-const around = (event: Receipt) =>
-  sql`g.from_ref in (${event.id}, ${event.subject}) or g.to_ref in (${event.id}, ${event.subject})`;
+const around = (event: Receipt): SQL =>
+  sql`select ${event.id}::text as ref union select ${event.subject}::text`;
 
 interface Resolved {
-  readonly edgeFilter?: SQL;
+  readonly edgeRefs?: SQL;
   readonly entity: Entity;
   readonly receipts: readonly Receipt[];
   readonly textOmitted?: boolean;
@@ -58,11 +58,14 @@ const resolveEvent = (
         seq: event.seq,
         occurredAt: event.occurred_at,
         ...(format === "detailed"
-          ? { text: event.text?.slice(0, TRIMMED_TEXT), url: event.url }
+          ? {
+              text: event.text ? clipText(event.text, TRIMMED_TEXT) : undefined,
+              url: event.url,
+            }
           : {}),
       },
       receipts: [event],
-      edgeFilter: around(event),
+      edgeRefs: around(event),
       textOmitted:
         format === "detailed" && (event.text?.length ?? 0) > TRIMMED_TEXT,
     };
@@ -100,7 +103,7 @@ export const resolveEntity = (
           latestEvent: eventRef(latest.id),
         },
         receipts: events,
-        edgeFilter: subjectLinks(scope, ref.id),
+        edgeRefs: subjectRefs(scope, ref.id),
       };
     }
     if (ref.kind === "work") {

@@ -56,6 +56,20 @@
       ],
       "project": ["scripts/**/*.ts"]
     },
+    "apps/ledger-api": {
+      "entry": [
+        "agent/**/*.ts",
+        "bench/bench-ledger.ts",
+        "bench/bench-ledger-remote.ts",
+        "bench/bench-log.ts",
+        "bench/bench-seed.ts",
+        "bench/bench-shell.ts",
+        "bench/bench-watch.ts",
+        "scripts/*.ts",
+        "tests/support/fake-eve.ts",
+        "tests/support/spinning-eve.ts"
+      ]
+    },
     "packages/slack": {
       "entry": ["scripts/*.ts"]
     },
@@ -71,7 +85,10 @@
         "scripts/*.ts",
         "bench/corpus/*.ts",
         "bench/eval/run.ts",
-        "tests/scenarios/seed/seed-stack.ts"
+        "bench/inbox/run.ts",
+        "bench/inbox/score.ts",
+        "tests/scenarios/seed/seed-stack.ts",
+        "tests/scenarios/seed/seed-deploys.ts"
       ]
     }
   },

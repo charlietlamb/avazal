@@ -2,11 +2,13 @@ import type {
   DescribeInput,
   DescribeReply,
 } from "@avazal/schema/ambient/triggers/describe";
-import {
-  nameFrom,
-  type TriggerAgent,
+import type {
+  Trigger,
+  TriggerAgent,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { nameFrom } from "@avazal/triggers/schema/trigger-text";
+import { useForm, useStore } from "@tanstack/react-form";
 import { hashKey, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
@@ -16,16 +18,20 @@ import { hasStatus } from "@/lib/network/api";
 import { EMPTY_PROMPT, type PromptValue } from "@/prompt/prompt-dom";
 import { usePromptInput } from "@/prompt/use-prompt-input";
 import {
-  draftOf,
+  ledgerConditionField,
+  ledgerConditionForDraft,
+} from "@/triggers/ledger-condition";
+import {
   newValues,
   runnableAgent,
   type TriggerValues,
   withScope,
 } from "@/triggers/trigger-draft";
+import { useTriggersBackend } from "@/triggers/triggers-backend";
 import {
-  describeQuery,
   saveFailure,
   useSavePrompt,
+  useTriggerQueries,
 } from "@/triggers/triggers-queries";
 import { usePromptSources } from "@/triggers/use-prompt-sources";
 import { useTriggerFields, useTriggerMeta } from "@/triggers/use-trigger-meta";
@@ -58,7 +64,7 @@ function useStructure(
   typed: DescribeInput | null,
   dismissed: ReadonlySet<string>
 ) {
-  const structure = useQuery(describeQuery(asked));
+  const structure = useQuery(useTriggerQueries().describe(asked));
   const reply = asked === null ? null : (structure.data ?? null);
   const fresh =
     asked === null
@@ -82,6 +88,7 @@ function useStructure(
 export interface ComposeStart {
   readonly id: TriggerId | null;
   readonly linked?: string;
+  readonly onSaved?: (trigger: Trigger) => void;
   readonly ownerId?: string | null;
   readonly values: TriggerValues | null;
 }
@@ -89,10 +96,21 @@ export interface ComposeStart {
 export function useTriggerCompose({
   id,
   linked,
+  onSaved,
   ownerId = null,
   values: saved,
 }: ComposeStart) {
   const navigate = useNavigate();
+  const { copy, draftOf, ledgerCatalog, paths } = useTriggersBackend();
+  const condition = ledgerConditionField(
+    ledgerCatalog?.semanticReady === true,
+    saved?.condition
+  );
+  const conditionForm = useForm({
+    defaultValues: { edited: undefined as string | undefined },
+  });
+  const edited = useStore(conditionForm.store, ({ values }) => values.edited);
+  const conditionDraft = ledgerConditionForDraft(condition, edited);
   const { credentials, zoneOf } = useTriggerMeta();
   const scope = saved?.scope ?? "personal";
   const [agentPin, setAgentPin] = useState<TriggerAgent | null>(null);
@@ -132,10 +150,11 @@ export function useTriggerCompose({
     reply: DescribeReply | null,
     value: PromptValue
   ): TriggerValues => {
-    const base = saved ?? newValues(scope);
+    const { condition: _, ...base } = saved ?? newValues(scope);
     const scoped = withScope(
       {
         ...base,
+        ...conditionDraft,
         ...(reply?._tag === "Drafted"
           ? {
               routes: reply.draft.routes ?? base.routes,
@@ -158,6 +177,7 @@ export function useTriggerCompose({
 
   const reset = () => {
     setAgentPin(null);
+    conditionForm.reset();
     setWhen(saved?.when ?? NO_WHEN);
     setDismissed(new Set());
   };
@@ -188,10 +208,14 @@ export function useTriggerCompose({
             prompt.actions.clear();
             reset();
           }
+          if (onSaved !== undefined) {
+            onSaved(trigger);
+            return;
+          }
           navigate({
             replace: id === null,
             search: id === null ? {} : { trigger: trigger.id },
-            to: "/w/settings/triggers",
+            to: paths.list,
           });
         },
       }
@@ -204,7 +228,7 @@ export function useTriggerCompose({
     label: "Describe a trigger",
     onChange: (value) => settle(value),
     onSubmit: submit,
-    placeholder: "Summarise each merged pull request in #shipped…",
+    placeholder: copy.compose,
     sources,
   });
 
@@ -220,10 +244,17 @@ export function useTriggerCompose({
 
   return {
     state: {
+      condition,
+      editedCondition: edited,
       clarify: when.sources.length === 0 ? NEEDS_SOURCE : clarify,
       dirty:
         saved !== null &&
-        !(unchanged(live) && agentPin === null && same(when, saved.when)),
+        !(
+          unchanged(live) &&
+          agentPin === null &&
+          same(when, saved.when) &&
+          conditionDraft.condition === saved.condition
+        ),
       failure: saveFailure(save) ?? failure,
       fresh,
       ready:
@@ -248,6 +279,7 @@ export function useTriggerCompose({
       },
       pinAgent: setAgentPin,
       when: setWhen,
+      condition: (next: string) => conditionForm.setFieldValue("edited", next),
       submit: () => submit(live),
     },
     meta: {

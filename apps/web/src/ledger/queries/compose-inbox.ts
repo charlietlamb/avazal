@@ -1,6 +1,11 @@
+import { shortcodeText } from "@avazal/search/text/emoji";
 import type { ActorPerson, PersonRef } from "@/ledger/api/contract/person";
 import type { ServerOutput } from "@/ledger/api/contract/server-operations";
 import type { SourceKind } from "@/ledger/api/contract/source";
+import {
+  accountPerson,
+  linkedPerson,
+} from "@/ledger/features/log/event-person";
 import { webUrl } from "@/ledger/lib/web-url";
 
 export type InboxItem = ServerOutput<"inbox.list">["items"][number];
@@ -19,24 +24,34 @@ export interface InboxView {
   readonly placeKind: SourceKind;
 }
 
-const nameOf = (actor: string) => actor.split(":").at(-1) ?? actor;
-
 export const personOf = (
   people: People,
   {
     actor,
     person,
     name,
+    image,
   }: {
     readonly actor: string;
     readonly person?: string;
     readonly name?: string;
-  }
-): ActorPerson =>
-  (person === undefined ? undefined : people.get(person)) ?? {
-    id: actor,
-    name: name ?? nameOf(actor),
+    readonly image?: string;
+  },
+  data?: Readonly<Record<string, unknown>>
+): ActorPerson => {
+  const stated = {
+    ...data,
+    ...(name === undefined ? {} : { actorName: name }),
+    ...(image === undefined ? {} : { actorImage: image }),
   };
+  return (
+    linkedPerson({
+      actor,
+      data: stated,
+      person: person === undefined ? undefined : people.get(person),
+    }) ?? accountPerson(actor, stated)
+  );
+};
 
 export const causeEvent = ({ cause }: InboxItem) =>
   cause !== undefined && "event" in cause ? cause.event : undefined;
@@ -56,18 +71,34 @@ const faceOf = (
   return { kind: "person", person: cause ?? asker };
 };
 
+const causeOf = (
+  people: People,
+  event: ReturnType<typeof causeEvent>,
+  asker: ActorPerson | undefined
+) =>
+  asker ??
+  (event?.person === undefined || event.actor === undefined
+    ? undefined
+    : personOf(
+        people,
+        { actor: event.actor, person: event.person },
+        event.data
+      ));
+
 export const composeInboxItem = (
   item: InboxItem,
   people: People
 ): InboxView => {
   const event = causeEvent(item);
-  const asker = personOf(people, item.asker);
-  const cause =
-    event?.person === undefined || event.actor === undefined
-      ? undefined
-      : personOf(people, { actor: event.actor, person: event.person });
+  const byAsker = event?.actor === item.asker.actor;
+  const asker = personOf(people, item.asker, byAsker ? event.data : undefined);
+  const cause = causeOf(people, event, byAsker ? asker : undefined);
   return {
-    item: { ...item, openUrl: webUrl(item.openUrl) },
+    item: {
+      ...item,
+      openUrl: webUrl(item.openUrl),
+      title: shortcodeText(item.title),
+    },
     asker,
     cause,
     face: faceOf(item, asker, cause),

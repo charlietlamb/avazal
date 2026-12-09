@@ -1,10 +1,10 @@
 import { DateTime, Effect, Either, Option, Schema } from "effect";
 import { EventId, LogicalId } from "../schema/ids";
-import { GITHUB_APP_KIND } from "../sources/github/install/github-connections";
 import type {
   MappedEvent,
   SourceAdapterShape,
 } from "../sources/source-adapter";
+import { GITHUB_APP_KIND } from "../sources/source-kind";
 import type {
   AppendItem,
   AppendRequest,
@@ -44,6 +44,9 @@ const itemOf =
       target: target ?? mapped.target,
       delivery,
       event: mapped.event,
+      ...(mapped.slackTriggerMessage === undefined
+        ? {}
+        : { slackTriggerMessage: mapped.slackTriggerMessage }),
       refTier: mapped.refTier,
       basis,
     };

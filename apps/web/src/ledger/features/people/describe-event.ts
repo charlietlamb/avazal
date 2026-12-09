@@ -1,7 +1,12 @@
 import type { EventView } from "@/ledger/api/contract/event";
+import {
+  type WorkState,
+  workStateOf,
+} from "@/ledger/components/state-icon/work-state";
+import { isEmail } from "@/ledger/features/log/event-channel";
 
 export interface EventDescription {
-  readonly chip?: { readonly label: string; readonly pullRequest: boolean };
+  readonly chip?: { readonly label: string; readonly state?: WorkState };
   readonly text?: string;
   readonly ticket?: string;
   readonly verb: string;
@@ -24,7 +29,9 @@ const shown = (value: unknown) =>
     ? String(value)
     : undefined;
 
-export const describeEvent = (event: EventView): EventDescription => {
+export const describeEvent = (
+  event: Pick<EventView, "data" | "text" | "title" | "type">
+): EventDescription => {
   const verb = PULL_REQUEST_VERB[event.type.slice(PULL_REQUEST_PREFIX.length)];
   if (event.type.startsWith(PULL_REQUEST_PREFIX) && verb) {
     const number = shown(event.data?.number);
@@ -33,7 +40,7 @@ export const describeEvent = (event: EventView): EventDescription => {
       verb,
       chip: {
         label: number ? `#${number} ${event.title}` : event.title,
-        pullRequest: true,
+        state: workStateOf(event),
       },
       ...(ticket ? { ticket } : {}),
     };
@@ -42,9 +49,14 @@ export const describeEvent = (event: EventView): EventDescription => {
     const channel = shown(event.data?.channelName);
     return {
       verb: channel ? "Posted in" : "Posted",
-      ...(channel
-        ? { chip: { label: `# ${channel}`, pullRequest: false } }
-        : {}),
+      ...(channel ? { chip: { label: `# ${channel}` } } : {}),
+      text: event.text,
+    };
+  }
+  if (isEmail(event)) {
+    return {
+      verb: "Emailed about",
+      chip: { label: event.title },
       text: event.text,
     };
   }

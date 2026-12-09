@@ -128,7 +128,7 @@ export const filesOf = (files: readonly SlackFile[]) =>
 
 const MAX_ATTACHMENT_TEXT = 2000;
 
-const blockTexts = (value: unknown): string[] => {
+export const blockTexts = (value: unknown): string[] => {
   if (Array.isArray(value)) {
     return value.flatMap(blockTexts);
   }
@@ -144,6 +144,7 @@ const attachmentText = (attachment: SlackAttachment) =>
   [
     attachment.pretext,
     attachment.text,
+    ...(attachment.text ? [] : blockTexts(attachment.message_blocks)),
     ...(attachment.fields ?? []).map(({ title, value }) =>
       [title, value].filter(Boolean).join(": ")
     ),
@@ -156,8 +157,14 @@ const attachmentText = (attachment: SlackAttachment) =>
 export const attachmentsOf = (attachments: readonly SlackAttachment[]) =>
   attachments.map((attachment) => ({
     title: attachment.title,
+    author: attachment.author_name,
     link: attachment.title_link ?? attachment.original_url,
     from: attachment.from_url,
     service: attachment.service_name,
     text: attachmentText(attachment),
+    shared: attachment.is_share,
+    authorId: attachment.author_id,
+    channel: attachment.channel_name,
+    channelId: attachment.channel_id,
+    ts: attachment.ts,
   }));

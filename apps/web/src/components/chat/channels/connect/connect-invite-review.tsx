@@ -1,10 +1,11 @@
 import { ConnectCommand } from "@avazal/schema/chat/connections/connect";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
+import { LabelledField } from "@avazal/ui/components/form/labelled-field";
 import { Checkbox } from "@avazal/ui/components/inputs/checkbox";
+import { Input } from "@avazal/ui/components/inputs/input";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useStore } from "@tanstack/react-form";
 import { Schema } from "effect";
-import { ChatTextField } from "@/components/chat/chat-text-field";
 
 const labels = {
   Invite: "Send invitation",
@@ -67,18 +68,20 @@ export function ConnectInviteReview({
         <>
           <form.Field name="name">
             {(field) => (
-              <ChatTextField
-                boxClassName="h-9 px-3"
-                className="h-full"
-                disabled={disabled || pending}
-                id="accept-channel"
+              <LabelledField
+                htmlFor="accept-channel"
                 label="Channel name in this workspace"
-                maxLength={80}
-                onValue={field.handleChange}
-                pattern="[a-z0-9_-]{1,80}"
-                required
-                value={field.state.value}
-              />
+              >
+                <Input
+                  disabled={disabled || pending}
+                  id="accept-channel"
+                  maxLength={80}
+                  onChange={(event) => field.handleChange(event.target.value)}
+                  pattern="[a-z0-9_-]{1,80}"
+                  required
+                  value={field.state.value}
+                />
+              </LabelledField>
             )}
           </form.Field>
           <form.Field name="private">

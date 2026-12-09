@@ -1,5 +1,6 @@
 import { type SQL, sql } from "drizzle-orm";
 import { Schema } from "effect";
+import { chainMembership } from "./chain-membership";
 import type { Position } from "./cursor";
 import {
   EventRow,
@@ -12,9 +13,9 @@ import type { LedgerDb } from "./ledger-db";
 import { personActors } from "./person-actors";
 import { select } from "./store-call";
 import { inWindow } from "./time-window";
-import { liveAt, visible, visibleAnchor } from "./visible";
+import { type Audience, probe, visible } from "./visible";
 
-export interface TimelineScope {
+export interface TimelineScope extends Audience {
   readonly actor?: string;
   readonly asOfSeq: number;
   readonly from?: Date;
@@ -53,7 +54,7 @@ export const timelineGroups = (
   position: Position | undefined,
   limit: number
 ) => {
-  const { orgId, asOfSeq } = scope;
+  const { asOfSeq } = scope;
   return select(
     db,
     GroupRow,
@@ -61,15 +62,14 @@ export const timelineGroups = (
     with mine as (
       select e.*, m.work_id, coalesce(m.work_id, e.subject) as group_id
       from ledger.events e
-      left join ledger.work_members m
-        on m.org_id = e.org_id and m.subject = e.subject and m.kind = 'part_of' and ${liveAt("m", asOfSeq)}
-      where e.actor in (${actors(scope)}) and ${inWindow(sql`e.occurred_at`, scope)} and ${visible(orgId, asOfSeq)}
+      left join ${chainMembership(scope.orgId, asOfSeq)}
+      where e.actor in (${actors(scope)}) and ${inWindow(sql`e.occurred_at`, scope)} and ${visible(scope, asOfSeq)}
     ), latest as (
       select distinct on (e.group_id) e.* from mine e
       order by e.group_id, e.occurred_at desc, e.id desc
     )
-    select ${eventColumns(orgId, asOfSeq)}, g.group_id, g.work_id,
-      w.state as work_state, ${visibleAnchor(orgId, asOfSeq, sql`w.anchor`)} as work_anchor, w.merged_into as work_merged_into,
+    select ${eventColumns(scope, asOfSeq)}, g.group_id, g.work_id,
+      w.state as work_state, ${probe.visibleAnchor(scope, asOfSeq, sql`w.anchor`)} as work_anchor, w.merged_into as work_merged_into,
       w.opened_at as work_opened_at, w.last_at as work_last_at
     from latest g
     join ledger.events e on e.org_id = g.org_id and e.id = g.id

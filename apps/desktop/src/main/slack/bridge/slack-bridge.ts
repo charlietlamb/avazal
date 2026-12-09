@@ -7,6 +7,7 @@ import {
 import {
   resultOf,
   type SlackRequest,
+  type SlackRequestTag,
 } from "@avazal/schema/desktop/slack/slack-request";
 import {
   Context,
@@ -23,7 +24,7 @@ import { sessionTeam } from "../session/session-team";
 import { type SlackWebError, toSlackFailure } from "../transport/slack-errors";
 import { syncErrorReason } from "../transport/sync-error";
 import { SlackWeb } from "../transport/web-api";
-import type { SlackHandler } from "./slack-handler";
+import type { SlackRequests, SlackSuccess } from "./slack-handler";
 import { slackHandlers } from "./slack-handlers";
 
 const isSlackFailure = Schema.is(SlackFailure);
@@ -40,14 +41,14 @@ export const NOT_READY = new SlackNotDone({
 export const serializeOutcome = (
   request: SlackRequest,
   exit: Exit.Exit<unknown, SlackFailure>
-) => Effect.orDie(Schema.serializeExit(resultOf(request), exit));
+) =>
+  Effect.orDie(
+    Schema.encodeUnknown(Schema.exitSchema(resultOf(request)))(exit)
+  );
 
 export class SlackBridge extends Context.Tag("@avazal/desktop/SlackBridge")<
   SlackBridge,
   {
-    readonly execute: <R extends SlackRequest>(
-      request: R
-    ) => Effect.Effect<Schema.WithResult.Success<R>, SlackFailure>;
     readonly serve: (request: SlackRequest) => Effect.Effect<unknown>;
   }
 >() {}
@@ -70,47 +71,50 @@ export const SlackBridgeLive = Layer.scoped(
       )
     );
 
-    const execute = <R extends SlackRequest>(request: R) => {
-      const handler = slackHandlers[request._tag] as unknown as SlackHandler<R>;
+    const relayFollowing = (request: SlackRequest) =>
+      request._tag === "SetFollowing"
+        ? api
+            .readMarked({
+              workspaceId: toWorkspaceId(request.workspaceId),
+              event: {
+                type: request.following
+                  ? "thread_subscribed"
+                  : "thread_unsubscribed",
+                subscription: {
+                  channel: request.conversationId,
+                  thread_ts: request.rootId,
+                },
+                relay_id: randomUUID(),
+              },
+            })
+            .pipe(
+              Effect.catchAll((error) =>
+                Effect.logWarning(
+                  "Slack thread follow change not relayed"
+                ).pipe(
+                  Effect.annotateLogs({
+                    workspaceId: request.workspaceId,
+                    conversationId: request.conversationId,
+                    rootId: request.rootId,
+                    following: request.following,
+                    reason: syncErrorReason(error),
+                  })
+                )
+              )
+            )
+        : Effect.void;
+
+    const execute = <K extends SlackRequestTag>(
+      request: SlackRequests[K] & { readonly _tag: K }
+    ): Effect.Effect<SlackSuccess[K], SlackFailure> => {
+      const handler = slackHandlers[request._tag];
       return sessionTeam(web, connections, request.workspaceId).pipe(
         Effect.mapError((reason) => new SlackNotDone({ reason })),
         Effect.flatMap((teamId) =>
           handler.run(teamId, request).pipe(Effect.mapError(asFailure))
         ),
         Effect.provideService(SlackWeb, web),
-        Effect.tap(() =>
-          request._tag === "SetFollowing"
-            ? api
-                .readMarked({
-                  workspaceId: toWorkspaceId(request.workspaceId),
-                  event: {
-                    type: request.following
-                      ? "thread_subscribed"
-                      : "thread_unsubscribed",
-                    subscription: {
-                      channel: request.conversationId,
-                      thread_ts: request.rootId,
-                    },
-                    relay_id: randomUUID(),
-                  },
-                })
-                .pipe(
-                  Effect.catchAll((error) =>
-                    Effect.logWarning(
-                      "Slack thread follow change not relayed"
-                    ).pipe(
-                      Effect.annotateLogs({
-                        workspaceId: request.workspaceId,
-                        conversationId: request.conversationId,
-                        rootId: request.rootId,
-                        following: request.following,
-                        reason: syncErrorReason(error),
-                      })
-                    )
-                  )
-                )
-            : Effect.void
-        ),
+        Effect.tap(() => relayFollowing(request)),
         Effect.tap(() =>
           handler.resync ? Effect.asVoid(snapshots.syncNow) : Effect.void
         ),
@@ -137,6 +141,6 @@ export const SlackBridgeLive = Layer.scoped(
         serializeOutcome(request, exit)
       );
 
-    return SlackBridge.of({ execute, serve });
+    return SlackBridge.of({ serve });
   })
 );

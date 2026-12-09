@@ -2,6 +2,7 @@ import { Option, Schema } from "effect";
 import type { Framed } from "../harness";
 import { harnessError } from "../harness-error";
 import type { AgentFailure } from "../schema/agent-rejected";
+import { RunStepId } from "../schema/harness-event";
 import type { RunState } from "../schema/run-state";
 import type { SseFrame } from "../schema/sse";
 import type { Decoded } from "../sse-frames";
@@ -112,7 +113,7 @@ const fromTranscript = (
   }
   if (entry.source === "tool") {
     const tool = entry.tool ?? "tool";
-    const stepId = entry.callId ?? entry.id;
+    const stepId = RunStepId.make(entry.callId ?? entry.id);
     const step = toolStep(entry, tool);
     return [
       framed(
@@ -170,7 +171,7 @@ export const capyDecoder = () => {
             framed(
               {
                 _tag: "StepStarted",
-                stepId: callId,
+                stepId: RunStepId.make(callId),
                 kind: stepKind(name),
                 title: stepTitle(text, name),
               },

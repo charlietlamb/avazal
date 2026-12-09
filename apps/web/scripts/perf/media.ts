@@ -124,14 +124,10 @@ const playerVideo = (name: string) =>
   `[data-video-player][aria-label="${name}"] video`;
 
 const playback = async (page: Page, name: string) => {
-  await page.evaluate(() => {
-    Object.assign(window, { playClickedAt: performance.now() });
-  });
+  const clicked = await page.evaluate(() => performance.now());
   await page.getByRole("button", { name: `Play ${name}`, exact: true }).click();
   return page.evaluate(
-    async ({ selector, limit }) => {
-      const clicked = (window as unknown as { playClickedAt: number })
-        .playClickedAt;
+    async ({ selector, limit, clicked }) => {
       const deadline = performance.now() + limit;
       let video = document.querySelector<HTMLVideoElement>(selector);
       while (video === null && performance.now() < deadline) {
@@ -168,7 +164,7 @@ const playback = async (page: Page, name: string) => {
       const seek = (await seeked) - seekStart;
       return { playable, seek };
     },
-    { selector: playerVideo(name), limit: STEP_MS / 4 }
+    { selector: playerVideo(name), limit: STEP_MS / 4, clicked }
   );
 };
 

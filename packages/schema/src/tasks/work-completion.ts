@@ -2,6 +2,11 @@ import { Schema } from "effect";
 import { describedId } from "../ids/prefixed-id";
 import { WorkItemScope } from "./work";
 
+export const WorkCompletionRequestId = Schema.UUID.pipe(
+  Schema.brand("WorkCompletionRequestId")
+).annotations({ identifier: "UUID" });
+export type WorkCompletionRequestId = typeof WorkCompletionRequestId.Type;
+
 export const WorkCompletionState = Schema.Literal(
   "queued",
   "applying",
@@ -17,7 +22,7 @@ export type WorkCompletionOrigin = typeof WorkCompletionOrigin.Type;
 
 export const WorkCompletion = Schema.Struct({
   id: describedId(
-    Schema.UUID,
+    WorkCompletionRequestId,
     "The request that set completion. Pass the same requestId to work_complete to retry it."
   ),
   version: describedId(
@@ -53,10 +58,10 @@ export type WorkMergeBaseline = typeof WorkMergeBaseline.Type;
 
 export const WorkCompletionRequest = Schema.Struct({
   ...WorkItemScope.fields,
-  requestId: Schema.UUID,
+  requestId: WorkCompletionRequestId,
   desired: Schema.Boolean,
   expectedVersion: Schema.NonNegativeInt,
-  repair: Schema.optional(Schema.UUID),
+  repair: Schema.optional(WorkCompletionRequestId),
 });
 export type WorkCompletionRequest = typeof WorkCompletionRequest.Type;
 

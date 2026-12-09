@@ -1,0 +1,176 @@
+import { describe, expect, test } from "bun:test";
+import { LedgerGithubWhen } from "@avazal/triggers/schema/github-when";
+import { Option, Schema } from "effect";
+import { LedgerSlackWhen } from "../../src/schema/trigger";
+import { typesOf, unsupported } from "../../src/triggers/catalogue";
+import { decide, type Facts, type Ticket } from "../../src/triggers/decide";
+
+const only = <A>(...values: [A, ...A[]]) => ({ _tag: "Only", values }) as const;
+const ANY = { _tag: "Any" } as const;
+
+const source = (patch: object = {}) =>
+  Schema.decodeUnknownSync(LedgerGithubWhen)({
+    _tag: "Github",
+    deployments: only("production"),
+    chain: { linearLabels: only("customer issue") },
+    repositories: ANY,
+    branches: ANY,
+    ...patch,
+  });
+
+const ENABLED = new Date("2026-12-01T00:00:00Z");
+const AFTER = new Date("2026-12-02T00:00:00Z");
+
+const ticket = (key: string, ...labels: string[]): Ticket => ({
+  key,
+  title: `Fix ${key}`,
+  labels,
+});
+
+const facts = (patch: Partial<Facts> = {}): Facts => ({
+  type: "github.deployment.success",
+  occurredAt: AFTER,
+  repositoryId: "42" as Facts["repositoryId"],
+  branch: "main",
+  tickets: [ticket("ENG-1", "Customer Issue "), ticket("ENG-2", "bug")],
+  ...patch,
+});
+
+const decided = (when: object, patch: Partial<Facts> = {}) =>
+  Option.map(
+    decide({ enabledAt: ENABLED, source: source(when) }, facts(patch)),
+    ({ cause, tickets }) => [cause, tickets.map(({ key }) => key)]
+  );
+
+describe("decide", () => {
+  test.each([
+    [
+      "a labelled chain's production deploy",
+      {},
+      {},
+      ["deployments.production", ["ENG-1"]],
+    ],
+    ["a preview deploy", {}, { type: "github.preview.success" }, undefined],
+    [
+      "a preview pick on a preview deploy",
+      { deployments: only("preview") },
+      { type: "github.preview.success" },
+      ["deployments.preview", ["ENG-1"]],
+    ],
+    [
+      "no labelled ticket",
+      {},
+      { tickets: [ticket("ENG-2", "bug")] },
+      undefined,
+    ],
+    ["no tickets at all", {}, { tickets: [] }, undefined],
+    [
+      "a deploy before the trigger was enabled",
+      {},
+      { occurredAt: new Date("2026-11-30T00:00:00Z") },
+      undefined,
+    ],
+    [
+      "any label",
+      { chain: { linearLabels: ANY } },
+      {},
+      ["deployments.production", ["ENG-1", "ENG-2"]],
+    ],
+    [
+      "no chain condition",
+      { chain: undefined },
+      { tickets: [] },
+      ["deployments.production", []],
+    ],
+    [
+      "the picked repository",
+      { repositories: only("42") },
+      {},
+      ["deployments.production", ["ENG-1"]],
+    ],
+    ["another repository", { repositories: only("7") }, {}, undefined],
+    [
+      "a deploy with no repository id and a repository filter",
+      { repositories: only("42") },
+      { repositoryId: undefined },
+      undefined,
+    ],
+    ["another branch", { branches: only("release") }, {}, undefined],
+    [
+      "an unrelated event type",
+      {},
+      { type: "github.pull_request.merged" },
+      undefined,
+    ],
+  ])("%s", (_, when, patch, expected) => {
+    expect(Option.getOrUndefined(decided(when, patch))).toEqual(expected);
+  });
+});
+
+describe("catalogue", () => {
+  test.each([
+    [{}, ["github.deployment.success"]],
+    [
+      { deployments: ANY },
+      ["github.deployment.success", "github.preview.success"],
+    ],
+    [
+      { deployments: undefined, pullRequests: only("merged") },
+      ["github.pull_request.merged"],
+    ],
+    [{ deployments: undefined, issues: only("opened") }, []],
+  ])("%j matches %j", (when, types) => {
+    expect(typesOf(source(when))).toEqual(types);
+  });
+
+  test.each([
+    [{}, []],
+    [
+      { deployments: ANY, repositories: only("42"), branches: only("main") },
+      [],
+    ],
+    [{ pullRequests: only("merged") }, []],
+    [{ issues: ANY }, ["Issue events aren't available in the Ledger yet."]],
+    [{ bots: true }, ["Deployed to production can't filter on bot senders."]],
+  ])("%j is refused with %j", (when, problems) => {
+    expect(unsupported(source(when))).toEqual(problems);
+  });
+});
+
+describe("Slack trigger matching", () => {
+  test.each([
+    ["message", undefined],
+    ["reply", false],
+  ] as const)("a legacy %s selection matches both third-party posts and replies", (event, bots) => {
+    const slackSource = Schema.decodeUnknownSync(LedgerSlackWhen)({
+      _tag: "Message",
+      events: only(event),
+      conditions: [{ fieldId: "where", op: { _tag: "Is", values: ["C123"] } }],
+      bots,
+    });
+    const armed = { enabledAt: ENABLED, source: slackSource };
+    const post = facts({
+      type: "slack.message.posted",
+      slack: { channelId: "C123", bot: true, reply: false },
+    });
+    expect(Option.getOrUndefined(decide(armed, post))?.cause).toBe(
+      "messages.message"
+    );
+    expect(
+      Option.getOrUndefined(
+        decide(armed, {
+          ...post,
+          slack: { channelId: "C123", bot: true, reply: true },
+        })
+      )?.cause
+    ).toBe("messages.reply");
+    expect(
+      Option.isNone(
+        decide(armed, {
+          ...post,
+          slack: { channelId: "C456", bot: true, reply: false },
+        })
+      )
+    ).toBe(true);
+  });
+});

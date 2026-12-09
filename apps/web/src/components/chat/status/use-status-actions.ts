@@ -2,13 +2,14 @@ import type { ProfileRequest } from "@avazal/schema/chat/api/people";
 import type { MemberStatus } from "@avazal/schema/chat/chat";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
 import { useDirectoryBackend } from "@/chat/directory/directory-backend";
+import { ChatWorkspaceRequired } from "@/chat/workspace/chat-workspace-required";
 import type { ChatFailureReport } from "@/components/chat/feedback/chat-toasts";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { useMeMutation } from "@/components/chat/status/use-my-profile";
 
 const requireWorkspace = (workspaceId: ChatWorkspaceId | null) => {
   if (workspaceId === null) {
-    throw new Error("No chat workspace");
+    throw new ChatWorkspaceRequired("UpdateProfile");
   }
   return workspaceId;
 };

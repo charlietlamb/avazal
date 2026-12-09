@@ -12,6 +12,7 @@ import { cryptoWithProvider } from "@avazal/crypto/layers";
 import { isLedgerScope, type KeyScope } from "@avazal/crypto/scopes/scope";
 import { DatabaseActivityLive } from "@avazal/db-client/database-activity";
 import { DatabaseConfig } from "@avazal/db-client/database-config";
+import { GmailFeedNone } from "@avazal/ledger/sources/gmail/gmail-feed";
 import { TestDatabaseConfig } from "@avazal/testing/test-database-config";
 import { HttpApp } from "@effect/platform";
 import { getCookieCache } from "better-auth/cookies";
@@ -24,12 +25,11 @@ import { makeRouter } from "../../src/router";
 import { Admin, AuthTables } from "./auth-tables";
 
 export const SITE = "http://www.localhost:3105";
-export const API_HOST = "http://api.localhost:3200";
-export const API = `${API_HOST}/ledger`;
-export const MCP = "/ledger/mcp";
+export const API = "http://api.localhost:3200";
+export const MCP = "/mcp";
 export const RESOURCE_METADATA_PATH =
-  "/.well-known/oauth-protected-resource/ledger/mcp";
-export const RESOURCE_METADATA = `${API_HOST}${RESOURCE_METADATA_PATH}`;
+  "/.well-known/oauth-protected-resource/mcp";
+export const RESOURCE_METADATA = `${API}${RESOURCE_METADATA_PATH}`;
 export const SECRET = "test-secret-at-least-32-characters-long";
 export const SLACK_SIGNING_SECRET = "slack-signing-secret-for-tests";
 const DAY_MS = 86_400_000;
@@ -81,46 +81,59 @@ const ungranted = (scope: KeyScope) =>
     })
   );
 
-const LedgerGrantOnly = Layer.effect(
-  KeyProvider,
-  Effect.map(KeyProvider, (memory) =>
-    KeyProvider.of({
-      generate: (scope) =>
-        isLedgerScope(scope) ? memory.generate(scope) : ungranted(scope),
-      unwrap: (scope, masterKeyId, wrapped) =>
-        isLedgerScope(scope)
-          ? memory.unwrap(scope, masterKeyId, wrapped)
-          : ungranted(scope),
-    })
-  )
-).pipe(Layer.provide(MemoryKeyProviderLive));
-
-export const Harness = ledgerApiLayer(
-  Layer.merge(RuntimeRole, DatabaseActivityLive),
-  cryptoWithProvider(LedgerGrantOnly)
-).pipe(
-  Layer.provideMerge(Layer.scope),
-  Layer.provideMerge(AuthTables),
-  Layer.provideMerge(DatabaseActivityLive),
-  Layer.provideMerge(TestDatabaseConfig),
-  Layer.provide(
-    Layer.setConfigProvider(
-      ConfigProvider.fromMap(
-        new Map([
-          ["BETTER_AUTH_SECRET", SECRET],
-          ["BETTER_AUTH_URL", SITE],
-          ["AUTH_TRUSTED_ORIGINS", SITE],
-          ["API_URL", API],
-          ["LEDGER_CURSOR_KEY", "test-cursor-key"],
-          ["LEDGER_SWEEP_SECONDS", "1"],
-          ["SLACK_CLIENT_ID", "slack-client"],
-          ["SLACK_CLIENT_SECRET", "slack-client-secret"],
-          ["SLACK_SIGNING_SECRET", SLACK_SIGNING_SECRET],
-        ])
-      ).pipe(ConfigProvider.orElse(() => ConfigProvider.fromEnv()))
+const ledgerGrantOnly = (provider: Layer.Layer<KeyProvider>) =>
+  Layer.effect(
+    KeyProvider,
+    Effect.map(KeyProvider, (memory) =>
+      KeyProvider.of({
+        generate: (scope) =>
+          isLedgerScope(scope) ? memory.generate(scope) : ungranted(scope),
+        unwrap: (scope, masterKeyId, wrapped) =>
+          isLedgerScope(scope)
+            ? memory.unwrap(scope, masterKeyId, wrapped)
+            : ungranted(scope),
+      })
     )
-  )
-);
+  ).pipe(Layer.provide(provider));
+
+export const harnessWithSetup = <R, E>(
+  provider: Layer.Layer<KeyProvider>,
+  setup: Layer.Layer<R, E, DatabaseConfig>,
+  fallback = ConfigProvider.fromEnv()
+) =>
+  ledgerApiLayer(
+    Layer.merge(RuntimeRole, DatabaseActivityLive),
+    cryptoWithProvider(ledgerGrantOnly(provider))
+  ).pipe(
+    Layer.provideMerge(GmailFeedNone),
+    Layer.provideMerge(Layer.scope),
+    Layer.provideMerge(setup),
+    Layer.provideMerge(AuthTables),
+    Layer.provideMerge(DatabaseActivityLive),
+    Layer.provideMerge(TestDatabaseConfig),
+    Layer.provide(
+      Layer.setConfigProvider(
+        ConfigProvider.fromMap(
+          new Map([
+            ["BETTER_AUTH_SECRET", SECRET],
+            ["BETTER_AUTH_URL", SITE],
+            ["AUTH_TRUSTED_ORIGINS", SITE],
+            ["API_URL", API],
+            ["LEDGER_CURSOR_KEY", "test-cursor-key"],
+            ["LEDGER_SWEEP_SECONDS", "1"],
+            ["SLACK_CLIENT_ID", "slack-client"],
+            ["SLACK_CLIENT_SECRET", "slack-client-secret"],
+            ["SLACK_SIGNING_SECRET", SLACK_SIGNING_SECRET],
+          ])
+        ).pipe(ConfigProvider.orElse(() => fallback))
+      )
+    )
+  );
+
+export const harnessWith = (provider: Layer.Layer<KeyProvider>) =>
+  harnessWithSetup(provider, Layer.empty);
+
+export const Harness = harnessWith(MemoryKeyProviderLive);
 
 const GITHUB_NAVIGATION =
   /^\/api\/ledger\/(github\/setup|linear\/(connect|setup)|auth\/oauth2\/callback\/(github|linear)-ledger)(\?|$)/;
@@ -143,7 +156,7 @@ export const client = Effect.gen(function* () {
         headers.set("cookie", cookie);
       }
       const response = await handler(
-        new Request(path.startsWith("http") ? path : `${API_HOST}${path}`, {
+        new Request(path.startsWith("http") ? path : `${API}${path}`, {
           redirect: "manual",
           ...init,
           headers,

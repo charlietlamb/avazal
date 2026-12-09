@@ -75,12 +75,8 @@ const posterOf = (video: HTMLVideoElement) => {
   canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
   canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
   canvas.getContext("2d")?.drawImage(video, 0, 0, canvas.width, canvas.height);
-  return new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob(
-      (blob) => (blob === null ? reject(new Error("no frame")) : resolve(blob)),
-      "image/jpeg",
-      POSTER_QUALITY
-    )
+  return new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/jpeg", POSTER_QUALITY)
   );
 };
 
@@ -124,7 +120,9 @@ export const probePreview = async (
     const { durationMs, poster } = await withTimeout((signal) =>
       videoPreview(url, signal)
     );
-    return { _tag: "Video", durationMs, url: URL.createObjectURL(poster) };
+    return poster === null
+      ? NO_PREVIEW
+      : { _tag: "Video", durationMs, url: URL.createObjectURL(poster) };
   } catch {
     return NO_PREVIEW;
   } finally {

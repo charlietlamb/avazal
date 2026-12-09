@@ -3,14 +3,17 @@ import { LEDGER_API_URL, MCP_PATH } from "@avazal/ledger/api/endpoints";
 import { Config, ConfigProvider, Context, Effect, Layer } from "effect";
 
 export const SITE_ORIGIN = "https://www.avazal.com";
-const WELL_KNOWN_RESOURCE = "/.well-known/oauth-protected-resource";
+export const RESOURCE_METADATA_PATH = `/.well-known/oauth-protected-resource${MCP_PATH}`;
 
-export const AUTH_PATH = "/api/ledger/auth";
+export const LEDGER_PATH = "/api/ledger";
+export const AUTH_PATH = `${LEDGER_PATH}/auth`;
 export const AUTH_SERVER_METADATA_PATH = `/.well-known/oauth-authorization-server${AUTH_PATH}`;
 
 const SHARED_KEYS: ReadonlySet<string> = new Set([
+  "ANTHROPIC_API_KEY",
   "BETTER_AUTH_SECRET",
   "BUILD_REVISION",
+  "CONTEXT_API_KEY",
   "DATA_KMS_KEY_ID",
   "NODE_ENV",
   "TYPESAFE_API_KEY",
@@ -35,40 +38,23 @@ export const withLedgerConfig = <A, E, R>(layer: Layer.Layer<A, E, R>) =>
 
 export interface LedgerApiConfigShape {
   readonly apiUrl: string;
-  readonly mount: `/${string}`;
   readonly resource: string;
   readonly resourceMetadata: string;
-  readonly resourceMetadataPath: `/${string}`;
 }
 
 export class LedgerApiConfig extends Context.Tag(
   "@avazal/ledger-api/LedgerApiConfig"
 )<LedgerApiConfig, LedgerApiConfigShape>() {}
 
-const EDGE_SLASHES = /^\/+|\/+$/g;
-
-const mountOf = (url: URL): `/${string}` =>
-  `/${url.pathname.replace(EDGE_SLASHES, "")}`;
-
 const ledgerApiConfig = Config.url("API_URL").pipe(
   Config.withDefault(new URL(LEDGER_API_URL)),
-  Config.validate({
-    message: "LEDGER_API_URL needs a path, like https://api.avazal.com/ledger",
-    validation: (url) => mountOf(url) !== "/",
-  }),
-  Config.map((url): LedgerApiConfigShape => {
-    const mount = mountOf(url);
-    const apiUrl = `${url.origin}${mount}`;
-    const resourceMetadataPath =
-      `${WELL_KNOWN_RESOURCE}${mount}${MCP_PATH}` as const;
-    return {
-      apiUrl,
-      mount,
-      resource: `${apiUrl}${MCP_PATH}`,
-      resourceMetadata: `${url.origin}${resourceMetadataPath}`,
-      resourceMetadataPath,
-    };
-  })
+  Config.map(
+    ({ origin }): LedgerApiConfigShape => ({
+      apiUrl: origin,
+      resource: `${origin}${MCP_PATH}`,
+      resourceMetadata: `${origin}${RESOURCE_METADATA_PATH}`,
+    })
+  )
 );
 
 export const LedgerApiConfigLive = Layer.effect(

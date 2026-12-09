@@ -80,13 +80,24 @@ const runStatus = HttpApiEndpoint.get("status", RUN_STATUS_PATH)
   .addError(RunNotFound);
 
 const describeAccepted = (operation: Record<string, unknown>) => {
-  const { responses } = operation as unknown as OpenApi.OpenAPISpecOperation;
+  const { responses } = operation;
+  if (
+    typeof responses !== "object" ||
+    responses === null ||
+    !(202 in responses)
+  ) {
+    return operation;
+  }
+  const accepted = responses[202];
+  if (typeof accepted !== "object" || accepted === null) {
+    return operation;
+  }
   return {
     ...operation,
     responses: {
       ...responses,
       202: {
-        ...responses[202],
+        ...accepted,
         headers: {
           Location: {
             description:

@@ -9,11 +9,12 @@ interface Delta {
 }
 
 export const foldHistory = (records: readonly HistoryRecord[]) => {
-  const upserted = new Set<string>();
+  const additions = new Map<string, string>();
+  const addedToInbox = new Set<string>();
   const deleted = new Set<string>();
   const relabeled = new Map<string, Delta>();
   const shift = (id: string, labels: readonly string[], into: keyof Delta) => {
-    if (upserted.has(id) || deleted.has(id)) {
+    if (additions.has(id) || deleted.has(id)) {
       return;
     }
     const delta = relabeled.get(id) ?? { added: new Set(), removed: new Set() };
@@ -28,9 +29,14 @@ export const foldHistory = (records: readonly HistoryRecord[]) => {
     for (const { message } of record.messagesAdded ?? []) {
       relabeled.delete(message.id);
       deleted.delete(message.id);
-      upserted.add(message.id);
+      if (!additions.has(message.id)) {
+        additions.set(message.id, record.id);
+      }
     }
     for (const { message, labelIds } of record.labelsAdded ?? []) {
+      if (additions.has(message.id) && labelIds.includes("INBOX")) {
+        addedToInbox.add(message.id);
+      }
       shift(message.id, labelIds, "added");
     }
     for (const { message, labelIds } of record.labelsRemoved ?? []) {
@@ -38,12 +44,13 @@ export const foldHistory = (records: readonly HistoryRecord[]) => {
     }
     for (const { message } of record.messagesDeleted ?? []) {
       relabeled.delete(message.id);
-      upserted.delete(message.id);
+      additions.delete(message.id);
       deleted.add(message.id);
     }
   }
   return {
-    upserted: [...upserted],
+    additions: new Map([...additions].filter(([id]) => !addedToInbox.has(id))),
+    upserted: [...additions.keys()],
     deleted: [...deleted],
     relabeled: [...relabeled].map(
       ([providerMessageId, { added, removed }]): LabelChange => ({

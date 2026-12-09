@@ -1,5 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { MissingProvider } from "@avazal/ui/lib/missing-provider";
 import { createContext, use } from "react";
 import type { Speaker } from "@/chat/directory/chat-directory";
 import type { MessageActions } from "@/chat/messages/message-mutations";
@@ -45,7 +46,10 @@ export const MessageContext = createContext<MessageContextValue | null>(null);
 export function useMessage(): MessageContextValue {
   const value = use(MessageContext);
   if (value === null) {
-    throw new Error("Message parts render inside a Message provider");
+    throw new MissingProvider({
+      provider: "MessageContext",
+      message: "Message parts render inside a Message provider",
+    });
   }
   return value;
 }

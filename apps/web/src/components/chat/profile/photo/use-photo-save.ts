@@ -2,6 +2,7 @@ import type { ProfilePhotoRequest } from "@avazal/schema/chat/profile-photo";
 import { useRef, useState } from "react";
 import { useOperationOutcome } from "@/chat/data/use-operation-outcome";
 import { useDirectoryBackend } from "@/chat/directory/directory-backend";
+import { ChatWorkspaceRequired } from "@/chat/workspace/chat-workspace-required";
 import { photoBytes } from "@/components/chat/profile/photo/photo-crop";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { useMeMutation } from "@/components/chat/status/use-my-profile";
@@ -34,7 +35,7 @@ export function usePhotoSave({
   const save = useMeMutation(
     (request: ProfilePhotoRequest) => {
       if (!workspaceId) {
-        throw new Error("No workspace selected");
+        throw new ChatWorkspaceRequired("UpdatePhoto");
       }
       return backend.setMyPhoto(workspaceId, request);
     },

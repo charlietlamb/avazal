@@ -12,7 +12,10 @@ import {
   parseAddressList,
   type Recipient,
 } from "@avazal/schema/mail/sending/recipient";
-import type { PublicConversation } from "@avazal/schema/public/conversations";
+import {
+  MailProvider,
+  type PublicConversation,
+} from "@avazal/schema/public/conversations";
 import type { PublicMessage } from "@avazal/schema/public/messages";
 import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
 
@@ -32,7 +35,7 @@ export const mailConversation = (row: ThreadRow): PublicConversation => ({
   lastMessageAt: row.lastMessageAt,
   provider: {
     source: "gmail",
-    accountId: row.accountId,
+    accountId: MailProvider.fields.accountId.make(row.accountId),
     tab: row.tab,
     from: row.from,
     fromEmail: row.fromEmail,

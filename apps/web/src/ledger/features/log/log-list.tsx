@@ -12,7 +12,7 @@ export function LogList({
 }: {
   readonly onClearFilters: () => void;
 }) {
-  const { items, rows, size, measure, scrollRef, end, open, chains, retry } =
+  const { items, rows, size, measure, scrollRef, end, open, retry } =
     useLogList();
   const sourceOf = useSourceOf();
   const onOpen = useOpenEvent();
@@ -21,37 +21,36 @@ export function LogList({
     return <LogEmpty onClearFilters={onClearFilters} />;
   }
 
-  const list = (
-    <LogScroll scrollRef={scrollRef}>
-      <div className="relative w-full" style={{ height: size }}>
-        {rows.map((virtual) => {
-          const item = items[virtual.index];
-          if (!item) {
-            return null;
-          }
-          return (
-            <div
-              className="absolute top-0 left-0 w-full"
-              data-index={virtual.index}
-              key={virtual.key}
-              ref={measure}
-              style={{ transform: `translateY(${virtual.start}px)` }}
-            >
-              <LogListItem
-                chains={chains}
-                first={virtual.index === 0}
-                item={item}
-                onOpen={onOpen}
-                openId={open}
-                sourceOf={sourceOf}
-              />
-            </div>
-          );
-        })}
-      </div>
-      <LogListEnd onRetry={retry} state={end} />
-    </LogScroll>
+  return (
+    <LogChainFocusProvider>
+      <LogScroll scrollRef={scrollRef}>
+        <div className="relative w-full" style={{ height: size }}>
+          {rows.map((virtual) => {
+            const item = items[virtual.index];
+            return (
+              <div
+                className="absolute top-0 left-0 w-full"
+                data-index={virtual.index}
+                key={virtual.key}
+                ref={measure}
+                style={{ transform: `translateY(${virtual.start}px)` }}
+              >
+                {item ? (
+                  <LogListItem
+                    first={virtual.index === 0}
+                    item={item}
+                    onOpen={onOpen}
+                    openId={open}
+                    sourceOf={sourceOf}
+                  />
+                ) : (
+                  <LogListEnd onRetry={retry} state={end} />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </LogScroll>
+    </LogChainFocusProvider>
   );
-
-  return chains ? list : <LogChainFocusProvider>{list}</LogChainFocusProvider>;
 }

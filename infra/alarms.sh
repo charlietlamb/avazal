@@ -7,7 +7,6 @@ ALARM_EMAIL="${ALARM_EMAIL:-charlie@avazal.com}"
 TOPIC="${TOPIC:-${APP}-alarms}"
 UPTIME_CHECK="${UPTIME_CHECK:-1}"
 UPTIME_HOST="${UPTIME_HOST:-api.avazal.com}"
-LEDGER_UPTIME_PATH="${LEDGER_UPTIME_PATH:-/ledger/healthz/deep}"
 UPTIME_PATH="${UPTIME_PATH:-/healthz/deep}"
 UPTIME_REGION=us-east-1
 UPTIME_CHECKERS='["us-east-1", "us-west-2", "eu-west-1"]'
@@ -218,7 +217,6 @@ main() {
   ensure_jev_dashboard
   if [ "$UPTIME_CHECK" = 1 ]; then
     ensure_uptime_check "$UPTIME_HOST" "$UPTIME_PATH" "${APP}-uptime"
-    ensure_uptime_check "$UPTIME_HOST" "$LEDGER_UPTIME_PATH" "${APP}-ledger-uptime"
   else
     log "UPTIME_CHECK=0: no alarm fires when the server is down"
   fi

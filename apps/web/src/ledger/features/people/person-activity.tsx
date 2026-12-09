@@ -1,19 +1,20 @@
-import { useSuspenseInfiniteQuery } from "@tanstack/react-query";
-import type { Person } from "@/ledger/api/contract/person";
 import { ActivityDay } from "@/ledger/features/people/activity-day";
-import { relativeDayLabel } from "@/ledger/lib/format-time";
-import { personActivityOptions } from "@/ledger/queries/person-activity-queries";
+import type { PersonActivityModel } from "@/ledger/features/people/use-person-activity";
 
-export function PersonActivity({ person }: { readonly person: Person }) {
-  const { data } = useSuspenseInfiniteQuery(personActivityOptions(person));
-  const days = Map.groupBy(
-    data.pages.flatMap((page) => page.items),
-    (event) => relativeDayLabel(event.occurredAt)
-  );
+export function PersonActivity({
+  activity: { days, expand },
+}: {
+  readonly activity: PersonActivityModel;
+}) {
   return (
-    <div className="-mx-2 flex min-h-0 grow basis-0 flex-col overflow-y-auto pt-3">
-      {[...days].map(([label, events]) => (
-        <ActivityDay events={events} key={label} label={label} />
+    <div className="-mx-2 flex flex-col pt-3 pb-9">
+      {days.map(({ label, entries }) => (
+        <ActivityDay
+          entries={entries}
+          key={label}
+          label={label}
+          onExpand={expand}
+        />
       ))}
     </div>
   );

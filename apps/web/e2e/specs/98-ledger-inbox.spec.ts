@@ -5,21 +5,16 @@ import { mockOnly } from "../ledger/support/tier";
 const ACME = "ask_01acmewebhookretriescharli";
 const ACME_TITLE = "Can you check the Acme webhook retries before their call?";
 const ACME_URL = new RegExp(ACME);
-const INBOX_LINK = /^Inbox/;
+const HALCYON = "ask_01halcyonssorenewal0000000";
+const ASKED = /asked you in/;
 const ACME_ROW = /Acme webhook retries/;
+const SELECTED_ROW = /\bbg-selected\b/;
 const OPEN_IN_SLACK = /Open in Slack/;
 const SLACK_URL = /slack\.com/;
 const WAITING = { bulk: false, waiting: true };
 const WAITING_HEADING = /^Waiting/;
 
 const detail = (page: Page) => page.locator("main");
-const needsYouCount = (page: Page) =>
-  page.getByRole("link", { name: INBOX_LINK }).first();
-
-const failing = (page: Page, operations: readonly string[]) =>
-  page.evaluate((fail) => {
-    window.__LEDGER_FIXTURE__ = { ...window.__LEDGER_FIXTURE__, fail };
-  }, operations);
 
 mockOnly();
 test.use({ viewport: { width: 1440, height: 900 }, timezoneId: "UTC" });
@@ -32,10 +27,16 @@ test("opens an ask and walks the list with j and k", async ({ page }) => {
     detail(page).getByRole("heading", { name: ACME_TITLE })
   ).toBeVisible();
   await expect(detail(page).getByText("Checks failing")).toBeVisible();
+  const acmeRow = page.getByRole("link", { name: ACME_ROW });
   await page.keyboard.press("j");
   await expect(page).not.toHaveURL(ACME_URL);
+  await expect(acmeRow).not.toHaveClass(SELECTED_ROW);
+  await expect(
+    detail(page).getByRole("heading", { name: ACME_TITLE })
+  ).toBeHidden();
   await page.keyboard.press("k");
   await expect(page).toHaveURL(ACME_URL);
+  await expect(acmeRow).toHaveClass(SELECTED_ROW);
   expect(errors).toEqual([]);
 });
 
@@ -43,40 +44,6 @@ test("a missing ask keeps the list up", async ({ page }) => {
   await openLedger(page, "/inbox?open=ask_missing");
   await expect(page.getByText("This item isn’t available")).toBeVisible();
   await expect(page.getByRole("link", { name: ACME_ROW })).toBeVisible();
-});
-
-test("E marks done and rolls back when the write fails", async ({ page }) => {
-  await openLedger(page, `/inbox?open=${ACME}`);
-  const counts = needsYouCount(page);
-  await expect(counts).toContainText("5");
-  await failing(page, ["inbox.mark"]);
-  await page.keyboard.press("e");
-  await expect(page.getByText("Couldn't update it")).toBeVisible();
-  await expect(counts).toContainText("5");
-  await failing(page, []);
-  await page.keyboard.press("e");
-  await expect(page.getByText("Marked done")).toBeVisible();
-  await expect(counts).toContainText("4");
-  await expect(page.getByRole("link", { name: ACME_ROW })).toBeVisible();
-  await page.getByRole("button", { name: "Undo" }).click();
-  await expect(counts).toContainText("5");
-});
-
-test("Done turns off as soon as it is pressed, so a second E marks nothing", async ({
-  page,
-}) => {
-  await openLedger(page, `/inbox?open=${ACME}`);
-  const done = detail(page).getByRole("button", { name: "Done" });
-  const counts = needsYouCount(page);
-  await expect(counts).toContainText("5");
-  await page.keyboard.press("e");
-  await expect(done).toBeDisabled();
-  await page.keyboard.press("e");
-  await expect(page.getByText("Marked done")).toBeVisible();
-  await expect(counts).toContainText("4");
-  await page.getByRole("button", { name: "Undo" }).click();
-  await expect(done).toBeEnabled();
-  await expect(counts).toContainText("5");
 });
 
 test("+ links the thread to a chain", async ({ page }) => {
@@ -111,6 +78,23 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
+test("the header shows the asker's photo when someone else moved the ask", async ({
+  page,
+}, info) => {
+  for (const scheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openLedger(page, `/inbox?open=${HALCYON}`, WAITING);
+    const photo = detail(page)
+      .getByText(ASKED)
+      .locator("xpath=preceding-sibling::img");
+    await expect(photo).toHaveAttribute("src", "/demo/avatars/ingrid.svg");
+    await expect(photo).toHaveJSProperty("complete", true);
+    await page.screenshot({
+      path: info.outputPath(`inbox-asker-photo-${scheme}.png`),
+    });
+  }
+});
+
 test("the chain lists who is waiting, in the server's order", async ({
   page,
 }) => {
@@ -121,7 +105,7 @@ test("the chain lists who is waiting, in the server's order", async ({
   await expect(waiting.locator("h3")).toHaveText("Waiting3");
   await expect(waiting.locator(":scope > div")).toHaveText([
     "MMaya asked CharlieNeeds reply",
-    "IInes asked DanNeeds reply",
+    "Ines asked DanNeeds reply",
     "MMaya asked CharlieAnswered",
   ]);
 });

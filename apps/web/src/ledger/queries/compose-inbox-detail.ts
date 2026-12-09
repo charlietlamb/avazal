@@ -2,6 +2,7 @@ import type { EventView } from "@/ledger/api/contract/event";
 import type { ServerOutput } from "@/ledger/api/contract/server-operations";
 import type { SourceKind } from "@/ledger/api/contract/source";
 import { anchorKind } from "@/ledger/features/chains/chain-anchor";
+import { CHECKS, isCheck } from "@/ledger/features/timeline/check-outcome";
 import { webUrl } from "@/ledger/lib/web-url";
 import { isSourceKind } from "@/ledger/queries/compose-chain";
 import {
@@ -32,7 +33,6 @@ export interface InboxDetailView extends InboxView {
   readonly thread: readonly EventView[];
 }
 
-const CHECKS = "github.check_suite.completed";
 const OPENED = "github.pull_request.opened";
 
 const byTime = (a: EventView, b: EventView) =>
@@ -84,7 +84,7 @@ export const composeInboxDetail = (
   ]
     .map((event) => toEventView(event, people))
     .sort(byTime);
-  const shown = all.filter((event) => event.type !== CHECKS);
+  const shown = all.filter((event) => !isCheck(event));
   const inThread = new Set(detail.thread.map(({ id }) => id));
   const event = causeEvent(detail.item);
   return {

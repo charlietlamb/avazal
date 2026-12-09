@@ -1,6 +1,9 @@
 import type { EventView } from "@/ledger/api/contract/event";
 import type { Identities } from "@/ledger/api/contract/person";
-import type { ServerInput } from "@/ledger/api/contract/server-operations";
+import type {
+  ServerInput,
+  ServerOutput,
+} from "@/ledger/api/contract/server-operations";
 import type { Delivery } from "@/ledger/api/contract/source";
 import { readFixture } from "@/ledger/api/mock/fixture";
 import { seedAsks } from "@/ledger/api/mock/seed/asks";
@@ -18,11 +21,7 @@ import { withExtreme } from "@/ledger/api/mock/seed/extreme";
 import { seedPeople } from "@/ledger/api/mock/seed/people";
 import { SOURCE_CATALOG, seedSources } from "@/ledger/api/mock/seed/sources";
 import { seedTargets } from "@/ledger/api/mock/seed/targets";
-import {
-  seedRuns,
-  seedTriggers,
-  TRIGGER_EVENTS,
-} from "@/ledger/api/mock/seed/triggers";
+import { seedRuns, seedTriggers } from "@/ledger/api/mock/seed/triggers";
 import {
   seedApps,
   seedInvites,
@@ -49,7 +48,10 @@ const seedEvents = (): EventView[] => {
     a.at.localeCompare(b.at)
   );
   return specs
-    .map((spec, index) => buildEvent(spec, index + 1))
+    .map((spec, index) => {
+      const text = fixture.eventText?.[spec.id] ?? spec.text;
+      return buildEvent({ ...spec, text }, index + 1);
+    })
     .sort(newestFirst);
 };
 
@@ -76,9 +78,13 @@ const seedStore = () => ({
   waiting: seedChainWaiting(),
   asks: seedAsks(),
   marks: new Map<string, ServerInput<"inbox.mark">>(),
-  triggers: seedTriggers(),
-  triggerEvents: TRIGGER_EVENTS,
-  runs: seedRuns(),
+  inboxSettings: <ServerOutput<"inbox.settings">>{
+    sensitivity: "quiet",
+    note: "",
+    picks: {},
+    slackDms: true,
+    slackConnected: true,
+  },
   keys: seedKeys(),
   apps: seedApps(),
   members: seedMembers(),
@@ -87,6 +93,8 @@ const seedStore = () => ({
   workspace: seedWorkspace(),
   identities: seedIdentities(),
   usage: seedUsage(),
+  triggers: seedTriggers(),
+  runs: seedRuns(),
   auth: {
     user: seedAuthUser(),
     sessions: seedSessions(),

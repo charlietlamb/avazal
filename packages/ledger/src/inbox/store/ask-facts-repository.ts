@@ -1,12 +1,12 @@
 import { sql } from "drizzle-orm";
-import { Effect, Schema } from "effect";
+import { Array as Arr, Effect, Schema } from "effect";
 import { WorkId } from "../../schema/ids";
 import { Nullable } from "../../store/event-columns";
 import type { LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { select } from "../../store/store-call";
-import { visibleAnchor, visibleSubject } from "../../store/visible";
-import { headlineOf } from "../../store/work-headline";
+import { probe, visible } from "../../store/visible";
+import { headlinesOf } from "../../store/work-headline";
 import {
   headlineColumns,
   headlineJoin,
@@ -17,12 +17,14 @@ import { WorkRow } from "../../store/work-row";
 import { factsOf, type Membership, type Thread } from "../facts-of";
 import { askLabels } from "./ask-labels-repository";
 import { chainMoves } from "./finish-repository";
+import { actorsOfPeople } from "./person-actors-repository";
 import {
   chainSubject,
   REOPENED,
   threadEvents,
+  wholeThread,
 } from "./thread-events-repository";
-import type { ViewerAsk } from "./viewer-asks-repository";
+import type { Drafted, ViewerAsk } from "./viewer-asks-repository";
 
 const RangeRow = Schema.Struct({
   root: Schema.String,
@@ -39,14 +41,14 @@ const rangeRows = (db: LedgerReader, scope: WorkScope, roots: string[]) =>
     db,
     RangeRow,
     sql`select m.subject as root, m.seq::text as member_seq, m.until_seq::text as member_until,
-        w.id, w.state, ${visibleAnchor(scope.orgId, scope.asOfSeq, sql`w.anchor`)} as anchor,
+        w.id, w.state, ${probe.visibleAnchor(scope, scope.asOfSeq, sql`w.anchor`)} as anchor,
         w.merged_into, w.opened_at, w.last_at, ${headlineColumns}
       from ledger.work_members m
       join ${pinnedItems(scope)} w on w.org_id = m.org_id and w.id = m.work_id
-      ${headlineJoin(scope.orgId, scope.asOfSeq)}
+      ${headlineJoin(scope, scope.asOfSeq, visible)}
       where m.org_id = ${scope.orgId} and m.subject = any(${textArray(roots)})
         and m.kind = 'part_of' and m.seq <= ${scope.asOfSeq}
-        and ${visibleSubject(scope.orgId, scope.asOfSeq, sql`m.subject`)}`
+        and ${probe.visibleSubject(scope, scope.asOfSeq, sql`m.subject`)}`
   );
 
 const isLive = (scope: WorkScope, row: RangeRow) =>
@@ -55,9 +57,9 @@ const isLive = (scope: WorkScope, row: RangeRow) =>
 const chainsOf = (db: LedgerReader, scope: WorkScope, roots: string[]) =>
   Effect.gen(function* () {
     const rows = yield* rangeRows(db, scope, roots);
+    const headlines = yield* headlinesOf(scope.orgId, rows);
     const chained = new Map<string, Chained>();
-    for (const row of rows) {
-      const headline = yield* headlineOf(scope.orgId, row);
+    for (const [row, headline] of Arr.zip(rows, headlines)) {
       const chain = {
         id: WorkId.make(row.id),
         key: headline.key,
@@ -82,19 +84,37 @@ const chainsOf = (db: LedgerReader, scope: WorkScope, roots: string[]) =>
 export const askFacts = (
   db: LedgerReader,
   scope: WorkScope,
+  { asks, named }: Drafted
+) =>
+  Effect.map(
+    Effect.all([unnamedFacts(db, scope, asks), named], {
+      concurrency: "unbounded",
+    }),
+    ([facts, names]) =>
+      facts.map((fact) => ({
+        ...fact,
+        ask: names.get(fact.ask.id) ?? fact.ask,
+      }))
+  );
+
+const unnamedFacts = (
+  db: LedgerReader,
+  scope: WorkScope,
   asks: readonly ViewerAsk[]
 ) =>
   Effect.gen(function* () {
     const roots = [...new Set(asks.map(({ root }) => root))];
-    const [chains, labels] = yield* Effect.all(
+    const people = asks.flatMap(({ ask }) => ask.addressee.person ?? []);
+    const [chains, labels, actorsOf] = yield* Effect.all(
       [
         chainsOf(db, scope, roots),
         askLabels(
           db,
-          scope.orgId,
+          scope,
           asks.map(({ ask }) => ask.id),
           asks.map(({ ask }) => ask.event.id)
         ),
+        actorsOfPeople(db, scope, [...new Set(people)]),
       ],
       { concurrency: "unbounded" }
     );
@@ -104,8 +124,14 @@ export const askFacts = (
     const [events, moves] = yield* Effect.all(
       [
         threadEvents(db, scope, [
-          ...asks.map(({ ask, root }) => ({ root, after: ask.event.seq })),
-          ...chainIds.map((id) => ({ root: chainSubject(id), after: 0 })),
+          ...asks.map(({ ask, root, firstEventId }) => ({
+            key: ask.id,
+            root,
+            afterEvent: ask.event.id,
+            ...(labels.hasPromise(ask.id) ? { firstEvent: firstEventId } : {}),
+            withdrawals: labels.withdrawals(ask.id),
+          })),
+          ...chainIds.map((id) => wholeThread(chainSubject(id))),
         ]),
         chainMoves(db, scope, chainIds),
       ],
@@ -122,17 +148,17 @@ export const askFacts = (
             ({ event }) => (event.type === REOPENED ? [event] : [])
           )
         : [];
-      return factsOf(ask, {
+      const facts = factsOf(ask, {
         ...chained,
+        addressee: actorsOf(ask.addressee.person),
         finishes: moved.finishes,
         reopens: [...moved.reopens, ...lifecycle],
-        events: (events.get(root) ?? []).filter(
-          ({ event }) => event.seq > ask.event.seq
-        ),
+        events: events.get(ask.id) ?? [],
         judged: labels.judged(ask.id),
         ...(labels.request(ask.event.id) === undefined
           ? {}
           : { request: labels.request(ask.event.id) }),
       });
+      return { ...facts, rating: labels.rating(ask.event.id) };
     });
   });

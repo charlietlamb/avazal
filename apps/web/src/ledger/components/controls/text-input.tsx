@@ -10,7 +10,7 @@ export function TextInput({
   return (
     <Input
       className={cn(
-        "w-60 shrink-0 border-0 text-ink text-label/4.5 placeholder:text-ink-faint focus-within:ring-0 focus:shadow-[0_0_0_1px_var(--color-ink),0_0_0_3px_#FFFFFF14] focus-visible:ring-0",
+        "w-60 shrink-0 text-ink text-label/4.5 placeholder:text-ink-faint",
         RAISED_SURFACE,
         className
       )}

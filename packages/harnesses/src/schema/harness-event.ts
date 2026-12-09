@@ -37,27 +37,33 @@ export const TextDone = Schema.TaggedStruct("TextDone", {
   text: Schema.String,
 });
 
+export const RunStepId = Schema.String.pipe(Schema.brand("RunStepId"));
+export type RunStepId = typeof RunStepId.Type;
+
+export const RunQuestionId = Schema.String.pipe(Schema.brand("RunQuestionId"));
+export type RunQuestionId = typeof RunQuestionId.Type;
+
 export const StepStarted = Schema.TaggedStruct("StepStarted", {
-  stepId: Schema.String,
+  stepId: RunStepId,
   kind: StepKind,
   title: Schema.String,
   detail: Schema.optional(Schema.String),
 });
 
 export const StepOutput = Schema.TaggedStruct("StepOutput", {
-  stepId: Schema.String,
+  stepId: RunStepId,
   chunk: Schema.String,
 });
 
 export const StepFinished = Schema.TaggedStruct("StepFinished", {
-  stepId: Schema.String,
+  stepId: RunStepId,
   outcome: StepOutcome,
   summary: Schema.optional(Schema.String),
   title: Schema.optional(Schema.String),
 });
 
 export const Asked = Schema.TaggedStruct("Asked", {
-  questionId: Schema.String,
+  questionId: RunQuestionId,
   text: Schema.String,
   options: Schema.Array(QuestionOption),
   detail: Schema.optional(Schema.String),

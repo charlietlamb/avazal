@@ -1,7 +1,10 @@
 import { describe, expect, test } from "bun:test";
 import { Option } from "effect";
 import { askIdOf } from "../../src/asks/ask-id";
-import type { OpenAsk } from "../../src/asks/ask-plan";
+import {
+  CUSTOMER_UPDATE_QUESTIONS,
+  type OpenAsk,
+} from "../../src/asks/ask-plan";
 import {
   ADA,
   addressees,
@@ -54,13 +57,14 @@ describe("ask plan in a thread", () => {
     expect(plan(review(ADA, GRACE), { open: [open] }).writes).toEqual([]);
   });
 
-  test("a judged resolve cue on a reply under an open ask queues the judge", () => {
+  test("ordinary replies are judged only after the latest ask", () => {
     const open: OpenAsk = {
       id: askIdOf(ORG, ROOT, DAN),
       root: ROOT,
       addressee: DAN,
       asker: MAYA,
       kind: "reply",
+      firstAskedAt: new Date("2026-12-06T10:00:00Z"),
       firstEventId: "evt_1",
       lastEventId: "evt_1",
       lastAskedAt: new Date("2026-12-06T10:00:00Z"),
@@ -73,5 +77,45 @@ describe("ask plan in a thread", () => {
     });
     const context = { root: ROOT, rootAuthor: MAYA, open: [open] };
     expect(plan(teammate, { ...context, judge: true }).judge).toBe(true);
+
+    const refreshed = {
+      ...open,
+      lastAskedAt: new Date("2026-12-06T12:00:00Z"),
+      lastEventId: "evt_6",
+    };
+    for (const actor of [teammate.actor, MAYA]) {
+      expect(
+        plan({ ...teammate, actor }, { ...context, open: [refreshed] }).resolve
+      ).toEqual([]);
+    }
+  });
+  test("a late customer update uses the original ask, not a future nudge", () => {
+    const first = plan(mention("UDAN")).writes[0];
+    if (first === undefined) {
+      throw new Error("expected an ask");
+    }
+    const refreshed = {
+      ...first,
+      seq: 3,
+      lastAskedAt: new Date("2026-12-06T12:00:00Z"),
+      lastEventId: "evt_6",
+    };
+    const reply = event({
+      actor: DAN,
+      sourceKind: "slack",
+      subject: "slack:C1/5.000",
+    });
+    const context = { root: ROOT, open: [refreshed] };
+    expect(plan(reply, context).resolve).toEqual([]);
+    expect(
+      plan({ ...reply, occurredAt: new Date("2026-12-06T11:00:00Z") }, context)
+        .resolve
+    ).toEqual([
+      {
+        ask: refreshed,
+        questions: CUSTOMER_UPDATE_QUESTIONS,
+        subjectEventId: refreshed.firstEventId,
+      },
+    ]);
   });
 });

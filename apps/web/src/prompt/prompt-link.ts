@@ -1,5 +1,5 @@
-import type { PromptRef } from "@avazal/schema/ambient/triggers/prompt";
 import type { Conversation } from "@avazal/schema/chat/chat";
+import type { PromptRef } from "@avazal/triggers/schema/prompt";
 import type { PromptValue } from "@/prompt/prompt-dom";
 
 const CHANNEL_WORD = /#([\w-]+)/g;

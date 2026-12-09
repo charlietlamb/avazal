@@ -33,7 +33,10 @@ const pin = (org: string) =>
 
 const workAt = (org: string, ref: string, asOfSeq: number) =>
   Effect.flatMap(LedgerDatabase, (db) =>
-    makeWork(db)({ orgId: org, asOfSeq }, WorkId.make(ref), "concise")
+    makeWork(db)(
+      { orgId: org, viewer: null, asOfSeq },
+      { ref: WorkId.make(ref), format: "concise" }
+    )
   );
 
 it.live(workLayer)("work reads", (test) => {
@@ -50,6 +53,27 @@ it.live(workLayer)("work reads", (test) => {
       expect(page.items.map(({ board }) => board)).toEqual(["in_review"]);
       expect((yield* work(org, pr(1))).board).toBe("in_review");
     })
+  );
+
+  test.effect(
+    "a chain reads links pointing into it from every method, suggestions apart",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_read_inbound";
+        yield* stamp(org, pr(1), { state: "open" });
+        yield* stamp(org, ticket(1), { state: "todo" });
+        yield* write(org, deploy(1), "github.deployment.success");
+        yield* link(org, ticket(1), pr(1), "discusses", "inferred");
+        yield* link(org, deploy(1), pr(1), "ships", "auto");
+        yield* derive(org, 0);
+        const view = yield* work(org, pr(1));
+        const shown = (links: typeof view.links) =>
+          links.map((link) => `${link.from} ${link.rel}:${link.tier}`);
+        expect(shown(view.suggestions)).toEqual([
+          `${ticket(1)} discusses:inferred`,
+        ]);
+        expect(shown(view.links)).toContain(`${deploy(1)} ships:auto`);
+      })
   );
 
   test.effect("a subject the viewer cannot see never bridges two works", () =>

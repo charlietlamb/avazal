@@ -12,11 +12,11 @@ import { linkKey } from "../../store/event-version";
 import type { LedgerDb, LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { select } from "../../store/store-call";
-import { visible } from "../../store/visible";
+import { type Audience, visible } from "../../store/visible";
 import { winningAssertion } from "../current-view";
 import { LogRow } from "../log-row";
 
-interface Scope {
+interface Scope extends Audience {
   readonly asOfSeq: number;
   readonly orgId: string;
 }
@@ -49,12 +49,12 @@ export const citedForEdge = (
       where org_id = ${orgId} and key = ${Buffer.from(key, "hex")} and seq <= ${asOfSeq}`
   ).pipe(Effect.map((rows) => winningAssertion(rows)?.evidence ?? []));
 
-const readable = (db: LedgerDb, { orgId, asOfSeq }: Scope, ids: string[]) =>
+const readable = (db: LedgerDb, scope: Scope, ids: string[]) =>
   select(
     db,
     EventRow,
-    sql`select ${eventColumns(orgId, asOfSeq)} from ledger.events e
-      where e.id = any(${textArray(ids)}) and ${visible(orgId, asOfSeq)}`
+    sql`select ${eventColumns(scope, scope.asOfSeq)} from ledger.events e
+      where e.id = any(${textArray(ids)}) and ${visible(scope, scope.asOfSeq)}`
   );
 
 export const quoteOf = (body: EventBody, item: LinkEvidence) => {

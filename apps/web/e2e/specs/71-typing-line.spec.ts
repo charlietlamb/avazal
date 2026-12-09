@@ -63,6 +63,8 @@ for (const width of [1280, 360]) {
       expect(lineH).toBe(LINE_PX);
       expect(lineY).toBe((cardY ?? 0) - LINE_PX);
       expect([lineX, lineW]).toEqual([cardX, cardW]);
+      const labelBox = await label.boundingBox();
+      expect(labelBox?.width).toBeLessThan((lineW ?? 0) / 2);
       const text = await typingLine(page)
         .locator(".truncate")
         .evaluate((node) => ({

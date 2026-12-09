@@ -13,6 +13,7 @@ export const SlackFile = Schema.Struct({
 export type SlackFile = typeof SlackFile.Type;
 
 export const SlackAttachment = Schema.Struct({
+  author_name: maybe(Schema.String),
   title: maybe(Schema.String),
   title_link: maybe(Schema.String),
   from_url: maybe(Schema.String),
@@ -29,6 +30,12 @@ export const SlackAttachment = Schema.Struct({
     )
   ),
   blocks: maybe(Schema.Unknown),
+  is_share: maybe(Schema.Boolean),
+  author_id: maybe(Schema.String),
+  channel_id: maybe(Schema.String),
+  channel_name: maybe(Schema.String),
+  ts: maybe(Schema.String),
+  message_blocks: maybe(Schema.Unknown),
 });
 export type SlackAttachment = typeof SlackAttachment.Type;
 
@@ -44,6 +51,13 @@ export const MessageCore = Schema.Struct({
   user: maybe(Schema.String),
   bot_id: maybe(Schema.String),
   app_id: maybe(Schema.String),
+  bot_profile: maybe(
+    Schema.Struct({
+      name: maybe(Schema.String),
+      app_id: maybe(Schema.String),
+      icons: maybe(Schema.Struct({ image_72: maybe(Schema.String) })),
+    })
+  ),
   text: maybe(Schema.String),
   blocks: maybe(Schema.Unknown),
   files: maybe(Schema.Array(SlackFile)),
@@ -66,11 +80,12 @@ const Message = Schema.Struct({
   previous_message: maybe(MessageCore),
 });
 
-const ChannelRename = Schema.Struct({
-  type: Schema.Literal("channel_rename"),
-  channel: Schema.Struct({ id: Schema.String, name: Schema.String }),
-  event_ts: maybe(Schema.String),
-});
+const renameEvent = <const T extends string>(type: T) =>
+  Schema.Struct({
+    type: Schema.Literal(type),
+    channel: Schema.Struct({ id: Schema.String, name: Schema.String }),
+    event_ts: maybe(Schema.String),
+  });
 
 const channelEvent = <const T extends string>(type: T) =>
   Schema.Struct({
@@ -80,13 +95,14 @@ const channelEvent = <const T extends string>(type: T) =>
     event_ts: maybe(Schema.String),
   });
 
-const MemberJoined = Schema.Struct({
-  type: Schema.Literal("member_joined_channel"),
-  user: Schema.String,
-  channel: Schema.String,
-  channel_type: maybe(Schema.String),
-  event_ts: maybe(Schema.String),
-});
+const memberEvent = <const T extends string>(type: T) =>
+  Schema.Struct({
+    type: Schema.Literal(type),
+    user: Schema.String,
+    channel: Schema.String,
+    channel_type: maybe(Schema.String),
+    event_ts: maybe(Schema.String),
+  });
 
 const TokensRevoked = Schema.Struct({
   type: Schema.Literal("tokens_revoked"),
@@ -100,18 +116,35 @@ const AppUninstalled = Schema.Struct({
   type: Schema.Literal("app_uninstalled"),
 });
 
+const AppMention = Schema.Struct({
+  type: Schema.Literal("app_mention"),
+  channel: Schema.String,
+  user: maybe(Schema.String),
+  ts: Schema.String,
+  thread_ts: maybe(Schema.String),
+  text: maybe(Schema.String),
+  bot_id: maybe(Schema.String),
+  subtype: maybe(Schema.String),
+});
+
 export const SlackEvent = Schema.Union(
   Message,
-  ChannelRename,
+  renameEvent("channel_rename"),
+  renameEvent("group_rename"),
   channelEvent("channel_archive"),
+  channelEvent("group_archive"),
   channelEvent("channel_unarchive"),
+  channelEvent("group_unarchive"),
   channelEvent("channel_deleted"),
+  channelEvent("group_deleted"),
   channelEvent("channel_left"),
+  channelEvent("group_left"),
   channelEvent("channel_shared"),
-  channelEvent("channel_unshared"),
-  MemberJoined,
+  memberEvent("member_joined_channel"),
+  memberEvent("member_left_channel"),
   TokensRevoked,
-  AppUninstalled
+  AppUninstalled,
+  AppMention
 );
 export type SlackEvent = typeof SlackEvent.Type;
 
@@ -122,6 +155,14 @@ export const EventCallback = Schema.Struct({
   enterprise_id: maybe(Schema.String),
   event_id: Schema.String,
   event_time: Schema.Number,
+  authorizations: maybe(
+    Schema.Array(
+      Schema.Struct({
+        user_id: maybe(Schema.String),
+        is_bot: maybe(Schema.Boolean),
+      })
+    )
+  ),
   event: Schema.Unknown,
 });
 export type EventCallback = typeof EventCallback.Type;

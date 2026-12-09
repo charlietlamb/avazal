@@ -3,6 +3,7 @@ import { CursorRejected, EventNotFound } from "../../schema/errors";
 import { EventQuery } from "../../schema/events-get";
 import { SearchQuery, SearchResult } from "../../schema/events-search";
 import { TailQuery, TailResult } from "../../schema/events-tail";
+import { WatchQuery, WatchResult } from "../../schema/events-watch";
 import { LedgerEvent } from "../../schema/ledger-event";
 import { Hinted } from "../budget";
 import { operation } from "../operation";
@@ -15,7 +16,7 @@ export class EventsApi extends HttpApiGroup.make("events")
     operation("events", "search", {
       summary: "Search events",
       description:
-        'Events newest first. With a query every word must match; without one this reads the log. Filter by type, type prefix, subject, actor, source, source kind, person or a from/to time range. `asOfSeq` is the snapshot the page was read at; pass it to events.tail to catch up. `format: "detailed"` adds a trimmed body. When the time box is hit the page ends early with `older: "truncated"`; pass the cursor to search older.',
+        'Events newest first. With a query every word must match; without one this reads the log. Filter by type, type prefix, subject, actor, source, source kind, person or a from/to time range. `asOfSeq` is the snapshot the page was read at; pass it to events.tail to catch up. `format: "detailed"` adds a trimmed body; `format: "preview"` adds its first lines, URL and flat data for list views. When the time box is hit the page ends early with `older: "truncated"`; pass the cursor to search older.',
       scope: "ledger:read",
       risk: "read",
       paginated: true,
@@ -34,6 +35,17 @@ export class EventsApi extends HttpApiGroup.make("events")
     })
       .setPayload(TailQuery)
       .addSuccess(EventsTail)
+  )
+  .add(
+    operation("events", "watch", {
+      summary: "Wait for the log to change",
+      description:
+        "Returns the org's latest sequence number as soon as it passes `afterSeq`, or after `waitMs` (at most 25 seconds) when nothing changed. New events, work changes and Inbox asks all raise it. Call it in a loop and refresh what you show when `seq` grows.",
+      scope: "ledger:read",
+      risk: "read",
+    })
+      .setPayload(WatchQuery)
+      .addSuccess(WatchResult)
   )
   .add(
     operation("events", "get", {

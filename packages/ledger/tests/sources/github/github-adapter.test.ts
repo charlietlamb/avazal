@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { DateTime, Either, Option } from "effect";
+import checkRun from "./fixtures/check_run.completed.json";
 import checkSuite from "./fixtures/check_suite.completed.json";
 import deployment from "./fixtures/deployment.created.json";
 import deploymentStatus from "./fixtures/deployment_status.success.json";
@@ -50,6 +51,7 @@ describe("github adapter", () => {
       text: "Rounds the cart total once.",
       data: {
         repo: "acme/shop",
+        repositoryId: "77",
         number: 12,
         state: "open",
         headRef: "ada/fix-totals",
@@ -84,6 +86,19 @@ describe("github adapter", () => {
     });
     expect(at(result)).toBe("2026-12-02T10:00:00.000Z");
     expect(result.event).toMatchObject({});
+  });
+
+  test("a promotion from the default branch claims only its own merge commit, never the head it promotes", () => {
+    const promote = <T extends { repository: object }>(body: T) => ({
+      ...body,
+      repository: { ...body.repository, default_branch: "ada/fix-totals" },
+    });
+    expect(only("pull_request", promote(opened)).event).toMatchObject({
+      refs: [],
+    });
+    expect(only("pull_request", promote(merged)).event).toMatchObject({
+      refs: [{ to: "github:acme/shop/commit/bbb2222", rel: "merged_as" }],
+    });
   });
 
   test("a close without a merge, an edit and a reopen each get their own key", () => {
@@ -133,6 +148,18 @@ describe("github adapter", () => {
     });
   });
 
+  test("an issue closed as not planned keeps GitHub's state reason", () => {
+    const notPlanned = {
+      ...issue,
+      action: "closed",
+      issue: { ...issue.issue, state: "closed", state_reason: "not_planned" },
+    };
+    expect(only("issues", notPlanned).event).toMatchObject({
+      type: "github.issue.closed",
+      data: { state: "closed", stateReason: "not_planned" },
+    });
+  });
+
   test("a push maps one event per commit, with message and changed file paths", () => {
     const events = mapped("push", push);
     expect(events.map((event) => event.eventKey)).toEqual([
@@ -155,6 +182,20 @@ describe("github adapter", () => {
       title: "Add totals test",
       data: { author: "Ada", added: ["checkout/totals.test.ts"] },
     });
+  });
+
+  test("commits merged into the default branch belong to the push's head commit", () => {
+    const eventsOf = (body: unknown) =>
+      mapped("push", body).map(({ event }) => event);
+    const unlinked = [{ refs: [] }, { refs: [] }];
+    expect(eventsOf({ ...push, after: "ccc3333" })).toMatchObject([
+      { refs: [{ to: "github:acme/shop/commit/ccc3333", rel: "child_of" }] },
+      { refs: [] },
+    ]);
+    expect(
+      eventsOf({ ...push, after: "ccc3333", ref: "refs/heads/ada/fix-totals" })
+    ).toMatchObject(unlinked);
+    expect(eventsOf(push)).toMatchObject(unlinked);
   });
 
   test("a pushed tag, a deleted branch or a push without commits records nothing", () => {
@@ -230,8 +271,36 @@ describe("github adapter", () => {
       refs: [{ to: "github:acme/shop/commit/bbb2222", rel: "checks" }],
     });
     expect(
-      types(mapped("check_suite", { ...checkSuite, action: "requested" }))
-    ).toEqual(["github.received"]);
+      mapped("check_suite", { ...checkSuite, action: "requested" })
+    ).toEqual([]);
+  });
+
+  test("a completed check run keeps its name, app and timing, never the pusher", () => {
+    const result = only("check_run", checkRun);
+    expect(result.eventKey).toBe("check_run:acme/shop:9001:completed");
+    expect(result.event).toMatchObject({
+      type: "github.check_run.completed",
+      subject: "github:acme/shop/check_run/9001",
+      title: "CI / test failure on bbb2222",
+      url: "https://github.com/acme/shop/runs/9001",
+      data: {
+        sha: "bbb2222",
+        name: "CI / test",
+        conclusion: "failure",
+        app: "github-actions",
+        appName: "GitHub Actions",
+        branch: "main",
+        startedAt: "2026-12-02T10:01:56Z",
+        completedAt: "2026-12-02T10:05:00Z",
+        pullRequests: [12],
+      },
+      refs: [
+        { to: "github:acme/shop/commit/bbb2222", rel: "checks" },
+        { to: "github:acme/shop/pull/12", rel: "child_of" },
+      ],
+    });
+    expect(at(result)).toBe("2026-12-02T10:05:00.000Z");
+    expect(mapped("check_run", { ...checkRun, action: "created" })).toEqual([]);
   });
 
   test("a deployment and its statuses ship the deployed sha as verified edges", () => {
@@ -298,14 +367,17 @@ describe("github adapter", () => {
     expect(mapped("pull_request", merged, "ada")).toHaveLength(1);
   });
 
-  test("an event or action the mappers don't know lands as github.received", () => {
+  test("an event the mappers don't know lands as github.received with its event and action", () => {
     expect(only("star", { action: "created" }).event).toMatchObject({
       type: "github.received",
-      data: { event: "star" },
+      data: { event: "star", action: "created" },
     });
-    expect(
-      types(mapped("pull_request", { ...opened, action: "labeled" }))
-    ).toEqual(["github.received"]);
+  });
+
+  test("a known event whose action maps to nothing records nothing", () => {
+    expect(mapped("pull_request", { ...opened, action: "labeled" })).toEqual(
+      []
+    );
   });
 
   test("a known event with an unreadable payload fails the mapping", () => {

@@ -3,6 +3,7 @@ import { Array as Arr, DateTime, Option } from "effect";
 import { exitOf } from "../../src/inbox/exit";
 import { finishOf, isReopen } from "../../src/inbox/finish";
 import { itemOf } from "../../src/inbox/item-of";
+import { groupPage } from "../../src/inbox/page";
 import { inboxOrder, priorityOf } from "../../src/inbox/priority";
 import type { ShownAs, Stage } from "../../src/schema/inbox";
 import type { BoardState } from "../../src/schema/work";
@@ -85,6 +86,24 @@ describe("priority", () => {
     expect(Arr.sort(items, inboxOrder).map((it) => it.ask)).toEqual(
       [3, 2, 1, 4, 5].map(askId)
     );
+  });
+
+  test("uses ask id to page between equally recent customer follow-ups", () => {
+    const tell = Option.getOrThrow(
+      itemOf(
+        { ...parked, finish: { event: finish, news: "live" } },
+        undefined,
+        0
+      )
+    );
+    const items = [{ ...tell, ask: askId(2) }, tell];
+    const ranked = { items, followUps: new Set(items.map(({ ask }) => ask)) };
+    const first = groupPage(ranked, "needsYou", 1);
+    expect(first.items.map(({ ask }) => ask)).toEqual([askId(1)]);
+    expect(first.next).toBeDefined();
+    const second = groupPage(ranked, "needsYou", 1, first.next);
+    expect(second.items.map(({ ask }) => ask)).toEqual([askId(2)]);
+    expect(second.next).toBeUndefined();
   });
 
   test("orders Waiting by the latest ask", () => {

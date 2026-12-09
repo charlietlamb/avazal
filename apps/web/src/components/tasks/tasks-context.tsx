@@ -7,6 +7,7 @@ import type {
   TaskSource,
   TaskView,
 } from "@avazal/schema/tasks/tasks";
+import { MissingProvider } from "@avazal/ui/lib/missing-provider";
 import {
   createContext,
   type ReactNode,
@@ -86,30 +87,34 @@ export interface TasksContextValue {
 
 type Value = TasksContextValue;
 type Key = keyof Value;
-type Action = (...args: never[]) => unknown;
+type CallableKey = {
+  [K in Key]: Value[K] extends (...args: never[]) => unknown ? K : never;
+}[Key];
 
-const ACTIONS: ReadonlySet<Key> = new Set<Key>([
-  "addField",
-  "archive",
-  "attachFiles",
-  "create",
-  "deleteField",
-  "requestDelete",
-  "edit",
-  "follow",
-  "open",
-  "pickAgent",
-  "save",
-  "saveField",
-  "setAdding",
-  "setEditing",
-  "setFieldEdit",
-  "syncField",
-  "toggleDone",
-]);
+const actionsOf = (current: () => Value) =>
+  ({
+    addField: (...args) => current().addField(...args),
+    archive: (...args) => current().archive(...args),
+    attachFiles: (...args) => current().attachFiles(...args),
+    create: (...args) => current().create(...args),
+    deleteField: (...args) => current().deleteField(...args),
+    requestDelete: (...args) => current().requestDelete(...args),
+    edit: (...args) => current().edit(...args),
+    follow: (...args) => current().follow(...args),
+    open: (...args) => current().open(...args),
+    pickAgent: (...args) => current().pickAgent(...args),
+    save: (...args) => current().save(...args),
+    saveField: (...args) => current().saveField(...args),
+    setAdding: (...args) => current().setAdding(...args),
+    setEditing: (...args) => current().setEditing(...args),
+    setFieldEdit: (...args) => current().setFieldEdit(...args),
+    syncField: (...args) => current().syncField(...args),
+    toggleDone: (...args) => current().toggleDone(...args),
+  }) satisfies Pick<Value, Exclude<CallableKey, "nameOf">>;
 
+type Actions = ReturnType<typeof actionsOf>;
 interface TasksStore {
-  readonly actions: Partial<Record<Key, Action>>;
+  readonly actions: Partial<Value>;
   readonly get: () => Value;
   readonly latest: () => Value;
   readonly notify: () => void;
@@ -134,29 +139,27 @@ const shallowSame = (left: unknown, right: unknown) =>
     Array.isArray(left) === Array.isArray(right) &&
     sameEntries(left, right));
 
-const settle = (before: Value, next: Value): Value => {
-  const keys = Object.keys(next) as Key[];
-  const kept = Object.fromEntries(
-    keys.map((key) => [
-      key,
-      ACTIONS.has(key) || shallowSame(before[key], next[key])
-        ? before[key]
-        : next[key],
-    ])
-  ) as unknown as Value;
-  return keys.every((key) => kept[key] === before[key]) ? before : kept;
+const settle = (before: Value, next: Value, actions: Actions): Value => {
+  const kept = { ...before };
+  const update = <K extends Key>(key: K) => {
+    if (!(Object.hasOwn(actions, key) || shallowSame(before[key], next[key]))) {
+      kept[key] = next[key];
+      return true;
+    }
+    return false;
+  };
+  let changed = false;
+  for (const key of Object.keys(next) as Key[]) {
+    changed = update(key) || changed;
+  }
+  return changed ? kept : before;
 };
 
 const storeOf = (initial: Value): TasksStore => {
   const { notify, subscribe } = createListeners();
   let value = initial;
   let current = initial;
-  const actions = Object.fromEntries(
-    [...ACTIONS].map((key) => [
-      key,
-      (...args: never[]) => (current[key] as Action)(...args),
-    ])
-  );
+  const actions = actionsOf(() => current);
   return {
     actions,
     get: () => value,
@@ -164,7 +167,7 @@ const storeOf = (initial: Value): TasksStore => {
     notify,
     stage: (next) => {
       current = next;
-      value = settle(value, next);
+      value = settle(value, next, actions);
     },
     subscribe,
   };
@@ -190,7 +193,10 @@ export function TasksContext({
 const useTasksStore = () => {
   const tasks = use(TasksStoreContext);
   if (tasks === null) {
-    throw new Error("useTasks needs a TasksContext provider");
+    throw new MissingProvider({
+      provider: "TasksContext",
+      message: "useTasks needs a TasksContext provider",
+    });
   }
   return tasks;
 };
@@ -198,8 +204,7 @@ const useTasksStore = () => {
 export function useTasks<K extends Key>(...keys: readonly K[]): Pick<Value, K> {
   const { actions, get, subscribe } = useTasksStore();
   const last = useRef<Pick<Value, K> | null>(null);
-  const read = (key: K) =>
-    (ACTIONS.has(key) ? actions[key] : get()[key]) as Value[K];
+  const read = (key: K) => actions[key] ?? get()[key];
   const pick = () => {
     const previous = last.current;
     if (previous !== null && keys.every((key) => previous[key] === read(key))) {

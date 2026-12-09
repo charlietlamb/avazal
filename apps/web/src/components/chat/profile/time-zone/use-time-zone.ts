@@ -14,10 +14,13 @@ import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { optimisticMutation } from "@/data/mutate";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { askSlack } from "@/lib/desktop/ask-slack";
+import { DesktopRequired } from "@/lib/desktop/desktop-required";
 
 const requireSession = (session: SlackSession | null) => {
   if (session === null) {
-    throw new Error("Time zones change through the desktop app");
+    throw new DesktopRequired({
+      message: "Time zones change through the desktop app",
+    });
   }
   return session;
 };

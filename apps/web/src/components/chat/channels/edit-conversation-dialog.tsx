@@ -2,7 +2,9 @@ import type { UpdateConversationRequest } from "@avazal/schema/chat/api/channels
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
+import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
+import { FIELD_SURFACE } from "@avazal/ui/lib/field";
 import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
@@ -11,12 +13,7 @@ import type { EditField } from "@/chat/channels/channel-dialogs";
 import { useChannelActions } from "@/chat/channels/use-channel-actions";
 import { failureReason } from "@/chat/composer/sending/send-failure";
 import { ChannelNameField } from "@/components/chat/channels/create/channel-name-field";
-import { ChatDialog } from "@/components/chat/chat-dialog";
-import {
-  FIELD,
-  FIELD_COUNT,
-  FIELD_LABEL,
-} from "@/components/chat/field-styles";
+import { FIELD_COUNT, FIELD_LABEL } from "@/components/chat/field-styles";
 import { useServiceName } from "@/components/chat/shell/chat-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
@@ -92,7 +89,7 @@ export function EditConversationDialog({
     form.handleSubmit().catch(() => undefined);
   };
   return (
-    <ChatDialog
+    <DialogPanel
       description={copy.description}
       onClose={onClose}
       pending={save.isPending}
@@ -123,7 +120,7 @@ export function EditConversationDialog({
                 <textarea
                   autoFocus
                   className={cn(
-                    FIELD,
+                    FIELD_SURFACE,
                     "resize-none px-2.5 py-1.5 text-ink text-label outline-none",
                     field === "topic" ? "h-8" : "h-24"
                   )}
@@ -158,6 +155,6 @@ export function EditConversationDialog({
           pendingLabel="Saving…"
         />
       </form>
-    </ChatDialog>
+    </DialogPanel>
   );
 }

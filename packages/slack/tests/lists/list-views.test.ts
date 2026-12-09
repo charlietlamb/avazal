@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { VIEWER } from "@avazal/schema/tasks/tasks";
+import { ListViewId, VIEWER } from "@avazal/schema/tasks/tasks";
 import { Schema } from "effect";
 import { toListViews } from "../../src/mapping/lists/list-views";
 import { toTask } from "../../src/mapping/tasks/tasks";
@@ -30,7 +30,7 @@ describe("Slack list views", () => {
       ["Triage new bugs", "table"],
       ["Assigned to me", "table"],
     ]);
-    expect(bug.defaultView).toBe("View0CDU1A8KD3");
+    expect(bug.defaultView).toBe(ListViewId.make("View0CDU1A8KD3"));
   });
 
   test("read presets from the default view key", () => {
@@ -66,7 +66,7 @@ describe("Slack list views", () => {
       metaOf({
         views: [
           {
-            id: "V1",
+            id: ListViewId.make("V1"),
             name: "Mine",
             type: "table",
             position: "2",
@@ -87,7 +87,10 @@ describe("Slack list views", () => {
         ],
       })
     );
-    expect(views.map((entry) => entry.id)).toEqual(["V0", "V1"]);
+    expect(views.map((entry) => entry.id)).toEqual([
+      ListViewId.make("V0"),
+      ListViewId.make("V1"),
+    ]);
     expect(views[1]?.columns).toEqual([
       { fieldId: "ColC", visible: true },
       { fieldId: "ColA", visible: false },
@@ -106,7 +109,7 @@ describe("Slack list views", () => {
     expect(toListViews(meta)).toEqual({
       views: [
         {
-          id: "V1",
+          id: ListViewId.make("V1"),
           name: "Kept",
           kind: "table",
           preset: null,

@@ -222,6 +222,54 @@ it.live(slackLayer)("slack mapping", (test) => {
   );
 
   test.effect(
+    "Bot and app replies under a bot root are captured and each attaches to the root",
+    () =>
+      Effect.gen(function* () {
+        const { org, workspace, at } = yield* setup("botreply", "CBOTREPLY");
+        const root = slackTs(at, 1);
+        const bot = { user: undefined, bot_id: "B1", subtype: "bot_message" };
+        yield* send(workspace, at, message("CBOTREPLY", root, "build", bot));
+        yield* send(
+          workspace,
+          at,
+          message("CBOTREPLY", slackTs(at, 2), "step 1 of 2", {
+            ...bot,
+            thread_ts: root,
+          })
+        );
+        yield* send(
+          workspace,
+          at,
+          message("CBOTREPLY", slackTs(at, 3), "done", {
+            user: "UAPPBOT",
+            bot_id: "B2",
+            app_id: "A2",
+            thread_ts: root,
+          })
+        );
+        yield* send(
+          workspace,
+          at,
+          message("CBOTREPLY", slackTs(at, 4), "thanks", { thread_ts: root })
+        );
+        expect((yield* eventRows(org)).map((row) => row.actor)).toEqual([
+          `slack:bot:${workspace.teamId}:B1`,
+          `slack:bot:${workspace.teamId}:B1`,
+          `slack:user:${workspace.teamId}:UAPPBOT`,
+          `slack:user:${workspace.teamId}:UAUTHOR`,
+        ]);
+        expect(
+          (yield* bodyOf(org, `CBOTREPLY:${slackTs(at, 3)}`)).data
+        ).toMatchObject({ botId: "B2", provenance: { text: "agent" } });
+        expect((yield* edgesOf(org)).map((edge) => edge.to_ref)).toEqual([
+          `slack:CBOTREPLY:${root}`,
+          `slack:CBOTREPLY:${root}`,
+          `slack:CBOTREPLY:${root}`,
+        ]);
+      })
+  );
+
+  test.effect(
     "An edit is its own event under the edit key, not a conflict",
     () =>
       Effect.gen(function* () {
@@ -326,8 +374,8 @@ it.live(slackLayer)("slack mapping", (test) => {
         );
         expect(channel).toEqual({
           name: "new",
-          pause_reason: "archived",
-          state: "paused",
+          pause_reason: null,
+          state: "recording",
         });
       })
   );

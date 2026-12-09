@@ -5,6 +5,7 @@ import {
   SlackListItemId,
 } from "@avazal/schema/chat/ids";
 import type { Task, TaskField } from "@avazal/schema/tasks/tasks";
+import { TaskFieldId } from "@avazal/schema/tasks/tasks";
 import { act } from "react";
 import { createOutbox } from "@/chat/composer/outbox/outbox";
 import {
@@ -30,7 +31,7 @@ const task: Task = {
 };
 const fields: readonly TaskField[] = [
   {
-    id: "files",
+    id: TaskFieldId.make("files"),
     name: "Files",
     type: { _tag: "Text" },
     role: null,

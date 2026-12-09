@@ -20,6 +20,7 @@ import {
   fake,
   installWorkspace,
   RUN,
+  slackChannel,
   slackLayer,
   slackTs,
 } from "../support/test-slack";
@@ -86,13 +87,7 @@ const start = (name: string, channel: string) =>
     fake.calls.length = 0;
     fake.handlers.clear();
     actors.set("UADMIN", ADMIN);
-    fake.channels.set(channel, {
-      id: channel,
-      name: channel.toLowerCase(),
-      topic: "",
-      isPrivate: false,
-      isShared: false,
-    });
+    slackChannel(channel);
     const org = `org_slack_${name}_${RUN}`;
     const workspace = yield* installWorkspace(org);
     const targets = yield* SlackTargets;
@@ -195,6 +190,58 @@ it.live(slackLayer)("slack backfill", (test) => {
           [`CBF1:${newest}`, `CBF1:${middle}`],
           [`CBF1:${oldest}`],
         ]);
+      }).pipe(Effect.provide(TestContext.TestContext))
+  );
+
+  test.effect(
+    "Backfill follows a bot's thread and keeps its bot and app replies under the root",
+    () =>
+      Effect.gen(function* () {
+        const { org, workspace, targets, at } = yield* start("bots", "CBFBOT");
+        const root = slackTs(at, 1);
+        const bot = { user: undefined, bot_id: "B1", subtype: "bot_message" };
+        const parent = post(root, "build", { ...bot, reply_count: 3 });
+        const replies = [
+          post(slackTs(at, 2), "step 1", { ...bot, thread_ts: root }),
+          post(slackTs(at, 3), "done", {
+            user: "UAPPBOT",
+            bot_id: "B2",
+            app_id: "A2",
+            thread_ts: root,
+          }),
+          post(slackTs(at, 4), "thanks", { thread_ts: root }),
+        ];
+        fake.handlers.set(
+          "conversations.history",
+          paged({ first: { messages: [parent] } })
+        );
+        fake.handlers.set(
+          "conversations.replies",
+          paged({ first: { messages: [parent, ...replies] } })
+        );
+        yield* targets.choose(org, workspace.sourceId, ADMIN, {
+          channel: "CBFBOT",
+          backfillDays: 7,
+        });
+        while ((yield* backfillRow(org))?.state !== "done") {
+          yield* step;
+        }
+        yield* drain;
+        const posted = (yield* eventRows(org)).filter(
+          (row) => row.type === "slack.message.posted"
+        );
+        expect(posted.map((row) => row.subject).toSorted()).toEqual(
+          [parent, ...replies].map(({ ts }) => `slack:CBFBOT:${ts}`)
+        );
+        expect(
+          (yield* bodyOf(org, `CBFBOT:${slackTs(at, 2)}`)).data
+        ).toMatchObject({ botId: "B1", parent: `slack:CBFBOT:${root}` });
+        const edges = yield* rows<{ to_ref: string }>(
+          sql`select to_ref from ledger.edges where org_id = ${org} and rel = 'replies_to' and until_seq is null`
+        );
+        expect(edges.map((edge) => edge.to_ref)).toEqual(
+          replies.map(() => `slack:CBFBOT:${root}`)
+        );
       }).pipe(Effect.provide(TestContext.TestContext))
   );
 

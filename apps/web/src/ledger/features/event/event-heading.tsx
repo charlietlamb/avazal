@@ -11,7 +11,7 @@ export function EventHeading({
   readonly className: string;
 }) {
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-3">
       <h2 className={cn("wrap-anywhere font-semibold text-ink", className)}>
         {eventTitle(event)}
       </h2>

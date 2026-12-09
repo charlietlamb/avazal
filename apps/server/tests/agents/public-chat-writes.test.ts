@@ -14,7 +14,13 @@ import { AgentId, type Member, OrganizationId } from "@avazal/schema/principal";
 import { objectUrl } from "@avazal/schema/refs/parsers/avazal";
 import { TaskComments } from "@avazal/schema/tasks/comments";
 import type { ItemMove } from "@avazal/schema/tasks/item-move";
-import { Task, type TaskField, TaskSource } from "@avazal/schema/tasks/tasks";
+import {
+  ChoiceOptionId,
+  Task,
+  type TaskField,
+  TaskFieldId,
+  TaskSource,
+} from "@avazal/schema/tasks/tasks";
 import { HttpServerResponse } from "@effect/platform";
 import { Schema } from "effect";
 import {
@@ -41,7 +47,7 @@ const field = (
   role: TaskField["role"],
   type: TaskField["type"]
 ): TaskField => ({
-  id,
+  id: TaskFieldId.make(id),
   name: id,
   type,
   role,
@@ -303,10 +309,30 @@ describe("tasks_update status on a list with a Status column", () => {
     variant: "select",
     multi: false,
     options: [
-      { id: "OptTodo", label: "To do", color: null, group: "todo" },
-      { id: "OptDoing", label: "In progress", color: null, group: "doing" },
-      { id: "OptBlocked", label: "Blocked", color: null, group: null },
-      { id: "OptDone", label: "Done", color: null, group: "done" },
+      {
+        id: ChoiceOptionId.make("OptTodo"),
+        label: "To do",
+        color: null,
+        group: "todo",
+      },
+      {
+        id: ChoiceOptionId.make("OptDoing"),
+        label: "In progress",
+        color: null,
+        group: "doing",
+      },
+      {
+        id: ChoiceOptionId.make("OptBlocked"),
+        label: "Blocked",
+        color: null,
+        group: null,
+      },
+      {
+        id: ChoiceOptionId.make("OptDone"),
+        label: "Done",
+        color: null,
+        group: "done",
+      },
     ],
   });
 

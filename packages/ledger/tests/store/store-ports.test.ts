@@ -18,12 +18,17 @@ const PORTS = [
   "packages/ledger/src/sources/github/install/github-identity.ts",
   "packages/ledger/src/sources/github/install/github-ingress-store.ts",
   "packages/ledger/src/sources/github/install/github-repo-choice.ts",
+  "packages/ledger/src/sources/gmail/gmail-connections.ts",
+  "packages/ledger/src/sources/gmail/gmail-people.ts",
+  "packages/ledger/src/sources/gmail/gmail-mailboxes.ts",
   "packages/ledger/src/sources/linear/install/linear-connections.ts",
   "packages/ledger/src/sources/linear/install/linear-teams.ts",
   "packages/ledger/src/sources/slack/store/",
   "packages/ledger/src/work/store/",
   "packages/ledger/src/asks/store/",
   "packages/ledger/src/inbox/store/",
+  "packages/ledger/src/triggers/store/",
+  "packages/ledger/src/sent/store/",
 ];
 
 const dataTables = readdirSync(join(ROOT, "packages/ledger/src/db/tables"))

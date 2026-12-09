@@ -1,0 +1,1 @@
+ALTER TABLE "ledger"."triggers" ADD COLUMN "broken" text[] DEFAULT '{}'::text[] NOT NULL;

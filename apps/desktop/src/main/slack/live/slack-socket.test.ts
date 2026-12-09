@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, test } from "bun:test";
-import { Chunk, Effect, Stream } from "effect";
-import { SlackSocket, slackSocketLayer } from "./slack-socket";
+import { Chunk, Effect, Either, Stream } from "effect";
+import {
+  SlackSocket,
+  SlackSocketFailed,
+  slackSocketLayer,
+} from "./slack-socket";
 
 interface Gateway {
   readonly headers: Headers[];
@@ -76,11 +80,27 @@ describe("slack socket", () => {
     const { port } = server;
     server.stop(true);
     const layer = slackSocketLayer(async () => ({}));
-    const exit = await Effect.runPromiseExit(
+    const result = await Effect.runPromise(
       Effect.flatMap(SlackSocket, (opener) =>
         opener.open(`ws://127.0.0.1:${port}/live`)
-      ).pipe(Effect.scoped, Effect.provide(layer))
+      ).pipe(Effect.scoped, Effect.provide(layer), Effect.either)
     );
-    expect(exit._tag).toBe("Failure");
+    expect(result).toEqual(
+      Either.left(new SlackSocketFailed({ reason: "open" }))
+    );
+  });
+
+  test("reports an invalid URL as an open failure rather than a defect", async () => {
+    const layer = slackSocketLayer(async () => ({}));
+    const result = await Effect.runPromise(
+      Effect.flatMap(SlackSocket, (opener) => opener.open("invalid")).pipe(
+        Effect.scoped,
+        Effect.provide(layer),
+        Effect.either
+      )
+    );
+    expect(result).toEqual(
+      Either.left(new SlackSocketFailed({ reason: "open" }))
+    );
   });
 });

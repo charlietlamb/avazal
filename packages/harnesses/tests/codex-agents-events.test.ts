@@ -4,6 +4,7 @@ import {
   fromCodexItem,
   fromCodexTurn,
 } from "../src/codex/codex-agents-events";
+import { RunStepId } from "../src/schema/harness-event";
 import { parseSse } from "../src/schema/sse";
 
 const fixture = await Bun.file(
@@ -30,7 +31,7 @@ describe("codexDecoder", () => {
       {
         event: {
           _tag: "StepStarted",
-          stepId: "cmd_1",
+          stepId: RunStepId.make("cmd_1"),
           kind: "run",
           title: "ls -la",
         },
@@ -39,24 +40,32 @@ describe("codexDecoder", () => {
       {
         event: {
           _tag: "StepStarted",
-          stepId: "cmd_1",
+          stepId: RunStepId.make("cmd_1"),
           kind: "run",
           title: "ls -la",
         },
         key: "s:cmd_1",
       },
       {
-        event: { _tag: "StepOutput", stepId: "cmd_1", chunk: "README.md\n" },
+        event: {
+          _tag: "StepOutput",
+          stepId: RunStepId.make("cmd_1"),
+          chunk: "README.md\n",
+        },
         key: "o:cmd_1",
       },
       {
-        event: { _tag: "StepFinished", stepId: "cmd_1", outcome: "ok" },
+        event: {
+          _tag: "StepFinished",
+          stepId: RunStepId.make("cmd_1"),
+          outcome: "ok",
+        },
         key: "f:cmd_1",
       },
       {
         event: {
           _tag: "StepStarted",
-          stepId: "cmd_2",
+          stepId: RunStepId.make("cmd_2"),
           kind: "run",
           title: "gh pr create --fill",
         },
@@ -65,13 +74,17 @@ describe("codexDecoder", () => {
       {
         event: {
           _tag: "StepOutput",
-          stepId: "cmd_2",
+          stepId: RunStepId.make("cmd_2"),
           chunk: "https://github.com/acme/avazal/pull/42\n",
         },
         key: "o:cmd_2",
       },
       {
-        event: { _tag: "StepFinished", stepId: "cmd_2", outcome: "ok" },
+        event: {
+          _tag: "StepFinished",
+          stepId: RunStepId.make("cmd_2"),
+          outcome: "ok",
+        },
         key: "f:cmd_2",
       },
       {
@@ -84,18 +97,26 @@ describe("codexDecoder", () => {
       {
         event: {
           _tag: "StepStarted",
-          stepId: "cmd_3",
+          stepId: RunStepId.make("cmd_3"),
           kind: "run",
           title: "bun test",
         },
         key: "s:cmd_3",
       },
       {
-        event: { _tag: "StepOutput", stepId: "cmd_3", chunk: "1 fail" },
+        event: {
+          _tag: "StepOutput",
+          stepId: RunStepId.make("cmd_3"),
+          chunk: "1 fail",
+        },
         key: "o:cmd_3",
       },
       {
-        event: { _tag: "StepFinished", stepId: "cmd_3", outcome: "failed" },
+        event: {
+          _tag: "StepFinished",
+          stepId: RunStepId.make("cmd_3"),
+          outcome: "failed",
+        },
         key: "f:cmd_3",
       },
       {
@@ -215,11 +236,15 @@ describe("codexDecoder", () => {
     ).toEqual([
       {
         _tag: "StepStarted",
-        stepId: "mcp_1",
+        stepId: RunStepId.make("mcp_1"),
         kind: "search",
         title: "docs.search",
       },
-      { _tag: "StepFinished", stepId: "mcp_1", outcome: "failed" },
+      {
+        _tag: "StepFinished",
+        stepId: RunStepId.make("mcp_1"),
+        outcome: "failed",
+      },
     ]);
   });
 });

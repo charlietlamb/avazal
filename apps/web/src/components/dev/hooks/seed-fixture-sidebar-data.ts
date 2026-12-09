@@ -1,5 +1,7 @@
-import type {
-  CalendarEventView,
+import {
+  type CalendarEventView,
+  CalendarEventWireId,
+  CalendarId,
   CalendarView,
 } from "@avazal/schema/calendar/api";
 import { addDays } from "@avazal/schema/time/zoned-time";
@@ -30,10 +32,12 @@ const CALENDAR_KEY = ["calendar"];
 const SEEDED_DAYS = 21;
 const FIRST_SEEDED_OFFSET = -7;
 
+const FIXTURE_MAILBOX = CalendarView.fields.accountId.make("macc_charlie");
+
 const FIXTURE_CALENDARS: readonly CalendarView[] = [
   {
-    id: "cal_work",
-    accountId: "macc_charlie",
+    id: CalendarId.make("cal_work"),
+    accountId: FIXTURE_MAILBOX,
     googleId: "charlie@avazal.com",
     summary: "Charlie Lamb",
     color: "#3E8E7E",
@@ -48,7 +52,8 @@ const FIXTURE_CALENDARS: readonly CalendarView[] = [
     { id: "cal_plain", summary: "No colour", color: null },
   ].map((calendar) => ({
     ...calendar,
-    accountId: "macc_charlie",
+    id: CalendarId.make(calendar.id),
+    accountId: FIXTURE_MAILBOX,
     googleId: `${calendar.id}@avazal.com`,
     primary: false,
     selected: true,
@@ -56,8 +61,8 @@ const FIXTURE_CALENDARS: readonly CalendarView[] = [
   })),
 ];
 
-const PRODUCT = { calendarId: "cal_product" };
-const HIRING = { calendarId: "cal_hiring" };
+const PRODUCT = { calendarId: CalendarId.make("cal_product") };
+const HIRING = { calendarId: CalendarId.make("cal_hiring") };
 
 const meeting = (
   id: string,
@@ -66,8 +71,8 @@ const meeting = (
   end: Date,
   look: Partial<CalendarEventView> = {}
 ): CalendarEventView => ({
-  id,
-  calendarId: "cal_work",
+  id: CalendarEventWireId.make(id),
+  calendarId: CalendarId.make("cal_work"),
   title,
   time: { _tag: "Timed", start, end, timeZone: browserTimeZone() },
   kind: "default",
@@ -97,7 +102,7 @@ export const FIXTURE_EVENTS: readonly CalendarEventView[] = [
   meeting("evt_hire", "Hiring panel", at(19, 11), at(19, 11, 30), HIRING),
   meeting("evt_call", "Customer call", at(19, 11, 15), at(19, 12)),
   meeting("evt_lunch", "Lunch", at(19, 13), at(19, 14), {
-    calendarId: "cal_personal",
+    calendarId: CalendarId.make("cal_personal"),
     availability: "free",
   }),
   meeting("evt_hold", "Hold for Owen", at(19, 14, 30), at(19, 14, 45), {
@@ -114,7 +119,7 @@ export const FIXTURE_EVENTS: readonly CalendarEventView[] = [
   meeting("evt_ayush", "Sync with Ayush", at(23, 10, 45), at(23, 11)),
   meeting("evt_john", "Sync with John", at(23, 11), at(23, 11, 15)),
   meeting("evt_plain", "No calendar colour", at(22, 11), at(22, 12), {
-    calendarId: "cal_plain",
+    calendarId: CalendarId.make("cal_plain"),
   }),
 ];
 

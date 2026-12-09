@@ -65,16 +65,6 @@ export const sourcesGlyph: Glyph = {
   ),
 };
 
-export const viewGlyph: Glyph = {
-  body: (
-    <path
-      d="M3 4.5h10M5 8h6M7 11.5h2"
-      strokeLinecap="round"
-      strokeWidth="1.4"
-    />
-  ),
-};
-
 export const settingsGlyph: Glyph = {
   viewBox: "0 0 24 24",
   body: (
@@ -99,6 +89,15 @@ export const profileGlyph: Glyph = {
         strokeLinecap="round"
         strokeWidth="1.4"
       />
+    </>
+  ),
+};
+
+export const sessionsGlyph: Glyph = {
+  body: (
+    <>
+      <rect height="7.2" rx="1" strokeWidth="1.4" width="10" x="3" y="3" />
+      <path d="M1.8 13h12.4" strokeLinecap="round" strokeWidth="1.4" />
     </>
   ),
 };

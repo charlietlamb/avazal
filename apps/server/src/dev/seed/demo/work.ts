@@ -32,6 +32,7 @@ import type {
 import { and, eq } from "drizzle-orm";
 import type { Context } from "effect";
 import { Effect } from "effect";
+import { DemoUnavailable } from "../../demo-errors";
 import { type DemoContext, minutesAgo } from "./context";
 import {
   DEMO_BRANCHES,
@@ -220,6 +221,9 @@ type Transaction = Parameters<
   Parameters<Context.Tag.Service<typeof Database>["transaction"]>[0]
 >[0];
 
+const missingSandboxChat = () =>
+  new DemoUnavailable({ reason: "demo seed needs the demo sandbox chat" });
+
 const seedList = async (
   tx: Transaction,
   context: DemoContext,
@@ -236,7 +240,7 @@ const seedList = async (
       )
     );
   if (conversation === undefined) {
-    throw new Error("demo seed needs the demo sandbox chat");
+    throw missingSandboxChat();
   }
   const conversationId = toConversationId(conversation.id);
   const items = await tx
@@ -269,7 +273,7 @@ export const seedWork = (context: DemoContext) =>
     const db = yield* Database;
     const { organizationId } = context.owner;
     const lists = [launchList(context), requestList(context)];
-    yield* Effect.promise(() =>
+    yield* Effect.tryPromise(() =>
       db.transaction(async (tx) => {
         await tx
           .insert(githubInstallation)
@@ -288,11 +292,15 @@ export const seedWork = (context: DemoContext) =>
           .from(chatWorkspace)
           .where(eq(chatWorkspace.id, context.chatWorkspaceId));
         if (workspace === undefined) {
-          throw new Error("demo seed needs the demo sandbox chat");
+          throw missingSandboxChat();
         }
         for (const list of lists) {
           await seedList(tx, context, workspace.externalId, list);
         }
       })
+    ).pipe(
+      Effect.mapError((failure) =>
+        failure.error instanceof DemoUnavailable ? failure.error : failure
+      )
     );
   }).pipe(Effect.withSpan("DemoSeed.work"));

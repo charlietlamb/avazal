@@ -3,22 +3,18 @@ import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
-import { Link } from "@tanstack/react-router";
 import { useNow } from "@/agents/use-now";
 import { CloseIcon } from "@/components/icons/app-icons";
 import { PostElsewhere } from "@/components/triggers/post-elsewhere";
 import { RunFix } from "@/components/triggers/run-fix";
 import { RunChanges } from "@/components/triggers/runs/run-changes";
 import { RunDm } from "@/components/triggers/runs/run-dm";
+import { RunLink } from "@/components/triggers/runs/run-link";
 import { StatusDot } from "@/components/triggers/status-dot";
 import { TRIGGER_DETAIL_PLANE } from "@/components/triggers/trigger-plane-style";
 import { messageTime } from "@/mail/mail-time";
-import {
-  agentLine,
-  durationOf,
-  type RunEntry,
-  STATUS_LABEL,
-} from "@/triggers/trigger-runs";
+import { agentLine, durationOf, type RunEntry } from "@/triggers/trigger-runs";
+import { useTriggersBackend } from "@/triggers/triggers-backend";
 
 export function RunDetailsPane({
   editable,
@@ -34,7 +30,9 @@ export function RunDetailsPane({
   readonly trigger: Trigger | undefined;
 }) {
   const now = useNow();
-  const agent = agentLine(entry);
+  const { features, runLink } = useTriggersBackend();
+  const agent = features.has("agents") ? agentLine(entry) : null;
+  const link = entry.run === null ? null : runLink(entry.run);
   const canPostElsewhere =
     editable &&
     trigger?.routes.some(({ _tag }) => _tag === "Channel") &&
@@ -62,7 +60,7 @@ export function RunDetailsPane({
         <div className="flex flex-col gap-1">
           <p className="flex items-center gap-2 text-ink-body text-xs">
             <StatusDot tone={entry.status} />
-            {STATUS_LABEL[entry.status]}
+            {entry.label}
           </p>
           <h3 className="break-words font-semibold text-ink text-lead">
             {trigger?.name ?? "Deleted trigger"}
@@ -93,18 +91,17 @@ export function RunDetailsPane({
             <RunChanges changes={entry.changes} editable={editable} />
           ) : null}
         </div>
-        {entry.run === null ? null : (
-          <Link
+        {link === null ? null : (
+          <RunLink
             className={buttonVariants({
               className: "self-start",
               size: "mail-sm",
               variant: "line",
             })}
-            search={{ run: entry.run.id }}
-            to="/w/agents"
+            destination={link}
           >
-            Open agent run
-          </Link>
+            {link.label}
+          </RunLink>
         )}
       </SidePane.Body>
     </SidePane>

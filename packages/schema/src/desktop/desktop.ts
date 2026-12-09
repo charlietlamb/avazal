@@ -1,4 +1,6 @@
 import { Schema } from "effect";
+import { AgentIdentityWireId } from "../agents/identity";
+import { ChatWorkspaceWireId } from "../chat/ids";
 import { Notice } from "../chat/notices/notice";
 import { CliCommand, LocalAgentState } from "./local-mcp";
 import { SlackEphemeralEvent } from "./slack/slack-command-requests";
@@ -47,7 +49,7 @@ export const UpdateState = Schema.Union(
 export type UpdateState = typeof UpdateState.Type;
 
 export const SlackHistoryRequest = Schema.Struct({
-  workspaceId: Schema.String,
+  workspaceId: ChatWorkspaceWireId,
   conversationId: Schema.String,
 });
 export type SlackHistoryRequest = typeof SlackHistoryRequest.Type;
@@ -73,7 +75,7 @@ export const SlackSignInRequest = Schema.Struct({
 export type SlackSignInRequest = typeof SlackSignInRequest.Type;
 
 export const SlackWorkspaceRef = Schema.Struct({
-  workspaceId: Schema.String,
+  workspaceId: ChatWorkspaceWireId,
   teamId: Schema.String,
 });
 export type SlackWorkspaceRef = typeof SlackWorkspaceRef.Type;
@@ -87,7 +89,7 @@ export const SlackImportStatus = Schema.Literal(
 export type SlackImportStatus = typeof SlackImportStatus.Type;
 
 export const SlackImportStatuses = Schema.Array(
-  Schema.Struct({ workspaceId: Schema.String, status: SlackImportStatus })
+  Schema.Struct({ workspaceId: ChatWorkspaceWireId, status: SlackImportStatus })
 );
 export type SlackImportStatuses = typeof SlackImportStatuses.Type;
 
@@ -99,7 +101,7 @@ export type WindowTheme = typeof WindowTheme.Type;
 
 export const LocalMcpClient = Schema.Struct({
   client: Schema.String,
-  identityId: Schema.String,
+  identityId: AgentIdentityWireId,
 });
 export type LocalMcpClient = typeof LocalMcpClient.Type;
 

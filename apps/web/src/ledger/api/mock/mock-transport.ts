@@ -8,28 +8,31 @@ import { authHandlers } from "@/ledger/api/mock/handlers/auth-handlers";
 import { peopleHandlers } from "@/ledger/api/mock/handlers/people-handlers";
 import { serverHandlers } from "@/ledger/api/mock/handlers/server-handlers";
 import { settingsHandlers } from "@/ledger/api/mock/handlers/settings-handlers";
-import { triggerHandlers } from "@/ledger/api/mock/handlers/trigger-handlers";
 import { createStore } from "@/ledger/api/mock/store";
 
 const store = createStore();
+
+const sleep = (ms: number) =>
+  new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 const serve =
   <Operations extends Contract<Operations>>(
     handlers: HandlersOf<Operations>
   ): Transport<Operations> =>
-  (name, input) =>
-    Promise.resolve().then(() => {
+  (name, input) => {
+    const { delay } = readFixture();
+    return sleep(delay?.[String(name)] ?? delay?.["*"] ?? 0).then(() => {
       if (readFixture().fail?.includes(String(name))) {
         throw new LedgerError(String(name), 500);
       }
       return structuredClone(handlers[name](store, input));
     });
+  };
 
 export const mockServerTransport = serve<DashboardOperations>(serverHandlers);
 
 export const mockTransport = serve<PendingOperations>({
   ...peopleHandlers,
-  ...triggerHandlers,
   ...settingsHandlers,
   ...authHandlers,
 });

@@ -26,6 +26,7 @@ const TABLES = [
   "ask_labels",
   "asks",
   "batches",
+  "bot_messages",
   "current_versions",
   "data_keys",
   "dedupe",
@@ -33,30 +34,41 @@ const TABLES = [
   "delivery_events",
   "edges",
   "erasures",
+  "event_trigger_cursors",
   "events",
+  "fires",
   "github_install_intents",
   "github_install_notices",
   "github_installs",
+  "gmail_mailboxes",
   "identities",
   "identity_log",
+  "inbox_dms",
   "inbox_marks",
+  "inbox_mutes",
+  "inbox_settings",
   "keys",
   "linear_installs",
   "linear_teams",
   "link_jobs",
   "link_log",
   "link_marks",
-  "match_queue",
   "oauth_access_token",
   "oauth_client",
   "oauth_consent",
   "oauth_refresh_token",
+  "restricted_scopes",
   "slack_backfills",
   "slack_channels",
+  "slack_connections",
   "slack_installs",
+  "slack_memberships",
   "slack_oauth_states",
   "source_targets",
   "sources",
+  "trigger_cursors",
+  "trigger_usage",
+  "triggers",
   "usage",
   "verification",
   "version_backing",
@@ -127,21 +139,22 @@ const journal: { entries: { idx: number; tag: string }[] } = JSON.parse(
 const JOURNAL_SIZE = journal.entries.length;
 const upToVerification = journal.entries.filter((entry) => entry.idx <= 3);
 
-const throughVerification = Effect.promise(async () => {
-  const folder = await mkdtemp(join(tmpdir(), "ledger-0003-"));
-  await mkdir(join(folder, "meta"));
-  await writeFile(
-    join(folder, "meta/_journal.json"),
-    JSON.stringify({ ...journal, entries: upToVerification })
-  );
-  for (const { tag } of upToVerification) {
-    await copyFile(
-      join(migrationsFolder, `${tag}.sql`),
-      join(folder, `${tag}.sql`)
+const through = (entries: typeof journal.entries) =>
+  Effect.promise(async () => {
+    const folder = await mkdtemp(join(tmpdir(), "ledger-journal-"));
+    await mkdir(join(folder, "meta"));
+    await writeFile(
+      join(folder, "meta/_journal.json"),
+      JSON.stringify({ ...journal, entries })
     );
-  }
-  return folder;
-});
+    for (const { tag } of entries) {
+      await copyFile(
+        join(migrationsFolder, `${tag}.sql`),
+        join(folder, `${tag}.sql`)
+      );
+    }
+    return folder;
+  });
 
 const migrateFrom = (folder: string) =>
   Effect.flatMap(LedgerDatabase, (db) =>
@@ -359,11 +372,34 @@ it.layer(TestLedger)("ledger journal", (test) => {
     })
   );
 
+  for (const legacyIdx of [39, 40, 41]) {
+    test.effect(`adds isolated trigger usage from migration ${legacyIdx}`, () =>
+      Effect.gen(function* () {
+        yield* execute(sql`drop schema ledger cascade`);
+        yield* execute(sql`drop table drizzle.__ledger_migrations`);
+        yield* migrateFrom(
+          yield* through(journal.entries.slice(0, legacyIdx + 1))
+        );
+        expect(yield* journalSize).toBe(legacyIdx + 1);
+        const charge = (meter: string) =>
+          sql`insert into ledger.usage (org_id, day, meter, quantity) values ('org_meter', current_date, ${meter}, 7)`;
+        yield* execute(charge("asks"));
+        yield* migrateLedger;
+        expect(yield* journalSize).toBe(JOURNAL_SIZE);
+        expect(yield* tablesIn("ledger")).toContain("trigger_usage");
+        expect(yield* refusal(charge("triggers"))).toBe("23514");
+        expect(
+          yield* rows(sql`select meter, quantity::int from ledger.usage`)
+        ).toEqual([{ meter: "asks", quantity: 7 }]);
+      })
+    );
+  }
+
   test.effect("upgrades a ledger migrated through 0003_verification", () =>
     Effect.gen(function* () {
       yield* execute(sql`drop schema ledger cascade`);
       yield* execute(sql`drop table drizzle.__ledger_migrations`);
-      yield* migrateFrom(yield* throughVerification);
+      yield* migrateFrom(yield* through(upToVerification));
       expect(yield* journalSize).toBe(upToVerification.length);
       expect(yield* evidenceTriggers).toEqual([]);
       yield* execute(linkWithEvidence([{ eventId: FABRICATED }]));

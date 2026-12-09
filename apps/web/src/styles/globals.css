@@ -85,11 +85,50 @@
   }
 }
 
-@utility skeleton-paint {
-  color: transparent !important;
-  background: var(--alpha-4) !important;
+@property --skeleton-fill {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+@keyframes skeleton-reveal {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes skeleton-pulse {
+  50% {
+    --skeleton-fill: color-mix(in srgb, var(--alpha-4) 45%, transparent);
+  }
+}
+
+@utility skeleton-flat {
+  outline-color: transparent !important;
+  background-color: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
+}
+
+@utility skeleton-paint {
+  --skeleton-fill: var(--alpha-4);
+  color: transparent !important;
+  background: var(--skeleton-fill) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  animation:
+    skeleton-reveal var(--transition-duration-reveal) var(--ease-out)
+    var(--transition-duration-skeleton-wait) both,
+    skeleton-pulse var(--transition-duration-skeleton-pulse) var(--ease-in-out)
+    var(--skeleton-phase) infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation-name: skeleton-reveal, none;
+  }
+}
+
+@utility skeleton-fade {
+  mask-image: linear-gradient(to bottom, #000 40%, transparent);
 }
 
 @utility skeleton-block {

@@ -148,6 +148,12 @@ export interface ChatSession {
       readonly source?: FileSource;
     }
   ) => Write<FileBody>;
+  readonly hasObservedEmoji?: (
+    conversationId: ExternalId,
+    messageId: ExternalId,
+    name: string,
+    url: string
+  ) => Lookup<boolean>;
   readonly history: (
     conversationId: ExternalId,
     request: HistoryRequest

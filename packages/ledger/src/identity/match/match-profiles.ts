@@ -5,6 +5,7 @@ import type { StoredProfile } from "./store/actor-profiles";
 import { openContact } from "./store/sealed-contact";
 
 const GITHUB_LOGIN = /^github:user:(.+)$/;
+const EMAIL_ADDRESS = /^email:user:(.+@.+)$/;
 
 export const matchProfiles = (
   orgId: string,
@@ -22,7 +23,10 @@ export const matchProfiles = (
         openContact(orgId, actor.actor, profile.contact),
         (contact): MatchProfile => ({
           actor: actor.actor,
-          emails: contact.emails,
+          emails: [
+            ...contact.emails,
+            ...(EMAIL_ADDRESS.exec(actor.actor)?.slice(1) ?? []),
+          ],
           names: [
             actor.name,
             GITHUB_LOGIN.exec(actor.actor)?.[1],

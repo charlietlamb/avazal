@@ -76,8 +76,8 @@ describe("chat live frames captured from the server", () => {
       Option.getOrThrow(parseCanvasEvent(CAPTURED.canvas)),
       Option.getOrThrow(parseCanvasEvent(CAPTURED.anonymousCanvas)),
     ]).toEqual([
-      { workspaceId, fileId: "F0SPEC", memberId: "U0MAYA" },
-      { workspaceId, fileId: "F0PLAN", memberId: null },
+      { workspaceId, fileId: ExternalId.make("F0SPEC"), memberId: maya },
+      { workspaceId, fileId: ExternalId.make("F0PLAN"), memberId: null },
     ]);
   });
 });

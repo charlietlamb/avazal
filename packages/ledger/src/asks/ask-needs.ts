@@ -24,6 +24,8 @@ export interface StoredJob {
 }
 
 const ASK_QUESTIONS = ["asksAction", "requestsWork"];
+const RATING_QUESTIONS = ["important", "aboutCode"];
+const RATED_BY = "important";
 const SETTLED = new Set(["done", "skipped", "failed"]);
 
 export const labelledVerdict =
@@ -41,22 +43,22 @@ export const specOf = (
   plan: AskPlan,
   labels: EventLabels
 ): Option.Option<JobSpec> => {
-  const resolve = Option.filter(
-    plan.resolve,
-    ({ ask, question }) => labels.get(question)?.subjectAskId !== ask.id
+  const subject = plan.resolve.find(({ ask, questions }) =>
+    questions.some((question) => labels.get(question)?.subjectAskId !== ask.id)
   );
-  if (!plan.asksJudged && Option.isNone(resolve)) {
+  const rate = plan.targeted && !labels.has(RATED_BY);
+  if (!(plan.asksJudged || rate) && subject === undefined) {
     return Option.none();
   }
-  const subject = Option.getOrUndefined(resolve);
   return Option.some({
     eventId,
     questions: [
       ...(plan.asksJudged ? ASK_QUESTIONS : []),
-      ...(subject === undefined ? [] : [subject.question]),
+      ...(rate ? RATING_QUESTIONS : []),
+      ...(subject?.questions ?? []),
     ],
     subjectAskId: subject?.ask.id ?? null,
-    subjectEventId: subject?.ask.lastEventId ?? null,
+    subjectEventId: subject?.subjectEventId ?? null,
   });
 };
 

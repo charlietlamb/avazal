@@ -1,10 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import {
+  ChoiceOptionId,
   DEFAULT_TASK_VIEW,
   type FieldType,
   type Task,
   type TaskField,
+  TaskFieldId,
 } from "@avazal/schema/tasks/tasks";
 import { boardFieldOf, boardLanes, boardView } from "@/tasks/views/board-lanes";
 
@@ -13,7 +15,7 @@ const field = (
   type: FieldType,
   role: TaskField["role"] = null
 ): TaskField => ({
-  id,
+  id: TaskFieldId.make(id),
   name: id,
   type,
   role,
@@ -23,7 +25,12 @@ const field = (
   sync: null,
 });
 
-const option = (id: string) => ({ id, label: id, color: null, group: null });
+const option = (id: string) => ({
+  id: ChoiceOptionId.make(id),
+  label: id,
+  color: null,
+  group: null,
+});
 
 const choice = (
   id: string,

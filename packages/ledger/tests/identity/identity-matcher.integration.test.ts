@@ -23,6 +23,7 @@ import { LinkStore } from "../../src/links/store/link-store";
 import { LinkStoreLive } from "../../src/links/store/link-store-live";
 import { EventStore } from "../../src/store/event-store";
 import { EventStoreLive } from "../../src/store/event-store-live";
+import { wholeOrg } from "../../src/store/visible";
 import { readWatermark } from "../../src/store/watermark";
 import { asViewer, withStore } from "../support/test-store";
 import {
@@ -82,14 +83,33 @@ it.live(layer)("identity matcher", (test) => {
         );
         expect(items.map((person) => person.name)).toContain("John Smith");
         expect(items.map((person) => person.name)).toContain("Sam");
+        const team = (name: string) =>
+          items.find((person) => person.name === name)?.team;
+        expect(["Ayush", "John", "Owen", "Tanvir Ahmed"].map(team)).toEqual([
+          true,
+          true,
+          true,
+          true,
+        ]);
+        expect(team("John Smith")).toBe(false);
 
         const pending = yield* suggestions;
-        expect(pending.map((row) => [row.actor, row.method])).toEqual([
+        const suggestedFor: Record<string, string> = {
+          "github:user:SirTenzin": "slack:user:T1:UTA",
+          "github:user:sam": "slack:user:T1:USA",
+        };
+        expect(
+          pending.map((row) => [row.actor, row.method]).toSorted()
+        ).toEqual([
           ["github:user:SirTenzin", "match-nearphoto"],
+          ["github:user:sam", "match-firstname-unique"],
         ]);
         const all = [
           ...groups,
-          ...pending.map((row) => [row.actor as string, "slack:user:T1:UTA"]),
+          ...pending.map((row) => [
+            row.actor as string,
+            suggestedFor[row.actor] ?? "",
+          ]),
         ];
         expect(precisionRecall(all)).toEqual({ precision: 1, recall: 1 });
 
@@ -106,7 +126,10 @@ it.live(layer)("identity matcher", (test) => {
         const due = yield* dueOrgs(db, staleBefore(later));
         expect(due.map(({ orgId }) => orgId)).toContain(ORG);
 
-        const scope = { orgId: ORG, asOfSeq: yield* readWatermark(db, ORG) };
+        const scope = {
+          ...wholeOrg(ORG),
+          asOfSeq: yield* readWatermark(db, ORG),
+        };
         const stored = yield* readProfiles(db, ORG);
         const seen = (yield* readKnownActors(db, scope)).filter(
           ({ actor }) => actor === "slack:user:T1:UAY"
@@ -120,6 +143,7 @@ it.live(layer)("identity matcher", (test) => {
         expect(row?.contact).toEqual(before?.contact ?? new Uint8Array());
         expect(row?.photo).toBe(before?.photo ?? null);
         expect(row?.photo).not.toBeNull();
+        expect(row?.team).toBe(true);
         expect(row?.checkedAt.getTime()).toBe(later.getTime() - 29 * DAY_MS);
 
         yield* saveRoster(db, ORG, "linear", []);

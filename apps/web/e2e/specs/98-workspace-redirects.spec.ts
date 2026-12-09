@@ -27,6 +27,7 @@ const KEPT = [
   "/settings/general",
   "/settings/members",
   "/settings/profile",
+  "/settings/sessions",
   "/settings/api-keys",
   "/settings/general/",
   "/settings/people",
@@ -72,7 +73,10 @@ test("auth, discovery, shares, dashboard settings and /w are never redirected", 
     const response = await request.get(path, { maxRedirects: 0 });
     expect(response.status(), path).not.toBe(308);
   }
-  const mcp = await request.post("/mcp", { maxRedirects: 0, data: {} });
+  const mcp = await request.post("/workspace/mcp", {
+    maxRedirects: 0,
+    data: {},
+  });
   expect(mcp.status()).not.toBe(308);
 });
 

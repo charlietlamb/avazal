@@ -3,6 +3,7 @@ import { AgentIdentityId } from "@avazal/schema/agents/identity";
 import type { RoutableIdentity, Route } from "@avazal/schema/agents/route";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import type { Inline } from "@avazal/schema/chat/messages/rich-text";
+import { UserId } from "@avazal/schema/principal";
 import {
   heardFrom,
   matchHandle,
@@ -19,7 +20,7 @@ const identity = (handle: string, name: string): RoutableIdentity => ({
   name,
   handle,
   audience: "org",
-  ownerUserId: "user_alice",
+  ownerUserId: UserId.make("user_alice"),
 });
 
 const claude = identity("claude", "Claude");

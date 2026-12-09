@@ -1,7 +1,7 @@
 import { type SQL, sql } from "drizzle-orm";
-import { liveAt, visible } from "./visible";
+import { type Audience, liveAt, probe } from "./visible";
 
-export interface MemberScope {
+export interface MemberScope extends Audience {
   readonly asOfSeq: number;
   readonly orgId: string;
 }
@@ -9,5 +9,5 @@ export interface MemberScope {
 export const memberEvents = sql`ledger.work_members m
   join ledger.events e on e.org_id = m.org_id and e.subject = m.subject`;
 
-export const memberScope = ({ orgId, asOfSeq }: MemberScope): SQL =>
-  sql`m.org_id = w.org_id and m.work_id = w.id and ${liveAt("m", asOfSeq)} and ${visible(orgId, asOfSeq)}`;
+export const memberScope = (scope: MemberScope): SQL =>
+  sql`m.org_id = w.org_id and m.work_id = w.id and ${liveAt("m", scope.asOfSeq)} and ${probe.visible(scope, scope.asOfSeq)}`;

@@ -16,6 +16,7 @@ import {
 } from "@tanstack/react-query";
 import { editSidebarSections } from "@/chat/api/workspace-api";
 import { sidebarQuery } from "@/chat/data/chat-queries";
+import { ChatWorkspaceRequired } from "@/chat/workspace/chat-workspace-required";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { optimisticMutation } from "@/data/mutate";
 import type { ErrorMeta } from "@/errors/error-policy";
@@ -53,7 +54,7 @@ export const sidebarEditMutation = (
     ...optimisticMutation<SidebarEdit, readonly SidebarSection[]>(queryClient, {
       run: (edit) =>
         workspaceId === null
-          ? Promise.reject(new Error("No chat workspace"))
+          ? Promise.reject(new ChatWorkspaceRequired("EditSidebar"))
           : run(workspaceId, edit),
       scope: () => [queryKey],
       patch: (edit) =>

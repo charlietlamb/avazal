@@ -9,10 +9,11 @@ import {
   SendFailure,
 } from "../sending/outbox";
 import { Recipient } from "../sending/recipient";
+import { MailAccountWireId } from "../wire-ids";
 
 export const ScheduledSend = Schema.Struct({
   id: OutboxId,
-  accountId: Schema.String.annotations({
+  accountId: MailAccountWireId.annotations({
     description: "The mailbox sending the email, an id from mailboxes_list.",
   }),
   source: OutboxSource,

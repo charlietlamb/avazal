@@ -7,23 +7,20 @@ import type { Effect, Schema } from "effect";
 import type { SlackWebError } from "../transport/slack-errors";
 import type { SlackWeb } from "../transport/web-api";
 
-type RequestOf<T extends SlackRequestTag> = Extract<
-  SlackRequest,
-  { readonly _tag: T }
->;
+export type SlackRequests = {
+  readonly [K in SlackRequestTag]: Extract<SlackRequest, { readonly _tag: K }>;
+};
 
-export interface SlackHandler<R extends SlackRequest> {
-  readonly resync: boolean;
-  readonly run: (
-    teamId: string,
-    request: R
-  ) => Effect.Effect<
-    Schema.WithResult.Success<R>,
-    SlackFailure | SlackWebError,
-    SlackWeb
-  >;
-}
+export type SlackSuccess = {
+  readonly [K in SlackRequestTag]: Schema.WithResult.Success<SlackRequests[K]>;
+};
 
 export type SlackHandlers<T extends SlackRequestTag = SlackRequestTag> = {
-  readonly [K in T]: SlackHandler<RequestOf<K>>;
+  readonly [K in T]: {
+    readonly resync: boolean;
+    readonly run: (
+      teamId: string,
+      request: SlackRequests[K]
+    ) => Effect.Effect<SlackSuccess[K], SlackFailure | SlackWebError, SlackWeb>;
+  };
 };

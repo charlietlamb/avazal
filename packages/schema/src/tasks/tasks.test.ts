@@ -1,21 +1,23 @@
 import { expect, test } from "bun:test";
 import {
   type ChoiceOption,
+  ChoiceOptionId,
   startedUpdate,
   type Task,
   type TaskField,
+  TaskFieldId,
   type TaskValueUpdate,
 } from "./tasks";
 
 const option = (id: string, group: ChoiceOption["group"]): ChoiceOption => ({
-  id,
+  id: ChoiceOptionId.make(id),
   label: id,
   color: null,
   group,
 });
 
 const status = (editable = true): TaskField => ({
-  id: "Status",
+  id: TaskFieldId.make("Status"),
   name: "Status",
   role: "status",
   editable,

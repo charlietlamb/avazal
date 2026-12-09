@@ -14,18 +14,45 @@ const record = (input: unknown) => {
   received.push(input);
 };
 
+const localMcpStatus = {
+  running: false,
+  cli: { command: "avazal", args: [] },
+  agents: [],
+  clients: [],
+};
+const callOutput = { ...localMcpStatus, internal: "not sent" };
+
 const registered = new Map([
-  ...invokeListeners(
-    Object.fromEntries(
-      Object.keys(DesktopInvoke).map((channel) => [channel, record])
-    ) as unknown as Parameters<typeof invokeListeners>[0]
-  ),
+  ...invokeListeners({
+    cancelRead: record,
+    openSlack: record,
+    prepareSlackSignIn: record,
+    signInSlack: record,
+    turnOffSlackFullSync: record,
+    refreshSlackImport: record,
+    importSlackHistory: record,
+    importSlackThread: record,
+    sendSlackTyping: record,
+    requestSlackImport: record,
+    signIn: record,
+    link: record,
+    setMenu: record,
+    setBadge: record,
+    setWindowTheme: record,
+    notify: record,
+    requestUpdate: record,
+    installUpdate: record,
+    showDownload: record,
+  }),
   ...callListeners({
     slackRequest: (input) => {
       record(input);
       return Promise.resolve(null);
     },
-    localMcp: () => Promise.reject(new Error("unused")),
+    localMcp: (input) => {
+      record(input);
+      return Promise.resolve(callOutput);
+    },
   }),
   ...readListeners({
     deviceCacheKey: async () => "key",
@@ -87,7 +114,10 @@ describe("desktop IPC", () => {
           const error = await settle(() =>
             registered.get(channel)?.(event, input)
           );
-          expect(String(error)).toContain("from outside the app");
+          expect(error).toMatchObject({
+            _tag: "DesktopSenderBlocked",
+            message: expect.stringContaining("from outside the app"),
+          });
           expect(received).toEqual([]);
         }
       ),
@@ -118,6 +148,16 @@ describe("desktop IPC", () => {
       ),
       { numRuns: 3000, seed: 23 }
     );
+  });
+
+  test("decodes call arguments and encodes the matching result before returning it", async () => {
+    received.length = 0;
+    const result = await registered.get(desktopCallChannel("localMcp"))?.(
+      fromApp,
+      { forget: "agent", internal: "not read" }
+    );
+    expect(received).toEqual([{ forget: "agent" }]);
+    expect(result).toEqual(localMcpStatus);
   });
 
   test("accepts every well-formed invoke", async () => {

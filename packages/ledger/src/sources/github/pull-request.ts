@@ -30,8 +30,14 @@ const keySuffix = (kind: string, pull: Pull, requestee: string) =>
     pushed: `pushed:${pull.head.sha}`,
   })[kind] ?? `${kind}:${pull.updated_at}`;
 
-const pullFields = (repo: string, pull: Pull) => ({
+const pullFields = (
+  repo: string,
+  repositoryId: number | undefined,
+  pull: Pull
+) => ({
   "data.repo": repo,
+  "data.repositoryId":
+    repositoryId === undefined ? undefined : String(repositoryId),
   "data.number": pull.number,
   "data.state": pull.merged === true ? "merged" : pull.state,
   "data.headRef": pull.head.ref,
@@ -73,7 +79,14 @@ export const pullRequest: Mapper = ({ body }) =>
             url: pull.html_url,
             ...occurred(occurredAt(value, pull)),
             refs: [
-              { to: commitSubject(repo, pull.head.sha), rel: "parent_of" },
+              ...(pull.head.ref === repository.default_branch
+                ? []
+                : [
+                    {
+                      to: commitSubject(repo, pull.head.sha),
+                      rel: "parent_of",
+                    },
+                  ]),
               ...Option.match(merged, {
                 onNone: () => [],
                 onSome: (sha) => [
@@ -85,7 +98,7 @@ export const pullRequest: Mapper = ({ body }) =>
               sender,
               {
                 owner: {
-                  ...pullFields(repo, pull),
+                  ...pullFields(repo, repository.id, pull),
                   "data.requestedReviewer": reviewer,
                 },
                 human: {
@@ -123,6 +136,10 @@ export const review: Mapper = ({ body }) =>
             {
               owner: {
                 "data.repo": repo,
+                "data.repositoryId":
+                  repository.id === undefined
+                    ? undefined
+                    : String(repository.id),
                 "data.number": pull.number,
                 "data.state": found.state.toLowerCase(),
                 "data.commitSha": found.commit_id,

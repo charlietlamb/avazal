@@ -12,12 +12,14 @@ export function PictureCrop({
   onApply,
   onCancel,
   onChange,
+  onError,
 }: {
   readonly crop: PhotoCrop;
   readonly image: ImageBitmap;
   readonly onApply: (canvas: HTMLCanvasElement) => void;
   readonly onCancel: () => void;
   readonly onChange: (key: keyof PhotoCrop, value: number) => void;
+  readonly onError: (reason: string) => void;
 }) {
   const canvas = useRef<HTMLCanvasElement | null>(null);
   return (
@@ -28,7 +30,11 @@ export function PictureCrop({
         ref={(node) => {
           canvas.current = node;
           if (node) {
-            drawPhoto(node, image, crop);
+            const error = drawPhoto(node, image, crop);
+            if (error !== null) {
+              canvas.current = null;
+              onError(error);
+            }
           }
         }}
       />

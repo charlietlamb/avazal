@@ -1,5 +1,6 @@
 import { AccountsConfig } from "@avazal/accounts/accounts-config";
 import { session } from "@avazal/accounts/tables/sessions";
+import { AgentAskers, ASKER_PREFIX } from "@avazal/ledger/agent/agent-askers";
 import { bearerToken } from "@avazal/ledger/api/bearer-token";
 import {
   type CallerShape,
@@ -7,11 +8,13 @@ import {
   heldScopes,
 } from "@avazal/ledger/api/caller";
 import { Directory } from "@avazal/ledger/api/directory";
+import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
 import { KeyRequired } from "@avazal/ledger/schema/api-errors";
 import type { StoreUnavailable } from "@avazal/ledger/schema/errors";
 import { OrganizationId } from "@avazal/ledger/schema/ids";
 import { LedgerScope } from "@avazal/ledger/schema/oauth-scopes";
 import { personOf } from "@avazal/ledger/schema/person-of";
+import { readSlackMember } from "@avazal/ledger/sources/slack/store/connection-repository";
 import { KeyStore } from "@avazal/ledger/store/keys/key-store";
 import { storeCall } from "@avazal/ledger/store/store-call";
 import { eq } from "drizzle-orm";
@@ -58,8 +61,32 @@ export const CallersLive = Layer.effect(
     const keys = yield* KeyStore;
     const directory = yield* Directory;
     const { trustedOrigins } = yield* AccountsConfig;
+    const ledger = yield* LedgerDatabase;
+    const askers = yield* AgentAskers;
 
-    const fromToken = (token: string) =>
+    const fromSlackAgent = (token: string) =>
+      Effect.gen(function* () {
+        const asker = yield* askers.read(token);
+        if (Option.isNone(asker)) {
+          return Option.none<Claim>();
+        }
+        const found = yield* readSlackMember(
+          ledger,
+          asker.value.teamId,
+          asker.value.userId
+        );
+        return Option.map(
+          found,
+          (row): Claim => ({
+            credential: "run",
+            granted: ["ledger:read"],
+            orgId: row.org_id,
+            userId: row.user_id,
+          })
+        );
+      });
+
+    const fromKey = (token: string) =>
       Effect.flatMap(grants.verify(token), (grant) =>
         Option.isSome(grant)
           ? Effect.succeedSome<Claim>({
@@ -81,6 +108,9 @@ export const CallersLive = Layer.effect(
               )
             )
       );
+
+    const fromToken = (token: string) =>
+      token.startsWith(ASKER_PREFIX) ? fromSlackAgent(token) : fromKey(token);
 
     const isForged = (headers: Headers) => {
       const origin = headers.get("origin");

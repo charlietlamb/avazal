@@ -74,7 +74,7 @@ const slackUninstalled = async (
 ) => {
   const { rows } = await tx.execute(sql`
     select 1 from ledger.slack_installs
-    where org_id = ${orgId} and source_id = ${sourceId} and bot_token is null`);
+    where org_id = ${orgId} and source_id = ${sourceId} and disabled_at is not null`);
   return rows.length > 0;
 };
 

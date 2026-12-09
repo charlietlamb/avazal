@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Record, Schema } from "effect";
 import { Probability } from "./probability";
 
 type Wording = string | Readonly<Record<string, string>>;
@@ -44,7 +44,7 @@ const noulProbability = Schema.transform(NoulAnswer, Probability, {
   encode: (noul) => ({ type: "noul" as const, noul }),
 });
 
-const choiceAnswer = <K extends string>(options: readonly [K, ...K[]]) => {
+const choiceAnswer = <K extends string>(options: readonly K[]) => {
   const Option = Schema.Literal(...options);
   return Schema.Struct({
     type: Schema.Literal("choice"),
@@ -53,9 +53,6 @@ const choiceAnswer = <K extends string>(options: readonly [K, ...K[]]) => {
   });
 };
 
-const optionsOf = <K extends string>(criteria: Readonly<Record<K, string>>) =>
-  Object.keys(criteria) as unknown as readonly [K, ...K[]];
-
 export const Question = {
   noul: (spec: NoulSpec): Question<Probability, typeof NoulAnswer.Encoded> => ({
     wire: { type: "noul", ...spec },
@@ -63,6 +60,6 @@ export const Question = {
   }),
   choice: <K extends string>(spec: ChoiceSpec<K>) => ({
     wire: { type: "choice" as const, ...spec },
-    answer: choiceAnswer(optionsOf(spec.criteria)),
+    answer: choiceAnswer(Record.keys(spec.criteria)),
   }),
 };

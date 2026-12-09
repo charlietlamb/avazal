@@ -1,12 +1,15 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
-import { refLinkGlyph } from "@/ledger/components/icon/glyphs/log-glyphs";
-import { Icon } from "@/ledger/components/icon/icon";
-import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
+import { EventChainLink } from "@/ledger/features/event/event-chain-link";
+import { EventChainRun } from "@/ledger/features/event/event-chain-run";
 import { EventChainStep } from "@/ledger/features/event/event-chain-step";
-import { chainOptions } from "@/ledger/queries/chain-queries";
-
-const eventsLabel = (count: number) =>
-  count === 1 ? "1 event" : `${count} events`;
+import {
+  collapseRepeats,
+  entryKey,
+  keepVisible,
+  phraseKey,
+} from "@/ledger/features/timeline/collapse-events";
+import { useExpandedRuns } from "@/ledger/features/timeline/use-expanded-runs";
+import { chainPreviewOptions } from "@/ledger/queries/chain-queries";
 
 export function EventChainList({
   chainId,
@@ -15,31 +18,34 @@ export function EventChainList({
   readonly chainId: string;
   readonly eventId: string;
 }) {
-  const { data: chain } = useSuspenseQuery(chainOptions(chainId));
+  const { data: chain } = useSuspenseQuery(chainPreviewOptions(chainId));
+  const { entries, expand } = useExpandedRuns(
+    keepVisible(collapseRepeats(chain.items, phraseKey), eventId)
+  );
   return (
-    <section className="flex flex-col gap-1.5">
-      <div className="flex h-7 items-center gap-1.5">
-        <Icon className="text-icon" glyph={refLinkGlyph} size={12} />
-        <TruncatedText className="max-w-32 shrink-0 font-medium text-ink-muted text-label/4.5">
-          {chain.key}
-        </TruncatedText>
-        <TruncatedText className="font-medium text-ink text-label/4.5">
-          {chain.title}
-        </TruncatedText>
-        <div className="grow basis-0" />
-        <div className="shrink-0 text-ink-faint text-xs/4">
-          {eventsLabel(chain.items.length)}
-        </div>
-      </div>
-      <ol className="relative flex flex-col">
-        <div className="absolute top-4 bottom-4 left-2.5 w-px bg-line-strong" />
-        {chain.items.map((item) => (
-          <li className="relative" key={item.id}>
-            <EventChainStep
-              chain={chain}
-              current={item.id === eventId}
-              item={item}
-            />
+    <section
+      aria-label="Chain"
+      className="flex flex-col rounded-[10px] bg-fill-card p-1 shadow-[inset_0_0_0_0.5px_var(--color-border)]"
+    >
+      <EventChainLink chain={chain} />
+      <div className="mx-1 h-px bg-border-subtle" />
+      <ol className="relative flex flex-col pt-1">
+        <div className="absolute top-5 bottom-4 left-2.5 w-px bg-line-strong" />
+        {entries.map((entry) => (
+          <li className="relative" key={entryKey(entry)}>
+            {entry.kind === "event" ? (
+              <EventChainStep
+                current={entry.event.id === eventId}
+                event={entry.event}
+                events={chain.items}
+              />
+            ) : (
+              <EventChainRun
+                events={chain.items}
+                onExpand={() => expand(entry.events)}
+                run={entry.events}
+              />
+            )}
           </li>
         ))}
       </ol>

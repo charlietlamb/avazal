@@ -159,9 +159,21 @@ describe("work list bounds", () => {
       summary({
         ...row,
         kinds: [],
-        people: Array.from({ length: 9 }, (_, n) => `per_${n}`),
+        people: Array.from({ length: 9 }, (_, n) => ({
+          actor: `slack:user:U${n}`,
+        })),
       })
     ).toBe(false);
+    expect(
+      summary({
+        ...row,
+        kinds: [],
+        people: Array.from({ length: 8 }, (_, n) => ({
+          actor: `slack:user:U${n}`,
+          ...(n % 2 === 0 ? { person: `per_${n}` } : {}),
+        })),
+      })
+    ).toBe(true);
   });
 });
 

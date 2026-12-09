@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { ThreadMessage } from "@avazal/schema/mail/ai";
+import { MailMessageWireId } from "@avazal/schema/mail/wire-ids";
 import {
   recipientLine,
   recipientsChanged,
@@ -8,7 +9,7 @@ import {
 } from "@/mail/people";
 
 const message = (overrides: Partial<ThreadMessage>): ThreadMessage => ({
-  id: "m1",
+  id: MailMessageWireId.make("m1"),
   from: "Maya Chen <maya@northbeam.vc>",
   fromEmail: "maya@northbeam.vc",
   to: "Charlie Lamb <charlie@avazal.com>",

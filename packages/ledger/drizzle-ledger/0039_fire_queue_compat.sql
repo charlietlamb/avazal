@@ -1,0 +1,1 @@
+ALTER TABLE "ledger"."fires" ADD COLUMN "per_event" boolean DEFAULT false NOT NULL;

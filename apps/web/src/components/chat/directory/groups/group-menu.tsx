@@ -7,6 +7,7 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
+import { Data } from "effect";
 import { useState } from "react";
 import { failureReason } from "@/chat/composer/sending/send-failure";
 import { DotsIcon } from "@/components/chat/chat-icons";
@@ -14,6 +15,19 @@ import { GroupDialog } from "@/components/chat/directory/groups/group-dialog";
 import { GroupMembersDialog } from "@/components/chat/directory/groups/group-members-dialog";
 import { useGroupWrite } from "@/components/chat/directory/groups/use-group-write";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
+
+class UsergroupStateUnconfirmed extends Data.TaggedError(
+  "UsergroupStateUnconfirmed"
+)<{
+  readonly message: string;
+}> {}
+
+class UsergroupStateChangeFailed extends Data.TaggedError(
+  "UsergroupStateChangeFailed"
+)<{
+  readonly cause: unknown;
+  readonly message: string;
+}> {}
 
 export function GroupMenu({
   group,
@@ -34,9 +48,10 @@ export function GroupMenu({
   const changeState = () => {
     if (unresolved) {
       return Promise.reject(
-        new Error(
-          "Refresh the group to confirm its current state before trying again."
-        )
+        new UsergroupStateUnconfirmed({
+          message:
+            "Refresh the group to confirm its current state before trying again.",
+        })
       );
     }
     return save
@@ -47,7 +62,10 @@ export function GroupMenu({
       .then(
         () => undefined,
         (error: unknown) => {
-          throw new Error(failureReason(error, "Slack"));
+          throw new UsergroupStateChangeFailed({
+            cause: error,
+            message: failureReason(error, "Slack"),
+          });
         }
       );
   };

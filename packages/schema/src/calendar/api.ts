@@ -1,4 +1,5 @@
 import { Schema } from "effect";
+import { MailAccountWireId, MailThreadWireId } from "../mail/wire-ids";
 import { ViewerTimeZone } from "../time/time-zone";
 import {
   Attendee,
@@ -9,6 +10,14 @@ import {
 } from "./calendar";
 
 const MAX_RANGE_MS = 62 * 86_400_000;
+
+export const CalendarId = Schema.String.pipe(Schema.brand("CalendarId"));
+export type CalendarId = typeof CalendarId.Type;
+
+export const CalendarEventWireId = Schema.String.pipe(
+  Schema.brand("CalendarEventId")
+);
+export type CalendarEventWireId = typeof CalendarEventWireId.Type;
 
 export const CalendarRange = Schema.Struct({
   from: Schema.Date,
@@ -24,11 +33,11 @@ export const CalendarRange = Schema.Struct({
 export type CalendarRange = typeof CalendarRange.Type;
 
 export const CalendarView = Schema.Struct({
-  id: Schema.String.annotations({
+  id: CalendarId.annotations({
     description:
       "A calendar. From calendars_list; calendars_select takes these as calendarIds.",
   }),
-  accountId: Schema.String.annotations({
+  accountId: MailAccountWireId.annotations({
     description:
       "The Google account the calendar belongs to, the id from mailboxes_list.",
   }),
@@ -45,11 +54,11 @@ export const CalendarView = Schema.Struct({
 export type CalendarView = typeof CalendarView.Type;
 
 export const CalendarEventView = Schema.Struct({
-  id: Schema.String.annotations({
+  id: CalendarEventWireId.annotations({
     description:
       "A calendar event, the id events_get and events_update take. From events_list.",
   }),
-  calendarId: Schema.String.annotations({
+  calendarId: CalendarId.annotations({
     description: "A calendar, the id from calendars_list.",
   }),
   title: Schema.String,
@@ -69,7 +78,7 @@ export const EventResponse = Schema.Literal(
 export type EventResponse = typeof EventResponse.Type;
 
 export const EventThread = Schema.Struct({
-  id: Schema.String.annotations({
+  id: MailThreadWireId.annotations({
     description:
       "An email thread about the event, the threadId threads_get takes.",
   }),

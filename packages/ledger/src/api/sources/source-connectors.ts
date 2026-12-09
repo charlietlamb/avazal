@@ -15,6 +15,7 @@ import type { CallerShape } from "../caller";
 import type {
   ConnectableKind,
   GithubDetail,
+  GmailDetail,
   LinearDetail,
   SlackDetail,
   TargetPage,
@@ -25,6 +26,8 @@ type ListFailure = SourceNotFound | ProviderUnreachable | StoreUnavailable;
 
 type SetFailure = ListFailure | ChooseForbidden | NotChoosable;
 
+export type Viewer = Pick<CallerShape, "orgId" | "person">;
+
 export interface ConnectedDetail<D> {
   readonly detail: D;
   readonly status?: SourceStatus;
@@ -34,29 +37,34 @@ export interface SourceConnector<D> {
   readonly available: boolean;
   readonly connect: (
     caller: CallerShape,
-    sourceId: string | undefined
+    sourceId: string | undefined,
+    organization: boolean
   ) => Effect.Effect<
     string,
     SourceNotFound | ProviderNotConfigured | PersonRequired | StoreUnavailable
   >;
   readonly details: (
-    orgId: string
+    viewer: Viewer
   ) => Effect.Effect<ReadonlyMap<string, ConnectedDetail<D>>, StoreUnavailable>;
   readonly disconnect?: (
-    orgId: string,
-    sourceId: string
+    caller: CallerShape,
+    sourceId: string,
+    organization: boolean
   ) => Effect.Effect<boolean, StoreUnavailable>;
+  readonly personal?: boolean;
   readonly targets: {
     readonly adminOnly: boolean;
     readonly list: (
-      orgId: string,
+      caller: CallerShape,
       sourceId: string,
-      cursor: string | undefined
+      cursor: string | undefined,
+      organization: boolean
     ) => Effect.Effect<TargetPage, ListFailure>;
     readonly set: (
       caller: CallerShape,
       sourceId: string,
-      ids: readonly string[]
+      ids: readonly string[],
+      organization: boolean
     ) => Effect.Effect<void, SetFailure>;
   };
 }
@@ -69,6 +77,7 @@ export interface SourceConnectorsShape {
       scope: GithubScope
     ) => Effect.Effect<boolean, StoreUnavailable>;
   };
+  readonly gmail: SourceConnector<typeof GmailDetail.Type>;
   readonly linear: SourceConnector<typeof LinearDetail.Type>;
   readonly slack: SourceConnector<typeof SlackDetail.Type>;
 }
@@ -81,6 +90,7 @@ const CONNECTED_KINDS: Readonly<Record<string, ConnectableKind>> = {
   slack: "slack",
   github_app: "github",
   linear_app: "linear",
+  gmail: "gmail",
 };
 
 export const connectedKind = (stored: string) =>

@@ -16,7 +16,7 @@ export const entityTemplates = (
       {
         kind: "entity",
         title,
-        description: "Use an entity URI returned by a Ledger tool.",
+        description: "Use an entity URI returned by an Avazal tool.",
         uriTemplate: entityUriTemplate,
         path,
         enabled: scope !== null && caller.scopes.includes(scope),

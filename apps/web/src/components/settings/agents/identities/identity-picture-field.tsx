@@ -79,6 +79,7 @@ export function IdentityPictureField({
           }}
           onCancel={photo.clear}
           onChange={photo.setCrop}
+          onError={photo.failCrop}
         />
       )}
     </div>

@@ -1,6 +1,6 @@
 import { clip } from "../../sources/github/authored";
 import { MENTION, plainText } from "../../sources/slack/mapping/text-signals";
-import type { SourceKind } from "../../sources/source-kind";
+import type { IntakeKind } from "../../sources/source-kind";
 import type { EventBody } from "../../store/event-body";
 
 const MAX_TITLE = 300;
@@ -56,7 +56,7 @@ const slackTitle = (
 };
 
 export const askTitle = (
-  source: SourceKind,
+  source: IntakeKind,
   body: EventBody,
   addressee: string,
   nameOf: NameOf

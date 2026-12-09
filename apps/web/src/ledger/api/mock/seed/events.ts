@@ -1,9 +1,15 @@
 import { at } from "@/ledger/api/mock/clock";
+import { seedAutumnChain } from "@/ledger/api/mock/seed/autumn-chain";
+import { CHECK_RUNS } from "@/ledger/api/mock/seed/check-runs";
+import { CHECKOUT_EMAIL } from "@/ledger/api/mock/seed/email-events";
 import {
   type EventSpec,
   ticketRef,
 } from "@/ledger/api/mock/seed/event-builder";
+import { seedLongChain } from "@/ledger/api/mock/seed/long-chain";
+import { owenPairEvents } from "@/ledger/api/mock/seed/owen-pair";
 import { capy, charlie, dan, maya, priya } from "@/ledger/api/mock/seed/people";
+import { SLACK_THREAD } from "@/ledger/api/mock/seed/slack-thread";
 
 const REPO = "avazal/avazal";
 const prUrl = (n: number) => `https://github.com/${REPO}/pull/${n}`;
@@ -54,6 +60,9 @@ const [
 ] = LOG_EVENT_IDS;
 
 export const seedEventSpecs = (): EventSpec[] => [
+  CHECKOUT_EMAIL,
+  ...SLACK_THREAD,
+  ...CHECK_RUNS,
   {
     id: vercelApi,
     at: at(0, "10:51"),
@@ -116,7 +125,7 @@ export const seedEventSpecs = (): EventSpec[] => [
     subject: "linear:ENG-418",
     title: "Backfill Slack history",
     refs: [ticketRef("ENG-418")],
-    data: { key: "ENG-418", state: "In progress" },
+    data: { key: "ENG-418", state: "In progress", stateType: "started" },
   },
   {
     id: capy418,
@@ -159,7 +168,7 @@ export const seedEventSpecs = (): EventSpec[] => [
     person: priya,
     subject: "slack:T01/C05REL/1733218440",
     title: "Message in #releases",
-    text: "staging is green, cutting the release after lunch",
+    text: ":white_check_mark: staging is green, cutting the release after lunch :rocket:",
     data: { channel: "releases" },
   },
   {
@@ -333,4 +342,7 @@ export const seedEventSpecs = (): EventSpec[] => [
     person: capy,
     ...pr(1187, "Backfill Slack history", "ENG-418"),
   },
+  ...seedLongChain(),
+  ...seedAutumnChain(),
+  ...owenPairEvents,
 ];

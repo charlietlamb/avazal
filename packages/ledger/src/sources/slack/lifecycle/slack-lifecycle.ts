@@ -1,14 +1,9 @@
-import { Clock, Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Schema } from "effect";
 import type { StoreUnavailable } from "../../../schema/errors";
 import { OrganizationId } from "../../../schema/ids";
 import { AppendRequest } from "../../../store/append-request";
 import { EventStore } from "../../../store/event-store";
-import {
-  isAccessLost,
-  isRevoked,
-  isSlackFailure,
-  type SlackFailure,
-} from "../api/slack-api";
+import { isAccessLost, isRevoked, type SlackFailure } from "../api/slack-api";
 import type { ChannelRecord } from "../events/stored-slack";
 import {
   type ChannelChange,
@@ -16,9 +11,11 @@ import {
 } from "../mapping/channel-mapping";
 import { isoOf, messageKey, messageSubject } from "../mapping/message-mapping";
 import { SlackChannels } from "../store/slack-channels";
+import { SlackConnections } from "../store/slack-connections";
 import { SlackInstalls } from "../store/slack-installs";
 import { SlackPurgeStore } from "../store/slack-purge-store";
-import { ChannelCheck } from "./channel-check";
+
+const ARCHIVED = "archived";
 
 export interface Installed {
   readonly orgId: string;
@@ -54,22 +51,25 @@ export class SlackLifecycle extends Context.Tag(
       install: Installed,
       channelId: string
     ) => Effect.Effect<void, StoreUnavailable>;
-    readonly failClosed: (
-      install: Installed,
-      channelId: string
-    ) => Effect.Effect<void, StoreUnavailable>;
     readonly pause: (
       install: Installed,
-      channelId: string,
-      reason: "shared" | "unshared" | "archived"
+      channelId: string
     ) => Effect.Effect<void, StoreUnavailable>;
-    readonly botRemoved: (
+    readonly resume: (
       install: Installed,
       channelId: string
     ) => Effect.Effect<void, StoreUnavailable>;
-    readonly botJoined: (
+    readonly restrict: (
       install: Installed,
       channelId: string
+    ) => Effect.Effect<void, StoreUnavailable>;
+    readonly membership: (
+      install: Installed,
+      change: MembershipChange
+    ) => Effect.Effect<void, StoreUnavailable>;
+    readonly revoke: (
+      install: Installed,
+      slackUserIds: readonly string[]
     ) => Effect.Effect<void, StoreUnavailable>;
     readonly renamed: (
       install: Installed,
@@ -82,17 +82,17 @@ export class SlackLifecycle extends Context.Tag(
     ) => Effect.Effect<void, StoreUnavailable>;
     readonly callFailed: (
       install: Installed,
-      channelId: string | undefined,
-      failure: SlackFailure
-    ) => Effect.Effect<void, StoreUnavailable>;
-    readonly unsettled: (
-      install: Installed,
+      failed: { readonly channel?: string; readonly slackUserId: string },
       failure: SlackFailure
     ) => Effect.Effect<void, StoreUnavailable>;
   }
 >() {}
 
-const RESUMABLE = ["paused", "removed"];
+export interface MembershipChange {
+  readonly channel: string;
+  readonly joined: boolean;
+  readonly users: readonly string[];
+}
 
 export const SlackLifecycleLive = Layer.effect(
   SlackLifecycle,
@@ -100,52 +100,21 @@ export const SlackLifecycleLive = Layer.effect(
     const events = yield* EventStore;
     const channels = yield* SlackChannels;
     const installs = yield* SlackInstalls;
+    const connections = yield* SlackConnections;
     const purge = yield* SlackPurgeStore;
-    const check = yield* ChannelCheck;
 
     const shredChannel = (install: Installed, channelId: string) =>
       purge.shredChannel(install.orgId, install.sourceId, channelId);
 
-    const revoke = (install: Installed) =>
-      Effect.flatMap(Clock.currentTimeMillis, (millis) =>
-        installs.disable(install.orgId, install.sourceId, millis / 1000)
-      ).pipe(Effect.asVoid);
+    const membership = (install: Installed, change: MembershipChange) =>
+      connections
+        .membership(install.orgId, install.sourceId, change)
+        .pipe(Effect.withSpan("SlackLifecycle.membership"));
 
-    const unsettled = (install: Installed, failure: SlackFailure) =>
-      isRevoked(failure)
-        ? revoke(install)
-        : Effect.logWarning("channel check unsettled", failure);
-
-    const failClosed = (install: Installed, channelId: string) =>
-      Effect.gen(function* () {
-        yield* channels.transition(install.orgId, install.sourceId, channelId, {
-          from: ["recording", "paused", "removed"],
-          state: "paused",
-          reason: "access_lost",
-        });
-        const verdict = yield* check.verdict(
-          install.orgId,
-          install.sourceId,
-          channelId
-        );
-        yield* verdict === "private"
-          ? shredChannel(install, channelId)
-          : channels.transition(
-              install.orgId,
-              install.sourceId,
-              channelId,
-              verdict === "shared"
-                ? { from: ["paused"], state: "paused", reason: "shared" }
-                : { from: ["paused"], state: "removed", reason: "access_lost" }
-            );
-      }).pipe(
-        Effect.asVoid,
-        Effect.catchIf(isSlackFailure, (failure) =>
-          unsettled(install, failure)
-        ),
-        Effect.annotateLogs({ sourceId: install.sourceId }),
-        Effect.withSpan("SlackLifecycle.failClosed")
-      );
+    const revoke = (install: Installed, slackUserIds: readonly string[]) =>
+      connections
+        .revoke(install.orgId, install.sourceId, { slackUserIds })
+        .pipe(Effect.asVoid, Effect.withSpan("SlackLifecycle.revoke"));
 
     return SlackLifecycle.of({
       deleteMessage: (install, message, deletedAt) =>
@@ -231,48 +200,32 @@ export const SlackLifecycleLive = Layer.effect(
           Effect.withSpan("SlackLifecycle.shredChannel")
         ),
 
-      failClosed,
-
-      pause: (install, channelId, reason) =>
+      pause: (install, channelId) =>
         channels
           .transition(install.orgId, install.sourceId, channelId, {
             from: ["recording", "paused"],
             state: "paused",
-            reason,
+            reason: ARCHIVED,
           })
           .pipe(Effect.asVoid, Effect.withSpan("SlackLifecycle.pause")),
 
-      botRemoved: (install, channelId) =>
+      resume: (install, channelId) =>
         channels
           .transition(install.orgId, install.sourceId, channelId, {
-            from: ["recording", "paused"],
-            state: "removed",
-            reason: "bot_removed",
+            from: ["paused"],
+            reason: null,
+            state: "recording",
+            whenReason: ARCHIVED,
           })
-          .pipe(Effect.asVoid, Effect.withSpan("SlackLifecycle.botRemoved")),
+          .pipe(Effect.asVoid, Effect.withSpan("SlackLifecycle.resume")),
 
-      botJoined: (install, channelId) =>
-        Effect.gen(function* () {
-          const channel = yield* channels.read(
-            install.orgId,
-            install.sourceId,
-            channelId
-          );
-          const resumable =
-            channel._tag === "Some" &&
-            RESUMABLE.includes(channel.value.state) &&
-            ["bot_removed", "archived", "access_lost"].includes(
-              channel.value.pauseReason ?? ""
-            );
-          if (resumable) {
-            yield* channels.transition(
-              install.orgId,
-              install.sourceId,
-              channelId,
-              { from: RESUMABLE, state: "recording", reason: null }
-            );
-          }
-        }).pipe(Effect.withSpan("SlackLifecycle.botJoined")),
+      restrict: (install, channelId) =>
+        connections
+          .restrict(install.orgId, install.sourceId, channelId)
+          .pipe(Effect.withSpan("SlackLifecycle.restrict")),
+
+      membership,
+      revoke,
 
       renamed: (install, channelId, name) =>
         channels
@@ -290,15 +243,18 @@ export const SlackLifecycleLive = Layer.effect(
           Effect.withSpan("SlackLifecycle.uninstalled")
         ),
 
-      callFailed: (install, channelId, failure) => {
+      callFailed: (install, { channel, slackUserId }, failure) => {
         if (isRevoked(failure)) {
-          return revoke(install);
+          return revoke(install, [slackUserId]);
         }
-        return isAccessLost(failure) && channelId !== undefined
-          ? failClosed(install, channelId)
-          : Effect.void;
+        return isAccessLost(failure) && channel !== undefined
+          ? membership(install, {
+              channel,
+              joined: false,
+              users: [slackUserId],
+            })
+          : Effect.logWarning("slack call failed", failure);
       },
-      unsettled,
     });
   })
 );

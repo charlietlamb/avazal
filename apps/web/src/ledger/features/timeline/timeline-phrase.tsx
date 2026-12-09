@@ -1,4 +1,6 @@
+import { cn } from "@avazal/ui/lib/utils";
 import { Fragment } from "react";
+import { StateIcon } from "@/ledger/components/state-icon/state-icon";
 import type {
   PhraseSegment,
   PhraseTone,
@@ -29,7 +31,15 @@ export function TimelinePhrase({
   return segments.map((segment, index) => (
     <Fragment key={`${index}:${segment.text}`}>
       {" "}
-      <span className={TONE[size][segment.tone]}>{segment.text}</span>
+      <span
+        className={cn(
+          TONE[size][segment.tone],
+          segment.state && "inline-flex items-center gap-1 align-top"
+        )}
+      >
+        {segment.state ? <StateIcon state={segment.state} /> : null}
+        {segment.text}
+      </span>
     </Fragment>
   ));
 }

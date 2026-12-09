@@ -16,10 +16,20 @@ import {
   desktopWorkspaceHref,
   WORKSPACE_PATHS,
 } from "@avazal/schema/public/workspace-path";
-import { Either, Option, Schema } from "effect";
+import { Data, Either, Option, Schema } from "effect";
 import { net, shell } from "electron";
 import { absorbCookies, apiHeaders } from "./api-session";
 import type { CookieJar } from "./cookie-jar";
+
+class DesktopAuthRejected extends Data.TaggedError("DesktopAuthRejected")<{
+  readonly path: string;
+  readonly status: number;
+  readonly message: string;
+}> {}
+
+class SignInLinkExpired extends Data.TaggedError("SignInLinkExpired")<{
+  readonly message: string;
+}> {}
 
 const PENDING_MS = 10 * 60 * 1000;
 const TRAILING_SLASH = /\/$/;
@@ -116,9 +126,14 @@ export const makeDesktopAuth = ({
     });
     absorbCookies(jar, response);
     if (!response.ok) {
-      throw new Error(`${path} ${response.status}`);
+      throw new DesktopAuthRejected({
+        path,
+        status: response.status,
+        message: `${path} ${response.status}`,
+      });
     }
-    return response.json() as Promise<unknown>;
+    const json: unknown = await response.json();
+    return json;
   };
 
   const requestSignIn = ({ flow, returnTo }: SignInRequest) => {
@@ -142,7 +157,9 @@ export const makeDesktopAuth = ({
     const code = decodeHandoff(token);
     const entry = code ? pending.get(code.state) : undefined;
     if (!(code && entry) || entry.expires < Date.now()) {
-      throw new Error("This sign-in link has expired. Try again.");
+      throw new SignInLinkExpired({
+        message: "This sign-in link has expired. Try again.",
+      });
     }
     pending.delete(code.state);
     await call(TOKEN_PATH, {

@@ -15,6 +15,8 @@ export interface RosterEntry {
   readonly contact: Contact;
 }
 
+const Actor = Schema.Struct({ actor: Schema.String });
+
 const Listed = Schema.Struct({
   actor: Schema.String,
   contact: Schema.Uint8ArrayFromSelf,
@@ -85,11 +87,26 @@ const readRoster = (db: LedgerDb, orgId: string) =>
     )
   );
 
+const readTeam = (db: LedgerDb, orgId: string) =>
+  select(
+    db,
+    Actor,
+    sql`select actor from ledger.actor_profiles
+      where org_id = ${orgId} and (team or listed)`
+  ).pipe(Effect.map((rows) => new Set(rows.map(({ actor }) => actor))));
+
 export const readKnownActors = (db: LedgerDb, scope: WorkScope) =>
   Effect.map(
-    Effect.all([readActorsSeen(db, scope), readRoster(db, scope.orgId)]),
-    ([seen, roster]) => {
+    Effect.all([
+      readActorsSeen(db, scope),
+      readRoster(db, scope.orgId),
+      readTeam(db, scope.orgId),
+    ]),
+    ([seen, roster, teammates]) => {
       const active = new Set(seen.map(({ actor }) => actor));
-      return [...seen, ...roster.filter(({ actor }) => !active.has(actor))];
+      return [...seen, ...roster.filter(({ actor }) => !active.has(actor))].map(
+        (known) =>
+          teammates.has(known.actor) ? { ...known, team: true } : known
+      );
     }
   );

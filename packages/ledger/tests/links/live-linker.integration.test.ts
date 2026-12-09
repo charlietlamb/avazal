@@ -125,7 +125,7 @@ it.live(linkerLayer)("live linker", (test) => {
   );
 
   test.effect(
-    "a new linker version re-links what an older one marked, once",
+    "a fresh linker of a new version re-links what an older one marked, once",
     () =>
       Effect.gen(function* () {
         const org = "org_linker_version";
@@ -140,7 +140,7 @@ it.live(linkerLayer)("live linker", (test) => {
         yield* execute(
           sql`update ledger.link_marks set linker_version = '0.9.0' where org_id = ${org}`
         );
-        yield* linkUp(org);
+        yield* linkUp(org).pipe(Effect.provide(linkerServices));
         const linked = [
           { from_subject: "slack:C1/1.000", rel: "mentions", to_ref: ISSUE },
         ];

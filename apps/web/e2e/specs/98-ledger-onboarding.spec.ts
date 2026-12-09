@@ -87,12 +87,12 @@ test("a manager picks Slack, GitHub and Linear, relays through each sign-in and 
   await slack.getByRole("button", { name: "Remove #random" }).click();
   await expect(slack.getByText("3 of 7")).toBeVisible();
   await slack.getByRole("button", { name: "Add channel" }).click();
-  const search = page.getByRole("searchbox", { name: "Search channels" });
+  const search = page.getByRole("combobox", { name: "Search channels" });
   await search.fill("billing");
   await expect(page.getByText("No channels match “billing”")).toBeVisible();
   await shot(page, "o3c-no-match");
   await search.fill("rel");
-  await page.getByRole("checkbox", { name: RELEASES }).click();
+  await page.getByRole("option", { name: RELEASES }).click();
   await shot(page, "o3b-add-channel");
   await page.keyboard.press("Escape");
   await expect(slack.getByText("4 of 7")).toBeVisible();

@@ -5,6 +5,7 @@ import {
   CreateSource,
   DeliveriesQuery,
   DeliveryView,
+  DisconnectSource,
   SetTargets,
   SourceCatalog,
   SourceList,
@@ -19,6 +20,7 @@ import {
 import { EventQuery } from "@avazal/ledger/schema/events-get";
 import { SearchQuery, SearchResult } from "@avazal/ledger/schema/events-search";
 import { TailQuery, TailResult } from "@avazal/ledger/schema/events-tail";
+import { WatchQuery, WatchResult } from "@avazal/ledger/schema/events-watch";
 import { InboxDetail, InboxRef } from "@avazal/ledger/schema/inbox-get";
 import {
   InboxCounts,
@@ -30,6 +32,10 @@ import {
   InboxMarkInput,
   InboxSeen,
 } from "@avazal/ledger/schema/inbox-mark";
+import {
+  InboxSettings,
+  InboxSettingsInput,
+} from "@avazal/ledger/schema/inbox-settings";
 import {
   ApiKey,
   CreatedKey,
@@ -65,6 +71,24 @@ import {
   TimelineQuery,
   TimelineResult,
 } from "@avazal/ledger/schema/timeline-get";
+import {
+  LedgerTrigger,
+  LedgerTriggerDraft,
+  RecordedTriggerChannels,
+  TriggerChannels,
+  TriggerEvents,
+  TriggerRef,
+  Triggers,
+  TriggerUpdate,
+} from "@avazal/ledger/schema/trigger";
+import {
+  PastMatches,
+  Run,
+  RunRef,
+  Runs,
+  RunsQuery,
+  TriggerPreviewInput,
+} from "@avazal/ledger/schema/trigger-runs";
 import { Usage } from "@avazal/ledger/schema/usage";
 import { WorkQuery, WorkView } from "@avazal/ledger/schema/work-get";
 import { WorkListQuery, WorkListResult } from "@avazal/ledger/schema/work-list";
@@ -75,11 +99,14 @@ export const serverSchemas = {
   "events.get": [EventQuery, Hinted(LedgerEvent)],
   "events.search": [SearchQuery, Hinted(SearchResult)],
   "events.tail": [TailQuery, Hinted(TailResult)],
+  "events.watch": [WatchQuery, WatchResult],
   "inbox.counts": [null, InboxCounts],
   "inbox.get": [InboxRef, Hinted(InboxDetail)],
   "inbox.list": [InboxQuery, Hinted(InboxListed)],
   "inbox.mark": [InboxMarkInput, InboxDone],
   "inbox.seen": [InboxSeen, InboxDone],
+  "inbox.settings": [null, InboxSettings],
+  "inbox.tune": [InboxSettingsInput, InboxSettings],
   "inbox.unmark": [InboxRef, InboxDone],
   "keys.create": [KeyCreate, CreatedKey],
   "keys.list": [null, Keys],
@@ -95,11 +122,13 @@ export const serverSchemas = {
   "people.merge": [PeopleMerge, PeopleMerged],
   "people.suggestions": [null, Suggestions],
   "people.unlink": [PeopleLink, IdentityDecided],
+  "runs.list": [RunsQuery, Runs],
+  "runs.retry": [RunRef, Run],
   "settings.get": [null, OrgSettings],
   "sources.catalog": [null, SourceCatalog],
   "sources.connect": [ConnectSource, Connecting],
   "sources.create": [CreateSource, SourceWithSecret],
-  "sources.disconnect": [SourceRef, SourceRef],
+  "sources.disconnect": [DisconnectSource, DisconnectSource],
   "sources.get": [SourceRef, SourceView],
   "sources.list": [SourcesQuery, SourceList],
   "sources.remove": [SourceRef, SourceRef],
@@ -108,6 +137,15 @@ export const serverSchemas = {
   "targets.list": [TargetsQuery, TargetPage],
   "targets.set": [SetTargets, SetTargets],
   "timeline.get": [TimelineQuery, Hinted(TimelineResult)],
+  "triggers.channels": [null, TriggerChannels],
+  "triggers.recordedChannels": [null, RecordedTriggerChannels],
+  "triggers.create": [LedgerTriggerDraft, LedgerTrigger],
+  "triggers.delete": [TriggerRef, TriggerRef],
+  "triggers.events": [null, TriggerEvents],
+  "triggers.get": [TriggerRef, LedgerTrigger],
+  "triggers.list": [null, Triggers],
+  "triggers.preview": [TriggerPreviewInput, PastMatches],
+  "triggers.update": [TriggerUpdate, LedgerTrigger],
   "usage.get": [null, Usage],
   "work.get": [WorkQuery, Hinted(WorkView)],
   "work.list": [WorkListQuery, Hinted(WorkListResult)],

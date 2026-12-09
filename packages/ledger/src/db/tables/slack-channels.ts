@@ -1,5 +1,4 @@
-import { instant } from "@avazal/accounts/tables/columns";
-import { primaryKey, text } from "drizzle-orm/pg-core";
+import { boolean, primaryKey, text } from "drizzle-orm/pg-core";
 import { orgId } from "../columns";
 import { ledger } from "../ledger-schema";
 import { ofSource } from "./sources";
@@ -13,8 +12,8 @@ export const slackChannels = ledger.table(
     teamId: text("team_id").notNull(),
     name: text("name").notNull(),
     topic: text("topic").notNull().default(""),
+    restricted: boolean("restricted").notNull().default(false),
     pauseReason: text("pause_reason"),
-    checkedAt: instant("checked_at"),
   },
   (table) => [
     primaryKey({ columns: [table.orgId, table.sourceId, table.channelId] }),

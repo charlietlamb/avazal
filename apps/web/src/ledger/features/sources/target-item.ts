@@ -1,6 +1,8 @@
 import { plural } from "@avazal/ui/lib/text/plural";
+import { HashIcon, LockSimpleIcon } from "@phosphor-icons/react";
 import type { ConnectionSource, Target } from "@/ledger/api/contract/source";
 import type { ScopeItem } from "@/ledger/features/sources/scope-item";
+import type { Editing } from "@/ledger/features/sources/target-tabs";
 import { relativeDayLabel } from "@/ledger/lib/format-time";
 
 export const TARGET_COPY = {
@@ -22,17 +24,15 @@ export const TARGET_COPY = {
     unit: ["team", "teams"],
     edit: "Edit teams",
   },
+  gmail: {
+    title: "Choose labels",
+    noun: "labels",
+    unit: ["label", "labels"],
+    edit: "Edit labels",
+  },
 } as const;
 
-const SHARED_REASON = "Shared with another workspace, can’t be recorded";
-
 const metaOf = (target: Target) => {
-  if (target.shared) {
-    return "Shared";
-  }
-  if (target.members !== undefined) {
-    return plural(target.members, "member");
-  }
   if (target.pushedAt !== undefined) {
     return `Pushed ${relativeDayLabel(target.pushedAt)}`;
   }
@@ -41,27 +41,45 @@ const metaOf = (target: Target) => {
     : [target.key, plural(target.issues, "issue")].filter(Boolean).join(" · ");
 };
 
+export const SLACK_CONNECT = "Slack Connect";
+
+const channelIcon = (target: Target) =>
+  target.restricted && !target.shared ? LockSimpleIcon : HashIcon;
+
+const slackMeta = (
+  target: Target,
+  via: Editing | undefined
+): Pick<ScopeItem, "meta" | "pendingMeta"> => {
+  if (via === "organization") {
+    return (target.joined ?? target.recorded)
+      ? { meta: "Joined" }
+      : { pendingMeta: "Will join" };
+  }
+  const count =
+    via === undefined && target.members !== undefined
+      ? plural(target.members, "member")
+      : undefined;
+  const meta = [count, target.shared ? SLACK_CONNECT : undefined]
+    .filter(Boolean)
+    .join(" · ");
+  return meta ? { meta } : {};
+};
+
 const targetItem = (
   kind: ConnectionSource["kind"],
-  target: Target
+  target: Target,
+  via: Editing | undefined
 ): ScopeItem => {
+  const base = { id: target.id, name: target.name, selected: target.recorded };
+  if (kind === "slack") {
+    return { ...base, icon: channelIcon(target), ...slackMeta(target, via) };
+  }
   const meta = metaOf(target);
-  return {
-    id: target.id,
-    name: target.name,
-    selected: target.recorded,
-    ...(kind === "slack" ? { glyph: "#" } : {}),
-    ...(meta === undefined ? {} : { meta }),
-    ...(target.shared ? { locked: SHARED_REASON } : {}),
-  };
+  return { ...base, ...(meta === undefined ? {} : { meta }) };
 };
 
 export const targetItems = (
   kind: ConnectionSource["kind"],
-  targets: readonly Target[]
-) =>
-  targets
-    .map((target) => targetItem(kind, target))
-    .toSorted(
-      (a, b) => Number(a.locked !== undefined) - Number(b.locked !== undefined)
-    );
+  targets: readonly Target[],
+  via?: Editing
+) => targets.map((target) => targetItem(kind, target, via));

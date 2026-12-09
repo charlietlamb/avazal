@@ -1,106 +1,104 @@
+import { triggerEvents } from "@avazal/ledger/triggers/catalogue";
 import type {
-  Trigger,
-  TriggerRun,
-  TriggerStatus,
-} from "@/ledger/api/contract/trigger";
-import { found, type Handlers, nextId } from "@/ledger/api/mock/handler";
-import { charlie } from "@/ledger/api/mock/seed/people";
+  DashboardOperations,
+  ServerInput,
+} from "@/ledger/api/contract/server-operations";
+import { LedgerError } from "@/ledger/api/ledger-error";
+import { readFixture } from "@/ledger/api/mock/fixture";
+import { found, type HandlersOf } from "@/ledger/api/mock/handler";
+import {
+  hashedId,
+  recordedTriggerChannels,
+  TRIGGER_CHANNELS,
+} from "@/ledger/api/mock/seed/triggers";
 import type { MockStore } from "@/ledger/api/mock/store";
 
-const statusFor = (enabled: boolean, current: TriggerStatus): TriggerStatus => {
-  if (!enabled) {
-    return "paused";
-  }
-  return current === "paused" ? "on" : current;
-};
+type TriggerHandlers = Pick<
+  HandlersOf<DashboardOperations>,
+  | "runs.list"
+  | "runs.retry"
+  | "triggers.channels"
+  | "triggers.recordedChannels"
+  | "triggers.create"
+  | "triggers.delete"
+  | "triggers.events"
+  | "triggers.get"
+  | "triggers.list"
+  | "triggers.update"
+>;
 
-const whenFor = (store: MockStore, ids: readonly string[]) =>
-  store.triggerEvents.filter((event) => ids.includes(event.id));
-
-const findTrigger = (
-  operation: "runs.retry" | "triggers.get" | "triggers.run" | "triggers.update",
-  store: MockStore,
-  id: string
-) =>
+const triggerOf = (store: MockStore, id: string) =>
   found(
-    operation,
+    "triggers.get",
     store.triggers.find((trigger) => trigger.id === id),
     id
   );
 
-const recordRun = (
-  store: MockStore,
-  trigger: Trigger,
-  details: Partial<TriggerRun>
-): TriggerRun => {
-  const at = new Date().toISOString();
-  const run: TriggerRun = {
-    id: nextId("run"),
-    triggerId: trigger.id,
-    triggerName: trigger.name,
-    eventId: store.events[0]?.id ?? "",
-    at,
-    status: "succeeded",
-    action: "post",
-    ...details,
-  };
-  store.runs = [run, ...store.runs];
-  store.triggers = store.triggers.map((current) =>
-    current.id === trigger.id
-      ? {
-          ...current,
-          lastFiredAt: at,
-          status: statusFor(current.enabled, "on"),
-        }
-      : current
-  );
-  return run;
+const postable = new Set(TRIGGER_CHANNELS.map(({ id }) => id));
+
+const OR = new Intl.ListFormat("en", { type: "disjunction" });
+
+const refuseUnpostable = (
+  operation: "triggers.create" | "triggers.update",
+  { refs = [] }: Pick<ServerInput<"triggers.create">, "refs">
+) => {
+  const problems = [
+    ...new Set(
+      refs.filter(({ id }) => !postable.has(id)).map(({ label }) => `#${label}`)
+    ),
+  ];
+  if (problems.length > 0) {
+    throw new LedgerError(operation, 422, {
+      _tag: "TriggerUnsupported",
+      problems,
+      hint: `The Avazal bot isn't in ${OR.format(problems)}, so it can't post there.`,
+    });
+  }
 };
 
-export const triggerHandlers = {
+export const triggerHandlers: TriggerHandlers = {
   "triggers.list": (store) => ({ items: store.triggers }),
-  "triggers.events": (store) => ({ items: store.triggerEvents }),
-  "triggers.get": (store, { id }) => findTrigger("triggers.get", store, id),
-  "triggers.create": (store, input) => {
-    const trigger: Trigger = {
-      id: nextId("trg"),
-      name: input.name,
-      prompt: input.prompt,
-      summary: input.prompt,
-      model: input.model,
-      when: whenFor(store, input.when),
-      owner: charlie,
-      repository: "avazal/avazal",
-      status: "on",
+  "triggers.channels": () => ({ items: [...TRIGGER_CHANNELS] }),
+  "triggers.recordedChannels": () => ({ items: recordedTriggerChannels() }),
+  "triggers.events": () => ({
+    items: triggerEvents(readFixture().slackTriggers),
+  }),
+  "triggers.get": (store, { id }) => triggerOf(store, id),
+  "triggers.create": (store, draft) => {
+    refuseUnpostable("triggers.create", draft);
+    const now = new Date().toISOString();
+    const created = {
+      ...draft,
+      id: hashedId("trg"),
+      ownerId: store.viewer.person.id,
       enabled: true,
-      createdAt: new Date().toISOString(),
+      enabledAt: now,
+      lastRunAt: null,
+      createdAt: now,
     };
-    store.triggers = [trigger, ...store.triggers];
-    return trigger;
+    store.triggers = [...store.triggers, created];
+    return created;
   },
-  "triggers.update": (store, { id, when, enabled, ...rest }) => {
-    const current = findTrigger("triggers.update", store, id);
-    const nextEnabled = enabled ?? current.enabled;
-    const updated: Trigger = {
-      ...current,
-      ...rest,
-      summary: rest.prompt ?? current.summary,
-      enabled: nextEnabled,
-      status: statusFor(nextEnabled, current.status),
-      when: when === undefined ? current.when : whenFor(store, when),
+  "triggers.update": (store, { draft, enabled, id }) => {
+    const current = triggerOf(store, id);
+    if (draft !== undefined) {
+      refuseUnpostable("triggers.update", draft);
+    }
+    const { condition: _, refs: __, ...required } = current;
+    const next = {
+      ...(draft === undefined ? current : { ...required, ...draft }),
+      ...(enabled === undefined ? {} : { enabled }),
     };
     store.triggers = store.triggers.map((trigger) =>
-      trigger.id === id ? updated : trigger
+      trigger.id === id ? next : trigger
     );
-    return updated;
+    return next;
   },
-  "triggers.run": (store, { id }) => {
-    const trigger = findTrigger("triggers.run", store, id);
-    return recordRun(store, trigger, {
-      action: "dm",
-      person: trigger.owner,
-      object: "Test run",
-    });
+  "triggers.delete": (store, { id }) => {
+    triggerOf(store, id);
+    store.triggers = store.triggers.filter((trigger) => trigger.id !== id);
+    store.runs = store.runs.filter(({ triggerId }) => triggerId !== id);
+    return { id };
   },
   "runs.list": (store, { triggerId }) => ({
     items: store.runs.filter(
@@ -113,18 +111,20 @@ export const triggerHandlers = {
       store.runs.find((run) => run.id === id),
       id
     );
-    const retried = recordRun(
-      store,
-      findTrigger("runs.retry", store, failed.triggerId),
-      {
-        action: failed.action,
-        chain: failed.chain,
-        channel: failed.channel,
-        object: failed.object,
-        person: failed.person,
-      }
-    );
-    store.runs = store.runs.filter((run) => run.id !== id);
+    if (failed.status !== "not_sent") {
+      throw new LedgerError("runs.retry", 409, {
+        _tag: "RunNotRetryable",
+        id,
+        hint: "Only a run that wasn't sent can be retried. A message Slack may have delivered is never sent again.",
+      });
+    }
+    const retried = {
+      ...failed,
+      status: "sent" as const,
+      reason: null,
+      settledAt: new Date().toISOString(),
+    };
+    store.runs = store.runs.map((run) => (run.id === id ? retried : run));
     return retried;
   },
-} satisfies Partial<Handlers>;
+};

@@ -31,7 +31,7 @@ describe("makeAgentConfigs", () => {
       theme: "dark",
       mcpServers: {
         paper: { type: "http" },
-        avazal: {
+        "avazal-workspace": {
           type: "stdio",
           command: CLI.command,
           args: ["mcp", "--client", "claude-code"],
@@ -52,7 +52,10 @@ describe("makeAgentConfigs", () => {
       JSON.parse(await readFile(join(dir, ".cursor", "mcp.json"), "utf8"))
     ).toEqual({
       mcpServers: {
-        avazal: { command: CLI.command, args: ["mcp", "--client", "cursor"] },
+        "avazal-workspace": {
+          command: CLI.command,
+          args: ["mcp", "--client", "cursor"],
+        },
       },
     });
   });
@@ -67,10 +70,10 @@ describe("makeAgentConfigs", () => {
       [
         'model = "o3"',
         "",
-        "[mcp_servers.avazal]",
+        "[mcp_servers.avazal-workspace]",
         'command = "old"',
         "",
-        "[mcp_servers.avazal.env]",
+        "[mcp_servers.avazal-workspace.env]",
         'A = "1"',
         "",
         "[mcp_servers.paper]",
@@ -86,7 +89,7 @@ describe("makeAgentConfigs", () => {
         "[mcp_servers.paper]",
         'command = "paper"',
         "",
-        "[mcp_servers.avazal]",
+        "[mcp_servers.avazal-workspace]",
         `command = "${CLI.command}"`,
         'args = ["mcp", "--client", "codex"]',
         "",

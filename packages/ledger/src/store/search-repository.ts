@@ -12,13 +12,13 @@ import {
   olderThan,
 } from "./event-columns";
 import type { LedgerDb } from "./ledger-db";
-import { logFilters, notWorkLifecycle } from "./log-filters";
+import { feedOnly, logFilters } from "./log-filters";
 import { boxedCall, rowsOf, select, selectOne } from "./store-call";
-import { visible } from "./visible";
+import { type Audience, visible } from "./visible";
 
 export const HEAD_ROWS = 2000;
 
-export interface Scope {
+export interface Scope extends Audience {
   readonly asOfSeq: number;
   readonly matches: SQL;
   readonly orgId: string;
@@ -37,7 +37,12 @@ const HeadRow = Schema.Union(
   Schema.Struct({ ...Bounds, id: Schema.Null })
 );
 
-const filters = ({ query, asOfSeq }: Scope) =>
+const feedFilter = ({ query }: Scope) =>
+  query.type === undefined && query.typePrefix === undefined
+    ? feedOnly
+    : sql`true`;
+
+const filters = ({ query, orgId, asOfSeq }: Scope) =>
   and(
     sql`true`,
     query.type === undefined ? undefined : sql`e.type = ${query.type}`,
@@ -47,10 +52,7 @@ const filters = ({ query, asOfSeq }: Scope) =>
     query.subject === undefined ? undefined : sql`e.subject = ${query.subject}`,
     query.actor === undefined ? undefined : sql`e.actor = ${query.actor}`,
     query.source === undefined ? undefined : sql`e.source_id = ${query.source}`,
-    query.type === undefined && query.typePrefix === undefined
-      ? notWorkLifecycle
-      : undefined,
-    logFilters(query, asOfSeq)
+    logFilters(query, orgId, asOfSeq)
   ) ?? sql`true`;
 
 const window = ({ query }: Scope) =>
@@ -70,7 +72,7 @@ const since = (micros: number | undefined) =>
   micros === undefined ? sql`true` : sql`e.occurred_at >= ${atMicros(micros)}`;
 
 const kept = (scope: Scope) =>
-  sql`${scope.matches} and ${filters(scope)} and ${visible(scope.orgId, scope.asOfSeq)}`;
+  sql`${scope.matches} and ${filters(scope)} and ${feedFilter(scope)} and ${visible(scope, scope.asOfSeq)}`;
 
 export const headScan = (
   db: LedgerDb,
@@ -85,13 +87,14 @@ export const headScan = (
     with head as (
       select * from ledger.events e
       where e.org_id = ${scope.orgId} and ${below(from)} and ${window(scope)}
+        and ${feedFilter(scope)}
       order by ${newestFirst} limit ${HEAD_ROWS}
     ), bounds as (
       select ${microsOf(sql`e.occurred_at`)} as boundary_micros, e.id as boundary_id, (select count(*) from head)::int as scanned
       from head e order by e.occurred_at, e.id limit 1
     )
     select b.*, m.* from bounds b left join lateral (
-      select ${eventColumns(scope.orgId, scope.asOfSeq)} from head e
+      select ${eventColumns(scope, scope.asOfSeq)} from head e
       where ${kept(scope)} order by ${newestFirst} limit ${limit}
     ) m on true`
   ).pipe(
@@ -115,7 +118,7 @@ export const headScan = (
 export const exactTail = (
   db: LedgerDb,
   scope: Scope,
-  from: Position,
+  from: Position | undefined,
   sinceMicros: number | undefined,
   limit: number,
   boxMs: number
@@ -134,12 +137,12 @@ export const exactTail = (
 
 export const exactTailQuery = (
   scope: Scope,
-  from: Position,
+  from: Position | undefined,
   sinceMicros: number | undefined,
   limit: number
 ) => sql`
-  select ${eventColumns(scope.orgId, scope.asOfSeq)} from ledger.events e
-  where e.org_id = ${scope.orgId} and ${olderThan(from)}
+  select ${eventColumns(scope, scope.asOfSeq)} from ledger.events e
+  where e.org_id = ${scope.orgId} and ${below(from)}
     and ${since(sinceMicros)} and ${window(scope)}
     and ${kept(scope)}
   order by ${newestFirst} limit ${limit}`;

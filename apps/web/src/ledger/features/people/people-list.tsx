@@ -18,7 +18,10 @@ export function PeopleList({ q }: { readonly q: string | undefined }) {
     return <PeopleEmpty q={q} />;
   }
   return (
-    <div className="flex min-h-0 grow basis-0 flex-col overflow-y-auto px-6 pt-1">
+    <div
+      className="flex min-h-0 grow basis-0 flex-col overflow-y-auto px-(--panel-inset) pt-1"
+      data-testid="people-scroll"
+    >
       {matches.length > 0 && <PossibleMatches matches={matches} />}
       {team.length > 0 && (
         <PeopleGroup first={matches.length === 0} people={team} title="Team" />

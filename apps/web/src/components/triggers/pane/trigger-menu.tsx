@@ -15,18 +15,20 @@ import {
 } from "@avazal/ui/lib/styles/table-toolbar/tool-class";
 import { cn } from "@avazal/ui/lib/utils";
 import { PlayIcon, TrashIcon } from "@phosphor-icons/react";
-import { useNavigate } from "@tanstack/react-router";
+import { useTriggerFeature } from "@/triggers/triggers-backend";
 
 export function TriggerMenu({
+  onEdit,
   onRemove,
   onRun,
   trigger,
 }: {
+  readonly onEdit: () => void;
   readonly onRemove: () => void;
   readonly onRun: () => void;
   readonly trigger: Trigger;
 }) {
-  const navigate = useNavigate();
+  const runs = useTriggerFeature("agents");
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
@@ -36,20 +38,15 @@ export function TriggerMenu({
         <MoreGlyph />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-40">
-        <DropdownMenuItem onClick={onRun}>
-          <span className={MENU_ICON}>
-            <PlayIcon className="size-3.5" />
-          </span>
-          Run now
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          onClick={() =>
-            navigate({
-              params: { triggerId: trigger.id },
-              to: "/w/settings/triggers/$triggerId",
-            })
-          }
-        >
+        {runs ? (
+          <DropdownMenuItem onClick={onRun}>
+            <span className={MENU_ICON}>
+              <PlayIcon className="size-3.5" />
+            </span>
+            Run now
+          </DropdownMenuItem>
+        ) : null}
+        <DropdownMenuItem onClick={onEdit}>
           <span className={MENU_ICON}>
             <MenuPencilGlyph />
           </span>

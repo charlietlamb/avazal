@@ -3,15 +3,25 @@ import {
   LINEAR_OPERATIONS,
   type LinearOperation,
 } from "@avazal/linear/graphql/operations";
-import { Effect, type Schema } from "effect";
+import { Data, Effect, Schema } from "effect";
 
 export interface LinearSide {
   readonly api: string;
   readonly authorization: string;
 }
 
-type AnyOperation = LinearOperation<unknown, unknown>;
+type AnyOperation = (typeof LINEAR_OPERATIONS)[keyof typeof LINEAR_OPERATIONS];
 type Variables = Record<string, unknown>;
+
+class LinearContractFailed extends Data.TaggedError("LinearContractFailed")<{
+  readonly message: string;
+  readonly operation: string;
+}> {}
+
+const LinearResponse = Schema.Struct({
+  data: Schema.optional(Schema.Unknown),
+  errors: Schema.optional(Schema.Unknown),
+});
 
 const ANY_ISSUE = { filter: {}, after: null, includeArchived: false };
 
@@ -26,25 +36,21 @@ export const LINEAR_CALLS: readonly (readonly [
   [
     LINEAR_OPERATIONS.Comments,
     async (side: LinearSide) => {
-      const data = (await runLinear(
-        side,
-        LINEAR_OPERATIONS.Issues as AnyOperation,
-        ANY_ISSUE
-      )) as { issues: { nodes: { id: string }[] } };
-      return { id: data.issues.nodes[0]?.id, after: null };
+      const operation = LINEAR_OPERATIONS.Issues;
+      const { issues } = Schema.decodeUnknownSync(operation.data)(
+        await runLinear(side, operation, ANY_ISSUE)
+      );
+      return { id: issues.issues[0]?.id, after: null };
     },
   ],
-].map(([operation, variables]) => [
-  operation as AnyOperation,
-  variables as (side: LinearSide) => Promise<Variables>,
-]);
+];
 
 export const dataSchema = (operation: AnyOperation) =>
-  operation.data as Schema.Schema<unknown, unknown>;
+  Schema.make<unknown>(operation.data.ast);
 
 export const runLinear = async (
   side: LinearSide,
-  { name, query }: AnyOperation,
+  { name, query }: Pick<LinearOperation<never, never>, "name" | "query">,
   variables: Record<string, unknown>
 ) => {
   const response = await fetch(`${side.api}/graphql`, {
@@ -55,9 +61,12 @@ export const runLinear = async (
     },
     body: JSON.stringify({ query, operationName: name, variables }),
   });
-  const body = (await response.json()) as { data?: unknown; errors?: unknown };
+  const body = Schema.decodeUnknownSync(LinearResponse)(await response.json());
   if (body.errors !== undefined) {
-    throw new Error(`${name} failed: ${JSON.stringify(body.errors)}`);
+    throw new LinearContractFailed({
+      message: `${name} failed: ${JSON.stringify(body.errors)}`,
+      operation: name,
+    });
   }
   return body.data;
 };

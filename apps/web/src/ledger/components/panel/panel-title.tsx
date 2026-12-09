@@ -20,7 +20,11 @@ export function PanelTitle({
       >
         {children}
       </h1>
-      {showsSampleData ? <Badge variant="status">Sample data</Badge> : null}
+      {showsSampleData ? (
+        <Badge className="skeleton-static max-md:hidden" variant="status">
+          Sample data
+        </Badge>
+      ) : null}
     </>
   );
 }

@@ -100,7 +100,30 @@ describe("summarizeCause", () => {
       throw new Error("expected the decode to fail");
     }
     const summary = summarizeCause(Cause.fail(decoded.left));
-    expect(summary).toBe("ParseError");
+    expect(summary).toBe("ParseError(Type@accountId)");
+    expect(summary).not.toContain("canary");
+  });
+
+  test("points a decode defect at the field that broke, never at content keys", () => {
+    const decoded = Schema.decodeUnknownEither(
+      Schema.Struct({
+        links: Schema.Array(
+          Schema.Struct({ basis: Schema.String.pipe(Schema.maxLength(3)) })
+        ),
+        data: Schema.Record({ key: Schema.String, value: Schema.Number }),
+      }),
+      { errors: "all" }
+    )({
+      links: [{ basis: "ok" }, { basis: "canary-basis" }],
+      data: { "canary key": "x" },
+    });
+    if (Either.isRight(decoded)) {
+      throw new Error("expected the decode to fail");
+    }
+    const summary = summarizeCause(Cause.die(decoded.left));
+    expect(summary).toBe(
+      "defect:ParseError(Refinement@links.1.basis Type@data.*)"
+    );
     expect(summary).not.toContain("canary");
   });
 

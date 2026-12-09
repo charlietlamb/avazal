@@ -23,6 +23,8 @@ export PATH="$HOME/.bun/bin:$HOME/.local/bin:$PATH"
 
 - `setup.sh` installs Bun, Node 22, uv, `nsc`, Postgres, xvfb, Electron libraries and Playwright Chromium. Idempotent, no secrets. Claude Code cloud and Devin already run it in their environment setup.
 - `session.sh` writes Infisical `dev` `/e2e` secrets to `.e2e/e2e.env` and logs `nsc` in to Namespace through Google federation. It needs `INFISICAL_E2E_PROJECT_ID` plus one of: `INFISICAL_E2E_PROXY_AUTH=1` (Claude Code cloud, token injected by the network-secret proxy), `INFISICAL_E2E_TOKEN` (Devin, Cursor), or `INFISICAL_E2E_CLIENT_ID` and `INFISICAL_E2E_CLIENT_SECRET`. Without them only the hermetic tiers run.
+- Keys kept in nested `dev` folders, such as `ANTHROPIC_API_KEY` for the Ledger agent's live run, need a recursive read: `INFISICAL_E2E_PATH=/ INFISICAL_E2E_RECURSIVE=1 bun scripts/cloud/secrets.ts` writes `.e2e/dev.env`.
+- Ledger agent live run (real Sonnet 5.5): create a local database, run `agent:bootstrap` against it as `WORKFLOW_POSTGRES_URL`, then `bun run --cwd apps/ledger-api agent:live` with `ANTHROPIC_API_KEY` and `AGENT_DATABASE_URL` set.
 
 ## Tiers
 

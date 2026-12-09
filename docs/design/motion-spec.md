@@ -41,6 +41,8 @@ The `--transition-duration-*` names map straight to Tailwind (`duration-enter`, 
 | Typing dots cycle / step | `typing` / `--typing-dot-stagger` | 1.2s / 160ms | `ease-in-out` |
 | Typing line show delay | `--typing-delay` | 300ms | — |
 | Agent shimmer | `shimmer` | 2s | `linear` |
+| Skeleton show delay, then fade in | `skeleton-wait`, then `reveal` | 200ms / 200ms | `--ease-out` |
+| Skeleton pulse, one phase for every skeleton on screen | `skeleton-pulse` | 2.4s | `--ease-in-out` |
 | Outbox "stalled" grace | `--send-grace` / `--send-grace-files` | 1s / 4s | — |
 
 | Curve | Value | Use |

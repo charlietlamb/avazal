@@ -5,6 +5,7 @@ const OWNER_FIELDS = new Set([
   "threadTs",
   "channel",
   "teamId",
+  "restricted",
   "author",
   "botId",
   "parent",

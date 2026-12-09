@@ -148,7 +148,7 @@ const runAs = (
     const rpc = yield* post;
     return (tool: string, body: unknown) =>
       rpc(
-        `/v1/${tool.replace("_", ".")}`,
+        `/workspace/v1/${tool.replace("_", ".")}`,
         { "x-api-key": secret, [RUN_HEADER]: runId },
         body
       );

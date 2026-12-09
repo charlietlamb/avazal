@@ -1,6 +1,7 @@
 import type { HttpServerRequest } from "@effect/platform";
 import type { RequestError } from "@effect/platform/HttpServerError";
 import { Context, Effect, Either, Layer, Option, Schema } from "effect";
+import { SlackAgent } from "../../../agent/slack-agent";
 import type { DoorResult } from "../../../intake/delivery";
 import { makeDeliveryGuard } from "../../../intake/delivery-guard";
 import type {
@@ -27,6 +28,7 @@ import { SlackApp } from "../slack-app";
 import type { InstallRoute } from "../store/install-repository";
 import { SlackChannels } from "../store/slack-channels";
 import { SlackInstalls } from "../store/slack-installs";
+import { agentAskOf } from "./agent-asks";
 import { type Control, type Plan, planOf } from "./slack-routing";
 import { slackV0 } from "./slack-scheme";
 
@@ -36,11 +38,17 @@ const encodeStored = Schema.encodeSync(StoredSlackJson);
 const whileDisabled: ReadonlySet<Control["_tag"]> = new Set([
   "delete",
   "shred",
-  "failClosed",
+  "restrict",
+  "membership",
   "pause",
-  "botRemoved",
+  "revoke",
   "uninstall",
 ]);
+
+const authorizedUsers = (callback: EventCallback, botsOnly = false) =>
+  (callback.authorizations ?? []).flatMap(({ user_id, is_bot }) =>
+    user_id == null || (botsOnly && is_bot !== true) ? [] : [user_id]
+  );
 
 export type SlackOutcome =
   | "accepted"
@@ -87,6 +95,7 @@ export const SlackDoorLive = Layer.effect(
     const store = yield* IntakeStore;
     const rate = yield* IntakeRate;
     const guard = yield* makeDeliveryGuard;
+    const agent = yield* SlackAgent;
 
     const verify = (delivery: RawDelivery) =>
       Effect.zipRight(
@@ -116,14 +125,16 @@ export const SlackDoorLive = Layer.effect(
           );
         case "shred":
           return lifecycle.shredChannel(install, step.channel);
-        case "failClosed":
-          return lifecycle.failClosed(install, step.channel);
+        case "restrict":
+          return lifecycle.restrict(install, step.channel);
         case "pause":
-          return lifecycle.pause(install, step.channel, step.reason);
-        case "botRemoved":
-          return lifecycle.botRemoved(install, step.channel);
-        case "botJoined":
-          return lifecycle.botJoined(install, step.channel);
+          return lifecycle.pause(install, step.channel);
+        case "resume":
+          return lifecycle.resume(install, step.channel);
+        case "membership":
+          return lifecycle.membership(install, step);
+        case "revoke":
+          return lifecycle.revoke(install, step.users);
         case "change":
           return Effect.zipRight(
             step.name === undefined
@@ -170,6 +181,7 @@ export const SlackDoorLive = Layer.effect(
               name: known.name,
               topic: known.topic,
               teamId: known.teamId || route.team_id,
+              restricted: known.restricted,
             }))
           : Option.none<ChannelRecord>();
       });
@@ -180,10 +192,7 @@ export const SlackDoorLive = Layer.effect(
       event: SlackEvent
     ) =>
       Effect.gen(function* () {
-        const plan = planOf(event, {
-          apiAppId: route.api_app_id,
-          botUserId: route.bot_user_id,
-        });
+        const plan = planOf(event, authorizedUsers(callback));
         if (plan.controls.length === 0 && plan.messageKeys === undefined) {
           return "ignored" as const;
         }
@@ -225,6 +234,8 @@ export const SlackDoorLive = Layer.effect(
               people: named,
               eventId: callback.event_id,
               eventTime: callback.event_time,
+              appId: route.api_app_id,
+              appBotUsers: authorizedUsers(callback, true),
               event: callback.event,
             }),
           },
@@ -261,6 +272,10 @@ export const SlackDoorLive = Layer.effect(
             return { _tag: "ack", outcome: "dropped" } as const;
           }
           yield* rate.take(route.value.org_id, 1);
+          const ask = agentAskOf(event.value);
+          if (route.value.enabled && Option.isSome(ask)) {
+            yield* agent.ask(delivery, route.value, ask.value);
+          }
           const outcome = yield* handle(
             route.value,
             callback,

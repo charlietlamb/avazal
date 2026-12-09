@@ -148,8 +148,14 @@ const upsertThreads = async (
   return [...known, ...inserted];
 };
 
+interface GmailAddition {
+  readonly grantGeneration: string;
+  readonly historyId: string;
+}
+
 interface Upsert {
   readonly account: Account;
+  readonly gmailAdditions?: ReadonlyMap<string, GmailAddition>;
   readonly needsBody: boolean;
   readonly now: Date;
   readonly sealing: Sealing;
@@ -176,24 +182,30 @@ const writeMessages = async (
   const messages = await run(
     sealed.seal(
       MailMessages,
-      rows.map(({ header, ids }) => ({
-        id: ids.messageId,
-        organizationId: upsert.account.organizationId,
-        accountId: upsert.account.accountId,
-        threadId: upsert.threadIds.get(header.providerThreadId) ?? ids.threadId,
-        providerMessageId: header.providerMessageId,
-        fromAddress: header.from,
-        toAddress: header.to,
-        ccAddress: header.cc,
-        headers: { ...header.headers },
-        subject: header.subject,
-        snippet: header.snippet,
-        autoSubmitted: isAutoSubmitted(header.headers),
-        providerLabels: [...header.labelIds],
-        internalDate: header.internalDate,
-        syncedAt: upsert.now,
-        needsBody: upsert.needsBody,
-      }))
+      rows.map(({ header, ids }) => {
+        const addition = upsert.gmailAdditions?.get(header.providerMessageId);
+        return {
+          id: ids.messageId,
+          organizationId: upsert.account.organizationId,
+          accountId: upsert.account.accountId,
+          threadId:
+            upsert.threadIds.get(header.providerThreadId) ?? ids.threadId,
+          providerMessageId: header.providerMessageId,
+          gmailAddedHistoryId: addition?.historyId,
+          gmailAddedGrantGeneration: addition?.grantGeneration,
+          fromAddress: header.from,
+          toAddress: header.to,
+          ccAddress: header.cc,
+          headers: { ...header.headers },
+          subject: header.subject,
+          snippet: header.snippet,
+          autoSubmitted: isAutoSubmitted(header.headers),
+          providerLabels: [...header.labelIds],
+          internalDate: header.internalDate,
+          syncedAt: upsert.now,
+          needsBody: upsert.needsBody,
+        };
+      })
     )
   );
   return upsert.tx
@@ -330,7 +342,8 @@ export const upsertMessages = async (
   headers: readonly ProviderMessage[],
   newIds: readonly NewIds[],
   now: Date,
-  needsBody: boolean
+  needsBody: boolean,
+  gmailAdditions?: ReadonlyMap<string, GmailAddition>
 ) => {
   const rows = lastPerKey(
     headers.flatMap((header, index) => {
@@ -364,6 +377,7 @@ export const upsertMessages = async (
     account,
     now,
     needsBody,
+    ...(gmailAdditions && { gmailAdditions }),
     threadIds: new Map(
       threads.map((thread) => [thread.providerThreadId, thread.id])
     ),

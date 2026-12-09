@@ -3,16 +3,19 @@ import { organization } from "@avazal/db/schema";
 import { HarnessId } from "@avazal/harnesses/schema/harness";
 import { ArtifactId } from "@avazal/schema/agents/runs/artifacts";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import type { OrganizationId } from "@avazal/schema/principal";
 import { objectKind, summariesByRef } from "@avazal/schema/refs/object-kinds";
 import type { ObjectSummary } from "@avazal/schema/refs/object-summary";
 import { viewableUrl } from "@avazal/schema/refs/parsers/avazal";
 import { matchesTitle, typeAheadQuery } from "@avazal/schema/refs/title-match";
 import { eq } from "drizzle-orm";
-import { Array as Arr, Effect, Option, Schema } from "effect";
+import { Array as Arr, Brand, Effect, Option, Schema } from "effect";
 import { Artifacts } from "../services/artifacts";
 import type { ArtifactRow } from "./artifact-rows";
 import type { RunRow } from "./run-rows";
 import { RunStore } from "./run-store";
+
+const artifactWorkspaceId = Brand.nominal<OrganizationId>();
 
 const isArtifactId = Schema.is(ArtifactId);
 
@@ -32,7 +35,7 @@ const summaryOf = (
   url: viewableUrl(row.organizationId, row.id),
   title: row.title,
   kind: row.kind,
-  workspaceId: row.organizationId,
+  workspaceId: artifactWorkspaceId(row.organizationId),
   workspaceName,
   runId: runIdOf(row.runId),
   harness: harnessOf(run.harness),

@@ -1,3 +1,4 @@
+import { MissingProvider } from "@avazal/ui/lib/missing-provider";
 import { createContext, type ReactNode, use } from "react";
 import type { MailActions } from "@/mail/state/mail-state";
 
@@ -16,7 +17,10 @@ export function MailActionsProvider({
 export function useMailActions() {
   const actions = use(MailActionsContext);
   if (!actions) {
-    throw new Error("useMailActions needs a MailActionsProvider");
+    throw new MissingProvider({
+      provider: "MailActionsContext",
+      message: "useMailActions needs a MailActionsProvider",
+    });
   }
   return actions;
 }

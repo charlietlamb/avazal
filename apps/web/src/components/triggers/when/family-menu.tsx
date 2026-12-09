@@ -1,13 +1,15 @@
-import type { EventWords } from "@avazal/schema/ambient/triggers/event-words";
-import { picked, type Selection } from "@avazal/triggers/schema/selection";
+import type { EventWords } from "@avazal/triggers/schema/event-words";
+import { ANY, picked, type Selection } from "@avazal/triggers/schema/selection";
 import type { ReactNode } from "react";
 import { PickList } from "@/components/triggers/when/pick-list";
 import { PickSub } from "@/components/triggers/when/pick-sub";
+import { catalogSelection } from "@/triggers/ledger-when-catalog";
 import { eventsHint } from "@/triggers/when-labels";
 import { anyFamily, toggleFamily } from "@/triggers/when-values";
 
 export function FamilyMenu<A extends string>({
   all,
+  catalogLabels,
   events,
   icon,
   label,
@@ -16,6 +18,7 @@ export function FamilyMenu<A extends string>({
   words,
 }: {
   readonly all: string;
+  readonly catalogLabels?: ReadonlyMap<string, string>;
   readonly events: readonly A[];
   readonly icon: ReactNode;
   readonly label: string;
@@ -23,6 +26,10 @@ export function FamilyMenu<A extends string>({
   readonly selection: Selection<A> | undefined;
   readonly words: Readonly<Record<A, EventWords>>;
 }) {
+  const current =
+    catalogLabels === undefined
+      ? selection
+      : catalogSelection(selection, events);
   return (
     <PickSub
       className="w-58"
@@ -31,14 +38,16 @@ export function FamilyMenu<A extends string>({
       label={label}
     >
       <PickList
-        any={{ checked: selection?._tag === "Any", label: all }}
+        {...(catalogLabels === undefined
+          ? { any: { checked: selection?._tag === "Any", label: all } }
+          : {})}
         onAny={() => onChange(anyFamily(selection))}
-        onToggle={(event) => onChange(toggleFamily(selection, event))}
+        onToggle={(event) => onChange(toggleFamily(current, event))}
         options={events.map((event) => ({
           id: event,
-          label: words[event].label,
+          label: catalogLabels?.get(event) ?? words[event].label,
         }))}
-        picked={selection === undefined ? [] : picked(selection)}
+        picked={picked(current ?? ANY)}
       />
     </PickSub>
   );

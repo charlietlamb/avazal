@@ -3,7 +3,9 @@ import { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import {
   DEFAULT_TASK_VIEW,
   type ListView,
+  ListViewId,
   type TaskField,
+  TaskFieldId,
   type TaskSource,
   VIEWER,
 } from "@avazal/schema/tasks/tasks";
@@ -17,7 +19,7 @@ import {
 } from "@/tasks/views/list-views";
 
 const field = (id: string, role: TaskField["role"]): TaskField => ({
-  id,
+  id: TaskFieldId.make(id),
   name: id,
   type: role === "done" ? { _tag: "Checkbox" } : { _tag: "Text" },
   role,
@@ -28,7 +30,7 @@ const field = (id: string, role: TaskField["role"]): TaskField => ({
 });
 
 const view = (patch: Partial<ListView>): ListView => ({
-  id: "View0",
+  id: ListViewId.make("View0"),
   name: "View",
   kind: "table",
   preset: null,
@@ -76,9 +78,17 @@ describe("viewTabsOf", () => {
 
   test("Slack views keep Open, Completed, All items first, then custom views", () => {
     const source = sourceOf(TODO, [
-      view({ id: "ViewMine", name: "Assigned to me" }),
-      view({ id: "ViewAll", name: "All items", preset: "all" }),
-      view({ id: "ViewOpen", name: "Incomplete items", preset: "open" }),
+      view({ id: ListViewId.make("ViewMine"), name: "Assigned to me" }),
+      view({
+        id: ListViewId.make("ViewAll"),
+        name: "All items",
+        preset: "all",
+      }),
+      view({
+        id: ListViewId.make("ViewOpen"),
+        name: "Incomplete items",
+        preset: "open",
+      }),
     ]);
     expect(viewTabsOf(source).map((tab) => tab.label)).toEqual([
       "Open",
@@ -92,8 +102,16 @@ describe("viewTabsOf", () => {
     const source = sourceOf(
       BUGS,
       [
-        view({ id: "ViewAll", name: "All items", preset: "all" }),
-        view({ id: "ViewBoard", name: "By status", kind: "board" }),
+        view({
+          id: ListViewId.make("ViewAll"),
+          name: "All items",
+          preset: "all",
+        }),
+        view({
+          id: ListViewId.make("ViewBoard"),
+          name: "By status",
+          kind: "board",
+        }),
       ],
       "ViewBoard"
     );
@@ -107,7 +125,7 @@ describe("effectiveView", () => {
   const [tab] = viewTabsOf(
     sourceOf(TODO, [
       view({
-        id: "ViewOpen",
+        id: ListViewId.make("ViewOpen"),
         preset: "open",
         sorts: [{ fieldId: "Name", direction: "asc" }],
         columns: [{ fieldId: "Done", visible: false }],
@@ -136,7 +154,7 @@ describe("effectiveView", () => {
 
 describe("views against Slack", () => {
   const mine = view({
-    id: "ViewMine",
+    id: ListViewId.make("ViewMine"),
     filters: [{ fieldId: "Name", op: { _tag: "Is", values: [VIEWER] } }],
     columns: [
       { fieldId: "Name", visible: true },

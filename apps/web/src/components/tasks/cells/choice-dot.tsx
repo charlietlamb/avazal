@@ -1,7 +1,11 @@
 import type { ChoiceOption } from "@avazal/schema/tasks/tasks";
 import { cn } from "@avazal/ui/lib/utils";
 
-export function ChoiceDot({ option }: { readonly option: ChoiceOption }) {
+export function ChoiceDot({
+  option,
+}: {
+  readonly option: Pick<ChoiceOption, "color">;
+}) {
   return (
     <span
       className={cn(

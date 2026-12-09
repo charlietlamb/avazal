@@ -1,3 +1,4 @@
+import { LATEST_TEXT_MAX } from "@avazal/ledger/schema/people-directory";
 import type { Account, Identities } from "@/ledger/api/contract/person";
 import type { DashboardOperations } from "@/ledger/api/contract/server-operations";
 import {
@@ -6,10 +7,15 @@ import {
   type HandlersOf,
 } from "@/ledger/api/mock/handler";
 import type { MockStore } from "@/ledger/api/mock/store";
+import { mergedPerson } from "@/ledger/queries/merge-people";
 
 type PeopleServerHandlers = Pick<
   HandlersOf<DashboardOperations>,
-  "people.decide" | "people.directory" | "people.suggestions" | "people.unlink"
+  | "people.decide"
+  | "people.directory"
+  | "people.merge"
+  | "people.suggestions"
+  | "people.unlink"
 >;
 
 const SUGGESTED_CONFIDENCE = 0.6;
@@ -36,6 +42,7 @@ const dismissSuggestion = (store: MockStore, accountKey: string) => {
       id: `per_${account.handle}` as const,
       name: account.handle,
       team: false,
+      member: false,
       accounts: [account],
     })),
   ];
@@ -106,36 +113,68 @@ export const peopleHandlers = {
   "identities.link": linkAccount,
 } satisfies Partial<Handlers>;
 
+const latestOf = (
+  store: MockStore,
+  person: { readonly id: string; readonly accounts: readonly Account[] }
+) => {
+  const keys = new Set(person.accounts.map((account) => account.key));
+  const newest = store.events
+    .filter(
+      (event) =>
+        event.person?.id === person.id ||
+        (event.actor !== undefined && keys.has(event.actor))
+    )
+    .reduce<(typeof store.events)[number] | undefined>(
+      (best, event) =>
+        best === undefined || event.occurredAt > best.occurredAt ? event : best,
+      undefined
+    );
+  return newest
+    ? {
+        id: newest.id,
+        type: newest.type,
+        title: newest.title,
+        occurredAt: newest.occurredAt,
+        ...(newest.text ? { text: newest.text.slice(0, LATEST_TEXT_MAX) } : {}),
+        ...(newest.data ? { data: newest.data } : {}),
+      }
+    : undefined;
+};
+
 export const peopleServerHandlers: PeopleServerHandlers = {
   "people.directory": (store) => ({
     items: store.people
-      .flatMap(
-        ({
+      .flatMap((stored) => {
+        const {
           accounts: [first, ...rest],
           email,
           image,
           lastSeenAt,
           ...person
-        }) =>
-          first
-            ? [
-                {
-                  personId: person.id,
-                  name: person.name,
-                  member: person.team,
-                  accounts: [toEntry(first), ...rest.map(toEntry)] as const,
-                  ...(email ? { email } : {}),
-                  ...(image ? { image } : {}),
-                  ...(lastSeenAt ? { lastSeenAt } : {}),
-                },
-              ]
-            : []
-      )
+        } = stored;
+        const latest = latestOf(store, stored);
+        return first
+          ? [
+              {
+                personId: person.id,
+                name: person.name,
+                member: person.member,
+                team: person.team,
+                accounts: [toEntry(first), ...rest.map(toEntry)] as const,
+                ...(email ? { email } : {}),
+                ...(image ? { image } : {}),
+                ...(lastSeenAt ? { lastSeenAt } : {}),
+                ...(latest ? { latest } : {}),
+              },
+            ]
+          : [];
+      })
       .concat(
         store.identities.suggestions.map(({ account }) => ({
           personId: `per_${account.handle}` as const,
           name: account.handle,
           member: false,
+          team: false,
           accounts: [toEntry(account)] as const,
         }))
       ),
@@ -162,6 +201,28 @@ export const peopleServerHandlers: PeopleServerHandlers = {
         : person
     );
     return { actor, personId, outcome: { _tag: "skipped" } };
+  },
+  "people.merge": (store, { from, into }) => {
+    const [source, target] = [from, into].map((id) =>
+      found(
+        "people.merge",
+        store.people.find((person) => person.id === id),
+        id
+      )
+    );
+    const merged = { ...mergedPerson(source, target), id: target.id };
+    store.people = store.people.flatMap((person) => {
+      if (person === source) {
+        return [];
+      }
+      return person === target ? [merged] : [person];
+    });
+    store.events = store.events.map((event) =>
+      event.person?.id === source.id
+        ? { ...event, person: { id: target.id, name: merged.name } }
+        : event
+    );
+    return { from, into: target.id, moved: source.accounts.length };
   },
   "people.decide": (store, { actor, personId, decision }) => {
     if (decision === "confirm") {

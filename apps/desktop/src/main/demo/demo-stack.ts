@@ -1,7 +1,14 @@
 import { spawn } from "node:child_process";
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
+import { Data } from "effect";
 import { DemoFailure, type DemoProblem } from "./demo-state";
+
+class DemoScriptFailed extends Data.TaggedError("DemoScriptFailed")<{
+  readonly command: string;
+  readonly code: number | null;
+  readonly message: string;
+}> {}
 
 export interface DemoConfig {
   readonly root: string;
@@ -57,7 +64,13 @@ export const runScript = (
     child.on("close", (code) =>
       code === 0
         ? done(output)
-        : fail(new Error(lastLines(output) || `${command} exited ${code}`))
+        : fail(
+            new DemoScriptFailed({
+              command,
+              code,
+              message: lastLines(output) || `${command} exited ${code}`,
+            })
+          )
     );
   });
 

@@ -1,4 +1,5 @@
 import { Effect, Layer } from "effect";
+import { SenderNamesLive } from "../sources/generic/sender/sender-names";
 import { SourceAdaptersLive } from "../sources/source-adapters";
 import { Sweeper, SweeperLive } from "../sweeper/sweeper";
 import { DoorLive } from "./door";
@@ -12,6 +13,7 @@ export const IntakeLive = Layer.mergeAll(
   MapJobLive,
   SweeperLive
 ).pipe(
+  Layer.provide(SenderNamesLive),
   Layer.provideMerge(IntakeRateLive),
   Layer.provideMerge(IntakeStoreLive),
   Layer.provideMerge(SourceAdaptersLive),

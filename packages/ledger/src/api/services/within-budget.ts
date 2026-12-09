@@ -1,6 +1,16 @@
+import { HttpServerRequest } from "@effect/platform";
 import { Effect } from "effect";
 import type { LedgerEvent } from "../../schema/ledger-event";
-import { fits, ITEM_BUDGET, TRIMMED_TEXT, tokensOf } from "../budget";
+import {
+  BUDGET_HEADER,
+  BUDGET_TOKENS,
+  clipText,
+  fits,
+  ITEM_BUDGET,
+  TRIMMED_TEXT,
+  tokensOf,
+} from "../budget";
+import { tailStart } from "./check-groups";
 
 type Hinted<A> = A & { readonly hint?: string };
 
@@ -16,7 +26,7 @@ export const trimmed = (event: LedgerEvent): LedgerEvent => {
   const short =
     event.text === undefined || event.text.length <= TRIMMED_TEXT
       ? event
-      : { ...event, text: event.text.slice(0, TRIMMED_TEXT) };
+      : { ...event, text: clipText(event.text, TRIMMED_TEXT) };
   return tokensOf(short) <= ITEM_BUDGET ? short : withoutData(short);
 };
 
@@ -25,7 +35,7 @@ export const trimmedOne = (event: LedgerEvent): Hinted<LedgerEvent> => {
   return short.data === event.data ? short : { ...short, hint: DATA_OMITTED };
 };
 
-export const pageWithin = <P extends object, E, R>(
+const cutWithin = <P extends object, E, R>(
   limit: number,
   fetch: (limit: number) => Effect.Effect<P, E, R>
 ): Effect.Effect<Hinted<P>, E, R> =>
@@ -33,9 +43,21 @@ export const pageWithin = <P extends object, E, R>(
     fits(page) || limit <= 1
       ? Effect.succeed(page)
       : Effect.map(
-          pageWithin(Math.floor(limit / 2), fetch),
+          cutWithin(Math.floor(limit / 2), fetch),
           (smaller): Hinted<P> => ({ ...smaller, hint: PAGE_CUT })
         )
+  );
+
+export const pageWithin = <P extends object, E, R>(
+  limit: number,
+  fetch: (limit: number) => Effect.Effect<P, E, R>
+) =>
+  Effect.flatMap(
+    HttpServerRequest.HttpServerRequest,
+    ({ headers }): Effect.Effect<Hinted<P>, E, R> =>
+      headers[BUDGET_HEADER] === BUDGET_TOKENS
+        ? cutWithin(limit, fetch)
+        : fetch(limit)
   );
 
 type Take = <A>(items: readonly A[], count: number) => readonly A[];
@@ -65,10 +87,16 @@ export const firstWithin = within(
   "first"
 );
 
-export const edgesWithin = within(
-  (items, count) =>
-    count === 0 || count >= items.length
+export const leadOf = (count: number, lead: number) =>
+  Math.min(Math.max(lead, 1), count);
+
+export const edgesWithin = (lead: number) =>
+  within((items, count) => {
+    const head = leadOf(count, lead);
+    return count === 0 || count >= items.length
       ? items.slice(0, count)
-      : [...items.slice(0, 1), ...items.slice(items.length - count + 1)],
-  "first and latest"
-);
+      : [
+          ...items.slice(0, head),
+          ...items.slice(tailStart(items, head, items.length - count + head)),
+        ];
+  }, "first and latest");

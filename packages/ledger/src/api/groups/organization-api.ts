@@ -27,7 +27,7 @@ export class AppsApi extends HttpApiGroup.make("apps").add(
   operation("apps", "list", {
     summary: "List connected apps",
     description:
-      "MCP clients you connected to the ledger through OAuth, with the scopes you granted.",
+      "MCP clients you connected to Avazal through OAuth, with the scopes you granted.",
     scope: null,
     risk: "read",
     personOnly: true,

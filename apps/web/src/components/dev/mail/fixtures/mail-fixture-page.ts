@@ -1,11 +1,12 @@
 import type { Tab, TabCounts, ThreadDetail } from "@avazal/schema/mail/ai";
 import type { InboxMailbox, InboxPage } from "@avazal/schema/mail/api/inbox";
+import { MailAccountId } from "@avazal/schema/mail/events";
 import { ACCOUNT_ID } from "@/components/dev/mail/fixtures/mail-fixture-builders";
 import { draftsToReview, hasDraftToReview } from "@/mail/reader/reader-intro";
 import type { ThreadState } from "@/mail/state/mail-state";
 import { type MailView, mailboxOf, matchView } from "@/mail/state/mail-view";
 
-const WORK_ACCOUNT_ID = "macc_work";
+const WORK_ACCOUNT_ID = MailAccountId.make("macc_work");
 
 const WORK_THREADS: ReadonlySet<string> = new Set([
   "mthr_daniel",

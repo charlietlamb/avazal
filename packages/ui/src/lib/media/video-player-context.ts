@@ -4,6 +4,7 @@ import type {
   MediaSnapshot,
   MediaStore,
 } from "@avazal/ui/lib/media/media-store";
+import { MissingProvider } from "@avazal/ui/lib/missing-provider";
 import { createContext, type RefObject, use } from "react";
 
 export interface VideoPlayerValue {
@@ -23,7 +24,10 @@ export const VideoPlayerContext = createContext<VideoPlayerValue | null>(null);
 export function useVideoPlayer(): VideoPlayerValue {
   const value = use(VideoPlayerContext);
   if (value === null) {
-    throw new Error("VideoPlayer parts must render inside VideoPlayer");
+    throw new MissingProvider({
+      provider: "VideoPlayer",
+      message: "VideoPlayer parts must render inside VideoPlayer",
+    });
   }
   return value;
 }

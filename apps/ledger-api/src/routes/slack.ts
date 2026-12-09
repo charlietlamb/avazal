@@ -1,11 +1,10 @@
-import { doorRefusals } from "@avazal/ledger/intake/door-route";
-import {
-  SlackDoor,
-  type SlackReply,
-} from "@avazal/ledger/sources/slack/door/slack-door";
+import { slackEventsRoute } from "@avazal/ledger/sources/slack/door/slack-events-route";
 import { SlackOAuth } from "@avazal/ledger/sources/slack/install/slack-oauth";
 import { SlackApp } from "@avazal/ledger/sources/slack/slack-app";
-import { EVENTS_PATH } from "@avazal/ledger/sources/slack/slack-scopes";
+import {
+  EVENTS_PATH,
+  SHARED_EVENTS_PATH,
+} from "@avazal/ledger/sources/slack/slack-scopes";
 import {
   HttpRouter,
   HttpServerRequest,
@@ -22,38 +21,30 @@ const Callback = Schema.Struct({
   error: Schema.optional(Schema.String),
 });
 
-type Result = "cancelled" | "failed" | "conflict";
+type Result = "connected" | "cancelled" | "failed" | "conflict";
 
 const navigationHeaders = {
   "cache-control": "no-store",
   "referrer-policy": "no-referrer",
 };
 
-const replyOf = (reply: SlackReply) =>
-  reply._tag === "challenge"
-    ? HttpServerResponse.unsafeJson({ challenge: reply.challenge })
-    : HttpServerResponse.unsafeJson({}, { status: 202 });
-
-const eventsRoute = Effect.flatMap(SlackDoor, (door) =>
-  Effect.flatMap(door.read, door.events)
-).pipe(Effect.map(replyOf), Effect.catchTags(doorRefusals));
-
 const sessionCaller = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
   const callers = yield* Callers;
   const caller = yield* callers.navigation(new Headers(request.headers));
-  return caller.credential === "session" && caller.role !== "member"
-    ? Option.some(caller)
-    : Option.none();
+  return caller.credential === "session" ? Option.some(caller) : Option.none();
 });
 
 const callbackRoute = Effect.gen(function* () {
   const app = yield* SlackApp;
-  const land = (path: string) =>
-    HttpServerResponse.redirect(new URL(path, app.redirectUri).href, {
-      headers: navigationHeaders,
-    });
-  const finish = (result: Result) => land(`/sources?slack=${result}`);
+  const finish = (result: Result, extra: Record<string, string> = {}) =>
+    HttpServerResponse.redirect(
+      new URL(
+        `/sources?${new URLSearchParams({ slack: result, ...extra })}`,
+        app.redirectUri
+      ).href,
+      { headers: navigationHeaders }
+    );
   return yield* Effect.gen(function* () {
     const { state, code, error } =
       yield* HttpServerRequest.schemaSearchParams(Callback);
@@ -71,12 +62,23 @@ const callbackRoute = Effect.gen(function* () {
       orgId: caller.value.orgId,
       userId: caller.value.principal,
     });
-    return land(
-      `/sources?${new URLSearchParams({ slack: "connected", source: installed.sourceId })}`
-    );
+    return finish("connected", {
+      source: installed.sourceId,
+      ...(installed.organization ? { via: "organization" } : {}),
+    });
   }).pipe(
-    Effect.catchTag("WorkspaceClaimed", () =>
-      Effect.succeed(finish("conflict"))
+    Effect.catchTag("WorkspaceClaimed", (claimed) =>
+      Effect.as(
+        Effect.logWarning("ledger slack workspace claimed by another org").pipe(
+          Effect.annotateLogs({
+            orgId: claimed.orgId,
+            claimedBy: claimed.claimedBy,
+            workspaceKey: claimed.workspaceKey,
+            team: claimed.team,
+          })
+        ),
+        finish("conflict", { team: claimed.team })
+      )
     ),
     Effect.tapErrorCause((cause) =>
       Effect.logWarning("ledger slack setup failed", cause)
@@ -86,6 +88,7 @@ const callbackRoute = Effect.gen(function* () {
 });
 
 export const slackRoutes = HttpRouter.empty.pipe(
-  HttpRouter.post(EVENTS_PATH, eventsRoute),
+  HttpRouter.post(EVENTS_PATH, slackEventsRoute),
+  HttpRouter.post(SHARED_EVENTS_PATH, slackEventsRoute),
   HttpRouter.get(SLACK_CALLBACK_PATH, callbackRoute)
 );

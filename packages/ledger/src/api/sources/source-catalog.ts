@@ -1,3 +1,4 @@
+import { WEBHOOK_NAME } from "../../sources/generic/webhook-name";
 import type { SourceConnectorsShape } from "./source-connectors";
 import type { SourceCatalog } from "./sources-schema";
 
@@ -9,11 +10,12 @@ export const catalogOf = ({
   github,
   linear,
   slack,
+  gmail,
 }: SourceConnectorsShape): readonly Entry[] => [
   {
     id: "cat_webhook",
     kind: "webhook",
-    name: "Webhook",
+    name: WEBHOOK_NAME,
     connects: ["webhook"],
   },
   {
@@ -36,5 +38,12 @@ export const catalogOf = ({
     name: "Linear",
     connects: oauth(linear.available),
     target: "team",
+  },
+  {
+    id: "cat_gmail",
+    kind: "gmail",
+    name: "Gmail",
+    connects: oauth(gmail.available),
+    target: "label",
   },
 ];

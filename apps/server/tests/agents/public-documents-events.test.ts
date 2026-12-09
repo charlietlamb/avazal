@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { CalendarEventDetail } from "@avazal/schema/calendar/api";
+import { CalendarEventWireId, CalendarId } from "@avazal/schema/calendar/api";
 import { toConversationId, toExternalId } from "@avazal/schema/chat/ids";
 import {
   type Document,
@@ -132,8 +133,8 @@ describe("documents carry their publish state", () => {
 
 describe("events", () => {
   const detail: CalendarEventDetail = {
-    id: "cevt_1",
-    calendarId: "cal",
+    id: CalendarEventWireId.make("cevt_1"),
+    calendarId: CalendarId.make("cal"),
     title: "Standup",
     time: {
       _tag: "Timed",

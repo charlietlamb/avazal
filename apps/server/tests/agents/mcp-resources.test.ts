@@ -32,7 +32,7 @@ describe("mcp resources", () => {
     const uri = uriOf("messages", "chcv_general@1720000000.000100");
 
     expect(parseUri(uri, templates)).toMatchObject({
-      template: { path: "/v1/messages.get" },
+      template: { path: "/workspace/v1/messages.get" },
       args: { id: "chcv_general@1720000000.000100" },
     });
   });
@@ -41,7 +41,7 @@ describe("mcp resources", () => {
     const uri = uriOf("tasks", "chcv_general/F123/Rec1");
 
     expect(parseUri(uri, templates)).toMatchObject({
-      template: { path: "/v1/tasks.get" },
+      template: { path: "/workspace/v1/tasks.get" },
       args: { id: "chcv_general/F123/Rec1" },
     });
   });

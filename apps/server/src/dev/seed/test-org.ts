@@ -24,7 +24,7 @@ import { MailAccountId } from "@avazal/schema/mail/events";
 import { Recipient } from "@avazal/schema/mail/sending/recipient";
 import type { Session } from "@avazal/schema/principal";
 import { and, eq, notInArray } from "drizzle-orm";
-import { Cause, Clock, Duration, Effect, Option, Schema } from "effect";
+import { Cause, Clock, Data, Duration, Effect, Option, Schema } from "effect";
 import { isKeyFailure } from "../../worker/key-defect";
 import { SEED_CASES } from "./cases";
 import { TEST_ORGANIZATION, TEST_OWNER } from "./people";
@@ -37,6 +37,10 @@ const seedRecipient = (who: Person) =>
 
 const WATCH_LIFETIME = Duration.days(7);
 
+class TestIdentityMissing extends Data.TaggedError("TestIdentityMissing")<{
+  readonly message: string;
+}> {}
+
 export const upsertIdentity = (now: Date) =>
   Effect.gen(function* () {
     const db = yield* Database;
@@ -45,7 +49,7 @@ export const upsertIdentity = (now: Date) =>
       organization: makeId("org"),
       member: makeId("mem"),
     });
-    return yield* Effect.promise(() =>
+    return yield* Effect.tryPromise(() =>
       db.transaction(async (tx) => {
         const [owner] = await tx
           .insert(user)
@@ -75,7 +79,9 @@ export const upsertIdentity = (now: Date) =>
           })
           .returning({ id: organization.id });
         if (!(owner && company)) {
-          throw new Error("test identity upsert returned no rows");
+          throw new TestIdentityMissing({
+            message: "test identity upsert returned no rows",
+          });
         }
         await tx
           .insert(member)
@@ -89,6 +95,10 @@ export const upsertIdentity = (now: Date) =>
           .onConflictDoNothing();
         return { userId: owner.id, organizationId: company.id } as Session;
       })
+    ).pipe(
+      Effect.mapError((failure) =>
+        failure.error instanceof TestIdentityMissing ? failure.error : failure
+      )
     );
   });
 

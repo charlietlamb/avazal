@@ -5,8 +5,8 @@ import { OrganizationId } from "../schema/ids";
 export const SweepTable = Schema.Literal(
   "ask_jobs",
   "deliveries",
-  "link_jobs",
-  "match_queue"
+  "fires",
+  "link_jobs"
 );
 export type SweepTable = typeof SweepTable.Type;
 
@@ -29,16 +29,17 @@ export const sweepTables = {
     key: "org_id, id",
     reasoned: true,
   },
+  fires: {
+    channel: "ledger_fires",
+    due: "created_at",
+    key: "org_id, id",
+    reasoned: true,
+    replayable: "outcome is null",
+  },
   link_jobs: {
     channel: "ledger_link_jobs",
     due: "due_at",
     key: "org_id, root, linker_version",
-    reasoned: false,
-  },
-  match_queue: {
-    channel: "ledger_match_queue",
-    due: "due_at",
-    key: "org_id, event_id",
     reasoned: false,
   },
 } as const satisfies Record<
@@ -48,6 +49,7 @@ export const sweepTables = {
     readonly due: string;
     readonly key: string;
     readonly reasoned: boolean;
+    readonly replayable?: string;
   }
 >;
 

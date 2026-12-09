@@ -20,7 +20,7 @@ export function InboxRow({
     <Link
       aria-current={selected ? "true" : undefined}
       className={cn(
-        "flex shrink-0 cursor-default flex-col gap-1.5 rounded-md px-3 py-2.5 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4",
+        "flex shrink-0 cursor-default flex-col gap-1.5 rounded-md px-(--inbox-row-padding) py-1.5 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4",
         selected && "bg-selected hover:bg-selected",
         item.stage === "done" && "opacity-50"
       )}

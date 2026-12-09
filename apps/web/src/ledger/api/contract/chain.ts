@@ -1,5 +1,5 @@
 import type { EventView } from "@/ledger/api/contract/event";
-import type { ActorPerson, PersonRef } from "@/ledger/api/contract/person";
+import type { ActorPerson } from "@/ledger/api/contract/person";
 import type { SourceKind } from "@/ledger/api/contract/source";
 
 export type ChainState =
@@ -20,7 +20,7 @@ export interface ChainRef {
   readonly to: string;
 }
 
-export interface AutoLink {
+export interface ConfirmedLink {
   readonly confidence?: number;
   readonly from: string;
   readonly rel: string;
@@ -39,11 +39,12 @@ export interface ChainSummary {
   readonly id: string;
   readonly key: string;
   readonly lastEventAt: string;
-  readonly people: readonly PersonRef[];
+  readonly people: readonly ActorPerson[];
   readonly sources: readonly SourceKind[];
   readonly state: ChainState;
   readonly status?: ChainStatus;
   readonly title: string;
+  readonly url?: string;
 }
 
 export interface ChainWaitingRow {
@@ -54,9 +55,9 @@ export interface ChainWaitingRow {
 }
 
 export interface Chain extends ChainSummary {
-  readonly autoLinks: readonly AutoLink[];
-  readonly confirmedLinks: readonly AutoLink[];
+  readonly confirmedLinks: readonly ConfirmedLink[];
   readonly items: readonly EventView[];
+  readonly leading: number;
   readonly omitted: number;
   readonly refs: readonly ChainRef[];
   readonly waiting: readonly ChainWaitingRow[];

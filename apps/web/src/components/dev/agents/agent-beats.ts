@@ -1,3 +1,7 @@
+import {
+  RunQuestionId,
+  RunStepId,
+} from "@avazal/harnesses/schema/harness-event";
 import type { RunImage } from "@avazal/harnesses/schema/image";
 import type { Envelope, RunEvent } from "@avazal/schema/agents/runs/events";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
@@ -34,8 +38,16 @@ const step = (
   title: string,
   summary: string
 ): readonly Beat[] => [
-  [at, { _tag: "StepStarted", stepId, kind, title }],
-  [at + 2, { _tag: "StepFinished", stepId, outcome: "ok", summary }],
+  [at, { _tag: "StepStarted", stepId: RunStepId.make(stepId), kind, title }],
+  [
+    at + 2,
+    {
+      _tag: "StepFinished",
+      stepId: RunStepId.make(stepId),
+      outcome: "ok",
+      summary,
+    },
+  ],
 ];
 
 export const INVITE_BEATS: readonly Beat[] = [
@@ -62,7 +74,7 @@ export const INVITE_BEATS: readonly Beat[] = [
     44,
     {
       _tag: "Asked",
-      questionId: "q1",
+      questionId: RunQuestionId.make("q1"),
       text: "Should invite emails match case-insensitively?",
       options: [
         { label: "No, match the exact address", recommended: false },
@@ -95,21 +107,54 @@ export const STREAM_BEATS: readonly Beat[] = [
     22,
     {
       _tag: "StepStarted",
-      stepId: "s4",
+      stepId: RunStepId.make("s4"),
       kind: "run",
       title: "bun test invite",
     },
   ],
-  [23, { _tag: "StepOutput", stepId: "s4", chunk: "bun test v1.3\n" }],
+  [
+    23,
+    {
+      _tag: "StepOutput",
+      stepId: RunStepId.make("s4"),
+      chunk: "bun test v1.3\n",
+    },
+  ],
 ];
 
 export const STREAM_LIVE_BEATS: readonly Beat[] = [
-  [1, { _tag: "StepOutput", stepId: "s4", chunk: "invite.test.ts:\n" }],
-  [2, { _tag: "StepOutput", stepId: "s4", chunk: "(pass) matches exact\n" }],
-  [3, { _tag: "StepOutput", stepId: "s4", chunk: "(pass) lowercases\n" }],
+  [
+    1,
+    {
+      _tag: "StepOutput",
+      stepId: RunStepId.make("s4"),
+      chunk: "invite.test.ts:\n",
+    },
+  ],
+  [
+    2,
+    {
+      _tag: "StepOutput",
+      stepId: RunStepId.make("s4"),
+      chunk: "(pass) matches exact\n",
+    },
+  ],
+  [
+    3,
+    {
+      _tag: "StepOutput",
+      stepId: RunStepId.make("s4"),
+      chunk: "(pass) lowercases\n",
+    },
+  ],
   [
     4,
-    { _tag: "StepFinished", stepId: "s4", outcome: "ok", summary: "2 passed" },
+    {
+      _tag: "StepFinished",
+      stepId: RunStepId.make("s4"),
+      outcome: "ok",
+      summary: "2 passed",
+    },
   ],
   [5, { _tag: "TextDelta", partId: "t2", delta: "Both tests pass. " }],
   [6, { _tag: "TextDelta", partId: "t2", delta: "I lowercased the email " }],
@@ -125,7 +170,7 @@ export const REVIEW_BEATS: readonly Beat[] = [
     20,
     {
       _tag: "StepStarted",
-      stepId: "s2",
+      stepId: RunStepId.make("s2"),
       kind: "run",
       title: "shell",
       detail: "bun test apps/server/src/billing && bun run typecheck",
@@ -135,14 +180,19 @@ export const REVIEW_BEATS: readonly Beat[] = [
     21,
     {
       _tag: "StepOutput",
-      stepId: "s2",
+      stepId: RunStepId.make("s2"),
       chunk:
         "webhook.test.ts:\n(pass) renames the handler\n(pass) callers resolve\n",
     },
   ],
   [
     40,
-    { _tag: "StepFinished", stepId: "s2", outcome: "ok", summary: "2 passed" },
+    {
+      _tag: "StepFinished",
+      stepId: RunStepId.make("s2"),
+      outcome: "ok",
+      summary: "2 passed",
+    },
   ],
   ...step(45, "s3", "run", "bash, read_file", "4.2s"),
   [
@@ -218,7 +268,7 @@ export const FAILED_BEATS: readonly Beat[] = [
     260,
     {
       _tag: "StepStarted",
-      stepId: "s2",
+      stepId: RunStepId.make("s2"),
       kind: "run",
       title: "aws s3 sync dist/ s3://avazal-downloads",
     },
@@ -227,7 +277,7 @@ export const FAILED_BEATS: readonly Beat[] = [
     262,
     {
       _tag: "StepFinished",
-      stepId: "s2",
+      stepId: RunStepId.make("s2"),
       outcome: "failed",
       summary: "exit 1",
     },

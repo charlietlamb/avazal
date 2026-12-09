@@ -87,7 +87,7 @@ describe("dashboard tree", () => {
 });
 
 describe("ledger relative imports", () => {
-  test("ledger sources import nothing outside the ledger trees", () => {
+  test("ledger sources stay inside the ledger trees except for the benchmark offline guard", () => {
     expect(escapingImports(root, ledgerTrees)).toEqual([]);
   });
 
@@ -103,5 +103,26 @@ describe("ledger relative imports", () => {
     expect(escaping).toEqual([
       "packages/ledger/src/a.ts imports ../../db/src/c",
     ]);
+  });
+
+  test("only the benchmark harness may import the offline guard", () => {
+    const dir = mkdtempSync(join(tmpdir(), "bench-guard-imports-"));
+    const bench = "apps/ledger-api/bench";
+    const guard = "../../../scripts/e2e/offline-guard.mjs";
+    const other = "../../../scripts/e2e/other.mjs";
+    try {
+      mkdirSync(join(dir, bench), { recursive: true });
+      writeFileSync(
+        join(dir, bench, "bench-harness.ts"),
+        `import "${guard}";\nimport "${other}";\n`
+      );
+      writeFileSync(join(dir, bench, "bench-other.ts"), `import "${guard}";\n`);
+      expect(escapingImports(dir, ["apps/ledger-api"]).sort()).toEqual([
+        `${bench}/bench-harness.ts imports ${other}`,
+        `${bench}/bench-other.ts imports ${guard}`,
+      ]);
+    } finally {
+      rmSync(dir, { force: true, recursive: true });
+    }
   });
 });

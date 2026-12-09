@@ -1,9 +1,9 @@
 import {
-  TRIGGER_NAME_MAX,
   type TriggerScope,
   watchingUpdates,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { TRIGGER_NAME_MAX } from "@avazal/triggers/schema/trigger-text";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { COMPOSER_CARD } from "@avazal/ui/lib/styles/composer-card-styles";
@@ -27,11 +27,8 @@ import { ScopeField } from "@/components/triggers/editor/scope-field";
 import { TriggerWhen } from "@/components/triggers/editor/trigger-when";
 import { WhenMenu } from "@/components/triggers/when/when-menu";
 import { matchesQueryOf } from "@/triggers/past-matches";
-import {
-  draftOf,
-  type TriggerValues,
-  withScope,
-} from "@/triggers/trigger-draft";
+import { type TriggerValues, withScope } from "@/triggers/trigger-draft";
+import { useTriggersBackend } from "@/triggers/triggers-backend";
 import { useTriggerForm } from "@/triggers/use-trigger-form";
 import { useTriggerFields, useTriggerMeta } from "@/triggers/use-trigger-meta";
 import {
@@ -53,6 +50,7 @@ export function TriggerEditor({
   readonly ownerId: string | null;
   readonly values: TriggerValues;
 }) {
+  const { draftOf, features, paths } = useTriggersBackend();
   const { admin, credentials, zoneOf } = useTriggerMeta();
   const zone = zoneOf(ownerId);
   const { failure, form } = useTriggerForm({ id, values });
@@ -109,29 +107,31 @@ export function TriggerEditor({
             </ComposeField>
           )}
         </form.Field>
-        <ComposeField>
-          <span className={FIELD_LABEL}>Scope</span>
-          <form.Field name="scope">
-            {(field) => (
-              <ScopeField
-                onChange={(next) => {
-                  const scoped = withScope(
-                    form.state.values,
-                    next,
-                    credentials.flatMap(({ id, shared }) =>
-                      shared ? [id] : []
-                    )
-                  );
-                  field.handleChange(scoped.scope);
-                  form.setFieldValue("agent", scoped.agent);
-                  setWhen(scoped.when);
-                }}
-                scope={field.state.value}
-                scopes={admin ? ALL_SCOPES : PERSONAL_ONLY}
-              />
-            )}
-          </form.Field>
-        </ComposeField>
+        {features.has("team") ? (
+          <ComposeField>
+            <span className={FIELD_LABEL}>Scope</span>
+            <form.Field name="scope">
+              {(field) => (
+                <ScopeField
+                  onChange={(next) => {
+                    const scoped = withScope(
+                      form.state.values,
+                      next,
+                      credentials.flatMap(({ id, shared }) =>
+                        shared ? [id] : []
+                      )
+                    );
+                    field.handleChange(scoped.scope);
+                    form.setFieldValue("agent", scoped.agent);
+                    setWhen(scoped.when);
+                  }}
+                  scope={field.state.value}
+                  scopes={admin ? ALL_SCOPES : PERSONAL_ONLY}
+                />
+              )}
+            </form.Field>
+          </ComposeField>
+        ) : null}
         <ComposeField>
           <span className={FIELD_LABEL}>When</span>
           <WhenMenu onChange={setWhen} scope={scope} when={when} />
@@ -161,44 +161,51 @@ export function TriggerEditor({
             />
           </ComposeField>
         )}
-        <ComposeField>
-          <span className={FIELD_LABEL}>Agent</span>
-          <form.Field name="agent">
-            {(field) => (
-              <AgentPicker
-                onChange={field.handleChange}
-                options={options}
-                scope={scope}
-                value={field.state.value}
-              />
-            )}
-          </form.Field>
-        </ComposeField>
-        <ComposeField className="items-start pt-2.5 pb-3">
-          <span className={cn(FIELD_LABEL, "pt-0.5")}>Reports</span>
-          <form.Field name="routes">
-            {(field) => (
-              <RoutesField
-                channels={channels}
-                lists={lists}
-                names={names}
-                onChange={(routes) => {
-                  field.handleChange(routes);
-                  if (message !== undefined) {
-                    setWhen(
-                      withSource(when, {
-                        ...message,
-                        conditions: watchingUpdates(message.conditions, routes),
-                      })
-                    );
-                  }
-                }}
-                routes={field.state.value}
-                when={when}
-              />
-            )}
-          </form.Field>
-        </ComposeField>
+        {features.has("agents") ? (
+          <ComposeField>
+            <span className={FIELD_LABEL}>Agent</span>
+            <form.Field name="agent">
+              {(field) => (
+                <AgentPicker
+                  onChange={field.handleChange}
+                  options={options}
+                  scope={scope}
+                  value={field.state.value}
+                />
+              )}
+            </form.Field>
+          </ComposeField>
+        ) : null}
+        {features.has("routes") ? (
+          <ComposeField className="items-start pt-2.5 pb-3">
+            <span className={cn(FIELD_LABEL, "pt-0.5")}>Reports</span>
+            <form.Field name="routes">
+              {(field) => (
+                <RoutesField
+                  channels={channels}
+                  lists={lists}
+                  names={names}
+                  onChange={(routes) => {
+                    field.handleChange(routes);
+                    if (message !== undefined) {
+                      setWhen(
+                        withSource(when, {
+                          ...message,
+                          conditions: watchingUpdates(
+                            message.conditions,
+                            routes
+                          ),
+                        })
+                      );
+                    }
+                  }}
+                  routes={field.state.value}
+                  when={when}
+                />
+              )}
+            </form.Field>
+          </ComposeField>
+        ) : null}
         <form.Field name="prompt">
           {(field) => (
             <PromptField
@@ -220,7 +227,7 @@ export function TriggerEditor({
           </Button>
           <Link
             className={buttonVariants({ variant: "quiet", size: "mail" })}
-            to="/w/settings/triggers"
+            to={paths.list}
           >
             Cancel
           </Link>

@@ -2,10 +2,12 @@ import { expect, test } from "bun:test";
 import { ExternalId } from "@avazal/schema/chat/ids";
 import {
   type ChoiceOption,
+  ChoiceOptionId,
   DEFAULT_TASK_VIEW,
   type FieldValue,
   type Task,
   type TaskField,
+  TaskFieldId,
   type TaskSource,
 } from "@avazal/schema/tasks/tasks";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -43,7 +45,7 @@ const directory = {
 
 const optionsOf = (rng: Rng, prefix: string): readonly ChoiceOption[] =>
   LABELS.slice(0, rng.int(0, LABELS.length)).map((label, index) => ({
-    id: `${prefix}${index}`,
+    id: ChoiceOptionId.make(`${prefix}${index}`),
     label,
     color: rng.chance(0.5) ? "blue" : null,
     group: null,
@@ -105,7 +107,7 @@ const randomValue = (rng: Rng, field: TaskField): FieldValue | undefined => {
 
 const schemaOf = (rng: Rng): readonly TaskField[] =>
   NAMES.filter(() => rng.chance(0.6)).map((name, index) => ({
-    id: `F${index}`,
+    id: TaskFieldId.make(`F${index}`),
     name: rng.chance(0.2) ? `${name} for the enterprise rollout team` : name,
     type: typeOf(rng, `F${index}:`),
     role: rng.pick(ROLES),

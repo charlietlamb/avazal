@@ -7,6 +7,7 @@ import {
   fieldWithRole,
   type Task,
   type TaskField,
+  TaskFieldId,
   type TaskSource,
 } from "@avazal/schema/tasks/tasks";
 import { Record } from "effect";
@@ -14,7 +15,7 @@ import type { SharedReach } from "./shared-access";
 
 const FIELDS: readonly TaskField[] = [
   {
-    id: "title",
+    id: TaskFieldId.make("title"),
     name: "Item",
     type: { _tag: "Text" },
     role: "title",
@@ -24,7 +25,7 @@ const FIELDS: readonly TaskField[] = [
     sync: null,
   },
   {
-    id: "done",
+    id: TaskFieldId.make("done"),
     name: "Done",
     type: { _tag: "Checkbox" },
     role: "done",
@@ -34,7 +35,7 @@ const FIELDS: readonly TaskField[] = [
     sync: null,
   },
   {
-    id: "assignee",
+    id: TaskFieldId.make("assignee"),
     name: "Assignee",
     type: { _tag: "Person", multi: true },
     role: "assignee",

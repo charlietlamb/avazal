@@ -1,30 +1,22 @@
-import {
-  mutationOptions,
-  type QueryClient,
-  queryOptions,
-} from "@tanstack/react-query";
+import { mutationOptions, queryOptions } from "@tanstack/react-query";
 import type {
   ServerInput,
   ServerOutput,
 } from "@/ledger/api/contract/server-operations";
 import { ledger } from "@/ledger/api/ledger";
 import { UNAVAILABLE_INLINE } from "@/ledger/api/ledger-error";
-import { membersById } from "@/ledger/queries/compose-chain";
 import { composeInboxItem } from "@/ledger/queries/compose-inbox";
 import { composeInboxDetail } from "@/ledger/queries/compose-inbox-detail";
-import { membersOptions } from "@/ledger/queries/settings-queries";
+import { peopleById } from "@/ledger/queries/log-people";
 
 export const INBOX_GROUPS = ["needsYou", "waiting"] as const;
 
 export type InboxGroup = (typeof INBOX_GROUPS)[number];
 export type InboxMark = ServerInput<"inbox.mark">;
 
-export interface InboxMarked {
-  readonly group: InboxGroup;
-  readonly input: InboxMark;
-}
+const INBOX_LIMIT = 500;
 
-const INBOX_LIMIT = 100;
+const MARK_SCOPE = { id: "ledger-inbox-mark" };
 
 export const inboxKeys = {
   all: ["ledger", "inbox"] as const,
@@ -32,10 +24,8 @@ export const inboxKeys = {
   lists: () => [...inboxKeys.all, "list"] as const,
   list: (group: InboxGroup) => [...inboxKeys.lists(), group] as const,
   detail: (ask: string) => [...inboxKeys.all, "detail", ask] as const,
+  settings: () => ["ledger", "inbox-settings"] as const,
 };
-
-const people = async (client: QueryClient) =>
-  membersById(await client.ensureQueryData(membersOptions()));
 
 export const inboxCountsOptions = () =>
   queryOptions({
@@ -66,7 +56,7 @@ export const inboxListOptions = (group: InboxGroup) =>
     queryFn: async ({ client }) => {
       const [items, known] = await Promise.all([
         allItems(group),
-        people(client),
+        peopleById(client),
       ]);
       return items.map((item) => composeInboxItem(item, known));
     },
@@ -86,7 +76,7 @@ export const inboxItemOptions = (ask: string) =>
     queryFn: async ({ client }) => {
       const [detail, known] = await Promise.all([
         ledger("inbox.get", { ask }),
-        people(client),
+        peopleById(client),
       ]);
       return composeInboxDetail(
         detail,
@@ -99,17 +89,34 @@ export const inboxItemOptions = (ask: string) =>
 export const markMutation = () =>
   mutationOptions({
     mutationKey: [...inboxKeys.all, "mark"],
-    mutationFn: ({ input }: InboxMarked) => ledger("inbox.mark", input),
+    mutationFn: (input: InboxMark) => ledger("inbox.mark", input),
+    scope: MARK_SCOPE,
   });
 
 export const unmarkMutation = () =>
   mutationOptions({
     mutationKey: [...inboxKeys.all, "unmark"],
     mutationFn: (ask: string) => ledger("inbox.unmark", { ask }),
+    scope: MARK_SCOPE,
   });
 
 export const seenMutation = () =>
   mutationOptions({
     mutationKey: [...inboxKeys.all, "seen"],
     mutationFn: (ask: string) => ledger("inbox.seen", { asks: [ask] }),
+  });
+
+export type InboxSettings = ServerOutput<"inbox.settings">;
+export type InboxTune = ServerInput<"inbox.tune">;
+
+export const inboxSettingsOptions = () =>
+  queryOptions({
+    queryKey: inboxKeys.settings(),
+    queryFn: () => ledger("inbox.settings", {}),
+  });
+
+export const tuneMutation = () =>
+  mutationOptions({
+    mutationKey: [...inboxKeys.settings(), "tune"],
+    mutationFn: (input: InboxTune) => ledger("inbox.tune", input),
   });

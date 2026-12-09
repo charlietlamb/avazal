@@ -17,14 +17,18 @@ import {
 } from "../support/test-store";
 import { write } from "../work/work-support";
 
-export const inboxLayer = withStore(
-  Layer.mergeAll(
-    InboxStoreLive,
-    EventStoreLive,
-    LinkStoreLive,
-    WorkDeriverLive.pipe(Layer.provide(LinkModelLive))
-  )
-);
+export const inboxLayerWith = (config: Record<string, string> = {}) =>
+  withStore(
+    Layer.mergeAll(
+      InboxStoreLive,
+      EventStoreLive,
+      LinkStoreLive,
+      WorkDeriverLive.pipe(Layer.provide(LinkModelLive))
+    ),
+    config
+  );
+
+export const inboxLayer = inboxLayerWith();
 
 const SLACK = "src_slack";
 
@@ -32,18 +36,20 @@ export const CHARLIE = "slack:user:T1:UCHARLIE";
 export const DAN = "slack:user:T1:UDAN";
 export const MAYA = "slack:user:T1:UMAYA";
 
-const personOf = (actor: string) =>
+export const personOf = (actor: string) =>
   PersonId.make(`per_${actor.split(":U")[1]?.toLowerCase()}`);
 
 export const askId = (n: number) =>
   AskId.make(`ask_${String(n).padStart(26, "0")}`);
 
-export const join = (org: string, actor: string) =>
+export const join = (org: string, actor: string, person = personOf(actor)) =>
   atNextSeq(org, (seq) => [
-    sql`insert into ledger.identities (org_id, actor, person_id, tier, confidence, applied, seq) values (${org}, ${actor}, ${personOf(actor)}, 'verified', 1, true, ${seq})`,
+    sql`insert into ledger.identities (org_id, actor, person_id, tier, confidence, applied, seq) values (${org}, ${actor}, ${person}, 'verified', 1, true, ${seq})`,
   ]);
 
 export interface Said {
+  readonly at?: string;
+  readonly image?: string;
   readonly name?: string;
   readonly text?: string;
 }
@@ -52,7 +58,7 @@ export const post = (
   org: string,
   subject: string,
   actor = MAYA,
-  { name, text }: Said = {}
+  { at, image, name, text }: Said = {}
 ) =>
   Effect.gen(function* () {
     yield* seedSource(org, SLACK, "slack");
@@ -65,9 +71,14 @@ export const post = (
         teamId: "T1",
         files: [{ name: "export.csv", link: "https://files.test/export.csv" }],
         ...(name === undefined ? {} : { actorName: name }),
+        ...(image === undefined ? {} : { actorImage: image }),
       },
       SLACK,
-      { actor, ...(text === undefined ? {} : { text }) }
+      {
+        actor,
+        ...(at === undefined ? {} : { at }),
+        ...(text === undefined ? {} : { text }),
+      }
     );
     return createdIds(written)[0] ?? "";
   });

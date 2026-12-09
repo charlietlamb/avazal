@@ -3,7 +3,7 @@ import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { IntakeStore } from "../../src/intake/store/intake-store";
-import { SlackInstalls } from "../../src/sources/slack/store/slack-installs";
+import { SlackConnections } from "../../src/sources/slack/store/slack-connections";
 import { nowMillis } from "../support/test-intake";
 import {
   channelRow,
@@ -14,6 +14,7 @@ import {
   message,
   RUN,
   readableCount,
+  slackChannel,
   slackLayer,
   slackTs,
   type Workspace,
@@ -37,8 +38,10 @@ const notice = (workspace: Workspace, at: number, type: string) =>
   deliver(workspace, { type }, { nowMillis: at, eventTime: at / 1000 + 5 });
 
 const tokenOf = (workspace: Workspace) =>
-  Effect.flatMap(SlackInstalls, (installs) =>
-    installs.token(workspace.orgId, workspace.sourceId)
+  Effect.flatMap(SlackConnections, (connections) =>
+    connections.holder(workspace.orgId, workspace.sourceId, {
+      userId: workspace.userId,
+    })
   );
 
 const disabledAt = (workspace: Workspace) =>
@@ -118,7 +121,7 @@ it.live(slackLayer)("slack disconnect and reconnect", (test) => {
   );
 
   test.effect(
-    "The bot rejoining a channel while the source is off in the dashboard does not resume recording",
+    "Leaving and rejoining a channel while the source is off keeps the choice but captures nothing until it is on",
     () =>
       Effect.gen(function* () {
         const { org, workspace, at } = yield* setup("offjoin", "CJOIN");
@@ -133,13 +136,19 @@ it.live(slackLayer)("slack disconnect and reconnect", (test) => {
           workspace,
           {
             type: "member_joined_channel",
-            user: workspace.botUserId,
+            user: workspace.slackUserId,
             channel: "CJOIN",
             channel_type: "C",
           },
           { nowMillis: at }
         );
-        expect((yield* channelRow(org, "CJOIN"))?.state).toBe("removed");
+        expect((yield* channelRow(org, "CJOIN"))?.state).toBe("recording");
+        const off = yield* deliver(
+          workspace,
+          message("CJOIN", slackTs(at, 1), "while off"),
+          { nowMillis: at }
+        );
+        expect(off).toEqual({ _tag: "ack", outcome: "dropped" });
       })
   );
 
@@ -154,6 +163,7 @@ it.live(slackLayer)("slack disconnect and reconnect", (test) => {
         const store = yield* IntakeStore;
         const source = yield* store.source(org, workspace.sourceId);
         expect(source._tag === "Some" && source.value.enabled).toBe(false);
+        slackChannel("CRE");
         const again = yield* installWorkspace(org, {
           teamId: workspace.teamId,
         });

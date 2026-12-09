@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { ExternalId } from "@avazal/schema/chat/ids";
-import { optionsOf } from "@avazal/schema/tasks/tasks";
+import { ChoiceOptionId, optionsOf } from "@avazal/schema/tasks/tasks";
 import { Schema } from "effect";
 import {
   addBookmarkParams,
@@ -151,8 +151,18 @@ describe("tasks", () => {
       variant: "select",
       multi: false,
       options: [
-        { id: "Opt1", label: "Done", color: "green", group: "done" },
-        { id: "Opt2", label: "In progress", color: null, group: "doing" },
+        {
+          id: ChoiceOptionId.make("Opt1"),
+          label: "Done",
+          color: "green",
+          group: "done",
+        },
+        {
+          id: ChoiceOptionId.make("Opt2"),
+          label: "In progress",
+          color: null,
+          group: "doing",
+        },
       ],
     });
   });

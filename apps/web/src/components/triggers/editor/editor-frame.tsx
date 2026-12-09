@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { TriggersCrumbs } from "@/components/triggers/triggers-crumbs";
 import { TriggersFrame } from "@/components/triggers/triggers-frame";
 
 export const EDITOR_BODY =
@@ -13,7 +12,7 @@ export function EditorFrame({
   readonly name: string;
 }) {
   return (
-    <TriggersFrame title={<TriggersCrumbs name={name} />}>
+    <TriggersFrame name={name}>
       <div className={EDITOR_BODY}>{children}</div>
     </TriggersFrame>
   );

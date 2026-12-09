@@ -1,6 +1,7 @@
 import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import type { Bookmark } from "@avazal/schema/chat/surfaces";
 import type { FieldValue, Task, TaskField } from "@avazal/schema/tasks/tasks";
+import { ChoiceOptionId, TaskFieldId } from "@avazal/schema/tasks/tasks";
 import {
   type BoardMessage,
   by,
@@ -78,7 +79,7 @@ const PRIORITY = { high: "3", medium: "2", low: "1" } as const;
 
 const LAUNCH_TRACKER_FIELDS: readonly TaskField[] = [
   {
-    id: "ColItem",
+    id: TaskFieldId.make("ColItem"),
     name: "Item",
     type: { _tag: "Text" },
     role: "title",
@@ -88,7 +89,7 @@ const LAUNCH_TRACKER_FIELDS: readonly TaskField[] = [
     sync: null,
   },
   {
-    id: "ColDone",
+    id: TaskFieldId.make("ColDone"),
     name: "Completed",
     type: { _tag: "Checkbox" },
     role: "done",
@@ -98,7 +99,7 @@ const LAUNCH_TRACKER_FIELDS: readonly TaskField[] = [
     sync: null,
   },
   {
-    id: "ColStatus",
+    id: TaskFieldId.make("ColStatus"),
     name: "Status",
     type: {
       _tag: "Choice",
@@ -106,19 +107,29 @@ const LAUNCH_TRACKER_FIELDS: readonly TaskField[] = [
       multi: false,
       options: [
         {
-          id: STATUS.notStarted,
+          id: ChoiceOptionId.make(STATUS.notStarted),
           label: "Not started",
           color: null,
           group: null,
         },
         {
-          id: STATUS.inProgress,
+          id: ChoiceOptionId.make(STATUS.inProgress),
           label: "In progress",
           color: null,
           group: null,
         },
-        { id: STATUS.inReview, label: "In review", color: null, group: null },
-        { id: STATUS.done, label: "Done", color: null, group: null },
+        {
+          id: ChoiceOptionId.make(STATUS.inReview),
+          label: "In review",
+          color: null,
+          group: null,
+        },
+        {
+          id: ChoiceOptionId.make(STATUS.done),
+          label: "Done",
+          color: null,
+          group: null,
+        },
       ],
     },
     role: null,
@@ -128,7 +139,7 @@ const LAUNCH_TRACKER_FIELDS: readonly TaskField[] = [
     sync: null,
   },
   {
-    id: "ColAssignee",
+    id: TaskFieldId.make("ColAssignee"),
     name: "Assignee",
     type: { _tag: "Person", multi: true },
     role: "assignee",
@@ -138,7 +149,7 @@ const LAUNCH_TRACKER_FIELDS: readonly TaskField[] = [
     sync: null,
   },
   {
-    id: "ColDue",
+    id: TaskFieldId.make("ColDue"),
     name: "Due",
     type: { _tag: "Date" },
     role: "due",
@@ -148,16 +159,31 @@ const LAUNCH_TRACKER_FIELDS: readonly TaskField[] = [
     sync: null,
   },
   {
-    id: "ColPriority",
+    id: TaskFieldId.make("ColPriority"),
     name: "Priority",
     type: {
       _tag: "Choice",
       variant: "priority",
       multi: false,
       options: [
-        { id: PRIORITY.high, label: "High", color: null, group: null },
-        { id: PRIORITY.medium, label: "Medium", color: null, group: null },
-        { id: PRIORITY.low, label: "Low", color: null, group: null },
+        {
+          id: ChoiceOptionId.make(PRIORITY.high),
+          label: "High",
+          color: null,
+          group: null,
+        },
+        {
+          id: ChoiceOptionId.make(PRIORITY.medium),
+          label: "Medium",
+          color: null,
+          group: null,
+        },
+        {
+          id: ChoiceOptionId.make(PRIORITY.low),
+          label: "Low",
+          color: null,
+          group: null,
+        },
       ],
     },
     role: "priority",
@@ -167,7 +193,7 @@ const LAUNCH_TRACKER_FIELDS: readonly TaskField[] = [
     sync: null,
   },
   {
-    id: "ColMessage",
+    id: TaskFieldId.make("ColMessage"),
     name: "Message",
     type: { _tag: "Ref", accepts: "message" },
     role: null,

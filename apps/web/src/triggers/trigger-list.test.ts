@@ -23,6 +23,7 @@ import {
   whenLabel,
 } from "@/triggers/trigger-runs";
 import { putSavedTrigger, triggersQuery } from "@/triggers/triggers-queries";
+import { workspaceTriggers } from "@/triggers/workspace-triggers";
 
 const TRIGGER_ID = "trg_a" as TriggerId;
 const NOW = new Date("2026-11-29T12:00:00Z");
@@ -106,14 +107,14 @@ const TRIGGERS = [
 describe("trigger list", () => {
   test("saving before fetching does not seed an incomplete trigger list", () => {
     const client = new QueryClient();
-    const { queryKey } = triggersQuery();
+    const { queryKey } = triggersQuery(workspaceTriggers);
     const saved = trigger("d", "personal", "Follow up");
 
-    putSavedTrigger(client, saved);
+    putSavedTrigger(client, workspaceTriggers, saved);
     expect(client.getQueryData(queryKey)).toBeUndefined();
 
     client.setQueryData(queryKey, TRIGGERS);
-    putSavedTrigger(client, saved);
+    putSavedTrigger(client, workspaceTriggers, saved);
     expect(client.getQueryData(queryKey)).toEqual([...TRIGGERS, saved]);
   });
 
@@ -193,9 +194,13 @@ describe("trigger runs", () => {
   });
 
   test("a drafted failure says so in one line", () => {
-    expect(fixLine({ cause: "Avazal isn’t in #eng.", drafted: true })).toBe(
-      "Avazal isn’t in #eng · saved as draft"
-    );
+    expect(
+      fixLine({
+        cause: "Avazal isn’t in #eng.",
+        drafted: true,
+        retryable: true,
+      })
+    ).toBe("Avazal isn’t in #eng · saved as draft");
   });
 
   test("skips explain the limit or the nearer level", () => {

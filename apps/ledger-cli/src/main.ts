@@ -3,6 +3,7 @@ import { parseCatalogArgs } from "@avazal/agent-api/cli-args";
 import { failureText, print } from "@avazal/agent-api/cli-output";
 import {
   LEDGER_API_URL,
+  LEDGER_CLI_NAME,
   LEDGER_KEY_ENV,
   LEDGER_URL_ENV,
 } from "@avazal/ledger/api/endpoints";
@@ -10,18 +11,18 @@ import { Console, Effect, Either, Match } from "effect";
 import { callOperation } from "./client";
 import { ledgerOperations } from "./operations";
 
-const USAGE = `avazal-ledger: query the Avazal Ledger from the terminal or an agent.
+const USAGE = `${LEDGER_CLI_NAME}: query Avazal from the terminal or an agent.
 
 Usage:
-  avazal-ledger <resource>.<verb> [json] [--field value ...]
-  avazal-ledger describe <resource>.<verb>
-  avazal-ledger ops
+  ${LEDGER_CLI_NAME} <resource>.<verb> [json] [--field value ...]
+  ${LEDGER_CLI_NAME} describe <resource>.<verb>
+  ${LEDGER_CLI_NAME} ops
 
 Set ${LEDGER_KEY_ENV} to an avl_ API key. ${LEDGER_URL_ENV} defaults to ${LEDGER_API_URL}.
 
 Examples:
-  avazal-ledger events.search --query "board deck"
-  avazal-ledger links.list '{"limit":10}'
+  ${LEDGER_CLI_NAME} events.search --query "board deck"
+  ${LEDGER_CLI_NAME} links.list '{"limit":10}'
 
 List operations return items and nextCursor; pass it back as --cursor for the next page.
 `;
@@ -32,12 +33,12 @@ const operationNamed = (name: string) =>
     .pipe(
       Effect.orElseFail(
         () =>
-          `Unknown operation ${name}. Run \`avazal-ledger ops\` to list them.`
+          `Unknown operation ${name}. Run \`${LEDGER_CLI_NAME} ops\` to list them.`
       )
     );
 
 const program = Either.match(
-  parseCatalogArgs("avazal-ledger", process.argv.slice(2)),
+  parseCatalogArgs(LEDGER_CLI_NAME, process.argv.slice(2)),
   {
     onLeft: Effect.fail,
     onRight: (command) =>

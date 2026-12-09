@@ -1,5 +1,5 @@
 import { Clarify, Described } from "@avazal/schema/ambient/triggers/describe";
-import type { PromptRef } from "@avazal/schema/ambient/triggers/prompt";
+import type { PromptRef } from "@avazal/triggers/schema/prompt";
 import { Option, Schema } from "effect";
 import type { DraftPrompt } from "../prompts/prompt";
 import { TRIGGER_DESCRIBE_SYSTEM } from "./describe-system";

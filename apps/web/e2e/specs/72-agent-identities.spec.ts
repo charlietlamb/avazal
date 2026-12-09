@@ -1,5 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { IDENTITIES_PATH } from "@avazal/schema/agents/identity-api";
+import { UserId } from "@avazal/schema/principal";
 import { expect, type Page, test } from "@playwright/test";
 import { connection } from "../agents";
 import {
@@ -379,7 +380,7 @@ for (const theme of ["light", "dark"] as const) {
         identity("triage", {
           audience: "org",
           name: "Triage",
-          ownerUserId: me.id,
+          ownerUserId: UserId.make(me.id),
           scope: "org",
           transfer: { at: new Date(), byNewOwner: true, fromName: "Sam" },
         }),

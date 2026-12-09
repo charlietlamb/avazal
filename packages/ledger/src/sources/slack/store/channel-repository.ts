@@ -27,6 +27,7 @@ export const ChannelRow = Schema.Struct({
   name: Schema.NullOr(Schema.String),
   topic: Schema.NullOr(Schema.String),
   pause_reason: Schema.NullOr(Schema.String),
+  restricted: Schema.NullOr(Schema.Boolean),
 });
 export type ChannelRow = typeof ChannelRow.Type;
 
@@ -39,7 +40,7 @@ export const readChannel = (
   selectOne(
     db,
     ChannelRow,
-    sql`select t.target as id, t.state, t.generation, c.team_id, c.name, c.topic, c.pause_reason
+    sql`select t.target as id, t.state, t.generation, c.team_id, c.name, c.topic, c.pause_reason, c.restricted
       from ledger.source_targets t
       left join ledger.slack_channels c
         on c.org_id = t.org_id and c.source_id = t.source_id and c.channel_id = t.target
@@ -63,6 +64,7 @@ export interface Transition {
   readonly from: readonly string[];
   readonly reason: string | null;
   readonly state: string;
+  readonly whenReason?: string;
 }
 
 export const transitionChannel = (
@@ -81,6 +83,13 @@ export const transitionChannel = (
         update ledger.source_targets set state = ${transition.state}
         where org_id = ${orgId} and source_id = ${sourceId} and target = ${channelId}
           and state = any(${sql.param(transition.from)}::text[])
+          ${
+            transition.whenReason === undefined
+              ? sql``
+              : sql`and exists (select 1 from ledger.slack_channels c
+                where c.org_id = ${orgId} and c.source_id = ${sourceId} and c.channel_id = ${channelId}
+                  and c.pause_reason = ${transition.whenReason})`
+          }
         returning target`);
       if (rows.length === 0) {
         return false;
@@ -90,17 +99,4 @@ export const transitionChannel = (
       );
       return true;
     })
-  );
-
-export const stampChecked = (
-  db: LedgerDb,
-  orgId: string,
-  sourceId: string,
-  channelId: string,
-  at: Date
-) =>
-  storeCall(() =>
-    db.execute(
-      sql`update ledger.slack_channels set checked_at = ${at} where org_id = ${orgId} and source_id = ${sourceId} and channel_id = ${channelId}`
-    )
   );

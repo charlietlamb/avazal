@@ -36,7 +36,9 @@ export const matchPlan = (
   const applied = new Map(
     joins.filter((join) => join.applied).map((j) => [j.actor, j.personId])
   );
-  const known = new Set(joins.map((join) => `${join.actor} ${join.personId}`));
+  const known = new Set(
+    joins.map((join) => `${join.actor} ${join.personId} ${join.applied}`)
+  );
   const members = Map.groupBy(
     [
       ...applied,
@@ -62,11 +64,15 @@ export const matchPlan = (
   const pairs = scoredPairs(profiles).filter(
     (pair) => !rejected.has(`${pair.left} ${pair.right}`)
   );
+  const decided = new Set(
+    joins.filter((join) => join.tier === "confirmed").map((join) => join.actor)
+  );
   const target = new Map(applied);
   const out: IdentityAssertion[] = [];
   const join = (actor: string, personId: string, score?: PairScore) => {
     target.set(actor, personId);
-    if (known.has(`${actor} ${personId}`)) {
+    const applies = score === undefined || autoLinks(score.confidence);
+    if (known.has(`${actor} ${personId} ${applies}`)) {
       return;
     }
     out.push({
@@ -89,15 +95,26 @@ export const matchPlan = (
 
   const linked = pairs.filter((pair) => autoLinks(pair.confidence));
   for (const members of clustersOf(linked)) {
+    const anchors = new Set<string>(members.map(anchorPerson));
     const people = new Set(members.flatMap((m) => applied.get(m) ?? []));
-    if (people.size > 1) {
+    const owners = [...people].filter(
+      (person) => people.size === 1 || !anchors.has(person)
+    );
+    if (owners.length !== Math.min(people.size, 1)) {
       continue;
     }
     const anchor =
-      members.find((member) => applied.has(member)) ??
+      members.find((member) => applied.get(member) === owners[0]) ??
       members.toSorted(byRank)[0];
     const personId = personFor(anchor);
-    for (const member of members.filter((m) => !target.has(m))) {
+    const movable = (member: string) => {
+      const current = target.get(member);
+      return (
+        current === undefined ||
+        (current !== personId && anchors.has(current) && !decided.has(member))
+      );
+    };
+    for (const member of members.filter(movable)) {
       const score = bestPair(linked, member);
       if (personId && score) {
         join(member, personId, score);

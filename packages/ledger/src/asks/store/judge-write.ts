@@ -3,7 +3,12 @@ import { Option } from "effect";
 import { askLabels } from "../../db/tables/ask-labels";
 import type { LedgerTx } from "../../store/ledger-db";
 import { lazySeq } from "../../work/store/tx-rows";
-import { type Answers, ASK_POLICY, labelsOf } from "../judge/judge-call";
+import {
+  type Answers,
+  ASK_POLICY,
+  GMAIL_ASK_POLICY,
+  labelsOf,
+} from "../judge/judge-call";
 import { type AskJob, lockAskJob, settleAskJob } from "./ask-jobs-repository";
 import type { Judging } from "./judge-context";
 
@@ -43,7 +48,11 @@ export const judgeWrite =
             orgId: job.orgId,
             eventId: job.eventId,
             versionHash: judging.cue.versionHash,
-            policyVersion: ASK_POLICY,
+            policyVersion:
+              label.question === "asksAction" &&
+              judging.recipientEngaged !== undefined
+                ? GMAIL_ASK_POLICY
+                : ASK_POLICY,
             seq,
           }))
         )
@@ -58,6 +67,7 @@ export const judgeWrite =
             p: sql`excluded.p`,
             subjectAskId: sql`excluded.subject_ask_id`,
             model: sql`excluded.model`,
+            policyVersion: sql`excluded.policy_version`,
             seq: sql`excluded.seq`,
           },
         });

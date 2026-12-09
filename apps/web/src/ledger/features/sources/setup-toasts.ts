@@ -51,13 +51,28 @@ const VARIANTS: Readonly<Record<string, "success" | "info">> = {
   cancelled: "info",
 };
 
+const claimedSlack = (team: string) => ({
+  title: `${team} is linked to a different Avazal workspace`,
+  detail:
+    "Disconnect it in that Avazal workspace, or pick another workspace on Slack’s screen.",
+});
+
+const toastOf = (
+  provider: SetupProvider,
+  outcome: string,
+  team: string | undefined
+) =>
+  provider === "slack" && outcome === "conflict" && team !== undefined
+    ? claimedSlack(team)
+    : { title: TITLES[provider][outcome] };
+
 export const showSetupToasts = (search: SourcesSearch) => {
   for (const provider of SETUP_PROVIDERS) {
     const outcome = search[provider];
     if (outcome !== undefined) {
       toast[VARIANTS[outcome] ?? "error"]({
         id: SETUP_TOAST,
-        title: TITLES[provider][outcome],
+        ...toastOf(provider, outcome, search.team),
       });
     }
   }

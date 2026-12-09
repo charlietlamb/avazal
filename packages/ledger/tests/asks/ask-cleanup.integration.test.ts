@@ -49,10 +49,10 @@ const waitingOf = (org: string, root: string) =>
     )(
       chainAsks(
         db,
-        { orgId: org, asOfSeq: Number.MAX_SAFE_INTEGER },
+        { orgId: org, viewer: null, asOfSeq: Number.MAX_SAFE_INTEGER },
         [root],
         10
-      )
+      ).pipe(Effect.map(({ asks }) => asks))
     );
   }).pipe(Effect.orDie);
 
@@ -88,6 +88,7 @@ it.live(layer)("judge-off asks when the judge turns on", (test) => {
         expect(yield* counts(org, CHARLIE)).toEqual({
           needsYou: 2,
           waiting: 0,
+          hidden: 0,
         });
 
         answerBy(({ state }) => ({
@@ -109,6 +110,7 @@ it.live(layer)("judge-off asks when the judge turns on", (test) => {
         expect(yield* counts(org, CHARLIE)).toEqual({
           needsYou: 1,
           waiting: 0,
+          hidden: 0,
         });
         expect(yield* waitingOf(org, FYI)).toEqual([]);
         expect(jev.calls()).toHaveLength(2);

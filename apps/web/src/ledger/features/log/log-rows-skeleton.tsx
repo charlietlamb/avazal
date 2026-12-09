@@ -1,41 +1,41 @@
 import { SkeletonScope } from "@avazal/ui/components/ui/skeleton-scope";
+import type { ReactNode } from "react";
+import { sourceOfEvent } from "@/ledger/features/log/event-source";
+import {
+  LOADING_MORE_ROWS,
+  PLACEHOLDER_EVENTS,
+} from "@/ledger/features/log/log-placeholder-events";
+import { LogRow } from "@/ledger/features/log/log-row";
 
-const PLACEHOLDERS = [
-  ["Charlie", "opened a pull request for retries"],
-  ["Priya", "posted in eng"],
-  ["Dan", "moved ENG-312 to In review"],
-] as const;
+const ignore = () => undefined;
 
 export function LogRowsSkeleton({
-  count = PLACEHOLDERS.length,
+  children,
+  count = LOADING_MORE_ROWS,
   label = "Loading older events",
 }: {
+  readonly children?: ReactNode;
   readonly count?: number;
   readonly label?: string;
 }) {
   return (
-    <SkeletonScope>
-      <div aria-label={label} role="status">
-        {Array.from({ length: count }, (_, index) => {
-          const [actor, summary] = PLACEHOLDERS[index % PLACEHOLDERS.length];
-          return (
-            <div
-              className="flex h-8.5 items-center px-2"
-              data-testid="log-row-skeleton"
-              key={index}
-            >
-              <div className="w-13 shrink-0 font-mono text-xs/4 max-sm:w-11">
-                <span>00:00</span>
-              </div>
-              <div className="skeleton-block mr-1 size-3.5 shrink-0 rounded-[3px]" />
-              <div className="flex min-w-0 items-center gap-1.5 text-label/4.5">
-                <span className="font-medium">{actor}</span>
-                <span>{summary}</span>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+    <SkeletonScope label={label}>
+      {children}
+      {Array.from({ length: count }, (_, index) => {
+        const event = PLACEHOLDER_EVENTS[
+          index % PLACEHOLDER_EVENTS.length
+        ] as (typeof PLACEHOLDER_EVENTS)[number];
+        return (
+          <div data-testid="log-row-skeleton" key={index}>
+            <LogRow
+              event={event}
+              onOpen={ignore}
+              selected={false}
+              source={sourceOfEvent(event)}
+            />
+          </div>
+        );
+      })}
     </SkeletonScope>
   );
 }

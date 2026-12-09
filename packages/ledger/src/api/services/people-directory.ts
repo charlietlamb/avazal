@@ -1,5 +1,6 @@
 import { Array as Arr, DateTime, Order } from "effect";
 import { isPersonActor } from "../../identity/person-actor";
+import { NAME_MAX, personName, rankedActors } from "../../identity/person-name";
 import type {
   DirectoryPerson,
   PeopleDirectory,
@@ -7,15 +8,25 @@ import type {
 import type { IdentityJoin } from "../../schema/people-list";
 import type { Member, Members } from "../../schema/settings";
 import type { ActorSeen } from "../../store/actors-seen";
+import type { SeenEvent } from "../../store/seen-event";
 import { githubImage } from "./linked-images";
 
 const GITHUB_LOGIN = /^github:(?:user|bot):(.+)$/;
-const NAME_MAX = 200;
-
-const handleOf = (actor: string) =>
-  (actor.split(":").at(-1) || actor).slice(0, NAME_MAX);
 
 type Account = DirectoryPerson["accounts"][number];
+type Latest = NonNullable<DirectoryPerson["latest"]>;
+
+const latestOf = (events: readonly SeenEvent[]): Latest | undefined => {
+  const [newest] = events.toSorted(
+    (a, b) => b.occurredAt.getTime() - a.occurredAt.getTime()
+  );
+  return newest
+    ? ({
+        ...newest,
+        occurredAt: DateTime.unsafeMake(newest.occurredAt),
+      } as Latest)
+    : undefined;
+};
 
 const byName = Order.mapInput(Order.string, (person: DirectoryPerson) =>
   person.name.toLowerCase()
@@ -32,7 +43,8 @@ export const peopleDirectory = (
       0,
       NAME_MAX
     );
-  const applied = joins.filter((join) => join.applied);
+  const isPerson = (actor: string) => isPersonActor(actor, nameOf(actor));
+  const applied = joins.filter((join) => join.applied && isPerson(join.actor));
   const tiers = new Map(
     applied.map((join) => [join.actor as string, join.tier])
   );
@@ -51,22 +63,28 @@ export const peopleDirectory = (
     member: Member | undefined
   ): DirectoryPerson => {
     const accounts = Arr.map(actors, accountOf);
+    const ranked = rankedActors(actors, nameOf);
     const lastSeen = actors.flatMap(
       (actor) => seenBy.get(actor)?.lastSeenAt ?? []
     );
+    const latest = latestOf(
+      actors.flatMap((actor) => seenBy.get(actor)?.latest ?? [])
+    );
     const image =
-      actors.map(githubImage).find(Boolean) ??
       member?.image ??
-      actors.map((actor) => seenBy.get(actor)?.image).find(Boolean);
+      ranked
+        .map((actor) => seenBy.get(actor)?.image ?? githubImage(actor))
+        .find(Boolean);
     return {
-      name:
-        member?.name ??
-        accounts.find((account) => account.name)?.name ??
-        handleOf(Arr.headNonEmpty(actors)),
+      name: member?.name ?? personName(actors, nameOf),
       member: member !== undefined,
+      team:
+        member !== undefined ||
+        actors.some((actor) => seenBy.get(actor)?.team === true),
       accounts,
       ...(member ? { email: member.email } : {}),
       ...(image ? { image } : {}),
+      ...(latest ? { latest } : {}),
       ...(lastSeen.length > 0
         ? { lastSeenAt: DateTime.unsafeMake(Math.max(...lastSeen.map(Number))) }
         : {}),
@@ -90,7 +108,7 @@ export const peopleDirectory = (
     };
   });
   const outside = seen
-    .filter(({ actor }) => !linked.has(actor) && isPersonActor(actor))
+    .filter(({ actor }) => !linked.has(actor) && isPerson(actor))
     .map(({ actor }) => entry([actor], undefined));
   return { items: Arr.sort([...people, ...outside], byName) };
 };

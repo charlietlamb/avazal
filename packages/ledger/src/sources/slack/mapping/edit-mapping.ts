@@ -1,6 +1,6 @@
 import type { MessageCore } from "../events/slack-events";
 import type { ChannelRecord } from "../events/stored-slack";
-import { base, messageKey, where } from "./message-mapping";
+import { base, isAgentMessage, messageKey, where } from "./message-mapping";
 import { type People, personFields } from "./message-people";
 
 const fingerprint = (message: MessageCore | undefined) =>
@@ -14,9 +14,11 @@ export const editOf = (
   channel: ChannelRecord,
   message: MessageCore,
   previous: MessageCore | undefined,
-  people: People = {}
+  people: People = {},
+  changedTs?: string
 ) => {
-  const editedTs = message.edited?.ts;
+  const editedTs =
+    message.edited?.ts ?? (isAgentMessage(message) ? changedTs : undefined);
   if (
     editedTs === undefined ||
     fingerprint(message) === fingerprint(previous)
@@ -33,7 +35,7 @@ export const editOf = (
       editedTs,
       editor: message.edited?.user,
       previousTs: previous?.edited?.ts,
-      ...personFields(people, editor),
+      ...personFields(people, editor, message.bot_profile),
     }
   );
   return {

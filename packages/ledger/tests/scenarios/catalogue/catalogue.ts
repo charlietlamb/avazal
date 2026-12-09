@@ -1,5 +1,6 @@
 import { board } from "../stories/board";
 import { bots } from "./bots";
+import { customerPromises } from "./customer-promises";
 import { decisionRows } from "./decision-rows";
 import { judgeModes } from "./judge-modes";
 import { lifecycle } from "./lifecycle";
@@ -14,6 +15,7 @@ export const catalogue: readonly Scenario[] = [
   ...parkedRows,
   ...resolveCues,
   ...tellWordings,
+  ...customerPromises,
   ...people,
   ...lifecycle,
   ...judgeModes,

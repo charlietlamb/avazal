@@ -46,6 +46,7 @@ describe("legacyWorkspaceHref", () => {
       "/settings/api-keys",
       "/settings/data/",
       "/settings/profile/",
+      "/settings/sessions/",
     ]) {
       expect(legacyWorkspaceHref(path)).toBeNull();
     }
@@ -71,6 +72,8 @@ describe("legacyWorkspaceHref", () => {
       "/api/auth/oauth2/callback/slack",
       "/v1/chat/sidebar",
       "/mcp",
+      "/workspace/mcp",
+      "/workspace/v1/me.get",
       "/.well-known/oauth-authorization-server/api/auth",
       "/.well-known/oauth-protected-resource",
       "/.well-known/oauth-protected-resource/mcp",
@@ -82,6 +85,7 @@ describe("legacyWorkspaceHref", () => {
       "/settings/general",
       "/settings/people",
       "/settings/data",
+      "/settings/sessions",
       "/oauth",
       "/desktop/sign-in",
       "/o/tsk_1",

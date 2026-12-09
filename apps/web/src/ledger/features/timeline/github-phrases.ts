@@ -1,5 +1,7 @@
 import type { EventView } from "@/ledger/api/contract/event";
 import { shortSha } from "@/ledger/features/chains/chain-facts";
+import { checkItem, checksPhrase } from "@/ledger/features/timeline/check-list";
+import { checkedSha } from "@/ledger/features/timeline/check-outcome";
 import {
   ink,
   mono,
@@ -90,4 +92,6 @@ export const GITHUB_PHRASES: Readonly<Record<string, Phrase>> = {
     muted(CHECKS_VERB[String(event.data?.conclusion)] ?? "ran checks on"),
     mono(shortSha(event.data?.sha)),
   ],
+  "github.check_run.completed": (event) =>
+    checksPhrase([checkItem(event)], checkedSha(event)),
 };

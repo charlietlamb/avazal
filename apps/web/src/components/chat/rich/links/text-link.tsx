@@ -1,7 +1,7 @@
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
+import { styleClass } from "@avazal/ui/lib/text/text-style";
 import { cn } from "@avazal/ui/lib/utils";
 import type { InlineProps } from "@/components/chat/rich/inline/inline-props";
-import { styleClass } from "@/components/chat/rich/inline/text-style";
 
 export function TextLink({ inline }: InlineProps<"Link">) {
   return (

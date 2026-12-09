@@ -10,7 +10,6 @@ import { InboxDoneButton } from "@/ledger/features/inbox/inbox-done-button";
 import { InboxMarkMenu } from "@/ledger/features/inbox/inbox-mark-menu";
 import { placeLabel } from "@/ledger/features/inbox/inbox-phrase";
 import type { InboxMarking } from "@/ledger/features/inbox/use-inbox-mark";
-import type { InboxView } from "@/ledger/queries/compose-inbox";
 import type { InboxDetailView } from "@/ledger/queries/compose-inbox-detail";
 
 export function InboxDetailHeader({
@@ -19,7 +18,7 @@ export function InboxDetailHeader({
   done,
 }: {
   readonly view: InboxDetailView;
-  readonly mark: (view: InboxView, marking: InboxMarking) => void;
+  readonly mark: (marking: InboxMarking) => void;
   readonly done: (() => void) | undefined;
 }) {
   const { copied, copy } = useCopy();
@@ -36,7 +35,7 @@ export function InboxDetailHeader({
       </TruncatedText>
       <div className="grow basis-0" />
       <div className="flex items-center gap-0.5">
-        <InboxMarkMenu onMark={(marking) => mark(view, marking)} />
+        <InboxMarkMenu onMark={mark} />
         <IconButton
           aria-label={copied ? "Copied" : "Copy link"}
           className="text-ink-faint"

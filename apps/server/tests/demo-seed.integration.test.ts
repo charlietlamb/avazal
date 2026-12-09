@@ -19,6 +19,7 @@ import {
   mailAccount,
   mailDraft,
   mailThread,
+  organization,
   workItem,
 } from "@avazal/db/schema";
 import { TestDatabase } from "@avazal/db/testing/test-database";
@@ -37,19 +38,27 @@ import {
 } from "@avazal/fixtures/story";
 import { MailAccountsLive } from "@avazal/mail/repositories/accounts/mail-accounts";
 import { MailStoreLive } from "@avazal/mail/repositories/mail-store";
+import { ChatWorkspaceId } from "@avazal/schema/chat/ids";
+import { MailAccountId } from "@avazal/schema/mail/events";
 import { scopesFor } from "@avazal/schema/providers/capability";
 import { scopeList } from "@avazal/schema/providers/oauth-scope";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq, isNotNull } from "drizzle-orm";
-import { Effect, Layer } from "effect";
+import { Clock, Effect, Layer } from "effect";
 import { seedChat } from "../src/dev/seed/chat/seed-chat";
 import { AgentsSeedLive } from "../src/dev/seed/demo/agents";
 import { CalendarSeedLive } from "../src/dev/seed/demo/calendar";
 import { ContactsSeedLive } from "../src/dev/seed/demo/contacts";
 import { NativeDocumentsLive } from "../src/dev/seed/demo/files";
+import { seedSavedLater } from "../src/dev/seed/demo/saved-later";
 import { seedDemo } from "../src/dev/seed/demo/seed-demo";
+import { seedWork } from "../src/dev/seed/demo/work";
 import { seedScenario } from "../src/dev/seed/scenarios";
-import { ensureTestOrg, seedOrgWith } from "../src/dev/seed/test-org";
+import {
+  ensureTestOrg,
+  seedOrgWith,
+  upsertIdentity,
+} from "../src/dev/seed/test-org";
 
 const LocalstackContentLive = Layer.scoped(
   DocumentContentStore,
@@ -86,6 +95,41 @@ const seedAll = Effect.gen(function* () {
 });
 
 const internal = [charlie, ...Object.values(team)];
+
+it.live(TestDatabase)("demo seed prerequisites", (it) => {
+  it.effect("missing sandbox chat fails without changing work settings", () =>
+    Effect.gen(function* () {
+      const now = new Date(yield* Clock.currentTimeMillis);
+      const owner = yield* upsertIdentity(now);
+      const context = {
+        owner,
+        now,
+        chatWorkspaceId: ChatWorkspaceId.make("chws_missing"),
+        mailAccountId: MailAccountId.make("macc_missing"),
+      };
+
+      expect(yield* Effect.flip(seedSavedLater(context))).toMatchObject({
+        _tag: "DemoUnavailable",
+        reason: "demo seed needs the canonical chat account",
+      });
+      expect(yield* Effect.flip(seedWork(context))).toMatchObject({
+        _tag: "DemoUnavailable",
+        reason: "demo seed needs the demo sandbox chat",
+      });
+
+      const db = yield* Database;
+      const [settings] = yield* Effect.promise(() =>
+        db
+          .select({
+            automaticWorkCompletion: organization.automaticWorkCompletion,
+          })
+          .from(organization)
+          .where(eq(organization.id, owner.organizationId))
+      );
+      expect(settings?.automaticWorkCompletion).toBe(false);
+    })
+  );
+});
 
 it.live(Live)("demo seed", (it) => {
   it.effect("every demo surface is populated for the test org", () =>

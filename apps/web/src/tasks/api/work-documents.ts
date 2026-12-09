@@ -7,11 +7,17 @@ import {
   WorkDocument,
 } from "@avazal/schema/tasks/work-documents";
 import { type QueryClient, queryOptions } from "@tanstack/react-query";
-import { Option, Schema } from "effect";
+import { Data, Option, Schema } from "effect";
 import { connectSlackCanvas } from "@/documents/api/document-sync-api";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { jsonBody, request, requestJson } from "@/lib/network/api";
 import { refOf, refQuery } from "@/objects/ref-queries";
+
+class UnreadableDocumentLink extends Data.TaggedError(
+  "UnreadableDocumentLink"
+)<{
+  readonly message: string;
+}> {}
 
 const workPath = (id: WorkItemId) => `/v1/work/items/${id}/documents`;
 const scope = (conversationId: ConversationId) =>
@@ -81,5 +87,7 @@ export const resolveDocumentLink = async (
     );
     return document.node.id;
   }
-  throw new Error("This link does not resolve to a readable document.");
+  throw new UnreadableDocumentLink({
+    message: "This link does not resolve to a readable document.",
+  });
 };

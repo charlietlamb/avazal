@@ -8,4 +8,4 @@
 - [API reference](https://docs.avazal.com/api-reference/overview): Available operations and request and response schemas.
 - [OpenAPI](https://api.avazal.com/v1/openapi.json): Machine-readable API description.
 - [MCP connection guide](https://docs.avazal.com/connect): Configure a client and approve access to the workspace.
-- [MCP endpoint](https://api.avazal.com/mcp): Streamable HTTP; requires workspace authorization.
+- [MCP endpoint](https://api.avazal.com/mcp): Streamable HTTP; requires OAuth sign-in.

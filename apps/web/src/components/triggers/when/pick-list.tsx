@@ -12,16 +12,18 @@ export function PickList<Id extends string>({
   any,
   creates,
   iconOf,
+  limit = MAX_SHOWN,
   onAny,
   onToggle,
   options,
   picked,
   search,
 }: {
-  readonly any: { readonly checked: boolean; readonly label: string };
+  readonly any?: { readonly checked: boolean; readonly label: string };
   readonly creates?: (text: string) => WhenOption<Id>;
   readonly iconOf?: (option: WhenOption<Id>) => ReactNode;
-  readonly onAny: () => void;
+  readonly limit?: number;
+  readonly onAny?: () => void;
   readonly onToggle: (id: Id) => void;
   readonly options: readonly WhenOption<Id>[];
   readonly picked: readonly Id[];
@@ -31,7 +33,7 @@ export function PickList<Id extends string>({
   const needle = query.trim();
   const matching = options
     .filter(({ label }) => label.toLowerCase().includes(needle.toLowerCase()))
-    .slice(0, MAX_SHOWN);
+    .slice(0, limit);
   const shown =
     creates === undefined ||
     needle === "" ||
@@ -58,8 +60,12 @@ export function PickList<Id extends string>({
           <DropdownMenuSeparator />
         </>
       )}
-      <PickItem checked={any.checked} label={any.label} onToggle={onAny} />
-      <DropdownMenuSeparator />
+      {any === undefined || onAny === undefined ? null : (
+        <>
+          <PickItem checked={any.checked} label={any.label} onToggle={onAny} />
+          <DropdownMenuSeparator />
+        </>
+      )}
       {shown.length === 0 && search !== undefined ? (
         <p className={MENU_NOTE}>No results</p>
       ) : null}

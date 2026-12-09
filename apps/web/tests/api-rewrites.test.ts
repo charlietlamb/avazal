@@ -18,6 +18,8 @@ describe("api rewrites", () => {
     ["/api", `${ORIGIN}/api/`],
     ["/v1/og/abc", `${ORIGIN}/v1/og/abc`],
     ["/api/ledgers", `${ORIGIN}/api/ledgers`],
+    ["/workspace/mcp", `${ORIGIN}/workspace/mcp`],
+    ["/workspace/v1/me.get", `${ORIGIN}/workspace/v1/me.get`],
   ])("sends %s to the Workspace API", (path, target) => {
     expect(rewrite(path)).toBe(target);
   });

@@ -8,8 +8,10 @@ export interface CueEvent {
   readonly data: Readonly<Record<string, unknown>>;
   readonly id: string;
   readonly occurredAt: Date;
+  readonly sourceKind?: string;
   readonly subject: string;
   readonly text?: string;
+  readonly title?: string;
   readonly type: string;
 }
 

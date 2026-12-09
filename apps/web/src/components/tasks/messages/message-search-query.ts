@@ -2,6 +2,7 @@ import type { ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
 import { infiniteQueryOptions } from "@tanstack/react-query";
 import { searchChat } from "@/chat/api/directory-api";
 import { chatKeys } from "@/chat/data/chat-keys";
+import { ChatWorkspaceRequired } from "@/chat/workspace/chat-workspace-required";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 
 export const messageSearchQuery = (
@@ -17,7 +18,7 @@ export const messageSearchQuery = (
     initialPageParam: 1,
     queryFn: ({ pageParam, signal }) => {
       if (workspaceId === null) {
-        throw new Error("Choose a workspace to search messages");
+        throw new ChatWorkspaceRequired("SearchMessages");
       }
       const input = {
         workspaceId,

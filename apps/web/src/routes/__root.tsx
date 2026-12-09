@@ -8,8 +8,10 @@ import { RouteError } from "@/components/errors/route-error";
 import { RouteNotFound } from "@/components/errors/route-not-found";
 import { RootDocument } from "@/components/layout/root-document";
 import { leavePendingBoard } from "@/ledger/lib/pending-boards";
+import { hasSessionCookie } from "@/lib/auth/session-cookie";
 import { FONT_FACES, FONT_PRELOADS } from "@/lib/fonts";
 import { leaveDemo } from "@/lib/site/demo-site";
+import { ICON_LINKS } from "@/lib/site/icon-links";
 import { PRODUCT_DESCRIPTION } from "@/lib/site/public-site";
 import { reloadOnStaleChunk } from "@/lib/stale-chunk-reload";
 import "../styles/globals.css";
@@ -35,6 +37,8 @@ export const Route = createRootRouteWithContext<{
       });
     }
   },
+  loader: () => ({ sessionCookie: hasSessionCookie() }),
+  shouldReload: false,
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -42,10 +46,7 @@ export const Route = createRootRouteWithContext<{
       { title: "Avazal" },
       { name: "description", content: PRODUCT_DESCRIPTION },
     ],
-    links: [
-      ...FONT_PRELOADS,
-      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
-    ],
+    links: [...FONT_PRELOADS, ...ICON_LINKS],
     scripts: [{ children: THEME_BOOT_SCRIPT }],
     styles: [{ children: FONT_FACES }],
   }),

@@ -25,7 +25,8 @@ export type EntryStatus =
   | "failed"
   | "undelivered"
   | "skipped"
-  | "done";
+  | "done"
+  | "unconfirmed";
 
 export type StatusTone = EntryStatus | "paused" | "idle";
 
@@ -35,6 +36,17 @@ export const STATUS_LABEL: Readonly<Record<EntryStatus, string>> = {
   undelivered: "Not delivered",
   skipped: "Skipped",
   done: "Done",
+  unconfirmed: "Unconfirmed",
+};
+
+export interface RunWords {
+  readonly labels: Readonly<Record<EntryStatus, string>>;
+  readonly working: string;
+}
+
+export const AGENT_RUN_WORDS: RunWords = {
+  labels: STATUS_LABEL,
+  working: "Working on it",
 };
 
 export const CAUSE_LABEL: Readonly<Record<TriggerCause, string>> = {
@@ -61,6 +73,7 @@ const SKIP_LABEL: Readonly<Record<SkipReason, string>> = {
 export interface RunFix {
   readonly cause: string;
   readonly drafted: boolean;
+  readonly retryable: boolean;
 }
 
 export interface RunEntry {
@@ -72,6 +85,7 @@ export interface RunEntry {
   readonly endedAt: Date | null;
   readonly fix: RunFix | null;
   readonly key: string;
+  readonly label: string;
   readonly result: string;
   readonly run: RunView | null;
   readonly skip: TriggerSkip | null;
@@ -84,6 +98,9 @@ const NO_REASON = "The agent stopped without saying why";
 const statusOf = (run: RunView): EntryStatus => {
   if (isLive(run.state)) {
     return "running";
+  }
+  if (run.report?.failure?.uncertain) {
+    return "unconfirmed";
   }
   if (run.state === "failed" || run.report?.failure) {
     return "failed";
@@ -101,12 +118,13 @@ const dmOf = (run: RunView) => {
   return sent === undefined ? null : (sent.reason ?? "Sent as a Slack DM");
 };
 
-const resultOf = (run: RunView, status: EntryStatus) => {
+const resultOf = (run: RunView, status: EntryStatus, words: RunWords) => {
   const summary = run.report?.summary ?? null;
   switch (status) {
     case "running":
-      return run.state === "needs_input" ? "Waiting on you" : "Working on it";
+      return run.state === "needs_input" ? "Waiting on you" : words.working;
     case "failed":
+    case "unconfirmed":
       return run.report?.failure?.reason ?? NO_REASON;
     case "undelivered":
       return summary === null ? "Finished, couldn’t post" : summary;
@@ -117,20 +135,28 @@ const resultOf = (run: RunView, status: EntryStatus) => {
 
 const fixOf = (run: RunView, status: EntryStatus): RunFix | null => {
   const drafted = run.match?.drafted ?? false;
-  if (status === "failed") {
+  if (status === "failed" || status === "unconfirmed") {
     const failure = run.report?.failure;
-    return { cause: failure?.detail ?? failure?.reason ?? NO_REASON, drafted };
+    return {
+      cause: failure?.detail ?? failure?.reason ?? NO_REASON,
+      drafted,
+      retryable: status === "failed",
+    };
   }
   if (status === "undelivered") {
     return {
       cause: missedDelivery(run)?.reason ?? "It wasn’t posted",
       drafted,
+      retryable: true,
     };
   }
   return null;
 };
 
-export const runEntry = (run: RunView): RunEntry | null => {
+export const runEntry = (
+  run: RunView,
+  words = AGENT_RUN_WORDS
+): RunEntry | null => {
   if (run.triggerId === undefined) {
     return null;
   }
@@ -145,7 +171,8 @@ export const runEntry = (run: RunView): RunEntry | null => {
     endedAt: status === "running" ? null : run.updatedAt,
     fix: fixOf(run, status),
     key: run.id,
-    result: resultOf(run, status),
+    label: words.labels[status],
+    result: resultOf(run, status, words),
     run,
     skip: null,
     status,
@@ -153,7 +180,10 @@ export const runEntry = (run: RunView): RunEntry | null => {
   };
 };
 
-export const skipEntry = (skip: TriggerSkip): RunEntry => ({
+export const skipEntry = (
+  skip: TriggerSkip,
+  words = AGENT_RUN_WORDS
+): RunEntry => ({
   asked: 0,
   at: skip.at,
   cause: skip.fired._tag === "Due" ? "schedule" : "message",
@@ -162,6 +192,7 @@ export const skipEntry = (skip: TriggerSkip): RunEntry => ({
   endedAt: null,
   fix: null,
   key: skip.id,
+  label: words.labels.skipped,
   result:
     skip.reason === "below_sensitivity" && skip.wouldFireAt !== null
       ? `Close, would run at ${LEVEL_LABEL[skip.wouldFireAt]}`
@@ -174,11 +205,13 @@ export const skipEntry = (skip: TriggerSkip): RunEntry => ({
 
 export const runEntries = (
   runs: readonly RunView[],
-  skips: readonly TriggerSkip[]
+  skips: readonly TriggerSkip[],
+  words = AGENT_RUN_WORDS
 ): readonly RunEntry[] =>
-  [...runs.flatMap((run) => runEntry(run) ?? []), ...skips.map(skipEntry)].sort(
-    (a, b) => b.at.getTime() - a.at.getTime()
-  );
+  [
+    ...runs.flatMap((run) => runEntry(run, words) ?? []),
+    ...skips.map((skip) => skipEntry(skip, words)),
+  ].sort((a, b) => b.at.getTime() - a.at.getTime());
 
 export const latestRuns = (entries: readonly RunEntry[]) => {
   const latest = new Map<TriggerId, RunEntry>();
@@ -212,10 +245,10 @@ const TRAILING_STOP = /\.$/;
 const lowerFirst = (text: string) =>
   `${text.charAt(0).toLowerCase()}${text.slice(1)}`.replace(TRAILING_STOP, "");
 
-export const statusLine = ({ fix, result, status }: RunEntry) =>
+export const statusLine = ({ fix, label, result, status }: RunEntry) =>
   status === "done" || status === "running"
-    ? STATUS_LABEL[status]
-    : `${STATUS_LABEL[status]} · ${lowerFirst(fix?.cause ?? result)}`;
+    ? label
+    : `${label} · ${lowerFirst(fix?.cause ?? result)}`;
 
 export const agentLine = ({ run }: RunEntry) => {
   if (run === null) {

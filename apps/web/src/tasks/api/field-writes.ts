@@ -1,5 +1,6 @@
 import type { TaskField } from "@avazal/schema/tasks/tasks";
 import type { SurfacesBackend } from "@/chat/surfaces/surfaces-backend";
+import { TaskWriteBlocked } from "@/tasks/api/task-write-blocked";
 import type { TaskSourceKey } from "@/tasks/api/tasks-queries";
 import {
   type FieldChange,
@@ -32,13 +33,13 @@ export const fieldWrites = (backend: FieldBackend, key: TaskSourceKey) => {
   const { conversationId, fileId } = key;
   const slack = () => {
     if (key.workspaceId === null) {
-      throw new Error("This list isn't linked to a Slack workspace");
+      throw new TaskWriteBlocked("ListNotLinked");
     }
     return { workspaceId: key.workspaceId, fileId };
   };
   const addColumn = async (name: string, viewId: string | null) => {
     if (viewId === null) {
-      throw new Error("This list has no Slack view to add the column to");
+      throw new TaskWriteBlocked("SlackViewNotSelected");
     }
     const column = await backend.createSlackColumn({
       ...slack(),

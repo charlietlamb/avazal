@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { ChatWorkspaceWireId } from "@avazal/schema/chat/ids";
 import type { SlackView } from "../../view";
 import { gateFullSync } from "./full-sync-gate";
 import { makeFullSyncSwitch } from "./full-sync-switch";
@@ -20,7 +21,10 @@ describe("full sync gate", () => {
       join(mkdtempSync(join(tmpdir(), "full-sync-gate-")), "off.json")
     );
     const gated = gateFullSync(view, fullSync);
-    fullSync.turnOff({ workspaceId: "cw_1", teamId: "T1" });
+    fullSync.turnOff({
+      workspaceId: ChatWorkspaceWireId.make("cw_1"),
+      teamId: "T1",
+    });
     expect(await reads(gated)).toEqual([null, null, "token-T2"]);
     fullSync.turnOn("T1");
     expect(await reads(gated)).toEqual([

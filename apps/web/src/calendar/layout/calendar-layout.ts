@@ -48,7 +48,10 @@ export const dayWindow = (
 
 export const weekDays = (day: LocalDate) => {
   const monday = addDays(day, -((weekday(day) + 6) % 7));
-  return Array.from({ length: 7 }, (_, offset) => addDays(monday, offset));
+  return [
+    monday,
+    ...Array.from({ length: 6 }, (_, offset) => addDays(monday, offset + 1)),
+  ] satisfies [LocalDate, ...LocalDate[]];
 };
 
 export const localToday = (now: Date, timeZone: string): LocalDate => {

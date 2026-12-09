@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { Option } from "effect";
 import { cursorDecoder } from "../src/cursor/cursor-events";
 import { HarnessError } from "../src/harness-error";
+import { RunStepId } from "../src/schema/harness-event";
 import { parseSse } from "../src/schema/sse";
 
 const DOCUMENTED = `event: status
@@ -70,13 +71,17 @@ describe("cursorDecoder", () => {
       },
       {
         _tag: "StepStarted",
-        stepId: "call-1",
+        stepId: RunStepId.make("call-1"),
         kind: "read",
         title: "read_file",
         detail: "README.md",
       },
-      { _tag: "StepFinished", stepId: "call-1", outcome: "ok" },
-      { _tag: "StepFinished", stepId: "call-2", outcome: "failed" },
+      { _tag: "StepFinished", stepId: RunStepId.make("call-1"), outcome: "ok" },
+      {
+        _tag: "StepFinished",
+        stepId: RunStepId.make("call-2"),
+        outcome: "failed",
+      },
       { _tag: "StateChanged", state: "review" },
       null,
     ]);

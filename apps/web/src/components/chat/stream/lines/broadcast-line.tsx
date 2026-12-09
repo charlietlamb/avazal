@@ -1,5 +1,5 @@
-import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
+import { shortcodeText } from "@avazal/search/text/emoji";
 import { ReplyIcon } from "@/components/chat/chat-icons";
 import { ChatLink } from "@/components/chat/chat-link";
 

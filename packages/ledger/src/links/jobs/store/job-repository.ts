@@ -1,4 +1,5 @@
 import { type SQL, sql } from "drizzle-orm";
+import { Schema } from "effect";
 import { reclaimable } from "../../../db/lease-sql";
 import type { LedgerDb, LedgerTx } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
@@ -7,9 +8,12 @@ import {
   effectiveEdge,
   visibleRef,
   visibleSubject,
+  wholeOrg,
 } from "../../../store/visible";
 import { LinkJob, type Settled } from "../link-job";
+import type { Settlement } from "../settlement";
 import { ThreadRow } from "../thread-roots";
+import { versionBefore } from "./version-order";
 
 export interface JobLease {
   readonly maxAttempts: number;
@@ -39,16 +43,16 @@ const subjectOf = (orgId: string, ref: SQL) =>
 
 const currentReply = (orgId: string) =>
   sql`g.org_id = ${orgId} and g.rel = 'replies_to' and g.until_seq is null
-    and ${effectiveEdge("g", LATEST)} and ${visibleRef(orgId, LATEST, sql`g.from_ref`)}`;
+    and ${effectiveEdge("g", LATEST)} and ${visibleRef(wholeOrg(orgId), LATEST, sql`g.from_ref`)}`;
 
 const shownSubject = (orgId: string, subject: SQL) =>
-  sql`(select ${visibleSubject(orgId, LATEST, subject)} as shown)`;
+  sql`(select ${visibleSubject(wholeOrg(orgId), LATEST, subject)} as shown)`;
 
 const stepOf = (orgId: string, node: SQL) => sql`(
   select case when x.shown then x.target end as parent, case when not x.shown then x.target end as dangling
   from (
     select t.subject as target,
-      ${visibleRef(orgId, LATEST, sql`g.to_ref`)} and ${visibleSubject(orgId, LATEST, sql`t.subject`)} as shown, g.seq
+      ${visibleRef(wholeOrg(orgId), LATEST, sql`g.to_ref`)} and ${visibleSubject(wholeOrg(orgId), LATEST, sql`t.subject`)} as shown, g.seq
     from ${refsOf(orgId, node)} f
     join ledger.edges g on g.org_id = ${orgId} and g.from_ref = f.ref
     cross join lateral (select ${subjectOf(orgId, sql`g.to_ref`)} as subject) t
@@ -78,7 +82,7 @@ export const threadRows = async (
     siblings as (
       select c.subject as node, d.dangling, not d.shown as gone
       from (
-        select distinct s.dangling, ${visibleSubject(orgId, LATEST, sql`s.dangling`)} as shown
+        select distinct s.dangling, ${visibleSubject(wholeOrg(orgId), LATEST, sql`s.dangling`)} as shown
         from steps s where s.dangling is not null
       ) d
       cross join lateral ${refsOf(orgId, sql`d.dangling`)} f
@@ -124,7 +128,7 @@ const upsertJobs = (
     order by r.root
     on conflict (org_id, root, linker_version) do update
     set due_at = greatest(ledger.link_jobs.due_at, excluded.due_at), state = excluded.state,
-      reason = excluded.reason, attempts = 0, lease_until = null, lease_token = null`);
+      reason = excluded.reason, error = null, attempts = 0, lease_until = null, lease_token = null`);
 
 export const writeJobs = async (tx: LedgerTx, write: JobWrite) => {
   await tx.execute(sql`
@@ -141,20 +145,30 @@ export const writeJobs = async (tx: LedgerTx, write: JobWrite) => {
 export const claimJobs = async (
   db: LedgerDb,
   limit: number,
+  version: string,
   lease: JobLease
 ) => {
   const { rows } = await db.execute(sql`
     update ledger.link_jobs j
-    set state = 'leased', lease_until = ${lease.until}, lease_token = ${lease.token}, attempts = j.attempts + 1
+    set state = 'leased', lease_until = ${lease.until}, lease_token = ${lease.token}, attempts = j.attempts + 1,
+      started_at = ${lease.now}, finished_at = null
     where (j.org_id, j.root, j.linker_version) in (
       select org_id, root, linker_version from ledger.link_jobs
-      where ${reclaimable(lease.now, lease.maxAttempts)} and due_at <= ${lease.now}
+      where linker_version = ${version} and ${reclaimable(lease.now, lease.maxAttempts)} and due_at <= ${lease.now}
       order by due_at limit ${limit}
       for update skip locked
     )
     returning j.org_id as "orgId", j.root, j.linker_version as "linkerVersion"`);
   return rowsOf(LinkJob)(rows);
 };
+
+export const supersedeOlderJobs = (db: LedgerDb, version: string, now: Date) =>
+  db.execute(sql`
+    update ledger.link_jobs
+    set state = 'skipped', reason = 'superseded', lease_until = null, lease_token = null
+    where due_at <= ${now}
+      and (state = 'pending' or (state = 'leased' and lease_until < ${now}))
+      and ${versionBefore(sql`linker_version`, sql`${version}`)}`);
 
 export const finishJob = (
   db: LedgerDb,
@@ -166,7 +180,7 @@ export const finishJob = (
     update ledger.link_jobs
     set state = ${settled._tag},
       reason = ${settled._tag === "skipped" ? settled.reason : null},
-      done_seq = ${settled._tag === "done" ? settled.doneSeq : null},
+      done_seq = ${settled._tag === "done" ? settled.doneSeq : null}, error = null, finished_at = now(),
       lease_until = null, lease_token = null
     where org_id = ${job.orgId} and root = ${job.root}
       and linker_version = ${job.linkerVersion} and lease_token = ${token}`);
@@ -174,11 +188,13 @@ export const finishJob = (
 const ofJob = (job: LinkJob, token: string) =>
   sql`org_id = ${job.orgId} and root = ${job.root} and linker_version = ${job.linkerVersion} and lease_token = ${token}`;
 
+const Attempts = Schema.Struct({ attempts: Schema.Number });
+
 export const lockLeased = async (tx: LedgerTx, job: LinkJob, token: string) => {
   const { rows } = await tx.execute(
-    sql`select 1 from ledger.link_jobs where ${ofJob(job, token)} for update`
+    sql`select attempts from ledger.link_jobs where ${ofJob(job, token)} for update`
   );
-  return rows.length > 0;
+  return rowsOf(Attempts)(rows)[0]?.attempts;
 };
 
 export const settleJob = (
@@ -186,9 +202,21 @@ export const settleJob = (
   job: LinkJob,
   token: string,
   doneSeq: number,
-  skipped: "safeguard" | null
+  { state, reason, error, dueAt }: Settlement
 ) =>
   tx.execute(sql`
     update ledger.link_jobs
-    set state = ${skipped === null ? "done" : "skipped"}, reason = ${skipped}, done_seq = ${doneSeq}, lease_until = null, lease_token = null
+    set state = ${state}, reason = ${reason}, error = ${error}, done_seq = ${doneSeq},
+      due_at = coalesce(${dueAt ?? null}::timestamptz, due_at), finished_at = now(),
+      lease_until = null, lease_token = null
+    where ${ofJob(job, token)}`);
+
+export const noteFailure = (
+  db: LedgerDb,
+  job: LinkJob,
+  token: string,
+  error: string
+) =>
+  db.execute(sql`
+    update ledger.link_jobs set error = ${error}, finished_at = now()
     where ${ofJob(job, token)}`);

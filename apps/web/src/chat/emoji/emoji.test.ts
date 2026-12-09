@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { shortcodeText } from "@avazal/schema/chat/messages/emoji-text";
+import { shortcodeText } from "@avazal/search/text/emoji";
 import {
   emojiGlyph,
   emojiSet,

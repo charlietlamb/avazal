@@ -95,8 +95,12 @@ export const makeScopeCache = (
 
     const get = (scope: KeyScope) =>
       Effect.gen(function* () {
-        const fresh = yield* Deferred.make<ScopeKeys, LoadError>();
         const now = yield* Clock.currentTimeMillis;
+        const cached = entries.get(scope);
+        if (cached?.value !== undefined && cached.expiresAt > now) {
+          return cached.value;
+        }
+        const fresh = yield* Deferred.make<ScopeKeys, LoadError>();
         return yield* claim(scope, fresh, now);
       });
 

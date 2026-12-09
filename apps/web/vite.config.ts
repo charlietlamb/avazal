@@ -22,13 +22,14 @@ const readableBuild = process.env.AVAZAL_READABLE_BUILD === "1";
 const WORKSPACE_PACKAGE = /^@avazal\//;
 const TSX = /\.tsx$/;
 const TEST_FILE = /\.test\.tsx?$/;
+const LEDGER_ROUTE = /^\/(_dashboard\/|settings\/|$)/;
 const NODE_MODULES = /[\\/]node_modules[\\/]/;
 
 const demoSite = process.env.VITE_DEMO_SITE === "true";
 const apiOrigin = process.env.AUTH_SERVER_URL ?? "";
 const proxiesApi = !(desktop || demoSite) && apiOrigin.startsWith("https://");
 
-const SERVER_ROOTS = [...API_PREFIXES, "/mcp", "/.well-known"];
+const SERVER_ROOTS = [...API_PREFIXES, "/.well-known"];
 const toSite = (path: string) => ({
   redirect: { to: `${SITE_ORIGIN}${path}`, statusCode: 307 },
 });
@@ -74,9 +75,16 @@ const cacheVersion = () => {
   return hash.digest("hex").slice(0, 16);
 };
 
+const iconVersion = () =>
+  createHash("sha256")
+    .update(readFileSync(new URL("./public/favicon.svg", import.meta.url)))
+    .digest("hex")
+    .slice(0, 8);
+
 export default defineConfig(({ command }) => ({
   define: {
     "import.meta.env.VITE_CACHE_VERSION": JSON.stringify(cacheVersion()),
+    "import.meta.env.VITE_ICON_VERSION": JSON.stringify(iconVersion()),
   },
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: {
@@ -110,7 +118,9 @@ export default defineConfig(({ command }) => ({
       ...(desktop ? { spa: { enabled: true } } : {}),
       router: {
         codeSplittingOptions: {
-          defaultBehavior: [["component"]],
+          defaultBehavior: [["loader", "component"]],
+          splitBehavior: ({ routeId }: { routeId: string }) =>
+            LEDGER_ROUTE.test(routeId) ? [["component"]] : undefined,
         },
       },
     }),

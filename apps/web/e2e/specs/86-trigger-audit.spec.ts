@@ -149,7 +149,7 @@ const settleWithReport = async (page: Page, name: string) => {
   expect(key.status(), await key.text()).toBeLessThan(300);
   const { secret } = (await key.json()) as { readonly secret: string };
   const [run] = await runsOf(name);
-  const reported = await page.request.post("/v1/runs.update", {
+  const reported = await page.request.post("/workspace/v1/runs.update", {
     headers: { "x-api-key": secret, [RUN_HEADER]: run?.id ?? "" },
     data: { summary: `${name} report`, status: "done", outcomes: [] },
   });

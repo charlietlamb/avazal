@@ -1,8 +1,18 @@
 import { Option, Schema } from "effect";
 import { DEFAULT_BRANCH, type GithubScope } from "../../schema/github-scope";
-import { issueKind, pullKind, pullScopeKind, reviewKind } from "./kinds";
+import {
+  commentCreated,
+  issueKind,
+  pullKind,
+  pullScopeKind,
+  reviewKind,
+} from "./kinds";
 
 const BRANCH_PREFIX = "refs/heads/";
+
+const Conclusion = Schema.Struct({
+  conclusion: Schema.optional(Schema.NullOr(Schema.String)),
+});
 
 const Shape = Schema.parseJson(
   Schema.Struct({
@@ -15,11 +25,8 @@ const Shape = Schema.parseJson(
       Schema.Struct({ merged: Schema.optional(Schema.NullOr(Schema.Boolean)) })
     ),
     review: Schema.optional(Schema.Struct({ state: Schema.String })),
-    check_suite: Schema.optional(
-      Schema.Struct({
-        conclusion: Schema.optional(Schema.NullOr(Schema.String)),
-      })
-    ),
+    check_suite: Schema.optional(Conclusion),
+    check_run: Schema.optional(Conclusion),
     deployment_status: Schema.optional(Schema.Struct({ state: Schema.String })),
   })
 );
@@ -46,10 +53,7 @@ const allows = (
   action: Option.Option<string>
 ) =>
   family.enabled &&
-  Option.match(action, {
-    onNone: () => true,
-    onSome: (kind) => family.actions.includes(kind),
-  });
+  Option.exists(action, (kind) => family.actions.includes(kind));
 
 const globOf = (pattern: string) =>
   new RegExp(
@@ -108,9 +112,12 @@ const allowed = (scope: GithubScope, event: string, payload: Shape) => {
     case "push":
       return pushAllowed(scope, payload);
     case "check_suite":
+    case "check_run":
       return allows(
         scope.checks,
-        Option.fromNullable(checkGroup(payload.check_suite?.conclusion))
+        Option.fromNullable(
+          checkGroup((payload.check_suite ?? payload.check_run)?.conclusion)
+        )
       );
     case "deployment":
       return allows(scope.deployments, Option.some("created"));
@@ -125,7 +132,10 @@ const allowed = (scope: GithubScope, event: string, payload: Shape) => {
     case "issues":
       return allows(scope.issues, issueKind(action));
     case "issue_comment":
-      return allows(scope.issues, Option.some("commented"));
+      return allows(
+        scope.issues,
+        Option.as(Option.liftPredicate(action, commentCreated), "commented")
+      );
     default:
       return true;
   }

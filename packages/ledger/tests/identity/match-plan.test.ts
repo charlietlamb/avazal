@@ -35,8 +35,9 @@ describe("match plan", () => {
     const suggested = plan.filter(
       (row) => row.tier === "inferred" && row.confidence < 0.9
     );
-    expect(suggested.map((row) => [row.actor, row.method])).toEqual([
+    expect(suggested.map((row) => [row.actor, row.method]).toSorted()).toEqual([
       ["github:user:SirTenzin", "match-nearphoto"],
+      ["github:user:sam", "match-firstname-unique"],
     ]);
   });
 
@@ -47,20 +48,55 @@ describe("match plan", () => {
     });
     expect(precisionRecall(groupsOf(plan, linked))).toEqual({
       precision: 1,
-      recall: 5 / 6,
+      recall: 5 / 7,
     });
   });
 
-  test("leaves two different Johns and two default avatars apart", () => {
+  test("leaves two different Johns apart", () => {
     const touched = new Set(plan.map((row) => row.actor as string));
-    for (const actor of [
-      "slack:user:T1:UJS",
-      "github:user:johnd",
-      "slack:user:T1:USA",
-      "github:user:sam",
-    ]) {
+    for (const actor of ["slack:user:T1:UJS", "github:user:johnd"]) {
       expect(touched.has(actor)).toBe(false);
     }
+  });
+
+  const CHARLIE: MatchProfile[] = [
+    { actor: "slack:user:T1:UCL", emails: [], names: ["Charlie Lamb"] },
+    { actor: "github:user:charlietlamb", emails: [], names: ["charlietlamb"] },
+  ];
+
+  test("a GitHub login spelling the only Slack person with that name links", () => {
+    expect(
+      matchPlan(CHARLIE, []).map((row) => [row.actor, row.method])
+    ).toEqual([
+      ["slack:user:T1:UCL", "match-anchor"],
+      ["github:user:charlietlamb", "match-handle-unique"],
+    ]);
+  });
+
+  test("a login spelling a name two Slack people share is only suggested", () => {
+    const rows = matchPlan(
+      [
+        ...CHARLIE,
+        { actor: "slack:user:T1:UCL2", emails: [], names: ["Charlie Lamb"] },
+      ],
+      []
+    );
+    expect(
+      rows.map((row) => [row.actor, row.tier, row.method, row.personId])
+    ).toEqual([
+      [
+        "slack:user:T1:UCL",
+        "verified",
+        "match-anchor",
+        anchorPerson("slack:user:T1:UCL"),
+      ],
+      [
+        "github:user:charlietlamb",
+        "inferred",
+        "match-handle",
+        anchorPerson("slack:user:T1:UCL"),
+      ],
+    ]);
   });
 
   test("joins an existing person rather than minting a new one", () => {
@@ -76,6 +112,54 @@ describe("match plan", () => {
       (row) => row.actor === "github:user:johnyeocx"
     );
     expect(rows.map((row) => row.personId)).toEqual(["per_john" as never]);
+  });
+
+  test("moves matched accounts onto a member's own person once they connect", () => {
+    const anchor = anchorPerson("slack:user:T1:UAY");
+    const joins: CurrentJoin[] = [
+      {
+        actor: "slack:user:T1:UAY",
+        personId: "per_6179757368",
+        tier: "verified",
+        applied: true,
+      },
+      ...["github:user:ay-rod", "linear:user:L-AY"].map(
+        (actor): CurrentJoin => ({
+          actor,
+          personId: anchor,
+          tier: "inferred",
+          applied: true,
+        })
+      ),
+    ];
+    const rows = matchPlan(PROFILES, joins).filter((row) =>
+      ["github:user:ay-rod", "linear:user:L-AY"].includes(row.actor)
+    );
+    expect(
+      rows
+        .map((row) => [row.actor as string, row.personId as string])
+        .toSorted()
+    ).toEqual([
+      ["github:user:ay-rod", "per_6179757368"],
+      ["linear:user:L-AY", "per_6179757368"],
+    ]);
+  });
+
+  test("never merges two members' own people", () => {
+    const joins: CurrentJoin[] = [
+      ["slack:user:T1:UAY", "per_61"],
+      ["github:user:ay-rod", "per_62"],
+    ].map(([actor, personId]) => ({
+      actor: actor as string,
+      personId: personId as string,
+      tier: "verified",
+      applied: true,
+    }));
+    expect(
+      matchPlan(PROFILES, joins).some((row) =>
+        ["slack:user:T1:UAY", "github:user:ay-rod"].includes(row.actor)
+      )
+    ).toBe(false);
   });
 
   test("never re-suggests a dismissed pair", () => {

@@ -9,11 +9,9 @@ export function SourcesPage() {
   const { search } = useSourcesSearch();
   return (
     <Panel>
-      <Panel.Header>
-        <Panel.Title>Sources</Panel.Title>
-      </Panel.Header>
+      <Panel.Header />
       <SourcesToolbar />
-      <div className="flex min-h-0 grow basis-0 flex-col overflow-y-auto px-3 pt-3 sm:px-6">
+      <div className="flex min-h-0 grow basis-0 flex-col overflow-y-auto px-(--panel-inset) pt-3">
         {search.view === "grid" ? <SourcesGrid /> : <SourcesList />}
       </div>
       <ConnectScopeDialog />

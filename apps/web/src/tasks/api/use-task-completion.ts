@@ -3,6 +3,7 @@ import type {
   WorkCompletion,
   WorkCompletionStatus,
 } from "@avazal/schema/tasks/work-completion";
+import { WorkCompletionRequestId } from "@avazal/schema/tasks/work-completion";
 import type { WorkItemDetail } from "@avazal/schema/tasks/work-detail";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
@@ -11,6 +12,7 @@ import { useTasksSelect } from "@/components/tasks/tasks-context";
 import { POLL } from "@/data/policy";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { useReadRecovery } from "@/lib/network/use-read-recovery";
+import { TaskWriteBlocked } from "@/tasks/api/task-write-blocked";
 import { tasksKey } from "@/tasks/api/tasks-queries";
 import { requestWorkCompletion } from "@/tasks/api/work-completion";
 import { workDetailQuery } from "@/tasks/api/work-detail";
@@ -89,14 +91,14 @@ export function useTaskCompletion(work: WorkItem) {
       repair,
     }: {
       readonly desired: boolean;
-      readonly repair?: string;
+      readonly repair?: WorkCompletionRequestId;
     }) => {
       if (client.getQueryState(query.queryKey)?.status !== "success") {
-        throw new Error("Reload completion before making changes.");
+        throw new TaskWriteBlocked("CompletionNotLoaded");
       }
       return requestWorkCompletion(work.id, {
         conversationId: ref.conversationId,
-        requestId: crypto.randomUUID(),
+        requestId: WorkCompletionRequestId.make(crypto.randomUUID()),
         expectedVersion: read.data?.version ?? 0,
         desired,
         repair,
@@ -125,7 +127,7 @@ export function useTaskCompletion(work: WorkItem) {
       }
     },
   });
-  const submit = (desired: boolean, repair?: string) => {
+  const submit = (desired: boolean, repair?: WorkCompletionRequestId) => {
     if (client.getQueryState(query.queryKey)?.status === "success") {
       write.mutate({ desired, repair });
     }

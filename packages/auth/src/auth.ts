@@ -2,6 +2,7 @@ import { AccountsConfig } from "@avazal/accounts/accounts-config";
 import { createAccounts } from "@avazal/accounts/create-accounts";
 import { existingMember } from "@avazal/accounts/organizations/member-rows";
 import { Billing } from "@avazal/billing/ports/billing";
+import { BrandLookup } from "@avazal/brand/brand-lookup";
 import { Database } from "@avazal/db/client";
 import { schema } from "@avazal/db/schema";
 import { Email } from "@avazal/email";
@@ -47,6 +48,10 @@ import {
   githubConnectProvider,
   githubLinkOnly,
 } from "./connections/github-provider";
+import {
+  gmailCredentialFields,
+  guardGmailRefreshWrites,
+} from "./connections/gmail-refresh-write";
 import { desktopLink } from "./desktop-link";
 import { rememberDeviceSession } from "./device-session";
 import { makeMemberResolver } from "./membership/ensure-membership";
@@ -55,7 +60,6 @@ import { sessionOrganizationId } from "./membership/member-queries";
 import { membershipHooks } from "./membership/membership-hooks";
 import { membershipPlugin } from "./membership/membership-plugin";
 import { mcpIssuer } from "./oauth/mcp-provider";
-import { OrganizationBrand } from "./organizations/organization-brand";
 import { OrganizationDeletion } from "./organizations/organization-deletion";
 import { makeBrandWorkspace } from "./organizations/workspace-branding";
 import { runUnwrapped } from "./run-unwrapped";
@@ -132,7 +136,7 @@ const makeAuth = Effect.gen(function* () {
   const email = yield* Email;
   const organizationDeletion = yield* OrganizationDeletion;
   const accountHooks = yield* AccountHooks;
-  const organizationBrand = yield* OrganizationBrand;
+  const organizationBrand = yield* BrandLookup;
   const memberLifecycle = yield* MemberLifecycle;
   const billing = yield* Billing;
   const runtime = yield* Effect.runtime<never>();
@@ -175,7 +179,8 @@ const makeAuth = Effect.gen(function* () {
       : {}),
   };
   const organizations = organization({
-    allowUserToCreateOrganization: false,
+    allowUserToCreateOrganization: async (creator) =>
+      (await existingMember(db, creator.id)) !== undefined,
     disableOrganizationDeletion: true,
     membershipLimit: MEMBERSHIP_LIMIT,
     requireEmailVerificationOnInvitation: true,
@@ -224,9 +229,11 @@ const makeAuth = Effect.gen(function* () {
   });
   const auth = yield* createAccounts({
     database: db,
+    wrapAdapter: guardGmailRefreshWrites,
     schema,
     issuer: mcpIssuer(config),
     options: {
+      accountAdditionalFields: gmailCredentialFields,
       trustedOrigins: [
         ...Object.values(linkOrigins),
         `${DESKTOP_SCHEME}:/`,

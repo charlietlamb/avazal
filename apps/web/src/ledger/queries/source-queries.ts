@@ -4,10 +4,16 @@ import {
   queryOptions,
   skipToken,
 } from "@tanstack/react-query";
+import { Data } from "effect";
 import type { ServerInput } from "@/ledger/api/contract/server-operations";
-import type { NewSource, SourceKind } from "@/ledger/api/contract/source";
+import type { NewSource } from "@/ledger/api/contract/source";
 import { ledger } from "@/ledger/api/ledger";
+import { onDevice } from "@/ledger/lib/on-device";
 import { isConnectUrl } from "@/ledger/lib/safe-url";
+
+class UnexpectedConnectUrl extends Data.TaggedError("UnexpectedConnectUrl")<{
+  readonly message: string;
+}> {}
 
 const REVEALED_SECRET_GC_MS = 5 * 60_000;
 
@@ -24,13 +30,14 @@ export const sourcesOptions = () =>
   queryOptions({
     queryKey: sourceKeys.list(),
     queryFn: () => ledger("sources.list", {}),
+    ...onDevice(0),
   });
 
 export const sourceCatalogOptions = () =>
   queryOptions({
     queryKey: sourceKeys.catalog(),
     queryFn: () => ledger("sources.catalog", {}),
-    staleTime: Number.POSITIVE_INFINITY,
+    ...onDevice(Number.POSITIVE_INFINITY),
   });
 
 export const sourceOptions = (id: string) =>
@@ -80,7 +87,7 @@ export const enableSourceMutation = () =>
 export const connectSource = async (input: ServerInput<"sources.connect">) => {
   const connecting = await ledger("sources.connect", input);
   if (!isConnectUrl(connecting.url)) {
-    throw new Error("Unexpected sign-in address");
+    throw new UnexpectedConnectUrl({ message: "Unexpected sign-in address" });
   }
   return connecting;
 };
@@ -91,14 +98,11 @@ export const connectSourceMutation = () =>
     mutationFn: connectSource,
   });
 
-export const disconnectSourceMutation = (kind: SourceKind) =>
+export const disconnectSourceMutation = () =>
   mutationOptions({
     mutationKey: [...sourceKeys.all, "disconnect"],
-    mutationFn: async (id: string) => {
-      await (kind === "slack"
-        ? ledger("sources.update", { id, enabled: false })
-        : ledger("sources.disconnect", { id }));
-    },
+    mutationFn: (input: ServerInput<"sources.disconnect">) =>
+      ledger("sources.disconnect", input),
   });
 
 export const githubScopeMutation = (id: string) =>

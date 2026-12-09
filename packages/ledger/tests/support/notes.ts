@@ -1,5 +1,6 @@
 export interface NoteOptions {
   readonly actor?: string;
+  readonly data?: Record<string, unknown>;
   readonly deliveryId?: string;
   readonly expects?: string | null;
   readonly leaseToken?: string;
@@ -34,6 +35,7 @@ export const note = (n: number | string, options: NoteOptions = {}) => ({
     ...(options.text ? { text: options.text } : {}),
     ...(options.occurredAt ? { occurredAt: options.occurredAt } : {}),
     ...(options.actor ? { actor: options.actor } : {}),
+    ...(options.data ? { data: options.data } : {}),
     refs: options.refs ?? [],
   },
 });

@@ -57,4 +57,7 @@ export const toProviderMessage = (message: Message): ProviderMessage => ({
   subject: header(message, "subject"),
   snippet: snippetText(message.snippet),
   internalDate: new Date(message.internalDate),
+  ...(message.historyId === undefined
+    ? {}
+    : { gmailHistoryId: message.historyId }),
 });

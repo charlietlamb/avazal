@@ -1,6 +1,6 @@
 import { Database } from "@avazal/db/client";
 import { account, mailAccount } from "@avazal/db/schema";
-import type { ConnectedMailbox } from "@avazal/schema/mail/settings";
+import { ConnectedMailbox } from "@avazal/schema/mail/settings";
 import type { Session } from "@avazal/schema/principal";
 import { grantsOf } from "@avazal/schema/providers/capability";
 import { and, asc, eq, ne } from "drizzle-orm";
@@ -38,6 +38,7 @@ export const ownedMailboxes = Effect.gen(function* () {
       Effect.map((rows) =>
         rows.map(({ providerId, providerAccountId, scope, ...mailbox }) => ({
           ...mailbox,
+          id: ConnectedMailbox.fields.id.make(mailbox.id),
           connection:
             providerId && providerAccountId
               ? { providerId, accountId: providerAccountId }

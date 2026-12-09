@@ -8,7 +8,7 @@ import {
   reactivateBatch,
 } from "../../src/intake/versions/batch-change";
 import { TAIL_PAGE, tailPage } from "../../src/store/tail-repository";
-import { visible } from "../../src/store/visible";
+import { visible, wholeOrg } from "../../src/store/visible";
 import { live, note, replay } from "../support/notes";
 import {
   append,
@@ -58,7 +58,7 @@ const watermark = (org: string) =>
 const visibleIds = (org: string, asOfSeq: number) =>
   Effect.map(
     rows<{ id: string }>(
-      sql`select e.id from ledger.events e where ${visible(org, asOfSeq)} and e.type = 'note.added' order by e.seq`
+      sql`select e.id from ledger.events e where ${visible(wholeOrg(org), asOfSeq)} and e.type = 'note.added' order by e.seq`
     ),
     (found) => found.map(({ id }) => id)
   );
@@ -101,6 +101,40 @@ const eventCount = (org: string) =>
   );
 
 it.live(storeLayer())("versions on append and reads", (test) => {
+  test.effect(
+    "a rejected batch control event fails with its reason and rolls back",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_versions_erased_batch_control";
+        const batchId = "bat_erased";
+        yield* seedSource(org, SOURCE);
+        yield* seedBatch(org, batchId);
+        yield* execute(
+          sql`insert into ledger.erasures (org_id, scope, key, generation, source_id, erased_at)
+            select org_id, 'source', id, generation, id, now() from ledger.sources where org_id = ${org} and id = ${SOURCE}`
+        );
+
+        const failure = yield* Effect.flip(
+          withDb((db) => quarantineBatch(db, org, batchId))
+        );
+
+        expect(failure).toMatchObject({
+          _tag: "BatchEventRejected",
+          action: "quarantined",
+          batchId,
+          reason: "erased",
+        });
+        expect(
+          yield* rows(
+            sql`select seq from ledger.watermarks where org_id = ${org}`
+          )
+        ).toEqual([]);
+        expect(
+          yield* rows(sql`select id from ledger.events where org_id = ${org}`)
+        ).toEqual([]);
+      })
+  );
+
   test.effect(
     "a live event, then a replay of its delivery: one visible version, the corrected one",
     () =>
@@ -543,7 +577,9 @@ it.live(storeLayer())("versions on append and reads", (test) => {
         expect(logged).toHaveLength(1);
         expect(logged[0]?.seq).toBeLessThanOrEqual(after);
         const tail = yield* withDb((db) =>
-          Effect.orDie(tailPage(db, org, pinned, after, TAIL_PAGE, {}))
+          Effect.orDie(
+            tailPage(db, wholeOrg(org), pinned, after, TAIL_PAGE, {})
+          )
         );
         expect(tail.map(({ type }) => type)).toEqual([
           "avazal.batch.quarantined",

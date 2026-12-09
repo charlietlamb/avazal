@@ -8,6 +8,7 @@ import {
 } from "@avazal/mail/repositories/sync/events";
 import { connectedViewerAccountIds } from "@avazal/mail/repositories/viewer";
 import type { CalendarEventView } from "@avazal/schema/calendar/api";
+import { CalendarEventWireId, CalendarId } from "@avazal/schema/calendar/api";
 import type { Attendee } from "@avazal/schema/calendar/calendar";
 import { makeId } from "@avazal/schema/ids/make-id";
 import {
@@ -108,8 +109,8 @@ const toView = (row: OpenEventViewRow): CalendarEventView[] => {
   return time
     ? [
         {
-          id: row.id,
-          calendarId: row.calendarId,
+          id: CalendarEventWireId.make(row.id),
+          calendarId: CalendarId.make(row.calendarId),
           title: row.title,
           time,
           kind: row.kind,

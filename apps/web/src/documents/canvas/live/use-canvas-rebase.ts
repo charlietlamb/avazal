@@ -1,8 +1,14 @@
 import type { Document } from "@avazal/schema/documents/documents";
 import { canvasMerge } from "@avazal/slack/canvas/canvas-merge";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  skipToken,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useMemo } from "react";
 import { resolveDocumentDraft } from "@/documents/api/document-sync-api";
+import { DocumentWriteBlocked } from "@/documents/api/document-write-blocked";
 import { fetchDocumentRevision } from "@/documents/api/documents-api";
 import { documentKeys, documentQuery } from "@/documents/api/documents-queries";
 import { INLINE_ERRORS } from "@/errors/error-policy";
@@ -29,13 +35,11 @@ export function useCanvasRebase({
       : null;
   const base = useQuery({
     queryKey: documentKeys.revision(document.node.id, baseId),
-    enabled: baseId !== null,
-    queryFn: ({ signal }) => {
-      if (baseId === null) {
-        throw new Error("No draft base");
-      }
-      return fetchDocumentRevision(document.node.id, baseId, signal);
-    },
+    queryFn:
+      baseId === null
+        ? skipToken
+        : ({ signal }) =>
+            fetchDocumentRevision(document.node.id, baseId, signal),
     staleTime: Number.POSITIVE_INFINITY,
     meta: INLINE_ERRORS,
   });
@@ -61,7 +65,7 @@ export function useCanvasRebase({
     scope: { id: `document:${document.node.id}` },
     mutationFn: (input: { markdown: string; expectedMarkdown: string }) => {
       if (draft === null || head === null) {
-        throw new Error("Nothing to rebase");
+        throw new DocumentWriteBlocked("NoRebaseTarget");
       }
       return resolveDocumentDraft({
         id: document.node.id,

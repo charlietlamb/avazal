@@ -20,7 +20,7 @@ export const isoOf = (ts: string) => new Date(Number(ts) * 1000).toISOString();
 const permalink = (channel: ChannelRecord, ts: string) =>
   `https://slack.com/app_redirect?team=${channel.teamId}&channel=${channel.id}&message_ts=${ts}`;
 
-const isAgentMessage = (message: MessageCore) =>
+export const isAgentMessage = (message: MessageCore) =>
   message.bot_id !== undefined ||
   message.app_id !== undefined ||
   message.subtype === "bot_message";
@@ -53,6 +53,7 @@ const dataOf = (
     channelName: channel.name || undefined,
     channelTopic: channel.topic || undefined,
     teamId: channel.teamId,
+    restricted: channel.restricted || undefined,
     parent,
     replyCount: message.reply_count,
     replyUsersCount: message.reply_users_count,
@@ -109,7 +110,7 @@ export const postOf = (
     message,
     message.ts,
     { people, user: message.user },
-    personFields(people, message.user)
+    personFields(people, message.user, message.bot_profile)
   );
   return {
     ...mapped,

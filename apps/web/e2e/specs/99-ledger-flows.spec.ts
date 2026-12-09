@@ -1,5 +1,4 @@
 import { expect, type Page, test } from "@playwright/test";
-import { fillNewTrigger } from "../ledger/support/new-trigger";
 import { mockOnly } from "../ledger/support/tier";
 
 mockOnly();
@@ -7,11 +6,12 @@ mockOnly();
 const SOURCE_DETAIL = /\/sources\/src_/;
 const LOG_OPEN = /\/\?.*open=/;
 const CHAIN_DETAIL = /\/chains\/ENG-/;
-const TRIGGER_DETAIL = /\/triggers\/trg_/;
 const ENG_412 = /ENG-412/;
 const ENG_412_PAGE = /\/chains\/ENG-412$/;
 const SOURCES_PARAM = /sources=/;
-const DEPLOY_TRIAGE = /^Deploy failure triage/;
+const DEPLOY_TRIAGE = /Deploy failure triage/;
+const DEPLOY_PROMPT =
+  "Deploy failure triage. When a production deploy fails, DM me a short fix plan.";
 
 const nav = (page: Page, name: string) =>
   page.getByRole("navigation").getByRole("link", { name, exact: true });
@@ -80,17 +80,49 @@ test("links a person", async ({ page }) => {
   await expect(suggestion).toBeHidden();
 });
 
-test("creates a trigger and sees its run history", async ({ page }) => {
+test("creates a deploy trigger in the shared trigger UI and retries a run", async ({
+  page,
+}) => {
   await page.goto("/triggers");
-  await page.getByRole("link", { name: "New trigger" }).click();
-  await fillNewTrigger(page);
-  await page.getByRole("button", { name: "Create", exact: true }).click();
-  await expect(page).toHaveURL(TRIGGER_DETAIL);
-  await page.getByRole("button", { name: "More" }).first().click();
-  await page.getByRole("menuitem", { name: "Run now" }).click();
-  await expect(page.getByText("Test run").first()).toBeVisible();
-  await nav(page, "Triggers").click();
-  await expect(page.getByRole("link", { name: DEPLOY_TRIAGE })).toBeVisible();
+  await page.getByRole("button", { name: "New trigger" }).click();
+  const dialog = page.getByRole("dialog", { name: "New trigger" });
+  const note = dialog.getByRole("textbox", { name: "Describe a trigger" });
+  await note.click();
+  await page.keyboard.type(DEPLOY_PROMPT);
+  await dialog.locator('[data-design="when-chip"]').click();
+  await page.getByRole("menuitem", { name: "GitHub" }).click();
+  await page.getByRole("menuitem", { name: "Deploys" }).click();
+  const production = page.getByRole("menuitemcheckbox", {
+    name: "Deployed to production",
+  });
+  await production.click();
+  await expect(production).toBeChecked();
+  await dialog.getByText("New trigger", { exact: true }).click();
+  await expect(page.getByRole("menu")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "Create trigger" }).click();
+  await expect(
+    page
+      .locator('[data-design="trigger-row"]')
+      .filter({ hasText: DEPLOY_TRIAGE })
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Open Production deploys", exact: true })
+    .click();
+  const history = page.locator('[data-design="pane-runs"]');
+  await expect(history.getByRole("heading", { name: "Runs" })).toBeVisible();
+  await expect(
+    history.getByText("#shipped", { exact: false }).first()
+  ).toBeVisible();
+  await expect(history.getByRole("link", { name: "All runs" })).toHaveCount(0);
+  const unsent = history.locator(
+    '[data-design="pane-run"][data-status="failed"]'
+  );
+  await expect(unsent).toHaveCount(1);
+  await expect(
+    unsent.getByText("The Avazal bot can’t post in this channel")
+  ).toBeVisible();
+  await unsent.getByRole("button", { name: "Retry", exact: true }).click();
+  await expect(unsent).toHaveCount(0);
 });
 
 test("creates an API key", async ({ page }) => {
@@ -106,25 +138,35 @@ test("creates an API key", async ({ page }) => {
   await expect(page.getByText("Release bot")).toBeVisible();
 });
 
-test("manages passkeys and sessions in profile", async ({ page }) => {
+test("manages passkeys and the name in profile", async ({ page }) => {
   await page.goto("/settings/profile");
   await page.getByRole("button", { name: "Add passkey" }).click();
   await expect(page.getByText("Passkey", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "1Password actions" }).click();
   await page.getByRole("menuitem", { name: "Remove passkey" }).click();
   await expect(page.getByText("1Password")).toBeHidden();
-  await page.getByRole("button", { name: "Safari on iOS actions" }).click();
-  await page.getByRole("menuitem", { name: "Sign out" }).click();
-  await expect(page.getByText("Safari on iOS")).toBeHidden();
-  await page.getByRole("button", { name: "Sign out other sessions" }).click();
-  await expect(page.getByText("Avazal for Mac")).toBeHidden();
-  await expect(page.getByText("This device")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Sign out other sessions" })
+  ).toHaveCount(0);
   const name = page.getByLabel("Name", { exact: true });
   await name.fill("Charlie L");
   await name.blur();
   await expect(
     page.getByRole("navigation").getByText("Charlie L")
   ).toBeVisible();
+});
+
+test("manages sessions on their own page", async ({ page }) => {
+  await page.goto("/settings/sessions");
+  await expect(
+    page.getByRole("heading", { name: "Sessions" }).first()
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Safari on iOS actions" }).click();
+  await page.getByRole("menuitem", { name: "Sign out" }).click();
+  await expect(page.getByText("Safari on iOS")).toBeHidden();
+  await page.getByRole("button", { name: "Sign out other sessions" }).click();
+  await expect(page.getByText("Avazal for Mac")).toBeHidden();
+  await expect(page.getByText("This device")).toBeVisible();
 });
 
 test("settings shows no buttons that do nothing", async ({ page }, info) => {
@@ -159,6 +201,7 @@ test("walks the settings pages", async ({ page }) => {
   await page.getByLabel("Join by domain").click();
   for (const [label, path] of [
     ["Profile", "/settings/profile"],
+    ["Sessions", "/settings/sessions"],
     ["Members", "/settings/members"],
     ["People", "/settings/people"],
     ["API keys", "/settings/api-keys"],

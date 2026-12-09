@@ -11,10 +11,9 @@ export type InboxTab = "activity" | "thread" | "linked" | "files";
 export function useInboxDetail(ask: string) {
   const { data: view } = useSuspenseQuery(inboxItemOptions(ask));
   const [tab, setTab] = useState<InboxTab>("activity");
-  const mark = useInboxMark();
+  const mark = useInboxMark(ask);
   const { openUrl, stage } = view.item;
-  const done =
-    stage === "done" ? undefined : () => mark(view, { mark: "done" });
+  const done = stage === "done" ? undefined : () => mark({ mark: "done" });
   const openSource =
     openUrl === undefined
       ? undefined

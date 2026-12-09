@@ -64,6 +64,6 @@ export type ChatAmbientFrame = typeof ChatAmbientFrame.Type;
 
 export const ChatCanvasFrame = Schema.Struct({
   workspaceId: ChatWorkspaceId,
-  fileId: Schema.String,
-  memberId: Schema.NullOr(Schema.String),
+  fileId: Schema.String.pipe(Schema.brand("ExternalId")),
+  memberId: Schema.NullOr(Schema.String.pipe(Schema.brand("ExternalId"))),
 });

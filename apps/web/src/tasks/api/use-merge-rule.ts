@@ -5,6 +5,7 @@ import { useSurfacesBackend } from "@/chat/surfaces/surfaces-backend";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { useTasksSelect } from "@/components/tasks/tasks-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
+import { TaskWriteBlocked } from "@/tasks/api/task-write-blocked";
 import { tasksKey } from "@/tasks/api/tasks-queries";
 import { workDetailQuery } from "@/tasks/api/work-detail";
 
@@ -29,7 +30,7 @@ export function useMergeRule(work: WorkItem) {
         )?.status !== "success" ||
         queryClient.getQueryState(queryKey)?.status === "error"
       ) {
-        throw new Error("Reload the todo before changing its merge rule.");
+        throw new TaskWriteBlocked("MergeRuleNotLoaded");
       }
       return backend.setMergeRule(id, {
         conversationId: ref.conversationId,
