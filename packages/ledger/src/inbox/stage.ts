@@ -153,34 +153,50 @@ const STAGE_ROWS: readonly Row[] = [
   },
 ];
 
-export const keptJudgments = (facts: AskFacts, kept: number) => ({
-  keptAnswer:
-    facts.ask.kind === "reply" &&
-    facts.customerUpdate !== true &&
-    facts.answer !== undefined &&
-    facts.answer.by !== "answered" &&
-    facts.answer.event.seq <= kept,
-  keptTell:
-    facts.toldByTeammate === true &&
-    facts.told !== undefined &&
-    facts.told.seq <= kept,
-});
+export const keptJudgments = (facts: AskFacts, mark: InboxMark | undefined) => {
+  const kept = mark?.keptSeq;
+  const replayed =
+    kept === undefined ? undefined : facts.afterKeep?.(kept, mark?.keptAt);
+  if (kept === undefined || (facts.afterKeep !== undefined && !replayed)) {
+    return { keptAnswer: false, keptTell: false, replayed };
+  }
+  if (replayed !== undefined) {
+    return {
+      keptAnswer: facts.answer !== undefined && replayed.answer === undefined,
+      keptTell: facts.told !== undefined && replayed.told === undefined,
+      replayed,
+    };
+  }
+  return {
+    keptAnswer:
+      facts.ask.kind === "reply" &&
+      facts.customerUpdate !== true &&
+      facts.answer !== undefined &&
+      facts.answer.by !== "answered" &&
+      facts.answer.event.seq <= kept,
+    keptTell:
+      facts.toldByTeammate === true &&
+      facts.told !== undefined &&
+      facts.told.seq <= kept,
+    replayed,
+  };
+};
 
 export const stageOf = (
   facts: AskFacts,
   mark: InboxMark | undefined,
   now: number
 ): Verdict => {
-  const kept = mark?.keptSeq ?? -1;
-  const { keptAnswer, keptTell } = keptJudgments(facts, kept);
+  const { keptAnswer, keptTell, replayed } = keptJudgments(facts, mark);
   const effective =
-    keptAnswer || keptTell
-      ? (facts.afterKeep?.(kept) ?? {
+    replayed ??
+    (keptAnswer || keptTell
+      ? {
           ...facts,
           answer: keptAnswer ? undefined : facts.answer,
           told: keptTell ? undefined : facts.told,
-        })
-      : facts;
+        }
+      : facts);
   const judged: Judged = {
     ...effective,
     keptAnswer,

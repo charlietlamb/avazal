@@ -108,11 +108,12 @@ export const label = (
   event: string,
   question: "answers" | "withdraws" | "requestsWork",
   p: number,
-  subject?: AskId
+  subject?: AskId,
+  version = "00"
 ) =>
   atNextSeq(org, (seq) => [
     sql`insert into ledger.ask_labels (org_id, event_id, question, version_hash, p, subject_ask_id, model, policy_version, seq)
-      values (${org}, ${event}, ${question}, '\\x00'::bytea, ${p}, ${subject ?? null}, 'fake', 'v1', ${seq})`,
+      values (${org}, ${event}, ${question}, decode(${version}, 'hex'), ${p}, ${subject ?? null}, 'fake', 'v1', ${seq})`,
   ]);
 
 export const inbox = <A, E>(
