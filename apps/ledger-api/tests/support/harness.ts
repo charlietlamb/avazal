@@ -7,7 +7,6 @@ import { session } from "@avazal/accounts/tables/sessions";
 import { user } from "@avazal/accounts/tables/users";
 import { KeyUnavailable } from "@avazal/crypto/errors";
 import { KeyProvider } from "@avazal/crypto/keys/key-provider";
-import { MemoryKeyProviderLive } from "@avazal/crypto/keys/memory-key-provider";
 import { cryptoWithProvider } from "@avazal/crypto/layers";
 import { isLedgerScope, type KeyScope } from "@avazal/crypto/scopes/scope";
 import { DatabaseActivityLive } from "@avazal/db-client/database-activity";
@@ -23,15 +22,18 @@ import { LedgerAuth } from "../../src/auth/ledger-auth";
 import { ledgerApiLayer } from "../../src/ledger-api-live";
 import { makeRouter } from "../../src/router";
 import { Admin, AuthTables } from "./auth-tables";
+import {
+  API,
+  HARNESS_CONFIG,
+  SECRET,
+  TEST_LEDGER_DATABASE_URL,
+  TestMemoryKeyProvider,
+} from "./harness-config";
 
-export const SITE = "http://www.localhost:3105";
-export const API = "http://api.localhost:3200";
 export const MCP = "/mcp";
 export const RESOURCE_METADATA_PATH =
   "/.well-known/oauth-protected-resource/mcp";
 export const RESOURCE_METADATA = `${API}${RESOURCE_METADATA_PATH}`;
-export const SECRET = "test-secret-at-least-32-characters-long";
-export const SLACK_SIGNING_SECRET = "slack-signing-secret-for-tests";
 const DAY_MS = 86_400_000;
 export const RUNTIME_ROLE = "ledger_runtime";
 const RUNTIME_PASSWORD = "ledger-runtime-test";
@@ -69,7 +71,9 @@ const RuntimeRole = Layer.effect(
       );
       await admin.execute(sql.raw(runtimeGrants));
     });
-    return { url: asRuntimeRole(config.url) };
+    const url = asRuntimeRole(config.url);
+    process.env[TEST_LEDGER_DATABASE_URL] = Redacted.value(url);
+    return { url };
   })
 );
 
@@ -113,19 +117,9 @@ export const harnessWithSetup = <R, E>(
     Layer.provideMerge(TestDatabaseConfig),
     Layer.provide(
       Layer.setConfigProvider(
-        ConfigProvider.fromMap(
-          new Map([
-            ["BETTER_AUTH_SECRET", SECRET],
-            ["BETTER_AUTH_URL", SITE],
-            ["AUTH_TRUSTED_ORIGINS", SITE],
-            ["API_URL", API],
-            ["LEDGER_CURSOR_KEY", "test-cursor-key"],
-            ["LEDGER_SWEEP_SECONDS", "1"],
-            ["SLACK_CLIENT_ID", "slack-client"],
-            ["SLACK_CLIENT_SECRET", "slack-client-secret"],
-            ["SLACK_SIGNING_SECRET", SLACK_SIGNING_SECRET],
-          ])
-        ).pipe(ConfigProvider.orElse(() => fallback))
+        ConfigProvider.fromMap(new Map(HARNESS_CONFIG)).pipe(
+          ConfigProvider.orElse(() => fallback)
+        )
       )
     )
   );
@@ -133,7 +127,7 @@ export const harnessWithSetup = <R, E>(
 export const harnessWith = (provider: Layer.Layer<KeyProvider>) =>
   harnessWithSetup(provider, Layer.empty);
 
-export const Harness = harnessWith(MemoryKeyProviderLive);
+export const Harness = harnessWith(TestMemoryKeyProvider);
 
 const GITHUB_NAVIGATION =
   /^\/api\/ledger\/(github\/setup|linear\/(connect|setup)|auth\/oauth2\/callback\/(github|linear)-ledger)(\?|$)/;

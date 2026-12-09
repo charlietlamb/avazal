@@ -27,17 +27,21 @@ export interface EveChild {
   readonly alive: (origin: string) => Promise<readonly Watched[]>;
   readonly cancel: (origin: string, runId: string) => Promise<unknown>;
   readonly spawn: (
-    ready: (origin: string, child: Subprocess) => void
+    heard: (signal: EveSignal, child: Subprocess) => void
   ) => Subprocess;
 }
+
+export type EveSignal =
+  | { readonly origin: string }
+  | { readonly opened: string };
 
 interface State {
   readonly child: Subprocess;
   readonly lastOk: Option.Option<number>;
   readonly origin: Option.Option<string>;
   readonly owed: ReadonlySet<string>;
+  readonly recent: ReadonlyMap<string, number>;
   readonly spawnedAt: number;
-  readonly watched: readonly Watched[];
 }
 
 const runsOf = (watched: readonly Watched[]) =>
@@ -54,6 +58,19 @@ export const overdueRuns = (
     )
   );
 
+export const seenWithin = (
+  recent: ReadonlyMap<string, number>,
+  watched: readonly Watched[],
+  now: number,
+  window: Duration.Duration
+): ReadonlyMap<string, number> =>
+  new Map([
+    ...[...recent].filter(
+      ([, seen]) => now - seen <= Duration.toMillis(window)
+    ),
+    ...watched.map(({ runId }) => [runId, now] as const),
+  ]);
+
 const stalled = (state: State, now: number, deadlines: Deadlines) =>
   Option.match(state.lastOk, {
     onNone: () => now - state.spawnedAt > Duration.toMillis(deadlines.startup),
@@ -67,27 +84,40 @@ const fresh = (child: Subprocess, now: number, owed: ReadonlySet<string>) =>
     origin: Option.none(),
     owed,
     spawnedAt: now,
-    watched: [],
+    recent: new Map(),
   }) satisfies State;
 
 export const superviseEve = (child: EveChild, deadlines = AGENT_DEADLINES) =>
   Effect.gen(function* () {
-    const ready = (origin: string, spawned: Subprocess) =>
+    const heard = (signal: EveSignal, spawned: Subprocess) =>
       Effect.runSync(
-        Ref.update(state, (current) =>
-          current.child === spawned
-            ? { ...current, origin: Option.some(origin) }
-            : current
-        )
+        Ref.update(state, (current) => {
+          if (current.child !== spawned) {
+            return current;
+          }
+          return "origin" in signal
+            ? {
+                ...current,
+                lastOk: Option.some(Date.now()),
+                origin: Option.some(signal.origin),
+              }
+            : {
+                ...current,
+                recent: new Map([
+                  ...current.recent,
+                  [signal.opened, Date.now()],
+                ]),
+              };
+        })
       );
     const state: Ref.Ref<State> = yield* Ref.make<State>(
-      fresh(child.spawn(ready), yield* Clock.currentTimeMillis, new Set())
+      fresh(child.spawn(heard), yield* Clock.currentTimeMillis, new Set())
     );
 
     const respawn = (current: State, now: number, owed: ReadonlySet<string>) =>
       Effect.suspend(() => {
         current.child.kill("SIGKILL");
-        return Ref.set(state, fresh(child.spawn(ready), now, owed));
+        return Ref.set(state, fresh(child.spawn(heard), now, owed));
       });
 
     const settle = (origin: string, watched: readonly Watched[], now: number) =>
@@ -110,14 +140,14 @@ export const superviseEve = (child: EveChild, deadlines = AGENT_DEADLINES) =>
           ...current,
           lastOk: Option.some(now),
           owed: new Set<string>(),
-          watched,
+          recent: seenWithin(current.recent, watched, now, deadlines.turn),
         });
       });
 
     const restart = (now: number) =>
       Effect.gen(function* () {
         const current = yield* Ref.get(state);
-        const runs = runsOf(current.watched);
+        const runs = new Set(current.recent.keys());
         yield* Effect.logError(
           "ledger agent stopped answering; killed it and cancelled its open runs"
         ).pipe(Effect.annotateLogs({ runs: [...runs] }));
@@ -145,8 +175,13 @@ export const superviseEve = (child: EveChild, deadlines = AGENT_DEADLINES) =>
 
     yield* Effect.addFinalizer(() =>
       Effect.flatMap(Ref.get(state), ({ child: running }) =>
-        Effect.promise(() => {
+        Effect.promise(async () => {
           running.kill("SIGTERM");
+          await Promise.race([
+            running.exited,
+            Bun.sleep(Duration.toMillis(deadlines.stall)),
+          ]);
+          running.kill("SIGKILL");
           return running.exited;
         })
       )

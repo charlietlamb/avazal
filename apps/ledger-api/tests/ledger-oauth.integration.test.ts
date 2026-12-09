@@ -12,7 +12,6 @@ import { CLIENT_ID_PREFIX, LedgerAuth } from "../src/auth/ledger-auth";
 import { AUTH_PATH } from "../src/config";
 import { Admin } from "./support/auth-tables";
 import {
-  API,
   client,
   Harness,
   json,
@@ -21,11 +20,10 @@ import {
   RESOURCE_METADATA,
   RESOURCE_METADATA_PATH,
   RUNTIME_ROLE,
-  SECRET,
   type Send,
-  SITE,
   workspaceSession,
 } from "./support/harness";
+import { API, SECRET, SITE } from "./support/harness-config";
 import { mcpSmoke } from "./support/mcp-smoke";
 
 const ISSUER = `${SITE}${AUTH_PATH}`;

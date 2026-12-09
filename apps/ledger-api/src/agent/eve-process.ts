@@ -7,17 +7,17 @@ import {
   handedOff,
   setAgentHost,
 } from "@avazal/ledger/agent/agent-host";
-import type { Watched } from "./eve-watch";
+import { MCP_PATH } from "@avazal/ledger/api/endpoints";
+import { type Layer, ManagedRuntime } from "effect";
+import type { EveSignal, Watched } from "./eve-watch";
+import { LedgerMcp, LedgerMcpLive } from "./ledger-mcp";
 
 type Handler = (request: Request) => Promise<Response>;
 
-const handoff = process.env.AGENT_HANDOFF ?? "";
-const bundle = process.env.AGENT_BUNDLE ?? "";
-
-const open = new Map<string, Watched>();
+const signal = (message: EveSignal) => process.send?.(message);
 
 const call =
-  (method: keyof AgentCalls) =>
+  (handoff: string, method: keyof AgentCalls) =>
   async (...args: unknown[]) => {
     const response = await fetch(
       `${AGENT_ORIGIN}${AGENT_HOST_ROUTE}/${method}`,
@@ -36,41 +36,59 @@ const call =
     return ((await response.json()) as { value: never }).value;
   };
 
-setAgentHost({
-  askerToken: call("askerToken"),
-  botToken: call("botToken"),
-  sent: call("sent"),
-  timeZone: call("timeZone"),
-  verify: (request) => handedOff(handoff, request),
-  watch: ({ key, kind, open: opened, runId }) => {
-    if (opened) {
-      open.set(key, { kind, runId, since: Date.now() });
-    } else {
-      open.delete(key);
-    }
-  },
-});
+export const runEveProcess = async <E>(ledger: Layer.Layer<LedgerMcp, E>) => {
+  const handoff = process.env.AGENT_HANDOFF ?? "";
+  const bundle = process.env.AGENT_BUNDLE ?? "";
+  const open = new Map<string, Watched>();
+  let app: { fetch: Handler } | undefined;
+  let mcp: Handler | undefined;
 
-process.on("disconnect", () => process.exit(0));
+  process.on("disconnect", () => process.exit(0));
 
-let app: { fetch: Handler } | undefined;
+  const server = Bun.serve({
+    hostname: "127.0.0.1",
+    port: 0,
+    fetch: (request) => {
+      const { pathname } = new URL(request.url);
+      if (pathname === AGENT_ALIVE_ROUTE) {
+        return Response.json([...open.values()]);
+      }
+      const handler = pathname === MCP_PATH ? mcp : app?.fetch;
+      return handler === undefined
+        ? new Response(null, { status: 503 })
+        : handler(request);
+    },
+  });
 
-const server = Bun.serve({
-  hostname: "127.0.0.1",
-  port: 0,
-  fetch: (request) => {
-    if (new URL(request.url).pathname === AGENT_ALIVE_ROUTE) {
-      return Response.json([...open.values()]);
-    }
-    return app === undefined
-      ? new Response(null, { status: 503 })
-      : app.fetch(request);
-  },
-});
+  const tools = await ManagedRuntime.make(ledger).runPromise(LedgerMcp);
+  mcp = tools.handle;
 
-Object.assign(process.env, {
-  PORT: String(server.port),
-  WORKFLOW_LOCAL_BASE_URL: server.url.origin,
-});
-({ default: app } = (await import(bundle)) as { default: { fetch: Handler } });
-process.send?.(server.url.origin);
+  setAgentHost({
+    askerToken: tools.askerToken,
+    botToken: call(handoff, "botToken"),
+    sent: call(handoff, "sent"),
+    timeZone: call(handoff, "timeZone"),
+    verify: (request) => handedOff(handoff, request),
+    watch: ({ key, kind, open: opened, runId }) => {
+      if (opened) {
+        open.set(key, { kind, runId, since: Date.now() });
+        signal({ opened: runId });
+      } else {
+        open.delete(key);
+      }
+    },
+  });
+
+  Object.assign(process.env, {
+    PORT: String(server.port),
+    WORKFLOW_LOCAL_BASE_URL: server.url.origin,
+  });
+  ({ default: app } = (await import(bundle)) as {
+    default: { fetch: Handler };
+  });
+  signal({ origin: server.url.origin });
+};
+
+if (import.meta.main) {
+  await runEveProcess(LedgerMcpLive);
+}

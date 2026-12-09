@@ -19,7 +19,7 @@ const ALLOWED = [
   /^packages\/ledger\/src\/sent\/store\/sent-log-live\.ts$/,
   /^packages\/ledger\/src\/sources\/slack\/(purge|store)\//,
   /^packages\/ledger\/src\/work\/store\/(emit|tx-rows|work-deriver-live)\.ts$/,
-  /^apps\/ledger-api\/src\/(ledger-api-live\.ts|slack-live\.ts|routes\/health\.ts)$/,
+  /^apps\/ledger-api\/src\/(ledger-api-live\.ts|slack-live\.ts|routes\/health\.ts|agent\/ledger-mcp\.ts)$/,
   /^apps\/server\/src\/(app\.ts|layers\/|keys\/repositories\/|repositories\/)/,
 ];
 
