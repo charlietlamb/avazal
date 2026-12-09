@@ -15,6 +15,7 @@
     "./assistant/*": "./src/assistant/*.ts",
     "./slack/*": "./src/slack/*.ts",
     "./shared/api": "./src/shared/api.ts",
+    "./staff/metrics": "./src/staff/metrics.ts",
     "./ambient/policy": "./src/ambient/policy.ts",
     "./ambient/step-keys": "./src/ambient/step-keys.ts",
     "./ambient/triggers/describe": "./src/ambient/triggers/describe.ts",

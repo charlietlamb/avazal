@@ -1,6 +1,6 @@
 export const staffResponse = (
   status: number,
-  body: string | null = null,
+  body: BodyInit | null = null,
   extra: HeadersInit = {},
   formAction = "'self'",
   nonce?: string

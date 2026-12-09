@@ -1,19 +1,18 @@
 import { createHash } from "node:crypto";
-import { Redacted, Schema } from "effect";
-import { withSecurityHeaders } from "../../src/http/security-headers";
-import { APP_SIGN_IN, type StaffConfig } from "../../src/staff/config";
 import {
   utcWindow,
   WORKSPACE_PAGE_SIZE,
   type Workspace,
-} from "../../src/staff/metrics-schema";
+} from "@avazal/schema/staff/metrics";
+import { Schema } from "effect";
+import { withSecurityHeaders } from "../../src/http/security-headers";
+import { APP_SIGN_IN, type StaffConfig } from "../../src/staff/config";
 import { encodeCursor } from "../../src/staff/opaque-id";
 import { withStaff } from "../../src/staff/route";
 
 const now = new Date("2026-05-14T10:00:00Z");
 const config: StaffConfig = {
   cursorKey: Buffer.alloc(32, 17),
-  database: Redacted.make("unused"),
 };
 const stores = Array.from(
   { length: 11 },

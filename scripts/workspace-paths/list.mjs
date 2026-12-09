@@ -26,7 +26,6 @@ const notShipped = [
 const server = {
   app: "apps/server",
   files: [".dockerignore"],
-  include: ["packages/ui/src/styles/theme.css"],
   exclude: ["**/scripts/**"],
 };
 
@@ -66,7 +65,6 @@ const pathsFor = (target) => [
   ...sharedFiles,
   ...target.files,
   ...workspaceDirs(target.app).map((dir) => `${dir}/**`),
-  ...target.include,
   ...[...notShipped, ...target.exclude].map((glob) => `!${glob}`),
 ];
 
