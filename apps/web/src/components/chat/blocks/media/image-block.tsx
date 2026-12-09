@@ -1,48 +1,44 @@
-import { type ChatWorkspaceId, ExternalId } from "@avazal/schema/chat/ids";
-import { useState } from "react";
-import type { AppImageSource } from "@/chat/app-content/app-content";
-import { fileUrl } from "@/chat/media/file-urls";
+import { use, useState } from "react";
 import type { BlockProps } from "@/components/chat/blocks/block-props";
 import { BlockImage } from "@/components/chat/blocks/media/block-image";
+import {
+  BlockImageGallery,
+  galleryImage,
+} from "@/components/chat/blocks/media/block-image-gallery";
 import { BlockImageLightbox } from "@/components/chat/blocks/media/block-image-lightbox";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
-const imageSrc = (
-  source: AppImageSource,
-  workspaceId: ChatWorkspaceId | null
-) => {
-  if (source.kind === "url") {
-    return source.url;
-  }
-  return workspaceId === null
-    ? null
-    : fileUrl(workspaceId, ExternalId.make(source.fileId), "full");
-};
-
 export function ImageBlock({ block }: BlockProps<"image">) {
-  const { withFiles, workspaceId } = useChatDirectory();
-  const [open, setOpen] = useState(false);
-  const src = imageSrc(block.source, withFiles ? workspaceId : null);
+  const directory = useChatDirectory();
+  const gallery = use(BlockImageGallery);
+  const start = gallery.findIndex((image) => image.block === block);
+  const [preview, setPreview] = useState({
+    index: Math.max(start, 0),
+    open: false,
+  });
+  const image = gallery[start] ?? galleryImage(block, directory);
+  const images = start < 0 && image !== null ? [image] : gallery;
   return (
     <div className="flex flex-col gap-1">
       {block.title === null ? null : (
         <span className="text-ink-muted text-xs">{block.title}</span>
       )}
-      {src === null ? null : (
+      {image === null ? null : (
         <>
           <BlockImage
             alt={block.alt}
-            onOpen={() => setOpen(true)}
+            onOpen={() => setPreview({ index: Math.max(start, 0), open: true })}
             size={block.size}
-            src={src}
+            src={image.src}
           />
           <BlockImageLightbox
-            alt={block.alt}
-            onClose={() => setOpen(false)}
-            open={open}
-            size={block.size}
-            src={src}
-            title={block.title ?? (block.alt || "Image")}
+            images={images}
+            index={preview.index}
+            onClose={() =>
+              setPreview((current) => ({ ...current, open: false }))
+            }
+            onSelect={(index) => setPreview({ index, open: true })}
+            open={preview.open}
           />
         </>
       )}

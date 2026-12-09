@@ -131,7 +131,7 @@ export interface AppImageSize {
   readonly width: number;
 }
 
-export type AppImageSource =
+type AppImageSource =
   | { readonly kind: "url"; readonly url: string }
   | { readonly kind: "file"; readonly fileId: string };
 

@@ -13,6 +13,7 @@ import {
   readThrough,
   say,
   t,
+  withReplies,
 } from "@avazal/fixtures/chat-board-builders";
 import {
   launchTracker,
@@ -583,7 +584,27 @@ export const messageTypesConversation = (
     appSay(at(73), by("U0SARAH"), "Heads up", payloads.mixed, {
       kind: "message",
     }),
-    appSay(at(72), BILLING, "MRR chart", payloads.image),
+    ...withReplies(appSay(at(72), BILLING, "MRR chart", payloads.image), [
+      say(at(71.5), BILLING, plain("Design variations"), {
+        rootAt: at(72),
+        attachments: [
+          ...blocks(payloads.image),
+          ...blocks([
+            {
+              type: "image",
+              image_url: "/dev/images/fixture.svg",
+              alt_text: "Pricing variation",
+              image_width: 1440,
+              image_height: 900,
+            },
+          ]),
+        ],
+      }),
+      say(at(70.5), BILLING, plain("One final image"), {
+        rootAt: at(72),
+        attachments: blocks(payloads.image.slice(0, 1)),
+      }),
+    ]),
     appSay(at(71), BILLING, "Top accounts", payloads.table),
     appSay(at(70), LINEAR, "Cycle 42 summary", payloads.markdown),
     appSay(at(69), LOOM, "Walkthrough", payloads.video),

@@ -9,17 +9,14 @@ import { appBlocksOf } from "@/chat/app-content/decoders";
 import { speakerOf } from "@/chat/directory/chat-directory";
 import { isAudioFile } from "@/chat/media/file-kinds";
 import { shownAttachments } from "@/chat/media/links/link-unfurls";
-import { attachmentRuns } from "@/chat/messages/attachment-runs";
 import {
   sharedFileIds,
   sharedMessageContent,
-  sharedMessageUrl,
 } from "@/chat/messages/shared-message-content";
 import { taskPreviewsOf } from "@/chat/surfaces/task-preview";
 import { AudioFiles } from "@/components/chat/audio/audio-files";
-import { UnfurlList } from "@/components/chat/blocks/unfurl-list";
-import { ChatAttachment } from "@/components/chat/files/chat-attachment";
 import { FileChips } from "@/components/chat/files/file-chips";
+import { MessageAttachments } from "@/components/chat/files/message-attachments";
 import { SnippetFile } from "@/components/chat/files/snippet-file";
 import { LinkScreenshots } from "@/components/chat/media/link-screenshots";
 import { EditedMark } from "@/components/chat/message/edited-mark";
@@ -143,18 +140,7 @@ export function MessagePayload({
         <SnippetFile file={file} key={file.id} />
       ))}
       <FileChips files={own.files.filter(isChipFile)} />
-      {attachmentRuns(attachments).map((run) =>
-        run._tag === "Unfurls" ? (
-          <UnfurlList key={run.key} unfurls={run.unfurls} />
-        ) : (
-          <ChatAttachment
-            attachment={run.attachment}
-            key={run.key}
-            message={message}
-            sourceUrl={sharedMessageUrl(message, run.attachment)}
-          />
-        )
-      )}
+      <MessageAttachments attachments={attachments} message={message} />
       {message.reactions.length === 0 ? null : (
         <ReactionPills reactions={message.reactions} />
       )}

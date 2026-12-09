@@ -1,7 +1,5 @@
 import type { ChatMessage } from "@avazal/schema/chat/messages/message";
-import { APP_CONTENT } from "@/chat/app-content/decoders";
 import type { CardAttachment } from "@/chat/messages/attachment-runs";
-import { AppCard } from "@/components/chat/blocks/app-card";
 import { LegacyCard } from "@/components/chat/blocks/legacy/legacy-card";
 import { TaskPreviewCard } from "@/components/chat/blocks/task-preview-card";
 import { WorkObjectCard } from "@/components/chat/blocks/work-objects/work-object-card";
@@ -12,7 +10,7 @@ export function ChatAttachment({
   message,
   sourceUrl,
 }: {
-  readonly attachment: CardAttachment;
+  readonly attachment: Exclude<CardAttachment, { _tag: "ProviderBlocks" }>;
   readonly message: ChatMessage;
   readonly sourceUrl?: string;
 }) {
@@ -33,19 +31,12 @@ export function ChatAttachment({
       );
     case "WorkObject":
       return <WorkObjectCard author={message.author} workObject={attachment} />;
-    case "MessageShare":
+    default:
       return (
         <MessageShare
           message={message}
           share={attachment}
           sourceUrl={sourceUrl}
-        />
-      );
-    default:
-      return (
-        <AppCard
-          blocks={APP_CONTENT[attachment.provider](attachment.payload)}
-          frame={attachment.frame ?? null}
         />
       );
   }

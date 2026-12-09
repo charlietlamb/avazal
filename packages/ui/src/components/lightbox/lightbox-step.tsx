@@ -9,15 +9,17 @@ const SIDE = {
 
 export function LightboxStep({
   direction,
+  label = SIDE[direction].label,
   onStep,
 }: {
   readonly direction: keyof typeof SIDE;
+  readonly label?: string;
   readonly onStep: (() => void) | null;
 }) {
   if (onStep === null) {
     return null;
   }
-  const { label, Glyph, place } = SIDE[direction];
+  const { Glyph, place } = SIDE[direction];
   return (
     <button
       aria-label={label}
