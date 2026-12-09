@@ -372,6 +372,13 @@
       "when": 1796844286438,
       "tag": "0052_inbox_kept_seq",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1796850171400,
+      "tag": "0053_inbox_open_work",
+      "breakpoints": true
     }
   ]
 }

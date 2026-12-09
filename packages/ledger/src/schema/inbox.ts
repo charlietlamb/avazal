@@ -9,7 +9,13 @@ import { WorkHeadline } from "./work";
 export const AskKind = Schema.Literal("reply", "decide");
 export type AskKind = typeof AskKind.Type;
 
-export const AskReason = Schema.Literal("mention", "thread", "review");
+export const AskReason = Schema.Literal(
+  "mention",
+  "thread",
+  "review",
+  "pr",
+  "issue"
+);
 export type AskReason = typeof AskReason.Type;
 
 export const Stage = Schema.Literal("needsYou", "waiting", "done");
