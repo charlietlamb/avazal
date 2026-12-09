@@ -22,11 +22,15 @@ function TriggerDialogBody({ linked, onClose, trigger }: TriggerDialogProps) {
     values: trigger === null ? null : valuesOf(trigger),
   });
   const { actions, meta, state } = compose;
-  const choosesScope = useTriggerFeature("team") && !meta.editing;
+  const scoped = useTriggerFeature("team");
   return (
     <>
-      {choosesScope ? (
-        <TriggerScopeField onChange={actions.scope} scope={state.scope} />
+      {scoped ? (
+        <TriggerScopeField
+          onChange={actions.scope}
+          readOnly={meta.editing}
+          scope={state.scope}
+        />
       ) : null}
       <TriggerComposer compose={compose} variant="well" />
       <DialogFooter

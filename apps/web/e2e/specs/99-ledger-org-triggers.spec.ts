@@ -16,6 +16,28 @@ const SHOTS =
 const heading = (page: Page, name: string) =>
   page.getByRole("heading", { name, exact: true });
 
+const OPEN_TELL = /^Open Tell everyone/;
+const TELL_ACTIONS = /^Tell everyone.* actions$/;
+
+const rowsIn = (page: Page, title: string) =>
+  page
+    .locator("section")
+    .filter({ has: heading(page, title) })
+    .locator('[data-design="trigger-row"]');
+
+const fillShipped = async (page: Page, note: string) => {
+  const dialog = page.getByRole("dialog");
+  await dialog.locator('[data-design="when-chip"]').click();
+  await page.getByRole("menuitem", { name: SLACK }).click();
+  await page.getByRole("menuitem", { name: CHANNELS }).click();
+  await page.getByRole("menuitemcheckbox", { name: "shipped" }).click();
+  await page.keyboard.press("Escape");
+  await dialog.getByRole("heading", { level: 2 }).click();
+  await dialog.getByRole("textbox", { name: "Describe a trigger" }).click();
+  await page.keyboard.type(note);
+  await page.getByRole("option").filter({ hasText: "shipped" }).click();
+};
+
 const openDialog = async (page: Page, member = false) => {
   await openLedger(page, "/triggers", {
     bulk: false,
@@ -55,15 +77,8 @@ test.describe("Ledger organization triggers", () => {
       await dialog.locator('[data-design="when-chip"]').click();
       await expect(page.getByRole("menuitem", { name: SLACK })).toBeVisible();
       await expect(page.getByRole("menuitem", { name: GMAIL })).toHaveCount(0);
-      await page.getByRole("menuitem", { name: SLACK }).click();
-      await page.getByRole("menuitem", { name: CHANNELS }).click();
-      await page.getByRole("menuitemcheckbox", { name: "shipped" }).click();
       await page.keyboard.press("Escape");
-      await dialog.getByRole("heading", { level: 2 }).click();
-      const note = dialog.getByRole("textbox", { name: "Describe a trigger" });
-      await note.click();
-      await page.keyboard.type("Tell everyone about #ship");
-      await page.getByRole("option").filter({ hasText: "shipped" }).click();
+      await fillShipped(page, "Tell everyone about #ship");
       await page.screenshot({
         animations: "disabled",
         path: join(SHOTS, `org-trigger-dialog-organization-${colorScheme}.png`),
@@ -71,17 +86,41 @@ test.describe("Ledger organization triggers", () => {
       await dialog.getByRole("button", { name: "Create trigger" }).click();
       await expect(dialog).toBeHidden();
 
-      const section = page
-        .locator("section")
-        .filter({ has: heading(page, "Organization") });
-      await expect(section.locator('[data-design="trigger-row"]')).toHaveCount(
-        1
-      );
-      await expect(heading(page, "Personal")).toBeVisible();
-      await expect(triggerRow(page, "Tell everyone")).toBeVisible();
+      await page.getByRole("button", { name: "New trigger" }).click();
+      await expect(
+        owner.getByRole("radio", { name: "Personal" })
+      ).toBeChecked();
+      await fillShipped(page, "Ping me about #ship");
+      await dialog.getByRole("button", { name: "Create trigger" }).click();
+      await expect(dialog).toBeHidden();
+
+      await expect(rowsIn(page, "Organization")).toHaveCount(1);
+      await expect(
+        rowsIn(page, "Organization").filter({ hasText: "Tell everyone" })
+      ).toBeVisible();
+      await expect(
+        rowsIn(page, "Personal").filter({ hasText: "Ping me" })
+      ).toBeVisible();
       await page.screenshot({
         animations: "disabled",
         path: join(SHOTS, `org-trigger-list-${colorScheme}.png`),
+      });
+
+      await triggerRow(page, "Tell everyone")
+        .getByRole("button", { name: OPEN_TELL })
+        .click();
+      await page.getByRole("button", { name: TELL_ACTIONS }).click();
+      await page.getByRole("menuitem", { name: "Edit" }).click();
+      await expect(dialog.getByRole("heading", { level: 2 })).toHaveText(
+        "Edit trigger"
+      );
+      await expect(owner).toHaveAttribute("aria-readonly", "true");
+      await expect(
+        owner.getByRole("radio", { name: "Organization" })
+      ).toBeChecked();
+      await page.screenshot({
+        animations: "disabled",
+        path: join(SHOTS, `org-trigger-edit-${colorScheme}.png`),
       });
     });
   }

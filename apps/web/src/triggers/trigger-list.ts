@@ -31,7 +31,12 @@ export const LEDGER_SCOPE_LABEL: Readonly<Record<TriggerScope, string>> = {
   personal: "Personal",
 };
 
-export const ledgerTriggerGroups = groupsOf(["personal", "team"]);
+export const LEDGER_SCOPES = [
+  "personal",
+  "team",
+] as const satisfies readonly TriggerScope[];
+
+export const ledgerTriggerGroups = groupsOf(LEDGER_SCOPES);
 
 export interface TriggerState {
   readonly at: Date | null;
