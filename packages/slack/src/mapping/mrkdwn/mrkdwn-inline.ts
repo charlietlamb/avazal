@@ -1,6 +1,6 @@
 import type { Inline, TextStyle } from "@avazal/schema/chat/messages/rich-text";
+import { unescapeMrkdwn } from "@avazal/search/text/slack";
 import { domainStyle, text } from "../rich-text/rich-text-inline";
-import { decodeEntities } from "./mrkdwn-angle";
 import {
   MARKER_STYLE,
   type Marker,
@@ -35,9 +35,9 @@ const tokenInline = (token: Token, style: TextStyle): Inline => {
     case "inline":
       return styledInline(token.inline, style);
     case "text":
-      return styled(decodeEntities(token.text), style);
+      return styled(unescapeMrkdwn(token.text), style);
     case "code":
-      return styled(decodeEntities(token.text), { ...style, code: true });
+      return styled(unescapeMrkdwn(token.text), { ...style, code: true });
     case "marker":
       return styled(token.char, style);
     default:

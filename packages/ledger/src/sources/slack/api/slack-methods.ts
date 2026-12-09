@@ -1,4 +1,5 @@
-import { Effect, type Redacted, Schema } from "effect";
+import { parseSlackLink } from "@avazal/search/text/slack";
+import { Effect, Option, type Redacted, Schema } from "effect";
 import type { Holder } from "../store/slack-connections";
 import { PersonalWriteRefused, SlackApi, type SlackParams } from "./slack-api";
 
@@ -200,7 +201,14 @@ export const chatGetPermalink = (
     token,
     Schema.Struct({ permalink: Schema.String }),
     { params: { channel, message_ts: messageTs } }
-  ).pipe(Effect.map((reply) => reply.permalink));
+  ).pipe(
+    Effect.map(({ permalink }) =>
+      Option.liftPredicate(
+        permalink,
+        (url) => parseSlackLink(url)?.domain != null
+      )
+    )
+  );
 
 const channelPage =
   (method: string, types: string) =>

@@ -3,12 +3,7 @@ import type {
   RichText,
   RichTextBlock,
 } from "@avazal/schema/chat/messages/rich-text";
-
-const escapeMrkdwn = (value: string) =>
-  value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;");
+import { escapeMrkdwn } from "@avazal/search/text/slack";
 
 const inlineText = (inline: Inline): string => {
   switch (inline._tag) {

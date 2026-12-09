@@ -7,7 +7,7 @@ import {
   chatWorkspace,
 } from "@avazal/db/schema";
 import type { MessageRef } from "@avazal/schema/ambient/classification";
-import { slackConversationUrl } from "@avazal/schema/refs/parsers/slack";
+import { slackConversationUrl } from "@avazal/search/text/slack";
 import { and, eq } from "drizzle-orm";
 import { Effect, Option } from "effect";
 import type { DraftDmFacts } from "../../domain/assistant/draft-dm";

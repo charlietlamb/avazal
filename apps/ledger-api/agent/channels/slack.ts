@@ -17,16 +17,23 @@ export default slackChannel({
     {
       events: {
         "content.completed": async (event, { channel }, next) => {
+          const { channelId, teamId, threadTs, triggeringUserId } =
+            channel.state;
+          const { value } = event.data;
           const data =
-            typeof event.data.value === "string"
+            typeof value === "string"
               ? {
                   ...event.data,
-                  value: keepSlackLinkLabels(event.data.value),
+                  value: keepSlackLinkLabels(
+                    teamId === null
+                      ? value
+                      : await agentHost()
+                          .permalinks(teamId, value)
+                          .catch(() => value)
+                  ),
                 }
               : event.data;
           await next({ ...event, data });
-          const { channelId, teamId, threadTs, triggeringUserId } =
-            channel.state;
           if (
             data.kind !== "text" ||
             data.phase !== "reply" ||

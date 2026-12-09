@@ -1,7 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { BotMessage, type TurnOnCard } from "@avazal/schema/slack/messages";
-import { escaped, linkUrl } from "@avazal/slack/render/text";
+import { escapeMrkdwn } from "@avazal/search/text/slack";
+import { linkUrl } from "@avazal/slack/render/text";
 import { renderTurnOn } from "@avazal/slack/render/turn-on";
 import { assertProperty } from "@avazal/testing/property/runs";
 import {
@@ -73,7 +74,7 @@ describe("renderTurnOn", () => {
     );
   });
 
-  test("an ampersand in the issue url is escaped inside its link", () => {
+  test("an ampersand in the issue url is escapeMrkdwn inside its link", () => {
     const [first] = renderTurnOn(
       {
         ...CARD,
@@ -104,7 +105,8 @@ describe("renderTurnOn", () => {
             LINKS
           );
           const href = linkUrl(url);
-          const ownLink = href === undefined ? undefined : `<${escaped(href)}|`;
+          const ownLink =
+            href === undefined ? undefined : `<${escapeMrkdwn(href)}|`;
           return (
             isStrictMessage(message) &&
             [message.text, ...mrkdwnTexts(message)].every(

@@ -1,4 +1,5 @@
 import { type JevMeterShape, metered } from "@avazal/jev/jev-meter";
+import { escapeMrkdwn } from "@avazal/search/text/slack";
 import { Duration, Effect, Option } from "effect";
 import { TRIGGER_USAGE_METER } from "../schema/usage";
 import type { AgentTurn, AgentTurnReply } from "./agent-turn";
@@ -39,9 +40,6 @@ export const keyedLinks = () => {
   };
   return { links, key };
 };
-
-export const escapeMrkdwn = (text: string) =>
-  text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 const data = (value: unknown) =>
   JSON.stringify(value, null, 2).replaceAll("<", "\\u003c");

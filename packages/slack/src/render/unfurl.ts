@@ -12,22 +12,14 @@ import type {
   UnfurlSubject,
   UnfurlView,
 } from "@avazal/schema/slack/links";
-import {
-  clip,
-  escaped,
-  linked,
-  linkUrl,
-  markup,
-  name,
-  note,
-  plain,
-} from "./text";
+import { escapeMrkdwn } from "@avazal/search/text/slack";
+import { clip, linked, linkUrl, markup, name, note, plain } from "./text";
 import { isoDayLabel } from "./times";
 
 const TITLE_MAX = 200;
 
 const title = (value: string) =>
-  escaped(clip(value.trim() || "Untitled", TITLE_MAX));
+  escapeMrkdwn(clip(value.trim() || "Untitled", TITLE_MAX));
 
 const meta = (text: string) => note("unfurl-meta", text);
 

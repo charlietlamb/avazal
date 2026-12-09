@@ -1,4 +1,4 @@
-import { parseSlackLink } from "../../chat/slack/link";
+import { parseSlackLink } from "@avazal/search/text/slack";
 import type { ObjectRef } from "../object-ref";
 import { httpsUrl } from "./url";
 
@@ -10,13 +10,6 @@ const CLIENT_THREAD =
   /^\/client\/[^/]+\/[^/]+\/thread\/([CDG][A-Z0-9]+)-(\d+\.\d+)/;
 const SLACK_HOST = /(?:^|\.)slack\.com$/;
 const RECORD = /^Rec[A-Z0-9]+$/;
-
-export const slackConversationUrl = (
-  domain: string,
-  conversation: string,
-  message: string | null
-) =>
-  `https://${domain}.slack.com/archives/${conversation}${message === null ? "" : `/p${message.replace(".", "")}`}`;
 
 export const slackFileUrl = (team: string, fileId: string) =>
   `https://app.slack.com/docs/${team}/${fileId}`;

@@ -4,7 +4,7 @@ import type {
   RichText,
   RichTextBlock,
 } from "@avazal/schema/chat/messages/rich-text";
-import { parseSlackLink } from "@avazal/schema/chat/slack/link";
+import { parseSlackLink } from "@avazal/search/text/slack";
 import { sameDayIn } from "@avazal/ui/lib/time/format-date";
 import { clock12, dayLabel } from "@avazal/ui/lib/time/time-label";
 

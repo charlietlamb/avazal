@@ -11,7 +11,8 @@ import {
 } from "@avazal/schema/chat/ids";
 import { slackDmOn } from "@avazal/schema/chat/notices/notice-settings";
 import type { Session } from "@avazal/schema/principal";
-import type { BotMessage, BotTarget } from "@avazal/schema/slack/messages";
+import type { BotTarget } from "@avazal/schema/slack/messages";
+import { renderNotice } from "@avazal/slack/render/notice";
 import { and, asc, eq } from "drizzle-orm";
 import {
   Array as Arr,
@@ -52,8 +53,6 @@ export const AppOrigin = Config.string("AVAZAL_APP_ORIGIN").pipe(
   Config.withDefault("https://www.avazal.com")
 );
 
-const SECTION_LIMIT = 3000;
-
 const rateLimitedRetry = Schedule.exponential("500 millis").pipe(
   Schedule.jittered,
   Schedule.intersect(Schedule.recurs(3))
@@ -62,31 +61,9 @@ const rateLimitedRetry = Schedule.exponential("500 millis").pipe(
 const decodeConversationId = Schema.decodeUnknownOption(ConversationId);
 
 const noticeMessage = (
-  view: Pick<NoticeView, "title" | "body" | "path">,
+  { title, body, path }: Pick<NoticeView, "title" | "body" | "path">,
   origin: string
-): BotMessage => ({
-  text: view.title,
-  blocks: [
-    {
-      type: "section",
-      text: {
-        type: "mrkdwn",
-        text: `*${view.title}*\n${view.body}`.slice(0, SECTION_LIMIT),
-      },
-    },
-    {
-      type: "actions",
-      elements: [
-        {
-          type: "button",
-          action_id: "link:open-notice",
-          text: { type: "plain_text", text: "Open in Avazal" },
-          url: new URL(view.path, origin).toString(),
-        },
-      ],
-    },
-  ],
-});
+) => renderNotice({ title, body, url: new URL(path, origin).toString() });
 
 const pendingOf = (receipt: StoredReceipt): Either.Either<Session, string> => {
   if (receipt.effect._tag !== "Notify" || receipt.recipientId === null) {

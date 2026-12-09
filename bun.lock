@@ -39,6 +39,7 @@
         "@avazal/crypto": "workspace:*",
         "@avazal/harnesses": "workspace:*",
         "@avazal/schema": "workspace:*",
+        "@avazal/search": "workspace:*",
         "@avazal/slack": "workspace:*",
         "@electron/asar": "catalog:",
         "@playwright/test": "catalog:",
@@ -79,6 +80,7 @@
         "@avazal/db-client": "workspace:*",
         "@avazal/jev": "workspace:*",
         "@avazal/ledger": "workspace:*",
+        "@avazal/search": "workspace:*",
         "@better-auth/oauth-provider": "catalog:",
         "@effect/platform": "catalog:",
         "@workflow/world-postgres": "5.5.3",
@@ -528,6 +530,7 @@
         "@avazal/db-client": "workspace:*",
         "@avazal/jobs": "workspace:*",
         "@avazal/schema": "workspace:*",
+        "@avazal/search": "workspace:*",
         "drizzle-orm": "catalog:",
         "effect": "catalog:",
       },
@@ -696,6 +699,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@avazal/crypto": "workspace:*",
+        "@avazal/search": "workspace:*",
         "@avazal/slack": "workspace:*",
         "effect": "catalog:",
       },
@@ -709,6 +713,7 @@
       "version": "0.0.0",
       "dependencies": {
         "@avazal/schema": "workspace:*",
+        "@avazal/search": "workspace:*",
         "effect": "catalog:",
       },
       "devDependencies": {

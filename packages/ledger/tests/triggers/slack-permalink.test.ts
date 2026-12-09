@@ -3,6 +3,7 @@ import { Effect, Option } from "effect";
 import {
   slackPermalink,
   slackSource,
+  withPermalinks,
 } from "../../src/triggers/slack-permalink";
 import { SlackSender, SlackSenderOff } from "../../src/triggers/slack-sender";
 
@@ -47,4 +48,27 @@ test("a source message resolves to its workspace permalink so Slack opens it in 
   expect(await resolve("https://evil.test", Option.some(workspace))).toEqual(
     Option.none()
   );
+});
+
+test("an agent reply's Slack message links become workspace permalinks so they open in the app", async () => {
+  const other =
+    "https://slack.com/app_redirect?team=T1&amp;channel=C3&amp;message_ts=1777777777.000002";
+  const channelOnly =
+    "<https://slack.com/app_redirect?team=T1&channel=C2|#ops>";
+  const asked: string[] = [];
+  const rewritten = await Effect.runPromise(
+    withPermalinks(
+      `<${source}|Jo's update> and <${source}>\n<${other}|the PR thread> ${channelOnly}`,
+      (channel, messageTs) => {
+        asked.push(`${channel}:${messageTs}`);
+        return Effect.succeed(
+          channel === "C2" ? Option.some(workspace) : Option.none()
+        );
+      }
+    )
+  );
+  expect(rewritten).toBe(
+    `<${workspace}|Jo's update> and <${workspace}>\n<${other}|the PR thread> ${channelOnly}`
+  );
+  expect(asked).toEqual(["C2:1777777777.000001", "C3:1777777777.000002"]);
 });

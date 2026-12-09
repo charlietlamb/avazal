@@ -1,17 +1,9 @@
 import type { Block } from "@avazal/schema/slack/blocks";
+import { escapeMrkdwn } from "@avazal/search/text/slack";
 import { Array as Arr } from "effect";
 
 const ELLIPSIS = "…";
 const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
-
-const ESCAPES: Readonly<Record<string, string>> = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-};
-
-const escapeGrapheme = (segment: string) =>
-  segment.replace(/[&<>]/g, (character) => ESCAPES[character] ?? character);
 
 const clipPieces = (pieces: readonly string[], max: number) => {
   const totals = Arr.scan(pieces, 0, (total, piece) => total + piece.length);
@@ -30,7 +22,7 @@ export const clip = (value: string, max: number) =>
   clipPieces(segmentsOf(value), max);
 
 export const escapedClip = (value: string, max: number) =>
-  clipPieces(segmentsOf(value).map(escapeGrapheme), max);
+  clipPieces(segmentsOf(value).map(escapeMrkdwn), max);
 
 export const encodedClip = (value: string, max: number) => {
   const pieces = segmentsOf(value).map(encodeURIComponent);
@@ -43,9 +35,6 @@ export const encodedClip = (value: string, max: number) => {
     .join("");
 };
 
-export const escaped = (value: string) =>
-  segmentsOf(value).map(escapeGrapheme).join("");
-
 const LINK_BREAKERS = /[\s|<>]/;
 
 export const linkUrl = (value: string) => {
@@ -57,7 +46,7 @@ export const linkUrl = (value: string) => {
 };
 
 export const linked = (href: string, label: string) =>
-  `<${escaped(href)}|${label}>`;
+  `<${escapeMrkdwn(href)}|${label}>`;
 
 export const markup = (value: string, max: number) => ({
   type: "mrkdwn" as const,

@@ -37,6 +37,7 @@ export interface AgentActivity {
 
 export interface AgentCalls {
   readonly botToken: (teamId: string | undefined) => Promise<string>;
+  readonly permalinks: (teamId: string, text: string) => Promise<string>;
   readonly sent: (reply: AgentReply) => Promise<void>;
   readonly timeZone: (teamId: string, userId: string) => Promise<string>;
 }

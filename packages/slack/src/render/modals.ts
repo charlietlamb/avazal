@@ -2,8 +2,9 @@ import type { MessageRef } from "@avazal/schema/ambient/classification";
 import { AssistantIntent } from "@avazal/schema/assistant/intent";
 import type { ModalBlock, SlackOption } from "@avazal/schema/slack/blocks";
 import type { ModalView } from "@avazal/schema/slack/views";
+import { escapeMrkdwn } from "@avazal/search/text/slack";
 import { DateTime, Schema } from "effect";
-import { clip, escaped, markup, mrkdwn, plain } from "./text";
+import { clip, markup, mrkdwn, plain } from "./text";
 import { shortDateOf } from "./times";
 
 export const ShortcutChoice = Schema.Literal(
@@ -213,7 +214,7 @@ export const editDraftModal = (input: EditDraftInput): ModalView => ({
       block_id: "ask-meta",
       elements: [
         markup(
-          `${escaped(input.author)}${input.workspace === undefined ? "" : ` at ${escaped(input.workspace)}`} in <#${escaped(input.channel)}> · ${askedAt(input.ask.id)}`,
+          `${escapeMrkdwn(input.author)}${input.workspace === undefined ? "" : ` at ${escapeMrkdwn(input.workspace)}`} in <#${escapeMrkdwn(input.channel)}> · ${askedAt(input.ask.id)}`,
           3000
         ),
       ],
