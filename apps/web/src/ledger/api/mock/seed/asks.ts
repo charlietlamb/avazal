@@ -195,8 +195,10 @@ const THREADS: Readonly<Record<string, Omit<MockAsk, "item">>> = {
   },
 };
 
-export const seedAsks = (): MockAsk[] =>
-  [...NEEDS_YOU, ...WAITING_ASKS].map((item) => ({
+export const seedAsks = (
+  items = [...NEEDS_YOU, ...WAITING_ASKS] as readonly AskItem[]
+): MockAsk[] =>
+  items.map((item) => ({
     item,
     ...(THREADS[item.ask] ?? QUIET),
   }));

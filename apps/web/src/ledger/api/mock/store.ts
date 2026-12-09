@@ -76,7 +76,7 @@ const seedStore = () => ({
   catalog: SOURCE_CATALOG,
   chains: seedChains(),
   waiting: seedChainWaiting(),
-  asks: seedAsks(),
+  asks: seedAsks(readFixture().inboxItems),
   marks: new Map<string, ServerInput<"inbox.mark">>(),
   inboxSettings: <ServerOutput<"inbox.settings">>{
     sensitivity: "quiet",

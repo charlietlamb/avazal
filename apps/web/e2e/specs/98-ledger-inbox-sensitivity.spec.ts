@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   ledger,
+  type Row,
   SEED_TIMEOUT_MS,
   seedBoard,
 } from "../ledger/inbox-scenarios-seed";
@@ -20,7 +21,7 @@ const HIDING_ONE = /^\d+ in Inbox · 1 hidden$/;
 const HIDING_NONE = /^\d+ in Inbox · 0 hidden$/;
 
 interface Item {
-  readonly shownAs?: string;
+  readonly reason?: Row["reason"];
   readonly title: string;
 }
 
@@ -52,7 +53,8 @@ test("quiet by default; Everything brings the routine ask back", async ({
   page,
 }) => {
   await page.goto("/inbox");
-  await expect(row(page, ACME)).toBeVisible();
+  await expect(row(page, "Cap Acme webhook retry backoff")).toBeVisible();
+  await expect(row(page, ACME)).toHaveCount(0);
   await expect(row(page, ROUTINE)).toHaveCount(0);
 
   const popover = await openTune(page);
@@ -95,7 +97,7 @@ test("a note that skips code hides the review and says how it was read", async (
     group: "needsYou",
     limit: 50,
   });
-  const review = listed.body.items.find((item) => item.shownAs === "decide");
+  const review = listed.body.items.find((item) => item.reason === "review");
   if (review === undefined) {
     throw new Error("The board has no review to decide");
   }

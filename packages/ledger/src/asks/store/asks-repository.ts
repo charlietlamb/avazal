@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { Option, Schema } from "effect";
 import { asks } from "../../db/tables/asks";
 import { AskId } from "../../schema/ids";
-import { AskKind } from "../../schema/inbox";
+import { AskKind, AskReason } from "../../schema/inbox";
 import { Instant } from "../../store/event-columns";
 import type { LedgerTx } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
@@ -15,6 +15,7 @@ const OpenRow = Schema.Struct({
   addressee: Schema.String,
   asker: Schema.String,
   kind: AskKind,
+  reason: AskReason,
   first_event_id: Schema.String,
   first_asked_at: Instant,
   last_event_id: Schema.String,
@@ -31,7 +32,7 @@ export const openAsks = async (
     await txRows(
       tx,
       OpenRow,
-      sql`select a.id, a.root, a.addressee, a.asker, a.kind, a.first_event_id, a.last_event_id,
+      sql`select a.id, a.root, a.addressee, a.asker, a.kind, a.reason, a.first_event_id, a.last_event_id,
           coalesce(first.occurred_at, a.last_asked_at) as first_asked_at, a.last_asked_at, a.seq::text as seq
         from ledger.asks a
         left join ledger.events first on first.org_id = a.org_id and first.id = a.first_event_id
@@ -43,6 +44,7 @@ export const openAsks = async (
     addressee: row.addressee,
     asker: row.asker,
     kind: row.kind,
+    reason: row.reason,
     firstAskedAt: row.first_asked_at,
     firstEventId: row.first_event_id,
     lastEventId: row.last_event_id,
