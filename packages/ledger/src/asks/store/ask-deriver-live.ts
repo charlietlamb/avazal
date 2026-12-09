@@ -1,5 +1,5 @@
 import { Listener } from "@avazal/db-client/listener";
-import { Clock, Effect, Layer, Option } from "effect";
+import { Clock, Effect, Layer, Option, Runtime } from "effect";
 import { LedgerDatabase } from "../../db/ledger-database";
 import { pruneMarks } from "../../inbox/store/marks-repository";
 import { OrganizationId } from "../../schema/ids";
@@ -8,12 +8,20 @@ import { makeStoreMethods } from "../../store/store-methods";
 import { followTail } from "../../store/tail-follower";
 import { readWatermark, seqWrite } from "../../store/watermark";
 import { watermarks } from "../../work/store/cursor-repository";
+import type { Run } from "../../work/store/tx-rows";
 import { CUE_TYPES } from "../ask-batch";
 import { AskConfig } from "../ask-config";
 import { AskDeriver } from "../ask-deriver";
+import { ASK_WINDOW_MS } from "../ask-window";
 import { askedSeq, rebuildBehind } from "./ask-cursor-repository";
 import { askPass, type Walk } from "./ask-pass";
-import { cueRows, openCues } from "./cue-events";
+import {
+  cueRows,
+  openCues,
+  replayCueRows,
+  workCueTriggers,
+} from "./cue-events";
+import { slackAnswerCandidates } from "./slack-channel-answers";
 
 export const AskDeriverLive = Layer.effect(
   AskDeriver,
@@ -21,37 +29,79 @@ export const AskDeriverLive = Layer.effect(
     const db = yield* LedgerDatabase;
     const listener = yield* Listener;
     const config = yield* AskConfig;
-    const { forOrg } = yield* makeStoreMethods("AskDeriver");
+    const { forOrg, services } = yield* makeStoreMethods("AskDeriver");
 
     const step = (orgId: string, walk: Walk, upTo: number) =>
       Effect.gen(function* () {
         const limit = config.batch;
-        const rows = yield* cueRows(db, orgId, CUE_TYPES, {
-          after: walk.scan,
-          upTo,
-          limit,
-        });
-        const next = rows.length < limit ? upTo : (rows.at(-1)?.seq ?? upTo);
-        const seqs = new Map(rows.map((row) => [row.id, row.seq]));
-        const events = (yield* openCues(orgId, rows)).map(({ event }) => ({
-          event,
-          seq: seqs.get(event.id) ?? next,
-        }));
+        const window = { after: walk.scan, upTo, limit };
+        const [rows, triggers] = yield* Effect.all(
+          [
+            cueRows(db, orgId, CUE_TYPES, window),
+            config.judge
+              ? workCueTriggers(db, orgId, window)
+              : Effect.succeed([]),
+          ],
+          { concurrency: 2 }
+        );
+        const next = Math.min(
+          rows.length < limit ? upTo : (rows.at(-1)?.seq ?? upTo),
+          triggers.length < limit ? upTo : (triggers.at(-1) ?? upTo)
+        );
         const now = new Date(yield* Clock.currentTimeMillis);
+        const replay = yield* replayCueRows(
+          db,
+          orgId,
+          triggers.filter((seq) => seq <= next),
+          walk.scan,
+          upTo,
+          new Date(now.getTime() - ASK_WINDOW_MS)
+        );
+        const selected = [...rows.filter(({ seq }) => seq <= next), ...replay];
+        const seqs = new Map(selected.map(({ id, seq }) => [id, seq]));
+        const events = (yield* openCues(orgId, selected))
+          .map(({ event }) => ({
+            event,
+            seq: seqs.get(event.id) ?? next,
+          }))
+          .sort((a, b) => a.seq - b.seq);
+        const requests = new Map(
+          replay.map(({ id, requests }) => [id, requests])
+        );
+        const runtime = Runtime.runPromise(yield* Effect.runtime<never>());
+        const run: Run = (effect) => runtime(Effect.provide(effect, services));
         const walked = yield* storeCall(() =>
-          seqWrite(
-            db,
-            orgId,
-            askPass({
+          seqWrite(db, orgId, async (tx) => {
+            const matching = new Set(
+              (
+                await slackAnswerCandidates(
+                  tx,
+                  run,
+                  orgId,
+                  events
+                    .filter(({ event }) => requests.has(event.id))
+                    .map(({ event }) => event),
+                  walk.cursor
+                )
+              )
+                .filter(({ event, previous }) =>
+                  requests.get(event)?.includes(previous)
+                )
+                .map(({ event }) => event)
+            );
+            return askPass({
               orgId,
-              events,
+              events: events.filter(
+                ({ event }) => !requests.has(event.id) || matching.has(event.id)
+              ),
               walk,
               next,
               now,
+              run,
               judge: config.judge,
               threadCap: config.threadCap,
-            })
-          )
+            })(tx);
+          })
         );
         return Option.getOrElse(walked, () => ({ ...walk, scan: upTo }));
       });

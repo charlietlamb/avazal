@@ -121,6 +121,13 @@ const WORK_RESOLVE = [
   { type: "linear.issue.moved", state: "cancelled", board: "canceled" },
 ] as const;
 
+export const linearIssueId = (
+  data: Readonly<Record<string, unknown>> | undefined
+) =>
+  typeof data?.linearId === "string" && data.linearId !== ""
+    ? data.linearId
+    : undefined;
+
 export const workResolveTypes = [
   ...new Set(WORK_RESOLVE.map((cue) => cue.type)),
 ];

@@ -202,7 +202,7 @@ export const InboxDmsLive = Layer.effect(
           return realtime;
         }
         const digest = yield* push(subscriber, "digest", plan.digest, at);
-        if (!plan.held.some(awaitingSettlement)) {
+        if (digest > 0 && !plan.held.some(awaitingSettlement)) {
           yield* markDigested(db, subscriber, at);
         }
         return realtime + digest;

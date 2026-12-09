@@ -109,7 +109,10 @@ const unnamedFacts = (
   Effect.gen(function* () {
     const requests = yield* workRequests(db, scope, asks);
     const roots = [
-      ...new Set([...asks.map(({ root }) => root), ...requests.values()]),
+      ...new Set([
+        ...asks.map(({ root }) => root),
+        ...[...requests.values()].map(({ subject }) => subject),
+      ]),
     ];
     const people = asks.flatMap(({ ask }) => ask.addressee.person ?? []);
     const [chains, labels, actorsOf] = yield* Effect.all(
@@ -145,7 +148,7 @@ const unnamedFacts = (
               : [
                   {
                     key: workRequestKey(ask.id),
-                    root: target,
+                    root: target.subject,
                     afterEvent: ask.event.id,
                   },
                 ];
@@ -158,7 +161,9 @@ const unnamedFacts = (
     );
     return asks.map(({ ask, root }) => {
       const target = requests.get(ask.event.id);
-      const chained = chains.get(target ?? root) ?? { memberships: [] };
+      const chained = chains.get(target?.subject ?? root) ?? {
+        memberships: [],
+      };
       const moved = (chained.chain && moves.get(chained.chain.id)) ?? {
         finishes: [],
         reopens: [],

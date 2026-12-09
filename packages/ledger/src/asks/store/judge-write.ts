@@ -3,7 +3,7 @@ import { sql } from "drizzle-orm";
 import { Option } from "effect";
 import { askLabels } from "../../db/tables/ask-labels";
 import type { LedgerTx } from "../../store/ledger-db";
-import { lazySeq } from "../../work/store/tx-rows";
+import { lazySeq, type Run } from "../../work/store/tx-rows";
 import {
   type Answers,
   ASK_POLICY,
@@ -23,11 +23,12 @@ export interface JudgeWrite {
   readonly found: Option.Option<Judged>;
   readonly job: AskJob;
   readonly judging: Judging;
+  readonly run: Run;
   readonly token: string;
 }
 
 export const judgeWrite =
-  ({ job, token, judging, found }: JudgeWrite) =>
+  ({ job, token, judging, found, run }: JudgeWrite) =>
   async (tx: LedgerTx) => {
     if (!(await lockAskJob(tx, job, token))) {
       return { seq: 0, result: false };
@@ -88,6 +89,7 @@ export const judgeWrite =
       job.subjectEventId !== null
         ? await linkChannelAnswer(
             tx,
+            run,
             job.orgId,
             job.eventId,
             job.subjectEventId,

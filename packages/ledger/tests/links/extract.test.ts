@@ -66,12 +66,12 @@ describe("extract", () => {
     ).toEqual(["work-request"]);
     expect(
       extractRequest("Please close https://linear.app/foreign/issue/ENG-12")
-    ).toEqual(["reference"]);
+    ).toEqual([]);
     expect(
       extractRequest(
         "Please close ENG-12 (https://linear.app/foreign/issue/ENG-12)"
       )
-    ).toEqual(["reference"]);
+    ).toEqual([]);
     expect(
       extractRequest(
         "Please close ENG-12 (https://linear.app/acme/issue/ENG-12)"

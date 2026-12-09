@@ -1,6 +1,6 @@
 import { Option } from "effect";
 import type { LedgerTx } from "../../store/ledger-db";
-import { lazySeq } from "../../work/store/tx-rows";
+import { lazySeq, type Run } from "../../work/store/tx-rows";
 import { planBatch, type SeqEvent } from "../ask-batch";
 import { ASK_WINDOW_MS } from "../ask-window";
 import { askedSeq, saveCursor } from "./ask-cursor-repository";
@@ -24,12 +24,13 @@ export interface AskPassInput {
   readonly next: number;
   readonly now: Date;
   readonly orgId: string;
+  readonly run: Run;
   readonly threadCap: number;
   readonly walk: Walk;
 }
 
 export const askPass =
-  ({ orgId, events, walk, next, now, judge, threadCap }: AskPassInput) =>
+  ({ orgId, events, walk, next, now, judge, run, threadCap }: AskPassInput) =>
   async (
     tx: LedgerTx
   ): Promise<{ seq: number; result: Option.Option<Walk> }> => {
@@ -48,7 +49,7 @@ export const askPass =
     );
     const cues = events.map(({ event }) => event);
     const channelAnswers = judge
-      ? await slackAnswerCandidates(tx, orgId, cues)
+      ? await slackAnswerCandidates(tx, run, orgId, cues, walk.cursor)
       : [];
     const adjacency = judge
       ? await adjacentSlackAsks(tx, orgId, cues, rootOf)

@@ -9,6 +9,7 @@ import {
   channelReplyEdit,
   effectiveEdge,
   liveAt,
+  nativeReply,
   probe,
   SLACK_CHANNEL_REPLY,
   visible,
@@ -108,6 +109,13 @@ export const pushHistory = (
                   and e.occurred_at <= asked.occurred_at + interval '10 minutes'
                   and ${visible(audience, LATEST)}
                   and not exists (${channelReplyEdit(sql`e`, LATEST)})
+                  and not exists (
+                    select 1 from ledger.edges thread
+                    where thread.org_id = e.org_id
+                      and thread.from_ref in (e.id, asked.id)
+                      and thread.rel = 'replies_to' and ${nativeReply("thread")}
+                      and ${liveAt("thread", LATEST)} and ${effectiveEdge("thread", LATEST)}
+                  )
               ) or exists (select 1 from ledger.edges ack
                 where ack.org_id = a.org_id and ack.to_ref = a.last_event_id
                   and ack.rel = 'replies_to' and ack.basis = ${SLACK_CHANNEL_REPLY}

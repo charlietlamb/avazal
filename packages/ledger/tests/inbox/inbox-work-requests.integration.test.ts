@@ -2,11 +2,15 @@ import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Clock, Effect, Layer } from "effect";
+import { AskJudge } from "../../src/asks/ask-judge";
+import { deriveAsks } from "../asks/ask-support";
+import { answerWith, judgeAll, judgeStores } from "../asks/judge-support";
 import { slackPost, timestamp } from "../asks/slack-reply-support";
 import { linkerServices, linkUp } from "../support/test-linker";
 import {
   atNextSeq,
   createdIds,
+  rows,
   seedSource,
   withStore,
   work,
@@ -30,10 +34,13 @@ import {
   MAYA,
 } from "./inbox-support";
 
-const layer = withStore(Layer.merge(inboxServices, linkerServices));
+const layer = withStore(
+  Layer.mergeAll(inboxServices, linkerServices, judgeStores)
+);
 const SLACK = "src_request_slack";
 const PR = "https://github.com/acme/app/pull/1";
 const LINEAR = "https://linear.app/acme/issue/ENG-1";
+type ReplyPlace = "thread" | "teammate" | "channel";
 
 const asked = (org: string, text: string, data = {}) =>
   Effect.gen(function* () {
@@ -143,59 +150,168 @@ it.live(layer)("cross-source Inbox requests", (test) => {
     );
   }
 
-  test.effect(
-    "a Slack follow-up clears Tell after acknowledging and merging requested work",
-    () =>
-      Effect.gen(function* () {
-        const org = "org_request_tell_after_merge";
-        const now = yield* Clock.currentTimeMillis;
-        const channel = { sourceId: SLACK };
-        const thread = timestamp(now, -40);
-        yield* join(org, CHARLIE);
-        yield* stamp(org, pr(1), { state: "open" }, undefined, {
-          at: new Date(now - 50_000).toISOString(),
-        });
-        const asked = yield* slackPost(
-          org,
-          {
-            user: "UMAYA",
-            ts: thread,
-            text: `<@UCHARLIE> could you merge ${PR}`,
-          },
-          channel
-        );
-        yield* ask(org, { id: askId(1), event: asked.id, root: asked.subject });
-        yield* linkUp(org);
-        yield* derive(org, 0);
-
-        const reply = (text: string, offset: number) =>
-          slackPost(
+  for (const [acknowledgement, followUp, provider = "GitHub", invalidation] of [
+    ["thread", "thread"],
+    ["thread", "teammate"],
+    ["thread", "teammate", "GitHub", "settled"],
+    ["thread", "channel"],
+    ["channel", "channel"],
+    ["thread", "channel", "Linear"],
+    ["thread", "channel", "Linear", "reopen"],
+    ["thread", "channel", "Linear", "collision"],
+  ] as const) {
+    const title =
+      invalidation === undefined
+        ? `a ${followUp} Slack follow-up clears Tell after a ${acknowledgement} acknowledgement and ${provider} completion`
+        : `a late Linear ${invalidation} prevents a channel reply from joining the ask`;
+    test.effect(
+      invalidation === "settled"
+        ? "a judged teammate Tell follow-up prevents later channel chatter joining the ask"
+        : title,
+      () =>
+        Effect.gen(function* () {
+          const org = `org_request_tell_${provider.toLowerCase()}_${acknowledgement}_${followUp}_${invalidation}`;
+          const linear = provider === "Linear";
+          const target = linear ? ticket(1) : pr(1);
+          const url = linear ? LINEAR : PR;
+          const now = yield* Clock.currentTimeMillis;
+          const channel = { sourceId: SLACK };
+          const thread = timestamp(now, -40);
+          yield* join(org, CHARLIE);
+          yield* stamp(
+            org,
+            target,
+            {
+              state: linear ? "started" : "open",
+              ...(linear ? { linearId: "local" } : {}),
+            },
+            undefined,
+            {
+              url,
+              at: new Date(now - 50_000).toISOString(),
+            }
+          );
+          const asked = yield* slackPost(
             org,
             {
-              user: "UCHARLIE",
-              text,
-              ts: timestamp(now, offset),
-              thread_ts: thread,
+              user: "UMAYA",
+              ts: thread,
+              text: `<@UCHARLIE> could you ${linear ? "complete" : "merge"} ${url}`,
             },
             channel
           );
-        yield* reply("I’ll merge it.", -30);
-        const [waiting] = yield* group(org, CHARLIE, "waiting");
-        expect(waiting?.ask).toBe(askId(1));
+          yield* ask(org, {
+            id: askId(1),
+            event: asked.id,
+            root: asked.subject,
+          });
+          yield* linkUp(org);
+          yield* derive(org, 0);
 
-        yield* stamp(org, pr(1), { state: "merged" }, undefined, {
-          at: new Date(now - 20_000).toISOString(),
-        });
-        yield* derive(org, 0);
-        const [tell] = yield* group(org, CHARLIE, "needsYou");
-        expect(tell).toMatchObject({ ask: askId(1), shownAs: "tell" });
+          const reply = (text: string, offset: number, where: ReplyPlace) =>
+            slackPost(
+              org,
+              {
+                user: where === "teammate" ? "UDAN" : "UCHARLIE",
+                text,
+                ts: timestamp(now, offset),
+                ...(where === "channel" ? {} : { thread_ts: thread }),
+              },
+              channel
+            );
+          answerWith({ answers: 0.95 });
+          yield* reply("I’ll merge it.", -30, acknowledgement);
+          yield* judgeAll(org);
+          const [waiting] = yield* group(org, CHARLIE, "waiting");
+          expect(waiting?.ask).toBe(askId(1));
 
-        yield* reply("Merged and ready to roll out.", -10);
-        expect(yield* group(org, CHARLIE, "needsYou")).toEqual([]);
-        const [done] = yield* group(org, CHARLIE, "done");
-        expect(done?.ask).toBe(askId(1));
-      })
-  );
+          const stage = (state: string, offset: number, linearId = "local") =>
+            stamp(
+              org,
+              target,
+              { state, ...(linear ? { linearId } : {}) },
+              undefined,
+              {
+                at: new Date(now + offset * 1000).toISOString(),
+              }
+            );
+          if (linear) {
+            yield* stage("completed", -28);
+            yield* stage("todo", -27);
+            yield* derive(org, 0);
+            answerWith({ answers: 0.95 });
+            const stale = yield* reply("Ready for rollout.", -26, "channel");
+            yield* judgeAll(org);
+            yield* linkUp(org);
+            yield* derive(org, 0);
+            const chain = yield* work(org, target);
+            expect(chain.events.map(({ id }) => id)).not.toContain(stale.id);
+          }
+          if (invalidation === "collision") {
+            yield* stage("completed", -20, "other");
+            answerWith({ answers: 0.95 });
+            const unrelated = yield* reply(
+              "Ready for rollout.",
+              -10,
+              "channel"
+            );
+            yield* deriveAsks(org);
+            yield* Effect.flatMap(AskJudge, (judge) => judge.runOnce);
+            expect(
+              yield* rows(sql`select 1 from ledger.edges where org_id = ${org}
+              and from_ref = ${unrelated.id} and to_ref = ${asked.id} and rel = 'replies_to'`)
+            ).toEqual([]);
+            return;
+          }
+          yield* stage(linear ? "completed" : "merged", -20);
+          yield* derive(org, 0);
+          const [tell] = yield* group(org, CHARLIE, "needsYou");
+          expect(tell).toMatchObject({ ask: askId(1), shownAs: "tell" });
+
+          if (followUp !== "thread") {
+            answerWith({ answers: 0.05 });
+            yield* reply("Lunch is in the kitchen.", -15, followUp);
+            yield* judgeAll(org);
+            expect(yield* group(org, CHARLIE, "needsYou")).toEqual([tell]);
+          }
+
+          answerWith({ answers: 0.95 });
+          const settlement = yield* reply(
+            "Merged and ready to roll out.",
+            -10,
+            followUp
+          );
+          if (invalidation === "reopen") {
+            yield* deriveAsks(org);
+            yield* stage("todo", -12);
+            yield* Effect.flatMap(AskJudge, (judge) => judge.runOnce);
+            yield* linkUp(org);
+            yield* derive(org, 0);
+            const chain = yield* work(org, target);
+            expect(chain.events.map(({ id }) => id)).not.toContain(
+              settlement.id
+            );
+            return;
+          }
+          yield* judgeAll(org);
+          yield* linkUp(org);
+          yield* derive(org, 0);
+          expect(yield* group(org, CHARLIE, "needsYou")).toEqual([]);
+          const [done] = yield* group(org, CHARLIE, "done");
+          expect(done?.ask).toBe(askId(1));
+          const chain = yield* work(org, done?.chain?.id ?? "");
+          expect(chain.events.map(({ id }) => id)).toContain(settlement.id);
+          if (invalidation === "settled") {
+            const later = yield* reply("Ready for rollout.", -5, "channel");
+            yield* judgeAll(org);
+            expect(
+              yield* rows(sql`select 1 from ledger.edges where org_id = ${org}
+              and from_ref = ${later.id} and to_ref = ${asked.id} and rel = 'replies_to'`)
+            ).toEqual([]);
+          }
+        })
+    );
+  }
 
   for (const [kind, text] of [
     [

@@ -10,7 +10,8 @@ import { attributeOf, type LinkEvent, millisOf, textAt } from "./link-event";
 export interface Lookup {
   readonly firstSeen: (subject: string) => number | undefined;
   readonly keyspaceSeen: (subject: string) => boolean;
-  readonly linearWorkspace?: (subject: string) => string | undefined;
+  readonly linearWorkspace?: (subject: string) => string | null | undefined;
+  readonly unscopedLinearKeys?: boolean;
 }
 
 const SCOPE = /^[a-z]+:(?:[^/]+\/[^/]+\/|[A-Za-z][A-Za-z0-9]*-)/u;
@@ -133,6 +134,44 @@ const withoutUrlSubstrings = (matches: readonly Match[]) =>
       });
   });
 
+const scopeLinearKeys = (matches: readonly Match[]): Match[] => {
+  const explicit = Map.groupBy(
+    matches.flatMap(({ path, subjects, workspace }) =>
+      workspace === undefined
+        ? []
+        : subjects.map((subject) => ({ key: `${path}|${subject}`, workspace }))
+    ),
+    ({ key }) => key
+  );
+  return matches.flatMap((match) => {
+    if (match.workspace !== undefined) {
+      return [match];
+    }
+    const workspaces = new Set(
+      match.subjects.flatMap((subject) =>
+        (explicit.get(`${match.path}|${subject}`) ?? []).map(
+          ({ workspace }) => workspace
+        )
+      )
+    );
+    return workspaces.size > 1
+      ? []
+      : [{ ...match, workspace: [...workspaces][0] }];
+  });
+};
+
+const wronglyScopedLinear = (
+  match: Pick<Match, "pattern" | "workspace">,
+  subject: string,
+  lookup: Lookup
+) =>
+  subject.startsWith("linear:") &&
+  (match.pattern.name === "url" || match.workspace !== undefined
+    ? lookup.linearWorkspace !== undefined &&
+      match.workspace !== lookup.linearWorkspace(subject)
+    : lookup.unscopedLinearKeys === false ||
+      lookup.linearWorkspace?.(subject) === null);
+
 const oneNamedWork = (
   model: LinkModel,
   matches: readonly Match[],
@@ -149,13 +188,15 @@ const oneNamedWork = (
     if (anchors.length > 0) {
       references.add(anchors.join("|"));
       if (
-        match.pattern.name === "url" &&
-        anchors.some(
-          (subject) =>
-            subject.startsWith("linear:") &&
-            (match.workspace === undefined ||
-              match.workspace !== lookup.linearWorkspace?.(subject))
-        )
+        anchors.some((subject) => {
+          if (!subject.startsWith("linear:")) {
+            return false;
+          }
+          return (
+            typeof lookup.linearWorkspace?.(subject) !== "string" ||
+            wronglyScopedLinear(match, subject, lookup)
+          );
+        })
       ) {
         return false;
       }
@@ -171,19 +212,28 @@ export const references = (
   event: LinkEvent,
   lookup: Lookup
 ) => {
-  const matches = withoutUrlSubstrings(matchesOf(model, event));
+  const matches = scopeLinearKeys(
+    withoutUrlSubstrings(matchesOf(model, event))
+  );
   const singleWork = oneNamedWork(model, matches, lookup);
   const found = matches.flatMap(
     ({
       end: _end,
       number: _number,
-      workspace: _workspace,
+      workspace,
       subjects,
       ...match
     }): Reference[] => {
       const target = resolveTarget(
         match.pattern,
-        subjects,
+        subjects.filter(
+          (subject) =>
+            !wronglyScopedLinear(
+              { pattern: match.pattern, workspace },
+              subject,
+              lookup
+            )
+        ),
         lookup,
         millisOf(event)
       );

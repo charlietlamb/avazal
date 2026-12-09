@@ -5,7 +5,7 @@ import type { AskKind, AskReason } from "../schema/inbox";
 import { askIdOf } from "./ask-id";
 import { addresseesOf, type CueEvent } from "./cues/addressees";
 import type { AskCue } from "./cues/ask-cue";
-import { askCuesFor } from "./cues/ask-cues";
+import { ASK_CUES, askCuesFor } from "./cues/ask-cues";
 import { resolveCueOf } from "./cues/resolve-cues";
 
 export interface OpenAsk {
@@ -147,13 +147,38 @@ const resolveOf = (
       : Option.none();
   });
 
-const judgedResolve = (input: PlanInput) =>
-  Option.firstSomeOf(
-    input.open
-      .filter((ask) => ask.lastAskedAt < input.event.occurredAt)
-      .sort((a, b) => b.lastAskedAt.getTime() - a.lastAskedAt.getTime())
-      .map((ask) => resolveOf(input, ask))
+const slackMentions = ASK_CUES.find(
+  ({ addressing }) => addressing._tag === "Mentions"
+)?.addressing;
+
+const judgedResolve = (input: PlanInput) => {
+  const eligible = input.open.filter(
+    (ask) => ask.lastAskedAt < input.event.occurredAt
   );
+  if (input.event.sourceKind !== "slack" || eligible.length <= 1) {
+    return Option.firstSomeOf(
+      eligible
+        .sort((a, b) => b.lastAskedAt.getTime() - a.lastAskedAt.getTime())
+        .map((ask) => resolveOf(input, ask))
+    );
+  }
+  const own = eligible.find((ask) => ask.addressee === input.event.actor);
+  if (own !== undefined) {
+    return resolveOf(input, own);
+  }
+  const addressed = slackMentions
+    ? addresseesOf(input.event, slackMentions, Option.none())
+    : [];
+  const targets = eligible.filter((ask) =>
+    addressed.includes(
+      ask.asker === input.event.actor ? ask.addressee : ask.asker
+    )
+  );
+  const [only] = targets;
+  return targets.length === 1 && only !== undefined
+    ? resolveOf(input, only)
+    : Option.none();
+};
 
 const customerResolve = (input: PlanInput): Option.Option<ResolveSubject> =>
   Option.map(
@@ -174,14 +199,15 @@ const customerResolve = (input: PlanInput): Option.Option<ResolveSubject> =>
   );
 
 const resolveSubjects = (input: PlanInput) => {
-  const primary = judgedResolve(input).pipe(
-    Option.orElse(() =>
-      Option.map(Option.fromNullable(input.channelAsk), (ask) => ({
-        ask,
-        questions: ["answers"] as const,
-        subjectEventId: ask.lastEventId,
-      }))
-    ),
+  const primary = Option.map(
+    Option.fromNullable(input.channelAsk),
+    (ask): ResolveSubject => ({
+      ask,
+      questions: ["answers"],
+      subjectEventId: ask.lastEventId,
+    })
+  ).pipe(
+    Option.orElse(() => judgedResolve(input)),
     Option.orElse(() => {
       const ask = input.adjacentAsk;
       return ask === undefined

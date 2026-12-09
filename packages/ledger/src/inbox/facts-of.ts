@@ -43,21 +43,18 @@ const isAddressee =
     actor !== undefined &&
     (actor === ask.addressee.actor || thread.addressee.has(actor));
 
-const answerOf = (
+const resolveBy = (
   ask: OpenAsk,
   thread: Thread,
-  addressee: (actor: string | undefined) => boolean
+  addressee: ReturnType<typeof isAddressee>,
+  { event, data, customerOnly, withdrawalOnly }: ThreadEvent
 ) => {
-  const parties = {
-    kind: ask.kind,
-    addressee: ask.addressee.actor,
-    asker: ask.asker.actor,
-  };
-  for (const { event, data, customerOnly, withdrawalOnly } of thread.events) {
-    if (customerOnly) {
-      continue;
-    }
-    const cue = resolveCueOf(parties, {
+  if (customerOnly) {
+    return;
+  }
+  const cue = resolveCueOf(
+    { kind: ask.kind, addressee: ask.addressee.actor, asker: ask.asker.actor },
+    {
       id: event.id,
       type: event.type,
       subject: event.subject,
@@ -71,15 +68,28 @@ const answerOf = (
           }),
       occurredAt: DateTime.toDate(event.occurredAt),
       data,
-    });
-    if (
-      Option.isSome(cue) &&
-      answeredBeforeFinish(ask, thread, event) &&
-      (!withdrawalOnly || cue.value.resolvedAs === "withdrawn") &&
-      (cue.value.judge._tag === "none" ||
-        thread.judged.has(judgedKey(event.id, cue.value.judge.question)))
-    ) {
-      return { by: cue.value.resolvedAs, event };
+    }
+  );
+  if (
+    Option.isSome(cue) &&
+    (!withdrawalOnly || cue.value.resolvedAs === "withdrawn") &&
+    (cue.value.judge._tag === "none" ||
+      thread.judged.has(judgedKey(event.id, cue.value.judge.question)))
+  ) {
+    return cue.value.resolvedAs;
+  }
+};
+
+const answerOf = (
+  ask: OpenAsk,
+  thread: Thread,
+  addressee: ReturnType<typeof isAddressee>
+) => {
+  for (const entry of thread.events) {
+    const { event } = entry;
+    const by = resolveBy(ask, thread, addressee, entry);
+    if (by !== undefined && answeredBeforeFinish(ask, thread, event)) {
+      return { by, event };
     }
   }
 };
@@ -130,6 +140,7 @@ const answeredBeforeFinish = (
 };
 
 const tellingPosts = (
+  ask: OpenAsk,
   thread: Thread,
   addressee: ReturnType<typeof isAddressee>,
   answered: boolean
@@ -137,17 +148,23 @@ const tellingPosts = (
   if (thread.nativeLifecycle && !answered) {
     return [];
   }
-  return thread.events.flatMap(
-    ({ event, data, customerOnly, withdrawalOnly }) =>
-      !(customerOnly || withdrawalOnly) &&
-      addressee(event.actor) &&
-      THREAD_TYPES.includes(event.type) &&
-      (!thread.nativeLifecycle ||
-        (event.type === "slack.message.posted" &&
-          !isAgentEvent({ ...event, data })))
+  return thread.events.flatMap((entry) => {
+    const { event, data, customerOnly, withdrawalOnly } = entry;
+    if (customerOnly || withdrawalOnly) {
+      return [];
+    }
+    if (!thread.nativeLifecycle) {
+      return addressee(event.actor) && THREAD_TYPES.includes(event.type)
         ? [event]
-        : []
-  );
+        : [];
+    }
+    return event.type === "slack.message.posted" &&
+      !isAgentEvent({ ...event, data }) &&
+      (addressee(event.actor) ||
+        resolveBy(ask, thread, addressee, entry) === "teammate")
+      ? [event]
+      : [];
+  });
 };
 
 export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
@@ -174,7 +191,7 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
     promise ? [] : lifecycle.reopens,
     promise
       ? customerEvents(thread, addressee, "deliversCustomerUpdate")
-      : tellingPosts(thread, addressee, answer !== undefined)
+      : tellingPosts(ask, thread, addressee, answer !== undefined)
   );
   return {
     ask,
