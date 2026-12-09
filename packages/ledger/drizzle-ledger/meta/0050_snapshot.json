@@ -1,5 +1,5 @@
 {
-  "id": "5cc36b58-fc34-4a26-b99f-e720f89c65aa",
+  "id": "ada4657f-1f03-4cde-b1f2-06fe225f2b10",
   "prevId": "89a044c3-078e-4619-97e5-27d50f3566c6",
   "version": "7",
   "dialect": "postgresql",
@@ -2228,7 +2228,7 @@
         },
         "fires_outcome_check": {
           "name": "fires_outcome_check",
-          "value": "\"ledger\".\"fires\".\"outcome\" in ('sent', 'not_sent', 'unknown')"
+          "value": "\"ledger\".\"fires\".\"outcome\" in ('sent', 'not_sent', 'unknown', 'held')"
         }
       },
       "isRLSEnabled": false
@@ -2986,18 +2986,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
-        },
-        "kept_seq": {
-          "name": "kept_seq",
-          "type": "bigint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "kept_event_at": {
-          "name": "kept_event_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
         },
         "done_seq": {
           "name": "done_seq",

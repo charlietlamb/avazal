@@ -44,6 +44,27 @@ export const peopleGlyph: Glyph = {
   ),
 };
 
+export const overviewGlyph: Glyph = {
+  body: (
+    <path
+      d="M3 13.5V8.5M6.3 13.5V3M9.7 13.5V6M13 13.5V10"
+      strokeLinecap="round"
+      strokeWidth="1.4"
+    />
+  ),
+};
+
+export const organizationsGlyph: Glyph = {
+  body: (
+    <path
+      d="M2.5 13.5h11M3.7 13.5V3.2a.7.7 0 0 1 .7-.7h4.4a.7.7 0 0 1 .7.7v10.3M9.5 6.5h2.1a.7.7 0 0 1 .7.7v6.3M6 5.2h1.2M6 7.8h1.2M6 10.4h1.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="1.4"
+    />
+  ),
+};
+
 export const triggersGlyph: Glyph = {
   body: (
     <path

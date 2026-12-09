@@ -3,7 +3,7 @@ import type { SendFailed, Sent } from "./slack-sender";
 
 export interface Settlement {
   readonly delivery?: Sent;
-  readonly outcome: "sent" | "not_sent" | "unknown";
+  readonly outcome: "sent" | "not_sent" | "unknown" | "held";
   readonly reason?: string;
   readonly retryable?: boolean;
 }
@@ -17,8 +17,10 @@ export const notSent = (reason: string, retryable = false): Settlement => ({
 const HELD = "agent_held";
 const MAX_HELD_REASON = 300;
 
-export const heldReason = (why: string) =>
-  why.trim().slice(0, MAX_HELD_REASON) || HELD;
+export const held = (why: string): Settlement => ({
+  outcome: "held",
+  reason: why.trim().slice(0, MAX_HELD_REASON) || HELD,
+});
 
 const settlementOf = (result: Either.Either<Sent, SendFailed>): Settlement =>
   Either.match(result, {

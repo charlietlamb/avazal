@@ -1,7 +1,14 @@
 import { instant, oneOf } from "@avazal/accounts/tables/columns";
 import { bytea } from "@avazal/db-client/columns";
 import { sql } from "drizzle-orm";
-import { bigint, boolean, index, primaryKey, text } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  boolean,
+  index,
+  jsonb,
+  primaryKey,
+  text,
+} from "drizzle-orm/pg-core";
 import { cursorColumns, orgId } from "../columns";
 import { ledger } from "../ledger-schema";
 
@@ -23,6 +30,7 @@ export const triggers = ledger.table(
       .notNull()
       .default(0),
     broken: text("broken").array().notNull().default(sql`'{}'::text[]`),
+    postIn: jsonb("post_in"),
     createdAt: instant("created_at").notNull(),
     updatedAt: instant("updated_at").notNull(),
   },

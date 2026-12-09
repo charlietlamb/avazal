@@ -45,6 +45,65 @@ describe("Ledger trigger draft round trip", () => {
     });
   });
 
+  test("keeps a plain #channel in the note as typed text with no channel ref", () => {
+    const prompt = "send a message to #team and let us know";
+    const view = viewDraft(
+      decode({
+        name: "Infra swap",
+        scope: "personal",
+        prompt,
+        routes: [{ _tag: "Me" }],
+        when: {
+          sources: [
+            {
+              _tag: "Message",
+              events: { _tag: "Any" },
+              conditions: [
+                { fieldId: "where", op: { _tag: "Is", values: ["C0SHIPPED"] } },
+              ],
+            },
+          ],
+        },
+      })
+    );
+    expect(view.prompt).toBe(prompt);
+    expect(view.refs).toBeUndefined();
+    expect(encodeDraft(requireLedgerDraft(view)).refs).toBeUndefined();
+  });
+
+  test("keeps messaging the owner when the note mentions a channel", () => {
+    const prompt = "tell me what changed since the last one in #shipped";
+    const view = viewDraft(
+      decode({
+        name: "Lab retest",
+        scope: "personal",
+        prompt,
+        refs: [
+          {
+            kind: "channel",
+            id: "C0SHIPPED",
+            label: "shipped",
+            start: prompt.indexOf("#"),
+            end: prompt.length,
+          },
+        ],
+        routes: [{ _tag: "Me" }],
+        when: {
+          sources: [
+            {
+              _tag: "Message",
+              events: { _tag: "Any" },
+              conditions: [
+                { fieldId: "where", op: { _tag: "Is", values: ["C0SHIPPED"] } },
+              ],
+            },
+          ],
+        },
+      })
+    );
+    expect(view.routes).toEqual([{ _tag: "Me" }]);
+  });
+
   test("displays a generic recorded Gmail run without a source link or Slack delivery", () => {
     const run = runView(
       decodeRun({

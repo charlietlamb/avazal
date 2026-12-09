@@ -156,6 +156,12 @@ export const scoreTrigger = (
     noise: {
       wrongOutcome: Number(sent !== expect.send || postedIn !== undefined),
       noLookup: Number(expect.send && lookups === 0),
+      lostCasing: expect.send
+        ? countBy(
+            expect.cased ?? [],
+            (name) => lower.includes(name.toLowerCase()) && !text.includes(name)
+          )
+        : 0,
       overTenLines: Number(text.split("\n").length > MAX_LINES),
       inventedLinks: countBy(
         text.match(URL_PATTERN) ?? [],

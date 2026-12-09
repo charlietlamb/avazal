@@ -37,9 +37,10 @@ import {
   chatGetPermalink,
   chatPostMessage,
   conversationsInfo,
+  conversationsJoin,
+  conversationsList,
   everyChannel,
   isRestricted,
-  publicConversations,
   usersLookupByEmail,
 } from "./slack-methods";
 
@@ -275,7 +276,17 @@ export const SlackBotSenderLive = Layer.effect(
           return yield* refused(CHANNEL_GONE);
         }
         if (!current.is_member) {
-          return yield* refused(NOT_IN_CHANNEL);
+          yield* conversationsJoin(sourceId, bot, channel).pipe(
+            Effect.mapError((failure) => {
+              if (failure._tag === "PersonalWriteRefused") {
+                return refused(NO_BOT);
+              }
+              const { reason, retryable } = sendFailureOf(failure);
+              return retryable
+                ? new SendFailed({ reason, retryable, maybeSent: false })
+                : refused(NOT_IN_CHANNEL);
+            })
+          );
         }
         const sent = yield* post(sourceId, bot, {
           channel,
@@ -298,7 +309,7 @@ export const SlackBotSenderLive = Layer.effect(
     const channels = (owner: Owner) =>
       routeOf(owner).pipe(
         Effect.flatMap(({ sourceId, bot }) =>
-          everyChannel(publicConversations)(sourceId, bot.token).pipe(
+          everyChannel(conversationsList)(sourceId, bot.token).pipe(
             Effect.mapError(sendFailureOf)
           )
         ),

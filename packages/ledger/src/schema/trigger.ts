@@ -117,8 +117,22 @@ export const LedgerTriggerDraft = LedgerTriggerFields.pipe(
 });
 export type LedgerTriggerDraft = typeof LedgerTriggerDraft.Type;
 
+export const TriggerChannel = Schema.Struct({
+  id: Schema.NonEmptyTrimmedString,
+  name: Schema.String,
+}).annotations({
+  identifier: "TriggerChannel",
+  description:
+    "A Slack channel the Avazal bot is in, so a trigger's note can mention it and post there.",
+});
+export type TriggerChannel = typeof TriggerChannel.Type;
+
 export const LedgerTrigger = Schema.Struct({
   ...LedgerTriggerFields.fields,
+  postIn: Schema.Array(TriggerChannel).annotations({
+    description:
+      "Channels the trigger posts in, decided from the note when it was saved. Empty means it messages its owner.",
+  }),
   id: TriggerId,
   ownerId: PersonId,
   enabled: Schema.Boolean,
@@ -177,16 +191,6 @@ export const RecordedTriggerChannels = Schema.Struct({
 });
 
 export const MAX_TRIGGER_CHANNELS = 500;
-
-export const TriggerChannel = Schema.Struct({
-  id: Schema.NonEmptyTrimmedString,
-  name: Schema.String,
-}).annotations({
-  identifier: "TriggerChannel",
-  description:
-    "A Slack channel the Avazal bot is in, so a trigger's note can mention it and post there.",
-});
-export type TriggerChannel = typeof TriggerChannel.Type;
 
 export const TriggerChannels = Schema.Struct({
   items: Schema.Array(TriggerChannel).pipe(

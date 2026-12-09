@@ -5,7 +5,7 @@ export const POST_IN = "post_in";
 
 export const postInSpec = {
   description:
-    "Post this message in channels instead of sending it to the owner. Only for channels listed in the event's `channels` that the instruction explicitly asks to post in.",
+    "Post this trigger's messages in channels instead of sending them to the owner. Only on a `trigger_saved` event, for channels the instruction explicitly asks to post or send in.",
   inputSchema: {
     type: "object",
     properties: {
@@ -13,7 +13,7 @@ export const postInSpec = {
         type: "array",
         items: { type: "string" },
         minItems: 1,
-        description: "Channels from the event's `channels`, like #shipped.",
+        description: "Channels as the instruction names them, like #shipped.",
       },
     },
     required: ["channels"],

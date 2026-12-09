@@ -3,6 +3,7 @@ import { DatabaseActivityLive } from "@avazal/db-client/database-activity";
 import { DatabaseConfigLive } from "@avazal/db-client/database-config";
 import { JevHealthLive } from "@avazal/jev/jev-health";
 import { AgentAskersLive } from "@avazal/ledger/agent/agent-askers";
+import type { AgentTurn } from "@avazal/ledger/agent/agent-turn";
 import { PublicOrigin } from "@avazal/ledger/api/sources/public-origin";
 import {
   AskDeriverLive,
@@ -50,6 +51,7 @@ import { EventStoreLive } from "@avazal/ledger/store/event-store-live";
 import { KeyStoreLive } from "@avazal/ledger/store/keys/key-store-live";
 import { JevMeterLive } from "@avazal/ledger/store/usage/jev-meter-live";
 import { UsageStoreLive } from "@avazal/ledger/store/usage/usage-store-live";
+import { TriggerPostInLive } from "@avazal/ledger/triggers/post-in";
 import { SemanticTriggerLive } from "@avazal/ledger/triggers/semantic-trigger-live";
 import { FireDispatchLive } from "@avazal/ledger/triggers/store/fire-dispatch-live";
 import { TriggerMatcherLive } from "@avazal/ledger/triggers/store/trigger-matcher-live";
@@ -85,6 +87,11 @@ const PublicOriginLive = Layer.effect(
   PublicOrigin,
   Effect.map(LedgerApiConfig, (config) => config.apiUrl)
 );
+
+export const triggerPostInLayer = <E, R>(agent: Layer.Layer<AgentTurn, E, R>) =>
+  TriggerPostInLive.pipe(
+    Layer.provide(Layer.mergeAll(agent, JevMeterLive, SlackSenderLive))
+  );
 
 const storesLayer = <E, R>(
   crypto: Layer.Layer<Layer.Layer.Success<typeof CryptoLive>, E, R>
@@ -186,6 +193,7 @@ export const ledgerApiLayer = <R, E, RIn, CE, CR>(
     ),
     WorkDeriverWorkersLive
   ).pipe(
+    Layer.provideMerge(triggerPostInLayer(AgentTurnLive)),
     Layer.provideMerge(
       EveLive.pipe(
         Layer.provide(

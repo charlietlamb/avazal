@@ -30,8 +30,8 @@ export function PaneRuns({
   const shown = ledger ? entries : entries.slice(0, SHOWN);
   const problem = shown.find((entry) => entry.fix !== null);
   return (
-    <section className="flex flex-col pb-5" data-design="pane-runs">
-      <div className="flex items-center gap-2.5 px-5 pt-7 pb-2.5">
+    <section className="flex flex-col px-3 pb-5" data-design="pane-runs">
+      <div className="flex items-center gap-2.5 px-2 pt-7 pb-2.5">
         <h3 className="font-medium text-ink text-label leading-4">Runs</h3>
         <span aria-hidden="true" className="flex flex-1 items-center gap-0.5">
           {entries
@@ -59,13 +59,13 @@ export function PaneRuns({
         )}
       </div>
       {shown.length === 0 ? (
-        <p className="px-5 text-ink-body text-label leading-5">
+        <p className="px-2 text-ink-body text-label leading-5">
           {trigger.routes.some(({ _tag }) => _tag === "InAvazal")
             ? "No runs yet"
             : copy.noRuns}
         </p>
       ) : (
-        <ul className="mx-3 flex flex-col">
+        <ul className="flex flex-col">
           {shown.map((entry) =>
             entry.fix !== null && (ledger || entry === problem) ? (
               <PaneProblemRun

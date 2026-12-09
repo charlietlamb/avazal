@@ -1,7 +1,7 @@
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
+import { isStaff } from "@avazal/schema/staff/metrics";
 import { HttpApiBuilder, HttpApiError } from "@effect/platform";
 import { Clock, Effect } from "effect";
-import { isStaff } from "../staff/access";
 import { makeStaffUsage } from "../staff/metrics";
 import { makeSignedIn } from "./authentication";
 

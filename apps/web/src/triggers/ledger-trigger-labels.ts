@@ -15,12 +15,12 @@ const PROVIDER = {
 
 export function ledgerTriggerLabels(trigger: Trigger, fields: ChipNames) {
   const [source] = trigger.when.sources;
-  const destination = trigger.refs?.find(({ kind }) => kind === "channel");
+  const channels = trigger.postIn ?? [];
   return {
     action:
-      destination === undefined
+      channels.length === 0
         ? routesLabel(trigger.routes, fields.routes)
-        : `Posts in #${destination.label}`,
+        : `Posts in ${channels.map(({ name }) => `#${name}`).join(", ")}`,
     source:
       source === undefined
         ? ""

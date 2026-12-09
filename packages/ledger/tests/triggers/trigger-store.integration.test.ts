@@ -283,17 +283,19 @@ it.live(storeLayer)("trigger store", (test) => {
   );
 
   test.effect(
-    "a note can mention channels the bot isn't in, since a mention is context",
+    "the composer offers every public channel, including ones the bot isn't in",
     () =>
       Effect.gen(function* () {
         const org = "org_store_channels";
         const [team, eng] = yield* botIn(org, "team", "eng");
         const teamId = team?.id ?? "";
         const engId = eng?.id ?? "";
-        expect(yield* store((s) => s.channels, org)).toEqual([
-          { id: engId, name: "eng" },
-          { id: teamId, name: "team" },
-        ]);
+        expect(yield* store((s) => s.channels, org)).toEqual(
+          expect.arrayContaining([
+            { id: engId, name: "eng" },
+            { id: teamId, name: "team" },
+          ])
+        );
 
         const posting = mentioning([{ id: teamId, name: "team" }]);
         const created = yield* store((s) => s.create(draft({}, posting)), org);
@@ -317,9 +319,12 @@ it.live(storeLayer)("trigger store", (test) => {
         expect(elsewhere.refs).toHaveLength(2);
 
         yield* botLeaves({ id: teamId, name: "team" });
-        expect(yield* store((s) => s.channels, org)).toEqual([
-          { id: engId, name: "eng" },
-        ]);
+        expect(yield* store((s) => s.channels, org)).toEqual(
+          expect.arrayContaining([
+            { id: engId, name: "eng" },
+            { id: teamId, name: "team" },
+          ])
+        );
         expect(
           yield* store(
             (s) => s.update({ id: created.id, draft: draft({}, posting) }),
@@ -448,6 +453,27 @@ it.live(storeLayer)("trigger store", (test) => {
           store((s) => s.retry(id), org, "usr_maya")
         );
         expect(theirs._tag).toBe("RunNotFound");
+      })
+  );
+
+  test.effect(
+    "a run the turn held is kept but left out of runs and the last run",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_store_held";
+        const trigger = yield* store((s) => s.create(draft()), org);
+        yield* execute(
+          sql`update ledger.triggers set enabled_at = '2026-11-01T00:00:00Z' where org_id = ${org}`
+        );
+        yield* shipped(org);
+        expect(yield* match(org)).toBe(1);
+        yield* execute(
+          sql`update ledger.fires set state = 'done', outcome = 'held', reason = 'not a swap', settled_at = now() where org_id = ${org}`
+        );
+        expect(yield* store((s) => s.runs({}), org)).toEqual([]);
+        expect(
+          (yield* store((s) => s.get(trigger.id), org)).lastRunAt
+        ).toBeNull();
       })
   );
 

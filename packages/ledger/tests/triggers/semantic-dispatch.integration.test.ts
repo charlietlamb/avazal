@@ -231,7 +231,7 @@ it.live(layer)("synthetic semantic Slack direct dispatch", (test) => {
           expect(sent).toContain("Slack");
           expect(sent).toContain(`<${permalink}|link1>`);
           expect(sent).not.toContain("is live in");
-          expect(sent).not.toContain(COMPLETED);
+          expect(sent).toContain(COMPLETED);
         }
         expect(jev.calls()).toHaveLength(3);
         const [usage] = yield* rows<{
@@ -423,7 +423,7 @@ it.live(layer)("synthetic semantic Slack direct dispatch", (test) => {
 
         expect(posts(previous.id)).toEqual([]);
         expect(posts(next.id).map(({ params }) => params.get("text"))).toEqual([
-          `Slack thread reply posted <${permalink}|link1>`,
+          `Slack thread reply posted · ${COMPLETED} <${permalink}|link1>`,
         ]);
         expect(yield* visibleRuns(org)).toMatchObject([
           {

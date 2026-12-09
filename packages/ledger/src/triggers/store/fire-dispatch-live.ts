@@ -18,19 +18,24 @@ import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
 import { followChannel } from "../../store/tail-follower";
 import { unsupported } from "../catalogue";
-import { deliver, heldReason, notSent, type Settlement } from "../delivery";
+import { deliver, held, notSent, type Settlement } from "../delivery";
 import {
   destinationsOf,
   EVALUATE_DESTINATION,
   ME,
-  mentionedChannel,
   mentionedChannels,
 } from "../destinations";
 import { FireDispatch } from "../fire-dispatch";
 import { fireMessage } from "../fire-message";
+import { resolvePostIn } from "../post-in";
 import { SemanticTrigger } from "../semantic-trigger";
 import { slackPermalink } from "../slack-permalink";
-import { type Owner, SendFailed, SlackSender } from "../slack-sender";
+import {
+  type Owner,
+  SendFailed,
+  SlackSender,
+  SOURCE_PRIVATE,
+} from "../slack-sender";
 import { EventTriggersEnabled, TriggerConfig } from "../trigger-config";
 import {
   PROBLEM_INSTRUCTION,
@@ -85,6 +90,9 @@ const currentRule = (fire: ClaimedFire, trigger: StoredTrigger) =>
         (source) => unsupported(source).length === 0
       );
 
+const repostsPrivate = (fire: ClaimedFire, { facts }: Matched) =>
+  fire.destination !== ME && facts.slack?.restricted === true;
+
 const dispatchProblem = (
   fire: ClaimedFire,
   trigger: StoredTrigger,
@@ -97,7 +105,7 @@ const dispatchProblem = (
     !(
       evaluation ||
       destinationsOf(trigger.draft).includes(fire.destination) ||
-      mentionedChannel(trigger.draft, fire.destination) !== undefined
+      trigger.postIn?.some(({ id }) => id === fire.destination)
     )
   ) {
     return "destination_removed";
@@ -177,7 +185,7 @@ export const FireDispatchLive = Layer.effect(
             link: yield* sourceLink(owner, matched),
             tickets,
             toOwner,
-            visible,
+            visible: visible || !toOwner,
           }),
           stillVisible,
           visible,
@@ -226,18 +234,21 @@ export const FireDispatchLive = Layer.effect(
       context: SendContext
     ) =>
       Effect.gen(function* () {
+        const isGmail = "gmail" in context;
+        if (!isGmail && fire.destination === ME) {
+          const channels = (yield* postInOf(fire, trigger)).map(({ id }) => id);
+          if (Arr.isNonEmptyReadonlyArray(channels)) {
+            return yield* Effect.asVoid(
+              storeCall(() => routeFire(db, fire, token, channels))
+            );
+          }
+        }
         const owner = { orgId: fire.orgId, ownerId: trigger.ownerId };
         const { message, stillVisible, visible, unfurl } =
           yield* notificationOf(fire, owner, trigger, context);
-        const isGmail = "gmail" in context;
-        const composed = yield* composeFor(
-          fire,
-          trigger,
-          !isGmail && fire.destination === ME,
-          message
-        );
+        const composed = yield* composeFor(fire, trigger, !isGmail, message);
         if (composed._tag !== "Written") {
-          return yield* unwritten(fire, token, trigger, composed);
+          return yield* unwritten(fire, token, composed);
         }
         if (
           !(
@@ -263,35 +274,34 @@ export const FireDispatchLive = Layer.effect(
         yield* reportProblem(fire, trigger, settlement);
       });
 
-    const unwritten = (
+    const refuse = (
       fire: ClaimedFire,
       token: string,
       trigger: StoredTrigger,
-      composed: Composed
-    ) => {
-      if (composed._tag === "Held") {
-        return settle(fire, token, notSent(heldReason(composed.reason)));
-      }
-      return composed._tag === "PostIn" && fire.destination === ME
-        ? postIn(fire, token, trigger, composed.channels)
-        : Effect.void;
-    };
-
-    const postIn = (
-      fire: ClaimedFire,
-      token: string,
-      trigger: StoredTrigger,
-      named: readonly string[]
-    ) => {
-      const channels = Arr.dedupe(
-        Arr.filterMap(named, (name) =>
-          Option.fromNullable(mentionedChannel(trigger.draft, name))
-        )
+      settlement: Settlement
+    ) =>
+      Effect.zipRight(
+        settle(fire, token, settlement),
+        reportProblem(fire, trigger, settlement)
       );
-      return Arr.isNonEmptyReadonlyArray(channels)
-        ? Effect.asVoid(storeCall(() => routeFire(db, fire, token, channels)))
-        : settle(fire, token, notSent("destination_removed"));
-    };
+
+    const unwritten = (fire: ClaimedFire, token: string, composed: Composed) =>
+      composed._tag === "Held"
+        ? settle(fire, token, held(composed.reason))
+        : Effect.void;
+
+    const postInOf = (fire: ClaimedFire, trigger: StoredTrigger) =>
+      trigger.postIn === undefined
+        ? resolvePostIn(
+            { agent, db, meter, sender },
+            {
+              draft: trigger.draft,
+              id: trigger.id,
+              orgId: fire.orgId,
+              ownerId: trigger.ownerId,
+            }
+          )
+        : Effect.succeed(trigger.postIn);
 
     const composeFor = (
       fire: ClaimedFire,
@@ -430,7 +440,9 @@ export const FireDispatchLive = Layer.effect(
             matched.facts
           );
         }
-        yield* sendNotification(fire, token, trigger, { matched });
+        yield* repostsPrivate(fire, matched)
+          ? refuse(fire, token, trigger, notSent(SOURCE_PRIVATE))
+          : sendNotification(fire, token, trigger, { matched });
       });
       return (
         gmailFire && fire.destination !== ME

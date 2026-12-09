@@ -17,6 +17,7 @@ const utc = (date: Date | undefined) =>
 
 export const triggerView = (trigger: StoredTrigger): LedgerTrigger => ({
   ...trigger.draft,
+  postIn: trigger.postIn ?? [],
   id: trigger.id,
   ownerId: trigger.ownerId,
   enabled: trigger.enabled,
