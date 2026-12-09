@@ -1,9 +1,11 @@
+import { slackRedirectUrl } from "@avazal/search/text/slack";
+
 const TEAM = "T0AUTUMN1";
 
 export const SITE = "https://app.avazal.com";
 
 export const slack = (channel: string, ts: string) =>
-  `https://slack.com/app_redirect?team=${TEAM}&channel=${channel}&message_ts=${ts}`;
+  slackRedirectUrl(TEAM, channel, ts);
 
 export const linear = (issue: string, slug: string) =>
   `https://linear.app/autumn/issue/${issue}/${slug}`;

@@ -20,6 +20,7 @@
     "@avazal/crypto": "workspace:*",
     "@avazal/harnesses": "workspace:*",
     "@avazal/schema": "workspace:*",
+    "@avazal/search": "workspace:*",
     "@avazal/slack": "workspace:*",
     "@electron/asar": "catalog:",
     "@playwright/test": "catalog:",

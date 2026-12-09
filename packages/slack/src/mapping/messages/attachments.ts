@@ -1,10 +1,10 @@
 import type { Attachment } from "@avazal/schema/chat/messages/message";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
+import { unescapeMrkdwn } from "@avazal/search/text/slack";
 import type { SlackAttachment } from "../../schemas/messages/attachments";
 import type { SlackFile } from "../../schemas/messages/file";
 import { toId } from "../ids";
 import { mrkdwnToRichText, plainToRichText } from "../mrkdwn/mrkdwn";
-import { decodeEntities } from "../mrkdwn/mrkdwn-angle";
 import { listRecordTask } from "../tasks/tasks";
 import { epochSecondsToDate, optionalTsDate } from "../ts";
 import { workObject } from "../work-object";
@@ -25,7 +25,7 @@ const color = (value: string | undefined): string | null => {
 };
 
 const plain = (value: string | undefined): string | null =>
-  value === undefined ? null : decodeEntities(value);
+  value === undefined ? null : unescapeMrkdwn(value);
 
 const formatted = (
   attachment: SlackAttachment,
@@ -71,7 +71,7 @@ const card = (attachment: SlackAttachment): Attachment => ({
   authorName: plain(attachment.author_name),
   authorIconUrl: attachment.author_icon ?? null,
   fields: (attachment.fields ?? []).map((field) => ({
-    title: decodeEntities(field.title ?? ""),
+    title: unescapeMrkdwn(field.title ?? ""),
     value: formatted(attachment, "fields", field.value) ?? { blocks: [] },
     short: field.short ?? false,
   })),
@@ -135,7 +135,7 @@ const share = (attachment: SlackAttachment): Attachment | null => {
         : {
             authorName: plain(attachment.author_name),
             authorIconUrl: attachment.author_icon ?? null,
-            text: decodeEntities(preview),
+            text: unescapeMrkdwn(preview),
             ...(blocks.length === 0 ? {} : { blocks }),
             ...(attachment.is_reply_unfurl === true ? { inThread: true } : {}),
           },

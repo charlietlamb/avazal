@@ -155,6 +155,7 @@
     "./store/watermark": "./src/store/watermark.ts",
     "./triggers/catalogue": "./src/triggers/catalogue.ts",
     "./triggers/semantic-trigger-live": "./src/triggers/semantic-trigger-live.ts",
+    "./triggers/slack-permalink": "./src/triggers/slack-permalink.ts",
     "./triggers/slack-sender": "./src/triggers/slack-sender.ts",
     "./triggers/store/fire-dispatch-live": "./src/triggers/store/fire-dispatch-live.ts",
     "./triggers/store/trigger-matcher-live": "./src/triggers/store/trigger-matcher-live.ts",

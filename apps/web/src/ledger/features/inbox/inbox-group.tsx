@@ -1,30 +1,34 @@
-import { GroupHeader } from "@/ledger/components/group-header/group-header";
 import { InboxRow } from "@/ledger/features/inbox/inbox-row";
-import type { InboxListGroup } from "@/ledger/features/inbox/use-inbox-list";
-
-const TITLE = { needsYou: "Needs you", waiting: "Waiting" } as const;
+import type { InboxTierGroup } from "@/ledger/features/inbox/inbox-tier";
+import { InboxTierHeader } from "@/ledger/features/inbox/inbox-tier-header";
 
 export function InboxGroup({
   group,
   open,
+  expanded = true,
+  onToggle,
 }: {
-  readonly group: InboxListGroup;
+  readonly group: InboxTierGroup;
   readonly open: string | undefined;
+  readonly expanded?: boolean;
+  readonly onToggle?: () => void;
 }) {
   return (
-    <section className="mx-[calc(var(--panel-inset)-var(--inbox-row-padding))] flex shrink-0 flex-col [--inbox-row-padding:--spacing(2)] first-of-type:mt-1.5 last-of-type:mb-2">
-      <GroupHeader
-        className="h-6 px-(--inbox-row-padding)"
-        count={group.views.length}
-        title={TITLE[group.group]}
+    <section className="group/tier mx-[calc(var(--panel-inset)-var(--inbox-row-padding))] flex shrink-0 flex-col [--inbox-row-padding:--spacing(3)] last-of-type:mb-2">
+      <InboxTierHeader
+        expanded={expanded}
+        onToggle={onToggle}
+        tier={group.tier}
       />
-      {group.views.map((view) => (
-        <InboxRow
-          key={view.item.ask}
-          selected={view.item.ask === open}
-          view={view}
-        />
-      ))}
+      {expanded
+        ? group.views.map((view) => (
+            <InboxRow
+              key={view.item.ask}
+              selected={view.item.ask === open}
+              view={view}
+            />
+          ))
+        : null}
     </section>
   );
 }

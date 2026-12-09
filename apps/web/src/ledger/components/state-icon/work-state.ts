@@ -18,14 +18,14 @@ export const STATE_LABEL: Readonly<Record<TodoStatus, string>> = {
   blocked: "Blocked",
 };
 
-const LINEAR_TYPE: Readonly<Record<string, TodoStatus>> = {
-  triage: "triage",
-  backlog: "backlog",
-  unstarted: "todo",
-  started: "doing",
-  completed: "done",
-  canceled: "canceled",
-};
+const LINEAR_TYPE = new Map<string, TodoStatus>([
+  ["triage", "triage"],
+  ["backlog", "backlog"],
+  ["unstarted", "todo"],
+  ["started", "doing"],
+  ["completed", "done"],
+  ["canceled", "canceled"],
+]);
 
 const BY_TYPE: Readonly<Record<string, WorkState>> = {
   "github.issue.opened": "issue-open",
@@ -50,16 +50,16 @@ export const pullRequestStatusOf = ({
   return data?.draft === true ? "draft" : "open";
 };
 
-const linearStateOf = (stateType: unknown) =>
+export const linearIconOf = (stateType: unknown) =>
   typeof stateType === "string"
-    ? LINEAR_TYPE[stateType.toLowerCase()]
+    ? LINEAR_TYPE.get(stateType.toLowerCase())
     : undefined;
 
 export const workStateOf = (
   event: Pick<EventView, "data" | "type">
 ): WorkState | undefined => {
   if (event.type.startsWith("linear.issue.")) {
-    return linearStateOf(event.data?.stateType);
+    return linearIconOf(event.data?.stateType);
   }
   if (event.type.startsWith("github.pull_request.")) {
     return `pr-${pullRequestStatusOf(event)}`;

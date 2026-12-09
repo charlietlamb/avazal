@@ -1,5 +1,5 @@
-import { slackConversationUrl } from "@avazal/schema/refs/parsers/slack";
 import { EMPTY_VALUE } from "@avazal/schema/tasks/tasks";
+import { slackConversationUrl } from "@avazal/search/text/slack";
 import { ChannelGlyph } from "@/components/chat/rich/inline/channel-glyph";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import type { EditorProps } from "@/components/tasks/cells/editors/editor-props";

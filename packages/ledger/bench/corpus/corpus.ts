@@ -1,3 +1,4 @@
+import { slackConversationUrl } from "@avazal/search/text/slack";
 import { hex } from "./kit";
 import { forgeline, tallyrail } from "./orgs";
 import { stories } from "./stories";
@@ -112,7 +113,7 @@ for (const item of placed) {
     subject: `slack:${channel.id}:${ts}`,
     ts,
     channel,
-    permalink: `https://${item.org.slackDomain}.slack.com/archives/${channel.id}/p${ts.replace(".", "")}`,
+    permalink: slackConversationUrl(item.org.slackDomain, channel.id, ts),
   });
 }
 

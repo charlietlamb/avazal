@@ -98,19 +98,6 @@ const lookupFailureOf = (failure: SlackFailure) =>
     ? refused(NO_SLACK)
     : sendFailureOf(failure);
 
-const isSlackPermalink = (value: string) => {
-  if (!URL.canParse(value)) {
-    return false;
-  }
-  const { protocol, hostname, username, password } = new URL(value);
-  return (
-    protocol === "https:" &&
-    hostname.endsWith(".slack.com") &&
-    username === "" &&
-    password === ""
-  );
-};
-
 const outOfChannel = (failed: SendFailed) => {
   const reason = OUT_OF_CHANNEL.get(failed.reason);
   return reason === undefined ? failed : refused(reason);
@@ -245,7 +232,7 @@ export const SlackBotSenderLive = Layer.effect(
             chatGetPermalink(sourceId, bot.token, channel, messageTs)
           ),
           Effect.option,
-          Effect.map(Option.filter(isSlackPermalink)),
+          Effect.map(Option.flatten),
           Effect.provideService(SlackApi, api)
         );
       },

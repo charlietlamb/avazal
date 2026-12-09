@@ -7,9 +7,9 @@ import { useInboxList } from "@/ledger/features/inbox/use-inbox-list";
 import { inboxCountsOptions } from "@/ledger/queries/inbox-queries";
 
 export function InboxList() {
-  const { groups, open } = useInboxList();
+  const { tiers, open, laterOpen, toggleLater } = useInboxList();
   const hidden = useQuery(inboxCountsOptions()).data?.hidden ?? 0;
-  if (groups.length === 0) {
+  if (tiers.length === 0) {
     return (
       <PaneEmpty glyph={inboxGlyph} title="Nothing needs you">
         {hidden > 0 ? (
@@ -20,7 +20,17 @@ export function InboxList() {
       </PaneEmpty>
     );
   }
-  return groups.map((group) => (
-    <InboxGroup group={group} key={group.group} open={open} />
-  ));
+  return tiers.map((group) =>
+    group.tier === "later" ? (
+      <InboxGroup
+        expanded={laterOpen}
+        group={group}
+        key={group.tier}
+        onToggle={toggleLater}
+        open={open}
+      />
+    ) : (
+      <InboxGroup group={group} key={group.tier} open={open} />
+    )
+  );
 }

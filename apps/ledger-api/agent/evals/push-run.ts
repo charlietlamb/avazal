@@ -10,6 +10,10 @@ import {
   pushModeOf,
 } from "@avazal/ledger/inbox/push/push-plan";
 import type { InboxItem } from "@avazal/ledger/schema/inbox";
+import {
+  parseSlackLink,
+  slackConversationUrl,
+} from "@avazal/search/text/slack";
 import { Option } from "effect";
 import { countBy, measure } from "./measure";
 import type { PushCase } from "./push-cases";
@@ -36,10 +40,12 @@ const needsYou = (items: readonly InboxItem[]) =>
   items.filter(({ stage }) => stage === "needsYou");
 
 export const permalinkOf = (openUrl: string) => {
-  const url = new URL(openUrl);
-  const channel = url.searchParams.get("channel") ?? "";
-  const ts = (url.searchParams.get("message_ts") ?? "").replace(".", "");
-  return `https://autumn.slack.com/archives/${channel}/p${ts}`;
+  const link = parseSlackLink(openUrl);
+  return slackConversationUrl(
+    "autumn",
+    link?.channel ?? "",
+    link?.message ?? null
+  );
 };
 
 const permalinks = (items: readonly InboxItem[]) =>

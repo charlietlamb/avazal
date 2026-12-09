@@ -1,4 +1,5 @@
 import { shortcodeText } from "@avazal/search/text/emoji";
+import { unescapeMrkdwn } from "@avazal/search/text/slack";
 import type { TextStyleFlags } from "@avazal/ui/lib/text/text-style";
 
 export type SlackRun =
@@ -20,12 +21,6 @@ const EDGE_LINES = /^\n+|\n+$/g;
 const QUOTE = /^(?:>|&gt;) ?/;
 const TOKEN = /<([@#!]?)([^>|]+)(?:\|([^>]*))?>/g;
 const STYLE = /(^|[\s(])([*_~`])(\S(?:.*?\S)?)\2(?=$|[\s.,!?:;)])/g;
-const ENTITY = /&(amp|lt|gt);/g;
-const ENTITIES: Readonly<Record<string, string>> = {
-  amp: "&",
-  lt: "<",
-  gt: ">",
-};
 const STYLES: Readonly<Record<string, TextStyleFlags>> = {
   "*": { bold: true },
   _: { italic: true },
@@ -34,10 +29,7 @@ const STYLES: Readonly<Record<string, TextStyleFlags>> = {
 };
 const BROADCASTS = new Set(["here", "channel", "everyone"]);
 
-const unescaped = (text: string) =>
-  text.replace(ENTITY, (_, name: string) => ENTITIES[name] ?? "");
-
-const prose = (text: string) => shortcodeText(unescaped(text));
+const prose = (text: string) => shortcodeText(unescapeMrkdwn(text));
 
 const styled = (text: string): SlackRun[] => {
   const runs: SlackRun[] = [];
@@ -48,7 +40,7 @@ const styled = (text: string): SlackRun[] => {
       { kind: "text", text: prose(text.slice(from, match.index) + lead) },
       {
         kind: "text",
-        text: mark === "`" ? unescaped(inner) : prose(inner),
+        text: mark === "`" ? unescapeMrkdwn(inner) : prose(inner),
         style: STYLES[mark],
       }
     );
@@ -64,7 +56,7 @@ const tokenRun = ([
   target = "",
   written,
 ]: RegExpMatchArray): SlackRun => {
-  const label = written ? unescaped(written) : undefined;
+  const label = written ? unescapeMrkdwn(written) : undefined;
   switch (sigil) {
     case "@":
       return { kind: "mention", text: `@${label ?? "someone"}` };
@@ -78,8 +70,9 @@ const tokenRun = ([
     default:
       return {
         kind: "link",
-        text: label === undefined ? unescaped(target) : shortcodeText(label),
-        url: unescaped(target),
+        text:
+          label === undefined ? unescapeMrkdwn(target) : shortcodeText(label),
+        url: unescapeMrkdwn(target),
       };
   }
 };
@@ -117,6 +110,6 @@ export const slackBlocks = (text: string): SlackBlock[] =>
     .split(FENCE)
     .flatMap((part, index) =>
       index % 2 === 1
-        ? [{ kind: "code", text: unescaped(part.replace(FENCE_EDGE, "")) }]
+        ? [{ kind: "code", text: unescapeMrkdwn(part.replace(FENCE_EDGE, "")) }]
         : proseBlocks(part)
     );

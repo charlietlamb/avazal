@@ -5,6 +5,7 @@ import {
   type SlackMessageJson,
   type WorkspaceState,
 } from "../workspace/workspace-state";
+import { permalinkOf } from "./messages";
 
 const DEFAULT_COUNT = 20;
 const MAX_COUNT = 100;
@@ -166,17 +167,6 @@ const messageMatches = (message: SlackMessageJson, parsed: ParsedQuery) => {
   );
 };
 
-const permalinkOf = (
-  workspace: WorkspaceState,
-  conversation: FakeConversation,
-  message: SlackMessageJson
-) => {
-  const base = `https://${workspace.team.domain}.slack.com/archives/${conversation.id}/p${message.ts.replace(".", "")}`;
-  return inThread(message)
-    ? `${base}?thread_ts=${message.thread_ts ?? message.ts}&cid=${conversation.id}`
-    : base;
-};
-
 const channelOf = (conversation: FakeConversation) => ({
   id: conversation.id,
   name: conversation.name ?? conversation.id,
@@ -232,7 +222,12 @@ export const searchMessages = (
           text: message.text,
           team: workspace.team.id,
           channel: channelOf(conversation),
-          permalink: permalinkOf(workspace, conversation, message),
+          permalink: permalinkOf(
+            workspace.team.domain,
+            conversation.id,
+            message.ts,
+            inThread(message) ? (message.thread_ts ?? message.ts) : undefined
+          ),
           iid: `${conversation.id}-${message.ts}`,
           score: 0,
           no_reactions: (message.reactions ?? []).length === 0,

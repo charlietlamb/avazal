@@ -6,7 +6,10 @@ import type {
   SearchParams,
 } from "@avazal/schema/chat/api/search";
 import type { ExternalId } from "@avazal/schema/chat/ids";
-import { parseSlackLink } from "@avazal/schema/chat/slack/link";
+import {
+  parseSlackLink,
+  slackConversationUrl,
+} from "@avazal/search/text/slack";
 import { Effect } from "effect";
 import type { Writer } from "../writes/write-context";
 import { providerMessageMembers } from "./provider-message-members";
@@ -37,7 +40,12 @@ const permalink = (match: SearchMatch) => {
   return parsed?.channel === match.conversationId &&
     parsed.message === match.messageId
     ? (match.url ?? "")
-    : `https://app.slack.com/archives/${match.conversationId}/p${match.messageId.replace(".", "")}${match.threadRootId === null ? "" : `?thread_ts=${match.threadRootId}`}`;
+    : slackConversationUrl(
+        "app",
+        match.conversationId,
+        match.messageId,
+        match.threadRootId ?? undefined
+      );
 };
 
 const remoteHit = (match: SearchMatch): RemoteMessageHit => ({

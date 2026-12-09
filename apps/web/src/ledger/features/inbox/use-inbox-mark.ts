@@ -1,5 +1,6 @@
 import { toast } from "@avazal/ui/components/toast/show-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { groupByTier } from "@/ledger/features/inbox/inbox-tier";
 import { nextInboxAsk } from "@/ledger/features/inbox/next-inbox-ask";
 import { useInboxSearch } from "@/ledger/features/inbox/use-inbox-search";
 import type { InboxView } from "@/ledger/queries/compose-inbox";
@@ -68,7 +69,10 @@ export function useInboxMark(ask: string) {
     const previousStage = client.getQueryData(inboxItemOptions(ask).queryKey)
       ?.item.stage;
     const next = nextInboxAsk(
-      lists().flatMap(({ views }) => views.map(({ item }) => item.ask)),
+      groupByTier(
+        lists().flatMap(({ views }) => views),
+        Date.now()
+      ).flatMap(({ views }) => views.map(({ item }) => item.ask)),
       ask
     );
     const advanced = replaceSelection(ask, next);

@@ -15,7 +15,7 @@ import type { MessageRef } from "@avazal/schema/ambient/classification";
 import { ConversationKind } from "@avazal/schema/chat/chat";
 import { plainText } from "@avazal/schema/chat/messages/rich-text";
 import type { Member } from "@avazal/schema/principal";
-import { slackConversationUrl } from "@avazal/schema/refs/parsers/slack";
+import { slackConversationUrl } from "@avazal/search/text/slack";
 import { and, eq, inArray } from "drizzle-orm";
 import { type Context, Effect, Option, Schema } from "effect";
 import { orgKey, owedPlaces } from "./owed-places";
