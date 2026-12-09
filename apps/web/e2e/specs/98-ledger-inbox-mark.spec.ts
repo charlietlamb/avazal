@@ -235,3 +235,14 @@ for (const scheme of ["light", "dark"] as const) {
     await expect(page.getByRole("link", { name: ACME_ROW })).toBeVisible();
   });
 }
+
+test("yesterday's clears leave the list at local midnight", async ({
+  page,
+}) => {
+  await page.clock.install({ time: new Date("2026-12-09T23:59:00Z") });
+  await openLedger(page, "/inbox", { cleared: ACME });
+  const cleared = page.getByRole("heading", { name: "Cleared", exact: true });
+  await expect(cleared).toBeVisible();
+  await page.clock.fastForward(60_000);
+  await expect(cleared).toBeHidden();
+});

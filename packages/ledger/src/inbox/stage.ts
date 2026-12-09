@@ -42,6 +42,14 @@ const finished = ({ finish }: Judged): Cause | undefined =>
 const hidden = (): Verdict => ({ stage: "hidden" });
 const done = (): Verdict => ({ stage: "done" });
 
+const toldDone = ({ told }: Judged): Verdict => ({
+  stage: "done",
+  cause:
+    told === undefined
+      ? undefined
+      : { _tag: "resolved", by: "answered", event: told },
+});
+
 const needsReply = (facts: Judged): Verdict => ({
   stage: "needsYou",
   shownAs: "reply",
@@ -65,7 +73,7 @@ const STAGE_ROWS: readonly Row[] = [
     when: ({ customerUpdate }) => customerUpdate === true,
     verdict: (facts) => {
       if (facts.told !== undefined) {
-        return done();
+        return toldDone(facts);
       }
       return facts.finish === undefined
         ? { stage: "waiting", cause: resolved(facts) }
@@ -126,7 +134,7 @@ const STAGE_ROWS: readonly Row[] = [
   },
   {
     when: ({ told }) => told !== undefined,
-    verdict: done,
+    verdict: toldDone,
   },
   {
     when: ({ finish }) => finish !== undefined,
