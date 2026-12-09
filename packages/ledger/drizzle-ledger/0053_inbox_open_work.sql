@@ -1,0 +1,2 @@
+ALTER TABLE "ledger"."asks" DROP CONSTRAINT "asks_reason_check";--> statement-breakpoint
+ALTER TABLE "ledger"."asks" ADD CONSTRAINT "asks_reason_check" CHECK ("ledger"."asks"."reason" in ('mention', 'thread', 'review', 'pr', 'issue'));

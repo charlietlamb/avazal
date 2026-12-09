@@ -9,6 +9,7 @@ export type IntakeKind = typeof IntakeKind.Type;
 const isIntakeKind = Schema.is(IntakeKind);
 
 export const GITHUB_APP_KIND = "github_app";
+export const LINEAR_APP_KIND = "linear_app";
 
 const STORED_AS: Readonly<Record<string, SourceKind>> = {
   [GITHUB_APP_KIND]: "github",
