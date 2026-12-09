@@ -6,6 +6,8 @@ import { test as base, expect, type Page } from "@playwright/test";
 const staffOrigin = "https://admin.avazal.com";
 const appOrigin = "https://www.avazal.com";
 const appSignIn = `${appOrigin}/api/staff/sign-in`;
+const googleSignIn = "https://accounts.google.com/o/oauth2/v2/auth";
+const googleCallback = `${appOrigin}/api/auth/callback/google`;
 const opaqueId = /^[a-f0-9]{16}$/;
 const fixture = fileURLToPath(
   new URL("../../../server/tests/staff/browser-fixture.ts", import.meta.url)
@@ -26,7 +28,7 @@ const test = base.extend<{
         const respond = async () => {
           if (
             new URL(request.url).origin !== staffOrigin &&
-            request.url !== appSignIn
+            ![appSignIn, googleSignIn, googleCallback].includes(request.url)
           ) {
             await session.send("Fetch.failRequest", {
               requestId,
@@ -83,8 +85,21 @@ const openSignIn = async (page: Page) => {
   await expect(page.getByRole("table")).toHaveCount(0);
 };
 
-const signIn = (page: Page) =>
-  page.getByRole("button", { name: "Sign in with Google" }).click();
+const signIn = async (page: Page) => {
+  const [start, provider, callback] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        response.url() === appSignIn && response.request().method() === "POST"
+    ),
+    page.waitForRequest(googleSignIn),
+    page.waitForResponse(googleCallback),
+    page.getByRole("button", { name: "Sign in with Google" }).click(),
+  ]);
+  expect(start.status()).toBe(200);
+  expect(provider.isNavigationRequest()).toBe(true);
+  expect(provider.redirectedFrom()).toBeNull();
+  expect(callback.status()).toBe(303);
+};
 
 const screenshotThemes = async (
   page: Page,

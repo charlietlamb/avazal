@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { ConfigProvider, Effect, Option, Redacted } from "effect";
 import type { StaffAuth } from "../../src/staff/access";
 import {
+  APP_ORIGIN,
   APP_SIGN_IN,
   STAFF_ORIGIN,
   staffDatabase,
@@ -11,12 +12,16 @@ import { withStaff } from "../../src/staff/route";
 const fallback = async () => new Response("main app");
 const denied = async () => new Response(null, { status: 403 });
 
-const makeHandler = (email?: string, emailVerified = true) => {
+const makeHandler = (
+  email?: string,
+  emailVerified = true,
+  start: StaffAuth["start"] = denied
+) => {
   let reads = 0;
   const actions: unknown[] = [];
   const api: StaffAuth = {
     user: async () => (email ? { email, emailVerified } : undefined),
-    start: denied,
+    start,
     accept: denied,
     signOut: denied,
     issue: async () => ({ token: "t".repeat(32) }),
@@ -146,5 +151,24 @@ test("only the app origin can submit a session handoff", async () => {
     })
   );
   expect(result.status).toBe(403);
+  expect(reads()).toBe(0);
+});
+
+test("Google sign-in starts only from the app origin and rejects other destinations", async () => {
+  let starts = 0;
+  const { fetch, reads } = makeHandler(undefined, true, () => {
+    starts += 1;
+    return Promise.resolve(
+      new Response(null, {
+        headers: { location: "https://accounts.google.com.example/sign-in" },
+      })
+    );
+  });
+  const start = (origin: string) =>
+    fetch(new Request(APP_SIGN_IN, { method: "POST", headers: { origin } }));
+  expect((await start(STAFF_ORIGIN)).status).toBe(403);
+  expect(starts).toBe(0);
+  expect((await start(APP_ORIGIN)).status).toBe(503);
+  expect(starts).toBe(1);
   expect(reads()).toBe(0);
 });

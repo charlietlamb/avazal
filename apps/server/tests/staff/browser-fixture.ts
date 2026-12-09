@@ -48,6 +48,9 @@ const request = new Request(input.url, {
   body: input.postData,
 });
 
+const providerUrl = "https://accounts.google.com/o/oauth2/v2/auth";
+const callbackUrl = new URL("/api/auth/callback/google", APP_SIGN_IN).href;
+const oauthCookie = "__Host-test-oauth";
 const appCookie = "__Host-test-app";
 const dashboardCookie = "__Host-test-staff";
 const token = "t".repeat(32);
@@ -80,8 +83,8 @@ const staff = withSecurityHeaders(
         start: async () =>
           new Response(null, {
             headers: {
-              location: APP_SIGN_IN,
-              "set-cookie": sessionCookie(appCookie, "allowed"),
+              location: providerUrl,
+              "set-cookie": sessionCookie(oauthCookie, "pending"),
             },
           }),
         issue: async () => ({ token }),
@@ -126,7 +129,27 @@ const staff = withSecurityHeaders(
         };
       },
     },
-    () => Promise.resolve(new Response(null, { status: 404 }))
+    (incoming) => {
+      if (incoming.method === "GET" && incoming.url === providerUrl) {
+        return Promise.resolve(Response.redirect(callbackUrl, 303));
+      }
+      if (
+        incoming.method === "GET" &&
+        incoming.url === callbackUrl &&
+        incoming.headers.get("cookie")?.includes(`${oauthCookie}=pending`)
+      ) {
+        return Promise.resolve(
+          new Response(null, {
+            status: 303,
+            headers: {
+              location: APP_SIGN_IN,
+              "set-cookie": sessionCookie(appCookie, "allowed"),
+            },
+          })
+        );
+      }
+      return Promise.resolve(new Response(null, { status: 404 }));
+    }
   )
 );
 const result = await staff(request);
