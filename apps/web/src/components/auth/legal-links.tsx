@@ -1,15 +1,20 @@
 import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
-import { FADE_LINK } from "@/lib/links/link-classes";
+import type { ReactNode } from "react";
+import { MUTED_LINK } from "@/lib/links/link-classes";
 
-const LINK = cn(
-  FADE_LINK,
-  "text-label text-muted-foreground data-[status=active]:text-foreground"
-);
+const LINK = cn(MUTED_LINK, "text-label");
 
-export function LegalLinks({ className }: { readonly className?: string }) {
+export function LegalLinks({
+  children,
+  className,
+}: {
+  readonly children?: ReactNode;
+  readonly className?: string;
+}) {
   return (
     <nav className={cn("flex items-center gap-5", className)}>
+      {children}
       <Link className={LINK} to="/privacy">
         Privacy
       </Link>

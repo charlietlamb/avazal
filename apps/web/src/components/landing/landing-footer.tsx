@@ -1,19 +1,27 @@
 import { Link } from "@tanstack/react-router";
 import { LegalLinks } from "@/components/auth/legal-links";
-import { FADE_LINK } from "@/lib/links/link-classes";
+import { LandingMark } from "@/components/landing/landing-mark";
+import { ThemeSwitch } from "@/components/landing/theme-switch";
+import { MUTED_LINK } from "@/lib/links/link-classes";
 
 export function LandingFooter() {
   return (
-    <footer className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 py-8 text-label text-muted-foreground">
-      <span>© {new Date().getFullYear()} Avazal</span>
-      <div className="flex flex-wrap items-center gap-5">
-        <Link className={FADE_LINK} to="/about">
-          About
-        </Link>
-        <Link className={FADE_LINK} to="/contact">
-          Contact
-        </Link>
-        <LegalLinks />
+    <footer className="mt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-4 py-8 text-label">
+      <div className="flex items-center gap-2.5 text-muted-foreground">
+        <LandingMark className="size-4" />
+        <span>© {new Date().getFullYear()} Avazal</span>
+      </div>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <LegalLinks>
+          <Link className={MUTED_LINK} to="/about">
+            About
+          </Link>
+          <Link className={MUTED_LINK} to="/contact">
+            Contact
+          </Link>
+        </LegalLinks>
+        <span aria-hidden className="hidden h-4 w-px bg-border sm:block" />
+        <ThemeSwitch />
       </div>
     </footer>
   );

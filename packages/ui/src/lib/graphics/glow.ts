@@ -4,22 +4,29 @@ import {
 } from "@avazal/ui/lib/graphics/dot-screen";
 
 export const glowSource = (element: Element): DotSource => {
-  const LIGHT_STRENGTH = 0.55;
-  const { backgroundColor: panel, color: primary } = getComputedStyle(element);
-  const dark = document.documentElement.classList.contains("dark");
-  const reach = dark ? 0.95 : 0.85;
+  const style = getComputedStyle(element);
+  const { backgroundColor: panel, color: primary } = style;
+  const token = (name: string) => style.getPropertyValue(name).trim();
+  const strength = Number(token("--glow-strength"));
+  const reach = Number(token("--glow-reach"));
+  const start = Number(token("--glow-start"));
+  const tint = token("--glow-tint");
+  const core = token("--glow-core");
   return (context, cols, rows) => {
     context.fillStyle = panel;
     context.fillRect(0, 0, cols, rows);
     context.setTransform(cols, 0, 0, rows, 0, 0);
     const body = context.createRadialGradient(0.5, -0.15, 0, 0.5, -0.15, reach);
-    body.addColorStop(dark ? 0.3 : 0.2, primary);
+    body.addColorStop(start, primary);
+    if (tint) {
+      body.addColorStop((start + 1) / 2, tint);
+    }
     body.addColorStop(1, panel);
     context.fillStyle = body;
-    context.globalAlpha = dark ? 1 : LIGHT_STRENGTH;
+    context.globalAlpha = strength;
     context.fillRect(0, 0, 1, 1);
     context.globalAlpha = 1;
-    if (dark) {
+    if (core) {
       const light = context.createRadialGradient(
         0.5,
         -0.15,
@@ -28,8 +35,8 @@ export const glowSource = (element: Element): DotSource => {
         -0.15,
         0.5
       );
-      light.addColorStop(0, "rgb(255 255 255 / 45%)");
-      light.addColorStop(1, "rgb(255 255 255 / 0%)");
+      light.addColorStop(0, core);
+      light.addColorStop(1, "transparent");
       context.fillStyle = light;
       context.fillRect(0, 0, 1, 1);
     }

@@ -7,14 +7,17 @@ import { Icon } from "@/ledger/components/icon/icon";
 
 export function InboxDoneButton({
   onDone,
+  className,
 }: {
   readonly onDone: (() => void) | undefined;
+  readonly className?: string;
 }) {
   return (
     <Button
       className={cn(
         RAISED_SURFACE,
-        "gap-1.75 rounded-md pr-1.25 pl-2.25 tracking-[-0.005em]"
+        "gap-1.75 rounded-md pr-1.25 pl-2.25 tracking-[-0.005em]",
+        className
       )}
       disabled={onDone === undefined}
       onClick={onDone}
