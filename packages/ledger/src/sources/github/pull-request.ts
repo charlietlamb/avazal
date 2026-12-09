@@ -31,6 +31,9 @@ const keySuffix = (kind: string, pull: Pull, requestee: string) =>
     pushed: `pushed:${pull.head.sha}`,
   })[kind] ?? `${kind}:${pull.updated_at}`;
 
+const pullAuthor = (pull: Pull) =>
+  pull.user == null ? undefined : actorKey(pull.user);
+
 const pullFields = (
   repo: string,
   repositoryId: number | undefined,
@@ -46,6 +49,7 @@ const pullFields = (
   "data.base": pull.base.ref,
   "data.mergeCommitSha": pull.merge_commit_sha,
   "data.author": pull.user?.login,
+  "data.pullAuthor": pullAuthor(pull),
   "data.draft": pull.draft,
   "data.commits": pull.commits,
   "data.changedFiles": pull.changed_files,
@@ -177,8 +181,15 @@ export const review: Mapper = ({ body }) =>
                 "data.state": found.state.toLowerCase(),
                 "data.commitSha": found.commit_id,
                 "data.reviewId": found.id,
+                "data.pullAuthor": pullAuthor(pull),
               },
-              human: { text: clip(65_536)(found.body) },
+              human: {
+                title:
+                  event === "changes_requested"
+                    ? clip(300)(pull.title)
+                    : undefined,
+                text: clip(65_536)(found.body),
+              },
             },
             `Review ${event} on ${repo}#${pull.number}`
           ),
