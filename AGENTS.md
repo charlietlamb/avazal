@@ -20,7 +20,7 @@ Use the shared dropdown/menu components for product choices. Do not use native `
 
 `bun run check` (Ultracite and the comment ratchet), `bun run typecheck`, `bun run knip`, `bun run test`. Workspace chat UI work previews on `/dev/chat` in light and dark.
 
-Checks and tests run in local and cloud agent environments, never on GitHub Actions. Actions only deploys the server and web and publishes desktop releases (`.github/workflows/deploy-server.yml`, `.github/workflows/deploy-web.yml`, `.github/workflows/desktop-release.yml`). Do not add workflows that lint, typecheck, test, audit or run e2e, and do not gate deploys on them.
+Checks and tests run in local and cloud agent environments, never on GitHub Actions. Actions only deploys the server and web and publishes desktop releases (`.github/workflows/deploy-server.yml`, `.github/workflows/deploy-web.yml`, `.github/workflows/desktop-release.yml`). Do not add workflows that lint, typecheck, test, audit or run e2e, and do not gate deploys on them. Agents deploy with the [deploy](.agents/skills/deploy/SKILL.md) skill, using Infisical secrets and the AWS and Vercel APIs directly, never by dispatching these workflows.
 
 ## Desktop QA
 
