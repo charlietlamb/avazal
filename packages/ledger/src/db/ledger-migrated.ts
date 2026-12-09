@@ -2,12 +2,16 @@ import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { Effect, Layer } from "effect";
 import { classTable } from "../links/model/relations";
 import { seedModel } from "../links/model/seed-model";
+import { closeCheckBridges } from "../links/store/check-bridges-repository";
 import { reprojectEdgeClasses } from "../links/store/reclassify-repository";
 import { LedgerDatabase } from "./ledger-database";
 import { migrationsFolder, migrationsTable } from "./migrations";
 
 export const reprojectLedgerEdges = Effect.flatMap(LedgerDatabase, (db) =>
-  reprojectEdgeClasses(db, classTable(seedModel))
+  Effect.zipRight(
+    reprojectEdgeClasses(db, classTable(seedModel)),
+    closeCheckBridges(db)
+  )
 ).pipe(Effect.withSpan("LedgerDatabase.reprojectEdges"));
 
 export const migrateLedger = Effect.flatMap(LedgerDatabase, (db) =>
