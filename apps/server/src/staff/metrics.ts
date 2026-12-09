@@ -25,6 +25,7 @@ const readOnly = (
           set local statement_timeout = '5s';
           set local lock_timeout = '300ms';
           set local jit = off;
+          set local timezone = 'UTC';
           set local search_path = pg_catalog, pg_temp;
         `);
         return (await client.query(query.sql, query.params)).rows;

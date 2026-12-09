@@ -1,5 +1,6 @@
 import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
+import type { ReactNode } from "react";
 import { AccountContext } from "@/ledger/api/account-context";
 import type { AccountPort } from "@/ledger/api/contract/account";
 import {
@@ -15,7 +16,13 @@ import { InboxNavCount } from "@/ledger/features/inbox/inbox-nav-count";
 
 const EXACT = { exact: true, includeSearch: false } as const;
 
-export function AppSidebar({ account }: { readonly account: AccountPort }) {
+export function AppSidebar({
+  account,
+  children,
+}: {
+  readonly account: AccountPort;
+  readonly children?: ReactNode;
+}) {
   return (
     <DashboardSidebar label="Dashboard">
       <AccountContext value={account}>
@@ -45,6 +52,7 @@ export function AppSidebar({ account }: { readonly account: AccountPort }) {
             ))}
           </SettingsFrame.NavGroup>
         ))}
+        {children}
       </div>
       <SidebarMenu className="shrink-0">
         <NavLink glyph={SETTINGS_PAGE.glyph} to={SETTINGS_PAGE.to}>

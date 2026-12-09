@@ -42,7 +42,7 @@ export const eligibleTargets = (org: SQL) => sql`
     limit ${TARGET_LIMIT + 1}
   ),
   classified as materialized (
-    select c.source_id, c.kind, c.scope,
+    select c.source_id, c.kind, c.scope, coalesce(sc.name, c.target) as place,
       case c.kind
         when 'github_app' then true
         when 'slack' then case when sc.channel_id is not null
@@ -55,7 +55,7 @@ export const eligibleTargets = (org: SQL) => sql`
     where ${unrestricted} and (c.kind = 'github_app' or starts_with(c.target, 'C'))
   ),
   eligible as materialized (
-    select source_id, kind, scope from classified where eligible
+    select source_id, kind, scope, place from classified where eligible
   ),
   coverage as (
     select (select count(*) from sources) <= ${SOURCE_LIMIT} as sources,
