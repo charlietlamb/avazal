@@ -9,7 +9,13 @@ import { WorkHeadline } from "./work";
 export const AskKind = Schema.Literal("reply", "decide");
 export type AskKind = typeof AskKind.Type;
 
-export const AskReason = Schema.Literal("mention", "thread", "review");
+export const AskReason = Schema.Literal(
+  "mention",
+  "thread",
+  "review",
+  "pr",
+  "issue"
+);
 export type AskReason = typeof AskReason.Type;
 
 export const Stage = Schema.Literal("needsYou", "waiting", "done");
@@ -84,9 +90,18 @@ const shownWhenNeeded = <A extends { stage: Stage; shownAs?: ShownAs }>(
   (view.stage === "needsYou") === (view.shownAs !== undefined) ||
   "Give shownAs exactly when the stage is needsYou";
 
+const InboxAction = Schema.Literal(
+  "blocking",
+  "changesRequested",
+  "urgentIssue",
+  "inProgressIssue",
+  "openPr"
+);
+
 export const InboxItem = Schema.Struct({
   ...AskStage,
   reason: AskReason,
+  action: Schema.optional(InboxAction),
   cause: Schema.optional(Cause),
   place: Place,
   chain: Schema.optional(AskChain),

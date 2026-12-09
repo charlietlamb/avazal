@@ -19,6 +19,8 @@ const HOLDS =
   /\?|\+1|\b(thanks|on it|looking|will check|in progress|curious)\b/i;
 
 const LOW = /\b(fyi|no rush|whenever|lol|lunch|coffee)\b/i;
+const BLOCKED_ASKER =
+  /\b(i['’]m|i am|we['’]re|we are) (still )?blocked (until|without|on)\b/i;
 const CODE = /\b(pr|pull request|deploy|ci|build|merge|code|review)\b/i;
 const ROUTINE = 0.3;
 
@@ -69,6 +71,7 @@ const RULES: Readonly<
     CUSTOMER_ASK.test(ask) &&
     CUSTOMER_UPDATE.test(message),
   important: (message) => (LOW.test(message) ? ROUTINE : YES),
+  blocking: (message) => ASKS.test(message) && BLOCKED_ASKER.test(message),
   aboutCode: (message) => CODE.test(message),
   asksAction: (message) => ASKS.test(message),
   requestsWork: (message) => ASKS.test(message) && WORK.test(message),

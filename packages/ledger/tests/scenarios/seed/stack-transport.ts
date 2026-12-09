@@ -5,13 +5,14 @@ import { LedgerDatabase } from "../../../src/db/ledger-database";
 import { signLinear } from "../../../src/intake/schemes/linear";
 import { appendIdentities } from "../../../src/links/store/identity-repository";
 import { IdentityAssertion } from "../../../src/schema/identity";
+import { sweepTables } from "../../../src/sweeper/sweep-job";
 import { signedGithub } from "../../support/test-github";
 import {
   envelope,
   signedSlack,
   type Workspace,
 } from "../../support/test-slack";
-import { rows } from "../../support/test-store";
+import { execute, rows } from "../../support/test-store";
 import { accounts, actorOf } from "../harness/actors";
 import type { Transport } from "../harness/transport";
 import { send } from "./post";
@@ -63,12 +64,24 @@ const busy = (orgId: string) =>
       + (select count(*) from ledger.ask_jobs where org_id = ${orgId} and state in ('pending', 'leased')) as busy`
   );
 
+const wakeLinks = (orgId: string) =>
+  Effect.zipRight(
+    execute(
+      sql`update ledger.link_jobs set due_at = now()
+        where org_id = ${orgId} and state = 'pending' and attempts = 0 and due_at > now()`
+    ),
+    execute(sql`select pg_notify(${sweepTables.link_jobs.channel}, ${orgId})`)
+  );
+
 const idle = (
   check: Effect.Effect<number, unknown, LedgerDatabase>,
   every: Duration.DurationInput
 ) =>
   check.pipe(
-    Effect.filterOrFail((busyCount) => busyCount === 0),
+    Effect.filterOrFail(
+      (busyCount) => busyCount === 0,
+      (busyCount) => new Error(`Scenario still has ${busyCount} pending jobs`)
+    ),
     Effect.retry(
       Schedule.spaced(every).pipe(Schedule.upTo(Duration.minutes(4)))
     ),
@@ -83,7 +96,10 @@ export const stackTransport = (
 ) =>
   Effect.gen(function* () {
     const context = yield* Effect.context<LedgerDatabase>();
-    const quiet = Effect.provide(idle(busy(orgId), "2 seconds"), context);
+    const quiet = Effect.provide(
+      idle(Effect.zipRight(wakeLinks(orgId), busy(orgId)), "2 seconds"),
+      context
+    );
     const landed = Effect.provide(idle(intake(orgId), "100 millis"), context);
     const deliver = (...args: Parameters<typeof send>) =>
       Effect.zipRight(send(...args), landed);
