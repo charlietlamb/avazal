@@ -39,10 +39,16 @@ it.live(inboxLayer)("inbox resolve cues", (test) => {
     Effect.gen(function* () {
       const org = "org_resolve_answered";
       yield* asked(org);
-      yield* post(org, message(1), CHARLIE);
+      const direct = yield* post(org, message(1), CHARLIE);
+      yield* post(org, message(2), CHARLIE);
       expect(yield* needsYou(org)).toEqual([]);
       const [done] = yield* group(org, CHARLIE, "done");
-      expect([done?.ask, done?.cause]).toEqual([askId(1), undefined]);
+      expect(done?.ask).toBe(askId(1));
+      expect(done?.cause).toMatchObject({
+        _tag: "resolved",
+        by: "answered",
+        event: { id: direct },
+      });
     })
   );
 
@@ -63,7 +69,49 @@ it.live(inboxLayer)("inbox resolve cues", (test) => {
           String(item.cause?._tag === "resolved" && item.cause.event.id)
         ).toBe(answer);
         expect(item.exit).toBeUndefined();
+        if (item.cause?._tag !== "resolved") {
+          throw new Error("Expected a resolved cause");
+        }
+        const keptSeq = item.cause.event.seq;
+        yield* inbox(org, CHARLIE, (store) =>
+          store.mark({ ask: askId(1), mark: "kept", keptSeq })
+        );
+        expect(yield* needsYou(org)).toEqual([askId(1)]);
+        const later = yield* post(org, message(1), MAYA);
+        yield* label(org, later, "withdraws", 0.9, askId(1));
+        const [done] = yield* group(org, CHARLIE, "done");
+        expect(done?.cause).toMatchObject({
+          _tag: "resolved",
+          by: "withdrawn",
+        });
       })
+  );
+
+  test.effect("Undo preserves a direct reply followed by a withdrawal", () =>
+    Effect.gen(function* () {
+      const org = "org_resolve_keep_certain";
+      yield* asked(org);
+      const teammate = yield* post(org, message(1), DAN);
+      yield* label(org, teammate, "answers", 0.9, askId(1));
+      const { item } = yield* detail(org);
+      if (item.cause?._tag !== "resolved") {
+        throw new Error("Expected a resolved cause");
+      }
+      const keptSeq = item.cause.event.seq;
+      yield* inbox(org, CHARLIE, (store) =>
+        store.mark({ ask: askId(1), mark: "kept", keptSeq })
+      );
+      expect(yield* needsYou(org)).toEqual([askId(1)]);
+      const direct = yield* post(org, message(1), CHARLIE);
+      const withdrawal = yield* post(org, message(1), MAYA);
+      yield* label(org, withdrawal, "withdraws", 0.9, askId(1));
+      const [done] = yield* group(org, CHARLIE, "done");
+      expect(done?.cause).toMatchObject({
+        _tag: "resolved",
+        by: "answered",
+        event: { id: direct },
+      });
+    })
   );
 
   test.effect("the asker withdrawing resolves it as withdrawn", () =>

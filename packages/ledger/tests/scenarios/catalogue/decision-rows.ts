@@ -35,7 +35,7 @@ export const decisionRows: readonly Scenario[] = [
     story: retriesReview,
     after: (org) =>
       review(org, "retries", "charlie", "approved", { day: 8, hour: 9 }),
-    sees: ({ pull }) => ({ charlie: doneFor(pull, "none") }),
+    sees: ({ pull }) => ({ charlie: doneFor(pull, "resolved answered") }),
   }),
   scenario({
     name: "row 5: an open review request, Decide",

@@ -84,15 +84,14 @@ const answerOf = (
   ask: OpenAsk,
   thread: Thread,
   addressee: ReturnType<typeof isAddressee>
-) => {
-  for (const entry of thread.events) {
+) =>
+  thread.events.flatMap((entry) => {
     const { event } = entry;
     const by = resolveBy(ask, thread, addressee, entry);
-    if (by !== undefined && answeredBeforeFinish(ask, thread, event)) {
-      return { by, event };
-    }
-  }
-};
+    return by !== undefined && answeredBeforeFinish(ask, thread, event)
+      ? [{ by, event }]
+      : [];
+  });
 
 const liveAt = (seq: number) => (membership: Membership) =>
   membership.seq <= seq &&
@@ -169,7 +168,7 @@ const tellingPosts = (
 
 export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
   const addressee = isAddressee(ask, thread);
-  const ordinaryAnswer = answerOf(ask, thread, addressee);
+  const [ordinaryAnswer, ...laterAnswers] = answerOf(ask, thread, addressee);
   const promise =
     ordinaryAnswer?.by === "withdrawn"
       ? undefined
@@ -197,6 +196,7 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
     ask,
     ...(promise ? { customerUpdate: true as const } : {}),
     ...(answer ? { answer } : {}),
+    laterAnswers,
     ...(thread.chain ? { chain: thread.chain } : {}),
     ...(atAnswer ? { chainAtAnswer: atAnswer.chain } : {}),
     ...(sinceAnswer ? { chainSinceAnswer: sinceAnswer.chain } : {}),
