@@ -56,7 +56,7 @@ export const decisionRows: readonly Scenario[] = [
   scenario({
     name: "row 6: an unanswered ask whose chain finished, done",
     story: (org) => Effect.tap(globexAsk(org), () => globexShipped(org)),
-    sees: ({ ask }) => ({ charlie: doneFor(ask, "finished live") }),
+    sees: ({ ask }) => ({ charlie: doneFor(ask, "finished rollingOut") }),
   }),
   scenario({
     name: "row 7: an unanswered mention, Reply",
