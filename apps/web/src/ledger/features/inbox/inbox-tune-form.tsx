@@ -86,7 +86,7 @@ export function InboxTuneForm() {
         <label className="font-medium text-ink text-label/4" htmlFor="slackDms">
           DM me in Slack
         </label>
-        {settings.slackConnected || settings.slackDms ? (
+        {settings.slackConnected ? (
           <form.AppField
             listeners={{ onChange: ({ value }) => toggleDms(value) }}
             name="slackDms"

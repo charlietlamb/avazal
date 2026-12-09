@@ -12,6 +12,7 @@ import {
   type PushMode,
   pushReason,
 } from "../push/push-plan";
+import { DEFAULT_TUNING } from "../sensitivity";
 
 const HELD = "held";
 
@@ -35,7 +36,17 @@ export const subscribers = (db: LedgerReader) =>
     Subscriber,
     sql`select org_id, person_id, ${epoch("slack_dms_at")} as since,
         ${epoch("quiet_until")} as quiet_until, ${epoch("digested_at")} as digested_at
-      from ledger.inbox_settings where slack_dms_at is not null`
+      from ledger.inbox_settings where slack_dms_at is not null
+      union all
+      select k.org_id, k.person_id, ${epoch("min(k.dms_from)")} as since,
+        ${epoch("s.quiet_until")} as quiet_until, ${epoch("s.digested_at")} as digested_at
+      from ledger.slack_connections k
+      join ledger.slack_installs i on i.org_id = k.org_id and i.source_id = k.source_id and i.disabled_at is null
+      join ledger.slack_connections b on b.org_id = k.org_id and b.source_id = k.source_id and b.bot and b.token is not null
+      left join ledger.inbox_settings s on s.org_id = k.org_id and s.person_id = k.person_id
+      where not k.bot and k.token is not null
+        and s.slack_dms_at is null and s.slack_dms_off_at is null
+      group by k.org_id, k.person_id, s.quiet_until, s.digested_at`
   );
 
 const HistoryRow = Schema.Struct({
@@ -166,6 +177,9 @@ export const markDigested = (
   at: Date
 ) =>
   storeCall(() =>
-    db.execute(sql`update ledger.inbox_settings set digested_at = ${at.toISOString()}::timestamptz
-      where org_id = ${org_id} and person_id = ${person_id}`)
+    db.execute(sql`insert into ledger.inbox_settings
+        (org_id, person_id, sensitivity, note, picks, digested_at, updated_at)
+      values (${org_id}, ${person_id}, ${DEFAULT_TUNING.sensitivity}, '', '{}'::jsonb,
+        ${at.toISOString()}::timestamptz, ${at.toISOString()}::timestamptz)
+      on conflict (org_id, person_id) do update set digested_at = excluded.digested_at`)
   );
