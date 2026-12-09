@@ -46,6 +46,7 @@ const SOURCES: Readonly<Record<string, NoteKind>> = {
 
 export interface Rating {
   readonly aboutCode?: number | undefined;
+  readonly blocking?: number | undefined;
   readonly important?: number | undefined;
 }
 

@@ -1,7 +1,9 @@
 import {
+  ASKS_THRESHOLD,
   aboutCode,
   answers,
   asksAction,
+  blocking,
   deliversCustomerUpdate,
   followingAsk,
   important,
@@ -36,6 +38,7 @@ const channelAnswers = Question.noul({
 const QUESTIONS = {
   asksAction,
   requestsWork,
+  blocking,
   important,
   aboutCode,
   answers,
@@ -91,8 +94,13 @@ export const judgeCall = (
 });
 
 export const labelsOf = (found: Answers, subjectAskId: string | null) =>
-  Object.entries(found).map(([question, p]) => ({
-    question,
-    p,
-    subjectAskId: ABOUT_ASK.has(question) ? subjectAskId : null,
-  }));
+  Object.entries(found)
+    .filter(
+      ([question]) =>
+        question !== "blocking" || (found.asksAction ?? 0) >= ASKS_THRESHOLD
+    )
+    .map(([question, p]) => ({
+      question,
+      p,
+      subjectAskId: ABOUT_ASK.has(question) ? subjectAskId : null,
+    }));

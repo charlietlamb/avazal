@@ -7,7 +7,7 @@ const HOUR = 3_600_000;
 
 const view = (
   ask: string,
-  item: Partial<Pick<InboxItem, "stage" | "shownAs">>,
+  item: Partial<Pick<InboxItem, "stage" | "shownAs" | "action">>,
   hoursAgo = 1
 ) =>
   ({
@@ -30,6 +30,32 @@ test.each([
   ],
   ["a reply is next", view("a", { shownAs: "reply" }), "next"],
   ["a week-old tell is later", view("a", { shownAs: "tell" }, 168), "later"],
+  ["a blocked asker is now", view("a", { action: "blocking" }), "now"],
+  [
+    "requested changes are now",
+    view("a", { action: "changesRequested", shownAs: "decide" }, 72),
+    "now",
+  ],
+  [
+    "an urgent issue is now",
+    view("a", { action: "urgentIssue", shownAs: "decide" }),
+    "now",
+  ],
+  [
+    "an active issue is next",
+    view("a", { action: "inProgressIssue", shownAs: "decide" }),
+    "next",
+  ],
+  [
+    "an open PR is later",
+    view("a", { action: "openPr", shownAs: "decide" }),
+    "later",
+  ],
+  [
+    "a week-old blocker is later",
+    view("a", { action: "blocking" }, 168),
+    "later",
+  ],
   ["waiting is later", view("a", { stage: "waiting" }), "later"],
 ] as const)("%s", (_, input, tier) => {
   expect(tierOf(input, NOW)).toBe(tier);
