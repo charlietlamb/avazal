@@ -1,3 +1,4 @@
+import { UNAVAILABLE_REPLY } from "@avazal/ledger/agent/agent-host";
 import { SlackAgent } from "@avazal/ledger/agent/slack-agent";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
 import {
@@ -36,9 +37,6 @@ import { Eve, type EveShape } from "./eve";
 
 export const STRANGER_REPLY =
   "connect slack to avazal first so i can see what you can see: https://www.avazal.com";
-
-export const UNAVAILABLE_REPLY =
-  "can't reach the ledger right now, try again in a minute";
 
 export const ANSWERED_PRIVATELY = "answered in a DM so only you see it";
 

@@ -1,4 +1,5 @@
 import { expect, test } from "bun:test";
+import { UNAVAILABLE_REPLY } from "@avazal/ledger/agent/agent-host";
 import {
   commandReply,
   type PushCommand,
@@ -8,7 +9,6 @@ import { DIGEST_LINES } from "@avazal/ledger/inbox/push/push-text";
 import {
   ANSWERED_PRIVATELY,
   STRANGER_REPLY,
-  UNAVAILABLE_REPLY,
 } from "../../src/agent/slack-agent-live";
 import { PUSH_CASES } from "./push-cases";
 import { runPush, scorePush } from "./push-run";
