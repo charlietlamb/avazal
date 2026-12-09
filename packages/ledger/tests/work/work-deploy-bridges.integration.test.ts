@@ -1,7 +1,9 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
+import { sql } from "drizzle-orm";
 import { Effect } from "effect";
-import { work } from "../support/test-store";
+import { migrateLedger } from "../../src/db/ledger-migrated";
+import { execute, rows, work } from "../support/test-store";
 import {
   commit,
   commitUrl,
@@ -15,7 +17,7 @@ import {
   settle,
   shaOf,
 } from "./deploy-support";
-import { attached, idOf, link, partOf, ticket } from "./work-support";
+import { attached, derive, idOf, link, partOf, ticket } from "./work-support";
 
 const kinds = (org: string, subject: string) =>
   Effect.map(attached(org, subject), (rows) => rows.map(({ kind }) => kind));
@@ -70,6 +72,67 @@ it.live(deployLayer)("ref-only commit bridges", (test) => {
       expect(members.has(commit(shaOf(4)))).toBe(false);
       expect(yield* attached(org, deployment(7))).toEqual([]);
     })
+  );
+
+  test.effect(
+    "a release headed at another pull request's merge commit stays its own chain",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_deploy_release_head";
+        const github = yield* githubOf(org);
+        const headed = <B extends ReturnType<typeof opened>>(body: B) => ({
+          ...body,
+          pull_request: {
+            ...body.pull_request,
+            head: { ref: "dev", sha: shaOf(6) },
+          },
+        });
+        yield* github("pull_request", merged(1, shaOf(6)));
+        yield* github("pull_request", headed(opened(2)));
+        yield* github("pull_request", headed(merged(2, shaOf(7))));
+        yield* settle(org);
+        const members = yield* partOf(org);
+        expect(members.get(pull(1))).toBe(idOf(org, pull(1)));
+        expect(members.get(pull(2))).toBe(idOf(org, pull(2)));
+        expect(members.get(commit(shaOf(6)))).toBe(idOf(org, pull(1)));
+        expect(members.get(commit(shaOf(7)))).toBe(idOf(org, pull(2)));
+      })
+  );
+
+  test.effect(
+    "the rollout re-derives a release an older pass folded into its head's chain, once",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_deploy_release_refresh";
+        const github = yield* githubOf(org);
+        const release = {
+          ...opened(2),
+          pull_request: {
+            ...opened(2).pull_request,
+            head: { ref: "dev", sha: shaOf(6) },
+          },
+        };
+        yield* github("pull_request", merged(1, shaOf(6)));
+        yield* github("pull_request", release);
+        yield* settle(org);
+        yield* execute(
+          sql`update ledger.work_members set work_id = ${idOf(org, pull(1))}
+            where org_id = ${org} and subject = ${pull(2)} and until_seq is null`
+        );
+        const watermark = () =>
+          rows<{ seq: string }>(
+            sql`select seq::text from ledger.watermarks where org_id = ${org}`
+          );
+        const [before] = yield* watermark();
+        yield* migrateLedger;
+        yield* derive(org, Number(before?.seq));
+        const members = yield* partOf(org);
+        expect(members.get(pull(2))).toBe(idOf(org, pull(2)));
+        expect(members.get(commit(shaOf(6)))).toBe(idOf(org, pull(1)));
+        const settled = yield* watermark();
+        yield* migrateLedger;
+        expect(yield* watermark()).toEqual(settled);
+      })
   );
 
   test.effect("a ticket never seen merges no chains", () =>

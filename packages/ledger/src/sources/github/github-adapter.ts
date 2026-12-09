@@ -8,6 +8,7 @@ import {
   type StoredDelivery,
 } from "../source-adapter";
 import { checkRun, checkSuite } from "./checks";
+import { type ContainedPulls, noContainedPulls } from "./contained-pulls";
 import { deployment, deploymentStatus } from "./deployment";
 import type { Mapper } from "./drafted";
 import { comment, issue } from "./issue";
@@ -45,7 +46,8 @@ export const GITHUB_MAPPERS: ReadonlyMap<string, Mapper> = new Map([
 ]);
 
 export const githubAdapter = (
-  ownLogin: Option.Option<string>
+  ownLogin: Option.Option<string>,
+  containedPulls: ContainedPulls = noContainedPulls
 ): SourceAdapterShape => ({
   basis: "github",
   keptHeaders: ["x-github-delivery", "x-github-event"],
@@ -62,7 +64,7 @@ export const githubAdapter = (
     }
     return Option.match(Option.fromNullable(GITHUB_MAPPERS.get(name)), {
       onNone: (): Effect.Effect<readonly unknown[]> => unmapped(delivery, name),
-      onSome: (mapper) => mapper({ body: delivery.body }),
+      onSome: (mapper) => mapper({ body: delivery.body, containedPulls }),
     }).pipe(
       Effect.flatMap(decodeOutputs),
       Effect.mapError(

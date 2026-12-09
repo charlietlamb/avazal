@@ -1,0 +1,25 @@
+import { type SQL, sql } from "drizzle-orm";
+
+const fromSubject = sql`coalesce((select v.subject from ledger.events v where v.org_id = g.org_id and v.id = g.from_ref), g.from_ref)`;
+
+const fromIs = (alias: string) => {
+  const edge = sql.raw(alias);
+  return sql`(${edge}.from_ref = ${fromSubject} or ${edge}.from_ref in (select c.id from ledger.events c where c.org_id = g.org_id and c.subject = ${fromSubject}))`;
+};
+
+const claimOf = (alias: string) => {
+  const edge = sql.raw(alias);
+  return sql`coalesce((select c.seq from ledger.events c where c.org_id = ${edge}.org_id and c.id = ${edge}.event_id), ${edge}.seq)`;
+};
+
+export const lostHeadClaim = (live: (alias: string) => SQL) => sql`(
+  g.rel = 'child_of' and g.to_ref like 'github:%/pull/%' and ${fromSubject} like 'github:%/commit/%'
+  and exists (
+    select 1 from ledger.edges h join ledger.events p on p.org_id = h.org_id and p.id = h.event_id
+    where h.org_id = g.org_id and ${live("h")} and h.rel = 'child_of' and h.to_ref = g.to_ref and ${fromIs("h")}
+      and p.subject = g.to_ref and starts_with(p.type, 'github.pull_request.') and p.type <> 'github.pull_request.merged')
+  and exists (
+    select 1 from ledger.edges o
+    where o.org_id = g.org_id and ${live("o")} and o.rel = 'child_of' and o.tier <> 'rejected'
+      and o.to_ref like 'github:%/pull/%' and o.to_ref <> g.to_ref and ${fromIs("o")}
+      and ${claimOf("o")} < ${claimOf("g")}))`;

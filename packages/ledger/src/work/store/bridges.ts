@@ -5,6 +5,7 @@ import { Nullable } from "../../store/event-columns";
 import type { LedgerTx } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { effectiveEdge, liveAt, probe, wholeOrg } from "../../store/visible";
+import { lostHeadClaim } from "./head-claims";
 import { partOfOf } from "./members-read";
 import { txRows } from "./tx-rows";
 
@@ -76,6 +77,7 @@ export const edgesAround = (
       where ${effectiveEdge("g", asOfSeq)}
         and g.rel_class = any(${textArray(scope.classes)}) and g.tier = any(${textArray(scope.tiers)})
         and ${bridgeEnd(orgId, asOfSeq, sql`g.from_ref`)} and ${bridgeEnd(orgId, asOfSeq, sql`g.to_ref`)}
+        and not ${lostHeadClaim((alias) => liveAt(alias, asOfSeq))}
     ) x
     where x."from" <> x."to" and (x."from" = any(${textArray(subjects)}) or x."to" = any(${textArray(subjects)}))
     order by x.key`
