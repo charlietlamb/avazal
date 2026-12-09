@@ -1,5 +1,6 @@
 import { Effect, Option, Schema } from "effect";
 import { authored, clip } from "./authored";
+import type { ContainedPulls } from "./contained-pulls";
 import {
   actorKey,
   commitSubject,
@@ -53,70 +54,102 @@ const pullFields = (
   "data.createdAt": pull.created_at,
 });
 
-export const pullRequest: Mapper = ({ body }) =>
-  Effect.map(Schema.decodeUnknown(PullRequestPayload)(body), (payload) => {
-    const { pull_request: pull, repository, sender } = payload;
-    const kind = pullKind(payload.action, pull.merged);
-    const repo = repository.full_name;
-    const reviewer = Option.fromNullable(payload.requested_reviewer).pipe(
-      Option.map(actorKey),
-      Option.getOrUndefined
-    );
-    const requestee = reviewer ?? `team:${payload.requested_team?.slug}`;
-    const merged = kind.pipe(
-      Option.filter((value) => value === "merged"),
-      Option.flatMap(() => Option.fromNullable(pull.merge_commit_sha))
-    );
-    return Option.match(kind, {
-      onNone: () => [],
-      onSome: (value) => [
-        drafted(
-          `pr:${repo}:${pull.number}:${keySuffix(value, pull, requestee)}`,
-          {
-            type: `github.pull_request.${value}`,
-            subject: pullSubject(repo, pull.number),
-            actor: actorKey(sender),
-            url: pull.html_url,
-            ...occurred(occurredAt(value, pull)),
-            refs: [
-              ...(pull.head.ref === repository.default_branch
-                ? []
-                : [
-                    {
-                      to: commitSubject(repo, pull.head.sha),
-                      rel: "parent_of",
-                    },
-                  ]),
-              ...Option.match(merged, {
-                onNone: () => [],
-                onSome: (sha) => [
-                  { to: commitSubject(repo, sha), rel: "merged_as" },
-                ],
-              }),
-            ],
-            ...authored(
-              sender,
-              {
-                owner: {
-                  ...pullFields(repo, repository.id, pull),
-                  "data.requestedReviewer": reviewer,
-                },
-                human: {
-                  title: clip(300)(pull.title),
-                  text: clip(65_536)(pull.body),
-                  "data.labels": pull.labels?.map(({ name: label }) => label),
-                  "data.requestedReviewers": pull.requested_reviewers?.map(
-                    ({ login }) => login
-                  ),
-                },
+const containedIn = (
+  payload: typeof PullRequestPayload.Type,
+  containedPulls: ContainedPulls
+) => {
+  const { pull_request: pull, installation, repository } = payload;
+  const merged = Option.contains(
+    pullKind(payload.action, pull.merged),
+    "merged"
+  );
+  return merged && pull.merged_at && installation
+    ? containedPulls({
+        installationId: installation.id,
+        mergedAt: pull.merged_at,
+        number: pull.number,
+        repo: repository.full_name,
+      })
+    : Effect.succeed([]);
+};
+
+const pullDrafts = (
+  payload: typeof PullRequestPayload.Type,
+  contained: readonly number[]
+) => {
+  const { pull_request: pull, repository, sender } = payload;
+  const kind = pullKind(payload.action, pull.merged);
+  const repo = repository.full_name;
+  const reviewer = Option.fromNullable(payload.requested_reviewer).pipe(
+    Option.map(actorKey),
+    Option.getOrUndefined
+  );
+  const requestee = reviewer ?? `team:${payload.requested_team?.slug}`;
+  const merged = kind.pipe(
+    Option.filter((value) => value === "merged"),
+    Option.flatMap(() => Option.fromNullable(pull.merge_commit_sha))
+  );
+  return Option.match(kind, {
+    onNone: () => [],
+    onSome: (value) => [
+      drafted(
+        `pr:${repo}:${pull.number}:${keySuffix(value, pull, requestee)}`,
+        {
+          type: `github.pull_request.${value}`,
+          subject: pullSubject(repo, pull.number),
+          actor: actorKey(sender),
+          url: pull.html_url,
+          ...occurred(occurredAt(value, pull)),
+          refs: [
+            ...(pull.head.ref === repository.default_branch
+              ? []
+              : [
+                  {
+                    to: commitSubject(repo, pull.head.sha),
+                    rel: "parent_of",
+                  },
+                ]),
+            ...Option.match(merged, {
+              onNone: () => [],
+              onSome: (sha) => [
+                { to: commitSubject(repo, sha), rel: "merged_as" },
+              ],
+            }),
+            ...contained.map((number) => ({
+              to: pullSubject(repo, number),
+              rel: "ships",
+            })),
+          ],
+          ...authored(
+            sender,
+            {
+              owner: {
+                ...pullFields(repo, repository.id, pull),
+                "data.requestedReviewer": reviewer,
               },
-              `${repo}#${pull.number}`
-            ),
-          }
-        ),
-      ],
-    });
+              human: {
+                title: clip(300)(pull.title),
+                text: clip(65_536)(pull.body),
+                "data.labels": pull.labels?.map(({ name: label }) => label),
+                "data.requestedReviewers": pull.requested_reviewers?.map(
+                  ({ login }) => login
+                ),
+              },
+            },
+            `${repo}#${pull.number}`
+          ),
+        }
+      ),
+    ],
   });
+};
+
+export const pullRequest: Mapper = ({ body, containedPulls }) =>
+  Effect.flatMap(Schema.decodeUnknown(PullRequestPayload)(body), (payload) =>
+    Effect.map(containedIn(payload, containedPulls), (contained) =>
+      pullDrafts(payload, contained)
+    )
+  );
 
 export const review: Mapper = ({ body }) =>
   Effect.map(Schema.decodeUnknown(ReviewPayload)(body), (payload) => {

@@ -1,11 +1,17 @@
 import { DateTime, Effect, Either, Option } from "effect";
 import { SourceId } from "../../../src/schema/ids";
+import type { ContainedPulls } from "../../../src/sources/github/contained-pulls";
 import { githubAdapter } from "../../../src/sources/github/github-adapter";
 
-export const map = (name: string, body: unknown, ownLogin?: string) =>
+export const map = (
+  name: string,
+  body: unknown,
+  ownLogin?: string,
+  containedPulls?: ContainedPulls
+) =>
   Effect.runSync(
     Effect.either(
-      githubAdapter(Option.fromNullable(ownLogin)).map(
+      githubAdapter(Option.fromNullable(ownLogin), containedPulls).map(
         {
           body,
           deliveryId: "dlv_1",
@@ -21,5 +27,9 @@ export const map = (name: string, body: unknown, ownLogin?: string) =>
     )
   );
 
-export const mapped = (name: string, body: unknown, ownLogin?: string) =>
-  Either.getOrThrow(map(name, body, ownLogin));
+export const mapped = (
+  name: string,
+  body: unknown,
+  ownLogin?: string,
+  containedPulls?: ContainedPulls
+) => Either.getOrThrow(map(name, body, ownLogin, containedPulls));

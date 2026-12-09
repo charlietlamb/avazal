@@ -49,6 +49,7 @@ export const PullRequestPayload = Schema.extend(
   Schema.Struct({
     action: Schema.String,
     pull_request: Pull,
+    installation: Schema.optional(Schema.Struct({ id: Schema.Int })),
     requested_reviewer: Schema.optional(Account),
     requested_team: Schema.optional(Schema.Struct({ slug: Schema.String })),
   })

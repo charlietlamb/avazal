@@ -1,6 +1,7 @@
 import type { Effect, ParseResult } from "effect";
 import type { MappedEvent } from "../source-adapter";
 import { isBot } from "./authored";
+import type { ContainedPulls } from "./contained-pulls";
 import type { Account } from "./github-payloads";
 
 const SLOT_MAX = 200;
@@ -10,6 +11,7 @@ export type Draft = typeof MappedEvent.Encoded;
 
 interface Reading {
   readonly body: unknown;
+  readonly containedPulls: ContainedPulls;
 }
 
 export type Mapper = (

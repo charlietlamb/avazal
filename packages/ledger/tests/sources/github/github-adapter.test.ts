@@ -1,5 +1,9 @@
 import { describe, expect, test } from "bun:test";
-import { DateTime, Either, Option } from "effect";
+import { DateTime, Effect, Either, Option } from "effect";
+import type {
+  ContainedPulls,
+  MergedPull,
+} from "../../../src/sources/github/contained-pulls";
 import checkRun from "./fixtures/check_run.completed.json";
 import checkSuite from "./fixtures/check_suite.completed.json";
 import deployment from "./fixtures/deployment.created.json";
@@ -99,6 +103,42 @@ describe("github adapter", () => {
     expect(only("pull_request", promote(merged)).event).toMatchObject({
       refs: [{ to: "github:acme/shop/commit/bbb2222", rel: "merged_as" }],
     });
+  });
+
+  test("a merge ships the pull requests GitHub records among its commits", () => {
+    const asked: MergedPull[] = [];
+    const contained: ContainedPulls = (pull) => {
+      asked.push(pull);
+      return Effect.succeed([4, 5]);
+    };
+    const installed = { ...merged, installation: { id: 7 } };
+    expect(
+      mapped("pull_request", installed, undefined, contained)[0]?.event
+    ).toMatchObject({
+      refs: [
+        { to: "github:acme/shop/commit/aaa1111", rel: "parent_of" },
+        { to: "github:acme/shop/commit/bbb2222", rel: "merged_as" },
+        { to: "github:acme/shop/pull/4", rel: "ships" },
+        { to: "github:acme/shop/pull/5", rel: "ships" },
+      ],
+    });
+    expect(asked).toEqual([
+      {
+        installationId: 7,
+        mergedAt: merged.pull_request.merged_at,
+        number: merged.pull_request.number,
+        repo: "acme/shop",
+      },
+    ]);
+    mapped(
+      "pull_request",
+      { ...opened, installation: { id: 7 } },
+      undefined,
+      contained
+    );
+    const { installation: _, ...webhook } = merged;
+    mapped("pull_request", webhook, undefined, contained);
+    expect(asked).toHaveLength(1);
   });
 
   test("a close without a merge, an edit and a reopen each get their own key", () => {
