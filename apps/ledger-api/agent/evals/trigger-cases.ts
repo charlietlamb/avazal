@@ -23,9 +23,18 @@ export interface TriggerCase {
   readonly world: Readonly<Record<string, Lookup>>;
 }
 
-const shippedPost = (text: string, url: string) =>
+const LAB_INSTRUCTION =
+  'when a new message comes into lab can u dm me and lmk all the features that in the latest release reported in #shipped here and the ones that customers can now use if something is related to a customer and u tell me which customer so we can let them know the swap message should contain: "🔄 Blue/green swap completed" for reference';
+
+const post = (
+  channelName: string,
+  text: string,
+  url: string,
+  channels?: readonly string[]
+) =>
   fireMessage({
     cause: "messages.message",
+    ...(channels === undefined ? {} : { channels }),
     facts: {
       occurredAt: new Date("2026-12-09T12:59:00Z"),
       tickets: [],
@@ -33,8 +42,8 @@ const shippedPost = (text: string, url: string) =>
       slack: {
         reply: false,
         bot: true,
-        channelId: "C0SHIPPED",
-        channelName: "shipped",
+        channelId: `C0${channelName.toUpperCase()}`,
+        channelName,
         authorName: "The Riddler",
         messageText: text,
       },
@@ -44,6 +53,11 @@ const shippedPost = (text: string, url: string) =>
     toOwner: true,
     visible: true,
   });
+
+const shippedPost = (text: string, url: string) => post("shipped", text, url);
+
+const labPost = (text: string, url: string) =>
+  post("lab", text, url, ["#shipped"]);
 
 const openedPost = `*${RELEASE} → main* :rocket: <${releasePr}|PR #6920> _When CI is green, react with :rocket: to merge._`;
 
@@ -229,6 +243,15 @@ const swappedCase = shippedPost(
   swapped
 );
 
+const labSwapCase = labPost(
+  "🔄 Blue/green swap completed",
+  slack("C0LAB", "1796822000.000100")
+);
+const labOtherCase = labPost(
+  "anyone know why the staging db is slow today?",
+  slack("C0LAB", "1796822100.000200")
+);
+
 const swapEvents = [
   openedEvent,
   {
@@ -267,6 +290,25 @@ export const TRIGGER_CASES: readonly TriggerCase[] = [
       send: true,
       mentions: ["snooze", "okta", "northwind", "lumen"],
     },
+  },
+  {
+    id: "lab-swap-dms-features-and-customers",
+    instruction: LAB_INSTRUCTION,
+    event: labSwapCase.event,
+    links: labSwapCase.links,
+    world: world("merged", swapEvents),
+    expect: {
+      send: true,
+      mentions: ["snooze", "okta", "northwind", "lumen"],
+    },
+  },
+  {
+    id: "lab-other-message-stays-quiet",
+    instruction: LAB_INSTRUCTION,
+    event: labOtherCase.event,
+    links: labOtherCase.links,
+    world: world("merged", swapEvents),
+    expect: { send: false },
   },
   {
     id: "swap-confirmed-names-every-pr-in-release-6920",

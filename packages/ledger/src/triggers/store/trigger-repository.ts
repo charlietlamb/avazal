@@ -7,7 +7,7 @@ import { Instant, Nullable } from "../../store/event-columns";
 import type { LedgerDb, LedgerReader } from "../../store/ledger-db";
 import { select, storeCall } from "../../store/store-call";
 import { typesOfWhen } from "../catalogue";
-import type { ArmedTrigger } from "../decide";
+import { type ArmedTrigger, sourcesOf } from "../decide";
 import { destinationsOf, EVALUATE_DESTINATION } from "../destinations";
 import type { GmailArm, PinnedGmailArm } from "../gmail-arm";
 import { lockGmailArm } from "./gmail-arming";
@@ -98,7 +98,7 @@ export const armedOf = (trigger: StoredTrigger): ArmedTrigger => ({
   id: trigger.id,
   destinations: destinationsOf(trigger.draft),
   enabledAt: trigger.enabledAt ?? trigger.createdAt,
-  sources: trigger.draft.when.sources,
+  sources: sourcesOf(trigger.draft),
 });
 
 const triggersWhere = (

@@ -8,7 +8,12 @@ import { textArray } from "../../store/pg-array";
 import { select } from "../../store/store-call";
 import { type Audience, liveAt, visible } from "../../store/visible";
 import { eventFor } from "../catalogue";
-import type { Candidate, Facts, Ticket } from "../decide";
+import {
+  type Candidate,
+  type Facts,
+  MAX_FACT_TEXT,
+  type Ticket,
+} from "../decide";
 import { liveCandidate } from "./live-candidate";
 import { slackCandidates } from "./slack-candidates";
 
@@ -116,7 +121,9 @@ const factsOf = (
     tickets,
     title: body.title,
     ...(body.url === undefined ? {} : { url: body.url }),
-    ...(body.text === undefined ? {} : { text: body.text.slice(0, 8000) }),
+    ...(body.text === undefined
+      ? {}
+      : { text: body.text.slice(0, MAX_FACT_TEXT) }),
     ...(repo === undefined ? {} : { repo }),
     ...(repositoryId === undefined
       ? {}

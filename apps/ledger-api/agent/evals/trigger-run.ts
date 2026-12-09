@@ -1,6 +1,7 @@
 import { turnMessage, turnText } from "@avazal/ledger/agent/agent-message";
 import { mcpOperations } from "@avazal/ledger/api/catalog";
 import { Option } from "effect";
+import { POST_IN, postInSpec } from "../lib/trigger-turn";
 import { countBy, measure } from "./measure";
 import { type Block, complete, type Reply, textOf } from "./reply-run";
 import type { TriggerCase } from "./trigger-cases";
@@ -27,6 +28,12 @@ const NO_REPLY_TOOL = {
     },
     additionalProperties: false,
   },
+};
+
+const POST_IN_TOOL = {
+  name: POST_IN,
+  description: postInSpec.description,
+  input_schema: postInSpec.inputSchema,
 };
 
 const recordOf = (value: unknown): Record<string, unknown> =>
@@ -59,6 +66,7 @@ const TOOLS = [
     input_schema: flatSchema(recordOf(inputSchema)),
   })),
   NO_REPLY_TOOL,
+  POST_IN_TOOL,
 ];
 
 export type Complete = (
@@ -69,6 +77,7 @@ export type Complete = (
 export interface TriggerOutcome {
   readonly calls: readonly string[];
   readonly held?: string;
+  readonly postedIn?: string;
   readonly text?: string;
 }
 
@@ -101,6 +110,11 @@ export const runTrigger = async (
       const { reason } = recordOf(quiet.input);
       return { calls, held: typeof reason === "string" ? reason : "" };
     }
+    const posted = uses.find(({ name }) => name === POST_IN);
+    if (posted !== undefined) {
+      const { channels } = recordOf(posted.input);
+      return { calls, postedIn: String(channels) };
+    }
     if (reply.stop_reason !== "tool_use") {
       const text = Option.getOrUndefined(
         turnText(textOf(reply), triggerCase.links, MAX_LINES)
@@ -124,12 +138,14 @@ export const runTrigger = async (
 
 export const scoreTrigger = (
   { id, expect, links }: TriggerCase,
-  { calls, held, text = "" }: TriggerOutcome
+  { calls, held, postedIn, text = "" }: TriggerOutcome
 ): Score => {
-  const sent = held === undefined && text !== "";
+  const sent = held === undefined && postedIn === undefined && text !== "";
   const lower = text.toLowerCase();
   const allowed = new Set(links.map(({ url }) => url));
-  const lookups = calls.filter((name) => name !== NO_REPLY).length;
+  const lookups = calls.filter(
+    (name) => name !== NO_REPLY && name !== POST_IN
+  ).length;
   return {
     id,
     ...(sent ? measure([text]) : measure([])),
@@ -138,7 +154,7 @@ export const scoreTrigger = (
       ? countBy(expect.mentions, (word) => lower.includes(word))
       : 0,
     noise: {
-      wrongOutcome: Number(sent !== expect.send),
+      wrongOutcome: Number(sent !== expect.send || postedIn !== undefined),
       noLookup: Number(expect.send && lookups === 0),
       overTenLines: Number(text.split("\n").length > MAX_LINES),
       inventedLinks: countBy(

@@ -32,6 +32,7 @@ const LOOKUP = { usd: 0.5, timeout: Duration.minutes(3) };
 export type Composed = Data.TaggedEnum<{
   Written: { readonly text: string };
   Held: { readonly reason: string };
+  PostIn: { readonly channels: readonly string[] };
   Unwritten: Record<never, never>;
 }>;
 export const Composed = Data.taggedEnum<Composed>();
@@ -129,16 +130,21 @@ const spentUsd = ({ inputTokens, outputTokens }: AgentTurnReply) =>
   inputTokens * INPUT_USD_PER_TOKEN + outputTokens * OUTPUT_USD_PER_TOKEN;
 
 const composedOf = (
-  { text, held }: AgentTurnReply,
+  { text, held, postIn }: AgentTurnReply,
   links: readonly Link[],
   lines: number | undefined
-): Composed =>
-  held === undefined
-    ? Option.match(turnText(text, links, lines), {
-        onNone: () => Composed.Unwritten(),
-        onSome: (written) => Composed.Written({ text: written }),
-      })
-    : Composed.Held({ reason: held.trim() });
+): Composed => {
+  if (held !== undefined) {
+    return Composed.Held({ reason: held.trim() });
+  }
+  if (postIn !== undefined) {
+    return Composed.PostIn({ channels: postIn.map((name) => name.trim()) });
+  }
+  return Option.match(turnText(text, links, lines), {
+    onNone: () => Composed.Unwritten(),
+    onSome: (written) => Composed.Written({ text: written }),
+  });
+};
 
 export const composeMessage = (
   agent: typeof AgentTurn.Service,

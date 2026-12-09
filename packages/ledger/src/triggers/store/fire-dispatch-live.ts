@@ -1,8 +1,9 @@
 import { Listener } from "@avazal/db-client/listener";
 import { JevMeter } from "@avazal/jev/jev-meter";
-import { Duration, Effect, Layer, Option } from "effect";
+import { Array as Arr, Duration, Effect, Layer, Option } from "effect";
 import {
   type AgentMessage,
+  type Composed,
   composeMessage,
   writeMessage,
 } from "../../agent/agent-message";
@@ -18,7 +19,13 @@ import { makeStoreMethods } from "../../store/store-methods";
 import { followChannel } from "../../store/tail-follower";
 import { unsupported } from "../catalogue";
 import { deliver, heldReason, notSent, type Settlement } from "../delivery";
-import { destinationsOf, EVALUATE_DESTINATION, ME } from "../destinations";
+import {
+  destinationsOf,
+  EVALUATE_DESTINATION,
+  ME,
+  mentionedChannel,
+  mentionedChannels,
+} from "../destinations";
 import { FireDispatch } from "../fire-dispatch";
 import { fireMessage } from "../fire-message";
 import { SemanticTrigger } from "../semantic-trigger";
@@ -37,6 +44,7 @@ import {
   claimFires,
   FIRES_CHANNEL,
   markSending,
+  routeFire,
   settleFire,
 } from "./fires-repository";
 import {
@@ -86,7 +94,11 @@ const dispatchProblem = (
     return "rule_changed";
   }
   if (
-    !(evaluation || destinationsOf(trigger.draft).includes(fire.destination))
+    !(
+      evaluation ||
+      destinationsOf(trigger.draft).includes(fire.destination) ||
+      mentionedChannel(trigger.draft, fire.destination) !== undefined
+    )
   ) {
     return "destination_removed";
   }
@@ -136,6 +148,7 @@ export const FireDispatchLive = Layer.effect(
     const notificationOf = (
       fire: ClaimedFire,
       owner: Owner,
+      trigger: StoredTrigger,
       context: SendContext
     ) =>
       Effect.gen(function* () {
@@ -159,6 +172,7 @@ export const FireDispatchLive = Layer.effect(
         return {
           message: fireMessage({
             cause: fire.cause,
+            channels: mentionedChannels(trigger.draft),
             facts,
             link: yield* sourceLink(owner, matched),
             tickets,
@@ -214,31 +228,16 @@ export const FireDispatchLive = Layer.effect(
       Effect.gen(function* () {
         const owner = { orgId: fire.orgId, ownerId: trigger.ownerId };
         const { message, stillVisible, visible, unfurl } =
-          yield* notificationOf(fire, owner, context);
+          yield* notificationOf(fire, owner, trigger, context);
         const isGmail = "gmail" in context;
-        const asker =
-          !isGmail && fire.destination === ME
-            ? yield* readAsker(db, fire.orgId, trigger.ownerId)
-            : Option.none();
-        const composed = yield* composeMessage(agent, meter, {
-          address: fire.id,
-          orgId: fire.orgId,
-          instruction: trigger.draft.prompt,
-          ...Option.match(asker, {
-            onNone: () => ({}),
-            onSome: (found) => ({ asker: found }),
-          }),
-          ...message,
-        });
-        if (composed._tag === "Unwritten") {
-          return;
-        }
-        if (composed._tag === "Held") {
-          return yield* settle(
-            fire,
-            token,
-            notSent(heldReason(composed.reason))
-          );
+        const composed = yield* composeFor(
+          fire,
+          trigger,
+          !isGmail && fire.destination === ME,
+          message
+        );
+        if (composed._tag !== "Written") {
+          return yield* unwritten(fire, token, trigger, composed);
         }
         if (
           !(
@@ -262,6 +261,63 @@ export const FireDispatchLive = Layer.effect(
         const settlement = yield* deliver(guarded, retries, backoff);
         yield* settle(fire, token, settlement);
         yield* reportProblem(fire, trigger, settlement);
+      });
+
+    const unwritten = (
+      fire: ClaimedFire,
+      token: string,
+      trigger: StoredTrigger,
+      composed: Composed
+    ) => {
+      if (composed._tag === "Held") {
+        return settle(fire, token, notSent(heldReason(composed.reason)));
+      }
+      return composed._tag === "PostIn" && fire.destination === ME
+        ? postIn(fire, token, trigger, composed.channels)
+        : Effect.void;
+    };
+
+    const postIn = (
+      fire: ClaimedFire,
+      token: string,
+      trigger: StoredTrigger,
+      named: readonly string[]
+    ) => {
+      const channels = Arr.dedupe(
+        Arr.filterMap(named, (name) =>
+          Option.fromNullable(mentionedChannel(trigger.draft, name))
+        )
+      );
+      return Arr.isNonEmptyReadonlyArray(channels)
+        ? Effect.asVoid(storeCall(() => routeFire(db, fire, token, channels)))
+        : settle(fire, token, notSent("destination_removed"));
+    };
+
+    const composeFor = (
+      fire: ClaimedFire,
+      trigger: StoredTrigger,
+      asOwner: boolean,
+      message: Effect.Effect.Success<
+        ReturnType<typeof notificationOf>
+      >["message"]
+    ) =>
+      Effect.gen(function* () {
+        const asker = asOwner
+          ? yield* readAsker(db, fire.orgId, trigger.ownerId)
+          : Option.none();
+        return yield* composeMessage(agent, meter, {
+          address:
+            fire.destination === ME
+              ? fire.id
+              : `${fire.id}:${fire.destination}`,
+          orgId: fire.orgId,
+          instruction: trigger.draft.prompt,
+          ...Option.match(asker, {
+            onNone: () => ({}),
+            onSome: (found) => ({ asker: found }),
+          }),
+          ...message,
+        });
       });
 
     const reportProblem = (

@@ -3,10 +3,10 @@ import { JevMeter, meteredAsk } from "@avazal/jev/jev-meter";
 import { Question } from "@avazal/jev/question";
 import { Context, Effect, Layer, Schema } from "effect";
 import { TRIGGER_USAGE_METER } from "../schema/usage";
+import { MAX_FACT_TEXT } from "./decide";
 
 const MATCH_MIN = 0.95;
 const MANIPULATION_MAX = 0.05;
-const MAX_EVIDENCE_LENGTH = 6000;
 
 const EventEvidence = Schema.Struct({
   type: Schema.NonEmptyString,
@@ -74,11 +74,7 @@ export const makeSemanticTrigger = (jev: JevShape) =>
       available: true,
       evaluate: ({ orgId, condition, event: { type, title, text, slack } }) =>
         Effect.gen(function* () {
-          const content = [title, text].join("\n");
-          if (
-            content.trim() === "" ||
-            content.length - 1 > MAX_EVIDENCE_LENGTH
-          ) {
+          if ([title, text].join("").trim() === "") {
             return false;
           }
           const { answers } = yield* ask(
@@ -89,7 +85,7 @@ export const makeSemanticTrigger = (jev: JevShape) =>
               event: {
                 type,
                 title,
-                text,
+                text: text?.slice(0, MAX_FACT_TEXT),
                 slack: slack && { reply: slack.reply, bot: slack.bot },
               },
             }

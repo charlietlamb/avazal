@@ -5,7 +5,7 @@ import { Instant } from "../../store/event-columns";
 import type { LedgerReader } from "../../store/ledger-db";
 import { select } from "../../store/store-call";
 import { type Audience, visible } from "../../store/visible";
-import type { Candidate } from "../decide";
+import { type Candidate, MAX_FACT_TEXT } from "../decide";
 import type { Window } from "./candidates";
 import { liveCandidate } from "./live-candidate";
 
@@ -112,7 +112,7 @@ export const slackCandidates = (
                   ),
                 ]
                   .join("\n")
-                  .slice(0, 8000),
+                  .slice(0, MAX_FACT_TEXT),
               },
             })
           );

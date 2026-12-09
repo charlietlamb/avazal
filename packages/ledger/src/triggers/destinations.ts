@@ -1,19 +1,24 @@
-import { refsOf } from "@avazal/triggers/schema/prompt";
+import { refText } from "@avazal/triggers/schema/prompt";
 import type { LedgerTriggerDraft } from "../schema/trigger";
 
 export const ME = "me";
 export const IN_AVAZAL = "in_avazal";
 export const EVALUATE_DESTINATION = "semantic_evaluation";
 
+type Refs = Pick<LedgerTriggerDraft, "refs">;
+
 export const destinationsOf = ({
-  refs = [],
   routes,
-  scope,
-}: Pick<LedgerTriggerDraft, "refs"> &
-  Partial<Pick<LedgerTriggerDraft, "routes" | "scope">>): readonly string[] => {
-  if (routes?.[0]._tag === "InAvazal") {
-    return [IN_AVAZAL];
-  }
-  const channels = refsOf(refs, "channel");
-  return channels.length === 0 && scope !== "organization" ? [ME] : channels;
-};
+}: Partial<Pick<LedgerTriggerDraft, "routes">>): readonly string[] =>
+  routes?.[0]._tag === "InAvazal" ? [IN_AVAZAL] : [ME];
+
+const channelRefs = ({ refs = [] }: Refs) =>
+  refs.filter(({ kind }) => kind === "channel");
+
+export const mentionedChannels = (draft: Refs) =>
+  channelRefs(draft).map(refText);
+
+export const mentionedChannel = (draft: Refs, named: string) =>
+  channelRefs(draft).find(
+    (ref) => refText(ref) === named || ref.label === named || ref.id === named
+  )?.id;
