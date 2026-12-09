@@ -71,10 +71,9 @@ export const makeInboxItems = (db: LedgerDb, maxAsks: number) => {
       const shown = all.flatMap((fact) => {
         const mark = marks.get(fact.ask.id);
         const marked = itemOf(fact, mark, now);
-        const { keptAnswer, keptTell } = keptJudgments(
-          fact,
-          mark?.keptSeq ?? -1
-        );
+        const keptSeq = mark?.keptSeq ?? -1;
+        const { keptAnswer, keptTell } = keptJudgments(fact, keptSeq);
+        const keptJudgment = keptAnswer || keptTell;
         const item = unhidden
           ? Option.orElse(marked, () => itemOf(fact, undefined, now))
           : marked;
@@ -82,12 +81,11 @@ export const makeInboxItems = (db: LedgerDb, maxAsks: number) => {
           Option.map(item, (shownItem) => ({
             item: shownItem,
             followUp:
-              fact.customerUpdate === true && shownItem.stage === "needsYou",
-            kept:
-              shownItem.stage !== "needsYou" ||
-              keptAnswer ||
-              keptTell ||
-              keep(fact),
+              shownItem.shownAs === "tell" &&
+              (keptJudgment && Option.isSome(marked)
+                ? (fact.afterKeep?.(keptSeq) ?? fact).customerUpdate
+                : fact.customerUpdate) === true,
+            kept: shownItem.stage !== "needsYou" || keptJudgment || keep(fact),
           }))
         );
       });

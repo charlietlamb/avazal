@@ -10,6 +10,7 @@ import {
   customerFollowUpOrder,
   customerPromise,
 } from "../catalogue/customer-promises";
+import { replies } from "../catalogue/resolve-cues";
 import type { Scenario } from "../catalogue/scenario";
 import { asPerson } from "../harness/actors";
 import { askOf } from "../harness/inbox-view";
@@ -20,6 +21,9 @@ import {
   scenarioLayer,
 } from "../harness/scenario-layer";
 import { seen } from "../harness/seen";
+import { say } from "../harness/slack-steps";
+import { syntheticOrg } from "../harness/synthetic-org";
+import { globexAsked, globexShipped } from "../stories/globex";
 import { retriesReviewAsked } from "../stories/questions";
 
 const TIMEOUT_MS = 60_000;
@@ -66,6 +70,68 @@ it.live(scenarioLayer, TIMEOUT_MS)("what each person sees", register(true));
 it.live(judgeOffLayer, TIMEOUT_MS)("with the judge off", register(false));
 
 it.live(scenarioLayer, TIMEOUT_MS)("customer follow-up ranking", (test) => {
+  test.effect(
+    "a customer promise made after Undo ranks ahead of a review",
+    () =>
+      Effect.gen(function* () {
+        const org = yield* syntheticOrg("follow_up_after_keep");
+        const thread = yield* globexAsked(org);
+        yield* say(org, replies.asker.who, replies.asker.text, {
+          in: "support",
+          at: { day: 1, hour: 10 },
+          thread,
+        });
+        yield* org.transport.settle;
+        const ask = askOf(org, "charlie", thread.subject);
+        yield* Effect.gen(function* () {
+          const store = yield* InboxStore;
+          const { item } = yield* store.get(ask);
+          const cause = item.cause;
+          if (cause?._tag !== "resolved" || cause.by !== "withdrawn") {
+            return yield* Effect.die(
+              "Expected the withdrawal to clear the ask"
+            );
+          }
+          yield* store.mark({ ask, mark: "kept", keptSeq: cause.event.seq });
+        }).pipe(asPerson(org.id, "charlie"));
+
+        yield* say(
+          org,
+          "charlie",
+          "I’ll update Globex when the export fix is live. https://linear.app/avazal/issue/ENG-409",
+          { in: "support", at: { day: 1, hour: 11 }, thread }
+        );
+        yield* globexShipped(org);
+        const review = yield* retriesReviewAsked(org);
+        yield* org.transport.settle;
+
+        yield* Effect.gen(function* () {
+          const store = yield* InboxStore;
+          const { item } = yield* store.get(ask);
+          expect(item).toMatchObject({
+            stage: "needsYou",
+            shownAs: "tell",
+            cause: {
+              _tag: "finished",
+              event: { type: "github.deployment.success" },
+            },
+          });
+          const first = yield* store.list({ group: "needsYou", limit: 1 });
+          expect(first.items.map(({ ask }) => ask)).toEqual([ask]);
+          expect(first.nextCursor).not.toBeNull();
+          const second = yield* store.list({
+            group: "needsYou",
+            limit: 1,
+            cursor: first.nextCursor ?? "",
+          });
+          expect(second.items.map(({ ask }) => ask)).toEqual([
+            askOf(org, "charlie", review),
+          ]);
+          expect(second.nextCursor).toBeNull();
+        }).pipe(asPerson(org.id, "charlie"));
+      })
+  );
+
   test.effect("keeps actionable work first across cursor pages", () =>
     Effect.gen(function* () {
       const { org, roots } = yield* play(
