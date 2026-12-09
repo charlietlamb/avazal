@@ -1,7 +1,9 @@
 import { Context, Effect, Layer, Schema } from "effect";
+import type { SlackAsker } from "./agent-askers";
 
 export const AgentTurnReply = Schema.Struct({
   text: Schema.String,
+  held: Schema.optional(Schema.String),
   inputTokens: Schema.Number,
   outputTokens: Schema.Number,
 });
@@ -17,7 +19,8 @@ export class AgentTurn extends Context.Tag("@avazal/ledger/AgentTurn")<
   {
     readonly run: (
       address: string,
-      message: string
+      message: string,
+      asker?: SlackAsker
     ) => Effect.Effect<AgentTurnReply, AgentTurnFailed>;
   }
 >() {}

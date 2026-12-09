@@ -272,11 +272,11 @@ const start = ({
           Effect.orElseSucceed(() => new Response(null, { status: 503 })),
           Effect.withSpan("Eve.slack")
         ),
-      turn: (address, message) =>
+      turn: (address, message, asker) =>
         Effect.tryPromise(async (signal) => {
           const response = await handOff(
             `${AGENT_TURN_ROUTE}/${encodeURIComponent(address)}`,
-            { message },
+            { message, asker },
             signal
           );
           if (!response.ok) {

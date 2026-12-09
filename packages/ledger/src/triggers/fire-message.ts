@@ -4,6 +4,7 @@ import { eventFor } from "./catalogue";
 import type { Facts, Ticket } from "./decide";
 
 const MAX_EVENT_TEXT = 2000;
+const FIRE_LINES = 10;
 
 type SlackFacts = NonNullable<Facts["slack"]>;
 
@@ -70,5 +71,5 @@ export const fireMessage = ({
       ? {}
       : { slack: visible ? slackFacts(slack) : { reply: slack.reply } }),
   };
-  return { event, links };
+  return { event, links, lines: FIRE_LINES };
 };

@@ -3,6 +3,8 @@ import type { Charge, JevMeterShape } from "@avazal/jev/jev-meter";
 import { Effect, Fiber, Option, TestClock, TestContext } from "effect";
 import {
   AGENT_MESSAGE,
+  Composed,
+  composeMessage,
   linkKey,
   turnMessage,
   turnText,
@@ -166,6 +168,56 @@ test("a failed or slow agent turn writes nothing", async () => {
   expect(slow.settled).toEqual([0]);
 });
 
+test("a turn that holds the message composes no text and keeps its reason", async () => {
+  const { shape } = meter();
+  const composed = await Effect.runPromise(
+    composeMessage(
+      {
+        run: () =>
+          Effect.succeed({
+            text: "",
+            held: " release PR is open, nothing merged yet ",
+            inputTokens: 1000,
+            outputTokens: 20,
+          }),
+      },
+      shape,
+      message
+    )
+  );
+  expect(composed).toEqual(
+    Composed.Held({ reason: "release PR is open, nothing merged yet" })
+  );
+});
+
+test("an owner's turn runs as them with room to look things up", async () => {
+  const { shape, charges } = meter();
+  const asked: unknown[] = [];
+  const asker = { teamId: "T1", userId: "U1" };
+  const composed = await Effect.runPromise(
+    Effect.gen(function* () {
+      const fiber = yield* Effect.fork(
+        composeMessage(
+          {
+            run: (_, __, by) =>
+              Effect.sync(() => asked.push(by)).pipe(
+                Effect.zipRight(Effect.sleep("90 seconds")),
+                Effect.as({ text: "shipped", inputTokens: 1, outputTokens: 1 })
+              ),
+          },
+          shape,
+          { ...message, links: [], asker }
+        )
+      );
+      yield* TestClock.adjust("91 seconds");
+      return yield* Fiber.join(fiber);
+    }).pipe(Effect.provide(TestContext.TestContext))
+  );
+  expect(asked).toEqual([asker]);
+  expect(composed).toEqual(Composed.Written({ text: "shipped" }));
+  expect(charges[0]?.usd).toBe(0.5);
+});
+
 test("a Slack trigger shows the message only when the owner can see it", () => {
   const input = {
     cause: "messages.message",
@@ -201,6 +253,7 @@ test("a Slack trigger shows the message only when the owner can see it", () => {
       },
     },
     links: [permalink],
+    lines: 10,
   });
   expect(fireMessage({ ...input, visible: false })).toEqual({
     event: {
@@ -210,6 +263,7 @@ test("a Slack trigger shows the message only when the owner can see it", () => {
       slack: { reply: false },
     },
     links: [],
+    lines: 10,
   });
   expect(
     fireMessage({ ...input, toOwner: false, visible: false }).event

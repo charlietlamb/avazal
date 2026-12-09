@@ -73,8 +73,9 @@
     },
     {
       // TanStack Start file-based routes use reserved filenames ($ splat,
-      // __root, etc.) that aren't kebab-case by design.
-      "includes": ["apps/web/src/routes/**"],
+      // __root, etc.) that aren't kebab-case by design. Eve names agent
+      // tools after their file, and tool names are snake_case.
+      "includes": ["apps/web/src/routes/**", "apps/ledger-api/agent/tools/**"],
       "linter": {
         "rules": {
           "style": {

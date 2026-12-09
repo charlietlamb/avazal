@@ -117,6 +117,7 @@ export const triggerView = (trigger: LedgerTrigger): Trigger => ({
 });
 
 const REASONS: Readonly<Record<string, string>> = {
+  agent_held: "Avazal decided there was nothing to send yet",
   attempts_exhausted: "Gave up after several tries",
   destination_removed: "The note no longer mentions this channel",
   event_gone: "The event it matched is gone",
