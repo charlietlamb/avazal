@@ -129,7 +129,9 @@ export const writeKeep = (
     where: sql`where ledger.inbox_marks.dismissed is null
       and (ledger.inbox_marks.snoozed_until is null or ledger.inbox_marks.snoozed_until <= excluded.updated_at)
       and (ledger.inbox_marks.done_seq is null or ledger.inbox_marks.done_seq < ${askSeq}::int8)
-      and (ledger.inbox_marks.kept_seq is null or ledger.inbox_marks.kept_seq < excluded.kept_seq)`,
+      and (ledger.inbox_marks.kept_seq is null
+        or (ledger.inbox_marks.kept_event_at, ledger.inbox_marks.kept_seq)
+          < (excluded.kept_event_at, excluded.kept_seq))`,
   });
 
 export const pruneMarks = (db: LedgerReader, orgId: string) =>

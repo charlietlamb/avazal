@@ -1,6 +1,8 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
+import { SLACK_CHANNEL_REPLY } from "../../src/store/visible";
+import { assertLinks } from "../support/test-links";
 import { createdIds } from "../support/test-store";
 import { link, message, pr, write } from "../work/work-support";
 import {
@@ -44,11 +46,62 @@ it.live(inboxLayer)("inbox resolve cues", (test) => {
       expect(yield* needsYou(org)).toEqual([]);
       const [done] = yield* group(org, CHARLIE, "done");
       expect(done?.ask).toBe(askId(1));
-      expect(done?.cause).toMatchObject({
+      const cause = done?.cause;
+      expect(cause).toMatchObject({
         _tag: "resolved",
         by: "answered",
         event: { id: direct },
       });
+      if (cause?._tag !== "resolved") {
+        throw new Error("Expected a resolved cause");
+      }
+      expect(cause).not.toHaveProperty("judged");
+      const rejected = yield* Effect.flip(
+        inbox(org, CHARLIE, (store) =>
+          store.mark({ ask: askId(1), mark: "kept", keptSeq: cause.event.seq })
+        )
+      );
+      expect(rejected._tag).toBe("AskNotFound");
+    })
+  );
+
+  test.effect("Undo restores an ask cleared by a judged channel reply", () =>
+    Effect.gen(function* () {
+      const org = "org_resolve_channel_undo";
+      yield* join(org, CHARLIE);
+      const question = yield* post(org, message(1));
+      yield* ask(org, { id: askId(1), root: message(1), event: question });
+      const reply = yield* post(org, message(2), CHARLIE);
+      expect(yield* needsYou(org)).toEqual([askId(1)]);
+      yield* assertLinks(org, [
+        {
+          from: reply,
+          to: question,
+          rel: "replies_to",
+          tier: "auto",
+          method: SLACK_CHANNEL_REPLY,
+          evidence: [
+            { eventId: reply, field: "title" },
+            { eventId: question, field: "title" },
+          ],
+        },
+      ]);
+      const { item } = yield* detail(org);
+      const cause = item.cause;
+      expect(item.stage).toBe("done");
+      expect(cause).toMatchObject({
+        _tag: "resolved",
+        by: "answered",
+        judged: true,
+        event: { id: reply, actor: CHARLIE },
+      });
+      if (cause?._tag !== "resolved") {
+        throw new Error("Expected a resolved cause");
+      }
+      yield* inbox(org, CHARLIE, (store) =>
+        store.mark({ ask: askId(1), mark: "kept", keptSeq: cause.event.seq })
+      );
+      expect(yield* needsYou(org)).toEqual([askId(1)]);
     })
   );
 
