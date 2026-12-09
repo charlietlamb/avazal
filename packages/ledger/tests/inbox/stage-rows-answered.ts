@@ -74,7 +74,10 @@ export const ANSWERED_CASES: readonly StageCase[] = [
     "11 telling the asker after the finish is done",
     { ...parked, finish: finished("live"), told: event(40) },
     undefined,
-    { stage: "done" },
+    {
+      stage: "done",
+      cause: { _tag: "resolved", by: "answered", event: event(40) },
+    },
   ],
   tell("live"),
   tell("rollingOut"),

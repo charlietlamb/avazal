@@ -42,6 +42,18 @@ const finished = ({ finish }: Judged): Cause | undefined =>
 const hidden = (): Verdict => ({ stage: "hidden" });
 const done = (): Verdict => ({ stage: "done" });
 
+const toldDone = ({ told, toldByTeammate }: Judged): Verdict => ({
+  stage: "done",
+  cause:
+    told === undefined
+      ? undefined
+      : {
+          _tag: "resolved",
+          by: toldByTeammate ? "teammate" : "answered",
+          event: told,
+        },
+});
+
 const needsReply = (facts: Judged): Verdict => ({
   stage: "needsYou",
   shownAs: "reply",
@@ -65,7 +77,7 @@ const STAGE_ROWS: readonly Row[] = [
     when: ({ customerUpdate }) => customerUpdate === true,
     verdict: (facts) => {
       if (facts.told !== undefined) {
-        return done();
+        return toldDone(facts);
       }
       return facts.finish === undefined
         ? { stage: "waiting", cause: resolved(facts) }
@@ -126,7 +138,7 @@ const STAGE_ROWS: readonly Row[] = [
   },
   {
     when: ({ told }) => told !== undefined,
-    verdict: done,
+    verdict: toldDone,
   },
   {
     when: ({ finish }) => finish !== undefined,
@@ -142,21 +154,34 @@ const STAGE_ROWS: readonly Row[] = [
   },
 ];
 
+export const keptJudgments = (facts: AskFacts, kept: number) => ({
+  keptAnswer:
+    facts.ask.kind === "reply" &&
+    facts.customerUpdate !== true &&
+    facts.answer !== undefined &&
+    facts.answer.by !== "answered" &&
+    facts.answer.event.seq <= kept,
+  keptTell:
+    facts.toldByTeammate === true &&
+    facts.told !== undefined &&
+    facts.told.seq <= kept,
+});
+
 export const stageOf = (
   facts: AskFacts,
   mark: InboxMark | undefined,
   now: number
 ): Verdict => {
   const kept = mark?.keptSeq ?? -1;
-  const keptAnswer =
-    facts.ask.kind === "reply" &&
-    facts.customerUpdate !== true &&
-    facts.answer !== undefined &&
-    facts.answer.by !== "answered" &&
-    facts.answer.event.seq <= kept;
-  const effective = keptAnswer
-    ? (facts.afterKeep?.(kept) ?? { ...facts, answer: undefined })
-    : facts;
+  const { keptAnswer, keptTell } = keptJudgments(facts, kept);
+  const effective =
+    keptAnswer || keptTell
+      ? (facts.afterKeep?.(kept) ?? {
+          ...facts,
+          answer: keptAnswer ? undefined : facts.answer,
+          told: keptTell ? undefined : facts.told,
+        })
+      : facts;
   const judged: Judged = {
     ...effective,
     keptAnswer,

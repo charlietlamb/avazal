@@ -151,7 +151,8 @@ const tellingPosts = (
   ask: OpenAsk,
   thread: Thread,
   addressee: ReturnType<typeof isAddressee>,
-  answered: boolean
+  answered: boolean,
+  keptSeq: number
 ) => {
   if (thread.nativeLifecycle && !answered) {
     return [];
@@ -169,7 +170,8 @@ const tellingPosts = (
     return event.type === "slack.message.posted" &&
       !isAgentEvent({ ...event, data }) &&
       (addressee(event.actor) ||
-        resolveBy(ask, thread, addressee, entry) === "teammate")
+        (event.seq > keptSeq &&
+          resolveBy(ask, thread, addressee, entry) === "teammate"))
       ? [event]
       : [];
   });
@@ -192,31 +194,43 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
       ask.event,
       lifecycle.finishes.filter(({ event }) => before(event, answer)),
       lifecycle.reopens.filter((event) => before(event, answer)),
-      []
+      [],
+      true
     ).finish;
     if (
       prior &&
       lifecycle.reopens.some((event) => before(prior.event, event))
     ) {
-      return tellingOf(ask.event, lifecycle.finishes, lifecycle.reopens, [])
-        .finish;
+      return tellingOf(
+        ask.event,
+        lifecycle.finishes,
+        lifecycle.reopens,
+        [],
+        true
+      ).finish;
     }
     return prior;
   };
-  const derive = (
+  const certainClear = (
     effective: ReturnType<typeof answerOf>,
     promise: LedgerEvent | undefined
+  ) => {
+    if (ask.kind !== "reply" || promise || lifecycle.finishes.length === 0) {
+      return;
+    }
+    return effective?.by === "answered"
+      ? clearBefore(effective.event)
+      : tellingOf(ask.event, lifecycle.finishes, lifecycle.reopens, [], true)
+          .finish;
+  };
+  const derive = (
+    effective: ReturnType<typeof answerOf>,
+    promise: LedgerEvent | undefined,
+    keptSeq = -1
   ): AskFacts => {
     const answer = promise
       ? { by: "answered" as const, event: promise }
       : effective;
-    const clearFinish =
-      ask.kind === "reply" &&
-      !promise &&
-      effective &&
-      lifecycle.finishes.length > 0
-        ? clearBefore(effective.event)
-        : undefined;
     const sinceAnswer = answer && ranges.find(since(answer.event.seq));
     const atAnswer = answer && ranges.find(liveAt(answer.event.seq));
     const { finish, told, reopened } = tellingOf(
@@ -227,18 +241,19 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
       promise ? [] : lifecycle.reopens,
       promise
         ? customerEvents(thread, addressee, "deliversCustomerUpdate")
-        : tellingPosts(ask, thread, addressee, answer !== undefined)
+        : tellingPosts(ask, thread, addressee, answer !== undefined, keptSeq)
     );
     return {
       ask,
       customerUpdate: promise ? true : undefined,
       answer,
-      clearFinish,
+      clearFinish: certainClear(effective, promise),
       chain: thread.chain,
       chainAtAnswer: atAnswer?.chain,
       chainSinceAnswer: sinceAnswer?.chain,
       finish,
       told,
+      toldByTeammate: told && !addressee(told.actor) ? true : undefined,
       reopened,
       request: thread.request,
       unlinkedSeq:
@@ -246,12 +261,13 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
     };
   };
   const promise = promiseOf(ordinaryAnswer);
+  const original = derive(ordinaryAnswer, promise);
   return {
-    ...derive(ordinaryAnswer, promise),
+    ...original,
     ...(ask.kind === "reply" &&
     !promise &&
-    ordinaryAnswer &&
-    ordinaryAnswer.by !== "answered"
+    (original.toldByTeammate ||
+      (ordinaryAnswer && ordinaryAnswer.by !== "answered"))
       ? {
           afterKeep: (seq: number) => {
             const effective = answerOf(
@@ -260,7 +276,7 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
               addressee,
               (by, event) => by === "answered" || event.seq > seq
             );
-            return derive(effective, promiseOf(effective));
+            return derive(effective, promiseOf(effective), seq);
           },
         }
       : {}),

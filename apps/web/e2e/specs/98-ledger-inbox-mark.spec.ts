@@ -235,3 +235,40 @@ for (const scheme of ["light", "dark"] as const) {
     await expect(page.getByRole("link", { name: ACME_ROW })).toBeVisible();
   });
 }
+
+test("yesterday's clears leave the list at local midnight", async ({
+  page,
+}) => {
+  await openLedger(
+    page,
+    "/inbox",
+    { cleared: ACME },
+    new Date("2026-12-09T23:58:00Z")
+  );
+  const cleared = page.getByRole("heading", { name: "Cleared", exact: true });
+  await expect(cleared).toBeVisible();
+  await page.clock.fastForward(120_000);
+  await expect(cleared).toBeHidden();
+});
+
+test("Undo and a queued Done both survive the Inbox refresh", async ({
+  page,
+}) => {
+  await openLedger(page, `/inbox?open=${CHECKOUT}`, { cleared: ACME });
+  await expect(doneButton(page)).toBeEnabled();
+  const checkout = page.locator(`a[href*="open=${CHECKOUT}"]`);
+  await expect(checkout).toBeVisible();
+  await slowWrites(page);
+  const cleared = page
+    .locator("section")
+    .filter({
+      has: page.getByRole("heading", { name: "Cleared", exact: true }),
+    })
+    .last();
+  await cleared.getByRole("button", { name: "Undo" }).click();
+  await doneButton(page).click();
+  await expect(checkout).toBeHidden();
+  await expect(cleared).toBeHidden();
+  await expect(page.getByRole("link", { name: ACME_ROW })).toBeVisible();
+  await expect(checkout).toBeHidden();
+});

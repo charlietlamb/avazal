@@ -25,9 +25,14 @@ const untilStable = async (page: Page) => {
 export const openLedger = async (
   page: Page,
   path: string,
-  fixture: MockFixture = { bulk: false }
+  fixture: MockFixture = { bulk: false },
+  clockStart?: Date
 ) => {
-  await page.clock.setFixedTime(FROZEN_NOW);
+  if (clockStart === undefined) {
+    await page.clock.setFixedTime(FROZEN_NOW);
+  } else {
+    await page.clock.install({ time: clockStart });
+  }
   await page.route(
     ({ hostname }) =>
       !(

@@ -87,7 +87,8 @@ test("a top-level Slack acknowledgement clears Inbox live and joins the same cha
   };
   page.on("request", recordDocumentLoad);
   await deliverMessage(SLACK.alice, `${askTime + SIX_MINUTES}.000001`, REPLY);
-  await expect(askRow).toHaveCount(0, { timeout: WAIT_MS });
+  await expect(askRow).toContainText("Cleared ·", { timeout: WAIT_MS });
+  await expect(askRow).toContainText("replied");
   expect(reloads).toEqual([]);
   page.off("request", recordDocumentLoad);
   await capture(page, "inbox-after-reply", info);

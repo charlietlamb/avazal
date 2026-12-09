@@ -77,7 +77,7 @@ export const causePhrase = (view: InboxView): string => {
 export const clearedPhrase = (view: InboxView): string => {
   const { item } = view;
   const { cause } = item;
-  if (cause?._tag !== "resolved") {
+  if (cause?._tag !== "resolved" && cause?._tag !== "finished") {
     return causePhrase(view);
   }
   switch (cause.event.type) {
@@ -88,6 +88,9 @@ export const clearedPhrase = (view: InboxView): string => {
     case "github.pull_request.review_request_removed":
       return "Review request removed";
     default:
+      if (cause._tag === "finished") {
+        return causePhrase(view);
+      }
       if (cause.by === "answered" && item.kind === "reply") {
         return `you replied in ${placeLabel(item)}`;
       }

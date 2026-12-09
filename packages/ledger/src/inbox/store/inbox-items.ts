@@ -10,6 +10,7 @@ import type { WorkScope } from "../../store/work-repository";
 import type { AskFacts } from "../facts";
 import { itemOf } from "../item-of";
 import { shows } from "../sensitivity";
+import { keptJudgments } from "../stage";
 import { askFacts } from "./ask-facts-repository";
 import { readMarks } from "./marks-repository";
 import { readSettings } from "./settings-repository";
@@ -70,10 +71,10 @@ export const makeInboxItems = (db: LedgerDb, maxAsks: number) => {
       const shown = all.flatMap((fact) => {
         const mark = marks.get(fact.ask.id);
         const marked = itemOf(fact, mark, now);
-        const keptOpen =
-          fact.answer !== undefined &&
-          fact.answer.by !== "answered" &&
-          (mark?.keptSeq ?? -1) >= fact.answer.event.seq;
+        const { keptAnswer, keptTell } = keptJudgments(
+          fact,
+          mark?.keptSeq ?? -1
+        );
         const item = unhidden
           ? Option.orElse(marked, () => itemOf(fact, undefined, now))
           : marked;
@@ -82,7 +83,11 @@ export const makeInboxItems = (db: LedgerDb, maxAsks: number) => {
             item: shownItem,
             followUp:
               fact.customerUpdate === true && shownItem.stage === "needsYou",
-            kept: shownItem.stage !== "needsYou" || keptOpen || keep(fact),
+            kept:
+              shownItem.stage !== "needsYou" ||
+              keptAnswer ||
+              keptTell ||
+              keep(fact),
           }))
         );
       });
