@@ -53,7 +53,11 @@ export type Place = typeof Place.Type;
 
 export const Cause = Schema.Union(
   Schema.TaggedStruct("asked", { event: LedgerEvent }),
-  Schema.TaggedStruct("resolved", { event: LedgerEvent, by: Resolution }),
+  Schema.TaggedStruct("resolved", {
+    event: LedgerEvent,
+    by: Resolution,
+    judged: Schema.optional(Schema.Literal(true)),
+  }),
   Schema.TaggedStruct("finished", {
     event: LedgerEvent,
     news: News,
