@@ -20,6 +20,11 @@ export const HOLD_REASONS = [
 ] as const;
 export type HoldReason = (typeof HOLD_REASONS)[number];
 
+export const SETTLE_HOLDS: readonly HoldReason[] = [
+  "too_fresh",
+  "awaiting_answer",
+];
+
 export interface Held<A> {
   readonly item: A;
   readonly reason: HoldReason;
