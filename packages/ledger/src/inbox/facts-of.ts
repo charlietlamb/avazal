@@ -182,12 +182,6 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
   const ordinaryAnswer = answerOf(ask, thread, addressee);
   const lifecycle = thread.nativeLifecycle ?? thread;
   const ranges = [...thread.memberships].sort((a, b) => b.seq - a.seq);
-  const promiseOf = (effective: ReturnType<typeof answerOf>) =>
-    effective?.by === "withdrawn"
-      ? undefined
-      : customerEvents(thread, addressee, "promisesCustomerUpdate").find(
-          (event) => answeredBeforeFinish(ask, thread, event)
-        );
   const clearBefore = (answer: LedgerEvent): Finish | undefined => {
     const before = Order.lessThan(byEventTime);
     const prior = tellingOf(
@@ -211,11 +205,8 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
     }
     return prior;
   };
-  const certainClear = (
-    effective: ReturnType<typeof answerOf>,
-    promise: LedgerEvent | undefined
-  ) => {
-    if (ask.kind !== "reply" || promise || lifecycle.finishes.length === 0) {
+  const certainClear = (effective: ReturnType<typeof answerOf>) => {
+    if (ask.kind !== "reply" || lifecycle.finishes.length === 0) {
       return;
     }
     return effective?.by === "answered"
@@ -223,11 +214,26 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
       : tellingOf(ask.event, lifecycle.finishes, lifecycle.reopens, [], true)
           .finish;
   };
+  const promiseOf = (
+    effective: ReturnType<typeof answerOf>,
+    clear: Finish | undefined
+  ) => {
+    if (effective?.by === "withdrawn") {
+      return;
+    }
+    const before = Order.lessThan(byEventTime);
+    return customerEvents(thread, addressee, "promisesCustomerUpdate").find(
+      (event) =>
+        (clear === undefined || before(event, clear.event)) &&
+        answeredBeforeFinish(ask, thread, event)
+    );
+  };
   const derive = (
     effective: ReturnType<typeof answerOf>,
-    promise: LedgerEvent | undefined,
     keptSeq = -1
   ): AskFacts => {
+    const clear = certainClear(effective);
+    const promise = promiseOf(effective, clear);
     const answer = promise
       ? { by: "answered" as const, event: promise }
       : effective;
@@ -247,7 +253,7 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
       ask,
       customerUpdate: promise ? true : undefined,
       answer,
-      clearFinish: certainClear(effective, promise),
+      clearFinish: promise ? undefined : clear,
       chain: thread.chain,
       chainAtAnswer: atAnswer?.chain,
       chainSinceAnswer: sinceAnswer?.chain,
@@ -260,12 +266,11 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
         thread.chain === undefined ? sinceAnswer?.untilSeq : undefined,
     };
   };
-  const promise = promiseOf(ordinaryAnswer);
-  const original = derive(ordinaryAnswer, promise);
+  const original = derive(ordinaryAnswer);
   return {
     ...original,
     ...(ask.kind === "reply" &&
-    !promise &&
+    !original.customerUpdate &&
     (original.toldByTeammate ||
       (ordinaryAnswer && ordinaryAnswer.by !== "answered"))
       ? {
@@ -276,7 +281,7 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
               addressee,
               (by, event) => by === "answered" || event.seq > seq
             );
-            return derive(effective, promiseOf(effective), seq);
+            return derive(effective, seq);
           },
         }
       : {}),

@@ -62,6 +62,7 @@ describe("stageOf, first matching row wins", () => {
   test.each([
     "direct",
     "judged",
+    "promise",
   ] as const)("a linked finish stays the clear after a later %s reply", (reply) => {
     const { ask } = asked();
     const finish = {
@@ -70,14 +71,19 @@ describe("stageOf, first matching row wins", () => {
     } as const;
     const posted = {
       ...event(21, "slack.message.posted", 23),
-      actor: reply === "direct" ? ask.addressee.actor : ask.asker.actor,
+      actor: reply === "judged" ? ask.asker.actor : ask.addressee.actor,
     };
     const facts = factsOf(ask, {
       addressee: new Set(),
       chain: ENG_409,
       events: [{ event: posted, data: {} }],
       finishes: [finish],
-      judged: new Set([judgedKey(posted.id, "withdraws")]),
+      judged: new Set([
+        judgedKey(
+          posted.id,
+          reply === "promise" ? "promisesCustomerUpdate" : "withdraws"
+        ),
+      ]),
       memberships: [{ chain: ENG_409, seq: 11 }],
       reopens: [],
     });

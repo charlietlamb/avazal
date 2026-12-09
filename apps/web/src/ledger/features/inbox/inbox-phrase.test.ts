@@ -55,7 +55,6 @@ test("a Decide names the pull request from its concise ask event", () => {
 
 test("a cleared reply names the PR or Linear issue that finished it, not the chain", () => {
   const view = told(undefined, "done");
-  const closed = told(undefined, "done", "wontShip");
   const merged = {
     ...view,
     item: {
@@ -70,20 +69,22 @@ test("a cleared reply names the PR or Linear issue that finished it, not the cha
       },
     },
   } as unknown as InboxView;
-  const linear = {
-    ...closed,
-    item: {
-      ...closed.item,
-      cause: {
-        _tag: "finished",
-        news: "wontShip",
-        event: {
-          type: "linear.issue.moved",
-          subject: "linear:ENG-411",
+  const linear = (news: "live" | "wontShip") =>
+    ({
+      ...view,
+      item: {
+        ...view.item,
+        cause: {
+          _tag: "finished",
+          news,
+          event: {
+            type: "linear.issue.moved",
+            subject: "linear:ENG-411",
+          },
         },
       },
-    },
-  } as unknown as InboxView;
+    }) as unknown as InboxView;
   expect(clearedPhrase(merged)).toBe("#1187 merged");
-  expect(clearedPhrase(linear)).toBe("ENG-411 closed");
+  expect(clearedPhrase(linear("live"))).toBe("ENG-411 done");
+  expect(clearedPhrase(linear("wontShip"))).toBe("ENG-411 won't ship");
 });

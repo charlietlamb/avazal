@@ -88,10 +88,15 @@ export const clearedPhrase = (view: InboxView): string => {
       return `${refOf(item)} closed`;
     case "github.pull_request.review_request_removed":
       return "Review request removed";
-    case "linear.issue.moved":
-      return cause._tag === "finished"
-        ? `${subjectLabel(cause.event.subject)} closed`
-        : causePhrase(view);
+    case "linear.issue.moved": {
+      if (cause._tag !== "finished") {
+        return causePhrase(view);
+      }
+      const issue = subjectLabel(cause.event.subject);
+      return cause.news === "wontShip"
+        ? NEWS.wontShip(issue, issue)
+        : `${issue} done`;
+    }
     default:
       if (cause._tag === "finished") {
         return causePhrase(view);
