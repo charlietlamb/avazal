@@ -1,4 +1,4 @@
-import { Clock, Effect, Option } from "effect";
+import { Array as Arr, Clock, DateTime, Effect, Option, Order } from "effect";
 import { ASK_WINDOW_MS } from "../../asks/ask-window";
 import type { StoreUnavailable } from "../../schema/errors";
 import type { PersonId } from "../../schema/ids";
@@ -8,7 +8,9 @@ import { makeSharedResult } from "../../store/shared-result";
 import type { ViewerShape } from "../../store/viewer";
 import type { WorkScope } from "../../store/work-repository";
 import type { AskFacts } from "../facts";
+import { INBOX_TIERS, inboxTierOf } from "../inbox-tier";
 import { itemOf } from "../item-of";
+import { rankOf, rankOrder } from "../priority";
 import { shows } from "../sensitivity";
 import { keptJudgments } from "../stage";
 import { askFacts } from "./ask-facts-repository";
@@ -34,6 +36,30 @@ interface Found {
   readonly asks: readonly ViewerAsk[];
   readonly facts: readonly AskFacts[];
 }
+
+const onePerChain = ({ items, followUps }: Tuned, now: number) => {
+  const seen = new Set<NonNullable<InboxItem["chain"]>["id"]>();
+  const order = Order.combineAll([
+    Order.mapInput(Order.number, (item: InboxItem) =>
+      INBOX_TIERS.indexOf(
+        inboxTierOf(item, now - DateTime.toEpochMillis(item.lastAskedAt))
+      )
+    ),
+    Order.mapInput(rankOrder, (item: InboxItem) =>
+      rankOf(item, followUps.has(item.ask))
+    ),
+  ]);
+  return Arr.sort(items, order).filter(({ chain }) => {
+    if (chain === undefined) {
+      return true;
+    }
+    if (seen.has(chain.id)) {
+      return false;
+    }
+    seen.add(chain.id);
+    return true;
+  });
+};
 
 export const makeInboxItems = (db: LedgerDb, maxAsks: number) => {
   const found = (scope: WorkScope, person: PersonId, filter: AskFilter) =>
@@ -119,10 +145,11 @@ export const makeInboxItems = (db: LedgerDb, maxAsks: number) => {
           hidden: 0,
         } satisfies Tuned;
       }
-      const since = new Date((yield* Clock.currentTimeMillis) - ASK_WINDOW_MS);
+      const now = yield* Clock.currentTimeMillis;
+      const since = new Date(now - ASK_WINDOW_MS);
       const filter = { since, limit: maxAsks };
       const window = found(scope, person, filter);
-      const { items, followUps, hidden } = yield* itemsOf(
+      const shown = yield* itemsOf(
         scope,
         person,
         filter,
@@ -133,7 +160,7 @@ export const makeInboxItems = (db: LedgerDb, maxAsks: number) => {
           window
         )
       );
-      return { items, followUps, hidden } satisfies Tuned;
+      return { ...shown, items: onePerChain(shown, now) } satisfies Tuned;
     });
 
   return { itemsOf, inWindow };
