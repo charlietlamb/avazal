@@ -255,10 +255,7 @@ describe("github adapter", () => {
     expect(result.event).toMatchObject({
       type: "github.check_suite.completed",
       data: { sha: "bbb2222", conclusion: "failure", pullRequests: [12] },
-      refs: [
-        { to: "github:acme/shop/commit/bbb2222", rel: "checks" },
-        { to: "github:acme/shop/pull/12", rel: "child_of" },
-      ],
+      refs: [{ to: "github:acme/shop/pull/12", rel: "child_of" }],
     });
     const shared = only("check_suite", {
       ...checkSuite,
@@ -294,10 +291,7 @@ describe("github adapter", () => {
         completedAt: "2026-12-02T10:05:00Z",
         pullRequests: [12],
       },
-      refs: [
-        { to: "github:acme/shop/commit/bbb2222", rel: "checks" },
-        { to: "github:acme/shop/pull/12", rel: "child_of" },
-      ],
+      refs: [{ to: "github:acme/shop/pull/12", rel: "child_of" }],
     });
     expect(at(result)).toBe("2026-12-02T10:05:00.000Z");
     expect(mapped("check_run", { ...checkRun, action: "created" })).toEqual([]);
