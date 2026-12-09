@@ -29,7 +29,7 @@ interface Answer {
 }
 
 export interface AskFacts {
-  readonly afterKeep?: (seq: number) => AskFacts;
+  readonly afterKeep?: (seq: number) => AskFacts | undefined;
   readonly answer?: Answer;
   readonly ask: OpenAsk;
   readonly chain?: AskChain;
