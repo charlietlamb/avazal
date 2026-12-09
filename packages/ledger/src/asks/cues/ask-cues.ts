@@ -1,7 +1,44 @@
 import type { JsonPath } from "../../sources/generic/mapping";
+import type { CueEvent } from "./addressees";
 import { Addressing, type AskCue, NO_JUDGE } from "./ask-cue";
+import { LINEAR_ISSUE_CUES, linearIssueActionable } from "./resolve-cues";
 
 const path = (value: string) => value as JsonPath;
+
+const authoredPull = (type: string): AskCue => ({
+  type,
+  on: "any",
+  kind: "decide",
+  reason: "pr",
+  addressing: Addressing.Field({
+    path: path("$.data.pullAuthor"),
+    template: "{$}",
+  }),
+  selfTarget: true,
+  judge: NO_JUDGE,
+});
+
+const activeIssue = ({ data }: CueEvent) =>
+  typeof data.assigneeId === "string" &&
+  data.assigneeId !== "" &&
+  linearIssueActionable(data) === true;
+
+const assignedIssue = (type: string): AskCue => ({
+  type,
+  on: "any",
+  kind: "decide",
+  reason: "issue",
+  addressing: Addressing.Field({
+    path: path("$.data.assigneeId"),
+    template: "linear:user:{$}",
+  }),
+  accepts: activeIssue,
+  selfTarget: true,
+  judge: NO_JUDGE,
+});
+
+export const isLinearIntegrationIssue = (type: string, actor: string) =>
+  actor.startsWith("linear:app:") && LINEAR_ISSUE_CUES.includes(type);
 
 export const ASK_CUES: readonly AskCue[] = [
   {
@@ -45,6 +82,10 @@ export const ASK_CUES: readonly AskCue[] = [
     }),
     judge: NO_JUDGE,
   },
+  authoredPull("github.pull_request.opened"),
+  authoredPull("github.pull_request.reopened"),
+  authoredPull("github.review.changes_requested"),
+  ...LINEAR_ISSUE_CUES.map(assignedIssue),
 ];
 
 export const THREAD_TYPES = ASK_CUES.filter((cue) => cue.on === "reply").map(

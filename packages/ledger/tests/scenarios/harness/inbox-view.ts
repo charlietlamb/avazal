@@ -13,13 +13,32 @@ import type { Org } from "./synthetic-org";
 const STAGES: readonly Stage[] = ["needsYou", "waiting", "done"];
 const HOUR_MS = 3_600_000;
 
-export const askOf = (org: Org, who: Who, root: string) =>
+export const accountOfRoot = (root: string) => {
+  if (root.startsWith("github:")) {
+    return "github";
+  }
+  return root.startsWith("linear:") ? "linear" : "slack";
+};
+
+export const OPEN_PR_LANE = "github.pull_request.opened";
+export const ISSUE_LANE = "linear.issue";
+export const changesLane = (reviewer: string) =>
+  `github.review.changes_requested:${reviewer}`;
+
+const lanesFor = (root: string, pullLanes: readonly (string | undefined)[]) => {
+  switch (accountOfRoot(root)) {
+    case "github":
+      return pullLanes;
+    case "linear":
+      return [ISSUE_LANE];
+    default:
+      return [undefined];
+  }
+};
+
+export const askOf = (org: Org, who: Who, root: string, lane?: string) =>
   AskId.make(
-    askIdOf(
-      org.id,
-      root,
-      actorOf(org, who, root.startsWith("github:") ? "github" : "slack")
-    )
+    askIdOf(org.id, root, actorOf(org, who, accountOfRoot(root)), lane)
   );
 
 const CAUSES: {
@@ -37,12 +56,28 @@ const causeText = (cause: Cause | undefined) =>
     ? "none"
     : (CAUSES[cause._tag] as (found: Cause) => string)(cause);
 
-const rootsBy = (org: Org, who: Who, roots: Roots) =>
-  new Map(Object.values(roots).map((root) => [askOf(org, who, root), root]));
+const rootsBy = (org: Org, who: Who, roots: Roots) => {
+  const pullLanes = [
+    undefined,
+    OPEN_PR_LANE,
+    ...everyone.map((reviewer) =>
+      changesLane(actorOf(org, reviewer, "github"))
+    ),
+  ];
+  return new Map(
+    Object.values(roots).flatMap((root) =>
+      lanesFor(root, pullLanes).map(
+        (lane) => [askOf(org, who, root, lane), root] as const
+      )
+    )
+  );
+};
 
 const rowOf = (named: Map<string, string>) => (item: InboxItem) => ({
   root: named.get(item.ask) ?? item.ask,
   shownAs: item.shownAs,
+  reason: item.reason,
+  action: item.action,
   chain: item.chain?.key,
   cause: causeText(item.cause),
 });
@@ -57,15 +92,14 @@ const listed = (org: Org, who: Who) =>
     )
   ).pipe(asPerson(org.id, who), Effect.orDie);
 
-export const viewOf = (org: Org, who: Who, roots: Roots) =>
-  Effect.map(listed(org, who), (groups) =>
+export const viewOf = (org: Org, who: Who, roots: Roots) => {
+  const toRow = rowOf(rootsBy(org, who, roots));
+  return Effect.map(listed(org, who), (groups) =>
     Object.fromEntries(
-      groups.map(([group, items]) => [
-        group,
-        items.map(rowOf(rootsBy(org, who, roots))),
-      ])
+      groups.map(([group, items]) => [group, items.map(toRow)])
     )
   );
+};
 
 const stageAs = (org: Org, who: Who, ask: AskId) =>
   Effect.flatMap(InboxStore, (store) => Effect.either(store.get(ask))).pipe(
