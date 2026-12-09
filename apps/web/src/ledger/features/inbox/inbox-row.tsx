@@ -48,7 +48,7 @@ export function ClearedInboxRow({
       </Link>
       {item.kind === "reply" &&
       cause?._tag === "resolved" &&
-      cause.by !== "answered" ? (
+      (cause.by !== "answered" || cause.judged === true) ? (
         <Button
           className="h-6 shrink-0 rounded-md px-2 font-medium text-xs/4"
           disabled={undo.isPending}
