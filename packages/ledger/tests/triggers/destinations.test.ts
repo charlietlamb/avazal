@@ -42,11 +42,17 @@ describe("destinationsOf", () => {
   test("a note with no mention DMs its owner", () =>
     expect(destinationsOf({})).toEqual([ME]));
 
-  test("each mentioned channel once, in order", () =>
-    expect(destinationsOf({ refs: [TEAM, ENG, { ...TEAM }] })).toEqual([
-      "C1",
-      "C2",
-    ]));
+  test.each([
+    "personal",
+    "organization",
+  ] as const)("a channel a %s note mentions is context, so it DMs its owner", (scope) => {
+    const draft = decode([TEAM, ENG]);
+    expect(Either.isRight(draft)).toBe(true);
+    if (Either.isRight(draft)) {
+      const note: LedgerTriggerDraft = { ...draft.right, scope };
+      expect(destinationsOf(note)).toEqual([ME]);
+    }
+  });
 });
 
 describe("LedgerTriggerDraft refs", () => {

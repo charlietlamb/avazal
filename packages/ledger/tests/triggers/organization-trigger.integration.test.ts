@@ -9,6 +9,7 @@ import { LedgerTriggerDraft } from "../../src/schema/trigger";
 import { GmailFeedNone } from "../../src/sources/gmail/gmail-feed";
 import { messageSubject } from "../../src/sources/slack/mapping/message-mapping";
 import { Viewer } from "../../src/store/viewer";
+import { ME } from "../../src/triggers/destinations";
 import { SemanticTriggerOff } from "../../src/triggers/semantic-trigger";
 import { TriggerStoreLive } from "../../src/triggers/store/trigger-store-live";
 import { TriggerStore } from "../../src/triggers/trigger-store";
@@ -294,69 +295,73 @@ it.live(layer)("organization triggers", (test) => {
 
         expect(
           (yield* fires(org)).map(({ destination }) => destination)
-        ).toEqual([target.id]);
+        ).toEqual([ME]);
       })
   );
 
-  test.effect("any channel follows the recording scope of each trigger", () =>
-    Effect.gen(function* () {
-      const org = uniqueId("org_trg_any_");
-      const { bot, channel, workspace } = yield* workspaceOf(org);
-      const mine = yield* channel("mine", false);
-      const shared = yield* channel("shared", true);
-      const second = yield* channel("second", false);
-      const teamOnly = yield* channel("team-only", true);
-      yield* execute(sql`update ledger.slack_memberships set slack_user_id = ${bot}
+  test.effect(
+    "a trigger without a channel listens only where its note names one",
+    () =>
+      Effect.gen(function* () {
+        const org = uniqueId("org_trg_any_");
+        const { bot, channel, workspace } = yield* workspaceOf(org);
+        const mine = yield* channel("mine", false);
+        const shared = yield* channel("shared", true);
+        const second = yield* channel("second", false);
+        const teamOnly = yield* channel("team-only", true);
+        yield* execute(sql`update ledger.slack_memberships set slack_user_id = ${bot}
         where org_id = ${org} and channel_id = ${teamOnly.id}`);
-      const anyPersonal = yield* store(org, "admin", (s) =>
-        s.create(
-          orgDraft(slackWhen(), undefined, {
-            name: "Any personal",
-            scope: "personal",
-          })
-        )
-      );
-      const multiPersonal = yield* store(org, "admin", (s) =>
-        s.create(
-          orgDraft(slackWhen(mine.id, second.id), undefined, {
-            name: "Selected personal",
-            scope: "personal",
-          })
-        )
-      );
-      const anyOrg = yield* store(org, "admin", (s) =>
-        s.create(orgDraft(slackWhen(), shared, { name: "Any organization" }))
-      );
-      const now = yield* nowMillis;
-      const channels = [mine, second, shared, teamOnly];
-      const timestamp = (index: number) => slackTs(now + 601_000, index);
-      yield* Effect.forEach(channels, ({ id }, index) =>
-        deliver(
-          index === 3 ? { ...workspace, slackUserId: bot } : workspace,
-          message(id, timestamp(index), "hello"),
-          { nowMillis: now }
-        )
-      );
-      yield* drain;
-      yield* match(org);
-      const matched = yield* rows<{ trigger_id: string; subject: string }>(
-        sql`select f.trigger_id, e.subject from ledger.fires f
+        const anyPersonal = yield* store(org, "admin", (s) =>
+          s.create(
+            orgDraft(slackWhen(), undefined, {
+              name: "Any personal",
+              scope: "personal",
+            })
+          )
+        );
+        const multiPersonal = yield* store(org, "admin", (s) =>
+          s.create(
+            orgDraft(slackWhen(mine.id, second.id), undefined, {
+              name: "Selected personal",
+              scope: "personal",
+            })
+          )
+        );
+        const anyOrg = yield* store(org, "admin", (s) =>
+          s.create(orgDraft(slackWhen(), shared, { name: "Any organization" }))
+        );
+        const now = yield* nowMillis;
+        const channels = [mine, second, shared, teamOnly];
+        const timestamp = (index: number) => slackTs(now + 601_000, index);
+        yield* Effect.forEach(channels, ({ id }, index) =>
+          deliver(
+            index === 3 ? { ...workspace, slackUserId: bot } : workspace,
+            message(id, timestamp(index), "hello"),
+            { nowMillis: now }
+          )
+        );
+        yield* drain;
+        yield* match(org);
+        const matched = yield* rows<{ trigger_id: string; subject: string }>(
+          sql`select f.trigger_id, e.subject from ledger.fires f
           join ledger.events e on e.org_id = f.org_id and e.id = f.event_id
           where f.org_id = ${org}`
-      );
-      const subjects = channels.map(({ id }, index) =>
-        messageSubject(id, timestamp(index))
-      );
-      const subjectsOf = (triggerId: string) =>
-        matched
-          .filter(({ trigger_id }) => trigger_id === triggerId)
-          .map(({ subject }) => subject)
-          .sort();
+        );
+        const subjects = channels.map(({ id }, index) =>
+          messageSubject(id, timestamp(index))
+        );
+        const subjectsOf = (triggerId: string) =>
+          matched
+            .filter(({ trigger_id }) => trigger_id === triggerId)
+            .map(({ subject }) => subject)
+            .sort();
 
-      expect(subjectsOf(anyPersonal.id)).toEqual(subjects.slice(0, 3).sort());
-      expect(subjectsOf(multiPersonal.id)).toEqual(subjects.slice(0, 2).sort());
-      expect(subjectsOf(anyOrg.id)).toEqual(subjects.slice(2).sort());
-    })
+        expect(subjectsOf(anyPersonal.id)).toEqual([]);
+        expect(subjectsOf(multiPersonal.id)).toEqual(
+          subjects.slice(0, 2).sort()
+        );
+        expect(subjectsOf(anyOrg.id)).toEqual(subjects.slice(2, 3));
+      })
   );
 
   test.effect("they fail closed when the channel stops being shared", () =>
@@ -422,7 +427,7 @@ it.live(layer)("organization triggers", (test) => {
         yield* match(detached);
         expect(
           (yield* fires(connected)).map(({ destination }) => destination)
-        ).toEqual([channels.get(connected)?.id ?? ""]);
+        ).toEqual([ME]);
         expect(yield* fires(detached)).toEqual([]);
       })
   );

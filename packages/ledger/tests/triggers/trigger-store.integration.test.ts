@@ -283,7 +283,7 @@ it.live(storeLayer)("trigger store", (test) => {
   );
 
   test.effect(
-    "a note mentions only channels the bot can post to, checked on every save",
+    "a note can mention channels the bot isn't in, since a mention is context",
     () =>
       Effect.gen(function* () {
         const org = "org_store_channels";
@@ -301,45 +301,32 @@ it.live(storeLayer)("trigger store", (test) => {
           expect.objectContaining({ kind: "channel", id: teamId }),
         ]);
 
-        const unknown = yield* Effect.flip(
-          store(
-            (s) =>
-              s.create(
-                draft(
-                  {},
-                  mentioning([
-                    { id: teamId, name: "team" },
-                    { id: "CNOWHERE", name: "nowhere" },
-                  ])
-                )
-              ),
-            org
-          )
+        const elsewhere = yield* store(
+          (s) =>
+            s.create(
+              draft(
+                {},
+                mentioning([
+                  { id: teamId, name: "team" },
+                  { id: "CNOWHERE", name: "nowhere" },
+                ])
+              )
+            ),
+          org
         );
-        expect(unknown).toMatchObject({
-          _tag: "TriggerUnsupported",
-          problems: ["#nowhere"],
-          hint: "The Avazal bot isn't in #nowhere, so it can't post there.",
-        });
+        expect(elsewhere.refs).toHaveLength(2);
 
         yield* botLeaves({ id: teamId, name: "team" });
         expect(yield* store((s) => s.channels, org)).toEqual([
           { id: engId, name: "eng" },
         ]);
-        const left = yield* Effect.flip(
-          store(
+        expect(
+          yield* store(
             (s) => s.update({ id: created.id, draft: draft({}, posting) }),
             org
           )
-        );
-        expect(left).toMatchObject({
-          _tag: "TriggerUnsupported",
-          hint: "The Avazal bot isn't in #team, so it can't post there.",
-        });
-        expect(
-          yield* store((s) => s.update({ id: created.id, enabled: false }), org)
-        ).toMatchObject({ enabled: false });
-        expect(yield* store((s) => s.list, org)).toHaveLength(1);
+        ).toMatchObject({ id: created.id });
+        expect(yield* store((s) => s.list, org)).toHaveLength(2);
       })
   );
 
@@ -361,7 +348,7 @@ it.live(storeLayer)("trigger store", (test) => {
         yield* shipped(org);
         expect(yield* match(org)).toBe(1);
         yield* execute(
-          sql`update ledger.fires set state = 'done', outcome = 'unknown', reason = 'slack_unreachable', settled_at = now() where org_id = ${org}`
+          sql`update ledger.fires set state = 'done', outcome = 'unknown', reason = 'slack_unreachable', settled_at = now(), destination = ${teamId} where org_id = ${org}`
         );
         const [maybeSent] = yield* store(
           (s) => s.runs({ triggerId: trigger.id }),

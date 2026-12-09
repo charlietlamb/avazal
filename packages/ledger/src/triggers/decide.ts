@@ -1,8 +1,14 @@
 import type { GithubRepositoryId } from "@avazal/triggers/schema/github-when";
+import { refsOf } from "@avazal/triggers/schema/prompt";
 import { type Selection, selects } from "@avazal/triggers/schema/selection";
-import { Option } from "effect";
-import type { LedgerTriggerSource } from "../schema/trigger";
+import { Array as Arr, Option } from "effect";
+import type {
+  LedgerTriggerDraft,
+  LedgerTriggerSource,
+} from "../schema/trigger";
 import { pickFor } from "./catalogue";
+
+export const MAX_FACT_TEXT = 8000;
 
 export interface Ticket {
   readonly key: string;
@@ -66,11 +72,8 @@ export const decide = (
   }
   if (source._tag === "Message") {
     const slack = facts.slack;
-    const channels = source.conditions[0]?.op.values;
-    if (
-      slack === undefined ||
-      (channels !== undefined && !channels.includes(slack.channelId))
-    ) {
+    const channels = source.conditions.flatMap(({ op }) => op.values);
+    if (slack === undefined || !channels.includes(slack.channelId)) {
       return Option.none();
     }
     return Option.map(
@@ -103,6 +106,28 @@ export interface Candidate {
   readonly facts: Facts;
   readonly workId: string;
 }
+
+export const sourcesOf = ({
+  refs = [],
+  when,
+}: Pick<
+  LedgerTriggerDraft,
+  "refs" | "when"
+>): readonly LedgerTriggerSource[] => {
+  const named = refsOf(refs, "channel");
+  return when.sources.map((source) =>
+    source._tag === "Message" &&
+    source.conditions.length === 0 &&
+    Arr.isNonEmptyReadonlyArray(named)
+      ? {
+          ...source,
+          conditions: [
+            { fieldId: "where", op: { _tag: "Is", values: named } },
+          ] as const,
+        }
+      : source
+  );
+};
 
 export interface ArmedTrigger {
   readonly destinations: readonly string[];

@@ -9,6 +9,7 @@ const FIRE_LINES = 10;
 type SlackFacts = NonNullable<Facts["slack"]>;
 
 export interface FiredEvent {
+  readonly channels?: readonly string[];
   readonly event: string;
   readonly link?: string;
   readonly repo?: string;
@@ -40,6 +41,7 @@ const slackFacts = ({
 
 interface FireMessageInput {
   readonly cause: string;
+  readonly channels?: readonly string[];
   readonly facts: Facts;
   readonly link: Link | undefined;
   readonly tickets: readonly Ticket[];
@@ -49,6 +51,7 @@ interface FireMessageInput {
 
 export const fireMessage = ({
   cause,
+  channels = [],
   facts,
   link,
   tickets,
@@ -66,6 +69,7 @@ export const fireMessage = ({
       title: ticket.title,
     })),
     ...(linked === undefined ? {} : { link: linked }),
+    ...(toOwner && channels.length > 0 ? { channels } : {}),
     ...(facts.repo === undefined ? {} : { repo: facts.repo }),
     ...(slack === undefined
       ? {}

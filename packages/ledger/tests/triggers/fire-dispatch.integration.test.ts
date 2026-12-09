@@ -19,7 +19,7 @@ import {
   changeTrigger,
   ownedTriggers,
 } from "../../src/triggers/store/trigger-repository";
-import { echoed } from "../support/agent-echo";
+import { echoReply } from "../support/agent-echo";
 import { type Call, postAsBot } from "../support/slack-fake";
 import { fake, installWorkspace, uniqueId } from "../support/test-slack";
 import { execute, rows } from "../support/test-store";
@@ -45,8 +45,7 @@ const FastRetry = Layer.setConfigProvider(
 
 const turns: { address: string; message: string }[] = [];
 const agentDown = () => Effect.fail(new AgentTurnFailed({ reason: "off" }));
-const echoing = (message: string) =>
-  Effect.succeed({ text: echoed(message), inputTokens: 100, outputTokens: 10 });
+const echoing = (message: string) => Effect.succeed(echoReply(message));
 let answer: (
   message: string
 ) => Effect.Effect<AgentTurnReply, AgentTurnFailed> = echoing;
@@ -129,7 +128,8 @@ const postedAfterShipping = (org: string, ...names: readonly string[]) =>
     const channels = yield* botIn(org, ...names);
     yield* arm(org, { note: mentioning(channels) });
     const github = yield* shipped(org);
-    expect(yield* match(org)).toBe(channels.length);
+    expect(yield* match(org)).toBe(1);
+    yield* dispatch;
     return { channels, github };
   });
 

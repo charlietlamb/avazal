@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { refText } from "@avazal/triggers/schema/prompt";
 import { Clock, DateTime, Duration, Effect, Layer, Option } from "effect";
 import { LedgerDatabase } from "../../db/ledger-database";
 import { StoreUnavailable } from "../../schema/errors";
@@ -28,7 +27,7 @@ import type { ViewerShape } from "../../store/viewer";
 import { readWatermark } from "../../store/watermark";
 import { typesOfWhen, unsupported, usesEventMatcher } from "../catalogue";
 import { firesOf } from "../decide";
-import { destinationsOf, IN_AVAZAL, ME } from "../destinations";
+import { ME } from "../destinations";
 import { organizationProblems } from "../organization";
 import { SemanticTrigger } from "../semantic-trigger";
 import { SlackSender } from "../slack-sender";
@@ -84,16 +83,9 @@ const slackRequired = "Connect Slack to get Gmail trigger DMs.";
 
 const semanticProblem = "Semantic trigger conditions are not configured.";
 
-const OR = new Intl.ListFormat("en", { type: "disjunction" });
-
 const slackDown = new StoreUnavailable({
   hint: "Slack didn't answer while listing the Avazal bot's channels; retry shortly",
 });
-
-const unpostable = (
-  { refs = [] }: LedgerTriggerDraft,
-  postable: ReadonlySet<string>
-) => [...new Set(refs.filter(({ id }) => !postable.has(id)).map(refText))];
 
 const requireAdmin = (viewer: ViewerShape) =>
   viewer.role === "owner" || viewer.role === "admin"
@@ -208,23 +200,6 @@ export const TriggerStoreLive = Layer.effect(
         : requireGmailDm(viewer, draft);
     };
 
-    const postable = (viewer: ViewerShape, draft: LedgerTriggerDraft) =>
-      Effect.gen(function* () {
-        if (
-          destinationsOf(draft).every((to) => to === ME || to === IN_AVAZAL)
-        ) {
-          return;
-        }
-        const found = yield* channelsOf(viewer);
-        const problems = unpostable(draft, new Set(found.map(({ id }) => id)));
-        if (problems.length > 0) {
-          return yield* new TriggerUnsupported({
-            problems,
-            hint: `The Avazal bot isn't in ${OR.format(problems)}, so it can't post there.`,
-          });
-        }
-      });
-
     const get = (id: TriggerId) =>
       asViewer("get", (viewer) => Effect.map(owned(viewer, id), triggerView));
 
@@ -278,7 +253,6 @@ export const TriggerStoreLive = Layer.effect(
           yield* supported(draft.when);
           yield* checkCondition(draft.condition);
           yield* organizationAllowed(viewer, draft);
-          yield* postable(viewer, draft);
           yield* checkGmailDelivery(viewer, draft);
           const owner = yield* ownerOf(viewer);
           const mine = yield* ownedTriggers(db, viewer.orgId, owner);
@@ -348,7 +322,6 @@ export const TriggerStoreLive = Layer.effect(
         }
         if (draft !== undefined) {
           yield* supported(draft.when);
-          yield* postable(viewer, draft);
         }
         yield* checkGmailDelivery(viewer, nextDraft, found.draft, turningOn);
       });

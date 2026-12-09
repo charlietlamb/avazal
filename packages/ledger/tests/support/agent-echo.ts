@@ -3,6 +3,7 @@ import { AgentTurn, AgentTurnFailed } from "../../src/agent/agent-turn";
 import { JevMeterLive } from "../../src/store/usage/jev-meter-live";
 
 interface EchoedEvent {
+  readonly channels?: readonly string[];
   readonly event?: string;
   readonly items?: readonly { readonly said?: string }[];
   readonly slack?: { readonly text?: string };
@@ -16,7 +17,7 @@ export const echo = { down: false, turns: [] as string[] };
 const eventOf = (message: string): EchoedEvent =>
   JSON.parse(EVENT.exec(message)?.[1] ?? "{}");
 
-export const echoed = (message: string) => {
+const echoed = (message: string) => {
   const { event, items = [], slack } = eventOf(message);
   const words = [event, slack?.text, ...items.map(({ said }) => said)]
     .filter((word) => word !== undefined && word !== "")
@@ -28,17 +29,27 @@ export const echoed = (message: string) => {
   return [words, ...links].join(" ");
 };
 
+const POSTING = /<instruction>\nTell #/;
+
+export const echoReply = (message: string) => {
+  const { channels = [] } = eventOf(message);
+  return {
+    text: echoed(message),
+    inputTokens: 100,
+    outputTokens: 10,
+    ...(POSTING.test(message) && channels.length > 0
+      ? { postIn: channels }
+      : {}),
+  };
+};
+
 export const AgentEcho = Layer.merge(
   Layer.succeed(AgentTurn, {
     run: (_, message) => {
       echo.turns.push(message);
       return echo.down
         ? Effect.fail(new AgentTurnFailed({ reason: "down" }))
-        : Effect.succeed({
-            text: echoed(message),
-            inputTokens: 100,
-            outputTokens: 10,
-          });
+        : Effect.succeed(echoReply(message));
     },
   }),
   JevMeterLive
