@@ -75,8 +75,8 @@ const implicit = (cue: AskCue) => cue.addressing._tag === "RootAuthor";
 
 const targetsOf = (input: PlanInput, asker: string) => {
   const { event, root, rootAuthor, lastSpeaker } = input;
-  const seen = new Set([asker]);
-  const named = askCuesFor(event.type, root !== event.subject).map((cue) => ({
+  const seen = new Set<string>();
+  const named = askCuesFor(event, root !== event.subject).map((cue) => ({
     cue,
     found: addresseesOf(event, cue.addressing, rootAuthor),
   }));
@@ -85,12 +85,24 @@ const targetsOf = (input: PlanInput, asker: string) => {
     named.some(({ cue, found }) => !implicit(cue) && found.length > 0);
   return named.flatMap(({ cue, found }) =>
     (directed && implicit(cue) ? [] : found)
-      .filter((addressee) => !(seen.has(addressee) || isAgentActor(addressee)))
+      .filter(
+        (addressee) =>
+          (cue.selfTarget || addressee !== asker) &&
+          !seen.has(addressee) &&
+          !isAgentActor(addressee)
+      )
       .map((addressee) => {
         seen.add(addressee);
         return { cue, addressee };
       })
   );
+};
+
+const laneOf = (cue: AskCue) => {
+  if (cue.reason === "issue") {
+    return "linear.issue";
+  }
+  return cue.reason === "pr" ? cue.type : undefined;
 };
 
 const writeOf = (
@@ -99,12 +111,13 @@ const writeOf = (
   cue: AskCue,
   addressee: string
 ): Option.Option<AskWrite> => {
-  const current = open.find((ask) => ask.addressee === addressee);
+  const id = askIdOf(orgId, root, addressee, laneOf(cue));
+  const current = open.find((ask) => ask.id === id);
   if (current !== undefined && current.lastAskedAt >= event.occurredAt) {
     return Option.none();
   }
   return Option.some({
-    id: askIdOf(orgId, root, addressee),
+    id,
     root,
     addressee,
     asker,
@@ -242,6 +255,8 @@ export const planAsks = (input: PlanInput): AskPlan => {
     asksJudged,
     resolve,
     judge: asksJudged || resolve.length > 0,
-    targeted: judged.length > 0,
+    targeted: judged.some(
+      ({ write }) => write.reason !== "pr" && write.reason !== "issue"
+    ),
   };
 };

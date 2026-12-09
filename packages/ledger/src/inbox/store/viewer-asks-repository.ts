@@ -126,6 +126,11 @@ const askOf =
   ({ row, event, body }: OpenedAsk): ViewerAsk => {
     const nameOf = (actor: string) => linked.get(actor) ?? stated.get(actor);
     const image = statedImage(body.data);
+    const priorityNumber = body.data?.priorityNumber;
+    const asked =
+      row.reason === "issue" && typeof priorityNumber === "number"
+        ? { ...event, data: { priorityNumber } }
+        : event;
     return {
       root: row.root,
       firstEventId: row.first_event_id,
@@ -148,7 +153,7 @@ const askOf =
           ),
           ...(image === undefined ? {} : { image }),
         },
-        event,
+        event: asked,
         title: askTitle(row.source_kind, body, row.addressee, nameOf),
         place: placeOf(row.source_kind, row.subject, body.data),
         ...(body.url === undefined ? {} : { openUrl: body.url }),

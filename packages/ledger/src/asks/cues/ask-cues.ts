@@ -1,7 +1,47 @@
 import type { JsonPath } from "../../sources/generic/mapping";
+import { statedOf } from "../../work/lifecycle-state";
+import type { CueEvent } from "./addressees";
 import { Addressing, type AskCue, NO_JUDGE } from "./ask-cue";
+import { workResolveCueOf } from "./resolve-cues";
 
 const path = (value: string) => value as JsonPath;
+
+const authoredPull = (type: string): AskCue => ({
+  type,
+  on: "any",
+  kind: "decide",
+  reason: "pr",
+  addressing: Addressing.Field({
+    path: path("$.data.pullAuthor"),
+    template: "{$}",
+  }),
+  selfTarget: true,
+  judge: NO_JUDGE,
+});
+
+const activeIssue = ({ data }: CueEvent) => {
+  const board = workResolveCueOf("linear.issue.moved", data);
+  return (
+    typeof data.assigneeId === "string" &&
+    data.assigneeId !== "" &&
+    (statedOf(data) === "started" ||
+      (data.priorityNumber === 1 && (board === undefined || board === "open")))
+  );
+};
+
+const assignedIssue = (type: string): AskCue => ({
+  type,
+  on: "any",
+  kind: "decide",
+  reason: "issue",
+  addressing: Addressing.Field({
+    path: path("$.data.assigneeId"),
+    template: "linear:user:{$}",
+  }),
+  accepts: activeIssue,
+  selfTarget: true,
+  judge: NO_JUDGE,
+});
 
 export const ASK_CUES: readonly AskCue[] = [
   {
@@ -45,11 +85,20 @@ export const ASK_CUES: readonly AskCue[] = [
     }),
     judge: NO_JUDGE,
   },
+  authoredPull("github.pull_request.opened"),
+  authoredPull("github.review.changes_requested"),
+  assignedIssue("linear.issue.assigned"),
+  assignedIssue("linear.issue.moved"),
 ];
 
 export const THREAD_TYPES = ASK_CUES.filter((cue) => cue.on === "reply").map(
   (cue) => cue.type
 );
 
-export const askCuesFor = (type: string, reply: boolean) =>
-  ASK_CUES.filter((cue) => cue.type === type && (cue.on === "any" || reply));
+export const askCuesFor = (event: CueEvent, reply: boolean) =>
+  ASK_CUES.filter(
+    (cue) =>
+      cue.type === event.type &&
+      (cue.on === "any" || reply) &&
+      (cue.accepts?.(event) ?? true)
+  );

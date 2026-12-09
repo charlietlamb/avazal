@@ -32,6 +32,13 @@ const issueKind = (payload: typeof Envelope.Type) => {
   return;
 };
 
+const assigneeIdOf = (issue: Issue) => {
+  if (issue.assigneeId !== undefined) {
+    return issue.assigneeId;
+  }
+  return issue.assignee === null ? null : issue.assignee?.id;
+};
+
 const issueFields = (issue: Issue) => ({
   owner: {
     "data.key": issue.identifier,
@@ -40,7 +47,9 @@ const issueFields = (issue: Issue) => ({
     "data.stateType": issue.state?.type,
     "data.team": issue.team?.key,
     "data.assignee": issue.assignee?.name,
+    "data.assigneeId": assigneeIdOf(issue),
     "data.priority": issue.priorityLabel,
+    "data.priorityNumber": issue.priority ?? undefined,
     "data.project": issue.project?.name,
     "data.cycle": issue.cycle?.number,
     "data.createdAt": issue.createdAt,
