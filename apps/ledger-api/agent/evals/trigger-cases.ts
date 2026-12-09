@@ -87,14 +87,78 @@ const contents = [
   },
 ];
 
-const asksAbout = (input: Record<string, unknown>) => {
+const realContents = [
+  {
+    ref: "github:autumn-pricing/autumn/pull/6810",
+    title:
+      "fix(quartz): round each invoice line to the currency; exclude Stripe catalog tests",
+    closes: [],
+    text: "Quartz invoice lines are now rounded to the currency's chargeable precision, so a Quartz invoice's lines add up to what is charged.",
+  },
+  {
+    ref: "github:autumn-pricing/autumn/pull/6909",
+    title: "feat(attach): accept a past starts_at on paid one-off plans",
+    closes: [],
+    text: "billing.attach rejected any past starts_at on a one-off plan. That blocks backdated manual credit top-ups, which Exa's evaluation asks for.",
+  },
+  {
+    ref: "github:autumn-pricing/autumn/pull/6910",
+    title:
+      "fix(pools): pool follows its plans' live subscription (Sync anchor + plan moves)",
+    closes: [],
+    text: "Sync anchor follows the old, cancelled sub, so the pool lands on a different date than the live sub (ClickHouse, Mintlify Sales, morgane palomares on Mintlify), or errors with `No such subscription` (Stack Auth, Unkeyed).",
+  },
+  {
+    ref: "github:autumn-pricing/autumn/pull/6911",
+    title:
+      "feat(balance-worker): time HTTP thread pauses and per-reply send time (temporary)",
+    closes: [],
+    text: "Temporary diagnostic timing for the check hop investigation.",
+  },
+  {
+    ref: "github:autumn-pricing/autumn/pull/6913",
+    title:
+      "fix(migrations): remove + add is an upsert, and unchanged customers show Skipped, not Passed",
+    closes: [],
+    text: "A migration that removes an item and adds it back marked every customer Passed, but customers who didn't have the item never got it.",
+  },
+  {
+    ref: "github:autumn-pricing/autumn/pull/6914",
+    title:
+      "fix(migrations): keep custom entitlements when moving customers to a new plan version",
+    closes: [],
+    text: "Moving customers to a new plan version overwrote negotiated limits. One customer's request rate fell from 100 to 50 per second.",
+  },
+  {
+    ref: "github:autumn-pricing/autumn/pull/6916",
+    title:
+      "fix(licenses): carry pooled seat usage across different seat licences on a plan change",
+    closes: [],
+    text: "A customer upgrading Team to Ultra mid-cycle with carry_over_usages on gets both plans' allowances when the allowance is a pooled feature granted by seat licences.",
+  },
+];
+
+interface Release {
+  readonly asks: typeof asks;
+  readonly contents: readonly {
+    readonly closes: readonly {
+      readonly key: string;
+      readonly title: string;
+    }[];
+    readonly ref: string;
+    readonly text?: string;
+    readonly title: string;
+  }[];
+}
+
+const asksAbout = (release: Release, input: Record<string, unknown>) => {
   const asked = JSON.stringify(input).toLowerCase();
-  return asks
+  return release.asks
     .filter(({ matches }) => matches.some((word) => asked.includes(word)))
     .map(({ matches: _, ...event }) => event);
 };
 
-const releaseEntity = (state: "open" | "merged") => ({
+const releaseEntity = (release: Release, state: "open" | "merged") => ({
   ref: "github:autumn-pricing/autumn/pull/6920",
   type: "github.pull_request",
   title: `${RELEASE} → main`,
@@ -102,11 +166,11 @@ const releaseEntity = (state: "open" | "merged") => ({
   checks: state === "open" ? "pending" : "passed",
   ...(state === "merged" ? { mergedAt: "2026-12-09T13:02:51Z" } : {}),
   url: releasePr,
-  contains: contents.map(({ ref, title }) => ({ ref, title })),
+  contains: release.contents.map(({ ref, title }) => ({ ref, title })),
 });
 
-const pullDetail = (ref: unknown) => {
-  const found = contents.find((pullRequest) => pullRequest.ref === ref);
+const pullDetail = (release: Release, ref: unknown) => {
+  const found = release.contents.find((pullRequest) => pullRequest.ref === ref);
   return found === undefined
     ? { error: "not found" }
     : {
@@ -114,24 +178,30 @@ const pullDetail = (ref: unknown) => {
         type: "github.pull_request",
         state: "merged",
         links: found.closes.map(({ key }) => linear(key, "issue")),
-        mentionedIn: asksAbout({ ref }),
+        mentionedIn: asksAbout(release, { ref }),
       };
 };
 
 const world = (
   state: "open" | "merged",
-  shipped: readonly unknown[]
+  shipped: readonly unknown[],
+  release: Release = { asks, contents }
 ): TriggerCase["world"] => ({
   events_search: (input) => {
-    const found = asksAbout(input);
+    if (release.contents.some(({ ref }) => ref === input.subject)) {
+      return { events: [pullDetail(release, input.subject)] };
+    }
+    const found = asksAbout(release, input);
     return { events: found.length === 0 ? shipped : found };
   },
   entities_get: ({ ref }) => {
     const id = JSON.stringify(ref).match(GITHUB_REF)?.[0];
-    return id?.endsWith("/pull/6920") ? releaseEntity(state) : pullDetail(id);
+    return id?.endsWith("/pull/6920")
+      ? releaseEntity(release, state)
+      : pullDetail(release, id);
   },
   work_list: () => ({
-    items: contents.map(({ title, closes }) => ({
+    items: release.contents.map(({ title, closes }) => ({
       key: closes[0]?.key,
       title,
       board: state === "merged" ? "shipped" : "in_review",
@@ -159,6 +229,25 @@ const swappedCase = shippedPost(
   swapped
 );
 
+const swapEvents = [
+  openedEvent,
+  {
+    at: "2026-12-09T13:02:51Z",
+    type: "github.pull_request.merged",
+    actor: "The Riddler",
+    title: `${RELEASE} → main`,
+    ref: "github:autumn-pricing/autumn/pull/6920",
+  },
+  {
+    at: "2026-12-09T13:11:00Z",
+    type: "slack.deploy.succeeded",
+    actor: "The Riddler",
+    channel: "#shipped",
+    text: `${RELEASE} swapped to production.`,
+    url: swapped,
+  },
+];
+
 export const TRIGGER_CASES: readonly TriggerCase[] = [
   {
     id: "release-pr-opened-stays-quiet",
@@ -173,27 +262,34 @@ export const TRIGGER_CASES: readonly TriggerCase[] = [
     instruction: INSTRUCTION,
     event: swappedCase.event,
     links: swappedCase.links,
-    world: world("merged", [
-      openedEvent,
-      {
-        at: "2026-12-09T13:02:51Z",
-        type: "github.pull_request.merged",
-        actor: "The Riddler",
-        title: `${RELEASE} → main`,
-        ref: "github:autumn-pricing/autumn/pull/6920",
-      },
-      {
-        at: "2026-12-09T13:11:00Z",
-        type: "slack.deploy.succeeded",
-        actor: "The Riddler",
-        channel: "#shipped",
-        text: `${RELEASE} swapped to production.`,
-        url: swapped,
-      },
-    ]),
+    world: world("merged", swapEvents),
     expect: {
       send: true,
       mentions: ["snooze", "okta", "northwind", "lumen"],
+    },
+  },
+  {
+    id: "swap-confirmed-names-every-pr-in-release-6920",
+    instruction: INSTRUCTION,
+    event: swappedCase.event,
+    links: swappedCase.links,
+    world: world("merged", swapEvents, { asks: [], contents: realContents }),
+    expect: {
+      send: true,
+      mentions: [
+        "6810",
+        "6909",
+        "6910",
+        "6911",
+        "6913",
+        "6914",
+        "6916",
+        "exa",
+        "clickhouse",
+        "mintlify",
+        "stack auth",
+        "unkeyed",
+      ],
     },
   },
 ];

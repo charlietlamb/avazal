@@ -70,7 +70,13 @@ const EntityLink = Schema.Struct({
 const Entity = Schema.Union(
   EventEntity,
   EntityLink,
-  Schema.Struct({ ...Display, ref: SubjectRef, latestEvent: EventRef }),
+  Schema.Struct({
+    ...Display,
+    ref: SubjectRef,
+    latestEvent: EventRef,
+    text: EventEntity.fields.text,
+    url: EventEntity.fields.url,
+  }),
   Schema.Struct({
     ...Display,
     ref: WorkRef,
