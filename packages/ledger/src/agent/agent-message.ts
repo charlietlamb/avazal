@@ -1,7 +1,8 @@
 import { type JevMeterShape, metered } from "@avazal/jev/jev-meter";
 import { escapeMrkdwn } from "@avazal/search/text/slack";
-import { Duration, Effect, Option } from "effect";
+import { Data, Duration, Effect, Option } from "effect";
 import { TRIGGER_USAGE_METER } from "../schema/usage";
+import type { SlackAsker } from "./agent-askers";
 import type { AgentTurn, AgentTurnReply } from "./agent-turn";
 
 export const AGENT_MESSAGE = "Avazal is sending a message.";
@@ -13,6 +14,7 @@ export interface Link {
 
 export interface AgentMessage {
   readonly address: string;
+  readonly asker?: SlackAsker;
   readonly event: unknown;
   readonly instruction: string;
   readonly lines?: number;
@@ -22,10 +24,17 @@ export interface AgentMessage {
 
 const DEFAULT_LINES = 3;
 const CHARS_PER_LINE = 200;
-const WORST_TURN_USD = 0.05;
 const INPUT_USD_PER_TOKEN = 3 / 1_000_000;
 const OUTPUT_USD_PER_TOKEN = 15 / 1_000_000;
-const TIMEOUT = Duration.seconds(30);
+const WRITER = { usd: 0.05, timeout: Duration.seconds(30) };
+const LOOKUP = { usd: 0.5, timeout: Duration.minutes(3) };
+
+export type Composed = Data.TaggedEnum<{
+  Written: { readonly text: string };
+  Held: { readonly reason: string };
+  Unwritten: Record<never, never>;
+}>;
+export const Composed = Data.taggedEnum<Composed>();
 
 export const linkKey = (index: number) => `LINK${index + 1}`;
 
@@ -119,27 +128,55 @@ export const turnText = (
 const spentUsd = ({ inputTokens, outputTokens }: AgentTurnReply) =>
   inputTokens * INPUT_USD_PER_TOKEN + outputTokens * OUTPUT_USD_PER_TOKEN;
 
-export const writeMessage = (
+const composedOf = (
+  { text, held }: AgentTurnReply,
+  links: readonly Link[],
+  lines: number | undefined
+): Composed =>
+  held === undefined
+    ? Option.match(turnText(text, links, lines), {
+        onNone: () => Composed.Unwritten(),
+        onSome: (written) => Composed.Written({ text: written }),
+      })
+    : Composed.Held({ reason: held.trim() });
+
+export const composeMessage = (
   agent: typeof AgentTurn.Service,
   meter: JevMeterShape,
-  { address, event, instruction, lines, links, orgId }: AgentMessage
-) =>
-  metered(
+  { address, asker, event, instruction, lines, links, orgId }: AgentMessage
+) => {
+  const { usd, timeout } = asker === undefined ? WRITER : LOOKUP;
+  return metered(
     meter,
-    { account: orgId, meter: TRIGGER_USAGE_METER, usd: WORST_TURN_USD },
-    agent.run(address, turnMessage(instruction, event)),
+    { account: orgId, meter: TRIGGER_USAGE_METER, usd },
+    agent.run(address, turnMessage(instruction, event), asker),
     spentUsd
   ).pipe(
-    Effect.timeout(TIMEOUT),
-    Effect.map(({ text }) => turnText(text, links, lines)),
+    Effect.timeout(timeout),
+    Effect.map((reply) => composedOf(reply, links, lines)),
     Effect.catchAll((error) =>
-      Effect.as(Effect.logWarning("agent message failed", error), Option.none())
+      Effect.as(
+        Effect.logWarning("agent message failed", error),
+        Composed.Unwritten()
+      )
     ),
-    Effect.tap((text) =>
-      Option.isNone(text)
+    Effect.tap((composed) =>
+      composed._tag === "Unwritten"
         ? Effect.logWarning("agent message unwritten")
         : Effect.void
     ),
     Effect.annotateLogs({ orgId, address }),
-    Effect.withSpan("AgentMessage.write")
+    Effect.withSpan("AgentMessage.compose")
+  );
+};
+
+export const writeMessage = (
+  agent: typeof AgentTurn.Service,
+  meter: JevMeterShape,
+  message: AgentMessage
+) =>
+  Effect.map(composeMessage(agent, meter, message), (composed) =>
+    composed._tag === "Written"
+      ? Option.some(composed.text)
+      : Option.none<string>()
   );

@@ -1,6 +1,6 @@
 export type Arm = "before" | "after";
 
-export type Kind = "replies" | "pushes";
+export type Kind = "replies" | "pushes" | "triggers";
 
 export interface Score {
   readonly chars: number;

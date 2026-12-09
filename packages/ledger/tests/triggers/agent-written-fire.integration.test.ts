@@ -1,5 +1,6 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
+import { sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import {
   AgentTurn,
@@ -23,6 +24,7 @@ import {
   slackTs,
   uniqueId,
 } from "../support/test-slack";
+import { rows } from "../support/test-store";
 import {
   arm,
   match,
@@ -32,14 +34,16 @@ import {
 } from "./trigger-support";
 
 const turns: string[] = [];
+const askers: unknown[] = [];
 let answer: (
   message: string
 ) => Effect.Effect<AgentTurnReply, AgentTurnFailed> = () =>
   Effect.fail(new AgentTurnFailed({ reason: "unset" }));
 
 const agent = Layer.succeed(AgentTurn, {
-  run: (_, message) => {
+  run: (_, message, asker) => {
     turns.push(message);
+    askers.push(asker);
     return answer(message);
   },
 });
@@ -98,12 +102,21 @@ const fireInLab = Effect.gen(function* () {
     ({ method, params }) =>
       method === "chat.postMessage" && params.get("channel") === slackUserId
   );
-  return dms.map(({ params }) => ({
-    link: fakePermalink(channel, ts),
-    unfurl: params.get("unfurl_links"),
-    text: params.get("text") ?? "",
-  }));
+  return {
+    org,
+    owner: { teamId, userId: slackUserId },
+    dms: dms.map(({ params }) => ({
+      link: fakePermalink(channel, ts),
+      unfurl: params.get("unfurl_links"),
+      text: params.get("text") ?? "",
+    })),
+  };
 });
+
+const settled = (org: string) =>
+  rows<{ state: string; outcome: string | null; reason: string | null }>(
+    sql`select state, outcome, reason from ledger.fires where org_id = ${org}`
+  );
 
 it.live(layer)("a trigger DM is written by the Slackbot agent", (test) => {
   test.effect("the agent's words are sent with the source link", () =>
@@ -117,10 +130,15 @@ it.live(layer)("a trigger DM is written by the Slackbot agent", (test) => {
           outputTokens: 40,
         });
       };
-      const [dm] = yield* fireInLab;
+      askers.length = 0;
+      const {
+        dms: [dm],
+        owner,
+      } = yield* fireInLab;
       const { link, text, unfurl } = dm ?? { link: "", text: "", unfurl: null };
       expect(unfurl).toBe("true");
       expect(turns).toHaveLength(1);
+      expect(askers).toEqual([owner]);
       expect(turns[0]).toContain(INSTRUCTION);
       expect(turns[0]).toContain('"text": "the sky is blue"');
       expect(turns[0]).toContain('"channel": "#lab"');
@@ -136,9 +154,31 @@ it.live(layer)("a trigger DM is written by the Slackbot agent", (test) => {
     Effect.gen(function* () {
       turns.length = 0;
       answer = () => Effect.fail(new AgentTurnFailed({ reason: "down" }));
-      const dms = yield* fireInLab;
+      const { dms } = yield* fireInLab;
       expect(turns).toHaveLength(1);
       expect(dms).toEqual([]);
     })
+  );
+
+  test.effect(
+    "a turn that judges the condition unmet sends nothing and records why",
+    () =>
+      Effect.gen(function* () {
+        turns.length = 0;
+        const reason = "release PR is only open, nothing is live yet";
+        answer = () =>
+          Effect.succeed({
+            text: "",
+            held: reason,
+            inputTokens: 900,
+            outputTokens: 20,
+          });
+        const { dms, org } = yield* fireInLab;
+        expect(turns).toHaveLength(1);
+        expect(dms).toEqual([]);
+        expect(yield* settled(org)).toEqual([
+          { state: "done", outcome: "not_sent", reason },
+        ]);
+      })
   );
 });

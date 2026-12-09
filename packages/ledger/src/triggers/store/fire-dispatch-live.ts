@@ -1,17 +1,22 @@
 import { Listener } from "@avazal/db-client/listener";
 import { JevMeter } from "@avazal/jev/jev-meter";
 import { Duration, Effect, Layer, Option } from "effect";
-import { type AgentMessage, writeMessage } from "../../agent/agent-message";
+import {
+  type AgentMessage,
+  composeMessage,
+  writeMessage,
+} from "../../agent/agent-message";
 import { AgentTurn } from "../../agent/agent-turn";
 import { holdLease, now } from "../../db/lease-clock";
 import { LedgerDatabase } from "../../db/ledger-database";
 import { IntakeLimits } from "../../intake/intake-limits";
 import { GmailFeed } from "../../sources/gmail/gmail-feed";
+import { readAsker } from "../../sources/slack/store/connection-repository";
 import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
 import { followChannel } from "../../store/tail-follower";
 import { unsupported } from "../catalogue";
-import { deliver, notSent, type Settlement } from "../delivery";
+import { deliver, heldReason, notSent, type Settlement } from "../delivery";
 import { destinationsOf, EVALUATE_DESTINATION, ME } from "../destinations";
 import { FireDispatch } from "../fire-dispatch";
 import { fireMessage } from "../fire-message";
@@ -112,9 +117,17 @@ export const FireDispatchLive = Layer.effect(
             ? sender.visible(owner, { eventId: fire.eventId, sourceId })
             : Effect.succeed(false);
         const visible = yield* stillVisible;
-        const text = yield* write(fire, {
+        const asker = toOwner
+          ? yield* readAsker(db, fire.orgId, trigger.ownerId)
+          : Option.none();
+        const composed = yield* composeMessage(agent, meter, {
           address: fire.id,
+          orgId: fire.orgId,
           instruction: trigger.draft.prompt,
+          ...Option.match(asker, {
+            onNone: () => ({}),
+            onSome: (found) => ({ asker: found }),
+          }),
           ...fireMessage({
             cause: fire.cause,
             facts,
@@ -124,13 +137,25 @@ export const FireDispatchLive = Layer.effect(
             visible,
           }),
         });
-        if (Option.isNone(text)) {
+        if (composed._tag === "Unwritten") {
           return;
         }
-        const held = yield* storeCall(() =>
+        if (composed._tag === "Held") {
+          const at = yield* now;
+          return yield* storeCall(() =>
+            settleFire(
+              db,
+              fire,
+              token,
+              notSent(heldReason(composed.reason)),
+              at
+            )
+          );
+        }
+        const sending = yield* storeCall(() =>
           markSending(db, fire, token, trigger)
         );
-        if (!held) {
+        if (!sending) {
           return;
         }
         const send = sender.send({
@@ -138,7 +163,7 @@ export const FireDispatchLive = Layer.effect(
           destination: fire.destination,
           reason: "trigger",
           refs: [trigger.id, fire.id],
-          text: text.value,
+          text: composed.text,
           unfurl: facts.slack !== undefined,
         });
         const settlement = yield* deliver(

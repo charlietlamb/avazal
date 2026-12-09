@@ -58,13 +58,15 @@ const toolsOf = ({ calls }: ReplyCase) =>
     input_schema: { type: "object", additionalProperties: true },
   }));
 
-interface Block {
+export interface Block {
   readonly id?: string;
+  readonly input?: unknown;
+  readonly name?: string;
   readonly text?: string;
   readonly type: string;
 }
 
-interface Reply {
+export interface Reply {
   readonly content: readonly Block[];
   readonly stop_reason: string;
 }
@@ -72,7 +74,7 @@ interface Reply {
 const MAX_ROUNDS = 3;
 const NOTHING_MORE = JSON.stringify({ items: [], events: [] });
 
-const complete = async (
+export const complete = async (
   id: string,
   body: Record<string, unknown>
 ): Promise<Reply> => {
@@ -86,12 +88,14 @@ const complete = async (
     body: JSON.stringify({ model: MODEL, max_tokens: 2048, ...body }),
   });
   if (!response.ok) {
-    throw new Error(`${id}: Anthropic API ${response.status}`);
+    throw new Error(
+      `${id}: Anthropic API ${response.status} ${await response.text()}`
+    );
   }
   return response.json();
 };
 
-const textOf = (reply: Reply) =>
+export const textOf = (reply: Reply) =>
   reply.content
     .filter(({ type }) => type === "text")
     .map(({ text }) => text ?? "")

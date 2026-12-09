@@ -1,0 +1,42 @@
+{
+  "triggers": [
+    {
+      "id": "release-pr-opened-stays-quiet",
+      "messages": 0,
+      "chars": 0,
+      "lines": 0,
+      "expected": 0,
+      "linked": 0,
+      "noise": {
+        "wrongOutcome": 0,
+        "noLookup": 0,
+        "overTenLines": 0,
+        "inventedLinks": 0
+      },
+      "text": "(quiet) The #shipped message is a release PR (#6920) still waiting for CI and a :rocket: reaction to merge. It doesn't mention an infra swap, and nothing in it shows a swap was confirmed."
+    },
+    {
+      "id": "swap-confirmed-lists-features-and-customers",
+      "messages": 1,
+      "chars": 463,
+      "lines": 4,
+      "expected": 4,
+      "linked": 4,
+      "noise": {
+        "wrongOutcome": 0,
+        "noLookup": 0,
+        "overTenLines": 0,
+        "inventedLinks": 0,
+        "botOpeners": 0,
+        "botClosers": 0,
+        "capabilityLists": 0,
+        "hedges": 0,
+        "aiTells": 0,
+        "exclamations": 0,
+        "emoji": 0,
+        "emDashes": 0
+      },
+      "text": "release 2026-12-09T13.00 is live in prod, <https://slack.com/app_redirect?team=T0AUTUMN1&channel=C0SHIPPED&message_ts=1796821860.000300|PR 6920>. three things customers can use:\n• AUT-388, Okta SSO. *Lumen* (Marco) said they couldn't roll out to their whole team without it, so tell them\n• AUT-402, snooze threads in the Gmail inbox. *Northwind* (Dana) asked for it on 11/30, so tell them\n• Batch Linear sync writes. no customer tied to it, it's a backend speedup"
+    }
+  ]
+}

@@ -346,6 +346,22 @@ export const connectedPeople = (db: LedgerDb, orgId: string) =>
       where org_id = ${orgId} and token is not null and not bot order by source_id, person_id`
   );
 
+const Asker = Schema.Struct({
+  teamId: Schema.String,
+  userId: Schema.String,
+});
+
+export const readAsker = (db: LedgerDb, orgId: string, personId: string) =>
+  selectOne(
+    db,
+    Asker,
+    sql`select i.team_id as "teamId", k.slack_user_id as "userId" from ledger.slack_connections k
+      join ledger.slack_installs i on i.org_id = k.org_id and i.source_id = k.source_id
+      where k.org_id = ${orgId} and k.person_id = ${personId} and i.disabled_at is null
+        and not k.bot and k.token is not null
+      order by k.connected_at desc limit 1`
+  );
+
 const SlackMember = Schema.Struct({
   org_id: Schema.String,
   user_id: Schema.String,

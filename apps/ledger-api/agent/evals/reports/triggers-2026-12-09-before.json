@@ -1,0 +1,50 @@
+{
+  "triggers": [
+    {
+      "id": "release-pr-opened-stays-quiet",
+      "messages": 1,
+      "chars": 353,
+      "lines": 2,
+      "expected": 0,
+      "linked": 0,
+      "noise": {
+        "wrongOutcome": 1,
+        "noLookup": 0,
+        "overTenLines": 0,
+        "inventedLinks": 0,
+        "botOpeners": 0,
+        "botClosers": 0,
+        "capabilityLists": 0,
+        "hedges": 0,
+        "aiTells": 0,
+        "exclamations": 0,
+        "emoji": 1,
+        "emDashes": 0
+      },
+      "text": "release PR #6920 (release/2026-12-09T13.00 → main) just showed up in #shipped, but it's not merged yet. The Riddler is waiting on green CI and a :rocket: reaction. <https://slack.com/app_redirect?team=T0AUTUMN1&channel=C0SHIPPED&message_ts=1796821140.000100|the message>\nno feature or customer details came with it, so I can't list what's going out yet."
+    },
+    {
+      "id": "swap-confirmed-lists-features-and-customers",
+      "messages": 1,
+      "chars": 279,
+      "lines": 2,
+      "expected": 4,
+      "linked": 0,
+      "noise": {
+        "wrongOutcome": 0,
+        "noLookup": 1,
+        "overTenLines": 0,
+        "inventedLinks": 0,
+        "botOpeners": 0,
+        "botClosers": 0,
+        "capabilityLists": 0,
+        "hedges": 0,
+        "aiTells": 0,
+        "exclamations": 0,
+        "emoji": 0,
+        "emDashes": 0
+      },
+      "text": "release/2026-12-09T13.00 just swapped to production in #shipped, PR #6920. <https://slack.com/app_redirect?team=T0AUTUMN1&channel=C0SHIPPED&message_ts=1796821860.000300|the message>\nthe message lists no tickets or features, so I can't say what shipped or which customers to tell."
+    }
+  ]
+}

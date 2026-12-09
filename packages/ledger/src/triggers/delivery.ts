@@ -14,6 +14,12 @@ export const notSent = (reason: string, retryable = false): Settlement => ({
   retryable,
 });
 
+const HELD = "agent_held";
+const MAX_HELD_REASON = 300;
+
+export const heldReason = (why: string) =>
+  why.trim().slice(0, MAX_HELD_REASON) || HELD;
+
 const settlementOf = (result: Either.Either<Sent, SendFailed>): Settlement =>
   Either.match(result, {
     onRight: (delivery) => ({ outcome: "sent", delivery }),

@@ -1,6 +1,6 @@
 import type { Arm, Kind, Score, Sections } from "./types";
 
-const KINDS: readonly Kind[] = ["replies", "pushes"];
+const KINDS: readonly Kind[] = ["replies", "pushes", "triggers"];
 
 const sum = (scores: readonly Score[], pick: (score: Score) => number) =>
   scores.reduce((total, score) => total + pick(score), 0);
