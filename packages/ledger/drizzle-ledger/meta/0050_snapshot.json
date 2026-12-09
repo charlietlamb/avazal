@@ -1,5 +1,5 @@
 {
-  "id": "7ff2a6cd-5451-4caa-96a0-4ffd1ad3c2f1",
+  "id": "5cc36b58-fc34-4a26-b99f-e720f89c65aa",
   "prevId": "89a044c3-078e-4619-97e5-27d50f3566c6",
   "version": "7",
   "dialect": "postgresql",
@@ -2990,6 +2990,12 @@
         "kept_seq": {
           "name": "kept_seq",
           "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kept_event_at": {
+          "name": "kept_event_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },

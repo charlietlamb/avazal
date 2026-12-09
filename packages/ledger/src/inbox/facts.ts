@@ -1,3 +1,4 @@
+import type { DateTime } from "effect";
 import type { AskId } from "../schema/ids";
 import type {
   AskActor,
@@ -29,7 +30,7 @@ interface Answer {
 }
 
 export interface AskFacts {
-  readonly afterKeep?: (seq: number) => AskFacts;
+  readonly afterKeep?: (seq: number, at?: DateTime.Utc) => AskFacts | undefined;
   readonly answer?: Answer;
   readonly ask: OpenAsk;
   readonly chain?: AskChain;
@@ -49,6 +50,7 @@ export interface AskFacts {
 export interface InboxMark {
   readonly dismissed?: "not_mine" | "not_ask";
   readonly doneSeq?: number;
+  readonly keptAt?: DateTime.Utc;
   readonly keptSeq?: number;
   readonly seenSeq?: number;
   readonly snoozedUntil?: number;

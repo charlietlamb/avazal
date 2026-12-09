@@ -6,6 +6,7 @@ import type { AskChain } from "../schema/inbox";
 import type { LedgerEvent } from "../schema/ledger-event";
 import type { AskFacts, OpenAsk } from "./facts";
 import { byEventTime, type Finish, tellingOf } from "./finish";
+import { parkedOn } from "./parked";
 
 export interface Membership {
   readonly chain: AskChain;
@@ -129,7 +130,7 @@ const customerEvents = (
 const finishBefore = (
   ask: OpenAsk,
   lifecycle: Lifecycle | undefined,
-  event: LedgerEvent
+  event: Pick<LedgerEvent, "occurredAt" | "seq">
 ): Finish | undefined => {
   if (!lifecycle?.finishes.length) {
     return;
@@ -149,14 +150,14 @@ const tellingPosts = (
   thread: Thread,
   addressee: ReturnType<typeof isAddressee>,
   answered: boolean,
-  keptSeq: number
+  accepts: (event: LedgerEvent) => boolean
 ) => {
   if (thread.nativeLifecycle && !answered) {
     return [];
   }
   return thread.events.flatMap((entry) => {
     const { event, data, customerOnly, withdrawalOnly } = entry;
-    if (customerOnly || withdrawalOnly) {
+    if (customerOnly || withdrawalOnly || !accepts(event)) {
       return [];
     }
     if (!thread.nativeLifecycle) {
@@ -167,8 +168,7 @@ const tellingPosts = (
     return event.type === "slack.message.posted" &&
       !isAgentEvent({ ...event, data }) &&
       (addressee(event.actor) ||
-        (event.seq > keptSeq &&
-          resolveBy(ask, thread, addressee, entry) === "teammate"))
+        resolveBy(ask, thread, addressee, entry) === "teammate")
       ? [event]
       : [];
   });
@@ -184,24 +184,12 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
       ? tellingOf(ask.event, lifecycle.finishes, lifecycle.reopens, [], true)
           .finish
       : undefined;
-  const promiseOf = (
-    effective: ReturnType<typeof answerOf>,
-    keptSeq: number
-  ) =>
-    effective?.by === "withdrawn"
-      ? undefined
-      : customerEvents(thread, addressee, "promisesCustomerUpdate").find(
-          (event) =>
-            (ordinaryAnswer?.by !== "withdrawn" ||
-              (event.seq > keptSeq &&
-                Order.greaterThan(byEventTime)(event, ordinaryAnswer.event))) &&
-            finishBefore(ask, lifecycle, event) === undefined
-        );
+  const after = Order.greaterThan(byEventTime);
   const derive = (
     effective: ReturnType<typeof answerOf>,
-    keptSeq = -1
+    accepts: (event: LedgerEvent) => boolean,
+    promise?: LedgerEvent
   ): AskFacts => {
-    const promise = promiseOf(effective, keptSeq);
     const answer = promise
       ? { by: "answered" as const, event: promise }
       : effective;
@@ -215,7 +203,7 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
       promise ? [] : lifecycle.reopens,
       promise
         ? customerEvents(thread, addressee, "deliversCustomerUpdate")
-        : tellingPosts(ask, thread, addressee, answer !== undefined, keptSeq)
+        : tellingPosts(ask, thread, addressee, answer !== undefined, accepts)
     );
     return {
       ask,
@@ -234,22 +222,60 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
         thread.chain === undefined ? sinceAnswer?.untilSeq : undefined,
     };
   };
-  const original = derive(ordinaryAnswer);
+  const current = (
+    effective: ReturnType<typeof answerOf>,
+    accepts: (event: LedgerEvent) => boolean
+  ) => {
+    const facts = derive(effective, accepts);
+    if (effective?.by === "withdrawn") {
+      return facts;
+    }
+    const told =
+      !facts.reopened && facts.chain && parkedOn(facts)
+        ? facts.told
+        : undefined;
+    const cleared =
+      effective &&
+      (effective.by === "teammate" ||
+        (ask.kind === "reply" && !parkedOn(facts)))
+        ? effective.event
+        : told;
+    const promise = customerEvents(
+      thread,
+      addressee,
+      "promisesCustomerUpdate"
+    ).find(
+      (event) =>
+        accepts(event) &&
+        (cleared === undefined || !after(event, cleared)) &&
+        finishBefore(ask, lifecycle, event) === undefined
+    );
+    return promise ? derive(effective, accepts, promise) : facts;
+  };
   return {
-    ...original,
-    ...(ask.kind === "reply" &&
-    !original.customerUpdate &&
-    (original.toldByTeammate ||
-      (ordinaryAnswer && ordinaryAnswer.by !== "answered"))
+    ...current(ordinaryAnswer, () => true),
+    ...(ask.kind === "reply"
       ? {
-          afterKeep: (seq: number) => {
+          afterKeep: (seq: number, at?: DateTime.Utc) => {
+            const anchor = at
+              ? { seq, occurredAt: at }
+              : thread.events.find(({ event }) => event.seq === seq)?.event;
+            if (!anchor) {
+              return;
+            }
+            const accepts = (event: LedgerEvent) =>
+              event.seq > seq && after(event, anchor);
+            const answerBeforeTell =
+              finishBefore(ask, lifecycle, anchor) !== undefined;
             const effective = answerOf(
               ask,
               thread,
               addressee,
-              (by, event) => by === "answered" || event.seq > seq
+              (by, event) =>
+                accepts(event) ||
+                (answerBeforeTell && by === "answered" && !after(event, anchor))
             );
-            return derive(effective, seq);
+            return current(effective, accepts);
           },
         }
       : {}),
