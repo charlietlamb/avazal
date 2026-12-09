@@ -131,7 +131,7 @@ An item gets a **kind**. The UI and the digest phrase a row from its kind:
 | `review` | Asked | Open PR |
 | `tell` | Asked | Open in Slack, to the asker |
 | `approve` | Asked (#1708) | Open approval |
-| `commit` | Committed | Open where you said it |
+| `commit` | Committed | Open in Linear when linked to an issue (§4.3), else Open where you said it |
 | `issue` | Plate | Open in Linear |
 | `pr` | Plate | Open PR |
 | `agent` | Asked (phase 9) | Open session |
@@ -144,7 +144,55 @@ Several signals often describe one thing: a Slack ask "can you fix the double-co
 - **The key.** If any signal is a member of a chain (`work_members`, `JOINING` links), the row is `(person, chain)`. Otherwise an ask keys by its thread root, as today, and a plate item keys by its subject (`linear:ENG-412`, `github:pr:...`).
 - **The row title** is the chain title when there is one, else the ask's own words, else the issue or PR title.
 - **The row's tier** is the highest tier of its signals. Its **why** is that signal's reason. The others are listed in the detail under "Also": "ENG-412 in progress · #1201 open".
-- **Resolution is per signal.** The row leaves when every signal in it has left. This uses the existing chain membership and adds no new link logic. When a link is rejected, the signals split back into separate rows, the same as Inbox row 9 ("No longer linked") today.
+- **Resolution is per signal.** The row leaves when every signal in it has left. This uses the existing chain membership. The only new link source is the conversation-to-Linear match in §4.3. When a link is rejected, the signals split back into separate rows, the same as Inbox row 9 ("No longer linked") today.
+
+### 4.3 From conversation to a Linear issue
+
+A commitment or ask often names work that already has an issue: "I'll take ENG-412", "I'll do the onboarding fix". The match turns it into one issue-linked row whose primary action is **Open in Linear**. It runs once per Committed or Asked signal, when the signal is created and again when the post is edited.
+
+**Identity first.** A person matches only issues they can own:
+- Slack user to person is the existing `people` identity.
+- Person to Linear user is the actor `linear:user:<id>` (N2). It is set by exact email match between the Linear workspace's users and the person's verified Slack or Google email, and can be overridden in Settings → Profile.
+- With no Linear identity, only an explicit key (step 1) can link. Semantic matching (step 2) is off for that person, and the stats strip shows no In progress number.
+
+**Matching, first step that links wins:**
+
+| Step | Input | Candidates | Links when | Confidence |
+|---|---|---|---|---|
+| 1 · Explicit key | A key such as `ENG-412` whose prefix is a connected team in `linear_teams`, or a `linear.app/.../issue/ENG-412` URL, in the post or its thread root | That one issue, in any state | The issue exists in the connected workspace | 1.0 |
+| 2 · Title match | The commitment's object ("the onboarding fix") | Open issues (`unstarted`, `started`, `triage`) assigned to the speaker, plus open issues already on the thread's chain. At most 20, ranked by word overlap with the title; the top 3 go to the judge | The judge question `sameWork` (post, issue title and description) | judge p |
+| 3 · No match | | | | |
+
+**Thresholds for step 2:**
+- **p ≥ 0.85, and the best candidate beats the second by ≥ 0.2:** link. The row shows "Linked to ENG-418 by its title" in the detail's Also list, with **Not this**.
+- **0.6 ≤ p < 0.85, or two candidates within 0.2:** no link. The detail offers "Is this ENG-418?" with **Link** and **Not this**. The row keeps the commitment's own action.
+- **p < 0.6:** no link, no suggestion.
+
+**Writing the link.** A link writes a `work_members` `JOINING` link between the post's thread and the issue, with source `inbox.match` and the confidence. Step 1 links are accepted. Step 2 links are accepted only at the top threshold, and rejectable. **Not this** rejects the link through the existing reject path, which splits the row (§4.2) and records a negative label for `sameWork`. A rejected pair is never proposed again.
+
+**No match.** The commitment stays a `commit` row titled with your words, with the action **Open where you said it**. The detail offers **Link issue…**, a picker over your open issues. Nothing is created in Linear; this proposal never writes to Linear.
+
+**Worked examples:**
+- "I'll take ENG-412" in #eng. Step 1 links ENG-412. The commitment and ENG-412 (In progress) are one row: title "Usage caps double-count on renewals", why "You said you'd take it · In progress 3d", action **Open in Linear**.
+- "I'll do the onboarding fix" in #team. No key. Your open issues include ENG-418 "Onboarding: invite step loses the workspace" and ENG-377 "Remove legacy webhook path". `sameWork` returns 0.91 and 0.04. Step 2 links ENG-418, with **Not this** in the detail.
+- "I'll look into the flaky test" with your open issues ENG-430 "Flaky billing e2e" (0.72) and ENG-433 "Flaky Slack sync e2e" (0.68). No link. The row is "You said you'd look into the flaky test", action **Open where you said it**, with "Is this ENG-430?" in the detail.
+
+### 4.4 Which action wins
+
+After dedup (§4.2) a row has one primary action, the first that applies in this order. The rest appear under Also in the detail, each with its own link.
+
+| Order | The row contains | Primary action | Why it wins |
+|---|---|---|---|
+| 1 | A pending approval, or an agent needing input | Open approval / Open session | Something is stopped until you act |
+| 2 | An open `reply` or `tell` ask from a person | Open in Slack or Email, at the ask | A person is waiting on your words; the issue does not answer them |
+| 3 | A review request | Open PR | The review is the move, not the issue |
+| 4 | Your PR failing, with changes requested, or approved and not merged | Open PR | The fix happens on the PR |
+| 5 | A Linear issue (on your plate, or linked by §4.3) | Open in Linear | The issue is the durable record of the work |
+| 6 | A commitment with no issue | Open where you said it | The conversation is the only record |
+| 7 | Your PR, otherwise | Open PR | |
+| 8 | A meeting action item | Open note | |
+
+Once the ask at order 2 resolves (you replied), the row keeps its other signals and its action drops to the next order, usually **Open in Linear**. The title follows the same rule as §4.2 and does not change with the action.
 
 ## 5. Extraction
 
@@ -162,6 +210,7 @@ The alternative is an hourly model that rewrites a to-do list, Michael's idea. I
 | `fulfills` | Your later post in the same thread or DM, with the open commitment's text first | You report the committed thing as done: "done", "shipped", "sent", a link to the PR or doc | 0.75 |
 | `deadline` | Any ask or commitment | The text names a time (today, EOD, by Friday, before the call). Returns yes or no. The date itself is parsed deterministically from the text and the event time, never by the model | 0.75 |
 | `blocking` | Asks | The asker says they are blocked or waiting to proceed ("blocked on", "can't ship until", "waiting on you") | 0.75 |
+| `sameWork` | An ask or commitment, with one candidate Linear issue's title and description | The post is about the work in that issue (§4.3) | 0.85 to link, 0.6 to suggest |
 
 `asksAction`, `requestsWork`, `important`, `answers` and `withdraws` are reused unchanged.
 
@@ -200,7 +249,19 @@ Otherwise it only counts in the stats.
 
 ## 6. Three tiers
 
-Tiers are a pure function `tierOf(signal, facts, now)` in `packages/ledger/src/inbox/tier.ts`, with one table test row per rule. The first rule that matches wins. "Working hours" use the person's Slack time zone, already used by `digestDue`.
+Tiers are a pure function `tierOf(signal, facts, now)` in `packages/ledger/src/inbox/tier.ts`, with one table test row per rule. "Working hours" use the person's Slack time zone, already used by `digestDue`.
+
+**Evaluation order.** Rules are checked in this order, and the first that matches wins:
+
+1. **Now**, N1 to N8.
+2. **Aging**, L3: an Asked or Committed signal whose last event is 7 or more days old is Later.
+3. **Next**, X1 to X6.
+4. **Later**, L1 and L2.
+5. Anything else is Later.
+
+Aging sits before Next on purpose: X1 and X2 match every open ask and commitment, so if Next were checked first, L3 could never apply. Aging sits after Now: an overdue commitment or a blocked asker stays Now however old it is, because that is the case most likely to be dropped. Plate signals (issues and PRs) never age through L3; they move through their own facts (X3 to X5, L1, L2).
+
+A signal's **last event** is the newest of: the ask or commitment itself, any post in its thread or DM other than a bot's, an edit to it, an Undo or snooze ending, and any event on a signal it is deduplicated with. A row's tier is the highest tier of its signals (§4.2), so a stale commitment linked to an issue that is In progress stays Next through X3.
 
 ### 6.1 Now: someone or something is blocked on you, and it gets worse today
 
@@ -232,7 +293,20 @@ Tiers are a pure function `tierOf(signal, facts, now)` in `packages/ledger/src/i
 |---|---|
 | L1 · Your open PR with no activity for 7 days (Michael's forgotten PRs) | "#1144 · no activity 12d" |
 | L2 · Linear assigned to you, unstarted, Normal, Low or no priority | "ENG-377 Remove legacy webhook path" |
-| L3 · An ask or commitment from Next untouched for 7 days | "You said you'd tidy the pricing page copy · 9d" |
+| L3 · An ask or commitment with no event for 7 days, checked before Next (see evaluation order) | "You said you'd tidy the pricing page copy · 9d" |
+
+**Worked example: aging.** On Monday 1 December at 10:00 you post "I'll add Nolan to #content", with no deadline and no linked issue. Each line is one table test row:
+
+| When | Facts | First rule that matches | Tier |
+|---|---|---|---|
+| Mon 1 Dec 10:00 | Commitment, last event 0d | X2 (N rules miss, L3 misses at 0d) | Next |
+| Mon 8 Dec 09:59 | Last event 6d 23h 59m | X2 | Next |
+| Mon 8 Dec 10:00 | Last event 7d | L3, before X2 is reached | Later |
+| Tue 9 Dec 11:00 | John posts "any update on Nolan?" in the thread, so the last event is 0d | X2 | Next |
+| Fri 12 Dec | On 9 Dec you replied "by Friday", which sets the commitment's deadline, and it is now Friday | N5 | Now |
+| Sat 13 Dec | The deadline has passed; still N5 (overdue), regardless of age | N5 | Now |
+
+Had there been no reply from John, the commitment would stay Later and leave the list on 31 December (30 days with no event, §8), counted in "N older". The weekly "still on these?" line asks about it from 15 December (14 days).
 
 ### 6.4 Not tiers
 
@@ -267,7 +341,7 @@ Ties go newest first, then by id: the existing `rankOrder` key with `score` in p
 | Issue | State completed or canceled, or reassigned | "ENG-412 moved to Done" |
 | PR | Merged, closed, or activity that removes the reason | "#1187 merged" |
 
-**What the person sees** (Paper board "A1 · Cleared because you replied · dark"):
+**What the person sees** (Paper boards "A1 · Cleared because you replied", light and dark):
 - A row that resolves while on screen stays in place for one beat, with its why replaced by the cause in `ink-faint` and an **Undo**.
 - Then it leaves the list, and the counts drop in the same render.
 - **Cleared today** at the foot of the list holds each resolved row with its cause.
@@ -281,7 +355,7 @@ This motion follows `docs/design/motion-spec.md`: a height collapse on the share
 
 - **Plate items never go stale.** They are re-derived from the latest subject state on every read.
 - **Asks and commitments:**
-  - Next demotes to Later after 7 days with no event on the row.
+  - Next demotes to Later after 7 days with no event on the row. This is rule L3, checked before the Next rules; see the evaluation order and the worked example in §6.
   - Later items older than 30 days leave the list (the existing window), counted as "N older".
 - **Still on it?** Once a week the digest asks about commitments older than 14 days in one line: "still on these? <link|3 things>". Opening the link shows them with Keep and Drop. Drop writes `not_mine`. It never asks about the same item twice.
 - **Ages show on every row** in the age lane ("3h", "2d"). The stats strip shows the oldest owed age.
@@ -305,9 +379,9 @@ Two other directions are drawn for comparison:
 - **B · Brief** (board "B · Brief · dark"): a one-column morning brief. A headline ("Two things need you now."), the stats as large numbers, the first Now item as a card with its context and action, then a short Next list. Fastest for one item and closest to the Slack digest, worse for working down a list.
 - **C · Three lanes** (board "C · Three lanes · dark"): Now, Next and Later side by side, like a Linear board. Good overview, but it doubles scanning and has no room for the detail pane.
 
-B and C are drawn dark only; a light pass follows once a direction is picked.
+Direction A has every state in light and dark: the focus list, "A1 · Cleared because you replied" (light and dark), and the quiet state. B and C are drawn dark only; a light pass follows only if one of them is picked.
 
-The quiet state is board "Quiet · nothing needs you · dark": "Nothing needs you right now.", one line of stats ("4 cleared today, 3 of them because someone replied", and when the sources were last checked), and the first Next items still offered.
+The quiet state is boards "Quiet · nothing needs you" (light and dark): "Nothing needs you right now.", one line of stats ("4 cleared today, 3 of them because someone replied", and when the sources were last checked), and the first Next items still offered.
 
 ### 9.2 Slack
 
@@ -412,11 +486,11 @@ Each step sits behind a `Config` switch so it can be turned off without a revert
 | N1 · Resolution | `asks/store/slack-adjacency.ts`, `asks/cues/resolve-cues.ts`, `inbox/stage.ts`, `schema/inbox.ts` (Cause) | Addressee adjacency window 30 min (coordinate with thr_87a98b0e85b84e64a4ca2ca24ae592a3). Teammate `answers` across threads of the same chain. `resolved` cause on every item. `inbox.list` group `cleared` (today) | Scenario: the 12-09 `#team` case clears within one drain. Ayush answering in another thread of the chain clears Charlie's item. Undo pins it open |
 | N2 · Linear facts | `sources/linear/linear-mappers.ts`, `linear-payloads.ts`, `install/linear-teams.ts` | `assigneeId` actor, priority number, due date, `linear.issue.updated`, snapshot backfill on connect and nightly | Integration: an issue assigned before connect appears after backfill. A priority edit emits one event. Replay is idempotent |
 | N3 · Plate read | `inbox/plate/*`, `inbox/store/plate-repository.ts` | Issue and PR signals for the viewer, merged into rows by chain (§4.2) | Postgres: a Slack ask, its Linear issue and its PR on one chain are one row. Rejecting the link splits them. p95 `inbox.list` < 150 ms on the 1M fixture with 500 asks and 200 plate subjects |
-| N4 · Commitments | `packages/asks/src/ask-questions.ts`, `asks/cues/*`, `asks/ask-plan.ts`, `inbox/stage.ts`, `bench/inbox` | `commitsSelf`, `fulfills`, `deadline`, `blocking`; the commit cue; ask to commitment conversion | Fake judge: "will do" on a request becomes a commitment; on a stop instruction it is Done. `fulfills` clears. Real-data gate §12.1 |
-| N5 · Tiers and stats | `inbox/tier.ts`, `inbox/score.ts`, `inbox/stats.ts`, `schema/inbox*.ts`, `api/groups/inbox-api.ts`, web contract | `InboxItem.tier`, `kind`, `why`; groups `now`, `next`, `later`, `cleared`; `inbox.stats` | One table row per rule N1–N8, X1–X6, L1–L3 and per stat. MCP equals REST |
+| N4 · Commitments | `packages/asks/src/ask-questions.ts`, `asks/cues/*`, `asks/ask-plan.ts`, `inbox/stage.ts`, `bench/inbox` | `commitsSelf`, `fulfills`, `deadline`, `blocking`; the commit cue; ask to commitment conversion | Fake judge: "will do" on a request becomes a commitment; on a stop instruction it is Done. `fulfills` clears. The three §4.3 examples link, link and suggest. Not this splits the row and is never proposed again. Real-data gate §12.1 |
+| N5 · Tiers and stats | `inbox/tier.ts`, `inbox/score.ts`, `inbox/stats.ts`, `schema/inbox*.ts`, `api/groups/inbox-api.ts`, web contract | `InboxItem.tier`, `kind`, `why`; groups `now`, `next`, `later`, `cleared`; `inbox.stats` | One table row per rule N1–N8, X1–X6, L1–L3, in the §6 evaluation order, and per stat. One row per primary-action order in §4.4. MCP equals REST |
 | N6 · Page | `apps/web/src/ledger/features/inbox/*`, `queries/inbox-queries.ts`, the mock | Direction A, the stats strip, tier groups, Cleared today, keys | e2e on the mock: tiers render, `E` clears with undo, a resolved row clears with its cause, `1`, `2` and `3` jump. Light and dark screenshots. No layout shift |
 | N7 · Slack and MCP | `inbox/push/*`, `api/catalog.ts`, `apps/ledger-api/agent/instructions.md` | Real time only for Now, the tiered digest, `done` and `snooze` commands, `inbox_list` tier | `push-plan` tests. `agent:eval` cases for "what should I do next?". `sent:report` noise ≤ today's |
-| N8 · Staleness | `inbox/tier.ts`, `inbox/push/*` | Demotion, the 30-day "N older", "still on these?" | `TestClock` tests |
+| N8 · Staleness | `inbox/tier.ts`, `inbox/push/*` | Demotion, the 30-day "N older", "still on these?" | `TestClock` tests, including every row of the §6.3 aging example |
 | N9 · Agents | After `docs/ledger/agents.md` phase 2 | `agent.session.needs_input` asks; "didn't start": a run or trigger with no `agent.session.started` within 10 min | Scenario over the Devin and Capy fakes |
 
 The order is N1, then N2 and N4 in parallel, then N3 and N5, then N6 and N7, then N8. N9 waits for agent sessions. Run the real-data evaluation after N4 (extraction) and after N6 (tiers, staleness and load) before turning it on for the org.
