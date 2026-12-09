@@ -30,7 +30,7 @@ export function DesktopDownload() {
           Download for Intel
         </a>
       </div>
-      <WebsiteAnalytics replay />
+      <WebsiteAnalytics />
     </LandingFrame>
   );
 }

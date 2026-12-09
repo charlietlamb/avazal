@@ -61,11 +61,8 @@ export function SessionGate({
   readonly session: Session;
   readonly signedOut?: ReactNode;
 }) {
-  const view = dashboardView(
-    session,
-    authClient.useSession(),
-    useSessionCookie()
-  );
+  const live = authClient.useSession();
+  const view = dashboardView(session, live, useSessionCookie());
   if (view === "signedOut") {
     return signedOut;
   }

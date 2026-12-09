@@ -34,7 +34,7 @@ export function Landing() {
             "data-tools": webMcpData,
           })}
           <script async src={webMcpScript} type="module" />
-          <WebsiteAnalytics replay />
+          <WebsiteAnalytics />
         </LandingHero>
         <InboxDemo className="mt-14 h-128 sm:mt-16" />
       </div>

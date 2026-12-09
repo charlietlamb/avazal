@@ -7,6 +7,7 @@ import { ChatFeaturedWorkflows } from "@avazal/chat-sync/services/surfaces/chat-
 import { ChatFollowedThreads } from "@avazal/chat-sync/services/surfaces/chat-followed-threads";
 import { ChatSidebarEdits } from "@avazal/chat-sync/services/writes/chat-sidebar-edits";
 import { ChatWrites } from "@avazal/chat-sync/services/writes/chat-writes";
+import { trackProductActivity } from "@avazal/config/product-activity";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
 import {
   ScheduledMessage,
@@ -14,8 +15,9 @@ import {
 } from "@avazal/schema/chat/api/write";
 import { FeaturedWorkflowList } from "@avazal/schema/chat/featured-workflows";
 import { CurrentMember } from "@avazal/schema/principal";
-import { HttpApiBuilder } from "@effect/platform";
-import { Effect, Schema } from "effect";
+import { HttpApiBuilder, HttpServerRequest } from "@effect/platform";
+import { Effect, Option, Schema } from "effect";
+import { DelegatedMember } from "../../../public/delegated-member";
 import { answered, stored } from "../chat-errors";
 import { readUpload } from "../files/upload-parts";
 import { journaled } from "./operation";
@@ -54,7 +56,21 @@ export const ChatWriteApiLive = HttpApiBuilder.group(
         )
         .handle("send", ({ path, payload }) =>
           Effect.flatMap(CurrentMember, (member) =>
-            writes.send(member, path.conversationId, payload)
+            writes.send(member, path.conversationId, payload).pipe(
+              Effect.tap(() =>
+                Effect.gen(function* () {
+                  const delegated =
+                    yield* Effect.serviceOption(DelegatedMember);
+                  if (
+                    member.sessionId !== undefined &&
+                    Option.isNone(delegated)
+                  ) {
+                    const request = yield* HttpServerRequest.HttpServerRequest;
+                    yield* trackProductActivity("workspace_sent", request);
+                  }
+                })
+              )
+            )
           ).pipe(answered("ChatWriteApi.send"), Effect.annotateLogs(path))
         )
         .handle("recordSent", ({ path, payload }) =>

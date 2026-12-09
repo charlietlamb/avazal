@@ -1,4 +1,5 @@
 import { expect } from "bun:test";
+import { ProductActivity } from "@avazal/config/product-activity";
 import { Database } from "@avazal/db/client";
 import {
   chatMembership,
@@ -13,6 +14,7 @@ import {
   plainText,
   type RichText,
 } from "@avazal/schema/chat/messages/rich-text";
+import { SITE_ORIGIN } from "@avazal/schema/public/endpoints";
 import { it } from "@avazal/testing/effect-test";
 import { and, eq } from "drizzle-orm";
 import { Effect } from "effect";
@@ -112,6 +114,32 @@ const messageIdOf = (conversationId: string, text: string) =>
   });
 
 it.live(ChatApiHarness, 180_000)("chat write api", (it) => {
+  it.effect("counts only Workspace sends confirmed by the provider", () =>
+    Effect.gen(function* () {
+      const fake = yield* SlackFake;
+      const events: string[] = [];
+      const { call, conversationOf } = yield* connectSlack(
+        "analytics-send"
+      ).pipe(
+        Effect.provideService(ProductActivity, {
+          track: (action) =>
+            Effect.asVoid(Effect.sync(() => events.push(action))),
+        })
+      );
+      const general = conversationOf(SLACK.general);
+      const send = () =>
+        call(`/v1/chat/conversations/${general}/messages`, {
+          ...json("POST", { content: shipIt }),
+          headers: { origin: SITE_ORIGIN, "sec-fetch-site": "same-origin" },
+        });
+      yield* fake.refuseNext("chat.postMessage", "restricted_action");
+      expect((yield* send()).status).toBe(422);
+      expect(events).toEqual([]);
+      expect((yield* send()).status).toBe(201);
+      expect(events).toEqual(["workspace_sent"]);
+    }).pipe(Effect.scoped)
+  );
+
   it.effect("send posts rich text to Slack and stores the message", () =>
     Effect.gen(function* () {
       const fake = yield* SlackFake;
