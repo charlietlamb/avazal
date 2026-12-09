@@ -29,6 +29,7 @@ const SIZES = {
 export function Segmented<T extends string>({
   className,
   options,
+  readOnly,
   size = "sm",
   value,
   onValueChange,
@@ -38,6 +39,7 @@ export function Segmented<T extends string>({
   readonly className?: string;
   readonly onValueChange: (value: T) => void;
   readonly options: readonly SegmentedOption<T>[];
+  readonly readOnly?: boolean;
   readonly size?: keyof typeof SIZES;
   readonly value: T;
 }) {
@@ -46,13 +48,14 @@ export function Segmented<T extends string>({
       aria-label={label}
       className={cn("flex bg-alpha-4 p-0.5", SIZES[size].group, className)}
       onValueChange={(next) => onValueChange(next as T)}
+      readOnly={readOnly}
       value={value}
     >
       {options.map((option) => (
         <Radio.Root
           aria-description={option.hint}
           className={cn(
-            "flex cursor-default items-center justify-center outline-none focus-visible:inset-ring focus-visible:inset-ring-ink-muted data-checked:text-ink data-disabled:opacity-50",
+            "flex cursor-default items-center justify-center outline-none focus-visible:inset-ring focus-visible:inset-ring-ink-muted data-readonly:pointer-events-none data-checked:text-ink data-disabled:opacity-50",
             SIZES[size].radio
           )}
           disabled={option.disabled}
