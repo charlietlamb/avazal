@@ -10,6 +10,7 @@ import {
   deployed,
   deployLayer,
   deployment,
+  drain,
   githubOf,
   merged,
   opened,
@@ -96,6 +97,52 @@ it.live(deployLayer)("ref-only commit bridges", (test) => {
         expect(members.get(pull(2))).toBe(idOf(org, pull(2)));
         expect(members.get(commit(shaOf(6)))).toBe(idOf(org, pull(1)));
         expect(members.get(commit(shaOf(7)))).toBe(idOf(org, pull(2)));
+      })
+  );
+
+  test.effect(
+    "a replayed merge of the head's pull request keeps the release its own chain",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_deploy_release_replay";
+        const github = yield* githubOf(org);
+        const first = merged(1, shaOf(6));
+        const headed = <B extends ReturnType<typeof opened>>(body: B) => ({
+          ...body,
+          pull_request: {
+            ...body.pull_request,
+            head: { ref: "dev", sha: shaOf(6) },
+          },
+        });
+        yield* github("pull_request", first);
+        yield* github("pull_request", headed(opened(2)));
+        yield* github("pull_request", headed(merged(2, shaOf(7))));
+        yield* settle(org);
+        yield* github("pull_request", {
+          ...first,
+          pull_request: { ...first.pull_request, body: "Fix 1 again" },
+        });
+        const second = headed(merged(2, shaOf(7)));
+        yield* github("pull_request", {
+          ...second,
+          pull_request: { ...second.pull_request, body: "Fix 2 again" },
+        });
+        yield* execute(
+          sql`update ledger.deliveries d set event_ids = (
+              select array_agg(e.id) from ledger.events e
+              where e.org_id = d.org_id and e.type = 'github.pull_request.merged')
+            where d.org_id = ${org} and d.reason = 'conflict'`
+        );
+        yield* migrateLedger;
+        yield* drain;
+        yield* settle(org);
+        const versions = yield* rows<{ n: string }>(
+          sql`select count(*)::text as n from ledger.events where org_id = ${org} and subject = ${pull(1)} and type = 'github.pull_request.merged'`
+        );
+        expect(versions[0]?.n).toBe("2");
+        const members = yield* partOf(org);
+        expect(members.get(pull(2))).toBe(idOf(org, pull(2)));
+        expect(members.get(commit(shaOf(6)))).toBe(idOf(org, pull(1)));
       })
   );
 
