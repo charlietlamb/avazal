@@ -4,9 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "bun run --cwd ../admin build && bun --env-file=../../.env --env-file=../../.env.local --watch run src/server.ts",
+    "dev": "bun --env-file=../../.env --env-file=../../.env.local --watch run src/server.ts",
     "dev:desktop": "bun run dev",
-    "start": "bun run --cwd ../admin build && bun --env-file=../../.env --env-file=../../.env.local run src/server.ts",
+    "start": "bun --env-file=../../.env --env-file=../../.env.local run src/server.ts",
     "typecheck": "case \"$NODE_OPTIONS\" in *max-old-space-size*) ;; *) export NODE_OPTIONS=\"$NODE_OPTIONS --max-old-space-size=4096\" ;; esac; tsc --project tsconfig.json --noEmit --checkers 1",
     "test": "bun test --pass-with-no-tests --path-ignore-patterns='**/*.integration.test.ts'",
     "billing:create-user-entities": "bun scripts/create-user-entities.ts",
@@ -27,7 +27,6 @@
     "perf:push": "bash scripts/perf/push-lane.sh",
     "perf:push-signer": "bun scripts/perf/push-signer.ts",
     "perf:push-probe": "bun scripts/perf/push-lane.ts",
-    "staff:bootstrap-sql": "bun scripts/staff-bootstrap-sql.ts",
     "db:seed": "bun --env-file=../../.env --env-file=../../.env.local run scripts/seed.ts",
     "db:seed:chat": "bun --env-file=../../.env --env-file=../../.env.local run scripts/seed-chat.ts",
     "db:seed:demo": "bun --env-file=../../.env --env-file=../../.env.local run scripts/seed-demo.ts",
@@ -43,7 +42,6 @@
     "keys:rotate": "bun scripts/keys/rotate.ts"
   },
   "dependencies": {
-    "@avazal/admin": "workspace:*",
     "@avazal/asks": "workspace:*",
     "@avazal/brand": "workspace:*",
     "@avazal/jev": "workspace:*",

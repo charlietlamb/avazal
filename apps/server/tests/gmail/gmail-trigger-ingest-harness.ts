@@ -172,7 +172,7 @@ export const GmailTriggerIngestHarness = Layer.mergeAll(
     )
   ),
   Layer.provideMerge(EventStoreLive),
-  Layer.provide(CryptoMemoryLive),
+  Layer.provideMerge(CryptoMemoryLive),
   Layer.provideMerge(
     LedgerMigrated.pipe(Layer.provideMerge(LedgerDatabaseLive))
   ),

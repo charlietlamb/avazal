@@ -1,6 +1,6 @@
 # Inbox: what is my next action?
 
-**Status: plan, decisions agreed by Charlie on 2026-12-09. The H1 list (#1761) and auto-resolve on reply (#1765) shipped first. Phase 1 adds the Cleared group, reasons, and Undo. Phases 2 and 3 are not built.**
+**Status: plan, decisions agreed by Charlie on 2026-12-09. Only the H1 list is built (#1761).** No further build without Charlie's go-ahead.
 
 ## 1. The problem
 

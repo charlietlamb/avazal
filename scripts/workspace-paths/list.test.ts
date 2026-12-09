@@ -28,8 +28,6 @@ describe("workspace paths", () => {
     const server = paths("server");
     expect(server).toContain("packages/db/**");
     expect(server).toContain("packages/agents/**");
-    expect(server).toContain("apps/admin/**");
-    expect(server).toContain("packages/ui/**");
     expect(server).not.toContain("packages/testing/**");
     expect(server).not.toContain("apps/web/**");
   });

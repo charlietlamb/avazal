@@ -1,10 +1,7 @@
 import { expect } from "bun:test";
 import { GmailFake } from "@avazal/fakes/gmail/gmail-fake";
 import { SearchQuery } from "@avazal/ledger/schema/events-search";
-import {
-  GMAIL_RESULT,
-  LedgerTriggerDraft,
-} from "@avazal/ledger/schema/trigger";
+import { GMAIL_RESULT } from "@avazal/ledger/schema/trigger";
 import { GmailSync } from "@avazal/ledger/sources/gmail/gmail-sync";
 import { EventStore } from "@avazal/ledger/store/event-store";
 import { GMAIL_RECEIVED_TYPE } from "@avazal/ledger/triggers/catalogue";
@@ -119,19 +116,8 @@ it.live(GmailTriggerIngestHarness)("Gmail trigger ingestion", (it) => {
           email: fake.emailAddress,
         });
         const profilesAfterBackfill = yield* profileCalls;
-        const trigger = yield* mailbox.asOwner(
-          store.create(
-            Schema.decodeUnknownSync(LedgerTriggerDraft)({
-              name: "Gmail arrives",
-              scope: "personal",
-              when: {
-                sources: [{ _tag: "GmailReceived", mailboxId: accountId }],
-              },
-              prompt: GMAIL_RESULT,
-              routes: [{ _tag: "InAvazal" }],
-            })
-          )
-        );
+        const triggerId = yield* mailbox.armLegacyTrigger;
+        const trigger = yield* mailbox.asOwner(store.get(triggerId));
         expect(trigger.enabled).toBe(true);
         expect(yield* profileCalls).toBe(profilesAfterBackfill + 1);
 
