@@ -102,6 +102,10 @@ for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/inbox");
+    const later = page.getByRole("button", { name: "Later" });
+    await expect(later).toHaveAttribute("aria-expanded", "false");
+    await later.click();
+    await expect(later).toHaveAttribute("aria-expanded", "true");
     for (const phrase of PHRASES) {
       await expect(page.getByText(phrase).first()).toBeVisible();
     }
