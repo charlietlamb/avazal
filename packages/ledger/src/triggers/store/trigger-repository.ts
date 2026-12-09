@@ -2,15 +2,16 @@ import { createHash } from "node:crypto";
 import { type SQL, sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
 import type { PersonId, TriggerId } from "../../schema/ids";
-import type { LedgerTriggerDraft } from "../../schema/trigger";
+import { type LedgerTriggerDraft, TriggerChannel } from "../../schema/trigger";
 import { Instant, Nullable } from "../../store/event-columns";
 import type { LedgerDb, LedgerReader } from "../../store/ledger-db";
 import { select, storeCall } from "../../store/store-call";
 import { typesOfWhen } from "../catalogue";
 import { type ArmedTrigger, sourcesOf } from "../decide";
-import { destinationsOf, EVALUATE_DESTINATION } from "../destinations";
+import { destinationsOf } from "../destinations";
 import type { GmailArm, PinnedGmailArm } from "../gmail-arm";
 import { lockGmailArm } from "./gmail-arming";
+import { visibleRun } from "./runs-repository";
 import { openSpec, sealSpec } from "./trigger-spec";
 
 const TriggerRow = Schema.Struct({
@@ -21,6 +22,7 @@ const TriggerRow = Schema.Struct({
   enabled_at: Nullable(Instant),
   created_at: Instant,
   last_run_at: Nullable(Instant),
+  post_in: Nullable(Schema.Array(TriggerChannel)),
 });
 
 export interface StoredTrigger {
@@ -32,6 +34,7 @@ export interface StoredTrigger {
   readonly id: TriggerId;
   readonly lastRunAt?: Date;
   readonly ownerId: PersonId;
+  readonly postIn?: readonly TriggerChannel[];
   readonly revision: string;
 }
 
@@ -89,6 +92,7 @@ const opened = (orgId: string, row: typeof TriggerRow.Type) =>
         ...(row.last_run_at === undefined
           ? {}
           : { lastRunAt: row.last_run_at }),
+        ...(row.post_in === undefined ? {} : { postIn: row.post_in }),
         createdAt: row.created_at,
       })
     )
@@ -110,11 +114,10 @@ const triggersWhere = (
   select(
     db,
     TriggerRow,
-    sql`select t.id, t.owner_id, t.spec, t.enabled, t.enabled_at, t.created_at,
+    sql`select t.id, t.owner_id, t.spec, t.enabled, t.enabled_at, t.created_at, t.post_in,
         (select max(f.created_at) from ledger.fires f
-          where f.org_id = t.org_id and f.trigger_id = t.id
-            and (${includeEvents} or not f.per_event)
-            and f.destination <> ${EVALUATE_DESTINATION}) as last_run_at
+            where f.org_id = t.org_id and f.trigger_id = t.id
+              and ${visibleRun(includeEvents)}) as last_run_at
       from ledger.triggers t where t.org_id = ${orgId} and ${where}
       order by t.created_at desc, t.id`
   ).pipe(
@@ -193,7 +196,7 @@ const sealedChange = (
     : Effect.map(
         sealSpec(orgId, id, draft, gmailArm),
         (spec) =>
-          sql`spec = ${Buffer.from(spec)}, types = ${sql.param(typesOfWhen(draft.when))}::text[],`
+          sql`spec = ${Buffer.from(spec)}, types = ${sql.param(typesOfWhen(draft.when))}::text[], post_in = null,`
       );
 
 export const changeTrigger = (
@@ -236,6 +239,18 @@ export const changeTrigger = (
         return (await tx.execute(update)).rows.length === 1;
       });
     })
+  );
+
+export const savePostIn = (
+  db: LedgerDb,
+  orgId: string,
+  id: TriggerId,
+  postIn: readonly TriggerChannel[]
+) =>
+  storeCall(() =>
+    db.execute(sql`
+      update ledger.triggers set post_in = ${JSON.stringify(postIn)}::jsonb
+      where org_id = ${orgId} and id = ${id}`)
   );
 
 export const deleteTrigger = (db: LedgerDb, orgId: string, id: TriggerId) =>

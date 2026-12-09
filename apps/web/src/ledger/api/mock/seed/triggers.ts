@@ -53,6 +53,7 @@ const trigger = (
 ): Trigger => ({
   id,
   ownerId: charlie.id,
+  postIn: [],
   scope: "personal",
   routes: [{ _tag: "Me" }],
   enabled: true,
@@ -157,6 +158,7 @@ export const seedTriggers = (): Trigger[] => [
       ],
     },
     ...mentioning("Post what reached production in #shipped.", SHIPPED),
+    postIn: [SHIPPED],
     lastRunAt: minutesAgo(95),
   }),
   trigger(PREVIEW, {
@@ -172,6 +174,7 @@ export const seedTriggers = (): Trigger[] => [
       ],
     },
     ...mentioning("Share the preview link in #design.", DESIGN),
+    postIn: [DESIGN],
   }),
 ];
 

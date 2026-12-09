@@ -1,0 +1,1 @@
+ALTER TABLE "ledger"."triggers" ADD COLUMN "post_in" jsonb;

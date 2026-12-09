@@ -1,5 +1,6 @@
 import type {
   LedgerGmailWhen,
+  LedgerTrigger,
   LedgerTriggerDraft,
 } from "@avazal/ledger/schema/trigger";
 import type {
@@ -38,6 +39,7 @@ export type TriggerDraft = Omit<WorkspaceDraft, "routes" | "when"> & {
 };
 
 export type Trigger = Omit<WorkspaceTrigger, "routes" | "when"> & {
+  readonly postIn?: LedgerTrigger["postIn"];
   readonly routes: readonly ReportRoute[];
   readonly when: TriggerWhen;
 };

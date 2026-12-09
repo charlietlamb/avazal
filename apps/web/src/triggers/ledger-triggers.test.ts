@@ -106,7 +106,7 @@ describe("ledger triggers backend", () => {
       when: { sources: [NEW_GITHUB], fitsPrompt: false },
     });
 
-  test("keeps a #channel mention through a save, as the channel it posts to", async () => {
+  test("keeps a #channel mention through a save", async () => {
     const draft = channelDraft("team");
     expect(draft?.refs).toEqual(noteFor("team").refs);
     if (draft === null) {
@@ -114,7 +114,7 @@ describe("ledger triggers backend", () => {
     }
     const created = await api.create(draft);
     expect(created.refs).toEqual(noteFor("team").refs);
-    expect(created.routes).toEqual([]);
+    expect(created.routes).toEqual([{ _tag: "Me" }]);
     await api.remove(created.id);
   });
 
