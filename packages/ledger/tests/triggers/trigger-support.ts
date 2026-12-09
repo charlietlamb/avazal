@@ -101,6 +101,17 @@ export const botIn = (org: string, ...names: readonly string[]) =>
 export const botLeaves = ({ id }: BotChannel) =>
   Effect.sync(() => fake.channels.get(id)?.members.splice(0));
 
+export const withoutJoin = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  Effect.acquireUseRelease(
+    Effect.sync(() =>
+      fake.handlers.set("conversations.join", () => ({
+        body: { ok: false, error: "missing_scope" },
+      }))
+    ),
+    () => effect,
+    () => Effect.sync(() => fake.handlers.delete("conversations.join"))
+  );
+
 export const mentioning = (channels: readonly BotChannel[]) => {
   const prompt = `Tell ${channels.map(({ name }) => `#${name}`).join(" and ")} it's live.`;
   return {

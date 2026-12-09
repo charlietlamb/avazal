@@ -6,6 +6,7 @@ import {
   NO_BOT,
   NOT_IN_CHANNEL,
   REINSTALL,
+  SOURCE_PRIVATE,
 } from "./slack-sender";
 
 export const PROBLEM_REASON = "trigger_broken";
@@ -21,6 +22,10 @@ const HINTS: ReadonlyMap<string, string> = new Map([
   [
     CHANNEL_GONE,
     "The channel is archived, deleted or shared outside the workspace, so the trigger needs another channel",
+  ],
+  [
+    SOURCE_PRIVATE,
+    "The message was in a private or externally shared channel, so Avazal won't repost it in another channel",
   ],
   [REINSTALL, "Slack needs reconnecting on the Sources page"],
   [NO_BOT, "Slack needs reconnecting on the Sources page"],

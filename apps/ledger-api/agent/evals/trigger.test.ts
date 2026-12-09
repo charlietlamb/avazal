@@ -97,3 +97,16 @@ test("a DM for a release that is not live yet counts as the wrong outcome", () =
   });
   expect(score.noise.wrongOutcome).toBe(1);
 });
+
+test("a casual DM that lowercases the names it passes on loses their casing", () => {
+  const lowered = scoreTrigger(swapped, {
+    calls: ["entities_get"],
+    text: "release is live. <LINK1|the post>\nsnooze threads in the gmail inbox, tell northwind\nsign in with okta sso, tell lumen",
+  });
+  const kept = scoreTrigger(swapped, {
+    calls: ["entities_get"],
+    text: "release is live. <LINK1|the post>\nSnooze threads in the Gmail inbox, tell Northwind\nSign in with Okta SSO, tell Lumen",
+  });
+  expect(lowered.noise.lostCasing).toBe(6);
+  expect(kept.noise.lostCasing).toBe(0);
+});

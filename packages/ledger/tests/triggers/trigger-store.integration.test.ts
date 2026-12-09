@@ -283,17 +283,19 @@ it.live(storeLayer)("trigger store", (test) => {
   );
 
   test.effect(
-    "a note can mention channels the bot isn't in, since a mention is context",
+    "the composer offers every public channel, including ones the bot isn't in",
     () =>
       Effect.gen(function* () {
         const org = "org_store_channels";
         const [team, eng] = yield* botIn(org, "team", "eng");
         const teamId = team?.id ?? "";
         const engId = eng?.id ?? "";
-        expect(yield* store((s) => s.channels, org)).toEqual([
-          { id: engId, name: "eng" },
-          { id: teamId, name: "team" },
-        ]);
+        expect(yield* store((s) => s.channels, org)).toEqual(
+          expect.arrayContaining([
+            { id: engId, name: "eng" },
+            { id: teamId, name: "team" },
+          ])
+        );
 
         const posting = mentioning([{ id: teamId, name: "team" }]);
         const created = yield* store((s) => s.create(draft({}, posting)), org);
@@ -317,9 +319,12 @@ it.live(storeLayer)("trigger store", (test) => {
         expect(elsewhere.refs).toHaveLength(2);
 
         yield* botLeaves({ id: teamId, name: "team" });
-        expect(yield* store((s) => s.channels, org)).toEqual([
-          { id: engId, name: "eng" },
-        ]);
+        expect(yield* store((s) => s.channels, org)).toEqual(
+          expect.arrayContaining([
+            { id: engId, name: "eng" },
+            { id: teamId, name: "team" },
+          ])
+        );
         expect(
           yield* store(
             (s) => s.update({ id: created.id, draft: draft({}, posting) }),

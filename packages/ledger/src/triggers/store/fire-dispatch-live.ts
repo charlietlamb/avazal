@@ -30,7 +30,12 @@ import { fireMessage } from "../fire-message";
 import { resolvePostIn } from "../post-in";
 import { SemanticTrigger } from "../semantic-trigger";
 import { slackPermalink } from "../slack-permalink";
-import { type Owner, SendFailed, SlackSender } from "../slack-sender";
+import {
+  type Owner,
+  SendFailed,
+  SlackSender,
+  SOURCE_PRIVATE,
+} from "../slack-sender";
 import { EventTriggersEnabled, TriggerConfig } from "../trigger-config";
 import {
   PROBLEM_INSTRUCTION,
@@ -84,6 +89,9 @@ const currentRule = (fire: ClaimedFire, trigger: StoredTrigger) =>
       trigger.draft.when.sources.every(
         (source) => unsupported(source).length === 0
       );
+
+const repostsPrivate = (fire: ClaimedFire, { facts }: Matched) =>
+  fire.destination !== ME && facts.slack?.restricted === true;
 
 const dispatchProblem = (
   fire: ClaimedFire,
@@ -177,7 +185,7 @@ export const FireDispatchLive = Layer.effect(
             link: yield* sourceLink(owner, matched),
             tickets,
             toOwner,
-            visible,
+            visible: visible || !toOwner,
           }),
           stillVisible,
           visible,
@@ -238,12 +246,7 @@ export const FireDispatchLive = Layer.effect(
         const owner = { orgId: fire.orgId, ownerId: trigger.ownerId };
         const { message, stillVisible, visible, unfurl } =
           yield* notificationOf(fire, owner, trigger, context);
-        const composed = yield* composeFor(
-          fire,
-          trigger,
-          !isGmail && fire.destination === ME,
-          message
-        );
+        const composed = yield* composeFor(fire, trigger, !isGmail, message);
         if (composed._tag !== "Written") {
           return yield* unwritten(fire, token, composed);
         }
@@ -270,6 +273,17 @@ export const FireDispatchLive = Layer.effect(
         yield* settle(fire, token, settlement);
         yield* reportProblem(fire, trigger, settlement);
       });
+
+    const refuse = (
+      fire: ClaimedFire,
+      token: string,
+      trigger: StoredTrigger,
+      settlement: Settlement
+    ) =>
+      Effect.zipRight(
+        settle(fire, token, settlement),
+        reportProblem(fire, trigger, settlement)
+      );
 
     const unwritten = (fire: ClaimedFire, token: string, composed: Composed) =>
       composed._tag === "Held"
@@ -426,7 +440,9 @@ export const FireDispatchLive = Layer.effect(
             matched.facts
           );
         }
-        yield* sendNotification(fire, token, trigger, { matched });
+        yield* repostsPrivate(fire, matched)
+          ? refuse(fire, token, trigger, notSent(SOURCE_PRIVATE))
+          : sendNotification(fire, token, trigger, { matched });
       });
       return (
         gmailFire && fire.destination !== ME
