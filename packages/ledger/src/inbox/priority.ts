@@ -1,7 +1,7 @@
 import { DateTime, Order } from "effect";
 import type { InboxItem, ShownAs } from "../schema/inbox";
 
-type Ordered = Pick<InboxItem, "ask" | "shownAs" | "lastAskedAt">;
+type Ordered = Pick<InboxItem, "ask" | "shownAs" | "lastAskedAt" | "action">;
 
 export interface Rank {
   readonly id: string;
@@ -15,8 +15,20 @@ const PRIORITY: Record<ShownAs, number> = {
   reply: 3,
 };
 
-export const priorityOf = (item: Ordered) =>
-  item.shownAs === undefined ? 0 : PRIORITY[item.shownAs];
+const ACTION_PRIORITY = {
+  blocking: 0,
+  changesRequested: 0,
+  urgentIssue: 0,
+  inProgressIssue: PRIORITY.decide,
+  openPr: 4,
+} satisfies Record<NonNullable<InboxItem["action"]>, number>;
+
+export const priorityOf = (item: Ordered) => {
+  if (item.action !== undefined) {
+    return ACTION_PRIORITY[item.action];
+  }
+  return item.shownAs === undefined ? 0 : PRIORITY[item.shownAs];
+};
 
 export const rankOf = (item: Ordered, customerFollowUp = false): Rank => ({
   rank: customerFollowUp && item.shownAs === "tell" ? 0 : priorityOf(item),

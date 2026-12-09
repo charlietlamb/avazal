@@ -5,7 +5,11 @@ import type { AskKind, AskReason } from "../schema/inbox";
 import { askIdOf } from "./ask-id";
 import { addresseesOf, type CueEvent } from "./cues/addressees";
 import type { AskCue } from "./cues/ask-cue";
-import { ASK_CUES, askCuesFor } from "./cues/ask-cues";
+import {
+  ASK_CUES,
+  askCuesFor,
+  isLinearIntegrationIssue,
+} from "./cues/ask-cues";
 import { resolveCueOf } from "./cues/resolve-cues";
 
 export interface OpenAsk {
@@ -75,22 +79,41 @@ const implicit = (cue: AskCue) => cue.addressing._tag === "RootAuthor";
 
 const targetsOf = (input: PlanInput, asker: string) => {
   const { event, root, rootAuthor, lastSpeaker } = input;
-  const seen = new Set([asker]);
-  const named = askCuesFor(event.type, root !== event.subject).map((cue) => ({
-    cue,
-    found: addresseesOf(event, cue.addressing, rootAuthor),
-  }));
+  const seen = new Set<string>();
+  const named = askCuesFor(event.type, root !== event.subject)
+    .filter((cue) => cue.accepts?.(event) ?? true)
+    .map((cue) => ({
+      cue,
+      found: addresseesOf(event, cue.addressing, rootAuthor),
+    }));
   const directed =
     Option.exists(lastSpeaker, isAgentActor) ||
     named.some(({ cue, found }) => !implicit(cue) && found.length > 0);
   return named.flatMap(({ cue, found }) =>
     (directed && implicit(cue) ? [] : found)
-      .filter((addressee) => !(seen.has(addressee) || isAgentActor(addressee)))
+      .filter(
+        (addressee) =>
+          (cue.selfTarget || addressee !== asker) &&
+          !seen.has(addressee) &&
+          !isAgentActor(addressee)
+      )
       .map((addressee) => {
         seen.add(addressee);
         return { cue, addressee };
       })
   );
+};
+
+const laneOf = (cue: AskCue, asker: string) => {
+  if (cue.reason === "issue") {
+    return "linear.issue";
+  }
+  if (cue.reason === "pr") {
+    return cue.type === "github.review.changes_requested"
+      ? `${cue.type}:${asker}`
+      : "github.pull_request.opened";
+  }
+  return;
 };
 
 const writeOf = (
@@ -99,12 +122,13 @@ const writeOf = (
   cue: AskCue,
   addressee: string
 ): Option.Option<AskWrite> => {
-  const current = open.find((ask) => ask.addressee === addressee);
+  const id = askIdOf(orgId, root, addressee, laneOf(cue, asker));
+  const current = open.find((ask) => ask.id === id);
   if (current !== undefined && current.lastAskedAt >= event.occurredAt) {
     return Option.none();
   }
   return Option.some({
-    id: askIdOf(orgId, root, addressee),
+    id,
     root,
     addressee,
     asker,
@@ -223,8 +247,12 @@ const resolveSubjects = (input: PlanInput) => {
 };
 
 export const planAsks = (input: PlanInput): AskPlan => {
-  const asker = input.event.actor;
-  if (asker === undefined || isAgentEvent(input.event)) {
+  const { actor: asker, sourceKind, type } = input.event;
+  if (
+    asker === undefined ||
+    (isAgentEvent(input.event) &&
+      !(sourceKind === "linear" && isLinearIntegrationIssue(type, asker)))
+  ) {
     return NOTHING;
   }
   const judged = targetsOf(input, asker).flatMap(({ cue, addressee }) =>
@@ -242,6 +270,8 @@ export const planAsks = (input: PlanInput): AskPlan => {
     asksJudged,
     resolve,
     judge: asksJudged || resolve.length > 0,
-    targeted: judged.length > 0,
+    targeted: judged.some(
+      ({ write }) => write.reason !== "pr" && write.reason !== "issue"
+    ),
   };
 };

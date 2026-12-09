@@ -31,6 +31,9 @@ const keySuffix = (kind: string, pull: Pull, requestee: string) =>
     pushed: `pushed:${pull.head.sha}`,
   })[kind] ?? `${kind}:${pull.updated_at}`;
 
+const pullAuthor = (pull: Pull) =>
+  pull.user == null ? undefined : actorKey(pull.user);
+
 const pullFields = (
   repo: string,
   repositoryId: number | undefined,
@@ -46,6 +49,7 @@ const pullFields = (
   "data.base": pull.base.ref,
   "data.mergeCommitSha": pull.merge_commit_sha,
   "data.author": pull.user?.login,
+  "data.pullAuthor": pullAuthor(pull),
   "data.draft": pull.draft,
   "data.commits": pull.commits,
   "data.changedFiles": pull.changed_files,
@@ -155,17 +159,21 @@ export const review: Mapper = ({ body }) =>
   Effect.map(Schema.decodeUnknown(ReviewPayload)(body), (payload) => {
     const { pull_request: pull, repository, sender, review: found } = payload;
     const repo = repository.full_name;
-    return Option.match(reviewKind(payload.action, found.state), {
+    const kind = reviewKind(payload.action, found.state);
+    const reviewer = Option.contains(kind, "changes_requested")
+      ? (found.user ?? sender)
+      : sender;
+    return Option.match(kind, {
       onNone: () => [],
       onSome: (event) => [
         drafted(`review:${repo}:${pull.number}:${found.id}`, {
           type: `github.review.${event}`,
           subject: pullSubject(repo, pull.number),
-          actor: actorKey(sender),
+          actor: actorKey(reviewer),
           ...(found.html_url === undefined ? {} : { url: found.html_url }),
           ...occurred(found.submitted_at),
           ...authored(
-            sender,
+            reviewer,
             {
               owner: {
                 "data.repo": repo,
@@ -177,8 +185,15 @@ export const review: Mapper = ({ body }) =>
                 "data.state": found.state.toLowerCase(),
                 "data.commitSha": found.commit_id,
                 "data.reviewId": found.id,
+                "data.pullAuthor": pullAuthor(pull),
               },
-              human: { text: clip(65_536)(found.body) },
+              human: {
+                title:
+                  event === "changes_requested"
+                    ? clip(300)(pull.title)
+                    : undefined,
+                text: clip(65_536)(found.body),
+              },
             },
             `Review ${event} on ${repo}#${pull.number}`
           ),

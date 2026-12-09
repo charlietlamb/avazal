@@ -42,7 +42,7 @@ export const askLabels = (
           (l.question = any(${textArray(["answers", "withdraws", ...CUSTOMER_UPDATE_QUESTIONS])})
             and l.subject_ask_id = any(${textArray(asks)})
             and (l.question = 'answers' or l.seq <= ${scope.asOfSeq}))
-          or (l.question in ('requestsWork', 'important', 'aboutCode') and l.event_id = any(${textArray(askEvents)})))
+          or (l.question in ('requestsWork', 'important', 'aboutCode', 'blocking') and l.event_id = any(${textArray(askEvents)})))
         order by l.event_id, l.question, l.subject_ask_id, l.seq desc`
     ),
     (rows): Labels => {
@@ -82,8 +82,8 @@ export const askLabels = (
         hasPromise: (ask) => promises.has(ask),
         withdrawals: (ask) => withdrawals.get(ask) ?? [],
         rating: (event) => {
-          const { important, aboutCode } = onEvent.get(event) ?? {};
-          return { important, aboutCode };
+          const { important, aboutCode, blocking } = onEvent.get(event) ?? {};
+          return { important, aboutCode, blocking };
         },
       };
     }
