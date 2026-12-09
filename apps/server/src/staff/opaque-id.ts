@@ -6,6 +6,9 @@ import { STAFF_ORIGIN, type StaffConfig } from "./config";
 const keyFor = (config: StaffConfig, purpose: string) =>
   createHmac("sha256", config.cursorKey).update(purpose).digest();
 
+export const workspaceLabelKey = (config: StaffConfig) =>
+  keyFor(config, "workspace-label");
+
 export const encodeCursor = (config: StaffConfig, after: number, now: Date) =>
   new EncryptJWT({ after })
     .setProtectedHeader({ alg: "dir", enc: "A256GCM" })
