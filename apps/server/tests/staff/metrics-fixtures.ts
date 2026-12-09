@@ -66,13 +66,13 @@ const seedInstalls = (org: string) =>
 
 export const insertEvents = (org: string, rows: SQL) =>
   execute(sql`
-    with seeded(id, logical, source, target, event_type, happened, ingested, active) as (${rows}),
+    with seeded(id, logical, source, target, event_type, happened, ingested, active, actor) as (${rows}),
     numbered as (select *, nextval('ledger.seq') as seq from seeded),
     inserted as (
       insert into ledger.events
-        (org_id, id, logical_id, seq, version_hash, source_id, key_scope, type, subject, occurred_at, received_at, time_source, body)
+        (org_id, id, logical_id, seq, version_hash, source_id, key_scope, type, subject, actor, occurred_at, received_at, time_source, body)
       select ${org}, id, source || ':' || logical, seq, decode(md5(id), 'hex'), source,
-        'ledger:' || ${org} || ':' || source || ':' || target, event_type, id, happened::timestamptz,
+        'ledger:' || ${org} || ':' || source || ':' || target, event_type, id, actor, happened::timestamptz,
         ingested::timestamptz, 'occurred', ''::bytea
       from numbered
     )
@@ -91,9 +91,11 @@ export const event = (
     receivedAt?: string;
     logical?: string;
     current?: boolean;
+    actor?: string;
   }
 ) => sql`(${id}, ${options?.logical ?? id}, ${source}, ${target}, ${type},
-  ${options?.at ?? start}, ${options?.receivedAt ?? received}, ${options?.current ?? true})`;
+  ${options?.at ?? start}, ${options?.receivedAt ?? received}, ${options?.current ?? true},
+  ${options?.actor ?? null}::text)`;
 
 export const slackEvent = (
   id: string,

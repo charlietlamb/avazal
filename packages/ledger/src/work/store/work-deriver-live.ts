@@ -1,16 +1,14 @@
-import type { Cipher } from "@avazal/crypto/sealing/cipher";
 import { Listener } from "@avazal/db-client/listener";
-import { Clock, Effect, HashMap, Layer, Option, Ref, Runtime } from "effect";
+import { Clock, Effect, HashMap, Layer, Option, Ref } from "effect";
 import { LedgerDatabase } from "../../db/ledger-database";
 import { CurrentLinkModel } from "../../links/model/link-model-live";
 import { OrganizationId } from "../../schema/ids";
-import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
 import { followTail } from "../../store/tail-follower";
-import { seqWrite } from "../../store/watermark";
 import { WorkDeriver } from "../work-deriver";
 import { lastDerived, watermarks } from "./cursor-repository";
 import { derivePass } from "./pass";
+import { sealedSeqWrite } from "./tx-rows";
 
 export const WorkDeriverLive = Layer.effect(
   WorkDeriver,
@@ -27,10 +25,9 @@ export const WorkDeriverLive = Layer.effect(
         orgId
       )(
         Effect.gen(function* () {
-          const run = Runtime.runPromise(yield* Effect.runtime<Cipher>());
           const now = new Date(yield* Clock.currentTimeMillis);
-          return yield* storeCall(() =>
-            seqWrite(db, orgId, derivePass({ model, now, orgId, run }, after))
+          return yield* sealedSeqWrite(db, orgId, (run) =>
+            derivePass({ model, now, orgId, run }, after)
           );
         })
       );

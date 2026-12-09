@@ -5,13 +5,11 @@ import { hasStatus, requestJson } from "@/lib/network/api";
 export const staffUsageOptions = () =>
   queryOptions({
     queryKey: ["staff", "usage"],
-    queryFn: ({ signal }) =>
-      requestJson(StaffUsage, "/v1/staff/usage", { signal }).catch(
-        (error: unknown) => {
-          if (hasStatus(error, 403)) {
-            return "forbidden" as const;
-          }
-          throw error;
+    queryFn: () =>
+      requestJson(StaffUsage, "/v1/staff/usage").catch((error: unknown) => {
+        if (hasStatus(error, 403)) {
+          return "forbidden" as const;
         }
-      ),
+        throw error;
+      }),
   });

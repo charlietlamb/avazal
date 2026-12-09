@@ -1,14 +1,14 @@
 import { Listener } from "@avazal/db-client/listener";
-import { Clock, Effect, Layer, Option, Runtime } from "effect";
+import { Clock, Effect, Layer, Option } from "effect";
 import { LedgerDatabase } from "../../db/ledger-database";
 import { pruneMarks } from "../../inbox/store/marks-repository";
 import { OrganizationId } from "../../schema/ids";
 import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
 import { followTail } from "../../store/tail-follower";
-import { readWatermark, seqWrite } from "../../store/watermark";
+import { readWatermark } from "../../store/watermark";
 import { watermarks } from "../../work/store/cursor-repository";
-import type { Run } from "../../work/store/tx-rows";
+import { sealedSeqWrite } from "../../work/store/tx-rows";
 import { CUE_TYPES } from "../ask-batch";
 import { AskConfig } from "../ask-config";
 import { AskDeriver } from "../ask-deriver";
@@ -29,7 +29,7 @@ export const AskDeriverLive = Layer.effect(
     const db = yield* LedgerDatabase;
     const listener = yield* Listener;
     const config = yield* AskConfig;
-    const { forOrg, services } = yield* makeStoreMethods("AskDeriver");
+    const { forOrg } = yield* makeStoreMethods("AskDeriver");
 
     const step = (orgId: string, walk: Walk, upTo: number) =>
       Effect.gen(function* () {
@@ -68,41 +68,37 @@ export const AskDeriverLive = Layer.effect(
         const requests = new Map(
           replay.map(({ id, requests }) => [id, requests])
         );
-        const runtime = Runtime.runPromise(yield* Effect.runtime<never>());
-        const run: Run = (effect) => runtime(Effect.provide(effect, services));
-        const walked = yield* storeCall(() =>
-          seqWrite(db, orgId, async (tx) => {
-            const matching = new Set(
-              (
-                await slackAnswerCandidates(
-                  tx,
-                  run,
-                  orgId,
-                  events
-                    .filter(({ event }) => requests.has(event.id))
-                    .map(({ event }) => event),
-                  walk.cursor
-                )
+        const walked = yield* sealedSeqWrite(db, orgId, (run) => async (tx) => {
+          const matching = new Set(
+            (
+              await slackAnswerCandidates(
+                tx,
+                run,
+                orgId,
+                events
+                  .filter(({ event }) => requests.has(event.id))
+                  .map(({ event }) => event),
+                walk.cursor
               )
-                .filter(({ event, previous }) =>
-                  requests.get(event)?.includes(previous)
-                )
-                .map(({ event }) => event)
-            );
-            return askPass({
-              orgId,
-              events: events.filter(
-                ({ event }) => !requests.has(event.id) || matching.has(event.id)
-              ),
-              walk,
-              next,
-              now,
-              run,
-              judge: config.judge,
-              threadCap: config.threadCap,
-            })(tx);
-          })
-        );
+            )
+              .filter(({ event, previous }) =>
+                requests.get(event)?.includes(previous)
+              )
+              .map(({ event }) => event)
+          );
+          return askPass({
+            orgId,
+            events: events.filter(
+              ({ event }) => !requests.has(event.id) || matching.has(event.id)
+            ),
+            walk,
+            next,
+            now,
+            run,
+            judge: config.judge,
+            threadCap: config.threadCap,
+          })(tx);
+        });
         return Option.getOrElse(walked, () => ({ ...walk, scan: upTo }));
       });
 
