@@ -1,7 +1,8 @@
 import { Option } from "effect";
 import { isAgentEvent } from "../../schema/agent-actor";
-import type { AskKind, Resolution } from "../../schema/inbox";
+import type { AskKind, AskReason, Resolution } from "../../schema/inbox";
 import type { JsonPath } from "../../sources/generic/mapping";
+import { GITHUB_APP_KIND, LINEAR_APP_KIND } from "../../sources/source-kind";
 import { statedOf } from "../../work/lifecycle-state";
 import { addresseesOf, type CueEvent } from "./addressees";
 import { Addressing, type Judged, NO_JUDGE } from "./ask-cue";
@@ -10,6 +11,7 @@ type Resolver = "addressee" | "teammate" | "asker";
 
 export interface ResolveCue {
   readonly about?: Addressing;
+  readonly accepts?: (ask: AskParties, event: CueEvent) => boolean;
   readonly askKind: AskKind;
   readonly by: Resolver | "anyone";
   readonly judge: Judged<"required", "answers" | "withdraws">;
@@ -20,7 +22,9 @@ export interface ResolveCue {
 export interface AskParties {
   readonly addressee: string;
   readonly asker: string;
+  readonly eventType?: string;
   readonly kind: AskKind;
+  readonly reason?: AskReason;
 }
 
 const POSTED = [
@@ -28,6 +32,27 @@ const POSTED = [
   "gmail.message.sent",
   "gmail.message.received",
 ];
+
+export const isGitHubCue = ({ sourceKind }: CueEvent) =>
+  sourceKind === "github" || sourceKind === GITHUB_APP_KIND;
+
+const reviewRequest = ({ reason }: AskParties) =>
+  reason !== "pr" && reason !== "issue";
+
+export const LINEAR_ISSUE_CUES = [
+  "linear.issue.assigned",
+  "linear.issue.moved",
+  "linear.issue.priority_changed",
+];
+
+const issueWithdrawn = (ask: AskParties, { data, sourceKind }: CueEvent) =>
+  ask.reason === "issue" &&
+  sourceKind === LINEAR_APP_KIND &&
+  (data.assigneeId === null ||
+    (typeof data.assigneeId === "string" &&
+      data.assigneeId !== "" &&
+      `linear:user:${data.assigneeId}` !== ask.addressee) ||
+    linearIssueActionable(data) === false);
 
 export const RESOLVE_CUES: readonly ResolveCue[] = [
   {
@@ -59,6 +84,7 @@ export const RESOLVE_CUES: readonly ResolveCue[] = [
       "github.review.commented",
     ],
     by: "addressee",
+    accepts: reviewRequest,
     judge: NO_JUDGE,
     resolvedAs: "answered",
   },
@@ -66,6 +92,8 @@ export const RESOLVE_CUES: readonly ResolveCue[] = [
     askKind: "decide",
     types: ["github.pull_request.merged"],
     by: "anyone",
+    accepts: ({ reason }, event) =>
+      reason !== "issue" && (reason !== "pr" || isGitHubCue(event)),
     judge: NO_JUDGE,
     resolvedAs: "answered",
   },
@@ -73,6 +101,8 @@ export const RESOLVE_CUES: readonly ResolveCue[] = [
     askKind: "decide",
     types: ["github.pull_request.closed"],
     by: "anyone",
+    accepts: ({ reason }, event) =>
+      reason !== "issue" && (reason !== "pr" || isGitHubCue(event)),
     judge: NO_JUDGE,
     resolvedAs: "withdrawn",
   },
@@ -80,10 +110,31 @@ export const RESOLVE_CUES: readonly ResolveCue[] = [
     askKind: "decide",
     types: ["github.pull_request.review_request_removed"],
     by: "anyone",
+    accepts: reviewRequest,
     about: Addressing.Field({
       path: "$.data.requestedReviewer" as JsonPath,
       template: "{$}",
     }),
+    judge: NO_JUDGE,
+    resolvedAs: "withdrawn",
+  },
+  {
+    askKind: "decide",
+    types: ["github.pull_request.review_requested"],
+    by: "anyone",
+    accepts: (ask, event) =>
+      ask.reason === "pr" &&
+      isGitHubCue(event) &&
+      ask.eventType === "github.review.changes_requested" &&
+      event.data.requestedReviewer === ask.asker,
+    judge: NO_JUDGE,
+    resolvedAs: "answered",
+  },
+  {
+    askKind: "decide",
+    types: LINEAR_ISSUE_CUES,
+    by: "anyone",
+    accepts: issueWithdrawn,
     judge: NO_JUDGE,
     resolvedAs: "withdrawn",
   },
@@ -102,6 +153,7 @@ const resolverOf = (ask: AskParties, actor: string | undefined) => {
 const matches = (cue: ResolveCue, ask: AskParties, event: CueEvent) =>
   cue.askKind === ask.kind &&
   cue.types.includes(event.type) &&
+  (cue.accepts?.(ask, event) ?? true) &&
   (cue.by === "anyone" ||
     (!isAgentEvent(event) && cue.by === resolverOf(ask, event.actor))) &&
   (cue.about === undefined ||
@@ -140,4 +192,17 @@ export const workResolveCueOf = (type: string, data: unknown) => {
     )?.board ??
     (type === "linear.issue.moved" && state !== undefined ? "open" : undefined)
   );
+};
+
+export const linearIssueActionable = (data: CueEvent["data"]) => {
+  const board = workResolveCueOf("linear.issue.moved", data);
+  if (board !== undefined && board !== "open") {
+    return;
+  }
+  if (statedOf(data) === "started" || data.priorityNumber === 1) {
+    return true;
+  }
+  if (board === "open" && typeof data.priorityNumber === "number") {
+    return false;
+  }
 };

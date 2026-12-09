@@ -24,51 +24,61 @@ it.live(scenarioLayer)("synthetic org", (test) => {
         expect(yield* eventsOf(org)).toEqual([
           {
             type: "slack.message.posted",
+            sourceKind: "slack",
             subject: story.ask.subject,
             actor: actorOf(org, "maya", "slack"),
           },
           {
             type: "linear.issue.created",
+            sourceKind: "linear_app",
             subject: "linear:ENG-409",
             actor: actorOf(org, "dan", "linear"),
           },
           {
             type: "slack.message.posted",
+            sourceKind: "slack",
             subject: story.answer.subject,
             actor: actorOf(org, "charlie", "slack"),
           },
           {
             type: "linear.comment.created",
+            sourceKind: "linear_app",
             subject: "linear:ENG-409",
             actor: actorOf(org, "dan", "linear"),
           },
           {
             type: "github.pull_request.opened",
+            sourceKind: "github",
             subject: "github:avazal/core/pull/1187",
             actor: actorOf(org, "dan", "github"),
           },
           {
             type: "github.pull_request.review_requested",
+            sourceKind: "github",
             subject: "github:avazal/core/pull/1187",
             actor: actorOf(org, "dan", "github"),
           },
           {
             type: "github.review.approved",
+            sourceKind: "github",
             subject: "github:avazal/core/pull/1187",
             actor: actorOf(org, "charlie", "github"),
           },
           {
             type: "github.pull_request.merged",
+            sourceKind: "github",
             subject: "github:avazal/core/pull/1187",
             actor: actorOf(org, "dan", "github"),
           },
           {
             type: "linear.issue.moved",
+            sourceKind: "linear_app",
             subject: "linear:ENG-409",
             actor: actorOf(org, "dan", "linear"),
           },
           {
             type: "github.deployment.success",
+            sourceKind: "github",
             subject: expect.stringMatching(DEPLOYMENT),
             actor: "github:bot:vercel[bot]",
           },
