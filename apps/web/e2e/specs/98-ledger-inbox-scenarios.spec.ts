@@ -17,15 +17,19 @@ test.describe.configure({ mode: "serial" });
 const GROUPS = ["needsYou", "waiting", "done"] as const;
 
 interface Item {
+  readonly action?: Row["action"];
   readonly ask: string;
   readonly cause?: { readonly _tag: string; readonly by?: string };
   readonly chain?: { readonly key: string };
   readonly exit?: string;
+  readonly reason?: Row["reason"];
   readonly shownAs?: string;
   readonly stage: string;
 }
 
-const rowOf = ({ ask, shownAs, chain, cause }: Item): Row => ({
+const rowOf = ({ action, ask, shownAs, chain, cause, reason }: Item): Row => ({
+  action,
+  reason,
   ask,
   shownAs,
   chain: chain?.key,
@@ -56,6 +60,15 @@ test("the board's raw events read back as the catalogue expects", async ({
     const items = await group(page, name);
     expect(items.map(rowOf), name).toMatchObject([...seeded.expected[name]]);
   }
+  const acme = await ledger<{ item: Item }>(page, "inbox.get", {
+    ask: seeded.asks.acme,
+  });
+  expect(acme.status).toBe(200);
+  expect(acme.body.item).toMatchObject({
+    stage: "needsYou",
+    shownAs: "reply",
+    chain: { key: "ENG-412" },
+  });
 });
 
 test("counts agree with the listed groups", async ({ page }) => {
@@ -102,16 +115,42 @@ for (const scheme of ["light", "dark"] as const) {
     await page.emulateMedia({ colorScheme: scheme });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/inbox");
+    const tier = (heading: string) =>
+      page
+        .locator("section")
+        .filter({
+          has: page.getByRole("heading", { name: heading, exact: true }),
+        })
+        .last();
+    const now = tier("Now");
+    await expect(now.getByText("is blocked on your reply")).toBeVisible();
+    await expect(now.getByText("requested changes on #1217")).toBeVisible();
+    await expect(now.getByText("Urgent · Assigned to you")).toBeVisible();
+    await expect(
+      tier("Next").getByText("In progress · Assigned to you")
+    ).toBeVisible();
+    const openPr = page.getByText("#1213 is open");
+    await expect(openPr).toBeHidden();
     const later = page.getByRole("button", { name: "Later" });
     await expect(later).toHaveAttribute("aria-expanded", "false");
+    const cleared = page.getByRole("button", { name: "Cleared today" });
+    await expect(cleared).toHaveAttribute("aria-expanded", "false");
+    await page.evaluate(() => document.fonts.ready);
+    await page.screenshot({ path: info.outputPath(`sidebar-${scheme}.png`) });
     await later.click();
     await expect(later).toHaveAttribute("aria-expanded", "true");
+    await expect(openPr).toBeVisible();
     for (const phrase of PHRASES) {
       await expect(page.getByText(phrase).first()).toBeVisible();
     }
     await expect(page.getByText(SLACK_ID)).toHaveCount(0);
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: info.outputPath(`inbox-${scheme}.png`) });
+    await openPr.click();
+    await expect(tier("Later").locator('a[aria-current="true"]')).toBeVisible();
+    await later.click();
+    await expect(later).toHaveAttribute("aria-expanded", "false");
+    await expect(tier("Later").getByRole("link")).toHaveCount(0);
     await page.goto(`/inbox?open=${seeded.asks.globex}`);
     await expect(page.locator("main h1").first()).toBeVisible();
     await expect(page.getByText(MENTION).first()).toBeVisible();

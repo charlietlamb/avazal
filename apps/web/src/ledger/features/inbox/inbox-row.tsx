@@ -6,8 +6,7 @@ import { doneGlyph } from "@/ledger/components/icon/glyphs/inbox-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { InboxAvatar } from "@/ledger/features/inbox/inbox-avatar";
-import { clearedPhrase } from "@/ledger/features/inbox/inbox-phrase";
-import { InboxSentence } from "@/ledger/features/inbox/inbox-sentence";
+import { clearedPhrase, rowPhrase } from "@/ledger/features/inbox/inbox-phrase";
 import { shortAge } from "@/ledger/lib/age";
 import type { InboxView } from "@/ledger/queries/compose-inbox";
 import { markMutation } from "@/ledger/queries/inbox-queries";
@@ -28,7 +27,7 @@ export function ClearedInboxRow({
     onSettled: () => refreshInbox(client),
   });
   return (
-    <div className="flex shrink-0 items-center gap-3 rounded-[10px] px-(--inbox-row-padding) py-2.5">
+    <div className="flex shrink-0 items-center gap-3 rounded-lg px-(--inbox-row-padding) py-2.5">
       <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-alpha-5">
         <Icon className="text-success" glyph={doneGlyph} size={11} />
       </span>
@@ -80,7 +79,7 @@ export function InboxRow({
     <Link
       aria-current={selected ? "true" : undefined}
       className={cn(
-        "flex shrink-0 cursor-default gap-3 rounded-[10px] px-(--inbox-row-padding) pt-2.5 pb-2.75 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4",
+        "flex shrink-0 cursor-default gap-3 rounded-lg px-(--inbox-row-padding) pt-2.5 pb-2.75 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4",
         selected && "bg-selected hover:bg-selected"
       )}
       replace
@@ -89,26 +88,16 @@ export function InboxRow({
     >
       <InboxAvatar face={view.face} placeKind={view.placeKind} />
       <span className="flex min-w-0 grow basis-0 flex-col gap-0.75">
-        <span className="flex items-baseline gap-3">
-          <TruncatedText
-            className={cn(
-              "grow basis-0 text-label/5",
-              item.unread ? "font-medium text-ink" : "text-ink-body"
-            )}
-          >
+        <span className="flex min-h-5.25 items-baseline gap-3">
+          <TruncatedText className="grow basis-0 font-medium text-ink text-label/5">
             {item.title}
           </TruncatedText>
-          <span
-            className={cn(
-              "shrink-0 text-xs/5 tabular-nums",
-              item.unread || selected ? "text-ink-muted" : "text-ink-faint"
-            )}
-          >
+          <span className="shrink-0 text-ink-muted text-xs/5 tabular-nums">
             {shortAge(item.lastAskedAt)}
           </span>
         </span>
         <span className="truncate text-ink-muted text-xs/4">
-          <InboxSentence view={view} />
+          {rowPhrase(view)}
         </span>
       </span>
     </Link>

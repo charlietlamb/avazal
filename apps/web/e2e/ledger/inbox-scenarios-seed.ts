@@ -1,6 +1,7 @@
 import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
+import type { InboxItem } from "@avazal/ledger/schema/inbox";
 import { expect, type Page } from "@playwright/test";
 
 const run = promisify(execFile);
@@ -12,9 +13,11 @@ export const SEED_TIMEOUT_MS = SEED_MS + 60_000;
 const CONNECTED = /[?&]source=src_/;
 
 export interface Row {
+  readonly action?: InboxItem["action"];
   readonly ask: string;
   readonly cause?: string;
   readonly chain?: string;
+  readonly reason?: InboxItem["reason"];
   readonly shownAs?: string;
 }
 

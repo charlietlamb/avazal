@@ -64,6 +64,7 @@ describe("ask plan in a thread", () => {
       addressee: DAN,
       asker: MAYA,
       kind: "reply",
+      reason: "mention",
       firstAskedAt: new Date("2026-12-06T10:00:00Z"),
       firstEventId: "evt_1",
       lastEventId: "evt_1",

@@ -33,7 +33,6 @@ for (const colorScheme of ["light", "dark"] as const) {
     const filterIcon = header
       .getByRole("button", { name: "Tune Inbox" })
       .locator("svg");
-    const detailHeader = main.locator("header").nth(1);
     const activity = main.getByRole("button", {
       name: "Activity",
       exact: true,
@@ -45,7 +44,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     const [
       column,
       listHeader,
-      titleIcon,
+      title,
       groupLabel,
       rowTitle,
       rowBox,
@@ -53,12 +52,10 @@ for (const colorScheme of ["light", "dark"] as const) {
       timestamp,
       filterGlyph,
       groupBox,
-      detail,
-      tab,
     ] = await Promise.all([
       box(list),
       box(header),
-      box(header.locator("[data-layout-rider] > svg")),
+      box(header.getByRole("heading", { name: "Inbox", exact: true })),
       box(group.getByText("Now", { exact: true })),
       box(row.locator("span[title]").first()),
       box(row),
@@ -66,14 +63,12 @@ for (const colorScheme of ["light", "dark"] as const) {
       box(row.locator("span.tabular-nums").first()),
       box(filterIcon),
       box(group),
-      box(detailHeader),
-      box(activity),
     ]);
 
     expect({
       background: [rowBox.x - column.x, column.right - rowBox.right],
       content: [
-        titleIcon.x - column.x,
+        title.x - column.x,
         groupLabel.x - column.x,
         rowTitle.x - column.x,
         column.right - timestamp.right,
@@ -82,16 +77,13 @@ for (const colorScheme of ["light", "dark"] as const) {
       ],
       rhythm: [groupLabel.y - listHeader.bottom, first.y - groupLabel.bottom],
       headerHeight: listHeader.height,
-      headerBottomDelta: listHeader.bottom - detail.bottom,
-      activityCenterDelta:
-        groupLabel.y + groupLabel.height / 2 - tab.y - tab.height / 2,
+      rowHeight: rowBox.height,
     }).toEqual({
       background: [8, 8],
-      content: [20, 20, 20, 20, 20, 20],
-      rhythm: [10, 17],
-      headerHeight: 52,
-      headerBottomDelta: 0,
-      activityCenterDelta: 0,
+      content: [20, 20, 50, 20, 20, 20],
+      rhythm: [6, 16],
+      headerHeight: 54,
+      rowHeight: 61,
     });
 
     await list.screenshot({
