@@ -192,14 +192,20 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
       ask.event,
       lifecycle.finishes.filter(({ event }) => before(event, answer)),
       lifecycle.reopens.filter((event) => before(event, answer)),
-      []
+      [],
+      true
     ).finish;
     if (
       prior &&
       lifecycle.reopens.some((event) => before(prior.event, event))
     ) {
-      return tellingOf(ask.event, lifecycle.finishes, lifecycle.reopens, [])
-        .finish;
+      return tellingOf(
+        ask.event,
+        lifecycle.finishes,
+        lifecycle.reopens,
+        [],
+        true
+      ).finish;
     }
     return prior;
   };
@@ -211,11 +217,16 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
       ? { by: "answered" as const, event: promise }
       : effective;
     const clearFinish =
-      ask.kind === "reply" &&
-      !promise &&
-      effective &&
-      lifecycle.finishes.length > 0
-        ? clearBefore(effective.event)
+      ask.kind === "reply" && !promise && lifecycle.finishes.length > 0
+        ? effective?.by === "answered"
+          ? clearBefore(effective.event)
+          : tellingOf(
+              ask.event,
+              lifecycle.finishes,
+              lifecycle.reopens,
+              [],
+              true
+            ).finish
         : undefined;
     const sinceAnswer = answer && ranges.find(since(answer.event.seq));
     const atAnswer = answer && ranges.find(liveAt(answer.event.seq));

@@ -1,9 +1,23 @@
 import { useSuspenseQueries } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { groupByTier } from "@/ledger/features/inbox/inbox-tier";
 import { useInboxSearch } from "@/ledger/features/inbox/use-inbox-search";
 import { useKeyMap } from "@/ledger/lib/use-key-map";
 import { INBOX_GROUPS, inboxListOptions } from "@/ledger/queries/inbox-queries";
+
+const useToday = () => {
+  const [now, setNow] = useState(Date.now);
+  useEffect(() => {
+    const midnight = new Date(now);
+    midnight.setHours(24, 0, 0, 0);
+    const timer = setTimeout(
+      () => setNow(Date.now()),
+      midnight.getTime() - Date.now()
+    );
+    return () => clearTimeout(timer);
+  }, [now]);
+  return now;
+};
 
 export function useInboxList() {
   const { open, select } = useInboxSearch();
@@ -12,7 +26,7 @@ export function useInboxList() {
   });
   const tiers = groupByTier(
     results.flatMap(({ data }) => data),
-    Date.now()
+    useToday()
   );
   const later = tiers.find(({ tier }) => tier === "later");
   const [expanded, setExpanded] = useState(false);
