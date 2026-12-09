@@ -10,9 +10,6 @@ export const makeStaff = Effect.gen(function* () {
   const { secret } = yield* Effect.promise(() => $context);
   const config = { cursorKey: Buffer.from(secret) };
   const read = yield* makeMetrics(config);
-  if (!read) {
-    return;
-  }
   const gate = yield* makeBulkhead({ running: 1, queued: 0, wait: 0 });
   const clock = yield* Clock.clockWith(Effect.succeed);
   const run = Runtime.runPromise(yield* Effect.runtime<never>());
