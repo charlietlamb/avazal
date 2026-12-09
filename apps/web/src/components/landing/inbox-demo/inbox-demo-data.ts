@@ -37,7 +37,7 @@ export interface DemoAsk {
 
 const person = (name: string): DemoPerson => ({
   id: `per_${name.toLowerCase()}`,
-  image: `/demo/people/${name.toLowerCase()}.avif`,
+  image: `/demo/people/${name.toLowerCase()}.jpg`,
   name,
 });
 
