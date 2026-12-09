@@ -104,8 +104,7 @@ const STAGE_ROWS: readonly Row[] = [
     }),
   },
   {
-    when: ({ answer, finish }) =>
-      answer?.by !== "answered" && finish !== undefined,
+    when: ({ answer, finish }) => answer === undefined && finish !== undefined,
     verdict: (facts) => ({ stage: "done", cause: finished(facts) }),
   },
   {

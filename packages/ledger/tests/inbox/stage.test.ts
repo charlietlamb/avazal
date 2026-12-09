@@ -42,23 +42,6 @@ describe("stageOf, first matching row wins", () => {
     });
   });
 
-  test("finished linked work is a certain clear even after a teammate answers", () => {
-    const teammate = answer("teammate");
-    const finish = {
-      event: answer("answered", 21).event,
-      news: "live",
-    } as const;
-    const facts = { ...asked(), answer: teammate, finish };
-    const verdict = {
-      stage: "done",
-      cause: { _tag: "finished", ...finish },
-    } as const;
-    expect(stageOf(facts, undefined, NOW)).toEqual(verdict);
-    expect(stageOf(facts, { keptSeq: teammate.event.seq }, NOW)).toEqual(
-      verdict
-    );
-  });
-
   test.each([
     "direct",
     "judged",
@@ -95,7 +78,7 @@ describe("stageOf, first matching row wins", () => {
     expect(stageOf(facts, { keptSeq: posted.seq }, NOW)).toEqual(verdict);
   });
 
-  test("a certain finish after Undo stays cleared when you reply", () => {
+  test("a later finish only replaces a withdrawal after Undo", () => {
     const { ask } = asked();
     const withdrawal = { ...event(12), actor: ask.asker.actor };
     const reply = { ...event(24), actor: ask.addressee.actor };
@@ -111,6 +94,10 @@ describe("stageOf, first matching row wins", () => {
       judged: new Set([judgedKey(withdrawal.id, "withdraws")]),
       memberships: [{ chain: ENG_409, seq: 11 }],
       reopens: [],
+    });
+    expect(stageOf(facts, undefined, NOW)).toEqual({
+      stage: "done",
+      cause: { _tag: "resolved", by: "withdrawn", event: withdrawal },
     });
     expect(stageOf(facts, { keptSeq: withdrawal.seq }, NOW)).toEqual({
       stage: "done",
@@ -172,13 +159,16 @@ describe("stageOf, first matching row wins", () => {
     });
   });
 
-  test("Undo allows a new customer-update promise to wait for production", () => {
+  test("Undo does not activate a previously suppressed customer promise", () => {
     const { ask } = asked();
     const withdrawal = { ...event(12), actor: ask.asker.actor };
-    const promise = { ...event(24), actor: ask.addressee.actor };
+    const promise = { ...event(9), actor: ask.addressee.actor };
     const facts = factsOf(ask, {
       addressee: new Set(),
-      events: [withdrawal, promise].map((event) => ({ event, data: {} })),
+      events: [
+        { event: promise, data: {}, customerOnly: true },
+        { event: withdrawal, data: {} },
+      ],
       finishes: [],
       judged: new Set([
         judgedKey(withdrawal.id, "withdraws"),
@@ -188,8 +178,9 @@ describe("stageOf, first matching row wins", () => {
       reopens: [],
     });
     expect(stageOf(facts, { keptSeq: withdrawal.seq }, NOW)).toEqual({
-      stage: "waiting",
-      cause: { _tag: "resolved", by: "answered", event: promise },
+      stage: "needsYou",
+      shownAs: "reply",
+      cause: { _tag: "asked", event: ask.event },
     });
   });
 

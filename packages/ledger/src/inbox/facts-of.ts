@@ -198,13 +198,13 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
     if (ask.kind !== "reply" || lifecycle.finishes.length === 0) {
       return;
     }
-    return effective?.by === "answered"
+    return effective
       ? clearBefore(effective.event)
       : tellingOf(ask.event, lifecycle.finishes, lifecycle.reopens, [], true)
           .finish;
   };
-  const promiseOf = (effective: ReturnType<typeof answerOf>) =>
-    effective?.by === "withdrawn"
+  const promise =
+    ordinaryAnswer?.by === "withdrawn"
       ? undefined
       : customerEvents(thread, addressee, "promisesCustomerUpdate").find(
           (event) => finishBefore(ask, lifecycle, event) === undefined
@@ -213,7 +213,6 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
     effective: ReturnType<typeof answerOf>,
     keptSeq = -1
   ): AskFacts => {
-    const promise = promiseOf(effective);
     const answer = promise
       ? { by: "answered" as const, event: promise }
       : effective;
