@@ -1,11 +1,16 @@
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes } from "node:crypto";
+import { fileURLToPath } from "node:url";
 import { slackApiUrl } from "@avazal/config";
 import { AgentAskers } from "@avazal/ledger/agent/agent-askers";
 import {
-  AGENT_ORIGIN,
+  AGENT_ALIVE_ROUTE,
+  AGENT_CANCEL_ROUTE,
+  AGENT_HOST_ROUTE,
   AGENT_TURN_ROUTE,
+  type AgentCalls,
   type AgentReply,
-  setAgentHost,
+  HANDOFF_HEADER,
+  handedOff,
 } from "@avazal/ledger/agent/agent-host";
 import {
   AgentTurn,
@@ -31,17 +36,19 @@ import {
   Runtime,
   Schema,
 } from "effect";
+import { AGENT_DEADLINES, superviseEve, type Watched } from "./eve-watch";
 
 type Handler = (request: Request) => Promise<Response>;
 
 type SlackCallback = Readonly<Record<string, unknown>>;
 
 const SLACK_ROUTE = "/eve/v1/slack";
-const HANDOFF_HEADER = "x-avazal-handoff";
 const DEFAULT_ZONE = "UTC";
+const ALIVE_TIMEOUT_MS = 1000;
 
 export interface EveShape {
   readonly fetch: Handler;
+  readonly host: Handler;
   readonly slack: (callback: SlackCallback) => Effect.Effect<Response>;
   readonly turn: (typeof AgentTurn.Service)["run"];
 }
@@ -57,16 +64,25 @@ const EveConfig = Config.all({
   bundle: Config.nonEmptyString("AGENT_BUNDLE"),
   anthropicKey: Config.redacted("ANTHROPIC_API_KEY"),
   databaseUrl: Config.redacted("AGENT_DATABASE_URL"),
+  runner: Config.nonEmptyString("AGENT_RUNNER").pipe(
+    Config.withDefault(
+      fileURLToPath(new URL("./eve-process.ts", import.meta.url))
+    )
+  ),
+  turn: Config.duration("AGENT_TURN_DEADLINE").pipe(
+    Config.withDefault(AGENT_DEADLINES.turn)
+  ),
 });
 
 type EveInputs = Config.Config.Success<typeof EveConfig>;
 
-const sameSecret = (expected: Buffer, given: string | null) => {
-  const actual = Buffer.from(given ?? "");
-  return actual.length === expected.length && timingSafeEqual(actual, expected);
-};
-
-const start = ({ bundle, anthropicKey, databaseUrl }: EveInputs) =>
+const start = ({
+  bundle,
+  anthropicKey,
+  databaseUrl,
+  runner,
+  turn,
+}: EveInputs) =>
   Effect.gen(function* () {
     const askers = yield* AgentAskers;
     const connections = yield* SlackConnections;
@@ -74,7 +90,7 @@ const start = ({ bundle, anthropicKey, databaseUrl }: EveInputs) =>
     const api = yield* SlackApi;
     const sentLog = yield* SentLog;
     const run = Runtime.runPromise(yield* Effect.runtime<never>());
-    const handoff = Buffer.from(randomBytes(32).toString("base64url"));
+    const handoff = randomBytes(32).toString("base64url");
 
     const botOf = (teamId: string | undefined) =>
       Effect.gen(function* () {
@@ -126,7 +142,7 @@ const start = ({ bundle, anthropicKey, databaseUrl }: EveInputs) =>
         });
       }).pipe(Effect.ignore, Effect.withSpan("Eve.recordReply"));
 
-    setAgentHost({
+    const calls: AgentCalls = {
       askerToken: (teamId, userId) => run(askers.issue({ teamId, userId })),
       botToken: (teamId) =>
         run(
@@ -137,38 +153,101 @@ const start = ({ bundle, anthropicKey, databaseUrl }: EveInputs) =>
         ),
       sent: (reply) => run(recordReply(reply)),
       timeZone: (teamId, userId) => run(timeZone(teamId, userId)),
-      verify: (request) =>
-        sameSecret(handoff, request.headers.get(HANDOFF_HEADER)),
-    });
-    Object.assign(process.env, {
+    };
+    const host: Handler = async (request) => {
+      const method = new URL(request.url).pathname.slice(
+        AGENT_HOST_ROUTE.length + 1
+      );
+      if (!(handedOff(handoff, request) && Object.hasOwn(calls, method))) {
+        return new Response(null, { status: 403 });
+      }
+      const args = (await request.json()) as never[];
+      const value = await (
+        calls[method as keyof AgentCalls] as (
+          ...given: never[]
+        ) => Promise<unknown>
+      )(...args);
+      return Response.json({ value: value ?? null });
+    };
+
+    const env = {
+      ...process.env,
+      AGENT_BUNDLE: bundle,
+      AGENT_HANDOFF: handoff,
       ANTHROPIC_API_KEY: Redacted.value(anthropicKey),
       LEDGER_SLACK_API_URL: yield* slackApiUrl,
-      WORKFLOW_LOCAL_BASE_URL: AGENT_ORIGIN,
       WORKFLOW_POSTGRES_URL: Redacted.value(databaseUrl),
-    });
+    };
 
-    const { default: app } = yield* Effect.promise(
-      () => import(bundle) as Promise<{ default: { fetch: Handler } }>
-    );
-    const fetch: Handler = (request) => app.fetch(request);
-
-    const handOff = (path: string, body: unknown, signal?: AbortSignal) =>
-      fetch(
-        new Request(`${AGENT_ORIGIN}${path}`, {
+    const post = (
+      origin: string,
+      path: string,
+      body: unknown,
+      signal?: AbortSignal
+    ) =>
+      globalThis.fetch(
+        new Request(`${origin}${path}`, {
           method: "POST",
           headers: {
             "content-type": "application/json",
-            [HANDOFF_HEADER]: handoff.toString(),
+            [HANDOFF_HEADER]: handoff,
           },
           body: JSON.stringify(body),
           ...(signal === undefined ? {} : { signal }),
         })
       );
 
+    const origin = yield* superviseEve(
+      {
+        spawn: (ready) =>
+          Bun.spawn([process.execPath, runner], {
+            env,
+            stdout: "inherit",
+            stderr: "inherit",
+            serialization: "json",
+            ipc: (message, child) => ready(String(message), child),
+          }),
+        alive: (at) =>
+          globalThis
+            .fetch(`${at}${AGENT_ALIVE_ROUTE}`, {
+              signal: AbortSignal.timeout(ALIVE_TIMEOUT_MS),
+            })
+            .then((response) => response.json() as Promise<Watched[]>),
+        cancel: (at, runId) =>
+          post(at, `${AGENT_CANCEL_ROUTE}/${encodeURIComponent(runId)}`, {}),
+      },
+      { ...AGENT_DEADLINES, turn }
+    );
+
+    const starting = () => new Response(null, { status: 503 });
+
+    const fetch: Handler = async (request) => {
+      const at = await run(origin);
+      const url = new URL(request.url);
+      return Option.isNone(at)
+        ? starting()
+        : globalThis.fetch(
+            new Request(`${at.value}${url.pathname}${url.search}`, request)
+          );
+    };
+
+    const handOff = async (
+      path: string,
+      body: unknown,
+      signal?: AbortSignal
+    ) => {
+      const at = await run(origin);
+      return Option.isNone(at)
+        ? starting()
+        : post(at.value, path, body, signal);
+    };
+
     return Option.some<EveShape>({
       fetch,
+      host,
       slack: (callback) =>
-        Effect.promise(() => handOff(SLACK_ROUTE, callback)).pipe(
+        Effect.tryPromise(() => handOff(SLACK_ROUTE, callback)).pipe(
+          Effect.orElseSucceed(() => new Response(null, { status: 503 })),
           Effect.withSpan("Eve.slack")
         ),
       turn: (address, message) =>
@@ -192,7 +271,7 @@ const start = ({ bundle, anthropicKey, databaseUrl }: EveInputs) =>
     });
   });
 
-export const EveLive = Layer.effect(
+export const EveLive = Layer.scoped(
   Eve,
   Effect.flatMap(Config.option(EveConfig), (inputs) =>
     Option.match(inputs, {

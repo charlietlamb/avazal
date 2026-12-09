@@ -28,6 +28,8 @@ RUN bun build apps/server/src/server.ts --target=bun --sourcemap=external \
       --external tiktoken --outdir dist \
     && mkdir -p dist/node_modules \
     && cp -RL node_modules/.bun/tiktoken@*/node_modules/tiktoken dist/node_modules/ \
+    && bun build apps/ledger-api/src/agent/eve-process.ts --target=bun \
+      --outfile dist/agent-runner.js \
     && cp -R packages/fixtures/assets assets \
     && bun run --cwd apps/ledger-api agent:build \
     && mv apps/ledger-api/.output agent
@@ -59,6 +61,7 @@ COPY --from=build /app/assets ./assets
 COPY --from=build /app/agent ./agent
 
 ENV LEDGER_AGENT_BUNDLE=/app/agent/server/index.mjs
+ENV LEDGER_AGENT_RUNNER=/app/dist/agent-runner.js
 
 ENV HOST=0.0.0.0
 ENV PORT=3003
