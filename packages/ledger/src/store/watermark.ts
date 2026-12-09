@@ -34,14 +34,12 @@ export const readWatermark = (db: LedgerReader, orgId: string) =>
     Effect.map(Option.match({ onNone: () => 0, onSome: (row) => row.seq }))
   );
 
-export const seqWrite = <A>(
-  db: LedgerDb,
-  orgId: string,
-  run: (
-    tx: LedgerTx,
-    floor: number
-  ) => Promise<{ readonly seq: number; readonly result: A }>
-) =>
+export type SeqRun<A> = (
+  tx: LedgerTx,
+  floor: number
+) => Promise<{ readonly seq: number; readonly result: A }>;
+
+export const seqWrite = <A>(db: LedgerDb, orgId: string, run: SeqRun<A>) =>
   db.transaction(async (tx) => {
     const floor = await lockWatermark(tx, orgId);
     const { seq, result } = await run(tx, floor);
