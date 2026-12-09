@@ -14,19 +14,33 @@ import {
 import { useInboxTune } from "@/ledger/features/inbox/use-inbox-tune";
 import { inboxCountsOptions } from "@/ledger/queries/inbox-queries";
 
-const SECTION = "flex flex-col gap-2 py-3.5";
-const LABEL = "font-medium text-ink text-label/4";
+const SECTION = "flex flex-col gap-2.5 px-3.5 py-3";
+const HEADER = "flex min-h-5 items-center justify-between gap-3";
+const LABEL = "font-medium text-ink text-label/5";
+const META = "text-ink-faint text-xs/4 tabular-nums";
 
 export function InboxTuneForm() {
   const { form, save, toggleDms, settings } = useInboxTune();
   const counts = useQuery(inboxCountsOptions()).data;
+  const reading = noteReading(settings);
   return (
     <form
       className="divide-y divide-border-subtle"
       onSubmit={(event) => event.preventDefault()}
     >
       <div className={SECTION}>
-        <span className={LABEL}>Sensitivity</span>
+        <div className={HEADER}>
+          <span className={LABEL}>Sensitivity</span>
+          <span className={META} data-design="inbox-shown">
+            {counts === undefined ? null : (
+              <>
+                <span className="text-ink-body">{counts.needsYou}</span> in
+                Inbox · <span className="text-ink-body">{counts.hidden}</span>{" "}
+                hidden
+              </>
+            )}
+          </span>
+        </div>
         <form.AppField listeners={{ onChange: save }} name="sensitivity">
           {(field) => (
             <field.SegmentedField
@@ -36,23 +50,6 @@ export function InboxTuneForm() {
             />
           )}
         </form.AppField>
-        <p
-          className="min-h-4 text-ink-faint text-xs/4"
-          data-design="inbox-shown"
-        >
-          {counts === undefined ? null : (
-            <>
-              <span className="text-ink-body tabular-nums">
-                {counts.needsYou}
-              </span>{" "}
-              in Inbox ·{" "}
-              <span className="text-ink-body tabular-nums">
-                {counts.hidden}
-              </span>{" "}
-              hidden
-            </>
-          )}
-        </p>
       </div>
       <form.Field
         listeners={{ onBlur: save, onChange: save, onChangeDebounceMs: 800 }}
@@ -60,42 +57,38 @@ export function InboxTuneForm() {
       >
         {(field) => (
           <div className={SECTION}>
-            <label className={LABEL} htmlFor={field.name}>
-              Note
-            </label>
-            <div className="flex flex-col gap-1">
-              <Textarea
-                className="min-h-16 border-subtle bg-alpha-4 px-2.5 text-label shadow-none placeholder:text-ink-faint"
-                id={field.name}
-                maxLength={NOTE_MAX}
-                onBlur={field.handleBlur}
-                onChange={(event) => field.handleChange(event.target.value)}
-                placeholder="Skip code. Flag important emails and Slack."
-                value={field.state.value}
-              />
-              <div className="flex min-h-4 justify-between gap-2 text-xs/4">
-                <span
-                  className="text-ink-faint"
-                  data-design="inbox-note-reading"
-                >
-                  {noteReading(settings)}
-                </span>
-                <span
-                  className={cn(
-                    "shrink-0 tabular-nums",
-                    field.state.value.length >= NOTE_MAX - 20
-                      ? "text-ink"
-                      : "text-ink-faint"
-                  )}
-                >
-                  {field.state.value.length}/{NOTE_MAX}
-                </span>
-              </div>
+            <div className={HEADER}>
+              <label className={LABEL} htmlFor={field.name}>
+                Note
+              </label>
+              <span
+                className={
+                  field.state.value.length >= NOTE_MAX - 20
+                    ? "text-ink text-xs/4 tabular-nums"
+                    : META
+                }
+              >
+                {field.state.value.length}/{NOTE_MAX}
+              </span>
             </div>
+            <Textarea
+              className="max-h-32 min-h-16 border-transparent bg-alpha-4 px-2.5 py-1.5 text-label shadow-none placeholder:text-ink-faint"
+              id={field.name}
+              maxLength={NOTE_MAX}
+              onBlur={field.handleBlur}
+              onChange={(event) => field.handleChange(event.target.value)}
+              placeholder="Skip code. Flag important emails and Slack."
+              value={field.state.value}
+            />
+            {reading === null ? null : (
+              <p className={META} data-design="inbox-note-reading">
+                {reading}
+              </p>
+            )}
           </div>
         )}
       </form.Field>
-      <div className="flex items-center justify-between gap-3 py-3.5">
+      <div className={cn(HEADER, "px-3.5 py-3")}>
         <label className={LABEL} htmlFor="slackDms">
           DM me in Slack
         </label>
