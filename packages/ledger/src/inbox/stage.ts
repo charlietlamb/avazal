@@ -1,9 +1,10 @@
 import { Array as Arr, Option } from "effect";
 import type { AskChain, Cause, ShownAs, Stage } from "../schema/inbox";
 import type { AskFacts, InboxMark } from "./facts";
+import type { ClearFacts } from "./facts-of";
 import { parkedOn } from "./parked";
 
-interface Judged extends AskFacts {
+interface Judged extends ClearFacts {
   readonly keptAnswer: boolean;
   readonly mark?: InboxMark;
   readonly now: number;
@@ -26,10 +27,18 @@ const asked = (facts: Judged): Cause => ({
   event: facts.ask.event,
 });
 
-const resolved = ({ answer }: Judged): Cause | undefined =>
+const resolved = ({ answer, judgedReplies }: Judged): Cause | undefined =>
   answer === undefined
     ? undefined
-    : { _tag: "resolved", event: answer.event, by: answer.by };
+    : {
+        _tag: "resolved",
+        event: answer.event,
+        by: answer.by,
+        ...judgedReply(answer.by, judgedReplies?.has(answer.event.id)),
+      };
+
+const judgedReply = (by: string, judged: boolean | undefined) =>
+  by === "answered" && judged ? { judged: true as const } : {};
 
 const finished = ({ finish }: Judged): Cause | undefined =>
   finish && {
@@ -42,17 +51,26 @@ const finished = ({ finish }: Judged): Cause | undefined =>
 const hidden = (): Verdict => ({ stage: "hidden" });
 const done = (): Verdict => ({ stage: "done" });
 
-const toldDone = ({ told, toldByTeammate }: Judged): Verdict => ({
-  stage: "done",
-  cause:
-    told === undefined
-      ? undefined
-      : {
-          _tag: "resolved",
-          by: toldByTeammate ? "teammate" : "answered",
-          event: told,
-        },
-});
+const toldDone = ({
+  told,
+  toldByTeammate,
+  customerUpdate,
+  judgedReplies,
+}: Judged): Verdict => {
+  const by = toldByTeammate ? "teammate" : "answered";
+  return {
+    stage: "done",
+    cause:
+      told === undefined
+        ? undefined
+        : {
+            _tag: "resolved",
+            by,
+            event: told,
+            ...judgedReply(by, customerUpdate || judgedReplies?.has(told.id)),
+          },
+  };
+};
 
 const needsReply = (facts: Judged): Verdict => ({
   stage: "needsYou",

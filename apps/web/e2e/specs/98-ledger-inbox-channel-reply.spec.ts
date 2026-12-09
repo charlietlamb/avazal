@@ -89,6 +89,9 @@ test("a top-level Slack acknowledgement clears Inbox live and joins the same cha
   await deliverMessage(SLACK.alice, `${askTime + SIX_MINUTES}.000001`, REPLY);
   await expect(askRow).toContainText("Cleared ·", { timeout: WAIT_MS });
   await expect(askRow).toContainText("replied");
+  await expect(
+    page.getByRole("button", { name: "Undo", exact: true })
+  ).toBeVisible();
   expect(reloads).toEqual([]);
   page.off("request", recordDocumentLoad);
   await capture(page, "inbox-after-reply", info);
@@ -100,6 +103,7 @@ test("a top-level Slack acknowledgement clears Inbox live and joins the same cha
   expect(resolved.status).toBe(200);
   expect(resolved.body.item).toMatchObject({
     stage: "done",
+    cause: { _tag: "resolved", by: "answered", judged: true },
     chain: { key: ISSUE },
   });
   await page.goto(askPath ?? "");
@@ -111,4 +115,18 @@ test("a top-level Slack acknowledgement clears Inbox live and joins the same cha
   await expect(timeline.getByText(ASK_TEXT)).toBeVisible();
   await expect(timeline.getByText(REPLY, { exact: true })).toBeVisible();
   await capture(page, "chain-with-reply", info);
+
+  await page.goto("/inbox");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(askRow).not.toContainText("Cleared ·");
+  await expect
+    .poll(async () => {
+      const restored = await ledger<ServerOutput<"inbox.get">>(
+        page,
+        "inbox.get",
+        { ask }
+      );
+      return restored.body.item.stage;
+    })
+    .toBe("needsYou");
 });

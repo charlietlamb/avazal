@@ -3,8 +3,9 @@ import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
 import { personOf } from "@avazal/ledger/schema/person-of";
 import { seqWrite } from "@avazal/ledger/store/watermark";
 import { it } from "@avazal/testing/effect-test";
+import { eventually } from "@avazal/testing/eventually";
 import { sql } from "drizzle-orm";
-import { Effect } from "effect";
+import { Effect, Predicate } from "effect";
 import { client, Harness, workspaceSession } from "./support/harness";
 import { addSource, appendEvents, call, mcp } from "./support/ledger-calls";
 
@@ -58,27 +59,31 @@ const seed = (orgId: string, userId: string) =>
         refs: [],
       },
     ]);
-    return yield* Effect.flatMap(LedgerDatabase, (db) =>
-      Effect.promise(() =>
-        seqWrite(db, orgId, async (tx) => {
-          const { rows } = await tx.execute(
-            sql`select nextval('ledger.seq')::int as seq`
-          );
-          const seq = Number(rows[0]?.seq);
-          const work = await tx.execute(
-            sql`select work_id from ledger.work_members where org_id = ${orgId} and subject = ${PR} and kind = 'part_of'`
-          );
-          const workId = String(work.rows[0]?.work_id);
-          for (const statement of [
-            sql`insert into ledger.work_members (org_id, subject, work_id, kind, seq) values (${orgId}, ${DEPLOY}, ${workId}, 'touches', ${seq})`,
-            sql`insert into ledger.identities (org_id, actor, person_id, tier, confidence, applied, seq) values (${orgId}, ${JIM}, ${JIM_PERSON}, 'verified', 1, true, ${seq}), (${orgId}, ${ME}, ${personOf(userId)}, 'verified', 1, true, ${seq})`,
-            sql`insert into ledger.asks (org_id, id, root, addressee, asker, kind, reason, first_event_id, last_event_id, last_asked_at, seq) values (${orgId}, ${ASK}, ${THREAD}, ${ME}, ${JIM}, 'reply', 'mention', ${asked}, ${asked}, now(), ${seq})`,
-          ]) {
-            await tx.execute(statement);
-          }
-          return { seq, result: workId };
-        })
-      )
+    const db = yield* LedgerDatabase;
+    const workId = yield* eventually(
+      Effect.promise(async () => {
+        const { rows } = await db.execute<{ work_id: string }>(
+          sql`select work_id from ledger.work_members where org_id = ${orgId} and subject = ${PR} and kind = 'part_of' and until_seq is null`
+        );
+        return rows[0]?.work_id;
+      }),
+      Predicate.isString
+    ).pipe(Effect.flatMap(Effect.fromNullable), Effect.orDie);
+    return yield* Effect.promise(() =>
+      seqWrite(db, orgId, async (tx) => {
+        const { rows } = await tx.execute(
+          sql`select nextval('ledger.seq')::int as seq`
+        );
+        const seq = Number(rows[0]?.seq);
+        for (const statement of [
+          sql`insert into ledger.work_members (org_id, subject, work_id, kind, seq) values (${orgId}, ${DEPLOY}, ${workId}, 'touches', ${seq})`,
+          sql`insert into ledger.identities (org_id, actor, person_id, tier, confidence, applied, seq) values (${orgId}, ${JIM}, ${JIM_PERSON}, 'verified', 1, true, ${seq}), (${orgId}, ${ME}, ${personOf(userId)}, 'verified', 1, true, ${seq})`,
+          sql`insert into ledger.asks (org_id, id, root, addressee, asker, kind, reason, first_event_id, last_event_id, last_asked_at, seq) values (${orgId}, ${ASK}, ${THREAD}, ${ME}, ${JIM}, 'reply', 'mention', ${asked}, ${asked}, now(), ${seq})`,
+        ]) {
+          await tx.execute(statement);
+        }
+        return { seq, result: workId };
+      })
     );
   });
 

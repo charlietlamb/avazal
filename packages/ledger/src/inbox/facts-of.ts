@@ -18,7 +18,12 @@ export interface ThreadEvent {
   readonly customerOnly?: boolean;
   readonly data: Readonly<Record<string, unknown>>;
   readonly event: LedgerEvent;
+  readonly judgedReply?: true;
   readonly withdrawalOnly?: boolean;
+}
+
+export interface ClearFacts extends AskFacts {
+  readonly judgedReplies?: ReadonlySet<string>;
 }
 
 export interface Lifecycle {
@@ -88,7 +93,8 @@ const answerOf = (
   accepts: (
     by: NonNullable<ReturnType<typeof resolveBy>>,
     event: LedgerEvent
-  ) => boolean = () => true
+  ) => boolean = () => true,
+  allowAfterFinish = false
 ) => {
   const lifecycle =
     thread.nativeLifecycle ?? (ask.kind === "reply" ? thread : undefined);
@@ -98,7 +104,7 @@ const answerOf = (
     if (
       by !== undefined &&
       accepts(by, event) &&
-      finishBefore(ask, lifecycle, event) === undefined
+      (allowAfterFinish || finishBefore(ask, lifecycle, event) === undefined)
     ) {
       return { by, event };
     }
@@ -174,11 +180,29 @@ const tellingPosts = (
   });
 };
 
-export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
+export const factsOf = (ask: OpenAsk, thread: Thread): ClearFacts => {
   const addressee = isAddressee(ask, thread);
   const ordinaryAnswer = answerOf(ask, thread, addressee);
   const lifecycle = thread.nativeLifecycle ?? thread;
   const ranges = [...thread.memberships].sort((a, b) => b.seq - a.seq);
+  const judgedReplies = new Set(
+    thread.events.flatMap(({ event, judgedReply }) =>
+      judgedReply ? [event.id] : []
+    )
+  );
+  const customerPromises = customerEvents(
+    thread,
+    addressee,
+    "promisesCustomerUpdate"
+  );
+  const customerDeliveries = customerEvents(
+    thread,
+    addressee,
+    "deliversCustomerUpdate"
+  );
+  const productionFinishes = thread.finishes.filter(
+    (finish) => finish.confirmedProduction
+  );
   const certainClear =
     ask.kind === "reply" && lifecycle.finishes.length > 0
       ? tellingOf(ask.event, lifecycle.finishes, lifecycle.reopens, [], true)
@@ -189,7 +213,7 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
     effective: ReturnType<typeof answerOf>,
     accepts: (event: LedgerEvent) => boolean,
     promise?: LedgerEvent
-  ): AskFacts => {
+  ): ClearFacts => {
     const answer = promise
       ? { by: "answered" as const, event: promise }
       : effective;
@@ -197,12 +221,10 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
     const atAnswer = answer && ranges.find(liveAt(answer.event.seq));
     const { finish, told, reopened } = tellingOf(
       answer?.event ?? ask.event,
-      promise
-        ? thread.finishes.filter((finish) => finish.confirmedProduction)
-        : lifecycle.finishes,
+      promise ? productionFinishes : lifecycle.finishes,
       promise ? [] : lifecycle.reopens,
       promise
-        ? customerEvents(thread, addressee, "deliversCustomerUpdate")
+        ? customerDeliveries.filter(accepts)
         : tellingPosts(ask, thread, addressee, answer !== undefined, accepts)
     );
     return {
@@ -214,6 +236,7 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
       chainAtAnswer: atAnswer?.chain,
       chainSinceAnswer: sinceAnswer?.chain,
       finish,
+      judgedReplies,
       told,
       toldByTeammate: told && !addressee(told.actor) ? true : undefined,
       reopened,
@@ -221,6 +244,24 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
       unlinkedSeq:
         thread.chain === undefined ? sinceAnswer?.untilSeq : undefined,
     };
+  };
+  const replayPromise = (
+    promise: LedgerEvent,
+    accepts: (event: LedgerEvent) => boolean
+  ) => {
+    const resumed = derive(undefined, accepts, promise);
+    const superseding = answerOf(
+      ask,
+      thread,
+      addressee,
+      (by, event) =>
+        (by !== "answered" || judgedReplies.has(event.id)) && accepts(event),
+      true
+    );
+    return superseding &&
+      (resumed.told === undefined || after(resumed.told, superseding.event))
+      ? derive(superseding, accepts)
+      : resumed;
   };
   const current = (
     effective: ReturnType<typeof answerOf>,
@@ -240,11 +281,7 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
         (ask.kind === "reply" && !parkedOn(facts)))
         ? effective.event
         : told;
-    const promise = customerEvents(
-      thread,
-      addressee,
-      "promisesCustomerUpdate"
-    ).find(
+    const promise = customerPromises.find(
       (event) =>
         accepts(event) &&
         (cleared === undefined || !after(event, cleared)) &&
@@ -252,8 +289,9 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
     );
     return promise ? derive(effective, accepts, promise) : facts;
   };
+  const initial = current(ordinaryAnswer, () => true);
   return {
-    ...current(ordinaryAnswer, () => true),
+    ...initial,
     ...(ask.kind === "reply"
       ? {
           afterKeep: (seq: number, at?: DateTime.Utc) => {
@@ -263,8 +301,10 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
             if (!anchor) {
               return;
             }
-            const accepts = (event: LedgerEvent) =>
-              event.seq > seq && after(event, anchor);
+            const accepts = (event: LedgerEvent) => after(event, anchor);
+            if (initial.customerUpdate && initial.answer) {
+              return replayPromise(initial.answer.event, accepts);
+            }
             const answerBeforeTell =
               finishBefore(ask, lifecycle, anchor) !== undefined;
             const effective = answerOf(
