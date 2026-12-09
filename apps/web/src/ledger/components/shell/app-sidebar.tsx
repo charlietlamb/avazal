@@ -12,6 +12,7 @@ import { NavLink } from "@/ledger/components/shell/nav-link";
 import { SidebarUser } from "@/ledger/components/shell/sidebar-user";
 import { SidebarWorkspace } from "@/ledger/components/shell/sidebar-workspace";
 import { InboxNavCount } from "@/ledger/features/inbox/inbox-nav-count";
+import { StaffNav } from "@/staff/staff-nav";
 
 const EXACT = { exact: true, includeSearch: false } as const;
 
@@ -45,6 +46,7 @@ export function AppSidebar({ account }: { readonly account: AccountPort }) {
             ))}
           </SettingsFrame.NavGroup>
         ))}
+        <StaffNav />
       </div>
       <SidebarMenu className="shrink-0">
         <NavLink glyph={SETTINGS_PAGE.glyph} to={SETTINGS_PAGE.to}>
