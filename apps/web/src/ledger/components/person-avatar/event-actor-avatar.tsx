@@ -6,7 +6,7 @@ import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { SOURCE_KIND_LABEL } from "@/ledger/features/sources/source-kind-label";
 
 const BADGE_CUTOUT = `url("data:image/svg+xml,${encodeURIComponent(
-  "<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18'><path fill-rule='evenodd' d='M0 0H18V18H0Z M13 8.5H17A4.5 4.5 0 0 1 21.5 13V17A4.5 4.5 0 0 1 17 21.5H13A4.5 4.5 0 0 1 8.5 17V13A4.5 4.5 0 0 1 13 8.5Z'/></svg>"
+  "<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18'><path fill-rule='evenodd' d='M0 0H18V18H0Z M13 9H17A4 4 0 0 1 21 13V17A4 4 0 0 1 17 21H13A4 4 0 0 1 9 17V13A4 4 0 0 1 13 9Z'/></svg>"
 )}")`;
 
 export function EventActorAvatar({
