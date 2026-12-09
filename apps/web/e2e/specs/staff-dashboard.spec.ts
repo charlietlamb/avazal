@@ -112,6 +112,13 @@ test("staff signs in, browses aggregate data and signs out", async ({
 
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
   const table = page.getByRole("table", { name: "Workspaces" });
+  for (const name of [
+    "Shared Inbox items created",
+    "Shared Inbox items marked done",
+    "Confirmed trigger sends to recording channels",
+  ]) {
+    await expect(table.getByRole("columnheader", { name })).toBeVisible();
+  }
   const rows = table.getByRole("rowheader");
   await expect(rows).toHaveCount(8);
   const firstId = await rows.first().innerText();

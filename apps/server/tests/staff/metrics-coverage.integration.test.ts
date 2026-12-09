@@ -114,3 +114,25 @@ it.effect(
       });
     }).pipe(Effect.provide(StaffDatabase))
 );
+
+it.effect(
+  "staff metrics report unknown Slack recording coverage without masking repository counts",
+  () =>
+    Effect.gen(function* () {
+      const org = yield* setup;
+      yield* execute(sql`
+        delete from ledger.source_targets
+        where org_id = ${org} and source_id = 'slack' and target <> 'Copen'`);
+      yield* execute(sql`
+        delete from ledger.slack_channels
+        where org_id = ${org} and source_id = 'slack' and channel_id = 'Copen'`);
+      const metrics = yield* read;
+      expect(metrics.workspaces[0]).toMatchObject({
+        channels: null,
+        repositories: 1,
+        messages: null,
+        externalEvents: null,
+      });
+      expect(metrics.overview.milestones).toBeNull();
+    }).pipe(Effect.provide(StaffDatabase))
+);

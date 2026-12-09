@@ -12,11 +12,11 @@ export function LandingFooter() {
         <span>© {new Date().getFullYear()} Avazal</span>
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        <LegalLinks>
-          <Link className={MUTED_LINK} to="/about">
+        <LegalLinks reloadDocument>
+          <Link className={MUTED_LINK} reloadDocument to="/about">
             About
           </Link>
-          <Link className={MUTED_LINK} to="/contact">
+          <Link className={MUTED_LINK} reloadDocument to="/contact">
             Contact
           </Link>
         </LegalLinks>

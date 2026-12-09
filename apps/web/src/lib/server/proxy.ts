@@ -1,8 +1,3 @@
-import {
-  PRODUCT_ACTIVITY_BODY_LIMIT,
-  PRODUCT_ACTIVITY_PATH,
-  PRODUCT_ORIGIN,
-} from "@avazal/schema/analytics/product-activity";
 import { ServerUnreachable } from "@avazal/schema/errors";
 import { AUTH_BASE_PATH } from "@avazal/schema/public/oauth";
 import { Schema } from "effect";
@@ -35,16 +30,7 @@ const workspace: Upstream = {
 };
 
 export function proxyToServer({ request }: { request: Request }) {
-  const incoming = new URL(request.url);
-  if (incoming.pathname !== PRODUCT_ACTIVITY_PATH) {
-    return forward(workspace, request);
-  }
-  return incoming.origin === PRODUCT_ORIGIN
-    ? forward(
-        { ...workspace, maxBodyBytes: PRODUCT_ACTIVITY_BODY_LIMIT },
-        request
-      )
-    : Promise.resolve(new Response(null, { status: 404 }));
+  return forward(workspace, request);
 }
 
 export const apiProxyHandlers = {

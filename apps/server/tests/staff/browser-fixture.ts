@@ -13,7 +13,7 @@ import {
   WORKSPACE_PAGE_SIZE,
   type Workspace,
 } from "../../src/staff/metrics-schema";
-import { encodeCursor, opaqueWorkspaceId } from "../../src/staff/opaque-id";
+import { encodeCursor } from "../../src/staff/opaque-id";
 import { withStaff } from "../../src/staff/route";
 
 const callbackStart = new Date("2026-05-14T10:00:00Z");
@@ -39,7 +39,9 @@ const stores = Array.from(
     repositories: 1 + i,
     messages: i < 6 ? 120 + i * 17 : 0,
     externalEvents: 4 + i * 4,
-    notifications: null,
+    inboxCreated: 2 + i,
+    inboxMarkedDone: i,
+    notifications: i < 6 ? i + 1 : null,
   })
 );
 
@@ -156,16 +158,18 @@ const staff = withSecurityHeaders(
         const page = after
           ? stores.slice(WORKSPACE_PAGE_SIZE)
           : stores.slice(0, WORKSPACE_PAGE_SIZE);
-        const last = page.at(-1);
         return {
           overview: { workspaces: stores.length, users: 248, milestones: 264 },
           window: utcWindow(now),
           workspaces: page.map((workspace) => ({
             ...workspace,
-            id: opaqueWorkspaceId(config, workspace.id),
+            id: createHash("sha256")
+              .update(workspace.id)
+              .digest("hex")
+              .slice(0, 16),
           })),
-          ...(!after && last
-            ? { next: await encodeCursor(config, last.id, now) }
+          ...(!after && stores.length > WORKSPACE_PAGE_SIZE
+            ? { next: await encodeCursor(config, WORKSPACE_PAGE_SIZE, now) }
             : {}),
         };
       },

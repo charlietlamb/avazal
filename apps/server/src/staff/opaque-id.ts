@@ -1,18 +1,13 @@
 import { createHmac } from "node:crypto";
+import { STAFF_WORKSPACE_LIMIT } from "@avazal/ledger/store/staff/metrics-query";
 import { EncryptJWT, jwtDecrypt } from "jose";
 import { STAFF_ORIGIN, type StaffConfig } from "./config";
 
 const keyFor = (config: StaffConfig, purpose: string) =>
   createHmac("sha256", config.key).update(purpose).digest();
 
-export const opaqueWorkspaceId = (config: StaffConfig, id: string) =>
-  createHmac("sha256", keyFor(config, "workspace-label"))
-    .update(id)
-    .digest("hex")
-    .slice(0, 16);
-
-export const encodeCursor = (config: StaffConfig, id: string, now: Date) =>
-  new EncryptJWT({ after: id })
+export const encodeCursor = (config: StaffConfig, after: number, now: Date) =>
+  new EncryptJWT({ after })
     .setProtectedHeader({ alg: "dir", enc: "A256GCM" })
     .setIssuer(STAFF_ORIGIN)
     .setAudience("staff-workspace-page")
@@ -36,5 +31,10 @@ export const decodeCursor = async (
     contentEncryptionAlgorithms: ["A256GCM"],
   }).catch(() => undefined);
   const after = result?.payload.after;
-  return typeof after === "string" ? after : undefined;
+  return typeof after === "number" &&
+    Number.isInteger(after) &&
+    after > 0 &&
+    after < STAFF_WORKSPACE_LIMIT
+    ? after
+    : undefined;
 };

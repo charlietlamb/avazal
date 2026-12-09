@@ -2,8 +2,6 @@ import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { RequestAccessPanel } from "@/components/auth/request-access/request-access-panel";
 import { LandingShell } from "@/components/landing/landing-shell";
-import { useTrackSignUp } from "@/lib/analytics/use-track-sign-up";
-import { WebsiteAnalytics } from "@/lib/analytics/website-analytics";
 import { signOut, useSessionUser } from "@/lib/auth/auth-session-actions";
 import { checkBrowserAccess } from "@/lib/auth/get-session";
 import { desktop } from "@/lib/desktop/desktop";
@@ -11,7 +9,6 @@ import { desktop } from "@/lib/desktop/desktop";
 export function Waitlist() {
   const router = useRouter();
   const user = useSessionUser();
-  useTrackSignUp();
   useEffect(() => {
     const recheck = () => {
       if (desktop !== null) {
@@ -46,7 +43,6 @@ export function Waitlist() {
           </button>
         </p>
       </section>
-      <WebsiteAnalytics replay={false} />
     </LandingShell>
   );
 }

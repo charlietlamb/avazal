@@ -13,6 +13,7 @@ import { LedgerHttp, LedgerHttpLive } from "@avazal/ledger-api/ledger-http";
 import { Context, Effect, Layer, Option, Record, Runtime } from "effect";
 import { GrantFollowUpsLive } from "./adapters/grant-follow-ups";
 import { LedgerGmailFeedLive } from "./adapters/ledger-gmail-feed";
+import { ProductActivityLive } from "./analytics/product-activity";
 import { AssistantCallsLive } from "./assistant/run-assistant-call";
 import { ServerConfig } from "./config";
 import { DevSandbox } from "./dev/dev-sandbox";
@@ -37,7 +38,6 @@ import { onlyFromLoopback } from "./routes/dev/loopback-guard";
 import { withGithubLedger } from "./routes/github-ledger";
 import { makeDeepHealth } from "./routes/health/deep";
 import { withLedgerHealth } from "./routes/ledger-health";
-import { withProductActivity } from "./routes/product-activity";
 import { withSlackLedger } from "./routes/slack-ledger";
 import { makeStaff } from "./staff/live";
 import { withStaff } from "./staff/route";
@@ -93,7 +93,7 @@ export const makeFetch = Effect.gen(function* () {
 });
 
 const makeHostedFetch = Effect.gen(function* () {
-  const workspace = yield* withProductActivity(yield* makeFetch);
+  const workspace = yield* makeFetch;
   const ledger = yield* LedgerHttp;
   const github = yield* ledgerGithubOAuthConfig;
   const ledgerStored = Option.isSome(
@@ -175,7 +175,8 @@ export const main = Layer.launch(
   Layer.mergeAll(
     HttpServerLive.pipe(
       Layer.provide(LedgerHttpLive),
-      Layer.provide(LedgerGmailFeedLive)
+      Layer.provide(LedgerGmailFeedLive),
+      Layer.provide(ProductActivityLive)
     ),
     WorkerLive.pipe(Layer.provide(AssistantCallsLive)),
     GrantFollowUpsLive,

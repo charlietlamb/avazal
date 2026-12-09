@@ -5,7 +5,6 @@ import {
   type AccountActions,
   AccountContext,
 } from "@/ledger/components/shell/account-context";
-import { useProductActivity } from "@/lib/analytics/product-activity";
 import { authClient } from "@/lib/auth/auth-client";
 import { signOut } from "@/lib/auth/auth-session-actions";
 import { useSessionCookie } from "@/lib/auth/session-cookie";
@@ -64,7 +63,6 @@ export function SessionGate({
 }) {
   const live = authClient.useSession();
   const view = dashboardView(session, live, useSessionCookie());
-  useProductActivity("ledger", session === "signedIn", live);
   if (view === "signedOut") {
     return signedOut;
   }

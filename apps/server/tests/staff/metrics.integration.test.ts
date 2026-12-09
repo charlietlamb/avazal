@@ -37,7 +37,9 @@ it.effect("staff metrics distinguish available zero from unavailable", () =>
         repositories: 0,
         messages: 0,
         externalEvents: 0,
-        notifications: null,
+        inboxCreated: 0,
+        inboxMarkedDone: 0,
+        notifications: 0,
       },
     ]);
   }).pipe(Effect.provide(StaffDatabase))
@@ -128,7 +130,9 @@ it.effect(
           repositories: 1,
           messages: 4,
           externalEvents: 2,
-          notifications: null,
+          inboxCreated: 0,
+          inboxMarkedDone: 0,
+          notifications: 0,
         },
       ]);
     }).pipe(Effect.provide(StaffDatabase))

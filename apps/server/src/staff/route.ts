@@ -69,7 +69,7 @@ export interface StaffServices {
   readonly now: () => Date;
   readonly read: (
     now: Date,
-    after?: string
+    after?: number
   ) => Promise<StaffMetrics | undefined>;
 }
 

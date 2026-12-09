@@ -1,22 +1,25 @@
 import { Database } from "@avazal/db/client";
 import { seedOrganization } from "@avazal/db/testing/fixtures";
 import { TestDatabase } from "@avazal/db/testing/test-database";
-import {
-  LedgerDatabase,
-  LedgerDatabaseLive,
-} from "@avazal/ledger/db/ledger-database";
+import { DatabaseConfig } from "@avazal/db-client/database-config";
+import { LedgerDatabaseLive } from "@avazal/ledger/db/ledger-database";
 import { LedgerMigrated } from "@avazal/ledger/db/ledger-migrated";
 import { type SQL, sql } from "drizzle-orm";
-import { Effect, Layer, Redacted } from "effect";
+import { Context, Effect, Layer, Redacted } from "effect";
 import type { StaffConfig } from "../../src/staff/config";
-import { readMetrics } from "../../src/staff/metrics";
+import { makeMetricsDatabase, readMetrics } from "../../src/staff/metrics";
+import { metricsBootstrap } from "../../src/staff/metrics-bootstrap";
+import {
+  STAFF_METRICS_ROLE,
+  verifyMetricsRole,
+} from "../../src/staff/metrics-role";
 
-export const StaffDatabase = LedgerMigrated.pipe(
+const MigratedDatabase = LedgerMigrated.pipe(
   Layer.provideMerge(LedgerDatabaseLive),
   Layer.provideMerge(TestDatabase)
 );
 
-const config = {
+export const config = {
   allowed: new Set<string>(),
   clientId: "staff-test",
   clientSecret: Redacted.make("staff-test"),
@@ -24,7 +27,7 @@ const config = {
   key: Buffer.alloc(32),
 } satisfies StaffConfig;
 
-const now = new Date("2025-02-12T22:00:00Z");
+export const now = new Date("2025-02-12T22:00:00Z");
 export const start = "2025-02-05T00:00:00Z";
 export const end = "2025-02-12T00:00:00Z";
 export const received = "2025-02-08T12:00:00Z";
@@ -36,9 +39,41 @@ export const pull = "github.pull_request.opened";
 export const execute = (query: SQL) =>
   Effect.flatMap(Database, (db) => Effect.promise(() => db.execute(query)));
 
-export const read = Effect.flatMap(LedgerDatabase, (db) =>
-  readMetrics(db, config, now)
-);
+export class RestrictedMetrics extends Context.Tag("test/RestrictedMetrics")<
+  RestrictedMetrics,
+  Effect.Effect.Success<ReturnType<typeof makeMetricsDatabase>>
+>() {}
+
+export const StaffDatabase = Layer.scoped(
+  RestrictedMetrics,
+  Effect.gen(function* () {
+    const owner = yield* DatabaseConfig;
+    const ownerDb = yield* Database;
+    yield* Effect.promise(() =>
+      ownerDb.transaction((tx) => tx.execute(metricsBootstrap()))
+    );
+    const url = new URL(Redacted.value(owner.url));
+    url.username = STAFF_METRICS_ROLE;
+    url.password = "";
+    const db = yield* makeMetricsDatabase({
+      ...config,
+      database: Redacted.make(url.toString()),
+    });
+    if (!(yield* verifyMetricsRole(db))) {
+      return yield* Effect.dieMessage(
+        "Staff test connection must use the restricted role"
+      );
+    }
+    return db;
+  })
+).pipe(Layer.provideMerge(MigratedDatabase));
+
+export const readPage = (after = 0) =>
+  Effect.flatMap(RestrictedMetrics, (db) =>
+    readMetrics(db, config, now, after)
+  );
+
+export const read = readPage();
 
 const seedInstalls = (org: string) =>
   Effect.gen(function* () {
@@ -64,7 +99,7 @@ const seedInstalls = (org: string) =>
       from (values ('slack', 'Copen', 'recording'), ('slack', 'Cerased', 'recording'),
         ('slack', 'Cscoped', 'recording'), ('slack', 'Cprivate', 'recording'),
         ('slack', 'Ddm', 'recording'), ('slack', 'Cpaused', 'recording'),
-        ('slack', 'Cunknown', 'recording'), ('slack', 'Cstopped', 'stopped'),
+        ('slack', 'Cunknown', 'stopped'), ('slack', 'Cstopped', 'stopped'),
         ('private', 'Copen', 'recording'), ('disabled', 'Copen', 'recording'),
         ('slack-off', 'Copen', 'recording'), ('github', '1', 'recording'),
         ('github-off', '2', 'recording'), ('linear', 'team', 'recording')) targets(source, target, state)`);

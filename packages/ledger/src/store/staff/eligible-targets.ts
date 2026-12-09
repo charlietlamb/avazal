@@ -41,18 +41,25 @@ export const eligibleTargets = (org: SQL) => sql`
     where s.active
     limit ${TARGET_LIMIT + 1}
   ),
+  classified as materialized (
+    select c.source_id, c.kind, c.scope,
+      case c.kind
+        when 'github_app' then true
+        when 'slack' then case when sc.channel_id is not null
+          then not sc.restricted and sc.pause_reason is null end
+      end as eligible
+    from targets c
+    left join ledger.slack_channels sc
+      on c.kind = 'slack' and sc.org_id = c.org_id and sc.source_id = c.source_id
+      and sc.channel_id = c.target
+    where ${unrestricted} and (c.kind = 'github_app' or starts_with(c.target, 'C'))
+  ),
   eligible as materialized (
-    select c.source_id, c.kind, c.scope from targets c
-    where ${unrestricted} and (
-      c.kind = 'github_app' or (starts_with(c.target, 'C') and exists (
-        select 1 from ledger.slack_channels sc
-        where sc.org_id = c.org_id and sc.source_id = c.source_id
-          and sc.channel_id = c.target and not sc.restricted and sc.pause_reason is null
-      ))
-    )
+    select source_id, kind, scope from classified where eligible
   ),
   coverage as (
     select (select count(*) from sources) <= ${SOURCE_LIMIT} as sources,
-      (select count(*) from targets) <= ${TARGET_LIMIT} as targets
+      (select count(*) from targets) <= ${TARGET_LIMIT} as targets,
+      not exists (select 1 from classified where eligible is null) as slack
   )
 `;

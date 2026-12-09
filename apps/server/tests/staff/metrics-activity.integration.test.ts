@@ -1,0 +1,115 @@
+import { expect } from "bun:test";
+import { it } from "@avazal/testing/effect-test";
+import { sql } from "drizzle-orm";
+import { Effect } from "effect";
+import {
+  end,
+  event,
+  execute,
+  insertEvents,
+  message,
+  read,
+  StaffDatabase,
+  setup,
+  slackEvent,
+  start,
+} from "./metrics-fixtures";
+
+const before = "2025-02-04T23:59:59.999999Z";
+
+it.effect(
+  "staff counts Inbox creation and explicit done marks on shared asks only",
+  () =>
+    Effect.gen(function* () {
+      const org = yield* setup;
+      yield* insertEvents(
+        org,
+        sql`values ${sql.join(
+          [
+            slackEvent("start"),
+            slackEvent("old", { at: before }),
+            slackEvent("end", { at: end }),
+            slackEvent("scoped", { target: "Cscoped" }),
+            slackEvent("private", { target: "Cprivate" }),
+            event("private-source", "private", "Copen", message),
+            slackEvent("dm", { target: "Ddm" }),
+            slackEvent("erased"),
+            slackEvent("superseded", { current: false }),
+          ],
+          sql`, `
+        )}`
+      );
+      yield* execute(sql`
+      insert into ledger.erasures (org_id, source_id, scope, key, generation, erased_at)
+      values (${org}, 'slack', 'message', 'erased', 1, ${start})`);
+      yield* execute(sql`
+      insert into ledger.asks (org_id, id, root, addressee, asker, kind, reason,
+        first_event_id, last_event_id, last_asked_at, seq, until_seq)
+      select org_id, id, 'root', 'viewer', 'asker', 'reply', 'mention', id, id, occurred_at, seq, null
+      from ledger.events where org_id = ${org}
+      union all select org_id, id, 'root', 'viewer', 'asker', 'reply', 'mention', id, id, occurred_at, seq + 1, seq + 2
+      from ledger.events where org_id = ${org} and id = 'start'`);
+      yield* execute(sql`
+      insert into ledger.inbox_marks (org_id, person_id, ask_id, done_seq, seen_seq, updated_at)
+      select org_id, 'viewer', id, case when id <> 'start' then seq end, seq, ${start}::timestamptz
+      from ledger.asks where org_id = ${org} and until_seq is null
+      union all select org_id, 'other-viewer', id, seq, seq, ${start}::timestamptz
+      from ledger.asks where org_id = ${org} and id = 'old'`);
+      expect((yield* read).workspaces[0]).toMatchObject({
+        inboxCreated: 1,
+        inboxMarkedDone: 1,
+      });
+      yield* execute(sql`
+      update ledger.inbox_marks set updated_at = ${end}
+      where org_id = ${org} and ask_id = 'old'`);
+      expect((yield* read).workspaces[0]).toMatchObject({
+        inboxCreated: 1,
+        inboxMarkedDone: 0,
+      });
+    }).pipe(Effect.provide(StaffDatabase))
+);
+
+it.effect(
+  "staff counts settled shared trigger sends by logged send time and rejects missing evidence",
+  () =>
+    Effect.gen(function* () {
+      const org = yield* setup;
+      yield* insertEvents(
+        org,
+        sql`values ${slackEvent("shared")}, ${slackEvent("private", { target: "Cprivate" })}`
+      );
+      yield* execute(sql`
+      insert into ledger.fires (org_id, id, trigger_id, work_id, cause, event_id,
+        destination, state, outcome, delivery, created_at, settled_at)
+      select ${org}, id, 'trigger', id, 'cause', event_id, channel, state, outcome,
+        case when channel <> 'in_avazal' then jsonb_build_object('channel', channel, 'ts', id) end,
+        ${before}, settled_at::timestamptz
+      from (values ('confirmed', 'shared', 'Copen', 'done', 'sent', ${end}),
+        ('restricted-destination', 'shared', 'Cscoped', 'done', 'sent', ${start}),
+        ('private-destination', 'shared', 'Cprivate', 'done', 'sent', ${start}),
+        ('private-install', 'shared', 'Copen', 'done', 'sent', ${start}),
+        ('private-event', 'private', 'Copen', 'done', 'sent', ${start}),
+        ('dm', 'shared', 'Ddm', 'done', 'sent', ${start}),
+        ('in-app', 'shared', 'in_avazal', 'done', 'sent', ${start}),
+        ('unknown', 'shared', 'Copen', 'done', 'unknown', ${start}),
+        ('not-sent', 'shared', 'Copen', 'done', 'not_sent', ${start}),
+        ('pending', 'shared', 'Copen', 'pending', null, null),
+        ('before', 'shared', 'Copen', 'done', 'sent', ${start}),
+        ('end', 'shared', 'Copen', 'done', 'sent', ${end}))
+        as results(id, event_id, channel, state, outcome, settled_at)`);
+      yield* execute(sql`
+      insert into ledger.bot_messages (org_id, id, reason, refs, source_id,
+        channel, ts, chars, body, sent_at)
+      select org_id, id, 'trigger', array[trigger_id, id],
+        case when id = 'private-install' then 'private' else 'slack' end,
+        destination, id, 0, ''::bytea,
+        case id when 'confirmed' then ${start}::timestamptz
+          when 'before' then ${before}::timestamptz else settled_at end
+      from ledger.fires where org_id = ${org}
+        and id in ('confirmed', 'restricted-destination', 'private-destination', 'private-install', 'unknown', 'not-sent', 'before', 'end')`);
+      expect((yield* read).workspaces[0]?.notifications).toBe(1);
+      yield* execute(sql`
+      delete from ledger.bot_messages where org_id = ${org} and id = 'confirmed'`);
+      expect((yield* read).workspaces[0]?.notifications).toBeNull();
+    }).pipe(Effect.provide(StaffDatabase))
+);

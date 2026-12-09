@@ -9,7 +9,7 @@ export const Overview = Schema.Struct({
 });
 
 export const Workspace = Schema.Struct({
-  id: Schema.String,
+  id: Schema.String.pipe(Schema.pattern(/^[a-f0-9]{16}$/)),
   members: Count,
   providers: Count,
   active: Count,
@@ -17,6 +17,8 @@ export const Workspace = Schema.Struct({
   repositories: Count,
   messages: Count,
   externalEvents: Count,
+  inboxCreated: Count,
+  inboxMarkedDone: Count,
   notifications: Count,
 });
 
