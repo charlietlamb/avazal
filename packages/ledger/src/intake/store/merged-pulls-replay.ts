@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import type { LedgerDb } from "../../store/ledger-db";
 import { DELIVERY_CHANNEL } from "./delivery-repository";
 
-const BATCH = "contained_pulls_v1";
+const BATCH = "contained_pulls_v2";
 
 export const replayMergedPulls = (db: LedgerDb) =>
   Effect.promise(() =>
