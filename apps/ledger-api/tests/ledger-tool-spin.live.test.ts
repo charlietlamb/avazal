@@ -1,17 +1,14 @@
-import { afterAll, expect } from "bun:test";
-import { randomBytes } from "node:crypto";
-import { fileURLToPath } from "node:url";
+import { expect } from "bun:test";
 import { AGENT_ALIVE_ROUTE } from "@avazal/ledger/agent/agent-host";
 import { it } from "@avazal/testing/effect-test";
-import {
-  adminDatabaseUrl,
-  adminQuery,
-  TEST_DATABASE_PREFIX,
-} from "@avazal/testing/test-database-config";
 import { Duration, Effect, Option, Schedule } from "effect";
-import pg from "pg";
 import { Eve } from "../src/agent/eve";
 import { AGENT_DEADLINES, type Watched } from "../src/agent/eve-watch";
+import {
+  agentPids,
+  createAgentDatabase,
+  queryAgent,
+} from "./support/agent-database";
 import { Harness } from "./support/harness";
 import { SPIN_TOOL } from "./support/harness-config";
 import {
@@ -26,27 +23,7 @@ import {
 const HEALTHY_MS = 200;
 const SPUN_TOOL = "entities_get";
 
-const adminUrl = Effect.runSync(adminDatabaseUrl);
-const agentDatabaseName = `${TEST_DATABASE_PREFIX}agent_${randomBytes(4).toString("hex")}`;
-const agentDatabase = adminUrl.replace(/\/[^/]*$/, `/${agentDatabaseName}`);
-await Effect.runPromise(
-  adminQuery(adminUrl, `CREATE DATABASE "${agentDatabaseName}"`)
-);
-Bun.spawnSync(
-  [
-    process.execPath,
-    fileURLToPath(import.meta.resolve("@workflow/world-postgres/cli")),
-  ],
-  { env: { ...process.env, WORKFLOW_POSTGRES_URL: agentDatabase } }
-);
-afterAll(() =>
-  Effect.runPromise(
-    adminQuery(
-      adminUrl,
-      `DROP DATABASE IF EXISTS "${agentDatabaseName}" WITH (FORCE)`
-    )
-  )
-);
+const agentDatabase = await createAgentDatabase();
 
 interface ModelRequest {
   readonly stream?: boolean;
@@ -140,19 +117,6 @@ Object.assign(process.env, {
   [SPIN_TOOL]: SPUN_TOOL,
 });
 
-const agentPids = () =>
-  Bun.spawnSync([
-    "pgrep",
-    "-P",
-    String(process.pid),
-    "-f",
-    "ledger-eve-process.ts",
-  ])
-    .stdout.toString()
-    .trim()
-    .split("\n")
-    .filter(Boolean);
-
 const cpuOf = (pids: readonly string[]) =>
   Bun.spawnSync([
     "ps",
@@ -164,15 +128,10 @@ const cpuOf = (pids: readonly string[]) =>
     .stdout.toString()
     .trim();
 
-const runs = Effect.promise(async () => {
-  const client = new pg.Client({ connectionString: agentDatabase });
-  await client.connect();
-  const { rows } = await client.query<{ id: string; status: string }>(
-    "select id, status from workflow.workflow_runs"
-  );
-  await client.end();
-  return rows;
-});
+const runs = queryAgent<{ id: string; status: string }>(
+  agentDatabase,
+  "select id, status from workflow.workflow_runs"
+);
 
 it.live(Harness, 240_000)("a ledger tool that never returns", (it) => {
   it.effect(
