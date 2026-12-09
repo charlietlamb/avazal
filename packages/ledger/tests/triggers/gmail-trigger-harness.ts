@@ -112,6 +112,7 @@ export const gmailTriggerLayer = Layer.mergeAll(
         channels: noExternalCalls,
         permalink: noExternalCalls,
         send: noExternalCalls,
+        visible: noExternalCalls,
         zone: noExternalCalls,
       }),
       Layer.succeed(AgentTurn, { run: noExternalCalls }),

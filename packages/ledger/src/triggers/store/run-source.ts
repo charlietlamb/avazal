@@ -10,7 +10,7 @@ import { type Audience, audienceOf, visible } from "../../store/visible";
 import { readWatermark } from "../../store/watermark";
 import { eventFor, GMAIL_RECEIVED_PICK } from "../catalogue";
 import { IN_AVAZAL } from "../destinations";
-import { slackSourceUrl } from "../slack-source-url";
+import { slackSource } from "../slack-permalink";
 import { runView } from "../trigger-views";
 import { chainRefs } from "./chain-refs";
 import type { RunRow } from "./runs-repository";
@@ -44,7 +44,7 @@ const runSourceUrls = (
         const channel = event?.data?.channel;
         const url =
           typeof channel === "string"
-            ? slackSourceUrl(event?.url, channel)
+            ? slackSource(event?.url, channel)?.url
             : undefined;
         if (url !== undefined) {
           links.set(id, url);

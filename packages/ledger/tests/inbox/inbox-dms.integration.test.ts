@@ -14,6 +14,8 @@ import { personOf } from "../../src/schema/person-of";
 import { sentReport } from "../../src/sent/store/sent-report";
 import { JevMeterLive } from "../../src/store/usage/jev-meter-live";
 import { Viewer } from "../../src/store/viewer";
+import { AgentEcho, echo } from "../support/agent-echo";
+import { fakePermalink } from "../support/slack-fake";
 import { fake, installWorkspace, uniqueId } from "../support/test-slack";
 import { execute, rows } from "../support/test-store";
 import {
@@ -27,6 +29,7 @@ const layerWith = (digestHour: number, realtimePerHour = 3) =>
   Layer.mergeAll(
     InboxDmsLive.pipe(
       Layer.provide(senderLayer),
+      Layer.provide(AgentEcho),
       Layer.provide(
         Layer.setConfigProvider(
           ConfigProvider.fromMap(
@@ -81,6 +84,8 @@ const dmsOn = (org: string, slackDms: boolean) =>
 
 const pass = Effect.flatMap(InboxDms, (dms) => dms.runOnce).pipe(Effect.orDie);
 
+const tsOf = (n: number) => `${1_700_000_000 + n}.000100`;
+
 const asked = (
   org: string,
   n: number,
@@ -92,6 +97,7 @@ const asked = (
     const event = yield* post(org, `slack:C1/${n}.000`, undefined, {
       at,
       text: `@charlie can you check invoice ${n}?`,
+      url: `https://slack.com/app_redirect?team=T1&channel=C1&message_ts=${tsOf(n)}`,
     });
     const id = AskId.make(`ask_${String(n).padStart(26, "0")}`);
     yield* ask(org, { id, event, reason, root: `slack:C1/${n}.000` });
@@ -157,8 +163,13 @@ it.live(layerWith(NEVER))("inbox Slack pushes in real time", (test) => {
 
       const texts = dmsTo(slackUserId);
       expect(texts).toHaveLength(1);
-      expect(texts[0]).toContain("asked you");
-      expect(texts[0]).toContain(`/inbox?open=${mention}|Avazal>`);
+      expect(echo.turns.at(-1)).toContain("Needs you now");
+      expect(echo.turns.at(-1)).toContain("invoice 2");
+      expect(echo.turns.at(-1)).not.toContain("https://");
+      expect(texts[0]).toContain("Needs you now");
+      expect(texts[0]).toContain(`<${fakePermalink("C1", tsOf(2))}|`);
+      expect(texts[0]).toContain(`/inbox?open=${mention}|`);
+      expect(texts[0]).not.toContain("app_redirect");
       expect(yield* dmRows(org)).toEqual([
         sent(mention),
         held(thread, "awaiting_digest", "digest"),
@@ -349,6 +360,32 @@ it.live(layerWith(NEVER, 1))("inbox Slack push rate limit", (test) => {
       expect((yield* dmRows(org))[1]).toEqual(held(capped, "rate_limited"));
     })
   );
+
+  test.effect("an unreachable agent sends nothing and records why", () =>
+    Effect.gen(function* () {
+      const org = uniqueId("org_inbox_dms_down_");
+      const slackUserId = yield* connect(org);
+      yield* dmsOn(org, true);
+      const mention = yield* asked(org, 14);
+      echo.down = true;
+      const pushed = yield* Effect.ensuring(
+        pass,
+        Effect.sync(() => {
+          echo.down = false;
+        })
+      );
+      expect(pushed).toBe(1);
+      expect(dmsTo(slackUserId)).toHaveLength(0);
+      expect(yield* dmRows(org)).toEqual([
+        {
+          ask_id: mention,
+          mode: "realtime",
+          outcome: "not_sent",
+          reason: "agent_unavailable",
+        },
+      ]);
+    })
+  );
 });
 
 it.live(layerWith(MIDNIGHT))("inbox Slack digest", (test) => {
@@ -379,7 +416,9 @@ it.live(layerWith(MIDNIGHT))("inbox Slack digest", (test) => {
 
       const texts = dmsTo(slackUserId);
       expect(texts).toHaveLength(1);
-      expect(texts[0]).toContain("morning. 2 things need you today");
+      expect(texts[0]).toContain("Morning digest");
+      expect(texts[0]).toContain("invoice 10");
+      expect(texts[0]).toContain("invoice 11");
       expect(yield* dmRows(org)).toEqual([
         sent(first, "digest"),
         sent(second, "digest"),

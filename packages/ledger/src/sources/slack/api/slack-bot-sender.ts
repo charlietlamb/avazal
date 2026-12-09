@@ -1,6 +1,9 @@
 import {
   Array as Arr,
+  Cache,
+  Duration,
   Effect,
+  Exit,
   Layer,
   Option,
   Order,
@@ -18,7 +21,6 @@ import { ME } from "../../../triggers/destinations";
 import {
   CHANNEL_GONE,
   DEFAULT_ZONE,
-  type Message,
   NO_BOT,
   NO_SLACK,
   NOT_IN_CHANNEL,
@@ -27,6 +29,7 @@ import {
   refused,
   SendFailed,
   SlackSender,
+  type SourceEvent,
 } from "../../../triggers/slack-sender";
 import { readDmRoute } from "../store/connection-repository";
 import { type Holder, SlackConnections } from "../store/slack-connections";
@@ -41,6 +44,9 @@ import {
   usersInfo,
   usersLookupByEmail,
 } from "./slack-methods";
+
+const PERMALINKS = 10_000;
+const PERMALINK_TTL = Duration.days(1);
 
 const TRANSIENT: ReadonlySet<string> = new Set([
   "ratelimited",
@@ -171,12 +177,9 @@ export const SlackBotSenderLive = Layer.effect(
         )
       );
 
-    const routeOf = (
-      { orgId, ownerId }: Owner,
-      preview?: Message["slackPreview"]
-    ) =>
+    const routeOf = ({ orgId, ownerId }: Owner, source?: SourceEvent) =>
       Effect.gen(function* () {
-        const route = yield* readDmRoute(db, orgId, ownerId, preview).pipe(
+        const route = yield* readDmRoute(db, orgId, ownerId, source).pipe(
           Effect.mapError(() => storeDown)
         );
         if (Option.isNone(route)) {
@@ -204,40 +207,62 @@ export const SlackBotSenderLive = Layer.effect(
         ? recipient(owner.orgId, owner.ownerId, sourceId, bot.token)
         : Effect.succeed(ownerSlackId);
 
-    const toOwner = (
-      owner: Owner,
-      text: string,
-      preview: Message["slackPreview"],
-      unfurl: boolean | undefined
-    ) =>
+    const toOwner = (owner: Owner, text: string, unfurl: boolean | undefined) =>
       Effect.gen(function* () {
-        const route = yield* routeOf(owner, preview);
-        const { sourceId, bot, ownerSlackId, canPreview } = route;
+        const route = yield* routeOf(owner);
         const channel = yield* slackIdOf(owner, route);
-        const previewing =
-          canPreview && ownerSlackId !== null && preview !== undefined;
-        const posted = previewing ? preview.text : text;
-        const sent = yield* post(sourceId, bot, {
+        const sent = yield* post(route.sourceId, route.bot, {
           channel,
-          text: posted,
-          parse: previewing ? "none" : undefined,
+          text,
           unfurl_links: unfurl,
         });
-        return { sent, sourceId, text: posted, personId: owner.ownerId };
+        return {
+          sent,
+          sourceId: route.sourceId,
+          text,
+          personId: owner.ownerId,
+        };
       });
 
-    const permalink = (owner: Owner, channel: string, messageTs: string) =>
-      routeOf(owner).pipe(
-        Effect.flatMap(({ sourceId, bot }) =>
-          chatGetPermalink(sourceId, bot.token, channel, messageTs)
+    const visible = (owner: Owner, source: SourceEvent) =>
+      routeOf(owner, source).pipe(
+        Effect.map(
+          ({ canPreview, ownerSlackId }) => canPreview && ownerSlackId !== null
         ),
-        Effect.option,
-        Effect.map(Option.filter(isSlackPermalink)),
-        Effect.provideService(SlackApi, api),
-        Effect.withSpan("SlackSender.permalink", {
+        Effect.orElseSucceed(() => false),
+        Effect.withSpan("SlackSender.visible", {
           attributes: { orgId: owner.orgId },
         })
       );
+
+    const permalinks = yield* Cache.makeWith({
+      capacity: PERMALINKS,
+      lookup: (key: string) => {
+        const [orgId = "", ownerId = "", channel = "", messageTs = ""] =
+          key.split("|");
+        return routeOf({ orgId, ownerId }).pipe(
+          Effect.flatMap(({ sourceId, bot }) =>
+            chatGetPermalink(sourceId, bot.token, channel, messageTs)
+          ),
+          Effect.option,
+          Effect.map(Option.filter(isSlackPermalink)),
+          Effect.provideService(SlackApi, api)
+        );
+      },
+      timeToLive: (exit) =>
+        Exit.isSuccess(exit) && Option.isSome(exit.value)
+          ? PERMALINK_TTL
+          : Duration.zero,
+    });
+
+    const permalink = (owner: Owner, channel: string, messageTs: string) =>
+      permalinks
+        .get([owner.orgId, owner.ownerId, channel, messageTs].join("|"))
+        .pipe(
+          Effect.withSpan("SlackSender.permalink", {
+            attributes: { orgId: owner.orgId },
+          })
+        );
 
     const toChannel = (
       owner: Owner,
@@ -328,17 +353,10 @@ export const SlackBotSenderLive = Layer.effect(
       channels,
       zone,
       permalink,
-      send: ({
-        destination,
-        text,
-        slackPreview,
-        reason,
-        refs,
-        unfurl,
-        ...owner
-      }) =>
+      visible,
+      send: ({ destination, text, reason, refs, unfurl, ...owner }) =>
         (destination === ME
-          ? toOwner(owner, text, slackPreview, unfurl)
+          ? toOwner(owner, text, unfurl)
           : toChannel(owner, destination, text, unfurl)
         ).pipe(
           Effect.tap(({ sent, sourceId, text: posted, personId }) =>

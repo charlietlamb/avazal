@@ -10,9 +10,11 @@ import { Shredder } from "@avazal/ledger/sources/slack/purge/shredder";
 import { SlackApp } from "@avazal/ledger/sources/slack/slack-app";
 import { SlackRuntimeLive } from "@avazal/ledger/sources/slack/slack-live";
 import { SlackConnectionsLive } from "@avazal/ledger/sources/slack/store/slack-connections";
+import { JevMeterLive } from "@avazal/ledger/store/usage/jev-meter-live";
 import { SlackSenderOff } from "@avazal/ledger/triggers/slack-sender";
 import { FetchHttpClient } from "@effect/platform";
 import { Config, Effect, Layer, Option } from "effect";
+import { AgentTurnLive } from "./agent/eve";
 import { SlackAgentLive } from "./agent/slack-agent-live";
 import { SlackActorsLive } from "./auth/slack-actors";
 import { SITE_ORIGIN } from "./config";
@@ -54,7 +56,13 @@ const slackRuntime = (app: typeof SlackApp.Service) =>
   SlackRuntimeLive.pipe(
     Layer.provideMerge(SlackActorsLive),
     Layer.provideMerge(Layer.succeed(SlackApp, app)),
-    Layer.provide(SlackAgentLive.pipe(Layer.provide(SlackConnectionsLive))),
+    Layer.provide(
+      SlackAgentLive.pipe(
+        Layer.provide(
+          Layer.mergeAll(SlackConnectionsLive, AgentTurnLive, JevMeterLive)
+        )
+      )
+    ),
     Layer.provide(SlackApiHttpLive),
     Layer.provide(ShredderLive)
   );

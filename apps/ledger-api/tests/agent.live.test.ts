@@ -1,10 +1,8 @@
 import { expect } from "bun:test";
+import { UNAVAILABLE_REPLY } from "@avazal/ledger/agent/agent-host";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
-import {
-  ANSWERED_PRIVATELY,
-  STRANGER_REPLY,
-} from "../src/agent/slack-agent-live";
+import { ANSWERED_PRIVATELY } from "../src/agent/slack-agent-live";
 import { Harness } from "./support/harness";
 import {
   ASKER,
@@ -66,7 +64,8 @@ it.live(Harness, 600_000)("the Ledger agent on a real model", (it) => {
           )
         ).toBe(true);
         expect(postedTo("CPUBLIC")).toBeUndefined();
-        expect(stranger).toBe(STRANGER_REPLY);
+        expect(stranger).not.toBe(UNAVAILABLE_REPLY);
+        expect(stranger).toContain("<https://www.avazal.com|");
       }).pipe(Effect.scoped)
   );
 });

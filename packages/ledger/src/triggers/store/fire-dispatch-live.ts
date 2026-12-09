@@ -1,6 +1,7 @@
 import { Listener } from "@avazal/db-client/listener";
 import { JevMeter } from "@avazal/jev/jev-meter";
 import { Duration, Effect, Layer, Option } from "effect";
+import { type AgentMessage, writeMessage } from "../../agent/agent-message";
 import { AgentTurn } from "../../agent/agent-turn";
 import { holdLease, now } from "../../db/lease-clock";
 import { LedgerDatabase } from "../../db/ledger-database";
@@ -13,17 +14,16 @@ import { unsupported } from "../catalogue";
 import { deliver, notSent, type Settlement } from "../delivery";
 import { destinationsOf, EVALUATE_DESTINATION, ME } from "../destinations";
 import { FireDispatch } from "../fire-dispatch";
-import { type FireDraft, fireDrafts } from "../fire-message";
+import { fireMessage } from "../fire-message";
 import { SemanticTrigger } from "../semantic-trigger";
-import { type Owner, SlackSender } from "../slack-sender";
-import { slackSourceUrl } from "../slack-source-url";
+import { slackPermalink } from "../slack-permalink";
+import { type Owner, SendFailed, SlackSender } from "../slack-sender";
 import { EventTriggersEnabled, TriggerConfig } from "../trigger-config";
 import {
   PROBLEM_INSTRUCTION,
   PROBLEM_REASON,
-  problemDraft,
+  problemMessage,
 } from "../trigger-problem";
-import { type TriggerTurn, writeTrigger } from "../trigger-turn";
 import { clearBroken, markBroken } from "./broken-repository";
 import { fireMatch } from "./fire-match";
 import {
@@ -40,6 +40,13 @@ import { type StoredTrigger, triggerById } from "./trigger-repository";
 const CLAIM_BATCH = 25;
 const SEND_CONCURRENCY = 4;
 const FIRE_LEASE = Duration.minutes(5);
+const SOURCE_HIDDEN = new SendFailed({
+  reason: "slack_source_hidden",
+  retryable: false,
+  maybeSent: false,
+});
+
+type Matched = NonNullable<Effect.Effect.Success<ReturnType<typeof fireMatch>>>;
 
 const hasEvent = ({ seq, type }: ClaimedFire) =>
   seq !== undefined && type !== undefined;
@@ -69,78 +76,77 @@ export const FireDispatchLive = Layer.effect(
     const { maxAttempts } = yield* IntakeLimits;
     const { retries, backoff, site } = yield* TriggerConfig;
 
-    const compose = (
-      fire: ClaimedFire,
-      address: string,
-      instruction: string,
-      link: TriggerTurn["link"],
-      { event, fallback }: FireDraft
-    ) =>
-      event === undefined
-        ? Effect.succeed(fallback)
+    const write = (fire: ClaimedFire, message: Omit<AgentMessage, "orgId">) =>
+      writeMessage(agent, meter, { ...message, orgId: fire.orgId });
+
+    const sourceLink = (owner: Owner, { facts, workId }: Matched) =>
+      facts.slack === undefined
+        ? Effect.succeed({
+            url: new URL(`/chains/${workId}`, site).href,
+            label: "Open the chain",
+          })
         : Effect.map(
-            writeTrigger(agent, meter, {
-              address,
-              event,
-              instruction,
-              link,
-              orgId: fire.orgId,
-            }),
-            Option.getOrElse(() => fallback)
+            slackPermalink(sender, owner, facts.url, facts.slack.channelId),
+            (permalink) =>
+              Option.getOrUndefined(
+                Option.map(permalink, (url) => ({
+                  url,
+                  label: "Open in Slack",
+                }))
+              )
           );
 
     const sendMatched = (
       fire: ClaimedFire,
       token: string,
       trigger: StoredTrigger,
-      matched: NonNullable<Effect.Effect.Success<ReturnType<typeof fireMatch>>>
+      matched: Matched
     ) =>
       Effect.gen(function* () {
-        const { facts, tickets, workId } = matched;
+        const { facts, tickets } = matched;
         const owner = { orgId: fire.orgId, ownerId: trigger.ownerId };
-        const link =
-          facts.slack === undefined
-            ? {
-                url: new URL(`/chains/${workId}`, site).href,
-                label: "Open the chain",
-              }
-            : yield* slackLink(sender, owner, facts.url, facts.slack.channelId);
-        const drafts = fireDrafts({
-          cause: fire.cause,
-          facts,
-          link,
-          note: trigger.draft.prompt,
-          refs: trigger.draft.refs,
-          tickets,
-          toOwner: fire.destination === ME,
+        const toOwner = fire.destination === ME;
+        const sourceId = facts.slack?.sourceId;
+        const stillVisible =
+          toOwner && sourceId !== undefined
+            ? sender.visible(owner, { eventId: fire.eventId, sourceId })
+            : Effect.succeed(false);
+        const visible = yield* stillVisible;
+        const text = yield* write(fire, {
+          address: fire.id,
+          instruction: trigger.draft.prompt,
+          ...fireMessage({
+            cause: fire.cause,
+            facts,
+            link: yield* sourceLink(owner, matched),
+            tickets,
+            toOwner,
+            visible,
+          }),
         });
-        const write = (draft: FireDraft) =>
-          compose(fire, fire.id, trigger.draft.prompt, link, draft);
-        const text = yield* write(drafts.text);
-        const preview =
-          drafts.preview === undefined
-            ? undefined
-            : {
-                eventId: fire.eventId,
-                sourceId: drafts.preview.sourceId,
-                text: yield* write(drafts.preview),
-              };
+        if (Option.isNone(text)) {
+          return;
+        }
         const held = yield* storeCall(() =>
           markSending(db, fire, token, trigger)
         );
         if (!held) {
           return;
         }
+        const send = sender.send({
+          ...owner,
+          destination: fire.destination,
+          reason: "trigger",
+          refs: [trigger.id, fire.id],
+          text: text.value,
+          unfurl: facts.slack !== undefined,
+        });
         const settlement = yield* deliver(
-          sender.send({
-            ...owner,
-            destination: fire.destination,
-            reason: "trigger",
-            refs: [trigger.id, fire.id],
-            text,
-            unfurl: facts.slack !== undefined,
-            ...(preview === undefined ? {} : { slackPreview: preview }),
-          }),
+          visible
+            ? Effect.flatMap(stillVisible, (still) =>
+                still ? send : Effect.fail(SOURCE_HIDDEN)
+              )
+            : send,
           retries,
           backoff
         );
@@ -157,28 +163,32 @@ export const FireDispatchLive = Layer.effect(
       if (outcome === "sent") {
         return clearBroken(db, fire);
       }
-      if (outcome !== "not_sent" || retryable) {
+      if (
+        outcome !== "not_sent" ||
+        retryable ||
+        reason === SOURCE_HIDDEN.reason
+      ) {
         return Effect.void;
       }
       return Effect.gen(function* () {
         if (!(yield* markBroken(db, fire, reason))) {
           return;
         }
-        const { link, ...draft } = problemDraft({
-          destination: fire.destination,
-          name: trigger.draft.name,
-          note: trigger.draft.prompt,
-          reason,
-          refs: trigger.draft.refs,
-          url: new URL(`/triggers/${trigger.id}`, site).href,
+        const text = yield* write(fire, {
+          address: `${fire.id}:${PROBLEM_REASON}`,
+          instruction: PROBLEM_INSTRUCTION,
+          ...problemMessage({
+            destination: fire.destination,
+            name: trigger.draft.name,
+            note: trigger.draft.prompt,
+            reason,
+            refs: trigger.draft.refs,
+            url: new URL(`/triggers/${trigger.id}`, site).href,
+          }),
         });
-        const text = yield* compose(
-          fire,
-          `${fire.id}:${PROBLEM_REASON}`,
-          PROBLEM_INSTRUCTION,
-          link,
-          draft
-        );
+        if (Option.isNone(text)) {
+          return yield* Effect.asVoid(clearBroken(db, fire));
+        }
         const told = yield* deliver(
           sender.send({
             orgId: fire.orgId,
@@ -186,7 +196,7 @@ export const FireDispatchLive = Layer.effect(
             destination: ME,
             reason: PROBLEM_REASON,
             refs: [trigger.id, fire.id],
-            text,
+            text: text.value,
           }),
           retries,
           backoff
@@ -306,23 +316,3 @@ export const FireDispatchLive = Layer.effect(
     return FireDispatch.of({ runOnce, run });
   })
 );
-
-const slackLink = (
-  sender: typeof SlackSender.Service,
-  owner: Owner,
-  raw: string | undefined,
-  channelId: string
-) => {
-  const url = slackSourceUrl(raw, channelId);
-  if (url === undefined) {
-    return Effect.succeed(undefined);
-  }
-  const messageTs = new URL(url).searchParams.get("message_ts") ?? "";
-  return Effect.map(
-    sender.permalink(owner, channelId, messageTs),
-    (permalink) => ({
-      url: Option.getOrElse(permalink, () => url),
-      label: "Open in Slack",
-    })
-  );
-};

@@ -113,10 +113,7 @@ const storesLayer = <E, R>(
     WorkDeriverLive.pipe(Layer.provide(LinkModelLive)),
     AskDeriverLive,
     TriggerMatcherLive,
-    Layer.mergeAll(
-      TriggerStoreLive,
-      InboxDmsLive.pipe(Layer.provide(InboxStoreLive))
-    ).pipe(
+    TriggerStoreLive.pipe(
       Layer.provide(
         Layer.mergeAll(
           SlackSenderLive,
@@ -173,7 +170,15 @@ export const ledgerApiLayer = <R, E, RIn, CE, CR>(
         )
       )
     ),
-    InboxDmsWorkersLive,
+    InboxDmsWorkersLive.pipe(
+      Layer.provide(
+        InboxDmsLive.pipe(
+          Layer.provide(
+            Layer.mergeAll(AgentTurnLive, JevMeterLive, SlackSenderLive)
+          )
+        )
+      )
+    ),
     IdentityMatcherWorkersLive.pipe(
       Layer.provide(IdentityMatcherLive),
       Layer.provide(Layer.merge(ProfileContactsLive, PhotoReaderLive)),

@@ -16,6 +16,7 @@ import { SemanticTriggerOff } from "../../src/triggers/semantic-trigger";
 import { FireDispatchLive } from "../../src/triggers/store/fire-dispatch-live";
 import { FIRES_CHANNEL } from "../../src/triggers/store/fires-repository";
 import { TriggerMatcher } from "../../src/triggers/trigger-matcher";
+import { AgentEcho } from "../support/agent-echo";
 import { fakePermalink, postAsBot } from "../support/slack-fake";
 import {
   chooseChannel,
@@ -30,7 +31,6 @@ import {
 } from "../support/test-slack";
 import { execute, rows } from "../support/test-store";
 import {
-  agentOff,
   arm,
   mentioning,
   OWNER_USER,
@@ -40,7 +40,7 @@ import {
 
 const layer = FireDispatchLive.pipe(
   Layer.provide(GmailFeedNone),
-  Layer.provide(Layer.mergeAll(senderLayer, SemanticTriggerOff, agentOff)),
+  Layer.provide(Layer.mergeAll(senderLayer, SemanticTriggerOff, AgentEcho)),
   Layer.provideMerge(triggerLayer)
 );
 
@@ -261,15 +261,8 @@ it.live(layer)("autonomous Slack trigger workers", (test) => {
             const dms = deliveredTo(slackUserId);
             expect(dms).toHaveLength(index - 1);
             const dm = dms.at(-1);
-            expect(dm?.params.get("parse")).toBe("none");
-            expect(dm?.params.get("text")).toBe(
-              [
-                index === 2
-                  ? "Taylor posted in #shipped"
-                  : "Taylor replied in #shipped",
-                ...(text === "" ? [] : [`> ${text}`]),
-                `<${fakePermalink(source, slackTs(now, index))}|Open in Slack>`,
-              ].join("\n")
+            expect(dm?.params.get("text")).toEndWith(
+              `<${fakePermalink(source, slackTs(now, index))}|link1>`
             );
             console.log(
               "slack stages",
@@ -326,7 +319,7 @@ it.live(layer)("autonomous Slack trigger workers", (test) => {
         expect(posts).toHaveLength(1);
         expect(posts[0]?.params.get("parse")).toBeNull();
         expect(posts[0]?.params.get("text")).toStartWith(
-          `Slack message posted\n> Tell <#${broadcast}> it's live.\n<https://avazal-test.slack.com/archives/`
+          "Slack message posted <https://avazal-test.slack.com/archives/"
         );
         expect(posts[0]?.params.get("text")).not.toContain("First");
         expect(yield* Deferred.isDone(release)).toBe(false);
@@ -364,7 +357,7 @@ it.live(layer)("autonomous Slack trigger workers", (test) => {
           );
           expect(
             deliveredTo(slackUserId).map(({ params }) => params.get("text"))
-          ).toEqual(["New in Slack"]);
+          ).toEqual([expect.not.stringContaining("Do not copy")]);
         })
       )
   );
@@ -392,14 +385,19 @@ it.live(layer)("autonomous Slack trigger workers", (test) => {
           select distinct org_id, key_scope, '{}'::text[] from ledger.events where org_id = ${org}
           on conflict (org_id, key_scope) do update set viewers = excluded.viewers`);
         yield* Deferred.succeed(release, undefined);
-        yield* waitFor(fireRows(org), (fires) => fires[0]?.outcome === "sent");
+        yield* waitFor(
+          fireRows(org),
+          (fires) => fires[0]?.outcome === "not_sent"
+        );
+        expect(
+          yield* rows(
+            sql`select reason from ledger.fires where org_id = ${org}`
+          )
+        ).toEqual([{ reason: "slack_source_hidden" }]);
         const copies = deliveredTo(slackUserId).map(({ params }) =>
           params.get("text")
         );
-        expect(copies).toEqual([
-          expect.stringContaining("> Private excerpt"),
-          "New in Slack",
-        ]);
+        expect(copies).toEqual([expect.stringContaining("Private excerpt")]);
       })
     )
   );
