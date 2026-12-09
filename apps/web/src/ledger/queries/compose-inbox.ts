@@ -65,6 +65,16 @@ const faceOf = (
     return { kind: "unlinked" };
   }
   const event = causeEvent(item);
+  if (
+    item.action === "openPr" ||
+    item.action === "urgentIssue" ||
+    item.action === "inProgressIssue"
+  ) {
+    return {
+      kind: "source",
+      source: item.action === "openPr" ? "github" : "linear",
+    };
+  }
   if (event !== undefined && cause === undefined) {
     return { kind: "source", source: event.type.split(".")[0] as SourceKind };
   }
@@ -85,6 +95,13 @@ const causeOf = (
         event.data
       ));
 
+const placeKindOf = ({ reason, place }: InboxItem): SourceKind => {
+  if (reason === "issue") {
+    return "linear";
+  }
+  return place.source === "generic" ? "webhook" : place.source;
+};
+
 export const composeInboxItem = (
   item: InboxItem,
   people: People
@@ -102,6 +119,6 @@ export const composeInboxItem = (
     asker,
     cause,
     face: faceOf(item, asker, cause),
-    placeKind: item.place.source === "generic" ? "webhook" : item.place.source,
+    placeKind: placeKindOf(item),
   };
 };

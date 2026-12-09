@@ -2,7 +2,11 @@ import { sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
 import { THREAD_TYPES } from "../../asks/cues/ask-cues";
 import { RESOLVE_CUES, workResolveTypes } from "../../asks/cues/resolve-cues";
-import { bareEventColumns, EventRow } from "../../store/event-columns";
+import {
+  bareEventColumns,
+  EventRow,
+  Nullable,
+} from "../../store/event-columns";
 import { openRows } from "../../store/event-reader";
 import type { LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
@@ -33,6 +37,7 @@ const RootedRow = Schema.Struct({
   thread_key: Schema.String,
   before_latest_ask: Schema.Boolean,
   judged_reply: Schema.Boolean,
+  source_kind: Nullable(Schema.String),
   withdrawal_only: Schema.Boolean,
   ...EventRow.fields,
 });
@@ -60,7 +65,7 @@ export const threadEvents = (
     RootedRow,
     sql`select t.thread_key, m.withdrawal_only, m.judged_reply,
         coalesce((e.occurred_at, e.seq) <= (a.occurred_at, a.seq), false) as before_latest_ask,
-        ${bareEventColumns(scope.asOfSeq)}
+        s.kind as source_kind, ${bareEventColumns(scope.asOfSeq)}
       from unnest(
         ${textArray(threads.map(({ root }) => root))},
         ${textArray(threads.map(({ afterEvent }) => afterEvent))},
@@ -103,6 +108,7 @@ export const threadEvents = (
         and (a.id is null or (e.occurred_at, e.seq) > (a.occurred_at, a.seq)
           or (first.id is not null and not m.withdrawal_only and e.type = 'slack.message.posted'
             and (e.occurred_at, e.seq) > (first.occurred_at, first.seq)))
+      left join ledger.sources s on s.org_id = e.org_id and s.id = e.source_id
       where e.type = any(${textArray(TYPES)}) and ${probe.visible(scope, scope.asOfSeq)}
       order by e.occurred_at, e.seq`
   ).pipe(
@@ -119,6 +125,7 @@ export const threadEvents = (
           thread.push({
             event,
             data: body.data ?? {},
+            sourceKind: row.source_kind,
             ...(row.before_latest_ask ? { customerOnly: true } : {}),
             ...(row.judged_reply ? { judgedReply: true } : {}),
             ...(row.withdrawal_only ? { withdrawalOnly: true } : {}),

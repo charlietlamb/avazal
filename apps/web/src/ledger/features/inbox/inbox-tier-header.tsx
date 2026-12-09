@@ -1,7 +1,7 @@
+import type { InboxTier } from "@avazal/ledger/inbox/inbox-tier";
 import { cn } from "@avazal/ui/lib/utils";
 import { chevronRightGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
-import type { InboxTier } from "@/ledger/features/inbox/inbox-tier";
 
 const TITLE: Record<InboxTier, string> = {
   now: "Now",

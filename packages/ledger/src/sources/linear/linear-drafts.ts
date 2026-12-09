@@ -30,7 +30,8 @@ export const clip = (max: number) => (value: string | null | undefined) =>
 
 const present = (fields: Fields) =>
   Object.entries(fields).filter(
-    ([, value]) => value !== undefined && value !== null
+    ([path, value]) =>
+      value !== undefined && (value !== null || path === "data.assigneeId")
   );
 
 export const drafted = (
