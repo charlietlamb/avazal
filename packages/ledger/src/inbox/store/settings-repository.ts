@@ -10,7 +10,7 @@ import { DEFAULT_TUNING } from "../sensitivity";
 export const DEFAULT_SETTINGS: StoredInboxSettings = {
   ...DEFAULT_TUNING,
   note: "",
-  slackDms: false,
+  slackDms: true,
 };
 
 export const readSettings = (
@@ -22,7 +22,7 @@ export const readSettings = (
     selectOne(
       db,
       StoredInboxSettings,
-      sql`select sensitivity, note, picks, slack_dms_at is not null as "slackDms"
+      sql`select sensitivity, note, picks, slack_dms_off_at is null as "slackDms"
         from ledger.inbox_settings
         where org_id = ${orgId} and person_id = ${person}`
     ),
@@ -43,7 +43,7 @@ export const writeSettings = (
         orgId,
         personId: person,
         ...tuning,
-        slackDmsAt: slackDms ? updatedAt : null,
+        slackDmsOffAt: slackDms ? null : updatedAt,
         updatedAt,
       })
       .onConflictDoUpdate({
@@ -51,8 +51,11 @@ export const writeSettings = (
         set: {
           ...tuning,
           slackDmsAt: slackDms
-            ? sql`coalesce(${inboxSettings.slackDmsAt}, excluded.slack_dms_at)`
+            ? sql`case when ${inboxSettings.slackDmsOffAt} is not null then excluded.updated_at else ${inboxSettings.slackDmsAt} end`
             : null,
+          slackDmsOffAt: slackDms
+            ? null
+            : sql`coalesce(${inboxSettings.slackDmsOffAt}, excluded.slack_dms_off_at)`,
           updatedAt,
         },
       })

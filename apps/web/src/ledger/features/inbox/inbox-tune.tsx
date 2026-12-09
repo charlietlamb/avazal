@@ -17,12 +17,15 @@ export function InboxTune() {
             aria-label="Tune Inbox"
             className="text-icon hover:text-ink"
             glyph={tuneGlyph}
-            size={15}
           />
         }
       />
-      <PopoverContent className="flex w-75 flex-col p-0" side="bottom">
-        <Suspense fallback={<div className="h-56" />}>
+      <PopoverContent
+        className="w-72 px-4 [scrollbar-gutter:auto]"
+        side="bottom"
+        sideOffset={20}
+      >
+        <Suspense fallback={<div className="h-70" />}>
           <InboxTuneForm />
         </Suspense>
       </PopoverContent>

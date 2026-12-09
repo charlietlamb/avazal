@@ -62,8 +62,8 @@ export const ledgerDraftOf = ({
   });
 };
 
-const viewRoutesOf = ({ refs, routes: [route] }: LedgerTriggerDraft) =>
-  refs?.some(({ kind }) => kind === "channel") ? [] : [route];
+const viewRoutesOf = ({ refs, routes }: LedgerTriggerDraft) =>
+  refs?.some(({ kind }) => kind === "channel") ? [] : routes;
 
 class LedgerTriggerDraftInvalid extends Data.TaggedError(
   "LedgerTriggerDraftInvalid"
@@ -82,7 +82,7 @@ export const viewDraft = (
     prompt: draft.prompt,
     ...(draft.refs === undefined ? {} : { refs: viewRefsOf(draft.refs) }),
     routes: viewRoutesOf(draft),
-    scope: "personal",
+    scope: draft.scope,
     when: { sources: [viewSourceOf(source)], fitsPrompt: false },
   };
 };

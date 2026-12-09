@@ -12,8 +12,6 @@ const SOURCES_PARAM = /sources=/;
 const DEPLOY_TRIAGE = /Deploy failure triage/;
 const DEPLOY_PROMPT =
   "Deploy failure triage. When a production deploy fails, DM me a short fix plan.";
-const RUNS_TAB = /^Runs/;
-const RUNS_VIEW = /\/triggers\?view=runs/;
 
 const nav = (page: Page, name: string) =>
   page.getByRole("navigation").getByRole("link", { name, exact: true });
@@ -107,17 +105,23 @@ test("creates a deploy trigger in the shared trigger UI and retries a run", asyn
       .locator('[data-design="trigger-row"]')
       .filter({ hasText: DEPLOY_TRIAGE })
   ).toBeVisible();
-  await page.getByRole("radio", { name: RUNS_TAB }).click();
-  await expect(page).toHaveURL(RUNS_VIEW);
-  const unsent = page.locator(
-    '[data-design="trigger-run"][data-status="failed"]'
+  await page
+    .getByRole("button", { name: "Open Production deploys", exact: true })
+    .click();
+  const history = page.locator('[data-design="pane-runs"]');
+  await expect(history.getByRole("heading", { name: "Runs" })).toBeVisible();
+  await expect(
+    history.getByText("#shipped", { exact: false }).first()
+  ).toBeVisible();
+  await expect(history.getByRole("link", { name: "All runs" })).toHaveCount(0);
+  const unsent = history.locator(
+    '[data-design="pane-run"][data-status="failed"]'
   );
   await expect(unsent).toHaveCount(1);
-  await unsent.click();
-  await page
-    .getByRole("complementary", { name: "Run details" })
-    .getByRole("button", { name: "Retry", exact: true })
-    .click();
+  await expect(
+    unsent.getByText("The Avazal bot can’t post in this channel")
+  ).toBeVisible();
+  await unsent.getByRole("button", { name: "Retry", exact: true }).click();
   await expect(unsent).toHaveCount(0);
 });
 

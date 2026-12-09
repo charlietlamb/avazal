@@ -14,13 +14,19 @@ import {
 import { useInboxTune } from "@/ledger/features/inbox/use-inbox-tune";
 import { inboxCountsOptions } from "@/ledger/queries/inbox-queries";
 
+const SECTION = "flex flex-col gap-2 py-3.5";
+const LABEL = "font-medium text-ink text-label/4";
+
 export function InboxTuneForm() {
   const { form, save, toggleDms, settings } = useInboxTune();
   const counts = useQuery(inboxCountsOptions()).data;
   return (
-    <form className="contents" onSubmit={(event) => event.preventDefault()}>
-      <div className="flex flex-col gap-2.5 px-3.5 pt-3.5 pb-3">
-        <span className="font-medium text-ink text-label/4">Sensitivity</span>
+    <form
+      className="divide-y divide-border-subtle"
+      onSubmit={(event) => event.preventDefault()}
+    >
+      <div className={SECTION}>
+        <span className={LABEL}>Sensitivity</span>
         <form.AppField listeners={{ onChange: save }} name="sensitivity">
           {(field) => (
             <field.SegmentedField
@@ -48,45 +54,52 @@ export function InboxTuneForm() {
           )}
         </p>
       </div>
-      <div className="h-px shrink-0 bg-border-subtle" />
       <form.Field
         listeners={{ onBlur: save, onChange: save, onChangeDebounceMs: 800 }}
         name="note"
       >
         {(field) => (
-          <div className="flex flex-col gap-2 px-3.5 pt-3 pb-3.5">
-            <label
-              className="font-medium text-ink text-label/4"
-              htmlFor={field.name}
-            >
+          <div className={SECTION}>
+            <label className={LABEL} htmlFor={field.name}>
               Note
             </label>
-            <Textarea
-              className="min-h-16"
-              id={field.name}
-              maxLength={NOTE_MAX}
-              onBlur={field.handleBlur}
-              onChange={(event) => field.handleChange(event.target.value)}
-              placeholder="Skip code. Flag important emails and Slack."
-              value={field.state.value}
-            />
-            <span className="flex min-h-4 justify-between gap-3 text-xs/4">
-              <span className="text-ink-faint" data-design="inbox-note-reading">
-                {noteReading(settings)}
-              </span>
-              <span className="ms-auto shrink-0 text-ink-subtle tabular-nums">
-                {field.state.value.length}/{NOTE_MAX}
-              </span>
-            </span>
+            <div className="flex flex-col gap-1">
+              <Textarea
+                className="min-h-16 border-subtle bg-alpha-4 px-2.5 text-label shadow-none placeholder:text-ink-faint"
+                id={field.name}
+                maxLength={NOTE_MAX}
+                onBlur={field.handleBlur}
+                onChange={(event) => field.handleChange(event.target.value)}
+                placeholder="Skip code. Flag important emails and Slack."
+                value={field.state.value}
+              />
+              <div className="flex min-h-4 justify-between gap-2 text-xs/4">
+                <span
+                  className="text-ink-faint"
+                  data-design="inbox-note-reading"
+                >
+                  {noteReading(settings)}
+                </span>
+                <span
+                  className={cn(
+                    "shrink-0 tabular-nums",
+                    field.state.value.length >= NOTE_MAX - 20
+                      ? "text-ink"
+                      : "text-ink-faint"
+                  )}
+                >
+                  {field.state.value.length}/{NOTE_MAX}
+                </span>
+              </div>
+            </div>
           </div>
         )}
       </form.Field>
-      <div className="h-px shrink-0 bg-border-subtle" />
-      <div className="flex min-h-12 items-center justify-between gap-3 px-3.5 py-2.5">
-        <label className="font-medium text-ink text-label/4" htmlFor="slackDms">
+      <div className="flex items-center justify-between gap-3 py-3.5">
+        <label className={LABEL} htmlFor="slackDms">
           DM me in Slack
         </label>
-        {settings.slackConnected || settings.slackDms ? (
+        {settings.slackConnected ? (
           <form.AppField
             listeners={{ onChange: ({ value }) => toggleDms(value) }}
             name="slackDms"

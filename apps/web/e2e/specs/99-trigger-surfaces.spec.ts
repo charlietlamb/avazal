@@ -1,23 +1,27 @@
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { mockOnly } from "../ledger/support/tier";
-import { ESCALATIONS, seedTriggers, triggerRow } from "../trigger-seed";
+import {
+  DONE_MESSAGE,
+  ESCALATIONS,
+  seedTriggers,
+  triggerRow,
+} from "../trigger-seed";
 
 const RUNS_TAB = /Runs/;
-const RUNS_VIEW = /view=runs/;
-const SELECTED_RUN = /[?&]run=/;
 const SLACK = /^Slack/;
 const GITHUB = /^GitHub/;
 const DEPLOYS = /^Deploys/;
 const PULL_REQUESTS = /^Pull requests/;
 const LINEAR_LABELS = /^Linear labels/;
 const REPOSITORIES = /^Repositories/;
-const CHANNEL_GONE = "The Avazal bot can’t post in this channel";
 const BOT_LEFT = "The Avazal bot isn't in #design, so it can't post there.";
 const NOTE = "Describe a trigger";
 const WORKSPACE_PROMPT = /^(Prompt|Describe a trigger)$/;
 const ACME = "Tell me when Acme's fix ships";
 const PREVIEWS = "Preview deploys";
+const PRODUCTION = "Production deploys";
+const LEDGER_LIST = /\/triggers$/;
 const COLD_ROUTE = { timeout: 30_000 };
 
 const SHOTS =
@@ -35,19 +39,30 @@ const shot = async (page: Page, name: string) => {
 test("workspace trigger surfaces", async ({ page }) => {
   test.setTimeout(300_000);
   const { ids } = await seedTriggers(page);
-  const id = ids.escalations ?? "";
   await page.goto("/w/settings/triggers");
   await expect(triggerRow(page, ESCALATIONS)).toBeVisible(COLD_ROUTE);
   await shot(page, "workspace-list");
   await triggerRow(page, ESCALATIONS).click();
   await expect(page.locator('[data-design="trigger-pane"]')).toBeVisible();
+  const history = page.locator('[data-design="pane-runs"]');
+  await expect(history.getByText(DONE_MESSAGE, { exact: false })).toBeVisible();
   await shot(page, "workspace-pane");
-  await page.goto("/w/settings/triggers?view=runs");
-  await expect(page.getByRole("tab", { name: RUNS_TAB })).toBeVisible(
-    COLD_ROUTE
+  await page.getByRole("link", { name: "All runs" }).click();
+  await expect(page.getByRole("tab", { name: RUNS_TAB })).toHaveAttribute(
+    "aria-selected",
+    "true"
   );
+  await expect(page.getByRole("button", { name: "Outcome" })).toBeVisible();
+  const skipped = page
+    .locator('[data-design="trigger-run"][data-status="skipped"]')
+    .filter({ hasText: ESCALATIONS });
+  await expect(skipped).toBeVisible();
+  await skipped.getByRole("button").click();
+  await expect(
+    page.getByRole("complementary", { name: "Run details" })
+  ).toContainText("Close, would run at Relaxed");
   await shot(page, "workspace-runs");
-  await page.goto(`/w/settings/triggers/${id}?tab=runs`);
+  await page.goto(`/w/settings/triggers/${ids.escalations ?? ""}?tab=runs`);
   await expect(page.getByText("Webhooks are failing").first()).toBeVisible(
     COLD_ROUTE
   );
@@ -97,8 +112,40 @@ test.describe("ledger", () => {
       await page.emulateMedia({ colorScheme });
       const dialog = page.locator('[data-design="trigger-dialog"]');
       await page.goto("/triggers");
-      await expect(triggerRow(page, ACME)).toBeVisible(COLD_ROUTE);
+      const personal = page
+        .locator("section")
+        .filter({
+          has: page.getByRole("heading", { name: "Personal", exact: true }),
+        })
+        .filter({ has: triggerRow(page, ACME) });
+      await expect(personal).toBeVisible(COLD_ROUTE);
+      await expect(triggerRow(page, PRODUCTION)).toBeVisible();
+      await expect(
+        personal
+          .locator('[data-design="trigger-row"]')
+          .filter({ hasText: PRODUCTION })
+      ).toBeVisible();
+      const toolbar = page.getByRole("toolbar", { name: "Trigger controls" });
+      await expect(toolbar.getByRole("radio")).toHaveCount(0);
+      await expect(
+        toolbar.getByRole("button", { name: "Outcome" })
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole("heading", { name: "Organization", exact: true })
+      ).toHaveCount(0);
       await shot(page, `ledger-list-${colorScheme}`);
+      const search = toolbar.getByRole("searchbox", {
+        name: "Search triggers",
+      });
+      await search.fill("preview");
+      await expect(triggerRow(page, PREVIEWS)).toBeVisible();
+      await expect(triggerRow(page, ACME)).toHaveCount(0);
+      await search.fill("no such trigger");
+      await expect(
+        page.getByText("No triggers match this search")
+      ).toBeVisible();
+      await page.getByRole("button", { name: "Clear search" }).click();
+      await expect(search).toBeFocused();
       await triggerRow(page, ACME).click();
       await expect(page.locator('[data-design="trigger-detail"]')).toBeVisible(
         COLD_ROUTE
@@ -173,70 +220,21 @@ test.describe("ledger", () => {
       await dialog.getByRole("button", { name: "Save" }).click();
       await expect(dialog.getByText(BOT_LEFT)).toHaveCount(1);
       await shot(page, `ledger-mention-refused-${colorScheme}`);
-
-      await page.keyboard.press("Escape");
-      await page.goto("/triggers?view=runs");
-      const posted = page
-        .locator('[data-design="trigger-run"]')
-        .filter({ hasText: "ENG-418" })
-        .filter({ hasText: "#shipped" });
-      await expect(posted).toBeVisible(COLD_ROUTE);
-      await shot(page, `ledger-runs-${colorScheme}`);
-      await posted.getByRole("button").press("Enter");
-      await expect(page).toHaveURL(SELECTED_RUN);
-      const runUrl = page.url();
-      await page.goto(runUrl);
-      await expect(posted.getByRole("button")).toHaveAttribute(
-        "aria-pressed",
-        "true"
-      );
-      await expect(
-        page.getByRole("complementary", { name: "Run details" })
-      ).toContainText("#shipped");
-      await shot(page, `ledger-channel-run-${colorScheme}`);
-      await page
-        .getByRole("button", { name: "Close run details" })
-        .press("Enter");
-      await expect(posted.getByRole("button")).toBeFocused();
     });
   }
 
-  test("ledger runs", async ({ page }) => {
-    test.setTimeout(120_000);
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/triggers");
-    const toolbar = page.getByRole("toolbar", { name: "Trigger controls" });
-    await toolbar.getByRole("radio", { name: "Triggers" }).press("ArrowRight");
-    await expect(page).toHaveURL(RUNS_VIEW);
-    await expect(toolbar.getByRole("radio", { name: "Runs" })).toBeChecked();
-    const runs = page.locator('[data-design="trigger-run"]');
-    const unsent = runs.filter({ hasText: "ENG-409" });
-    await expect(unsent).toBeVisible(COLD_ROUTE);
-    await shot(page, "ledger-runs");
-    const search = toolbar.getByRole("searchbox", { name: "Search runs" });
-    await search.fill("eng-409");
-    await expect(unsent).toBeVisible();
-    await expect(runs.filter({ hasText: "ENG-421" })).toHaveCount(0);
-    await search.press("Escape");
-    await expect(runs.filter({ hasText: "ENG-421" }).first()).toBeVisible();
-    await unsent.click();
-    await expect(page.getByText(CHANNEL_GONE).first()).toBeVisible();
-    await shot(page, "ledger-run-pane");
-    await runs.filter({ hasText: "ENG-421" }).first().click();
-    await shot(page, "ledger-run-pane-pending");
-    await runs.filter({ hasText: "ENG-421" }).nth(1).click();
-    await shot(page, "ledger-run-pane-maybe-sent");
-
-    await page.getByRole("button", { name: "Close run details" }).click();
-    await page.setViewportSize({ width: 390, height: 844 });
-    const outcomes = toolbar.getByRole("button", { name: "Outcome" });
-    await outcomes.click();
-    await page.getByRole("menuitem", { name: "Not sent" }).click();
-    await expect(unsent).toBeVisible();
-    await expect(runs.filter({ hasText: "ENG-421" })).toHaveCount(0);
-    await expect(
-      toolbar.getByRole("button", { name: "New trigger" })
-    ).toBeInViewport();
-    await shot(page, "ledger-runs-narrow");
+  test("old Ledger Runs URLs land on the Personal list", async ({ page }) => {
+    for (const url of [
+      "/triggers?view=runs&run=production1&of=trg_production&status=failed&cause=retry",
+      "/triggers/runs",
+    ]) {
+      await page.goto(url);
+      await expect(page).toHaveURL(LEDGER_LIST);
+      await expect(
+        page.getByRole("heading", { name: "Personal", exact: true })
+      ).toBeVisible(COLD_ROUTE);
+      await expect(triggerRow(page, ACME)).toBeVisible();
+      await expect(page.locator('[data-design="trigger-runs"]')).toHaveCount(0);
+    }
   });
 });

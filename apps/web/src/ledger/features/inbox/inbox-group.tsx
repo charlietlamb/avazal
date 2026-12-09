@@ -12,9 +12,9 @@ export function InboxGroup({
   readonly open: string | undefined;
 }) {
   return (
-    <section className="group/section flex flex-col gap-0.5">
+    <section className="mx-[calc(var(--panel-inset)-var(--inbox-row-padding))] flex shrink-0 flex-col [--inbox-row-padding:--spacing(2)] first-of-type:mt-1.5 last-of-type:mb-2">
       <GroupHeader
-        className="mt-2 group-first/section:mt-0"
+        className="h-6 px-(--inbox-row-padding)"
         count={group.views.length}
         title={TITLE[group.group]}
       />

@@ -61,18 +61,23 @@ const settings = (org: string) =>
     Effect.orDie
   );
 
-const dmsOn = (org: string, slackDms: boolean) =>
+const backdate = (org: string) =>
+  Effect.all([
+    execute(sql`update ledger.inbox_settings
+      set slack_dms_at = slack_dms_at - interval '5 minutes'
+      where org_id = ${org} and slack_dms_at is not null`),
+    execute(sql`update ledger.slack_connections
+      set dms_from = dms_from - interval '5 minutes'
+      where org_id = ${org}`),
+  ]);
+
+const toggle = (org: string, slackDms: boolean) =>
   Effect.flatMap(InboxSettingsStore, (store) =>
     store.set({ sensitivity: "quiet", note: "", slackDms })
-  ).pipe(
-    asOwner(org),
-    Effect.tap(() =>
-      execute(sql`update ledger.inbox_settings
-        set slack_dms_at = slack_dms_at - interval '5 minutes'
-        where org_id = ${org} and slack_dms_at is not null`)
-    ),
-    Effect.orDie
-  );
+  ).pipe(asOwner(org), Effect.orDie);
+
+const dmsOn = (org: string, slackDms: boolean) =>
+  Effect.tap(toggle(org, slackDms), () => backdate(org));
 
 const pass = Effect.flatMap(InboxDms, (dms) => dms.runOnce).pipe(Effect.orDie);
 
@@ -136,7 +141,7 @@ it.live(layerWith(NEVER))("inbox Slack pushes in real time", (test) => {
       const org = uniqueId("org_inbox_dms_");
       const slackUserId = yield* connect(org);
       expect(yield* settings(org)).toMatchObject({
-        slackDms: false,
+        slackDms: true,
         slackConnected: true,
       });
 
@@ -262,6 +267,74 @@ it.live(layerWith(NEVER))("inbox Slack pushes in real time", (test) => {
   );
 });
 
+it.live(layerWith(NEVER))("inbox Slack pushes by default", (test) => {
+  test.effect("a connected person gets pushes for new asks only", () =>
+    Effect.gen(function* () {
+      const org = uniqueId("org_inbox_dms_default_");
+      const slackUserId = yield* connect(org);
+      yield* backdate(org);
+      yield* asked(org, 20, "mention", TEN_MINUTES_AGO);
+      const mention = yield* asked(org, 21);
+      const thread = yield* asked(org, 22, "thread");
+      expect(yield* pass).toBe(1);
+      expect(yield* pass).toBe(0);
+      expect(dmsTo(slackUserId)).toHaveLength(1);
+      expect(yield* dmRows(org)).toEqual([
+        sent(mention),
+        held(thread, "awaiting_digest", "digest"),
+      ]);
+    })
+  );
+
+  test.effect("an explicit off gets nothing, and back on starts from now", () =>
+    Effect.gen(function* () {
+      const org = uniqueId("org_inbox_dms_optout_");
+      const slackUserId = yield* connect(org);
+      yield* backdate(org);
+      yield* toggle(org, false);
+      expect(yield* settings(org)).toMatchObject({ slackDms: false });
+      yield* asked(org, 23);
+      expect(yield* pass).toBe(0);
+      expect(yield* dmRows(org)).toEqual([]);
+
+      expect(yield* toggle(org, true)).toMatchObject({ slackDms: true });
+      expect(yield* pass).toBe(0);
+      expect(dmsTo(slackUserId)).toHaveLength(0);
+      expect(yield* dmRows(org)).toEqual([]);
+    })
+  );
+
+  test.effect("a person without a Slack connection gets nothing", () =>
+    Effect.gen(function* () {
+      const org = uniqueId("org_inbox_dms_nodm_");
+      yield* join(org, CHARLIE, OWNER);
+      yield* asked(org, 25);
+      expect(yield* pass).toBe(0);
+      expect(yield* dmRows(org)).toEqual([]);
+    })
+  );
+
+  test.effect("an existing opt-in keeps its own start", () =>
+    Effect.gen(function* () {
+      const org = uniqueId("org_inbox_dms_legacy_");
+      const slackUserId = yield* connect(org);
+      yield* execute(sql`insert into ledger.inbox_settings
+        (org_id, person_id, sensitivity, note, picks, slack_dms_at, updated_at)
+        values (${org}, ${OWNER}, 'quiet', '', '{}'::jsonb, now() - interval '1 hour', now())`);
+      yield* dmsOn(org, true);
+      const [saved] = yield* rows(
+        sql`select slack_dms_at < now() - interval '1 hour' as kept
+          from ledger.inbox_settings where org_id = ${org}`
+      );
+      expect(saved).toEqual({ kept: true });
+      const older = yield* asked(org, 26, "mention", -1_800_000);
+      expect(yield* pass).toBe(1);
+      expect(dmsTo(slackUserId)).toHaveLength(1);
+      expect(yield* dmRows(org)).toEqual([sent(older)]);
+    })
+  );
+});
+
 it.live(layerWith(NEVER, 1))("inbox Slack push rate limit", (test) => {
   test.effect("past the hourly limit mentions wait for the digest", () =>
     Effect.gen(function* () {
@@ -279,6 +352,20 @@ it.live(layerWith(NEVER, 1))("inbox Slack push rate limit", (test) => {
 });
 
 it.live(layerWith(MIDNIGHT))("inbox Slack digest", (test) => {
+  test.effect("a default person gets one digest of new asks", () =>
+    Effect.gen(function* () {
+      const org = uniqueId("org_inbox_dms_default_digest_");
+      const slackUserId = yield* connect(org);
+      yield* backdate(org);
+      yield* asked(org, 30, "thread", TEN_MINUTES_AGO);
+      const fresh = yield* asked(org, 31, "thread");
+      expect(yield* pass).toBe(1);
+      expect(yield* pass).toBe(0);
+      expect(dmsTo(slackUserId)).toHaveLength(1);
+      expect(yield* dmRows(org)).toEqual([sent(fresh, "digest")]);
+    })
+  );
+
   test.effect("routine items go out once a day in one digest", () =>
     Effect.gen(function* () {
       const org = uniqueId("org_inbox_dms_digest_");

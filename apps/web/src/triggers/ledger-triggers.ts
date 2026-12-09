@@ -20,7 +20,7 @@ const NOTHING: readonly never[] = [];
 
 const NOTE = "A note to DM you, or type # to post it in a channel";
 
-const SEND_WORDS: RunWords = {
+const SEND_WORDS = {
   labelOf: (run, status) =>
     status === "done" && run.report?.summary === GMAIL_RESULT
       ? "Recorded"
@@ -32,9 +32,8 @@ const SEND_WORDS: RunWords = {
     failed: "Not sent",
     unconfirmed: "Maybe sent",
   },
-  statuses: ["running", "done", "failed", "unconfirmed"],
   working: "Sends in a moment",
-};
+} satisfies RunWords;
 
 function useLedgerAccess(): TriggerAccess {
   const { data, isPending } = useQuery(sessionOptions());

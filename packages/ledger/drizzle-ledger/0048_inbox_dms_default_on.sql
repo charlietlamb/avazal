@@ -1,0 +1,2 @@
+ALTER TABLE "ledger"."inbox_settings" ADD COLUMN "slack_dms_off_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "ledger"."slack_connections" ADD COLUMN "dms_from" timestamp with time zone DEFAULT now() NOT NULL;

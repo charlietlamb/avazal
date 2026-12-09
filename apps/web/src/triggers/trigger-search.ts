@@ -35,17 +35,23 @@ const keyOf = <Key extends string>(
     ? (value as Key)
     : undefined;
 
-export const validateTriggersSearch = (search: Search): TriggersSearch => ({
-  cause: keyOf(CAUSE_LABEL, search.cause),
-  status: keyOf(STATUS_LABEL, search.status),
+export const validateLedgerTriggersSearch = (
+  search: Search
+): Pick<TriggersSearch, "compose" | "describe" | "trigger"> => ({
   compose: search.compose === "new" ? "new" : undefined,
   describe:
     typeof search.describe === "string" && search.describe.trim() !== ""
       ? search.describe
       : undefined,
+  trigger: triggerIdOf(search.trigger),
+});
+
+export const validateTriggersSearch = (search: Search): TriggersSearch => ({
+  ...validateLedgerTriggersSearch(search),
+  cause: keyOf(CAUSE_LABEL, search.cause),
+  status: keyOf(STATUS_LABEL, search.status),
   of: triggerIdOf(search.of),
   run: typeof search.run === "string" ? search.run : undefined,
-  trigger: triggerIdOf(search.trigger),
   view: search.view === "runs" ? "runs" : undefined,
 });
 

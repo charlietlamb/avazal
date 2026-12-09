@@ -24,9 +24,10 @@ export function PaneRuns({
   readonly names: SourceNames;
   readonly trigger: Trigger;
 }) {
-  const { copy, paths } = useTriggersBackend();
+  const { copy, key, paths } = useTriggersBackend();
+  const ledger = key === "ledger";
   const now = useNow();
-  const shown = entries.slice(0, SHOWN);
+  const shown = ledger ? entries : entries.slice(0, SHOWN);
   const problem = shown.find((entry) => entry.fix !== null);
   return (
     <section className="flex flex-col pb-5" data-design="pane-runs">
@@ -46,14 +47,16 @@ export function PaneRuns({
               />
             ))}
         </span>
-        <Link
-          className="flex h-6 items-center gap-1 rounded-sm px-2 font-medium text-ink text-xs leading-4 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4"
-          search={{ of: trigger.id, view: "runs" }}
-          to={paths.list}
-        >
-          All runs
-          <CaretRightIcon className="size-2.5 text-ink-secondary" />
-        </Link>
+        {ledger ? null : (
+          <Link
+            className="flex h-6 items-center gap-1 rounded-sm px-2 font-medium text-ink text-xs leading-4 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4"
+            search={{ of: trigger.id, view: "runs" }}
+            to={paths.list}
+          >
+            All runs
+            <CaretRightIcon className="size-2.5 text-ink-secondary" />
+          </Link>
+        )}
       </div>
       {shown.length === 0 ? (
         <p className="px-5 text-ink-body text-label leading-5">
@@ -64,7 +67,7 @@ export function PaneRuns({
       ) : (
         <ul className="mx-3 flex flex-col">
           {shown.map((entry) =>
-            entry === problem ? (
+            entry.fix !== null && (ledger || entry === problem) ? (
               <PaneProblemRun
                 editable={editable}
                 entry={entry}
