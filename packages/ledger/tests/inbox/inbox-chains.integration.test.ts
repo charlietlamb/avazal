@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
-import { Effect } from "effect";
+import { Clock, Effect } from "effect";
 import {
   deploy,
   derive,
@@ -9,6 +9,7 @@ import {
   message,
   pr,
   stamp,
+  ticket,
   write,
 } from "../work/work-support";
 import {
@@ -20,6 +21,7 @@ import {
   inbox,
   inboxLayer,
   join,
+  MAYA,
   post,
 } from "./inbox-support";
 
@@ -42,6 +44,78 @@ const shipped = (org: string) =>
   });
 
 it.live(inboxLayer)("inbox chains", (test) => {
+  test.effect(
+    "keeps one actionable row per chain before counting and paging",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_inbox_one_per_chain";
+        yield* opened(org, pr(1));
+        const now = yield* Clock.currentTimeMillis;
+        const at = (seconds: number) =>
+          new Date(now - seconds * 1000).toISOString();
+        for (const [id, root, seconds] of [
+          [2, pr(1), 10],
+          [3, message(3), 20],
+          [4, message(4), 30],
+          [5, pr(1), 40],
+        ] as const) {
+          const event = yield* post(org, message(id), MAYA, {
+            at: at(seconds),
+          });
+          yield* ask(org, { id: askId(id), root, event });
+        }
+        yield* inbox(org, CHARLIE, (store) =>
+          store.mark({ ask: askId(1), mark: "done" })
+        ).pipe(Effect.orDie);
+        const {
+          items,
+          counts: totals,
+          nextCursor,
+        } = yield* inbox(org, CHARLIE, (store) =>
+          store.list({ group: "needsYou", limit: 1 })
+        ).pipe(Effect.orDie);
+        expect(items.map(({ ask }) => ask)).toEqual([askId(2)]);
+        expect(totals.needsYou).toBe(3);
+        expect(nextCursor).not.toBeNull();
+        const rest = yield* inbox(org, CHARLIE, (store) =>
+          store.list({
+            group: "needsYou",
+            limit: 2,
+            cursor: nextCursor ?? undefined,
+          })
+        ).pipe(Effect.orDie);
+        expect(rest.items.map(({ ask }) => ask)).toEqual([askId(3), askId(4)]);
+        expect(rest.nextCursor).toBeNull();
+        expect(yield* group(org, CHARLIE, "done")).toEqual([]);
+        const detail = yield* inbox(org, CHARLIE, (store) =>
+          store.get(askId(5))
+        ).pipe(Effect.orDie);
+        expect(detail.item.ask).toBe(askId(5));
+      })
+  );
+
+  test.effect("an Urgent issue wins over a reply on its chain", () =>
+    Effect.gen(function* () {
+      const org = "org_inbox_urgent_chain";
+      const root = ticket(1);
+      yield* stamp(org, root, { state: "started" });
+      yield* opened(org, root);
+      const event = yield* write(org, root, "linear.issue.assigned", {
+        priorityNumber: 1,
+      });
+      yield* ask(org, {
+        id: askId(2),
+        root,
+        event: event.id,
+        reason: "issue",
+        kind: "decide",
+      });
+      expect(yield* group(org, CHARLIE, "needsYou")).toMatchObject([
+        { ask: askId(2), action: "urgentIssue" },
+      ]);
+    })
+  );
+
   test.effect("a chain that ships keeps the merge as its clear cause", () =>
     Effect.gen(function* () {
       const org = "org_inbox_shipped";
