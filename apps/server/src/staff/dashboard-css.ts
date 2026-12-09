@@ -44,9 +44,5 @@ form { margin: 0; }
 .control { display: inline-block; border: 1px solid var(--divider); border-radius: var(--radius); padding: 6px 12px; background: var(--control); color: var(--foreground); font: inherit; font-weight: 550; text-decoration: none; cursor: pointer; }
 .control:hover { background: var(--accent); }
 .control:focus-visible { outline: 2px solid var(--foreground); outline-offset: 2px; }
-.primary { background: var(--primary); border-color: transparent; color: var(--primary-foreground); }
-.primary:hover { background: var(--primary); opacity: .9; }
-.sign-in { margin-top: clamp(50px, 15vh, 180px); width: min(390px, 100%); margin-inline: auto; padding: 28px; border: 1px solid var(--divider); border-radius: var(--radius); background: var(--card); }
-.sign-in p { margin-bottom: 12px; }
 @media (max-width: 520px) { main { padding-block: 28px; } header > div, main { width: calc(100% - 32px); } }
 `;

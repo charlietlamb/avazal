@@ -4,13 +4,14 @@ import { promisify } from "node:util";
 import { test as base, expect, type Page } from "@playwright/test";
 
 const staffOrigin = "https://admin.avazal.com";
-const googleOrigin = "https://accounts.google.com";
+const appOrigin = "https://www.avazal.com";
+const appSignIn = `${appOrigin}/api/staff/sign-in`;
 const opaqueId = /^[a-f0-9]{16}$/;
 const fixture = fileURLToPath(
   new URL("../../../server/tests/staff/browser-fixture.ts", import.meta.url)
 );
 const run = promisify(execFile);
-type Scenario = "allowed" | "denied" | "unavailable";
+type Scenario = "available" | "unavailable";
 
 const test = base.extend<{
   connectStaff: (scenario: Scenario) => Promise<void>;
@@ -24,7 +25,8 @@ const test = base.extend<{
       session.on("Fetch.requestPaused", ({ request, requestId }) => {
         const respond = async () => {
           if (
-            ![staffOrigin, googleOrigin].includes(new URL(request.url).origin)
+            new URL(request.url).origin !== staffOrigin &&
+            request.url !== appSignIn
           ) {
             await session.send("Fetch.failRequest", {
               requestId,
@@ -74,31 +76,29 @@ test.use({
 const openSignIn = async (page: Page) => {
   const response = await page.goto("/");
   expect(response?.headers()["cache-control"]).toBe("no-store");
+  await expect(page).toHaveURL(appSignIn);
   await expect(
-    page.getByRole("heading", { name: "Staff sign-in" })
+    page.getByRole("heading", { name: "Sign in to Avazal" })
   ).toBeVisible();
   await expect(page.getByRole("table")).toHaveCount(0);
 };
 
-const signIn = async (page: Page, destination: "/" | "/?denied" = "/") => {
-  const callbackResponse = page
-    .waitForResponse((candidate) => {
-      const url = new URL(candidate.url());
-      return url.origin === staffOrigin && url.pathname === "/staff/callback";
-    })
-    .catch(() => undefined);
-  const [response] = await Promise.all([
-    page.waitForResponse(
-      (candidate) =>
-        candidate.url() === `${staffOrigin}/staff/sign-in` &&
-        candidate.request().method() === "POST"
-    ),
-    page.getByRole("button", { name: "Continue with Google" }).click(),
-  ]);
-  expect(response.status()).toBe(303);
-  const callback = await callbackResponse;
-  expect(callback?.status()).toBe(303);
-  expect(await callback?.headerValue("location")).toBe(destination);
+const signIn = (page: Page) =>
+  page.getByRole("button", { name: "Sign in with Google" }).click();
+
+const screenshotThemes = async (
+  page: Page,
+  outputPath: (name: string) => string,
+  state: string
+) => {
+  for (const colorScheme of ["light", "dark"] as const) {
+    await page.emulateMedia({ colorScheme });
+    await page.screenshot({
+      animations: "disabled",
+      fullPage: true,
+      path: outputPath(`${state}-${colorScheme}.png`),
+    });
+  }
 };
 
 test("staff signs in, browses aggregate data and signs out", async ({
@@ -106,7 +106,7 @@ test("staff signs in, browses aggregate data and signs out", async ({
   context,
   page,
 }, info) => {
-  await connectStaff("allowed");
+  await connectStaff("available");
   await openSignIn(page);
   await signIn(page);
 
@@ -132,14 +132,7 @@ test("staff signs in, browses aggregate data and signs out", async ({
     table.getByRole("cell", { name: "0", exact: true }).first()
   ).toBeVisible();
 
-  for (const colorScheme of ["light", "dark"] as const) {
-    await page.emulateMedia({ colorScheme });
-    await page.screenshot({
-      animations: "disabled",
-      fullPage: true,
-      path: info.outputPath(`staff-${colorScheme}.png`),
-    });
-  }
+  await screenshotThemes(page, (name) => info.outputPath(name), "staff");
 
   const next = page.getByRole("link", { name: "Next page" });
   expect(await next.getAttribute("href")).not.toContain(
@@ -151,26 +144,27 @@ test("staff signs in, browses aggregate data and signs out", async ({
   await page.getByRole("link", { name: "First page" }).click();
   await expect(rows.first()).toHaveText(firstId);
 
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Staff sign-in" })
-  ).toBeVisible();
+  await context.clearCookies({ name: "__Host-test-app" });
+  await Promise.all([
+    page.waitForURL(appSignIn),
+    page.getByRole("button", { name: "Sign out" }).click(),
+  ]);
   await expect(table).toHaveCount(0);
   expect(await context.cookies(staffOrigin)).toHaveLength(0);
   await openSignIn(page);
 });
 
-test("a verified Google identity outside the staff allowlist is denied", async ({
+test("a signed-in lookalike domain is denied without dashboard data", async ({
   connectStaff,
   context,
   page,
 }) => {
-  await connectStaff("denied");
-  await openSignIn(page);
-  await signIn(page, "/?denied");
-  await expect(page.getByRole("alert")).toHaveText(
-    "Staff access was not granted."
-  );
+  await connectStaff("available");
+  await context.addCookies([
+    { url: appOrigin, name: "__Host-test-app", value: "denied", secure: true },
+  ]);
+  const response = await page.goto("/");
+  expect(response?.status()).toBe(403);
   await expect(page.getByRole("table")).toHaveCount(0);
   expect(await context.cookies(staffOrigin)).toHaveLength(0);
 });

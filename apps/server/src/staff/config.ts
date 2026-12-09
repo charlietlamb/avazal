@@ -1,11 +1,10 @@
 import { Config, Effect, Option, Redacted } from "effect";
 
+export const APP_ORIGIN = "https://www.avazal.com";
 export const STAFF_ORIGIN = "https://admin.avazal.com";
 export const STAFF_HOST = new URL(STAFF_ORIGIN).host;
-export const CALLBACK = "/staff/callback";
-
-const sessionKey = /^[a-fA-F0-9]{64}$/;
-const googleSubject = /^[0-9]{10,32}$/;
+export const APP_SIGN_IN = `${APP_ORIGIN}/api/staff/sign-in`;
+export const SESSION_HANDOFF = "/staff/session";
 
 const isDatabaseUrl = (value: string) => {
   const url = URL.parse(value);
@@ -17,36 +16,12 @@ const isDatabaseUrl = (value: string) => {
   );
 };
 
-export const staffConfig = Config.all({
-  clientId: Config.string("STAFF_GOOGLE_CLIENT_ID"),
-  clientSecret: Config.redacted("STAFF_GOOGLE_CLIENT_SECRET"),
-  key: Config.redacted("STAFF_SESSION_KEY"),
-  subjects: Config.string("STAFF_GOOGLE_SUBJECTS"),
-  database: Config.redacted("STAFF_DATABASE_URL"),
-}).pipe(
+export const staffDatabase = Config.redacted("STAFF_DATABASE_URL").pipe(
   Effect.option,
-  Effect.map(
-    Option.filter(
-      ({ clientId, clientSecret, database, key, subjects }) =>
-        clientId.endsWith(".apps.googleusercontent.com") &&
-        Redacted.value(clientSecret).length > 0 &&
-        isDatabaseUrl(Redacted.value(database)) &&
-        sessionKey.test(Redacted.value(key)) &&
-        subjects.length <= 1024 &&
-        subjects.split(",").every((subject) => googleSubject.test(subject))
-    )
-  ),
-  Effect.map(
-    Option.map(({ clientId, clientSecret, database, key, subjects }) => ({
-      clientId,
-      clientSecret,
-      database,
-      key: Buffer.from(Redacted.value(key), "hex"),
-      allowed: new Set(subjects.split(",")),
-    }))
-  )
+  Effect.map(Option.filter((url) => isDatabaseUrl(Redacted.value(url))))
 );
 
-export type StaffConfig = Option.Option.Value<
-  Effect.Effect.Success<typeof staffConfig>
->;
+export interface StaffConfig {
+  readonly cursorKey: Uint8Array;
+  readonly database: Redacted.Redacted<string>;
+}

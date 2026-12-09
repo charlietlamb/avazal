@@ -4,7 +4,7 @@ import { EncryptJWT, jwtDecrypt } from "jose";
 import { STAFF_ORIGIN, type StaffConfig } from "./config";
 
 const keyFor = (config: StaffConfig, purpose: string) =>
-  createHmac("sha256", config.key).update(purpose).digest();
+  createHmac("sha256", config.cursorKey).update(purpose).digest();
 
 export const encodeCursor = (config: StaffConfig, after: number, now: Date) =>
   new EncryptJWT({ after })

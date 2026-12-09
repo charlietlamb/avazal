@@ -20,11 +20,8 @@ const MigratedDatabase = LedgerMigrated.pipe(
 );
 
 export const config = {
-  allowed: new Set<string>(),
-  clientId: "staff-test",
-  clientSecret: Redacted.make("staff-test"),
+  cursorKey: Buffer.alloc(32),
   database: Redacted.make("unused"),
-  key: Buffer.alloc(32),
 } satisfies StaffConfig;
 
 export const now = new Date("2025-02-12T22:00:00Z");

@@ -1,15 +1,19 @@
+import { Auth } from "@avazal/auth";
 import { Clock, Effect, Option, Runtime } from "effect";
 import { makeBulkhead } from "../http/bulkhead";
-import { staffConfig } from "./config";
+import { staffAuth } from "./access";
+import { staffDatabase } from "./config";
 import { makeMetrics } from "./metrics";
 import type { StaffServices } from "./route";
-import { staffAuditId } from "./session";
 
 export const makeStaff = Effect.gen(function* () {
-  const config = Option.getOrUndefined(yield* staffConfig);
-  if (!config) {
+  const database = Option.getOrUndefined(yield* staffDatabase);
+  if (!database) {
     return;
   }
+  const { api, $context } = yield* Auth;
+  const { secret } = yield* Effect.promise(() => $context);
+  const config = { database, cursorKey: Buffer.from(secret) };
   const read = yield* makeMetrics(config);
   if (!read) {
     return;
@@ -18,15 +22,15 @@ export const makeStaff = Effect.gen(function* () {
   const clock = yield* Clock.clockWith(Effect.succeed);
   const run = Runtime.runPromise(yield* Effect.runtime<never>());
   return {
+    api: staffAuth(api),
     config,
     now: () => new Date(clock.unsafeCurrentTimeMillis()),
-    audit: (action, allowed, subject) =>
+    audit: (action, allowed) =>
       run(
         Effect.logInfo("Staff dashboard access").pipe(
           Effect.annotateLogs({
             action,
             allowed,
-            actor: subject ? staffAuditId(config, subject) : "anonymous",
           })
         )
       ),
