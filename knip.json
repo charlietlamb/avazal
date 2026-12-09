@@ -67,6 +67,7 @@
         "bench/bench-watch.ts",
         "scripts/*.ts",
         "tests/support/fake-eve.ts",
+        "tests/support/ledger-eve-process.ts",
         "tests/support/spinning-eve.ts"
       ]
     },

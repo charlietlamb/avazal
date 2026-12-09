@@ -123,9 +123,6 @@ const storesLayer = <E, R>(
           SemanticTriggerLive.pipe(Layer.provide(JevMeterLive))
         )
       )
-    ),
-    AskJudgeWorkersLive.pipe(
-      Layer.provide(Layer.mergeAll(JevMeterLive, IntakeLimitsLive))
     )
   ).pipe(
     Layer.provideMerge(EventStoreLive),
@@ -135,18 +132,32 @@ const storesLayer = <E, R>(
     Layer.provideMerge(LedgerDatabaseLive)
   );
 
+export const ledgerCoreLayer = <R, E, RIn, CE, CR>(
+  database: Layer.Layer<R, E, RIn>,
+  crypto: Layer.Layer<Layer.Layer.Success<typeof CryptoLive>, CE, CR>
+) =>
+  Layer.mergeAll(CallersLive, PublicOriginLive).pipe(
+    Layer.provideMerge(AgentAskersLive),
+    Layer.provideMerge(
+      storesLayer(crypto).pipe(Layer.provideMerge(DirectoryLive))
+    ),
+    Layer.provideMerge(ledgerAuthLayer(database)),
+    Layer.provide(database)
+  );
+
 export const ledgerApiLayer = <R, E, RIn, CE, CR>(
   database: Layer.Layer<R, E, RIn>,
   crypto: Layer.Layer<Layer.Layer.Success<typeof CryptoLive>, CE, CR>
 ) =>
   Layer.mergeAll(
     AskDeriverWorkersLive,
-    CallersLive,
+    AskJudgeWorkersLive.pipe(
+      Layer.provide(Layer.mergeAll(JevMeterLive, IntakeLimitsLive))
+    ),
     GmailSyncWorkersLive.pipe(Layer.provideMerge(GmailSyncLive)),
     IntakeWorkersLive,
     LinkJobsWorkersLive,
     LinkMarkerWorkersLive,
-    PublicOriginLive,
     TriggerWorkersLive.pipe(
       Layer.provide(
         FireDispatchLive.pipe(
@@ -174,14 +185,10 @@ export const ledgerApiLayer = <R, E, RIn, CE, CR>(
       EveLive.pipe(
         Layer.provide(
           Layer.mergeAll(SlackConnectionsLive, SlackApiHttpLive, SentLogLive)
-        ),
-        Layer.provideMerge(AgentAskersLive)
+        )
       )
     ),
-    Layer.provideMerge(
-      storesLayer(crypto).pipe(Layer.provideMerge(DirectoryLive))
-    ),
-    Layer.provideMerge(ledgerAuthLayer(database)),
+    Layer.provideMerge(ledgerCoreLayer(database, crypto)),
     Layer.provide(database)
   );
 

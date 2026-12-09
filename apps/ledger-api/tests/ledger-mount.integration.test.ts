@@ -7,7 +7,8 @@ import { Effect } from "effect";
 import { AUTH_PATH } from "../src/config";
 import { routeLedger } from "../src/ledger-mount";
 import { makeRouter } from "../src/router";
-import { API, Harness, RESOURCE_METADATA, SITE } from "./support/harness";
+import { Harness, RESOURCE_METADATA } from "./support/harness";
+import { API, SITE } from "./support/harness-config";
 
 const ISSUER = `${SITE}${AUTH_PATH}`;
 

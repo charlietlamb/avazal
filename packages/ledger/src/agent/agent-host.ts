@@ -33,13 +33,13 @@ export interface AgentActivity {
 }
 
 export interface AgentCalls {
-  readonly askerToken: (teamId: string, userId: string) => Promise<string>;
   readonly botToken: (teamId: string | undefined) => Promise<string>;
   readonly sent: (reply: AgentReply) => Promise<void>;
   readonly timeZone: (teamId: string, userId: string) => Promise<string>;
 }
 
 export interface AgentHost extends AgentCalls {
+  readonly askerToken: (teamId: string, userId: string) => Promise<string>;
   readonly verify: (request: Request) => boolean;
   readonly watch: (activity: AgentActivity) => void;
 }

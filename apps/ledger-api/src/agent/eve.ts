@@ -1,7 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { slackApiUrl } from "@avazal/config";
-import { AgentAskers } from "@avazal/ledger/agent/agent-askers";
 import {
   AGENT_ALIVE_ROUTE,
   AGENT_CANCEL_ROUTE,
@@ -36,7 +35,12 @@ import {
   Runtime,
   Schema,
 } from "effect";
-import { AGENT_DEADLINES, superviseEve, type Watched } from "./eve-watch";
+import {
+  AGENT_DEADLINES,
+  type EveSignal,
+  superviseEve,
+  type Watched,
+} from "./eve-watch";
 
 type Handler = (request: Request) => Promise<Response>;
 
@@ -45,6 +49,7 @@ type SlackCallback = Readonly<Record<string, unknown>>;
 const SLACK_ROUTE = "/eve/v1/slack";
 const DEFAULT_ZONE = "UTC";
 const ALIVE_TIMEOUT_MS = 1000;
+const CHILD_POOL_MAX = 5;
 
 export interface EveShape {
   readonly fetch: Handler;
@@ -84,7 +89,6 @@ const start = ({
   turn,
 }: EveInputs) =>
   Effect.gen(function* () {
-    const askers = yield* AgentAskers;
     const connections = yield* SlackConnections;
     const db = yield* LedgerDatabase;
     const api = yield* SlackApi;
@@ -143,7 +147,6 @@ const start = ({
       }).pipe(Effect.ignore, Effect.withSpan("Eve.recordReply"));
 
     const calls: AgentCalls = {
-      askerToken: (teamId, userId) => run(askers.issue({ teamId, userId })),
       botToken: (teamId) =>
         run(
           botOf(teamId).pipe(
@@ -174,6 +177,7 @@ const start = ({
       ...process.env,
       AGENT_BUNDLE: bundle,
       AGENT_HANDOFF: handoff,
+      LEDGER_DATABASE_POOL_MAX: String(CHILD_POOL_MAX),
       ANTHROPIC_API_KEY: Redacted.value(anthropicKey),
       LEDGER_SLACK_API_URL: yield* slackApiUrl,
       WORKFLOW_POSTGRES_URL: Redacted.value(databaseUrl),
@@ -199,13 +203,13 @@ const start = ({
 
     const origin = yield* superviseEve(
       {
-        spawn: (ready) =>
+        spawn: (heard) =>
           Bun.spawn([process.execPath, runner], {
             env,
             stdout: "inherit",
             stderr: "inherit",
             serialization: "json",
-            ipc: (message, child) => ready(String(message), child),
+            ipc: (signal: EveSignal, child) => heard(signal, child),
           }),
         alive: (at) =>
           globalThis
@@ -226,9 +230,11 @@ const start = ({
       const url = new URL(request.url);
       return Option.isNone(at)
         ? starting()
-        : globalThis.fetch(
-            new Request(`${at.value}${url.pathname}${url.search}`, request)
-          );
+        : globalThis
+            .fetch(
+              new Request(`${at.value}${url.pathname}${url.search}`, request)
+            )
+            .catch(() => new Response(null, { status: 502 }));
     };
 
     const handOff = async (

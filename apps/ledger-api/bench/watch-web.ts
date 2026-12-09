@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { SITE } from "../tests/support/harness";
+import { SITE } from "../tests/support/harness-config";
 
 const HOST = "127.0.0.1";
 const LISTENING = /Listening on: (http:\/\/127\.0\.0\.1:\d+\/)\s/;

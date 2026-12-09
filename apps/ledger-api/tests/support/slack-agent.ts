@@ -9,7 +9,8 @@ import { Effect, Redacted } from "effect";
 import { serveAgent } from "../../src/agent/agent-listener";
 import { makeRouter } from "../../src/router";
 import { Admin } from "./auth-tables";
-import { API, SLACK_SIGNING_SECRET, workspaceSession } from "./harness";
+import { workspaceSession } from "./harness";
+import { API, SLACK_SIGNING_SECRET } from "./harness-config";
 
 export const TEAM = "TLIVE";
 export const BOT = "UBOT";
@@ -64,6 +65,7 @@ export const useAgent = (bundle: string) =>
   Object.assign(process.env, {
     AGENT_BUNDLE: bundle,
     AGENT_PORT: "3019",
+    AGENT_RUNNER: `${import.meta.dir}/ledger-eve-process.ts`,
     NODE_ENV: "production",
     SLACK_API_URL: `http://127.0.0.1:${slack.port}/api`,
   });
@@ -77,7 +79,7 @@ export const serveLedger = Effect.gen(function* () {
   const ledger = HttpApp.toWebHandlerRuntime(yield* Effect.runtime<never>())(
     yield* makeRouter
   );
-  yield* serveAgent(ledger);
+  yield* serveAgent;
   return ledger;
 });
 

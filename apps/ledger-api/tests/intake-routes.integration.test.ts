@@ -11,14 +11,13 @@ import { routeLedger } from "../src/ledger-mount";
 import { makeRouter } from "../src/router";
 import { Admin } from "./support/auth-tables";
 import {
-  API,
   client,
   Harness,
   json,
   type Send,
-  SLACK_SIGNING_SECRET,
   workspaceSession,
 } from "./support/harness";
+import { API, SLACK_SIGNING_SECRET } from "./support/harness-config";
 
 const SECRET = "whsec_MfKQ9r8GKYqrTwjUPD8ILPZIo2LaLaSw";
 
