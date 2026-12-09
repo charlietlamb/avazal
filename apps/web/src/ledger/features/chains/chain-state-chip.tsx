@@ -1,17 +1,18 @@
 import { Badge } from "@avazal/ui/components/badge/badge";
-import type { ChainState } from "@/ledger/api/contract/chain";
-import { ChainStateIcon } from "@/ledger/features/chains/chain-state-icon";
-import { STATE_LABEL } from "@/ledger/features/chains/chain-states";
+import type { ChainSummary } from "@/ledger/api/contract/chain";
+import { StateIcon } from "@/ledger/components/state-icon/state-icon";
+import { chainStateView } from "@/ledger/features/chains/chain-state-view";
 
-export function ChainStateChip({ state }: { readonly state: ChainState }) {
+export function ChainStateChip({ chain }: { readonly chain: ChainSummary }) {
+  const { icon, label } = chainStateView(chain);
   return (
     <Badge
       className="gap-1.25 pl-1 text-ink-secondary"
       size="md"
       variant="chip"
     >
-      <ChainStateIcon state={state} />
-      <span>{STATE_LABEL[state]}</span>
+      <StateIcon state={icon} />
+      <span>{label}</span>
     </Badge>
   );
 }
