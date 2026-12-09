@@ -198,3 +198,59 @@ test("an image-only grid opens the lightbox at the pressed tile and steps", asyn
   await page.keyboard.press("Escape");
   await expect(lightbox).toHaveCount(0);
 });
+
+test("uploaded and app images share a lightbox without including the shared message", async ({
+  page,
+}) => {
+  await openScene(page);
+  const upload = page.getByRole("button", { name: "Open mixed-upload.png" });
+  const row = page.locator("[data-message]").filter({ has: upload });
+  const app = row.getByRole("button", { name: `Open ${APP_IMAGE}` });
+  await app.click();
+  const lightbox = page.locator("[data-lightbox]");
+  const previous = lightbox.getByRole("button", { name: "Previous image" });
+  const next = lightbox.getByRole("button", { name: "Next image" });
+  await expect(lightbox.getByRole("img", { name: APP_IMAGE })).toBeVisible();
+  await expect(next).toHaveCount(0);
+
+  await previous.click();
+  await expect(lightbox).toHaveAccessibleName("Sarah Kim");
+  await expect(lightbox.locator("[data-lightbox-header]")).toContainText(
+    "mixed-upload.png"
+  );
+  await expect(
+    lightbox.getByRole("img", { name: "mixed-upload.png" })
+  ).toHaveAttribute("src", ORIGINAL);
+  await expect(
+    lightbox.getByRole("link", { name: "Go to message" })
+  ).toBeVisible();
+  const download = lightbox.getByRole("link", {
+    name: "Download mixed-upload.png",
+  });
+  await expect(download).toHaveAttribute("href", DOWNLOAD);
+  await expect(previous).toHaveCount(0);
+  await expect(lightbox).toBeFocused();
+  await download.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(lightbox).toHaveAccessibleName(APP_IMAGE);
+  await expect(lightbox).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(lightbox).toHaveCount(0);
+  await expect(app).toBeFocused();
+
+  await upload.click();
+  await expect(lightbox).toHaveAccessibleName("Sarah Kim");
+  await expect(lightbox.locator("[data-lightbox-header]")).toContainText(
+    "mixed-upload.png"
+  );
+  await next.click();
+  await expect(lightbox).toHaveAccessibleName(APP_IMAGE);
+  await page.keyboard.press("Escape");
+  await expect(upload).toBeFocused();
+
+  await row.getByRole("button", { name: "Open shared-upload.png" }).click();
+  await expect(
+    lightbox.getByRole("img", { name: "shared-upload.png" })
+  ).toBeVisible();
+  await expect(lightbox.locator("[data-lightbox-step]")).toHaveCount(0);
+});

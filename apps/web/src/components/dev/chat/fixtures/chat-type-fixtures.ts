@@ -779,6 +779,27 @@ export const messageTypesConversation = (
     say(at(8), by("U0SARAH"), plain("And the exploration rounds:"), {
       files: ROUND_FILES,
     }),
+    say(at(2.5), by("U0SARAH"), plain("Uploaded and app images:"), {
+      files: [
+        imageFile("F0MIXEDUPLOAD", "mixed-upload.png"),
+        imageFile("F0MIXEDSHARE", "shared-upload.png"),
+      ],
+      attachments: [
+        ...blocks(payloads.image.slice(0, 1)),
+        {
+          _tag: "MessageShare",
+          conversationExternalId: id("D0HYDEN"),
+          messageId: id("1793900000.000200"),
+          fileIds: [id("F0MIXEDSHARE")],
+          preview: {
+            authorName: "Hyden Polikoff",
+            authorIconUrl: null,
+            text: "Reference image",
+            replyCount: 0,
+          },
+        },
+      ],
+    }),
     say(at(2), by("U0PRIYA"), plain("Can you take a look at this one?"), {
       files: [imageFile("F0ENDPOINT500", "endpoint-500.png")],
       attachments: [

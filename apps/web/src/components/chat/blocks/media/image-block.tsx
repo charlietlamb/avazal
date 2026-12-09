@@ -1,23 +1,19 @@
 import { use, useState } from "react";
 import type { BlockProps } from "@/components/chat/blocks/block-props";
 import { BlockImage } from "@/components/chat/blocks/media/block-image";
-import {
-  BlockImageGallery,
-  galleryImage,
-} from "@/components/chat/blocks/media/block-image-gallery";
+import { galleryImage } from "@/components/chat/blocks/media/block-image-gallery";
 import { BlockImageLightbox } from "@/components/chat/blocks/media/block-image-lightbox";
+import { MessageImageGallery } from "@/components/chat/message/message-image-gallery";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 export function ImageBlock({ block }: BlockProps<"image">) {
   const directory = useChatDirectory();
-  const gallery = use(BlockImageGallery);
-  const start = gallery.findIndex((image) => image.block === block);
-  const [preview, setPreview] = useState({
-    index: Math.max(start, 0),
-    open: false,
-  });
-  const image = gallery[start] ?? galleryImage(block, directory);
-  const images = start < 0 && image !== null ? [image] : gallery;
+  const gallery = use(MessageImageGallery);
+  const shared = gallery?.state.appImages.find(
+    (image) => image.block === block
+  );
+  const image = shared ?? galleryImage(block, directory);
+  const [open, setOpen] = useState(false);
   return (
     <div className="flex flex-col gap-1">
       {block.title === null ? null : (
@@ -27,19 +23,25 @@ export function ImageBlock({ block }: BlockProps<"image">) {
         <>
           <BlockImage
             alt={block.alt}
-            onOpen={() => setPreview({ index: Math.max(start, 0), open: true })}
+            onOpen={() => {
+              if (shared === undefined) {
+                setOpen(true);
+              } else {
+                gallery?.actions.open(shared);
+              }
+            }}
             size={block.size}
             src={image.src}
           />
-          <BlockImageLightbox
-            images={images}
-            index={preview.index}
-            onClose={() =>
-              setPreview((current) => ({ ...current, open: false }))
-            }
-            onSelect={(index) => setPreview({ index, open: true })}
-            open={preview.open}
-          />
+          {shared === undefined ? (
+            <BlockImageLightbox
+              images={[image]}
+              index={0}
+              onClose={() => setOpen(false)}
+              onSelect={() => undefined}
+              open={open}
+            />
+          ) : null}
         </>
       )}
     </div>

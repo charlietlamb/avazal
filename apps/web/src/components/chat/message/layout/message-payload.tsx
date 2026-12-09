@@ -16,10 +16,14 @@ import {
 import { taskPreviewsOf } from "@/chat/surfaces/task-preview";
 import { AudioFiles } from "@/components/chat/audio/audio-files";
 import { FileChips } from "@/components/chat/files/file-chips";
-import { MessageAttachments } from "@/components/chat/files/message-attachments";
+import {
+  MessageAttachments,
+  messageAttachmentRuns,
+} from "@/components/chat/files/message-attachments";
 import { SnippetFile } from "@/components/chat/files/snippet-file";
 import { LinkScreenshots } from "@/components/chat/media/link-screenshots";
 import { EditedMark } from "@/components/chat/message/edited-mark";
+import { MessageImages } from "@/components/chat/message/message-images";
 import {
   isMediaFile,
   MessageMedia,
@@ -97,6 +101,7 @@ export function MessagePayload({
   const actor = speakerOf(message.author, members).name;
   const attachments = shownAttachments(message.attachments);
   const shared = sharedFileIds(attachments);
+  const runs = messageAttachmentRuns(attachments);
   const own = {
     ...message,
     files: message.files.filter((file) => !shared.has(file.id)),
@@ -134,13 +139,15 @@ export function MessagePayload({
           <ViewableCards attachments={attachments} content={content} />
         </>
       ) : null}
-      <MessageMedia message={own} />
-      <AudioFiles files={own.files.filter(isAudioFile)} />
-      {own.files.filter(isSnippetFile).map((file) => (
-        <SnippetFile file={file} key={file.id} />
-      ))}
-      <FileChips files={own.files.filter(isChipFile)} />
-      <MessageAttachments attachments={attachments} message={message} />
+      <MessageImages files={own.files} message={message} runs={runs}>
+        <MessageMedia message={own} />
+        <AudioFiles files={own.files.filter(isAudioFile)} />
+        {own.files.filter(isSnippetFile).map((file) => (
+          <SnippetFile file={file} key={file.id} />
+        ))}
+        <FileChips files={own.files.filter(isChipFile)} />
+        <MessageAttachments message={message} runs={runs} />
+      </MessageImages>
       {message.reactions.length === 0 ? null : (
         <ReactionPills reactions={message.reactions} />
       )}

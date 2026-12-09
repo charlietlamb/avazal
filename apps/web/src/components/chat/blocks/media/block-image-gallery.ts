@@ -1,5 +1,4 @@
 import { ExternalId } from "@avazal/schema/chat/ids";
-import { createContext } from "react";
 import type { AppBlock } from "@/chat/app-content/app-content";
 import { fileUrl } from "@/chat/media/file-urls";
 import type { useChatDirectory } from "@/components/chat/shell/chat-context";
@@ -14,8 +13,6 @@ export interface GalleryImage {
   readonly block: Image;
   readonly src: string;
 }
-
-export const BlockImageGallery = createContext<readonly GalleryImage[]>([]);
 
 export const galleryImage = (
   block: Image,

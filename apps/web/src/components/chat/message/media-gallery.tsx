@@ -15,15 +15,23 @@ import { MediaLightbox } from "@/components/chat/video/stage/media-lightbox";
 export function MediaGallery({
   files,
   message,
+  openInMessage,
 }: {
   readonly files: readonly ChatFile[];
   readonly message: ChatMessage;
+  readonly openInMessage?: (file: ChatFile) => boolean;
 }) {
   const place = useMessageTarget()?.place ?? null;
   const media = useOpenMedia(place, files);
   const fileHref = useFileHref();
   const [only, ...rest] = files;
   const current = media.index === null ? undefined : files[media.index];
+  const open = (index: number) => {
+    const file = files[index];
+    if (file === undefined || !openInMessage?.(file)) {
+      show(index);
+    }
+  };
   const show = (index: number) => {
     for (const neighbour of [files[index - 1], files[index + 1]]) {
       const href =
@@ -39,9 +47,9 @@ export function MediaGallery({
   return (
     <>
       {only !== undefined && rest.length === 0 ? (
-        <ImageAttachment file={only} onOpen={() => show(0)} />
+        <ImageAttachment file={only} onOpen={() => open(0)} />
       ) : (
-        <ImageGrid files={files} onOpen={show} />
+        <ImageGrid files={files} onOpen={open} />
       )}
       <MediaLightbox
         files={files}
