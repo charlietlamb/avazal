@@ -24,11 +24,17 @@ export interface WhenNames {
   readonly repository: (id: GithubRepositoryId) => string;
 }
 
-const placed = (names: readonly string[], noun: string) => {
-  if (names.length === 0) {
-    return "";
+const placeSummary = (names: readonly string[], noun: string) => {
+  const [first] = names;
+  if (names.length <= 1) {
+    return first;
   }
-  return names.length === 1 ? ` in ${names[0]}` : ` in ${names.length} ${noun}`;
+  return `${names.length} ${noun}`;
+};
+
+const placed = (names: readonly string[], noun: string) => {
+  const summary = placeSummary(names, noun);
+  return summary === undefined ? "" : ` in ${summary}`;
 };
 
 const family = <A extends string>(
@@ -47,6 +53,9 @@ const family = <A extends string>(
 
 export const channelsOf = (message: MessageWhen, names: WhenNames) =>
   picksOf(message.conditions, "where").map((id) => `#${names.channel(id)}`);
+
+export const ledgerChannelsSummary = (message: MessageWhen, names: WhenNames) =>
+  placeSummary(channelsOf(message, names), "channels");
 
 export const repositoriesOf = (
   repositories: Selection<GithubRepositoryId>,
@@ -89,7 +98,7 @@ export const whenLabel = (when: WhenSources, names: WhenNames) => {
 export const ledgerWhenLabel = (when: WhenSources, names: WhenNames) => {
   const [source] = when.sources;
   return source?._tag === "Message"
-    ? `Messages${placed(channelsOf(source, names), "channels")}`
+    ? `Messages in ${ledgerChannelsSummary(source, names) ?? "any channel"}`
     : whenLabel(when, names);
 };
 

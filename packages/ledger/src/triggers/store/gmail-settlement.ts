@@ -4,7 +4,7 @@ import type { GmailFeed } from "../../sources/gmail/gmail-feed";
 import type { LedgerDb, LedgerTx } from "../../store/ledger-db";
 import { rowsOf, storeCall } from "../../store/store-call";
 import { GMAIL_RECEIVED_PICK, GMAIL_RECEIVED_TYPE } from "../catalogue";
-import { IN_AVAZAL } from "../destinations";
+import { destinationsOf, IN_AVAZAL } from "../destinations";
 import type { ClaimedFire } from "./fires-repository";
 import { eligibleGmailEvents } from "./gmail-event-matches";
 import { type StoredTrigger, triggerById } from "./trigger-repository";
@@ -20,18 +20,18 @@ export const isGmailFire = (fire: ClaimedFire) =>
 const liveCredentialVersion = (
   feed: Context.Tag.Service<typeof GmailFeed>,
   fire: ClaimedFire,
-  trigger: StoredTrigger | undefined
+  trigger: StoredTrigger
 ) =>
   Effect.gen(function* () {
-    const arm = trigger?.gmailArm;
+    const arm = trigger.gmailArm;
     if (
       feed.arm === undefined ||
-      !trigger?.enabled ||
+      !trigger.enabled ||
       arm === undefined ||
       fire.revision !== trigger.revision ||
       fire.armedAt?.getTime() !== trigger.enabledAt?.getTime() ||
       fire.type !== GMAIL_RECEIVED_TYPE ||
-      fire.destination !== IN_AVAZAL ||
+      destinationsOf(trigger.draft)[0] !== fire.destination ||
       fire.cause !== GMAIL_RECEIVED_PICK
     ) {
       return;
@@ -59,17 +59,15 @@ const liveCredentialVersion = (
 const authorized = async (
   tx: LedgerTx,
   fire: ClaimedFire,
-  trigger: Option.Option<StoredTrigger>,
+  trigger: StoredTrigger,
   credentialVersion: string
 ) => {
   if (
-    Option.isNone(trigger) ||
     !fire.perEvent ||
-    fire.destination !== IN_AVAZAL ||
     fire.cause !== GMAIL_RECEIVED_PICK ||
     fire.chainWorkId !== undefined ||
     fire.workId !== fire.eventId ||
-    fire.revision !== trigger.value.revision ||
+    fire.revision !== trigger.revision ||
     fire.armedAt === undefined
   ) {
     return false;
@@ -77,7 +75,7 @@ const authorized = async (
   const { orgId, eventId } = fire;
   const rule = await tx.execute(sql`
     select event_armed_seq::text as seq from ledger.triggers
-    where org_id = ${orgId} and id = ${fire.triggerId} and owner_id = ${trigger.value.ownerId}
+    where org_id = ${orgId} and id = ${fire.triggerId} and owner_id = ${trigger.ownerId}
       and enabled and enabled_at = ${fire.armedAt} and encode(sha256(spec), 'hex') = ${fire.revision}
     for share`);
   const [arm] = rowsOf(SeqRow)(rule.rows);
@@ -93,14 +91,25 @@ const authorized = async (
   const { rows } = await tx.execute(
     eligibleGmailEvents(
       orgId,
-      trigger.value,
-      { armSeq: arm.seq, upTo: live.seq },
+      trigger,
+      { armSeq: arm.seq, upTo: live.seq, destination: fire.destination },
       sql`e.id = ${eventId}`,
       credentialVersion
     )
   );
   return rows.length === 1;
 };
+
+export const gmailAuthorization = (
+  feed: Context.Tag.Service<typeof GmailFeed>,
+  fire: ClaimedFire,
+  trigger: StoredTrigger
+) =>
+  Effect.map(liveCredentialVersion(feed, fire, trigger), (version) =>
+    version === undefined
+      ? undefined
+      : (tx: LedgerTx) => authorized(tx, fire, trigger, version)
+  );
 
 export const settleGmailFire = (
   db: LedgerDb,
@@ -111,9 +120,10 @@ export const settleGmailFire = (
 ) =>
   Effect.gen(function* () {
     const trigger = yield* triggerById(db, fire.orgId, fire.triggerId);
-    const credentialVersion = enabled
-      ? yield* liveCredentialVersion(feed, fire, Option.getOrUndefined(trigger))
-      : undefined;
+    const authorize =
+      enabled && fire.destination === IN_AVAZAL && Option.isSome(trigger)
+        ? yield* gmailAuthorization(feed, fire, trigger.value)
+        : undefined;
     const lease = sql`org_id = ${fire.orgId} and id = ${fire.id} and state = 'leased'
       and outcome is null and lease_token = ${token} and lease_until > clock_timestamp()`;
     yield* storeCall(() =>
@@ -124,9 +134,7 @@ export const settleGmailFire = (
         if (held.rows.length === 0) {
           return;
         }
-        const allowed =
-          credentialVersion !== undefined &&
-          (await authorized(tx, fire, trigger, credentialVersion));
+        const allowed = authorize !== undefined && (await authorize(tx));
         await tx.execute(sql`
           update ledger.fires
           set state = 'done', outcome = ${allowed ? "sent" : "not_sent"},

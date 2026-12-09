@@ -34,14 +34,34 @@ const MessageData = Schema.Struct({
 
 const decodeMessage = Schema.decodeUnknownOption(MessageData);
 
+const recordedForMember = (personId: string) =>
+  sql`exists (
+    select 1 from ledger.source_targets t
+    join ledger.slack_installs i on i.org_id = t.org_id and i.source_id = t.source_id
+      and i.disabled_at is null
+    join ledger.slack_channels c on c.org_id = t.org_id and c.source_id = t.source_id
+      and c.channel_id = t.target and c.pause_reason is null
+    join ledger.slack_memberships m on m.org_id = t.org_id and m.source_id = t.source_id
+      and m.channel_id = t.target
+    join ledger.slack_connections k on k.org_id = m.org_id and k.source_id = m.source_id
+      and k.slack_user_id = m.slack_user_id
+    where t.org_id = e.org_id and t.source_id = e.source_id
+      and e.key_scope = 'ledger:' || t.org_id || ':' || t.source_id || ':' || t.target
+      and t.state = 'recording' and k.person_id = ${personId} and not k.bot and k.token is not null
+  )`;
+
 export const slackCandidates = (
   db: LedgerReader,
   audience: Audience,
-  { after, upTo, since, eventId }: Window,
+  { after, upTo, since, eventId, slackMember }: Window,
   type: string
 ) =>
   Effect.gen(function* () {
     const pinned = eventId === undefined ? sql`` : sql` and e.id = ${eventId}`;
+    const memberScope =
+      slackMember === undefined
+        ? sql``
+        : sql` and ${recordedForMember(slackMember)}`;
     const rows = yield* select(
       db,
       MessageRow,
@@ -49,7 +69,7 @@ export const slackCandidates = (
         join ledger.sources s on s.org_id = e.org_id and s.id = e.source_id
         where s.kind = 'slack' and e.type = ${type} and e.seq > ${after}
           and e.occurred_at >= ${since} and ${visible(audience, upTo)}
-          and ${liveCandidate(upTo)}${pinned}
+          and ${liveCandidate(upTo)}${pinned}${memberScope}
         order by e.seq`
     );
     const found = yield* Effect.forEach(rows, (row) =>

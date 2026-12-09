@@ -31,6 +31,7 @@ export interface Window {
   readonly after: number;
   readonly eventId?: string;
   readonly since: Date;
+  readonly slackMember?: string;
   readonly types: readonly string[];
   readonly upTo: number;
 }

@@ -55,7 +55,7 @@ export const ledgerTriggers: TriggersBackend = {
     prompt: NOTE,
     promptLabel: "Note",
   },
-  draftOf: ({ condition, name, prompt, scope, when }) =>
+  draftOf: ({ condition, name, prompt, routes, scope, when }) =>
     Option.getOrNull(
       Option.map(
         ledgerDraftOf({
@@ -63,6 +63,7 @@ export const ledgerTriggers: TriggersBackend = {
           name,
           prompt: prompt.text,
           refs: prompt.refs,
+          routes,
           scope,
           when,
         }),

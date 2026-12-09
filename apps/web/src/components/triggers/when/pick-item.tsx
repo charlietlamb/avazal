@@ -3,11 +3,13 @@ import type { ReactNode } from "react";
 
 export function PickItem({
   checked,
+  disabled,
   icon,
   label,
   onToggle,
 }: {
   readonly checked: boolean;
+  readonly disabled?: boolean;
   readonly icon?: ReactNode;
   readonly label: string;
   readonly onToggle: () => void;
@@ -16,6 +18,7 @@ export function PickItem({
     <DropdownMenuCheckboxItem
       checked={checked}
       closeOnClick={false}
+      disabled={disabled}
       onCheckedChange={onToggle}
     >
       {icon}

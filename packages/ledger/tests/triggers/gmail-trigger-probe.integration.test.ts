@@ -16,7 +16,7 @@ it.live(gmailTriggerLayer)("Gmail trigger settlement probe", (test) => {
       const probes = yield* GrantProbes;
       const mail = yield* seedGmail("gmail-probe-denied");
       const grant = yield* mail.grant;
-      const trigger = yield* mail.asOwner(store.create(mail.draft()));
+      const trigger = yield* mail.asOwner(store.get(yield* mail.seedLegacy));
       yield* mail.receive("provider-denied", 101);
       expect(yield* matcher.match(mail.orgId)).toBe(1);
 
@@ -44,7 +44,7 @@ it.live(gmailTriggerLayer)("Gmail trigger settlement probe", (test) => {
         const probes = yield* GrantProbes;
         const mail = yield* seedGmail("gmail-probe-revoked");
         const grant = yield* mail.grant;
-        const trigger = yield* mail.asOwner(store.create(mail.draft()));
+        const trigger = yield* mail.asOwner(store.get(yield* mail.seedLegacy));
         yield* mail.receive("revoked-during-probe", 101);
         expect(yield* matcher.match(mail.orgId)).toBe(1);
 
@@ -72,7 +72,7 @@ it.live(gmailTriggerLayer)("Gmail trigger settlement probe", (test) => {
       const dispatch = yield* FireDispatch;
       const probes = yield* GrantProbes;
       const mail = yield* seedGmail("gmail-probe-visibility");
-      const trigger = yield* mail.asOwner(store.create(mail.draft()));
+      const trigger = yield* mail.asOwner(store.get(yield* mail.seedLegacy));
       yield* mail.receive("hidden-during-probe", 101);
       expect(yield* matcher.match(mail.orgId)).toBe(1);
 

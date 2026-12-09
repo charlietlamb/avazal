@@ -17,10 +17,7 @@ export const organizationProblems = (
       "Organization triggers can't use Gmail, which is private to one person."
     );
   } else if (source._tag === "Message") {
-    const unshared = source.conditions[0].op.values.filter(
-      (id) => !channels.has(id)
-    );
-    if (unshared.length > 0) {
+    if (source.conditions[0]?.op.values.some((id) => !channels.has(id))) {
       problems.push(
         "Organization triggers can only watch Slack channels the organization bot records. Add them under Sources, Organization."
       );

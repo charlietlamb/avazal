@@ -5,7 +5,7 @@ import type { LedgerReader } from "../../store/ledger-db";
 import { select } from "../../store/store-call";
 import { audienceOf, visible } from "../../store/visible";
 import { GMAIL_RECEIVED_PICK, GMAIL_RECEIVED_TYPE } from "../catalogue";
-import { destinationsOf, IN_AVAZAL } from "../destinations";
+import { destinationsOf, IN_AVAZAL, ME } from "../destinations";
 import type { NewEventFire } from "./fires-repository";
 import { liveCandidate } from "./live-candidate";
 import type { StoredTrigger } from "./trigger-repository";
@@ -20,10 +20,12 @@ export const eligibleGmailEvents = (
     armSeq,
     after = armSeq,
     upTo,
+    destination,
   }: {
     readonly armSeq: number;
     readonly after?: number;
     readonly upTo: number;
+    readonly destination: string;
   },
   where: SQL,
   credentialVersion?: string
@@ -36,8 +38,11 @@ export const eligibleGmailEvents = (
     personOf(arm.userId) !== ownerId ||
     source._tag !== "GmailReceived" ||
     source.mailboxId !== arm.mailboxId ||
+    draft.scope !== "personal" ||
     draft.condition !== undefined ||
-    destinationsOf(draft)[0] !== IN_AVAZAL
+    (draft.refs?.length ?? 0) > 0 ||
+    !(destination === ME || destination === IN_AVAZAL) ||
+    destinationsOf(draft)[0] !== destination
   ) {
     return sql`select null::text as id where false`;
   }
@@ -82,19 +87,25 @@ export const gmailEventMatches = (
 ) =>
   Effect.gen(function* () {
     const { enabledAt: armedAt, revision, id: triggerId } = trigger;
-    if (armedAt === undefined) {
+    const [destination] = destinationsOf(trigger.draft);
+    if (armedAt === undefined || destination === undefined) {
       return [];
     }
     const rows = yield* select(
       db,
       EventIdRow,
-      eligibleGmailEvents(orgId, trigger, { armSeq, after, upTo }, sql`true`)
+      eligibleGmailEvents(
+        orgId,
+        trigger,
+        { armSeq, after, upTo, destination },
+        sql`true`
+      )
     );
     return rows.map(
       ({ id: eventId }): NewEventFire => ({
         armedAt,
         cause: GMAIL_RECEIVED_PICK,
-        destination: IN_AVAZAL,
+        destination,
         eventId,
         revision,
         triggerId,

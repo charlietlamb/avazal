@@ -10,7 +10,6 @@ import { DEFAULT_SENSITIVITY } from "@avazal/schema/ambient/policy";
 import type { TriggerScope } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Data, DateTime, Option, Schema } from "effect";
-import { IN_AVAZAL } from "@/triggers/gmail-trigger";
 import { slackRefsOf, viewRefsOf } from "@/triggers/ledger-channels";
 import { type LedgerRun, ledgerRunSource } from "@/triggers/ledger-run-source";
 import { slackSourceOf, viewSourceOf } from "@/triggers/ledger-trigger-source";
@@ -45,31 +44,27 @@ export const ledgerDraftOf = ({
   name,
   prompt,
   refs = [],
+  routes = [],
   scope,
   when,
-}: Pick<TriggerDraft, "condition" | "name" | "prompt" | "refs" | "scope"> & {
+}: Pick<
+  TriggerDraft,
+  "condition" | "name" | "prompt" | "refs" | "routes" | "scope"
+> & {
   readonly when: WhenSources;
-}) => {
-  const [source] = when.sources;
-  if (source?._tag === "GmailReceived") {
-    return decodeDraft({
-      name,
-      scope: "personal",
-      when,
-      prompt: GMAIL_RESULT,
-      routes: [IN_AVAZAL],
-    });
-  }
-  return decodeDraft({
+}) =>
+  decodeDraft({
     name,
     scope: ledgerScopeOf(scope),
     when: { sources: when.sources.map(slackSourceOf) },
     ...(condition === undefined ? {} : { condition }),
     prompt,
     ...(refs.length === 0 ? {} : { refs: slackRefsOf(refs) }),
-    routes: [{ _tag: "Me" }],
+    routes:
+      prompt === GMAIL_RESULT && routes.some(({ _tag }) => _tag === "InAvazal")
+        ? [{ _tag: "InAvazal" }]
+        : [{ _tag: "Me" }],
   });
-};
 
 const viewRoutesOf = ({ refs, routes }: LedgerTriggerDraft) =>
   refs?.some(({ kind }) => kind === "channel") ? [] : routes;

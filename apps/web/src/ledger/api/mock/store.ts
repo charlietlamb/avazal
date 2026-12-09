@@ -83,7 +83,7 @@ const seedStore = () => ({
     note: "",
     picks: {},
     slackDms: true,
-    slackConnected: true,
+    slackConnected: readFixture().slackConnected ?? true,
   },
   keys: seedKeys(),
   apps: seedApps(),

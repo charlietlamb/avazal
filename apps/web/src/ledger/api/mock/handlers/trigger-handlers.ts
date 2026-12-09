@@ -74,6 +74,41 @@ const requireReadyMailbox = (
   }
 };
 
+type TriggerDraft = ServerInput<"triggers.create">;
+
+const gmailDm = (draft: TriggerDraft) =>
+  draft.when.sources[0]._tag === "GmailReceived" &&
+  draft.routes[0]._tag === "Me";
+
+const requireGmailSlack = (
+  operation: "triggers.create" | "triggers.update",
+  store: MockStore,
+  draft: TriggerDraft,
+  previous?: TriggerDraft
+) => {
+  if (draft.when.sources[0]._tag !== "GmailReceived") {
+    return;
+  }
+  const needsNote = !gmailDm(draft) && previous?.routes[0]._tag !== "InAvazal";
+  const needsSlack =
+    gmailDm(draft) &&
+    !store.inboxSettings.slackConnected &&
+    (previous === undefined || !gmailDm(previous));
+  let hint: string | null = null;
+  if (needsNote) {
+    hint = "New Gmail triggers need a note to DM you.";
+  } else if (needsSlack) {
+    hint = "Connect Slack to get Gmail trigger DMs.";
+  }
+  if (hint !== null) {
+    throw new LedgerError(operation, 422, {
+      _tag: "TriggerUnsupported",
+      problems: [hint],
+      hint,
+    });
+  }
+};
+
 export const triggerHandlers: TriggerHandlers = {
   "triggers.list": (store) => ({ items: store.triggers }),
   "triggers.channels": () => ({ items: [...TRIGGER_CHANNELS] }),
@@ -93,6 +128,7 @@ export const triggerHandlers: TriggerHandlers = {
   "triggers.get": (store, { id }) => triggerOf(store, id),
   "triggers.create": (store, draft) => {
     requireReadyMailbox("triggers.create", draft);
+    requireGmailSlack("triggers.create", store, draft);
     refuseUnpostable("triggers.create", draft);
     const now = new Date().toISOString();
     const created = {
@@ -111,6 +147,7 @@ export const triggerHandlers: TriggerHandlers = {
     const current = triggerOf(store, id);
     if (draft !== undefined) {
       refuseUnpostable("triggers.update", draft);
+      requireGmailSlack("triggers.update", store, draft, current);
     }
     if (
       (enabled ?? current.enabled) &&
@@ -145,7 +182,11 @@ export const triggerHandlers: TriggerHandlers = {
       store.runs.find((run) => run.id === id),
       id
     );
-    if (failed.status !== "not_sent") {
+    if (
+      failed.status !== "not_sent" ||
+      triggerOf(store, failed.triggerId).when.sources[0]._tag ===
+        "GmailReceived"
+    ) {
       throw new LedgerError("runs.retry", 409, {
         _tag: "RunNotRetryable",
         id,

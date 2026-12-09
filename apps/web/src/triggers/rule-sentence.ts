@@ -146,7 +146,7 @@ export const ruleParts = ({
   readonly routes: readonly ReportRoute[];
   readonly when: WhenSources;
 }): readonly RulePart[] => {
-  if (when.sources[0]?._tag === "GmailReceived") {
+  if (routes.some(({ _tag }) => _tag === "InAvazal")) {
     return [
       ...whenParts(when, fields, repository),
       plain(", Avazal records it here."),
