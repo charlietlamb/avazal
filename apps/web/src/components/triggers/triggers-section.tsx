@@ -7,6 +7,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { SettingsQueryState } from "@/components/settings/layout/settings-query-state";
 import { NewTriggerDialog } from "@/components/triggers/compose/new-trigger-dialog";
 import { DeleteTriggerDialog } from "@/components/triggers/delete-trigger-dialog";
+import { LedgerTriggersToolbar } from "@/components/triggers/ledger-triggers-toolbar";
 import { TriggerList } from "@/components/triggers/list/trigger-list";
 import { TriggerListSearch } from "@/components/triggers/list/trigger-list-search";
 import { TriggersListHead } from "@/components/triggers/list/triggers-list-head";
@@ -18,6 +19,7 @@ import { RunsTab } from "@/components/triggers/runs/runs-tab";
 import { TriggersEmpty } from "@/components/triggers/triggers-empty";
 import { TriggersFrame } from "@/components/triggers/triggers-frame";
 import { TriggersToolbar } from "@/components/triggers/triggers-toolbar";
+import { SettingsSection } from "@/ledger/features/settings/layout/settings-section";
 import { sourceLine } from "@/triggers/run-source";
 import { triggerGroups } from "@/triggers/trigger-list";
 import {
@@ -32,6 +34,9 @@ import { useTriggerQueries } from "@/triggers/triggers-queries";
 import { useOpenTrigger } from "@/triggers/use-open-trigger";
 import { useRunEntries, useSourceNames } from "@/triggers/use-run-entries";
 import { useTriggerMeta } from "@/triggers/use-trigger-meta";
+
+const visibleTriggers = (list: readonly Trigger[], ledger: boolean) =>
+  ledger ? list.filter(({ scope }) => scope === "personal") : list;
 
 const orderedTriggers = (
   list: readonly Trigger[],
@@ -97,13 +102,12 @@ export function TriggersSection({
   const navigate = useNavigate();
   const [removing, setRemoving] = useState<Trigger | null>(null);
   const [query, setQuery] = useState("");
-  const [runQuery, setRunQuery] = useState("");
   const searchRef = useRef<HTMLInputElement>(null);
   const { restoreFocus, runsViewRef, selectedRowRef } = useRunFocus(search.run);
-  const list = triggers.data ?? [];
   const ledger = key === "ledger";
+  const list = visibleTriggers(triggers.data ?? [], ledger);
   const { filters, runsView, selectedRun, visibleRuns } = runSelection(
-    search,
+    ledger ? {} : search,
     runs.entries
   );
   const ordered = orderedTriggers(list, runsView, ledger);
@@ -114,7 +118,7 @@ export function TriggersSection({
     navigate({ search: change, to: paths.list });
   const openTrigger = useOpenTrigger(selected?.id, open);
   const dialog = layout === "dialog";
-  const empty = !runsView && triggers.data?.length === 0;
+  const empty = !runsView && triggers.data !== undefined && list.length === 0;
   if (empty && !dialog) {
     return (
       <TriggersFrame>
@@ -124,30 +128,32 @@ export function TriggersSection({
   }
   const compose = () =>
     open(ledger ? { ...search, compose: "new" } : { compose: "new" });
-  const runFilters = (
-    <RunFilters
-      filters={filters}
-      onChange={(change) => open(runFilterSearch({ ...filters, ...change }))}
-      onClearSource={() => open({ ...search, cause: undefined })}
-      triggers={list}
-    />
-  );
-  const toolbarLeading = runsView ? (
-    <>
-      <TriggerListSearch
-        label="Search runs"
-        onChange={setRunQuery}
-        value={runQuery}
-      />
-      {runFilters}
-    </>
-  ) : (
+  const triggerSearch = (
     <TriggerListSearch onChange={setQuery} ref={searchRef} value={query} />
   );
-  const showList = !(runsView || empty);
-  const listHead = !ledger && <TriggersListHead linked={search.describe} />;
-  const runsClass = cn("flex min-w-0 flex-col gap-4", !ledger && "pt-4");
-  const standaloneRunFilters = !ledger && runFilters;
+  const triggerList = (
+    <SettingsQueryState noun="triggers" query={triggers}>
+      {() =>
+        empty ? (
+          <TriggersNone />
+        ) : (
+          <TriggerList
+            latest={latestRuns(runs.entries)}
+            ledger={ledger}
+            meta={meta}
+            onClearSearch={() => {
+              setQuery("");
+              searchRef.current?.focus();
+            }}
+            onOpen={openTrigger}
+            query={query}
+            selected={selected?.id}
+            triggers={list}
+          />
+        )
+      }
+    </SettingsQueryState>
+  );
   const runPane =
     selectedRun === undefined ? null : (
       <RunDetailsPane
@@ -194,30 +200,44 @@ export function TriggersSection({
             )}
             data-design="triggers-body"
           >
-            <TriggersToolbar
-              counts={{
-                runs: runs.query.data === undefined ? "" : runs.entries.length,
-                triggers: triggers.data?.length ?? "",
-              }}
-              leading={toolbarLeading}
-              onCompose={compose}
-              onView={(view) => open(view === "runs" ? { view } : {})}
-              runsViewRef={runsViewRef}
-              view={runsView ? "runs" : "triggers"}
-            />
-            {empty && <TriggersNone />}
+            {ledger ? (
+              <>
+                <LedgerTriggersToolbar onCompose={compose}>
+                  {triggerSearch}
+                </LedgerTriggersToolbar>
+                <SettingsSection title="Personal">
+                  {triggerList}
+                </SettingsSection>
+              </>
+            ) : (
+              <TriggersToolbar
+                counts={{
+                  runs:
+                    runs.query.data === undefined ? "" : runs.entries.length,
+                  triggers: triggers.data?.length ?? "",
+                }}
+                onView={(view) => open(view === "runs" ? { view } : {})}
+                runsViewRef={runsViewRef}
+                view={runsView ? "runs" : "triggers"}
+              />
+            )}
             {runsView && (
-              <div className={runsClass}>
-                {standaloneRunFilters}
+              <div className="flex min-w-0 flex-col gap-4 pt-4">
+                <RunFilters
+                  filters={filters}
+                  onChange={(change) =>
+                    open(runFilterSearch({ ...filters, ...change }))
+                  }
+                  onClearSource={() => open({ ...search, cause: undefined })}
+                  triggers={list}
+                />
                 <SettingsQueryState noun="runs" query={runs.query}>
                   {() => (
                     <RunsTab
                       entries={visibleRuns}
                       hasRuns={runs.entries.length > 0}
-                      ledger={ledger}
                       names={names}
                       onSelect={(run) => open({ ...search, run })}
-                      query={runQuery}
                       selected={selectedRun?.key}
                       selectedRowRef={selectedRowRef}
                       triggers={list}
@@ -226,26 +246,10 @@ export function TriggersSection({
                 </SettingsQueryState>
               </div>
             )}
-            {showList && (
+            {!(ledger || runsView) && (
               <>
-                {listHead}
-                <SettingsQueryState noun="triggers" query={triggers}>
-                  {(loaded) => (
-                    <TriggerList
-                      latest={latestRuns(runs.entries)}
-                      ledger={ledger}
-                      meta={meta}
-                      onClearSearch={() => {
-                        setQuery("");
-                        searchRef.current?.focus();
-                      }}
-                      onOpen={openTrigger}
-                      query={query}
-                      selected={selected?.id}
-                      triggers={loaded}
-                    />
-                  )}
-                </SettingsQueryState>
+                <TriggersListHead linked={search.describe} />
+                {triggerList}
               </>
             )}
           </div>

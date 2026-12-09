@@ -59,7 +59,7 @@ export const viewDraft = (draft: LedgerTriggerDraft): TriggerDraft => ({
   prompt: draft.prompt,
   ...(draft.refs === undefined ? {} : { refs: viewRefsOf(draft.refs) }),
   routes: viewRoutesOf(draft),
-  scope: "personal",
+  scope: draft.scope,
   when: { sources: [viewSourceOf(draft.when.sources[0])], fitsPrompt: false },
 });
 

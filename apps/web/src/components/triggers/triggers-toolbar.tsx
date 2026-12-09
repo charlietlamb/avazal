@@ -1,58 +1,19 @@
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
-import type { ReactNode, RefObject } from "react";
-import { Button } from "@/ledger/components/controls/button";
-import { Segmented } from "@/ledger/components/controls/segmented";
-import { plusGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
-import { Icon } from "@/ledger/components/icon/icon";
-import { Toolbar } from "@/ledger/components/toolbar/toolbar";
-import { useTriggersBackend } from "@/triggers/triggers-backend";
+import type { RefObject } from "react";
 
 type View = "triggers" | "runs";
 
-const VIEWS = [
-  { label: "Triggers", value: "triggers" },
-  { label: "Runs", value: "runs" },
-] as const;
-
 export function TriggersToolbar({
   counts,
-  leading,
-  onCompose,
   onView,
   runsViewRef,
   view,
 }: {
   readonly counts: Readonly<Record<View, number | "">>;
-  readonly leading: ReactNode;
-  readonly onCompose: () => void;
   readonly onView: (view: View) => void;
   readonly runsViewRef: RefObject<HTMLElement | null>;
   readonly view: View;
 }) {
-  const { layout } = useTriggersBackend();
-  if (layout === "dialog") {
-    return (
-      <Toolbar
-        aria-label="Trigger controls"
-        className="h-auto min-h-14 flex-wrap gap-y-2 px-0 py-2"
-        data-design="triggers-toolbar"
-      >
-        {leading}
-        <div className="ml-auto flex items-center gap-2">
-          <Segmented
-            aria-label="Triggers views"
-            onValueChange={onView}
-            options={[VIEWS[0], { ...VIEWS[1], ref: runsViewRef }]}
-            value={view}
-          />
-          <Button onClick={onCompose} variant="primary">
-            <Icon glyph={plusGlyph} size={12} />
-            New trigger
-          </Button>
-        </div>
-      </Toolbar>
-    );
-  }
   return (
     <div className="flex h-7 shrink-0 items-center gap-1.5">
       <Tabs

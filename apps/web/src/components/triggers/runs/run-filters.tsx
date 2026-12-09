@@ -3,14 +3,21 @@ import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { ChipCloseGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
 import { TableToolbar } from "@avazal/ui/components/table-toolbar/table-toolbar";
 import { pillClass } from "@avazal/ui/lib/pill";
-import { cn } from "@avazal/ui/lib/utils";
 import { useRef } from "react";
 import {
+  AGENT_RUN_WORDS,
   CAUSE_LABEL,
   type EntryStatus,
   type RunFilters as Filters,
 } from "@/triggers/trigger-runs";
-import { useTriggersBackend } from "@/triggers/triggers-backend";
+
+const OUTCOMES: readonly EntryStatus[] = [
+  "running",
+  "failed",
+  "undelivered",
+  "skipped",
+  "done",
+];
 
 const pill = pillClass({ variant: "filter" }, "h-6.5 rounded-full");
 const sourcePill = pillClass(
@@ -33,16 +40,12 @@ export function RunFilters({
   readonly onClearSource: () => void;
   readonly triggers: readonly Trigger[];
 }) {
-  const { key, runWords } = useTriggersBackend();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const selected = triggers.find(({ id }) => id === filters.triggerId);
   const source = filters.cause === null ? null : CAUSE_LABEL[filters.cause];
   return (
     <div
-      className={cn(
-        "flex shrink-0 flex-wrap items-center gap-2",
-        key === "ledger" && "min-w-0 max-w-full"
-      )}
+      className="flex shrink-0 flex-wrap items-center gap-2"
       data-design="run-filters"
     >
       <TableToolbar.Choice<TriggerId | null>
@@ -64,8 +67,8 @@ export function RunFilters({
         onChange={(status) => onChange({ status })}
         options={[
           { label: "All outcomes", value: null },
-          ...runWords.statuses.map((value) => ({
-            label: runWords.labels[value],
+          ...OUTCOMES.map((value) => ({
+            label: AGENT_RUN_WORDS.labels[value],
             value,
           })),
         ]}
