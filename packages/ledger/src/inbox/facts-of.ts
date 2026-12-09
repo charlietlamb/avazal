@@ -192,7 +192,9 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
       ? undefined
       : customerEvents(thread, addressee, "promisesCustomerUpdate").find(
           (event) =>
-            (ordinaryAnswer?.by !== "withdrawn" || event.seq > keptSeq) &&
+            (ordinaryAnswer?.by !== "withdrawn" ||
+              (event.seq > keptSeq &&
+                Order.greaterThan(byEventTime)(event, ordinaryAnswer.event))) &&
             finishBefore(ask, lifecycle, event) === undefined
         );
   const derive = (

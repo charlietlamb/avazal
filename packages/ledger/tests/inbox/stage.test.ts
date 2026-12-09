@@ -159,10 +159,15 @@ describe("stageOf, first matching row wins", () => {
     });
   });
 
-  test("Undo does not activate a previously suppressed customer promise", () => {
+  test.each([
+    11, 24,
+  ])("Undo does not activate a previously suppressed customer promise at seq %s", (seq) => {
     const { ask } = asked();
     const withdrawal = { ...event(12), actor: ask.asker.actor };
-    const promise = { ...event(9), actor: ask.addressee.actor };
+    const promise = {
+      ...event(seq, "slack.message.posted", 11),
+      actor: ask.addressee.actor,
+    };
     const facts = factsOf(ask, {
       addressee: new Set(),
       events: [
