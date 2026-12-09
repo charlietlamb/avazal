@@ -172,6 +172,13 @@ it.live(deployLayer)("ref-only commit bridges", (test) => {
           );
         const [before] = yield* watermark();
         yield* migrateLedger;
+        const refreshed = yield* rows<{ from_ref: string; to_ref: string }>(
+          sql`select from_ref, to_ref from ledger.edges
+            where org_id = ${org} and until_seq > ${before?.seq} and rel = 'child_of'`
+        );
+        expect(refreshed).toEqual([
+          { from_ref: commit(shaOf(6)), to_ref: pull(2) },
+        ]);
         yield* derive(org, Number(before?.seq));
         const members = yield* partOf(org);
         expect(members.get(pull(2))).toBe(idOf(org, pull(2)));
