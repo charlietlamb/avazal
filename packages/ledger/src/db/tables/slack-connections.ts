@@ -18,6 +18,7 @@ export const slackConnections = ledger.table(
     bot: boolean("bot").notNull().default(false),
     botGrantGeneration: uuid("bot_grant_generation"),
     connectedAt: instant("connected_at").notNull(),
+    dmsFrom: instant("dms_from").notNull().defaultNow(),
     syncedAt: instant("synced_at"),
   },
   (table) => [
