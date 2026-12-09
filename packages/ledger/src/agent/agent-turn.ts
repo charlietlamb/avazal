@@ -4,6 +4,7 @@ import type { SlackAsker } from "./agent-askers";
 export const AgentTurnReply = Schema.Struct({
   text: Schema.String,
   held: Schema.optional(Schema.String),
+  postIn: Schema.optional(Schema.Array(Schema.String)),
   inputTokens: Schema.Number,
   outputTokens: Schema.Number,
 });

@@ -21,6 +21,8 @@ const condition =
 
 const slack = { reply: true, bot: true };
 
+const SLICED = /^Production swap complete\. x{7974}$/;
+
 const verdict = (match: number, manipulation = 0.01) => ({
   model: "fixture",
   usage: { input_tokens: 200, output_tokens: 10 },
@@ -158,11 +160,27 @@ test.each(
 test.each([
   undefined,
   "  ",
-  "x".repeat(6001),
-])("missing or oversized evidence does not call the gateway (%#)", async (text) => {
+])("missing evidence does not call the gateway (%#)", async (text) => {
   const { requests, result } = await withGateway(verdict(1), text);
   expect(requests).toHaveLength(0);
   expect(result).toEqual(Either.right(false));
+});
+
+test("long evidence is judged on the same bounded slice the facts keep", async () => {
+  const { requests, result } = await withGateway(
+    verdict(0.99),
+    `Production swap complete. ${"x".repeat(9000)}`
+  );
+  expect(result).toEqual(Either.right(true));
+  expect(requests).toEqual([
+    expect.objectContaining({
+      state: expect.objectContaining({
+        event: expect.objectContaining({
+          text: expect.stringMatching(SLICED),
+        }),
+      }),
+    }),
+  ]);
 });
 
 test.each([

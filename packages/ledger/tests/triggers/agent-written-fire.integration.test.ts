@@ -59,59 +59,85 @@ const layer = FireDispatchLive.pipe(
 const INSTRUCTION =
   "whenever a message comes in on lab give me an overview of it in a dm in your own words";
 
-const fireInLab = Effect.gen(function* () {
-  const org = uniqueId("org_trigger_turn_");
-  const slackUserId = uniqueId("U");
-  const teamId = uniqueId("T");
-  yield* installWorkspace(org, { teamId, bot: uniqueId("UBOT") });
-  const workspace = yield* installWorkspace(org, {
-    teamId,
-    userId: OWNER_USER,
-    slackUserId,
-  });
-  const channel = uniqueId("C");
-  yield* chooseChannel(workspace, channel, { name: "lab" });
-  const now = yield* nowMillis;
-  const ts = slackTs(now, 2);
-  yield* arm(org, {
-    since: new Date(Number(ts) * 1000 - 1000).toISOString(),
-    note: {
-      name: "lab overview",
-      prompt: INSTRUCTION,
-      when: {
-        sources: [
-          {
-            _tag: "Message",
-            events: { _tag: "Any" },
-            conditions: [
-              { fieldId: "where", op: { _tag: "Is", values: [channel] } },
-            ],
-          },
-        ],
-      },
+const SWAP_NOTE =
+  'when a new message comes into lab can u dm me and lmk all the features that in the latest release reported in #shipped here and the ones that customers can now use if something is related to a customer and u tell me which customer so we can let them know the swap message should contain: "🔄 Blue/green swap completed" for reference';
+
+const SHIPPED = "C0SHIPPED1";
+const SHIPPED_AT = SWAP_NOTE.indexOf("#shipped");
+
+const swapNote = {
+  prompt: SWAP_NOTE,
+  refs: [
+    {
+      kind: "channel",
+      id: SHIPPED,
+      label: "shipped",
+      start: SHIPPED_AT,
+      end: SHIPPED_AT + "#shipped".length,
     },
+  ],
+};
+
+const fireInLab = (
+  note: object = { prompt: INSTRUCTION },
+  text = "the sky is blue"
+) =>
+  Effect.gen(function* () {
+    const org = uniqueId("org_trigger_turn_");
+    const slackUserId = uniqueId("U");
+    const teamId = uniqueId("T");
+    yield* installWorkspace(org, { teamId, bot: uniqueId("UBOT") });
+    const workspace = yield* installWorkspace(org, {
+      teamId,
+      userId: OWNER_USER,
+      slackUserId,
+    });
+    const channel = uniqueId("C");
+    yield* chooseChannel(workspace, channel, { name: "lab" });
+    const now = yield* nowMillis;
+    const ts = slackTs(now, 2);
+    yield* arm(org, {
+      since: new Date(Number(ts) * 1000 - 1000).toISOString(),
+      note: {
+        name: "lab overview",
+        ...note,
+        when: {
+          sources: [
+            {
+              _tag: "Message",
+              events: { _tag: "Any" },
+              conditions: [
+                { fieldId: "where", op: { _tag: "Is", values: [channel] } },
+              ],
+            },
+          ],
+        },
+      },
+    });
+    const before = fake.calls.length;
+    yield* deliver(workspace, message(channel, ts, text), {
+      id: uniqueId("Ev"),
+      nowMillis: now,
+    });
+    yield* drain;
+    expect(yield* match(org)).toBe(1);
+    yield* Effect.flatMap(FireDispatch, (dispatch) => dispatch.runOnce);
+    const posts = fake.calls
+      .slice(before)
+      .filter(({ method }) => method === "chat.postMessage");
+    return {
+      org,
+      owner: { teamId, userId: slackUserId },
+      posted: posts.map(({ params }) => params.get("channel")),
+      dms: posts
+        .filter(({ params }) => params.get("channel") === slackUserId)
+        .map(({ params }) => ({
+          link: fakePermalink(channel, ts),
+          unfurl: params.get("unfurl_links"),
+          text: params.get("text") ?? "",
+        })),
+    };
   });
-  yield* deliver(workspace, message(channel, ts, "the sky is blue"), {
-    id: uniqueId("Ev"),
-    nowMillis: now,
-  });
-  yield* drain;
-  expect(yield* match(org)).toBe(1);
-  yield* Effect.flatMap(FireDispatch, (dispatch) => dispatch.runOnce);
-  const dms = fake.calls.filter(
-    ({ method, params }) =>
-      method === "chat.postMessage" && params.get("channel") === slackUserId
-  );
-  return {
-    org,
-    owner: { teamId, userId: slackUserId },
-    dms: dms.map(({ params }) => ({
-      link: fakePermalink(channel, ts),
-      unfurl: params.get("unfurl_links"),
-      text: params.get("text") ?? "",
-    })),
-  };
-});
 
 const settled = (org: string) =>
   rows<{ state: string; outcome: string | null; reason: string | null }>(
@@ -134,7 +160,7 @@ it.live(layer)("a trigger DM is written by the Slackbot agent", (test) => {
       const {
         dms: [dm],
         owner,
-      } = yield* fireInLab;
+      } = yield* fireInLab();
       const { link, text, unfurl } = dm ?? { link: "", text: "", unfurl: null };
       expect(unfurl).toBe("true");
       expect(turns).toHaveLength(1);
@@ -154,7 +180,7 @@ it.live(layer)("a trigger DM is written by the Slackbot agent", (test) => {
     Effect.gen(function* () {
       turns.length = 0;
       answer = () => Effect.fail(new AgentTurnFailed({ reason: "down" }));
-      const { dms } = yield* fireInLab;
+      const { dms } = yield* fireInLab();
       expect(turns).toHaveLength(1);
       expect(dms).toEqual([]);
     })
@@ -173,12 +199,84 @@ it.live(layer)("a trigger DM is written by the Slackbot agent", (test) => {
             inputTokens: 900,
             outputTokens: 20,
           });
-        const { dms, org } = yield* fireInLab;
+        const { dms, org } = yield* fireInLab();
         expect(turns).toHaveLength(1);
         expect(dms).toEqual([]);
         expect(yield* settled(org)).toEqual([
           { state: "done", outcome: "not_sent", reason },
         ]);
+      })
+  );
+
+  test.effect(
+    "a channel the note mentions is context: the owner's turn sees the message and DMs them",
+    () =>
+      Effect.gen(function* () {
+        turns.length = 0;
+        askers.length = 0;
+        answer = () =>
+          Effect.succeed({
+            text: "the blue/green swap is done, here's what shipped. <LINK1|the post>",
+            inputTokens: 900,
+            outputTokens: 40,
+          });
+        const { dms, owner, posted } = yield* fireInLab(
+          swapNote,
+          "🔄 Blue/green swap completed"
+        );
+        expect(turns[0]).toContain(`"text": "🔄 Blue/green swap completed"`);
+        expect(askers).toEqual([owner]);
+        expect(turns[0]).toContain('"to": "owner"');
+        expect(posted).toEqual([owner.userId]);
+        expect(dms).toHaveLength(1);
+      })
+  );
+
+  test.effect(
+    "a note that asks to post in a channel posts there, written without the owner's data",
+    () =>
+      Effect.gen(function* () {
+        turns.length = 0;
+        askers.length = 0;
+        const prompt =
+          "when a message comes into lab post a summary in #shipped";
+        const at = prompt.indexOf("#shipped");
+        answer = (sent) =>
+          Effect.succeed(
+            sent.includes('"to": "owner"')
+              ? {
+                  text: "",
+                  postIn: ["#shipped"],
+                  inputTokens: 900,
+                  outputTokens: 20,
+                }
+              : { text: "new post in #lab", inputTokens: 900, outputTokens: 20 }
+          );
+        const { org, owner } = yield* fireInLab(
+          {
+            prompt,
+            refs: [
+              {
+                kind: "channel",
+                id: SHIPPED,
+                label: "shipped",
+                start: at,
+                end: at + "#shipped".length,
+              },
+            ],
+          },
+          "secret plans"
+        );
+        yield* Effect.flatMap(FireDispatch, (dispatch) => dispatch.runOnce);
+        expect(askers).toEqual([owner, undefined]);
+        expect(turns[0]).toContain('"channels": [\n    "#shipped"\n  ]');
+        expect(turns[1]).toContain('"to": "channel"');
+        expect(turns[1]).not.toContain("secret plans");
+        expect(
+          yield* rows<{ destination: string }>(
+            sql`select destination from ledger.fires where org_id = ${org}`
+          )
+        ).toEqual([{ destination: SHIPPED }]);
       })
   );
 });

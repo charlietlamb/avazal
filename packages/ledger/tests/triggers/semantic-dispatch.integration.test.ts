@@ -241,7 +241,7 @@ it.live(layer)("synthetic semantic Slack direct dispatch", (test) => {
         }>(sql`select quantity::int, reserved_usd::float8 as reserved, spent_usd::float8 as spent
           from ledger.trigger_usage where org_id = ${org} and meter = 'triggers'`);
         expect(usage).toMatchObject({
-          quantity: 3 + channels.length,
+          quantity: 3 + 1 + channels.length,
           reserved: 0,
         });
         expect(usage?.spent).toBeGreaterThan(0);
@@ -286,9 +286,11 @@ it.live(layer)("synthetic semantic Slack direct dispatch", (test) => {
         yield* reply(org, 2, QUEUED);
         expect(yield* match(org)).toBe(2);
         yield* dispatchWithoutJudge;
+        yield* dispatchWithoutJudge;
         expect(posts(checked?.id ?? "")).toHaveLength(0);
         expect(posts(unconditional?.id ?? "")).toHaveLength(1);
 
+        yield* dispatch;
         yield* dispatch;
         expect(posts(checked?.id ?? "")).toHaveLength(1);
       })
@@ -310,6 +312,7 @@ it.live(layer)("synthetic semantic Slack direct dispatch", (test) => {
         if (channel !== undefined) {
           fake.channels.set(id, { ...channel, isExtShared: true });
         }
+        yield* dispatch;
         yield* dispatch;
         expect(posts(id)).toHaveLength(0);
         expect(yield* visibleRuns(org)).toMatchObject([
@@ -386,7 +389,7 @@ it.live(layer)("synthetic semantic Slack direct dispatch", (test) => {
         yield* dispatch;
         const oldRun = {
           chain: null,
-          destination: { _tag: "Channel", id: previous.id },
+          destination: { _tag: "Me" },
           sourceUrl: old.url,
         };
         expect(yield* visibleRuns(org)).toMatchObject([
@@ -450,6 +453,7 @@ it.live(layer)("synthetic semantic Slack direct dispatch", (test) => {
         yield* armReply(org, 2, channels.slice(1), undefined);
         yield* reply(org, 1, QUEUED);
         expect(yield* match(org)).toBe(2);
+        yield* dispatch;
         yield* dispatch;
         expect(posts(unconditional?.id ?? "")).toHaveLength(1);
         expect(yield* evaluations(org)).toEqual([

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { askerAuth, heldBy, turnBodyOf } from "./trigger-turn";
+import { askerAuth, heldBy, postedIn, turnBodyOf } from "./trigger-turn";
 
 const requested = (name: string, input?: unknown) => ({
   type: "call.requested",
@@ -33,4 +33,14 @@ test("choosing not to reply is read back with its reason", () => {
   expect(heldBy(requested("no_reply"))).toBe("");
   expect(heldBy(requested("entities_get", { reason: "x" }))).toBeUndefined();
   expect(heldBy({ type: "usage.recorded", data: {} })).toBeUndefined();
+});
+
+test("posting in channels is read back with the channels named", () => {
+  expect(
+    postedIn(requested("post_in", { channels: ["#team", "#eng", 3] }))
+  ).toEqual(["#team", "#eng"]);
+  expect(postedIn(requested("post_in"))).toEqual([]);
+  expect(postedIn(requested("no_reply", { channels: ["#team"] }))).toBe(
+    undefined
+  );
 });
