@@ -1,6 +1,7 @@
 import { ConnectionsLive } from "@avazal/auth/connections/connections";
 import { CryptoMemoryLive } from "@avazal/crypto/layers";
 import { WorkspaceCryptoMemoryKmsLive } from "@avazal/db/keys/workspace-crypto";
+import { Listener } from "@avazal/db-client/listener";
 import { GmailFake, GmailFakeLive } from "@avazal/fakes/gmail/gmail-fake";
 import { GmailConfig } from "@avazal/gmail/config";
 import { GmailProviderLive } from "@avazal/gmail/gmail-provider";
@@ -35,7 +36,9 @@ import {
   Redacted,
 } from "effect";
 import { authHarness } from "../../../../packages/auth/tests/auth-test-layer";
+import { TAIL_CHANNEL } from "../../../../packages/ledger/src/store/watermark";
 import { SemanticTrigger } from "../../../../packages/ledger/src/triggers/semantic-trigger";
+import { FIRES_CHANNEL } from "../../../../packages/ledger/src/triggers/store/fires-repository";
 import { AuthDatabaseLive } from "../../../ledger-api/src/auth/auth-database";
 import { DirectoryLive } from "../../../ledger-api/src/directory-live";
 import { LedgerGmailFeedLive } from "../../src/adapters/ledger-gmail-feed";
@@ -53,6 +56,48 @@ const Jobs = Layer.scopedContext(
     );
     return Context.make(EnqueuedMailJobs, queue).pipe(
       Context.add(MailJobs, { enqueue: (job) => Queue.offer(queue, job) })
+    );
+  })
+);
+
+export class GmailWorkerSubscriptions extends Context.Tag(
+  "tests/GmailWorkerSubscriptions"
+)<GmailWorkerSubscriptions, Effect.Effect<void>>() {}
+
+const TrackWorkerSubscriptions = Layer.scopedContext(
+  Effect.gen(function* () {
+    const listener = yield* Listener;
+    const registered = yield* Effect.acquireRelease(
+      Queue.unbounded<string>(),
+      Queue.shutdown
+    );
+    const ready = Effect.gen(function* () {
+      const channels = Array.from(yield* Queue.takeN(registered, 4));
+      if (
+        channels.filter((channel) => channel === TAIL_CHANNEL).length !== 1 ||
+        channels.filter((channel) => channel === FIRES_CHANNEL).length !== 3
+      ) {
+        return yield* Effect.dieMessage(
+          "Expected matcher and three dispatch lanes"
+        );
+      }
+    }).pipe(Effect.timeout("5 seconds"), Effect.orDie);
+
+    return Context.make(GmailWorkerSubscriptions, ready).pipe(
+      Context.add(Listener, {
+        listen: (options) =>
+          listener.listen(options).pipe(
+            Effect.tap(() =>
+              Queue.offerAll(
+                registered,
+                options.channels.filter(
+                  (channel) =>
+                    channel === TAIL_CHANNEL || channel === FIRES_CHANNEL
+                )
+              )
+            )
+          ),
+      })
     );
   })
 );
@@ -107,6 +152,7 @@ export const GmailTriggerIngestHarness = Layer.mergeAll(
   TriggerMatcherLive,
   FireDispatchLive
 ).pipe(
+  Layer.provideMerge(TrackWorkerSubscriptions),
   Layer.provideMerge(IntakeLive),
   Layer.provide(
     Layer.mergeAll(

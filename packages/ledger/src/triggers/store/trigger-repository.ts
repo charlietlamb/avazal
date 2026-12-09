@@ -201,7 +201,7 @@ export const changeTrigger = (
             when enabled and not ${restart} then enabled_at
             else ${now}
           end,
-          enabled = ${enabled}, updated_at = ${now}
+          enabled = ${enabled}, updated_at = ${now}, broken = '{}'
         where org_id = ${orgId} and id = ${id} ${condition}
         returning id`;
       if (gmailArm === undefined || expected === undefined) {

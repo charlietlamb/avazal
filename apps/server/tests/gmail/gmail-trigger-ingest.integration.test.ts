@@ -30,6 +30,7 @@ import {
   EnqueuedMailJobs,
   GmailTriggerBackgroundWorkers,
   GmailTriggerIngestHarness,
+  GmailWorkerSubscriptions,
 } from "./gmail-trigger-ingest-harness";
 import { createTriggerMailbox } from "./gmail-trigger-mailbox";
 
@@ -54,6 +55,7 @@ it.live(GmailTriggerIngestHarness)("Gmail trigger ingestion", (it) => {
         const sync = yield* MailSync;
         const jobs = yield* EnqueuedMailJobs;
         const gmail = yield* GmailSync;
+        const workersReady = yield* GmailWorkerSubscriptions;
         const mapper = yield* MapJob;
         const events = yield* EventStore;
         const matcher = yield* TriggerMatcher;
@@ -102,6 +104,7 @@ it.live(GmailTriggerIngestHarness)("Gmail trigger ingestion", (it) => {
           )
         );
 
+        expect(yield* mailbox.asOwner(store.gmailMailbox)).toBeUndefined();
         const imported = yield* deliver("Imported before arming");
         yield* sync.backfillPage(accountId, { phase: "headers" });
         yield* sync.backfillPage(accountId, { phase: "sentBodies" });
@@ -111,6 +114,10 @@ it.live(GmailTriggerIngestHarness)("Gmail trigger ingestion", (it) => {
         ]);
 
         const beforeArm = yield* deliver("Already in Gmail at arming");
+        expect(yield* mailbox.asOwner(store.gmailMailbox)).toEqual({
+          id: accountId,
+          email: fake.emailAddress,
+        });
         const profilesAfterBackfill = yield* profileCalls;
         const trigger = yield* mailbox.asOwner(
           store.create(
@@ -177,7 +184,18 @@ it.live(GmailTriggerIngestHarness)("Gmail trigger ingestion", (it) => {
         expect(yield* scanReady).toBe(1);
         const runsOf = mailbox.asOwner(store.runs({ triggerId: trigger.id }));
         yield* Effect.gen(function* () {
+          yield* workersReady;
           expect(yield* mapper.runOnce).toBe(1);
+          const event = (yield* received).items.find(
+            ({ subject }) => subject === `gmail:${fresh.id}`
+          );
+          expect(event).toMatchObject({
+            title: "Private subject of a fresh Gmail-side import",
+            text: "Private body fixture",
+          });
+          const serializedEvent = JSON.stringify(event);
+          expect(serializedEvent).not.toMatch(receiptKey);
+          expect(serializedEvent).not.toContain(generation);
           const settled = yield* eventually(
             runsOf,
             (runs) => runs.some(({ settledAt }) => settledAt !== null),
@@ -187,16 +205,6 @@ it.live(GmailTriggerIngestHarness)("Gmail trigger ingestion", (it) => {
           expect(settled[0]?.status).toBe("sent");
         }).pipe(Effect.provide(GmailTriggerBackgroundWorkers));
 
-        const event = (yield* received).items.find(
-          ({ subject }) => subject === `gmail:${fresh.id}`
-        );
-        expect(event).toMatchObject({
-          title: "Private subject of a fresh Gmail-side import",
-          text: "Private body fixture",
-        });
-        const serializedEvent = JSON.stringify(event);
-        expect(serializedEvent).not.toMatch(receiptKey);
-        expect(serializedEvent).not.toContain(generation);
         expect(yield* profileCalls).toBe(profilesAfterBackfill + 2);
 
         yield* sync.sync(accountId, "push", String(fresh.historyId));
@@ -231,6 +239,7 @@ it.live(GmailTriggerIngestHarness)("Gmail trigger ingestion", (it) => {
         });
         expect(successful).not.toHaveProperty("sourceUrl");
         expect(JSON.stringify(runs)).not.toContain("Private");
+        expect(yield* mailbox.asOwner(store.gmailMailbox)).toBeUndefined();
       })
   );
 });

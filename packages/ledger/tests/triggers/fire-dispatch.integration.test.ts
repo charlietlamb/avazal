@@ -2,9 +2,15 @@ import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { ConfigProvider, Effect, Layer } from "effect";
+import {
+  AgentTurn,
+  AgentTurnFailed,
+  type AgentTurnReply,
+} from "../../src/agent/agent-turn";
 import { LedgerDatabase } from "../../src/db/ledger-database";
 import { personOf } from "../../src/schema/person-of";
 import { GmailFeedNone } from "../../src/sources/gmail/gmail-feed";
+import { JevMeterLive } from "../../src/store/usage/jev-meter-live";
 import { FireDispatch } from "../../src/triggers/fire-dispatch";
 import { SemanticTriggerOff } from "../../src/triggers/semantic-trigger";
 import { FireDispatchLive } from "../../src/triggers/store/fire-dispatch-live";
@@ -18,7 +24,6 @@ import { fake, installWorkspace, uniqueId } from "../support/test-slack";
 import { execute, rows } from "../support/test-store";
 import { deployed, settle, shaOf } from "../work/deploy-support";
 import {
-  agentOff,
   arm,
   botIn,
   botLeaves,
@@ -37,9 +42,27 @@ const FastRetry = Layer.setConfigProvider(
   ).pipe(ConfigProvider.orElse(() => ConfigProvider.fromEnv()))
 );
 
+const turns: { address: string; message: string }[] = [];
+const agentDown = () => Effect.fail(new AgentTurnFailed({ reason: "off" }));
+let answer: (
+  message: string
+) => Effect.Effect<AgentTurnReply, AgentTurnFailed> = agentDown;
+
 const dispatchLayer = FireDispatchLive.pipe(
   Layer.provide(GmailFeedNone),
-  Layer.provide(Layer.mergeAll(senderLayer, SemanticTriggerOff, agentOff)),
+  Layer.provide(
+    Layer.mergeAll(
+      senderLayer,
+      SemanticTriggerOff,
+      Layer.succeed(AgentTurn, {
+        run: (address, message) => {
+          turns.push({ address, message });
+          return answer(message);
+        },
+      }),
+      JevMeterLive
+    )
+  ),
   Layer.provide(FastRetry),
   Layer.provideMerge(triggerLayer)
 );
@@ -125,6 +148,9 @@ const busy = { body: { ok: false, error: "service_unavailable" } };
 const HEADLINE = /^\*ENG-1\* .+ is live in production\.$/;
 const FOOTER =
   /^acme\/app · <https:\/\/www\.avazal\.com\/chains\/wrk_\w+\|Open the chain>$/;
+
+const REINSTALL_FALLBACK =
+  /^your trigger .+ couldn't post to your DMs \(`slack_reinstall_needed`\)\. open it here to check: <https:\/\/www\.avazal\.com\/triggers\/trg_\w+\|.+>$/;
 
 const firedAndShipped = (org: string) =>
   Effect.gen(function* () {
@@ -254,9 +280,13 @@ it.live(dispatchLayer)("fire dispatch", (test) => {
         yield* firedAndShipped(org);
         yield* answering(
           () => ({ body: { ok: false, error: "missing_scope" } }),
-          dispatch
+          Effect.zipRight(dispatch, dispatch)
         );
-        expect(postsTo(user)).toHaveLength(1);
+        const [, notice, ...more] = postsTo(user).map((call) =>
+          call.params.get("text")
+        );
+        expect(more).toEqual([]);
+        expect(notice).toMatch(REINSTALL_FALLBACK);
         expect((yield* outcomes(org))[0]).toMatchObject({
           outcome: "not_sent",
           reason: "slack_reinstall_needed",
@@ -407,14 +437,135 @@ it.live(dispatchLayer)("fire dispatch", (test) => {
         yield* dispatch;
         expect(postsTo(left.id)).toHaveLength(0);
         expect(postsTo(archived)).toHaveLength(0);
-        const unavailable = {
-          outcome: "not_sent",
-          reason: "slack_channel_unavailable",
-        };
         expect(yield* settledBy(org)).toEqual({
-          [left.id]: unavailable,
-          [archived]: unavailable,
+          [left.id]: { outcome: "not_sent", reason: "slack_not_in_channel" },
+          [archived]: {
+            outcome: "not_sent",
+            reason: "slack_channel_unavailable",
+          },
         });
+      })
+  );
+
+  test.effect(
+    "a channel the bot isn't in DMs the owner once, until a post succeeds or the trigger is edited",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_post_broken";
+        const owner = uniqueId("U");
+        fake.emails.set(OWNER_EMAIL, owner);
+        const {
+          channels: [team],
+        } = yield* postedAfterShipping(org, "team");
+        const channel = team ?? { id: "", name: "" };
+        const members = [...(fake.channels.get(channel.id)?.members ?? [])];
+        const db = yield* LedgerDatabase;
+        const [trigger] = yield* ownedTriggers(db, org, personOf(OWNER_USER));
+        if (trigger === undefined) {
+          return yield* Effect.dieMessage("Expected a trigger");
+        }
+        const refire = Effect.zipRight(
+          execute(
+            sql`update ledger.fires set state = 'pending', outcome = null, reason = null,
+              attempts = 0 where org_id = ${org}`
+          ),
+          dispatch
+        );
+        const url = `https://www.avazal.com/triggers/${trigger.id}`;
+        turns.length = 0;
+        answer = (message) =>
+          message.includes("Trigger couldn't post")
+            ? Effect.succeed({
+                text: "i'm not in #team, so <LINK|deploy alerts> couldn't post. type /invite @Avazal in #team",
+                inputTokens: 800,
+                outputTokens: 30,
+              })
+            : agentDown();
+
+        yield* botLeaves(channel);
+        yield* dispatch;
+        answer = agentDown;
+        expect(yield* settledBy(org)).toEqual({
+          [channel.id]: { outcome: "not_sent", reason: "slack_not_in_channel" },
+        });
+        const asked = turns.find(({ address }) =>
+          address.endsWith(":trigger_broken")
+        );
+        expect(asked?.message).toContain('"reason": "slack_not_in_channel"');
+        expect(asked?.message).toContain('"postsTo": "#team"');
+        expect(asked?.message).toContain("/invite @Avazal");
+        expect(postsTo(owner).map((call) => call.params.get("text"))).toEqual([
+          `i'm not in #team, so <${url}|deploy alerts> couldn't post. type /invite @Avazal in #team`,
+        ]);
+        expect(
+          yield* rows<{ reason: string; person_id: string }>(
+            sql`select reason, person_id from ledger.bot_messages where org_id = ${org}`
+          )
+        ).toEqual([
+          { reason: "trigger_broken", person_id: personOf(OWNER_USER) },
+        ]);
+
+        yield* refire;
+        expect(postsTo(owner)).toHaveLength(1);
+
+        fake.channels.get(channel.id)?.members.push(...members);
+        yield* refire;
+        expect(postsTo(channel.id)).toHaveLength(1);
+        yield* botLeaves(channel);
+        yield* refire;
+        expect(postsTo(owner)).toHaveLength(2);
+
+        yield* refire;
+        expect(postsTo(owner)).toHaveLength(2);
+        yield* changeTrigger(db, org, trigger.id, {
+          enabled: true,
+          now: new Date("2026-12-08T00:00:00Z"),
+        });
+        yield* refire;
+        fake.emails.delete(OWNER_EMAIL);
+        expect(postsTo(owner).at(-1)?.params.get("text")).toBe(
+          `your trigger ${trigger.draft.name} couldn't post to <#${channel.id}> (\`slack_not_in_channel\`). open it here to check: <${url}|${trigger.draft.name}>`
+        );
+        expect(postsTo(owner)).toHaveLength(3);
+      })
+  );
+
+  test.effect("a retryable channel failure doesn't DM the owner", () =>
+    Effect.gen(function* () {
+      const org = "org_post_busy";
+      const owner = uniqueId("U");
+      fake.emails.set(OWNER_EMAIL, owner);
+      const {
+        channels: [team],
+      } = yield* postedAfterShipping(org, "team");
+      yield* answering(() => busy, dispatch);
+      fake.emails.delete(OWNER_EMAIL);
+      expect(yield* settledBy(org)).toEqual({
+        [team?.id ?? ""]: {
+          outcome: "not_sent",
+          reason: "slack:service_unavailable",
+        },
+      });
+      expect(postsTo(owner)).toHaveLength(0);
+    })
+  );
+
+  test.effect(
+    "a notice the owner can't receive is recorded once and not retried",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_post_unreachable_owner";
+        const {
+          channels: [team],
+        } = yield* postedAfterShipping(org, "team");
+        yield* botLeaves(team ?? { id: "", name: "" });
+        const before = postsTo().length;
+        yield* dispatch;
+        const [found] = yield* rows<{ broken: string[] }>(
+          sql`select broken from ledger.triggers where org_id = ${org}`
+        );
+        expect(found?.broken).toEqual([`${team?.id}:slack_not_in_channel`]);
+        expect(postsTo().length).toBe(before);
       })
   );
 

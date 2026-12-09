@@ -7,6 +7,12 @@ export class SendFailed extends Schema.TaggedError<SendFailed>()("SendFailed", {
   maybeSent: Schema.Boolean,
 }) {}
 
+export const NO_SLACK = "no_slack_connection";
+export const NO_BOT = "slack_bot_not_connected";
+export const REINSTALL = "slack_reinstall_needed";
+export const CHANNEL_GONE = "slack_channel_unavailable";
+export const NOT_IN_CHANNEL = "slack_not_in_channel";
+
 export const refused = (reason: string) =>
   new SendFailed({ reason, retryable: false, maybeSent: false });
 

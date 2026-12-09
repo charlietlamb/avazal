@@ -10,7 +10,7 @@ import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
 import { followChannel } from "../../store/tail-follower";
 import { unsupported } from "../catalogue";
-import { deliver, notSent } from "../delivery";
+import { deliver, notSent, type Settlement } from "../delivery";
 import { destinationsOf, EVALUATE_DESTINATION, ME } from "../destinations";
 import { FireDispatch } from "../fire-dispatch";
 import { type FireDraft, fireDrafts } from "../fire-message";
@@ -18,7 +18,13 @@ import { SemanticTrigger } from "../semantic-trigger";
 import { type Owner, SlackSender } from "../slack-sender";
 import { slackSourceUrl } from "../slack-source-url";
 import { EventTriggersEnabled, TriggerConfig } from "../trigger-config";
-import { writeTrigger } from "../trigger-turn";
+import {
+  PROBLEM_INSTRUCTION,
+  PROBLEM_REASON,
+  problemDraft,
+} from "../trigger-problem";
+import { type TriggerTurn, writeTrigger } from "../trigger-turn";
+import { clearBroken, markBroken } from "./broken-repository";
 import { fireMatch } from "./fire-match";
 import {
   type ClaimedFire,
@@ -63,6 +69,26 @@ export const FireDispatchLive = Layer.effect(
     const { maxAttempts } = yield* IntakeLimits;
     const { retries, backoff, site } = yield* TriggerConfig;
 
+    const compose = (
+      fire: ClaimedFire,
+      address: string,
+      instruction: string,
+      link: TriggerTurn["link"],
+      { event, fallback }: FireDraft
+    ) =>
+      event === undefined
+        ? Effect.succeed(fallback)
+        : Effect.map(
+            writeTrigger(agent, meter, {
+              address,
+              event,
+              instruction,
+              link,
+              orgId: fire.orgId,
+            }),
+            Option.getOrElse(() => fallback)
+          );
+
     const sendMatched = (
       fire: ClaimedFire,
       token: string,
@@ -88,19 +114,8 @@ export const FireDispatchLive = Layer.effect(
           tickets,
           toOwner: fire.destination === ME,
         });
-        const write = ({ event, fallback }: FireDraft) =>
-          event === undefined
-            ? Effect.succeed(fallback)
-            : Effect.map(
-                writeTrigger(agent, meter, {
-                  address: fire.id,
-                  event,
-                  instruction: trigger.draft.prompt,
-                  link,
-                  orgId: fire.orgId,
-                }),
-                Option.getOrElse(() => fallback)
-              );
+        const write = (draft: FireDraft) =>
+          compose(fire, fire.id, trigger.draft.prompt, link, draft);
         const text = yield* write(drafts.text);
         const preview =
           drafts.preview === undefined
@@ -131,7 +146,59 @@ export const FireDispatchLive = Layer.effect(
         );
         const at = yield* now;
         yield* storeCall(() => settleFire(db, fire, token, settlement, at));
+        yield* reportProblem(fire, trigger, settlement);
       });
+
+    const reportProblem = (
+      fire: ClaimedFire,
+      trigger: StoredTrigger,
+      { outcome, reason = "", retryable }: Settlement
+    ) => {
+      if (outcome === "sent") {
+        return clearBroken(db, fire);
+      }
+      if (outcome !== "not_sent" || retryable) {
+        return Effect.void;
+      }
+      return Effect.gen(function* () {
+        if (!(yield* markBroken(db, fire, reason))) {
+          return;
+        }
+        const { link, ...draft } = problemDraft({
+          destination: fire.destination,
+          name: trigger.draft.name,
+          note: trigger.draft.prompt,
+          reason,
+          refs: trigger.draft.refs,
+          url: new URL(`/triggers/${trigger.id}`, site).href,
+        });
+        const text = yield* compose(
+          fire,
+          `${fire.id}:${PROBLEM_REASON}`,
+          PROBLEM_INSTRUCTION,
+          link,
+          draft
+        );
+        const told = yield* deliver(
+          sender.send({
+            orgId: fire.orgId,
+            ownerId: trigger.ownerId,
+            destination: ME,
+            reason: PROBLEM_REASON,
+            refs: [trigger.id, fire.id],
+            text,
+          }),
+          retries,
+          backoff
+        );
+        if (told.outcome !== "sent") {
+          yield* Effect.logWarning("trigger problem notice not delivered", {
+            triggerId: trigger.id,
+            reason: told.reason,
+          });
+        }
+      });
+    };
 
     const handle = (fire: ClaimedFire, token: string) => {
       const evaluation = fire.destination === EVALUATE_DESTINATION;

@@ -115,6 +115,8 @@ const REASONS: Readonly<Record<string, string>> = {
   no_slack_connection: "Connect Slack to get trigger DMs",
   slack_bot_not_connected: "Reconnect the Avazal bot in Slack",
   slack_channel_unavailable: "The Avazal bot can’t post in this channel",
+  slack_not_in_channel:
+    "Avazal isn’t in this channel. Type /invite @Avazal there",
   slack_reinstall_needed: "Reinstall the Avazal bot in Slack",
   trigger_off: "The trigger was off",
 };

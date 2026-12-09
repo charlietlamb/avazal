@@ -330,6 +330,13 @@
       "when": 1796764551886,
       "tag": "0046_inbox_dms_held",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796774425748,
+      "tag": "0047_trigger_broken",
+      "breakpoints": true
     }
   ]
 }
