@@ -6,7 +6,7 @@ import { WorkId } from "../../schema/ids";
 import { WorkMember, WorkState } from "../../schema/work";
 import type { LedgerReader } from "../ledger-db";
 import { probe } from "../visible";
-import { headlineOf } from "../work-headline";
+import { currentHeadlineOf } from "../work-headline";
 import { visibleWorkMember } from "../work-populated";
 import {
   findWork,
@@ -76,7 +76,7 @@ export const resolveWork = (
       mergedInto === undefined
         ? Option.none()
         : yield* findWork(db, scope, mergedInto);
-    const { key, title, board } = yield* headlineOf(orgId, work);
+    const { key, title, board } = yield* currentHeadlineOf(db, scope, work);
     const members = yield* workMembers(db, scope, ref.id);
     const roots = [...new Set(members.map(({ subject }) => subject))];
     const detail = yield* decodeDetail({ state: work.state, members });

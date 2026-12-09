@@ -13,6 +13,7 @@ import { LedgerHttp, LedgerHttpLive } from "@avazal/ledger-api/ledger-http";
 import { Context, Effect, Layer, Option, Record, Runtime } from "effect";
 import { GrantFollowUpsLive } from "./adapters/grant-follow-ups";
 import { LedgerGmailFeedLive } from "./adapters/ledger-gmail-feed";
+import { ProductActivityLive } from "./analytics/product-activity";
 import { AssistantCallsLive } from "./assistant/run-assistant-call";
 import { ServerConfig } from "./config";
 import { DevSandbox } from "./dev/dev-sandbox";
@@ -38,6 +39,8 @@ import { withGithubLedger } from "./routes/github-ledger";
 import { makeDeepHealth } from "./routes/health/deep";
 import { withLedgerHealth } from "./routes/ledger-health";
 import { withSlackLedger } from "./routes/slack-ledger";
+import { makeStaff } from "./staff/live";
+import { withStaff } from "./staff/route";
 import { DocumentWorkerLive } from "./worker/document-worker";
 import { WorkerLive } from "./worker/worker-live";
 
@@ -110,9 +113,12 @@ const makeHostedFetch = Effect.gen(function* () {
   const handleWorkspace = slackEnabled
     ? withSlackLedger(withGithub, ledger.handle)
     : withGithub;
-  return withLedgerHealth(
-    (request) => ledger.route(request) ?? handleWorkspace(request),
-    ledger.handle
+  return withStaff(
+    yield* makeStaff,
+    withLedgerHealth(
+      (request) => ledger.route(request) ?? handleWorkspace(request),
+      ledger.handle
+    )
   );
 });
 
@@ -169,7 +175,8 @@ export const main = Layer.launch(
   Layer.mergeAll(
     HttpServerLive.pipe(
       Layer.provide(LedgerHttpLive),
-      Layer.provide(LedgerGmailFeedLive)
+      Layer.provide(LedgerGmailFeedLive),
+      Layer.provide(ProductActivityLive)
     ),
     WorkerLive.pipe(Layer.provide(AssistantCallsLive)),
     GrantFollowUpsLive,

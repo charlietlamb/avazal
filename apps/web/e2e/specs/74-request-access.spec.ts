@@ -1,7 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { PRODUCT_TITLE } from "../../src/lib/site/public-site";
 import { stackQuery } from "../support";
 
 const SHOTS = process.env.REQUEST_ACCESS_SHOTS;
@@ -43,7 +42,7 @@ const waitlisted = async (browser: Browser, label: string) => {
 
 const emailField = (page: Page) => page.getByLabel("Work email");
 const submit = (page: Page) =>
-  page.getByRole("button", { name: "Request access" });
+  page.locator("form").getByRole("button", { name: "Request access" });
 
 const requestOf = (email: string) =>
   stackQuery<{
@@ -94,6 +93,11 @@ test("E-13 RA-06: a waitlisted user requests access, and approval flips the page
   await expect(page.getByRole("heading", { name: "Request sent" })).toHaveCount(
     0
   );
+  expect(
+    await page.evaluate(
+      () => performance.getEntriesByType("navigation")[0]?.toJSON().type
+    )
+  ).toBe("reload");
   await page.context().close();
 });
 
@@ -107,12 +111,9 @@ test("RA-03: ?via and ?from survive sign-in and are stored on the request", asyn
   );
   await referrer.page.context().close();
   const page = await signedOut(browser);
-  await page.goto(`/?via=${referrerUser?.id}&from=${SOURCE}`);
+  await page.goto(`/w?via=${referrerUser?.id}&from=${SOURCE}`);
   await expect(
-    page.getByRole("heading", {
-      level: 1,
-      name: PRODUCT_TITLE,
-    })
+    page.getByRole("heading", { name: "Sign in to Avazal" })
   ).toBeVisible();
   const email = await signUp(page, "ra-03");
   await page.reload();

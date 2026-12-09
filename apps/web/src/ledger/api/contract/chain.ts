@@ -1,3 +1,4 @@
+import type { LinearState } from "@avazal/ledger/schema/work";
 import type { EventView } from "@/ledger/api/contract/event";
 import type { ActorPerson } from "@/ledger/api/contract/person";
 import type { SourceKind } from "@/ledger/api/contract/source";
@@ -39,6 +40,7 @@ export interface ChainSummary {
   readonly id: string;
   readonly key: string;
   readonly lastEventAt: string;
+  readonly linearState?: LinearState;
   readonly people: readonly ActorPerson[];
   readonly sources: readonly SourceKind[];
   readonly state: ChainState;

@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { PRODUCT_ORIGIN } from "@avazal/config/product-activity";
 import { memoryKeyProvider } from "@avazal/crypto/keys/memory-key-provider";
 
 export const SITE = "http://www.localhost:3105";
@@ -9,7 +10,7 @@ export const SLACK_SIGNING_SECRET = "slack-signing-secret-for-tests";
 export const HARNESS_CONFIG: ReadonlyMap<string, string> = new Map([
   ["BETTER_AUTH_SECRET", SECRET],
   ["BETTER_AUTH_URL", SITE],
-  ["AUTH_TRUSTED_ORIGINS", SITE],
+  ["AUTH_TRUSTED_ORIGINS", `${SITE},${PRODUCT_ORIGIN}`],
   ["API_URL", API],
   ["LEDGER_CURSOR_KEY", "test-cursor-key"],
   ["LEDGER_SWEEP_SECONDS", "1"],

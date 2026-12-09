@@ -1,4 +1,5 @@
-import { HttpApiBuilder } from "@effect/platform";
+import { trackProductActivity } from "@avazal/config/product-activity";
+import { HttpApiBuilder, HttpServerRequest } from "@effect/platform";
 import { Effect } from "effect";
 import { InboxSettingsStore } from "../../inbox/inbox-settings";
 import { InboxStore } from "../../inbox/inbox-store";
@@ -8,6 +9,15 @@ import { asViewer } from "../services/viewer-of";
 import { pageWithin } from "../services/within-budget";
 
 const DONE = {};
+const trackUpdate = <E, R>(write: Effect.Effect<void, E, R>) =>
+  write.pipe(
+    Effect.tap(() =>
+      Effect.flatMap(HttpServerRequest.HttpServerRequest, (request) =>
+        trackProductActivity("inbox_updated", request)
+      )
+    ),
+    Effect.as(DONE)
+  );
 
 export const InboxLive = HttpApiBuilder.group(LedgerApi, "inbox", (handlers) =>
   Effect.map(
@@ -26,10 +36,10 @@ export const InboxLive = HttpApiBuilder.group(LedgerApi, "inbox", (handlers) =>
         .handle("counts", () => asViewer(store.counts))
         .handle("get", ({ payload }) => askDetail(store, payload.ask))
         .handle("mark", ({ payload }) =>
-          asViewer(Effect.as(store.mark(payload), DONE))
+          asViewer(store.mark(payload)).pipe(trackUpdate)
         )
         .handle("unmark", ({ payload }) =>
-          asViewer(Effect.as(store.unmark(payload.ask), DONE))
+          asViewer(store.unmark(payload.ask)).pipe(trackUpdate)
         )
         .handle("seen", ({ payload }) =>
           asViewer(Effect.as(store.seen(payload.asks), DONE))

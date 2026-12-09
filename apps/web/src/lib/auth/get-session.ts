@@ -17,6 +17,9 @@ import { queryClient } from "@/query-client";
 const SESSION_PATH = "/api/auth/get-session";
 const ACCESS_PATH = "/v1/access";
 
+export const checkBrowserAccess = () =>
+  fetch(ACCESS_PATH, { cache: "no-store" }).catch(() => null);
+
 const RETRY_DELAYS_MS = [250, 750, 1500];
 
 const SIGNED_IN = state("signedIn");
@@ -41,9 +44,7 @@ const getSession = createServerFn({ method: "GET" }).handler(() => {
 const getDesktopSession = () =>
   fetch(SESSION_PATH)
     .catch(() => null)
-    .then((response) =>
-      sessionOf(response, () => fetch(ACCESS_PATH).catch(() => null))
-    );
+    .then((response) => sessionOf(response, checkBrowserAccess));
 
 const fetchSessionOnce = (): Promise<SessionResult> =>
   desktop ? getDesktopSession() : getSession();

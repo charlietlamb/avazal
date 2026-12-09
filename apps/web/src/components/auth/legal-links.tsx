@@ -8,17 +8,19 @@ const LINK = cn(MUTED_LINK, "text-label");
 export function LegalLinks({
   children,
   className,
+  reloadDocument,
 }: {
   readonly children?: ReactNode;
   readonly className?: string;
+  readonly reloadDocument?: boolean;
 }) {
   return (
     <nav className={cn("flex items-center gap-5", className)}>
       {children}
-      <Link className={LINK} to="/privacy">
+      <Link className={LINK} reloadDocument={reloadDocument} to="/privacy">
         Privacy
       </Link>
-      <Link className={LINK} to="/terms">
+      <Link className={LINK} reloadDocument={reloadDocument} to="/terms">
         Terms
       </Link>
     </nav>

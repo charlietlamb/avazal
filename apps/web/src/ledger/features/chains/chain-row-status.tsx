@@ -1,8 +1,8 @@
 import type { ChainSummary } from "@/ledger/api/contract/chain";
 import { SOURCE_KINDS, type SourceKind } from "@/ledger/api/contract/source";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
-import { ChainStateIcon } from "@/ledger/features/chains/chain-state-icon";
-import { STATE_LABEL } from "@/ledger/features/chains/chain-states";
+import { StateIcon } from "@/ledger/components/state-icon/state-icon";
+import { chainStateView } from "@/ledger/features/chains/chain-state-view";
 import { chainStatusPhrase } from "@/ledger/features/chains/chain-status-phrase";
 import { listStamp } from "@/ledger/features/timeline/timeline-time";
 
@@ -13,13 +13,20 @@ const sourceOf = (type: string | undefined) =>
 
 export function ChainRowStatus({ chain }: { readonly chain: ChainSummary }) {
   const { status } = chain;
+  const { icon, label } = chainStateView(chain);
+  const showState =
+    chain.linearState !== undefined ||
+    (chain.anchor?.startsWith("linear:") === true &&
+      (chain.state === "in_review" ||
+        chain.state === "shipped" ||
+        chain.state === "deploy_failed"));
   const source = sourceOf(status?.type);
   return (
     <>
       <div className="flex w-44 shrink-0 items-center gap-2 max-sm:hidden">
-        <ChainStateIcon state={chain.state} />
+        <StateIcon state={icon} />
         <span className="truncate text-ink-body text-label/4.5">
-          {status ? chainStatusPhrase(status) : STATE_LABEL[chain.state]}
+          {!showState && status ? chainStatusPhrase(status) : label}
         </span>
       </div>
       <div className="flex w-14 shrink-0 items-center justify-end gap-1.5">

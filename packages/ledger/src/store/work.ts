@@ -4,7 +4,7 @@ import { WorkNotFound } from "../schema/errors";
 import { type WorkQuery, WorkView } from "../schema/work-get";
 import { openEvents } from "./event-reader";
 import type { LedgerDb } from "./ledger-db";
-import { headlineOf } from "./work-headline";
+import { currentHeadlineOf } from "./work-headline";
 import {
   findWork,
   pendingJudgements,
@@ -32,7 +32,7 @@ export const makeWork =
           onSome: Effect.succeed,
         })
       );
-      const headline = yield* headlineOf(scope.orgId, item);
+      const headline = yield* currentHeadlineOf(db, scope, item);
       const members = yield* workMembers(db, scope, item.id);
       const subjects = [...new Set(members.map((member) => member.subject))];
       const [events, links, pending, waiting] = yield* Effect.all(

@@ -24,7 +24,7 @@ export const typedLifecycle = [...TYPED_STATES.keys()];
 const lowered = (value: unknown) =>
   typeof value === "string" ? value.toLowerCase() : undefined;
 
-export const workflowStateOf = (data: unknown) => {
+export const statedOf = (data: unknown) => {
   const { state, stateType } = (data ?? {}) as Record<string, unknown>;
   const kind = lowered(stateType);
   return kind !== undefined && STATE_TYPES.has(kind) ? kind : lowered(state);
@@ -35,7 +35,5 @@ export const lifecycleState = (
   data: () => Promise<unknown>
 ): Promise<string | undefined> => {
   const typed = TYPED_STATES.get(type);
-  return typed === undefined
-    ? data().then(workflowStateOf)
-    : Promise.resolve(typed);
+  return typed === undefined ? data().then(statedOf) : Promise.resolve(typed);
 };

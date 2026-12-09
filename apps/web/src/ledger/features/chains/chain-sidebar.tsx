@@ -1,6 +1,7 @@
 import type { Chain } from "@/ledger/api/contract/chain";
 import { Panel } from "@/ledger/components/panel/panel";
 import { PersonStack } from "@/ledger/components/person-avatar/person-stack";
+import { StateIcon } from "@/ledger/components/state-icon/state-icon";
 import { chainDeploy } from "@/ledger/features/chains/chain-deploy";
 import { ChainDeployProperty } from "@/ledger/features/chains/chain-deploy-property";
 import { chainFacts } from "@/ledger/features/chains/chain-facts";
@@ -10,12 +11,12 @@ import { chainOrigin } from "@/ledger/features/chains/chain-origin";
 import { ChainOriginProperty } from "@/ledger/features/chains/chain-origin-property";
 import { ChainProperty } from "@/ledger/features/chains/chain-property";
 import { ChainPropertyValue } from "@/ledger/features/chains/chain-property-value";
-import { ChainStateIcon } from "@/ledger/features/chains/chain-state-icon";
-import { STATE_LABEL } from "@/ledger/features/chains/chain-states";
+import { chainStateView } from "@/ledger/features/chains/chain-state-view";
 import { ChainWaiting } from "@/ledger/features/chains/chain-waiting";
 import { factStamp } from "@/ledger/features/timeline/timeline-time";
 
 export function ChainSidebar({ chain }: { readonly chain: Chain }) {
+  const { icon, label } = chainStateView(chain);
   const { started, ended } = chainFacts(chain);
   const origin = chainOrigin(chain);
   const deploy = chainDeploy(chain.items);
@@ -23,8 +24,8 @@ export function ChainSidebar({ chain }: { readonly chain: Chain }) {
     <Panel.Aside>
       <ChainProperty label="State">
         <div className="flex items-center gap-2">
-          <ChainStateIcon state={chain.state} />
-          <ChainPropertyValue>{STATE_LABEL[chain.state]}</ChainPropertyValue>
+          <StateIcon state={icon} />
+          <ChainPropertyValue>{label}</ChainPropertyValue>
         </div>
       </ChainProperty>
       {deploy && <ChainDeployProperty deploy={deploy} />}

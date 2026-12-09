@@ -55,22 +55,21 @@ const SECTIONS: readonly LegalSection[] = [
     body: (
       <>
         <p>
-          We use Databuddy on our home, download, waitlist and sign-in
-          completion pages to understand how people find Avazal and to fix
-          problems. It records the pages you visit, the site or campaign that
-          sent you, links you follow to other sites, your browser and device,
-          page speed and errors, and it stores identifiers in your browser.
+          We use Databuddy on our public home and download pages to understand
+          how people find Avazal and to fix problems. It records the pages you
+          visit, the site or campaign that sent you, links you follow to other
+          sites, your browser and device, page interactions, page speed and
+          errors. It stores identifiers in your browser. We do not send your
+          account ID, name or email to Databuddy, and we do not run this tracker
+          on waitlist or sign-in completion pages.
         </p>
         <p>
-          On the home and download pages it also records a replay of your visit,
-          such as scrolling and clicks, with text masked. If you are signed in
-          on one of the pages above, we link your visit to your account and
-          share your user ID, name and email address with Databuddy, including
-          when you first sign up.
-        </p>
-        <p>
-          Databuddy does not run inside the Avazal app, and we do not send it
-          your Gmail, Calendar, Slack or other workspace content.
+          In the signed-in web app, our server sends a separate, anonymous
+          Databuddy event when you successfully update an Inbox item or send a
+          Workspace message. The event says only which of those actions
+          happened. It contains no account or workspace identifiers, page URLs,
+          or content. We skip these events when your browser sends Global
+          Privacy Control or Do Not Track.
         </p>
       </>
     ),
@@ -176,7 +175,10 @@ const SECTIONS: readonly LegalSection[] = [
           <li>
             Email delivery providers, for account and notification emails.
           </li>
-          <li>Databuddy, for website analytics, as described above.</li>
+          <li>
+            Databuddy, for website and anonymous product analytics, as described
+            above.
+          </li>
         </ul>
         <p>
           We may also disclose information if required by law or to protect the

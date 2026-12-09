@@ -2,7 +2,7 @@ import { Option } from "effect";
 import { isAgentEvent } from "../../schema/agent-actor";
 import type { AskKind, Resolution } from "../../schema/inbox";
 import type { JsonPath } from "../../sources/generic/mapping";
-import { workflowStateOf } from "../../work/lifecycle-state";
+import { statedOf } from "../../work/lifecycle-state";
 import { addresseesOf, type CueEvent } from "./addressees";
 import { Addressing, type Judged, NO_JUDGE } from "./ask-cue";
 
@@ -126,7 +126,7 @@ export const workResolveTypes = [
 ];
 
 export const workResolveCueOf = (type: string, data: unknown) => {
-  const state = workflowStateOf(data);
+  const state = statedOf(data);
   return (
     WORK_RESOLVE.find(
       (cue) => cue.type === type && (!("state" in cue) || cue.state === state)

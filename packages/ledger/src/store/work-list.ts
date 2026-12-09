@@ -75,7 +75,10 @@ export const makeWorkList =
       const step = (scan: Scan) =>
         Effect.gen(function* () {
           const rows = yield* workListRows(db, scope, scan.position, size);
-          const headlines = yield* headlinesOf(audience.orgId, rows);
+          const headlines = yield* headlinesOf(audience.orgId, rows, {
+            db,
+            scope,
+          });
           const built = yield* Effect.forEach(
             Arr.zip(rows, headlines),
             ([row, headline]) => candidateOf(audience.orgId, row, headline)

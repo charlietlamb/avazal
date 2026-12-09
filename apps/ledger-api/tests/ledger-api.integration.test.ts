@@ -1,4 +1,8 @@
 import { expect } from "bun:test";
+import {
+  PRODUCT_ORIGIN,
+  ProductActivity,
+} from "@avazal/config/product-activity";
 import { TOKEN_BUDGET, tokensOf } from "@avazal/ledger/api/budget";
 import { heldScopes } from "@avazal/ledger/api/caller";
 import { mcpOperations, publicOperations } from "@avazal/ledger/api/catalog";
@@ -172,6 +176,45 @@ it.live(Harness, 120_000)("ledger api", (it) => {
         undefined,
       ]);
     })
+  );
+
+  it.effect("counts only authorized, successful Inbox updates", () =>
+    Effect.gen(function* () {
+      const events: string[] = [];
+      const { send, session } = yield* signedIn("analytics@ledger.test").pipe(
+        Effect.provideService(ProductActivity, {
+          track: (action) =>
+            Effect.asVoid(Effect.sync(() => events.push(action))),
+        })
+      );
+      const headers = {
+        origin: PRODUCT_ORIGIN,
+        "sec-fetch-site": "same-origin",
+      };
+      const mark = (ask: string, cookie?: string) =>
+        send("/v1/inbox.mark", json({ ask, mark: "done" }, headers), cookie);
+      expect((yield* mark(ASK)).status).toBe(401);
+      expect(
+        (yield* mark(`ask_${"c".repeat(26)}`, session.cookie)).status
+      ).toBe(404);
+      expect(
+        (yield* send(
+          "/v1/inbox.seen",
+          json({ asks: [ASK] }, headers),
+          session.cookie
+        )).status
+      ).toBe(200);
+      expect(events).toEqual([]);
+      expect((yield* mark(ASK, session.cookie)).status).toBe(200);
+      expect(
+        (yield* send(
+          "/v1/inbox.unmark",
+          json({ ask: ASK }, headers),
+          session.cookie
+        )).status
+      ).toBe(200);
+      expect(events).toEqual(["inbox_updated", "inbox_updated"]);
+    }).pipe(Effect.scoped)
   );
 
   it.effect("serves the asks addressed to the viewer in the inbox", () =>

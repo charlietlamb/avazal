@@ -2,6 +2,7 @@ import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { useRouter } from "@tanstack/react-router";
 import { AccessCard } from "@/components/auth/request-access/access-card";
 import type { RequestStage } from "@/components/auth/request-access/request-stage";
+import { desktop } from "@/lib/desktop/desktop";
 
 type StatusStage = Exclude<RequestStage, "form">;
 
@@ -46,7 +47,11 @@ export function RequestAccessStatus({
           <button
             className={buttonVariants({ variant: "brand" })}
             onClick={() => {
-              router.invalidate().catch(() => undefined);
+              if (desktop === null) {
+                window.location.reload();
+              } else {
+                router.invalidate().catch(() => undefined);
+              }
             }}
             type="button"
           >
