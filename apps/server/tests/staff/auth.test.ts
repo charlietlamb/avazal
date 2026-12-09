@@ -106,7 +106,11 @@ test.each([
     `${STAFF_ORIGIN}/staff/style.css`,
     APP_SIGN_IN,
   ]) {
-    expect((await fetch(new Request(url))).status).toBe(403);
+    const response = await fetch(new Request(url));
+    expect(response.status).toBe(403);
+    expect(response.headers.get("content-type")).toBe(
+      "text/plain; charset=utf-8"
+    );
   }
   expect(reads()).toBe(0);
 });

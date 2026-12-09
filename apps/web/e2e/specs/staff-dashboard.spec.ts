@@ -215,6 +215,10 @@ test("a signed-in lookalike domain is denied without dashboard data", async ({
   ]);
   const response = await page.goto("/");
   expect(response?.status()).toBe(403);
+  expect(response?.headers()["content-type"]).toBe("text/plain; charset=utf-8");
+  await expect(page.locator("body")).toHaveText(
+    "A verified avazal.com email is required."
+  );
   await expect(page.getByRole("table")).toHaveCount(0);
   expect(await context.cookies(staffOrigin)).toHaveLength(0);
 });
