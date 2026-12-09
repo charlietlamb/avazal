@@ -363,8 +363,9 @@ it.layer(TestLedger)("ledger journal", (test) => {
   test.effect("a staging reset clears the schema and its journal rows", () =>
     Effect.gen(function* () {
       yield* execute(sql`drop schema ledger cascade`);
-      yield* migrateLedger;
+      yield* migrateFrom(migrationsFolder);
       expect(yield* tablesIn("ledger")).toEqual([]);
+      expect(yield* journalSize).toBe(JOURNAL_SIZE);
       yield* execute(sql`drop table drizzle.__ledger_migrations`);
       yield* migrateLedger;
       expect(yield* tablesIn("ledger")).toEqual(TABLES);
