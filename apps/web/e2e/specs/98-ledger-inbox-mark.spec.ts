@@ -272,3 +272,28 @@ test("Undo and a queued Done both survive the Inbox refresh", async ({
   await expect(page.getByRole("link", { name: ACME_ROW })).toBeVisible();
   await expect(checkout).toBeHidden();
 });
+
+test("Done during an Undo refresh still restores the cleared row", async ({
+  page,
+}) => {
+  await openLedger(page, "/inbox", { cleared: ACME });
+  const checkout = page.locator(`a[href*="open=${CHECKOUT}"]`);
+  await checkout.click();
+  await expect(doneButton(page)).toBeEnabled();
+  await page.evaluate(() => {
+    window.__LEDGER_FIXTURE__ = {
+      ...window.__LEDGER_FIXTURE__,
+      delay: { "inbox.mark": 400, "inbox.list": 3000 },
+    };
+  });
+  const cleared = page.getByRole("heading", { name: "Cleared", exact: true });
+  const undo = page.getByRole("button", { name: "Undo", exact: true });
+  await undo.click();
+  await expect(undo).toBeDisabled();
+  await expect(undo).toBeEnabled();
+  await doneButton(page).click();
+  await expect(checkout).toBeHidden();
+  await expect(cleared).toBeHidden();
+  await expect(page.getByRole("link", { name: ACME_ROW })).toBeVisible();
+  await expect(checkout).toBeHidden();
+});

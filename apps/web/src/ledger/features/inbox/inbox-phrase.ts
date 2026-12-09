@@ -1,3 +1,4 @@
+import { statedOf } from "@avazal/ledger/work/lifecycle-state";
 import type { InboxItem, InboxView } from "@/ledger/queries/compose-inbox";
 
 type Cause = NonNullable<InboxItem["cause"]>;
@@ -14,7 +15,7 @@ export const placeLabel = ({ place }: InboxItem) =>
 const PULL = /\/pull\/(\d+)$/;
 
 const numberOf = (cause: InboxItem["cause"]) => {
-  if (cause?._tag === "finished") {
+  if (cause?._tag === "finished" && cause.pr !== undefined) {
     return cause.pr;
   }
   const number =
@@ -87,6 +88,14 @@ export const clearedPhrase = (view: InboxView): string => {
       return `${refOf(item)} closed`;
     case "github.pull_request.review_request_removed":
       return "Review request removed";
+    case "linear.issue.moved": {
+      const { data } = cause.event;
+      if (statedOf(data) !== "closed") {
+        return causePhrase(view);
+      }
+      const key = typeof data?.key === "string" ? data.key : item.chain?.key;
+      return `${key ?? "Issue"} closed`;
+    }
     default:
       if (cause._tag === "finished") {
         return causePhrase(view);
