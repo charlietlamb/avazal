@@ -23,6 +23,7 @@
     "@avazal/db-client": "workspace:*",
     "@avazal/jev": "workspace:*",
     "@avazal/ledger": "workspace:*",
+    "@avazal/search": "workspace:*",
     "@better-auth/oauth-provider": "catalog:",
     "@effect/platform": "catalog:",
     "@workflow/world-postgres": "5.5.3",

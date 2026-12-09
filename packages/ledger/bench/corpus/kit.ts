@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { slackRedirectUrl } from "@avazal/search/text/slack";
 import type {
   Channel,
   Draft,
@@ -339,7 +340,7 @@ export const kit = (org: Org) => {
             : `slack:bot:${org.slackTeamId}:${bot}`,
         title: `Message in #${where.name}`,
         text,
-        url: `https://slack.com/app_redirect?team=${org.slackTeamId}&channel=${where.id}&message_ts=${resolve.ts}`,
+        url: slackRedirectUrl(org.slackTeamId, where.id, resolve.ts),
         data: {
           ...data,
           provenance: provenance(

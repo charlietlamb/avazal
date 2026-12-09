@@ -3,10 +3,10 @@ import type {
   Restriction,
   SystemEvent,
 } from "@avazal/schema/chat/messages/message";
+import { unescapeMrkdwn } from "@avazal/search/text/slack";
 import { Option, Schema } from "effect";
 import type { SlackMessage } from "../../schemas/messages/message";
 import { toId, toIds } from "../ids";
-import { decodeEntities } from "../mrkdwn/mrkdwn-angle";
 import { epochSecondsToDate } from "../ts";
 
 export interface SubtypeMeaning {
@@ -62,18 +62,18 @@ const left = system((message) => {
 
 const topic = system((message) => ({
   _tag: "topic",
-  topic: decodeEntities(message.topic ?? ""),
+  topic: unescapeMrkdwn(message.topic ?? ""),
 }));
 
 const purpose = system((message) => ({
   _tag: "purpose",
-  purpose: decodeEntities(message.purpose ?? ""),
+  purpose: unescapeMrkdwn(message.purpose ?? ""),
 }));
 
 const renamed = system((message) => ({
   _tag: "renamed",
-  oldName: decodeEntities(message.old_name ?? ""),
-  name: decodeEntities(message.name ?? ""),
+  oldName: unescapeMrkdwn(message.old_name ?? ""),
+  name: unescapeMrkdwn(message.name ?? ""),
 }));
 
 const fixed = (event: SystemEvent): Reading => system(() => event);

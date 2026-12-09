@@ -1,5 +1,6 @@
 import type { PostingPlan } from "@avazal/schema/agents/identity-posting";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
+import { escapeMrkdwn } from "@avazal/search/text/slack";
 import { fallbackText } from "../mrkdwn/fallback-text";
 import { toRichTextBlock } from "../rich-text/to-rich-text-block";
 
@@ -13,9 +14,6 @@ export interface PostTarget {
 
 export const messageBlocks = (content: RichText): readonly unknown[] =>
   content.blocks.length === 0 ? [] : [toRichTextBlock(content)];
-
-const escaped = (text: string) =>
-  text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 
 const byline = (plan: PostingPlan | undefined) => {
   switch (plan?._tag) {
@@ -32,7 +30,7 @@ const byline = (plan: PostingPlan | undefined) => {
               },
               {
                 type: "mrkdwn",
-                text: `*${escaped(plan.persona.name)}* · <@${plan.ownerId}>'s agent`,
+                text: `*${escapeMrkdwn(plan.persona.name)}* · <@${plan.ownerId}>'s agent`,
               },
             ],
           },
@@ -46,7 +44,10 @@ const byline = (plan: PostingPlan | undefined) => {
           {
             type: "context",
             elements: [
-              { type: "mrkdwn", text: `via ${escaped(plan.persona.name)}` },
+              {
+                type: "mrkdwn",
+                text: `via ${escapeMrkdwn(plan.persona.name)}`,
+              },
             ],
           },
         ],

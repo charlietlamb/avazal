@@ -5,9 +5,9 @@ import type {
   SharedState,
 } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
+import { unescapeMrkdwn } from "@avazal/search/text/slack";
 import type { SlackConversation } from "../../schemas/conversation";
 import { nonEmpty, toId } from "../ids";
-import { decodeEntities } from "../mrkdwn/mrkdwn-angle";
 import { epochSecondsToDate, isTs, isUnreadTs, tsToDate } from "../ts";
 import { conversationProperties } from "./conversation-properties";
 
@@ -35,7 +35,7 @@ const shared = (conversation: SlackConversation): SharedState => {
 
 const decodedText = (value: string | undefined): string | null => {
   const text = nonEmpty(value);
-  return text === null ? null : decodeEntities(text);
+  return text === null ? null : unescapeMrkdwn(text);
 };
 
 const creatorOf = (conversation: SlackConversation) => ({

@@ -10,12 +10,12 @@ import {
   type TriggerWhen,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { Weekday } from "@avazal/schema/calendar/scheduling";
+import { escapeMrkdwn } from "@avazal/search/text/slack";
 import {
   githubClause,
   listed,
   pickedPhrases,
 } from "@avazal/triggers/schema/event-words";
-import { escaped } from "./text";
 
 export type RuleShape = Pick<TriggerDraft, "prompt" | "routes" | "when">;
 
@@ -131,10 +131,12 @@ const whenOfMessage = (
   names: RuleNames
 ) => {
   const of = (field: TriggerField) => valuesOf(conditions, field);
-  const kinds = of("type").map((type) => TYPE_WORD[type] ?? escaped(type));
+  const kinds = of("type").map((type) => TYPE_WORD[type] ?? escapeMrkdwn(type));
   const subject = [
     listed(
-      of("priority").map((level) => PRIORITY_WORD[level] ?? escaped(level)),
+      of("priority").map(
+        (level) => PRIORITY_WORD[level] ?? escapeMrkdwn(level)
+      ),
       "or"
     ),
     kinds.length === 0 ? "message" : listed(kinds, "or"),
@@ -144,7 +146,7 @@ const whenOfMessage = (
   const picks = pickedPhrases(events, SLACK_EVENT_WORDS);
   const from = of("from").map(senderOf);
   const where = of("where").map((id) => placeOf(id, names));
-  const about = of("about").map((text) => `“${escaped(text)}”`);
+  const about = of("about").map((text) => `“${escapeMrkdwn(text)}”`);
   return [
     picks.length === 0 || subject !== "message"
       ? `When ${VOWEL.test(subject) ? "an" : "a"} ${subject}`
@@ -192,7 +194,7 @@ const clauseOf =
 export const ruleSentence = (draft: RuleShape, names: RuleNames) => {
   const routes = (draft.routes ?? []).map((route) => routeOf(route, names));
   const actions = listed(routes.length === 0 ? ["DMs you"] : routes);
-  const agent = escaped(names.agent);
+  const agent = escapeMrkdwn(names.agent);
   const when = draft.when.sources
     .map(clauseOf(draft.when, names))
     .join(", or ");

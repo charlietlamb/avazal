@@ -21,10 +21,14 @@ import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
 import { personOf } from "@avazal/ledger/schema/person-of";
 import { SentLog } from "@avazal/ledger/sent/sent-log";
 import { SlackApi } from "@avazal/ledger/sources/slack/api/slack-api";
-import { usersInfo } from "@avazal/ledger/sources/slack/api/slack-methods";
+import {
+  chatGetPermalink,
+  usersInfo,
+} from "@avazal/ledger/sources/slack/api/slack-methods";
 import { readSlackMember } from "@avazal/ledger/sources/slack/store/connection-repository";
 import { readInstallByWorkspace } from "@avazal/ledger/sources/slack/store/install-repository";
 import { SlackConnections } from "@avazal/ledger/sources/slack/store/slack-connections";
+import { withPermalinks } from "@avazal/ledger/triggers/slack-permalink";
 import {
   Config,
   Context,
@@ -117,6 +121,17 @@ const start = ({
         Effect.withSpan("Eve.timeZone")
       );
 
+    const permalinks = (teamId: string, text: string) =>
+      withPermalinks(text, (channel, messageTs) =>
+        botOf(teamId).pipe(
+          Effect.flatMap(({ sourceId, token }) =>
+            chatGetPermalink(sourceId, token, channel, messageTs)
+          ),
+          Effect.provideService(SlackApi, api),
+          Effect.orElseSucceed(() => Option.none<string>())
+        )
+      ).pipe(Effect.withSpan("Eve.permalinks"));
+
     const recordReply = ({
       teamId,
       userId,
@@ -154,6 +169,7 @@ const start = ({
             Effect.withSpan("Eve.botToken")
           )
         ),
+      permalinks: (teamId, text) => run(permalinks(teamId, text)),
       sent: (reply) => run(recordReply(reply)),
       timeZone: (teamId, userId) => run(timeZone(teamId, userId)),
     };

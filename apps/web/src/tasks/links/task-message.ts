@@ -1,6 +1,6 @@
-import { parseSlackLink } from "@avazal/schema/chat/slack/link";
 import { parseSlack } from "@avazal/schema/refs/parsers/slack";
 import type { Task, TaskField, TaskRef } from "@avazal/schema/tasks/tasks";
+import { parseSlackLink } from "@avazal/search/text/slack";
 
 export const messageOf = (
   task: Task,

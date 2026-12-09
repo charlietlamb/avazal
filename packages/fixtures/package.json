@@ -21,6 +21,7 @@
   },
   "dependencies": {
     "@avazal/schema": "workspace:*",
+    "@avazal/search": "workspace:*",
     "effect": "catalog:"
   },
   "devDependencies": {

@@ -2,6 +2,7 @@ import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import type { Bookmark } from "@avazal/schema/chat/surfaces";
 import type { FieldValue, Task, TaskField } from "@avazal/schema/tasks/tasks";
 import { ChoiceOptionId, TaskFieldId } from "@avazal/schema/tasks/tasks";
+import { slackConversationUrl } from "@avazal/search/text/slack";
 import {
   type BoardMessage,
   by,
@@ -259,7 +260,7 @@ export const messageRef = (
   refs: [
     {
       kind: "message",
-      url: `https://app.slack.com/archives/${channel}/p${note.id.replace(".", "")}`,
+      url: slackConversationUrl("app", channel, note.id),
       label: null,
     },
   ],

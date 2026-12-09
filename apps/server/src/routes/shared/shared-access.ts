@@ -1,4 +1,5 @@
 import type { SharedCard, SharedTarget } from "@avazal/schema/shared/api";
+import { slackRedirectUrl } from "@avazal/search/text/slack";
 import { Option } from "effect";
 import type {
   SharedHost,
@@ -33,10 +34,8 @@ export const reachOf = (
 };
 
 export const sharerSlackUrlOf = (place: SharedPlace) =>
-  Option.map(
-    place.sharerId,
-    (sharer) =>
-      `https://slack.com/app_redirect?${new URLSearchParams({ team: place.workspaceExternalId, channel: sharer })}`
+  Option.map(place.sharerId, (sharer) =>
+    slackRedirectUrl(place.workspaceExternalId, sharer)
   );
 
 const sourceOf = (place: SharedPlace): SharedCard["source"] => {

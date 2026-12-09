@@ -66,6 +66,7 @@ export const runEveProcess = async <E>(ledger: Layer.Layer<LedgerMcp, E>) => {
   setAgentHost({
     askerToken: tools.askerToken,
     botToken: call(handoff, "botToken"),
+    permalinks: call(handoff, "permalinks"),
     sent: call(handoff, "sent"),
     timeZone: call(handoff, "timeZone"),
     verify: (request) => handedOff(handoff, request),

@@ -2,12 +2,12 @@ import type {
   RichText,
   RichTextBlock,
 } from "@avazal/schema/chat/messages/rich-text";
+import { unescapeMrkdwn } from "@avazal/search/text/slack";
 import {
   type CodeInline,
   listIndent,
   text,
 } from "../rich-text/rich-text-inline";
-import { decodeEntities } from "./mrkdwn-angle";
 import { mrkdwnInlines } from "./mrkdwn-inline";
 
 const FENCE = /```([\s\S]*?)```/g;
@@ -123,10 +123,10 @@ const lineBlocks = (source: string): readonly RichTextBlock[] =>
 
 const fencePart = (part: string): CodeInline | null => {
   if (!ANGLE.test(part)) {
-    return part === "" ? null : text(decodeEntities(part));
+    return part === "" ? null : text(unescapeMrkdwn(part));
   }
   const [inline] = mrkdwnInlines(part);
-  return inline?._tag === "Link" ? inline : text(decodeEntities(part));
+  return inline?._tag === "Link" ? inline : text(unescapeMrkdwn(part));
 };
 
 const codeBlock = (body: string): readonly RichTextBlock[] => {
@@ -150,7 +150,7 @@ export const mrkdwnToRichText = (source: string): RichText => {
 };
 
 export const plainToRichText = (source: string): RichText => {
-  const value = decodeEntities(source);
+  const value = unescapeMrkdwn(source);
   return value === ""
     ? { blocks: [] }
     : { blocks: [{ _tag: "Section", inlines: [text(value)] }] };
