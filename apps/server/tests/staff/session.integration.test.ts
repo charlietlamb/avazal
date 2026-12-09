@@ -5,7 +5,7 @@ import { user } from "@avazal/db/schema";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
 import { eq } from "drizzle-orm";
-import { Effect, Redacted } from "effect";
+import { Effect } from "effect";
 import { staffAuth } from "../../src/staff/access";
 import {
   APP_ORIGIN,
@@ -41,7 +41,6 @@ it.live(apiWithoutWorker(), 60_000)("staff app session", (it) => {
           {
             api,
             config: {
-              database: Redacted.make("unused"),
               cursorKey: Buffer.alloc(32),
             },
             now: () => new Date("2026-11-03T12:00:00Z"),

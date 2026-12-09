@@ -1,19 +1,18 @@
 import { createHash } from "node:crypto";
-import { Redacted, Schema } from "effect";
-import { withSecurityHeaders } from "../../src/http/security-headers";
-import { APP_SIGN_IN, type StaffConfig } from "../../src/staff/config";
 import {
   utcWindow,
   WORKSPACE_PAGE_SIZE,
   type Workspace,
-} from "../../src/staff/metrics-schema";
+} from "@avazal/schema/staff/metrics";
+import { Schema } from "effect";
+import { withSecurityHeaders } from "../../src/http/security-headers";
+import { APP_SIGN_IN, type StaffConfig } from "../../src/staff/config";
 import { encodeCursor } from "../../src/staff/opaque-id";
 import { withStaff } from "../../src/staff/route";
 
 const now = new Date("2026-05-14T10:00:00Z");
 const config: StaffConfig = {
   cursorKey: Buffer.alloc(32, 17),
-  database: Redacted.make("unused"),
 };
 const stores = Array.from(
   { length: 11 },
@@ -48,6 +47,9 @@ const request = new Request(input.url, {
   body: input.postData,
 });
 
+const providerUrl = "https://accounts.google.com/o/oauth2/v2/auth";
+const callbackUrl = new URL("/api/auth/callback/google", APP_SIGN_IN).href;
+const oauthCookie = "__Host-test-oauth";
 const appCookie = "__Host-test-app";
 const dashboardCookie = "__Host-test-staff";
 const token = "t".repeat(32);
@@ -80,8 +82,8 @@ const staff = withSecurityHeaders(
         start: async () =>
           new Response(null, {
             headers: {
-              location: APP_SIGN_IN,
-              "set-cookie": sessionCookie(appCookie, "allowed"),
+              location: providerUrl,
+              "set-cookie": sessionCookie(oauthCookie, "pending"),
             },
           }),
         issue: async () => ({ token }),
@@ -126,7 +128,27 @@ const staff = withSecurityHeaders(
         };
       },
     },
-    () => Promise.resolve(new Response(null, { status: 404 }))
+    (incoming) => {
+      if (incoming.method === "GET" && incoming.url === providerUrl) {
+        return Promise.resolve(Response.redirect(callbackUrl, 303));
+      }
+      if (
+        incoming.method === "GET" &&
+        incoming.url === callbackUrl &&
+        incoming.headers.get("cookie")?.includes(`${oauthCookie}=pending`)
+      ) {
+        return Promise.resolve(
+          new Response(null, {
+            status: 303,
+            headers: {
+              location: APP_SIGN_IN,
+              "set-cookie": sessionCookie(appCookie, "allowed"),
+            },
+          })
+        );
+      }
+      return Promise.resolve(new Response(null, { status: 404 }));
+    }
   )
 );
 const result = await staff(request);

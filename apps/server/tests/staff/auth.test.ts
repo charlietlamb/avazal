@@ -1,22 +1,21 @@
 import { expect, test } from "bun:test";
-import { ConfigProvider, Effect, Option, Redacted } from "effect";
 import type { StaffAuth } from "../../src/staff/access";
-import {
-  APP_SIGN_IN,
-  STAFF_ORIGIN,
-  staffDatabase,
-} from "../../src/staff/config";
+import { APP_ORIGIN, APP_SIGN_IN, STAFF_ORIGIN } from "../../src/staff/config";
 import { withStaff } from "../../src/staff/route";
 
 const fallback = async () => new Response("main app");
 const denied = async () => new Response(null, { status: 403 });
 
-const makeHandler = (email?: string, emailVerified = true) => {
+const makeHandler = (
+  email?: string,
+  emailVerified = true,
+  start: StaffAuth["start"] = denied
+) => {
   let reads = 0;
   const actions: unknown[] = [];
   const api: StaffAuth = {
     user: async () => (email ? { email, emailVerified } : undefined),
-    start: denied,
+    start,
     accept: denied,
     signOut: denied,
     issue: async () => ({ token: "t".repeat(32) }),
@@ -25,7 +24,6 @@ const makeHandler = (email?: string, emailVerified = true) => {
     {
       api,
       config: {
-        database: Redacted.make("unused"),
         cursorKey: Buffer.alloc(32),
       },
       now: () => new Date("2026-11-03T12:00:00Z"),
@@ -43,22 +41,7 @@ const makeHandler = (email?: string, emailVerified = true) => {
   return { actions, fetch, reads: () => reads };
 };
 
-test("the restricted database URL is the only staff-specific setting", async () => {
-  for (const [value, enabled] of [
-    [undefined, false],
-    ["not-a-connection-string", false],
-    ["postgresql://localhost/test", true],
-  ] as const) {
-    const entries = value ? [["STAFF_DATABASE_URL", value] as const] : [];
-    const config = ConfigProvider.fromMap(new Map(entries));
-    expect(
-      Option.isSome(
-        await Effect.runPromise(
-          Effect.withConfigProvider(staffDatabase, config)
-        )
-      )
-    ).toBe(enabled);
-  }
+test("missing staff services fail closed", async () => {
   const disabled = withStaff(undefined, fallback);
   expect((await disabled(new Request(STAFF_ORIGIN))).status).toBe(503);
 });
@@ -92,6 +75,7 @@ test("signed-out requests redirect to the app without reading data", async () =>
   for (const path of [
     "/",
     "/?page=opaque",
+    "/?org=abcd1234abcd1234",
     "/staff",
     "/staff/style.css",
     "/staff/data",
@@ -146,5 +130,24 @@ test("only the app origin can submit a session handoff", async () => {
     })
   );
   expect(result.status).toBe(403);
+  expect(reads()).toBe(0);
+});
+
+test("Google sign-in starts only from the app origin and rejects other destinations", async () => {
+  let starts = 0;
+  const { fetch, reads } = makeHandler(undefined, true, () => {
+    starts += 1;
+    return Promise.resolve(
+      new Response(null, {
+        headers: { location: "https://accounts.google.com.example/sign-in" },
+      })
+    );
+  });
+  const start = (origin: string) =>
+    fetch(new Request(APP_SIGN_IN, { method: "POST", headers: { origin } }));
+  expect((await start(STAFF_ORIGIN)).status).toBe(403);
+  expect(starts).toBe(0);
+  expect((await start(APP_ORIGIN)).status).toBe(503);
+  expect(starts).toBe(1);
   expect(reads()).toBe(0);
 });

@@ -10,9 +10,6 @@ apps/docs
 !apps/docs/package.json
 apps/desktop
 !apps/desktop/package.json
-packages/ui
-!packages/ui/package.json
-!packages/ui/src/styles/theme.css
 context
 .agents
 .claude

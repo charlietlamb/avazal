@@ -1,3 +1,7 @@
+import { randomBytes } from "node:crypto";
+import { dashboard } from "@avazal/admin/dashboard";
+import { adminStylesheet } from "@avazal/admin/stylesheet";
+import type { StaffMetrics } from "@avazal/schema/staff/metrics";
 import type { Fetch } from "../http/server-busy";
 import { type StaffAuth, staffAccess } from "./access";
 import { acceptSession, appSignIn } from "./app-sign-in";
@@ -9,9 +13,6 @@ import {
   STAFF_ORIGIN,
   type StaffConfig,
 } from "./config";
-import { dashboard, unavailable } from "./dashboard";
-import { dashboardCss } from "./dashboard-css";
-import type { StaffMetrics } from "./metrics-schema";
 import { decodeCursor } from "./opaque-id";
 import { redirect, staffHtml, staffResponse } from "./response";
 
@@ -64,7 +65,11 @@ const handleStaff = async (
   }
 
   if (method === "GET" && pathname === STYLE) {
-    return staffResponse(200, dashboardCss, {
+    const stylesheet = adminStylesheet();
+    if (!(await stylesheet.exists())) {
+      return staffResponse(503);
+    }
+    return staffResponse(200, stylesheet, {
       "content-type": "text/css; charset=utf-8",
     });
   }
@@ -82,9 +87,14 @@ const handleStaff = async (
     return redirect("/");
   }
   const metrics = await read(now, after);
-  return metrics
-    ? staffHtml(200, dashboard(metrics, page !== null), `'self' ${APP_ORIGIN}`)
-    : staffHtml(503, unavailable());
+  const nonce = randomBytes(18).toString("base64");
+  const { status, html } = dashboard(
+    metrics,
+    page,
+    searchParams.get("org"),
+    nonce
+  );
+  return staffHtml(status, html, `'self' ${APP_ORIGIN}`, nonce);
 };
 
 export const withStaff =

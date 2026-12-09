@@ -15,6 +15,7 @@ const rewrite = (path: string) => {
 describe("api rewrites", () => {
   test.each([
     ["/api/auth/get-session", `${ORIGIN}/api/auth/get-session`],
+    ["/api/staff/sign-in", `${ORIGIN}/api/staff/sign-in`],
     ["/api", `${ORIGIN}/api/`],
     ["/v1/og/abc", `${ORIGIN}/v1/og/abc`],
     ["/api/ledgers", `${ORIGIN}/api/ledgers`],

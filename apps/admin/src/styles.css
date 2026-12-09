@@ -1,0 +1,4 @@
+@import "tailwindcss";
+@import "@avazal/ui/styles/theme.css";
+
+@source "../../../packages/ui/src";
