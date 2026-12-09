@@ -48,15 +48,13 @@ export const checkRefs = (
   repo: string,
   sha: string,
   pulls: readonly { readonly number: number }[] = []
-) => [
-  { to: commitSubject(repo, sha), rel: "checks" },
-  ...(pulls.length === 1
+) =>
+  pulls.length === 1
     ? pulls.map(({ number }) => ({
         to: pullSubject(repo, number),
         rel: "child_of",
       }))
-    : []),
-];
+    : [{ to: commitSubject(repo, sha), rel: "checks" }];
 
 export const actorKey = (actor: Account) =>
   `github:${isBot(actor) ? "bot" : "user"}:${actor.login}`;

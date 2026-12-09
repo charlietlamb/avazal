@@ -34,6 +34,7 @@ export const citationOf = (
 });
 
 export const RELATED_LIMIT = 6;
+export const LINK_LIMIT = 24;
 
 export const missing = new EntityNotFound({
   hint: "Use an entity reference returned by Ledger that this organization can see.",

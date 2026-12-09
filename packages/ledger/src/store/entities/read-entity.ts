@@ -10,7 +10,7 @@ import { readWatermark } from "../watermark";
 import { edgesWithEvidence } from "./edge-evidence";
 import { entityEdges } from "./edge-repository";
 import { OMITTED, withinBudget } from "./entity-budget";
-import { citationOf, missing, RELATED_LIMIT } from "./entity-shape";
+import { citationOf, LINK_LIMIT, missing, RELATED_LIMIT } from "./entity-shape";
 import { resolveEntity } from "./resolve-entity";
 
 type StoredQuery = EntityQuery & {
@@ -54,18 +54,18 @@ const readEntity = (
             db,
             scope,
             { refs: resolved.edgeRefs },
-            RELATED_LIMIT + 1
+            LINK_LIMIT + 1
           );
     const links = yield* edgesWithEvidence(
       db,
       scope,
-      edges.slice(0, RELATED_LIMIT),
+      edges.slice(0, LINK_LIMIT),
       format
     );
     const omitted =
       resolved.textOmitted ||
       resolved.receipts.length > RELATED_LIMIT ||
-      edges.length > RELATED_LIMIT;
+      edges.length > LINK_LIMIT;
     return withinBudget({
       entity: resolved.entity,
       links: links.map(({ link }) => link),
