@@ -26,25 +26,17 @@ it.effect(
       select 'batch-' || i, 'batch-' || i, 'slack', 'Copen', ${message},
         ${start}, ${received}, true from generate_series(1, 5000) i`
       );
-      const atCap = yield* read;
-      expect(atCap.workspaces[0]).toMatchObject({
+      expect((yield* read).organizations[0]).toMatchObject({
         messages: 5000,
-        externalEvents: 0,
+        milestones: 0,
       });
-      expect(atCap.overview.milestones).toBe(0);
 
       yield* insertEvents(org, sql`values ${slackEvent("overflow")}`);
-      const overflow = yield* read;
-      expect(overflow.workspaces[0]).toMatchObject({
+      expect((yield* read).organizations[0]).toMatchObject({
         messages: null,
-        externalEvents: null,
+        milestones: null,
         channels: 2,
         repositories: 1,
-      });
-      expect(overflow.overview).toEqual({
-        workspaces: 1,
-        users: 1,
-        milestones: 0,
       });
     }).pipe(Effect.provide(StaffDatabase))
 );
@@ -62,56 +54,42 @@ it.effect(
         insert into ledger.source_targets (org_id, source_id, target, state, chosen_by, chosen_at)
         select ${org}, 'github', i::text, 'recording', 'fixture', now() from generate_series(${first}::int, ${last}::int) i`);
       yield* addRepositories(2, 498);
-      expect((yield* read).workspaces[0]).toMatchObject({
+      expect((yield* read).organizations[0]).toMatchObject({
         providers: 2,
         active: 2,
         channels: 2,
         repositories: 498,
         messages: 0,
-        externalEvents: 0,
+        milestones: 0,
       });
 
       yield* addRepositories(499, 499);
-      const overflow = yield* read;
-      expect(overflow.workspaces[0]).toMatchObject({
+      expect((yield* read).organizations[0]).toMatchObject({
         providers: 2,
         active: 2,
         channels: null,
         repositories: null,
         messages: null,
-        externalEvents: null,
+        milestones: null,
       });
-      expect(overflow.overview.milestones).toBeNull();
     }).pipe(Effect.provide(StaffDatabase))
 );
 
 it.effect(
-  "staff metrics deduplicate shared members and mark the overview milestone cap unavailable",
+  "staff metrics name every organization and list the most active first",
   () =>
     Effect.gen(function* () {
-      const { userId } = yield* seedOrganization("staff-overview");
-      const addWorkspaces = (first: number, last: number) =>
-        execute(sql`
-        with seeded as (
-          insert into public.organization (id, name, slug, created_at)
-          select 'staff-extra-' || i, 'fixture', 'staff-extra-' || i, now()
-          from generate_series(${first}::int, ${last}::int) i returning id
-        )
-        insert into public.member (id, organization_id, user_id, role, created_at)
-        select 'owner:' || id, id, ${userId}, 'owner', now() from seeded`);
-      yield* addWorkspaces(1, 11);
-      expect((yield* read).overview).toEqual({
-        workspaces: 12,
-        users: 1,
-        milestones: 0,
-      });
-
-      yield* addWorkspaces(12, 12);
-      expect((yield* read).overview).toEqual({
-        workspaces: 13,
-        users: 1,
-        milestones: null,
-      });
+      yield* seedOrganization("staff-quiet");
+      const org = yield* setup;
+      yield* insertEvents(org, sql`values ${slackEvent("busy")}`);
+      const { organizations } = yield* read;
+      expect(
+        organizations.map(({ id, messages }) => ({ id, messages }))
+      ).toEqual([
+        { id: org, messages: 1 },
+        { id: expect.not.stringMatching(org), messages: 0 },
+      ]);
+      expect(organizations.every(({ name }) => name.length > 0)).toBe(true);
     }).pipe(Effect.provide(StaffDatabase))
 );
 
@@ -126,13 +104,11 @@ it.effect(
       yield* execute(sql`
         delete from ledger.slack_channels
         where org_id = ${org} and source_id = 'slack' and channel_id = 'Copen'`);
-      const metrics = yield* read;
-      expect(metrics.workspaces[0]).toMatchObject({
+      expect((yield* read).organizations[0]).toMatchObject({
         channels: null,
         repositories: 1,
         messages: null,
-        externalEvents: null,
+        milestones: null,
       });
-      expect(metrics.overview.milestones).toBeNull();
     }).pipe(Effect.provide(StaffDatabase))
 );

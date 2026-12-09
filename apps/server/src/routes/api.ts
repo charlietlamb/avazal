@@ -81,6 +81,7 @@ import {
   SharedApiLive,
   SharedListsApiLive,
 } from "./shared/shared";
+import { StaffApiLive } from "./staff";
 import { ViewablesApiLive } from "./viewables";
 import { GithubWebhooksApiLive } from "./webhooks/github";
 import { WebhooksApiLive } from "./webhooks/google";
@@ -124,6 +125,7 @@ const GroupsLive = Layer.mergeAll(
   BillingApiLive,
   ChangeRequestsApiLive,
   WorkspaceFeaturesApiLive,
+  StaffApiLive,
   SchedulingApiLive,
   ContactsApiLive,
   CalendarApiLive,

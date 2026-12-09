@@ -39,8 +39,7 @@ import { withGithubLedger } from "./routes/github-ledger";
 import { makeDeepHealth } from "./routes/health/deep";
 import { withLedgerHealth } from "./routes/ledger-health";
 import { withSlackLedger } from "./routes/slack-ledger";
-import { makeStaff } from "./staff/live";
-import { withStaff } from "./staff/route";
+import { withAdminRedirect } from "./staff/admin-redirect";
 import { DocumentWorkerLive } from "./worker/document-worker";
 import { WorkerLive } from "./worker/worker-live";
 
@@ -113,8 +112,7 @@ const makeHostedFetch = Effect.gen(function* () {
   const handleWorkspace = slackEnabled
     ? withSlackLedger(withGithub, ledger.handle)
     : withGithub;
-  return withStaff(
-    yield* makeStaff,
+  return withAdminRedirect(
     withLedgerHealth(
       (request) => ledger.route(request) ?? handleWorkspace(request),
       ledger.handle

@@ -5,19 +5,14 @@ import { LedgerDatabaseLive } from "@avazal/ledger/db/ledger-database";
 import { LedgerMigrated } from "@avazal/ledger/db/ledger-migrated";
 import { type SQL, sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";
-import type { StaffConfig } from "../../src/staff/config";
-import { makeMetrics } from "../../src/staff/metrics";
+import { makeStaffUsage } from "../../src/staff/metrics";
 
 export const StaffDatabase = LedgerMigrated.pipe(
   Layer.provideMerge(LedgerDatabaseLive),
   Layer.provideMerge(TestDatabase)
 );
 
-export const config = {
-  cursorKey: Buffer.alloc(32),
-} satisfies StaffConfig;
-
-export const now = new Date("2025-02-12T22:00:00Z");
+const now = new Date("2025-02-12T22:00:00Z");
 export const start = "2025-02-05T00:00:00Z";
 export const end = "2025-02-12T00:00:00Z";
 export const received = "2025-02-08T12:00:00Z";
@@ -29,10 +24,7 @@ export const pull = "github.pull_request.opened";
 export const execute = (query: SQL) =>
   Effect.flatMap(Database, (db) => Effect.promise(() => db.execute(query)));
 
-export const readPage = (after = 0) =>
-  Effect.flatMap(makeMetrics(config), (readMetrics) => readMetrics(now, after));
-
-export const read = readPage();
+export const read = Effect.flatMap(makeStaffUsage, (usage) => usage(now));
 
 const seedInstalls = (org: string) =>
   Effect.gen(function* () {

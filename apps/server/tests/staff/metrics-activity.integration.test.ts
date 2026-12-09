@@ -55,14 +55,14 @@ it.effect(
       from ledger.asks where org_id = ${org} and until_seq is null
       union all select org_id, 'other-viewer', id, seq, seq, ${start}::timestamptz
       from ledger.asks where org_id = ${org} and id = 'old'`);
-      expect((yield* read).workspaces[0]).toMatchObject({
+      expect((yield* read).organizations[0]).toMatchObject({
         inboxCreated: 1,
         inboxMarkedDone: 1,
       });
       yield* execute(sql`
       update ledger.inbox_marks set updated_at = ${end}
       where org_id = ${org} and ask_id = 'start'`);
-      expect((yield* read).workspaces[0]).toMatchObject({
+      expect((yield* read).organizations[0]).toMatchObject({
         inboxCreated: 1,
         inboxMarkedDone: 1,
       });
@@ -108,9 +108,9 @@ it.effect(
           when 'before' then ${before}::timestamptz else settled_at end
       from ledger.fires where org_id = ${org}
         and id in ('confirmed', 'restricted-destination', 'private-destination', 'private-install', 'unknown', 'not-sent', 'before', 'end')`);
-      expect((yield* read).workspaces[0]?.notifications).toBe(1);
+      expect((yield* read).organizations[0]?.notifications).toBe(1);
       yield* execute(sql`
       delete from ledger.bot_messages where org_id = ${org} and id = 'confirmed'`);
-      expect((yield* read).workspaces[0]?.notifications).toBeNull();
+      expect((yield* read).organizations[0]?.notifications).toBeNull();
     }).pipe(Effect.provide(StaffDatabase))
 );

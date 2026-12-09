@@ -21,14 +21,11 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
 FROM install AS build
 
 COPY tsconfig.json ./
-COPY apps/admin ./apps/admin
 COPY apps/server ./apps/server
 COPY apps/ledger-api ./apps/ledger-api
 COPY packages ./packages
-RUN bun run --cwd apps/admin build \
-    && bun build apps/server/src/server.ts --target=bun --sourcemap=external \
+RUN bun build apps/server/src/server.ts --target=bun --sourcemap=external \
       --external tiktoken --outdir dist \
-    && cp apps/admin/dist/admin.css dist/admin.css \
     && mkdir -p dist/node_modules \
     && cp -RL node_modules/.bun/tiktoken@*/node_modules/tiktoken dist/node_modules/ \
     && bun build apps/ledger-api/src/agent/eve-process.ts --target=bun \
