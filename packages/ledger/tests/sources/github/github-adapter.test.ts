@@ -62,6 +62,7 @@ describe("github adapter", () => {
         headSha: "aaa1111",
         base: "main",
         author: "ada",
+        pullAuthor: "github:user:ada",
         labels: ["bug"],
         requestedReviewers: ["grace"],
         commits: 2,
@@ -162,6 +163,19 @@ describe("github adapter", () => {
       subject: "github:acme/shop/pull/12",
       text: "Looks right to me",
       data: { state: "approved", commitSha: "aaa1111" },
+    });
+  });
+
+  test("changes requested keeps the PR author separate from the reviewer", () => {
+    const result = only("pull_request_review", {
+      ...review,
+      review: { ...review.review, state: "changes_requested" },
+    });
+    expect(result.event).toMatchObject({
+      type: "github.review.changes_requested",
+      actor: "github:user:grace",
+      title: opened.pull_request.title,
+      data: { pullAuthor: "github:user:ada" },
     });
   });
 
