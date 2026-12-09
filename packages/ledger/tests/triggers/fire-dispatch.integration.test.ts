@@ -28,7 +28,6 @@ import {
   arm,
   botIn,
   botLeaves,
-  withoutJoin,
   match,
   mentioning,
   OWNER_EMAIL,
@@ -36,6 +35,7 @@ import {
   senderLayer,
   shipped,
   triggerLayer,
+  withoutJoin,
 } from "./trigger-support";
 
 const FastRetry = Layer.setConfigProvider(

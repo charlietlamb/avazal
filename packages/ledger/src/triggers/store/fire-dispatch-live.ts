@@ -90,6 +90,9 @@ const currentRule = (fire: ClaimedFire, trigger: StoredTrigger) =>
         (source) => unsupported(source).length === 0
       );
 
+const repostsPrivate = (fire: ClaimedFire, { facts }: Matched) =>
+  fire.destination !== ME && facts.slack?.restricted === true;
+
 const dispatchProblem = (
   fire: ClaimedFire,
   trigger: StoredTrigger,
@@ -240,15 +243,6 @@ export const FireDispatchLive = Layer.effect(
             );
           }
         }
-        if (
-          "matched" in context &&
-          fire.destination !== ME &&
-          context.matched.facts.slack?.restricted
-        ) {
-          const settlement = notSent(SOURCE_PRIVATE);
-          yield* settle(fire, token, settlement);
-          return yield* reportProblem(fire, trigger, settlement);
-        }
         const owner = { orgId: fire.orgId, ownerId: trigger.ownerId };
         const { message, stillVisible, visible, unfurl } =
           yield* notificationOf(fire, owner, trigger, context);
@@ -279,6 +273,17 @@ export const FireDispatchLive = Layer.effect(
         yield* settle(fire, token, settlement);
         yield* reportProblem(fire, trigger, settlement);
       });
+
+    const refuse = (
+      fire: ClaimedFire,
+      token: string,
+      trigger: StoredTrigger,
+      settlement: Settlement
+    ) =>
+      Effect.zipRight(
+        settle(fire, token, settlement),
+        reportProblem(fire, trigger, settlement)
+      );
 
     const unwritten = (fire: ClaimedFire, token: string, composed: Composed) =>
       composed._tag === "Held"
@@ -435,7 +440,9 @@ export const FireDispatchLive = Layer.effect(
             matched.facts
           );
         }
-        yield* sendNotification(fire, token, trigger, { matched });
+        yield* repostsPrivate(fire, matched)
+          ? refuse(fire, token, trigger, notSent(SOURCE_PRIVATE))
+          : sendNotification(fire, token, trigger, { matched });
       });
       return (
         gmailFire && fire.destination !== ME
