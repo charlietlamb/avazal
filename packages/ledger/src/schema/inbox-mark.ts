@@ -16,9 +16,17 @@ export const InboxSeen = Schema.Struct({
 });
 export type InboxSeen = typeof InboxSeen.Type;
 
-export const InboxMarkInput = Schema.Struct({
+const ExistingMark = Schema.Struct({
   ask: AskId,
   ...MarkFields,
   until: Schema.optional(QueryTime),
 }).pipe(Schema.filter(untilIffSnoozed));
+export const InboxMarkInput = Schema.Union(
+  ExistingMark,
+  Schema.Struct({
+    ask: AskId,
+    mark: Schema.Literal("kept"),
+    keptSeq: Schema.NonNegativeInt,
+  })
+);
 export type InboxMarkInput = typeof InboxMarkInput.Type;

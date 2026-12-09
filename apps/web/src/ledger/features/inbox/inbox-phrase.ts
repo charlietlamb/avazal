@@ -1,3 +1,4 @@
+import { subjectLabel } from "@avazal/ledger/schema/subject-label";
 import type { InboxItem, InboxView } from "@/ledger/queries/compose-inbox";
 
 type Cause = NonNullable<InboxItem["cause"]>;
@@ -14,7 +15,7 @@ export const placeLabel = ({ place }: InboxItem) =>
 const PULL = /\/pull\/(\d+)$/;
 
 const numberOf = (cause: InboxItem["cause"]) => {
-  if (cause?._tag === "finished") {
+  if (cause?._tag === "finished" && cause.pr !== undefined) {
     return cause.pr;
   }
   const number =
@@ -74,6 +75,42 @@ export const causePhrase = (view: InboxView): string => {
     : causePhrases(view, item.cause, asker);
 };
 
+export const clearedPhrase = (view: InboxView): string => {
+  const { item } = view;
+  const { cause } = item;
+  if (cause?._tag !== "resolved" && cause?._tag !== "finished") {
+    return causePhrase(view);
+  }
+  switch (cause.event.type) {
+    case "github.pull_request.merged":
+      return `${refOf(item)} merged`;
+    case "github.pull_request.closed":
+      return `${refOf(item)} closed`;
+    case "github.pull_request.review_request_removed":
+      return "Review request removed";
+    case "linear.issue.moved": {
+      if (cause._tag !== "finished") {
+        return causePhrase(view);
+      }
+      const issue = subjectLabel(cause.event.subject);
+      return cause.news === "wontShip"
+        ? NEWS.wontShip(issue, issue)
+        : `${issue} done`;
+    }
+    default:
+      if (cause._tag === "finished") {
+        return causePhrase(view);
+      }
+      if (cause.by === "answered" && item.kind === "reply") {
+        return `you replied in ${placeLabel(item)}`;
+      }
+      if (cause.by === "teammate" && !view.cause?.name) {
+        return "a teammate answered";
+      }
+      return causePhrase(view);
+  }
+};
+
 export const rowPhrase = (view: InboxView): string => {
   const { item } = view;
   const asked =
@@ -99,6 +136,6 @@ export const exitLine = (view: InboxView): string => {
     case "review":
       return `Leaves your inbox when you review ${refOf(item)}`;
     default:
-      return `Left your inbox when ${causePhrase(view)} in ${place}`;
+      return `Cleared · ${clearedPhrase(view)}`;
   }
 };

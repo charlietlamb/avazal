@@ -81,7 +81,7 @@ export const resolveCues: readonly Scenario[] = [
     "resolve: the addressee answers in the thread",
     replies.addressee.who,
     replies.addressee.text,
-    "none"
+    "resolved answered"
   ),
   onThread(
     "resolve: a teammate's answer judged answers",
@@ -108,17 +108,17 @@ export const resolveCues: readonly Scenario[] = [
   onReview(
     "resolve: an approving review",
     (org) => review(org, "retries", "charlie", "approved", at),
-    "none"
+    "resolved answered"
   ),
   onReview(
     "resolve: a review requesting changes",
     (org) => review(org, "retries", "charlie", "changes_requested", at),
-    "none"
+    "resolved answered"
   ),
   onReview(
     "resolve: a review comment",
     (org) => review(org, "retries", "charlie", "commented", at),
-    "none"
+    "resolved answered"
   ),
   onReview("resolve: a review by someone else keeps the Decide", (org) =>
     review(org, "retries", "priya", "approved", at)
@@ -126,7 +126,7 @@ export const resolveCues: readonly Scenario[] = [
   onReview(
     "resolve: the pull request merged by its author",
     (org) => merge(org, "retries", "dan", at),
-    "none"
+    "resolved answered"
   ),
   onReview(
     "resolve: the pull request closed unmerged withdraws it",

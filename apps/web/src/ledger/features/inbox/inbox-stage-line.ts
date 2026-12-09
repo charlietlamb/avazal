@@ -1,4 +1,8 @@
-import { causePhrase, placeLabel } from "@/ledger/features/inbox/inbox-phrase";
+import {
+  causePhrase,
+  clearedPhrase,
+  placeLabel,
+} from "@/ledger/features/inbox/inbox-phrase";
 import { channelOf } from "@/ledger/features/log/event-channel";
 import { ACCOUNT_LABEL } from "@/ledger/features/people/account-label";
 import { eventSource } from "@/ledger/features/timeline/timeline-event-actor";
@@ -26,6 +30,9 @@ export const stageLine = (view: InboxDetailView): string => {
   const key = item.chain?.key ?? "the chain";
   if (item.stage === "waiting") {
     return `You answered, then it waited on ${key}`;
+  }
+  if (item.stage === "done" && item.cause !== undefined) {
+    return clearedPhrase(view);
   }
   switch (item.cause?._tag) {
     case "unlinked":

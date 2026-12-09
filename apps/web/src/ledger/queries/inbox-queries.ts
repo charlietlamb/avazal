@@ -9,7 +9,7 @@ import { composeInboxItem } from "@/ledger/queries/compose-inbox";
 import { composeInboxDetail } from "@/ledger/queries/compose-inbox-detail";
 import { peopleById } from "@/ledger/queries/log-people";
 
-export const INBOX_GROUPS = ["needsYou", "waiting"] as const;
+export const INBOX_GROUPS = ["needsYou", "waiting", "done"] as const;
 
 export type InboxGroup = (typeof INBOX_GROUPS)[number];
 export type InboxMark = ServerInput<"inbox.mark">;

@@ -35,7 +35,7 @@ export const decisionRows: readonly Scenario[] = [
     story: retriesReview,
     after: (org) =>
       review(org, "retries", "charlie", "approved", { day: 8, hour: 9 }),
-    sees: ({ pull }) => ({ charlie: doneFor(pull, "none") }),
+    sees: ({ pull }) => ({ charlie: doneFor(pull, "resolved answered") }),
   }),
   scenario({
     name: "row 5: an open review request, Decide",
@@ -56,7 +56,7 @@ export const decisionRows: readonly Scenario[] = [
   scenario({
     name: "row 6: an unanswered ask whose chain finished, done",
     story: (org) => Effect.tap(globexAsk(org), () => globexShipped(org)),
-    sees: ({ ask }) => ({ charlie: doneFor(ask, "finished live") }),
+    sees: ({ ask }) => ({ charlie: doneFor(ask, "finished rollingOut") }),
   }),
   scenario({
     name: "row 7: an unanswered mention, Reply",

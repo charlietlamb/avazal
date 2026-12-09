@@ -9,6 +9,8 @@ export const inboxMarks = ledger.table(
     orgId: orgId(),
     personId: text("person_id").notNull(),
     askId: text("ask_id").notNull(),
+    keptSeq: bigint("kept_seq", { mode: "number" }),
+    keptEventAt: instant("kept_event_at"),
     doneSeq: bigint("done_seq", { mode: "number" }),
     snoozedUntil: instant("snoozed_until"),
     dismissed: text("dismissed"),

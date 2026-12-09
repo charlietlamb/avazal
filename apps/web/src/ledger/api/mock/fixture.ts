@@ -2,6 +2,7 @@ import type { ServerOutput } from "@/ledger/api/contract/server-operations";
 
 export interface MockFixture {
   readonly bulk?: boolean;
+  readonly cleared?: string;
   readonly delay?: Readonly<Record<string, number>>;
   readonly events?: readonly string[];
   readonly eventText?: Readonly<Record<string, string>>;

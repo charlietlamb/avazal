@@ -41,7 +41,7 @@ export const lifecycle: readonly Scenario[] = [
         });
         return { ask: ask.subject };
       }),
-    sees: ({ ask }) => ({ charlie: doneFor(ask, "none") }),
+    sees: ({ ask }) => ({ charlie: doneFor(ask, "resolved answered") }),
   }),
   scenario({
     name: "a self-mention makes no ask",

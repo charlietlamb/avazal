@@ -1,9 +1,11 @@
 import { Array as Arr, Option } from "effect";
 import type { AskChain, Cause, ShownAs, Stage } from "../schema/inbox";
 import type { AskFacts, InboxMark } from "./facts";
+import type { ClearFacts } from "./facts-of";
 import { parkedOn } from "./parked";
 
-interface Judged extends AskFacts {
+interface Judged extends ClearFacts {
+  readonly keptAnswer: boolean;
   readonly mark?: InboxMark;
   readonly now: number;
   readonly parked?: AskChain;
@@ -25,13 +27,18 @@ const asked = (facts: Judged): Cause => ({
   event: facts.ask.event,
 });
 
-const resolved = ({ answer }: Judged): Cause | undefined =>
+const resolved = ({ answer, judgedReplies }: Judged): Cause | undefined =>
   answer === undefined
     ? undefined
-    : { _tag: "resolved", event: answer.event, by: answer.by };
+    : {
+        _tag: "resolved",
+        event: answer.event,
+        by: answer.by,
+        ...judgedReply(answer.by, judgedReplies?.has(answer.event.id)),
+      };
 
-const resolvedByOthers = (facts: Judged) =>
-  facts.answer?.by === "answered" ? undefined : resolved(facts);
+const judgedReply = (by: string, judged: boolean | undefined) =>
+  by === "answered" && judged ? { judged: true as const } : {};
 
 const finished = ({ finish }: Judged): Cause | undefined =>
   finish && {
@@ -43,6 +50,33 @@ const finished = ({ finish }: Judged): Cause | undefined =>
 
 const hidden = (): Verdict => ({ stage: "hidden" });
 const done = (): Verdict => ({ stage: "done" });
+
+const toldDone = ({
+  told,
+  toldByTeammate,
+  customerUpdate,
+  judgedReplies,
+}: Judged): Verdict => {
+  const by = toldByTeammate ? "teammate" : "answered";
+  return {
+    stage: "done",
+    cause:
+      told === undefined
+        ? undefined
+        : {
+            _tag: "resolved",
+            by,
+            event: told,
+            ...judgedReply(by, customerUpdate || judgedReplies?.has(told.id)),
+          },
+  };
+};
+
+const needsReply = (facts: Judged): Verdict => ({
+  stage: "needsYou",
+  shownAs: "reply",
+  cause: asked(facts),
+});
 
 const STAGE_ROWS: readonly Row[] = [
   {
@@ -61,7 +95,7 @@ const STAGE_ROWS: readonly Row[] = [
     when: ({ customerUpdate }) => customerUpdate === true,
     verdict: (facts) => {
       if (facts.told !== undefined) {
-        return done();
+        return toldDone(facts);
       }
       return facts.finish === undefined
         ? { stage: "waiting", cause: resolved(facts) }
@@ -70,7 +104,7 @@ const STAGE_ROWS: readonly Row[] = [
   },
   {
     when: ({ ask, answer }) => ask.kind === "decide" && answer !== undefined,
-    verdict: (facts) => ({ stage: "done", cause: resolvedByOthers(facts) }),
+    verdict: (facts) => ({ stage: "done", cause: resolved(facts) }),
   },
   {
     when: ({ ask }) => ask.kind === "decide",
@@ -81,20 +115,27 @@ const STAGE_ROWS: readonly Row[] = [
     }),
   },
   {
+    when: ({ clearFinish }) => clearFinish !== undefined,
+    verdict: (facts) => ({
+      stage: "done",
+      cause: finished({ ...facts, finish: facts.clearFinish }),
+    }),
+  },
+  {
     when: ({ answer, finish }) => answer === undefined && finish !== undefined,
     verdict: (facts) => ({ stage: "done", cause: finished(facts) }),
   },
   {
+    when: ({ keptAnswer, answer }) => keptAnswer && answer === undefined,
+    verdict: needsReply,
+  },
+  {
     when: ({ answer }) => answer === undefined,
-    verdict: (facts) => ({
-      stage: "needsYou",
-      shownAs: "reply",
-      cause: asked(facts),
-    }),
+    verdict: needsReply,
   },
   {
     when: ({ parked }) => parked === undefined,
-    verdict: (facts) => ({ stage: "done", cause: resolvedByOthers(facts) }),
+    verdict: (facts) => ({ stage: "done", cause: resolved(facts) }),
   },
   {
     when: ({ chain }) => chain === undefined,
@@ -114,7 +155,7 @@ const STAGE_ROWS: readonly Row[] = [
   },
   {
     when: ({ told }) => told !== undefined,
-    verdict: done,
+    verdict: toldDone,
   },
   {
     when: ({ finish }) => finish !== undefined,
@@ -130,12 +171,57 @@ const STAGE_ROWS: readonly Row[] = [
   },
 ];
 
+export const keptJudgments = (facts: AskFacts, mark: InboxMark | undefined) => {
+  const kept = mark?.keptSeq;
+  const replayed =
+    kept === undefined ? undefined : facts.afterKeep?.(kept, mark?.keptAt);
+  if (kept === undefined || (facts.afterKeep !== undefined && !replayed)) {
+    return { keptAnswer: false, keptTell: false, replayed };
+  }
+  if (replayed !== undefined) {
+    return {
+      keptAnswer: facts.answer !== undefined && replayed.answer === undefined,
+      keptTell: facts.told !== undefined && replayed.told === undefined,
+      replayed,
+    };
+  }
+  return {
+    keptAnswer:
+      facts.ask.kind === "reply" &&
+      facts.customerUpdate !== true &&
+      facts.answer !== undefined &&
+      facts.answer.by !== "answered" &&
+      facts.answer.event.seq <= kept,
+    keptTell:
+      facts.toldByTeammate === true &&
+      facts.told !== undefined &&
+      facts.told.seq <= kept,
+    replayed,
+  };
+};
+
 export const stageOf = (
   facts: AskFacts,
   mark: InboxMark | undefined,
   now: number
 ): Verdict => {
-  const judged: Judged = { ...facts, mark, now, parked: parkedOn(facts) };
+  const { keptAnswer, keptTell, replayed } = keptJudgments(facts, mark);
+  const effective =
+    replayed ??
+    (keptAnswer || keptTell
+      ? {
+          ...facts,
+          answer: keptAnswer ? undefined : facts.answer,
+          told: keptTell ? undefined : facts.told,
+        }
+      : facts);
+  const judged: Judged = {
+    ...effective,
+    keptAnswer,
+    mark,
+    now,
+    parked: parkedOn(effective),
+  };
   return Option.match(
     Arr.findFirst(STAGE_ROWS, (row) => row.when(judged)),
     { onNone: hidden, onSome: (row) => row.verdict(judged) }
