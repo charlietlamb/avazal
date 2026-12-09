@@ -3,7 +3,7 @@ import { Jev } from "@avazal/jev/jev";
 import { type JevConfigShape, makeJev } from "@avazal/jev/jev-live";
 import { JevMeter, meteredAsk } from "@avazal/jev/jev-meter";
 import { FetchHttpClient } from "@effect/platform";
-import { Effect, Layer, Option, Runtime } from "effect";
+import { Effect, Layer, Option } from "effect";
 import { holdLease } from "../../db/lease-clock";
 import { LedgerDatabase } from "../../db/ledger-database";
 import { IntakeLimits } from "../../intake/intake-limits";
@@ -11,7 +11,7 @@ import { LedgerJevConfig } from "../../links/judge/link-judge-live";
 import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
 import { followChannel } from "../../store/tail-follower";
-import { seqWrite } from "../../store/watermark";
+import { sealedSeqWrite } from "../../work/store/tx-rows";
 import { AskJudge } from "../ask-judge";
 import { type Answers, judgeCall } from "../judge/judge-call";
 import { judgedText } from "../judge/judged-text";
@@ -65,19 +65,8 @@ export const AskJudgeLive = Layer.effect(
           return yield* storeCall(() => settleAskJob(db, job, token, null));
         }
         const answers = yield* decide(job, found.value);
-        const run = Runtime.runPromise(yield* Effect.runtime<never>());
-        yield* storeCall(() =>
-          seqWrite(
-            db,
-            job.orgId,
-            judgeWrite({
-              job,
-              token,
-              judging: found.value,
-              found: answers,
-              run: (effect) => run(Effect.provide(effect, services)),
-            })
-          )
+        yield* sealedSeqWrite(db, job.orgId, (run) =>
+          judgeWrite({ job, token, judging: found.value, found: answers, run })
         );
       }).pipe(
         Effect.provide(services),
