@@ -154,6 +154,7 @@ const STAGE_ROWS: readonly Row[] = [
 ];
 
 export const keptJudgments = (facts: AskFacts, kept: number) => ({
+  replayed: kept >= 0 ? facts.afterKeep?.(kept) : undefined,
   keptAnswer:
     facts.ask.kind === "reply" &&
     facts.customerUpdate !== true &&
@@ -166,21 +167,30 @@ export const keptJudgments = (facts: AskFacts, kept: number) => ({
     facts.told.seq <= kept,
 });
 
+export const factsAfterKeep = (facts: AskFacts, kept: number | undefined) => {
+  if (kept === undefined) {
+    return facts;
+  }
+  if (facts.afterKeep !== undefined) {
+    return facts.afterKeep(kept);
+  }
+  const { keptAnswer, keptTell, replayed } = keptJudgments(facts, kept);
+  return keptAnswer || keptTell
+    ? {
+        ...facts,
+        answer: keptAnswer ? undefined : facts.answer,
+        told: keptTell ? undefined : facts.told,
+      }
+    : facts;
+};
+
 export const stageOf = (
   facts: AskFacts,
   mark: InboxMark | undefined,
   now: number
 ): Verdict => {
-  const kept = mark?.keptSeq ?? -1;
-  const { keptAnswer, keptTell } = keptJudgments(facts, kept);
-  const effective =
-    keptAnswer || keptTell
-      ? (facts.afterKeep?.(kept) ?? {
-          ...facts,
-          answer: keptAnswer ? undefined : facts.answer,
-          told: keptTell ? undefined : facts.told,
-        })
-      : facts;
+  const { keptAnswer } = keptJudgments(facts, mark?.keptSeq ?? -1);
+  const effective = factsAfterKeep(facts, mark?.keptSeq);
   const judged: Judged = {
     ...effective,
     keptAnswer,
