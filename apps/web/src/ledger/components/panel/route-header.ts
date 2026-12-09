@@ -5,6 +5,7 @@ import {
   ACCOUNT_SETTINGS,
   BOARDS,
   SETTINGS_PAGE,
+  STAFF_PAGES,
   WORKSPACE_SETTINGS,
 } from "@/ledger/components/shell/dashboard-pages";
 
@@ -20,12 +21,15 @@ interface RouteHeader {
 }
 
 const SETTINGS = [...ACCOUNT_SETTINGS, ...WORKSPACE_SETTINGS];
+const PAGES = [...BOARDS, ...Object.values(STAFF_PAGES)];
 const LOG = BOARDS.find(({ to }) => to === "/");
 
 const parentOf = (pathname: string) =>
   pathname.startsWith("/events/")
     ? LOG
-    : BOARDS.find(({ to }) => to !== "/" && pathname.startsWith(`${to}/`));
+    : PAGES.filter(
+        ({ to }) => to !== "/" && pathname.startsWith(`${to}/`)
+      ).sort((a, b) => b.to.length - a.to.length)[0];
 
 export const routeHeader = (pathname: string): RouteHeader => {
   const setting = SETTINGS.find(({ to }) => to === pathname);
@@ -36,9 +40,9 @@ export const routeHeader = (pathname: string): RouteHeader => {
       title: setting.label,
     };
   }
-  const board = BOARDS.find(({ to }) => to === pathname);
-  if (board) {
-    return { glyph: board.glyph, title: board.label };
+  const page = PAGES.find(({ to }) => to === pathname);
+  if (page) {
+    return { glyph: page.glyph, title: page.label };
   }
   const parent = parentOf(pathname);
   return parent ? { glyph: parent.glyph, parent } : { glyph: logGlyph };
