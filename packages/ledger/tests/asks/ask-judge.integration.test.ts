@@ -1,10 +1,12 @@
 import { expect } from "bun:test";
+import { askAnswers } from "@avazal/asks/ask-answers-fake";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { execute } from "../support/test-store";
 import { asksOf } from "./ask-support";
 import {
+  answerBy,
   answerWith,
   DAN,
   INES,
@@ -38,14 +40,23 @@ it.live(judgeLayer)("ask judge", (test) => {
   test.effect("a mention judged nothing asked makes no ask", () =>
     Effect.gen(function* () {
       const org = "org_judge_nothing";
-      answerWith(NOTHING);
-      yield* mention(org);
+      answerWith({ ...NOTHING, blocking: 0.96 });
+      yield* say(
+        org,
+        MAYA,
+        "FYI, I'm blocked on the export.",
+        "2026-12-06T10:00:00Z",
+        {
+          mentions: ["UDAN"],
+        }
+      );
       yield* judgeAll(org);
       expect(yield* asksOf(org)).toEqual([]);
       expect(jev.calls()).toHaveLength(1);
       expect(Object.keys(jev.calls()[0]?.questions ?? {}).sort()).toEqual([
         "aboutCode",
         "asksAction",
+        "blocking",
         "important",
         "requestsWork",
       ]);
@@ -58,6 +69,33 @@ it.live(judgeLayer)("ask judge", (test) => {
       expect(yield* jobsOf(org)).toEqual([{ state: "done", reason: null }]);
     })
   );
+
+  for (const [kind, message, score] of [
+    ["blocked", "I'm blocked until I have the export. Can you send it?", 0.93],
+    ["routine", "Can you send the export?", 0.05],
+  ] as const) {
+    test.effect(`rates a ${kind} ask in the same judge call`, () =>
+      Effect.gen(function* () {
+        const org = `org_judge_blocking_${kind}`;
+        answerBy(askAnswers);
+        yield* say(org, MAYA, message, "2026-12-06T10:00:00Z", {
+          mentions: ["UDAN"],
+        });
+        yield* judgeAll(org);
+        expect(jev.calls()).toHaveLength(1);
+        expect((yield* asksOf(org)).map(({ addressee }) => addressee)).toEqual([
+          DAN,
+        ]);
+        expect(yield* labelsOf(org)).toContainEqual(
+          expect.objectContaining({
+            question: "blocking",
+            p: score,
+            subject_ask_id: null,
+          })
+        );
+      })
+    );
+  }
 
   test.effect("a mention judged an ask asks its addressee", () =>
     Effect.gen(function* () {
