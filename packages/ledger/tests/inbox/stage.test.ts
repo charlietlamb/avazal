@@ -159,10 +159,15 @@ describe("stageOf, first matching row wins", () => {
     });
   });
 
-  test("Undo does not activate a previously suppressed customer promise", () => {
+  test.each([
+    11, 24,
+  ])("Undo does not activate a previously suppressed customer promise at seq %s", (seq) => {
     const { ask } = asked();
     const withdrawal = { ...event(12), actor: ask.asker.actor };
-    const promise = { ...event(9), actor: ask.addressee.actor };
+    const promise = {
+      ...event(seq, "slack.message.posted", 11),
+      actor: ask.addressee.actor,
+    };
     const facts = factsOf(ask, {
       addressee: new Set(),
       events: [
@@ -181,6 +186,92 @@ describe("stageOf, first matching row wins", () => {
       stage: "needsYou",
       shownAs: "reply",
       cause: { _tag: "asked", event: ask.event },
+    });
+  });
+
+  test.each([
+    false,
+    true,
+  ])("a new customer promise after Undo waits for production (linked: %s)", (linked) => {
+    const { ask } = asked();
+    const withdrawal = { ...event(12), actor: ask.asker.actor };
+    const promise = { ...event(24), actor: ask.addressee.actor };
+    const facts = factsOf(ask, {
+      addressee: new Set(),
+      events: [withdrawal, promise].map((event) => ({ event, data: {} })),
+      finishes: linked
+        ? [
+            {
+              event: event(30, "github.pull_request.merged"),
+              news: "rollingOut",
+            },
+          ]
+        : [],
+      judged: new Set([
+        judgedKey(withdrawal.id, "withdraws"),
+        judgedKey(promise.id, "promisesCustomerUpdate"),
+      ]),
+      memberships: linked ? [{ chain: ENG_409, seq: 11 }] : [],
+      chain: linked ? ENG_409 : undefined,
+      reopens: [],
+    });
+    expect(stageOf(facts, undefined, NOW)).toEqual({
+      stage: "done",
+      cause: { _tag: "resolved", by: "withdrawn", event: withdrawal },
+    });
+    expect(stageOf(facts, { keptSeq: withdrawal.seq }, NOW)).toEqual({
+      stage: "waiting",
+      cause: { _tag: "resolved", by: "answered", event: promise },
+    });
+  });
+
+  test("a reply while linked work was closed cannot clear a reopened ask", () => {
+    const { ask } = asked();
+    const closed = {
+      event: event(15, "github.pull_request.closed"),
+      news: "wontShip",
+    } as const;
+    const withdrawal = { ...event(18), actor: ask.asker.actor };
+    const reopened = event(20, "github.pull_request.reopened");
+    const teammate = {
+      ...event(22),
+      actor: "slack:user:T1:UTEAMMATE" as typeof ask.addressee.actor,
+    };
+    const merged = {
+      event: event(24, "github.pull_request.merged"),
+      news: "live",
+    } as const;
+    const entries = [withdrawal, teammate].map((event) => ({
+      event,
+      data: {},
+    }));
+    const thread = {
+      addressee: new Set<string>(),
+      chain: ENG_409,
+      events: entries,
+      finishes: [closed],
+      judged: new Set([
+        judgedKey(withdrawal.id, "withdraws"),
+        judgedKey(teammate.id, "answers"),
+      ]),
+      memberships: [{ chain: ENG_409, seq: 11 }],
+      reopens: [reopened],
+    };
+    expect(
+      stageOf(
+        factsOf(ask, { ...thread, events: entries.slice(0, 1) }),
+        undefined,
+        NOW
+      ).stage
+    ).toBe("needsYou");
+    const facts = factsOf(ask, { ...thread, finishes: [closed, merged] });
+    expect(stageOf(facts, undefined, NOW)).toEqual({
+      stage: "done",
+      cause: { _tag: "resolved", by: "teammate", event: teammate },
+    });
+    expect(stageOf(facts, { keptSeq: teammate.seq }, NOW)).toEqual({
+      stage: "done",
+      cause: { _tag: "finished", ...merged },
     });
   });
 
