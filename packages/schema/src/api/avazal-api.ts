@@ -3,6 +3,7 @@ import { AccessApi } from "../access/api";
 import { AccessRequestsApi } from "../access/requests";
 import { AssistantApi } from "../assistant/api";
 import { SharedApi, SharedListsApi } from "../shared/api";
+import { StaffApi } from "../staff/metrics";
 import { AgentAppsApi } from "./agents/apps";
 import { AgentArtifactsApi } from "./agents/artifacts";
 import { AgentConnectionsApi } from "./agents/connections";
@@ -90,6 +91,7 @@ export class AvazalApi extends HttpApi.make("avazal")
   .add(BillingApi)
   .add(ChangeRequestsApi)
   .add(WorkspaceFeaturesApi)
+  .add(StaffApi)
   .add(SchedulingApi)
   .add(ContactsApi)
   .add(CalendarApi)
