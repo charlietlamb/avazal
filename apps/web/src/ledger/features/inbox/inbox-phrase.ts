@@ -71,6 +71,15 @@ export const causePhrase = (view: InboxView): string => {
     : causePhrases(view, item.cause, asker);
 };
 
+export const rowPhrase = (view: InboxView): string => {
+  const { item } = view;
+  const asked =
+    item.stage === "needsYou" &&
+    (item.cause === undefined || item.cause._tag === "asked");
+  const phrase = causePhrase(view);
+  return asked ? `${phrase} in ${placeLabel(item)}` : phrase;
+};
+
 export const exitLine = (view: InboxView): string => {
   const { item } = view;
   const place = placeLabel(item);

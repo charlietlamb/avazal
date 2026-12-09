@@ -1,31 +1,36 @@
+import type { SourceKind } from "@/ledger/api/contract/source";
 import { unlinkGlyph } from "@/ledger/components/icon/glyphs/inbox-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
-import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
-import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
+import { ActorAvatar } from "@/ledger/components/person-avatar/actor-avatar";
+import { EventActorAvatar } from "@/ledger/components/person-avatar/event-actor-avatar";
 import type { InboxFace } from "@/ledger/queries/compose-inbox";
 
-const TILE =
-  "flex size-4 shrink-0 items-center justify-center rounded-[5px] bg-chip";
-
-export function InboxAvatar({ face }: { readonly face: InboxFace }) {
+export function InboxAvatar({
+  face,
+  placeKind,
+}: {
+  readonly face: InboxFace;
+  readonly placeKind: SourceKind;
+}) {
   switch (face.kind) {
     case "person":
       return (
-        <PersonAvatar
-          className="rounded-[5px]"
-          person={face.person}
-          size={16}
-        />
+        <span className="mt-px">
+          <EventActorAvatar kind={placeKind} person={face.person} />
+        </span>
       );
     case "source":
       return (
-        <span aria-hidden className={TILE}>
-          <SourceIcon kind={face.source} size={9} />
+        <span className="mt-px">
+          <ActorAvatar kind={face.source} />
         </span>
       );
     default:
       return (
-        <span aria-hidden className={TILE}>
+        <span
+          aria-hidden
+          className="mt-px flex size-4.5 shrink-0 items-center justify-center rounded-[5px] shadow-line"
+        >
           <Icon className="text-ink-secondary" glyph={unlinkGlyph} size={11} />
         </span>
       );
