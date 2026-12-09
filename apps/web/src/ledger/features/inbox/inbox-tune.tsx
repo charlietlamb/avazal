@@ -17,6 +17,7 @@ export function InboxTune() {
             aria-label="Tune Inbox"
             className="text-icon hover:text-ink"
             glyph={tuneGlyph}
+            size={14}
           />
         }
       />

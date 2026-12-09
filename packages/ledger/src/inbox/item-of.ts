@@ -1,3 +1,4 @@
+import { ASKS_THRESHOLD } from "@avazal/asks/ask-questions";
 import { Option } from "effect";
 import type { InboxItem } from "../schema/inbox";
 import { exitOf } from "./exit";
@@ -11,6 +12,20 @@ const latestSeq = (facts: AskFacts, { cause }: Verdict) => {
   const causeSeq =
     cause._tag === "unlinked" ? (facts.unlinkedSeq ?? 0) : cause.event.seq;
   return Math.max(facts.ask.event.seq, causeSeq);
+};
+
+const actionOf = ({ ask, rating }: AskFacts): InboxItem["action"] => {
+  if (ask.reason === "pr") {
+    return ask.event.type === "github.review.changes_requested"
+      ? "changesRequested"
+      : "openPr";
+  }
+  if (ask.reason === "issue") {
+    return ask.event.data?.priorityNumber === 1
+      ? "urgentIssue"
+      : "inProgressIssue";
+  }
+  return (rating?.blocking ?? 0) >= ASKS_THRESHOLD ? "blocking" : undefined;
 };
 
 export const itemOf = (
@@ -28,6 +43,8 @@ export const itemOf = (
     ask: ask.id,
     kind: ask.kind,
     reason: ask.reason,
+    action:
+      stage === "needsYou" && shownAs !== "tell" ? actionOf(facts) : undefined,
     stage,
     shownAs,
     title: ask.title,

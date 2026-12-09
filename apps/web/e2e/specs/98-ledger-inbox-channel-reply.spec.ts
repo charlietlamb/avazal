@@ -117,6 +117,7 @@ test("a top-level Slack acknowledgement clears Inbox live and joins the same cha
   await capture(page, "chain-with-reply", info);
 
   await page.goto("/inbox");
+  await page.getByRole("button", { name: "Cleared today" }).click();
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(askRow).not.toContainText("Cleared ·");
   await expect
