@@ -36,7 +36,7 @@ test("the report shows each person's sends, holds and mutes after a push", () =>
           },
         ],
         holds: [
-          { person_id: "per_charlie", reason: "awaiting_digest", items: 4 },
+          { person_id: "per_charlie", reason: "too_fresh", items: 4 },
           { person_id: "per_charlie", reason: "muted", items: 1 },
           { person_id: "per_charlie", reason: "not_sent", items: 1 },
           { person_id: "per_dan", reason: "quiet", items: 2 },
@@ -56,7 +56,7 @@ test("the report shows each person's sends, holds and mutes after a push", () =>
       "per_charlie",
       "  sent   agent.reply 3 · inbox.digest 1 · inbox.realtime 2",
       "         6 messages, 83% with source links, mean 358 chars",
-      "  held   muted 1 · awaiting_digest 4 · not_sent 1",
+      "  held   muted 1 · too_fresh 4 · not_sent 1",
       "  noise  1 thread muted after a push",
       "per_dan",
       "  sent   none",

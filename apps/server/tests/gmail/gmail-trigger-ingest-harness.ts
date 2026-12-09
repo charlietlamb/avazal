@@ -168,7 +168,6 @@ export const GmailTriggerIngestHarness = Layer.mergeAll(
         permalink: noExternalCalls,
         send: noExternalCalls,
         visible: noExternalCalls,
-        zone: noExternalCalls,
       })
     )
   ),

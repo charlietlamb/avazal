@@ -1,7 +1,6 @@
 import { keyedLinks, type Link } from "../../agent/agent-message";
 import type { InboxItem, ShownAs } from "../../schema/inbox";
 import type { IntakeKind } from "../../sources/source-kind";
-import type { PushMode } from "./push-plan";
 
 export type PushItem = Pick<
   InboxItem,
@@ -12,10 +11,7 @@ export const PUSH_ITEMS = 8;
 
 const MAX_TITLE = 500;
 
-const INSTRUCTION: Record<PushMode, string> = {
-  realtime: "Tell me who needs me right now and what for.",
-  digest: "Give me my morning rundown of what needs me today.",
-};
+const INSTRUCTION = "Tell me who needs me right now and what for.";
 
 const SOURCE: Record<IntakeKind, string> = {
   slack: "Slack",
@@ -44,7 +40,6 @@ const linkable = (url: string | undefined, label: string): Link | undefined =>
   url !== undefined && LINKABLE.test(url) ? { url, label } : undefined;
 
 export const pushMessage = (
-  mode: PushMode,
   items: readonly PushItem[],
   sources: ReadonlyMap<string, string>,
   site: string
@@ -53,7 +48,7 @@ export const pushMessage = (
   const shown = items.slice(0, PUSH_ITEMS);
   const more = items.length - shown.length;
   const event = {
-    event: mode === "digest" ? "Morning digest" : "Needs you now",
+    event: "Needs you now",
     to: "owner",
     items: shown.map((item) => ({
       who: item.asker.name ?? "someone",
@@ -73,7 +68,7 @@ export const pushMessage = (
       : {}),
   };
   return {
-    instruction: INSTRUCTION[mode],
+    instruction: INSTRUCTION,
     event,
     links,
     lines: shown.length + 2,

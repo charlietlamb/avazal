@@ -20,7 +20,6 @@ import { SentLog } from "../../../sent/sent-log";
 import { ME } from "../../../triggers/destinations";
 import {
   CHANNEL_GONE,
-  DEFAULT_ZONE,
   NO_BOT,
   NO_SLACK,
   NOT_IN_CHANNEL,
@@ -41,7 +40,6 @@ import {
   everyChannel,
   isRestricted,
   publicConversations,
-  usersInfo,
   usersLookupByEmail,
 } from "./slack-methods";
 
@@ -322,23 +320,8 @@ export const SlackBotSenderLive = Layer.effect(
         })
       );
 
-    const zone = (owner: Owner) =>
-      Effect.gen(function* () {
-        const route = yield* routeOf(owner);
-        const user = yield* slackIdOf(owner, route);
-        const found = yield* usersInfo(route.sourceId, route.bot.token, user);
-        return found.timeZone ?? DEFAULT_ZONE;
-      }).pipe(
-        Effect.provideService(SlackApi, api),
-        Effect.orElseSucceed(() => DEFAULT_ZONE),
-        Effect.withSpan("SlackSender.zone", {
-          attributes: { orgId: owner.orgId },
-        })
-      );
-
     return SlackSender.of({
       channels,
-      zone,
       permalink,
       visible,
       send: ({ destination, text, reason, refs, unfurl, ...owner }) =>

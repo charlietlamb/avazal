@@ -55,16 +55,12 @@ export class SlackSender extends Context.Tag("@avazal/ledger/SlackSender")<
       owner: Owner,
       source: SourceEvent
     ) => Effect.Effect<boolean>;
-    readonly zone: (owner: Owner) => Effect.Effect<string>;
   }
 >() {}
-
-export const DEFAULT_ZONE = "UTC";
 
 export const SlackSenderOff = Layer.succeed(SlackSender, {
   channels: () => Effect.succeed([]),
   permalink: () => Effect.succeed(Option.none()),
   send: () => Effect.fail(refused("slack_not_configured")),
   visible: () => Effect.succeed(false),
-  zone: () => Effect.succeed(DEFAULT_ZONE),
 });

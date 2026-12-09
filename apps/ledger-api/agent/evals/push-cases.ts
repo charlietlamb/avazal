@@ -10,57 +10,40 @@ import {
 } from "./push-items";
 
 const HOUR = 3_600_000;
-const MORNING = Date.parse("2026-12-08T09:00:30Z");
-const MIDDAY = Date.parse("2026-12-08T10:00:00Z");
-const TODAY_DIGEST = Date.parse("2026-12-08T09:00:00Z");
-const YESTERDAY_DIGEST = Date.parse("2026-12-07T09:00:00Z");
+const NOW = Date.parse("2026-12-08T10:00:00Z");
 
 export interface PushCase {
   readonly claimed: ReadonlySet<string>;
-  readonly expect: { readonly digest: number; readonly realtime: number };
   readonly id: string;
   readonly items: readonly InboxItem[];
   readonly muted: ReadonlySet<string>;
+  readonly sent: number;
   readonly state: PushState;
 }
 
 interface Scenario {
   readonly claimed?: readonly string[];
-  readonly digest: number;
-  readonly digestedAt?: number;
   readonly id: string;
   readonly muted?: readonly string[];
-  readonly now: number;
   readonly quietUntil?: number;
-  readonly realtime: number;
-  readonly realtimeLastHour?: number;
+  readonly sent: number;
   readonly specs: readonly Spec[];
 }
 
 const scenario = ({
   id,
-  now,
   specs,
   muted = [],
   claimed = [],
-  digestedAt,
   quietUntil,
-  realtimeLastHour = 0,
-  realtime,
-  digest,
+  sent,
 }: Scenario): PushCase => ({
   id,
-  items: specs.map((spec) => itemAt(now, spec)),
+  items: specs.map((spec) => itemAt(NOW, spec)),
   muted: new Set(muted.map(askId)),
   claimed: new Set(claimed.map(askId)),
-  state: {
-    now,
-    zone: "Europe/London",
-    digestedAt,
-    quietUntil,
-    realtimeLastHour,
-  },
-  expect: { realtime, digest },
+  state: { now: NOW, quietUntil },
+  sent,
 });
 
 const decision = (id: string, ago: number): Spec =>
@@ -120,50 +103,33 @@ const mixedDozen: Spec[] = [
 export const PUSH_CASES: readonly PushCase[] = [
   scenario({
     id: "burst-of-five-thread-replies",
-    now: MIDDAY,
-    digestedAt: TODAY_DIGEST,
     specs: replies(5),
-    realtime: 0,
-    digest: 0,
+    sent: 5,
   }),
   scenario({
     id: "direct-mention-decision",
-    now: MIDDAY,
-    digestedAt: TODAY_DIGEST,
     specs: [decision("1", 5)],
-    realtime: 1,
-    digest: 0,
+    sent: 1,
   }),
   scenario({
     id: "muted-thread-new-asks",
-    now: MORNING,
-    digestedAt: YESTERDAY_DIGEST,
     specs: replies(3, 30),
     muted: ["1", "2", "3"],
-    realtime: 0,
-    digest: 0,
+    sent: 0,
   }),
   scenario({
-    id: "be-quiet-defers-to-digest",
-    now: MORNING,
-    digestedAt: YESTERDAY_DIGEST,
-    quietUntil: MORNING + 2 * HOUR,
+    id: "be-quiet-holds-pushes",
+    quietUntil: NOW + 2 * HOUR,
     specs: [decision("1", 20)],
-    realtime: 0,
-    digest: 1,
+    sent: 0,
   }),
   scenario({
-    id: "digest-of-twelve-at-nine",
-    now: MORNING,
-    digestedAt: YESTERDAY_DIGEST,
+    id: "twelve-at-once",
     specs: mixedDozen,
-    realtime: 0,
-    digest: 8,
+    sent: 12,
   }),
   scenario({
     id: "customer-email",
-    now: MORNING,
-    digestedAt: YESTERDAY_DIGEST,
     specs: [
       emailSpec(
         "1",
@@ -172,13 +138,10 @@ export const PUSH_CASES: readonly PushCase[] = [
         90
       ),
     ],
-    realtime: 0,
-    digest: 1,
+    sent: 1,
   }),
   scenario({
     id: "github-review-request",
-    now: MORNING,
-    digestedAt: YESTERDAY_DIGEST,
     specs: [
       reviewSpec(
         "1",
@@ -188,46 +151,15 @@ export const PUSH_CASES: readonly PushCase[] = [
         812
       ),
     ],
-    realtime: 0,
-    digest: 1,
-  }),
-  scenario({
-    id: "fourth-realtime-in-an-hour",
-    now: MIDDAY,
-    digestedAt: TODAY_DIGEST,
-    realtimeLastHour: 3,
-    specs: [decision("1", 5)],
-    realtime: 0,
-    digest: 0,
-  }),
-  scenario({
-    id: "stale-mention-over-six-hours",
-    now: MIDDAY,
-    digestedAt: YESTERDAY_DIGEST,
-    specs: [decision("1", 8 * 60)],
-    realtime: 0,
-    digest: 1,
+    sent: 1,
   }),
   scenario({
     id: "auto-resolved-item",
-    now: MIDDAY,
-    digestedAt: TODAY_DIGEST,
     specs: [{ ...decision("1", 30), shownAs: undefined }],
-    realtime: 0,
-    digest: 0,
-  }),
-  scenario({
-    id: "nothing-pending-at-digest-time",
-    now: MORNING,
-    digestedAt: YESTERDAY_DIGEST,
-    specs: [],
-    realtime: 0,
-    digest: 0,
+    sent: 0,
   }),
   scenario({
     id: "already-claimed-is-not-resent",
-    now: MIDDAY,
-    digestedAt: TODAY_DIGEST,
     claimed: ["1"],
     specs: [
       decision("1", 10),
@@ -236,18 +168,6 @@ export const PUSH_CASES: readonly PushCase[] = [
         title: "Should overages bill monthly or at period end?",
       },
     ],
-    realtime: 1,
-    digest: 0,
-  }),
-  scenario({
-    id: "mention-plus-digest-same-morning",
-    now: MORNING,
-    digestedAt: YESTERDAY_DIGEST,
-    specs: [
-      decision("1", 10),
-      ...replies(3, 40).map((spec) => ({ ...spec, id: `r${spec.id}` })),
-    ],
-    realtime: 1,
-    digest: 3,
+    sent: 1,
   }),
 ];

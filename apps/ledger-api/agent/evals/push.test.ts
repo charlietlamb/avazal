@@ -2,7 +2,6 @@ import { expect, test } from "bun:test";
 import { UNAVAILABLE_REPLY } from "@avazal/ledger/agent/agent-host";
 import { turnMessage } from "@avazal/ledger/agent/agent-message";
 import { PUSH_ITEMS } from "@avazal/ledger/inbox/push/push-message";
-import { pushModeOf } from "@avazal/ledger/inbox/push/push-plan";
 import { ANSWERED_PRIVATELY } from "../../src/agent/slack-agent-live";
 import { PUSH_CASES } from "./push-cases";
 import { permalinkOf, planned, runPush, scorePush } from "./push-run";
@@ -18,13 +17,12 @@ const echo = (_: string, turn: string) =>
     [...turn.matchAll(/"(LINK\d+)"/g)].map(([, key]) => `<${key}|x>`).join(" ")
   );
 
-test("no realtime push carries a digest-worthy item and muted asks are never pushed", async () => {
+test("muted asks are never pushed", async () => {
   for (const pushCase of PUSH_CASES) {
     const { noise } = scorePush(
       pushCase,
       await runPush("after", pushCase, echo)
     );
-    expect(noise.realtimeForDigestItems).toBe(0);
     expect(noise.mutedPushes).toBe(0);
   }
 });
@@ -55,25 +53,17 @@ test("the agent sees facts and link keys, never raw urls or fixed copy", () => {
   }
 });
 
-test("each scenario sends the expected realtime and digest messages", () => {
+test("each scenario pushes the expected items", () => {
   for (const { planned: messages, pushCase } of plans) {
-    const realtime = messages.find(({ kind }) => kind === "realtime");
-    const digest = messages.find(({ kind }) => kind === "digest");
     expect({
       id: pushCase.id,
-      realtime: realtime?.items.length ?? 0,
-      digest: Math.min(digest?.items.length ?? 0, PUSH_ITEMS),
-    }).toEqual({ id: pushCase.id, ...pushCase.expect });
-    expect(
-      realtime?.items.every((item) => pushModeOf(item) === "realtime") ?? true
-    ).toBe(true);
+      sent: messages[0]?.items.length ?? 0,
+    }).toEqual({ id: pushCase.id, sent: pushCase.sent });
   }
 });
 
-test("a digest gives the agent at most eight items and a link to the rest", () => {
-  const twelve = plans.find(
-    ({ pushCase }) => pushCase.id === "digest-of-twelve-at-nine"
-  );
+test("a push gives the agent at most eight items and a link to the rest", () => {
+  const twelve = plans.find(({ pushCase }) => pushCase.id === "twelve-at-once");
   const event = twelve?.planned[0]?.message.event;
   expect(event?.items).toHaveLength(PUSH_ITEMS);
   expect(event?.more).toBe(4);

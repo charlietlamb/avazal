@@ -4,11 +4,7 @@ import {
   turnText,
 } from "@avazal/ledger/agent/agent-message";
 import { pushMessage } from "@avazal/ledger/inbox/push/push-message";
-import {
-  type PushMode,
-  planPushes,
-  pushModeOf,
-} from "@avazal/ledger/inbox/push/push-plan";
+import { planPushes } from "@avazal/ledger/inbox/push/push-plan";
 import type { InboxItem } from "@avazal/ledger/schema/inbox";
 import {
   parseSlackLink,
@@ -23,13 +19,11 @@ import { sumNoise, voiceNoise } from "./voice";
 
 export interface Planned {
   readonly items: readonly InboxItem[];
-  readonly kind: PushMode;
   readonly message: ReturnType<typeof pushMessage>;
 }
 
 export interface Sent {
   readonly items: readonly InboxItem[];
-  readonly kind: PushMode;
   readonly links: readonly Link[];
   readonly text: string;
 }
@@ -64,7 +58,6 @@ const before = ({ items, claimed }: PushCase): Sent[] =>
   needsYou(items)
     .filter(({ ask }) => !claimed.has(ask))
     .map((item) => ({
-      kind: "realtime",
       text: baselineText(item),
       items: [item],
       links: [],
@@ -76,32 +69,24 @@ export const planned = ({
   muted,
   state,
 }: PushCase): Planned[] => {
-  const plan = planPushes(
+  const { send } = planPushes(
     needsYou(items),
     { claimed, muted, settling: new Set() },
     state
   );
-  return [
-    { kind: "realtime" as const, items: plan.realtime },
-    { kind: "digest" as const, items: plan.digest ?? [] },
-  ]
-    .filter(({ items: due }) => due.length > 0)
-    .map(({ kind, items: due }) => ({
-      kind,
-      items: due,
-      message: pushMessage(kind, due, permalinks(due), SITE),
-    }));
+  return send.length === 0
+    ? []
+    : [{ items: send, message: pushMessage(send, permalinks(send), SITE) }];
 };
 
 const after = async (pushCase: PushCase, write: Write): Promise<Sent[]> =>
   Promise.all(
-    planned(pushCase).map(async ({ kind, items, message }) => {
+    planned(pushCase).map(async ({ items, message }) => {
       const reply = await write(
-        `${pushCase.id}:${kind}`,
+        pushCase.id,
         turnMessage(message.instruction, message.event)
       );
       return {
-        kind,
         items,
         links: message.links,
         text: Option.getOrElse(
@@ -120,7 +105,6 @@ export const scorePush = (
   sent: readonly Sent[]
 ): Score => {
   const delivered = sent.flatMap(({ items }) => items);
-  const realtime = sent.filter(({ kind }) => kind === "realtime");
   return {
     id,
     ...measure(sent.map(({ text }) => text)),
@@ -131,10 +115,6 @@ export const scorePush = (
       0
     ),
     noise: {
-      realtimeForDigestItems: countBy(
-        realtime.flatMap(({ items }) => items),
-        (item) => pushModeOf(item) === "digest"
-      ),
       mutedPushes: countBy(delivered, ({ ask }) => muted.has(ask)),
       unwritten: countBy(sent, ({ text }) => text === ""),
       ...sumNoise(sent.map(({ text }) => voiceNoise(text))),
