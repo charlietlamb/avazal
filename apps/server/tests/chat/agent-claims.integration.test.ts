@@ -5,6 +5,7 @@ import { SlackFake } from "@avazal/fakes/slack/slack-fake";
 import { AGENT_CHOICES_PATH } from "@avazal/schema/agents/connections/connections-api";
 import { IDENTITIES_PATH } from "@avazal/schema/agents/identity-api";
 import { CLIENT_HEADER } from "@avazal/schema/public/agent-authentication";
+import { operationPath } from "@avazal/schema/public/endpoints";
 import { itemId } from "@avazal/schema/public/ids";
 import { it } from "@avazal/testing/effect-test";
 import { isNull } from "drizzle-orm";
@@ -52,7 +53,7 @@ const tasksUpdate = Effect.map(
     (secret: string, body: unknown, headers: Record<string, string> = {}) =>
       Effect.promise(async () => {
         const response = await fetch(
-          new Request(`${API_ORIGIN}/v1/tasks.update`, {
+          new Request(`${API_ORIGIN}${operationPath("tasks.update")}`, {
             method: "POST",
             headers: {
               "content-type": "application/json",
