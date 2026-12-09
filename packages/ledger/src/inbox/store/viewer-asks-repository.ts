@@ -1,5 +1,6 @@
 import { type SQL, sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
+import { isLinearIntegrationIssue } from "../../asks/cues/ask-cues";
 import { isAgentActor } from "../../schema/agent-actor";
 import { ActorKey } from "../../schema/envelope";
 import { AskId, PersonId } from "../../schema/ids";
@@ -98,8 +99,10 @@ const openAsks = (rows: readonly AskRow[]) =>
     })
   );
 
-const askedByPerson = ({ row, body }: OpenedAsk) =>
-  !isAgentActor(row.asker, statedName(body.data));
+const eligibleAsker = ({ row, event, body }: OpenedAsk) =>
+  !isAgentActor(row.asker, statedName(body.data)) ||
+  (row.reason === "issue" &&
+    isLinearIntegrationIssue(row.source_kind, event.type, row.asker));
 
 const unnamed = ({ row, body }: OpenedAsk) => {
   const linked = (actor: string) =>
@@ -126,6 +129,11 @@ const askOf =
   ({ row, event, body }: OpenedAsk): ViewerAsk => {
     const nameOf = (actor: string) => linked.get(actor) ?? stated.get(actor);
     const image = statedImage(body.data);
+    const priorityNumber = body.data?.priorityNumber;
+    const asked =
+      row.reason === "issue" && typeof priorityNumber === "number"
+        ? { ...event, data: { priorityNumber } }
+        : event;
     return {
       root: row.root,
       firstEventId: row.first_event_id,
@@ -148,7 +156,7 @@ const askOf =
           ),
           ...(image === undefined ? {} : { image }),
         },
-        event,
+        event: asked,
         title: askTitle(row.source_kind, body, row.addressee, nameOf),
         place: placeOf(row.source_kind, row.subject, body.data),
         ...(body.url === undefined ? {} : { openUrl: body.url }),
@@ -187,7 +195,7 @@ const askRows = (
   ).pipe(
     Effect.flatMap(openAsks),
     Effect.map((allOpened): Drafted => {
-      const opened = allOpened.filter(askedByPerson);
+      const opened = allOpened.filter(eligibleAsker);
       return {
         asks: opened.map(askOf(new Map(), new Map())),
         named: namedAsks(db, scope, opened),
