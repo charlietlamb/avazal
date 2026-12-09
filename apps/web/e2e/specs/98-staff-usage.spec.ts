@@ -1,8 +1,9 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import { openLedger } from "../ledger/support/ledger-page";
 import {
   ACME,
   assertStaffLanes,
+  LARGE_EVENTS,
   NORTHWIND,
   person,
   serveStaffUsage,
@@ -17,11 +18,20 @@ test.use({ viewport: { width: 1440, height: 900 }, timezoneId: "UTC" });
 const ORGANIZATIONS_URL = /\/staff\/organizations$/;
 const ORGANIZATION_URL = /\/staff\/organizations\/org-a$/;
 const PERSON_URL = /\/staff\/people\/member-maya$/;
+const LONG_PERSON_URL = /\/staff\/people\/member-long$/;
 const ACME_CELL = /Acme$/;
 const ALEX_CELL = /Alex Moreau$/;
 
 const rowOf = (page: Page, name: string) =>
   page.getByRole("row").filter({ hasText: name });
+
+const clickCell = async (page: Page, cell: Locator) => {
+  const box = await cell.boundingBox();
+  if (!box) {
+    throw new Error("Table cell is not visible");
+  }
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+};
 
 const shoot = (page: Page, name: string) =>
   page.screenshot({
@@ -65,15 +75,12 @@ for (const theme of ["dark", "light"]) {
     await expect(rowOf(page, "Northwind Labs")).toContainText("41 of 58");
     await shoot(page, `staff-organizations-${theme}`);
 
-    const eventCell = await rowOf(page, "Northwind Labs")
-      .getByRole("cell", { name: "1,358", exact: true })
-      .boundingBox();
-    if (eventCell === null) {
-      throw new Error("Organization event cell is not visible");
-    }
-    await page.mouse.click(
-      eventCell.x + eventCell.width / 2,
-      eventCell.y + eventCell.height / 2
+    await clickCell(
+      page,
+      rowOf(page, "Northwind Labs").getByRole("cell", {
+        name: "1,358",
+        exact: true,
+      })
     );
     await expect(page).toHaveURL(ORGANIZATION_URL);
     await expect(page.getByText("#eng-platform")).toBeVisible();
@@ -119,7 +126,7 @@ test("staff table names keep space and expose clipped text", async ({
           ...NORTHWIND,
           name: longOrganization,
           people: [
-            person("member-long", longPerson, "owner", 300, [
+            person("member-long", longPerson, "owner", LARGE_EVENTS, [
               "github",
               "slack",
               "linear",
@@ -135,11 +142,15 @@ test("staff table names keep space and expose clipped text", async ({
   );
   await openLedger(page, "/staff");
   await page.setViewportSize({ width: 1280, height: 900 });
+  const sources = page.getByRole("table", { name: "Sources" });
   await expect(
-    page
-      .getByRole("table", { name: "Sources" })
-      .getByRole("columnheader", { name: "Watching" })
+    sources.getByRole("columnheader", { name: "Watching" })
   ).toBeInViewport({ ratio: 1 });
+  expect(
+    await sources.evaluate(({ parentElement }) =>
+      parentElement ? parentElement.scrollWidth - parentElement.clientWidth : -1
+    )
+  ).toBe(0);
   await page.getByRole("link", { name: "View all" }).click();
   const nav = page.getByRole("navigation", { name: "Dashboard" });
   const staffLink = (href: string) => nav.locator(`a[href="${href}"]`);
@@ -156,12 +167,35 @@ test("staff table names keep space and expose clipped text", async ({
     ).toBeVisible();
 
     await staffLink("/staff/people").click();
+    const formattedEvents = "123,456,789";
     await assertStaffLanes(
       page,
       "People",
       [longPerson, longOrganization],
-      "300"
+      formattedEvents
     );
+    const event = rowOf(page, longPerson).getByText(formattedEvents, {
+      exact: true,
+    });
+    await expect(event).toBeInViewport({ ratio: 1 });
+    expect(
+      await event.evaluate(
+        ({ clientWidth, scrollWidth }) => scrollWidth - clientWidth
+      )
+    ).toBe(0);
+    expect(
+      await event.evaluate((element) => {
+        const cell = element.closest("td")?.getBoundingClientRect();
+        const count = element.getBoundingClientRect();
+        return (
+          cell !== undefined &&
+          count.left >= cell.left &&
+          count.right <= cell.right
+        );
+      })
+    ).toBe(true);
+    await clickCell(page, event);
+    await expect(page).toHaveURL(LONG_PERSON_URL);
     await staffLink("/staff/organizations").click();
   }
 });

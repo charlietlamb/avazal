@@ -9,15 +9,18 @@ export const numberColumn = <Row,>(
   width = 56
 ): DataColumn<Row> => ({
   id,
-  header,
+  header: (
+    <span className="whitespace-nowrap" style={{ minWidth: width }}>
+      {header}
+    </span>
+  ),
   align: "end",
-  width,
   cell: (row) => {
     const text = value(row);
     return text === EMPTY_VALUE ? (
       <StaffEmptyCell />
     ) : (
-      <span className="truncate text-ink-body tabular-nums" title={text}>
+      <span className="whitespace-nowrap text-ink-body tabular-nums">
         {text}
       </span>
     );

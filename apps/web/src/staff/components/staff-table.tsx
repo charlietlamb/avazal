@@ -20,18 +20,24 @@ export function StaffTable<Row>({
   readonly rowKey: (row: Row) => string;
   readonly rows: readonly Row[];
 }) {
-  const minWidth = columns.reduce(
-    (width, column) => width + (column.width ?? minFlexibleWidth),
-    24 + (columns.length - 1) * 16
-  );
+  const tracks = columns
+    .map(({ align, width }) => {
+      if (align === "end") {
+        return "max-content";
+      }
+      return width === undefined
+        ? `minmax(${minFlexibleWidth}px, 1fr)`
+        : `${width}px`;
+    })
+    .join(" ");
 
   return (
     <div
       className="min-w-0 shrink-0 overflow-x-auto"
-      style={{ "--staff-table-min": `${minWidth}px` } as CSSProperties}
+      style={{ "--staff-tracks": tracks } as CSSProperties}
     >
       <DataTable
-        className="min-w-(--staff-table-min) [&_tr]:has-focus-visible:bg-alpha-4"
+        className="grid! [&_tr]:grid! grid-cols-(--staff-tracks) gap-x-4 [&_tr]:col-span-full [&_tr]:grid-cols-subgrid [&_tr]:has-focus-visible:bg-alpha-4"
         columns={columns}
         label={label}
         rowKey={rowKey}
