@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./analytics/product-activity": "./src/analytics/product-activity.ts",
     "./access/api": "./src/access/api.ts",
     "./access/errors": "./src/access/errors.ts",
     "./access/events": "./src/access/events.ts",

@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { PRODUCT_ACTIVITY_PATH } from "@avazal/schema/analytics/product-activity";
 import { apiRewrites } from "../scripts/api-rewrites";
 
 const ORIGIN = "https://api.avazal.com";
@@ -27,6 +28,7 @@ describe("api rewrites", () => {
   test.each([
     "/api/ledger/v1/members.list",
     "/api/ledger/auth/token",
+    PRODUCT_ACTIVITY_PATH,
     "/w",
   ])("leaves %s on the web server", (path) => {
     expect(rewrite(path)).toBeUndefined();

@@ -47,6 +47,7 @@ on:
       - "packages/search/**"
       - "packages/slack/**"
       - "packages/triggers/**"
+      - "packages/ui/src/styles/theme.css"
       - "!**/tests/**"
       - "!**/test/**"
       - "!**/e2e/**"

@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./store/staff/metrics-query": "./src/store/staff/metrics-query.ts",
+    "./store/visible": "./src/store/visible.ts",
     "./api/bearer-token": "./src/api/bearer-token.ts",
     "./api/budget": "./src/api/budget.ts",
     "./api/caller": "./src/api/caller.ts",

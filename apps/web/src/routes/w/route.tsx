@@ -11,6 +11,7 @@ import { SlackStep } from "@/components/onboarding/slack-step";
 import { SignInCard } from "@/components/shared/sign-in-card";
 import { AppCommandMenu } from "@/components/shell/command-menu/app-command-menu";
 import { AppKeys } from "@/keyboard/app-keys";
+import { useProductActivity } from "@/lib/analytics/product-activity";
 import { authClient } from "@/lib/auth/auth-client";
 import { currentSession } from "@/lib/auth/get-session";
 import { useRefreshAfterLink } from "@/lib/auth/use-refresh-after-link";
@@ -71,6 +72,11 @@ function WindowLayout() {
     session === "signedIn" && Boolean(live.data)
   );
   const endedHere = !(live.isPending || live.error || live.data);
+  useProductActivity(
+    "workspace",
+    session === "signedIn" && (!needsSlack || viewableId !== undefined),
+    live
+  );
   if (session === "signedOut" || endedHere) {
     if (desktop !== null) {
       return <DesktopSignIn />;

@@ -37,7 +37,10 @@ import { onlyFromLoopback } from "./routes/dev/loopback-guard";
 import { withGithubLedger } from "./routes/github-ledger";
 import { makeDeepHealth } from "./routes/health/deep";
 import { withLedgerHealth } from "./routes/ledger-health";
+import { withProductActivity } from "./routes/product-activity";
 import { withSlackLedger } from "./routes/slack-ledger";
+import { makeStaff } from "./staff/live";
+import { withStaff } from "./staff/route";
 import { DocumentWorkerLive } from "./worker/document-worker";
 import { WorkerLive } from "./worker/worker-live";
 
@@ -90,7 +93,7 @@ export const makeFetch = Effect.gen(function* () {
 });
 
 const makeHostedFetch = Effect.gen(function* () {
-  const workspace = yield* makeFetch;
+  const workspace = yield* withProductActivity(yield* makeFetch);
   const ledger = yield* LedgerHttp;
   const github = yield* ledgerGithubOAuthConfig;
   const ledgerStored = Option.isSome(
@@ -110,9 +113,12 @@ const makeHostedFetch = Effect.gen(function* () {
   const handleWorkspace = slackEnabled
     ? withSlackLedger(withGithub, ledger.handle)
     : withGithub;
-  return withLedgerHealth(
-    (request) => ledger.route(request) ?? handleWorkspace(request),
-    ledger.handle
+  return withStaff(
+    yield* makeStaff,
+    withLedgerHealth(
+      (request) => ledger.route(request) ?? handleWorkspace(request),
+      ledger.handle
+    )
   );
 });
 

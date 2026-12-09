@@ -43,7 +43,7 @@ const waitlisted = async (browser: Browser, label: string) => {
 
 const emailField = (page: Page) => page.getByLabel("Work email");
 const submit = (page: Page) =>
-  page.getByRole("button", { name: "Request access" });
+  page.locator("form").getByRole("button", { name: "Request access" });
 
 const requestOf = (email: string) =>
   stackQuery<{
@@ -94,6 +94,11 @@ test("E-13 RA-06: a waitlisted user requests access, and approval flips the page
   await expect(page.getByRole("heading", { name: "Request sent" })).toHaveCount(
     0
   );
+  expect(
+    await page.evaluate(
+      () => performance.getEntriesByType("navigation")[0]?.toJSON().type
+    )
+  ).toBe("reload");
   await page.context().close();
 });
 

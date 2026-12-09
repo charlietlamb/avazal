@@ -6,7 +6,7 @@ import { FADE_LINK } from "@/lib/links/link-classes";
 
 export function LandingMark({ className }: { readonly className?: string }) {
   return (
-    <Link aria-label="Avazal home" className={FADE_LINK} to="/">
+    <Link aria-label="Avazal home" className={FADE_LINK} reloadDocument to="/">
       <svg
         aria-hidden="true"
         className={cn("size-7.5", className)}

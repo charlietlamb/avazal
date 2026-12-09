@@ -1,30 +1,9 @@
 import { sql } from "drizzle-orm";
 import { Schema } from "effect";
 import { Instant, Nullable } from "./event-columns";
+import { MILESTONES } from "./milestones";
 import { textArray } from "./pg-array";
 import { type Audience, liveAt, probe } from "./visible";
-
-const MILESTONES = [
-  "github.pull_request.opened",
-  "github.pull_request.reopened",
-  "github.pull_request.closed",
-  "github.pull_request.merged",
-  "github.issue.opened",
-  "github.issue.reopened",
-  "github.issue.closed",
-  "github.review.approved",
-  "github.review.changes_requested",
-  "github.commit.pushed",
-  "github.deployment.success",
-  "github.deployment.failure",
-  "github.deployment.error",
-  "slack.deployment.succeeded",
-  "slack.deployment.failed",
-  "linear.issue.created",
-  "linear.issue.moved",
-  "vercel.deployment.succeeded",
-  "vercel.deployment.failed",
-];
 
 export const StatusRow = Schema.Struct({
   status_id: Nullable(Schema.String),

@@ -55,11 +55,11 @@ const sourceVisible = (viewer: string | null) => sql`exists (
   where s.org_id = e.org_id and s.id = e.source_id and s.enabled${sharedWith(viewer)}
 )${scopeOpenTo(viewer)}`;
 
-const currentAt = (asOfSeq: number | SQL) => sql`exists (
+const matchingVersions = (condition: SQL) => sql`
   select 1 from ledger.current_versions v
   where v.org_id = e.org_id and v.logical_id = e.logical_id and v.event_id = e.id
-    and ${liveAt("v", asOfSeq)}
-)`;
+    and ${condition}
+`;
 
 const receivedBefore = sql`e.received_at <= x.erased_at`;
 
@@ -70,6 +70,11 @@ const notErased = sql`not exists (
     { source: receivedBefore, channel: receivedBefore }
   )}
 )`;
+
+const currentAt = (asOfSeq: number | SQL) =>
+  sql`exists (${matchingVersions(liveAt("v", asOfSeq))})`;
+
+export const currentUnerasedEvent = sql`exists (${matchingVersions(sql`v.until_seq is null`)} offset 0) and ${notErased}`;
 
 export const holds = (condition: SQL): SQL =>
   sql`(select 1 where ${condition}) is not null`;

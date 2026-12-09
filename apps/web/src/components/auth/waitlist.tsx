@@ -5,13 +5,25 @@ import { LandingShell } from "@/components/landing/landing-shell";
 import { useTrackSignUp } from "@/lib/analytics/use-track-sign-up";
 import { WebsiteAnalytics } from "@/lib/analytics/website-analytics";
 import { signOut, useSessionUser } from "@/lib/auth/auth-session-actions";
+import { checkBrowserAccess } from "@/lib/auth/get-session";
+import { desktop } from "@/lib/desktop/desktop";
 
 export function Waitlist() {
   const router = useRouter();
   const user = useSessionUser();
   useTrackSignUp();
   useEffect(() => {
-    const recheck = () => router.invalidate();
+    const recheck = () => {
+      if (desktop !== null) {
+        router.invalidate().catch(() => undefined);
+        return;
+      }
+      checkBrowserAccess().then((response) => {
+        if (response?.status === 204) {
+          window.location.reload();
+        }
+      });
+    };
     window.addEventListener("focus", recheck);
     return () => window.removeEventListener("focus", recheck);
   }, [router]);

@@ -69,8 +69,11 @@ const SECTIONS: readonly LegalSection[] = [
           when you first sign up.
         </p>
         <p>
-          Databuddy does not run inside the Avazal app, and we do not send it
-          your Gmail, Calendar, Slack or other workspace content.
+          In the signed-in web app, our server sends Databuddy a countable event
+          when you open Ledger or Workspace. This event contains only which of
+          those two areas opened. It does not include account or workspace
+          identifiers, page URLs, or your workspace content. We skip these
+          events when your browser sends Global Privacy Control or Do Not Track.
         </p>
       </>
     ),
