@@ -11,6 +11,7 @@ const issue = {
   title: "Fix checkout totals",
   description: "Rounds the cart total once.",
   priorityLabel: "High",
+  priority: 2,
   createdAt: "2026-12-04T10:00:00.000Z",
   updatedAt: "2026-12-05T11:00:00.000Z",
   state: { name: "In Progress", type: "started" },
@@ -79,6 +80,9 @@ describe("linear adapter", () => {
         state: "In Progress",
         stateType: "started",
         assignee: "Grace",
+        assigneeId: "u2",
+        priority: "High",
+        priorityNumber: 2,
         labels: ["bug"],
         createdAt: issue.createdAt,
         actorName: "Ada",
@@ -104,6 +108,24 @@ describe("linear adapter", () => {
       "linear.issue.moved",
     ]);
     expect(update({ title: "Old" })).toEqual([]);
+  });
+
+  test("assignment mapping distinguishes absent details, explicit removal, and the assignee ID", () => {
+    const assigned = (data: object) =>
+      mapped("Issue", {
+        action: "update",
+        type: "Issue",
+        actor,
+        updatedFrom: { assigneeId: "u2" },
+        data: { ...issue, assignee: undefined, ...data },
+      })[0]?.event.data;
+    expect(assigned({})).not.toHaveProperty("assigneeId");
+    expect(assigned({ assignee: null })).toHaveProperty("assigneeId", null);
+    expect(assigned({ assigneeId: null })).toHaveProperty("assigneeId", null);
+    expect(assigned({ assigneeId: "u3", priority: 1 })).toMatchObject({
+      assigneeId: "u3",
+      priorityNumber: 1,
+    });
   });
 
   test("a comment without a top-level url links to its issue, and one on a project update is skipped", () => {

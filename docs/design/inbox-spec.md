@@ -19,7 +19,7 @@ Decisions the boards carry:
 
 - Read-only toward sources. No reply box: the detail ends in the exit line and one brand button, **Open in Slack** or **Open on GitHub** (`item.openUrl`), ⌘↵. The reply in the source resolves the item.
 - The normal dashboard sidebar, with Inbox first and the Needs you count in `ink-subtle`. No tabs under the Inbox header.
-- Needs you is ordered Decide, Tell, Reply, then latest ask. Waiting is a quiet group after it, ordered by latest ask.
+- Active work is grouped into Now, Next and Later; work cleared today is in a separate disclosure.
 - Titles are the ask's own words. Amber (`attention`) only for @mentions. No mono dates anywhere, including the chain timeline. One GitHub example per list.
 - List rows and detail content share the 20px inset (`pl-5`) of their headers.
 
@@ -27,18 +27,13 @@ Decisions the boards carry:
 
 The D1 sidebar (`LR7-0`) unchanged except the first row: inbox glyph, "Inbox", the `inbox.counts` Needs you number (12/16 medium, `tnum`, `ink-subtle`), hidden at zero. The page sits in the panel like every dashboard page.
 
-## List (340px)
+## List (400px)
 
-Header: 52px, "Inbox" 14/20 medium `ink`, the filter icon button. Group headers: 36px, label 12/16 medium `ink-muted`, count `ink-subtle`; Waiting has 8px more space above.
+The sidebar list follows Paper [E2·H1 · Plain labels, no dot](https://app.paper.design/file/01M5MVWX9965G95805FF0ZCJZP/Pb2H), frame `dB814` in “Charlie 2”. This supersedes the sidebar list in boards 15–15h; the detail and chain aside still follow the original boards.
 
-Rows are 64px, two lines, 12px inset, `rounded-md`, selected `selected`:
+The panel uses 8px side padding plus 12px inside each row. The header has a plain 15/20 semibold Inbox title and a 14px tune glyph. Now and Next use plain 13/16 labels with no dots or counts. The first tier header is 28px high; the others add 20px above. Later and Cleared today use trailing chevrons and start collapsed unless the selected item is inside. Cleared today uses a 32px header.
 
-| Line | Left | Right |
-|---|---|---|
-| 1 | Title, one line, ellipsis. Unread 14/20 medium `ink`, read regular `ink-secondary` | Age, 12/16 `ink-faint` (`ink-muted` when selected) |
-| 2 | 16px cause avatar, cause phrase 13/18 (`ink-body`, `ink-muted` when read or Waiting), 6px, 13px place icon, place 12/16 `ink-faint` | |
-
-The cause avatar is the person (`PersonAvatar` 16) or, when the cause is not a person, a 16px `chip` tile with the glyph: Vercel triangle for a deploy, unlink glyph for "No longer linked".
+Active rows are 61px, with a 10px radius and a selected fill only. An 18px actor avatar with its source badge, or a source glyph, leads the row. The title and age use 13/20 medium and 12/20 regular respectively. Below them is one muted 12/16 reason sentence; both text lines truncate. No row status dot.
 
 | Cause | Phrase |
 |---|---|
@@ -76,7 +71,7 @@ When the open item resolves (15e), it stays in place, muted, until the selection
 ## States
 
 - **Empty (15f)**: `EmptyState variant="art"` in the list column, a 28px ringed tile with the inbox glyph in `ink-subtle`, "Nothing needs you" 15/20 semibold. No action. The detail is blank.
-- **Loading (15g)**: `SkeletonScope` over five real rows under "Needs you" (no count), `alpha-4` bars. The detail is blank until an item is open.
+- **Loading (15g)**: `SkeletonScope` over five real rows under "Next" (no count), `alpha-4` bars. The detail is blank until an item is open.
 
 ## Chain aside, Waiting (02h)
 

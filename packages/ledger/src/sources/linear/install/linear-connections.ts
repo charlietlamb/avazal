@@ -5,7 +5,7 @@ import type { LedgerDb, LedgerTx } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
 import { select, storeCall } from "../../../store/store-call";
 
-export const LINEAR_APP_KIND = "linear_app";
+import { LINEAR_APP_KIND } from "../../source-kind";
 
 export interface LinearInstallActor {
   readonly orgId: string;
