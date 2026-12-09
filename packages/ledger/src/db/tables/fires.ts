@@ -58,6 +58,7 @@ export const fires = ledger.table(
       "sent",
       "not_sent",
       "unknown",
+      "held",
     ]),
   ]
 );
