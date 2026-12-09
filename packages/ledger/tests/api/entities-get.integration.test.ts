@@ -146,6 +146,46 @@ it.live(linkLayer)("entities.get", (test) => {
   );
 
   test.effect(
+    "lists what a release ships first, even when other links fill the view",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_entity_release_ships";
+        const get = yield* entitiesApi;
+        const release = { kind: "subject" as const, id: "pr:acme/app:100" };
+        const shipped = ["pr:acme/app:1", "pr:acme/app:2"];
+        for (const subject of shipped) {
+          yield* write(org, SOURCE, note(subject, { subject }));
+        }
+        for (const n of Array.from({ length: 30 }, (_, i) => i)) {
+          yield* write(
+            org,
+            SOURCE,
+            note(`mention ${n}`, {
+              subject: `msg:${n}`,
+              refs: [{ to: release.id, rel: "mentions" }],
+            })
+          );
+        }
+        yield* write(
+          org,
+          SOURCE,
+          note("release", {
+            subject: release.id,
+            refs: shipped.map((to) => ({ to, rel: "ships" })),
+          })
+        );
+
+        const { links } = opened(yield* get(org, release));
+        expect(
+          links
+            .slice(0, 2)
+            .map(({ title, to }) => `${title} ${to.id}`)
+            .toSorted()
+        ).toEqual(shipped.map((to) => `ships ${to}`));
+      }).pipe(Effect.scoped)
+  );
+
+  test.effect(
     "reads person, source and work in their org but refuses source summaries to runs",
     () =>
       Effect.gen(function* () {
