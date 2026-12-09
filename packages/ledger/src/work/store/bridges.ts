@@ -1,5 +1,6 @@
 import { type SQL, sql } from "drizzle-orm";
 import { Schema } from "effect";
+import { WORK_REQUEST } from "../../links/extract/work-request";
 import { bridgeTiers, LinkTier } from "../../schema/tier";
 import { Nullable } from "../../store/event-columns";
 import type { LedgerTx } from "../../store/ledger-db";
@@ -23,6 +24,7 @@ export type LinkEdge = typeof LinkEdge.Type;
 export interface EdgeScope {
   readonly classes: readonly string[];
   readonly tiers: readonly string[];
+  readonly workRequests?: true;
 }
 
 const JOINING = [...bridgeTiers, "auto"];
@@ -34,6 +36,7 @@ export const CLUSTER: EdgeScope = {
 export const SHARED: EdgeScope = {
   classes: ["shared"],
   tiers: JOINING,
+  workRequests: true,
 };
 export const AUTO_CLUSTER: EdgeScope = {
   classes: ["cluster"],
@@ -75,7 +78,8 @@ export const edgesAround = (
       select encode(g.key, 'hex') as key, ${endpoint("from_ref")} as "from", ${endpoint("to_ref")} as "to", g.rel, g.tier, g.confidence, g.seq::text as seq
       from candidates g
       where ${effectiveEdge("g", asOfSeq)}
-        and g.rel_class = any(${textArray(scope.classes)}) and g.tier = any(${textArray(scope.tiers)})
+        and ((g.rel_class = any(${textArray(scope.classes)}) and g.tier = any(${textArray(scope.tiers)}))
+          ${scope.workRequests ? sql`or (g.rel = 'mentions' and g.tier = 'extracted' and g.basis = ${WORK_REQUEST})` : sql.empty()})
         and ${bridgeEnd(orgId, asOfSeq, sql`g.from_ref`)} and ${bridgeEnd(orgId, asOfSeq, sql`g.to_ref`)}
         and not ${lostHeadClaim((alias) => liveAt(alias, asOfSeq))}
     ) x

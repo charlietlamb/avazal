@@ -25,6 +25,8 @@ import {
   wholeThread,
 } from "./thread-events-repository";
 import type { Drafted, ViewerAsk } from "./viewer-asks-repository";
+import { workLifecycle } from "./work-request-lifecycle";
+import { workRequests } from "./work-requests-repository";
 
 const RangeRow = Schema.Struct({
   root: Schema.String,
@@ -97,13 +99,21 @@ export const askFacts = (
       }))
   );
 
+const workRequestKey = (id: string) => `request:${id}`;
+
 const unnamedFacts = (
   db: LedgerReader,
   scope: WorkScope,
   asks: readonly ViewerAsk[]
 ) =>
   Effect.gen(function* () {
-    const roots = [...new Set(asks.map(({ root }) => root))];
+    const requests = yield* workRequests(db, scope, asks);
+    const roots = [
+      ...new Set([
+        ...asks.map(({ root }) => root),
+        ...[...requests.values()].map(({ subject }) => subject),
+      ]),
+    ];
     const people = asks.flatMap(({ ask }) => ask.addressee.person ?? []);
     const [chains, labels, actorsOf] = yield* Effect.all(
       [
@@ -131,6 +141,18 @@ const unnamedFacts = (
             ...(labels.hasPromise(ask.id) ? { firstEvent: firstEventId } : {}),
             withdrawals: labels.withdrawals(ask.id),
           })),
+          ...asks.flatMap(({ ask }) => {
+            const target = requests.get(ask.event.id);
+            return target === undefined
+              ? []
+              : [
+                  {
+                    key: workRequestKey(ask.id),
+                    root: target.subject,
+                    afterEvent: ask.event.id,
+                  },
+                ];
+          }),
           ...chainIds.map((id) => wholeThread(chainSubject(id))),
         ]),
         chainMoves(db, scope, chainIds),
@@ -138,7 +160,10 @@ const unnamedFacts = (
       { concurrency: "unbounded" }
     );
     return asks.map(({ ask, root }) => {
-      const chained = chains.get(root) ?? { memberships: [] };
+      const target = requests.get(ask.event.id);
+      const chained = chains.get(target?.subject ?? root) ?? {
+        memberships: [],
+      };
       const moved = (chained.chain && moves.get(chained.chain.id)) ?? {
         finishes: [],
         reopens: [],
@@ -153,6 +178,10 @@ const unnamedFacts = (
         addressee: actorsOf(ask.addressee.person),
         finishes: moved.finishes,
         reopens: [...moved.reopens, ...lifecycle],
+        nativeLifecycle: workLifecycle(
+          target,
+          events.get(workRequestKey(ask.id)) ?? []
+        ),
         events: events.get(ask.id) ?? [],
         judged: labels.judged(ask.id),
         ...(labels.request(ask.event.id) === undefined

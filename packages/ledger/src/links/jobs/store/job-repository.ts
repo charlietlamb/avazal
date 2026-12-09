@@ -6,6 +6,7 @@ import { textArray } from "../../../store/pg-array";
 import { rowsOf } from "../../../store/store-call";
 import {
   effectiveEdge,
+  nativeReply,
   visibleRef,
   visibleSubject,
   wholeOrg,
@@ -48,7 +49,7 @@ const currentReply = (orgId: string) =>
 const shownSubject = (orgId: string, subject: SQL) =>
   sql`(select ${visibleSubject(wholeOrg(orgId), LATEST, subject)} as shown)`;
 
-const stepOf = (orgId: string, node: SQL) => sql`(
+const stepOf = (orgId: string, node: SQL, native: boolean) => sql`(
   select case when x.shown then x.target end as parent, case when not x.shown then x.target end as dangling
   from (
     select t.subject as target,
@@ -56,7 +57,7 @@ const stepOf = (orgId: string, node: SQL) => sql`(
     from ${refsOf(orgId, node)} f
     join ledger.edges g on g.org_id = ${orgId} and g.from_ref = f.ref
     cross join lateral (select ${subjectOf(orgId, sql`g.to_ref`)} as subject) t
-    where ${currentReply(orgId)}
+    where ${currentReply(orgId)} ${native ? sql`and ${nativeReply("g")}` : sql.empty()}
     order by shown desc, g.seq, t.subject
     limit 1
   ) x)`;
@@ -65,17 +66,18 @@ export const threadRows = async (
   tx: LedgerTx,
   orgId: string,
   subjects: readonly string[],
-  cap: number
+  cap: number,
+  native = false
 ) => {
   const { rows } = await tx.execute(sql`
     with recursive walk (node, parent, dangling) as (
       select s.node, r.parent, r.dangling from unnest(${textArray(subjects)}) as s(node)
       cross join lateral ${shownSubject(orgId, sql`s.node`)} v
-      left join lateral ${stepOf(orgId, sql`s.node`)} r on true
+      left join lateral ${stepOf(orgId, sql`s.node`, native)} r on true
       where v.shown
       union
       select w.parent, r.parent, r.dangling from walk w
-      left join lateral ${stepOf(orgId, sql`w.parent`)} r on true
+      left join lateral ${stepOf(orgId, sql`w.parent`, native)} r on true
       where w.parent is not null
     ),
     steps as (select node, parent, dangling from walk limit ${cap + 1}),
@@ -89,8 +91,8 @@ export const threadRows = async (
       join ledger.edges g on g.org_id = ${orgId} and g.to_ref = f.ref
       cross join lateral (select ${subjectOf(orgId, sql`g.from_ref`)} as subject) c
       cross join lateral ${shownSubject(orgId, sql`c.subject`)} v
-      cross join lateral ${stepOf(orgId, sql`c.subject`)} r
-      where ${currentReply(orgId)} and v.shown and r.parent is null and r.dangling = d.dangling
+      cross join lateral ${stepOf(orgId, sql`c.subject`, native)} r
+      where ${currentReply(orgId)} ${native ? sql`and ${nativeReply("g")}` : sql.empty()} and v.shown and r.parent is null and r.dangling = d.dangling
       limit ${cap + 1}
     )
     select 'step' as kind, node, parent, dangling, null::boolean as gone from steps

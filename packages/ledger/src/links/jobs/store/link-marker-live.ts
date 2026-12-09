@@ -16,9 +16,11 @@ import { makeLinkOpener } from "./link-opener";
 import {
   changedSubjects,
   citingEvents,
+  linearCiters,
   markedSeq,
   saveMark,
 } from "./mark-repository";
+import { multipleLinearSources } from "./thread-events";
 
 const BATCH = 500;
 const MAX_CITERS = 200;
@@ -74,7 +76,23 @@ export const LinkMarkerLive = Layer.effect(
           (subject) => citersOf(orgId, after, subject),
           { concurrency: CITING_CONCURRENCY }
         );
-        const subjects = [...new Set([...touched, ...citers.flat()])];
+        const linear = touched.filter((subject) =>
+          subject.startsWith("linear:")
+        );
+        const linked =
+          linear.length === 0
+            ? []
+            : yield* Effect.flatMap(
+                multipleLinearSources(db, orgId),
+                (multiple) => linearCiters(db, orgId, linear, multiple)
+              );
+        const subjects = [
+          ...new Set([
+            ...touched,
+            ...citers.flat(),
+            ...linked.map(({ subject }) => subject),
+          ]),
+        ];
         if (subjects.length > 0) {
           yield* jobs.markDirty(OrganizationId.make(orgId), subjects);
         }

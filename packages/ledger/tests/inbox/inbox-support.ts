@@ -17,16 +17,15 @@ import {
 } from "../support/test-store";
 import { write } from "../work/work-support";
 
+export const inboxServices = Layer.mergeAll(
+  InboxStoreLive,
+  EventStoreLive,
+  LinkStoreLive,
+  WorkDeriverLive.pipe(Layer.provide(LinkModelLive))
+);
+
 export const inboxLayerWith = (config: Record<string, string> = {}) =>
-  withStore(
-    Layer.mergeAll(
-      InboxStoreLive,
-      EventStoreLive,
-      LinkStoreLive,
-      WorkDeriverLive.pipe(Layer.provide(LinkModelLive))
-    ),
-    config
-  );
+  withStore(inboxServices, config);
 
 export const inboxLayer = inboxLayerWith();
 

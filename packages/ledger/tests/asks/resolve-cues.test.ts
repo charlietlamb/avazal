@@ -4,6 +4,7 @@ import type { CueEvent } from "../../src/asks/cues/addressees";
 import {
   type AskParties,
   resolveCueOf,
+  workResolveCueOf,
 } from "../../src/asks/cues/resolve-cues";
 
 const MAYA = "slack:user:T1:UMAYA";
@@ -115,4 +116,29 @@ describe("resolve cues", () => {
       Option.none()
     );
   });
+});
+
+test("only terminal provider lifecycle cues finish referenced work", () => {
+  expect(workResolveCueOf("github.pull_request.merged", {})).toBe("shipped");
+  expect(workResolveCueOf("github.pull_request.closed", {})).toBe("closed");
+  expect(workResolveCueOf("github.pull_request.reopened", {})).toBe("open");
+  expect(workResolveCueOf("github.review.approved", {})).toBeUndefined();
+  expect(
+    workResolveCueOf("linear.issue.moved", {
+      stateType: "completed",
+      state: "Released",
+    })
+  ).toBe("shipped");
+  expect(
+    workResolveCueOf("linear.issue.moved", { stateType: "canceled" })
+  ).toBe("canceled");
+  expect(
+    workResolveCueOf("linear.issue.moved", {
+      stateType: "started",
+      state: "Done",
+    })
+  ).toBe("open");
+  expect(
+    workResolveCueOf("linear.issue.updated", { stateType: "completed" })
+  ).toBeUndefined();
 });

@@ -40,7 +40,7 @@ type Moment =
   | { readonly _tag: "finish"; readonly finish: Finish }
   | { readonly _tag: "post" | "reopen"; readonly event: LedgerEvent };
 
-const byTime: Order.Order<LedgerEvent> = Order.combine(
+export const byEventTime: Order.Order<LedgerEvent> = Order.combine(
   Order.mapInput(DateTime.Order, (event: LedgerEvent) => event.occurredAt),
   Order.mapInput(Order.number, (event: LedgerEvent) => event.seq)
 );
@@ -48,7 +48,7 @@ const byTime: Order.Order<LedgerEvent> = Order.combine(
 const eventOf = (moment: Moment) =>
   moment._tag === "finish" ? moment.finish.event : moment.event;
 
-const inTime = Order.mapInput(byTime, eventOf);
+const inTime = Order.mapInput(byEventTime, eventOf);
 
 const keepsLive = (state: Telling, next: Finish) =>
   state.told === undefined &&
@@ -85,6 +85,6 @@ export const tellingOf = (
     ...reopens.map((event): Moment => ({ _tag: "reopen", event })),
     ...posts.map((event): Moment => ({ _tag: "post", event })),
   ]
-    .filter((moment) => Order.greaterThan(byTime)(eventOf(moment), after))
+    .filter((moment) => Order.greaterThan(byEventTime)(eventOf(moment), after))
     .sort(inTime)
     .reduce(step, {});

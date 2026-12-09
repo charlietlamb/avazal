@@ -48,6 +48,10 @@ export interface BatchInput {
     { readonly previous: string; readonly root: string }
   >;
   readonly authors: ReadonlyMap<string, string>;
+  readonly channelAnswers?: ReadonlyMap<
+    string,
+    readonly { readonly previous: string; readonly root: string }[]
+  >;
   readonly events: readonly SeqEvent[];
   readonly held: ReadonlySet<string>;
   readonly jobs: ReadonlyMap<string, StoredJob>;
@@ -109,7 +113,12 @@ export const planBatch = (input: BatchInput): Batch => {
   for (const { event, seq } of input.events) {
     const root = input.rootOf(event.subject);
     const adjacent = input.adjacency?.get(event.id);
-    if (held.has(root) || (adjacent !== undefined && held.has(adjacent.root))) {
+    const candidates = input.channelAnswers?.get(event.id) ?? [];
+    if (
+      held.has(root) ||
+      (adjacent !== undefined && held.has(adjacent.root)) ||
+      candidates.some((candidate) => held.has(candidate.root))
+    ) {
       held.add(root);
       continue;
     }
@@ -123,9 +132,19 @@ export const planBatch = (input: BatchInput): Batch => {
               ask.asker === event.actor &&
               ask.kind === "reply"
           );
+    const channelAsks = [...open.values()].filter(
+      (ask) =>
+        ask.kind === "reply" &&
+        ask.addressee === event.actor &&
+        candidates.some(
+          ({ previous, root: askedRoot }) =>
+            ask.root === askedRoot && ask.lastEventId === previous
+        )
+    );
     const step = stepOf(input, event, (verdict) =>
       planAsks({
         ...(adjacentAsks.length === 1 ? { adjacentAsk: adjacentAsks[0] } : {}),
+        ...(channelAsks.length === 1 ? { channelAsk: channelAsks[0] } : {}),
         orgId: input.orgId,
         event,
         root,
@@ -137,6 +156,9 @@ export const planBatch = (input: BatchInput): Batch => {
     );
     if (step._tag === "hold") {
       held.add(root);
+      if (channelAsks.length === 1 && channelAsks[0] !== undefined) {
+        held.add(channelAsks[0].root);
+      }
       holdAt = Option.orElseSome(holdAt, () => seq - 1);
       enqueue.push(...Option.toArray(step.enqueue));
       continue;

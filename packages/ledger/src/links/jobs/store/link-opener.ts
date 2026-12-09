@@ -21,6 +21,7 @@ const linkEventOf = (event: LedgerEvent): Option.Option<LinkEvent> => {
           "actor",
           "title",
           "text",
+          "url",
           "data",
           "refs"
         ),

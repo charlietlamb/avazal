@@ -92,6 +92,10 @@ A resolve cue says which event, on the ask's thread, resolves which kind of ask,
 | Decide | `github.pull_request.merged`, `github.pull_request.closed` | Anyone | `none` | Answered |
 | Decide | `github.pull_request.review_request_removed` | Anyone, when `data.requestedReviewer` is the addressee | `none` | Withdrawn |
 
+An addressed request that explicitly asks someone to act on a single GitHub PR or Linear issue can also attach to that work without merging chains. The linked PR merging or closing, or the linked Linear issue moving to a completed, closed, or canceled state, counts as a finish after the ask. The Inbox and work timeline use the original provider event. An incidental mention, multiple work references (even if some are unresolved), a Linear URL from another workspace, a rejected link, or activity on another subject does not qualify. A Slack reply after the provider event finished the ask does not move it back to Waiting.
+
+A top-level Slack message can answer a recent ask without using Slack’s thread reply. The message has to come from the addressee in the same connected channel within ten minutes, point to a single recent ask, and pass the judge’s check that it answers or acknowledges that ask. A recognized answer appears on the ask’s existing chain; editing or deleting the answer removes that connection. Timing alone does not resolve the ask or add a message to the chain.
+
 Only an answer by the addressee can park a request. An answer by a teammate and a withdrawal are always Done, with that event as the cause ("Dan answered", "Maya withdrew").
 
 The first row that matches wins.

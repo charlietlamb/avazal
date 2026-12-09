@@ -39,7 +39,7 @@ export const eventWorkRows = (
     select distinct on (e.subject) e.subject, w.id, ${probe.visibleAnchor(scope, asOfSeq, sql`w.anchor`)} as anchor,
       ${headlineColumns}
     from unnest(${textArray(events.map((event) => event.id))}, ${textArray(events.map((event) => event.subject))}) as e(id, subject)
-    join ${chainMembership(orgId, asOfSeq)}
+    join ${chainMembership(scope, asOfSeq)}
     join ledger.work_items w on w.org_id = ${orgId} and w.id = m.work_id
     ${headlineJoin(scope, asOfSeq)}
     order by e.subject limit ${MAX_PAGE}`

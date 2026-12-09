@@ -62,7 +62,7 @@ export const timelineGroups = (
     with mine as (
       select e.*, m.work_id, coalesce(m.work_id, e.subject) as group_id
       from ledger.events e
-      left join ${chainMembership(scope.orgId, asOfSeq)}
+      left join ${chainMembership(scope, asOfSeq)}
       where e.actor in (${actors(scope)}) and ${inWindow(sql`e.occurred_at`, scope)} and ${visible(scope, asOfSeq)}
     ), latest as (
       select distinct on (e.group_id) e.* from mine e

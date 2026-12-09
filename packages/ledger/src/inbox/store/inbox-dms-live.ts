@@ -20,6 +20,7 @@ import { MAX_INBOX_PAGE } from "../../schema/inbox-list";
 import { canDm } from "../../sources/slack/store/connection-repository";
 import { followTail } from "../../store/tail-follower";
 import { Viewer } from "../../store/viewer";
+import { readWatermark } from "../../store/watermark";
 import { deliver, notSent } from "../../triggers/delivery";
 import { ME } from "../../triggers/destinations";
 import { slackPermalink } from "../../triggers/slack-permalink";
@@ -29,6 +30,7 @@ import { InboxDms } from "../inbox-dms";
 import { InboxStore } from "../inbox-store";
 import { PUSH_ITEMS, pushMessage } from "../push/push-message";
 import {
+  awaitingSettlement,
   DEFAULT_POLICY,
   type PushMode,
   planPushes,
@@ -160,11 +162,13 @@ export const InboxDmsLive = Layer.effect(
         if (!(yield* canDm(db, orgId, person))) {
           return 0;
         }
+        const beforeList = yield* readWatermark(db, orgId);
         const items = yield* needsYou(subscriber);
         const history = yield* pushHistory(
           db,
           subscriber,
-          items.map(({ ask }) => ask)
+          items.map(({ ask }) => ask),
+          beforeList
         );
         const at = yield* now;
         const plan = planPushes(
@@ -198,7 +202,9 @@ export const InboxDmsLive = Layer.effect(
           return realtime;
         }
         const digest = yield* push(subscriber, "digest", plan.digest, at);
-        yield* markDigested(db, subscriber, at);
+        if (digest > 0 && !plan.held.some(awaitingSettlement)) {
+          yield* markDigested(db, subscriber, at);
+        }
         return realtime + digest;
       }).pipe(
         Effect.catchAll((error) =>
