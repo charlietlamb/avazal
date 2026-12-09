@@ -1,6 +1,13 @@
 import { expect } from "bun:test";
 import { sql } from "drizzle-orm";
-import { Clock, Duration, Effect, TestClock, TestContext } from "effect";
+import {
+  Clock,
+  Duration,
+  Effect,
+  Record,
+  TestClock,
+  TestContext,
+} from "effect";
 import { execute, rows } from "../../support/test-store";
 import type { Roots, Scenario } from "../catalogue/scenario";
 import { everyone, type Who } from "../org/cast";
@@ -68,7 +75,7 @@ export const seen = (scenario: Scenario, name: string) =>
         ...(yield* at(viewOf(org, who as Who, roots))),
       }).toMatchObject({
         who,
-        ...view,
+        ...Record.map(view, (rows) => rows.map(({ lane: _, ...row }) => row)),
       });
     }
     const details = yield* detailsOf(org);
