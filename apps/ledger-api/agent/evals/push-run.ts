@@ -1,28 +1,55 @@
 import {
+  type Link,
+  turnMessage,
+  turnText,
+} from "@avazal/ledger/agent/agent-message";
+import { pushMessage } from "@avazal/ledger/inbox/push/push-message";
+import {
   type PushMode,
   planPushes,
   pushModeOf,
 } from "@avazal/ledger/inbox/push/push-plan";
-import {
-  DIGEST_LINES,
-  digestText,
-  realtimeText,
-} from "@avazal/ledger/inbox/push/push-text";
 import type { InboxItem } from "@avazal/ledger/schema/inbox";
+import { Option } from "effect";
 import { countBy, measure } from "./measure";
 import type { PushCase } from "./push-cases";
 import type { Arm, Score } from "./types";
 import { SITE } from "./urls";
 import { sumNoise, voiceNoise } from "./voice";
 
+export interface Planned {
+  readonly items: readonly InboxItem[];
+  readonly kind: PushMode;
+  readonly message: ReturnType<typeof pushMessage>;
+}
+
 export interface Sent {
   readonly items: readonly InboxItem[];
   readonly kind: PushMode;
+  readonly links: readonly Link[];
   readonly text: string;
 }
 
+export type Write = (id: string, turn: string) => Promise<string>;
+
 const needsYou = (items: readonly InboxItem[]) =>
   items.filter(({ stage }) => stage === "needsYou");
+
+export const permalinkOf = (openUrl: string) => {
+  const url = new URL(openUrl);
+  const channel = url.searchParams.get("channel") ?? "";
+  const ts = (url.searchParams.get("message_ts") ?? "").replace(".", "");
+  return `https://autumn.slack.com/archives/${channel}/p${ts}`;
+};
+
+const permalinks = (items: readonly InboxItem[]) =>
+  new Map(
+    items.flatMap(({ ask, openUrl, place }) =>
+      place.source === "slack" && openUrl !== undefined
+        ? [[ask, permalinkOf(openUrl)] as const]
+        : []
+    )
+  );
 
 const baselineText = ({ asker, ask, place, title }: InboxItem) =>
   `*${asker.name ?? "Someone"}* needs you in ${place.name}\n> ${title}\n<${SITE}/inbox?open=${ask}|Open in Avazal>`;
@@ -34,35 +61,49 @@ const before = ({ items, claimed }: PushCase): Sent[] =>
       kind: "realtime",
       text: baselineText(item),
       items: [item],
+      links: [],
     }));
 
-const after = ({ items, claimed, muted, state }: PushCase): Sent[] => {
+export const planned = ({
+  items,
+  claimed,
+  muted,
+  state,
+}: PushCase): Planned[] => {
   const plan = planPushes(needsYou(items), { claimed, muted }, state);
-  const digest = (plan.digest ?? []).slice(0, DIGEST_LINES);
   return [
-    ...(plan.realtime.length > 0
-      ? [
-          {
-            kind: "realtime" as const,
-            text: realtimeText(plan.realtime, SITE),
-            items: plan.realtime,
-          },
-        ]
-      : []),
-    ...(digest.length > 0
-      ? [
-          {
-            kind: "digest" as const,
-            text: digestText(plan.digest ?? [], SITE),
-            items: digest,
-          },
-        ]
-      : []),
-  ];
+    { kind: "realtime" as const, items: plan.realtime },
+    { kind: "digest" as const, items: plan.digest ?? [] },
+  ]
+    .filter(({ items: due }) => due.length > 0)
+    .map(({ kind, items: due }) => ({
+      kind,
+      items: due,
+      message: pushMessage(kind, due, permalinks(due), SITE),
+    }));
 };
 
-export const runPush = (arm: Arm, pushCase: PushCase) =>
-  arm === "before" ? before(pushCase) : after(pushCase);
+const after = async (pushCase: PushCase, write: Write): Promise<Sent[]> =>
+  Promise.all(
+    planned(pushCase).map(async ({ kind, items, message }) => {
+      const reply = await write(
+        `${pushCase.id}:${kind}`,
+        turnMessage(message.instruction, message.event)
+      );
+      return {
+        kind,
+        items,
+        links: message.links,
+        text: Option.getOrElse(
+          turnText(reply, message.links, message.lines),
+          () => ""
+        ),
+      };
+    })
+  );
+
+export const runPush = (arm: Arm, pushCase: PushCase, write: Write) =>
+  arm === "before" ? Promise.resolve(before(pushCase)) : after(pushCase, write);
 
 export const scorePush = (
   { id, muted }: PushCase,
@@ -73,14 +114,10 @@ export const scorePush = (
   return {
     id,
     ...measure(sent.map(({ text }) => text)),
-    expected: delivered.length,
+    expected: sent.reduce((total, { links }) => total + links.length, 0),
     linked: sent.reduce(
-      (total, { items, text }) =>
-        total +
-        countBy(
-          items,
-          ({ openUrl }) => openUrl !== undefined && text.includes(openUrl)
-        ),
+      (total, { links, text }) =>
+        total + countBy(links, ({ url }) => text.includes(url)),
       0
     ),
     noise: {
@@ -89,7 +126,9 @@ export const scorePush = (
         (item) => pushModeOf(item) === "digest"
       ),
       mutedPushes: countBy(delivered, ({ ask }) => muted.has(ask)),
+      unwritten: countBy(sent, ({ text }) => text === ""),
       ...sumNoise(sent.map(({ text }) => voiceNoise(text))),
     },
+    text: sent.map(({ text }) => text).join("\n\n"),
   };
 };

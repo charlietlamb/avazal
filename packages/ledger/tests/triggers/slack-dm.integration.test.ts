@@ -7,6 +7,7 @@ import { GmailFeedNone } from "../../src/sources/gmail/gmail-feed";
 import { FireDispatch } from "../../src/triggers/fire-dispatch";
 import { SemanticTriggerOff } from "../../src/triggers/semantic-trigger";
 import { FireDispatchLive } from "../../src/triggers/store/fire-dispatch-live";
+import { AgentEcho } from "../support/agent-echo";
 import { fakePermalink } from "../support/slack-fake";
 import { nowMillis } from "../support/test-intake";
 import {
@@ -22,7 +23,6 @@ import {
 } from "../support/test-slack";
 import { rows } from "../support/test-store";
 import {
-  agentOff,
   arm,
   match,
   OWNER_USER,
@@ -32,7 +32,7 @@ import {
 
 const layer = FireDispatchLive.pipe(
   Layer.provide(GmailFeedNone),
-  Layer.provide(Layer.mergeAll(senderLayer, SemanticTriggerOff, agentOff)),
+  Layer.provide(Layer.mergeAll(senderLayer, SemanticTriggerOff, AgentEcho)),
   Layer.provideMerge(triggerLayer)
 );
 

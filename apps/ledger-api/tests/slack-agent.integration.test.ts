@@ -2,11 +2,8 @@ import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { Effect, Option, Schedule } from "effect";
 import { Eve } from "../src/agent/eve";
-import {
-  ANSWERED_PRIVATELY,
-  STRANGER_REPLY,
-} from "../src/agent/slack-agent-live";
-import { HANDED_ROUTE, ZONE_ROUTE } from "./support/fake-eve";
+import { ANSWERED_PRIVATELY } from "../src/agent/slack-agent-live";
+import { HANDED_ROUTE, WRITTEN, ZONE_ROUTE } from "./support/fake-eve";
 import { Harness } from "./support/harness";
 import {
   ASKER,
@@ -93,7 +90,9 @@ it.live(Harness, 120_000)("the Slack door in front of eve", (it) => {
 
       yield* mention(ledger, "USTRANGER", "what changed?");
       yield* waitFor(() => ephemeralTo("USTRANGER").at(0), 5);
-      expect(ephemeralTo("USTRANGER")).toEqual([STRANGER_REPLY]);
+      const [stranger] = ephemeralTo("USTRANGER");
+      expect(stranger).toStartWith(WRITTEN);
+      expect(stranger).toContain("<https://www.avazal.com|");
 
       yield* mention(ledger, ASKER, "a bot asking", { bot_id: "BOTHER" });
       yield* deliverEvent(

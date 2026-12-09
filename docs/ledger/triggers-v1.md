@@ -256,7 +256,7 @@ On the Ledger API: `triggers:write` for writes, `ledger:read` for reads.
 
 | Service | Module | Spans |
 |---|---|---|
-| Pure domain | `triggers/{catalogue,holds,decide,destinations,fire-text}.ts` | none |
+| Pure domain | `triggers/{catalogue,holds,decide,destinations,fire-message}.ts` | none |
 | `TriggerStore` | `triggers/trigger-store.ts`, `triggers/store/*` | `TriggerStore.<op>` |
 | `TriggerMatcher` | `triggers/trigger-matcher.ts`, `triggers/store/{matcher-live,candidates,fires}.ts` | `TriggerMatcher.pass`, `.run` |
 | `FireDispatch` | `triggers/fire-dispatch.ts`, `triggers/store/dispatch-live.ts` | `FireDispatch.claim`, `.deliver` |

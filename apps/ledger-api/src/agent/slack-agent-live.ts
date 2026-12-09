@@ -1,8 +1,16 @@
+import { JevMeter } from "@avazal/jev/jev-meter";
 import { UNAVAILABLE_REPLY } from "@avazal/ledger/agent/agent-host";
+import {
+  type AgentMessage,
+  linkKey,
+  writeMessage,
+} from "@avazal/ledger/agent/agent-message";
+import { AgentTurn } from "@avazal/ledger/agent/agent-turn";
 import { SlackAgent } from "@avazal/ledger/agent/slack-agent";
 import { LedgerDatabase } from "@avazal/ledger/db/ledger-database";
 import {
-  commandReply,
+  COMMAND_INSTRUCTION,
+  commandEvent,
   type PushCommand,
   pushCommandOf,
 } from "@avazal/ledger/inbox/push/push-commands";
@@ -35,8 +43,16 @@ import {
 } from "effect";
 import { Eve, type EveShape } from "./eve";
 
-export const STRANGER_REPLY =
-  "connect slack to avazal first so i can see what you can see: https://www.avazal.com";
+const STRANGER_INSTRUCTION =
+  "I haven't connected my Slack to Avazal yet, so you can't see what I can see. Tell me to connect first.";
+
+const STRANGER_EVENT = {
+  event: "Not connected yet",
+  to: "owner",
+  link: linkKey(0),
+};
+
+const STRANGER_LINKS = [{ url: "https://www.avazal.com", label: "avazal" }];
 
 export const ANSWERED_PRIVATELY = "answered in a DM so only you see it";
 
@@ -57,7 +73,23 @@ export const SlackAgentLive = Layer.scoped(
     const api = yield* SlackApi;
     const connections = yield* SlackConnections;
     const db = yield* LedgerDatabase;
+    const turns = yield* AgentTurn;
+    const meter = yield* JevMeter;
     const running = yield* FiberSet.make();
+
+    const written = (
+      orgId: string,
+      ask: AgentAsk,
+      message: Pick<AgentMessage, "event" | "instruction" | "links">
+    ) =>
+      Effect.map(
+        writeMessage(turns, meter, {
+          ...message,
+          address: `slack:${ask.channel}:${ask.ts}`,
+          orgId,
+        }),
+        Option.getOrElse(() => UNAVAILABLE_REPLY)
+      );
 
     const control = (
       { org_id: orgId, user_id: userId }: { org_id: string; user_id: string },
@@ -97,6 +129,26 @@ export const SlackAgentLive = Layer.scoped(
         return true;
       }).pipe(Effect.withSpan("SlackAgent.control"));
 
+    const stranger = (orgId: string, ask: AgentAsk) =>
+      written(orgId, ask, {
+        instruction: STRANGER_INSTRUCTION,
+        event: STRANGER_EVENT,
+        links: STRANGER_LINKS,
+      });
+
+    const commanded = (
+      member: { org_id: string; user_id: string },
+      ask: AgentAsk,
+      command: PushCommand
+    ) =>
+      Effect.flatMap(control(member, ask, command), (found) =>
+        written(member.org_id, ask, {
+          instruction: COMMAND_INSTRUCTION,
+          event: commandEvent(command, found, ask.text),
+          links: [],
+        })
+      );
+
     const answer = (
       agent: Option.Option<EveShape>,
       delivery: RawDelivery,
@@ -116,6 +168,12 @@ export const SlackAgentLive = Layer.scoped(
                 text,
                 user: ask.user,
               });
+        const inThread = (text: string) =>
+          chatPostMessage(source, bot, {
+            channel: ask.channel,
+            text,
+            thread_ts: ask.threadTs ?? ask.ts,
+          });
 
         const inDm = (callback: Record<string, unknown>) =>
           Effect.gen(function* () {
@@ -155,18 +213,13 @@ export const SlackAgentLive = Layer.scoped(
         yield* Effect.gen(function* () {
           const member = yield* readSlackMember(db, route.team_id, ask.user);
           if (Option.isNone(member)) {
-            return yield* say(STRANGER_REPLY);
+            return yield* Effect.flatMap(stranger(route.org_id, ask), say);
           }
           const command = commandOf(ask);
           if (Option.isSome(command)) {
-            return yield* control(member.value, ask, command.value).pipe(
-              Effect.flatMap((found) =>
-                chatPostMessage(source, bot, {
-                  channel: ask.channel,
-                  text: commandReply(command.value, found),
-                  thread_ts: ask.threadTs ?? ask.ts,
-                })
-              )
+            return yield* Effect.flatMap(
+              commanded(member.value, ask, command.value),
+              inThread
             );
           }
           if (Option.isNone(agent)) {

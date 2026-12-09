@@ -2,7 +2,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { PUSH_CASES } from "./push-cases";
 import { runPush, scorePush } from "./push-run";
-import { runReplies } from "./reply-run";
+import { answer, runReplies } from "./reply-run";
 import { renderReport } from "./report";
 import type { Arm, Kind, Sections } from "./types";
 
@@ -39,19 +39,26 @@ const load = async (name: Arm): Promise<Sections> => {
   return (await file.exists()) ? await file.json() : {};
 };
 
+const instructions = await Bun.file(values.instructions).text();
+
+const write = (id: string, question: string) =>
+  answer({ id, question, calls: [], requiredLinks: [] }, instructions);
+
 const previous = await load(arm);
 const own: Sections = {
   ...previous,
   ...(only === "pushes"
     ? {}
     : {
-        replies: await runReplies(await Bun.file(values.instructions).text()),
+        replies: await runReplies(instructions),
       }),
   ...(only === "replies"
     ? {}
     : {
-        pushes: PUSH_CASES.map((pushCase) =>
-          scorePush(pushCase, runPush(arm, pushCase))
+        pushes: await Promise.all(
+          PUSH_CASES.map(async (pushCase) =>
+            scorePush(pushCase, await runPush(arm, pushCase, write))
+          )
         ),
       }),
 };

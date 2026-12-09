@@ -25,13 +25,13 @@ export interface Message extends Owner {
   readonly destination: string;
   readonly reason: string;
   readonly refs?: readonly string[];
-  readonly slackPreview?: {
-    readonly eventId: string;
-    readonly sourceId: string;
-    readonly text: string;
-  };
   readonly text: string;
   readonly unfurl?: boolean;
+}
+
+export interface SourceEvent {
+  readonly eventId: string;
+  readonly sourceId: string;
 }
 
 export interface Sent {
@@ -51,6 +51,10 @@ export class SlackSender extends Context.Tag("@avazal/ledger/SlackSender")<
       messageTs: string
     ) => Effect.Effect<Option.Option<string>>;
     readonly send: (message: Message) => Effect.Effect<Sent, SendFailed>;
+    readonly visible: (
+      owner: Owner,
+      source: SourceEvent
+    ) => Effect.Effect<boolean>;
     readonly zone: (owner: Owner) => Effect.Effect<string>;
   }
 >() {}
@@ -61,5 +65,6 @@ export const SlackSenderOff = Layer.succeed(SlackSender, {
   channels: () => Effect.succeed([]),
   permalink: () => Effect.succeed(Option.none()),
   send: () => Effect.fail(refused("slack_not_configured")),
+  visible: () => Effect.succeed(false),
   zone: () => Effect.succeed(DEFAULT_ZONE),
 });

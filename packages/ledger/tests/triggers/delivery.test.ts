@@ -7,7 +7,6 @@ import {
 } from "../../src/sources/slack/api/slack-api";
 import { sendFailureOf } from "../../src/sources/slack/api/slack-bot-sender";
 import { deliver } from "../../src/triggers/delivery";
-import { fireText } from "../../src/triggers/fire-text";
 import {
   refused,
   SendFailed,
@@ -154,82 +153,4 @@ describe("sendFailureOf", () => {
       retryable,
       maybeSent,
     }));
-});
-
-describe("fireText", () => {
-  const base = {
-    cause: "deployments.production",
-    link: {
-      url: "https://www.avazal.com/chains/wrk_1",
-      label: "Open the chain",
-    },
-    note: "Update the customer it's fixed.",
-    toOwner: true,
-  };
-
-  test.each([
-    [
-      "one ticket with its repo",
-      {
-        ...base,
-        repo: "acme/app",
-        tickets: [{ key: "ENG-412", title: "Login loops on SSO" }],
-      },
-      [
-        "*ENG-412* Login loops on SSO is live in production.",
-        "> Update the customer it's fixed.",
-        "acme/app · <https://www.avazal.com/chains/wrk_1|Open the chain>",
-      ],
-    ],
-    [
-      "a line per ticket, untitled ones by key",
-      {
-        ...base,
-        tickets: [
-          { key: "ENG-1", title: "ENG-1" },
-          { key: "ENG-2", title: "Two" },
-        ],
-      },
-      [
-        "*ENG-1* is live in production.",
-        "*ENG-2* Two is live in production.",
-        "> Update the customer it's fixed.",
-        "<https://www.avazal.com/chains/wrk_1|Open the chain>",
-      ],
-    ],
-    [
-      "no tickets, a multi-line note, escaped",
-      {
-        ...base,
-        cause: "deployments.preview",
-        note: "Tell <them>\n\n& close it",
-        tickets: [],
-      },
-      [
-        "Your chain is live in preview.",
-        "> Tell &lt;them&gt;",
-        "> &amp; close it",
-        "<https://www.avazal.com/chains/wrk_1|Open the chain>",
-      ],
-    ],
-    [
-      "a channel post links the channels its note mentions",
-      {
-        ...base,
-        note: "Tell #team & #eng it's out",
-        refs: [
-          { kind: "channel", id: "C1", label: "team", start: 5, end: 10 },
-          { kind: "channel", id: "C2", label: "eng", start: 13, end: 17 },
-        ],
-        tickets: [],
-        toOwner: false,
-      },
-      [
-        "A chain is live in production.",
-        "> Tell <#C1> &amp; <#C2> it's out",
-        "<https://www.avazal.com/chains/wrk_1|Open the chain>",
-      ],
-    ],
-  ] as const)("%s", (_, facts, lines) =>
-    expect(fireText(facts).split("\n")).toEqual([...lines]));
 });

@@ -1,14 +1,12 @@
 import type { PromptRef } from "@avazal/triggers/schema/prompt";
+import { keyedLinks } from "../agent/agent-message";
 import { ME } from "./destinations";
-import type { FireDraft } from "./fire-message";
-import { escapeMrkdwn } from "./fire-text";
 import {
   CHANNEL_GONE,
   NO_BOT,
   NOT_IN_CHANNEL,
   REINSTALL,
 } from "./slack-sender";
-import { LINK } from "./trigger-turn";
 
 export const PROBLEM_REASON = "trigger_broken";
 
@@ -37,23 +35,23 @@ export interface Problem {
   readonly url: string;
 }
 
-export const problemDraft = ({
+export const problemMessage = ({
   destination,
   name,
   note,
   reason,
   refs = [],
   url,
-}: Problem): FireDraft & { readonly link: { url: string; label: string } } => {
+}: Problem) => {
+  const { links, key } = keyedLinks();
   const channel = refs.find(({ id }) => id === destination)?.label;
   const hint = HINTS.get(reason);
-  const where = destination === ME ? "your DMs" : `<#${destination}>`;
   return {
-    link: { url, label: "open the trigger" },
+    links,
     event: {
       event: "Trigger couldn't post",
       to: "owner",
-      link: LINK,
+      link: key({ url, label: "open the trigger" }),
       problem: {
         trigger: name,
         note,
@@ -63,6 +61,5 @@ export const problemDraft = ({
         ...(hint === undefined ? {} : { hint }),
       },
     },
-    fallback: `your trigger ${escapeMrkdwn(name)} couldn't post to ${where} (\`${escapeMrkdwn(reason)}\`). open it here to check: <${url}|${escapeMrkdwn(name)}>`,
   };
 };

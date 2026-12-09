@@ -98,12 +98,11 @@ const fireInLab = Effect.gen(function* () {
     ({ method, params }) =>
       method === "chat.postMessage" && params.get("channel") === slackUserId
   );
-  expect(dms).toHaveLength(1);
-  return {
+  return dms.map(({ params }) => ({
     link: fakePermalink(channel, ts),
-    unfurl: dms[0]?.params.get("unfurl_links"),
-    text: dms[0]?.params.get("text") ?? "",
-  };
+    unfurl: params.get("unfurl_links"),
+    text: params.get("text") ?? "",
+  }));
 });
 
 it.live(layer)("a trigger DM is written by the Slackbot agent", (test) => {
@@ -113,12 +112,13 @@ it.live(layer)("a trigger DM is written by the Slackbot agent", (test) => {
       answer = (sent) => {
         expect(sent).not.toContain("slack.com");
         return Effect.succeed({
-          text: `hey, someone just posted in #lab: sky's blue, apparently. <LINK|here's the thread>`,
+          text: `hey, someone just posted in #lab: sky's blue, apparently. <LINK1|here's the thread>`,
           inputTokens: 900,
           outputTokens: 40,
         });
       };
-      const { link, text, unfurl } = yield* fireInLab;
+      const [dm] = yield* fireInLab;
+      const { link, text, unfurl } = dm ?? { link: "", text: "", unfurl: null };
       expect(unfurl).toBe("true");
       expect(turns).toHaveLength(1);
       expect(turns[0]).toContain(INSTRUCTION);
@@ -132,15 +132,13 @@ it.live(layer)("a trigger DM is written by the Slackbot agent", (test) => {
     })
   );
 
-  test.effect("a failed turn falls back to the template", () =>
+  test.effect("a failed turn sends no template", () =>
     Effect.gen(function* () {
       turns.length = 0;
       answer = () => Effect.fail(new AgentTurnFailed({ reason: "down" }));
-      const { link, text, unfurl } = yield* fireInLab;
-      expect(unfurl).toBe("true");
+      const dms = yield* fireInLab;
       expect(turns).toHaveLength(1);
-      expect(text).toStartWith("New in #lab\n> the sky is blue\n<");
-      expect(text).toContain(link);
+      expect(dms).toEqual([]);
     })
   );
 });
