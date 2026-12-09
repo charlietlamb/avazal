@@ -6,6 +6,8 @@ import {
   inboxGlyph,
   keyGlyph,
   logGlyph,
+  organizationsGlyph,
+  overviewGlyph,
   peopleGlyph,
   profileGlyph,
   sessionsGlyph,
@@ -47,6 +49,16 @@ export const BOARDS = [
   INBOX_PAGE,
   ...BOARD_GROUPS.flatMap<GroupedBoard>(({ pages }) => pages),
 ];
+
+export const STAFF_PAGES = {
+  overview: { glyph: overviewGlyph, label: "Overview", to: "/staff" },
+  organizations: {
+    glyph: organizationsGlyph,
+    label: "Organizations",
+    to: "/staff/organizations",
+  },
+  people: { glyph: peopleGlyph, label: "People", to: "/staff/people" },
+} as const;
 
 export const SETTINGS_PAGE = {
   glyph: settingsGlyph,

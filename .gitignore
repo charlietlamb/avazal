@@ -39,3 +39,4 @@ design-plans/
 
 apps/desktop/bench/results/
 packages/ledger/bench/eval/results/
+.env*
