@@ -137,7 +137,7 @@ export const InboxStoreLive = Layer.effect(
                 item?.kind !== "reply" ||
                 item.stage !== "done" ||
                 cause?._tag !== "resolved" ||
-                cause.by === "answered" ||
+                (cause.by === "answered" && cause.judged !== true) ||
                 cause.event.seq !== input.keptSeq
               ) {
                 return yield* Effect.fail(notFound(input.ask));
