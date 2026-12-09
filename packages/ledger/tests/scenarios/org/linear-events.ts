@@ -28,13 +28,15 @@ const issueData = (
   state: IssueState,
   assignee: Who,
   createdAt: string,
-  at: string
+  at: string,
+  priority?: number
 ) => ({
   id: issueId(issue),
   identifier: issues[issue].key,
   title: issues[issue].title,
   description: `Customer impact: ${issues[issue].title}.`,
-  priorityLabel: "High",
+  priorityLabel: priority === 1 ? "Urgent" : "High",
+  priority,
   createdAt,
   updatedAt: at,
   state: { name: STATE_NAMES[state], type: state },
@@ -50,6 +52,7 @@ export interface IssueChange {
   readonly at: string;
   readonly createdAt: string;
   readonly from?: IssueState;
+  readonly priority?: number;
   readonly state: IssueState;
 }
 
@@ -72,7 +75,8 @@ export const issueEvent = (
     change.state,
     change.assignee,
     change.createdAt,
-    change.at
+    change.at,
+    change.priority
   ),
 });
 

@@ -19,6 +19,7 @@ import type { Transport } from "./transport";
 interface IssueFacts {
   readonly assignee: Who;
   readonly createdAt: string;
+  readonly priority?: number;
   readonly state: IssueState;
 }
 

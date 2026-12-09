@@ -63,6 +63,7 @@ export const ReviewPayload = Schema.extend(
     review: Schema.Struct({
       id: Schema.Int,
       state: Schema.String,
+      user: Maybe(Account),
       body: Maybe(Schema.String),
       html_url: Schema.optional(Schema.String),
       submitted_at: Maybe(Schema.String),
