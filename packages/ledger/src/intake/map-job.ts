@@ -11,11 +11,10 @@ import {
 import type { StoreUnavailable } from "../schema/errors";
 import { gmailAdapter } from "../sources/gmail/gmail-adapter";
 import { GMAIL_KIND } from "../sources/gmail/gmail-connections";
-import { LINEAR_APP_KIND } from "../sources/linear/install/linear-connections";
 import { linearAdapter } from "../sources/linear/linear-adapter";
 import type { SourceAdapterShape } from "../sources/source-adapter";
 import { SourceAdapters } from "../sources/source-adapters";
-import { adapterKind } from "../sources/source-kind";
+import { adapterKind, LINEAR_APP_KIND } from "../sources/source-kind";
 import { EventStore } from "../store/event-store";
 import { IntakeRate } from "./intake-rate";
 import { mapDelivery } from "./map-delivery";

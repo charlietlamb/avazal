@@ -164,15 +164,17 @@ const unnamedFacts = (
       const chained = chains.get(target?.subject ?? root) ?? {
         memberships: [],
       };
-      const moved = (chained.chain && moves.get(chained.chain.id)) ?? {
+      const chainMovesById = ask.reason === "issue" ? moves.native : moves.all;
+      const moved = (chained.chain && chainMovesById.get(chained.chain.id)) ?? {
         finishes: [],
         reopens: [],
       };
-      const lifecycle = chained.chain
-        ? (events.get(chainSubject(chained.chain.id)) ?? []).flatMap(
-            ({ event }) => (event.type === REOPENED ? [event] : [])
-          )
-        : [];
+      const lifecycle =
+        ask.reason !== "issue" && chained.chain
+          ? (events.get(chainSubject(chained.chain.id)) ?? []).flatMap(
+              ({ event }) => (event.type === REOPENED ? [event] : [])
+            )
+          : [];
       const facts = factsOf(ask, {
         ...chained,
         addressee: actorsOf(ask.addressee.person),

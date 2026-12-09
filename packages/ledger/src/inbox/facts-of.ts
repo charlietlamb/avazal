@@ -19,6 +19,7 @@ export interface ThreadEvent {
   readonly data: Readonly<Record<string, unknown>>;
   readonly event: LedgerEvent;
   readonly judgedReply?: true;
+  readonly sourceKind?: string;
   readonly withdrawalOnly?: boolean;
 }
 
@@ -53,13 +54,22 @@ const resolveBy = (
   ask: OpenAsk,
   thread: Thread,
   addressee: ReturnType<typeof isAddressee>,
-  { event, data, customerOnly, withdrawalOnly }: ThreadEvent
+  { event, data, customerOnly, sourceKind, withdrawalOnly }: ThreadEvent
 ) => {
-  if (customerOnly) {
+  if (
+    customerOnly ||
+    (ask.reason === "issue" && event.sourceId !== ask.event.sourceId)
+  ) {
     return;
   }
   const cue = resolveCueOf(
-    { kind: ask.kind, addressee: ask.addressee.actor, asker: ask.asker.actor },
+    {
+      kind: ask.kind,
+      addressee: ask.addressee.actor,
+      asker: ask.asker.actor,
+      reason: ask.reason,
+      eventType: ask.event.type,
+    },
     {
       id: event.id,
       type: event.type,
@@ -73,6 +83,7 @@ const resolveBy = (
                 : event.actor,
           }),
       occurredAt: DateTime.toDate(event.occurredAt),
+      sourceKind,
       data,
     }
   );
@@ -97,7 +108,8 @@ const answerOf = (
   allowAfterFinish = false
 ) => {
   const lifecycle =
-    thread.nativeLifecycle ?? (ask.kind === "reply" ? thread : undefined);
+    thread.nativeLifecycle ??
+    (ask.kind === "reply" || ask.reason === "issue" ? thread : undefined);
   for (const entry of thread.events) {
     const { event } = entry;
     const by = resolveBy(ask, thread, addressee, entry);
@@ -204,7 +216,8 @@ export const factsOf = (ask: OpenAsk, thread: Thread): ClearFacts => {
     (finish) => finish.confirmedProduction
   );
   const certainClear =
-    ask.kind === "reply" && lifecycle.finishes.length > 0
+    (ask.kind === "reply" || ask.reason === "issue") &&
+    lifecycle.finishes.length > 0
       ? tellingOf(ask.event, lifecycle.finishes, lifecycle.reopens, [], true)
           .finish
       : undefined;

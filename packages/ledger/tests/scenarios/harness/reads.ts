@@ -4,8 +4,16 @@ import { rows } from "../../support/test-store";
 import type { Org } from "./synthetic-org";
 
 export const eventsOf = (org: Org) =>
-  rows<{ type: string; subject: string; actor: string | null }>(
-    sql`select type, subject, actor from ledger.events where org_id = ${org.id} and type not like 'avazal.%' order by seq`
+  rows<{
+    type: string;
+    subject: string;
+    actor: string | null;
+    sourceKind: string | null;
+  }>(
+    sql`select e.type, e.subject, e.actor, s.kind as "sourceKind"
+        from ledger.events e
+        left join ledger.sources s on s.org_id = e.org_id and s.id = e.source_id
+        where e.org_id = ${org.id} and e.type not like 'avazal.%' order by e.seq`
   );
 
 export const failedDeliveries = (org: Org) =>
