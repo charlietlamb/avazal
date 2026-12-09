@@ -1,5 +1,8 @@
 import { expect, test } from "bun:test";
-import { causePhrase } from "@/ledger/features/inbox/inbox-phrase";
+import {
+  causePhrase,
+  clearedPhrase,
+} from "@/ledger/features/inbox/inbox-phrase";
 import type { InboxItem, InboxView } from "@/ledger/queries/compose-inbox";
 
 const told = (
@@ -48,4 +51,39 @@ test("a Decide names the pull request from its concise ask event", () => {
     } as unknown as InboxItem,
   } as InboxView;
   expect(causePhrase(decide)).toBe("Dan asked you to review #1192");
+});
+
+test("a cleared reply names the PR or Linear issue that finished it, not the chain", () => {
+  const view = told(undefined, "done");
+  const closed = told(undefined, "done", "wontShip");
+  const merged = {
+    ...view,
+    item: {
+      ...view.item,
+      cause: {
+        _tag: "finished",
+        news: "live",
+        event: {
+          type: "github.pull_request.merged",
+          subject: "github:avazal/core/pull/1187",
+        },
+      },
+    },
+  } as unknown as InboxView;
+  const linear = {
+    ...closed,
+    item: {
+      ...closed.item,
+      cause: {
+        _tag: "finished",
+        news: "wontShip",
+        event: {
+          type: "linear.issue.moved",
+          data: { key: "ENG-411", state: "Closed" },
+        },
+      },
+    },
+  } as unknown as InboxView;
+  expect(clearedPhrase(merged)).toBe("#1187 merged");
+  expect(clearedPhrase(linear)).toBe("ENG-411 closed");
 });
