@@ -3,7 +3,7 @@ import { mailScope } from "@avazal/crypto/scopes/scope";
 import { Database } from "@avazal/db/client";
 import { mailAccount } from "@avazal/db/schema";
 import { toMailAccountId } from "@avazal/schema/mail/events";
-import { and, asc, eq, isNotNull, ne } from "drizzle-orm";
+import { and, asc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { Effect } from "effect";
 import { applySignalInTx, statusColumns, statusOf } from "../sync/events";
 import type { MailAccountsShape } from "./mail-accounts";
@@ -59,6 +59,25 @@ export const makeMailAccountLifecycle = Effect.gen(function* () {
         ),
         Effect.withSpan("MailAccounts.findByAuthAccount"),
         Effect.annotateLogs({ authAccountId })
+      ),
+    beginDisconnect: (accountId, now) =>
+      Effect.promise(() =>
+        db
+          .update(mailAccount)
+          .set({
+            disconnectStartedAt: sql`coalesce(${mailAccount.disconnectStartedAt}, ${now.toISOString()}::timestamptz)`,
+          })
+          .where(
+            and(
+              eq(mailAccount.id, accountId),
+              ne(mailAccount.status, "Disconnected")
+            )
+          )
+          .returning({ id: mailAccount.id })
+      ).pipe(
+        Effect.map((rows) => rows.length !== 0),
+        Effect.withSpan("MailAccounts.beginDisconnect"),
+        Effect.annotateLogs({ accountId })
       ),
     remove: (accountId, now) =>
       Effect.promise(() =>
@@ -131,6 +150,7 @@ export const makeMailAccountLifecycle = Effect.gen(function* () {
       ),
   } satisfies Pick<
     MailAccountsShape,
+    | "beginDisconnect"
     | "create"
     | "findByAuthAccount"
     | "remove"

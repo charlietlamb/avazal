@@ -81,6 +81,9 @@ export const CATALOGUE = GITHUB_EVENTS.map((event) => ({
   ready: event.family === "deployments" && event.ready,
 }));
 
+export const GMAIL_RECEIVED_PICK = "gmail.received";
+export const GMAIL_RECEIVED_TYPE = "gmail.message.received";
+
 const EVENTS: readonly TriggerEvent[] = [
   ...GITHUB_EVENTS,
   slack("message", "Slack message posted"),
@@ -127,14 +130,27 @@ const familyPicks = (source: LedgerGithubWhen) =>
     }))
   );
 
-const picksOf = (source: LedgerTriggerSource): readonly string[] =>
-  source._tag === "Github"
-    ? familyPicks(source).map(({ pick }) => pick)
-    : SlackMessageEvent.literals.map((value) => `messages.${value}`);
+const picksOf = (source: LedgerTriggerSource): readonly string[] => {
+  switch (source._tag) {
+    case "Github":
+      return familyPicks(source).map(({ pick }) => pick);
+    case "GmailReceived":
+      return [GMAIL_RECEIVED_PICK];
+    case "Message":
+      return SlackMessageEvent.literals.map((value) => `messages.${value}`);
+    default:
+      return [];
+  }
+};
 
-export const typesOf = (source: LedgerTriggerSource) => [
-  ...new Set(picksOf(source).flatMap((pick) => eventFor(pick)?.types ?? [])),
-];
+export const typesOf = (source: LedgerTriggerSource) =>
+  source._tag === "GmailReceived"
+    ? [GMAIL_RECEIVED_TYPE]
+    : [
+        ...new Set(
+          picksOf(source).flatMap((pick) => eventFor(pick)?.types ?? [])
+        ),
+      ];
 
 export const usesEventMatcher = ({
   condition,
@@ -144,7 +160,9 @@ export const usesEventMatcher = ({
   readonly when: { readonly sources: readonly LedgerTriggerSource[] };
 }) =>
   condition !== undefined ||
-  when.sources.some(({ _tag }) => _tag === "Message");
+  when.sources.some(
+    ({ _tag }) => _tag === "Message" || _tag === "GmailReceived"
+  );
 
 export const typesOfWhen = (when: {
   readonly sources: readonly LedgerTriggerSource[];
@@ -183,6 +201,9 @@ export const unsupported = (
   source: LedgerTriggerSource,
   eventTriggers = false
 ): readonly string[] => {
+  if (source._tag === "GmailReceived") {
+    return eventTriggers ? [] : ["Gmail triggers aren't available yet."];
+  }
   if (source._tag === "Message") {
     return eventTriggers &&
       picksOf(source).every((pick) => eventFor(pick) !== undefined)

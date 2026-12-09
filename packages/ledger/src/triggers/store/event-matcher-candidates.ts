@@ -9,6 +9,7 @@ import { firesOf } from "../decide";
 import { EVALUATE_DESTINATION } from "../destinations";
 import { candidates } from "./candidates";
 import type { NewEventFire } from "./fires-repository";
+import { gmailEventMatches } from "./gmail-event-matches";
 import { armedOf, type StoredTrigger } from "./trigger-repository";
 
 export const eventArmSequences = (db: LedgerReader, orgId: string) =>
@@ -39,6 +40,9 @@ export const eventMatches = (
       draft.when.sources.some((source) => unsupported(source, true).length > 0)
     ) {
       return [];
+    }
+    if (draft.when.sources.some(({ _tag }) => _tag === "GmailReceived")) {
+      return yield* gmailEventMatches(db, orgId, trigger, armSeq, after, upTo);
     }
     const armed = armedOf(trigger);
     const found = yield* candidates(

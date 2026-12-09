@@ -1,4 +1,3 @@
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
 import { SidePane } from "@avazal/ui/components/side-pane/side-pane";
@@ -13,6 +12,7 @@ import { RunLink } from "@/components/triggers/runs/run-link";
 import { StatusDot } from "@/components/triggers/status-dot";
 import { TRIGGER_DETAIL_PLANE } from "@/components/triggers/trigger-plane-style";
 import { messageTime } from "@/mail/mail-time";
+import type { Trigger } from "@/triggers/trigger-model";
 import { agentLine, durationOf, type RunEntry } from "@/triggers/trigger-runs";
 import { useTriggersBackend } from "@/triggers/triggers-backend";
 

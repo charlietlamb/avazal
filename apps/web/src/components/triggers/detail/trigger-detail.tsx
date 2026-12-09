@@ -1,4 +1,3 @@
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
@@ -12,6 +11,7 @@ import { PaneRuns } from "@/components/triggers/pane/pane-runs";
 import { TriggerMenu } from "@/components/triggers/pane/trigger-menu";
 import { TriggersFrame } from "@/components/triggers/triggers-frame";
 import { Panel } from "@/ledger/components/panel/panel";
+import type { Trigger } from "@/triggers/trigger-model";
 import { useTriggersBackend } from "@/triggers/triggers-backend";
 import { useRunNow, useTriggerQueries } from "@/triggers/triggers-queries";
 import { useRunEntries, useSourceNames } from "@/triggers/use-run-entries";

@@ -37,6 +37,7 @@ export type RunStatus = typeof RunStatus.Type;
 
 export const RunDestination = Schema.Union(
   Schema.TaggedStruct("Me", {}),
+  Schema.TaggedStruct("InAvazal", {}),
   Schema.TaggedStruct("Channel", { id: Schema.String, name: Schema.String })
 ).annotations({
   identifier: "TriggerRunDestination",

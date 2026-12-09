@@ -6,9 +6,13 @@ export const asViewer = <A, E, R>(read: Effect.Effect<A, E, R>) =>
   Effect.provideServiceEffect(
     read,
     Viewer,
-    Effect.map(Caller, ({ orgId, principal, person }) => ({
-      orgId,
-      principal,
-      person,
-    }))
+    Effect.map(
+      Caller,
+      ({ orgId, principal, person, credential, sessionId }) => ({
+        orgId,
+        principal,
+        person,
+        session: credential === "session" && sessionId !== undefined,
+      })
+    )
   );

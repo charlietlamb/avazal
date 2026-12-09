@@ -1,7 +1,7 @@
 import type { RouteDelivery } from "@avazal/schema/agents/runs/run";
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { PostElsewhere } from "@/components/triggers/post-elsewhere";
 import { StatusDot } from "@/components/triggers/status-dot";
+import type { Trigger } from "@/triggers/trigger-model";
 import type { RunEntry } from "@/triggers/trigger-runs";
 
 const REPORTED_DATE = new Intl.DateTimeFormat(undefined, {

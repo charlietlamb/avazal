@@ -1,11 +1,11 @@
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
 import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence";
 import { useState } from "react";
 import { AgentMark } from "@/components/agents/agent-mark";
 import { KeyForm } from "@/components/settings/agents/connect/key-form";
 import { TriggerRowButton } from "@/components/triggers/list/trigger-row-button";
+import type { Trigger } from "@/triggers/trigger-model";
 import { useReconnectTrigger } from "@/triggers/triggers-queries";
 import type { TriggerMeta } from "@/triggers/use-trigger-meta";
 

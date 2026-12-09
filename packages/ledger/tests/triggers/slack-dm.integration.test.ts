@@ -3,6 +3,7 @@ import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import type { LedgerSlackWhen } from "../../src/schema/trigger";
+import { GmailFeedNone } from "../../src/sources/gmail/gmail-feed";
 import { FireDispatch } from "../../src/triggers/fire-dispatch";
 import { SemanticTriggerOff } from "../../src/triggers/semantic-trigger";
 import { FireDispatchLive } from "../../src/triggers/store/fire-dispatch-live";
@@ -30,6 +31,7 @@ import {
 } from "./trigger-support";
 
 const layer = FireDispatchLive.pipe(
+  Layer.provide(GmailFeedNone),
   Layer.provide(Layer.mergeAll(senderLayer, SemanticTriggerOff, agentOff)),
   Layer.provideMerge(triggerLayer)
 );

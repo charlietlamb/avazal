@@ -1,3 +1,7 @@
+import type {
+  ConnectionRef,
+  CredentialPin,
+} from "@avazal/auth/connections/connections";
 import type { MailAccountId } from "@avazal/schema/mail/events";
 import type { SendAsAliases } from "@avazal/schema/mail/sending/send-as";
 import type {
@@ -121,6 +125,11 @@ export type ProviderError =
   | Transient
   | ProviderUnavailable;
 
+export interface GmailProfileGrant {
+  readonly pin: CredentialPin;
+  readonly ref: ConnectionRef;
+}
+
 export interface ProviderMailbox {
   readonly ensureWatch: () => Effect.Effect<
     { readonly expiresAt: Date; readonly cursor: SyncCursor },
@@ -149,7 +158,9 @@ export interface ProviderMailbox {
     providerMessageIds: readonly string[],
     op: SemanticOp
   ) => Effect.Effect<void, ProviderError | Rejected>;
-  readonly profile: () => Effect.Effect<
+  readonly profile: (
+    grant?: GmailProfileGrant
+  ) => Effect.Effect<
     { readonly email: string; readonly cursor: SyncCursor },
     ProviderError
   >;

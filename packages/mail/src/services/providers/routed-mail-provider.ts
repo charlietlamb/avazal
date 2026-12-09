@@ -34,7 +34,7 @@ const mailboxVia = (
     findByMessageId: (id) => via((mailbox) => mailbox.findByMessageId(id)),
     listPage: (request) => via((mailbox) => mailbox.listPage(request)),
     modify: (ids, op) => via((mailbox) => mailbox.modify(ids, op)),
-    profile: () => via((mailbox) => mailbox.profile()),
+    profile: (grant) => via((mailbox) => mailbox.profile(grant)),
     pullChanges: (cursor, token) =>
       via((mailbox) => mailbox.pullChanges(cursor, token)),
     revokeAccess: () => via((mailbox) => mailbox.revokeAccess()),

@@ -12,10 +12,16 @@ export const TriggersLive = HttpApiBuilder.group(
     Effect.map(TriggerStore, (store) =>
       handlers
         .handle("events", () =>
-          Effect.succeed({
-            items: triggerEvents(store.eventTriggers),
-            semanticConditions: store.semanticConditions,
-          })
+          asViewer(store.gmailMailbox).pipe(
+            Effect.catchTag("StoreUnavailable", () =>
+              Effect.succeed(undefined)
+            ),
+            Effect.map((gmailMailbox) => ({
+              items: triggerEvents(store.eventTriggers),
+              semanticConditions: store.semanticConditions,
+              ...(gmailMailbox === undefined ? {} : { gmailMailbox }),
+            }))
+          )
         )
         .handle("list", () =>
           asViewer(Effect.map(store.list, (items) => ({ items })))

@@ -9,6 +9,8 @@ import { select, storeCall } from "../../store/store-call";
 import { typesOfWhen } from "../catalogue";
 import type { ArmedTrigger } from "../decide";
 import { destinationsOf, EVALUATE_DESTINATION } from "../destinations";
+import type { GmailArm, PinnedGmailArm } from "../gmail-arm";
+import { lockGmailArm } from "./gmail-arming";
 import { openSpec, sealSpec } from "./trigger-spec";
 
 const TriggerRow = Schema.Struct({
@@ -26,6 +28,7 @@ export interface StoredTrigger {
   readonly draft: LedgerTriggerDraft;
   readonly enabled: boolean;
   readonly enabledAt?: Date;
+  readonly gmailArm?: GmailArm;
   readonly id: TriggerId;
   readonly lastRunAt?: Date;
   readonly ownerId: PersonId;
@@ -35,6 +38,7 @@ export interface StoredTrigger {
 export interface NewTrigger {
   readonly draft: LedgerTriggerDraft;
   readonly enabled: boolean;
+  readonly gmailArm?: PinnedGmailArm;
   readonly id: TriggerId;
   readonly now: Date;
   readonly ownerId: PersonId;
@@ -45,27 +49,37 @@ export const insertTrigger = (
   orgId: string,
   trigger: NewTrigger
 ) =>
-  Effect.flatMap(sealSpec(orgId, trigger.id, trigger.draft), (spec) =>
-    storeCall(() =>
-      db.transaction(async (tx) => {
-        await tx.execute(sql`
+  Effect.flatMap(
+    sealSpec(orgId, trigger.id, trigger.draft, trigger.gmailArm),
+    (spec) =>
+      storeCall(() =>
+        db.transaction(async (tx) => {
+          await tx.execute(sql`
           insert into ledger.trigger_cursors (org_id, seq)
           select ${orgId}, coalesce((select seq from ledger.watermarks where org_id = ${orgId}), 0)
           on conflict do nothing`);
-        await tx.execute(sql`
+          if (
+            trigger.gmailArm !== undefined &&
+            !(await lockGmailArm(tx, orgId, trigger.ownerId, trigger.gmailArm))
+          ) {
+            return false;
+          }
+          await tx.execute(sql`
           insert into ledger.triggers (org_id, id, owner_id, spec, types, enabled, enabled_at, created_at, updated_at)
           values (${orgId}, ${trigger.id}, ${trigger.ownerId}, ${Buffer.from(spec)},
             ${sql.param(typesOfWhen(trigger.draft.when))}::text[], ${trigger.enabled},
             ${trigger.enabled ? trigger.now : null}, ${trigger.now}, ${trigger.now})`);
-      })
-    )
+          return true;
+        })
+      )
   );
 
 const opened = (orgId: string, row: typeof TriggerRow.Type) =>
   Effect.map(
     openSpec(orgId, row.id, row.spec),
     Option.map(
-      (draft): StoredTrigger => ({
+      ({ gmailArm, ...draft }): StoredTrigger => ({
+        ...(gmailArm === undefined ? {} : { gmailArm }),
         id: row.id as TriggerId,
         ownerId: row.owner_id as PersonId,
         draft,
@@ -146,6 +160,8 @@ export const armedOrgs = (db: LedgerReader) =>
 export interface TriggerChange {
   readonly draft?: LedgerTriggerDraft;
   readonly enabled: boolean;
+  readonly expected?: Pick<StoredTrigger, "enabled" | "revision" | "ownerId">;
+  readonly gmailArm?: PinnedGmailArm;
   readonly now: Date;
   readonly restart?: boolean;
 }
@@ -153,12 +169,13 @@ export interface TriggerChange {
 const sealedChange = (
   orgId: string,
   id: TriggerId,
-  draft: LedgerTriggerDraft | undefined
+  draft: LedgerTriggerDraft | undefined,
+  gmailArm: GmailArm | undefined
 ) =>
   draft === undefined
     ? Effect.succeed(sql``)
     : Effect.map(
-        sealSpec(orgId, id, draft),
+        sealSpec(orgId, id, draft, gmailArm),
         (spec) =>
           sql`spec = ${Buffer.from(spec)}, types = ${sql.param(typesOfWhen(draft.when))}::text[],`
       );
@@ -167,11 +184,17 @@ export const changeTrigger = (
   db: LedgerDb,
   orgId: string,
   id: TriggerId,
-  { draft, enabled, now, restart = false }: TriggerChange
+  { draft, enabled, now, restart = false, gmailArm, expected }: TriggerChange
 ) =>
-  Effect.flatMap(sealedChange(orgId, id, draft), (spec) =>
-    storeCall(() =>
-      db.execute(sql`
+  Effect.flatMap(sealedChange(orgId, id, draft, gmailArm), (spec) =>
+    storeCall(() => {
+      const condition =
+        expected === undefined
+          ? sql``
+          : sql`
+        and owner_id = ${expected.ownerId} and enabled = ${expected.enabled}
+        and encode(sha256(spec), 'hex') = ${expected.revision}`;
+      const update = sql`
         update ledger.triggers set ${spec}
           enabled_at = case
             when not ${enabled} then null
@@ -179,8 +202,24 @@ export const changeTrigger = (
             else ${now}
           end,
           enabled = ${enabled}, updated_at = ${now}, broken = '{}'
-        where org_id = ${orgId} and id = ${id}`)
-    )
+        where org_id = ${orgId} and id = ${id} ${condition}
+        returning id`;
+      if (gmailArm === undefined || expected === undefined) {
+        return db.execute(update).then(({ rows }) => rows.length === 1);
+      }
+      return db.transaction(async (tx) => {
+        const { rows } = await tx.execute(sql`
+          select id from ledger.triggers where org_id = ${orgId} and id = ${id} ${condition}
+          for update`);
+        if (
+          rows.length !== 1 ||
+          !(await lockGmailArm(tx, orgId, expected.ownerId, gmailArm))
+        ) {
+          return false;
+        }
+        return (await tx.execute(update)).rows.length === 1;
+      });
+    })
   );
 
 export const deleteTrigger = (db: LedgerDb, orgId: string, id: TriggerId) =>

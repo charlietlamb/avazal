@@ -79,6 +79,17 @@ describe("Ledger When catalog", () => {
     });
   });
 
+  test("exposes Gmail only when the catalogue supplies a ready mailbox", () => {
+    const gmailMailbox = { id: "mailbox-1", email: "viewer@example.test" };
+    expect(ledgerWhenCatalog({ items: [deploy], gmailMailbox })).toMatchObject({
+      source: "catalog",
+      gmailMailbox,
+    });
+    expect(ledgerWhenCatalog({ items: [deploy] })).not.toHaveProperty(
+      "gmailMailbox"
+    );
+  });
+
   test("enables ready Slack picks independently of semantic execution", () => {
     const catalog = { items: [deploy, slack] };
     expect(ledgerWhenCatalog(catalog)).toEqual({

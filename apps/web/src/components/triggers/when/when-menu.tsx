@@ -6,6 +6,7 @@ import {
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { GithubMenu } from "@/components/triggers/when/github-menu";
+import { GmailMenu } from "@/components/triggers/when/gmail-menu";
 import { LedgerSlackMenu } from "@/components/triggers/when/ledger-slack-menu";
 import { PickItem } from "@/components/triggers/when/pick-item";
 import { ScheduleMenu } from "@/components/triggers/when/schedule-menu";
@@ -25,16 +26,23 @@ import {
 } from "@/triggers/when-values";
 
 export function WhenMenu({
+  allowGmail = true,
   onChange,
+  readOnly = false,
   scope,
   when,
 }: {
+  readonly allowGmail?: boolean;
   readonly onChange: (when: WhenValues) => void;
+  readonly readOnly?: boolean;
   readonly scope: TriggerScope;
   readonly when: WhenValues;
 }) {
   const options = useWhenOptions(scope);
   const { features, ledgerCatalog } = useTriggersBackend();
+  if (readOnly) {
+    return <WhenChip disabled names={options.names} when={when} />;
+  }
   const context: WhenContextValue = {
     state: { when },
     actions: {
@@ -63,6 +71,11 @@ export function WhenMenu({
             <LedgerSlackMenu />
           ) : null}
           {ledgerCatalog === null ? null : <GithubMenu />}
+          {allowGmail &&
+          ledgerCatalog?.source === "catalog" &&
+          ledgerCatalog.gmailMailbox !== undefined ? (
+            <GmailMenu mailbox={ledgerCatalog.gmailMailbox} />
+          ) : null}
           {features.has("schedule") ? <ScheduleMenu /> : null}
           {features.has("fits") ? (
             <>

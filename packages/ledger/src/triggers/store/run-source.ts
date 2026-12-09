@@ -1,13 +1,15 @@
 import { sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
 import type { PersonId } from "../../schema/ids";
+import { GMAIL_RESULT } from "../../schema/trigger";
 import { openBody } from "../../store/event-body";
 import type { LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { select } from "../../store/store-call";
 import { type Audience, audienceOf, visible } from "../../store/visible";
 import { readWatermark } from "../../store/watermark";
-import { eventFor } from "../catalogue";
+import { eventFor, GMAIL_RECEIVED_PICK } from "../catalogue";
+import { IN_AVAZAL } from "../destinations";
 import { slackSourceUrl } from "../slack-source-url";
 import { runView } from "../trigger-views";
 import { chainRefs } from "./chain-refs";
@@ -33,7 +35,8 @@ const runSourceUrls = (
       db,
       SourceRow,
       sql`select e.id, e.body from ledger.events e
-        where e.id = any(${textArray(ids)}) and ${visible(audience, upTo)}`
+        join ledger.sources s on s.org_id = e.org_id and s.id = e.source_id
+        where e.id = any(${textArray(ids)}) and s.kind = 'slack' and ${visible(audience, upTo)}`
     );
     yield* Effect.forEach(rows, ({ id, body }) =>
       Effect.map(openBody(audience.orgId, id, body), (opened) => {
@@ -51,6 +54,9 @@ const runSourceUrls = (
     return links;
   });
 
+const gmailRun = ({ cause, destination }: RunRow) =>
+  cause === GMAIL_RECEIVED_PICK || destination === IN_AVAZAL;
+
 export const runsWithSources = (
   db: LedgerReader,
   orgId: string,
@@ -59,21 +65,30 @@ export const runsWithSources = (
   labels: ReadonlyMap<string, string>
 ) =>
   Effect.gen(function* () {
+    const linked = rows.filter((row) => !gmailRun(row));
     const chains = yield* chainRefs(
       db,
       orgId,
       owner,
-      rows.flatMap(({ chain_id }) => chain_id ?? [])
+      linked.flatMap(({ chain_id }) => chain_id ?? [])
     );
     const sourceUrls = yield* runSourceUrls(
       db,
       audienceOf({ orgId, person: owner }),
-      rows.flatMap(({ chain_id, event_id }) =>
+      linked.flatMap(({ chain_id, event_id }) =>
         chain_id === undefined ? [event_id] : []
       )
     );
     return rows.flatMap((row) => {
       const channel = labels.get(row.destination);
+      if (gmailRun(row)) {
+        return [
+          runView(
+            { ...row, destination: IN_AVAZAL },
+            { chain: null, eventLabel: GMAIL_RESULT }
+          ),
+        ];
+      }
       if (row.chain_id !== undefined) {
         const chain = chains.get(row.chain_id);
         return chain === undefined ? [] : [runView(row, { chain }, channel)];

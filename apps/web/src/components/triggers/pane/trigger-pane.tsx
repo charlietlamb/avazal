@@ -1,4 +1,3 @@
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { HeaderBar } from "@avazal/ui/components/header-bar/header-bar";
@@ -18,6 +17,7 @@ import { RuleSentence } from "@/components/triggers/rule-sentence";
 import { TRIGGER_DETAIL_PLANE } from "@/components/triggers/trigger-plane-style";
 import { TriggerSwitch } from "@/components/triggers/trigger-switch";
 import { matchesQueryOf } from "@/triggers/past-matches";
+import type { Trigger } from "@/triggers/trigger-model";
 import type { RunEntry } from "@/triggers/trigger-runs";
 import { useTriggersBackend } from "@/triggers/triggers-backend";
 import { useRunNow } from "@/triggers/triggers-queries";

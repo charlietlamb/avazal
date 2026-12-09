@@ -1,6 +1,5 @@
 import {
   pickOf,
-  type Trigger,
   type TriggerAgent,
   type TriggerScope,
 } from "@avazal/schema/ambient/triggers/trigger";
@@ -8,6 +7,7 @@ import { browserTimeZone } from "@/lib/browser-time-zone";
 import { scheduleZone } from "@/triggers/schedule-zone";
 import { shownAgent } from "@/triggers/shown-agent";
 import { triggerFields } from "@/triggers/trigger-fields";
+import type { Trigger } from "@/triggers/trigger-model";
 import { routeNames } from "@/triggers/trigger-routes";
 import { useTriggersBackend } from "@/triggers/triggers-backend";
 

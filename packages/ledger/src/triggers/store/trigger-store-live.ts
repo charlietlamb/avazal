@@ -18,21 +18,24 @@ import {
   TriggerUnsupported,
 } from "../../schema/trigger-errors";
 import { PAST_MATCH_DAYS } from "../../schema/trigger-runs";
+import { GmailFeed } from "../../sources/gmail/gmail-feed";
 import { hashedId } from "../../store/event-version";
+import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
 import type { ViewerShape } from "../../store/viewer";
 import { audienceOf } from "../../store/visible";
 import { readWatermark } from "../../store/watermark";
 import { typesOfWhen, unsupported, usesEventMatcher } from "../catalogue";
 import { firesOf } from "../decide";
-import { destinationsOf, ME } from "../destinations";
+import { destinationsOf, IN_AVAZAL, ME } from "../destinations";
 import { SemanticTrigger } from "../semantic-trigger";
 import { SlackSender } from "../slack-sender";
-import { EventTriggersEnabled } from "../trigger-config";
+import { EventTriggersEnabled, TriggerConfig } from "../trigger-config";
 import { TriggerStore } from "../trigger-store";
 import { pastMatchesOf, triggerView } from "../trigger-views";
 import { candidates } from "./candidates";
 import { chainRefs } from "./chain-refs";
+import { gmailArmOf, lockGmailArm } from "./gmail-arming";
 import { recordedSlackChannels } from "./recorded-slack-channels";
 import { runsWithSources } from "./run-source";
 import { type RunRow, retryRun, runRow, runRows } from "./runs-repository";
@@ -64,6 +67,11 @@ const allowed = (problems: readonly string[]) =>
 const matcherChange =
   "Create a new trigger to switch between chain matching and event matching.";
 
+const unavailableMailbox = new TriggerUnsupported({
+  problems: ["This Gmail mailbox isn't ready to receive trigger events."],
+  hint: "Check your Gmail connection and try again.",
+});
+
 const semanticProblem = "Semantic trigger conditions are not configured.";
 
 const OR = new Intl.ListFormat("en", { type: "disjunction" });
@@ -89,6 +97,7 @@ export const TriggerStoreLive = Layer.effect(
     const db = yield* LedgerDatabase;
     const sender = yield* SlackSender;
     const eventTriggers = yield* EventTriggersEnabled;
+    const { enabled: workersEnabled } = yield* TriggerConfig;
     const judge = yield* SemanticTrigger;
     const semanticConditions = eventTriggers && judge.available;
     const supported = (when: LedgerWhen) =>
@@ -97,6 +106,19 @@ export const TriggerStoreLive = Layer.effect(
       allowed(
         condition !== undefined && !semanticConditions ? [semanticProblem] : []
       );
+    const feed = yield* GmailFeed;
+    const gmailArmFor = (viewer: ViewerShape, draft: LedgerTriggerDraft) =>
+      Effect.gen(function* () {
+        const [source] = draft.when.sources;
+        if (source._tag !== "GmailReceived") {
+          return;
+        }
+        if (!workersEnabled) {
+          return yield* unavailableMailbox;
+        }
+        const arm = yield* gmailArmOf(db, feed, viewer, source.mailboxId);
+        return arm ?? (yield* unavailableMailbox);
+      });
     const { asViewer } = yield* makeStoreMethods("TriggerStore");
 
     const owned = (viewer: ViewerShape, id: TriggerId) =>
@@ -119,7 +141,9 @@ export const TriggerStoreLive = Layer.effect(
 
     const postable = (viewer: ViewerShape, draft: LedgerTriggerDraft) =>
       Effect.gen(function* () {
-        if (destinationsOf(draft).every((to) => to === ME)) {
+        if (
+          destinationsOf(draft).every((to) => to === ME || to === IN_AVAZAL)
+        ) {
           return;
         }
         const found = yield* channelsOf(viewer);
@@ -134,6 +158,24 @@ export const TriggerStoreLive = Layer.effect(
 
     const get = (id: TriggerId) =>
       asViewer("get", (viewer) => Effect.map(owned(viewer, id), triggerView));
+
+    const gmailMailbox = asViewer("gmailMailbox", (viewer) =>
+      Effect.gen(function* () {
+        if (!(eventTriggers && workersEnabled) || viewer.person === undefined) {
+          return;
+        }
+        const owner = viewer.person;
+        const arm = yield* gmailArmOf(db, feed, viewer);
+        if (
+          arm !== undefined &&
+          (yield* storeCall(() =>
+            db.transaction((tx) => lockGmailArm(tx, viewer.orgId, owner, arm))
+          ))
+        ) {
+          return { id: arm.mailboxId, email: arm.email };
+        }
+      })
+    );
 
     const channels = asViewer("channels", channelsOf);
 
@@ -168,14 +210,19 @@ export const TriggerStoreLive = Layer.effect(
           const id = TriggerId.make(
             hashedId("trg", viewer.orgId, owner, randomUUID())
           );
+          const gmailArm = yield* gmailArmFor(viewer, draft);
           const now = new Date(yield* Clock.currentTimeMillis);
-          yield* insertTrigger(db, viewer.orgId, {
+          const inserted = yield* insertTrigger(db, viewer.orgId, {
             id,
             ownerId: owner,
             draft,
             enabled: true,
             now,
+            ...(gmailArm === undefined ? {} : { gmailArm }),
           });
+          if (!inserted) {
+            return yield* unavailableMailbox;
+          }
           return triggerView(
             yield* Effect.catchTag(owned(viewer, id), "TriggerNotFound", (e) =>
               Effect.die(e)
@@ -217,24 +264,36 @@ export const TriggerStoreLive = Layer.effect(
         }
       });
 
+    const draftForUpdate = (found: StoredTrigger, patch: TriggerUpdate) =>
+      patch.draft ??
+      (patch.enabled === true && !found.enabled && usesEventMatcher(found.draft)
+        ? found.draft
+        : undefined);
+
     const update = (patch: TriggerUpdate) =>
       asViewer("update", (viewer) =>
         Effect.gen(function* () {
-          const { id, draft, enabled } = patch;
+          const { id, enabled } = patch;
           const found = yield* owned(viewer, id);
           yield* checkUpdate(viewer, found, patch);
-          const rearming = enabled === true && !found.enabled;
+          const nextEnabled = enabled ?? found.enabled;
+          const savedDraft = draftForUpdate(found, patch);
+          const gmailArm =
+            nextEnabled && savedDraft !== undefined
+              ? yield* gmailArmFor(viewer, savedDraft)
+              : undefined;
           const now = new Date(yield* Clock.currentTimeMillis);
-          const savedDraft =
-            draft ??
-            (rearming && usesEventMatcher(found.draft)
-              ? found.draft
-              : undefined);
-          yield* changeTrigger(db, viewer.orgId, id, {
-            enabled: enabled ?? found.enabled,
+          const changed = yield* changeTrigger(db, viewer.orgId, id, {
+            enabled: nextEnabled,
             now,
             ...(savedDraft === undefined ? {} : { draft: savedDraft }),
+            ...(gmailArm === undefined
+              ? {}
+              : { gmailArm, restart: true, expected: found }),
           });
+          if (!changed && gmailArm !== undefined) {
+            return yield* unavailableMailbox;
+          }
           return triggerView(yield* owned(viewer, id));
         })
       );
@@ -250,6 +309,9 @@ export const TriggerStoreLive = Layer.effect(
       asViewer("preview", (viewer) =>
         Effect.gen(function* () {
           yield* supported(when);
+          if (when.sources[0]._tag === "GmailReceived") {
+            return { items: [] };
+          }
           const owner = yield* ownerOf(viewer);
           const now = yield* Clock.currentTimeMillis;
           const since = new Date(
@@ -386,6 +448,7 @@ export const TriggerStoreLive = Layer.effect(
       );
 
     return TriggerStore.of({
+      gmailMailbox,
       eventTriggers,
       semanticConditions,
       list,

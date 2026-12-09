@@ -2,10 +2,7 @@ import type {
   DescribeInput,
   DescribeReply,
 } from "@avazal/schema/ambient/triggers/describe";
-import type {
-  Trigger,
-  TriggerAgent,
-} from "@avazal/schema/ambient/triggers/trigger";
+import type { TriggerAgent } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { nameFrom } from "@avazal/triggers/schema/trigger-text";
 import { useForm, useStore } from "@tanstack/react-form";
@@ -18,6 +15,11 @@ import { hasStatus } from "@/lib/network/api";
 import { EMPTY_PROMPT, type PromptValue } from "@/prompt/prompt-dom";
 import { usePromptInput } from "@/prompt/use-prompt-input";
 import {
+  GMAIL_PROMPT,
+  IN_AVAZAL,
+  NEW_INBOX_MAIL,
+} from "@/triggers/gmail-trigger";
+import {
   ledgerConditionField,
   ledgerConditionForDraft,
 } from "@/triggers/ledger-condition";
@@ -27,6 +29,7 @@ import {
   type TriggerValues,
   withScope,
 } from "@/triggers/trigger-draft";
+import { isWorkspaceDraft, type Trigger } from "@/triggers/trigger-model";
 import { useTriggersBackend } from "@/triggers/triggers-backend";
 import {
   saveFailure,
@@ -36,6 +39,7 @@ import {
 import { usePromptSources } from "@/triggers/use-prompt-sources";
 import { useTriggerFields, useTriggerMeta } from "@/triggers/use-trigger-meta";
 import {
+  findSource,
   NO_WHEN,
   type WhenValues,
   withPromptReads,
@@ -93,6 +97,15 @@ export interface ComposeStart {
   readonly values: TriggerValues | null;
 }
 
+const composeStart = (
+  saved: TriggerValues | null,
+  linked: string | undefined
+): PromptValue | undefined =>
+  findSource(saved?.when ?? NO_WHEN, "GmailReceived") === undefined
+    ? (saved?.prompt ??
+      (linked === undefined ? undefined : { refs: [], text: linked }))
+    : undefined;
+
 export function useTriggerCompose({
   id,
   linked,
@@ -106,24 +119,38 @@ export function useTriggerCompose({
     ledgerCatalog?.semanticReady === true,
     saved?.condition
   );
-  const conditionForm = useForm({
-    defaultValues: { edited: undefined as string | undefined },
+  const savedGmail = findSource(saved?.when ?? NO_WHEN, "GmailReceived");
+  const form = useForm({
+    defaultValues: {
+      edited: undefined as string | undefined,
+      name:
+        savedGmail === undefined
+          ? NEW_INBOX_MAIL
+          : (saved?.name ?? NEW_INBOX_MAIL),
+    },
   });
-  const edited = useStore(conditionForm.store, ({ values }) => values.edited);
+  const { edited, name } = useStore(form.store, ({ values }) => values);
   const conditionDraft = ledgerConditionForDraft(condition, edited);
   const { credentials, zoneOf } = useTriggerMeta();
   const scope = saved?.scope ?? "personal";
   const [agentPin, setAgentPin] = useState<TriggerAgent | null>(null);
   const [when, setWhen] = useState<WhenValues>(saved?.when ?? NO_WHEN);
+  const gmail = findSource(when, "GmailReceived");
+  const readyMailbox =
+    ledgerCatalog?.source === "catalog"
+      ? ledgerCatalog.gmailMailbox
+      : undefined;
+  const gmailAvailable =
+    gmail !== undefined &&
+    (readyMailbox?.id === gmail.mailboxId ||
+      savedGmail?.mailboxId === gmail.mailboxId);
   const [dismissed, setDismissed] = useState<ReadonlySet<string>>(
     () => new Set()
   );
   const sources = usePromptSources(scope);
   const fields = useTriggerFields(scope);
   const save = useSavePrompt(id);
-  const start =
-    saved?.prompt ??
-    (linked === undefined ? undefined : { refs: [], text: linked });
+  const start = composeStart(saved, linked);
   const [settled, setSettled] = useState<PromptValue | null>(start ?? null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -137,19 +164,31 @@ export function useTriggerCompose({
     saved !== null && same(value, saved.prompt);
 
   const inputOf = (value: PromptValue | null): DescribeInput | null =>
-    value === null || value.text.trim() === "" || unchanged(value)
+    gmail !== undefined ||
+    value === null ||
+    value.text.trim() === "" ||
+    unchanged(value)
       ? null
       : {
           refs: value.refs,
           scope,
           text: value.text,
-          ...(current === null ? {} : { current }),
+          ...(current !== null && isWorkspaceDraft(current) ? { current } : {}),
         };
 
   const composed = (
     reply: DescribeReply | null,
     value: PromptValue
   ): TriggerValues => {
+    if (gmail !== undefined) {
+      return {
+        ...newValues("personal"),
+        name,
+        prompt: GMAIL_PROMPT,
+        routes: [IN_AVAZAL],
+        when: { sources: [gmail], fitsPrompt: false },
+      };
+    }
     const { condition: _, ...base } = saved ?? newValues(scope);
     const scoped = withScope(
       {
@@ -177,7 +216,7 @@ export function useTriggerCompose({
 
   const reset = () => {
     setAgentPin(null);
-    conditionForm.reset();
+    form.reset();
     setWhen(saved?.when ?? NO_WHEN);
     setDismissed(new Set());
   };
@@ -188,7 +227,10 @@ export function useTriggerCompose({
   };
 
   const submit = (value: PromptValue) => {
-    if (value.text.trim() === "" || save.isPending) {
+    if (
+      save.isPending ||
+      (gmail === undefined ? value.text.trim() === "" : !gmailAvailable)
+    ) {
       return;
     }
     clearTimeout(timer.current);
@@ -242,24 +284,30 @@ export function useTriggerCompose({
   const values = composed(reply, live);
   const draft = draftOf(values);
 
+  const savedCondition = saved?.condition;
+  const untouched = () =>
+    gmail === undefined
+      ? unchanged(live) &&
+        agentPin === null &&
+        conditionDraft.condition === savedCondition
+      : name === saved?.name;
+  const ready = () =>
+    gmail === undefined
+      ? !(blank || when.sources.length === 0) &&
+        (!fresh || (draft !== null && clarify === null))
+      : gmailAvailable && draft !== null;
+
   return {
     state: {
       condition,
       editedCondition: edited,
       clarify: when.sources.length === 0 ? NEEDS_SOURCE : clarify,
-      dirty:
-        saved !== null &&
-        !(
-          unchanged(live) &&
-          agentPin === null &&
-          same(when, saved.when) &&
-          conditionDraft.condition === saved.condition
-        ),
+      dirty: saved !== null && !(same(when, saved.when) && untouched()),
       failure: saveFailure(save) ?? failure,
       fresh,
-      ready:
-        !(blank || save.isPending || when.sources.length === 0) &&
-        (!fresh || (draft !== null && clarify === null)),
+      gmail: gmail !== undefined,
+      savedGmail: savedGmail !== undefined,
+      ready: !save.isPending && ready(),
       saving: save.isPending,
       scope,
       unsupported,
@@ -279,7 +327,8 @@ export function useTriggerCompose({
       },
       pinAgent: setAgentPin,
       when: setWhen,
-      condition: (next: string) => conditionForm.setFieldValue("edited", next),
+      condition: (next: string) => form.setFieldValue("edited", next),
+      name: (next: string) => form.setFieldValue("name", next),
       submit: () => submit(live),
     },
     meta: {

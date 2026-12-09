@@ -7,7 +7,7 @@ import {
 
 const unused = () => Effect.die("not used by mailbox releases");
 
-const releasingMailbox = (
+export const releasingMailbox = (
   record: (step: string) => void,
   failing: ReadonlySet<string>
 ): ProviderMailbox => {

@@ -13,6 +13,7 @@ import { LedgerDatabase } from "../../src/db/ledger-database";
 import { FireId, OrganizationId, PersonId } from "../../src/schema/ids";
 import { personOf } from "../../src/schema/person-of";
 import { LedgerTriggerDraft, LedgerWhen } from "../../src/schema/trigger";
+import { GmailFeedNone } from "../../src/sources/gmail/gmail-feed";
 import { hashedId } from "../../src/store/event-version";
 import { Viewer } from "../../src/store/viewer";
 import { requeueDead } from "../../src/sweeper/sweep-repository";
@@ -62,6 +63,7 @@ const makeStoreLayer = (
   judge = SemanticTriggerOff
 ) =>
   TriggerStoreLive.pipe(
+    Layer.provide(GmailFeedNone),
     Layer.provide(triggerEventConfig(enabled)),
     Layer.provide(Layer.merge(senderLayer, judge)),
     Layer.provideMerge(makeTriggerLayer(enabled))

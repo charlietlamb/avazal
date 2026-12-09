@@ -28,6 +28,11 @@ export interface ConnectionRef {
   readonly userId: string;
 }
 
+export interface CredentialPin {
+  readonly rowId: string;
+  readonly version: string;
+}
+
 type TokenRequest = (
   ref: ConnectionRef
 ) => Effect.Effect<
@@ -36,7 +41,10 @@ type TokenRequest = (
 >;
 
 export interface ConnectionsShape {
-  readonly accessToken: TokenRequest;
+  readonly accessToken: (
+    ref: ConnectionRef,
+    pin?: CredentialPin
+  ) => ReturnType<TokenRequest>;
   readonly refreshAccessToken: TokenRequest;
   readonly refreshToken: TokenRequest;
 }
@@ -57,9 +65,9 @@ const failureOf = (error: unknown) => {
 };
 
 const traced =
-  (name: string, request: TokenRequest): TokenRequest =>
-  (ref) =>
-    request(ref).pipe(
+  (name: string, request: ConnectionsShape["accessToken"]) =>
+  (ref: ConnectionRef, pin?: CredentialPin) =>
+    request(ref, pin).pipe(
       Effect.withSpan(`Connections.${name}`),
       Effect.annotateLogs({
         userId: ref.userId,
@@ -107,7 +115,8 @@ interface StoredTokens {
 const findTokens = <Field extends keyof StoredTokens>(
   context: AuthContext,
   ref: ConnectionRef,
-  select: readonly Field[]
+  select: readonly Field[],
+  pin?: CredentialPin
 ) =>
   context.adapter.findOne<Pick<StoredTokens, Field>>({
     model: "account",
@@ -115,6 +124,12 @@ const findTokens = <Field extends keyof StoredTokens>(
       { field: "accountId", value: ref.accountId },
       { field: "providerId", value: ref.providerId },
       { field: "userId", value: ref.userId },
+      ...(pin === undefined
+        ? []
+        : [
+            { field: "id", value: pin.rowId },
+            { field: "gmailCredentialVersion", value: pin.version },
+          ]),
     ],
     select: [...select],
   });
@@ -123,14 +138,19 @@ const isFresh = (expiresAt: Date | string | null, now: number) =>
   !expiresAt || new Date(expiresAt).getTime() - now >= EXPIRY_MARGIN_MS;
 
 const storedAccessToken = (auth: Pick<AuthInstance, "$context">) =>
-  Effect.fn("Connections.storedAccessToken")(function* (ref: ConnectionRef) {
+  Effect.fn("Connections.storedAccessToken")(function* (
+    ref: ConnectionRef,
+    pin?: CredentialPin
+  ) {
     const now = yield* Clock.currentTimeMillis;
     return yield* Effect.tryPromise(async () => {
       const context = await auth.$context;
-      const stored = await findTokens(context, ref, [
-        "accessToken",
-        "accessTokenExpiresAt",
-      ]);
+      const stored = await findTokens(
+        context,
+        ref,
+        ["accessToken", "accessTokenExpiresAt"],
+        pin
+      );
       return stored?.accessToken && isFresh(stored.accessTokenExpiresAt, now)
         ? Redacted.make(
             await symmetricDecrypt({
@@ -143,13 +163,24 @@ const storedAccessToken = (auth: Pick<AuthInstance, "$context">) =>
   });
 
 export const fromStoredAccessToken =
-  (auth: Pick<AuthInstance, "$context">, refresh: TokenRequest): TokenRequest =>
-  (ref) =>
-    storedAccessToken(auth)(ref).pipe(
+  (
+    auth: Pick<AuthInstance, "$context">,
+    refresh: TokenRequest
+  ): ConnectionsShape["accessToken"] =>
+  (ref, pin) =>
+    storedAccessToken(auth)(ref, pin).pipe(
       Effect.option,
       Effect.map(Option.flatMap(Option.fromNullable)),
       Effect.flatMap(
-        Option.match({ onNone: () => refresh(ref), onSome: Effect.succeed })
+        Option.match({
+          onNone: () =>
+            pin === undefined
+              ? refresh(ref)
+              : Effect.fail(
+                  new TokenUnavailable({ reason: "pinned token unavailable" })
+                ),
+          onSome: Effect.succeed,
+        })
       )
     );
 

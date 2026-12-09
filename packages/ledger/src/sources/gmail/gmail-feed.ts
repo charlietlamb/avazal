@@ -1,4 +1,5 @@
 import { Context, Effect, Layer, Stream } from "effect";
+import type { GmailBoundary } from "../../triggers/gmail-arm";
 import type { FeedMessage } from "./gmail-message";
 
 export interface FeedCursor {
@@ -34,6 +35,11 @@ export class GmailFeed extends Context.Tag("@avazal/ledger/GmailFeed")<
       userId: string
     ) => Effect.Effect<readonly Mailbox[]>;
     readonly page: (request: PageRequest) => Effect.Effect<FeedPage>;
+    readonly arm?: (request: {
+      readonly orgId: string;
+      readonly userId: string;
+      readonly mailboxId: string;
+    }) => Effect.Effect<GmailBoundary | undefined>;
     readonly changed: Stream.Stream<void>;
   }
 >() {}

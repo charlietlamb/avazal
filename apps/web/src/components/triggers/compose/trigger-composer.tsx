@@ -1,6 +1,8 @@
 import { canRunTriggers } from "@avazal/schema/ambient/triggers/trigger";
+import { TRIGGER_NAME_MAX } from "@avazal/triggers/schema/trigger-text";
 import { ComposerFrame } from "@avazal/ui/components/composer-frame/composer-frame";
 import type { ComposerFrameVariant } from "@avazal/ui/components/composer-frame/composer-frame-variant";
+import { Input } from "@avazal/ui/components/inputs/input";
 import {
   Tooltip,
   TooltipContent,
@@ -18,6 +20,7 @@ import { AgentPicker } from "@/components/triggers/editor/agent-picker";
 import { AgentIcon, agentName } from "@/components/triggers/pills/agent-icon";
 import { WhenMenu } from "@/components/triggers/when/when-menu";
 import { shownModel } from "@/triggers/agent-menu";
+import { IN_AVAZAL_LABEL } from "@/triggers/gmail-trigger";
 import { useTriggerFeature } from "@/triggers/triggers-backend";
 import type { TriggerCompose } from "@/triggers/use-trigger-compose";
 import { useTriggerMeta } from "@/triggers/use-trigger-meta";
@@ -48,19 +51,42 @@ export function TriggerComposer({
       >
         <ComposerFrame.Field label="When">
           <WhenMenu
+            allowGmail={!meta.editing}
             onChange={actions.when}
+            readOnly={state.savedGmail}
             scope={state.scope}
             when={state.values.when}
           />
         </ComposerFrame.Field>
-        <TriggerConditionField
-          edited={state.editedCondition}
-          field={state.condition}
-          onChange={actions.condition}
-        />
-        <ComposerFrame.Prompt>
-          <PromptInput className="text-title leading-5.5" prompt={prompt} />
-        </ComposerFrame.Prompt>
+        {state.gmail ? (
+          <>
+            {meta.editing ? (
+              <ComposerFrame.Field label="Name">
+                <Input
+                  aria-label="Name"
+                  className="w-full"
+                  maxLength={TRIGGER_NAME_MAX}
+                  onChange={(event) => actions.name(event.currentTarget.value)}
+                  value={state.values.name}
+                />
+              </ComposerFrame.Field>
+            ) : null}
+            <ComposerFrame.Field label="Then">
+              <span className="text-ink text-label">{IN_AVAZAL_LABEL}</span>
+            </ComposerFrame.Field>
+          </>
+        ) : (
+          <>
+            <TriggerConditionField
+              edited={state.editedCondition}
+              field={state.condition}
+              onChange={actions.condition}
+            />
+            <ComposerFrame.Prompt>
+              <PromptInput className="text-title leading-5.5" prompt={prompt} />
+            </ComposerFrame.Prompt>
+          </>
+        )}
         <ComposeNotes compose={compose} />
         {variant === "well" ? null : (
           <ComposerFrame.Bar data-design="compose-bar">
@@ -112,7 +138,7 @@ export function TriggerComposer({
           </ComposerFrame.Bar>
         )}
       </ComposerFrame>
-      <TimePicker prompt={prompt} zone={meta.zone} />
+      {state.gmail ? null : <TimePicker prompt={prompt} zone={meta.zone} />}
     </div>
   );
 }

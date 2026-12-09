@@ -43,6 +43,7 @@
     "./services/mail-jobs": "./src/services/mail-jobs.ts",
     "./services/mailboxes/connect-mailbox": "./src/services/mailboxes/connect-mailbox.ts",
     "./services/mailboxes/disconnect-mailbox": "./src/services/mailboxes/disconnect-mailbox.ts",
+    "./services/mailboxes/gmail-arm-boundary": "./src/services/mailboxes/gmail-arm-boundary.ts",
     "./services/mailboxes/mail-tokens": "./src/services/mailboxes/mail-tokens.ts",
     "./services/mailboxes/mailbox-reconnects": "./src/services/mailboxes/mailbox-reconnects.ts",
     "./services/media/image-links": "./src/services/media/image-links.ts",

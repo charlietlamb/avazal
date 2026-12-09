@@ -1,5 +1,6 @@
 import { expect } from "bun:test";
 import { Auth, type AuthInstance } from "@avazal/auth";
+import { fromStoredAccessToken } from "@avazal/auth/connections/connections";
 import { Database } from "@avazal/db/client";
 import { account, user } from "@avazal/db/schema";
 import { it } from "@avazal/testing/effect-test";
@@ -156,6 +157,49 @@ const refuseInvalidatedRefresh = (
   });
 
 it.live(harness, 60_000)("Gmail refresh write fence", (it) => {
+  it.effect(
+    "reads a pinned access token only from the selected credential version",
+    () =>
+      Effect.gen(function* () {
+        const { auth, connection, db, key, row } = yield* seedAccount;
+        const writeToken = (value: string) =>
+          Effect.promise(async () => {
+            const accessToken = await symmetricEncrypt({ key, data: value });
+            const [credential] = await db
+              .update(account)
+              .set({ accessToken, accessTokenExpiresAt: null })
+              .where(row)
+              .returning({
+                id: account.id,
+                version: account.gmailCredentialVersion,
+              });
+            if (!credential?.version) {
+              throw new Error("expected a credential version");
+            }
+            return { rowId: credential.id, version: credential.version };
+          });
+        const read = fromStoredAccessToken(auth, () =>
+          Effect.dieMessage("pinned reads must not refresh")
+        );
+        const original = yield* writeToken("original-access");
+        expect(Redacted.value(yield* read(connection, original))).toBe(
+          "original-access"
+        );
+        expect(
+          yield* Effect.flip(read(connection, { ...original, rowId: "other" }))
+        ).toMatchObject({
+          _tag: "TokenUnavailable",
+        });
+        const replacement = yield* writeToken("replacement-access");
+        expect(yield* Effect.flip(read(connection, original))).toMatchObject({
+          _tag: "TokenUnavailable",
+        });
+        expect(Redacted.value(yield* read(connection, replacement))).toBe(
+          "replacement-access"
+        );
+      })
+  );
+
   for (const [route, refresh] of Object.entries(refreshers)) {
     it.effect(
       `rejects ${route} when the stored grant changes during refresh`,

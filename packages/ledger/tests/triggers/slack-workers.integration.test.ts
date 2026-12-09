@@ -6,6 +6,7 @@ import { sql } from "drizzle-orm";
 import { Clock, Deferred, Effect, Layer, Schedule } from "effect";
 import { MapJob } from "../../src/intake/map-job";
 import { DELIVERY_CHANNEL } from "../../src/intake/store/delivery-repository";
+import { GmailFeedNone } from "../../src/sources/gmail/gmail-feed";
 import type { SlackDoor } from "../../src/sources/slack/door/slack-door";
 import { slackEventsRoute } from "../../src/sources/slack/door/slack-events-route";
 import { SHARED_EVENTS_PATH } from "../../src/sources/slack/slack-scopes";
@@ -38,6 +39,7 @@ import {
 } from "./trigger-support";
 
 const layer = FireDispatchLive.pipe(
+  Layer.provide(GmailFeedNone),
   Layer.provide(Layer.mergeAll(senderLayer, SemanticTriggerOff, agentOff)),
   Layer.provideMerge(triggerLayer)
 );

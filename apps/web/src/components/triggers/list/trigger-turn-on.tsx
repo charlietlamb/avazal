@@ -1,5 +1,5 @@
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { TriggerRowButton } from "@/components/triggers/list/trigger-row-button";
+import type { Trigger } from "@/triggers/trigger-model";
 import { useToggleTrigger } from "@/triggers/triggers-queries";
 
 export function TriggerTurnOn({ trigger }: { readonly trigger: Trigger }) {

@@ -4,6 +4,7 @@ import { CursorExpired } from "@avazal/mail/domain/errors";
 import type { MessageId } from "@avazal/mail/domain/mime/outgoing";
 import {
   CAPTURED_HEADERS,
+  type GmailProfileGrant,
   MailProvider,
   type PageRequest,
   type Priority,
@@ -12,7 +13,7 @@ import {
 } from "@avazal/mail/ports/mail-provider";
 import { MailTokens } from "@avazal/mail/services/mailboxes/mail-tokens";
 import type { MailAccountId } from "@avazal/schema/mail/events";
-import { Transient } from "@avazal/schema/providers/errors";
+import { AuthRevoked, Transient } from "@avazal/schema/providers/errors";
 import { HttpClient, HttpClientRequest } from "@effect/platform";
 import { Array as Arr, Effect, Layer, Option, type Schema } from "effect";
 import { GmailConfig } from "./config";
@@ -343,9 +344,26 @@ export const makeGmailProvider = Effect.gen(function* () {
         Effect.annotateLogs({ messageId })
       );
 
+    const profileCall = (grant: GmailProfileGrant | undefined) =>
+      grant === undefined
+        ? call
+        : makeGmailTransport(
+            config,
+            authorizedClient(
+              http,
+              {
+                accessToken: () => tokens.pinnedAccessToken(grant),
+                refreshAccessToken: () => Effect.fail(new AuthRevoked()),
+              },
+              "gmail",
+              config.requestTimeout
+            ),
+            quota
+          )(accountId, priority).callOnce;
+
     return {
-      profile: () =>
-        call(
+      profile: (grant) =>
+        profileCall(grant)(
           "users.getProfile",
           HttpClientRequest.get(`${api}/profile`),
           Profile

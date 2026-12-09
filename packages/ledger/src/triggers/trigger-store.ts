@@ -2,6 +2,7 @@ import { Context, type Effect } from "effect";
 import type { StoreUnavailable } from "../schema/errors";
 import type { FireId, TriggerId } from "../schema/ids";
 import type {
+  GmailTriggerMailbox,
   LedgerTrigger,
   LedgerTriggerDraft,
   LedgerWhen,
@@ -25,6 +26,7 @@ export class TriggerStore extends Context.Tag("@avazal/ledger/TriggerStore")<
   TriggerStore,
   {
     readonly eventTriggers: boolean;
+    readonly gmailMailbox: Call<typeof GmailTriggerMailbox.Type | undefined>;
     readonly semanticConditions: boolean;
     readonly recordedChannels: Call<
       readonly (typeof RecordedTriggerChannel.Type)[]

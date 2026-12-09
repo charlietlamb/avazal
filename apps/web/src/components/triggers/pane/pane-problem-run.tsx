@@ -1,8 +1,8 @@
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { RunFix } from "@/components/triggers/run-fix";
 import { StatusDot } from "@/components/triggers/status-dot";
 import { messageTime } from "@/mail/mail-time";
 import { type SourceNames, sourceLine } from "@/triggers/run-source";
+import type { Trigger } from "@/triggers/trigger-model";
 import { durationOf, type RunEntry } from "@/triggers/trigger-runs";
 
 export function PaneProblemRun({

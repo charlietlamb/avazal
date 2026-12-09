@@ -1,4 +1,3 @@
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
@@ -7,6 +6,7 @@ import { TriggerRow } from "@/components/triggers/list/trigger-row";
 import { CARD } from "@/components/triggers/trigger-card";
 import { matchesLedgerTrigger } from "@/triggers/ledger-trigger-labels";
 import { SCOPE_LABEL, triggerGroups } from "@/triggers/trigger-list";
+import type { Trigger } from "@/triggers/trigger-model";
 import type { RunEntry } from "@/triggers/trigger-runs";
 import {
   type TriggerMeta,

@@ -37,9 +37,16 @@ export const LedgerSlackWhen = Schema.TaggedStruct("Message", {
 });
 export type LedgerSlackWhen = typeof LedgerSlackWhen.Type;
 
+export const GMAIL_RESULT = "New Gmail mail was received.";
+
+export const LedgerGmailWhen = Schema.TaggedStruct("GmailReceived", {
+  mailboxId: Schema.NonEmptyTrimmedString.pipe(Schema.maxLength(128)),
+});
+
 export const LedgerTriggerSource = Schema.Union(
   LedgerGithubWhen,
-  LedgerSlackWhen
+  LedgerSlackWhen,
+  LedgerGmailWhen
 );
 export type LedgerTriggerSource = typeof LedgerTriggerSource.Type;
 
@@ -55,7 +62,12 @@ const LedgerTriggerFields = Schema.Struct({
   prompt: TriggerPrompt,
   condition: Schema.optional(TriggerPrompt),
   refs: Schema.optional(PromptRefs),
-  routes: Schema.Tuple(Schema.TaggedStruct("Me", {})),
+  routes: Schema.Tuple(
+    Schema.Union(
+      Schema.TaggedStruct("Me", {}),
+      Schema.TaggedStruct("InAvazal", {})
+    )
+  ),
   origin: Schema.optional(Schema.Struct({ chainId: WorkId })),
 });
 
@@ -63,6 +75,16 @@ const isSlackChannel = ({ id, kind }: PromptRef) =>
   kind === "channel" && !isPlaceId(id);
 
 export const LedgerTriggerDraft = LedgerTriggerFields.pipe(
+  Schema.filter(({ when, routes, prompt, condition, refs = [], origin }) =>
+    when.sources[0]._tag === "GmailReceived"
+      ? (routes[0]._tag === "InAvazal" &&
+          prompt === GMAIL_RESULT &&
+          condition === undefined &&
+          refs.length === 0 &&
+          origin === undefined) ||
+        "Gmail triggers can only record a generic result in Avazal."
+      : routes[0]._tag === "Me" || "Only Gmail triggers can run in Avazal."
+  ),
   Schema.filter(
     ({ refs = [] }) =>
       refs.every(isSlackChannel) || "A note can mention only Slack channels."
@@ -73,7 +95,7 @@ export const LedgerTriggerDraft = LedgerTriggerFields.pipe(
 ).annotations({
   identifier: "LedgerTriggerDraft",
   description:
-    "A trigger's name, when and note. When it fires, the note is posted to every Slack channel `refs` mentions in it, or sent to its owner as a DM when it mentions none.",
+    "A trigger's name, when and destination. Gmail triggers record a generic result in Avazal; other triggers post to the Slack channels mentioned in the note or DM the owner.",
 });
 export type LedgerTriggerDraft = typeof LedgerTriggerDraft.Type;
 
@@ -115,7 +137,13 @@ export const TriggerEvent = Schema.Struct({
 }).annotations({ identifier: "TriggerEvent" });
 export type TriggerEvent = typeof TriggerEvent.Type;
 
+export const GmailTriggerMailbox = Schema.Struct({
+  id: Schema.NonEmptyTrimmedString,
+  email: Schema.NonEmptyTrimmedString,
+});
+
 export const TriggerEvents = Schema.Struct({
+  gmailMailbox: Schema.optional(GmailTriggerMailbox),
   items: Schema.Array(TriggerEvent),
   semanticConditions: Schema.optional(Schema.Boolean),
 });

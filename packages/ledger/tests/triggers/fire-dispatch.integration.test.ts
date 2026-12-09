@@ -9,6 +9,7 @@ import {
 } from "../../src/agent/agent-turn";
 import { LedgerDatabase } from "../../src/db/ledger-database";
 import { personOf } from "../../src/schema/person-of";
+import { GmailFeedNone } from "../../src/sources/gmail/gmail-feed";
 import { JevMeterLive } from "../../src/store/usage/jev-meter-live";
 import { FireDispatch } from "../../src/triggers/fire-dispatch";
 import { SemanticTriggerOff } from "../../src/triggers/semantic-trigger";
@@ -48,6 +49,7 @@ let answer: (
 ) => Effect.Effect<AgentTurnReply, AgentTurnFailed> = agentDown;
 
 const dispatchLayer = FireDispatchLive.pipe(
+  Layer.provide(GmailFeedNone),
   Layer.provide(
     Layer.mergeAll(
       senderLayer,

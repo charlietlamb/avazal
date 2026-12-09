@@ -8,7 +8,7 @@ import {
   type RunStatus,
 } from "../schema/trigger-runs";
 import type { Candidate } from "./decide";
-import { ME } from "./destinations";
+import { IN_AVAZAL, ME } from "./destinations";
 import { INTERRUPTED } from "./store/fires-repository";
 import type { StoredTrigger } from "./store/trigger-repository";
 
@@ -64,10 +64,16 @@ export interface RunFacts {
 const destinationOf = (
   destination: string,
   label = destination
-): RunDestination =>
-  destination === ME
-    ? { _tag: "Me" }
-    : { _tag: "Channel", id: destination, name: label };
+): RunDestination => {
+  switch (destination) {
+    case ME:
+      return { _tag: "Me" };
+    case IN_AVAZAL:
+      return { _tag: "InAvazal" };
+    default:
+      return { _tag: "Channel", id: destination, name: label };
+  }
+};
 
 export const runView = (
   row: RunFacts,

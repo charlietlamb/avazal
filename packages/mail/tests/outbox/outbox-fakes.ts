@@ -333,6 +333,7 @@ export const outboxFakes = (
             Effect.sync(() => recorded.signals.push({ accountId, signal })),
             undefined
           ),
+        beginDisconnect: dieUnused,
         clearTokenFailures: dieUnused,
         create: dieUnused,
         remove: dieUnused,

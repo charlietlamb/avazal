@@ -8,14 +8,14 @@ export interface DemoPerson {
   readonly name: string;
 }
 
-export interface DemoEvent {
+interface DemoEvent {
   readonly action: string;
   readonly text: string;
   readonly time: string;
   readonly who: DemoPerson;
 }
 
-export interface DemoResolution {
+interface DemoResolution {
   readonly event: DemoEvent;
   readonly line: string;
   readonly summary: string;

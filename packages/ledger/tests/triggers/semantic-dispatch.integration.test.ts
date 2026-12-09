@@ -7,6 +7,7 @@ import { ConfigProvider, Effect, Layer } from "effect";
 import { IntakeLimits } from "../../src/intake/intake-limits";
 import { OrganizationId, TriggerId } from "../../src/schema/ids";
 import { personOf } from "../../src/schema/person-of";
+import { GmailFeedNone } from "../../src/sources/gmail/gmail-feed";
 import { hashedId } from "../../src/store/event-version";
 import { JevMeterLive } from "../../src/store/usage/jev-meter-live";
 import { Viewer } from "../../src/store/viewer";
@@ -82,9 +83,11 @@ const eventConfig = Layer.setConfigProvider(
 );
 
 const layer = FireDispatchLive.pipe(
+  Layer.provide(GmailFeedNone),
   Layer.provide(Layer.mergeAll(senderLayer, semanticLayer, agentOff)),
   Layer.provideMerge(
     TriggerStoreLive.pipe(
+      Layer.provide(GmailFeedNone),
       Layer.provide(Layer.merge(senderLayer, semanticLayer))
     )
   ),
@@ -101,6 +104,7 @@ const dispatch = Effect.flatMap(
 const dispatchWithoutJudge = dispatch.pipe(
   Effect.provide(
     FireDispatchLive.pipe(
+      Layer.provide(GmailFeedNone),
       Layer.provide(Layer.mergeAll(senderLayer, SemanticTriggerOff, agentOff)),
       Layer.provide(eventConfig)
     )

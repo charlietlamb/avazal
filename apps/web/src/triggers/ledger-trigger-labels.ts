@@ -1,12 +1,17 @@
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { type ChipNames, routesLabel } from "@/triggers/trigger-compose";
+import type { Trigger } from "@/triggers/trigger-model";
 import {
   channelsOf,
   ledgerWhenLabel,
   repositoriesOf,
 } from "@/triggers/when-labels";
 
-const PROVIDER = { Message: "Slack", Github: "GitHub", Schedule: "Schedule" };
+const PROVIDER = {
+  GmailReceived: "Gmail",
+  Message: "Slack",
+  Github: "GitHub",
+  Schedule: "Schedule",
+};
 
 export function ledgerTriggerLabels(trigger: Trigger, fields: ChipNames) {
   const [source] = trigger.when.sources;

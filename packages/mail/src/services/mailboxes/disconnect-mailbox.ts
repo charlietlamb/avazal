@@ -74,8 +74,11 @@ const makeDisconnectMailbox = Effect.gen(function* () {
 
   const disconnect = (accountId: MailAccountId) =>
     Effect.gen(function* () {
-      const status = yield* mailboxes.status(accountId);
-      if (status === undefined || status._tag === "Disconnected") {
+      const started = yield* mailboxes.beginDisconnect(
+        accountId,
+        yield* DateTime.nowAsDate
+      );
+      if (!started) {
         return;
       }
       yield* Effect.forEach(

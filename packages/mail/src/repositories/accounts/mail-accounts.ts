@@ -51,6 +51,10 @@ export interface MailAccountsShape {
     signal: AccountSignal,
     now: Date
   ) => Effect.Effect<MailAccountStatus | undefined>;
+  readonly beginDisconnect: (
+    accountId: MailAccountId,
+    now: Date
+  ) => Effect.Effect<boolean>;
   readonly clearTokenFailures: (
     accountId: MailAccountId
   ) => Effect.Effect<void>;

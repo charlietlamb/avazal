@@ -24,6 +24,8 @@ const FakeBackedLive = Layer.unwrapEffect(
         requestTimeout: Duration.seconds(30),
       }),
       Layer.succeed(MailTokens, {
+        pinnedAccessToken: () =>
+          Effect.dieMessage("pinned access not used by quota probe"),
         accessToken: () => Effect.succeed(Redacted.make(token)),
         refreshAccessToken: () => Effect.succeed(Redacted.make(token)),
         refreshToken: () => Effect.succeed(Redacted.make(token)),

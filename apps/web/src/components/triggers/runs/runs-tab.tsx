@@ -1,10 +1,10 @@
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import type { Ref } from "react";
 import { useNow } from "@/agents/use-now";
 import { TableMessage } from "@/components/tasks/messages/table-message";
 import { RunRow } from "@/components/triggers/runs/run-row";
 import { CARD } from "@/components/triggers/trigger-card";
 import { type SourceNames, sourceLine } from "@/triggers/run-source";
+import type { Trigger } from "@/triggers/trigger-model";
 import { type RunEntry, runDays } from "@/triggers/trigger-runs";
 
 export function RunsTab({

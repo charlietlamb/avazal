@@ -1,4 +1,3 @@
-import type { Trigger } from "@avazal/schema/ambient/triggers/trigger";
 import { useNow } from "@/agents/use-now";
 import { StatusDot } from "@/components/triggers/status-dot";
 import { TriggerSwitch } from "@/components/triggers/trigger-switch";
@@ -8,6 +7,7 @@ import {
   PropertyValue,
 } from "@/ledger/features/sources/property-row";
 import { titleState } from "@/triggers/trigger-list";
+import type { Trigger } from "@/triggers/trigger-model";
 import type { RunEntry } from "@/triggers/trigger-runs";
 import type { TriggerMeta } from "@/triggers/use-trigger-meta";
 

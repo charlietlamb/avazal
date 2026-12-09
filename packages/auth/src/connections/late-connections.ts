@@ -3,6 +3,7 @@ import {
   type ConnectionRef,
   Connections,
   type ConnectionsShape,
+  type CredentialPin,
   TokenUnavailable,
 } from "./connections";
 
@@ -28,8 +29,9 @@ const lateConnections = (
   const bound = Deferred.poll(slot).pipe(
     Effect.flatMap(Option.getOrElse(() => waiting))
   );
-  const late = (method: TokenMethod) => (ref: ConnectionRef) =>
-    Effect.flatMap(bound, (connections) => connections[method](ref));
+  const late =
+    (method: TokenMethod) => (ref: ConnectionRef, pin?: CredentialPin) =>
+      Effect.flatMap(bound, (connections) => connections[method](ref, pin));
   return Connections.of({
     accessToken: late("accessToken"),
     refreshAccessToken: late("refreshAccessToken"),

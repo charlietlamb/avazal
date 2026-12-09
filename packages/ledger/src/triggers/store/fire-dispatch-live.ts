@@ -5,6 +5,7 @@ import { AgentTurn } from "../../agent/agent-turn";
 import { holdLease, now } from "../../db/lease-clock";
 import { LedgerDatabase } from "../../db/ledger-database";
 import { IntakeLimits } from "../../intake/intake-limits";
+import { GmailFeed } from "../../sources/gmail/gmail-feed";
 import { storeCall } from "../../store/store-call";
 import { makeStoreMethods } from "../../store/store-methods";
 import { followChannel } from "../../store/tail-follower";
@@ -32,6 +33,7 @@ import {
   markSending,
   settleFire,
 } from "./fires-repository";
+import { isGmailFire, settleGmailFire } from "./gmail-settlement";
 import { endEvaluation, evaluateFire } from "./semantic-dispatch";
 import { type StoredTrigger, triggerById } from "./trigger-repository";
 
@@ -60,6 +62,7 @@ export const FireDispatchLive = Layer.effect(
     const sender = yield* SlackSender;
     const judge = yield* SemanticTrigger;
     const agent = yield* AgentTurn;
+    const gmail = yield* GmailFeed;
     const meter = yield* JevMeter;
     const eventTriggers = yield* EventTriggersEnabled;
     const { services } = yield* makeStoreMethods("FireDispatch");
@@ -206,7 +209,7 @@ export const FireDispatchLive = Layer.effect(
               storeCall(() => settleFire(db, fire, token, notSent(reason), at))
             );
 
-      return Effect.gen(function* () {
+      const dispatch = Effect.gen(function* () {
         const found = yield* triggerById(db, fire.orgId, fire.triggerId);
         if (Option.isNone(found) || !found.value.enabled) {
           return yield* skip("trigger_off");
@@ -242,7 +245,12 @@ export const FireDispatchLive = Layer.effect(
           );
         }
         yield* sendMatched(fire, token, trigger, matched);
-      }).pipe(
+      });
+      return (
+        isGmailFire(fire)
+          ? settleGmailFire(db, gmail, fire, token, eventTriggers)
+          : dispatch
+      ).pipe(
         Effect.provide(services),
         Effect.catchAll((error) => Effect.logWarning("fire failed", error)),
         Effect.catchAllDefect((defect) =>

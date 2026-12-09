@@ -1,9 +1,5 @@
 import { SLACK_EVENT_WORDS } from "@avazal/schema/ambient/triggers/slack-event-words";
-import type {
-  MessageWhen,
-  TriggerSource,
-  WhenSources,
-} from "@avazal/schema/ambient/triggers/trigger";
+import type { MessageWhen } from "@avazal/schema/ambient/triggers/trigger";
 import {
   DEPLOYMENT_WORDS,
   type EventWords,
@@ -17,7 +13,9 @@ import type {
 } from "@avazal/triggers/schema/github-when";
 import { picked, type Selection } from "@avazal/triggers/schema/selection";
 import { wallClock } from "@avazal/ui/lib/time/time-label";
+import { NEW_INBOX_MAIL } from "@/triggers/gmail-trigger";
 import { daysLabel } from "@/triggers/schedule-days";
+import type { TriggerSource, WhenSources } from "@/triggers/trigger-model";
 import { picksOf } from "@/triggers/when-values";
 
 export interface WhenNames {
@@ -64,6 +62,8 @@ const githubLabel = (source: LedgerGithubWhen, names: WhenNames) =>
 
 const sourceLabel = (source: TriggerSource, names: WhenNames) => {
   switch (source._tag) {
+    case "GmailReceived":
+      return NEW_INBOX_MAIL;
     case "Message":
       return `${
         source.events._tag === "Any"

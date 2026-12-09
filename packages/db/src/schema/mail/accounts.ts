@@ -31,6 +31,7 @@ export const mailAccount = pgTable(
     provider: text("provider").notNull(),
     email: text("email"),
     status: text("status").notNull(),
+    disconnectStartedAt: instant("disconnect_started_at"),
     statusReason: text("status_reason"),
     scope: text("scope"),
     permissionRequestedAt: instant("permission_requested_at"),

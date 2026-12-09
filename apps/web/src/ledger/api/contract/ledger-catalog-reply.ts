@@ -1,4 +1,7 @@
-import { TriggerEvent } from "@avazal/ledger/schema/trigger";
+import {
+  GmailTriggerMailbox,
+  TriggerEvent,
+} from "@avazal/ledger/schema/trigger";
 import { Schema } from "effect";
 
 export const LedgerCatalogReply = Schema.Struct({
@@ -8,5 +11,6 @@ export const LedgerCatalogReply = Schema.Struct({
       provider: Schema.optional(TriggerEvent.fields.provider),
     })
   ),
+  gmailMailbox: Schema.optional(GmailTriggerMailbox),
   semanticConditions: Schema.optional(Schema.Boolean),
 });

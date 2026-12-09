@@ -20,32 +20,63 @@ import {
 } from "@avazal/schema/ambient/triggers/past-match";
 import { TriggerSkip } from "@avazal/schema/ambient/triggers/skip";
 import {
-  Trigger,
-  type TriggerDraft,
+  type TriggerDraft as WorkspaceDraft,
+  Trigger as WorkspaceTrigger,
 } from "@avazal/schema/ambient/triggers/trigger";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { TriggerRunStarted } from "@avazal/schema/public/triggers";
-import { Schema } from "effect";
+import { Data, Schema } from "effect";
 import { jsonBody, request, requestJson } from "@/lib/network/api";
+
+import {
+  isWorkspaceDraft,
+  type Trigger,
+  type TriggerDraft,
+} from "@/triggers/trigger-model";
+
+class WorkspaceTriggerDraftInvalid extends Data.TaggedError(
+  "WorkspaceTriggerDraftInvalid"
+)<{ readonly message: string }> {}
+
+const workspaceDraft = (draft: TriggerDraft): WorkspaceDraft => {
+  if (!isWorkspaceDraft(draft)) {
+    throw new WorkspaceTriggerDraftInvalid({
+      message: "Gmail triggers are only available in Ledger.",
+    });
+  }
+  return draft;
+};
 
 const triggerPath = (id: TriggerId) =>
   `${TRIGGERS_PATH}/${encodeURIComponent(id)}`;
 
 export const workspaceTriggersApi = {
   list: (signal?: AbortSignal) =>
-    requestJson(Schema.Array(Trigger), TRIGGERS_PATH, { signal }),
-  create: (draft: TriggerDraft) =>
-    requestJson(Trigger, TRIGGERS_PATH, jsonBody("POST", draft)),
-  update: (id: TriggerId, draft: TriggerDraft) =>
-    requestJson(Trigger, triggerPath(id), jsonBody("PUT", draft)),
+    requestJson(Schema.Array(WorkspaceTrigger), TRIGGERS_PATH, { signal }),
+  create: async (draft: TriggerDraft) =>
+    requestJson(
+      WorkspaceTrigger,
+      TRIGGERS_PATH,
+      jsonBody("POST", workspaceDraft(draft))
+    ),
+  update: async (id: TriggerId, draft: TriggerDraft) =>
+    requestJson(
+      WorkspaceTrigger,
+      triggerPath(id),
+      jsonBody("PUT", workspaceDraft(draft))
+    ),
   toggle: (id: TriggerId, enabled: boolean) =>
     requestJson(
-      Trigger,
+      WorkspaceTrigger,
       `${triggerPath(id)}/enabled`,
       jsonBody("PUT", { enabled })
     ),
   reconnect: (id: TriggerId, agent: AgentPick) =>
-    requestJson(Trigger, `${triggerPath(id)}/agent`, jsonBody("PUT", agent)),
+    requestJson(
+      WorkspaceTrigger,
+      `${triggerPath(id)}/agent`,
+      jsonBody("PUT", agent)
+    ),
   remove: async (id: TriggerId) => {
     await request(triggerPath(id), { method: "DELETE" });
   },
@@ -86,4 +117,15 @@ export const workspaceTriggersApi = {
     requestJson(DescribeReply, TRIGGER_DESCRIBE_PATH, jsonBody("POST", input)),
 };
 
-export type TriggersApi = typeof workspaceTriggersApi;
+type TriggerWrites = "create" | "update" | "toggle" | "reconnect";
+
+export type TriggersApi = Omit<
+  typeof workspaceTriggersApi,
+  "list" | TriggerWrites
+> & {
+  readonly list: (signal?: AbortSignal) => Promise<readonly Trigger[]>;
+} & {
+  readonly [K in TriggerWrites]: (
+    ...args: Parameters<(typeof workspaceTriggersApi)[K]>
+  ) => Promise<Trigger>;
+};

@@ -5,7 +5,7 @@ import {
   type DemoAsk,
 } from "@/components/landing/inbox-demo/inbox-demo-data";
 
-export type DemoStage = "waiting" | "replied" | "resolved";
+type DemoStage = "waiting" | "replied" | "resolved";
 
 export interface DemoRow {
   readonly ask: DemoAsk;
@@ -14,7 +14,7 @@ export interface DemoRow {
   readonly unread: boolean;
 }
 
-export interface DemoState {
+interface DemoState {
   readonly pressed: boolean;
   readonly rows: readonly DemoRow[];
   readonly selected: string;
