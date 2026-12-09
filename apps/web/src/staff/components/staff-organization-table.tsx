@@ -1,79 +1,62 @@
 import type { StaffOrganization } from "@avazal/schema/staff/metrics";
-import {
-  type DataColumn,
-  DataTable,
-} from "@avazal/ui/components/tables/data-table";
+import type { DataColumn } from "@avazal/ui/components/tables/data-table";
 import { Link } from "@tanstack/react-router";
-import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
-import { StaffAvatar } from "@/staff/components/staff-avatar";
+import { activityColumns } from "@/staff/components/staff-activity-columns";
+import { StaffName } from "@/staff/components/staff-name";
 import { numberColumn } from "@/staff/components/staff-number-column";
 import { StaffSourceIcons } from "@/staff/components/staff-source-icons";
+import { StaffTable, staffRowLinkClass } from "@/staff/components/staff-table";
 import {
   activePeople,
   eventsOf,
-  formatAgo,
   formatCount,
   formatShare,
   notificationsOf,
 } from "@/staff/staff-metrics";
 
-type Column = DataColumn<StaffOrganization>;
-
 const number = numberColumn<StaffOrganization>;
 
-const columnsAt = (now: number) =>
+const columnsAt = (now: number, duplicateNames: ReadonlySet<string>) =>
   ({
     name: {
       id: "name",
       header: "Organization",
-      cell: (organization) => (
-        <span className="flex min-w-0 items-center gap-2.5">
-          <StaffAvatar
-            id={organization.id}
-            image={organization.logo}
-            name={organization.name}
+      cell: ({ id, logo, name }) => (
+        <Link
+          className={staffRowLinkClass}
+          params={{ organizationId: id }}
+          to="/staff/organizations/$organizationId"
+        >
+          <StaffName
+            detail={duplicateNames.has(name) ? id.slice(-8) : undefined}
+            id={id}
+            image={logo}
+            name={name}
           />
-          <TruncatedText className="font-medium text-ink">
-            {organization.name}
-          </TruncatedText>
-        </span>
+        </Link>
       ),
     },
     sources: {
       id: "sources",
       header: "Sources",
-      width: 96,
+      width: 56,
       cell: (organization) => <StaffSourceIcons kinds={organization.sources} />,
     },
-    people: number("people", "People", (organization) =>
-      formatShare(activePeople(organization.people), organization.members)
-    ),
-    channels: number("channels", "Channels", (organization) =>
-      formatCount(organization.channels)
-    ),
-    repositories: number("repositories", "Repos", (organization) =>
-      formatCount(organization.repositories)
-    ),
-    events: number("events", "Events", (organization) =>
-      formatCount(eventsOf(organization))
-    ),
-    inbox: number(
-      "inbox",
-      "Inbox done",
+    people: number(
+      "people",
+      "People",
       (organization) =>
-        formatShare(organization.inboxMarkedDone, organization.inboxCreated),
-      96
+        formatShare(activePeople(organization.people), organization.members),
+      84
     ),
-    notifications: number(
-      "notifications",
-      "Notifications",
-      (organization) => formatCount(notificationsOf(organization)),
-      104
+    channels: number("channels", "Channels", ({ channels }) =>
+      formatCount(channels)
     ),
-    active: number("active", "Last active", (organization) =>
-      formatAgo(organization.lastActiveAt, now)
+    repositories: number("repositories", "Repos", ({ repositories }) =>
+      formatCount(repositories)
     ),
-  }) satisfies Record<string, Column>;
+    ...activityColumns<StaffOrganization>(now, eventsOf, notificationsOf),
+  }) satisfies Record<string, DataColumn<StaffOrganization>>;
 
 type ColumnId = keyof ReturnType<typeof columnsAt>;
 
@@ -98,21 +81,20 @@ export function StaffOrganizationTable({
   readonly columns: readonly ColumnId[];
   readonly now: number;
 }) {
-  const all = columnsAt(now);
+  const names = new Set<string>();
+  const duplicates = new Set<string>();
+  for (const { name } of organizations) {
+    if (names.has(name)) {
+      duplicates.add(name);
+    }
+    names.add(name);
+  }
+  const all = columnsAt(now, duplicates);
   return (
-    <DataTable
+    <StaffTable
       columns={columns.map((id) => all[id])}
       label="Organizations"
-      minWidth={columns.length > 4 ? 960 : undefined}
       rowKey={({ id }) => id}
-      rowOverlay={(organization) => (
-        <Link
-          aria-label={organization.name}
-          className="absolute inset-0 rounded-[7px] outline-none"
-          params={{ organizationId: organization.id }}
-          to="/staff/organizations/$organizationId"
-        />
-      )}
       rows={organizations}
     />
   );

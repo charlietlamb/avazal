@@ -2,14 +2,17 @@ import type {
   StaffOrganization,
   StaffSource,
 } from "@avazal/schema/staff/metrics";
-import {
-  type DataColumn,
-  DataTable,
-} from "@avazal/ui/components/tables/data-table";
+import type { DataColumn } from "@avazal/ui/components/tables/data-table";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { numberColumn } from "@/staff/components/staff-number-column";
 import { SOURCE_KIND } from "@/staff/components/staff-source-icons";
-import { formatCount, formatShare, sumCounts } from "@/staff/staff-metrics";
+import { StaffTable } from "@/staff/components/staff-table";
+import {
+  EMPTY_VALUE,
+  formatCount,
+  formatShare,
+  sumCounts,
+} from "@/staff/staff-metrics";
 
 interface SourceRow {
   readonly kind: StaffSource;
@@ -45,7 +48,7 @@ const COLUMNS: readonly DataColumn<SourceRow>[] = [
     ),
   },
   numberColumn<SourceRow>("organizations", "Orgs", (row) => row.organizations),
-  numberColumn<SourceRow>("watching", "Watching", (row) => row.watching, 136),
+  numberColumn<SourceRow>("watching", "Watching", (row) => row.watching, 112),
 ];
 
 const rowsOf = (organizations: readonly StaffOrganization[]) =>
@@ -58,7 +61,8 @@ const rowsOf = (organizations: readonly StaffOrganization[]) =>
         organizations.filter(({ sources }) => sources?.includes(kind)).length,
         organizations.length
       ),
-      watching: watching === null ? "—" : `${formatCount(watching)} ${unit}`,
+      watching:
+        watching === null ? EMPTY_VALUE : `${formatCount(watching)} ${unit}`,
     };
   });
 
@@ -68,9 +72,10 @@ export function StaffSourceTable({
   readonly organizations: readonly StaffOrganization[];
 }) {
   return (
-    <DataTable
+    <StaffTable
       columns={COLUMNS}
       label="Sources"
+      minFlexibleWidth={88}
       rowKey={({ kind }) => kind}
       rows={rowsOf(organizations)}
     />

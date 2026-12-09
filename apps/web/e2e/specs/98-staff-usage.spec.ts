@@ -1,129 +1,24 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openLedger } from "../ledger/support/ledger-page";
+import {
+  ACME,
+  assertStaffLanes,
+  NORTHWIND,
+  person,
+  serveStaffUsage,
+  USAGE,
+} from "../ledger/support/staff-usage";
 import { mockOnly } from "../ledger/support/tier";
 
 mockOnly();
 test.setTimeout(180_000);
 test.use({ viewport: { width: 1440, height: 900 }, timezoneId: "UTC" });
 
-const days = (slack: readonly number[], github: readonly number[]) =>
-  slack.map((count, index) => ({ slack: count, github: github[index] ?? 0 }));
-
-const person = (
-  id: string,
-  name: string,
-  role: string,
-  events: number | null,
-  accounts: readonly string[]
-) => ({
-  id,
-  name,
-  email: `${name.split(" ")[0]?.toLowerCase()}@example.com`,
-  image: null,
-  role,
-  joinedAt: "2026-11-12T09:00:00.000Z",
-  accounts,
-  events,
-  activeDays: events === 0 ? 0 : 5,
-  lastActiveAt: events === 0 ? null : "2026-12-03T10:53:00.000Z",
-  days: days([40, 52, 61, 6, 4, 88, 70], [12, 15, 9, 0, 0, 30, 25]),
-  inboxCreated: events === 0 ? 0 : 21,
-  inboxMarkedDone: events === 0 ? 0 : 18,
-  notifications: events === 0 ? 0 : 61,
-});
-
-const NORTHWIND = {
-  id: "org-a",
-  name: "Northwind Labs",
-  logo: null,
-  createdAt: "2026-11-12T09:00:00.000Z",
-  members: 3,
-  sources: ["github_app", "slack"],
-  channels: 46,
-  repositories: 12,
-  messages: 1240,
-  milestones: 118,
-  lastActiveAt: "2026-12-03T10:53:00.000Z",
-  days: days([180, 210, 230, 30, 20, 280, 220], [40, 60, 52, 6, 4, 70, 56]),
-  places: [
-    { kind: "slack", name: "eng-platform", events: 214 },
-    { kind: "github_app", name: "northwind/api", events: 156 },
-    { kind: "slack", name: "incidents", events: 131 },
-  ],
-  inboxCreated: 58,
-  inboxMarkedDone: 41,
-  notifications: 90,
-  people: [
-    person("member-maya", "Maya Okafor", "owner", 412, ["github", "slack"]),
-    person("member-daniel", "Daniel Reyes", "member", 318, ["slack"]),
-    person("member-alex", "Alex Moreau", "member", 0, []),
-  ],
-};
-
-const ACME = {
-  ...NORTHWIND,
-  id: "org-b",
-  name: "Acme",
-  members: 1,
-  sources: [],
-  channels: 0,
-  repositories: 0,
-  messages: null,
-  milestones: null,
-  lastActiveAt: null,
-  days: null,
-  places: null,
-  inboxCreated: null,
-  inboxMarkedDone: null,
-  notifications: null,
-  people: [person("member-sam", "Sam Whitfield", "owner", null, [])],
-};
-
-const USAGE = {
-  start: "2026-11-26T00:00:00.000Z",
-  end: "2026-12-03T00:00:00.000Z",
-  organizations: [NORTHWIND, ACME],
-};
-
-const STAFF_SESSION = {
-  session: {
-    id: "session",
-    userId: "staff",
-    token: "token",
-    expiresAt: "2027-01-01T00:00:00.000Z",
-    createdAt: "2026-12-01T00:00:00.000Z",
-    updatedAt: "2026-12-01T00:00:00.000Z",
-  },
-  user: {
-    id: "staff",
-    name: "Charlie Lamb",
-    email: "charlie@avazal.com",
-    emailVerified: true,
-    image: null,
-    createdAt: "2026-12-01T00:00:00.000Z",
-    updatedAt: "2026-12-01T00:00:00.000Z",
-  },
-};
-
-const MEMBER_SESSION = {
-  ...STAFF_SESSION,
-  user: { ...STAFF_SESSION.user, email: "maya@example.com" },
-};
-
-const serve = (page: Page, status: number, body: unknown, theme: string) =>
-  Promise.all([
-    page.addInitScript((value) => localStorage.setItem("theme", value), theme),
-    page.route("**/api/auth/get-session*", (route) =>
-      route.fulfill({ json: status === 200 ? STAFF_SESSION : MEMBER_SESSION })
-    ),
-    page.route("**/v1/staff/usage", (route) =>
-      route.fulfill({ status, json: body })
-    ),
-  ]);
-
 const ORGANIZATIONS_URL = /\/staff\/organizations$/;
 const ORGANIZATION_URL = /\/staff\/organizations\/org-a$/;
 const PERSON_URL = /\/staff\/people\/member-maya$/;
+const ACME_CELL = /Acme$/;
+const ALEX_CELL = /Alex Moreau$/;
 
 const rowOf = (page: Page, name: string) =>
   page.getByRole("row").filter({ hasText: name });
@@ -138,7 +33,7 @@ for (const theme of ["dark", "light"]) {
   test(`staff browse usage by organization and person (${theme})`, async ({
     page,
   }) => {
-    await serve(page, 200, USAGE, theme);
+    await serveStaffUsage(page, 200, USAGE, theme);
     await openLedger(page, "/staff");
     const nav = page.getByRole("navigation").or(page.locator("aside")).first();
     await expect(
@@ -156,16 +51,40 @@ for (const theme of ["dark", "light"]) {
 
     await page.getByRole("link", { name: "View all" }).click();
     await expect(page).toHaveURL(ORGANIZATIONS_URL);
-    await expect(rowOf(page, "Acme")).toContainText("—");
-    await expect(rowOf(page, "Acme")).toContainText("None yet");
+    await expect(rowOf(page, "Acme").getByRole("cell")).toHaveText([
+      ACME_CELL,
+      "—",
+      "0 of 1",
+      "0",
+      "0",
+      "—",
+      "—",
+      "—",
+      "—",
+    ]);
     await expect(rowOf(page, "Northwind Labs")).toContainText("41 of 58");
     await shoot(page, `staff-organizations-${theme}`);
 
-    await rowOf(page, "Northwind Labs").getByRole("link").click();
+    const eventCell = await rowOf(page, "Northwind Labs")
+      .getByRole("cell", { name: "1,358", exact: true })
+      .boundingBox();
+    if (eventCell === null) {
+      throw new Error("Organization event cell is not visible");
+    }
+    await page.mouse.click(
+      eventCell.x + eventCell.width / 2,
+      eventCell.y + eventCell.height / 2
+    );
     await expect(page).toHaveURL(ORGANIZATION_URL);
     await expect(page.getByText("#eng-platform")).toBeVisible();
     await expect(page.getByText("46 channels")).toBeVisible();
-    await expect(rowOf(page, "Alex Moreau")).toContainText("0");
+    await expect(rowOf(page, "Alex Moreau").getByRole("cell")).toHaveText([
+      ALEX_CELL,
+      "0",
+      "—",
+      "0",
+      "—",
+    ]);
     await shoot(page, `staff-organization-${theme}`);
 
     await rowOf(page, "Maya Okafor").getByRole("link").click();
@@ -183,10 +102,74 @@ for (const theme of ["dark", "light"]) {
   });
 }
 
+test("staff table names keep space and expose clipped text", async ({
+  page,
+}) => {
+  const longOrganization = "Northwind Research and Development "
+    .repeat(5)
+    .trim();
+  const longPerson = "Alexandria Patel-Rodriguez ".repeat(5).trim();
+  await serveStaffUsage(
+    page,
+    200,
+    {
+      ...USAGE,
+      organizations: [
+        {
+          ...NORTHWIND,
+          name: longOrganization,
+          people: [
+            person("member-long", longPerson, "owner", 300, [
+              "github",
+              "slack",
+              "linear",
+              "email",
+            ]),
+          ],
+        },
+        ACME,
+        { ...ACME, id: "org-b-duplicate", people: [] },
+      ],
+    },
+    "dark"
+  );
+  await openLedger(page, "/staff");
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await expect(
+    page
+      .getByRole("table", { name: "Sources" })
+      .getByRole("columnheader", { name: "Watching" })
+  ).toBeInViewport({ ratio: 1 });
+  await page.getByRole("link", { name: "View all" }).click();
+  const nav = page.getByRole("navigation", { name: "Dashboard" });
+  const staffLink = (href: string) => nav.locator(`a[href="${href}"]`);
+
+  for (const width of [1440, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await assertStaffLanes(page, "Organizations", [longOrganization], "1,358");
+    const duplicates = rowOf(page, "Acme").getByRole("link");
+    await expect(
+      duplicates.first().getByText("org-b", { exact: true })
+    ).toBeVisible();
+    await expect(
+      duplicates.last().getByText("uplicate", { exact: true })
+    ).toBeVisible();
+
+    await staffLink("/staff/people").click();
+    await assertStaffLanes(
+      page,
+      "People",
+      [longPerson, longOrganization],
+      "300"
+    );
+    await staffLink("/staff/organizations").click();
+  }
+});
+
 test("non-staff see a staff-only page, no data and no staff nav", async ({
   page,
 }) => {
-  await serve(page, 403, { _tag: "Forbidden" }, "dark");
+  await serveStaffUsage(page, 403, { _tag: "Forbidden" }, "dark");
   await openLedger(page, "/staff");
   await expect(page.getByText("Staff only")).toBeVisible();
   await expect(page.getByRole("row")).toHaveCount(0);
