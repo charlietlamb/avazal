@@ -1,4 +1,4 @@
-import { statedOf } from "@avazal/ledger/work/lifecycle-state";
+import { subjectLabel } from "@avazal/ledger/schema/subject-label";
 import type { InboxItem, InboxView } from "@/ledger/queries/compose-inbox";
 
 type Cause = NonNullable<InboxItem["cause"]>;
@@ -88,14 +88,10 @@ export const clearedPhrase = (view: InboxView): string => {
       return `${refOf(item)} closed`;
     case "github.pull_request.review_request_removed":
       return "Review request removed";
-    case "linear.issue.moved": {
-      const { data } = cause.event;
-      if (statedOf(data) !== "closed") {
-        return causePhrase(view);
-      }
-      const key = typeof data?.key === "string" ? data.key : item.chain?.key;
-      return `${key ?? "Issue"} closed`;
-    }
+    case "linear.issue.moved":
+      return cause._tag === "finished"
+        ? `${subjectLabel(cause.event.subject)} closed`
+        : causePhrase(view);
     default:
       if (cause._tag === "finished") {
         return causePhrase(view);

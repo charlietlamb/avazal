@@ -79,7 +79,7 @@ test("a cleared reply names the PR or Linear issue that finished it, not the cha
         news: "wontShip",
         event: {
           type: "linear.issue.moved",
-          data: { key: "ENG-411", state: "Closed" },
+          subject: "linear:ENG-411",
         },
       },
     },
