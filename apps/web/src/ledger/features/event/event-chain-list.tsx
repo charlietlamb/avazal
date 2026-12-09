@@ -1,4 +1,4 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
+import type { Chain } from "@/ledger/api/contract/chain";
 import { EventChainLink } from "@/ledger/features/event/event-chain-link";
 import { EventChainRun } from "@/ledger/features/event/event-chain-run";
 import { EventChainStep } from "@/ledger/features/event/event-chain-step";
@@ -9,16 +9,14 @@ import {
   phraseKey,
 } from "@/ledger/features/timeline/collapse-events";
 import { useExpandedRuns } from "@/ledger/features/timeline/use-expanded-runs";
-import { chainPreviewOptions } from "@/ledger/queries/chain-queries";
 
 export function EventChainList({
-  chainId,
+  chain,
   eventId,
 }: {
-  readonly chainId: string;
+  readonly chain: Chain;
   readonly eventId: string;
 }) {
-  const { data: chain } = useSuspenseQuery(chainPreviewOptions(chainId));
   const { entries, expand } = useExpandedRuns(
     keepVisible(collapseRepeats(chain.items, phraseKey), eventId)
   );
