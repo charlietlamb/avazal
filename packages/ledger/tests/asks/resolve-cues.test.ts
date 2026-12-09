@@ -142,3 +142,59 @@ test("only terminal provider lifecycle cues finish referenced work", () => {
     workResolveCueOf("linear.issue.updated", { stateType: "completed" })
   ).toBeUndefined();
 });
+
+test("re-requesting the original reviewer clears only their changes-requested ask", () => {
+  const authored: AskParties = {
+    kind: "decide",
+    reason: "pr",
+    addressee: ADA,
+    asker: GRACE,
+    eventType: "github.review.changes_requested",
+  };
+  const open: AskParties = {
+    ...authored,
+    eventType: "github.pull_request.opened",
+  };
+  const rerequest = (requestedReviewer: string) =>
+    event("github.pull_request.review_requested", ADA, { requestedReviewer });
+
+  expect(resolved(authored, rerequest(GRACE))).toEqual(
+    Option.some({ by: "answered", judge: "none" })
+  );
+  expect(resolved(authored, rerequest("github:user:bo"))).toEqual(
+    Option.none()
+  );
+  expect(resolved(open, rerequest(GRACE))).toEqual(Option.none());
+  expect(resolved(authored, event("github.review.approved", ADA))).toEqual(
+    Option.none()
+  );
+  for (const ask of [authored, open]) {
+    expect(resolved(ask, event("github.pull_request.merged", GRACE))).toEqual(
+      Option.some({ by: "answered", judge: "none" })
+    );
+    expect(resolved(ask, event("github.pull_request.closed", GRACE))).toEqual(
+      Option.some({ by: "withdrawn", judge: "none" })
+    );
+  }
+});
+
+test("Linear takes an issue off the old assignee only when a different assignee or removal is known", () => {
+  const assigned: AskParties = {
+    kind: "decide",
+    reason: "issue",
+    addressee: "linear:user:u2",
+    asker: "linear:user:u1",
+  };
+  for (const type of ["linear.issue.assigned", "linear.issue.moved"]) {
+    for (const assigneeId of [null, "u3"]) {
+      expect(
+        resolved(assigned, event(type, "linear:app:workflow", { assigneeId }))
+      ).toEqual(Option.some({ by: "withdrawn", judge: "none" }));
+    }
+    for (const data of [{}, { assigneeId: "u2" }]) {
+      expect(resolved(assigned, event(type, assigned.asker, data))).toEqual(
+        Option.none()
+      );
+    }
+  }
+});

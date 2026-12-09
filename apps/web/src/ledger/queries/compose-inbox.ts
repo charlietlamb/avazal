@@ -65,6 +65,16 @@ const faceOf = (
     return { kind: "unlinked" };
   }
   const event = causeEvent(item);
+  if (
+    item.action === "openPr" ||
+    item.action === "urgentIssue" ||
+    item.action === "inProgressIssue"
+  ) {
+    return {
+      kind: "source",
+      source: item.place.source === "github" ? "github" : "linear",
+    };
+  }
   if (event !== undefined && cause === undefined) {
     return { kind: "source", source: event.type.split(".")[0] as SourceKind };
   }
