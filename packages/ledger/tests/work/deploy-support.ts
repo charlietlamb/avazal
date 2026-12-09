@@ -94,7 +94,7 @@ export const deployed = (
   },
 });
 
-const drain: Effect.Effect<void, never, MapJob> = Effect.flatMap(
+export const drain: Effect.Effect<void, never, MapJob> = Effect.flatMap(
   MapJob,
   (job) => job.runOnce
 ).pipe(

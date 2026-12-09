@@ -9,7 +9,7 @@ const fromIs = (alias: string) => {
 
 const claimOf = (alias: string) => {
   const edge = sql.raw(alias);
-  return sql`coalesce((select c.seq from ledger.events c where c.org_id = ${edge}.org_id and c.id = ${edge}.event_id), ${edge}.seq)`;
+  return sql`coalesce((select min(l.seq) from ledger.events c join ledger.events l on l.org_id = c.org_id and l.logical_id = c.logical_id where c.org_id = ${edge}.org_id and c.id = ${edge}.event_id), ${edge}.seq)`;
 };
 
 export const lostHeadClaim = (live: (alias: string) => SQL) => sql`(
