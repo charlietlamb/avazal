@@ -3,7 +3,12 @@ import { LedgerGithubWhen } from "@avazal/triggers/schema/github-when";
 import { Option, Schema } from "effect";
 import { LedgerSlackWhen } from "../../src/schema/trigger";
 import { typesOf, unsupported } from "../../src/triggers/catalogue";
-import { decide, type Facts, type Ticket } from "../../src/triggers/decide";
+import {
+  decide,
+  type Facts,
+  sourcesOf,
+  type Ticket,
+} from "../../src/triggers/decide";
 
 const only = <A>(...values: [A, ...A[]]) => ({ _tag: "Only", values }) as const;
 const ANY = { _tag: "Any" } as const;
@@ -139,8 +144,8 @@ describe("catalogue", () => {
 
 describe("Slack trigger matching", () => {
   test.each([
-    [[], "C123", true],
-    [[], "C999", true],
+    [[], "C123", false],
+    [[], "C999", false],
     [["C123", "C456"], "C123", true],
     [["C123", "C456"], "C456", true],
     [["C123", "C456"], "C999", false],
@@ -160,6 +165,42 @@ describe("Slack trigger matching", () => {
     expect(Option.isSome(decide({ enabledAt: ENABLED, source }, message))).toBe(
       matches
     );
+  });
+
+  test.each([
+    [
+      "no channel picked listens in the channels the note names",
+      [],
+      "C1",
+      true,
+    ],
+    ["…and nowhere else", [], "C2", false],
+    ["a picked channel wins over the note's channels", ["C2"], "C2", true],
+    ["…so a channel named only as context isn't heard", ["C2"], "C1", false],
+  ] as const)("%s", (_, picked, channelId, matches) => {
+    const [heard] = sourcesOf({
+      refs: [{ kind: "channel", id: "C1", label: "shipped", start: 0, end: 8 }],
+      when: {
+        sources: [
+          Schema.decodeUnknownSync(LedgerSlackWhen)({
+            _tag: "Message",
+            events: ANY,
+            conditions:
+              picked.length === 0
+                ? []
+                : [{ fieldId: "where", op: { _tag: "Is", values: picked } }],
+          }),
+        ],
+      },
+    });
+    const message = facts({
+      type: "slack.message.posted",
+      slack: { channelId, bot: false, reply: false },
+    });
+    expect(
+      heard !== undefined &&
+        Option.isSome(decide({ enabledAt: ENABLED, source: heard }, message))
+    ).toBe(matches);
   });
 
   test("round-trips the saved single-channel shape without rewriting it", () => {

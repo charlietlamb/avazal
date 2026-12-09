@@ -224,6 +224,37 @@ export const markSending = (
     return rows.length > 0;
   });
 
+export const routeFire = (
+  db: LedgerDb,
+  fire: ClaimedFire,
+  token: string,
+  [first, ...rest]: readonly [string, ...string[]]
+) =>
+  db.transaction(async (tx) => {
+    if (rest.length > 0) {
+      const routed = sql.join(
+        rest.map(
+          (destination) =>
+            sql`(${hashedId("fir", fire.orgId, fire.id, destination)}, ${destination})`
+        ),
+        sql`, `
+      );
+      await tx.execute(sql`
+        insert into ledger.fires
+          (org_id, id, trigger_id, work_id, cause, destination, event_id, created_at, per_event, chain_work_id, revision, armed_at)
+        select org_id, routed_id, trigger_id, work_id, cause, routed_to, event_id,
+          created_at, per_event, chain_work_id, revision, armed_at
+        from ledger.fires, (values ${routed}) as routed (routed_id, routed_to)
+        where ${sameLease(fire, token)}
+        on conflict do nothing`);
+    }
+    await tx.execute(sql`
+      update ledger.fires
+      set destination = ${first}, state = 'pending', attempts = 0, lease_until = null, lease_token = null
+      where ${sameLease(fire, token)}`);
+    await tx.execute(sql`select pg_notify(${FIRES_CHANNEL}, ${fire.orgId})`);
+  });
+
 export const settleFire = (
   db: LedgerDb,
   fire: ClaimedFire,

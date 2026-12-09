@@ -71,6 +71,25 @@ test("lookups get the case's ledger answers before the message is written", asyn
   });
 });
 
+test("posting in a channel the note only mentions counts as the wrong outcome", async () => {
+  const lab = TRIGGER_CASES.find(
+    ({ id }) => id === "lab-swap-dms-features-and-customers"
+  );
+  if (lab === undefined) {
+    throw new Error("lab case missing");
+  }
+  expect(JSON.stringify(lab.event)).toContain("🔄 Blue/green swap completed");
+  const { ask } = scripted([
+    {
+      stop_reason: "tool_use",
+      content: [use("t1", "post_in", { channels: ["#shipped"] })],
+    },
+  ]);
+  const outcome = await runTrigger(lab, "", ask);
+  expect(outcome).toEqual({ calls: ["post_in"], postedIn: "#shipped" });
+  expect(scoreTrigger(lab, outcome).noise.wrongOutcome).toBe(1);
+});
+
 test("a DM for a release that is not live yet counts as the wrong outcome", () => {
   const score = scoreTrigger(opened, {
     calls: [],

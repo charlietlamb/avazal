@@ -4,6 +4,7 @@ import {
   agentOperations,
   publicOperations,
 } from "@avazal/schema/public/catalog";
+import { MCP_PATH } from "@avazal/schema/public/endpoints";
 import { mcpTools } from "@avazal/schema/public/mcp-tool-schema";
 import { signUp } from "@avazal/testing/auth-session";
 import { it } from "@avazal/testing/effect-test";
@@ -49,7 +50,7 @@ const listTools = (
     const response = yield* Effect.promise(
       async () =>
         await fetch(
-          new Request(`${API_ORIGIN}/mcp${toolset}`, {
+          new Request(`${API_ORIGIN}${MCP_PATH}${toolset}`, {
             method: "POST",
             headers: {
               accept: "application/json, text/event-stream",

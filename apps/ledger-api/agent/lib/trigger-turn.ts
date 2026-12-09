@@ -1,6 +1,25 @@
 import type { SlackAsker } from "@avazal/ledger/agent/agent-askers";
 
 const NO_REPLY = "no_reply";
+export const POST_IN = "post_in";
+
+export const postInSpec = {
+  description:
+    "Post this message in channels instead of sending it to the owner. Only for channels listed in the event's `channels` that the instruction explicitly asks to post in.",
+  inputSchema: {
+    type: "object",
+    properties: {
+      channels: {
+        type: "array",
+        items: { type: "string" },
+        minItems: 1,
+        description: "Channels from the event's `channels`, like #shipped.",
+      },
+    },
+    required: ["channels"],
+    additionalProperties: false,
+  },
+} as const;
 
 interface TurnBody {
   readonly asker?: SlackAsker;
@@ -41,15 +60,28 @@ export const askerAuth = ({ teamId, userId }: SlackAsker) => ({
   attributes: { team_id: teamId, user_id: userId },
 });
 
-export const heldBy = ({ type, data }: StreamEvent) => {
-  if (
-    type !== "call.requested" ||
-    !isRecord(data) ||
-    !isRecord(data.capability) ||
-    data.capability.name !== NO_REPLY
-  ) {
+const requested = (name: string, { type, data }: StreamEvent) =>
+  type === "call.requested" &&
+  isRecord(data) &&
+  isRecord(data.capability) &&
+  data.capability.name === name
+    ? { input: isRecord(data.input) ? data.input : {} }
+    : undefined;
+
+export const heldBy = (event: StreamEvent) => {
+  const call = requested(NO_REPLY, event);
+  if (call === undefined) {
     return;
   }
-  const reason = isRecord(data.input) ? data.input.reason : undefined;
+  const { reason } = call.input;
   return typeof reason === "string" ? reason : "";
+};
+
+export const postedIn = (event: StreamEvent) => {
+  const call = requested(POST_IN, event);
+  if (call === undefined) {
+    return;
+  }
+  const { channels } = call.input;
+  return Array.isArray(channels) ? channels.filter(isText) : [];
 };

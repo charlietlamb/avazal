@@ -3,7 +3,10 @@ import { RunStore } from "@avazal/agents/repositories/run-store";
 import { Tracking } from "@avazal/ambient/services/assistant/tracking";
 import { AgentRunId } from "@avazal/schema/agents/runs/ids";
 import { OrganizationId } from "@avazal/schema/principal";
-import { RUN_STATUS_PATH } from "@avazal/schema/public/endpoints";
+import {
+  operationPath,
+  RUN_STATUS_PATH,
+} from "@avazal/schema/public/endpoints";
 import { it } from "@avazal/testing/effect-test";
 import { Effect } from "effect";
 import { makeFetch } from "../../src/app";
@@ -79,7 +82,7 @@ it.live(ChatApiHarness, 90_000)("public run polling", (it) => {
         const create = (prefer?: string) =>
           Effect.promise(() =>
             fetch(
-              new Request(`${API_ORIGIN}/v1/runs.create`, {
+              new Request(`${API_ORIGIN}${operationPath("runs.create")}`, {
                 method: "POST",
                 headers: {
                   "content-type": "application/json",
