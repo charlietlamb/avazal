@@ -1,4 +1,6 @@
 import { expect } from "bun:test";
+import { seedMember } from "@avazal/db/testing/fixtures";
+import { personOf } from "@avazal/ledger/schema/person-of";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
 import { Effect } from "effect";
@@ -65,6 +67,80 @@ it.effect(
       expect((yield* read).organizations[0]).toMatchObject({
         inboxCreated: 1,
         inboxMarkedDone: 1,
+      });
+    }).pipe(Effect.provide(StaffDatabase))
+);
+
+it.effect(
+  "staff break shared activity, Inbox and DMs down by member through applied identities",
+  () =>
+    Effect.gen(function* () {
+      const org = yield* setup;
+      const { memberId, userId } = yield* seedMember(org, "staff-person");
+      const person = personOf(userId);
+      const slackActor = "slack:user:T1:U1";
+      const githubActor = "github:user:maya";
+      yield* execute(sql`
+      insert into ledger.identities (org_id, actor, person_id, tier, confidence, applied, seq)
+      values (${org}, ${slackActor}, ${person}, 'verified', 1, true, nextval('ledger.seq')),
+        (${org}, ${githubActor}, ${person}, 'verified', 1, true, nextval('ledger.seq')),
+        (${org}, 'linear:user:unapplied', ${person}, 'suggested', 0.5, false, nextval('ledger.seq'))`);
+      yield* insertEvents(
+        org,
+        sql`values ${sql.join(
+          [
+            slackEvent("mine", { actor: slackActor }),
+            slackEvent("mine-later", {
+              actor: slackActor,
+              at: "2025-02-10T09:00:00Z",
+            }),
+            event("my-pull", "github", "1", pull, { actor: githubActor }),
+            slackEvent("private-mine", {
+              actor: slackActor,
+              target: "Cprivate",
+            }),
+            slackEvent("someone-else", { actor: "slack:user:T1:U2" }),
+          ],
+          sql`, `
+        )}`
+      );
+      yield* execute(sql`
+      insert into ledger.asks (org_id, id, root, addressee, asker, kind, reason,
+        first_event_id, last_event_id, last_asked_at, seq, until_seq)
+      select org_id, 'ask-' || id, 'root', ${slackActor}, 'asker', 'reply', 'mention', id, id, occurred_at, seq, null
+      from ledger.events where org_id = ${org} and id in ('someone-else', 'mine-later', 'private-mine')`);
+      yield* execute(sql`
+      insert into ledger.inbox_marks (org_id, person_id, ask_id, done_seq, seen_seq, updated_at)
+      select org_id, ${person}, id, seq, seq, ${start}::timestamptz
+      from ledger.asks where org_id = ${org} and id = 'ask-someone-else'`);
+      yield* execute(sql`
+      insert into ledger.bot_messages (org_id, id, person_id, reason, source_id, channel, ts, chars, body, sent_at)
+      values (${org}, 'dm', ${person}, 'inbox.push', 'slack', 'Dme', '1', 0, ''::bytea, ${start}),
+        (${org}, 'dm-old', ${person}, 'inbox.push', 'slack', 'Dme', '2', 0, ''::bytea, ${before})`);
+
+      const [organization] = (yield* read).organizations;
+      expect(organization?.people.map(({ id }) => id)).toEqual([
+        memberId,
+        expect.any(String),
+      ]);
+      expect(organization?.people[0]).toMatchObject({
+        name: "staff-person",
+        role: "member",
+        accounts: ["github", "slack"],
+        events: 3,
+        activeDays: 2,
+        lastActiveAt: new Date("2025-02-10T09:00:00Z"),
+        inboxCreated: 2,
+        inboxMarkedDone: 1,
+        notifications: 1,
+      });
+      expect(organization?.people[0]?.days?.[0]).toEqual({
+        slack: 1,
+        github: 1,
+      });
+      expect(organization?.people[1]).toMatchObject({
+        events: 0,
+        notifications: 0,
       });
     }).pipe(Effect.provide(StaffDatabase))
 );

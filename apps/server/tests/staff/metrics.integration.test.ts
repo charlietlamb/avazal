@@ -23,21 +23,48 @@ it.effect("staff metrics distinguish available zero from unavailable", () =>
   Effect.gen(function* () {
     expect((yield* read).organizations).toEqual([]);
 
-    const { organizationId } = yield* seedOrganization("staff-metrics");
+    const { organizationId, memberId } =
+      yield* seedOrganization("staff-metrics");
+    const quietDays = Array.from({ length: 7 }, () => ({
+      slack: 0,
+      github: 0,
+    }));
     expect((yield* read).organizations).toEqual([
       {
         id: organizationId,
-        name: expect.any(String),
+        name: "staff-metrics",
+        logo: null,
+        createdAt: new Date(0),
         members: 1,
-        providers: 0,
-        active: 0,
+        sources: [],
         channels: 0,
         repositories: 0,
         messages: 0,
         milestones: 0,
+        lastActiveAt: null,
+        days: quietDays,
+        places: [],
         inboxCreated: 0,
         inboxMarkedDone: 0,
         notifications: 0,
+        people: [
+          {
+            id: memberId,
+            name: "staff-metrics",
+            email: "staff-metrics@example.com",
+            image: null,
+            role: "owner",
+            joinedAt: expect.any(Date),
+            accounts: [],
+            events: 0,
+            activeDays: 0,
+            lastActiveAt: null,
+            days: quietDays,
+            inboxCreated: 0,
+            inboxMarkedDone: 0,
+            notifications: 0,
+          },
+        ],
       },
     ]);
   }).pipe(Effect.provide(StaffDatabase))
@@ -111,17 +138,30 @@ it.effect(
       const metrics = yield* read;
       expect(metrics.start).toEqual(new Date(start));
       expect(metrics.end).toEqual(new Date(end));
-      expect(metrics.organizations).toEqual([
+      expect(metrics.organizations).toMatchObject([
         {
           id: org,
-          name: expect.any(String),
           members: 1,
-          providers: 2,
-          active: 2,
+          sources: ["github_app", "slack"],
           channels: 2,
           repositories: 1,
           messages: 4,
           milestones: 2,
+          lastActiveAt: new Date("2025-02-11T23:59:59.999Z"),
+          days: [
+            { slack: 3, github: 1 },
+            { slack: 0, github: 0 },
+            { slack: 0, github: 0 },
+            { slack: 0, github: 0 },
+            { slack: 0, github: 0 },
+            { slack: 0, github: 0 },
+            { slack: 1, github: 0 },
+          ],
+          places: [
+            { kind: "slack", name: "Copen", events: 4 },
+            { kind: "github_app", name: "1", events: 1 },
+            { kind: "slack", name: "Cerased", events: 1 },
+          ],
           inboxCreated: 0,
           inboxMarkedDone: 0,
           notifications: 0,

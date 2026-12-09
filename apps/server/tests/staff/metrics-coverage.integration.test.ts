@@ -24,7 +24,7 @@ it.effect(
         org,
         sql`
       select 'batch-' || i, 'batch-' || i, 'slack', 'Copen', ${message},
-        ${start}, ${received}, true from generate_series(1, 5000) i`
+        ${start}, ${received}, true, null::text from generate_series(1, 5000) i`
       );
       expect((yield* read).organizations[0]).toMatchObject({
         messages: 5000,
@@ -55,8 +55,7 @@ it.effect(
         select ${org}, 'github', i::text, 'recording', 'fixture', now() from generate_series(${first}::int, ${last}::int) i`);
       yield* addRepositories(2, 498);
       expect((yield* read).organizations[0]).toMatchObject({
-        providers: 2,
-        active: 2,
+        sources: ["github_app", "slack"],
         channels: 2,
         repositories: 498,
         messages: 0,
@@ -65,12 +64,14 @@ it.effect(
 
       yield* addRepositories(499, 499);
       expect((yield* read).organizations[0]).toMatchObject({
-        providers: 2,
-        active: 2,
+        sources: ["github_app", "slack"],
         channels: null,
         repositories: null,
         messages: null,
         milestones: null,
+        days: null,
+        places: null,
+        lastActiveAt: null,
       });
     }).pipe(Effect.provide(StaffDatabase))
 );
