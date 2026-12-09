@@ -89,6 +89,63 @@ describe("ask plan in a thread", () => {
       ).toEqual([]);
     }
   });
+  test("a teammate's reply in a shared thread is judged only for an unambiguous ask", () => {
+    const priya = "slack:user:T1:UPRIYA";
+    const [dan, grace] = plan(mention("UDAN", "UGRACE")).writes.map(
+      (write, seq) => ({ ...write, seq })
+    );
+    if (!(dan && grace)) {
+      throw new Error("expected both asks");
+    }
+    const open = [dan, { ...grace, asker: priya, lastEventId: "evt_grace" }];
+    const teammate = event({
+      actor: "slack:user:T1:UTEAMMATE",
+      sourceKind: "slack",
+      subject: "slack:C1/5.000",
+      occurredAt: new Date("2026-12-06T11:00:00Z"),
+    });
+    const context = { root: ROOT, open, judge: true };
+    expect(plan(teammate, context).resolve).toEqual([]);
+    expect(
+      plan({ ...teammate, data: mention("UPRIYA").data }, context).resolve.map(
+        ({ subjectEventId }) => subjectEventId
+      )
+    ).toEqual(["evt_grace"]);
+    expect(
+      plan({ ...teammate, data: mention("UMAYA", "UPRIYA").data }, context)
+        .resolve
+    ).toEqual([]);
+  });
+
+  test("a uniquely matched channel answer is not replaced by a native judge subject", () => {
+    const [own, channel] = plan(mention("UDAN", "UGRACE")).writes.map(
+      (write, seq) => ({ ...write, seq })
+    );
+    if (!(own && channel)) {
+      throw new Error("expected both asks");
+    }
+    const reply = event({
+      actor: channel.addressee,
+      sourceKind: "slack",
+      subject: "slack:C1/5.000",
+      occurredAt: new Date("2026-12-06T11:00:00Z"),
+    });
+    const channelAsk = {
+      ...channel,
+      root: "slack:C1/2.000",
+      lastEventId: "evt_channel",
+    };
+    expect(
+      plan(reply, { root: ROOT, open: [own], judge: true, channelAsk }).resolve
+    ).toEqual([
+      {
+        ask: channelAsk,
+        questions: ["answers"],
+        subjectEventId: "evt_channel",
+      },
+    ]);
+  });
+
   test("a late customer update uses the original ask, not a future nudge", () => {
     const first = plan(mention("UDAN")).writes[0];
     if (first === undefined) {

@@ -3,7 +3,7 @@ import { Schema } from "effect";
 import { isAgentEvent } from "../../schema/agent-actor";
 import type { LedgerTx } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
-import { liveAt, visible, wholeOrg } from "../../store/visible";
+import { liveAt, nativeReply, visible, wholeOrg } from "../../store/visible";
 import { txRows } from "../../work/store/tx-rows";
 import type { CueEvent } from "../cues/addressees";
 
@@ -15,7 +15,7 @@ const Adjacent = Schema.Struct({
   root: Schema.String,
 });
 
-const unaddressedPost = (event: CueEvent) =>
+export const unaddressedPost = (event: CueEvent) =>
   event.type === "slack.message.posted" &&
   event.actor !== undefined &&
   !isAgentEvent(event) &&
@@ -53,7 +53,7 @@ export const adjacentSlackAsks = async (
           and e.occurred_at between f.occurred_at - make_interval(secs => ${ADJACENCY_SECONDS}) and f.occurred_at
           and not exists (
             select 1 from ledger.edges r where r.org_id = e.org_id and r.from_ref = e.id
-              and r.rel = 'replies_to' and ${liveAt("r", LATEST)}
+              and r.rel = 'replies_to' and ${nativeReply("r")} and ${liveAt("r", LATEST)}
           )
         order by e.occurred_at desc, e.seq desc limit 1
       ) p

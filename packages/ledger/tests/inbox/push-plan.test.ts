@@ -11,7 +11,11 @@ import type { AskReason } from "../../src/schema/inbox";
 
 const NOW = Date.parse("2026-12-08T08:00:00Z");
 const MINUTE = 60_000;
-const NONE: PushHistory = { claimed: new Set(), muted: new Set() };
+const NONE: PushHistory = {
+  claimed: new Set(),
+  muted: new Set(),
+  settling: new Set(),
+};
 const BEFORE_DIGEST: PushState = { now: NOW, zone: "UTC", realtimeLastHour: 0 };
 
 const item = (
@@ -79,8 +83,45 @@ describe("push plan holds", () => {
     ).toEqual({ realtime: [], digest: ["t"], held: [] });
   });
 
+  test("a due digest sends eligible items without including fresh asks or pending answers", () => {
+    const due = { ...BEFORE_DIGEST, now: NOW + 60 * MINUTE };
+    const fresh = item("fresh", "thread", -60);
+    const pending = item("pending");
+    const routine = item("routine", "thread");
+    const history = { ...NONE, settling: new Set([pending.ask]) };
+    expect(
+      held([fresh, pending, routine, item("other")], history, due)
+    ).toEqual({
+      realtime: ["other"],
+      digest: ["routine"],
+      held: [
+        ["fresh", "too_fresh"],
+        ["pending", "awaiting_answer"],
+      ],
+    });
+    const later = { ...due, now: due.now + MINUTE, digestedAt: due.now };
+    expect(held([fresh], NONE, later).digest).toBeUndefined();
+    expect(
+      held([fresh], NONE, { ...later, now: later.now + 24 * 60 * MINUTE })
+        .digest
+    ).toEqual(["fresh"]);
+  });
+
+  test("an answer hold alone leaves the daily digest open for a same-day retry", () => {
+    const due = { ...BEFORE_DIGEST, now: NOW + 60 * MINUTE };
+    const routine = item("routine", "thread");
+    const history = { ...NONE, settling: new Set([routine.ask]) };
+    expect(held([routine], history, due)).toEqual({
+      realtime: [],
+      digest: undefined,
+      held: [["routine", "awaiting_answer"]],
+    });
+    expect(held([routine], NONE, due).digest).toEqual(["routine"]);
+  });
+
   test("muted items stay held even in the digest; claimed items are skipped", () => {
     const history = {
+      ...NONE,
       claimed: new Set([item("c").ask]),
       muted: new Set([item("m").ask]),
     };

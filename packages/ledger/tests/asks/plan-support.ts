@@ -22,6 +22,7 @@ export const event = (fields: Partial<CueEvent>): CueEvent => ({
 });
 
 interface Context {
+  readonly channelAsk?: OpenAsk;
   readonly judge?: boolean;
   readonly lastSpeaker?: string;
   readonly open?: readonly OpenAsk[];
@@ -33,6 +34,7 @@ interface Context {
 export const plan = (input: CueEvent, context: Context = {}) =>
   planAsks({
     orgId: ORG,
+    channelAsk: context.channelAsk,
     event: input,
     root: context.root ?? input.subject,
     rootAuthor: Option.fromNullable(context.rootAuthor),

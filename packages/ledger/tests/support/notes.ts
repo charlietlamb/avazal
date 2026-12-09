@@ -12,6 +12,7 @@ export interface NoteOptions {
   readonly text?: string;
   readonly title?: string;
   readonly type?: string;
+  readonly url?: string;
 }
 
 export const note = (n: number | string, options: NoteOptions = {}) => ({
@@ -33,6 +34,7 @@ export const note = (n: number | string, options: NoteOptions = {}) => ({
     subject: options.subject ?? `note:${n}`,
     title: options.title ?? `note ${n}`,
     ...(options.text ? { text: options.text } : {}),
+    ...(options.url ? { url: options.url } : {}),
     ...(options.occurredAt ? { occurredAt: options.occurredAt } : {}),
     ...(options.actor ? { actor: options.actor } : {}),
     ...(options.data ? { data: options.data } : {}),

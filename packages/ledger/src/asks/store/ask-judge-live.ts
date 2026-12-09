@@ -3,7 +3,7 @@ import { Jev } from "@avazal/jev/jev";
 import { type JevConfigShape, makeJev } from "@avazal/jev/jev-live";
 import { JevMeter, meteredAsk } from "@avazal/jev/jev-meter";
 import { FetchHttpClient } from "@effect/platform";
-import { Effect, Layer, Option } from "effect";
+import { Effect, Layer, Option, Runtime } from "effect";
 import { holdLease } from "../../db/lease-clock";
 import { LedgerDatabase } from "../../db/ledger-database";
 import { IntakeLimits } from "../../intake/intake-limits";
@@ -41,7 +41,8 @@ export const AskJudgeLive = Layer.effect(
         job.questions ?? [],
         judgedText(found.cue.event),
         found.askText,
-        found.recipientEngaged
+        found.recipientEngaged,
+        found.channelReply
       );
       return Object.keys(call.questions).length === 0
         ? Effect.succeed(Option.some({ answers: {}, model: "" }))
@@ -64,11 +65,18 @@ export const AskJudgeLive = Layer.effect(
           return yield* storeCall(() => settleAskJob(db, job, token, null));
         }
         const answers = yield* decide(job, found.value);
+        const run = Runtime.runPromise(yield* Effect.runtime<never>());
         yield* storeCall(() =>
           seqWrite(
             db,
             job.orgId,
-            judgeWrite({ job, token, judging: found.value, found: answers })
+            judgeWrite({
+              job,
+              token,
+              judging: found.value,
+              found: answers,
+              run: (effect) => run(Effect.provide(effect, services)),
+            })
           )
         );
       }).pipe(

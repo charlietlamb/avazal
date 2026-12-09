@@ -5,6 +5,15 @@ import { Nullable } from "../../store/event-columns";
 import type { LedgerDb, LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { select, selectOne, storeCall } from "../../store/store-call";
+import {
+  channelReplyEdit,
+  effectiveEdge,
+  liveAt,
+  nativeReply,
+  probe,
+  SLACK_CHANNEL_REPLY,
+  visible,
+} from "../../store/visible";
 import type { Settlement } from "../../triggers/delivery";
 import {
   type HoldReason,
@@ -15,6 +24,7 @@ import {
 import { DEFAULT_TUNING } from "../sensitivity";
 
 const HELD = "held";
+const LATEST = Number.MAX_SAFE_INTEGER;
 
 const Millis = Schema.NumberFromString;
 
@@ -53,36 +63,78 @@ const HistoryRow = Schema.Struct({
   ask_id: AskId,
   claimed: Schema.Boolean,
   muted: Schema.Boolean,
+  settling: Schema.Boolean,
 });
 
 export const pushHistory = (
   db: LedgerReader,
   { org_id, person_id }: Subscriber,
-  asks: readonly AskId[]
+  asks: readonly AskId[],
+  beforeList: number
 ): Effect.Effect<
   PushHistory,
   Effect.Effect.Error<ReturnType<typeof select>>
-> =>
-  asks.length === 0
-    ? Effect.succeed({ claimed: new Set(), muted: new Set() })
+> => {
+  const audience = { orgId: org_id, viewer: person_id };
+  return asks.length === 0
+    ? Effect.succeed({
+        claimed: new Set(),
+        muted: new Set(),
+        settling: new Set(),
+      })
     : Effect.map(
         select(
           db,
           HistoryRow,
-          sql`select a.id as ask_id,
+          sql`with judging as materialized (
+              select distinct subject_ask_id, subject_event_id from ledger.ask_jobs
+              where org_id = ${org_id} and subject_ask_id = any(${textArray(asks)})
+                and state in ('pending', 'leased') and 'answers' = any(questions)
+            )
+            select a.id as ask_id,
               exists (select 1 from ledger.inbox_dms d
                 where d.org_id = a.org_id and d.person_id = ${person_id} and d.ask_id = a.id
                   and d.outcome is distinct from ${HELD}) as claimed,
+              (j.subject_ask_id is not null or exists (
+                select 1 from ledger.ask_cursors c
+                join ledger.events asked on asked.org_id = c.org_id and asked.id = a.last_event_id
+                join ledger.sources source on source.org_id = asked.org_id and source.id = asked.source_id
+                join ledger.events e on e.org_id = asked.org_id and e.key_scope = asked.key_scope
+                where c.org_id = a.org_id and a.kind = 'reply'
+                  and asked.type = 'slack.message.posted' and source.kind = 'slack'
+                  and split_part(asked.key_scope, ':', 4) <> ''
+                  and e.seq > c.seq and e.type = 'slack.message.posted'
+                  and e.actor = a.addressee and e.subject <> asked.subject
+                  and e.occurred_at > asked.occurred_at
+                  and e.occurred_at <= asked.occurred_at + interval '10 minutes'
+                  and ${visible(audience, LATEST)}
+                  and not exists (${channelReplyEdit(sql`e`, LATEST)})
+                  and not exists (
+                    select 1 from ledger.edges thread
+                    where thread.org_id = e.org_id
+                      and thread.from_ref in (e.id, asked.id)
+                      and thread.rel = 'replies_to' and ${nativeReply("thread")}
+                      and ${liveAt("thread", LATEST)} and ${effectiveEdge("thread", LATEST)}
+                  )
+              ) or exists (select 1 from ledger.edges ack
+                where ack.org_id = a.org_id and ack.to_ref = a.last_event_id
+                  and ack.rel = 'replies_to' and ack.basis = ${SLACK_CHANNEL_REPLY}
+                  and ack.seq > ${beforeList}
+                  and ${liveAt("ack", LATEST)} and ${effectiveEdge("ack", LATEST)}
+                  and ${probe.visibleEvent(audience, LATEST, sql`ack.from_ref`)})) as settling,
               exists (select 1 from ledger.inbox_mutes m
                 where m.org_id = a.org_id and m.person_id = ${person_id} and m.root = a.root) as muted
             from ledger.asks a
-            where a.org_id = ${org_id} and a.id = any(${textArray(asks)})`
+            left join judging j on j.subject_ask_id = a.id and j.subject_event_id = a.last_event_id
+            where a.org_id = ${org_id} and a.until_seq is null and a.id = any(${textArray(asks)})`
         ),
         (rows) => ({
           claimed: new Set(rows.filter((row) => row.claimed).map(idOf)),
           muted: new Set(rows.filter((row) => row.muted).map(idOf)),
+          settling: new Set(rows.filter((row) => row.settling).map(idOf)),
         })
       );
+};
 
 const idOf = ({ ask_id }: { readonly ask_id: AskId }) => ask_id;
 

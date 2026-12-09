@@ -4,7 +4,7 @@ import { threadRows } from "../../links/jobs/store/job-repository";
 import { resolveRoots } from "../../links/jobs/thread-roots";
 import type { LedgerTx } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
-import { liveAt, visible, wholeOrg } from "../../store/visible";
+import { liveAt, nativeReply, visible, wholeOrg } from "../../store/visible";
 import { txRows } from "../../work/store/tx-rows";
 import { THREAD_TYPES } from "../cues/ask-cues";
 
@@ -20,7 +20,7 @@ export const rootsOf = async (
 ) => {
   const { rootOf } = resolveRoots(
     subjects,
-    await threadRows(tx, orgId, subjects, cap)
+    await threadRows(tx, orgId, subjects, cap, true)
   );
   return (subject: string) => rootOf.get(subject) ?? subject;
 };
@@ -52,7 +52,7 @@ export const lastSpeakers = async (
             select e.actor from ledger.events e
             where (e.subject = t.root or e.id in (
                 select r.from_ref from ledger.edges r
-                where r.org_id = ${orgId} and r.rel = 'replies_to' and r.to_ref = t.root and ${liveAt("r", LATEST)}))
+                where r.org_id = ${orgId} and r.rel = 'replies_to' and r.to_ref = t.root and ${nativeReply("r")} and ${liveAt("r", LATEST)}))
               and e.type = any(${textArray(THREAD_TYPES)}) and e.actor is not null and e.actor <> t.actor
               and e.occurred_at < t.at::timestamptz and ${visible(wholeOrg(orgId), LATEST)}
             order by e.occurred_at desc, e.seq desc limit 1) p`

@@ -45,6 +45,83 @@ const pairs = (rows: readonly { rel: string; to: string }[]) =>
   rows.map((row) => `${row.rel}>${row.to}`);
 
 describe("extract", () => {
+  test("only a human addressing someone about one explicit work request earns a work attachment", () => {
+    const text = "Could you review <https://github.com/acme/app/pull/7>";
+    const extractRequest = (body: string, actor = "slack:user:T1:UMAYA") =>
+      extract(
+        seedModel,
+        linkEvent(8, {
+          subject: "slack:C1/8.0",
+          type: "slack.message.posted",
+          text: body,
+          actor,
+          data: { teamId: "T1", mentions: ["UDAN"] },
+        }),
+        { ...seen, linearWorkspace: () => "acme" },
+        []
+      ).links.map(({ rule }) => rule.method);
+    expect(extractRequest(text)).toEqual(["work-request"]);
+    expect(
+      extractRequest("Please close https://linear.app/acme/issue/ENG-12")
+    ).toEqual(["work-request"]);
+    expect(
+      extractRequest("Please close https://linear.app/foreign/issue/ENG-12")
+    ).toEqual([]);
+    expect(
+      extractRequest(
+        "Please close ENG-12 (https://linear.app/foreign/issue/ENG-12)"
+      )
+    ).toEqual([]);
+    expect(
+      extractRequest(
+        "Please close ENG-12 (https://linear.app/acme/issue/ENG-12)"
+      )
+    ).toEqual(["work-request"]);
+    expect(extractRequest(`${text} and ZZZ-404`)).toEqual(["reference"]);
+    expect(
+      extractRequest(`${text} and https://github.com/unseen/repo/pull/5`)
+    ).toEqual(["reference"]);
+    expect(extractRequest(`${text} and PR #42`)).toEqual(["reference"]);
+    expect(extractRequest(text, "slack:user:T1:UDAN")).toEqual(["reference"]);
+    expect(extractRequest(text, "slack:bot:T1:B1")).toEqual(["reference"]);
+    expect(extractRequest(`${text} and ENG-12`)).toEqual([
+      "reference",
+      "reference",
+    ]);
+    expect(
+      extractRequest("For reference https://github.com/acme/app/pull/7")
+    ).toEqual(["reference"]);
+  });
+
+  test("labelled Slack links and Linear URL slugs name only their destination", () => {
+    const linear = "https://linear.app/acme/issue/ENG-12";
+    const github = "https://github.com/acme/app/pull/7";
+    for (const [citation, target] of [
+      [`<${github}|See ENG-13>`, PR],
+      [`${linear}/follow-up-for-ENG-13`, TICKET],
+      [`<${linear}/follow-up-for-ENG-13|ENG-13>`, TICKET],
+    ] as const) {
+      const requested = (suffix: string) =>
+        extract(
+          seedModel,
+          linkEvent(8, {
+            subject: "slack:C1/8.0",
+            type: "slack.message.posted",
+            text: `Could you review ${citation}${suffix}`,
+            actor: "slack:user:T1:UMAYA",
+            data: { teamId: "T1", mentions: ["UDAN"] },
+          }),
+          { ...seen, linearWorkspace: () => "acme" },
+          []
+        ).links.map(({ rule, to }) => [rule.method, to]);
+      expect(requested("")).toEqual([["work-request", target]]);
+      expect(requested(" and ENG-13")).toEqual([
+        ["reference", target],
+        ["reference", "linear:ENG-13"],
+      ]);
+    }
+  });
+
   test("a merge commit joins its PR on a unique owner-set key and is trusted", () => {
     const merged = commit(5, { sha: "abc1234" });
     const result = extract(seedModel, merged, seen, [pr(1, "merged")]);

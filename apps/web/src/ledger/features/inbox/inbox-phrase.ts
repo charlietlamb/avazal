@@ -43,10 +43,13 @@ const causePhrases = (view: InboxView, cause: Cause, asker: string): string => {
       return item.kind === "decide"
         ? `${asker} asked you to review ${refOf(item)}`
         : `${asker} asked you`;
-    case "finished":
-      return item.stage === "done"
-        ? `${key} shipped`
-        : `${NEWS[cause.news](refOf(item), key)}, tell ${asker}`;
+    case "finished": {
+      const news = NEWS[cause.news](refOf(item), key);
+      if (item.stage === "done") {
+        return cause.news === "wontShip" ? news : `${key} shipped`;
+      }
+      return `${news}, tell ${asker}`;
+    }
     case "reopened":
       return `${key} reopened, tell ${asker}`;
     case "unlinked":

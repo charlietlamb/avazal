@@ -5,7 +5,13 @@ import { EventRow, eventColumns, Nullable } from "./event-columns";
 import type { LedgerDb } from "./ledger-db";
 import { textArray } from "./pg-array";
 import { select } from "./store-call";
-import { effectiveEdge, liveAt, probe } from "./visible";
+import {
+  effectiveEdge,
+  liveAt,
+  nativeReply,
+  probe,
+  SLACK_CHANNEL_REPLY,
+} from "./visible";
 import type { WorkScope } from "./work-repository";
 
 const Text = Schema.String;
@@ -46,13 +52,21 @@ export const workEvents = (
     db,
     WorkEventRow,
     sql`
-    with candidates as (
+    with direct as materialized (
       select e.id from ledger.events e
       where e.org_id = ${orgId} and e.subject = any(${textArray(subjects)})
+    ), candidates as (
+      select id from direct
       union
       select r.from_ref from ledger.edges r
       where r.org_id = ${orgId} and r.rel = 'replies_to'
-        and r.to_ref = any(${textArray(subjects)}) and ${liveAt("r", asOfSeq)}
+        and r.to_ref = any(${textArray(subjects)}) and ${nativeReply("r")}
+        and ${liveAt("r", asOfSeq)} and ${effectiveEdge("r", asOfSeq)}
+      union
+      select r.from_ref from direct d
+      join ledger.edges r on r.org_id = ${orgId} and r.rel = 'replies_to' and r.to_ref = d.id
+      where r.basis = ${SLACK_CHANNEL_REPLY} and ${liveAt("r", asOfSeq)}
+        and ${effectiveEdge("r", asOfSeq)} and ${probe.visibleEvent(scope, asOfSeq, sql`d.id`)}
     ), ranked as (
       select e.id, e.subject, count(*) over ()::int as total,
         row_number() over (order by e.occurred_at, e.id) as first_rank,
@@ -84,7 +98,8 @@ export const workLinks = (
     sql`
     select g.from_ref as from, g.to_ref as to, g.rel, g.tier, g.basis, g.confidence
     from ledger.edges g
-    where g.org_id = ${orgId} and ${liveAt("g", asOfSeq)} and ${effectiveEdge("g", asOfSeq)}
+    where g.org_id = ${orgId} and (g.rel <> 'replies_to' or ${nativeReply("g")} or g.basis = ${SLACK_CHANNEL_REPLY})
+      and ${liveAt("g", asOfSeq)} and ${effectiveEdge("g", asOfSeq)}
       and (
         ((g.from_ref = any(${textArray(subjects)}) or ${memberEvent(sql`g.from_ref`)})
           and ${probe.visibleRef(scope, asOfSeq, sql`g.to_ref`)})

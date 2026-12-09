@@ -5,17 +5,12 @@ import { IntakeLimits } from "../../../intake/intake-limits";
 import { storeCall } from "../../../store/store-call";
 import { readWatermark, seqWrite } from "../../../store/watermark";
 import { assertionOf } from "../../extract/assertion";
+import { extractThread } from "../../extract/extract-thread";
 import {
-  extractThread,
-  referencedSubjects,
-} from "../../extract/extract-thread";
-import {
-  createdOf,
   currentVersions,
   deletedSubjects,
   type LinkEvent,
 } from "../../extract/link-event";
-import { keyspaceOf, type Lookup } from "../../extract/resolve";
 import { type Judged, makeJudgeStep } from "../../judge/judge-step";
 import { CurrentLinkModel } from "../../model/link-model-live";
 import { subjectPatterns } from "../../model/roles";
@@ -25,6 +20,7 @@ import { LinkJobHandler } from "../link-job-handler";
 import { settlementOf } from "../settlement";
 import { lockLeased, settleJob } from "./job-repository";
 import { makeLinkOpener } from "./link-opener";
+import { referenceLookup } from "./reference-lookup";
 import {
   judgedStanding,
   type Reading,
@@ -32,10 +28,8 @@ import {
   settledLinks,
 } from "./standing-links";
 import {
-  firstEvents,
   keyedEvents,
   nearbyEvents,
-  seenScopes,
   subjectEventIds,
   threadEvents,
   threadMembers,
@@ -112,33 +106,18 @@ export const ExtractLinksLive = Layer.effect(
         } satisfies Reading;
       });
 
-    const lookupOf = (orgId: string, events: readonly LinkEvent[]) => {
-      const subjects = referencedSubjects(model, events);
-      return Effect.all([
-        firstEvents(db, orgId, subjects).pipe(Effect.flatMap(openFor(orgId))),
-        seenScopes(db, orgId, [
-          ...new Set(subjects.flatMap((subject) => keyspaceOf(subject) ?? [])),
-        ]),
-      ]).pipe(
-        Effect.map(([first, scopes]): Lookup => {
-          const seen = new Map<string, number>(
-            first.map((event) => [event.subject, createdOf(event)])
-          );
-          const known = new Set(scopes.map(({ scope }) => scope));
-          return {
-            firstSeen: (subject) => seen.get(subject),
-            keyspaceSeen: (subject) => known.has(keyspaceOf(subject) ?? ""),
-          };
-        })
-      );
-    };
-
     const handle = (job: LinkJob, token: string) =>
       Effect.gen(function* () {
         const reading = yield* readingOf(job);
         const { events } = reading;
         const current = currentVersions(events);
-        const lookup = yield* lookupOf(job.orgId, current);
+        const lookup = yield* referenceLookup(
+          db,
+          job.orgId,
+          model,
+          current,
+          openFor(job.orgId)
+        );
         const context = yield* contextOf(job.orgId, current);
         const found = extractThread(model, current, lookup, context);
         const extracted = yield* Effect.forEach(found.links, (link) =>

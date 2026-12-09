@@ -36,7 +36,12 @@ const edgesOf = (org: string) =>
 const post = (
   org: string,
   subject: string,
-  options: { text?: string; replyTo?: string; occurredAt?: string } = {}
+  options: {
+    text?: string;
+    replyTo?: string;
+    occurredAt?: string;
+    url?: string;
+  } = {}
 ) =>
   append(
     org,
@@ -46,6 +51,7 @@ const post = (
         title: subject,
         ...(options.text ? { text: options.text } : {}),
         ...(options.occurredAt ? { occurredAt: options.occurredAt } : {}),
+        ...(options.url ? { url: options.url } : {}),
         refs: options.replyTo
           ? [{ to: options.replyTo, rel: "replies_to" }]
           : [],
@@ -78,7 +84,7 @@ it.live(linkerLayer)("live linker", (test) => {
     Effect.gen(function* () {
       const org = "org_linker_reply";
       yield* seedSource(org, SOURCE);
-      yield* post(org, ISSUE);
+      yield* post(org, ISSUE, { url: "https://linear.app/acme/issue/ENG-42" });
       yield* post(org, "slack:C1/1.000", { text: "checkout is broken" });
       yield* linkUp(org);
       yield* post(org, "slack:C1/2.000", {

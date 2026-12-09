@@ -1,8 +1,9 @@
+import { ASKS_THRESHOLD } from "@avazal/asks/ask-questions";
 import { sql } from "drizzle-orm";
 import { Option } from "effect";
 import { askLabels } from "../../db/tables/ask-labels";
 import type { LedgerTx } from "../../store/ledger-db";
-import { lazySeq } from "../../work/store/tx-rows";
+import { lazySeq, type Run } from "../../work/store/tx-rows";
 import {
   type Answers,
   ASK_POLICY,
@@ -11,6 +12,7 @@ import {
 } from "../judge/judge-call";
 import { type AskJob, lockAskJob, settleAskJob } from "./ask-jobs-repository";
 import type { Judging } from "./judge-context";
+import { linkChannelAnswer } from "./slack-channel-answers";
 
 interface Judged {
   readonly answers: Answers;
@@ -21,11 +23,12 @@ export interface JudgeWrite {
   readonly found: Option.Option<Judged>;
   readonly job: AskJob;
   readonly judging: Judging;
+  readonly run: Run;
   readonly token: string;
 }
 
 export const judgeWrite =
-  ({ job, token, judging, found }: JudgeWrite) =>
+  ({ job, token, judging, found, run }: JudgeWrite) =>
   async (tx: LedgerTx) => {
     if (!(await lockAskJob(tx, job, token))) {
       return { seq: 0, result: false };
@@ -78,5 +81,20 @@ export const judgeWrite =
       token,
       Option.isNone(found) ? "safeguard" : null
     );
-    return { seq, result: true };
+    const confidence = labels.find(({ question }) => question === "answers")?.p;
+    const linked =
+      judging.channelReply &&
+      confidence !== undefined &&
+      confidence >= ASKS_THRESHOLD &&
+      job.subjectEventId !== null
+        ? await linkChannelAnswer(
+            tx,
+            run,
+            job.orgId,
+            job.eventId,
+            job.subjectEventId,
+            confidence
+          )
+        : 0;
+    return { seq: Math.max(seq, linked), result: true };
   };

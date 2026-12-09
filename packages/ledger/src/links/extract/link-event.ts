@@ -11,6 +11,7 @@ export const LinkEvent = Schema.Struct({
     "actor",
     "title",
     "text",
+    "url",
     "data",
     "refs"
   ).fields,

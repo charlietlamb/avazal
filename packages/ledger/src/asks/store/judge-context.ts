@@ -5,9 +5,11 @@ import { selectOne } from "../../store/store-call";
 import { effectiveEdge, visible, wholeOrg } from "../../store/visible";
 import type { AskJob } from "./ask-jobs-repository";
 import { cueRowsById, type OpenedCue, openCues } from "./cue-events";
+import { unaddressedPost } from "./slack-adjacency";
 
 export interface Judging {
   readonly askText: Option.Option<string>;
+  readonly channelReply?: true;
   readonly cue: OpenedCue;
   readonly recipientEngaged?: boolean;
 }
@@ -65,6 +67,12 @@ export const judging = (db: LedgerDb, job: AskJob) =>
     return Option.some<Judging>({
       cue,
       askText,
+      ...(event.sourceKind === "slack" &&
+      unaddressedPost(event) &&
+      Option.isSome(askText) &&
+      job.questions?.includes("answers")
+        ? { channelReply: true }
+        : {}),
       ...(event.type === "gmail.message.received" &&
       job.questions?.includes("asksAction") &&
       typeof event.data.addressee === "string"

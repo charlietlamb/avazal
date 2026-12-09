@@ -5,6 +5,7 @@ import { Nullable } from "../../../store/event-columns";
 import type { LedgerReader, LedgerTx } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
 import { rowsOf, select } from "../../../store/store-call";
+import { SLACK_CHANNEL_REPLY } from "../../../store/visible";
 import type { LinkEvent } from "../../extract/link-event";
 import { type Asked, pairKey, settledJudged } from "../../judge/judged-pairs";
 import { LogRow } from "../../log-row";
@@ -54,6 +55,7 @@ const latestStanding = (
       from ledger.link_log l
       where l.org_id = ${orgId} and l.from_ref = any(${textArray(eventIds)})
         and l.decided_by is null and l.tier in ('extracted', 'inferred', 'auto')
+        and l.method <> ${SLACK_CHANNEL_REPLY}
       order by l.key, l.seq desc
     ) latest where latest.op = 'assert' and latest.seq <= ${snapshot}`;
 

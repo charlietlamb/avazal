@@ -1,13 +1,19 @@
 import { sql } from "drizzle-orm";
 import { Effect, Option, Schema } from "effect";
 import { THREAD_TYPES } from "../../asks/cues/ask-cues";
-import { RESOLVE_CUES } from "../../asks/cues/resolve-cues";
+import { RESOLVE_CUES, workResolveTypes } from "../../asks/cues/resolve-cues";
 import { bareEventColumns, EventRow } from "../../store/event-columns";
 import { openRows } from "../../store/event-reader";
 import type { LedgerReader } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import { select } from "../../store/store-call";
-import { effectiveEdge, liveAt, probe } from "../../store/visible";
+import {
+  effectiveEdge,
+  liveAt,
+  nativeReply,
+  probe,
+  SLACK_CHANNEL_REPLY,
+} from "../../store/visible";
 import type { WorkScope } from "../../store/work-repository";
 import type { ThreadEvent } from "../facts-of";
 
@@ -18,6 +24,7 @@ const TYPES = [
   ...new Set([
     ...RESOLVE_CUES.flatMap((cue) => cue.types),
     ...THREAD_TYPES,
+    ...workResolveTypes,
     REOPENED,
   ]),
 ];
@@ -65,7 +72,9 @@ export const threadEvents = (
         select s.id, false as withdrawal_only from ledger.events s where s.org_id = ${scope.orgId} and s.subject = t.root
         union
         select g.from_ref, false from ledger.edges g
-        where g.org_id = ${scope.orgId} and g.rel = 'replies_to' and g.to_ref = t.root
+        where g.org_id = ${scope.orgId} and g.rel = 'replies_to'
+          and ((g.to_ref = t.root and ${nativeReply("g")})
+            or (g.to_ref = t.after_event and g.basis = ${SLACK_CHANNEL_REPLY}))
           and ${liveAt("g", scope.asOfSeq)} and ${effectiveEdge("g", scope.asOfSeq)}
         ${
           withdrawals.length === 0
@@ -81,7 +90,7 @@ export const threadEvents = (
             and f.actor = a.actor and f.occurred_at > a.occurred_at
             and not exists (
               select 1 from ledger.edges r where r.org_id = f.org_id and r.from_ref = f.id
-                and r.rel = 'replies_to' and ${liveAt("r", scope.asOfSeq)}
+                and r.rel = 'replies_to' and ${nativeReply("r")} and ${liveAt("r", scope.asOfSeq)}
             )`
         }
       ) m on true

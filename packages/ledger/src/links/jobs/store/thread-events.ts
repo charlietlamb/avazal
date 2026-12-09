@@ -1,6 +1,10 @@
 import { sql } from "drizzle-orm";
-import { Schema } from "effect";
-import { EventRow, eventColumns } from "../../../store/event-columns";
+import { Effect, Schema } from "effect";
+import {
+  bareEventColumns,
+  EventRow,
+  eventColumns,
+} from "../../../store/event-columns";
 import type { LedgerReader } from "../../../store/ledger-db";
 import { textArray } from "../../../store/pg-array";
 import { select } from "../../../store/store-call";
@@ -114,17 +118,24 @@ export const keyedEvents = (
   );
 };
 
-export const firstEvents = (
+export const referenceEvents = (
   db: LedgerReader,
   orgId: string,
-  subjects: readonly string[]
+  subjects: readonly string[],
+  linearCap: number
 ) =>
   select(
     db,
     EventRow,
-    sql`select distinct on (e.subject) ${eventColumns(wholeOrg(orgId), LATEST)} from ledger.events e
-      where e.subject = any(${textArray(subjects)}) and ${visible(wholeOrg(orgId), LATEST)}
-      order by e.subject, e.occurred_at, e.id`
+    sql`select found.*
+      from unnest(${textArray(subjects)}) as s(subject)
+      cross join lateral (
+        select ${bareEventColumns(LATEST)} from ledger.events e
+        where e.subject = s.subject and ${visible(wholeOrg(orgId), LATEST)}
+        order by e.occurred_at, e.id
+        limit case when starts_with(s.subject, 'linear:') then ${linearCap} else 1 end
+      ) found
+      order by found.subject, found.occurred_at, found.id`
   );
 
 export const seenScopes = (
@@ -141,3 +152,20 @@ export const seenScopes = (
         where e.org_id = ${orgId} and e.subject >= s.scope and e.subject < s.scope || chr(1114111)
           and starts_with(e.subject, s.scope))`
   );
+
+export const multipleLinearSources = (db: LedgerReader, orgId: string) =>
+  select(
+    db,
+    Schema.Struct({ multiple: Schema.Boolean }),
+    sql`select exists (
+      select 1 from (
+        select source_id from ledger.linear_installs
+        where org_id = ${orgId} and state = 'active'
+        union
+        select source_id from ledger.events e
+        where ${visible(wholeOrg(orgId), LATEST)}
+          and e.subject >= 'linear:' and e.subject < 'linear:' || chr(1114111)
+          and starts_with(e.subject, 'linear:')
+      ) identities offset 1
+    ) as multiple`
+  ).pipe(Effect.map(([row]) => row?.multiple ?? true));
