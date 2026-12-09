@@ -66,9 +66,6 @@ export const ledgerDraftOf = ({
         : [{ _tag: "Me" }],
   });
 
-const viewRoutesOf = ({ refs, routes }: LedgerTriggerDraft) =>
-  refs?.some(({ kind }) => kind === "channel") ? [] : routes;
-
 class LedgerTriggerDraftInvalid extends Data.TaggedError(
   "LedgerTriggerDraftInvalid"
 )<{
@@ -85,7 +82,7 @@ export const viewDraft = (
     ...(draft.condition === undefined ? {} : { condition: draft.condition }),
     prompt: draft.prompt,
     ...(draft.refs === undefined ? {} : { refs: viewRefsOf(draft.refs) }),
-    routes: viewRoutesOf(draft),
+    routes: draft.routes,
     scope: viewScopeOf(draft.scope),
     when: { sources: [viewSourceOf(source)], fitsPrompt: false },
   };
@@ -102,6 +99,7 @@ export const requireLedgerDraft = (draft: TriggerDraft) =>
 
 export const triggerView = (trigger: LedgerTrigger): Trigger => ({
   ...viewDraft(trigger),
+  postIn: trigger.postIn,
   id: triggerIdOf(trigger.id),
   ownerId: trigger.ownerId,
   sensitivity: DEFAULT_SENSITIVITY,
@@ -112,7 +110,6 @@ export const triggerView = (trigger: LedgerTrigger): Trigger => ({
 });
 
 const REASONS: Readonly<Record<string, string>> = {
-  agent_held: "Avazal decided there was nothing to send yet",
   attempts_exhausted: "Gave up after several tries",
   destination_removed: "The note no longer mentions this channel",
   event_gone: "The event it matched is gone",

@@ -62,11 +62,8 @@ export function TriggerDetail({ id }: { readonly id: string }) {
     >
       <Panel.Split data-design="trigger-detail">
         <Panel.Main className="gap-5">
-          <h2 className="wrap-anywhere font-semibold text-heading/7.5 text-ink tracking-[-0.02em]">
-            {trigger.name}
-          </h2>
           <TriggerSummary onEdit={editable ? edit : null} trigger={trigger} />
-          <div className="-mx-5">
+          <div className="-mx-3">
             <PaneRuns
               editable={editable}
               entries={entries}

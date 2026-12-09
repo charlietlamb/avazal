@@ -452,6 +452,27 @@ it.live(storeLayer)("trigger store", (test) => {
   );
 
   test.effect(
+    "a run the turn held is kept but left out of runs and the last run",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_store_held";
+        const trigger = yield* store((s) => s.create(draft()), org);
+        yield* execute(
+          sql`update ledger.triggers set enabled_at = '2026-11-01T00:00:00Z' where org_id = ${org}`
+        );
+        yield* shipped(org);
+        expect(yield* match(org)).toBe(1);
+        yield* execute(
+          sql`update ledger.fires set state = 'done', outcome = 'held', reason = 'not a swap', settled_at = now() where org_id = ${org}`
+        );
+        expect(yield* store((s) => s.runs({}), org)).toEqual([]);
+        expect(
+          (yield* store((s) => s.get(trigger.id), org)).lastRunAt
+        ).toBeNull();
+      })
+  );
+
+  test.effect(
     "a DM Slack may have delivered can't be retried, so it is never sent twice",
     () =>
       Effect.gen(function* () {

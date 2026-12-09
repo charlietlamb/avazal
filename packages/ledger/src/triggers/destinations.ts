@@ -1,5 +1,6 @@
 import { refText } from "@avazal/triggers/schema/prompt";
-import type { LedgerTriggerDraft } from "../schema/trigger";
+import { Array as Arr, Option } from "effect";
+import type { LedgerTriggerDraft, TriggerChannel } from "../schema/trigger";
 
 export const ME = "me";
 export const IN_AVAZAL = "in_avazal";
@@ -18,7 +19,29 @@ const channelRefs = ({ refs = [] }: Refs) =>
 export const mentionedChannels = (draft: Refs) =>
   channelRefs(draft).map(refText);
 
-export const mentionedChannel = (draft: Refs, named: string) =>
-  channelRefs(draft).find(
-    (ref) => refText(ref) === named || ref.label === named || ref.id === named
-  )?.id;
+const HASH = /^#/;
+
+const bare = (name: string) => name.trim().replace(HASH, "").toLowerCase();
+
+const mentioned = (draft: Refs, named: string) =>
+  Option.map(
+    Arr.findFirst(
+      channelRefs(draft),
+      (ref) => refText(ref) === named || ref.label === named || ref.id === named
+    ),
+    ({ id, label }): TriggerChannel => ({ id, name: label })
+  );
+
+export const postTargets = (
+  draft: Refs,
+  workspace: readonly TriggerChannel[],
+  named: readonly string[]
+) =>
+  Arr.dedupeWith(
+    Arr.filterMap(named, (name) =>
+      Option.orElse(mentioned(draft, name.trim()), () =>
+        Arr.findFirst(workspace, (channel) => bare(channel.name) === bare(name))
+      )
+    ),
+    (a: TriggerChannel, b: TriggerChannel) => a.id === b.id
+  );

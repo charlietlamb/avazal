@@ -27,8 +27,9 @@ export const RunRow = Schema.Struct({
 });
 export type RunRow = typeof RunRow.Type;
 
-const visibleRun = (includeEvents: boolean) =>
-  sql`(${includeEvents} or not f.per_event) and f.destination <> ${EVALUATE_DESTINATION}`;
+export const visibleRun = (includeEvents: boolean) =>
+  sql`(${includeEvents} or not f.per_event) and f.destination <> ${EVALUATE_DESTINATION}
+    and f.outcome is distinct from 'held'`;
 
 const ownedRuns = (
   orgId: string,

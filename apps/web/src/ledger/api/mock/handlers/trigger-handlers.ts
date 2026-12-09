@@ -135,6 +135,7 @@ export const triggerHandlers: TriggerHandlers = {
       ...draft,
       id: hashedId("trg"),
       ownerId: store.viewer.person.id,
+      postIn: [],
       enabled: true,
       enabledAt: now,
       lastRunAt: null,

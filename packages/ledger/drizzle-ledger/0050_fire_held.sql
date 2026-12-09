@@ -1,0 +1,2 @@
+ALTER TABLE "ledger"."fires" DROP CONSTRAINT "fires_outcome_check";--> statement-breakpoint
+ALTER TABLE "ledger"."fires" ADD CONSTRAINT "fires_outcome_check" CHECK ("ledger"."fires"."outcome" in ('sent', 'not_sent', 'unknown', 'held'));
