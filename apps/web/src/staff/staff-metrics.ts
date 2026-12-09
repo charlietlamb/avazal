@@ -1,101 +1,116 @@
 import {
-  type StaffMetric,
+  type StaffDay,
+  type StaffMember,
   type StaffOrganization,
+  type StaffUsage,
   WINDOW_DAYS,
 } from "@avazal/schema/staff/metrics";
 
-export const STAFF_METRICS: readonly {
-  readonly key: StaffMetric;
-  readonly label: string;
-  readonly description: string;
-}[] = [
-  {
-    key: "members",
-    label: "Members",
-    description: "People in the organization",
-  },
-  {
-    key: "providers",
-    label: "Providers",
-    description: "Slack and GitHub connected to the shared Ledger",
-  },
-  {
-    key: "active",
-    label: "Installs",
-    description: "Connections that are installed and working",
-  },
-  {
-    key: "channels",
-    label: "Channels",
-    description: "Slack channels being recorded",
-  },
-  {
-    key: "repositories",
-    label: "Repositories",
-    description: "GitHub repositories being recorded",
-  },
-  {
-    key: "messages",
-    label: "Messages",
-    description: "Slack messages recorded",
-  },
-  {
-    key: "milestones",
-    label: "Milestones",
-    description: "Pull requests, deploys and other Slack or GitHub milestones",
-  },
-  {
-    key: "inboxCreated",
-    label: "Inbox items",
-    description: "Shared Inbox items created",
-  },
-  {
-    key: "inboxMarkedDone",
-    label: "Done",
-    description: "Of those Inbox items, how many are marked done",
-  },
-  {
-    key: "notifications",
-    label: "Trigger sends",
-    description: "Trigger messages sent to recorded channels",
-  },
-];
+export interface StaffPerson extends StaffMember {
+  readonly organization: StaffOrganization;
+}
+
+type Count = number | null;
 
 const COUNT = new Intl.NumberFormat("en-US");
 
-export const formatCount = (value: number | null) =>
+export const formatCount = (value: Count) =>
   value === null ? "—" : COUNT.format(value);
 
-const DAY = new Intl.DateTimeFormat("en-GB", {
+export const formatShare = (part: Count, whole: Count) =>
+  part === null || whole === null
+    ? "—"
+    : `${COUNT.format(part)} of ${COUNT.format(whole)}`;
+
+const RANGE = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
   timeZone: "UTC",
 });
 
-export const periodLabel = ({
-  start,
-  end,
-}: {
-  readonly start: Date;
-  readonly end: Date;
-}) =>
-  `Last ${WINDOW_DAYS} days · ${DAY.formatRange(start, new Date(end.getTime() - 1))} UTC`;
+const DATE = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
 
-const sum = (values: readonly (number | null)[]) =>
-  values.reduce<number | null>(
+const DAY = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  timeZone: "UTC",
+});
+
+export const formatDate = (date: Date) => DATE.format(date);
+
+export const periodLabel = ({ start, end }: Pick<StaffUsage, "start" | "end">) =>
+  `Last ${WINDOW_DAYS} days · ${RANGE.formatRange(start, new Date(end.getTime() - 1))} UTC`;
+
+export const dayLabels = (start: Date) =>
+  Array.from({ length: WINDOW_DAYS }, (_, index) =>
+    DAY.format(new Date(start.getTime() + index * 86_400_000))
+  );
+
+const UNITS = [
+  { size: 86_400_000, suffix: "d" },
+  { size: 3_600_000, suffix: "h" },
+  { size: 60_000, suffix: "m" },
+] as const;
+
+export const formatAgo = (date: Date | null, now: number) => {
+  if (date === null) {
+    return "—";
+  }
+  const elapsed = now - date.getTime();
+  const unit = UNITS.find(({ size }) => elapsed >= size);
+  return unit
+    ? `${Math.floor(elapsed / unit.size)}${unit.suffix} ago`
+    : "Just now";
+};
+
+export const sumCounts = (values: readonly Count[]): Count =>
+  values.reduce<Count>(
     (total, value) => (total === null || value === null ? null : total + value),
     0
   );
 
-export const totalRow = (
+export const eventsOf = ({
+  messages,
+  milestones,
+}: Pick<StaffOrganization, "messages" | "milestones">) =>
+  sumCounts([messages, milestones]);
+
+export const activePeople = (people: readonly StaffMember[]) =>
+  people.filter(({ events }) => (events ?? 0) > 0).length;
+
+export const sumDays = (
+  series: readonly (readonly StaffDay[] | null)[]
+): readonly StaffDay[] | null =>
+  series.reduce<readonly StaffDay[] | null>(
+    (total, days) =>
+      total === null || days === null
+        ? null
+        : total.map((day, index) => ({
+            slack: day.slack + (days[index]?.slack ?? 0),
+            github: day.github + (days[index]?.github ?? 0),
+          })),
+    Array.from({ length: WINDOW_DAYS }, () => ({ slack: 0, github: 0 }))
+  );
+
+export const staffPeople = (
   organizations: readonly StaffOrganization[]
-): StaffOrganization => ({
-  id: "total",
-  name: "All organizations",
-  ...(Object.fromEntries(
-    STAFF_METRICS.map(({ key }) => [
-      key,
-      sum(organizations.map((organization) => organization[key])),
-    ])
-  ) as Record<StaffMetric, number | null>),
-});
+): readonly StaffPerson[] =>
+  organizations
+    .flatMap((organization) =>
+      organization.people.map((person) => ({ ...person, organization }))
+    )
+    .sort(
+      (a, b) => (b.events ?? -1) - (a.events ?? -1) || a.name.localeCompare(b.name)
+    );
+
+export const matches = (query: string | undefined, ...fields: string[]) => {
+  const needle = query?.trim().toLowerCase();
+  return (
+    !needle || fields.some((field) => field.toLowerCase().includes(needle))
+  );
+};
