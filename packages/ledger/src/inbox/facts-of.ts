@@ -18,7 +18,12 @@ export interface ThreadEvent {
   readonly customerOnly?: boolean;
   readonly data: Readonly<Record<string, unknown>>;
   readonly event: LedgerEvent;
+  readonly judgedReply?: true;
   readonly withdrawalOnly?: boolean;
+}
+
+export interface ClearFacts extends AskFacts {
+  readonly judgedReplies?: ReadonlySet<string>;
 }
 
 export interface Lifecycle {
@@ -174,11 +179,14 @@ const tellingPosts = (
   });
 };
 
-export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
+export const factsOf = (ask: OpenAsk, thread: Thread): ClearFacts => {
   const addressee = isAddressee(ask, thread);
   const ordinaryAnswer = answerOf(ask, thread, addressee);
   const lifecycle = thread.nativeLifecycle ?? thread;
   const ranges = [...thread.memberships].sort((a, b) => b.seq - a.seq);
+  const judgedReplies = new Set(
+    thread.events.flatMap(({ event, judgedReply }) => (judgedReply ? [event.id] : []))
+  );
   const certainClear =
     ask.kind === "reply" && lifecycle.finishes.length > 0
       ? tellingOf(ask.event, lifecycle.finishes, lifecycle.reopens, [], true)
@@ -189,7 +197,7 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
     effective: ReturnType<typeof answerOf>,
     accepts: (event: LedgerEvent) => boolean,
     promise?: LedgerEvent
-  ): AskFacts => {
+  ): ClearFacts => {
     const answer = promise
       ? { by: "answered" as const, event: promise }
       : effective;
@@ -202,7 +210,9 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
         : lifecycle.finishes,
       promise ? [] : lifecycle.reopens,
       promise
-        ? customerEvents(thread, addressee, "deliversCustomerUpdate")
+        ? customerEvents(thread, addressee, "deliversCustomerUpdate").filter(
+            accepts
+          )
         : tellingPosts(ask, thread, addressee, answer !== undefined, accepts)
     );
     return {
@@ -214,6 +224,7 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
       chainAtAnswer: atAnswer?.chain,
       chainSinceAnswer: sinceAnswer?.chain,
       finish,
+      judgedReplies,
       told,
       toldByTeammate: told && !addressee(told.actor) ? true : undefined,
       reopened,
@@ -263,8 +274,7 @@ export const factsOf = (ask: OpenAsk, thread: Thread): AskFacts => {
             if (!anchor) {
               return;
             }
-            const accepts = (event: LedgerEvent) =>
-              event.seq > seq && after(event, anchor);
+            const accepts = (event: LedgerEvent) => after(event, anchor);
             const answerBeforeTell =
               finishBefore(ask, lifecycle, anchor) !== undefined;
             const effective = answerOf(
