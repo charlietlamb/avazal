@@ -298,7 +298,14 @@ it.live(layer)("cross-source Inbox requests", (test) => {
           yield* derive(org, 0);
           expect(yield* group(org, CHARLIE, "needsYou")).toEqual([]);
           const [done] = yield* group(org, CHARLIE, "done");
-          expect(done?.ask).toBe(askId(1));
+          expect(done).toMatchObject({
+            ask: askId(1),
+            cause: {
+              _tag: "resolved",
+              by: followUp === "teammate" ? "teammate" : "answered",
+              event: { id: settlement.id },
+            },
+          });
           const chain = yield* work(org, done?.chain?.id ?? "");
           expect(chain.events.map(({ id }) => id)).toContain(settlement.id);
           if (invalidation === "settled") {

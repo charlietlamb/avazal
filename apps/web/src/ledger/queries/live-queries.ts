@@ -21,7 +21,7 @@ const RETRY_MS = 5000;
 
 const deferredInbox = new WeakSet<QueryClient>();
 
-const refreshInbox = (client: QueryClient) => {
+export const refreshInbox = (client: QueryClient) => {
   const pending = () => client.isMutating({ mutationKey: inboxKeys.all }) > 0;
   if (!pending()) {
     client.invalidateQueries({ queryKey: inboxKeys.all });
