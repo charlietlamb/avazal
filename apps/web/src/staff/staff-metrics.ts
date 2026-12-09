@@ -12,14 +12,16 @@ export interface StaffPerson extends StaffMember {
 
 type Count = number | null;
 
+export const EMPTY_VALUE = "—";
+
 const COUNT = new Intl.NumberFormat("en-US");
 
 export const formatCount = (value: Count) =>
-  value === null ? "—" : COUNT.format(value);
+  value === null ? EMPTY_VALUE : COUNT.format(value);
 
 export const formatShare = (part: Count, whole: Count) =>
-  part === null || whole === null
-    ? "—"
+  part === null || whole === null || (part === 0 && whole === 0)
+    ? EMPTY_VALUE
     : `${COUNT.format(part)} of ${COUNT.format(whole)}`;
 
 const RANGE = new Intl.DateTimeFormat("en-GB", {
@@ -65,7 +67,7 @@ const UNITS = [
 
 export const formatAgo = (date: Date | null, now: number) => {
   if (date === null) {
-    return "—";
+    return EMPTY_VALUE;
   }
   const elapsed = now - date.getTime();
   const unit = UNITS.find(({ size }) => elapsed >= size);

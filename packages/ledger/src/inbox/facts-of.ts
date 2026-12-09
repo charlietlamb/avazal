@@ -265,7 +265,8 @@ export const factsOf = (ask: OpenAsk, thread: Thread): ClearFacts => {
   };
   const current = (
     effective: ReturnType<typeof answerOf>,
-    accepts: (event: LedgerEvent) => boolean
+    accepts: (event: LedgerEvent) => boolean,
+    withUndo = false
   ) => {
     const facts = derive(effective, accepts);
     if (effective?.by === "withdrawn") {
@@ -287,7 +288,12 @@ export const factsOf = (ask: OpenAsk, thread: Thread): ClearFacts => {
         (cleared === undefined || !after(event, cleared)) &&
         finishBefore(ask, lifecycle, event) === undefined
     );
-    return promise ? derive(effective, accepts, promise) : facts;
+    if (!promise) {
+      return facts;
+    }
+    return withUndo
+      ? replayPromise(promise, accepts)
+      : derive(effective, accepts, promise);
   };
   const initial = current(ordinaryAnswer, () => true);
   return {
@@ -302,8 +308,18 @@ export const factsOf = (ask: OpenAsk, thread: Thread): ClearFacts => {
               return;
             }
             const accepts = (event: LedgerEvent) => after(event, anchor);
-            if (initial.customerUpdate && initial.answer) {
-              return replayPromise(initial.answer.event, accepts);
+            const promise = customerPromises.find(
+              (event) =>
+                !accepts(event) &&
+                finishBefore(ask, lifecycle, event) === undefined &&
+                (initial.answer?.event.id === event.id ||
+                  productionFinishes.some(
+                    (finish) =>
+                      after(finish.event, event) && !accepts(finish.event)
+                  ))
+            );
+            if (promise) {
+              return replayPromise(promise, accepts);
             }
             const answerBeforeTell =
               finishBefore(ask, lifecycle, anchor) !== undefined;
@@ -315,7 +331,7 @@ export const factsOf = (ask: OpenAsk, thread: Thread): ClearFacts => {
                 accepts(event) ||
                 (answerBeforeTell && by === "answered" && !after(event, anchor))
             );
-            return current(effective, accepts);
+            return current(effective, accepts, true);
           },
         }
       : {}),

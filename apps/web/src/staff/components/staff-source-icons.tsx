@@ -1,6 +1,7 @@
 import type { StaffAccount, StaffSource } from "@avazal/schema/staff/metrics";
 import type { SourceKind } from "@/ledger/api/contract/source";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
+import { StaffEmptyCell } from "@/staff/components/staff-empty-cell";
 
 export const SOURCE_KIND: Readonly<
   Record<StaffSource | StaffAccount, SourceKind>
@@ -18,7 +19,7 @@ export function StaffSourceIcons({
   readonly kinds: readonly (StaffSource | StaffAccount)[] | null;
 }) {
   if (kinds === null || kinds.length === 0) {
-    return <span className="text-ink-faint">{kinds ? "None yet" : "—"}</span>;
+    return <StaffEmptyCell />;
   }
   return (
     <span className="flex items-center gap-2 text-icon">
