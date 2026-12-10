@@ -1,7 +1,7 @@
-import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { useComposer } from "@/components/chat/composer/frame/composer-context";
 import { ComposerPlusIcon } from "@/components/chat/composer/frame/composer-icons";
+import { COMPOSER_TOOL_BASE } from "@/components/chat/composer/toolbar/composer-tool";
 import { PlusMenu } from "@/components/chat/composer/toolbar/plus-menu";
 
 export function ComposerPlus() {
@@ -16,9 +16,8 @@ export function ComposerPlus() {
         <button
           aria-label="Attach"
           className={cn(
-            "flex size-6 shrink-0 items-center justify-center rounded-full bg-chip text-ink-muted outline-none transition-colors hover:bg-alpha-8 hover:text-ink-secondary",
-            FOCUS_RING,
-            "aria-expanded:bg-alpha-8 aria-expanded:text-ink-secondary"
+            COMPOSER_TOOL_BASE,
+            "rounded-full bg-chip shadow-line hover:bg-alpha-8 active:bg-foreground/15"
           )}
           onMouseDown={(event) => event.preventDefault()}
           type="button"

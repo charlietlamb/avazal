@@ -12,7 +12,7 @@ type Attachments = ChatMessage["attachments"];
 
 const URL_TOKEN = /\s*https:\/\/\S+/g;
 
-const previewed = (attachments: Attachments) => (url: string) => {
+export const hasSharedPreview = (attachments: Attachments) => (url: string) => {
   const link = parseSlackLink(url);
   return (
     link !== null &&
@@ -60,7 +60,7 @@ const trimEdges = (inlines: readonly Inline[]) =>
 export const sharedMessageContent = (
   message: Pick<ChatMessage, "content" | "attachments">
 ): RichText => {
-  const shown = previewed(message.attachments);
+  const shown = hasSharedPreview(message.attachments);
   return {
     blocks: message.content.blocks.flatMap((block): RichTextBlock[] => {
       if (block._tag !== "Section") {

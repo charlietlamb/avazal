@@ -3,6 +3,7 @@ import type { RunScene } from "@/components/dev/chat/scenes/chat-run-scenes";
 const AMBIENT_RUNS = {
   running: "working",
   done: "review",
+  quoted: "done",
   failed: "failed",
 } as const satisfies Readonly<Record<string, RunScene>>;
 

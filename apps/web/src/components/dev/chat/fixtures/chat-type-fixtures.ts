@@ -27,6 +27,7 @@ import type {
   TaskPreview,
 } from "@avazal/schema/chat/messages/message";
 import type { RichText } from "@avazal/schema/chat/messages/rich-text";
+import { tsToDate } from "@avazal/slack/mapping/ts";
 import {
   AGENT_PLAN_FIXTURE,
   LONG_PLAN_TITLE,
@@ -323,6 +324,68 @@ const workObject = (updated: Date): readonly Attachment[] => [
   },
 ];
 
+const INVESTIGATION_QUOTE = {
+  _tag: "MessageShare",
+  conversationExternalId: id("C0DESIGN"),
+  messageId: id("1792310500.000100"),
+  preview: {
+    authorName: "The Riddler",
+    authorIconUrl: null,
+    inThread: true,
+    text: "*Verdict:* Real, but a low-level problem. *What's happening:* • Only one Atom is affected. • 5xx per 10 minutes on that Atom: 10 at 22:50.",
+    blocks: [
+      {
+        type: "header",
+        text: { type: "plain_text", text: ":mag: AI investigation" },
+      },
+      {
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: "*Verdict:* Real, but a low-level problem that has been building for days, not an outage. Confidence: high.",
+        },
+      },
+      {
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: "*What's happening:*\n• Only one Atom is affected: `dg_guis8d37uo7hbocttvcq5s8aofax`.\n• 5xx per 10 minutes on that Atom: 10 at 22:50, 11 at 23:00.",
+        },
+      },
+      {
+        type: "section",
+        text: {
+          type: "mrkdwn",
+          text: "*Next step:* Find out what changed with the 11-16 17:28 boot.",
+        },
+      },
+    ],
+  },
+} satisfies Attachment;
+
+export const investigationMessage: BoardMessage = {
+  ...say(
+    tsToDate(INVESTIGATION_QUOTE.messageId),
+    app("A0RIDDLER", INVESTIGATION_QUOTE.preview.authorName),
+    { blocks: [] },
+    {
+      attachments: [
+        {
+          _tag: "ProviderBlocks",
+          provider: "slack",
+          payload: INVESTIGATION_QUOTE.preview.blocks,
+          frame: {
+            source: INVESTIGATION_QUOTE.preview.authorName,
+            iconUrl: null,
+            color: null,
+          },
+        },
+      ],
+    }
+  ),
+  id: INVESTIGATION_QUOTE.messageId,
+};
+
 const ATTACHMENTS = {
   pullRequest: [
     {
@@ -428,44 +491,7 @@ const ATTACHMENTS = {
         replyCount: 4,
       },
     },
-    {
-      _tag: "MessageShare",
-      conversationExternalId: id("C0DESIGN"),
-      messageId: id("1792310500.000100"),
-      preview: {
-        authorName: "The Riddler",
-        authorIconUrl: null,
-        inThread: true,
-        text: "*Verdict:* Real, but a low-level problem. *What's happening:* • Only one Atom is affected. • 5xx per 10 minutes on that Atom: 10 at 22:50.",
-        blocks: [
-          {
-            type: "header",
-            text: { type: "plain_text", text: ":mag: AI investigation" },
-          },
-          {
-            type: "section",
-            text: {
-              type: "mrkdwn",
-              text: "*Verdict:* Real, but a low-level problem that has been building for days, not an outage. Confidence: high.",
-            },
-          },
-          {
-            type: "section",
-            text: {
-              type: "mrkdwn",
-              text: "*What's happening:*\n• Only one Atom is affected: `dg_guis8d37uo7hbocttvcq5s8aofax`.\n• 5xx per 10 minutes on that Atom: 10 at 22:50, 11 at 23:00.",
-            },
-          },
-          {
-            type: "section",
-            text: {
-              type: "mrkdwn",
-              text: "*Next step:* Find out what changed with the 11-16 17:28 boot.",
-            },
-          },
-        ],
-      },
-    },
+    INVESTIGATION_QUOTE,
   ],
   appUnfurl: [
     {
@@ -696,7 +722,11 @@ export const messageTypesConversation = (
       by("U0PRIYA"),
       {
         blocks: [
-          ...plain("Good talk on usage pricing").blocks,
+          ...paragraph(t("Good talk on usage pricing. "), {
+            _tag: "Link",
+            url: "https://autumn.slack.com/archives/C0DESIGN/p1792310500000100",
+            text: "Investigation thread",
+          }).blocks,
           {
             _tag: "Section",
             inlines: [
@@ -704,7 +734,12 @@ export const messageTypesConversation = (
                 _tag: "Link",
                 url: "https://autumn.slack.com/archives/C0DESIGN/p1792310400000100",
               },
-              { _tag: "Text", text: " and see Maya's note too 🙃" },
+              { _tag: "Text", text: " and see Maya's note too 🙃 · " },
+              {
+                _tag: "Link",
+                url: "https://example.com/pricing",
+                text: "Usage pricing guide",
+              },
             ],
           },
         ],

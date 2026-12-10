@@ -1,6 +1,8 @@
 import { expect } from "@playwright/test";
 import { test } from "../design-test";
+import { expectHydrated } from "../hydration";
 
+const INSET = /inset/;
 const SEND = /^Send/;
 const SYSTEM_FONT = /-apple-system/;
 
@@ -133,3 +135,68 @@ test("typing @ still opens mentions without a toolbar button", async ({
   await input.pressSequentially("@");
   await expect(page.locator("#composer-suggestions")).toBeVisible();
 });
+
+for (const [scene, theme] of [
+  ["idle", "dark"],
+  ["thread", "light"],
+] as const) {
+  test(`composer tools keep their actions and geometry · ${scene} · ${theme}`, async ({
+    page,
+  }, info) => {
+    await page.emulateMedia({ colorScheme: theme });
+    const thread = scene === "thread" ? "&thread=%221792399200.000000%22" : "";
+    await page.goto(`${preview}${scene}${thread}`);
+    const surface = thread
+      ? page.getByRole("complementary", { name: "Thread" })
+      : page.getByRole("main");
+    const composer = surface.locator("[data-composer]");
+    const input = composer.getByRole("textbox");
+    await expect(input).toBeVisible({ timeout: 30_000 });
+    await expectHydrated(input);
+    await input.fill("Ready");
+    const [attach, emoji, more] = ["Attach", "Emoji", "More"].map((name) =>
+      composer.getByRole("button", { name, exact: true })
+    );
+    const geometry = () =>
+      Promise.all([attach, emoji, more].map((button) => button.boundingBox()));
+    const initial = await geometry();
+    expect(initial.map((box) => box?.width)).toEqual([24, 24, 24]);
+    expect(initial.map((box) => box?.height)).toEqual([24, 24, 24]);
+    expect(
+      initial.slice(1).map((box, i) => (box?.x ?? 0) - (initial[i]?.x ?? 0))
+    ).toEqual([26, 26]);
+
+    await emoji.hover();
+    const hovered = await emoji.evaluate(
+      (node) => getComputedStyle(node).backgroundColor
+    );
+    await page.mouse.down();
+    await expect(emoji).not.toHaveCSS("background-color", hovered);
+    expect(await geometry()).toEqual(initial);
+    await page.mouse.move(1, 1);
+    await page.mouse.up();
+    await emoji.focus();
+    await page.keyboard.press("Shift+Tab");
+    await expect(attach).toBeFocused();
+    await expect(attach).toHaveCSS("box-shadow", INSET);
+    await composer.screenshot({
+      path: info.outputPath(`tools-${scene}-${theme}.png`),
+    });
+
+    await page.keyboard.press("Enter");
+    const upload = page.getByRole("menuitem", { name: "Upload from computer" });
+    await expect(upload).toBeVisible();
+    await page.keyboard.press("Escape");
+    await more.click();
+    await expect(upload).toBeVisible();
+    await page.keyboard.press("Escape");
+    await emoji.click();
+    const search = page.getByRole("textbox", { name: "Search emoji" });
+    await search.fill("rocket");
+    await page.getByRole("button", { name: ":rocket:", exact: true }).click();
+    await expect(
+      input.locator('[data-token="Emoji"][data-value="rocket"]')
+    ).toHaveCount(1);
+    await expect(input).toBeFocused();
+  });
+}
