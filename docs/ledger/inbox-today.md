@@ -13,8 +13,8 @@ Inbox is your personal queue of asks and open work in the active organization, n
 
 ## What comes first
 
-- **Now:** Blockers, requested changes, urgent issues, review requests under two days old and updates to send. **Next:** Routine replies, older reviews and in-progress issues. **Later:** Waiting items and open items at least seven days old, regardless of priority.
-- Each linked chain shows one row: tier first, then action priority, then recency. Unlinked asks stay separate. **Later** and **Cleared today** can collapse.
+- **Now:** Blockers, requested changes, urgent issues and asks Avazal judges important. **Next:** Everything else that needs you and is under seven days old. **Later:** Waiting items and open items at least seven days old, regardless of priority.
+- Each linked chain shows one row: tier first, then a customer update you owe, then recency. Unlinked asks stay separate. **Later** and **Cleared today** can collapse.
 
 ## What clears or comes back
 
