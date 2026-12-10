@@ -260,6 +260,39 @@ it.live(layer)("inbox Slack pushes", (test) => {
   );
 
   test.effect(
+    "your own PR is held as own work and someone else's review request is DMed",
+    () =>
+      Effect.gen(function* () {
+        const org = uniqueId("org_inbox_dms_own_");
+        const slackUserId = yield* connect(org);
+        yield* dmsOn(org, true);
+        const review = yield* asked(org, 30);
+        const at = new Date(
+          (yield* Clock.currentTimeMillis) + TWO_MINUTES_AGO
+        ).toISOString();
+        const { event, root } = yield* reviewAsked(org, 31, at);
+        const own = AskId.make(`ask_${"31".padStart(26, "0")}`);
+        yield* ask(org, {
+          id: own,
+          event,
+          root,
+          asker: CHARLIE,
+          kind: "decide",
+          reason: "pr",
+        });
+        expect(yield* pass).toBe(1);
+        const texts = dmsTo(slackUserId);
+        expect(texts).toHaveLength(1);
+        expect(texts[0]).toContain(`/inbox?open=${review}|`);
+        expect(texts[0]).not.toContain(own);
+        expect(yield* dmRows(org)).toEqual([
+          sent(review),
+          held(own, "own_work"),
+        ]);
+      })
+  );
+
+  test.effect(
     "the report counts sends, holds and threads muted after a push",
     () =>
       Effect.gen(function* () {
