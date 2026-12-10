@@ -7,7 +7,7 @@ import {
   useTriggerRuns,
 } from "@/components/chat/message/message-signals";
 
-const PILL_ROW = "flex pt-1.5";
+const PILL_ROW = "flex pt-1.5 empty:hidden";
 
 export function MessageAmbient() {
   const { message } = useMessage().state;
@@ -25,7 +25,7 @@ export function MessageAmbient() {
   }
   return (
     <div className={PILL_ROW}>
-      <AmbientRunPill run={run} />
+      <AmbientRunPill run={run} sourceMessage={message} />
     </div>
   );
 }

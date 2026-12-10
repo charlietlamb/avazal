@@ -1,6 +1,9 @@
 import { expect, type Locator } from "@playwright/test";
 import { test } from "../design-test";
 
+const INVESTIGATION_THREAD = /Investigation thread/;
+const PRICING_GUIDE = /Usage pricing guide/;
+const YOUTUBE_PREVIEW = /How the best teams run usage-based pricing/;
 const MESSAGE_PARAM = /message=/;
 const DESIGN_MESSAGE = /conversation=chcv_c0design.*message=%22\d+\.\d+%22/;
 
@@ -11,8 +14,14 @@ for (const theme of ["light", "dark"] as const) {
   test(`branded links and shared preview · ${theme}`, async ({
     page,
   }, info) => {
+    await page.setViewportSize({ width: 1440, height: 1350 });
     await page.emulateMedia({ colorScheme: theme });
-    await page.goto("/dev/chat?conversation=chcv_c0types&state=design");
+    await page.route("**/v1/refs/resolve", (route) =>
+      route.fulfill({ json: {} })
+    );
+    await page.goto(
+      "/dev/chat?conversation=chcv_c0types&state=design&ambient=quoted"
+    );
     const share = page
       .getByRole("article")
       .filter({ hasText: "Good talk on usage pricing" });
@@ -38,6 +47,25 @@ for (const theme of ["light", "dark"] as const) {
     await card.screenshot({ path: info.outputPath(`share-card-${theme}.png`) });
     await page.screenshot({ path: info.outputPath(`share-${theme}.png`) });
     await expect(share.locator("[data-message-share]")).toHaveCount(2);
+    await expect(
+      share.getByRole("link", { name: INVESTIGATION_THREAD })
+    ).toHaveAttribute(
+      "href",
+      "https://autumn.slack.com/archives/C0DESIGN/p1792310500000100"
+    );
+    await expect(
+      share.getByRole("link", { name: PRICING_GUIDE })
+    ).toHaveAttribute("href", "https://example.com/pricing");
+    await expect(
+      share.getByText("🔍 AI investigation", { exact: true })
+    ).toBeVisible();
+    await expect(
+      share.getByRole("link", {
+        name: YOUTUBE_PREVIEW,
+      })
+    ).toBeVisible();
+    await expect(share.locator("[data-ambient-pill]")).toHaveCount(0);
+    await share.screenshot({ path: info.outputPath(`quote-row-${theme}.png`) });
     await open.click();
     await expect(page).toHaveURL(DESIGN_MESSAGE);
     await page.screenshot({ path: info.outputPath(`share-jump-${theme}.png`) });

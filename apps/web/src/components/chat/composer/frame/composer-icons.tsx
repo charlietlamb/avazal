@@ -69,15 +69,19 @@ export const ComposerPlusIcon = tool(<path d="M12 5v14M5 12h14" />);
 export const ComposerEmojiIcon = tool(
   <>
     <circle cx="12" cy="12" r="9" />
-    <path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01" />
+    <path d="M8.5 13.5a4 4 0 0 0 7 0" />
+    <g fill="currentColor" stroke="none">
+      <circle cx="9" cy="9" r="0.875" />
+      <circle cx="15" cy="9" r="0.875" />
+    </g>
   </>
 );
 
 export const ComposerMoreIcon = tool(
   <g fill="currentColor" stroke="none">
-    <circle cx="5" cy="12" r="1" />
-    <circle cx="12" cy="12" r="1" />
-    <circle cx="19" cy="12" r="1" />
+    <circle cx="5.25" cy="12" r="1.25" />
+    <circle cx="12" cy="12" r="1.25" />
+    <circle cx="18.75" cy="12" r="1.25" />
   </g>
 );
 

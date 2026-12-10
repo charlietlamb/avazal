@@ -1,3 +1,4 @@
+import { messageQuote } from "@avazal/schema/agents/runs/message-quote";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import { useQueryClient } from "@tanstack/react-query";
@@ -17,13 +18,26 @@ const FIXTURE_TRIGGER = "trg_fixture" as TriggerId;
 
 export function useFixtureAmbient(scene: AmbientScene | null, data: ChatData) {
   const queryClient = useQueryClient();
-  const root = fixtureThreadRoot(data);
+  const root =
+    scene === "quoted"
+      ? data.messages.data?.messages.find((message) =>
+          message.attachments.some(
+            (attachment) =>
+              attachment._tag === "MessageShare" &&
+              attachment.messageId === "1792310500.000100"
+          )
+        )
+      : fixtureThreadRoot(data);
   useState(() => {
     if (scene === null || root === undefined) {
       return;
     }
     const run = sceneRun(ambientRunScene(scene), root);
-    const view = { ...run.view, triggerId: FIXTURE_TRIGGER };
+    const title =
+      scene === "quoted"
+        ? `${messageQuote(root).slice(0, 79)}…`
+        : run.view.title;
+    const view = { ...run.view, title, triggerId: FIXTURE_TRIGGER };
     queryClient.setQueryData<readonly RunView[]>(
       runKeys.list(),
       (runs = []) => [...runs, view]
