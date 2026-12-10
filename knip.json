@@ -24,7 +24,8 @@
         "e2e/ledger/paper/*.tsx"
       ],
       "project": ["src/**", "e2e/**"],
-      "ignore": ["src/routeTree.gen.ts"]
+      "ignore": ["src/routeTree.gen.ts"],
+      "ignoreDependencies": ["cookie-es"]
     },
     "apps/desktop": {
       "entry": [
