@@ -325,7 +325,9 @@ it.live(layer)("cross-source Inbox requests", (test) => {
                 keptSeq: cause.event.seq,
               })
             );
-            expect(yield* group(org, CHARLIE, "needsYou")).toEqual([tell]);
+            expect(yield* group(org, CHARLIE, "needsYou")).toEqual([
+              { ...tell, important: 0.1 },
+            ]);
           }
           if (invalidation === "settled") {
             const later = yield* reply("Ready for rollout.", -5, "channel");

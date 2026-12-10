@@ -31,6 +31,8 @@ const IMPORTANT_BAR: Readonly<Record<Sensitivity, number>> = {
   all: 0,
 };
 
+export const NOW_BAR = IMPORTANT_BAR.quiet;
+
 const LOUDER: Readonly<Record<Sensitivity, Sensitivity>> = {
   quiet: "balanced",
   balanced: "balanced",

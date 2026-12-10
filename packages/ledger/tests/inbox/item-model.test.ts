@@ -4,7 +4,7 @@ import { exitOf } from "../../src/inbox/exit";
 import { finishOf, isReopen } from "../../src/inbox/finish";
 import { itemOf } from "../../src/inbox/item-of";
 import { groupPage } from "../../src/inbox/page";
-import { inboxOrder, priorityOf } from "../../src/inbox/priority";
+import { inboxOrder } from "../../src/inbox/priority";
 import type { ShownAs, Stage } from "../../src/schema/inbox";
 import type { BoardState } from "../../src/schema/work";
 import { asked, askId, at, ENG_409, event, parked } from "./inbox-facts";
@@ -67,15 +67,7 @@ const item = (n: number, shownAs: ShownAs | undefined, minute: number) => ({
 });
 
 describe("priority", () => {
-  test.each([
-    ["decide", 1],
-    ["tell", 2],
-    ["reply", 3],
-  ] as const)("%s ranks %d", (shownAs, rank) => {
-    expect(priorityOf(item(1, shownAs, 0))).toBe(rank);
-  });
-
-  test("orders by priority, then the latest ask, then the ask id", () => {
+  test("orders by the latest ask, then the ask id, whatever it is shown as", () => {
     const items = [
       item(1, "reply", 50),
       item(2, "tell", 10),
@@ -84,7 +76,7 @@ describe("priority", () => {
       item(4, "reply", 20),
     ];
     expect(Arr.sort(items, inboxOrder).map((it) => it.ask)).toEqual(
-      [3, 2, 1, 4, 5].map(askId)
+      [1, 4, 5, 2, 3].map(askId)
     );
   });
 

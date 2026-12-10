@@ -112,13 +112,15 @@ export const board = scenario({
       charlie: {
         needsYou: [
           ...openWork.actionable,
+          openWork.passive,
           {
-            root: roots.review,
-            reason: "review",
-            shownAs: "decide",
-            cause: "asked github.pull_request.review_requested",
+            root: roots.acme,
+            reason: "mention",
+            shownAs: "reply",
+            cause: "asked slack.message.posted",
             chain: "ENG-412",
           },
+          { root: roots.eu, shownAs: "reply", cause: "unlinked ENG-409" },
           {
             root: roots.umbrella,
             shownAs: "tell",
@@ -143,8 +145,6 @@ export const board = scenario({
             cause: "finished live",
             chain: "ENG-409",
           },
-          { root: roots.eu, shownAs: "reply", cause: "unlinked ENG-409" },
-          openWork.passive,
         ],
         waiting: [
           { root: roots.halcyon, chain: "ENG-415", cause: "resolved answered" },

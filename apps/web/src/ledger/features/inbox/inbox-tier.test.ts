@@ -7,7 +7,7 @@ const HOUR = 3_600_000;
 
 const view = (
   ask: string,
-  item: Partial<Pick<InboxItem, "stage" | "shownAs" | "action">>,
+  item: Partial<Pick<InboxItem, "stage" | "shownAs" | "action" | "important">>,
   hoursAgo = 1
 ) =>
   ({
@@ -21,13 +21,18 @@ const view = (
   }) as InboxView;
 
 test.each([
-  ["a tell is now", view("a", { shownAs: "tell" }), "now"],
-  ["a fresh review is now", view("a", { shownAs: "decide" }, 47), "now"],
+  ["an important reply is now", view("a", { important: 0.6 }), "now"],
   [
-    "a two-day-old review is next",
-    view("a", { shownAs: "decide" }, 48),
+    "an important three-day-old review is now",
+    view("a", { shownAs: "decide", important: 0.9 }, 72),
+    "now",
+  ],
+  [
+    "a minor tell is next",
+    view("a", { shownAs: "tell", important: 0.2 }),
     "next",
   ],
+  ["an unscored review is next", view("a", { shownAs: "decide" }), "next"],
   ["a reply is next", view("a", { shownAs: "reply" }), "next"],
   ["a week-old tell is later", view("a", { shownAs: "tell" }, 168), "later"],
   ["a blocked asker is now", view("a", { action: "blocking" }), "now"],
@@ -65,8 +70,8 @@ test("groups keep the server order and drop empty tiers", () => {
   const groups = groupByTier(
     [
       view("reply", {}),
-      view("tell", { shownAs: "tell" }),
-      view("decide", { shownAs: "decide" }),
+      view("tell", { shownAs: "tell", important: 0.8 }),
+      view("decide", { shownAs: "decide", important: 0.7 }),
     ],
     NOW
   );

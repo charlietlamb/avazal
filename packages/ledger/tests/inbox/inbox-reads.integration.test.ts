@@ -132,34 +132,36 @@ it.live(inboxLayer)("inbox reads", (test) => {
       })
   );
 
-  test.effect("decide ranks first, then the newest ask, paged by cursor", () =>
-    Effect.gen(function* () {
-      const org = "org_inbox_order";
-      yield* join(org, CHARLIE);
-      for (const n of [1, 2, 3]) {
-        const event = yield* post(org, message(n));
-        yield* ask(org, {
-          id: askId(n),
-          root: message(n),
-          event,
-          ...(n === 1 ? { kind: "decide", reason: "review" } : {}),
-        });
-      }
-      const seen: string[] = [];
-      let cursor: string | undefined;
-      do {
-        const page = yield* inbox(org, CHARLIE, (store) =>
-          store.list({
-            group: "needsYou",
-            limit: 1,
-            ...(cursor ? { cursor } : {}),
-          })
-        ).pipe(Effect.orDie);
-        seen.push(...page.items.map((item) => item.ask));
-        cursor = page.nextCursor ?? undefined;
-      } while (cursor);
-      expect(seen).toEqual([askId(1), askId(3), askId(2)]);
-    })
+  test.effect(
+    "the newest ask comes first whatever it is shown as, paged by cursor",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_inbox_order";
+        yield* join(org, CHARLIE);
+        for (const n of [1, 2, 3]) {
+          const event = yield* post(org, message(n));
+          yield* ask(org, {
+            id: askId(n),
+            root: message(n),
+            event,
+            ...(n === 1 ? { kind: "decide", reason: "review" } : {}),
+          });
+        }
+        const seen: string[] = [];
+        let cursor: string | undefined;
+        do {
+          const page = yield* inbox(org, CHARLIE, (store) =>
+            store.list({
+              group: "needsYou",
+              limit: 1,
+              ...(cursor ? { cursor } : {}),
+            })
+          ).pipe(Effect.orDie);
+          seen.push(...page.items.map((item) => item.ask));
+          cursor = page.nextCursor ?? undefined;
+        } while (cursor);
+        expect(seen).toEqual([askId(3), askId(2), askId(1)]);
+      })
   );
 
   test.effect("another member never sees your items", () =>
