@@ -155,6 +155,27 @@ Waiting is ordered by `lastAskedAt`. Board 15's rows follow this order.
 - The chain's Waiting section derives each row with rows 4 to 13 of §2.3. It never reads marks.
 - When private sources arrive (Gmail, calls), an ask from one shows only to its addressee. The chain's Waiting row then shows names and stage, never text.
 
+### 2.6 Judgements
+
+Every judgement about what a message means is a Jev question (principle 7 in [principles](principles.md)). Code gathers the input and applies the answer at the threshold below.
+
+| Question | Type | Asked of | Input | Threshold |
+|---|---|---|---|---|
+| `asksAction` | noul | A message with a `filter` or `required` ask cue | The message text | `ASKS_THRESHOLD`, 0.75 |
+| `asksAction` (Gmail) | noul | A received email | Subject, sender, recipients, Gmail importance, body, and `recipientEngaged`: the mailbox owner already sent mail in the thread | 0.75 |
+| `requestsWork` | noul | Same as `asksAction` | The message text | 0.75, parks a request (§2.3, P) |
+| `blocking` | noul | Same as `asksAction`, kept only when `asksAction` passes | The message text | 0.75, the `blocking` action |
+| `important` | noul | Any message that targets someone | The message text | The sensitivity bar: quiet 0.6, balanced 0.1, all 0 (`inbox/sensitivity.ts`) |
+| `aboutCode` | noul | Same as `important` | The message text | 0.5, counts it as code for note picks |
+| `answers` | noul | A teammate's message on an open ask's thread | `ask` text and the message | 0.75, resolves as answered by a teammate |
+| `answers` (channel) | noul | A top-level Slack post by the addressee near a recent open ask in the same channel | `ask` text and the message | 0.75, resolves and links the post to the ask's chain |
+| `withdraws` | noul | The asker's message on their open ask's thread | `ask` text and the message | 0.75, resolves as withdrawn |
+| `promisesCustomerUpdate` | noul | The addressee's reply on a customer ask's thread | `ask` text and the message | 0.75, waits for a production deploy |
+| `deliversCustomerUpdate` | noul | Same as `promisesCustomerUpdate` | `ask` text and the message | 0.75, closes the promise |
+| `notePick` | choice: skip, flag, neutral | A person's Inbox note, once per note kind | The note | The chosen option |
+| Trigger `match`, `manipulation` | noul | An event a semantic trigger could fire on | The trigger's instruction and the event | `triggers/semantic-trigger.ts` |
+| Link judge | noul | A candidate link between two events | Both events | `links/judge/link-judge-live.ts` |
+
 ## 3. What exists and what is missing
 
 | Needed | Exists at | Gap |
