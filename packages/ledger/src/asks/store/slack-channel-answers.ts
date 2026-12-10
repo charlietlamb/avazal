@@ -29,7 +29,7 @@ import { ASK_POLICY } from "../judge/judge-call";
 import { unaddressedPost } from "./slack-adjacency";
 
 const LATEST = Number.MAX_SAFE_INTEGER;
-const WINDOW_SECONDS = 10 * 60;
+export const SLACK_ANSWER_WINDOW_SECONDS = 10 * 60;
 
 const Nearby = Schema.Struct({
   event: Schema.String,
@@ -49,6 +49,17 @@ const nativeThreadOf = (alias: "f" | "asked") => {
     where r.org_id = ${event}.org_id and r.from_ref = ${event}.id
       and r.rel = 'replies_to' and ${nativeReply("r")}
       and ${liveAt("r", LATEST)} and ${effectiveEdge("r", LATEST)}`;
+};
+
+export const latestOpenAsk = (poster: "f" | "candidate") => {
+  const event = sql.raw(poster);
+  return sql`(select e.id from ledger.asks a
+    join ledger.events e on e.org_id = a.org_id and e.id = a.last_event_id
+    where a.org_id = ${event}.org_id and a.addressee = ${event}.actor
+      and a.kind = 'reply' and a.until_seq is null and a.root = e.subject
+      and e.key_scope = ${event}.key_scope and e.type = 'slack.message.posted'
+      and e.occurred_at < ${event}.occurred_at
+    order by e.occurred_at desc, e.seq desc limit 1)`;
 };
 
 const dataOf = (run: Run, orgId: string, id: string, body: Uint8Array) =>
@@ -101,7 +112,7 @@ const candidatesOf = async (
     return [];
   }
   const unprocessed =
-    cursor === undefined ? sql`false` : sql`asked.seq > ${cursor}`;
+    cursor === undefined ? sql`false` : sql`e.seq > ${cursor}`;
   const rows = await txRows(
     tx,
     Nearby,
@@ -109,10 +120,23 @@ const candidatesOf = async (
         prior.seq is not null as acknowledged, move.id as move, move.type as move_type, move.body as move_body,
         move.anchor, move.anchor_body
       from ledger.events f
-      join ledger.events asked on asked.org_id = f.org_id and asked.key_scope = f.key_scope
-        and asked.type = 'slack.message.posted' and asked.actor <> f.actor and asked.subject <> f.subject
-        and asked.occurred_at >= f.occurred_at - make_interval(secs => ${WINDOW_SECONDS})
-        and asked.occurred_at < f.occurred_at
+      join lateral (
+        select e.org_id, e.id, e.seq, e.subject, e.actor, e.type, e.key_scope, e.occurred_at
+        from ledger.events e
+        where e.org_id = f.org_id
+          and e.occurred_at >= f.occurred_at - make_interval(secs => ${SLACK_ANSWER_WINDOW_SECONDS})
+          and e.occurred_at < f.occurred_at
+          and (${unprocessed} or exists (
+            select 1 from ledger.asks a
+            where a.org_id = e.org_id and a.addressee = f.actor and a.kind = 'reply'
+              and a.root = e.subject and a.last_event_id = e.id and a.until_seq is null
+          ))
+        union
+        select e.org_id, e.id, e.seq, e.subject, e.actor, e.type, e.key_scope, e.occurred_at
+        from ledger.events e
+        where e.org_id = f.org_id and e.id = ${latestOpenAsk("f")}
+      ) asked on asked.key_scope = f.key_scope and asked.type = 'slack.message.posted'
+        and asked.actor <> f.actor and asked.subject <> f.subject
       left join lateral (
         select e.occurred_at, e.seq from ledger.edges ack
         join ledger.events e on e.org_id = ack.org_id and e.id = ack.from_ref
@@ -176,11 +200,6 @@ const candidatesOf = async (
         and not exists (${channelReplyEdit(sql`f`, LATEST)})
         and not exists (${nativeThreadOf("f")})
         and not exists (${nativeThreadOf("asked")})
-        and (${unprocessed} or exists (
-          select 1 from ledger.asks a
-          where a.org_id = asked.org_id and a.addressee = f.actor and a.kind = 'reply'
-            and a.root = asked.subject and a.last_event_id = asked.id and a.until_seq is null
-        ))
         and ${probe.visibleEvent(wholeOrg(orgId), LATEST, sql`f.id`)}
         and ${probe.visibleEvent(wholeOrg(orgId), LATEST, sql`asked.id`)}
       order by move.occurred_at desc, move.seq desc`
