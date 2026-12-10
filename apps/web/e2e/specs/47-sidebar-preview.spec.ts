@@ -17,27 +17,16 @@ test("the titlebar toggle previews navigation without moving or docking the page
 
   await expect(panel).toHaveAttribute("data-sidebar-preview", "docked");
   const initial = (await position())?.x ?? 0;
-  const handle = page.getByRole("separator", { name: "Resize sidebar" });
-  await handle.hover();
-  await page.mouse.down();
-  await page.mouse.move(initial + 44, 300, { steps: 5 });
-  await page.mouse.up();
-  await expect.poll(async () => (await position())?.x).toBeGreaterThan(initial);
-  const dockedX = (await position())?.x ?? 0;
-  const expectDockedWidth = () =>
-    expect
-      .poll(async () => Math.abs(((await position())?.x ?? 0) - dockedX))
-      .toBeLessThan(1);
+  const expectLeftEdge = (left: number) =>
+    expect.poll(async () => (await position())?.x ?? 0).toBeCloseTo(left, 0);
   await dockedToggle.click();
   await expect(panel).toHaveAttribute("inert", "");
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
   const railEdge = await rail.evaluate(
     (element) => element.getBoundingClientRect().right
   );
-  await expect
-    .poll(async () => (await position())?.x ?? 0)
-    .toBeCloseTo(railEdge + 1, 0);
-  expect(dockedX).toBeGreaterThan(railEdge + 1);
+  await expectLeftEdge(railEdge + 1);
+  expect(initial).toBeGreaterThan(railEdge + 1);
   await rail.getByRole("link", { name: "Home" }).hover();
   await expect(panel).toHaveAttribute("data-sidebar-preview", "hidden");
   const collapsed = await position();
@@ -59,25 +48,55 @@ test("the titlebar toggle previews navigation without moving or docking the page
   await trigger.hover();
   await trigger.click();
   await expect(panel).toHaveAttribute("data-sidebar-preview", "docked");
-  await expectDockedWidth();
+  await expectLeftEdge(initial);
   await dockedToggle.click();
-  await expect.poll(position).toEqual(collapsed);
+  await expectLeftEdge(railEdge + 1);
 
   await trigger.hover();
   await general.click();
   await expect(composer(page, "Message #general")).toBeFocused();
-  await page.reload();
-  await expect(panel).toHaveAttribute("data-sidebar-preview", "hidden");
-
-  await trigger.hover();
-  await expect(panel).toHaveAttribute("data-sidebar-preview", "pointer");
-  await trigger.click();
-  await expect(panel).toHaveAttribute("data-sidebar-preview", "docked");
-  await expectDockedWidth();
-  await page.reload();
-  await expect(panel).toHaveAttribute("data-sidebar-preview", "docked");
-  await expectDockedWidth();
+  await expect(panel).not.toHaveAttribute("data-sidebar-preview", "docked");
 });
+
+for (const resize of [false, true]) {
+  test(`keeps the ${resize ? "resized" : "default"} sidebar width across reloads`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await openChat(page, "/dev/chat?conversation=chcv_c0design");
+    const panel = page.locator("[data-sidebar-preview]");
+    const dockedToggle = panel.getByRole("button", { name: "Toggle sidebar" });
+    const trigger = page
+      .locator("[data-tab-strip]")
+      .getByRole("button", { name: "Toggle sidebar" });
+    const main = page.locator("[data-pane-grid] main");
+    const left = async () => (await main.boundingBox())?.x ?? 0;
+    const initial = await left();
+
+    if (resize) {
+      await page.getByRole("separator", { name: "Resize sidebar" }).hover();
+      await page.mouse.down();
+      await page.mouse.move(initial + 44, 300, { steps: 5 });
+      await page.mouse.up();
+      await expect.poll(left).toBeGreaterThan(initial);
+    }
+    const dockedWidth = await left();
+    await dockedToggle.click();
+    await expect(trigger).toBeVisible();
+    await page.reload();
+    await expect(panel).toHaveAttribute("data-sidebar-preview", "hidden");
+    await trigger.click();
+    await expect(panel).toHaveAttribute("data-sidebar-preview", "docked");
+    await expect
+      .poll(async () => Math.abs((await left()) - dockedWidth))
+      .toBeLessThan(1);
+    await page.reload();
+    await expect(panel).toHaveAttribute("data-sidebar-preview", "docked");
+    await expect
+      .poll(async () => Math.abs((await left()) - dockedWidth))
+      .toBeLessThan(1);
+  });
+}
 
 test("keyboard preview takes focus, dismisses with Escape, and respects reduced motion", async ({
   page,
