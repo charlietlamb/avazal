@@ -1,7 +1,7 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
 import { sql } from "drizzle-orm";
-import { Clock, Effect, Layer, TestClock, TestContext } from "effect";
+import { Clock, Effect, Layer } from "effect";
 import { LedgerDatabase } from "../../src/db/ledger-database";
 import { InboxDms } from "../../src/inbox/inbox-dms";
 import { InboxSettingsStore } from "../../src/inbox/inbox-settings";
@@ -14,23 +14,15 @@ import { personOf } from "../../src/schema/person-of";
 import { sentReport } from "../../src/sent/store/sent-report";
 import { JevMeterLive } from "../../src/store/usage/jev-meter-live";
 import { Viewer } from "../../src/store/viewer";
-import { asksOf, deriveAsks } from "../asks/ask-support";
-import { answerWith, judgeAll, judgeStores } from "../asks/judge-support";
-import {
-  ACK,
-  askInSlack,
-  slackPost,
-  timestamp,
-} from "../asks/slack-reply-support";
 import { AgentEcho, echo } from "../support/agent-echo";
-import { fakePermalink } from "../support/slack-fake";
 import { fake, installWorkspace, uniqueId } from "../support/test-slack";
-import { execute, rows } from "../support/test-store";
+import { createdIds, execute, rows } from "../support/test-store";
 import {
   OWNER_USER,
   senderLayer,
   triggerLayer,
 } from "../triggers/trigger-support";
+import { write } from "../work/work-support";
 import { ask, CHARLIE, join, post } from "./inbox-support";
 
 const layer = Layer.mergeAll(
@@ -78,22 +70,50 @@ const pass = Effect.flatMap(InboxDms, (dms) => dms.runOnce).pipe(Effect.orDie);
 
 const tsOf = (n: number) => `${1_700_000_000 + n}.000100`;
 
+const slackAsked = (org: string, n: number, at: string) =>
+  Effect.map(
+    post(org, `slack:C1/${n}.000`, undefined, {
+      at,
+      text: `@charlie can you check invoice ${n}?`,
+      url: `https://slack.com/app_redirect?team=T1&channel=C1&message_ts=${tsOf(n)}`,
+    }),
+    (event) => ({ event, root: `slack:C1/${n}.000` })
+  );
+
+const reviewAsked = (org: string, n: number, at: string) =>
+  Effect.map(
+    write(
+      org,
+      `github:pr:${n}`,
+      "github.pull_request.review_requested",
+      { requestedReviewer: CHARLIE },
+      "src_github",
+      {
+        at,
+        text: `Review invoice ${n}`,
+        url: `https://github.com/acme/app/pull/${n}`,
+      }
+    ),
+    (written) => ({
+      event: createdIds(written)[0] ?? "",
+      root: `github:pr:${n}`,
+    })
+  );
+
 const asked = (
   org: string,
   n: number,
-  reason: AskReason = "mention",
+  reason: AskReason = "review",
   offsetMs = TWO_MINUTES_AGO
 ) =>
   Effect.gen(function* () {
     const now = yield* Clock.currentTimeMillis;
     const at = new Date(now + offsetMs).toISOString();
-    const event = yield* post(org, `slack:C1/${n}.000`, undefined, {
-      at,
-      text: `@charlie can you check invoice ${n}?`,
-      url: `https://slack.com/app_redirect?team=T1&channel=C1&message_ts=${tsOf(n)}`,
-    });
+    const { event, root } = yield* (
+      reason === "review" ? reviewAsked : slackAsked
+    )(org, n, at);
     const id = AskId.make(`ask_${String(n).padStart(26, "0")}`);
-    yield* ask(org, { id, event, reason, root: `slack:C1/${n}.000` });
+    yield* ask(org, { id, event, reason, root });
     return id;
   });
 
@@ -129,77 +149,78 @@ const held = (ask_id: string, reason: string) => ({
 });
 
 it.live(layer)("inbox Slack pushes", (test) => {
-  test.effect("a mention and a thread item push once", () =>
-    Effect.gen(function* () {
-      const org = uniqueId("org_inbox_dms_");
-      const slackUserId = yield* connect(org);
-      expect(yield* settings(org)).toMatchObject({
-        slackDms: true,
-        slackConnected: true,
-      });
-
-      yield* asked(org, 1, "mention", TEN_MINUTES_AGO);
-      expect(yield* pass).toBe(0);
-
-      expect(yield* dmsOn(org, true)).toMatchObject({ slackDms: true });
-      const mention = yield* asked(org, 2);
-      const thread = yield* asked(org, 3, "thread");
-      const fresh = yield* asked(org, 13, "mention", 0);
-      expect(yield* pass).toBe(2);
-      expect(yield* pass).toBe(0);
-
-      const texts = dmsTo(slackUserId);
-      expect(texts).toHaveLength(1);
-      expect(echo.turns.at(-1)).toContain("Needs you now");
-      expect(echo.turns.at(-1)).toContain("invoice 2");
-      expect(echo.turns.at(-1)).not.toContain("https://");
-      expect(texts[0]).toContain("Needs you now");
-      expect(texts[0]).toContain(`<${fakePermalink("C1", tsOf(2))}|`);
-      expect(texts[0]).toContain(`/inbox?open=${mention}|`);
-      expect(texts[0]).not.toContain("app_redirect");
-      expect(yield* dmRows(org)).toEqual([
-        sent(mention),
-        sent(thread),
-        held(fresh, "too_fresh"),
-      ]);
-      expect(
-        yield* rows(
-          sql`select person_id, reason, refs from ledger.bot_messages where org_id = ${org}`
-        )
-      ).toEqual([
-        { person_id: OWNER, reason: "inbox.realtime", refs: [thread, mention] },
-      ]);
-
-      yield* dmsOn(org, false);
-      yield* asked(org, 4);
-      expect(yield* pass).toBe(0);
-      expect(dmsTo(slackUserId)).toHaveLength(1);
-    })
-  );
-
   test.effect(
-    "a new thread reply is DMed once and a previously held item never",
+    "Slack already notified mentions and thread replies, so only other asks push",
     () =>
       Effect.gen(function* () {
-        const org = uniqueId("org_inbox_dms_thread_");
+        const org = uniqueId("org_inbox_dms_");
         const slackUserId = yield* connect(org);
-        yield* dmsOn(org, true);
-        const old = yield* asked(org, 51);
-        yield* execute(sql`insert into ledger.inbox_dms
-          (org_id, person_id, ask_id, outcome, reason, created_at, settled_at)
-          values (${org}, ${OWNER}, ${old}, 'held', 'awaiting_digest', now(), now())`);
-        const thread = yield* asked(org, 50, "thread");
+        expect(yield* settings(org)).toMatchObject({
+          slackDms: true,
+          slackConnected: true,
+        });
+
+        yield* asked(org, 1, "review", TEN_MINUTES_AGO);
+        expect(yield* pass).toBe(0);
+
+        expect(yield* dmsOn(org, true)).toMatchObject({ slackDms: true });
+        const review = yield* asked(org, 2);
+        const mention = yield* asked(org, 3, "mention");
+        const thread = yield* asked(org, 5, "thread");
+        const fresh = yield* asked(org, 13, "review", 0);
         expect(yield* pass).toBe(1);
         expect(yield* pass).toBe(0);
+
         const texts = dmsTo(slackUserId);
         expect(texts).toHaveLength(1);
-        expect(texts[0]).toContain(`/inbox?open=${thread}|`);
-        expect(texts[0]).not.toContain(old);
+        expect(echo.turns.at(-1)).toContain("Needs you now");
+        expect(echo.turns.at(-1)).toContain("github:pr:2");
+        expect(echo.turns.at(-1)).not.toContain("invoice 3");
+        expect(texts[0]).toContain("Needs you now");
+        expect(texts[0]).toContain(`/inbox?open=${review}|`);
+        expect(texts[0]).not.toContain(mention);
         expect(yield* dmRows(org)).toEqual([
-          sent(thread),
-          held(old, "awaiting_digest"),
+          sent(review),
+          held(mention, "slack_already_notified"),
+          held(thread, "slack_already_notified"),
+          held(fresh, "too_fresh"),
         ]);
+        expect(
+          yield* rows(
+            sql`select person_id, reason, refs from ledger.bot_messages where org_id = ${org}`
+          )
+        ).toEqual([
+          { person_id: OWNER, reason: "inbox.realtime", refs: [review] },
+        ]);
+
+        yield* dmsOn(org, false);
+        yield* asked(org, 4);
+        expect(yield* pass).toBe(0);
+        expect(dmsTo(slackUserId)).toHaveLength(1);
       })
+  );
+
+  test.effect("a new item is DMed once and a previously held item never", () =>
+    Effect.gen(function* () {
+      const org = uniqueId("org_inbox_dms_thread_");
+      const slackUserId = yield* connect(org);
+      yield* dmsOn(org, true);
+      const old = yield* asked(org, 51);
+      yield* execute(sql`insert into ledger.inbox_dms
+          (org_id, person_id, ask_id, outcome, reason, created_at, settled_at)
+          values (${org}, ${OWNER}, ${old}, 'held', 'awaiting_digest', now(), now())`);
+      const fresh = yield* asked(org, 50);
+      expect(yield* pass).toBe(1);
+      expect(yield* pass).toBe(0);
+      const texts = dmsTo(slackUserId);
+      expect(texts).toHaveLength(1);
+      expect(texts[0]).toContain(`/inbox?open=${fresh}|`);
+      expect(texts[0]).not.toContain(old);
+      expect(yield* dmRows(org)).toEqual([
+        sent(fresh),
+        held(old, "awaiting_digest"),
+      ]);
+    })
   );
 
   test.effect("a muted thread and a quiet person get no pushes", () =>
@@ -247,7 +268,7 @@ it.live(layer)("inbox Slack pushes", (test) => {
         yield* dmsOn(org, true);
         const db = yield* LedgerDatabase;
         const pushed = yield* asked(org, 14);
-        yield* asked(org, 15, "thread", 0);
+        yield* asked(org, 15, "review", 0);
         expect(yield* pass).toBe(1);
         yield* setMuted(db, org, OWNER, [pushed], true, new Date()).pipe(
           Effect.orDie
@@ -296,13 +317,16 @@ it.live(layer)("inbox Slack pushes by default", (test) => {
       const org = uniqueId("org_inbox_dms_default_");
       const slackUserId = yield* connect(org);
       yield* backdate(org);
-      yield* asked(org, 20, "mention", TEN_MINUTES_AGO);
-      const mention = yield* asked(org, 21);
-      const thread = yield* asked(org, 22, "thread");
-      expect(yield* pass).toBe(2);
+      yield* asked(org, 20, "review", TEN_MINUTES_AGO);
+      const review = yield* asked(org, 21);
+      const mention = yield* asked(org, 22, "mention");
+      expect(yield* pass).toBe(1);
       expect(yield* pass).toBe(0);
       expect(dmsTo(slackUserId)).toHaveLength(1);
-      expect(yield* dmRows(org)).toEqual([sent(mention), sent(thread)]);
+      expect(yield* dmRows(org)).toEqual([
+        sent(review),
+        held(mention, "slack_already_notified"),
+      ]);
     })
   );
 
@@ -347,7 +371,7 @@ it.live(layer)("inbox Slack pushes by default", (test) => {
           from ledger.inbox_settings where org_id = ${org}`
       );
       expect(saved).toEqual({ kept: true });
-      const older = yield* asked(org, 26, "mention", -1_800_000);
+      const older = yield* asked(org, 26, "review", -1_800_000);
       expect(yield* pass).toBe(1);
       expect(dmsTo(slackUserId)).toHaveLength(1);
       expect(yield* dmRows(org)).toEqual([sent(older)]);
@@ -359,7 +383,7 @@ it.live(layer)("inbox Slack pushes by default", (test) => {
       const org = uniqueId("org_inbox_dms_down_");
       const slackUserId = yield* connect(org);
       yield* dmsOn(org, true);
-      const mention = yield* asked(org, 14);
+      const review = yield* asked(org, 14);
       echo.down = true;
       const pushed = yield* Effect.ensuring(
         pass,
@@ -371,176 +395,33 @@ it.live(layer)("inbox Slack pushes by default", (test) => {
       expect(dmsTo(slackUserId)).toHaveLength(0);
       expect(yield* dmRows(org)).toEqual([
         {
-          ask_id: mention,
+          ask_id: review,
           outcome: "not_sent",
           reason: "agent_unavailable",
         },
       ]);
     })
   );
+
+  test.effect("a pending answer judgement holds an ask until it settles", () =>
+    Effect.gen(function* () {
+      const org = uniqueId("org_inbox_dms_judging_");
+      const slackUserId = yield* connect(org);
+      yield* dmsOn(org, true);
+      const pending = yield* asked(org, 30);
+      yield* execute(sql`insert into ledger.ask_jobs
+        (org_id, event_id, questions, subject_ask_id, subject_event_id, due_at, state)
+        select org_id, 'evt_reply', array['answers'], id, last_event_id, now(), 'pending'
+        from ledger.asks where org_id = ${org} and id = ${pending}`);
+      expect(yield* pass).toBe(0);
+      expect(yield* dmRows(org)).toEqual([held(pending, "awaiting_answer")]);
+
+      yield* execute(
+        sql`update ledger.ask_jobs set state = 'done' where org_id = ${org}`
+      );
+      expect(yield* pass).toBe(1);
+      expect(yield* dmRows(org)).toEqual([sent(pending)]);
+      expect(dmsTo(slackUserId)).toHaveLength(1);
+    })
+  );
 });
-
-it.live(Layer.merge(layer, judgeStores.pipe(Layer.provide(triggerLayer))))(
-  "inbox Slack push settlement",
-  (test) => {
-    test.effect("channel chatter does not hold a native-thread ask", () =>
-      Effect.gen(function* () {
-        const org = uniqueId("org_inbox_dms_thread_chatter_");
-        const slackUserId = yield* connect(org);
-        yield* dmsOn(org, true);
-        const now = yield* Clock.currentTimeMillis;
-        const thread = timestamp(now, -130);
-        yield* slackPost(org, { user: "UMAYA", text: "Handoff", ts: thread });
-        answerWith({ asksAction: 0.95, requestsWork: 0.1 });
-        const request = yield* slackPost(org, {
-          user: "UMAYA",
-          text: "<@UCHARLIE> can you check the handoff?",
-          ts: timestamp(now, -120),
-          thread_ts: thread,
-        });
-        yield* judgeAll(org);
-        const open = (yield* asksOf(org)).find(
-          ({ last_event_id }) => last_event_id === request.id
-        );
-        if (open === undefined) {
-          return yield* Effect.dieMessage("Expected a native-thread Inbox ask");
-        }
-        yield* slackPost(org, {
-          user: "UCHARLIE",
-          text: "Lunch is in the kitchen.",
-          ts: timestamp(now, -90),
-        });
-
-        yield* pass;
-        expect(yield* dmRows(org)).toEqual([sent(open.id)]);
-        const texts = dmsTo(slackUserId);
-        expect(texts).toHaveLength(1);
-        expect(texts[0]).toContain(`/inbox?open=${open.id}|`);
-      })
-    );
-
-    test.effect(
-      "a native reply does not hold the other ask in the same channel",
-      () =>
-        Effect.gen(function* () {
-          const org = uniqueId("org_inbox_dms_native_reply_");
-          const slackUserId = yield* connect(org);
-          yield* dmsOn(org, true);
-          const now = yield* Clock.currentTimeMillis;
-          const thread = timestamp(now, -120);
-          const replied = yield* askInSlack(org, "UCHARLIE", thread);
-          const open = yield* askInSlack(org, "UCHARLIE", timestamp(now, -110));
-          yield* slackPost(org, {
-            user: "UCHARLIE",
-            text: ACK,
-            ts: timestamp(now, -90),
-            thread_ts: thread,
-          });
-
-          yield* pass;
-          expect(yield* dmRows(org)).toEqual([sent(open.ask)]);
-          const texts = dmsTo(slackUserId);
-          expect(texts).toHaveLength(1);
-          expect(texts[0]).toContain(`/inbox?open=${open.ask}|`);
-          expect(texts[0]).not.toContain(replied.ask);
-        })
-    );
-
-    test.effect(
-      "a stalled reply holds just its mention without blocking other asks",
-      () =>
-        Effect.gen(function* () {
-          const org = uniqueId("org_inbox_dms_ack_");
-          const slackUserId = yield* connect(org);
-          yield* dmsOn(org, true);
-          const now = yield* Clock.currentTimeMillis;
-
-          yield* Effect.gen(function* () {
-            yield* TestClock.setTime(now);
-            const replied = yield* askInSlack(
-              org,
-              "UCHARLIE",
-              timestamp(now, -10)
-            );
-            const unanswered = yield* askInSlack(
-              org,
-              "UCHARLIE",
-              timestamp(now, -9),
-              "C2"
-            );
-            expect(yield* pass).toBe(0);
-            expect(yield* dmRows(org)).toEqual(
-              expect.arrayContaining([
-                held(replied.ask, "too_fresh"),
-                held(unanswered.ask, "too_fresh"),
-              ])
-            );
-
-            answerWith({ answers: 0.95 });
-            yield* slackPost(org, {
-              user: "UCHARLIE",
-              text: ACK,
-              ts: timestamp(now, -5),
-            });
-            yield* TestClock.adjust("1 minute");
-
-            const routine = yield* asked(org, 40, "thread");
-            expect(yield* pass).toBe(2);
-            const firstPass = yield* dmRows(org);
-            expect(firstPass).toContainEqual(
-              held(replied.ask, "awaiting_answer")
-            );
-            expect(firstPass).toContainEqual(sent(routine));
-            expect(firstPass).toContainEqual(sent(unanswered.ask));
-
-            yield* deriveAsks(org);
-            expect(yield* pass).toBe(0);
-            expect(yield* dmRows(org)).toContainEqual(
-              held(replied.ask, "awaiting_answer")
-            );
-
-            yield* judgeAll(org);
-            expect(yield* pass).toBe(0);
-            const texts = dmsTo(slackUserId);
-            expect(texts).toHaveLength(1);
-            expect(texts[0]).toContain(`/inbox?open=${unanswered.ask}|`);
-            expect(texts[0]).toContain(`/inbox?open=${routine}|`);
-            expect(texts.join("\n")).not.toContain(replied.ask);
-            const outcomes = yield* dmRows(org);
-            expect(outcomes).toContainEqual(sent(unanswered.ask));
-            expect(outcomes).not.toContainEqual(sent(replied.ask));
-          }).pipe(Effect.provide(TestContext.TestContext));
-        })
-    );
-
-    test.effect("a rejected answer releases its held ask", () =>
-      Effect.gen(function* () {
-        const org = uniqueId("org_inbox_dms_rejected_answer_");
-        const slackUserId = yield* connect(org);
-        yield* dmsOn(org, true);
-        const now = yield* Clock.currentTimeMillis;
-
-        const { ask: pending } = yield* askInSlack(
-          org,
-          "UCHARLIE",
-          timestamp(now, -120)
-        );
-        answerWith({ answers: 0.05 });
-        yield* slackPost(org, {
-          user: "UCHARLIE",
-          text: "Lunch is in the kitchen.",
-          ts: timestamp(now, -90),
-        });
-        expect(yield* pass).toBe(0);
-        expect(yield* dmRows(org)).toEqual([held(pending, "awaiting_answer")]);
-
-        yield* judgeAll(org);
-
-        expect(yield* pass).toBe(1);
-        expect(yield* pass).toBe(0);
-        expect(yield* dmRows(org)).toEqual([sent(pending)]);
-        expect(dmsTo(slackUserId)).toHaveLength(1);
-      })
-    );
-  }
-);

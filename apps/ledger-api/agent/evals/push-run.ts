@@ -6,10 +6,6 @@ import {
 import { pushMessage } from "@avazal/ledger/inbox/push/push-message";
 import { planPushes } from "@avazal/ledger/inbox/push/push-plan";
 import type { InboxItem } from "@avazal/ledger/schema/inbox";
-import {
-  parseSlackLink,
-  slackConversationUrl,
-} from "@avazal/search/text/slack";
 import { Option } from "effect";
 import { countBy, measure } from "./measure";
 import type { PushCase } from "./push-cases";
@@ -32,24 +28,6 @@ export type Write = (id: string, turn: string) => Promise<string>;
 
 const needsYou = (items: readonly InboxItem[]) =>
   items.filter(({ stage }) => stage === "needsYou");
-
-export const permalinkOf = (openUrl: string) => {
-  const link = parseSlackLink(openUrl);
-  return slackConversationUrl(
-    "autumn",
-    link?.channel ?? "",
-    link?.message ?? null
-  );
-};
-
-const permalinks = (items: readonly InboxItem[]) =>
-  new Map(
-    items.flatMap(({ ask, openUrl, place }) =>
-      place.source === "slack" && openUrl !== undefined
-        ? [[ask, permalinkOf(openUrl)] as const]
-        : []
-    )
-  );
 
 const baselineText = ({ asker, ask, place, title }: InboxItem) =>
   `*${asker.name ?? "Someone"}* needs you in ${place.name}\n> ${title}\n<${SITE}/inbox?open=${ask}|Open in Avazal>`;
@@ -76,7 +54,7 @@ export const planned = ({
   );
   return send.length === 0
     ? []
-    : [{ items: send, message: pushMessage(send, permalinks(send), SITE) }];
+    : [{ items: send, message: pushMessage(send, SITE) }];
 };
 
 const after = async (pushCase: PushCase, write: Write): Promise<Sent[]> =>

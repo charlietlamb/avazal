@@ -69,8 +69,19 @@ const replies = (count: number, ago = 1): Spec[] =>
     )
   );
 
+const reviews = (count: number, ago: number): Spec[] =>
+  Array.from({ length: count }, (_, index) =>
+    reviewSpec(
+      `r${index + 1}`,
+      ["Ayush", "Mina", "Jo", "Sam", "Priya"][index % 5] ?? "Ayush",
+      `Review requested: stop double-firing invoice.finalized webhooks (${index + 1})`,
+      ago + index * 2,
+      830 + index
+    )
+  );
+
 const mixedDozen: Spec[] = [
-  ...replies(7, 60),
+  ...reviews(7, 60),
   emailSpec(
     "e1",
     "Dana (Lumen)",
@@ -104,12 +115,12 @@ export const PUSH_CASES: readonly PushCase[] = [
   scenario({
     id: "burst-of-five-thread-replies",
     specs: replies(5),
-    sent: 5,
+    sent: 0,
   }),
   scenario({
     id: "direct-mention-decision",
     specs: [decision("1", 5)],
-    sent: 1,
+    sent: 0,
   }),
   scenario({
     id: "muted-thread-new-asks",
@@ -120,7 +131,7 @@ export const PUSH_CASES: readonly PushCase[] = [
   scenario({
     id: "be-quiet-holds-pushes",
     quietUntil: NOW + 2 * HOUR,
-    specs: [decision("1", 20)],
+    specs: reviews(1, 20),
     sent: 0,
   }),
   scenario({
@@ -160,14 +171,8 @@ export const PUSH_CASES: readonly PushCase[] = [
   }),
   scenario({
     id: "already-claimed-is-not-resent",
-    claimed: ["1"],
-    specs: [
-      decision("1", 10),
-      {
-        ...decision("2", 6),
-        title: "Should overages bill monthly or at period end?",
-      },
-    ],
+    claimed: ["r1"],
+    specs: reviews(2, 6),
     sent: 1,
   }),
 ];

@@ -1,7 +1,7 @@
 import { Array as Arr, DateTime, Duration, Either } from "effect";
 import type { InboxItem } from "../../schema/inbox";
 
-export type Pushable = Pick<InboxItem, "ask" | "lastAskedAt">;
+export type Pushable = Pick<InboxItem, "ask" | "lastAskedAt" | "place">;
 
 export const PUSH_REASON = "inbox.realtime";
 
@@ -14,6 +14,7 @@ export interface PushState {
 
 export const HOLD_REASONS = [
   "muted",
+  "slack_already_notified",
   "quiet",
   "too_fresh",
   "awaiting_answer",
@@ -37,12 +38,15 @@ export interface PushHistory {
 }
 
 const holdOf = (
-  { ask, lastAskedAt }: Pushable,
+  { ask, lastAskedAt, place }: Pushable,
   { muted, settling }: PushHistory,
   { now, quietUntil = 0 }: PushState
 ): HoldReason | undefined => {
   if (muted.has(ask)) {
     return "muted";
+  }
+  if (place.source === "slack") {
+    return "slack_already_notified";
   }
   if (now - DateTime.toEpochMillis(lastAskedAt) < SETTLE) {
     return "too_fresh";

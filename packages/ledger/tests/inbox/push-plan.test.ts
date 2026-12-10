@@ -15,9 +15,14 @@ const NONE: PushHistory = {
   settling: new Set(),
 };
 
-const item = (ask: string, minutesAgo = 5): Pushable => ({
+const item = (
+  ask: string,
+  minutesAgo = 5,
+  source: Pushable["place"]["source"] = "github"
+): Pushable => ({
   ask: AskId.make(`ask_${ask.padStart(26, "0")}`),
   lastAskedAt: DateTime.unsafeMake(NOW - minutesAgo * MINUTE),
+  place: { source, name: "acme/app" },
 });
 
 const PADDING = /^ask_0*/;
@@ -59,6 +64,18 @@ describe("push plan", () => {
     expect(plan([item("a")], NONE, NOW + MINUTE).held).toEqual([
       ["a", "quiet"],
     ]);
+  });
+
+  test("Slack asks are held because Slack already notified the addressee", () => {
+    expect(
+      plan([item("slack", 5, "slack"), item("fresh", 0, "slack"), item("a")])
+    ).toEqual({
+      send: ["a"],
+      held: [
+        ["slack", "slack_already_notified"],
+        ["fresh", "slack_already_notified"],
+      ],
+    });
   });
 
   test("claimed items are skipped", () => {

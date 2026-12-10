@@ -39,11 +39,7 @@ export const inboxUrl = (site: string, ask?: string) => {
 const linkable = (url: string | undefined, label: string): Link | undefined =>
   url !== undefined && LINKABLE.test(url) ? { url, label } : undefined;
 
-export const pushMessage = (
-  items: readonly PushItem[],
-  sources: ReadonlyMap<string, string>,
-  site: string
-) => {
+export const pushMessage = (items: readonly PushItem[], site: string) => {
   const { links, key } = keyedLinks();
   const shown = items.slice(0, PUSH_ITEMS);
   const more = items.length - shown.length;
@@ -55,12 +51,7 @@ export const pushMessage = (
       needs: NEEDS[item.shownAs ?? "reply"],
       where: item.place.source === "gmail" ? "email" : (item.place.name ?? ""),
       said: item.title.slice(0, MAX_TITLE),
-      source: key(
-        linkable(
-          sources.get(item.ask) ?? item.openUrl,
-          SOURCE[item.place.source]
-        )
-      ),
+      source: key(linkable(item.openUrl, SOURCE[item.place.source])),
       avazal: key(linkable(inboxUrl(site, item.ask), "Avazal")),
     })),
     ...(more > 0
