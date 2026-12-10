@@ -150,6 +150,13 @@ describe("itemOf", () => {
     expect(Option.getOrThrow(itemOf(parked, undefined, 0)).unread).toBe(true);
   });
 
+  test("an ask from its own addressee is marked as their own work", () => {
+    const decide = asked("decide");
+    const mine = { ask: { ...decide.ask, asker: decide.ask.addressee } };
+    expect(Option.getOrThrow(itemOf(mine, undefined, 0)).own).toBe(true);
+    expect(Option.getOrThrow(itemOf(decide, undefined, 0)).own).toBeUndefined();
+  });
+
   test("an unlinked request is unread again after the unlink", () => {
     const unlinked = { ...parked, chain: undefined, unlinkedSeq: 60 };
     const item = Option.getOrThrow(itemOf(unlinked, { seenSeq: 59 }, 0));

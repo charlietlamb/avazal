@@ -107,6 +107,7 @@ export const InboxItem = Schema.Struct({
   chain: Schema.optional(AskChain),
   exit: Schema.optional(Exit),
   openUrl: Schema.optional(Text(2048)),
+  own: Schema.optional(Schema.Literal(true)),
   unread: Schema.Boolean,
 }).pipe(Schema.filter(shownWhenNeeded));
 export type InboxItem = typeof InboxItem.Type;
