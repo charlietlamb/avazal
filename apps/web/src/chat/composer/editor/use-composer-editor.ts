@@ -49,6 +49,10 @@ import {
   textBefore,
 } from "@/chat/composer/editor/editor-dom";
 import {
+  quotePaste,
+  quotePasteCaret,
+} from "@/chat/composer/editor/editor-quote-paste";
+import {
   type Suggestion,
   suggestionToken,
   type Trigger,
@@ -154,6 +158,7 @@ export function useComposerEditor({
   };
 
   const [bulkDelete] = useState(bulkDeleter);
+  const [quoteCaret] = useState(quotePasteCaret);
   const changedByInput = useEffectEvent(changed);
 
   useEffect(() => {
@@ -162,13 +167,16 @@ export function useComposerEditor({
       return;
     }
     const onBeforeInput = (event: InputEvent) => {
+      if (!plain && event.inputType === "historyUndo") {
+        quoteCaret.beforeUndo(root);
+      }
       if (bulkDelete(root, event)) {
         changedByInput(root);
       }
     };
     root.addEventListener("beforeinput", onBeforeInput);
     return () => root.removeEventListener("beforeinput", onBeforeInput);
-  }, [bulkDelete]);
+  }, [bulkDelete, plain, quoteCaret]);
 
   const linkRange = useRef<Range | null>(null);
 
@@ -183,23 +191,30 @@ export function useComposerEditor({
   };
 
   const pasteText = (root: HTMLElement, text: string) => {
-    const { active } = formatsAt(
-      root,
-      document.getSelection()?.anchorNode ?? null
-    );
+    const selection = document.getSelection();
+    const { active } = formatsAt(root, selection?.anchorNode ?? null);
     if (active.has("codeBlock")) {
       insertCodeText(document, text);
       return;
     }
-    const markup = plain || active.has("code") ? null : parseMarkup(text);
+    const rich = !(plain || active.has("code"));
+    const quoted =
+      rich && selection !== null ? quotePaste(root, selection, text) : null;
+    const markup = rich ? (quoted?.markup ?? parseMarkup(text)) : null;
     if (markup === null || !(text.includes("\n") || hasFormatting(markup))) {
       pastePieces(pasteMentions(text));
       return;
     }
-    insertFragment(
+    const fragment = writeRichText(
       document,
-      writeRichText(document, markupMentions(markup, pasteMentions), labels)
+      markupMentions(markup, pasteMentions),
+      labels
     );
+    if (quoted !== null && selection !== null) {
+      quoteCaret.insert(root, selection, quoted.marker, fragment);
+    } else {
+      insertFragment(document, fragment);
+    }
   };
 
   const withRoot = (run: (root: HTMLDivElement) => void) => {
@@ -393,13 +408,15 @@ export function useComposerEditor({
     handlers: {
       onInput: (event: FormEvent<HTMLDivElement>) => {
         const native = event.nativeEvent;
-        if (
-          !plain &&
-          native instanceof InputEvent &&
-          native.inputType === "insertText" &&
-          native.data !== null
-        ) {
-          applyShortcuts(event.currentTarget, native.data);
+        if (!plain && native instanceof InputEvent) {
+          if (native.inputType === "historyUndo") {
+            quoteCaret.restore(event.currentTarget);
+          } else if (
+            native.inputType === "insertText" &&
+            native.data !== null
+          ) {
+            applyShortcuts(event.currentTarget, native.data);
+          }
         }
         changed(event.currentTarget);
       },
