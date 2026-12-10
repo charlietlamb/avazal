@@ -21,13 +21,15 @@ const SIDEBAR_WIDTH_MOBILE = "18rem"
 const SIDEBAR_MIN_WIDTH = 240
 const SIDEBAR_MAX_WIDTH = 480
 const SIDEBAR_PANEL = "sidebar"
+const RAIL_WIDTH = 48
 
 function Sidebar({
   className,
   children,
   dir,
+  rail,
   ...props
-}: React.ComponentProps<"div">) {
+}: React.ComponentProps<"div"> & { readonly rail?: React.ReactNode }) {
   const {
     isMobile,
     open,
@@ -35,11 +37,15 @@ function Sidebar({
     openMobile,
     setOpen,
     setOpenMobile,
+    width,
     setWidth,
     defaultWidth,
+    preview,
   } = useSidebar()
   const { inPane } = usePaneScope()
   const panel = usePanelRef()
+  const hasRail = rail !== undefined
+  const hidden = !open && (!hasRail || preview.active === null)
 
   React.useEffect(() => {
     const handle = panel.current
@@ -47,11 +53,12 @@ function Sidebar({
       return
     }
     if (open) {
-      handle.expand()
+      handle.resize(`${width}px`)
     } else {
+      setWidth(handle.getSize().inPixels)
       handle.collapse()
     }
-  }, [open, panel])
+  }, [open, panel, setWidth, width])
 
   if (inPane) {
     return null
@@ -73,7 +80,10 @@ function Sidebar({
             <SheetTitle>Sidebar</SheetTitle>
             <SheetDescription>Displays the mobile sidebar.</SheetDescription>
           </SheetHeader>
-          <div className="flex h-full w-full flex-col">{children}</div>
+          <div className={cn("flex h-full w-full", !hasRail && "flex-col")}>
+            {rail}
+            {children}
+          </div>
         </SheetContent>
       </Sheet>
     )
@@ -83,17 +93,19 @@ function Sidebar({
     <>
       <ResizablePanel
         collapsible
+        collapsedSize={hasRail ? RAIL_WIDTH : 0}
         defaultSize={defaultWidth}
         groupResizeBehavior="preserve-pixel-size"
         id={SIDEBAR_PANEL}
         maxSize={SIDEBAR_MAX_WIDTH}
         minSize={Math.min(SIDEBAR_MIN_WIDTH, defaultWidth)}
         onResize={({ inPixels }) => {
-          if (inPixels > 0) {
+          const expanded = inPixels > (hasRail ? RAIL_WIDTH + 1 : 0)
+          if (expanded) {
             setWidth(inPixels)
           }
-          if ((inPixels > 0) !== open) {
-            setOpen(inPixels > 0)
+          if (expanded !== open) {
+            setOpen(expanded)
           }
         }}
         panelRef={panel}
@@ -106,14 +118,35 @@ function Sidebar({
           data-side="left"
           data-slot="sidebar"
         >
+          {hasRail ? (
+            <div className="fixed inset-y-0 left-0 z-10 bg-sidebar" data-sidebar-rail="">
+              {rail}
+            </div>
+          ) : null}
           <div
+            aria-hidden={hidden || undefined}
+            inert={hidden}
             data-slot="sidebar-container"
             data-side="left"
             className={cn(
-              "fixed inset-y-0 left-0 z-10 flex h-svh w-(--sidebar-width) group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]",
+              "fixed inset-y-0 left-0 z-10 flex h-svh w-(--sidebar-width)",
+              hasRail
+                ? "workspace-sidebar"
+                : "group-data-[collapsible=offcanvas]:left-[calc(var(--sidebar-width)*-1)]",
               className
             )}
             {...props}
+            {...(hasRail
+              ? {
+                  id: preview.id,
+                  ref: preview.panel,
+                  tabIndex: -1,
+                  "data-sidebar-preview": open ? "docked" : (preview.active ?? "hidden"),
+                  onBlur: preview.scheduleClose,
+                  onPointerEnter: preview.enterPanel,
+                  onPointerLeave: preview.leavePanel,
+                }
+              : {})}
           >
             <div
               data-sidebar="sidebar"
@@ -127,7 +160,8 @@ function Sidebar({
       </ResizablePanel>
       <ResizableHandle
         aria-label="Resize sidebar"
-        className="z-20 bg-transparent after:w-3"
+        className={cn("z-20 bg-transparent after:w-3", hasRail && !open && "pointer-events-none")}
+        disabled={hasRail && !open}
       />
     </>
   )

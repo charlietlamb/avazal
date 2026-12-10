@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 const SHOTS = process.env.E2E_SHOT_DIR;
 
-test("the main card keeps its left gap when the sidebar is closed", async ({
+test("the main card starts after the rail when the sidebar is closed", async ({
   page,
 }) => {
   await page.goto("/w/chat");
@@ -13,11 +13,20 @@ test("the main card keeps its left gap when the sidebar is closed", async ({
     .getByRole("button", { name: "Toggle sidebar" });
   await expect(reopen).toBeVisible();
   const main = page.locator("[data-pane-grid] main").first();
+  const rail = page.getByRole("navigation", { name: "Apps", exact: true });
+  await expect(rail).toBeVisible();
   await expect
-    .poll(() =>
-      main.evaluate((element) => element.getBoundingClientRect().left)
-    )
-    .toBe(8);
+    .poll(async () => {
+      const railEdge = await rail.evaluate(
+        (element) => element.getBoundingClientRect().right
+      );
+      return (
+        (await main.evaluate(
+          (element) => element.getBoundingClientRect().left
+        )) - railEdge
+      );
+    })
+    .toBe(1);
   if (SHOTS) {
     await page.screenshot({ path: `${SHOTS}/sidebar-closed.png` });
   }
@@ -29,6 +38,9 @@ test("the Show tabs switch hides and restores the tab strip", async ({
   page,
 }) => {
   await page.goto("/w/settings/appearance");
+  const home = page
+    .getByRole("navigation", { name: "Apps", exact: true })
+    .getByRole("link", { name: "Home" });
   const tabs = page.getByRole("navigation", { name: "Open tabs" });
   const toggle = page.getByRole("switch", { name: "Show tabs" });
   await expect(toggle).toBeEnabled();
@@ -52,7 +64,7 @@ test("the Show tabs switch hides and restores the tab strip", async ({
     .click();
   await expect(page.locator('[data-design="tab-bar"]')).toBeHidden();
 
-  await page.goto("/w/chat");
+  await home.click();
   await expect(page.locator('[data-design="chat-sidebar"]')).toBeVisible();
   await expect(tabs).toHaveCount(0);
 
@@ -60,7 +72,7 @@ test("the Show tabs switch hides and restores the tab strip", async ({
   await toggle.click();
   await expect(toggle).toBeChecked();
   await expect(tabs).toBeVisible();
-  await page.goto("/w/chat");
+  await home.click();
   await expect(page.locator('[data-design="chat-sidebar"]')).toBeVisible();
   await expect(tabs).toBeVisible();
 });

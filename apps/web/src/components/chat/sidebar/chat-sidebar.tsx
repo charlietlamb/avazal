@@ -75,60 +75,57 @@ export function ChatSidebar({
     { anyPane: true, disabled: inPane || newestId === null }
   );
   return (
-    <Sidebar>
-      <div className="flex h-full">
-        {rail}
-        <PanelFrame.Sidebar className="pt-0" data-design="chat-sidebar">
-          {view.kind === "activity" && connection !== null ? (
-            <ActivitySidebar
-              requested={requestedOpen(view)}
-              rows={rows}
-              tab={view.tab}
-              threads={followed}
+    <Sidebar rail={rail}>
+      <PanelFrame.Sidebar className="pt-0" data-design="chat-sidebar">
+        {view.kind === "activity" && connection !== null ? (
+          <ActivitySidebar
+            requested={requestedOpen(view)}
+            rows={rows}
+            tab={view.tab}
+            threads={followed}
+          />
+        ) : (
+          <>
+            <ChatSidebarHead
+              connection={connection}
+              connections={connections}
+              linking={linking}
+              view={view}
+              waiting={loading && connection === null}
             />
-          ) : (
-            <>
-              <ChatSidebarHead
-                connection={connection}
-                connections={connections}
-                linking={linking}
-                view={view}
-                waiting={loading && connection === null}
-              />
-              {connection === null ? <SidebarPlaceholder /> : null}
-              {connection === null ? null : (
-                <div
-                  className="relative flex min-h-0 flex-1 flex-col overflow-y-auto"
-                  ref={scroller}
-                >
-                  <ChatSidebarNav
-                    view={view}
-                    workspaceId={connection.workspace.id}
+            {connection === null ? <SidebarPlaceholder /> : null}
+            {connection === null ? null : (
+              <div
+                className="relative flex min-h-0 flex-1 flex-col overflow-y-auto"
+                ref={scroller}
+              >
+                <ChatSidebarNav
+                  view={view}
+                  workspaceId={connection.workspace.id}
+                />
+                {rows === null ? null : (
+                  <SidebarSections
+                    activeId={activeId}
+                    groups={groups}
+                    newestId={newestId}
+                    scroller={scroller}
+                    syncOf={syncOf}
                   />
-                  {rows === null ? null : (
-                    <SidebarSections
-                      activeId={activeId}
-                      groups={groups}
-                      newestId={newestId}
-                      scroller={scroller}
-                      syncOf={syncOf}
-                    />
-                  )}
-                </div>
-              )}
-              {connection === null || state === null ? null : (
-                <div className="shrink-0 pt-2 empty:hidden">
-                  <SidebarNotice
-                    connection={connection}
-                    rows={rows ?? []}
-                    state={state}
-                  />
-                </div>
-              )}
-            </>
-          )}
-        </PanelFrame.Sidebar>
-      </div>
+                )}
+              </div>
+            )}
+            {connection === null || state === null ? null : (
+              <div className="shrink-0 pt-2 empty:hidden">
+                <SidebarNotice
+                  connection={connection}
+                  rows={rows ?? []}
+                  state={state}
+                />
+              </div>
+            )}
+          </>
+        )}
+      </PanelFrame.Sidebar>
     </Sidebar>
   );
 }

@@ -69,7 +69,7 @@ export function TabBar({
       data-tab-strip=""
     >
       <TitlebarNav />
-      {sidebarShown ? null : <SidebarToggle />}
+      {sidebarShown ? null : <SidebarToggle reveal />}
       {showTabs ? (
         <TabStrip
           actions={actions}

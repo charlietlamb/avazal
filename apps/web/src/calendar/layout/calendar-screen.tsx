@@ -115,8 +115,8 @@ export function CalendarScreen({
               view,
             })}
           >
-            <Sidebar>
-              <div className="flex h-full">
+            <Sidebar
+              rail={
                 <AppRail
                   account={<MailAccountMenu user={user} />}
                   active="calendar"
@@ -132,15 +132,16 @@ export function CalendarScreen({
                     mail: railCount(inboxUnread(page)),
                   }}
                 />
-                <CalendarSidebarPanel
-                  date={date}
-                  header={<SidebarBrandControls user={user} />}
-                  onNewEvent={openNewEvent}
-                  onPlace={onPlace}
-                  today={today}
-                  view={view}
-                />
-              </div>
+              }
+            >
+              <CalendarSidebarPanel
+                date={date}
+                header={<SidebarBrandControls user={user} />}
+                onNewEvent={openNewEvent}
+                onPlace={onPlace}
+                today={today}
+                view={view}
+              />
             </Sidebar>
             <AppPanel
               bar={<MailTabBar activeId="calendar" section="calendar" />}

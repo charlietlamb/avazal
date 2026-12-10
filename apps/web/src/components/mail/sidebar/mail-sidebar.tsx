@@ -31,8 +31,8 @@ export const MailSidebar = memo(function MailSidebar({
   const chatUnread = useChatRailUnread();
   useDesktopAttention(page?.counts.needs_reply);
   return (
-    <Sidebar>
-      <div className="flex h-full">
+    <Sidebar
+      rail={
         <AppRail
           account={<MailAccountMenu user={user} />}
           active={active === "none" ? null : "mail"}
@@ -42,23 +42,24 @@ export const MailSidebar = memo(function MailSidebar({
           }
           unread={{ chat: chatUnread, mail: railCount(inboxUnread(page)) }}
         />
-        <PanelFrame.Sidebar data-design="sidebar">
-          <MailSidebarHead />
-          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2.5">
-            {page?.mailboxes.length === 0 ? null : (
-              <MailFolders
-                active={active}
-                inboxActive={active === "inbox" && mailbox === undefined}
-                page={page}
-                scheduled={scheduled}
-              />
-            )}
-            {page === null || page.mailboxes.length === 0 ? null : (
-              <MailboxGroup mailboxes={page.mailboxes} selected={mailbox} />
-            )}
-          </div>
-        </PanelFrame.Sidebar>
-      </div>
+      }
+    >
+      <PanelFrame.Sidebar data-design="sidebar">
+        <MailSidebarHead />
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-2 pb-2.5">
+          {page?.mailboxes.length === 0 ? null : (
+            <MailFolders
+              active={active}
+              inboxActive={active === "inbox" && mailbox === undefined}
+              page={page}
+              scheduled={scheduled}
+            />
+          )}
+          {page === null || page.mailboxes.length === 0 ? null : (
+            <MailboxGroup mailboxes={page.mailboxes} selected={mailbox} />
+          )}
+        </div>
+      </PanelFrame.Sidebar>
     </Sidebar>
   );
 }, sameSidebarProps);
