@@ -1,4 +1,8 @@
-import { NBSP, ZERO_WIDTH_SPACE } from "@/chat/composer/editor/chars";
+import {
+  NBSP,
+  plainSpaces,
+  ZERO_WIDTH_SPACE,
+} from "@/chat/composer/editor/chars";
 import type { TextRange } from "@/chat/composer/editor/composer-state";
 import { TOKEN_ATTRIBUTE } from "@/chat/composer/editor/composer-tokens";
 import type { LinkShortcut } from "@/chat/composer/rich-text/links";
@@ -41,6 +45,43 @@ export const textBefore = (caret: Caret) =>
   caret.node.data.slice(0, caret.offset);
 
 const LINES = new Set(["DIV", "P"]);
+
+export const quoteMarkerRange = (
+  root: Element,
+  selection: Selection | null
+): Range | null => {
+  const caret = caretIn(root, selection);
+  if (caret === null || caret.offset !== caret.node.length) {
+    return null;
+  }
+  const { node } = caret;
+  const parent = node.parentElement;
+  if (
+    parent !== root &&
+    !(parent?.parentElement === root && LINES.has(parent.tagName))
+  ) {
+    return null;
+  }
+  const start = node.data.lastIndexOf("\n") + 1;
+  const previous = node.previousSibling;
+  const next = node.nextSibling;
+  if (
+    (start === 0 &&
+      previous !== null &&
+      previous.nodeName !== "BR" &&
+      !(isText(previous) && previous.data.endsWith("\n"))) ||
+    (next !== null &&
+      next.nodeName !== "BR" &&
+      !(isText(next) && next.data.startsWith("\n"))) ||
+    plainSpaces(node.data.slice(start)).trimEnd() !== ">"
+  ) {
+    return null;
+  }
+  const range = root.ownerDocument.createRange();
+  range.setStart(node, start);
+  range.setEnd(node, caret.offset);
+  return range;
+};
 
 const isInline = (element: Element) =>
   element.tagName.toUpperCase() === "A" || styleOfTag(element.tagName) !== null;

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { connectFakeAgent } from "../agents";
 import {
   CHAT_STATE,
   composer,
@@ -34,6 +35,11 @@ const openChannel = async (page: Page, name: string) => {
   const input = composer(page, `Message #${name}`);
   await expect(input).toBeVisible();
   return input;
+};
+
+const paste = async (page: Page, text: string) => {
+  await page.evaluate((value) => navigator.clipboard.writeText(value), text);
+  await page.keyboard.press("ControlOrMeta+V");
 };
 
 test("typed Slack markup formats as you type", async ({ page }, testInfo) => {
@@ -106,8 +112,7 @@ test("pasted markdown lands formatted and sends formatted", async ({
 }, testInfo) => {
   const input = await openChannel(page, "customers");
   await input.click();
-  await page.evaluate((text) => navigator.clipboard.writeText(text), PASTED);
-  await page.keyboard.press("ControlOrMeta+V");
+  await paste(page, PASTED);
   await expect(input.locator("b")).toHaveText("Yjs");
   await expect(input.locator("pre")).toHaveText("Two options:\n(a) keep it");
   await expect(input.locator("i")).toHaveText("Leaning (a)");
@@ -129,4 +134,96 @@ test("pasted markdown lands formatted and sends formatted", async ({
     BOLD_WEIGHT
   );
   await page.screenshot({ path: testInfo.outputPath("sent-markup.png") });
+});
+
+test("pasting after a quote marker preserves the preceding draft", async ({
+  page,
+}, testInfo) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  const input = await openChannel(page, "customers");
+  const intro = "One more update on the pilot.";
+  const quoted =
+    "The next batch is ready for review. We checked the dates, compared the two reports, and left the final decision open for the team.";
+  await input.click();
+  await page.keyboard.type(intro);
+  await input.press("Shift+Enter");
+  await input.press("Shift+Enter");
+  await page.keyboard.type(">");
+  const before = await input.innerText();
+  await paste(page, ` ${quoted}\n\n`);
+
+  await expect(input).toContainText(intro);
+  await expect(input.locator("blockquote")).toHaveText(quoted);
+  await page
+    .locator("[data-composer]")
+    .filter({ has: input })
+    .screenshot({ path: testInfo.outputPath("pasted-quote.png") });
+
+  await page.keyboard.press("ControlOrMeta+Z");
+  expect(await input.innerText()).toBe(before);
+  await expect(input.locator("blockquote")).toHaveCount(0);
+  await page.keyboard.press("ControlOrMeta+Shift+Z");
+  await expect(input.locator("blockquote")).toHaveText(quoted);
+
+  const followUp = "I will follow up tomorrow.";
+  await page.keyboard.type(followUp);
+  await expect(input.locator("blockquote")).toHaveText(quoted);
+  await page.keyboard.press("Enter");
+  const sent = message(page, followUp);
+  await expect(sent).toContainText(intro);
+  await expect(sent.locator("blockquote")).toContainText(quoted);
+});
+
+test("pasting after a quote marker on a soft break continues the quote", async ({
+  page,
+}) => {
+  const input = await openChannel(page, "customers");
+  await input.click();
+  await page.keyboard.type("Update from this morning.");
+  await page.evaluate(() => document.execCommand("insertLineBreak"));
+  await page.keyboard.type(">");
+  await paste(page, "Ready for review.");
+  await page.keyboard.type(" Thanks!");
+  await expect(input).toContainText("Update from this morning.");
+  await expect(input.locator("blockquote")).toHaveText(
+    "Ready for review. Thanks!"
+  );
+});
+
+test("paste keeps explicit selections, inline greater-than signs, and code literal", async ({
+  page,
+}) => {
+  const input = await openChannel(page, "customers");
+  await input.click();
+  await page.keyboard.type("Preferred when 3 >");
+  await paste(page, " 2");
+  await expect(input).toHaveText("Preferred when 3 > 2");
+
+  await input.press("Shift+Enter");
+  await page.keyboard.type(">");
+  const before = await input.innerText();
+  await page.keyboard.press("Shift+ArrowLeft");
+  await paste(page, "Replacement");
+  expect(await input.innerText()).toBe(`${before.slice(0, -1)}Replacement`);
+  await expect(input.locator("blockquote")).toHaveCount(0);
+  await page.keyboard.press("ControlOrMeta+Z");
+  expect(await input.innerText()).toBe(before);
+
+  await page.keyboard.press("ArrowRight");
+  await input.press("Shift+Enter");
+  await page.keyboard.type("```>");
+  await paste(page, " *literal*");
+  await expect(input.locator("pre")).toHaveText("> *literal*");
+});
+
+test("paste after a quote marker stays literal in a plain prompt", async ({
+  page,
+}) => {
+  await connectFakeAgent(page);
+  const prompt = page.locator("#prompt");
+  await expect(prompt).toBeFocused();
+  await page.keyboard.type(">");
+  await paste(page, " *literal*");
+  await expect(prompt).toHaveText("> *literal*");
+  await expect(prompt.locator("blockquote")).toHaveCount(0);
 });

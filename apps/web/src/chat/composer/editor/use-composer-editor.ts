@@ -46,6 +46,7 @@ import {
   insertText,
   insertToken,
   NO_FORMATS,
+  quoteMarkerRange,
   textBefore,
 } from "@/chat/composer/editor/editor-dom";
 import {
@@ -80,6 +81,22 @@ export interface EditorOptions {
 const asText = (text: string): readonly PastePiece[] => [
   { _tag: "Text", text },
 ];
+
+const quotePaste = (
+  root: Element,
+  selection: Selection | null,
+  text: string
+) => {
+  const marker = quoteMarkerRange(root, selection);
+  if (marker === null || !text.split("\n", 1)[0]?.trim()) {
+    return null;
+  }
+  const markup = parseMarkup(`>${text}`);
+  const first = markup.blocks[0];
+  return first?._tag === "Quote" && first.inlines.length > 0
+    ? { marker, markup }
+    : null;
+};
 
 export function useComposerEditor({
   autocomplete,
@@ -183,18 +200,22 @@ export function useComposerEditor({
   };
 
   const pasteText = (root: HTMLElement, text: string) => {
-    const { active } = formatsAt(
-      root,
-      document.getSelection()?.anchorNode ?? null
-    );
+    const selection = document.getSelection();
+    const { active } = formatsAt(root, selection?.anchorNode ?? null);
     if (active.has("codeBlock")) {
       insertCodeText(document, text);
       return;
     }
-    const markup = plain || active.has("code") ? null : parseMarkup(text);
+    const rich = !(plain || active.has("code"));
+    const quoted = rich ? quotePaste(root, selection, text) : null;
+    const markup = rich ? (quoted?.markup ?? parseMarkup(text)) : null;
     if (markup === null || !(text.includes("\n") || hasFormatting(markup))) {
       pastePieces(pasteMentions(text));
       return;
+    }
+    if (quoted !== null) {
+      selection?.removeAllRanges();
+      selection?.addRange(quoted.marker);
     }
     insertFragment(
       document,
