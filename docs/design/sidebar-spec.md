@@ -9,6 +9,10 @@ Decisions the boards carry:
 - One keycap everywhere: `<Kbd>`. Browse's `esc` and `↵` and the connect button's `⌘↵` are `<Kbd>` (`variant="brand"` on the brand button).
 - Counts in the sidebar are plain numbers, not `Badge variant="count"`. The tab strip and rail keep their badges and dots.
 
+## Faded rail divider · Design
+
+Paper: [Charlie 2 → Avazal run](https://app.paper.design/file/01M5MVWX9965G95805FF0ZCJZP/p-2D-0), board “02 · Chat sidebar · Faded rail divider” (`bB93E`). For the dark desktop sidebar, use a 1px vertical line on the shared edge between the app icon rail and the channel list. Inset it 8px from both ends; fade from transparent to 14% white at 18%, down to 8% at 64%, and back to transparent at the bottom. The line does not take up layout space. No changes to sidebar behavior.
+
 ## Shared primitives used
 
 | Primitive | Path | Used for |
@@ -127,6 +131,7 @@ Sync percent: `sync.backfilled / sync.conversations` (what `SyncCard` already us
 
 | Board | Reads | Writes |
 |---|---|---|
+| 02 · Faded rail divider | None; decorative. | None. |
 | R11–13 rows | `GET /v1/chat/sidebar` → `SidebarPage { workspace, rows[], members[], orgs[], slackSidebar }`; `SidebarRow { conversation, unread, mentions, muted, closed, activeAt }`; `conversation.kind` (channel, private, dm, group, self), `name`, `shared`, `latestMessageAt`. `unread` and `mentions` skip system messages (joins, leaves) as Slack does. `activeAt` is the latest real message, your own join, or Slack's `client.counts` latest, whichever is newest. `slackSidebar { filter: all \| active \| unreads \| mentions, hideMuted, boostMentions }` comes from the desktop app's `users.prefs.get` snapshot (`PUT …/sidebar-import`). `sections[]` keep Slack's order (`next_channel_section_id`), Starred members from `stars.list`, custom sections and their channels, and Slack's collapse; each section also carries Slack's own `sort` (alphabetical, recent, priority) and `filter` from the `channel_sections` pref (the filter only once Slack switched to per-section filters, `sidebar_behavior = hide_read_channels_unless_starred`). Nav counts: Activity unread total from the same rows, drafts from `GET /v1/chat/drafts`. Preferences (DMs tab, avatars, `sidebarFilter`) from `GET /v1/chat/preferences`. | None. |
 | R14 right-click | Row state above; link from `GET /v1/chat/conversations/:id/link`. | Mark as read `POST /v1/realtime/read`; Leave `POST /v1/chat/conversations/:id/leave` (`chat-channels-api.ts`, action `leave`). Mute is a Slack link-out. |
 | R15 Channels +, Browse, Create | Browse: `GET /v1/chat/workspaces/:ws/conversations` (directory). | Join `POST /v1/chat/conversations/:id/join`; Create `POST /v1/chat/workspaces/:ws/conversations`. |
