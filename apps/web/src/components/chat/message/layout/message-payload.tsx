@@ -9,6 +9,7 @@ import { appBlocksOf } from "@/chat/app-content/decoders";
 import { speakerOf } from "@/chat/directory/chat-directory";
 import { isAudioFile } from "@/chat/media/file-kinds";
 import { shownAttachments } from "@/chat/media/links/link-unfurls";
+import { withoutAppUnfurlLinks } from "@/chat/messages/app-unfurl-content";
 import {
   sharedFileIds,
   sharedMessageContent,
@@ -56,8 +57,14 @@ const isSnippetFile = (file: ChatFile) =>
 const isChipFile = (file: ChatFile) =>
   !(isMediaFile(file) || isSnippetFile(file) || isAudioFile(file));
 
-const showsContent = (message: ChatMessage) =>
-  sharedMessageContent(message).blocks.length > 0 &&
+const messageContent = (message: ChatMessage) =>
+  withoutAppUnfurlLinks(sharedMessageContent(message), message.attachments);
+
+const showsContent = (
+  message: ChatMessage,
+  content = messageContent(message)
+) =>
+  content.blocks.length > 0 &&
   !(hasAppBlocks(message) && coversText(appBlocksOf(message)));
 
 export const editedInHeader = (message: ChatMessage) =>
@@ -95,8 +102,9 @@ export function MessagePayload({
       </p>
     );
   }
-  const showContent = showsContent(message);
-  const content = sharedMessageContent(message);
+  const original = sharedMessageContent(message);
+  const content = withoutAppUnfurlLinks(original, message.attachments);
+  const showContent = showsContent(message, content);
   const me = message.kind === "me";
   const actor = speakerOf(message.author, members).name;
   const attachments = shownAttachments(message.attachments);
@@ -133,10 +141,10 @@ export function MessagePayload({
           )}
         </div>
       ) : null}
-      {showContent ? (
+      {showsContent(message, original) ? (
         <>
-          <LinkScreenshots attachments={attachments} content={content} />
-          <ViewableCards attachments={attachments} content={content} />
+          <LinkScreenshots attachments={attachments} content={original} />
+          <ViewableCards attachments={attachments} content={original} />
         </>
       ) : null}
       <MessageImages files={own.files} message={message} runs={runs}>

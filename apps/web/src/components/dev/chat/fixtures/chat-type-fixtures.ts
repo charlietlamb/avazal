@@ -36,6 +36,9 @@ import {
 import { RICH_FIXTURES } from "@/components/dev/chat/fixtures/chat-rich-fixtures";
 import {
   APP_UNFURL_BLOCKS,
+  CLAUDE_DOC_TITLE,
+  CLAUDE_DOC_URL,
+  CLAUDE_UNFURL_BLOCKS,
   devLogo,
   type LogoUrl,
   typeBlocks,
@@ -754,6 +757,21 @@ export const messageTypesConversation = (
         url: "https://linear.app/autumn/issue/BIL-221",
       }),
       { attachments: ATTACHMENTS.appUnfurl }
+    ),
+    say(
+      at(33),
+      by("U0DANIEL"),
+      paragraph({ _tag: "Link", url: CLAUDE_DOC_URL, text: CLAUDE_DOC_TITLE }),
+      {
+        attachments: [
+          {
+            _tag: "ProviderBlocks",
+            provider: "slack",
+            payload: CLAUDE_UNFURL_BLOCKS,
+            frame: { source: null, iconUrl: null, color: null },
+          },
+        ],
+      }
     ),
     say(at(30), by("U0DANIEL"), plain("The proration helper:"), {
       files: [SNIPPET_FILE],

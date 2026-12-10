@@ -32,7 +32,9 @@ export function AppCard({
     return frame === null ? (
       <AppBlocks blocks={blocks} />
     ) : (
-      <FramedBlocks blocks={blocks} frame={frame} />
+      <FramedBlocks frame={frame}>
+        <AppBlocks blocks={blocks} />
+      </FramedBlocks>
     );
   }
   return (

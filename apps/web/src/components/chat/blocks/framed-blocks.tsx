@@ -1,14 +1,13 @@
 import type { BlockFrame } from "@avazal/schema/chat/messages/message";
-import type { AppBlock } from "@/chat/app-content/app-content";
-import { AppBlocks } from "@/components/chat/blocks/app-blocks";
+import type { ReactNode } from "react";
 import { ColorBarCard } from "@/components/chat/blocks/color-bar-card";
 import { AttachmentSource } from "@/components/chat/files/attachment-source";
 
 export function FramedBlocks({
-  blocks,
+  children,
   frame,
 }: {
-  readonly blocks: readonly AppBlock[];
+  readonly children: ReactNode;
   readonly frame: typeof BlockFrame.Type;
 }) {
   return (
@@ -17,7 +16,7 @@ export function FramedBlocks({
         {frame.source === null ? null : (
           <AttachmentSource iconUrl={frame.iconUrl} label={frame.source} />
         )}
-        <AppBlocks blocks={blocks} />
+        {children}
       </div>
     </ColorBarCard>
   );

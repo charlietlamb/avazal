@@ -666,3 +666,34 @@ export const APP_UNFURL_BLOCKS = [
     ],
   },
 ];
+
+export const CLAUDE_DOC_URL = "https://claude.ai/share/example-spec";
+export const CLAUDE_DOC_TITLE = "Monetary spend limits: short PRD for billing";
+export const CLAUDE_UNFURL_BLOCKS = [
+  {
+    type: "card",
+    icon: { image_url: "/agents/claude.png", alt_text: "" },
+    title: mrkdwn(`<${CLAUDE_DOC_URL}|${CLAUDE_DOC_TITLE}>`),
+    subtitle: mrkdwn("<https://claude.ai/|Doc in Claude>"),
+    actions: [
+      {
+        type: "button",
+        text: plain("Open in Claude"),
+        action_id: "open",
+        url: CLAUDE_DOC_URL,
+        style: "primary",
+      },
+      {
+        type: "overflow",
+        action_id: "more",
+        options: [
+          {
+            text: plain("Visit Claude"),
+            value: "visit",
+            url: "https://claude.ai/",
+          },
+        ],
+      },
+    ],
+  },
+];
