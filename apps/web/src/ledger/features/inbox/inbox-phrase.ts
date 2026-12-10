@@ -51,8 +51,7 @@ const causePhrases = (view: InboxView, cause: Cause, asker: string): string => {
             : `${asker} is blocked on your reply`;
         case "changesRequested":
           return `${asker} requested changes on ${refOf(item)}`;
-        case "openPr":
-          return `${refOf(item)} is open`;
+
         case "urgentIssue":
           return "Urgent · Assigned to you";
         case "inProgressIssue":
@@ -165,9 +164,7 @@ export const exitLine = (view: InboxView): string => {
       if (item.action === "changesRequested") {
         return "Leaves your inbox when you re-request review or the PR closes";
       }
-      if (item.action === "openPr") {
-        return "Leaves your inbox when the PR merges or closes";
-      }
+
       if (item.reason === "issue") {
         return "Leaves your inbox when the issue closes or is reassigned";
       }

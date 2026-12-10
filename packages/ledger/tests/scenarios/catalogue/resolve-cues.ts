@@ -15,45 +15,28 @@ import { doneFor, type Scenario, type Step, scenario } from "./scenario";
 
 const at = { day: 8, hour: 9 };
 
-type AuthorState = "openPr" | "changesRequested" | "merged" | "closed";
-
-const authorView = (root: string, state: AuthorState) => {
-  const row = { root, chain: issues.acme.key, reason: "pr" } as const;
-  if (state === "merged" || state === "closed") {
-    return {
-      needsYou: [],
-      waiting: [],
-      done: [
+const authorView = (root: string, changesRequested: boolean) => ({
+  needsYou: changesRequested
+    ? [
         {
-          ...row,
-          cause:
-            state === "merged" ? "resolved answered" : "resolved withdrawn",
+          root,
+          chain: issues.acme.key,
+          reason: "pr" as const,
+          action: "changesRequested" as const,
+          shownAs: "decide" as const,
+          cause: "asked github.review.changes_requested",
         },
-      ],
-    };
-  }
-  return {
-    needsYou: [
-      {
-        ...row,
-        action: state,
-        shownAs: "decide" as const,
-        cause:
-          state === "openPr"
-            ? "asked github.pull_request.opened"
-            : "asked github.review.changes_requested",
-      },
-    ],
-    waiting: [],
-    done: [],
-  };
-};
+      ]
+    : [],
+  waiting: [],
+  done: [],
+});
 
 export const onReview = (
   name: string,
   act: (org: Org) => Step<unknown>,
   cause?: string,
-  author: AuthorState = "openPr"
+  changesRequested = false
 ) =>
   scenario({
     name,
@@ -64,7 +47,7 @@ export const onReview = (
         cause === undefined
           ? { needsYou: [{ root: pull, reason: "review", shownAs: "decide" }] }
           : doneFor(pull, cause),
-      dan: authorView(pull, author),
+      dan: authorView(pull, changesRequested),
     }),
   });
 
@@ -149,7 +132,7 @@ export const resolveCues: readonly Scenario[] = [
     "resolve: a review requesting changes",
     (org) => review(org, "retries", "charlie", "changes_requested", at),
     "resolved answered",
-    "changesRequested"
+    true
   ),
   onReview(
     "resolve: a review comment",
@@ -162,14 +145,12 @@ export const resolveCues: readonly Scenario[] = [
   onReview(
     "resolve: the pull request merged by its author",
     (org) => merge(org, "retries", "dan", at),
-    "resolved answered",
-    "merged"
+    "resolved answered"
   ),
   onReview(
     "resolve: the pull request closed unmerged withdraws it",
     (org) => close(org, "retries", "dan", at),
-    "resolved withdrawn",
-    "closed"
+    "resolved withdrawn"
   ),
   onReview(
     "resolve: the review request removed",

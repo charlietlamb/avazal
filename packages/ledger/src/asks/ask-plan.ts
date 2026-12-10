@@ -109,12 +109,7 @@ const laneOf = (cue: AskCue, asker: string) => {
   if (cue.reason === "issue") {
     return "linear.issue";
   }
-  if (cue.reason === "pr") {
-    return cue.type === "github.review.changes_requested"
-      ? `${cue.type}:${asker}`
-      : "github.pull_request.opened";
-  }
-  return;
+  return cue.reason === "pr" ? `${cue.type}:${asker}` : undefined;
 };
 
 const writeOf = (

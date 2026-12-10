@@ -142,7 +142,7 @@ Needs you is grouped into tiers, then ordered by `lastAskedAt`, newest first, th
 |---|---|
 | Now | Jev judged it `blocking`, changes were requested, the Linear issue is urgent, or Jev's `important` score clears the quiet bar (0.6) |
 | Next | Everything else under 7 days old |
-| Later | 7 days old or more, or your own open PR |
+| Later | 7 days old or more |
 
 Waiting is ordered by `lastAskedAt`. Board 15's rows follow this order.
 

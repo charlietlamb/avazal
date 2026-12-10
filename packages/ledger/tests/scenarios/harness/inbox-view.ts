@@ -20,7 +20,6 @@ const accountOfRoot = (root: string) => {
   return root.startsWith("linear:") ? "linear" : "slack";
 };
 
-export const OPEN_PR_LANE = "github.pull_request.opened";
 export const ISSUE_LANE = "linear.issue";
 export const changesLane = (reviewer: string) =>
   `github.review.changes_requested:${reviewer}`;
@@ -59,7 +58,6 @@ const causeText = (cause: Cause | undefined) =>
 const rootsBy = (org: Org, who: Who, roots: Roots) => {
   const pullLanes = [
     undefined,
-    OPEN_PR_LANE,
     ...everyone.map((reviewer) =>
       changesLane(actorOf(org, reviewer, "github"))
     ),

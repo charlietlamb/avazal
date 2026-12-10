@@ -68,7 +68,6 @@ const resolveBy = (
       addressee: ask.addressee.actor,
       asker: ask.asker.actor,
       reason: ask.reason,
-      eventType: ask.event.type,
     },
     {
       id: event.id,

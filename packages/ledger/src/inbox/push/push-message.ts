@@ -31,7 +31,6 @@ const NEEDS: Record<ShownAs, string> = {
 const STATUS: Partial<Record<Action, string>> = {
   changesRequested: "requested changes on your PR",
   inProgressIssue: "in progress, assigned to you",
-  openPr: "your PR is open",
   urgentIssue: "urgent, assigned to you",
 };
 

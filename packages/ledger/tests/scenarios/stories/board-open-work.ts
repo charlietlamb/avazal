@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import type { Row } from "../catalogue/scenario";
 import { openPull, review } from "../harness/github-steps";
-import { changesLane, ISSUE_LANE, OPEN_PR_LANE } from "../harness/inbox-view";
+import { changesLane, ISSUE_LANE } from "../harness/inbox-view";
 import { createIssue, moveIssue } from "../harness/linear-steps";
 import { mention, say } from "../harness/slack-steps";
 import type { Org } from "../harness/synthetic-org";
@@ -86,13 +86,4 @@ export const boardOpenWorkRows = (
         lane: ISSUE_LANE,
       },
     ],
-    passive: {
-      root: roots.open,
-      reason: "pr",
-      shownAs: "decide",
-      action: "openPr",
-      chain: `core#${pulls.archive.number}`,
-      cause: "asked github.pull_request.opened",
-      lane: OPEN_PR_LANE,
-    },
-  }) satisfies { actionable: readonly Row[]; passive: Row };
+  }) satisfies { actionable: readonly Row[] };

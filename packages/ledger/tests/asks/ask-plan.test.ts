@@ -124,45 +124,35 @@ describe("native open work", () => {
     }
   });
 
-  test("opening a PR addresses its author even when they opened it themselves", () => {
-    const opened = plan(
-      event({
-        type: "github.pull_request.opened",
-        sourceKind: "github_app",
-        subject: PR,
-        actor: ADA,
-        data: { pullAuthor: ADA },
-      }),
-      { judge: true }
-    );
-    expect(opened).toMatchObject({ targeted: false, judge: false });
-    expect(opened.writes).toMatchObject([
-      { addressee: ADA, asker: ADA, reason: "pr" },
-    ]);
+  test("opening or reopening a PR asks nobody, not even its author", () => {
+    for (const type of [
+      "github.pull_request.opened",
+      "github.pull_request.reopened",
+    ]) {
+      expect(
+        plan(
+          event({
+            type,
+            sourceKind: "github_app",
+            subject: PR,
+            actor: ADA,
+            data: { pullAuthor: ADA },
+          }),
+          { judge: true }
+        )
+      ).toMatchObject({ writes: [], targeted: false, judge: false });
+    }
   });
 
-  test("changes requested addresses the author, without replacing the open PR", () => {
-    const base = { subject: PR, data: { pullAuthor: ADA } };
-    const [opened] = plan(
-      event({
-        ...base,
-        type: "github.pull_request.opened",
-        sourceKind: "github_app",
-        actor: ADA,
-      })
-    ).writes;
-    if (!opened) {
-      throw new Error("Expected the open PR");
-    }
+  test("changes requested asks the author on behalf of the reviewer", () => {
     const [changes] = plan(
       event({
-        ...base,
         type: "github.review.changes_requested",
         sourceKind: "github_app",
+        subject: PR,
         actor: GRACE,
-        occurredAt: new Date("2026-12-06T11:00:00Z"),
-      }),
-      { open: [{ ...opened, seq: 1 }] }
+        data: { pullAuthor: ADA },
+      })
     ).writes;
     expect(changes).toMatchObject({
       addressee: ADA,
@@ -170,7 +160,6 @@ describe("native open work", () => {
       reason: "pr",
       closes: Option.none(),
     });
-    expect(changes?.id).not.toBe(opened.id);
   });
 
   test("assigned and moved issues ask only the known in-progress or Urgent assignee", () => {
