@@ -1,6 +1,6 @@
 import { Listener } from "@avazal/db-client/listener";
 import { JevMeter } from "@avazal/jev/jev-meter";
-import { Array as Arr, DateTime, Effect, Layer, Option } from "effect";
+import { DateTime, Effect, Layer, Option } from "effect";
 import { writeMessage } from "../../agent/agent-message";
 import { AgentTurn } from "../../agent/agent-turn";
 import { now } from "../../db/lease-clock";
@@ -11,15 +11,13 @@ import { MAX_INBOX_PAGE } from "../../schema/inbox-list";
 import { canDm } from "../../sources/slack/store/connection-repository";
 import { followTail } from "../../store/tail-follower";
 import { Viewer } from "../../store/viewer";
-import { readWatermark } from "../../store/watermark";
 import { deliver, notSent } from "../../triggers/delivery";
 import { ME } from "../../triggers/destinations";
-import { slackPermalink } from "../../triggers/slack-permalink";
 import { SlackSender } from "../../triggers/slack-sender";
 import { TriggerConfig } from "../../triggers/trigger-config";
 import { InboxDms } from "../inbox-dms";
 import { InboxStore } from "../inbox-store";
-import { PUSH_ITEMS, pushMessage } from "../push/push-message";
+import { pushMessage } from "../push/push-message";
 import { PUSH_REASON, planPushes } from "../push/push-plan";
 import {
   claimDms,
@@ -30,7 +28,6 @@ import {
   subscribers,
 } from "./dms-repository";
 
-const PERMALINK_CONCURRENCY = 4;
 const AGENT_UNAVAILABLE = "agent_unavailable";
 
 export const InboxDmsLive = Layer.effect(
@@ -82,20 +79,11 @@ export const InboxDmsLive = Layer.effect(
           orgId: subscriber.org_id,
           ownerId: subscriber.person_id,
         };
-        const sources = yield* Effect.forEach(
-          sending.slice(0, PUSH_ITEMS),
-          ({ ask, openUrl }) =>
-            Effect.map(slackPermalink(sender, owner, openUrl), (url) =>
-              Option.map(url, (found) => [ask, found] as const)
-            ),
-          { concurrency: PERMALINK_CONCURRENCY }
-        );
         const text = yield* writeMessage(agent, meter, {
           address: `${PUSH_REASON}:${subscriber.person_id}:${at.getTime()}`,
           orgId: subscriber.org_id,
-          ...pushMessage(sending, new Map(Arr.getSomes(sources)), site),
+          ...pushMessage(sending, site),
         });
-        const [only] = sending;
         const settlement = Option.isNone(text)
           ? notSent(AGENT_UNAVAILABLE)
           : yield* deliver(
@@ -105,7 +93,6 @@ export const InboxDmsLive = Layer.effect(
                 reason: PUSH_REASON,
                 refs: asks,
                 text: text.value,
-                unfurl: sending.length === 1 && only?.place.source === "slack",
               }),
               retries,
               backoff
@@ -122,13 +109,11 @@ export const InboxDmsLive = Layer.effect(
         if (!(yield* canDm(db, orgId, person))) {
           return 0;
         }
-        const beforeList = yield* readWatermark(db, orgId);
         const items = yield* needsYou(subscriber);
         const history = yield* pushHistory(
           db,
           subscriber,
-          items.map(({ ask }) => ask),
-          beforeList
+          items.map(({ ask }) => ask)
         );
         const at = yield* now;
         const { held, send } = planPushes(items, history, {

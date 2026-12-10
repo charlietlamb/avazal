@@ -4,7 +4,7 @@ import { turnMessage } from "@avazal/ledger/agent/agent-message";
 import { PUSH_ITEMS } from "@avazal/ledger/inbox/push/push-message";
 import { ANSWERED_PRIVATELY } from "../../src/agent/slack-agent-live";
 import { PUSH_CASES } from "./push-cases";
-import { permalinkOf, planned, runPush, scorePush } from "./push-run";
+import { planned, runPush, scorePush } from "./push-run";
 import { voiceNoise } from "./voice";
 
 const plans = PUSH_CASES.map((pushCase) => ({
@@ -27,20 +27,12 @@ test("muted asks are never pushed", async () => {
   }
 });
 
-test("every Slack-sourced push hands the agent its workspace permalink, never app_redirect", () => {
-  const slackItems = plans.flatMap(({ planned: messages }) =>
-    messages.flatMap(({ items, message }) =>
-      items
-        .slice(0, PUSH_ITEMS)
-        .filter(({ place }) => place.source === "slack")
-        .map(({ openUrl }) => ({ openUrl, links: message.links }))
-    )
+test("Slack asks are never pushed because Slack already notified them", () => {
+  const pushed = plans.flatMap(({ planned: messages }) =>
+    messages.flatMap(({ items }) => items.map(({ place }) => place.source))
   );
-  expect(slackItems.length).toBeGreaterThan(0);
-  for (const { openUrl, links } of slackItems) {
-    expect(links.map(({ url }) => url)).toContain(permalinkOf(openUrl ?? ""));
-    expect(links.some(({ url }) => url.includes("app_redirect"))).toBe(false);
-  }
+  expect(pushed.length).toBeGreaterThan(0);
+  expect(pushed).not.toContain("slack");
 });
 
 test("the agent sees facts and link keys, never raw urls or fixed copy", () => {
