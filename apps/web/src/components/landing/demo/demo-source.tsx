@@ -1,10 +1,12 @@
 import { cn } from "@avazal/ui/lib/utils";
-import type { DemoSource } from "@/components/landing/inbox-demo/inbox-demo-data";
+import type { SourceKind } from "@/ledger/api/contract/source";
 import { gmailGlyph } from "@/ledger/components/icon/glyphs/source-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 
-export function InboxDemoSource({
+export type DemoSource = SourceKind | "gmail" | "granola";
+
+export function DemoSourceIcon({
   kind,
   size,
   className,

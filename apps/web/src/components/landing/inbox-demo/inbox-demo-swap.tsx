@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "motion/react";
 import type { ReactNode } from "react";
-import { demoMotion } from "@/components/landing/inbox-demo/inbox-demo-motion";
+import { demoMotion } from "@/components/landing/demo/demo-motion";
 
 export function InboxDemoSwap({
   swapKey,

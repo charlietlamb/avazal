@@ -1,12 +1,10 @@
-import type { SourceKind } from "@/ledger/api/contract/source";
-
-export type DemoSource = SourceKind | "gmail" | "granola";
-
-export interface DemoPerson {
-  readonly id: string;
-  readonly image: string;
-  readonly name: string;
-}
+import {
+  type DemoPerson,
+  dan,
+  ines,
+  sarah,
+} from "@/components/landing/demo/demo-people";
+import type { DemoSource } from "@/components/landing/demo/demo-source";
 
 interface DemoEvent {
   readonly action: string;
@@ -34,17 +32,6 @@ export interface DemoAsk {
   readonly title: string;
   readonly who: DemoPerson;
 }
-
-const person = (name: string): DemoPerson => ({
-  id: `per_${name.toLowerCase()}`,
-  image: `/demo/people/${name.toLowerCase()}.jpg`,
-  name,
-});
-
-const dan = person("Dan");
-const ines = person("Ines");
-const sarah = person("Sarah");
-export const YOU = person("Charlie");
 
 const customer = {
   id: "rate-limit",

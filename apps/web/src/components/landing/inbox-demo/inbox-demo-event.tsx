@@ -1,6 +1,6 @@
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
-import type { DemoPerson } from "@/components/landing/inbox-demo/inbox-demo-data";
+import type { DemoPerson } from "@/components/landing/demo/demo-people";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
 
 export function InboxDemoEvent({
