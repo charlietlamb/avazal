@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { shortlistFact } from "../../src/links/judge/judge-outcome";
+import {
+  severalFact,
+  shortlistFact,
+} from "../../src/links/judge/judge-outcome";
 import type { WorkDoc } from "../../src/links/judge/work-doc";
 
 const doc = (subject: string) => ({ subject }) as WorkDoc;
@@ -22,5 +25,16 @@ describe("judge outcome facts", () => {
       { subject: pull.subject, score: 0.033, answer: 0 },
       { subject: issue.subject, score: 0.016, answer: 0.875 },
     ]);
+  });
+
+  test("Jev's answer on whether the source covers several pieces of work is kept", () => {
+    expect(
+      severalFact("source_several", { c1: 0.98, source_several: 0.1234 })
+    ).toEqual({ several: 0.123 });
+  });
+
+  test("a source that was never asked about several pieces of work records nothing", () => {
+    expect(severalFact("source_several", { c1: 0.98 })).toEqual({});
+    expect(severalFact(undefined, { c1: 0.98 })).toEqual({});
   });
 });

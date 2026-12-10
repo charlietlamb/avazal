@@ -6,7 +6,7 @@ import type { LinkAssertion } from "../../schema/link";
 import type { EventRow } from "../../store/event-columns";
 import type { LinkEvent } from "../extract/link-event";
 import { CurrentLinkModel } from "../model/link-model-live";
-import { judgeOutcome, shortlistFact } from "./judge-outcome";
+import { judgeOutcome, severalFact, shortlistFact } from "./judge-outcome";
 import { packed } from "./judge-prompt";
 import { judgedAssertions } from "./judged-assertions";
 import { judgeable, judgedLinks, judgedPair } from "./judged-links";
@@ -172,6 +172,7 @@ export const makeJudgeStep = Effect.gen(function* () {
             linked: links.length,
             top: Math.round(Math.max(0, ...answers.values()) * 1000) / 1000,
             shortlist: shortlistFact(ranked, answers),
+            ...severalFact(prompt.several.get(source), decision.answers),
             model: decision.model,
           });
           return {

@@ -32,6 +32,14 @@ export const shortlistFact = (
     }))
   );
 
+export const severalFact = (
+  question: string | undefined,
+  answers: Readonly<Record<string, number>>
+): { several?: number } => {
+  const answer = question === undefined ? undefined : answers[question];
+  return answer === undefined ? {} : { several: rounded(answer) };
+};
+
 export const judgeOutcome = (
   outcome: JudgeOutcome,
   facts: Record<string, string | number> = {}
