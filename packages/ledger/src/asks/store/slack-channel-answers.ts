@@ -121,9 +121,11 @@ const candidatesOf = async (
         move.anchor, move.anchor_body
       from ledger.events f
       join lateral (
-        select e.org_id, e.id, e.seq, e.subject, e.actor, e.type, e.key_scope, e.occurred_at
+        select e.org_id, e.id, e.seq, e.subject, e.actor, e.key_scope, e.occurred_at
         from ledger.events e
-        where e.org_id = f.org_id
+        where e.org_id = f.org_id and e.key_scope = f.key_scope
+          and e.type = 'slack.message.posted'
+          and e.actor <> f.actor and e.subject <> f.subject
           and e.occurred_at >= f.occurred_at - make_interval(secs => ${SLACK_ANSWER_WINDOW_SECONDS})
           and e.occurred_at < f.occurred_at
           and (${unprocessed} or exists (
@@ -132,11 +134,11 @@ const candidatesOf = async (
               and a.root = e.subject and a.last_event_id = e.id and a.until_seq is null
           ))
         union
-        select e.org_id, e.id, e.seq, e.subject, e.actor, e.type, e.key_scope, e.occurred_at
+        select e.org_id, e.id, e.seq, e.subject, e.actor, e.key_scope, e.occurred_at
         from ledger.events e
         where e.org_id = f.org_id and e.id = ${latestOpenAsk("f")}
-      ) asked on asked.key_scope = f.key_scope and asked.type = 'slack.message.posted'
-        and asked.actor <> f.actor and asked.subject <> f.subject
+          and e.actor <> f.actor and e.subject <> f.subject
+      ) asked on true
       left join lateral (
         select e.occurred_at, e.seq from ledger.edges ack
         join ledger.events e on e.org_id = ack.org_id and e.id = ack.from_ref
