@@ -9,12 +9,12 @@ Inbox is your personal queue of asks and open work in the active organization, n
 - **GitHub:** Review requests for you, changes requested on your PRs, and your own open or reopened PRs. Checks and deploys can add linked context; a failed check alone doesn't create a row.
 - **Linear:** Urgent or in-progress issues assigned to you. Assignment, status and priority changes can bring them in or take them out.
 - Avazal matches recipients through linked accounts, respects source access, and judges whether messages still need an answer, decision or action. GitHub and Linear work cues come directly from provider events.
-- **Tune:** Quiet (default), Balanced and Everything widen what gets through. A short note can flag or skip Slack, email, GitHub, Linear or code. Tune shows how the note was read and how many asks are hidden.
+- **Tune:** Quiet (default), Balanced and Everything filter what needs you. A short note can skip Slack, email, GitHub, Linear or code, or make matching asks easier to show in Quiet. Tune shows how the note was read and how many asks are hidden.
 
 ## What comes first
 
-- **Now:** Blockers, requested changes, urgent issues, review requests under two days old and updates to send. **Next:** Routine replies, older reviews and in-progress issues. **Later:** Passive open PRs, work you're waiting on and items at least seven days old.
-- Action priority comes before recency. The highest-ranked item represents each linked chain; unlinked asks stay separate. **Later** and **Cleared today** can collapse.
+- **Now:** Blockers, requested changes, urgent issues, review requests under two days old and updates to send. **Next:** Routine replies, older reviews and in-progress issues. **Later:** Passive open PRs, waiting items and open items at least seven days old, regardless of priority.
+- Each linked chain shows one row: tier first, then action priority, then recency. Unlinked asks stay separate. **Later** and **Cleared today** can collapse.
 
 ## What clears or comes back
 
@@ -33,11 +33,11 @@ Inbox is your personal queue of asks and open work in the active organization, n
 ## Slack, API and demo
 
 - Ask Avazal in a DM or mention it in a channel to see what needs you. Channel answers come back privately.
-- **DM me in Slack** is on by default after connecting. It batches eligible new items with source and Inbox links, excluding Slack-origin asks and your own work. No backlog or scheduled digest. Mute or unmute a thread, or use quiet/resume, without clearing Inbox items.
+- **DM me in Slack** is on by default after connecting. It batches eligible new items with source and Inbox links, excluding Slack-origin and self-addressed asks. No backlog or scheduled digest. Reply to a push to mute or unmute that thread. With Inbox preferences saved, quiet/resume pauses or resumes DMs without clearing items.
 - API and CLI can read your list, counts and details with authorized access. Marks, Undo, seen state and tuning require a signed-in session. MCP can list and open items, not change them. The demo is interactive sample data, not connected sources.
 
 ## Limits
 
 - The list looks back 30 days and caps candidates. Cleared today isn't a history view.
 - No Inbox search, source filter, inline reply or inline review; narrow screens hide the detail pane.
-- Promise detection: built, off, not live.
+- Standalone promise detection (phase 3): built, off, not live.
