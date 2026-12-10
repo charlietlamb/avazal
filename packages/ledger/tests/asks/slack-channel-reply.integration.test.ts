@@ -143,6 +143,38 @@ it.live(layer)("Slack channel replies", (test) => {
       })
   );
 
+  test.effect(
+    "a late answer reaches an older ask once a newer ask in the channel is answered",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_slack_channel_late_after_answered";
+        yield* join(org, DAN);
+        const now = yield* Clock.currentTimeMillis;
+        const older = yield* askInSlack(org, "UDAN", timestamp(now, -230 * 60));
+        const newer = yield* askInSlack(org, "UDAN", timestamp(now, -120 * 60));
+        channelPicks("answers1");
+        yield* slackPost(org, {
+          user: "UDAN",
+          text: ACK,
+          ts: timestamp(now, -119 * 60),
+        });
+        yield* judgeAll(org);
+        expect(yield* needsYou(org)).toEqual([older.ask]);
+        yield* slackPost(org, {
+          user: "UDAN",
+          text: ACK,
+          ts: timestamp(now, -3 * 60),
+        });
+        yield* judgeAll(org);
+        expect(offered()).toBe(1);
+        expect(yield* needsYou(org)).toEqual([]);
+        const { item } = yield* inbox(org, DAN, (store) =>
+          store.get(newer.ask)
+        ).pipe(Effect.orDie);
+        expect(item.stage).toBe("done");
+      })
+  );
+
   for (const [name, user, text, choice, place] of [
     ["another channel", "UDAN", ACK, "answers1", { channel: "C2" }],
     [

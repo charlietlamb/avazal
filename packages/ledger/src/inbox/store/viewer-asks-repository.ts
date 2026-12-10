@@ -42,7 +42,7 @@ type AskRow = typeof AskRow.Type;
 
 export type AskFilter =
   | { readonly since: Date; readonly limit: number }
-  | { readonly ask: AskId }
+  | { readonly asks: readonly string[] }
   | { readonly roots: readonly string[]; readonly limit: number };
 
 export interface ViewerAsk {
@@ -57,8 +57,8 @@ export interface Drafted {
 }
 
 const narrowed = (filter: AskFilter): SQL => {
-  if ("ask" in filter) {
-    return sql`a.id = ${filter.ask}`;
+  if ("asks" in filter) {
+    return sql`a.id = any(${textArray(filter.asks)})`;
   }
   if ("roots" in filter) {
     return sql`a.root = any(${textArray(filter.roots)})`;
@@ -66,7 +66,8 @@ const narrowed = (filter: AskFilter): SQL => {
   return sql`a.last_asked_at >= ${filter.since.toISOString()}::timestamptz`;
 };
 
-const capOf = (filter: AskFilter) => ("ask" in filter ? 1 : filter.limit);
+const capOf = (filter: AskFilter) =>
+  "asks" in filter ? filter.asks.length : filter.limit;
 
 const personOf = (actor: SQL, asOfSeq: number) => sql`(
   select i.person_id from ledger.identities i
@@ -248,3 +249,9 @@ export const chainAsks = (
   roots: readonly string[],
   limit: number
 ) => askRows(db, scope, sql`true`, { roots, limit });
+
+export const asksWithIds = (
+  db: LedgerReader,
+  scope: WorkScope,
+  asks: readonly string[]
+) => askRows(db, scope, sql`true`, { asks });

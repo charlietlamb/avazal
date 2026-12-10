@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 import { Clock, Effect, Option, Schema } from "effect";
 import { itemOf } from "../../inbox/item-of";
 import { askFacts } from "../../inbox/store/ask-facts-repository";
-import { chainAsks } from "../../inbox/store/viewer-asks-repository";
+import { asksWithIds } from "../../inbox/store/viewer-asks-repository";
 import { isAgentEvent } from "../../schema/agent-actor";
 import { AskId } from "../../schema/ids";
 import { Instant } from "../../store/event-columns";
@@ -84,14 +84,14 @@ const candidates = (
       order by a.last_asked_at desc, a.id`
   );
 
-const needingReply = (db: LedgerReader, orgId: string, roots: string[]) =>
+const needingReply = (db: LedgerReader, orgId: string, ids: string[]) =>
   Effect.gen(function* () {
     const scope = { ...wholeOrg(orgId), asOfSeq: LATEST };
     const now = yield* Clock.currentTimeMillis;
     const facts = yield* askFacts(
       db,
       scope,
-      yield* chainAsks(db, scope, roots, roots.length * MAX_CANDIDATES)
+      yield* asksWithIds(db, scope, ids)
     );
     return new Set(
       facts.flatMap((fact) =>
@@ -126,7 +126,7 @@ export const channelAsks = (
       found.length === 0
         ? new Set<string>()
         : yield* needingReply(db, orgId, [
-            ...new Set(found.map(({ root }) => root)),
+            ...new Set(found.map(({ id }) => id)),
           ]);
     const byPost = new Map<string, ChannelAsk[]>();
     for (const { post, ...ask } of found) {
