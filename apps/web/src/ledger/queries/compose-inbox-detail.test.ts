@@ -18,12 +18,12 @@ const moved = {
   data: { state: "In Progress" },
 };
 
-const detail = (own: boolean) =>
+const detail = (own: boolean, reason = "mention") =>
   ({
     item: {
       ask: "ask_atmn76",
       kind: "decide",
-      reason: "issue",
+      reason,
       action: "inProgressIssue",
       stage: "needsYou",
       shownAs: "decide",
@@ -47,4 +47,12 @@ test("only someone else's ask is drawn as asking you", () => {
   expect(
     composeInboxDetail(detail(true), undefined, new Map()).askId
   ).toBeUndefined();
+});
+
+test("an assigned issue or open PR draws its event, never asking you", () => {
+  for (const reason of ["issue", "pr"]) {
+    expect(
+      composeInboxDetail(detail(false, reason), undefined, new Map()).askId
+    ).toBeUndefined();
+  }
 });

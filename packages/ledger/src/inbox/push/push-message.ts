@@ -4,8 +4,10 @@ import type { IntakeKind } from "../../sources/source-kind";
 
 export type PushItem = Pick<
   InboxItem,
-  "ask" | "asker" | "openUrl" | "place" | "shownAs" | "title"
+  "action" | "ask" | "asker" | "openUrl" | "place" | "shownAs" | "title"
 >;
+
+type Action = NonNullable<InboxItem["action"]>;
 
 export const PUSH_ITEMS = 8;
 
@@ -24,6 +26,20 @@ const NEEDS: Record<ShownAs, string> = {
   decide: "a decision from you",
   reply: "a reply from you",
   tell: "waiting on you",
+};
+
+const STATUS: Partial<Record<Action, string>> = {
+  changesRequested: "requested changes on your PR",
+  inProgressIssue: "in progress, assigned to you",
+  openPr: "your PR is open",
+  urgentIssue: "urgent, assigned to you",
+};
+
+const whyOf = ({ action, shownAs }: PushItem) => {
+  const status = action === undefined ? undefined : STATUS[action];
+  return status === undefined
+    ? { needs: NEEDS[shownAs ?? "reply"] }
+    : { status };
 };
 
 const LINKABLE = /^https:\/\/[^\s<>|]+$/;
@@ -48,7 +64,7 @@ export const pushMessage = (items: readonly PushItem[], site: string) => {
     to: "owner",
     items: shown.map((item) => ({
       who: item.asker.name ?? "someone",
-      needs: NEEDS[item.shownAs ?? "reply"],
+      ...whyOf(item),
       where: item.place.source === "gmail" ? "email" : (item.place.name ?? ""),
       said: item.title.slice(0, MAX_TITLE),
       source: key(linkable(item.openUrl, SOURCE[item.place.source])),

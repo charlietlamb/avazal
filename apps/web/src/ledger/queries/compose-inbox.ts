@@ -11,6 +11,9 @@ import { webUrl } from "@/ledger/lib/web-url";
 export type InboxItem = ServerOutput<"inbox.list">["items"][number];
 export type People = ReadonlyMap<string, PersonRef>;
 
+export const isNativeAsk = ({ reason }: Pick<InboxItem, "reason">) =>
+  reason === "pr" || reason === "issue";
+
 export type InboxFace =
   | { readonly kind: "person"; readonly person: ActorPerson }
   | { readonly kind: "source"; readonly source: SourceKind }
