@@ -12,6 +12,7 @@ const MINUTE = 60_000;
 const NONE: PushHistory = {
   claimed: new Set(),
   muted: new Set(),
+  own: new Set(),
   settling: new Set(),
 };
 
@@ -76,6 +77,15 @@ describe("push plan", () => {
         ["fresh", "slack_already_notified"],
       ],
     });
+  });
+
+  test("asks on your own work are held because nobody is asking you", () => {
+    expect(
+      plan([item("mine"), item("review")], {
+        ...NONE,
+        own: new Set([item("mine").ask]),
+      })
+    ).toEqual({ send: ["review"], held: [["mine", "own_work"]] });
   });
 
   test("claimed items are skipped", () => {

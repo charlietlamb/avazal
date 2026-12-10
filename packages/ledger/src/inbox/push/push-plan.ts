@@ -14,6 +14,7 @@ export interface PushState {
 
 export const HOLD_REASONS = [
   "muted",
+  "own_work",
   "slack_already_notified",
   "quiet",
   "too_fresh",
@@ -34,16 +35,20 @@ export interface Held<A> {
 export interface PushHistory {
   readonly claimed: ReadonlySet<string>;
   readonly muted: ReadonlySet<string>;
+  readonly own: ReadonlySet<string>;
   readonly settling: ReadonlySet<string>;
 }
 
 const holdOf = (
   { ask, lastAskedAt, place }: Pushable,
-  { muted, settling }: PushHistory,
+  { muted, own, settling }: PushHistory,
   { now, quietUntil = 0 }: PushState
 ): HoldReason | undefined => {
   if (muted.has(ask)) {
     return "muted";
+  }
+  if (own.has(ask)) {
+    return "own_work";
   }
   if (place.source === "slack") {
     return "slack_already_notified";
