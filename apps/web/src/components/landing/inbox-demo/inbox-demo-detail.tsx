@@ -1,8 +1,8 @@
 import { cn } from "@avazal/ui/lib/utils";
 import { AnimatePresence, motion } from "motion/react";
+import { demoMotion } from "@/components/landing/demo/demo-motion";
+import { DemoSourceIcon } from "@/components/landing/demo/demo-source";
 import { InboxDemoEvent } from "@/components/landing/inbox-demo/inbox-demo-event";
-import { demoMotion } from "@/components/landing/inbox-demo/inbox-demo-motion";
-import { InboxDemoSource } from "@/components/landing/inbox-demo/inbox-demo-source";
 import { InboxDemoSwap } from "@/components/landing/inbox-demo/inbox-demo-swap";
 import type { DemoRow } from "@/components/landing/inbox-demo/use-inbox-demo";
 import { chevronRightGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
@@ -35,7 +35,7 @@ export function InboxDemoDetail({
           className="flex min-w-0 flex-1 items-center gap-2"
           swapKey={key}
         >
-          <InboxDemoSource kind={ask.source} size={14} />
+          <DemoSourceIcon kind={ask.source} size={14} />
           <span className="shrink-0 text-ink-muted text-label/4.5">
             {ask.place}
           </span>

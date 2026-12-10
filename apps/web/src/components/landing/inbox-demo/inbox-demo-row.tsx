@@ -1,8 +1,8 @@
 import { cn } from "@avazal/ui/lib/utils";
 import { motion } from "motion/react";
 import type { Ref } from "react";
-import { demoMotion } from "@/components/landing/inbox-demo/inbox-demo-motion";
-import { InboxDemoSource } from "@/components/landing/inbox-demo/inbox-demo-source";
+import { demoMotion } from "@/components/landing/demo/demo-motion";
+import { DemoSourceIcon } from "@/components/landing/demo/demo-source";
 import { InboxDemoSwap } from "@/components/landing/inbox-demo/inbox-demo-swap";
 import type { DemoRow } from "@/components/landing/inbox-demo/use-inbox-demo";
 import { doneGlyph } from "@/ledger/components/icon/glyphs/inbox-glyphs";
@@ -74,7 +74,7 @@ export function InboxDemoRow({
             <span className="truncate text-ink-body">{ask.cause}</span>
           </>
         )}
-        <InboxDemoSource
+        <DemoSourceIcon
           className="ml-1 shrink-0 text-ink-faint"
           kind={ask.source}
           size={12}

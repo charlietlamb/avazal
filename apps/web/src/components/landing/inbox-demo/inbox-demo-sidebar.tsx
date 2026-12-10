@@ -1,7 +1,7 @@
 import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
-import { LeafIcon } from "@phosphor-icons/react";
-import { YOU } from "@/components/landing/inbox-demo/inbox-demo-data";
+import { YOU } from "@/components/landing/demo/demo-people";
+import { DemoWorkspaceMark } from "@/components/landing/demo/demo-workspace-mark";
 import type { Glyph } from "@/ledger/components/icon/glyph";
 import {
   chevronDownGlyph,
@@ -49,9 +49,7 @@ export function InboxDemoSidebar({ waiting }: { readonly waiting: number }) {
     <div className="hidden w-52 shrink-0 flex-col py-1 pr-3 pl-2 font-display text-xs/4 xl:flex">
       <div className="flex h-10 shrink-0 items-center gap-1 px-0.5">
         <div className="flex h-8 min-w-0 items-center gap-2.25 px-1.5">
-          <span className="flex size-5 shrink-0 items-center justify-center rounded-[5px] bg-linear-to-b from-emerald-400 to-emerald-600 text-white shadow-[inset_0_1px_0_rgb(255_255_255/35%),inset_0_0_0_1px_rgb(0_0_0/8%),0_1px_2px_rgb(5_150_105/30%)]">
-            <LeafIcon className="size-3" weight="fill" />
-          </span>
+          <DemoWorkspaceMark />
           <span className="truncate font-semibold text-ink text-sm/5 tracking-[-0.01em]">
             Fernhouse
           </span>
