@@ -1,5 +1,4 @@
 import { expect, type Page, test } from "@playwright/test";
-import { connectFakeAgent } from "../agents";
 import {
   CHAT_STATE,
   composer,
@@ -19,6 +18,7 @@ const PASTED = [
 ].join("\n");
 
 const BOLD_WEIGHT = /^[6-9]00$/;
+const ALREADY_QUOTED_TEXT = /^Ready for review\.\nThanks!\u200B?$/;
 
 test.use({
   storageState: CHAT_STATE,
@@ -154,16 +154,23 @@ test("pasting after a quote marker preserves the preceding draft", async ({
 
   await expect(input).toContainText(intro);
   await expect(input.locator("blockquote")).toHaveText(quoted);
-  await page
-    .locator("[data-composer]")
-    .filter({ has: input })
-    .screenshot({ path: testInfo.outputPath("pasted-quote.png") });
 
   await page.keyboard.press("ControlOrMeta+Z");
   expect(await input.innerText()).toBe(before);
   await expect(input.locator("blockquote")).toHaveCount(0);
   await page.keyboard.press("ControlOrMeta+Shift+Z");
   await expect(input.locator("blockquote")).toHaveText(quoted);
+
+  await page.keyboard.press("ControlOrMeta+Z");
+  expect(await page.evaluate(() => document.getSelection()?.isCollapsed)).toBe(
+    true
+  );
+  await paste(page, ` ${quoted}\n\n`);
+  await expect(input.locator("blockquote")).toHaveText(quoted);
+  await page
+    .locator("[data-composer]")
+    .filter({ has: input })
+    .screenshot({ path: testInfo.outputPath("pasted-quote.png") });
 
   const followUp = "I will follow up tomorrow.";
   await page.keyboard.type(followUp);
@@ -190,6 +197,21 @@ test("pasting after a quote marker on a soft break continues the quote", async (
   );
 });
 
+test("pasting an already-quoted paragraph does not duplicate its marker", async ({
+  page,
+}) => {
+  const input = await openChannel(page, "customers");
+  await input.click();
+  await page.keyboard.type("Update from this morning.");
+  await input.press("Shift+Enter");
+  await page.keyboard.type(">");
+  await paste(page, "> Ready for review.\n> Thanks!");
+  await expect(input).toContainText("Update from this morning.");
+  await expect(input.locator("blockquote")).toHaveText(ALREADY_QUOTED_TEXT, {
+    useInnerText: true,
+  });
+});
+
 test("paste keeps explicit selections, inline greater-than signs, and code literal", async ({
   page,
 }) => {
@@ -208,6 +230,9 @@ test("paste keeps explicit selections, inline greater-than signs, and code liter
   await expect(input.locator("blockquote")).toHaveCount(0);
   await page.keyboard.press("ControlOrMeta+Z");
   expect(await input.innerText()).toBe(before);
+  expect(await page.evaluate(() => document.getSelection()?.toString())).toBe(
+    ">"
+  );
 
   await page.keyboard.press("ArrowRight");
   await input.press("Shift+Enter");
@@ -219,9 +244,11 @@ test("paste keeps explicit selections, inline greater-than signs, and code liter
 test("paste after a quote marker stays literal in a plain prompt", async ({
   page,
 }) => {
-  await connectFakeAgent(page);
-  const prompt = page.locator("#prompt");
-  await expect(prompt).toBeFocused();
+  await page.goto("/w/settings/triggers/new");
+  const prompt = page
+    .locator('[data-design="trigger-editor"]')
+    .getByRole("textbox", { name: "Prompt" });
+  await prompt.click();
   await page.keyboard.type(">");
   await paste(page, " *literal*");
   await expect(prompt).toHaveText("> *literal*");
