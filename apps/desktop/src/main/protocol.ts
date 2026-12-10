@@ -22,6 +22,7 @@ const API_PREFIXES = ["/api/", "/v1/"];
 const DROPPED_REQUEST_HEADERS = ["cookie", "origin", "host", "referer"];
 const IMMUTABLE = "public, max-age=31536000, immutable";
 const NO_STORE = "no-store";
+const CONTENT_RANGE = /^bytes (\d+)-(\d+)\/(\d+)$/i;
 const CHAT_FILE = /^\/v1\/chat\/workspaces\/[^/]+\/files\/[^/]+$/;
 
 const TYPES: Record<string, string> = {
@@ -131,12 +132,47 @@ const revalidationKeyOf = (request: Request, url: URL, jar: CookieJar) =>
     ? `${sessionIdentity(jar.header())}\0${url.pathname}${url.search}`
     : null;
 
-const forwardedHeaders = (pathname: string, response: Response) => {
+const partialLength = (range: string | null) => {
+  const match = range === null ? null : CONTENT_RANGE.exec(range);
+  if (match === null) {
+    return null;
+  }
+  const start = Number(match[1]);
+  const end = Number(match[2]);
+  const total = Number(match[3]);
+  return Number.isSafeInteger(start) &&
+    Number.isSafeInteger(end) &&
+    Number.isSafeInteger(total) &&
+    start <= end &&
+    end < total
+    ? String(end - start + 1)
+    : null;
+};
+
+const restoreChatRangeLength = (headers: Headers) => {
+  const transfer = headers.get("transfer-encoding")?.toLowerCase();
+  if (
+    headers.has("content-length") ||
+    headers.get("content-type")?.toLowerCase().startsWith("multipart/") ||
+    (transfer !== undefined && transfer !== "chunked")
+  ) {
+    return;
+  }
+  const length = partialLength(headers.get("content-range"));
+  if (length !== null) {
+    headers.delete("transfer-encoding");
+    headers.set("content-length", length);
+  }
+};
+
+export const apiResponseHeaders = (pathname: string, response: Response) => {
   const headers = new Headers(response.headers);
   headers.delete("set-cookie");
   if (headers.has("content-encoding")) {
     headers.delete("content-encoding");
     headers.delete("content-length");
+  } else if (response.status === 206 && CHAT_FILE.test(pathname)) {
+    restoreChatRangeLength(headers);
   }
   headers.set(
     "cache-control",
@@ -298,7 +334,7 @@ const forwardToApi = (
     const upstream = new Response(response.body, {
       status: response.status,
       statusText: response.statusText,
-      headers: forwardedHeaders(url.pathname, response),
+      headers: apiResponseHeaders(url.pathname, response),
     });
     const forwarded =
       revalidationKey === null

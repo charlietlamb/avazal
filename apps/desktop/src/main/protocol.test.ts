@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { FastCheck } from "effect";
 import {
   apiCacheControl,
+  apiResponseHeaders,
   contentSecurityPolicy,
   devTarget,
   isApiPath,
@@ -31,6 +32,63 @@ describe("app protocol", () => {
       "no-store"
     );
     expect(apiCacheControl("/v1/chat/sidebar", immutable)).toBe("no-store");
+  });
+
+  test("sets the length of an unencoded chat file range from its byte offsets", () => {
+    const path = "/v1/chat/workspaces/chws_1/files/F1";
+    const headers = {
+      "content-range": "bytes 360448-373396/373397",
+      "transfer-encoding": "chunked",
+    };
+    const response = new Response(null, { status: 206, headers });
+    const forwarded = apiResponseHeaders(path, response);
+    expect(forwarded.get("content-length")).toBe("12949");
+    expect(forwarded.get("content-range")).toBe(headers["content-range"]);
+    expect(forwarded.has("transfer-encoding")).toBe(false);
+    expect(
+      apiResponseHeaders("/v1/other", response).has("content-length")
+    ).toBe(false);
+  });
+
+  test("does not infer lengths for encoded, malformed, or non-partial responses", () => {
+    const path = "/v1/chat/workspaces/chws_1/files/F1";
+    const headers = { "content-range": "bytes 2-4/10" };
+    const length = (status: number, values: Record<string, string>) =>
+      apiResponseHeaders(
+        path,
+        new Response(null, { status, headers: values })
+      ).get("content-length");
+    expect(length(206, { ...headers, "content-length": "7" })).toBe("7");
+    expect(length(206, { "content-range": "bytes 0-9/10" })).toBe("10");
+    expect(length(206, { "content-range": "bytes 9-9/10" })).toBe("1");
+    expect(length(206, { ...headers, "content-encoding": "gzip" })).toBeNull();
+    expect(
+      length(206, {
+        ...headers,
+        "content-encoding": "gzip",
+        "content-length": "7",
+      })
+    ).toBeNull();
+    expect(
+      length(206, {
+        ...headers,
+        "content-type": "multipart/byteranges; boundary=a",
+      })
+    ).toBeNull();
+    expect(
+      length(206, { ...headers, "transfer-encoding": "gzip, chunked" })
+    ).toBeNull();
+    for (const range of [
+      "bytes 4-2/10",
+      "bytes 2-4/4",
+      "bytes 2-4/*",
+      "bytes 2-4/9007199254740992",
+      "bytes 2-4/10, bytes 6-8/10",
+    ]) {
+      expect(length(206, { "content-range": range })).toBeNull();
+    }
+    expect(length(206, {})).toBeNull();
+    expect(length(200, headers)).toBeNull();
   });
 
   test("only hashed bundle files 404 when missing", () => {
