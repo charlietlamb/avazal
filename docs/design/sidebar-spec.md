@@ -11,7 +11,7 @@ Decisions the boards carry:
 
 ## Faded rail divider · Design
 
-Paper: [Charlie 2 → Avazal run](https://app.paper.design/file/01M5MVWX9965G95805FF0ZCJZP/p-2D-0), board “02 · Chat sidebar · Faded rail divider” (`bB93E`). For the dark desktop sidebar, use a 1px vertical line on the shared edge between the app icon rail and the channel list. Inset it 8px from both ends; fade from transparent to 14% white at 18%, down to 8% at 64%, and back to transparent at the bottom. The line does not take up layout space. No changes to sidebar behavior.
+Paper: [Charlie 2 → Avazal run](https://app.paper.design/file/01M5MVWX9965G95805FF0ZCJZP/p-2D-0), board “02 · Chat sidebar · Faded rail divider” (`bB93E`). When the desktop sidebar is docked, draw a 1px vertical line on the shared edge between the app icon rail and the channel list. Inset it 8px from both ends; fade from transparent to `line-strong` at 18%, down to `border-line` at 64%, and back to transparent at the bottom. The stops are 14% and 8% white in dark mode, and 14% and 8% black in light mode (Paper sample `bB9HD`). The line takes up no layout space and is absent when the sidebar is closed or peeking.
 
 ## Shared primitives used
 
