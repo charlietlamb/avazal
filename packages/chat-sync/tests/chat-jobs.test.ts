@@ -43,8 +43,14 @@ test("an ingest dedupes on its delivery, not on its sealed payload or time", () 
     deliveryId: "Ev0RETRY",
     sealedPayload,
   });
-  expect(deduplicationKey(ingest("first-seal"), start)).toBe(
-    deduplicationKey(ingest("second-seal"), start + 60_000)
+  const first = stamped(ingest("first-seal"), start);
+  expect(first._tag === "ChatIngest" && first.queuedAt).toBe(start);
+  expect(stamped(first, start + 60_000)).toEqual(first);
+  expect(deduplicationKey(first, start)).toBe(
+    deduplicationKey(
+      stamped(ingest("second-seal"), start + 60_000),
+      start + 60_000
+    )
   );
 });
 

@@ -93,12 +93,19 @@ const ChatSyncHandlerLive = Layer.effect(
 
     const handle = (job: ChatJob): Effect.Effect<void, SyncError> =>
       Match.valueTags(job, {
-        ChatIngest: ({ workspaceId, provider, deliveryId, sealedPayload }) =>
+        ChatIngest: ({
+          workspaceId,
+          provider,
+          deliveryId,
+          sealedPayload,
+          queuedAt,
+        }) =>
           ingest.processSealed(
             workspaceId,
             provider,
             deliveryId,
-            sealedPayload
+            sealedPayload,
+            queuedAt
           ),
         ChatFollowUps: ({ workspaceId, followUps }) =>
           ingest.followUps(workspaceId, followUps),

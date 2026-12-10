@@ -160,7 +160,7 @@ export const ChatStoreLive = Layer.effect(
     ) =>
       Effect.gen(function* () {
         if (changes.length === 0 && options.delivery === undefined) {
-          return unchanged(options);
+          return { applied: unchanged(options), transactionMillis: 0 };
         }
         const now = new Date(yield* Clock.currentTimeMillis);
         const members = changes.flatMap((change) =>
@@ -186,7 +186,7 @@ export const ChatStoreLive = Layer.effect(
           delivery: options.delivery,
           live: options.live,
         };
-        const applied = yield* attempt(
+        const [transactionDuration, applied] = yield* attempt(
           workspaceId,
           changes,
           options,
@@ -198,10 +198,14 @@ export const ChatStoreLive = Layer.effect(
               Effect.retry({ times: RETRIES, while: retryable })
             )
           ),
-          Effect.orDie
+          Effect.orDie,
+          Effect.timed
+        );
+        const transactionMillis = Math.round(
+          Duration.toMillis(transactionDuration)
         );
         if (Option.isNone(applied)) {
-          return applied;
+          return { applied, transactionMillis };
         }
         yield* memberNames.patch(
           workspaceId,
@@ -213,21 +217,22 @@ export const ChatStoreLive = Layer.effect(
           )
         );
         yield* workspaceOrgs.patch(workspaceId, orgs);
-        return applied;
+        return { applied, transactionMillis };
       }).pipe(
         Effect.timed,
-        Effect.tap(([elapsed]) =>
+        Effect.tap(([elapsed, { transactionMillis }]) =>
           Duration.greaterThan(elapsed, SLOW_APPLY)
             ? Effect.logWarning("chat apply slow").pipe(
                 Effect.annotateLogs({
                   millis: Math.round(Duration.toMillis(elapsed)),
+                  transactionMillis,
                   tags: tagCounts(changes),
                   live: options.live === true,
                 })
               )
             : Effect.void
         ),
-        Effect.map(([, applied]) => applied),
+        Effect.map(([, { applied }]) => applied),
         Effect.withSpan("ChatStore.apply"),
         Effect.annotateLogs({ workspaceId, changes: changes.length })
       );

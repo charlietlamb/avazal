@@ -17,6 +17,7 @@ import type { Transient } from "@avazal/schema/providers/errors";
 import { Context, Effect, Layer, Option } from "effect";
 import { ingestPayloads } from "../../repositories/ingest-payload";
 import { ChatJobs } from "../chat-jobs";
+import { logIngestQueueAge, timeChatStage } from "../chat-stage-timing";
 import type { SyncError } from "../connections/provider-access";
 import { MemberResolve } from "../directory/member-resolve";
 import { GapCheck } from "../reconcile/gap-check";
@@ -50,7 +51,8 @@ export interface ChatIngestShape {
     workspaceId: ChatWorkspaceId,
     provider: ChatProviderId,
     deliveryId: string,
-    sealedPayload: string
+    sealedPayload: string,
+    queuedAt?: number
   ) => Effect.Effect<void, SyncError>;
   readonly receive: (
     provider: ChatProviderId,
@@ -133,7 +135,9 @@ export const ChatIngestLive = Layer.effect(
         }
         const { changes, followUps } = decoded.value;
         const accounts = yield* store.activeAccounts(workspace.id);
-        const known = yield* fetchUnknown(workspace, changes, accounts);
+        const known = yield* fetchUnknown(workspace, changes, accounts).pipe(
+          timeChatStage("resolve conversations")
+        );
         const applied = yield* chatStore.apply(workspace.id, changes, {
           accounts,
           conversations: known,
@@ -186,12 +190,16 @@ export const ChatIngestLive = Layer.effect(
       workspaceId: ChatWorkspaceId,
       provider: ChatProviderId,
       deliveryId: string,
-      sealedPayload: string
+      sealedPayload: string,
+      queuedAt?: number
     ) =>
-      Effect.all([
-        store.workspace(workspaceId),
-        payloads.open({ workspaceId, deliveryId }, sealedPayload),
-      ]).pipe(
+      Effect.zipRight(
+        logIngestQueueAge(queuedAt),
+        Effect.all([
+          store.workspace(workspaceId),
+          payloads.open({ workspaceId, deliveryId }, sealedPayload),
+        ])
+      ).pipe(
         Effect.flatMap(([workspace, payload]) =>
           Option.isSome(workspace) && Option.isSome(payload)
             ? Effect.asVoid(process(workspace.value, provider, payload.value))

@@ -1,6 +1,7 @@
 import { SlackClientPresence } from "@avazal/chat/ports/slack-client-presence";
 import type { Viewer } from "@avazal/chat/repositories/db/viewer";
 import { Clock, Duration, Effect, Layer, Ref } from "effect";
+import { timeChatStage } from "../chat-stage-timing";
 import { WriteContext } from "../writes/write-context";
 
 const PRESENCE_TTL = Duration.toMillis(Duration.seconds(30));
@@ -25,7 +26,10 @@ export const SlackClientPresenceLive = Layer.effect(
             session.ownPresence?.() ??
             Effect.succeed({ active: false, connections: 0 })
         );
-      }).pipe(Effect.orElseSucceed(() => ({ active: false, connections: 0 })));
+      }).pipe(
+        Effect.orElseSucceed(() => ({ active: false, connections: 0 })),
+        timeChatStage("lookup Slack presence")
+      );
 
     const presenceOf = (viewer: Viewer) =>
       Effect.gen(function* () {
