@@ -7,6 +7,7 @@ const FALLBACK = "can't show yet";
 const MAYA_PROFILE = /profile=U0MAYA/;
 const ANY_HREF = /./;
 const LONG_PLAN = "does that mean they got refunded?";
+const VISIT_CLAUDE = /Visit Claude/;
 
 const STREAM_STEP_PX = 400;
 const SCENE_LOAD_MS = 30_000;
@@ -414,4 +415,36 @@ test("no app field grid or button row is drawn outside the shared card", async (
       return [...found];
     }, STREAM_STEP_PX);
   expect(stray).toEqual([]);
+});
+
+test("a Slack document unfurl shows one title and keeps its links and overflow action", async ({
+  page,
+}) => {
+  const title = "Monetary spend limits: short PRD for billing";
+  const url = "https://claude.ai/share/example-spec";
+  await openScene(page, title);
+  const row = await reveal(page, title);
+  const card = row.locator("[data-rich-card]");
+  await expect(row.getByText(title, { exact: true })).toHaveCount(1);
+  await expect(card.getByRole("link", { name: title })).toHaveAttribute(
+    "href",
+    url
+  );
+  await expect(
+    card.getByRole("link", { name: "Open in Claude" })
+  ).toHaveAttribute("href", url);
+  await expect(
+    card.getByRole("link", { name: "Doc in Claude" })
+  ).toHaveAttribute("href", "https://claude.ai/");
+  await expect(card.getByText("· claude.ai", { exact: true })).toBeVisible();
+
+  await page
+    .context()
+    .route("https://claude.ai/", (route) =>
+      route.fulfill({ body: "Claude fixture" })
+    );
+  await card.getByRole("button", { name: "More actions" }).click();
+  const popup = page.context().waitForEvent("page");
+  await page.getByRole("menuitem", { name: VISIT_CLAUDE }).click();
+  await expect(await popup).toHaveURL("https://claude.ai/");
 });

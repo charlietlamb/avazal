@@ -1,5 +1,8 @@
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
-import { SOFT_FILL } from "@avazal/ui/lib/styles/buttons/button-variants";
+import {
+  buttonVariants,
+  SOFT_FILL,
+} from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import {
   CopyIcon,
@@ -7,8 +10,10 @@ import {
   ThumbsUpIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
+import { use } from "react";
 import type { AppButton, ButtonTone } from "@/chat/app-content/app-content";
 import { useActionScope } from "@/components/chat/blocks/block-actions";
+import { BlockButtonStyle } from "@/components/chat/blocks/block-button-style";
 import { ActionSpinner } from "@/components/chat/feedback/action-spinner";
 import { MessageBarTooltip } from "@/components/chat/message/hover-bar/message-bar-tooltip";
 import { useServiceLabel } from "@/components/chat/shell/chat-context";
@@ -25,6 +30,14 @@ const TONE: Record<ButtonTone, string> = {
   default: cn(SOFT_FILL, "text-ink-menu"),
   danger: cn(SOFT_FILL, "text-destructive"),
 };
+
+const UNFURL_VARIANT = {
+  primary: "tint",
+  default: "soft",
+  danger: "destructive",
+} as const satisfies Record<ButtonTone, string>;
+
+const UNFURL_SIZE = { md: "mail-sm", sm: "compact-xs" } as const;
 
 const LOOK = {
   md: {
@@ -55,6 +68,7 @@ export function BlockButton({
 }) {
   const scope = useActionScope();
   const service = useServiceLabel();
+  const style = use(BlockButtonStyle);
   const look = LOOK[size];
   const Icon = button.icon && button.icon in ICONS ? ICONS[button.icon] : null;
   const content = Icon ? (
@@ -66,12 +80,23 @@ export function BlockButton({
     <span>{button.label}</span>
   );
   const className = cn(
-    BLOCK_CONTROL,
-    look.base,
-    look.tone[button.tone],
+    style === "unfurl"
+      ? buttonVariants({
+          variant: UNFURL_VARIANT[button.tone],
+          size: UNFURL_SIZE[size],
+          className: "rounded-control",
+        })
+      : cn(BLOCK_CONTROL, look.base, look.tone[button.tone]),
     Icon && "aspect-square justify-center px-0"
   );
-  const arrow = <span className={look.arrow}>↗</span>;
+  const arrow = (
+    <span
+      aria-hidden={style === "unfurl" ? true : undefined}
+      className={look.arrow}
+    >
+      ↗
+    </span>
+  );
   if (button.url !== null) {
     return (
       <a
