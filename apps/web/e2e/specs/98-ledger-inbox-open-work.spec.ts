@@ -14,17 +14,13 @@ mockOnly();
 
 const at = "2026-12-03T10:40:00Z";
 
-const github = (
-  action: "changesRequested" | "openPr",
-  number: number,
-  title: string
-): AskItem => {
+const changesRequested = (number: number, title: string): AskItem => {
   const subject = `github:avazal/avazal/pull/${number}`;
   return {
     ask: askId(`openworkpr${number}`),
     kind: "decide",
     reason: "pr",
-    action,
+    action: "changesRequested",
     stage: "needsYou",
     shownAs: "decide",
     title,
@@ -37,10 +33,7 @@ const github = (
           id: `evt_openwork_pr${number}`,
           at,
           sourceId: "src_github",
-          type:
-            action === "openPr"
-              ? "github.pull_request.opened"
-              : "github.review.changes_requested",
+          type: "github.review.changes_requested",
           actor: "github:user:danokafor",
           person: dan,
           subject,
@@ -109,8 +102,7 @@ const items = [
     ),
     action: "blocking",
   },
-  github("changesRequested", 1192, "Usage caps rollout"),
-  github("openPr", 1201, "Improve webhook delivery logs"),
+  changesRequested(1192, "Usage caps rollout"),
   linear("urgentIssue", 407, "Fix failed customer sync"),
   {
     ...linear("inProgressIssue", 412, ISSUE_TITLE),
@@ -120,7 +112,7 @@ const items = [
 ] satisfies readonly AskItem[];
 
 for (const scheme of ["light", "dark"] as const) {
-  test(`open work lands in Now, Next and Later in ${scheme}`, async ({
+  test(`open work lands in Now and Next in ${scheme}`, async ({
     page,
   }, info) => {
     await page.emulateMedia({ colorScheme: scheme });
@@ -147,20 +139,6 @@ for (const scheme of ["light", "dark"] as const) {
       path: info.outputPath(`issue-detail-${scheme}.png`),
     });
     await expect(header.getByText(ISSUE, { exact: true })).toBeVisible();
-    const later = page.getByRole("button", { name: "Later" });
-    const pr = page.getByText("#1201 is open");
-    await expect(pr).toBeHidden();
-    await later.click();
-    await expect(pr).toBeVisible();
-    await pr.click();
-    await expect(
-      page
-        .getByRole("main")
-        .getByRole("heading", { name: "Improve webhook delivery logs" })
-    ).toBeVisible();
-    await expect(
-      page.getByRole("main").getByText("#1201 is open in avazal ·")
-    ).toBeVisible();
     await page.screenshot({ path: info.outputPath(`open-work-${scheme}.png`) });
   });
 }

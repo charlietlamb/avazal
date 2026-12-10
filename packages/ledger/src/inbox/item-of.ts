@@ -16,9 +16,7 @@ const latestSeq = (facts: AskFacts, { cause }: Verdict) => {
 
 const actionOf = ({ ask, rating }: AskFacts): InboxItem["action"] => {
   if (ask.reason === "pr") {
-    return ask.event.type === "github.review.changes_requested"
-      ? "changesRequested"
-      : "openPr";
+    return "changesRequested";
   }
   if (ask.reason === "issue") {
     return ask.event.data?.priorityNumber === 1

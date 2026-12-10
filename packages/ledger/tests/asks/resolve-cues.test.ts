@@ -155,11 +155,6 @@ test("re-requesting the original reviewer clears only their changes-requested as
     reason: "pr",
     addressee: ADA,
     asker: GRACE,
-    eventType: "github.review.changes_requested",
-  };
-  const open: AskParties = {
-    ...authored,
-    eventType: "github.pull_request.opened",
   };
   const rerequest = (requestedReviewer: string) =>
     event(
@@ -175,21 +170,18 @@ test("re-requesting the original reviewer clears only their changes-requested as
   expect(resolved(authored, rerequest("github:user:bo"))).toEqual(
     Option.none()
   );
-  expect(resolved(open, rerequest(GRACE))).toEqual(Option.none());
   expect(resolved(authored, event("github.review.approved", ADA))).toEqual(
     Option.none()
   );
-  for (const ask of [authored, open]) {
-    expect(
-      resolved(ask, event("github.pull_request.merged", GRACE, {}, "github"))
-    ).toEqual(Option.some({ by: "answered", judge: "none" }));
-    expect(
-      resolved(
-        ask,
-        event("github.pull_request.closed", GRACE, {}, "github_app")
-      )
-    ).toEqual(Option.some({ by: "withdrawn", judge: "none" }));
-  }
+  expect(
+    resolved(authored, event("github.pull_request.merged", GRACE, {}, "github"))
+  ).toEqual(Option.some({ by: "answered", judge: "none" }));
+  expect(
+    resolved(
+      authored,
+      event("github.pull_request.closed", GRACE, {}, "github_app")
+    )
+  ).toEqual(Option.some({ by: "withdrawn", judge: "none" }));
 });
 
 test("Linear takes an issue off the old assignee only when a different assignee or removal is known", () => {
@@ -220,7 +212,6 @@ test("human-shaped provider actors from generic sources cannot resolve native as
   const pr = {
     ...decide,
     reason: "pr",
-    eventType: "github.review.changes_requested",
   } as const;
   for (const type of [
     "github.pull_request.merged",

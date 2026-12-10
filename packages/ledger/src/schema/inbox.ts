@@ -94,8 +94,7 @@ const InboxAction = Schema.Literal(
   "blocking",
   "changesRequested",
   "urgentIssue",
-  "inProgressIssue",
-  "openPr"
+  "inProgressIssue"
 );
 
 export const InboxItem = Schema.Struct({

@@ -6,14 +6,14 @@ Inbox is your personal queue of asks and open work in the active organization, n
 
 - **Slack:** Actionable @mentions and thread replies, including unaddressed asks to the thread starter. Person-to-person DMs aren't ingested for Inbox.
 - **Gmail:** Open asks sent to you in your private connected mailbox. Inbox is watched by default; Important and Starred are optional. CC-only mail, automated mail and cold pitches don't become asks.
-- **GitHub:** Review requests for you, changes requested on your PRs, and your own open or reopened PRs. Checks and deploys can add linked context; a failed check alone doesn't create a row.
+- **GitHub:** Review requests for you and changes someone requested on your PRs. Your own open PR is not a row on its own. Checks and deploys can add linked context; a failed check alone doesn't create a row.
 - **Linear:** Urgent or in-progress issues assigned to you. Assignment, status and priority changes can bring them in or take them out.
 - Avazal matches recipients through linked accounts, respects source access, and judges whether messages still need an answer, decision or action. GitHub and Linear work cues come directly from provider events.
 - **Tune:** Quiet (default), Balanced and Everything filter what needs you. A short note can skip Slack, email, GitHub, Linear or code, or make matching asks easier to show in Quiet. Tune shows how the note was read and how many asks are hidden.
 
 ## What comes first
 
-- **Now:** Blockers, requested changes, urgent issues, review requests under two days old and updates to send. **Next:** Routine replies, older reviews and in-progress issues. **Later:** Passive open PRs, waiting items and open items at least seven days old, regardless of priority.
+- **Now:** Blockers, requested changes, urgent issues, review requests under two days old and updates to send. **Next:** Routine replies, older reviews and in-progress issues. **Later:** Waiting items and open items at least seven days old, regardless of priority.
 - Each linked chain shows one row: tier first, then action priority, then recency. Unlinked asks stay separate. **Later** and **Cleared today** can collapse.
 
 ## What clears or comes back

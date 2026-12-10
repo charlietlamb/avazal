@@ -22,7 +22,6 @@ export interface ResolveCue {
 export interface AskParties {
   readonly addressee: string;
   readonly asker: string;
-  readonly eventType?: string;
   readonly kind: AskKind;
   readonly reason?: AskReason;
 }
@@ -125,7 +124,6 @@ export const RESOLVE_CUES: readonly ResolveCue[] = [
     accepts: (ask, event) =>
       ask.reason === "pr" &&
       isGitHubCue(event) &&
-      ask.eventType === "github.review.changes_requested" &&
       event.data.requestedReviewer === ask.asker,
     judge: NO_JUDGE,
     resolvedAs: "answered",

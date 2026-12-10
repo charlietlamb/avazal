@@ -2,14 +2,8 @@ import { Effect } from "effect";
 import { deploy, openPull } from "../harness/github-steps";
 import { botSay, erase, mention, say } from "../harness/slack-steps";
 import type { Org } from "../harness/synthetic-org";
-import { pulls, REPO } from "../org/cast";
 import type { Posted } from "../org/slack-events";
-import {
-  GLOBEX_CHAIN,
-  globexAsked,
-  globexMerged,
-  globexShipped,
-} from "../stories/globex";
+import { globexAsked, globexMerged, globexShipped } from "../stories/globex";
 import { retriesReviewAsked } from "../stories/questions";
 import { replies } from "./resolve-cues";
 import { scenario } from "./scenario";
@@ -48,33 +42,7 @@ const mergedAndNudged = (org: Org, ask: Posted) =>
 
 const delivered = "Hi Globex, the export fix is live and all rows are back.";
 
-const exportFix = `github:${REPO}/pull/${pulls.exportFix.number}`;
-const retries = `github:${REPO}/pull/${pulls.retries.number}`;
-
-const danAfterExportMerge = (mergedPull: string, openPull?: string) => ({
-  needsYou:
-    openPull === undefined
-      ? []
-      : [
-          {
-            root: openPull,
-            chain: `core#${pulls.retries.number}`,
-            reason: "pr" as const,
-            shownAs: "decide" as const,
-            action: "openPr" as const,
-            cause: "asked github.pull_request.opened",
-          },
-        ],
-  waiting: [],
-  done: [
-    {
-      root: mergedPull,
-      chain: GLOBEX_CHAIN,
-      reason: "pr" as const,
-      cause: "resolved answered",
-    },
-  ],
-});
+const authorSeesNothing = { needsYou: [], waiting: [], done: [] };
 
 const notProduction = (org: Org) =>
   Effect.gen(function* () {
@@ -131,9 +99,9 @@ export const customerPromise = (
             { retry: true }
           );
         }
-        return { ask: ask.subject, exportFix, retries };
+        return { ask: ask.subject };
       }),
-    sees: ({ ask, exportFix, retries }) => ({
+    sees: ({ ask }) => ({
       charlie: {
         waiting: confirmed && state === "waiting" ? [{ root: ask }] : [],
         needsYou:
@@ -142,7 +110,7 @@ export const customerPromise = (
             : [],
         done: confirmed && state === "done" ? [{ root: ask }] : [],
       },
-      dan: danAfterExportMerge(exportFix, retries),
+      dan: authorSeesNothing,
     }),
   });
 
@@ -154,11 +122,11 @@ export const lateCustomerPromise = scenario({
       yield* mergedAndNudged(org, ask);
       yield* org.transport.settle;
       yield* promiseUpdate(org, ask);
-      return { ask: ask.subject, exportFix };
+      return { ask: ask.subject };
     }),
-  sees: ({ ask, exportFix }) => ({
+  sees: ({ ask }) => ({
     charlie: { waiting: [{ root: ask }], needsYou: [], done: [] },
-    dan: danAfterExportMerge(exportFix),
+    dan: authorSeesNothing,
   }),
 });
 
@@ -224,9 +192,9 @@ export const lateCustomerReply = (
           yield* org.transport.settle;
           yield* promiseUpdate(org, ask);
         }
-        return { ask: ask.subject, exportFix };
+        return { ask: ask.subject };
       }),
-    sees: ({ ask, exportFix }) => ({
+    sees: ({ ask }) => ({
       charlie: {
         waiting: [],
         needsYou:
@@ -235,7 +203,7 @@ export const lateCustomerReply = (
             : [],
         done: delivery === "beforeProduction" ? [] : [{ root: ask }],
       },
-      dan: danAfterExportMerge(exportFix),
+      dan: authorSeesNothing,
     }),
   });
 

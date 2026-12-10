@@ -5,7 +5,7 @@ import { Clock, Effect, Layer } from "effect";
 import { AskDeriverLive } from "../../src/asks/store/ask-deriver-live";
 import type { InboxItem } from "../../src/schema/inbox";
 import { deriveAsks } from "../asks/ask-support";
-import { rows, seedSource, withStore } from "../support/test-store";
+import { execute, rows, seedSource, withStore } from "../support/test-store";
 import { derive, message, pr, ticket, write } from "../work/work-support";
 import {
   ask,
@@ -74,7 +74,7 @@ const expectCertain = (
 
 it.live(layer)("native open work", (test) => {
   test.effect(
-    "a PR author moves from open to changes requested and back, until the PR closes",
+    "a PR author sees their PR only while a reviewer's requested changes wait on them",
     () =>
       Effect.gen(function* () {
         const org = "org_inbox_open_pr";
@@ -88,12 +88,8 @@ it.live(layer)("native open work", (test) => {
         yield* derive(org, 0);
         yield* deriveAsks(org);
         const open = group(org, CHARLIE, "needsYou");
-        const [opened] = yield* open;
-        expect(opened).toMatchObject({ reason: "pr", action: "openPr" });
-        if (opened === undefined) {
-          throw new Error("Expected the open PR");
-        }
-        expect(yield* readAsStored(opened.ask)).toEqual([{ reason: "pr" }]);
+        expect(yield* open).toEqual([]);
+
         yield* emit("github.review.changes_requested", REVIEWER, {
           pullAuthor: AUTHOR,
         });
@@ -102,10 +98,12 @@ it.live(layer)("native open work", (test) => {
         expect(changes).toMatchObject({
           reason: "pr",
           action: "changesRequested",
+          asker: { actor: REVIEWER },
         });
         if (changes === undefined) {
           throw new Error("Expected changes requested");
         }
+        expect(yield* readAsStored(changes.ask)).toEqual([{ reason: "pr" }]);
 
         yield* emit("github.pull_request.review_requested", AUTHOR, {
           requestedReviewer: REVIEWER,
@@ -114,20 +112,41 @@ it.live(layer)("native open work", (test) => {
         expect(yield* group(org, reviewer, "needsYou")).toMatchObject([
           { kind: "decide", reason: "review", exit: "review" },
         ]);
-        expect(yield* open).toMatchObject([
-          { ask: opened.ask, action: "openPr" },
-        ]);
+        expect(yield* open).toEqual([]);
         const { item: reviewed } = yield* inbox(org, CHARLIE, (store) =>
           store.get(changes.ask)
         ).pipe(Effect.orDie);
         yield* expectCertain(org, reviewed, "answered");
+      })
+  );
+
+  test.effect(
+    "closing a PR clears requested changes, reopening asks nobody",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_inbox_reopened_pr";
+        const emit = yield* timeline(org, pr(1));
+        yield* join(org, AUTHOR, personOf(CHARLIE));
+        yield* emit("github.pull_request.opened", AUTHOR, {
+          pullAuthor: AUTHOR,
+        });
+        yield* emit("github.review.changes_requested", REVIEWER, {
+          pullAuthor: AUTHOR,
+        });
+        yield* derive(org, 0);
+        yield* deriveAsks(org);
+        const open = group(org, CHARLIE, "needsYou");
+        const [changes] = yield* open;
+        expect(changes).toMatchObject({ action: "changesRequested" });
+        if (changes === undefined) {
+          throw new Error("Expected changes requested");
+        }
         yield* emit("github.pull_request.closed", AUTHOR);
         expect(yield* open).toEqual([]);
         const { item } = yield* inbox(org, CHARLIE, (store) =>
-          store.get(opened.ask)
+          store.get(changes.ask)
         ).pipe(Effect.orDie);
         expect(item).toMatchObject({
-          reason: "pr",
           stage: "done",
           cause: {
             _tag: "resolved",
@@ -135,40 +154,68 @@ it.live(layer)("native open work", (test) => {
             event: { type: "github.pull_request.closed" },
           },
         });
+
+        yield* emit("github.pull_request.reopened", AUTHOR, {
+          pullAuthor: AUTHOR,
+        });
+        yield* deriveAsks(org);
+        expect(
+          (yield* open).filter((reopened) => reopened.ask !== changes.ask)
+        ).toEqual([]);
       })
   );
 
-  test.effect("reopening refreshes the same PR ask after a close", () =>
-    Effect.gen(function* () {
-      const org = "org_inbox_reopened_pr";
-      const emit = yield* timeline(org, pr(1));
-      yield* join(org, AUTHOR, personOf(CHARLIE));
-      yield* emit("github.pull_request.opened", AUTHOR, { pullAuthor: AUTHOR });
-      yield* derive(org, 0);
-      yield* deriveAsks(org);
-      const open = group(org, CHARLIE, "needsYou");
-      const [original] = yield* open;
-      expect(original).toMatchObject({ action: "openPr" });
-      yield* emit("github.pull_request.closed", AUTHOR);
-      expect(yield* open).toEqual([]);
+  test.effect(
+    "migration 0054 closes stored own open PR asks and keeps requested changes",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_inbox_close_own_open_prs";
+        const emit = yield* timeline(org, pr(1));
+        yield* join(org, AUTHOR, personOf(CHARLIE));
+        yield* emit("github.pull_request.opened", AUTHOR, {
+          pullAuthor: AUTHOR,
+        });
+        yield* emit("github.review.changes_requested", REVIEWER, {
+          pullAuthor: AUTHOR,
+        });
+        yield* derive(org, 0);
+        yield* deriveAsks(org);
+        const [opened] = yield* rows<{ id: string }>(
+          sql`select id from ledger.events where org_id = ${org} and type = 'github.pull_request.opened'`
+        );
+        if (opened === undefined) {
+          throw new Error("Expected the opened event");
+        }
+        yield* ask(org, {
+          id: askId(1),
+          root: pr(1),
+          addressee: AUTHOR,
+          asker: AUTHOR,
+          kind: "decide",
+          reason: "pr",
+          event: opened.id,
+        });
+        const current = rows(
+          sql`select reason from ledger.asks where org_id = ${org} and id = ${askId(1)} and until_seq is null`
+        );
+        expect(yield* current).toEqual([{ reason: "pr" }]);
 
-      yield* emit("github.pull_request.reopened", REVIEWER, {
-        pullAuthor: AUTHOR,
-      });
-      yield* deriveAsks(org);
-      expect(yield* open).toMatchObject([
-        {
-          ask: original?.ask,
-          action: "openPr",
-          cause: {
-            _tag: "asked",
-            event: { type: "github.pull_request.reopened" },
-          },
-        },
-      ]);
-      yield* emit("github.pull_request.closed", AUTHOR);
-      expect(yield* open).toEqual([]);
-    })
+        const migration = yield* Effect.promise(() =>
+          Bun.file(
+            new URL(
+              "../../drizzle-ledger/0054_inbox_close_own_open_prs.sql",
+              import.meta.url
+            )
+          ).text()
+        );
+        yield* execute(sql.raw(migration));
+        yield* execute(sql.raw(migration));
+
+        expect(yield* current).toEqual([]);
+        expect(yield* group(org, CHARLIE, "needsYou")).toMatchObject([
+          { reason: "pr", action: "changesRequested" },
+        ]);
+      })
   );
 
   test.effect(
@@ -203,7 +250,7 @@ it.live(layer)("native open work", (test) => {
         yield* emit("github.pull_request.review_requested", AUTHOR, {
           requestedReviewer: REVIEWER,
         });
-        expect(yield* open).toMatchObject([{ action: "openPr" }]);
+        expect(yield* open).toEqual([]);
       })
   );
 
@@ -293,27 +340,26 @@ it.live(layer)("native open work", (test) => {
         ]);
       })
   );
-  test.effect(
-    "a passive open PR does not hide an actual ask on the same chain",
-    () =>
-      Effect.gen(function* () {
-        const org = "org_inbox_open_pr_with_ask";
-        const subject = pr(1);
-        const emit = yield* timeline(org, subject);
-        yield* join(org, CHARLIE);
-        yield* join(org, AUTHOR, personOf(CHARLIE));
-        yield* emit("github.pull_request.opened", AUTHOR, {
-          pullAuthor: AUTHOR,
-        });
-        yield* derive(org, 0);
-        yield* deriveAsks(org);
+  test.effect("someone else's ask on your own open PR still reaches you", () =>
+    Effect.gen(function* () {
+      const org = "org_inbox_open_pr_with_ask";
+      const subject = pr(1);
+      const emit = yield* timeline(org, subject);
+      yield* join(org, CHARLIE);
+      yield* join(org, AUTHOR, personOf(CHARLIE));
+      yield* emit("github.pull_request.opened", AUTHOR, {
+        pullAuthor: AUTHOR,
+      });
+      yield* derive(org, 0);
+      yield* deriveAsks(org);
+      expect(yield* group(org, CHARLIE, "needsYou")).toEqual([]);
 
-        const event = yield* post(org, message(1));
-        yield* ask(org, { id: askId(1), root: subject, event });
+      const event = yield* post(org, message(1));
+      yield* ask(org, { id: askId(1), root: subject, event });
 
-        expect(yield* group(org, CHARLIE, "needsYou")).toMatchObject([
-          { ask: askId(1), kind: "reply", reason: "mention" },
-        ]);
-      })
+      expect(yield* group(org, CHARLIE, "needsYou")).toMatchObject([
+        { ask: askId(1), kind: "reply", reason: "mention" },
+      ]);
+    })
   );
 });

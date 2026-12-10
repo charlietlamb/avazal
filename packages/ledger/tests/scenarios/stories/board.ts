@@ -112,7 +112,6 @@ export const board = scenario({
       charlie: {
         needsYou: [
           ...openWork.actionable,
-          openWork.passive,
           {
             root: roots.acme,
             reason: "mention",

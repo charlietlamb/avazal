@@ -10,20 +10,6 @@ import {
 
 const path = (value: string) => value as JsonPath;
 
-const authoredPull = (type: string): AskCue => ({
-  type,
-  on: "any",
-  kind: "decide",
-  reason: "pr",
-  accepts: isGitHubCue,
-  addressing: Addressing.Field({
-    path: path("$.data.pullAuthor"),
-    template: "{$}",
-  }),
-  selfTarget: true,
-  judge: NO_JUDGE,
-});
-
 const activeIssue = ({ data, sourceKind }: CueEvent) =>
   sourceKind === LINEAR_APP_KIND &&
   typeof data.assigneeId === "string" &&
@@ -95,9 +81,18 @@ export const ASK_CUES: readonly AskCue[] = [
     }),
     judge: NO_JUDGE,
   },
-  authoredPull("github.pull_request.opened"),
-  authoredPull("github.pull_request.reopened"),
-  authoredPull("github.review.changes_requested"),
+  {
+    type: "github.review.changes_requested",
+    on: "any",
+    kind: "decide",
+    reason: "pr",
+    accepts: isGitHubCue,
+    addressing: Addressing.Field({
+      path: path("$.data.pullAuthor"),
+      template: "{$}",
+    }),
+    judge: NO_JUDGE,
+  },
   ...LINEAR_ISSUE_CUES.map(assignedIssue),
 ];
 

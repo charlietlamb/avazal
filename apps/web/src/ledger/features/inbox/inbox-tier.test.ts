@@ -51,11 +51,7 @@ test.each([
     view("a", { action: "inProgressIssue", shownAs: "decide" }),
     "next",
   ],
-  [
-    "an open PR is later",
-    view("a", { action: "openPr", shownAs: "decide" }),
-    "later",
-  ],
+
   [
     "a week-old blocker is later",
     view("a", { action: "blocking" }, 168),

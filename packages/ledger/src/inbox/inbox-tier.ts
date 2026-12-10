@@ -18,7 +18,7 @@ export const inboxTierOf = (
   if (item.stage === "done") {
     return "cleared";
   }
-  if (item.stage !== "needsYou" || age >= STALE || item.action === "openPr") {
+  if (item.stage !== "needsYou" || age >= STALE) {
     return "later";
   }
   return NOW_ACTIONS.has(item.action) || (item.important ?? 0) >= NOW_BAR

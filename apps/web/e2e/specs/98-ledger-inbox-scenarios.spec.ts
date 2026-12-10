@@ -142,8 +142,8 @@ for (const scheme of ["light", "dark"] as const) {
     await expect(
       tier("Next").getByText("In progress · Assigned to you")
     ).toBeVisible();
-    const openPr = page.getByText("#1213 is open");
-    await expect(openPr).toBeHidden();
+    const waiting = page.getByText("Waiting on ENG-415");
+    await expect(waiting).toBeHidden();
     const later = page.getByRole("button", { name: "Later" });
     await expect(later).toHaveAttribute("aria-expanded", "false");
     const cleared = page.getByRole("button", { name: "Cleared today" });
@@ -152,14 +152,15 @@ for (const scheme of ["light", "dark"] as const) {
     await page.screenshot({ path: info.outputPath(`sidebar-${scheme}.png`) });
     await later.click();
     await expect(later).toHaveAttribute("aria-expanded", "true");
-    await expect(openPr).toBeVisible();
+    await expect(waiting).toBeVisible();
+    await expect(page.getByText("#1213 is open")).toHaveCount(0);
     for (const phrase of PHRASES) {
       await expect(page.getByText(phrase).first()).toBeVisible();
     }
     await expect(page.getByText(SLACK_ID)).toHaveCount(0);
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: info.outputPath(`inbox-${scheme}.png`) });
-    await openPr.click();
+    await waiting.click();
     await expect(tier("Later").locator('a[aria-current="page"]')).toBeVisible();
     await later.click();
     await expect(later).toHaveAttribute("aria-expanded", "false");
