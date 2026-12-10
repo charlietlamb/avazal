@@ -7,11 +7,12 @@ import {
 } from "@/ledger/features/inbox/inbox-phrase";
 import { stageLine } from "@/ledger/features/inbox/inbox-stage-line";
 import { shortAge } from "@/ledger/lib/age";
+import { isNativeAsk } from "@/ledger/queries/compose-inbox";
 import type { InboxDetailView } from "@/ledger/queries/compose-inbox-detail";
 
 export function InboxHeading({ view }: { readonly view: InboxDetailView }) {
   const { item, asker } = view;
-  const native = item.reason === "pr" || item.reason === "issue";
+  const native = isNativeAsk(item);
   const nativeContext =
     item.stage === "done" ? clearedPhrase(view) : rowPhrase(view);
   const age = ` · ${shortAge(item.lastAskedAt)} ago`;

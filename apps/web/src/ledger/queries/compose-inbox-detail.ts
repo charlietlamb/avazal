@@ -9,6 +9,7 @@ import {
   causeEvent,
   composeInboxItem,
   type InboxView,
+  isNativeAsk,
   type People,
 } from "@/ledger/queries/compose-inbox";
 import { toEventView } from "@/ledger/queries/to-event-view";
@@ -90,7 +91,9 @@ export const composeInboxDetail = (
   return {
     ...composeInboxItem(detail.item, people),
     askId:
-      detail.item.cause?._tag === "asked" && !detail.item.own
+      detail.item.cause?._tag === "asked" &&
+      !detail.item.own &&
+      !isNativeAsk(detail.item)
         ? event?.id
         : undefined,
     checks: checksOf(all),
