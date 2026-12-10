@@ -14,6 +14,7 @@ export const ChatJob = Schema.Union(
     provider: ChatProviderId,
     deliveryId: Schema.String,
     sealedPayload: Schema.String,
+    queuedAt: Schema.optional(Schema.Number),
   }),
   Schema.TaggedStruct("ChatFollowUps", {
     workspaceId: ChatWorkspaceId,

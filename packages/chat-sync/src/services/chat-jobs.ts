@@ -46,7 +46,9 @@ export const deduplicationKey = (job: ChatJob, nowMillis: number) => {
 };
 
 export const stamped = (job: ChatJob, nowMillis: number): ChatJob =>
-  (job._tag === "ChatReconcile" || job._tag === "ChatFetchReplies") &&
+  (job._tag === "ChatIngest" ||
+    job._tag === "ChatReconcile" ||
+    job._tag === "ChatFetchReplies") &&
   job.queuedAt === undefined
     ? { ...job, queuedAt: nowMillis }
     : job;

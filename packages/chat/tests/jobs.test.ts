@@ -13,13 +13,17 @@ const decodeChatJob = Schema.decodeUnknown(Schema.parseJson(ChatJob));
 const workspaceId = ChatWorkspaceId.make("chws_autumn");
 const accountId = ChatAccountId.make("chac_charlie");
 
-test("a job survives its JSON encoding", () => {
+test.each([
+  {},
+  { queuedAt: 1000 },
+])("ingest survives JSON encoding with or without a queue timestamp (%j)", (timing) => {
   const job: ChatJob = {
     _tag: "ChatIngest",
     workspaceId,
     provider: "slack",
     deliveryId: "Ev0PARITY",
     sealedPayload: "c2VhbGVk",
+    ...timing,
   };
   expect(Effect.runSync(decodeChatJob(encodeChatJob(job)))).toEqual(job);
 });
