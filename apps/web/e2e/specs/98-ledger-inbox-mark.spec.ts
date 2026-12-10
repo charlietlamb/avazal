@@ -260,7 +260,9 @@ test("a newly cleared selection reopens Cleared today after it was collapsed", a
     window.__LEDGER_FIXTURE__ = { ...window.__LEDGER_FIXTURE__, cleared: ask };
   }, CHECKOUT);
   await page.getByRole("button", { name: "Tune Inbox" }).click();
-  await page.getByRole("radio", { name: "Everything" }).click();
+  const note = page.getByRole("textbox", { name: "Note" });
+  await note.fill("Flag important requests.");
+  await note.press("Tab");
   await page.keyboard.press("Escape");
   await expect(disclosure).toHaveAttribute("aria-expanded", "true");
   await expect(checkout).toContainText("Cleared ·");

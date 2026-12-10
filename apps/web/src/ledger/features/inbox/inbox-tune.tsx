@@ -22,11 +22,12 @@ export function InboxTune() {
         }
       />
       <PopoverContent
-        className="w-72 [scrollbar-gutter:auto]"
+        className="w-70 [scrollbar-gutter:auto]"
+        initialFocus={false}
         side="bottom"
-        sideOffset={20}
+        sideOffset={14}
       >
-        <Suspense fallback={<div className="h-62.5" />}>
+        <Suspense fallback={<div className="h-31.5" />}>
           <InboxTuneForm />
         </Suspense>
       </PopoverContent>
