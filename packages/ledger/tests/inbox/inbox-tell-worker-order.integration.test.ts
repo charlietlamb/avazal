@@ -6,7 +6,12 @@ import { AskJudge } from "../../src/asks/ask-judge";
 import { WORK_REQUEST } from "../../src/links/extract/work-request";
 import { SLACK_CHANNEL_REPLY } from "../../src/store/visible";
 import { asksOf, deriveAsks } from "../asks/ask-support";
-import { answerWith, judgeAll, judgeStores } from "../asks/judge-support";
+import {
+  answerWith,
+  judgeAll,
+  judgeAnswers,
+  judgeStores,
+} from "../asks/judge-support";
 import { slackPost, timestamp } from "../asks/slack-reply-support";
 import { linkerServices, linkUp } from "../support/test-linker";
 import { rows, withStore, work } from "../support/test-store";
@@ -39,7 +44,7 @@ it.live(layer)("Tell worker ordering", (test) => {
         const [ask] = yield* asksOf(org);
         expect(ask?.last_event_id).toBe(request.id);
 
-        answerWith({ answers: 0.95 });
+        judgeAnswers(true);
         yield* slackPost(org, {
           user: "UCHARLIE",
           ts: timestamp(now, -30),
@@ -91,7 +96,7 @@ it.live(layer)("Tell worker ordering", (test) => {
         const [tell] = yield* group(org, CHARLIE, "needsYou");
         expect(tell).toMatchObject({ ask: ask?.id, shownAs: "tell" });
 
-        answerWith({ answers: 0.05 });
+        judgeAnswers(false);
         expect(yield* deriveAsks(org)).toBe(Number(trigger?.seq) - 1);
         expect(yield* Effect.flatMap(AskJudge, (judge) => judge.runOnce)).toBe(
           1
@@ -99,7 +104,7 @@ it.live(layer)("Tell worker ordering", (test) => {
         expect(yield* replyEdges()).toEqual([]);
         expect(yield* group(org, CHARLIE, "needsYou")).toEqual([tell]);
 
-        answerWith({ answers: 0.95 });
+        judgeAnswers(true);
         yield* judgeAll(org);
         expect(yield* replyEdges()).toEqual([
           { from_ref: followUp.id, to_ref: request.id },

@@ -102,7 +102,7 @@ export const InboxStoreLive = Layer.effect(
             const { asks, items } = yield* itemsOf(
               scope,
               person,
-              { ask },
+              { asks: [ask] },
               true
             );
             const [found] = asks;
@@ -129,7 +129,7 @@ export const InboxStoreLive = Layer.effect(
                 asks: [found],
                 items: [item],
               } = yield* itemsOf(marker.scope, marker.person, {
-                ask: input.ask,
+                asks: [input.ask],
               });
               const cause = item?.cause;
               if (

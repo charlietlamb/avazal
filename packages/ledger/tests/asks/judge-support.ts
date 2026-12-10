@@ -27,6 +27,15 @@ export const answerBy = (answering: JevAnswers) => {
 export const answerWith = (answers: Readonly<Record<string, number>>) =>
   answerBy(() => answers);
 
+export const channelPicks = (choice: string) =>
+  answerBy(() => ({ channelAnswer: { [choice]: 0.95 } }));
+
+export const judgeAnswers = (yes: boolean) =>
+  answerBy(() => ({
+    answers: yes ? 0.95 : 0.05,
+    channelAnswer: { [yes ? "answers1" : "none"]: 0.95 },
+  }));
+
 const SHIFT = Date.now() - Date.parse("2026-12-06T12:00:00Z");
 
 const recent = (at: string) => new Date(Date.parse(at) + SHIFT).toISOString();

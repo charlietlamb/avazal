@@ -118,35 +118,6 @@ describe("ask plan in a thread", () => {
     ).toEqual([]);
   });
 
-  test("a uniquely matched channel answer is not replaced by a native judge subject", () => {
-    const [own, channel] = plan(mention("UDAN", "UGRACE")).writes.map(
-      (write, seq) => ({ ...write, seq })
-    );
-    if (!(own && channel)) {
-      throw new Error("expected both asks");
-    }
-    const reply = event({
-      actor: channel.addressee,
-      sourceKind: "slack",
-      subject: "slack:C1/5.000",
-      occurredAt: new Date("2026-12-06T11:00:00Z"),
-    });
-    const channelAsk = {
-      ...channel,
-      root: "slack:C1/2.000",
-      lastEventId: "evt_channel",
-    };
-    expect(
-      plan(reply, { root: ROOT, open: [own], judge: true, channelAsk }).resolve
-    ).toEqual([
-      {
-        ask: channelAsk,
-        questions: ["answers"],
-        subjectEventId: "evt_channel",
-      },
-    ]);
-  });
-
   test("a late customer update uses the original ask, not a future nudge", () => {
     const first = plan(mention("UDAN")).writes[0];
     if (first === undefined) {

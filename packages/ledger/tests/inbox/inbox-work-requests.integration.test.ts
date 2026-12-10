@@ -4,7 +4,7 @@ import { sql } from "drizzle-orm";
 import { Clock, Effect, Layer } from "effect";
 import { AskJudge } from "../../src/asks/ask-judge";
 import { deriveAsks } from "../asks/ask-support";
-import { answerWith, judgeAll, judgeStores } from "../asks/judge-support";
+import { judgeAll, judgeAnswers, judgeStores } from "../asks/judge-support";
 import { slackPost, timestamp } from "../asks/slack-reply-support";
 import { linkerServices, linkUp } from "../support/test-linker";
 import {
@@ -220,7 +220,7 @@ it.live(layer)("cross-source Inbox requests", (test) => {
               },
               channel
             );
-          answerWith({ answers: 0.95 });
+          judgeAnswers(true);
           yield* reply("I’ll merge it.", -30, acknowledgement);
           yield* judgeAll(org);
           const [waiting] = yield* group(org, CHARLIE, "waiting");
@@ -240,7 +240,7 @@ it.live(layer)("cross-source Inbox requests", (test) => {
             yield* stage("completed", -28);
             yield* stage("todo", -27);
             yield* derive(org, 0);
-            answerWith({ answers: 0.95 });
+            judgeAnswers(true);
             const stale = yield* reply("Ready for rollout.", -26, "channel");
             yield* judgeAll(org);
             yield* linkUp(org);
@@ -250,7 +250,7 @@ it.live(layer)("cross-source Inbox requests", (test) => {
           }
           if (invalidation === "collision") {
             yield* stage("completed", -20, "other");
-            answerWith({ answers: 0.95 });
+            judgeAnswers(true);
             const unrelated = yield* reply(
               "Ready for rollout.",
               -10,
@@ -270,13 +270,13 @@ it.live(layer)("cross-source Inbox requests", (test) => {
           expect(tell).toMatchObject({ ask: askId(1), shownAs: "tell" });
 
           if (followUp !== "thread") {
-            answerWith({ answers: 0.05 });
+            judgeAnswers(false);
             yield* reply("Lunch is in the kitchen.", -15, followUp);
             yield* judgeAll(org);
             expect(yield* group(org, CHARLIE, "needsYou")).toEqual([tell]);
           }
 
-          answerWith({ answers: 0.95 });
+          judgeAnswers(true);
           const settlement = yield* reply(
             "Merged and ready to roll out.",
             -10,

@@ -43,15 +43,8 @@ export interface SeqEvent {
 }
 
 export interface BatchInput {
-  readonly adjacency?: ReadonlyMap<
-    string,
-    { readonly previous: string; readonly root: string }
-  >;
   readonly authors: ReadonlyMap<string, string>;
-  readonly channelAnswers?: ReadonlyMap<
-    string,
-    readonly { readonly previous: string; readonly root: string }[]
-  >;
+  readonly channel?: ReadonlyMap<string, readonly { readonly root: string }[]>;
   readonly events: readonly SeqEvent[];
   readonly held: ReadonlySet<string>;
   readonly jobs: ReadonlyMap<string, StoredJob>;
@@ -80,6 +73,7 @@ type Step =
 const stepOf = (
   input: BatchInput,
   event: CueEvent,
+  channel: boolean,
   planWith: (verdict: Verdict) => AskPlan
 ): Step => {
   if (!input.judge) {
@@ -87,7 +81,7 @@ const stepOf = (
   }
   const labels = input.labels.get(event.id) ?? NO_LABELS;
   const plan = planWith(labelledVerdict(labels, () => "judge"));
-  const spec = specOf(event.id, plan, labels);
+  const spec = specOf(event.id, plan, labels, channel);
   if (Option.isNone(spec)) {
     return { _tag: "write", writes: plan.writes };
   }
@@ -112,39 +106,16 @@ export const planBatch = (input: BatchInput): Batch => {
   let holdAt: Option.Option<number> = Option.none();
   for (const { event, seq } of input.events) {
     const root = input.rootOf(event.subject);
-    const adjacent = input.adjacency?.get(event.id);
-    const candidates = input.channelAnswers?.get(event.id) ?? [];
+    const candidates = input.channel?.get(event.id) ?? [];
     if (
       held.has(root) ||
-      (adjacent !== undefined && held.has(adjacent.root)) ||
       candidates.some((candidate) => held.has(candidate.root))
     ) {
       held.add(root);
       continue;
     }
-    const adjacentAsks =
-      adjacent === undefined
-        ? []
-        : [...open.values()].filter(
-            (ask) =>
-              ask.root === adjacent.root &&
-              ask.lastEventId === adjacent.previous &&
-              ask.asker === event.actor &&
-              ask.kind === "reply"
-          );
-    const channelAsks = [...open.values()].filter(
-      (ask) =>
-        ask.kind === "reply" &&
-        ask.addressee === event.actor &&
-        candidates.some(
-          ({ previous, root: askedRoot }) =>
-            ask.root === askedRoot && ask.lastEventId === previous
-        )
-    );
-    const step = stepOf(input, event, (verdict) =>
+    const step = stepOf(input, event, candidates.length > 0, (verdict) =>
       planAsks({
-        ...(adjacentAsks.length === 1 ? { adjacentAsk: adjacentAsks[0] } : {}),
-        ...(channelAsks.length === 1 ? { channelAsk: channelAsks[0] } : {}),
         orgId: input.orgId,
         event,
         root,
@@ -156,8 +127,8 @@ export const planBatch = (input: BatchInput): Batch => {
     );
     if (step._tag === "hold") {
       held.add(root);
-      if (channelAsks.length === 1 && channelAsks[0] !== undefined) {
-        held.add(channelAsks[0].root);
+      for (const candidate of candidates) {
+        held.add(candidate.root);
       }
       holdAt = Option.orElseSome(holdAt, () => seq - 1);
       enqueue.push(...Option.toArray(step.enqueue));
