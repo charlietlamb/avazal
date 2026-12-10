@@ -9,8 +9,10 @@ import { select } from "../../store/store-call";
 import { effectiveEdge, liveAt, visible, wholeOrg } from "../../store/visible";
 import type { CueEvent } from "../cues/addressees";
 import { workResolveTypes } from "../cues/resolve-cues";
-
-const SLACK_ANSWER_WINDOW_SECONDS = 10 * 60;
+import {
+  latestOpenAsk,
+  SLACK_ANSWER_WINDOW_SECONDS,
+} from "./slack-channel-answers";
 
 const LATEST = Number.MAX_SAFE_INTEGER;
 
@@ -132,7 +134,8 @@ export const replayCueRows = (
             and candidate.type = 'slack.message.posted' and candidate.subject <> asked.subject
             and candidate.seq <= ${scannedThrough} and candidate.occurred_at >= ${since}
             and candidate.occurred_at > asked.occurred_at
-            and candidate.occurred_at <= asked.occurred_at + make_interval(secs => ${SLACK_ANSWER_WINDOW_SECONDS})
+            and (candidate.occurred_at <= asked.occurred_at + make_interval(secs => ${SLACK_ANSWER_WINDOW_SECONDS})
+              or asked.id = ${latestOpenAsk("candidate")})
             and (request.moved_at is null or candidate.occurred_at > request.moved_at)
           group by candidate.id
         )

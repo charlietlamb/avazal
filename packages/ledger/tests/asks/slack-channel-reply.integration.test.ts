@@ -88,6 +88,51 @@ it.live(layer)("Slack channel replies", (test) => {
       })
   );
 
+  for (const [name, text, score, place, open] of [
+    ["an answer", ACK, 0.95, {}, false],
+    ["an unrelated post", "Lunch is in the kitchen.", 0.05, {}, true],
+    ["an answer in another channel", ACK, 0.95, { channel: "C2" }, true],
+  ] as const) {
+    test.effect(
+      `${name} 77 minutes later ${open ? "leaves the ask open" : "resolves the ask"}`,
+      () =>
+        Effect.gen(function* () {
+          const org = `org_slack_channel_late_${name.replaceAll(" ", "_")}`;
+          yield* join(org, DAN);
+          const now = yield* Clock.currentTimeMillis;
+          const ask = yield* askInSlack(org, "UDAN", timestamp(now, -80 * 60));
+          answerWith({ answers: score });
+          yield* slackPost(
+            org,
+            { user: "UDAN", text, ts: timestamp(now, -3 * 60) },
+            place
+          );
+          yield* judgeAll(org);
+          expect(yield* needsYou(org)).toEqual(open ? [ask.ask] : []);
+        })
+    );
+  }
+
+  test.effect(
+    "an older open ask does not make a late answer to the latest ask ambiguous",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_slack_channel_late_older";
+        yield* join(org, DAN);
+        const now = yield* Clock.currentTimeMillis;
+        const older = yield* askInSlack(org, "UDAN", timestamp(now, -180 * 60));
+        yield* askInSlack(org, "UDAN", timestamp(now, -80 * 60));
+        answerWith({ answers: 0.95 });
+        yield* slackPost(org, {
+          user: "UDAN",
+          text: ACK,
+          ts: timestamp(now, -3 * 60),
+        });
+        yield* judgeAll(org);
+        expect(yield* needsYou(org)).toEqual([older.ask]);
+      })
+  );
+
   for (const [name, user, text, score, place] of [
     ["another channel", "UDAN", ACK, 0.95, { channel: "C2" }],
     [
