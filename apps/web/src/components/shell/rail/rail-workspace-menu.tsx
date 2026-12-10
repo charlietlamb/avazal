@@ -9,6 +9,7 @@ import {
 import { RailFrame } from "@avazal/ui/components/rail-frame/rail-frame";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
+import type { ReactNode } from "react";
 import {
   AccountPersonIcon,
   AccountSlidersIcon,
@@ -20,7 +21,11 @@ import { WorkspaceMenuHeader } from "@/components/shell/rail/workspace-menu-head
 import { useOpenTab } from "@/tabs/navigation/use-open-tab";
 import { settingsTab } from "@/tabs/store/tab-schema";
 
-export function RailWorkspaceMenu() {
+export function RailWorkspaceMenu({
+  children,
+}: {
+  readonly children?: ReactNode;
+}) {
   const { active, pending } = useWorkspaces();
   const openTab = useOpenTab();
   if (pending) {
@@ -67,6 +72,7 @@ export function RailWorkspaceMenu() {
           <AccountSlidersIcon />
           Workspace settings
         </DropdownMenuItem>
+        {children}
       </DropdownMenuContent>
     </DropdownMenu>
   );

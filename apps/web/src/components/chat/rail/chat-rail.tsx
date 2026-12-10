@@ -1,10 +1,9 @@
 import type { ChatProviderId } from "@avazal/schema/chat/ids";
 import { presenceLook } from "@/chat/realtime/realtime-model";
 import { isPaused } from "@/chat/view/dnd-durations";
-import { RailPlus } from "@/components/chat/rail/rail-plus";
+import { RailConnectWorkspaceItem } from "@/components/chat/rail/rail-connect-workspace-item";
 import { RailPresence } from "@/components/chat/rail/rail-presence";
 import { RailSignedInMenu } from "@/components/chat/rail/rail-signed-in-menu";
-import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { AccountMenu } from "@/components/chat/status/account-menu";
 import { useMyProfile } from "@/components/chat/status/use-my-profile";
 import { MailUiProvider } from "@/components/mail/shell/mail-ui-provider";
@@ -15,14 +14,12 @@ import type { RailTile, RailUnread } from "@/components/shell/rail/rail-spaces";
 
 export function ChatRail({
   active,
-  loading,
   now,
   provider,
   unread,
   user,
 }: {
   readonly active: RailTile;
-  readonly loading: boolean;
   readonly now: Date;
   readonly provider: ChatProviderId;
   readonly unread: RailUnread;
@@ -30,7 +27,6 @@ export function ChatRail({
 }) {
   const profile = useMyProfile().data ?? null;
   const look = presenceLook(profile?.presence ?? null, now);
-  const { connectable, workspaceId } = useChatDirectory();
   return (
     <AppRail
       account={
@@ -56,15 +52,8 @@ export function ChatRail({
       }
       active={active}
       now={now}
-      plus={
-        <RailPlus
-          connectable={connectable.includes(provider)}
-          loading={loading}
-          provider={provider}
-          workspaceId={workspaceId}
-        />
-      }
       unread={unread}
+      workspaceMenuItems={<RailConnectWorkspaceItem provider={provider} />}
     />
   );
 }

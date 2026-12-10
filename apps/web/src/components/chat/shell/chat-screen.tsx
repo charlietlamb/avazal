@@ -135,7 +135,6 @@ export function ChatScreen({
             rail={
               <ChatRail
                 active={view.kind === "activity" ? "notifications" : "chat"}
-                loading={data.connection.loading}
                 now={now}
                 provider={connection?.workspace.provider ?? CONNECTABLE}
                 unread={railUnread}
