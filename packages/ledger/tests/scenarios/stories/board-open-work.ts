@@ -52,6 +52,15 @@ export const boardOpenWorkRows = (
   ({
     actionable: [
       {
+        root: roots.inProgress,
+        reason: "issue",
+        shownAs: "decide",
+        action: "inProgressIssue",
+        chain: issues.search.key,
+        cause: "asked linear.issue.moved",
+        lane: ISSUE_LANE,
+      },
+      {
         root: roots.blocking,
         reason: "mention",
         shownAs: "reply",
@@ -73,15 +82,6 @@ export const boardOpenWorkRows = (
         shownAs: "decide",
         action: "urgentIssue",
         chain: issues.billing.key,
-        cause: "asked linear.issue.moved",
-        lane: ISSUE_LANE,
-      },
-      {
-        root: roots.inProgress,
-        reason: "issue",
-        shownAs: "decide",
-        action: "inProgressIssue",
-        chain: issues.search.key,
         cause: "asked linear.issue.moved",
         lane: ISSUE_LANE,
       },

@@ -11,7 +11,7 @@ import { doneFor, type Scenario, scenario } from "./scenario";
 
 export const people: readonly Scenario[] = [
   scenario({
-    name: "order: Decide, then Tell, then Reply newest first",
+    name: "order: newest first whatever it is shown as",
     story: (org) =>
       Effect.gen(function* () {
         const { ask: globex } = yield* globexParked(org);
@@ -30,9 +30,9 @@ export const people: readonly Scenario[] = [
       charlie: {
         needsYou: [
           { root: roots.pull, shownAs: "decide" },
-          { root: roots.globex, shownAs: "tell", cause: "finished live" },
           { root: roots.northwind, shownAs: "reply" },
           { root: roots.halcyon, shownAs: "reply" },
+          { root: roots.globex, shownAs: "tell", cause: "finished live" },
         ],
       },
     }),

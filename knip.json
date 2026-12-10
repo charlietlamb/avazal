@@ -89,6 +89,7 @@
         "bench/answers/prod-structure.ts",
         "bench/corpus/*.ts",
         "bench/eval/run.ts",
+        "bench/inbox/prod-order.ts",
         "bench/inbox/run.ts",
         "bench/inbox/score.ts",
         "tests/scenarios/seed/seed-stack.ts",

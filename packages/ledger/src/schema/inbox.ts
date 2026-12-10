@@ -102,6 +102,7 @@ export const InboxItem = Schema.Struct({
   ...AskStage,
   reason: AskReason,
   action: Schema.optional(InboxAction),
+  important: Schema.optional(Schema.Number),
   cause: Schema.optional(Cause),
   place: Place,
   chain: Schema.optional(AskChain),

@@ -45,6 +45,7 @@ export const itemOf = (
     reason: ask.reason,
     action:
       stage === "needsYou" && shownAs !== "tell" ? actionOf(facts) : undefined,
+    important: stage === "needsYou" ? facts.rating?.important : undefined,
     stage,
     shownAs,
     title: ask.title,

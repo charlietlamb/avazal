@@ -136,14 +136,13 @@ The exit line at the foot of an item comes from the same facts, as data the web 
 
 ### 2.4 Order
 
-Needs you is ordered by priority, then by `lastAskedAt`, newest first, then by ask id. The same key is used for ordering and pagination:
+Needs you is grouped into tiers, then ordered by `lastAskedAt`, newest first, then by ask id. A customer follow-up (the promised fix is live and the customer is still owed an update) leads its tier. The same key is used for ordering and pagination. Tiers come from Jev's stored scores and from facts, never from a fixed rank per kind:
 
-| Shown as | Priority | Why |
-|---|---|---|
-| Customer follow-up | 0 | The promised fix is live and the customer is still owed an update |
-| Decide | 1 | Someone's work is blocked until you decide |
-| Tell | 2 | Someone is waiting for news you now have |
-| Reply | 3 | A conversation waits on you |
+| Tier | When |
+|---|---|
+| Now | Jev judged it `blocking`, changes were requested, the Linear issue is urgent, or Jev's `important` score clears the quiet bar (0.6) |
+| Next | Everything else under 7 days old |
+| Later | 7 days old or more, or your own open PR |
 
 Waiting is ordered by `lastAskedAt`. Board 15's rows follow this order.
 
