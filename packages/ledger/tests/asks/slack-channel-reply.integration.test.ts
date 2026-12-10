@@ -114,6 +114,34 @@ it.live(layer)("Slack channel replies", (test) => {
   }
 
   test.effect(
+    "a late answer reaches an older ask once a newer ask in the channel is answered",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_slack_channel_late_shadowed";
+        yield* join(org, DAN);
+        const now = yield* Clock.currentTimeMillis;
+        const stripe = yield* askInSlack(org, "UDAN", timestamp(now, -230 * 60));
+        yield* askInSlack(org, "UDAN", timestamp(now, -120 * 60));
+        answerWith({ answers: 0.95 });
+        yield* slackPost(org, {
+          user: "UDAN",
+          text: ACK,
+          ts: timestamp(now, -119 * 60),
+        });
+        yield* judgeAll(org);
+        expect(yield* needsYou(org)).toEqual([stripe.ask]);
+        answerWith({ answers: 0.95 });
+        yield* slackPost(org, {
+          user: "UDAN",
+          text: ACK,
+          ts: timestamp(now, -3 * 60),
+        });
+        yield* judgeAll(org);
+        expect(yield* needsYou(org)).toEqual([]);
+      })
+  );
+
+  test.effect(
     "an older open ask does not make a late answer to the latest ask ambiguous",
     () =>
       Effect.gen(function* () {
