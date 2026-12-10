@@ -12,13 +12,17 @@
 - The "00 · Avazal run · index" board tracks every surface's status (Built ✓, Design ✓ · build, Old design, No design, Not in code).
 - Paper's desktop MCP server runs locally at `http://127.0.0.1:29979/mcp` (streamable HTTP). Read values with `get_jsx` / `get_computed_styles`, never from screenshots.
 
+## Model judges
+
+In Ledger code, code gathers facts and candidates and Jev judges what a message means: no time windows, text regexes, "latest one" heuristics or fixed importance ranks. See principle 7 in [principles](docs/ledger/principles.md) and the [principle-model-judges](.claude/skills/principle-model-judges/SKILL.md) checklist.
+
 ## Product controls
 
 Use the shared dropdown/menu components for product choices. Do not use native `<select>` menus in application UI.
 
 ## Checks
 
-`bun run check` (Ultracite and the comment ratchet), `bun run typecheck`, `bun run knip`, `bun run test`. Workspace chat UI work previews on `/dev/chat` in light and dark.
+`bun run check` (Ultracite, the comment ratchet and the judgements ratchet), `bun run typecheck`, `bun run knip`, `bun run test`. Workspace chat UI work previews on `/dev/chat` in light and dark.
 
 Checks and tests run in local and cloud agent environments, never on GitHub Actions. Actions only deploys the server and web and publishes desktop releases (`.github/workflows/deploy-server.yml`, `.github/workflows/deploy-web.yml`, `.github/workflows/desktop-release.yml`). Do not add workflows that lint, typecheck, test, audit or run e2e, and do not gate deploys on them. Agents deploy with the [deploy](.agents/skills/deploy/SKILL.md) skill, using Infisical secrets and the AWS and Vercel APIs directly, never by dispatching these workflows.
 

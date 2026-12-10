@@ -10,6 +10,7 @@ From Charlie's note "Product triggers and inbox setup", 2026-12-07. Every swarm 
 4. **Simple to the user.** The complexity stays behind the scenes. The dashboard should stay as plain as it is today.
 5. **Quality over speed.** Test end to end, cover the edge cases, and don't cut corners. Ship designs to Paper first, then code, then deploy once it's tested.
 6. **One owner per feature.** If another swarm owns a feature, don't build it yourself. Send that swarm the context and point it at this file.
+7. **Code gathers, model judges.** Code collects facts and candidate options, Jev decides what a message means, and code applies the verdict. Fixed code may decide facts (who, where, the state of a PR or issue, whether an ask is open), user settings (sensitivity and notes), safety, privacy and cost caps, and how a judged verdict is applied (stage rows, push holds). It may not decide meaning: no time windows standing in for "this answers that", no regexes or keywords over message text, no "the latest open ask" heuristics, and no fixed ranks standing in for importance. The ten-minute Slack answer window broke this: a top-level reply posted eleven minutes after the ask, or to the second of two open asks, never reached the judge, so Charlie's answers left asks open. Every Jev question is listed in the Judgements table of [the Inbox plan](inbox.md#26-judgements), and `bun run check:judgements` only lets time windows and text regexes in `packages/ledger/src/{asks,inbox}` go down.
 
 ## Current priorities
 
