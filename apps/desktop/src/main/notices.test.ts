@@ -222,6 +222,7 @@ describe("startNotices", () => {
       jar: Promise.resolve({
         header: () => "",
         merge: () => undefined,
+        onChange: () => () => undefined,
       } as unknown as CookieJar),
       window: () => window,
       deliverInApp: ({ id }) => shown.push(id),
@@ -369,6 +370,7 @@ describe("startNotices", () => {
       jar: Promise.resolve({
         header: () => "",
         merge: () => undefined,
+        onChange: () => () => undefined,
       } as unknown as CookieJar),
       shownFile,
       window: () =>
