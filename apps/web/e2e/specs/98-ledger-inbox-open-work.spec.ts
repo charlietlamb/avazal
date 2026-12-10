@@ -95,6 +95,9 @@ const linear = (
   };
 };
 
+const ISSUE = "ENG-412";
+const ISSUE_TITLE = "Acme webhook retries";
+
 const items = [
   {
     ...reply(
@@ -109,7 +112,11 @@ const items = [
   github("changesRequested", 1192, "Usage caps rollout"),
   github("openPr", 1201, "Improve webhook delivery logs"),
   linear("urgentIssue", 407, "Fix failed customer sync"),
-  linear("inProgressIssue", 408, "Show invoice history"),
+  {
+    ...linear("inProgressIssue", 412, ISSUE_TITLE),
+    chain: { id: ISSUE, key: ISSUE, title: ISSUE_TITLE },
+    place: { source: "generic", name: `linear:${ISSUE}` },
+  },
 ] satisfies readonly AskItem[];
 
 for (const scheme of ["light", "dark"] as const) {
@@ -128,9 +135,18 @@ for (const scheme of ["light", "dark"] as const) {
     await expect(now.getByText("is blocked on your reply")).toBeVisible();
     await expect(now.getByText("requested changes on #1192")).toBeVisible();
     await expect(now.getByText("Urgent · Assigned to you")).toBeVisible();
+    const issue = section("Next").getByText("In progress · Assigned to you");
+    await expect(issue).toBeVisible();
+    await issue.click();
+    const header = page.locator("header").filter({ hasText: ISSUE_TITLE });
+    await expect(header).toBeVisible();
     await expect(
-      section("Next").getByText("In progress · Assigned to you")
+      page.getByRole("link", { name: ISSUE, exact: true })
     ).toBeVisible();
+    await header.locator("..").screenshot({
+      path: info.outputPath(`issue-detail-${scheme}.png`),
+    });
+    await expect(header.getByText(ISSUE, { exact: true })).toBeVisible();
     const later = page.getByRole("button", { name: "Later" });
     const pr = page.getByText("#1201 is open");
     await expect(pr).toBeHidden();
