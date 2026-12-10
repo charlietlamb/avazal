@@ -232,6 +232,9 @@ for (const scheme of ["light", "dark"] as const) {
     await expect(disclosure).toHaveAttribute("aria-expanded", "true");
     await expect(row).toContainText("Cleared ·");
     await expect(row).toContainText("answered");
+    await expect(
+      row.locator("..").getByRole("img", { name: "Done" })
+    ).toBeVisible();
     await page.screenshot({ path: info.outputPath(`cleared-${scheme}.png`) });
     await cleared.getByRole("button", { name: "Undo" }).click();
     await expect(cleared).toBeHidden();

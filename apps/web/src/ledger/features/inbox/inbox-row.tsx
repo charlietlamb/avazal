@@ -2,8 +2,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/ledger/components/controls/button";
-import { doneGlyph } from "@/ledger/components/icon/glyphs/inbox-glyphs";
-import { Icon } from "@/ledger/components/icon/icon";
+import { StateIcon } from "@/ledger/components/state-icon/state-icon";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 import { InboxAvatar } from "@/ledger/features/inbox/inbox-avatar";
 import { clearedPhrase, rowPhrase } from "@/ledger/features/inbox/inbox-phrase";
@@ -28,8 +27,8 @@ export function ClearedInboxRow({
   });
   return (
     <div className="flex shrink-0 items-center gap-3 rounded-lg px-(--inbox-row-padding) py-2.5">
-      <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-alpha-5">
-        <Icon className="text-success" glyph={doneGlyph} size={11} />
+      <span className="flex h-5 w-4.5 shrink-0 items-center self-start">
+        <StateIcon state="done" />
       </span>
       <Link
         aria-current={selected ? "true" : undefined}
