@@ -9,17 +9,8 @@ import { useCommandKeys } from "@/keyboard/use-command-keys";
 const TOP_GAP_PX = 22;
 const BOTTOM_GAP_PX = 8;
 
-const visibleBottom = (scroller: HTMLElement) =>
-  Math.min(
-    scroller.getBoundingClientRect().bottom,
-    (
-      scroller.querySelector("[data-typing-line]") ??
-      scroller.querySelector("[data-stream-footer]")
-    )?.getBoundingClientRect().top ?? Number.POSITIVE_INFINITY
-  );
-
 const lastRowInView = (scroller: HTMLElement) => {
-  const bottom = visibleBottom(scroller);
+  const bottom = scroller.getBoundingClientRect().bottom;
   const row = [
     ...scroller.querySelectorAll<HTMLElement>("[data-index]"),
   ].findLast((candidate) => candidate.getBoundingClientRect().top < bottom);
@@ -29,7 +20,8 @@ const lastRowInView = (scroller: HTMLElement) => {
 const reveal = (scroller: HTMLElement, row: Element) => {
   const box = row.getBoundingClientRect();
   const above = box.top - scroller.getBoundingClientRect().top - TOP_GAP_PX;
-  const below = box.bottom - visibleBottom(scroller) + BOTTOM_GAP_PX;
+  const below =
+    box.bottom - scroller.getBoundingClientRect().bottom + BOTTOM_GAP_PX;
   if (above < 0) {
     scroller.scrollTop += above;
   } else if (below > 0) {

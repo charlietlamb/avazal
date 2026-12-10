@@ -38,7 +38,7 @@ The composer is the `Composer` compound (`apps/web/src/components/chat/composer/
 | `Composer.Footer`, `Hint`, `Cancel`, `Save` | `composer-footer.tsx`, … | "Esc to cancel · ↵ to save", 26px Cancel line, Save brand, "Saving…" on `brand/60`. | 86 |
 | `Composer.Snippet` | `composer-snippet.tsx`, `snippet-dialog.tsx` | The 520px snippet dialog, open while `dialog` is `snippet`. | 85 |
 | Mentions | `packages/ui/src/lib/text/inline-ref.ts`, `rich/*-inline.tsx`, `chat/composer/composer-tokens.ts` | `inlineRefClass(tone)` for the stream inlines and the composer's token spans; `tokenIncludes` picks `attention`; `relabelTokens` fixes labels that load after a draft. | 77, 79, stream |
-| `Composer.Typing` | `chat/stream/typing-indicator.tsx` | The typing line: a 20px row absolutely positioned above the card inside `Composer.Frame`, in channel and thread composers. It takes no layout space and catches no pointer events; only a `panel` pill as wide as its text paints while someone is typing, so messages scrolling under the composer stay visible beside it; `StreamFooter` keeps a 20px unmasked spacer before the sticky composer so the newest message never sits under it. | channel, thread |
+| `Composer.Typing` | `chat/stream/typing-indicator.tsx` | The typing line: a 20px row absolutely positioned above the card inside `Composer.Frame`, in channel and thread composers. It catches no pointer events. `StreamFooter` reserves its 20px lane outside the message viewport, so neither the label nor the composer sits over messages. | channel, thread |
 | `ComposerSlot` | `chat/composer-slot.tsx`, `composer/notices/*` | Wraps a variant; sending paused, archived or admins only swap it for `Notice variant="card"` in a slot as tall as the composer. | 87 |
 
 ## Composer (77)
@@ -136,7 +136,7 @@ Gaps: Canvas, List, Workflows and Apps are Slack link-outs (no write routes). Ma
 
 ## Verification
 
-`/dev/chat?state=design` in light and dark at 1440 and in the thread pane: idle, focused, typing with pills, the @ menu (empty, filtered, nothing matches), # and : menus, + menu, uploads (uploading, ready, failed), schedule menu and Pick a time, scheduled strip, editing, snippet dialog, each notice. The stream must not move when the composer switches to a notice or the formatting row opens.
+`/dev/chat?state=design` in light and dark at 1440 and in the thread pane: idle, focused, typing in the transparent lane, the @ menu (empty, filtered, nothing matches), # and : menus, + menu, uploads (uploading, ready, failed), schedule menu and Pick a time, scheduled strip, editing, snippet dialog, each notice. The stream must not move when the composer switches to a notice or the formatting row opens.
 
 ## Approved composer refinement · 28 October
 
@@ -196,8 +196,8 @@ Paper "avazal premium" → "Typing · round 1", direction A · Quiet line: dark 
 
 | Element | Value |
 |---|---|
-| Slot | `Composer.Typing` (`chat/stream/typing-indicator.tsx`), the first row inside `Composer.Frame` in channel and thread composers. 20px tall (`h-5`), always rendered, transparent and `pointer-events-none`. Only the label paints: a `rounded-full` `panel` pill sized to its text, never a full-width band over the stream. Showing, hiding or changing typers never moves the stream, the card or any toolbar control. |
-| Type | 12 / 16 `ink-faint`, the timestamp style. The names are `font-medium`, the verb is regular. One line, `px-2` on the slot plus `px-2` in the pill, so the text starts where the editor text does; long names truncate and the dots stay. |
+| Slot | `Composer.Typing` (`chat/stream/typing-indicator.tsx`), the first row inside `Composer.Frame` in channel and thread composers. 20px tall (`h-5`), always rendered, transparent and `pointer-events-none`. Only the muted label and dots paint. The message viewport ends above the reserved lane. Showing, hiding or changing typers never moves the stream, the card or any toolbar control. |
+| Type | 12 / 16 `ink-faint`, the timestamp style. The names are `font-medium`, the verb is regular. One line, `px-4` on the slot, so the text starts where the editor text does; long names truncate and the dots stay. |
 | Copy | First names. 1: "Maya is typing". 2: "Maya and Daniel are typing". 3+: "Maya, Daniel and 2 others are typing". No ellipsis: the dots are the ellipsis. |
 | Dots | Three 5px circles (`size-1.25`), 4px gap, `ink-faint`, after the text. Fade only (`animate-typing-dot`): see `motion-spec.md`, Typing line. |
 | Enter / exit | Fades in on `enter` after `--typing-delay` (300ms). Leaves in the same frame when typing stops or the typer's message lands. |
@@ -205,4 +205,4 @@ Paper "avazal premium" → "Typing · round 1", direction A · Quiet line: dark 
 
 Departures from the boards. The boards draw 16px face tiles before the names, a second grey (`ink-secondary` names) and 4px dots with a 3px gap. The build drops the faces and keeps one grey, so the line has the weight of a timestamp. The dots are 5px with a 4px gap, per the round 1 brief. The narrow copy ("Maya and 3 others") is not built: the 3+ copy fits a 360px pane and truncates below that. Agents don't send typing signals. Their activity stays on the existing shimmer status lines (`thread-summary-agents.tsx`, `run-card-line.tsx`), so the line has no agent variant.
 
-Verification: `apps/web/e2e/specs/71-typing-line.spec.ts` drives `/dev/chat?scene=typing-cycle` (1 → 2 → 4 → nobody) at 1280px and 360px. It asserts identical bounding boxes for the card, the last message, the line and Send at every step, that the line sits directly above the card and its text lines up with the editor text, and that with reduced motion the dots hold at 1 / 0.6 / 0.3. `39-slack-typing.spec.ts` covers the real realtime path through the Slack fake. Dev scenes: `typing`, `typing-many`, `typing-cycle`.
+Verification: `apps/web/e2e/specs/71-typing-line.spec.ts` drives `/dev/chat?scene=typing-cycle` (1 → 2 → 4 → nobody) in the channel at 1280px and 360px and in the thread pane. It asserts unchanged scroll positions and bounding boxes for the viewport, card, last message, lane and Send at every step, that the line sits directly above the card and its text lines up with the editor text, and that with reduced motion the dots hold at 1 / 0.6 / 0.3. `39-slack-typing.spec.ts` covers the real realtime path through the Slack fake. Dev scenes: `typing`, `typing-many`, `typing-cycle`.

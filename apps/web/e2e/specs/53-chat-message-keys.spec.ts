@@ -28,12 +28,11 @@ const selectedId = (page: Page) => selected(page).getAttribute("data-message");
 
 const expectInView = async (page: Page) => {
   const view = await channelScroller(page).boundingBox();
-  const footer = await page.locator("[data-stream-footer]").boundingBox();
   const row = await selected(page).boundingBox();
   if (view === null || row === null) {
     throw new Error("no selected row in the stream");
   }
-  const bottom = footer === null ? view.y + view.height : footer.y;
+  const bottom = view.y + view.height;
   expect(row.y).toBeGreaterThanOrEqual(view.y);
   expect(row.y + Math.min(row.height, bottom - view.y)).toBeLessThanOrEqual(
     bottom + 1

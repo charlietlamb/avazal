@@ -24,12 +24,12 @@ export function TypingIndicator({
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none absolute inset-x-0 bottom-full flex h-5 px-2 text-ink-faint text-xs"
+      className="pointer-events-none absolute inset-x-0 bottom-full flex h-5 px-4 text-ink-faint text-xs"
       data-typing-line=""
     >
       <div
         className={cn(
-          "flex min-w-0 items-center gap-1.5 rounded-full bg-panel px-2 transition-opacity",
+          "flex min-w-0 items-center gap-1.5 transition-opacity",
           line === null
             ? "opacity-0 duration-exit"
             : "starting:opacity-0 delay-(--typing-delay) duration-enter"

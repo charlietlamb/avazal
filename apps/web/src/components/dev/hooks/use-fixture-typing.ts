@@ -31,6 +31,7 @@ export function useFixtureTyping(
   data: ChatData
 ) {
   const conversationId = data.messages.data?.conversation.id;
+  const threadRootId = data.thread.data?.root.id ?? null;
   useEffect(() => {
     const typersAt = scene === null ? undefined : TYPERS_BY_SCENE[scene];
     if (typersAt === undefined || conversationId === undefined) {
@@ -39,7 +40,7 @@ export function useFixtureTyping(
     let tick = 0;
     const place = (memberId: (typeof TYPERS)[number]) => ({
       conversationId,
-      threadRootId: null,
+      threadRootId,
       memberId,
     });
     const signal = () => {
@@ -61,5 +62,5 @@ export function useFixtureTyping(
         realtimeStore.spoke(place(memberId));
       }
     };
-  }, [conversationId, scene]);
+  }, [conversationId, scene, threadRootId]);
 }
