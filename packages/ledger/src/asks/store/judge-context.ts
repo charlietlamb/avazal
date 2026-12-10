@@ -3,13 +3,14 @@ import { Effect, Option, Schema } from "effect";
 import type { LedgerDb } from "../../store/ledger-db";
 import { selectOne } from "../../store/store-call";
 import { effectiveEdge, visible, wholeOrg } from "../../store/visible";
+import { CHANNEL_ANSWER, type ChannelOption } from "../judge/channel-answer";
 import type { AskJob } from "./ask-jobs-repository";
+import { channelAsks } from "./channel-asks";
 import { cueRowsById, type OpenedCue, openCues } from "./cue-events";
-import { unaddressedPost } from "./slack-adjacency";
 
 export interface Judging {
   readonly askText: Option.Option<string>;
-  readonly channelReply?: true;
+  readonly channel: readonly ChannelOption[];
   readonly cue: OpenedCue;
   readonly recipientEngaged?: boolean;
 }
@@ -44,6 +45,25 @@ const recipientEngaged = (db: LedgerDb, orgId: string, eventId: string) =>
     ) as sent`
   ).pipe(Effect.map(Option.exists((row) => row.sent)));
 
+const channelOptions = (db: LedgerDb, orgId: string, { event }: OpenedCue) =>
+  Effect.gen(function* () {
+    const asks = (yield* channelAsks(db, orgId, [event])).get(event.id) ?? [];
+    const texts = new Map(
+      (yield* openCues(
+        orgId,
+        yield* cueRowsById(
+          db,
+          orgId,
+          asks.map(({ lastEventId }) => lastEventId)
+        )
+      )).map(({ event: asked }) => [asked.id, asked.text])
+    );
+    return asks.flatMap((ask): ChannelOption[] => {
+      const text = texts.get(ask.lastEventId);
+      return text ? [{ ask, text }] : [];
+    });
+  });
+
 export const judging = (db: LedgerDb, job: AskJob) =>
   Effect.gen(function* () {
     const ids = [
@@ -62,17 +82,13 @@ export const judging = (db: LedgerDb, job: AskJob) =>
     if (cue === undefined) {
       return Option.none<Judging>();
     }
-    const askText = textOf(job.subjectEventId);
     const { event } = cue;
     return Option.some<Judging>({
       cue,
-      askText,
-      ...(event.sourceKind === "slack" &&
-      unaddressedPost(event) &&
-      Option.isSome(askText) &&
-      job.questions?.includes("answers")
-        ? { channelReply: true }
-        : {}),
+      askText: textOf(job.subjectEventId),
+      channel: job.questions?.includes(CHANNEL_ANSWER)
+        ? yield* channelOptions(db, job.orgId, cue)
+        : [],
       ...(event.type === "gmail.message.received" &&
       job.questions?.includes("asksAction") &&
       typeof event.data.addressee === "string"

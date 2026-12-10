@@ -7,7 +7,7 @@ import { slackServices } from "../support/test-slack";
 import { withStore, work } from "../support/test-store";
 import { derive, idOf, link, pr, stamp } from "../work/work-support";
 import { deriveAsks } from "./ask-support";
-import { answerWith, DAN, judgeAll, judgeStores } from "./judge-support";
+import { channelPicks, DAN, jev, judgeAll, judgeStores } from "./judge-support";
 import {
   ACK,
   askInSlack,
@@ -26,6 +26,16 @@ const needsYou = (org: string) =>
   Effect.map(group(org, DAN, "needsYou"), (items) =>
     items.map(({ ask }) => ask)
   );
+
+const offered = () =>
+  jev
+    .calls()
+    .flatMap(({ state }) =>
+      Array.isArray((state as { asks?: unknown }).asks)
+        ? [(state as { asks: unknown[] }).asks.length]
+        : []
+    )
+    .at(-1);
 
 const chatter = (org: string, now: number, count: number) =>
   Effect.forEach(
@@ -67,7 +77,7 @@ it.live(layer)("Slack channel replies", (test) => {
         const before = yield* work(org, pull);
         expect(before.waiting.map((row) => row.ask)).toEqual([ask.ask]);
 
-        answerWith({ answers: 0.95 });
+        channelPicks("answers1");
         const reply = yield* slackPost(org, { user: "UDAN", text: ACK, ts });
         yield* judgeAll(org);
         yield* linkUp(org);
@@ -88,10 +98,10 @@ it.live(layer)("Slack channel replies", (test) => {
       })
   );
 
-  for (const [name, text, score, place, open] of [
-    ["an answer", ACK, 0.95, {}, false],
-    ["an unrelated post", "Lunch is in the kitchen.", 0.05, {}, true],
-    ["an answer in another channel", ACK, 0.95, { channel: "C2" }, true],
+  for (const [name, text, choice, place, open] of [
+    ["an answer", ACK, "answers1", {}, false],
+    ["an unrelated post", "Lunch is in the kitchen.", "none", {}, true],
+    ["an answer in another channel", ACK, "answers1", { channel: "C2" }, true],
   ] as const) {
     test.effect(
       `${name} 77 minutes later ${open ? "leaves the ask open" : "resolves the ask"}`,
@@ -101,7 +111,7 @@ it.live(layer)("Slack channel replies", (test) => {
           yield* join(org, DAN);
           const now = yield* Clock.currentTimeMillis;
           const ask = yield* askInSlack(org, "UDAN", timestamp(now, -80 * 60));
-          answerWith({ answers: score });
+          channelPicks(choice);
           yield* slackPost(
             org,
             { user: "UDAN", text, ts: timestamp(now, -3 * 60) },
@@ -122,7 +132,7 @@ it.live(layer)("Slack channel replies", (test) => {
         const now = yield* Clock.currentTimeMillis;
         const older = yield* askInSlack(org, "UDAN", timestamp(now, -180 * 60));
         yield* askInSlack(org, "UDAN", timestamp(now, -80 * 60));
-        answerWith({ answers: 0.95 });
+        channelPicks("answers1");
         yield* slackPost(org, {
           user: "UDAN",
           text: ACK,
@@ -133,23 +143,23 @@ it.live(layer)("Slack channel replies", (test) => {
       })
   );
 
-  for (const [name, user, text, score, place] of [
-    ["another channel", "UDAN", ACK, 0.95, { channel: "C2" }],
+  for (const [name, user, text, choice, place] of [
+    ["another channel", "UDAN", ACK, "answers1", { channel: "C2" }],
     [
       "another Slack source",
       "UDAN",
       ACK,
-      0.95,
+      "answers1",
       { sourceId: "src_other_slack" },
     ],
-    ["another channel member", "UINES", ACK, 0.95, {}],
-    ["unrelated content", "UDAN", "Lunch is in the kitchen.", 0.05, {}],
+    ["another channel member", "UINES", ACK, "answers1", {}],
+    ["unrelated content", "UDAN", "Lunch is in the kitchen.", "none", {}],
   ] as const) {
     test.effect(`${name} leaves the ask open`, () =>
       Effect.gen(function* () {
         const org = `org_slack_channel_${name.replaceAll(" ", "_")}`;
         const { ask, ts } = yield* opened(org);
-        answerWith({ answers: score });
+        channelPicks(choice);
         yield* slackPost(org, { user, text, ts }, place);
         yield* judgeAll(org);
         expect(yield* needsYou(org)).toEqual([ask.ask]);
@@ -157,35 +167,34 @@ it.live(layer)("Slack channel replies", (test) => {
     );
   }
 
-  test.effect(
-    "two recent asks to the same person leave a channel reply ambiguous",
-    () =>
-      Effect.gen(function* () {
-        const org = "org_slack_channel_ambiguous";
-        const { ask, now, ts } = yield* opened(org);
-        const other = yield* askInSlack(org, "UDAN", timestamp(now, -300));
-        answerWith({ answers: 0.95 });
-        yield* slackPost(org, { user: "UDAN", text: ACK, ts });
-        yield* judgeAll(org);
-        expect(yield* needsYou(org)).toEqual([other.ask, ask.ask]);
-      })
+  test.effect("with two open asks the judge can pick the older one", () =>
+    Effect.gen(function* () {
+      const org = "org_slack_channel_two_asks";
+      const { ask, now, ts } = yield* opened(org);
+      const other = yield* askInSlack(org, "UDAN", timestamp(now, -300));
+      channelPicks("answers2");
+      yield* slackPost(org, { user: "UDAN", text: ACK, ts });
+      yield* judgeAll(org);
+      expect(yield* needsYou(org)).toEqual([other.ask]);
+      const { item } = yield* inbox(org, DAN, (store) =>
+        store.get(ask.ask)
+      ).pipe(Effect.orDie);
+      expect(item.stage).toBe("done");
+    })
   );
 
-  test.effect(
-    "channel chatter cannot hide an eligible ask and make an acknowledgement look unambiguous",
-    () =>
-      Effect.gen(function* () {
-        const org = "org_slack_channel_truncated";
-        const { ask, now, ts } = yield* opened(org);
-        const other = yield* askInSlack(org, "UDAN", timestamp(now, -300));
-        yield* chatter(org, now, 49);
-        expect(yield* needsYou(org)).toEqual([other.ask, ask.ask]);
-
-        answerWith({ answers: 0.95 });
-        yield* slackPost(org, { user: "UDAN", text: ACK, ts });
-        yield* judgeAll(org);
-        expect(yield* needsYou(org)).toEqual([other.ask, ask.ask]);
-      })
+  test.effect("a reply the judge cannot place leaves both asks open", () =>
+    Effect.gen(function* () {
+      const org = "org_slack_channel_unplaced";
+      const { ask, now, ts } = yield* opened(org);
+      const other = yield* askInSlack(org, "UDAN", timestamp(now, -300));
+      yield* chatter(org, now, 49);
+      channelPicks("none");
+      yield* slackPost(org, { user: "UDAN", text: ACK, ts });
+      yield* judgeAll(org);
+      expect(offered()).toBe(2);
+      expect(yield* needsYou(org)).toEqual([other.ask, ask.ask]);
+    })
   );
 
   test.effect(
@@ -194,7 +203,7 @@ it.live(layer)("Slack channel replies", (test) => {
       Effect.gen(function* () {
         const org = "org_slack_channel_sequential";
         const { ask: first, now } = yield* opened(org);
-        answerWith({ answers: 0.95 });
+        channelPicks("answers1");
         yield* slackPost(org, {
           user: "UDAN",
           text: ACK,
@@ -204,7 +213,7 @@ it.live(layer)("Slack channel replies", (test) => {
         expect(yield* needsYou(org)).toEqual([]);
         const second = yield* askInSlack(org, "UDAN", timestamp(now, -240));
         expect(yield* needsYou(org)).toEqual([second.ask]);
-        answerWith({ answers: 0.95 });
+        channelPicks("answers1");
         yield* slackPost(org, {
           user: "UDAN",
           text: ACK,
@@ -223,15 +232,13 @@ it.live(layer)("Slack channel replies", (test) => {
 
   for (const before of [true, false]) {
     test.effect(
-      before
-        ? "an earlier native thread answer removes ambiguity"
-        : "a later native thread answer does not retroactively remove ambiguity",
+      `a native thread answer ${before ? "before" : "after"} the channel post takes that ask out of the choice`,
       () =>
         Effect.gen(function* () {
           const org = `org_slack_channel_native_${before}`;
           const { ask: first, now, ts } = yield* opened(org);
-          const second = yield* askInSlack(org, "UDAN", timestamp(now, -240));
-          answerWith({ answers: 0.95 });
+          yield* askInSlack(org, "UDAN", timestamp(now, -240));
+          channelPicks("answers1");
           yield* slackPost(org, {
             user: "UDAN",
             text: ACK,
@@ -240,7 +247,8 @@ it.live(layer)("Slack channel replies", (test) => {
           });
           yield* slackPost(org, { user: "UDAN", text: ACK, ts });
           yield* judgeAll(org);
-          expect(yield* needsYou(org)).toEqual(before ? [] : [second.ask]);
+          expect(offered()).toBe(1);
+          expect(yield* needsYou(org)).toEqual([]);
           const { item } = yield* inbox(org, DAN, (store) =>
             store.get(first.ask)
           ).pipe(Effect.orDie);
@@ -256,7 +264,7 @@ it.live(layer)("Slack channel replies", (test) => {
         const org = "org_slack_channel_busy";
         const { ask, now, ts } = yield* opened(org);
         yield* chatter(org, now, 51);
-        answerWith({ answers: 0.95 });
+        channelPicks("answers1");
         yield* slackPost(org, { user: "UDAN", text: ACK, ts });
         yield* judgeAll(org);
         expect(yield* needsYou(org)).toEqual([]);
@@ -274,7 +282,7 @@ it.live(layer)("Slack channel replies", (test) => {
       const pull = pr(1);
       yield* stamp(org, pull, { state: "open" });
       yield* link(org, ask.subject, pull);
-      answerWith({ answers: 0.05 });
+      channelPicks("none");
       const reply = yield* slackPost(org, {
         user: "UDAN",
         text: "Lunch is in the kitchen.",
@@ -295,7 +303,7 @@ it.live(layer)("Slack channel replies", (test) => {
       const org = "org_slack_channel_ack_edited";
       const { ask, now, ts } = yield* opened(org);
       const message = { user: "UDAN", text: ACK, ts };
-      answerWith({ answers: 0.95 });
+      channelPicks("answers1");
       const pull = pr(1);
       yield* stamp(org, pull, { state: "open" });
       yield* link(org, ask.subject, pull);
@@ -307,7 +315,7 @@ it.live(layer)("Slack channel replies", (test) => {
         reply.id
       );
 
-      answerWith({ answers: 0.05 });
+      channelPicks("none");
       yield* slackEdit(
         org,
         message,
@@ -332,7 +340,7 @@ it.live(layer)("Slack channel replies", (test) => {
           const org = `org_slack_channel_ack_deleted_${settled}`;
           const { ask, ts } = yield* opened(org);
           const message = { user: "UDAN", text: ACK, ts };
-          answerWith({ answers: 0.95 });
+          channelPicks("answers1");
           yield* slackPost(org, message);
           if (settled) {
             yield* judgeAll(org);

@@ -15,13 +15,8 @@ import { AskDeriver } from "../ask-deriver";
 import { ASK_WINDOW_MS } from "../ask-window";
 import { askedSeq, rebuildBehind } from "./ask-cursor-repository";
 import { askPass, type Walk } from "./ask-pass";
-import {
-  cueRows,
-  openCues,
-  replayCueRows,
-  workCueTriggers,
-} from "./cue-events";
-import { slackAnswerCandidates } from "./slack-channel-answers";
+import { type ChannelAsk, channelAsks } from "./channel-asks";
+import { cueRows, openCues, replayCueRows } from "./cue-events";
 
 export const AskDeriverLive = Layer.effect(
   AskDeriver,
@@ -34,71 +29,51 @@ export const AskDeriverLive = Layer.effect(
     const step = (orgId: string, walk: Walk, upTo: number) =>
       Effect.gen(function* () {
         const limit = config.batch;
-        const window = { after: walk.scan, upTo, limit };
-        const [rows, triggers] = yield* Effect.all(
-          [
-            cueRows(db, orgId, CUE_TYPES, window),
-            config.judge
-              ? workCueTriggers(db, orgId, window)
-              : Effect.succeed([]),
-          ],
-          { concurrency: 2 }
-        );
-        const next = Math.min(
-          rows.length < limit ? upTo : (rows.at(-1)?.seq ?? upTo),
-          triggers.length < limit ? upTo : (triggers.at(-1) ?? upTo)
-        );
-        const now = new Date(yield* Clock.currentTimeMillis);
-        const replay = yield* replayCueRows(
-          db,
-          orgId,
-          triggers.filter((seq) => seq <= next),
-          walk.scan,
+        const rows = yield* cueRows(db, orgId, CUE_TYPES, {
+          after: walk.scan,
           upTo,
-          new Date(now.getTime() - ASK_WINDOW_MS)
-        );
-        const selected = [...rows.filter(({ seq }) => seq <= next), ...replay];
+          limit,
+        });
+        const next = rows.length < limit ? upTo : (rows.at(-1)?.seq ?? upTo);
+        const now = new Date(yield* Clock.currentTimeMillis);
+        const since = new Date(now.getTime() - ASK_WINDOW_MS);
+        const replayed = config.judge
+          ? yield* replayCueRows(
+              db,
+              orgId,
+              { after: walk.scan, upTo: next, limit },
+              since
+            )
+          : [];
+        const selected = [...rows, ...replayed];
         const seqs = new Map(selected.map(({ id, seq }) => [id, seq]));
         const events = (yield* openCues(orgId, selected))
-          .map(({ event }) => ({
-            event,
-            seq: seqs.get(event.id) ?? next,
-          }))
+          .map(({ event }) => ({ event, seq: seqs.get(event.id) ?? next }))
           .sort((a, b) => a.seq - b.seq);
-        const requests = new Map(
-          replay.map(({ id, requests }) => [id, requests])
-        );
-        const walked = yield* sealedSeqWrite(db, orgId, (run) => async (tx) => {
-          const matching = new Set(
-            (
-              await slackAnswerCandidates(
-                tx,
-                run,
-                orgId,
-                events
-                  .filter(({ event }) => requests.has(event.id))
-                  .map(({ event }) => event),
-                walk.cursor
-              )
+        const channel: ReadonlyMap<string, readonly ChannelAsk[]> = config.judge
+          ? yield* channelAsks(
+              db,
+              orgId,
+              events
+                .map(({ event }) => event)
+                .filter(({ occurredAt }) => occurredAt >= since)
             )
-              .filter(({ event, previous }) =>
-                requests.get(event)?.includes(previous)
-              )
-              .map(({ event }) => event)
-          );
-          return askPass({
+          : new Map();
+        const replays = new Set(replayed.map(({ id }) => id));
+        const walked = yield* sealedSeqWrite(db, orgId, () =>
+          askPass({
             orgId,
             events: events.filter(
-              ({ event }) => !requests.has(event.id) || matching.has(event.id)
+              ({ event }) => !replays.has(event.id) || channel.has(event.id)
             ),
             walk,
             next,
             now,
-            run,
+            channel,
             judge: config.judge,
             threadCap: config.threadCap,
-          })(tx);
-        });
+          })
+        );
         return Option.getOrElse(walked, () => ({ ...walk, scan: upTo }));
       });
 

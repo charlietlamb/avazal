@@ -2,6 +2,7 @@ import { ASKS_THRESHOLD } from "@avazal/asks/ask-questions";
 import { Option } from "effect";
 import type { AskPlan, Verdict } from "./ask-plan";
 import type { AskCue } from "./cues/ask-cue";
+import { CHANNEL_ANSWER } from "./judge/channel-answer";
 
 export interface StoredLabel {
   readonly p: number;
@@ -41,13 +42,14 @@ export const labelledVerdict =
 export const specOf = (
   eventId: string,
   plan: AskPlan,
-  labels: EventLabels
+  labels: EventLabels,
+  channel: boolean
 ): Option.Option<JobSpec> => {
   const subject = plan.resolve.find(({ ask, questions }) =>
     questions.some((question) => labels.get(question)?.subjectAskId !== ask.id)
   );
   const rate = plan.targeted && !labels.has(RATED_BY);
-  if (!(plan.asksJudged || rate) && subject === undefined) {
+  if (!(plan.asksJudged || rate || channel) && subject === undefined) {
     return Option.none();
   }
   return Option.some({
@@ -56,6 +58,7 @@ export const specOf = (
       ...(plan.asksJudged ? ASK_QUESTIONS : []),
       ...(rate ? RATING_QUESTIONS : []),
       ...(subject?.questions ?? []),
+      ...(channel ? [CHANNEL_ANSWER] : []),
     ],
     subjectAskId: subject?.ask.id ?? null,
     subjectEventId: subject?.subjectEventId ?? null,

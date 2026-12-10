@@ -9,7 +9,14 @@ import { join } from "../inbox/inbox-support";
 import { append, seedSource, withStore, work } from "../support/test-store";
 import { derive, link, pr, stamp } from "../work/work-support";
 import { asksOf } from "./ask-support";
-import { answerWith, DAN, jev, judgeAll, judgeStores } from "./judge-support";
+import {
+  answerWith,
+  channelPicks,
+  DAN,
+  jev,
+  judgeAll,
+  judgeStores,
+} from "./judge-support";
 
 const ASK = "<@UDAN> do we have a DPA doc somewhere?";
 const FOUND = "oh wait I've got it I think lol";
@@ -34,6 +41,17 @@ const post = (
       items: [{ event, target, refTier, basis: "writer" }],
     });
     return event.subject;
+  });
+
+const offeredTo = () =>
+  jev.calls().flatMap(({ questions, state }) => {
+    const { message, asks } = state as {
+      readonly asks: readonly { readonly text: string }[];
+      readonly message: string;
+    };
+    return "channelAnswer" in questions
+      ? [{ message, asks: asks.map(({ text }) => text) }]
+      : [];
   });
 
 const layer = withStore(
@@ -63,13 +81,11 @@ it.live(layer)("Slack asker follow-ups in Chain Waiting", (test) => {
       Effect.gen(function* () {
         const org = "org_slack_withdrawal";
         yield* open(org);
-        answerWith({ withdraws: 0.95 });
+        channelPicks("withdraws1");
         yield* post(org, { user: "UMAYA", text: FOUND, ts: ts(10) });
         yield* judgeAll(org);
         expect((yield* work(org, pr(1))).waiting).toEqual([]);
-        expect(jev.calls().map(({ state }) => state)).toEqual([
-          { ask: ASK, message: FOUND },
-        ]);
+        expect(offeredTo()).toEqual([{ message: FOUND, asks: [ASK] }]);
       })
   );
 
@@ -78,12 +94,10 @@ it.live(layer)("Slack asker follow-ups in Chain Waiting", (test) => {
       const org = "org_slack_withdrawal_ambiguous";
       const ask = yield* open(org);
       const message = "I think it might be in the docs";
-      answerWith({ withdraws: 0.2 });
+      channelPicks("continues");
       yield* post(org, { user: "UMAYA", text: message, ts: ts(10) });
       yield* judgeAll(org);
-      expect(jev.calls().map(({ state }) => state)).toEqual([
-        { ask: ASK, message },
-      ]);
+      expect(offeredTo()).toEqual([{ message, asks: [ASK] }]);
       expect(
         (yield* work(org, pr(1))).waiting.map((row) => String(row.ask))
       ).toEqual([ask]);
@@ -95,19 +109,18 @@ it.live(layer)("Slack asker follow-ups in Chain Waiting", (test) => {
     ["other_source", "UMAYA", FOUND, 10, "C1", "src_other_slack"],
     ["other_author", "UDAN", FOUND, 10, "C1"],
     ["other_target", "UMAYA", `<@UINES> ${FOUND}`, 10, "C1"],
-    ["too_late", "UMAYA", FOUND, 121, "C1"],
     ["out_of_order", "UMAYA", FOUND, -1, "C1"],
   ] as const) {
     test.effect(`${name} cannot withdraw the ask`, () =>
       Effect.gen(function* () {
         const org = `org_slack_withdrawal_${name}`;
         const ask = yield* open(org);
-        answerWith({ withdraws: 0.95 });
+        channelPicks("withdraws1");
         yield* post(org, { user, text, ts: ts(offset) }, channel, sourceId);
         yield* judgeAll(org);
-        expect(
-          jev.calls().some(({ questions }) => "withdraws" in questions)
-        ).toBe(false);
+        expect(offeredTo()).toEqual(
+          name === "other_author" ? [{ message: text, asks: [ASK] }] : []
+        );
         expect(
           (yield* work(org, pr(1))).waiting.map((row) => String(row.ask))
         ).toEqual([ask]);
@@ -115,19 +128,20 @@ it.live(layer)("Slack asker follow-ups in Chain Waiting", (test) => {
     );
   }
 
-  test.effect("an intervening channel post breaks adjacency", () =>
-    Effect.gen(function* () {
-      const org = "org_slack_withdrawal_intervening";
-      const ask = yield* open(org);
-      answerWith({ withdraws: 0.95 });
-      yield* post(org, { user: "UINES", text: "Morning!", ts: ts(5) });
-      yield* post(org, { user: "UMAYA", text: FOUND, ts: ts(10) });
-      yield* judgeAll(org);
-      expect(jev.calls()).toEqual([]);
-      expect(
-        (yield* work(org, pr(1))).waiting.map((row) => String(row.ask))
-      ).toEqual([ask]);
-    })
+  test.effect(
+    "a withdrawal after other channel posts and minutes later is still judged",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_slack_withdrawal_late";
+        yield* open(org);
+        answerWith({});
+        yield* post(org, { user: "UINES", text: "Morning!", ts: ts(5) });
+        channelPicks("withdraws1");
+        yield* post(org, { user: "UMAYA", text: FOUND, ts: ts(600) });
+        yield* judgeAll(org);
+        expect(offeredTo()).toEqual([{ message: FOUND, asks: [ASK] }]);
+        expect((yield* work(org, pr(1))).waiting).toEqual([]);
+      })
   );
 
   test.effect(

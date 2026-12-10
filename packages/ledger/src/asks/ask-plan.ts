@@ -33,8 +33,6 @@ export interface AskWrite extends Omit<OpenAsk, "seq"> {
 export type Verdict = (cue: AskCue) => boolean | "judge";
 
 export interface PlanInput {
-  readonly adjacentAsk?: OpenAsk;
-  readonly channelAsk?: OpenAsk;
   readonly event: CueEvent;
   readonly lastSpeaker: Option.Option<string>;
   readonly open: readonly OpenAsk[];
@@ -231,22 +229,7 @@ const customerResolve = (input: PlanInput): Option.Option<ResolveSubject> =>
   );
 
 const resolveSubjects = (input: PlanInput) => {
-  const primary = Option.map(
-    Option.fromNullable(input.channelAsk),
-    (ask): ResolveSubject => ({
-      ask,
-      questions: ["answers"],
-      subjectEventId: ask.lastEventId,
-    })
-  ).pipe(
-    Option.orElse(() => judgedResolve(input)),
-    Option.orElse(() => {
-      const ask = input.adjacentAsk;
-      return ask === undefined
-        ? Option.none()
-        : judgedResolve({ ...input, open: [ask] });
-    })
-  );
+  const primary = judgedResolve(input);
   const customer = Option.filter(
     customerResolve(input),
     ({ ask }) => !Option.exists(primary, (subject) => subject.ask.id === ask.id)

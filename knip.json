@@ -85,6 +85,7 @@
       "entry": [
         "src/db/tables/*.ts",
         "scripts/*.ts",
+        "bench/answers/answers.bench.ts",
         "bench/corpus/*.ts",
         "bench/eval/run.ts",
         "bench/inbox/run.ts",

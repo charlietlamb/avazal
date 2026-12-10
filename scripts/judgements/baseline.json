@@ -1,8 +1,5 @@
 {
   "packages/ledger/src/asks/ask-window.ts": 1,
-  "packages/ledger/src/asks/store/cue-events.ts": 1,
-  "packages/ledger/src/asks/store/slack-adjacency.ts": 2,
-  "packages/ledger/src/asks/store/slack-channel-answers.ts": 2,
   "packages/ledger/src/inbox/place.ts": 1,
   "packages/ledger/src/inbox/push/push-commands.ts": 3,
   "packages/ledger/src/inbox/push/push-message.ts": 1,

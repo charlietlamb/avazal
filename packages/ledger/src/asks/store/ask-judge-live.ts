@@ -13,7 +13,7 @@ import { makeStoreMethods } from "../../store/store-methods";
 import { followChannel } from "../../store/tail-follower";
 import { sealedSeqWrite } from "../../work/store/tx-rows";
 import { AskJudge } from "../ask-judge";
-import { type Answers, judgeCall } from "../judge/judge-call";
+import { judgeCall } from "../judge/judge-call";
 import { judgedText } from "../judge/judged-text";
 import {
   ASK_JOBS_CHANNEL,
@@ -42,17 +42,20 @@ export const AskJudgeLive = Layer.effect(
         judgedText(found.cue.event),
         found.askText,
         found.recipientEngaged,
-        found.channelReply
+        found.channel
       );
       return Object.keys(call.questions).length === 0
-        ? Effect.succeed(Option.some({ answers: {}, model: "" }))
+        ? Effect.succeed(Option.some({ labels: [], model: "" }))
         : ask(
             { account: job.orgId, meter: "asks" },
             call.questions,
             call.input
           ).pipe(
             Effect.map(({ answers, model }) =>
-              Option.some({ answers: answers as Answers, model })
+              Option.some({
+                labels: call.labels(answers, job.subjectAskId),
+                model,
+              })
             ),
             Effect.catchTag("SafeguardReached", () => Effect.succeedNone)
           );
@@ -65,8 +68,8 @@ export const AskJudgeLive = Layer.effect(
           return yield* storeCall(() => settleAskJob(db, job, token, null));
         }
         const answers = yield* decide(job, found.value);
-        yield* sealedSeqWrite(db, job.orgId, (run) =>
-          judgeWrite({ job, token, judging: found.value, found: answers, run })
+        yield* sealedSeqWrite(db, job.orgId, () =>
+          judgeWrite({ job, token, judging: found.value, found: answers })
         );
       }).pipe(
         Effect.provide(services),
