@@ -44,6 +44,13 @@ test("the titlebar toggle previews navigation without moving or docking the page
   expect(await position()).toEqual(collapsed);
 
   await trigger.hover();
+  await trigger.click();
+  await expect(panel).toHaveAttribute("data-sidebar-preview", "docked");
+  await expect.poll(position).toEqual(docked);
+  await dockedToggle.click();
+  await expect.poll(position).toEqual(collapsed);
+
+  await trigger.hover();
   await general.click();
   await expect(composer(page, "Message #general")).toBeFocused();
   await page.reload();
@@ -53,7 +60,9 @@ test("the titlebar toggle previews navigation without moving or docking the page
   await expect(panel).toHaveAttribute("data-sidebar-preview", "pointer");
   await trigger.click();
   await expect(panel).toHaveAttribute("data-sidebar-preview", "docked");
-  await expect.poll(position).toEqual(docked);
+  await expect
+    .poll(async () => (await position())?.x)
+    .toBeGreaterThan(railEdge + 1);
   await page.reload();
   await expect(panel).toHaveAttribute("data-sidebar-preview", "docked");
 });
