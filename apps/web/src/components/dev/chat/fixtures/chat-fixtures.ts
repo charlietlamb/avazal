@@ -41,7 +41,10 @@ import {
   designSidebarThreads,
   designThreadsPage,
 } from "@/components/dev/chat/fixtures/chat-threads-fixture";
-import { messageTypesConversation } from "@/components/dev/chat/fixtures/chat-type-fixtures";
+import {
+  investigationMessage,
+  messageTypesConversation,
+} from "@/components/dev/chat/fixtures/chat-type-fixtures";
 import { videoConversation } from "@/components/dev/chat/fixtures/chat-video-fixtures";
 import {
   devLogo,
@@ -96,7 +99,16 @@ const UNREAD_TAIL = 12;
 const withTypes = (logo: LogoUrl): ChatBoard => ({
   ...designBoard,
   conversations: [
-    ...designBoard.conversations,
+    ...designBoard.conversations.map((entry) =>
+      entry.fields.externalId === "C0DESIGN"
+        ? {
+            ...entry,
+            messages: [...entry.messages, investigationMessage].toSorted(
+              (left, right) => left.sentAt.getTime() - right.sentAt.getTime()
+            ),
+          }
+        : entry
+    ),
     ...BUSY,
     messageTypesConversation(CHAT_FIXTURE_NOW, logo),
     videoConversation(CHAT_FIXTURE_NOW),

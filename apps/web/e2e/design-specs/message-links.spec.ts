@@ -5,7 +5,7 @@ const INVESTIGATION_THREAD = /Investigation thread/;
 const PRICING_GUIDE = /Usage pricing guide/;
 const YOUTUBE_PREVIEW = /How the best teams run usage-based pricing/;
 const MESSAGE_PARAM = /message=/;
-const DESIGN_MESSAGE = /conversation=chcv_c0design.*message=%22\d+\.\d+%22/;
+const INVESTIGATION_MESSAGE_ID = "1792310500.000100";
 
 const cursorAt = (locator: Locator) =>
   locator.evaluate((node) => getComputedStyle(node).cursor);
@@ -56,9 +56,10 @@ for (const theme of ["light", "dark"] as const) {
     await expect(
       share.getByRole("link", { name: PRICING_GUIDE })
     ).toHaveAttribute("href", "https://example.com/pricing");
-    await expect(
-      share.getByText("🔍 AI investigation", { exact: true })
-    ).toBeVisible();
+    const investigation = share.locator("[data-message-share]").filter({
+      has: page.getByText("🔍 AI investigation", { exact: true }),
+    });
+    await expect(investigation).toBeVisible();
     await expect(
       share.getByRole("link", {
         name: YOUTUBE_PREVIEW,
@@ -66,9 +67,24 @@ for (const theme of ["light", "dark"] as const) {
     ).toBeVisible();
     await expect(share.locator("[data-ambient-pill]")).toHaveCount(0);
     await share.screenshot({ path: info.outputPath(`quote-row-${theme}.png`) });
-    await open.click();
-    await expect(page).toHaveURL(DESIGN_MESSAGE);
-    await page.screenshot({ path: info.outputPath(`share-jump-${theme}.png`) });
+    const target = page.locator(
+      `[data-linked-message] [data-message="${INVESTIGATION_MESSAGE_ID}"]`
+    );
+    await expect(target).toHaveCount(0);
+    await investigation.getByRole("link", { name: "Go to message" }).click();
+    await expect(page).toHaveURL(
+      (url) =>
+        url.searchParams.get("conversation") === "chcv_c0design" &&
+        url.searchParams.get("message") ===
+          JSON.stringify(INVESTIGATION_MESSAGE_ID)
+    );
+    await expect(target).toContainText("🔍 AI investigation");
+    await expect(target).toBeInViewport();
+    await target.screenshot({
+      path: info.outputPath(`share-jump-${theme}.png`),
+      mask: [target.locator("code")],
+      maskColor: "#777777",
+    });
   });
 }
 
