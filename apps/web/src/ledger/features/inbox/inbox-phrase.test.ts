@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import {
   causePhrase,
   clearedPhrase,
+  placeLabel,
 } from "@/ledger/features/inbox/inbox-phrase";
 import type { InboxItem, InboxView } from "@/ledger/queries/compose-inbox";
 
@@ -87,4 +88,17 @@ test("a cleared reply names the PR or Linear issue that finished it, not the cha
   expect(clearedPhrase(merged)).toBe("#1187 merged");
   expect(clearedPhrase(linear("live"))).toBe("ENG-411 done");
   expect(clearedPhrase(linear("wontShip"))).toBe("ENG-411 won't ship");
+});
+
+test.each([
+  [{ source: "generic", name: "linear:ENG-412" }, "ENG-412"],
+  [{ source: "github", name: "github:avazal/core/pull/1192" }, "core#1192"],
+  [{ source: "github", name: "avazal/core" }, "core"],
+  [{ source: "slack", name: "slack:C0123:1740000000.1234" }, "Slack thread"],
+  [{ source: "slack", name: "#support" }, "# support"],
+] satisfies [
+  InboxItem["place"],
+  string,
+][])("formats an Inbox place %j as %s", (place, label) => {
+  expect(placeLabel({ place })).toBe(label);
 });

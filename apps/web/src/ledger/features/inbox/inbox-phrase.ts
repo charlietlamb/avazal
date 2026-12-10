@@ -7,10 +7,13 @@ const CHANNEL_HASH = /^#/;
 
 export const firstName = (name: string) => name.split(" ")[0] ?? name;
 
-export const placeLabel = ({ place }: InboxItem) =>
-  place.source === "github"
-    ? (place.name.split("/").at(-1) ?? place.name)
-    : place.name.replace(CHANNEL_HASH, "# ");
+export const placeLabel = ({ place }: Pick<InboxItem, "place">) => {
+  if (CHANNEL_HASH.test(place.name)) {
+    return place.name.replace(CHANNEL_HASH, "# ");
+  }
+  const label = subjectLabel(place.name);
+  return place.source === "github" ? (label.split("/").at(-1) ?? label) : label;
+};
 
 const PULL = /\/pull\/(\d+)$/;
 
