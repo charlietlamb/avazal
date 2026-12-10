@@ -109,3 +109,15 @@ test("the chain lists who is waiting, in the server's order", async ({
     "MMaya asked CharlieAnswered",
   ]);
 });
+
+test("Inbox tuning offers Connect Slack when Slack is disconnected", async ({
+  page,
+}) => {
+  await openLedger(page, "/inbox", { bulk: false, slackConnected: false });
+  await page.getByRole("button", { name: "Tune Inbox" }).click();
+  const popover = page.getByRole("dialog");
+  await expect(
+    popover.getByRole("link", { name: "Connect Slack" })
+  ).toHaveAttribute("href", "/sources?view=grid");
+  await expect(popover.getByRole("switch")).toHaveCount(0);
+});
