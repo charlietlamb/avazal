@@ -73,6 +73,22 @@
   outline: none;
 }
 
+.dark .chat-sidebar-divider[data-sidebar-preview="docked"]::before {
+  position: absolute;
+  inset-block: calc(2 * var(--spacing));
+  left: -1px;
+  width: 1px;
+  pointer-events: none;
+  content: "";
+  background: linear-gradient(
+    180deg in oklab,
+    transparent,
+    var(--line-strong) 18%,
+    var(--border-line) 64%,
+    transparent
+  );
+}
+
 .workspace-sidebar[data-sidebar-preview]:not([data-sidebar-preview="docked"]) {
   top: var(--titlebar-height, 2.5rem);
   bottom: calc(2 * var(--spacing));

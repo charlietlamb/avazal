@@ -75,7 +75,7 @@ export function ChatSidebar({
     { anyPane: true, disabled: inPane || newestId === null }
   );
   return (
-    <Sidebar rail={rail}>
+    <Sidebar className="chat-sidebar-divider" rail={rail}>
       <PanelFrame.Sidebar className="pt-0" data-design="chat-sidebar">
         {view.kind === "activity" && connection !== null ? (
           <ActivitySidebar
