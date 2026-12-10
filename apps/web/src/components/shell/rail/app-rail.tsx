@@ -33,12 +33,14 @@ export function AppRail({
   now,
   plus,
   unread = {},
+  workspaceMenuItems,
 }: {
   readonly account: ReactNode;
   readonly active: RailTile | null;
   readonly now: Date;
-  readonly plus: ReactNode;
+  readonly plus?: ReactNode;
   readonly unread?: RailUnread;
+  readonly workspaceMenuItems?: ReactNode;
 }) {
   const { toggle } = useToggleTheme();
   const mod = useMetaKeyLabel();
@@ -67,7 +69,7 @@ export function AppRail({
   return (
     <RailFrame aria-label="Apps">
       <RailFrame.Head>
-        <RailWorkspaceMenu />
+        <RailWorkspaceMenu>{workspaceMenuItems}</RailWorkspaceMenu>
       </RailFrame.Head>
       <RailFrame.Tiles>
         <SkeletonScope key={String(loading)} loading={loading}>

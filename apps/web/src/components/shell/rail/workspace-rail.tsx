@@ -25,7 +25,6 @@ export function WorkspaceRail({
       account={<MailAccountMenu user={user} />}
       active={active}
       now={new Date(2000, 0, day)}
-      plus={null}
     />
   );
 }
