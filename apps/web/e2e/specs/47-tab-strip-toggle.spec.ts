@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 const SHOTS = process.env.E2E_SHOT_DIR;
 
-test("the main card keeps its left gap when the sidebar is closed", async ({
+test("the main card starts after the rail when the sidebar is closed", async ({
   page,
 }) => {
   await page.goto("/w/chat");
@@ -13,11 +13,20 @@ test("the main card keeps its left gap when the sidebar is closed", async ({
     .getByRole("button", { name: "Toggle sidebar" });
   await expect(reopen).toBeVisible();
   const main = page.locator("[data-pane-grid] main").first();
+  const rail = page.getByRole("navigation", { name: "Apps", exact: true });
+  await expect(rail).toBeVisible();
   await expect
-    .poll(() =>
-      main.evaluate((element) => element.getBoundingClientRect().left)
-    )
-    .toBe(8);
+    .poll(async () => {
+      const railEdge = await rail.evaluate(
+        (element) => element.getBoundingClientRect().right
+      );
+      return (
+        (await main.evaluate(
+          (element) => element.getBoundingClientRect().left
+        )) - railEdge
+      );
+    })
+    .toBe(1);
   if (SHOTS) {
     await page.screenshot({ path: `${SHOTS}/sidebar-closed.png` });
   }

@@ -34,7 +34,7 @@ export function AppPanel({
   const blank = useShownBlankTab();
   const { pane } = useSearch({ strict: false });
   const barHidden = useTabBarHidden();
-  const { open, isMobile } = useSidebar();
+  const { isMobile } = useSidebar();
   const split = usePaneSplit();
   const header = usePaneHeaderSlot(MAIN_PANE);
   const [claimToasts] = useState(toastHostRef);
@@ -58,7 +58,7 @@ export function AppPanel({
     >
       {bar}
       <PaneGrid
-        className={open && !isMobile ? undefined : "pl-1.75"}
+        className={cn("isolate", isMobile && "pl-1.75")}
         main={
           <PanelFrame
             className={cn(

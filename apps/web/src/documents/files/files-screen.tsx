@@ -33,17 +33,14 @@ export function FilesScreen({
     <MailUiProvider>
       <SettingsCommands>
         <AppSidebarProvider>
-          <Sidebar>
-            <div className="flex h-full">
-              <WorkspaceRail active="files" user={user} />
-              <FilesSidebar
-                active={active}
-                loading={loading}
-                nodes={nodes}
-                onCreate={onCreate}
-                onSelect={onSelect}
-              />
-            </div>
+          <Sidebar rail={<WorkspaceRail active="files" user={user} />}>
+            <FilesSidebar
+              active={active}
+              loading={loading}
+              nodes={nodes}
+              onCreate={onCreate}
+              onSelect={onSelect}
+            />
           </Sidebar>
           <AppPanel bar={<FilesTabBar activeId={tab} />}>{children}</AppPanel>
         </AppSidebarProvider>

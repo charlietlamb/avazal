@@ -2,6 +2,7 @@ import * as React from "react"
 import "@avazal/ui/lib/theme/css-variables"
 
 import { ResizablePanelGroup } from "@avazal/ui/components/ui/resizable"
+import { useSidebarPreview } from "./use-sidebar-preview"
 import { useIsMobile } from "@avazal/ui/hooks/use-mobile"
 import { MissingProvider } from "@avazal/ui/lib/missing-provider"
 import {
@@ -24,6 +25,7 @@ type SidebarContextProps = {
   toggleSidebar: () => void
   setWidth: (width: number) => void
   defaultWidth: number
+  preview: ReturnType<typeof useSidebarPreview>
 }
 
 const SidebarContext = React.createContext<SidebarContextProps | null>(null)
@@ -98,6 +100,7 @@ function SidebarProvider({
     setOpen(!open)
   }, [isMobile, open, setOpen])
 
+  const preview = useSidebarPreview(!(inPane || isMobile || open))
   const state = open ? "expanded" : "collapsed"
 
   const contextValue = React.useMemo<SidebarContextProps>(
@@ -111,8 +114,9 @@ function SidebarProvider({
       toggleSidebar,
       setWidth,
       defaultWidth,
+      preview,
     }),
-    [state, open, setOpen, isMobile, openMobile, toggleSidebar, defaultWidth]
+    [state, open, setOpen, isMobile, openMobile, toggleSidebar, defaultWidth, preview]
   )
 
   const wrapper = {

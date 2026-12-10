@@ -83,24 +83,21 @@ export function AgentsScreen({
     <MailUiProvider>
       <SettingsCommands>
         <AppSidebarProvider>
-          <Sidebar>
-            <div className="flex h-full">
-              <WorkspaceRail active="agents" user={user} />
-              <AgentsSidebar
-                agent={agent}
-                agents={credentials.length}
-                canStart={ready}
-                onNewRun={openNewRun}
-                onSelect={onSelect}
-                runs={runs}
-                selectedId={selectedId}
-                toFix={
-                  credentials.filter(
-                    (credential) => credential.status === "broken"
-                  ).length
-                }
-              />
-            </div>
+          <Sidebar rail={<WorkspaceRail active="agents" user={user} />}>
+            <AgentsSidebar
+              agent={agent}
+              agents={credentials.length}
+              canStart={ready}
+              onNewRun={openNewRun}
+              onSelect={onSelect}
+              runs={runs}
+              selectedId={selectedId}
+              toFix={
+                credentials.filter(
+                  (credential) => credential.status === "broken"
+                ).length
+              }
+            />
           </Sidebar>
           <AppPanel bar={<AgentsTabBar />}>
             {selectedId === null ? (

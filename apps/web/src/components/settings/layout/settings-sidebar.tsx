@@ -33,8 +33,8 @@ export function SettingsSidebar({
     select: (state) => sectionAtPath(state.location.pathname)?.id ?? null,
   });
   return (
-    <Sidebar>
-      <div className="flex h-full">
+    <Sidebar
+      rail={
         <AppRail
           account={<MailAccountMenu user={user} />}
           active={null}
@@ -44,34 +44,35 @@ export function SettingsSidebar({
           }
           unread={{ chat: chatUnread, mail: railCount(inboxUnread(page)) }}
         />
-        <PanelFrame.Sidebar
-          aria-label="Settings"
-          data-design="settings-sidebar"
-          render={<nav />}
-        >
-          <SettingsFrame.NavHeader title="Settings">
-            <SidebarToggle />
-          </SettingsFrame.NavHeader>
-          <SettingsFrame.NavBody>
-            <SkeletonScope key={String(loading)} loading={loading}>
-              {groups.map((group) => (
-                <SettingsFrame.NavGroup key={group.label} label={group.label}>
-                  {group.items.map((item) => (
-                    <SidebarItem key={item.id}>
-                      <SidebarItem.Button
-                        active={item.id === current}
-                        render={<Link {...PRESS_NAVIGATE} to={item.to} />}
-                      >
-                        <SidebarItem.Label>{item.label}</SidebarItem.Label>
-                      </SidebarItem.Button>
-                    </SidebarItem>
-                  ))}
-                </SettingsFrame.NavGroup>
-              ))}
-            </SkeletonScope>
-          </SettingsFrame.NavBody>
-        </PanelFrame.Sidebar>
-      </div>
+      }
+    >
+      <PanelFrame.Sidebar
+        aria-label="Settings"
+        data-design="settings-sidebar"
+        render={<nav />}
+      >
+        <SettingsFrame.NavHeader title="Settings">
+          <SidebarToggle />
+        </SettingsFrame.NavHeader>
+        <SettingsFrame.NavBody>
+          <SkeletonScope key={String(loading)} loading={loading}>
+            {groups.map((group) => (
+              <SettingsFrame.NavGroup key={group.label} label={group.label}>
+                {group.items.map((item) => (
+                  <SidebarItem key={item.id}>
+                    <SidebarItem.Button
+                      active={item.id === current}
+                      render={<Link {...PRESS_NAVIGATE} to={item.to} />}
+                    >
+                      <SidebarItem.Label>{item.label}</SidebarItem.Label>
+                    </SidebarItem.Button>
+                  </SidebarItem>
+                ))}
+              </SettingsFrame.NavGroup>
+            ))}
+          </SkeletonScope>
+        </SettingsFrame.NavBody>
+      </PanelFrame.Sidebar>
     </Sidebar>
   );
 }
