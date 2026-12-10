@@ -29,6 +29,8 @@ describe("api rewrites", () => {
     "/api/ledger/v1/members.list",
     "/api/ledger/auth/token",
     "/w",
+    "/workspace",
+    "/workspace/",
   ])("leaves %s on the web server", (path) => {
     expect(rewrite(path)).toBeUndefined();
   });
