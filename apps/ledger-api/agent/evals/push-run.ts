@@ -49,7 +49,7 @@ export const planned = ({
 }: PushCase): Planned[] => {
   const { send } = planPushes(
     needsYou(items),
-    { claimed, muted, own: new Set(), settling: new Set() },
+    { claimed, muted, settling: new Set() },
     state
   );
   return send.length === 0

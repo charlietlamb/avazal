@@ -53,7 +53,6 @@ const HistoryRow = Schema.Struct({
   ask_id: AskId,
   claimed: Schema.Boolean,
   muted: Schema.Boolean,
-  own: Schema.Boolean,
   settling: Schema.Boolean,
 });
 
@@ -69,7 +68,6 @@ export const pushHistory = (
     ? Effect.succeed({
         claimed: new Set(),
         muted: new Set(),
-        own: new Set(),
         settling: new Set(),
       })
     : Effect.map(
@@ -87,8 +85,7 @@ export const pushHistory = (
                   and not (${settlingHold("d")})) as claimed,
               j.subject_ask_id is not null as settling,
               exists (select 1 from ledger.inbox_mutes m
-                where m.org_id = a.org_id and m.person_id = ${person_id} and m.root = a.root) as muted,
-              a.asker = a.addressee as own
+                where m.org_id = a.org_id and m.person_id = ${person_id} and m.root = a.root) as muted
             from ledger.asks a
             left join judging j on j.subject_ask_id = a.id and j.subject_event_id = a.last_event_id
             where a.org_id = ${org_id} and a.until_seq is null and a.id = any(${textArray(asks)})`
@@ -96,7 +93,6 @@ export const pushHistory = (
         (rows) => ({
           claimed: new Set(rows.filter((row) => row.claimed).map(idOf)),
           muted: new Set(rows.filter((row) => row.muted).map(idOf)),
-          own: new Set(rows.filter((row) => row.own).map(idOf)),
           settling: new Set(rows.filter((row) => row.settling).map(idOf)),
         })
       );

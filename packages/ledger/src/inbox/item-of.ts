@@ -54,6 +54,7 @@ export const itemOf = (
     chain,
     exit: exitOf(stage, shownAs, chain),
     openUrl: ask.openUrl,
+    own: ask.asker.actor === ask.addressee.actor || undefined,
     lastAskedAt: ask.event.occurredAt,
     unread: (mark?.seenSeq ?? -1) < latestSeq(facts, verdict),
   });

@@ -1,7 +1,7 @@
 import { Array as Arr, DateTime, Duration, Either } from "effect";
 import type { InboxItem } from "../../schema/inbox";
 
-export type Pushable = Pick<InboxItem, "ask" | "lastAskedAt" | "place">;
+export type Pushable = Pick<InboxItem, "ask" | "lastAskedAt" | "own" | "place">;
 
 export const PUSH_REASON = "inbox.realtime";
 
@@ -35,19 +35,18 @@ export interface Held<A> {
 export interface PushHistory {
   readonly claimed: ReadonlySet<string>;
   readonly muted: ReadonlySet<string>;
-  readonly own: ReadonlySet<string>;
   readonly settling: ReadonlySet<string>;
 }
 
 const holdOf = (
-  { ask, lastAskedAt, place }: Pushable,
-  { muted, own, settling }: PushHistory,
+  { ask, lastAskedAt, own, place }: Pushable,
+  { muted, settling }: PushHistory,
   { now, quietUntil = 0 }: PushState
 ): HoldReason | undefined => {
   if (muted.has(ask)) {
     return "muted";
   }
-  if (own.has(ask)) {
+  if (own) {
     return "own_work";
   }
   if (place.source === "slack") {

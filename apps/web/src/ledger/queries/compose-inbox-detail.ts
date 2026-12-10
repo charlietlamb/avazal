@@ -89,7 +89,10 @@ export const composeInboxDetail = (
   const event = causeEvent(detail.item);
   return {
     ...composeInboxItem(detail.item, people),
-    askId: detail.item.cause?._tag === "asked" ? event?.id : undefined,
+    askId:
+      detail.item.cause?._tag === "asked" && !detail.item.own
+        ? event?.id
+        : undefined,
     checks: checksOf(all),
     chips: chipsOf(work, shown),
     eventCount: all.length,
