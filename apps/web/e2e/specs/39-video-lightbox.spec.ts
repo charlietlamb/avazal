@@ -44,6 +44,69 @@ test("expand moves the same playing video into the lightbox and back", async ({
   expect(back?.currentTime ?? 0).toBeGreaterThanOrEqual(before);
 });
 
+test("click and drag seek through a real clip without changing playback state", async ({
+  page,
+}) => {
+  await openVideoScene(page);
+  const frame = frameIn(videoMessage(page, LANDSCAPE));
+  await play(frame);
+  await frame.hover();
+  await frame.locator("[data-video-expand]").click();
+  const lightbox = page.locator("[data-lightbox]");
+  const player = lightbox.locator("[data-video-player]");
+  const video = player.locator("video");
+  const surface = player.locator("[data-video-surface]");
+  const scrub = player.getByRole("slider", { name: "Seek" });
+  const time = () =>
+    video.evaluate((element: HTMLVideoElement) =>
+      element.seeking ? -1 : element.currentTime
+    );
+  const paused = () =>
+    video.evaluate((element: HTMLVideoElement) => element.paused);
+
+  await surface.click();
+  await expect.poll(paused).toBe(true);
+  await expect(scrub).toHaveAttribute("aria-valuemax", "20");
+  await scrub.hover();
+  const box = await scrub.boundingBox();
+  if (box === null) {
+    throw new Error("The seek bar should be on screen.");
+  }
+  const y = box.y + box.height / 2;
+  const x = (fraction: number) => box.x + box.width * fraction;
+  await page.mouse.move(x(0.815), y);
+  await expect(scrub.locator("[data-media-seek-tooltip]")).toHaveText("0:16");
+  await page.mouse.click(x(0.815), y);
+  await expect.poll(time).toBeCloseTo(16, 0);
+  expect(await paused()).toBe(true);
+
+  await page.mouse.move(x(0.815), y);
+  await page.mouse.down();
+  await page.mouse.move(x(0.25), y, { steps: 8 });
+  await expect.poll(time).toBeCloseTo(5, 0);
+  await page.mouse.up();
+  expect(await paused()).toBe(true);
+
+  await surface.click();
+  await expect.poll(paused).toBe(false);
+  await page.mouse.click(x(0.65), y);
+  await expect.poll(time).toBeGreaterThan(13.25);
+  await page.mouse.move(x(0.65), y);
+  await page.mouse.down();
+  await page.mouse.move(x(0.35), y, { steps: 8 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => {
+      const position = await time();
+      return position >= 6.9 && position < 9;
+    })
+    .toBe(true);
+  await expect.poll(time).toBeGreaterThan(7.25);
+  expect(await paused()).toBe(false);
+  await surface.click();
+  await expect.poll(paused).toBe(true);
+});
+
 test("pressing outside the video closes the lightbox, and nothing else does", async ({
   page,
 }) => {
