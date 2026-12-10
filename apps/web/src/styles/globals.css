@@ -73,7 +73,7 @@
   outline: none;
 }
 
-.dark .chat-sidebar-divider[data-sidebar-preview="docked"]::before {
+.chat-sidebar-divider[data-sidebar-preview="docked"]::before {
   position: absolute;
   inset-block: calc(2 * var(--spacing));
   left: -1px;
