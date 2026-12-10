@@ -209,9 +209,9 @@ export function ThreadPane({
                     rootId={thread.root.id}
                   />
                 )}
-                <StreamFooter className="mt-auto">{composer}</StreamFooter>
               </div>
             </SidePane.Body>
+            <StreamFooter>{composer}</StreamFooter>
           </MessageSignalsProvider>
         </RunSightContext>
       )}

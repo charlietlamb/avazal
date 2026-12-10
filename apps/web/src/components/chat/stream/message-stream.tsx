@@ -232,9 +232,8 @@ export function MessageStream({
           )}
           <div
             className={cn(
-              "flex min-h-full shrink-0 flex-col justify-end",
-              readingColumn,
-              footer ? null : "pb-1"
+              "flex min-h-full shrink-0 flex-col justify-end pb-1",
+              readingColumn
             )}
             ref={content}
           >
@@ -264,11 +263,13 @@ export function MessageStream({
               conversation={conversation}
               threadRootId={null}
             />
-            {footer ? (
-              <StreamFooter className="mt-1">{footer}</StreamFooter>
-            ) : null}
           </div>
         </div>
+        {footer ? (
+          <StreamFooter className={readingColumn ?? undefined} reserveScrollbar>
+            {footer}
+          </StreamFooter>
+        ) : null}
       </div>
     </MessageSignalsProvider>
   );
