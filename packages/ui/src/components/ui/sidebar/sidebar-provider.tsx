@@ -23,6 +23,7 @@ type SidebarContextProps = {
   setOpenMobile: (open: boolean) => void
   isMobile: boolean
   toggleSidebar: () => void
+  width: number
   setWidth: (width: number) => void
   defaultWidth: number
   preview: ReturnType<typeof useSidebarPreview>
@@ -112,11 +113,12 @@ function SidebarProvider({
       openMobile,
       setOpenMobile,
       toggleSidebar,
+      width,
       setWidth,
       defaultWidth,
       preview,
     }),
-    [state, open, setOpen, isMobile, openMobile, toggleSidebar, defaultWidth, preview]
+    [state, open, setOpen, isMobile, openMobile, toggleSidebar, width, defaultWidth, preview]
   )
 
   const wrapper = {

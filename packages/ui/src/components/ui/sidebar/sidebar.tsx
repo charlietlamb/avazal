@@ -37,6 +37,7 @@ function Sidebar({
     openMobile,
     setOpen,
     setOpenMobile,
+    width,
     setWidth,
     defaultWidth,
     preview,
@@ -52,11 +53,12 @@ function Sidebar({
       return
     }
     if (open) {
-      handle.expand()
+      handle.resize(`${width}px`)
     } else {
+      setWidth(handle.getSize().inPixels)
       handle.collapse()
     }
-  }, [open, panel])
+  }, [open, panel, setWidth, width])
 
   if (inPane) {
     return null

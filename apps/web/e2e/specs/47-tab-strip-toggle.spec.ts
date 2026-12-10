@@ -38,6 +38,9 @@ test("the Show tabs switch hides and restores the tab strip", async ({
   page,
 }) => {
   await page.goto("/w/settings/appearance");
+  const home = page
+    .getByRole("navigation", { name: "Apps", exact: true })
+    .getByRole("link", { name: "Home" });
   const tabs = page.getByRole("navigation", { name: "Open tabs" });
   const toggle = page.getByRole("switch", { name: "Show tabs" });
   await expect(toggle).toBeEnabled();
@@ -61,7 +64,7 @@ test("the Show tabs switch hides and restores the tab strip", async ({
     .click();
   await expect(page.locator('[data-design="tab-bar"]')).toBeHidden();
 
-  await page.goto("/w/chat");
+  await home.click();
   await expect(page.locator('[data-design="chat-sidebar"]')).toBeVisible();
   await expect(tabs).toHaveCount(0);
 
@@ -69,7 +72,7 @@ test("the Show tabs switch hides and restores the tab strip", async ({
   await toggle.click();
   await expect(toggle).toBeChecked();
   await expect(tabs).toBeVisible();
-  await page.goto("/w/chat");
+  await home.click();
   await expect(page.locator('[data-design="chat-sidebar"]')).toBeVisible();
   await expect(tabs).toBeVisible();
 });
