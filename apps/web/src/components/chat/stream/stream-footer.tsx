@@ -13,7 +13,7 @@ export function StreamFooter({
   return (
     <div
       className={cn(
-        "relative z-10 shrink-0 pt-5 pb-3",
+        "relative z-10 shrink-0 pb-2",
         reserveScrollbar &&
           "grid grid-cols-[minmax(0,1fr)_auto] after:overflow-hidden after:[scrollbar-gutter:stable] after:[scrollbar-width:thin]"
       )}
