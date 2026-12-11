@@ -64,10 +64,11 @@ for (const { surface, width, height, scrolled } of [
             .locator("[data-stream-footer]")
         : page.locator("[data-stream-footer]");
       const line = footer.locator("[data-typing-line]");
+      const status = line.locator('[aria-live="polite"]');
+      const header = line.locator(":scope > div");
       const scroller = footer.locator("xpath=preceding-sibling::*[1]");
       await expect(scroller).toHaveCSS("overflow-y", "auto");
       await expect(scroller).toHaveCSS("mask-image", "none");
-      await expect(line).toHaveAttribute("aria-live", "polite");
       await page.evaluate(() => document.fonts.ready);
 
       if (scrolled) {
@@ -79,14 +80,14 @@ for (const { surface, width, height, scrolled } of [
           .toBeLessThanOrEqual(1);
       }
 
-      await expect(line).toHaveText(IDLE, { timeout: STEP_MS });
+      await expect(status).toHaveText(IDLE, { timeout: STEP_MS });
       const idle = await layout(footer);
       expect(idle.composer).toBeDefined();
       expect(idle.send).toBeDefined();
       expect(idle.lastMessage).toBeDefined();
       expect(idle.line.height).toBe(LINE_PX);
-      expect(idle.view.bottom).toBe(idle.composer.top);
-      expect(idle.line.top).toBe(idle.composer.bottom);
+      expect(idle.view.bottom).toBe(idle.line.top);
+      expect(idle.line.bottom).toBe(idle.composer.top);
       expect([idle.line.left, idle.line.width]).toEqual([
         idle.composer.left,
         idle.composer.width,
@@ -96,16 +97,31 @@ for (const { surface, width, height, scrolled } of [
         expect(idle.lastMessage.bottom).toBeLessThanOrEqual(idle.view.bottom);
       }
 
+      const fades = await header.evaluateHandle((node) => {
+        const transitions: { fadeOut: boolean; text: string | null }[] = [];
+        node.addEventListener("transitionstart", (event) => {
+          if (
+            event instanceof TransitionEvent &&
+            event.propertyName === "opacity"
+          ) {
+            transitions.push({
+              fadeOut: node.classList.contains("opacity-0"),
+              text: node.querySelector(".truncate")?.textContent ?? null,
+            });
+          }
+        });
+        return transitions;
+      });
+
       for (const text of [ONE, TWO, MANY, IDLE]) {
-        await expect(line).toHaveText(text, { timeout: STEP_MS });
+        await expect(status).toHaveText(text, { timeout: STEP_MS });
         expect(await layout(footer)).toEqual(idle);
         if (text === ONE) {
-          const label = line.locator(":scope > div");
-          await expect(label).toHaveCSS("opacity", "1");
-          await expect(label).toHaveCSS("background-color", TRANSPARENT);
+          await expect(header).toHaveCSS("opacity", "1");
+          await expect(header).not.toHaveCSS("background-color", TRANSPARENT);
           await expect(line).toHaveCSS("background-color", TRANSPARENT);
           await expect(footer).toHaveCSS("background-image", "none");
-          const textBox = await label.locator(".truncate").boundingBox();
+          const textBox = await header.locator(".truncate").boundingBox();
           const editorLeft = await footer
             .locator("[data-composer-card] [contenteditable]")
             .evaluate(
@@ -117,6 +133,13 @@ for (const { surface, width, height, scrolled } of [
           expect(textBox?.height).toBeLessThanOrEqual(LINE_PX);
         }
       }
+
+      await expect(header).toHaveCSS("opacity", "0");
+      expect(await fades.jsonValue()).toEqual([
+        { fadeOut: false, text: expect.stringMatching(ONE) },
+        { fadeOut: true, text: expect.stringMatching(MANY) },
+      ]);
+      expect(await layout(footer)).toEqual(idle);
     });
   });
 }
@@ -126,10 +149,12 @@ test.describe("typing line with reduced motion", () => {
 
   test("dots hold still at 1, 0.6 and 0.3", async ({ page }) => {
     await page.goto(`${FIXTURE}&scene=typing&${GENERAL}`);
-    await expect(page.locator("[data-typing-line]")).toHaveText(ONE);
+    await expect(page.locator("[data-typing-line] [aria-live]")).toHaveText(
+      ONE
+    );
     const dots = page
       .locator("[data-typing-line]")
-      .locator("[aria-hidden] > span");
+      .locator("[aria-hidden] > span:last-child > span");
     await expect(dots).toHaveCount(3);
     expect(
       await dots.evaluateAll((nodes) =>

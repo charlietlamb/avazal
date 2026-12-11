@@ -26,6 +26,11 @@ export function ChannelComposer({
       <Composer.Frame expandDropzone>
         <Composer.Suggestions />
         <SurfaceCreateMenu />
+        <Composer.Typing
+          conversationId={conversation.id}
+          key={conversation.id}
+          threadRootId={null}
+        />
         <Composer.Card>
           <Composer.Scheduled />
           <Composer.Body>
@@ -42,7 +47,6 @@ export function ChannelComposer({
             </Composer.Toolbar>
           </Composer.Body>
         </Composer.Card>
-        <Composer.Typing conversationId={conversation.id} threadRootId={null} />
       </Composer.Frame>
       <Composer.Snippet />
       <Composer.Link />
