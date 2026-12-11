@@ -77,7 +77,7 @@ The same action always moves the same plane in the same direction, and exits lea
 
 ## Typing line
 
-The quiet line above the composer (`composer-spec.md`, Typing line) is ambient. It fades in on `enter` after `--typing-delay`, so a single keystroke elsewhere never flashes it. It leaves in the same frame when the last typer stops or their message lands, so a sent message and "is typing" are never on screen together. Only opacity animates. The three dots (`animate-typing-dot`, `apps/web/src/styles/globals.css`) fade from 0.3 to 1 and back over `typing`, each `--typing-dot-stagger` after the last, `ease-in-out`, with no travel. With reduced motion they hold still at 1 / 0.6 / 0.3.
+The [composer status header](composer-spec.md#typing-line--composer-header) is ambient. It fades in on `enter` after `--typing-delay`, so a single keystroke elsewhere never flashes it. It fades out on `exit` when the last typer stops or their message lands; the live announcement clears immediately. Only opacity animates. The three dots (`animate-typing-dot`, `apps/web/src/styles/globals.css`) fade from 0.3 to 1 and back over `typing`, each `--typing-dot-stagger` after the last, `ease-in-out`, with no travel. With reduced motion they hold still at 1 / 0.6 / 0.3.
 
 ## Reduced motion and keyboard
 

@@ -1,19 +1,19 @@
 import { expect, type Page, test } from "@playwright/test";
-import { CHAT_STATE, composer, prepareChat, sidebarLink } from "../chat";
+import { CHAT_STATE, composer, prepareChat } from "../chat";
 import {
   disconnectSlack,
   linkSlack,
+  openGeneral,
   SLACK,
   SLACK_CONTROL,
-  SYNC_TIMEOUT_MS,
   slackWorkspaceId,
 } from "../slack";
 
 const CHANNEL_NOT_JOINED = "C0NOTJOINED";
 const BOB_TYPING = /^Bob is typing$/;
-const ANYONE_TYPING = /is typing$/;
+const STATUS = "[data-typing-line] [aria-live]";
+const HEADER = "[data-typing-line] > div";
 const SHOWS_WITHIN_MS = 5000;
-const OPEN_ATTEMPT_MS = 10_000;
 const QUIET_MS = 1500;
 const FADES_WITHIN_MS = 8000;
 
@@ -32,18 +32,6 @@ const typingSeen = (page: Page, body: Record<string, string>) =>
       ).status,
     { workspaceId, ...body }
   );
-
-const openGeneral = async (page: Page) => {
-  await expect(async () => {
-    await page.goto(`/w/chat?workspace=${workspaceId}`);
-    await expect(sidebarLink(page, "general")).toBeVisible({
-      timeout: OPEN_ATTEMPT_MS,
-    });
-  }).toPass({ timeout: SYNC_TIMEOUT_MS });
-  await sidebarLink(page, "general").click();
-  await expect(page.locator("[data-skeleton]")).toHaveCount(0);
-  return composer(page, "Message #general");
-};
 
 const top = async (page: Page, name: string) =>
   (await composer(page, name).boundingBox())?.y ?? -1;
@@ -87,28 +75,30 @@ test.afterAll(async ({ browser }) => {
 test("someone typing in Slack shows above the composer without moving it, then fades out", async ({
   page,
 }) => {
-  await openGeneral(page);
+  await openGeneral(page, workspaceId);
   const before = await top(page, "Message #general");
 
   expect(
     await typingSeen(page, { channelId: SLACK.general, memberId: SLACK.bob })
   ).toBe(204);
-  await expect(page.getByText(BOB_TYPING)).toBeVisible({
+  await expect(page.locator(STATUS)).toHaveText(BOB_TYPING, {
     timeout: SHOWS_WITHIN_MS,
   });
+  await expect(page.locator(HEADER)).toHaveCSS("opacity", "1");
   expect(await top(page, "Message #general")).toBe(before);
 
-  await expect(page.getByText(ANYONE_TYPING)).toHaveCount(0, {
+  await expect(page.locator(STATUS)).toBeEmpty({
     timeout: FADES_WITHIN_MS,
   });
+  await expect(page.locator(HEADER)).toHaveCSS("opacity", "0");
   expect(await top(page, "Message #general")).toBe(before);
 });
 
 test("typing in a channel you are not in, in a thread, or your own echoed back, never shows in the channel", async ({
   page,
 }) => {
-  await openGeneral(page);
-  const typing = page.getByText(ANYONE_TYPING);
+  await openGeneral(page, workspaceId);
+  const typing = page.locator(STATUS);
   expect(
     await typingSeen(page, {
       channelId: CHANNEL_NOT_JOINED,
@@ -126,12 +116,12 @@ test("typing in a channel you are not in, in a thread, or your own echoed back, 
     await typingSeen(page, { channelId: SLACK.general, memberId: SLACK.alice })
   ).toBe(204);
   await page.waitForTimeout(QUIET_MS);
-  await expect(typing).toHaveCount(0);
+  await expect(typing).toBeEmpty();
 
   expect(
     await typingSeen(page, { channelId: SLACK.general, memberId: SLACK.bob })
   ).toBe(204);
-  await expect(page.getByText(BOB_TYPING)).toBeVisible({
+  await expect(page.locator(STATUS)).toHaveText(BOB_TYPING, {
     timeout: SHOWS_WITHIN_MS,
   });
 });

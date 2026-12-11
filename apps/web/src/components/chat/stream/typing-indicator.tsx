@@ -1,6 +1,6 @@
 import type { ConversationId, ExternalId } from "@avazal/schema/chat/ids";
 import { cn } from "@avazal/ui/lib/utils";
-import type { CSSProperties } from "react";
+import { type CSSProperties, useState } from "react";
 import { firstName } from "@/chat/directory/chat-directory";
 import { typingLine } from "@/chat/realtime/realtime-model";
 import { useTypingMembers } from "@/chat/realtime/use-realtime";
@@ -21,29 +21,46 @@ export function TypingIndicator({
       firstName(members, memberId)
     )
   );
+  const active = line !== null;
+  const [lastLine, setLastLine] = useState(line);
+  if (
+    line !== null &&
+    (line.who !== lastLine?.who || line.verb !== lastLine?.verb)
+  ) {
+    setLastLine(line);
+  }
+  const displayLine = line ?? lastLine;
+
   return (
     <div
-      aria-live="polite"
-      className="pointer-events-none flex h-6 px-4 text-ink-faint text-xs"
+      className="pointer-events-none h-6 text-ink-muted text-xs"
       data-typing-line=""
     >
+      <span aria-live="polite" className="sr-only">
+        {line === null ? "" : `${line.who} ${line.verb}`}
+      </span>
       <div
+        aria-hidden
         className={cn(
-          "flex min-w-0 items-center gap-1.5 transition-opacity",
-          line === null
-            ? "opacity-0 duration-exit"
-            : "starting:opacity-0 delay-(--typing-delay) duration-enter"
+          "flex h-full min-w-0 items-center gap-1.5 rounded-t-panel bg-palette-band px-4 transition-opacity ease-out",
+          active
+            ? "opacity-100 starting:opacity-0 delay-(--typing-delay) duration-enter"
+            : "opacity-0 duration-exit"
         )}
       >
-        {line === null ? null : (
+        {displayLine === null ? null : (
           <>
             <span className="truncate">
-              <span className="font-medium">{line.who}</span> {line.verb}
+              <span className="font-medium">{displayLine.who}</span>{" "}
+              {displayLine.verb}
             </span>
-            <span aria-hidden className="flex shrink-0 gap-1">
+            <span className="flex shrink-0 gap-1">
               {DOTS.map((dot) => (
                 <span
-                  className="size-1.25 animate-typing-dot rounded-full bg-ink-faint"
+                  className={cn(
+                    "size-1.25 animate-typing-dot rounded-full bg-current",
+                    !active && "[animation-play-state:paused]"
+                  )}
                   key={dot}
                   style={{ "--dot": dot } as CSSProperties}
                 />
