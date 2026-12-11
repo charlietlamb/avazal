@@ -13,6 +13,7 @@
     "test": "bun test ./src --pass-with-no-tests",
     "test:e2e": "bash e2e/run.sh",
     "package:local": "bash scripts/package-local.sh",
+    "icons:generate": "bun scripts/generate-icons.mjs",
     "bench": "bash bench/run.sh",
     "perf:chat": "bash bench/run.sh chat.bench.ts"
   },
