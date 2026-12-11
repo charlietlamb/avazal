@@ -7,11 +7,25 @@ import { RichTextContext } from "@/components/chat/rich/rich-text-context";
 
 const HEADER_TEXT = { state: { jumbo: false, links: "text" } } as const;
 
+const SLACK_HOST = /(?:^|\.)slack\.com$/;
+const SLACK_ACTION_LABEL = /^(?:[.·•]{3}|[⋯…]|Open in Slack)$/i;
+
 export function ClaudeUnfurlCard({
   unfurl: { card, title, source },
 }: {
   readonly unfurl: NonNullable<ReturnType<typeof claudeUnfurl>>;
 }) {
+  const controls = card.controls.filter((control) => {
+    if (control.kind !== "button" || control.button.url === null) {
+      return true;
+    }
+    const url = URL.parse(control.button.url);
+    return !(
+      url !== null &&
+      (url.protocol === "slack:" || SLACK_HOST.test(url.hostname)) &&
+      SLACK_ACTION_LABEL.test(control.button.label.trim())
+    );
+  });
   return (
     <div
       className="flex min-w-0 max-w-140 flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-border-subtle p-2.5"
@@ -43,12 +57,9 @@ export function ClaudeUnfurlCard({
           </div>
         </RichTextContext>
       </div>
-      {card.controls.length === 0 ? null : (
+      {controls.length === 0 ? null : (
         <BlockButtonStyle value="unfurl">
-          <ActionsBlock
-            block={{ kind: "actions", controls: card.controls }}
-            id="block:0"
-          />
+          <ActionsBlock block={{ kind: "actions", controls }} id="block:0" />
         </BlockButtonStyle>
       )}
     </div>
