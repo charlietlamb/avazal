@@ -33,7 +33,7 @@ export function TypingIndicator({
 
   return (
     <div
-      className="pointer-events-none h-6 text-ink-muted text-xs"
+      className="pointer-events-none absolute inset-x-0 bottom-full h-5 text-ink-muted text-xs"
       data-typing-line=""
     >
       <span aria-live="polite" className="sr-only">
