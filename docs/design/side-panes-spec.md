@@ -43,7 +43,7 @@ Decisions the boards carry:
 | Replies rule | 30px (`h-7.5`), `px-5 pt-2.5 pb-1`, 10px gap: "3 replies" 12 / 16 medium `ink-subtle`, 1px `border-subtle` rule. Hidden at 0 replies. (Exists as `RepliesRule`; rule goes from `border` to `border-subtle`.) |
 | Replies | `ThreadReplyMessage` (quiet body), same 36px avatar and 15 / 22 text as the stream. |
 | Your reply sending | `OutboxMessage` + `OutboxStatusLine`, styled by section 5 board 65 (System pills + outbox, built): 60% row, one 12 / 16 line: "Sending…" `ink-faint`; "Waiting for connection" + Delete; "Not sent" medium `destructive` + Retry (`ink-menu`) + Delete (`ink-muted`). No banner. The pane picks this up when 65 lands; it adds nothing of its own. |
-| Composer | `ComposerSlot` `px-5 pt-2 pb-3`, placeholder "Reply…", Also send to #channel (or the DM name) as a 14px checkbox row inside the composer, typing row reserved under it. Like the stream it sits in `StreamFooter` (sticky at the bottom of the scroller, `mt-auto`), so replies scroll under the composer card instead of being cut off above it. |
+| Composer | `ComposerSlot`, placeholder "Reply…", Also send to #channel (or the DM name) as a 14px checkbox row inside the composer, typing row reserved below the card. As in channels, `StreamFooter` sits immediately after the scroller, so replies can scroll all the way to the card without a gap above it. |
 | Behaviour | Opens at the bottom and sticks while replies arrive (`useStickToBottom`); reading marks the thread read (`useAutoRead`). |
 
 ## Todo pane · GitHub preference (00E.5)

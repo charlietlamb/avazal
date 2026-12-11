@@ -6,11 +6,12 @@ import {
   scrollToEnd,
 } from "../stream-scroll";
 
-const CYCLE =
-  "/dev/chat?state=design&scene=typing-cycle&conversation=chcv_c0design";
-const THREAD_CYCLE = `${CYCLE}&thread=%221792399200.000000%22`;
+const FIXTURE = "/dev/chat?state=design";
+const GENERAL = "conversation=chcv_c0general";
+const DESIGN = "conversation=chcv_c0design";
+const THREAD = "thread=%221792399200.000000%22";
 const STEP_MS = 15_000;
-const LINE_PX = 20;
+const LINE_PX = 24;
 const IDLE = /^$/;
 const ONE = /^\w+ is typing$/;
 const TWO = /^\w+ and \w+ are typing$/;
@@ -36,24 +37,27 @@ const layout = (footer: Locator) =>
     };
   });
 
-for (const { surface, width, scrolled } of [
-  { surface: "channel", width: 1280, scrolled: false },
-  { surface: "channel", width: 360, scrolled: false },
-  { surface: "channel", width: 1280, scrolled: true },
-  { surface: "thread", width: 1280, scrolled: false },
-  { surface: "thread", width: 1280, scrolled: true },
+for (const { surface, width, height, scrolled } of [
+  { surface: "channel", width: 1280, height: 800, scrolled: false },
+  { surface: "channel", width: 360, height: 800, scrolled: false },
+  { surface: "channel", width: 1280, height: 440, scrolled: true },
+  { surface: "thread", width: 1280, height: 800, scrolled: false },
+  { surface: "thread", width: 1280, height: 395, scrolled: true },
 ]) {
   test.describe(`${surface} typing at ${width}px, ${scrolled ? "reading history" : "at newest"}`, () => {
     test.use({
       ...FULL_MOTION,
-      viewport: { width, height: surface === "thread" && scrolled ? 395 : 440 },
+      viewport: { width, height },
     });
 
     test("keeps the reserved lane clear and the viewport and composer still", async ({
       page,
     }) => {
       const thread = surface === "thread";
-      await page.goto(thread ? THREAD_CYCLE : CYCLE);
+      const channel = thread || scrolled ? DESIGN : GENERAL;
+      await page.goto(
+        `${FIXTURE}&scene=typing-cycle&${channel}${thread ? `&${THREAD}` : ""}`
+      );
       const footer = thread
         ? page
             .getByRole("complementary", { name: "Thread" })
@@ -62,6 +66,7 @@ for (const { surface, width, scrolled } of [
       const line = footer.locator("[data-typing-line]");
       const scroller = footer.locator("xpath=preceding-sibling::*[1]");
       await expect(scroller).toHaveCSS("overflow-y", "auto");
+      await expect(scroller).toHaveCSS("mask-image", "none");
       await expect(line).toHaveAttribute("aria-live", "polite");
       await page.evaluate(() => document.fonts.ready);
 
@@ -80,14 +85,15 @@ for (const { surface, width, scrolled } of [
       expect(idle.send).toBeDefined();
       expect(idle.lastMessage).toBeDefined();
       expect(idle.line.height).toBe(LINE_PX);
-      expect(idle.line.top).toBe(idle.view.bottom);
-      expect(idle.line.bottom).toBe(idle.composer.top);
+      expect(idle.view.bottom).toBe(idle.composer.top);
+      expect(idle.line.top).toBe(idle.composer.bottom);
       expect([idle.line.left, idle.line.width]).toEqual([
         idle.composer.left,
         idle.composer.width,
       ]);
       if (!scrolled) {
-        expect(idle.lastMessage.bottom).toBeLessThanOrEqual(idle.line.top);
+        expect(idle.lastMessage.top).toBeGreaterThanOrEqual(idle.view.top);
+        expect(idle.lastMessage.bottom).toBeLessThanOrEqual(idle.view.bottom);
       }
 
       for (const text of [ONE, TWO, MANY, IDLE]) {
@@ -119,7 +125,7 @@ test.describe("typing line with reduced motion", () => {
   test.use(REDUCED_MOTION);
 
   test("dots hold still at 1, 0.6 and 0.3", async ({ page }) => {
-    await page.goto("/dev/chat?state=design&scene=typing");
+    await page.goto(`${FIXTURE}&scene=typing&${GENERAL}`);
     await expect(page.locator("[data-typing-line]")).toHaveText(ONE);
     const dots = page
       .locator("[data-typing-line]")

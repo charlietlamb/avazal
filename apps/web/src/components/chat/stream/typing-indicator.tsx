@@ -24,7 +24,7 @@ export function TypingIndicator({
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none absolute inset-x-0 bottom-full flex h-5 px-4 text-ink-faint text-xs"
+      className="pointer-events-none flex h-6 px-4 text-ink-faint text-xs"
       data-typing-line=""
     >
       <div
