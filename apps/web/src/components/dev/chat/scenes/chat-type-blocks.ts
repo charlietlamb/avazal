@@ -684,15 +684,10 @@ export const CLAUDE_UNFURL_BLOCKS = [
         style: "primary",
       },
       {
-        type: "overflow",
-        action_id: "more",
-        options: [
-          {
-            text: plain("Visit Claude"),
-            value: "visit",
-            url: "https://claude.ai/",
-          },
-        ],
+        type: "button",
+        action_id: "open_in_slack",
+        text: plain("···"),
+        url: "https://app.slack.com/archives/C0TYPES/p1764000000000000",
       },
     ],
   },
