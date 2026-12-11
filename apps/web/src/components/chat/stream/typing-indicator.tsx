@@ -42,7 +42,7 @@ export function TypingIndicator({
       <div
         aria-hidden
         className={cn(
-          "flex h-full min-w-0 items-center gap-1.5 rounded-t-panel bg-palette-band px-4 transition-opacity ease-out",
+          "flex h-full min-w-0 items-center gap-1.5 px-4 transition-opacity ease-out",
           active
             ? "opacity-100 starting:opacity-0 delay-(--typing-delay) duration-enter"
             : "opacity-0 duration-exit"

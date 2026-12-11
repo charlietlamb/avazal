@@ -118,9 +118,18 @@ for (const { surface, width, height, scrolled } of [
         expect(await layout(footer)).toEqual(idle);
         if (text === ONE) {
           await expect(header).toHaveCSS("opacity", "1");
-          await expect(header).not.toHaveCSS("background-color", TRANSPARENT);
-          await expect(line).toHaveCSS("background-color", TRANSPARENT);
-          await expect(footer).toHaveCSS("background-image", "none");
+          for (const layer of [
+            header,
+            line,
+            footer.locator("[data-composer]"),
+            footer.locator(":scope > div"),
+            footer,
+          ]) {
+            await expect(layer).toHaveCSS("background-color", TRANSPARENT);
+            await expect(layer).toHaveCSS("background-image", "none");
+            await expect(layer).toHaveCSS("mask-image", "none");
+            await expect(layer).toHaveCSS("border-width", "0px");
+          }
           const textBox = await header.locator(".truncate").boundingBox();
           const editorLeft = await footer
             .locator("[data-composer-card] [contenteditable]")

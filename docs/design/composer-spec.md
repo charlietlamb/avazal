@@ -196,12 +196,12 @@ The above-input placement follows the composer status reference from December 11
 
 | Element | Value |
 |---|---|
-| Slot | `Composer.Typing` (`chat/stream/typing-indicator.tsx`), the row above the card inside `Composer.Frame` in channel and thread composers. The 24px slot is always reserved and does not take pointer events. Its inset fill and label paint only while entering, active or exiting. Showing, hiding or changing typers never moves the stream, the card or any toolbar control. |
+| Slot | `Composer.Typing` (`chat/stream/typing-indicator.tsx`), the row above the card inside `Composer.Frame` in channel and thread composers. The 24px slot is always reserved, transparent (no fill, gradient, mask or border), and does not take pointer events. Only the label and dots fade. Showing, hiding or changing typers never moves the stream, the card or any toolbar control. |
 | Type | 12 / 16 `ink-muted`. The names are `font-medium`, the verb is regular. One line, `px-4` on the slot, so the text starts where the editor text does; long names truncate and the dots stay. |
 | Copy | First names. 1: "Maya is typing". 2: "Maya and Daniel are typing". 3+: "Maya, Daniel and 2 others are typing". No ellipsis: the dots are the ellipsis. |
 | Dots | Three 5px circles (`size-1.25`), 4px gap, current text colour, after the text. Fade only (`animate-typing-dot`): see `motion-spec.md`, Typing line. |
 | Enter / exit | Fades in on `enter` after `--typing-delay` (300ms). Fades out on `exit` when typing stops or a message lands; the live announcement clears immediately. |
-| Contrast | Use the muted text token on the recessed `palette-band` surface in both themes. |
+| Contrast | Use the muted text token directly on the surrounding chat surface in both themes. |
 
 The label keeps the weight of a timestamp and the existing 5px dots with a 4px gap. The narrow copy ("Maya and 3 others") is not built: the 3+ copy fits a 360px pane and truncates below that. Agents don't send typing signals. Their activity stays on the existing shimmer status lines (`thread-summary-agents.tsx`, `run-card-line.tsx`), so the line has no agent variant.
 
