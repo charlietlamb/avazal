@@ -151,7 +151,7 @@ export function ThreadPane({
           <MessageSignalsProvider conversation={conversation}>
             <SidePane.Body onScroll={stick.onScroll} ref={scroller}>
               <div
-                className="flex min-h-full shrink-0 flex-col pt-2"
+                className="flex min-h-full shrink-0 flex-col pt-2 pb-5"
                 ref={content}
               >
                 <ThreadRunBar

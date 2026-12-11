@@ -11,7 +11,7 @@ const GENERAL = "conversation=chcv_c0general";
 const DESIGN = "conversation=chcv_c0design";
 const THREAD = "thread=%221792399200.000000%22";
 const STEP_MS = 15_000;
-const LINE_PX = 24;
+const LINE_PX = 20;
 const IDLE = /^$/;
 const ONE = /^\w+ is typing$/;
 const TWO = /^\w+ and \w+ are typing$/;
@@ -29,6 +29,7 @@ const layout = (footer: Locator) =>
         [...(view?.querySelectorAll("[data-message]") ?? [])].at(-1)
       ),
       line: box(element.querySelector("[data-typing-line]")),
+      scrollHeight: view?.scrollHeight,
       scrollTop: view?.scrollTop,
       send: box(
         element.querySelector('[data-composer-card] [data-design="send"]')
@@ -50,7 +51,7 @@ for (const { surface, width, height, scrolled } of [
       viewport: { width, height },
     });
 
-    test("keeps the reserved lane clear and the viewport and composer still", async ({
+    test("floats over the viewport without moving scroll or the composer", async ({
       page,
     }) => {
       const thread = surface === "thread";
@@ -58,17 +59,18 @@ for (const { surface, width, height, scrolled } of [
       await page.goto(
         `${FIXTURE}&scene=typing-cycle&${channel}${thread ? `&${THREAD}` : ""}`
       );
-      const footer = thread
-        ? page
-            .getByRole("complementary", { name: "Thread" })
-            .locator("[data-stream-footer]")
-        : page.locator("[data-stream-footer]");
-      const line = footer.locator("[data-typing-line]");
+      const pane = thread
+        ? page.getByRole("complementary", { name: "Thread" })
+        : page;
+      const footer = pane.locator("[data-stream-footer]");
+      const line = footer.locator("[data-composer] > [data-typing-line]");
       const status = line.locator('[aria-live="polite"]');
-      const header = line.locator(":scope > div");
-      const scroller = footer.locator("xpath=preceding-sibling::*[1]");
+      const label = line.locator(":scope > div");
+      const scroller = pane.locator("div:has(+ [data-stream-footer])");
       await expect(scroller).toHaveCSS("overflow-y", "auto");
       await expect(scroller).toHaveCSS("mask-image", "none");
+      await expect(line).toHaveCSS("position", "absolute");
+      await expect(line).toHaveCSS("pointer-events", "none");
       await page.evaluate(() => document.fonts.ready);
 
       if (scrolled) {
@@ -86,7 +88,7 @@ for (const { surface, width, height, scrolled } of [
       expect(idle.send).toBeDefined();
       expect(idle.lastMessage).toBeDefined();
       expect(idle.line.height).toBe(LINE_PX);
-      expect(idle.view.bottom).toBe(idle.line.top);
+      expect(idle.view.bottom).toBe(idle.composer.top);
       expect(idle.line.bottom).toBe(idle.composer.top);
       expect([idle.line.left, idle.line.width]).toEqual([
         idle.composer.left,
@@ -94,10 +96,10 @@ for (const { surface, width, height, scrolled } of [
       ]);
       if (!scrolled) {
         expect(idle.lastMessage.top).toBeGreaterThanOrEqual(idle.view.top);
-        expect(idle.lastMessage.bottom).toBeLessThanOrEqual(idle.view.bottom);
+        expect(idle.lastMessage.bottom).toBeLessThanOrEqual(idle.line.top);
       }
 
-      const fades = await header.evaluateHandle((node) => {
+      const fades = await label.evaluateHandle((node) => {
         const transitions: { fadeOut: boolean; text: string | null }[] = [];
         node.addEventListener("transitionstart", (event) => {
           if (
@@ -117,9 +119,9 @@ for (const { surface, width, height, scrolled } of [
         await expect(status).toHaveText(text, { timeout: STEP_MS });
         expect(await layout(footer)).toEqual(idle);
         if (text === ONE) {
-          await expect(header).toHaveCSS("opacity", "1");
+          await expect(label).toHaveCSS("opacity", "1");
           for (const layer of [
-            header,
+            label,
             line,
             footer.locator("[data-composer]"),
             footer.locator(":scope > div"),
@@ -130,7 +132,7 @@ for (const { surface, width, height, scrolled } of [
             await expect(layer).toHaveCSS("mask-image", "none");
             await expect(layer).toHaveCSS("border-width", "0px");
           }
-          const textBox = await header.locator(".truncate").boundingBox();
+          const textBox = await label.locator(".truncate").boundingBox();
           const editorLeft = await footer
             .locator("[data-composer-card] [contenteditable]")
             .evaluate(
@@ -143,7 +145,7 @@ for (const { surface, width, height, scrolled } of [
         }
       }
 
-      await expect(header).toHaveCSS("opacity", "0");
+      await expect(label).toHaveCSS("opacity", "0");
       expect(await fades.jsonValue()).toEqual([
         { fadeOut: false, text: expect.stringMatching(ONE) },
         { fadeOut: true, text: expect.stringMatching(MANY) },
