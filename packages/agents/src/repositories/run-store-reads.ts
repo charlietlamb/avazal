@@ -1,5 +1,6 @@
 import { agentRun } from "@avazal/db/schema";
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
+import { isSlackAgentThread } from "@avazal/schema/agents/runs/run";
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
 import type { Member } from "@avazal/schema/principal";
 import { and, desc, eq, getTableColumns, inArray, type SQL } from "drizzle-orm";
@@ -82,6 +83,7 @@ export const makeRunReads = ({ db, sealed }: StoreContext) => {
           Arr.findFirst(
             ({ source }) =>
               source._tag === "ChatThread" &&
+              !isSlackAgentThread(source) &&
               source.conversationId === thread.conversationId &&
               source.threadRootId === thread.threadRootId
           )

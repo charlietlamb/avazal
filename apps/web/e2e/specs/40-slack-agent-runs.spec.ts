@@ -7,6 +7,7 @@ import {
   SLACK,
   SLACK_CONTROL,
   slackControl,
+  slackRequests,
 } from "../slack";
 
 const RUN = Date.now().toString(36);
@@ -15,6 +16,7 @@ const AGENT_NAME = "Scripted";
 const SESSION_URL = "https://agents.avazal.test/runs";
 const LINK_TIMEOUT_MS = 60_000;
 const SHOTS = process.env.E2E_SHOTS_DIR;
+const SLACK_TS = /^[0-9]+\.[0-9]+$/;
 const EARLY_STATE = /Running|Queued|Idle/;
 const CHAT_URL = /\/w\/chat\?.*conversation=/;
 const SCRIPTED_ANSWER = "Everything checks out.";
@@ -179,7 +181,7 @@ test("a mention inside a thread links the run under that reply", async ({
   await box.pressSequentially(root);
   await box.press("Enter");
   const row = message(page, root);
-  await expect(row).toBeVisible();
+  await expect(row).toHaveAttribute("data-message", SLACK_TS);
   await row.hover();
   await row.getByRole("link", { name: "Reply to thread" }).click();
   const reply = `check staging before we ship ${RUN}`;
@@ -190,6 +192,28 @@ test("a mention inside a thread links the run under that reply", async ({
   });
   await expect(runCard(message(pane, root))).toHaveCount(0);
   await shot(page, "6-thread-run-card");
+
+  const followUp = composer(page, "Reply…");
+  await expect(pane.getByText("Steer the run…")).toBeVisible();
+  const forwards: string[] = [];
+  page.on("request", (request) => {
+    if (
+      request.method() === "POST" &&
+      request.url().includes("/agents/runs/")
+    ) {
+      forwards.push(request.url());
+    }
+  });
+  const text = `merge ${RUN}`;
+  await followUp.click();
+  await followUp.pressSequentially(text);
+  await followUp.press("Enter");
+  const posts = async () =>
+    (await slackRequests()).filter(
+      (call) => call.method === "chat.postMessage" && call.params.text === text
+    );
+  await expect.poll(posts).toMatchObject([{ tokenUserId: SLACK.alice }]);
+  expect(forwards).toEqual([]);
 });
 
 test("a session the user's key cannot see is never linked", async ({
@@ -226,7 +250,7 @@ test("a keyless agent's Slack thread is mirrored and follow-ups go back to Slack
   await page.goto(`/w/agents?run=${runId}`);
   await expect(
     page.getByText(
-      "Mirrored from this thread. Messages you send here are posted there as you, mentioning Claude."
+      "Mirrored from this thread. Messages you send here are posted there as you, mentioning Claude Code."
     )
   ).toBeVisible();
   await expect(page.getByText(CLAUDE_REPLY).first()).toBeVisible();

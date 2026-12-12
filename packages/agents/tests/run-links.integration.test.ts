@@ -28,6 +28,7 @@ const link = (sessionId: string): SlackLink => ({
     conversationId: ConversationId.make("chcv_links"),
     threadRootId: ExternalId.make("1794581316.041549"),
     messageId: ExternalId.make("1794581316.041549"),
+    agentMemberId: ExternalId.make("U0VENDOR"),
     label: "# parity · Alice's thread",
   },
 });
@@ -70,6 +71,25 @@ it.live(AgentsTestLive)("run links", (it) => {
         expect(tags).toContain("TextDone");
       })
     )
+  );
+
+  it.effect("does not forward Slack replies back to an adopted session", () =>
+    Effect.gen(function* () {
+      const { alice } = yield* tenancy("links-slack-reply");
+      const connection = yield* connectFake(alice);
+      const run = Option.getOrThrow(yield* adopt(alice, "s-slack-reply"));
+      const store = yield* RunStore;
+      expect(run.connectionId).toBe(connection.id);
+      expect(
+        yield* store.inThread({
+          organizationId: alice.organizationId,
+          userId: alice.userId,
+          connectionId: connection.id,
+          conversationId: ConversationId.make("chcv_links"),
+          threadRootId: "1794581316.041549",
+        })
+      ).toEqual(Option.none());
+    })
   );
 
   it.effect("links nothing when no key can see the session", () =>

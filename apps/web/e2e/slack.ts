@@ -31,6 +31,15 @@ export const slackControl = async <A>(
   return response.json();
 };
 
+interface FakeRequest {
+  readonly method: string;
+  readonly params: Readonly<Record<string, unknown>>;
+  readonly tokenUserId?: string;
+}
+
+export const slackRequests = () =>
+  slackControl<readonly FakeRequest[]>("/requests");
+
 const followSlackConsent = async (
   page: Page,
   endpoint: string,
