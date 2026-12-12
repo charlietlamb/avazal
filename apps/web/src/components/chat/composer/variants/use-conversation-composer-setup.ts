@@ -1,3 +1,4 @@
+import { isSlackAgentThread } from "@avazal/schema/agents/runs/run";
 import type { ScheduledMessage } from "@avazal/schema/chat/api/write";
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
@@ -136,7 +137,10 @@ export function useConversationComposerSetup({
         return "held";
       }
       const steering = agent.steer;
-      if (steering !== undefined) {
+      if (
+        steering !== undefined &&
+        (steering.access === "mirror" || !isSlackAgentThread(steering.source))
+      ) {
         const steered = steer(steering, submission.content);
         if (steered === "sent" && steering.access !== "mirror") {
           deliver(submission);

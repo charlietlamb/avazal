@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { openRun, prepareAgentChat, runCard } from "../agent-chat";
 import { composer, message, threadPane } from "../chat";
 import { disconnectSlack, openGeneral, SLACK_CONTROL } from "../slack";
+import { toasts } from "../support";
 
 const RUN = Date.now().toString(36);
 const RUN_TIMEOUT_MS = 60_000;
@@ -186,6 +187,11 @@ test("Tab, Shift+Tab and Enter post the prompt and start a run in its thread, wh
     .locator(`[data-object="Run"][data-run-state="cancelled"]`)
     .last();
   await expect(chip).toBeVisible({ timeout: RUN_TIMEOUT_MS });
+  const notices = toasts(page).filter({ hasText: prompt });
+  for (let count = await notices.count(); count > 0; count--) {
+    await notices.first().getByRole("button", { name: "Dismiss" }).click();
+    await expect(notices).toHaveCount(count - 1);
+  }
   await chip.hover();
   await expect(page.getByText(STARTED_IN)).toBeVisible();
   await shot(page, "6-run-chip-hover");

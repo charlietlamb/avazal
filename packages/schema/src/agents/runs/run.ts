@@ -38,6 +38,9 @@ export const RunSource = Schema.Union(
 );
 export type RunSource = typeof RunSource.Type;
 
+export const isSlackAgentThread = (source: RunSource) =>
+  source._tag === "ChatThread" && source.agentMemberId !== undefined;
+
 export const RunFailure = Schema.Struct({
   reason: Schema.String,
   detail: Schema.NullOr(Schema.String),

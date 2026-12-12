@@ -14,6 +14,7 @@ import {
   SLACK_CONTROL,
   SYNC_TIMEOUT_MS,
   slackControl,
+  slackRequests,
   slackWorkspaceId,
 } from "../slack";
 import { toasts } from "../support";
@@ -26,14 +27,6 @@ const SCHEDULED_SUMMARY = /^1 message scheduled for /;
 const THUMBS_UP = /^👍 \d+$/;
 const CHANNEL_OPTION = /channel/i;
 const EVERYONE_OPTION = /everyone/i;
-
-interface FakeRequest {
-  readonly method: string;
-  readonly params: Readonly<Record<string, unknown>>;
-  readonly tokenUserId?: string;
-}
-
-const slackRequests = () => slackControl<readonly FakeRequest[]>("/requests");
 
 const slackCallsSince = async (mark: number, method: string) =>
   (await slackRequests()).slice(mark).filter((call) => call.method === method);
