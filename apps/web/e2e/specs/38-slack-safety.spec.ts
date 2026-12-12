@@ -105,6 +105,53 @@ test.afterAll(async ({ browser }) => {
   }
 });
 
+test("sending posts once as the member and Slack message events do not repost", async ({
+  page,
+}) => {
+  await openSlackGeneral(page);
+  const mark = await markSlack();
+  const outgoing = "Sent once from Avazal";
+  const box = generalComposer(page);
+  await box.fill(outgoing);
+  await box.press("Enter");
+  await expect(message(page, outgoing)).toBeVisible();
+
+  for (const [user, incoming] of [
+    [SLACK.alice, "Sent by me from Slack"],
+    [SLACK.bob, "Sent by a teammate from Slack"],
+  ] as const) {
+    await slackControl("/post", {
+      channel: SLACK.general,
+      user,
+      text: incoming,
+    });
+    await expect(message(page, incoming)).toBeVisible({
+      timeout: SYNC_TIMEOUT_MS,
+    });
+  }
+
+  const posts = await slackCallsSince(mark, "chat.postMessage");
+  expect(posts).toHaveLength(1);
+  expect(posts[0]).toMatchObject({
+    tokenUserId: SLACK.alice,
+    params: { channel: SLACK.general, text: outgoing },
+  });
+  expect(posts[0]?.params).not.toHaveProperty("username");
+  expect(posts[0]?.params).not.toHaveProperty("icon_url");
+  expect(posts[0]?.params).not.toHaveProperty("metadata");
+  const history = await slackControl<
+    readonly { readonly ts: string; readonly text: string }[]
+  >(`/history?channel=${SLACK.general}`);
+  const sent = history.filter(({ text }) => text === outgoing);
+  expect(sent).toHaveLength(1);
+  const posted = await slackControl(
+    `/message?channel=${SLACK.general}&ts=${sent[0]?.ts}`
+  );
+  expect(posted).toMatchObject({ user: SLACK.alice, text: outgoing });
+  expect(posted).not.toHaveProperty("app_id");
+  expect(posted).not.toHaveProperty("bot_id");
+});
+
 test("e with nothing under the pointer reacts to nothing in Slack", async ({
   page,
 }) => {
