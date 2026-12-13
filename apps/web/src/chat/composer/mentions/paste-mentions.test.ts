@@ -51,6 +51,20 @@ describe("pasteMentions", () => {
     ]);
   });
 
+  test("matches word boundaries inside handles and non-Latin names", () => {
+    const names = [
+      person("U1", "ren"),
+      person("U2", "ren.li"),
+      person("U3", "李明"),
+    ];
+    expect(pasteMentions("@ren.li @李明! @ren_2", names)).toMatchObject([
+      { label: "ren.li" },
+      { text: " " },
+      { label: "李明" },
+      { text: "! @ren_2" },
+    ]);
+  });
+
   test("handles, full names and broadcasts all link", () => {
     expect(shape("@maya and @Maya Chen, @here")).toEqual([
       "<U0MAYA>",
