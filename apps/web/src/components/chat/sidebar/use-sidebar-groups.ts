@@ -4,9 +4,8 @@ import type { MemberKind } from "@avazal/schema/chat/chat";
 import type { SidebarSection } from "@avazal/schema/chat/sidebar/sections";
 import type { SlackSidebarPrefs } from "@avazal/schema/chat/sidebar/slack-sidebar";
 import { conversationTitle } from "@/chat/directory/chat-directory";
-import { placeHeld } from "@/chat/sidebar/held-place";
 import { newestUnreadId, sidebarGroups } from "@/chat/sidebar/sidebar-groups";
-import { useHeldRow } from "@/chat/sidebar/use-held-row";
+import { useUnreadWalk } from "@/chat/sidebar/use-unread-walk";
 import { shownConversations } from "@/chat/view/shown-conversations";
 import { useChatPreferences } from "@/chat/view/use-chat-preferences";
 import {
@@ -59,10 +58,10 @@ export function useSidebarGroups({
   const paneHrefs = usePaneHrefs();
   const onScreenId = useShownBlankTab() === null ? activeId : null;
   const state = connection === null ? null : workspaceState(connection);
-  const held = useHeldRow(rows, openId);
+  const { place, holdJump, origin } = useUnreadWalk(openId, sections, rows);
   const agents = new Set(slackSidebar?.agents);
-  const groups = placeHeld(rows, held, (placed) =>
-    sidebarGroups(sections, placed, activeId, {
+  const groups = place((placed) =>
+    sidebarGroups(sections, placed, origin === undefined ? activeId : origin, {
       hideMuted: preferences.hideMuted,
       isApp: (conversation) => {
         const memberId = conversation.dmMemberId ?? "";
@@ -88,5 +87,5 @@ export function useSidebarGroups({
     ordered,
     shownConversations(onScreenId, paneHrefs)
   );
-  return { groups, newestId, state, syncOf };
+  return { groups, holdJump, newestId, state, syncOf };
 }

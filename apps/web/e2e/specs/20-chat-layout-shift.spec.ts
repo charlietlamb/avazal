@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import type { SidebarPage } from "@avazal/schema/chat/api/read";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import {
   CHAT_STATE,
@@ -20,6 +21,7 @@ import {
   takeShifts,
 } from "../layout-shift";
 import { expectLoaded } from "../loaded";
+import { boxesOf, startFrames, stopFrames } from "../transitions";
 
 const OPENS_TAB = { opensTab: true } as const;
 const PENDING_PNG = readFileSync(
@@ -380,4 +382,106 @@ test("opening each chat view from the sidebar does not shift", async ({
       .getByRole("complementary")
       .getByText("Copy on the hero needs one more pass, I'll send it over.")
   ).toBeVisible();
+});
+
+test("sidebar rows stay in place while jumping through mentions and collapsed unreads", async ({
+  page,
+}) => {
+  let eng = "";
+  const read = new Set<string>();
+  const names = ["general", "billing-approvals", "customers"];
+  await page.route("**/v1/realtime/read", async (route) => {
+    read.add(route.request().postDataJSON().conversationId);
+    await route.continue();
+  });
+  await page.route("**/v1/chat/sidebar?*", async (route) => {
+    const response = await route.fetch();
+    const body: SidebarPage = await response.json();
+    const ids = (wanted: string[]) =>
+      body.rows
+        .filter(({ conversation }) => wanted.includes(conversation.name ?? ""))
+        .map(({ conversation }) => conversation.id);
+    eng = ids(["eng"])[0] ?? "";
+    const rows = body.rows.map((row) => {
+      const { name, id } = row.conversation;
+      const unread = Number(names.includes(name ?? "") && !read.has(id));
+      return {
+        ...row,
+        muted: false,
+        unread,
+        mentions: name === "general" ? unread : 0,
+      };
+    });
+    const sections = [
+      {
+        id: "chss_stars",
+        type: "stars",
+        collapsed: false,
+        conversationIds: ids(["design", "general"]),
+      },
+      {
+        id: "chss_external",
+        type: "slack_connect",
+        collapsed: true,
+        conversationIds: ids(["eng", "customers", "billing-approvals"]),
+      },
+    ].map((section) => ({ ...section, name: null, emoji: null }));
+    await route.fulfill({
+      response,
+      json: {
+        ...body,
+        rows,
+        sections,
+        slackSidebar: { filter: "all", hideMuted: false, boostMentions: true },
+      },
+    });
+  });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await openChat(page);
+  const url = new URL(page.url());
+  url.searchParams.set("conversation", eng);
+  await page.goto(url.href);
+  await expect(composer(page, "Message #eng")).toBeVisible();
+  const sidebar = chatSidebar(page);
+  const tracked = await Promise.all(
+    [...names, "design", "eng"].map(async (name) => {
+      const href = await sidebar
+        .getByRole("link", { name: new RegExp(`^${name}\\b`) })
+        .getAttribute("href");
+      return {
+        key: name,
+        selector: `[data-design=chat-sidebar] a[href="${href}"]`,
+      };
+    })
+  );
+  await settle(page);
+  const before = await boxesOf(page, tracked);
+  expect(Object.keys(before)).toHaveLength(tracked.length);
+  await sidebar.screenshot({
+    path: test.info().outputPath("sidebar-before.png"),
+  });
+  for (const step of names.keys()) {
+    const next = await sidebar.locator("a[data-newest]").getAttribute("href");
+    await takeShifts(page);
+    await startFrames(page, tracked);
+    await page.keyboard.press("ControlOrMeta+j");
+    await expect(page).toHaveURL(next ?? "");
+    await settle(page);
+    const shifts = (await takeShifts(page)).filter((shift) =>
+      shift.sources.some((source) => source.inChatSidebar)
+    );
+    expect(layoutScore(shifts), shiftReport(shifts)).toBe(0);
+    const frames = await stopFrames(page);
+    await sidebar.screenshot({
+      path: test.info().outputPath(`sidebar-${step}.png`),
+    });
+    expect(await boxesOf(page, tracked)).toEqual(before);
+    expect(frames.length).toBeGreaterThan(0);
+    for (const frame of frames) {
+      expect(frame).toEqual(frames[0]);
+    }
+  }
+  await expect(sidebar.locator("a[data-newest]")).toHaveCount(0);
+  await sidebarLink(page, "design").click();
+  await expect(sidebarLink(page, "eng")).toHaveCount(0);
 });

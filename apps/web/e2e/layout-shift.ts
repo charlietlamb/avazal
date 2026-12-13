@@ -3,6 +3,7 @@ import { BUSY } from "./loaded";
 
 interface ShiftSource {
   readonly current: string;
+  readonly inChatSidebar: boolean;
   readonly inSidebarTime: boolean;
   readonly inTabBar: boolean;
   readonly node: string;
@@ -58,6 +59,11 @@ export const recordShifts = (page: Page) =>
           time: entry.startTime,
           sources: entry.sources.map((source) => ({
             node: describe(source.node),
+            inChatSidebar:
+              (source.node instanceof Element
+                ? source.node
+                : source.node?.parentElement
+              )?.closest("[data-design=chat-sidebar]") != null,
             inSidebarTime:
               (source.node instanceof Element
                 ? source.node
