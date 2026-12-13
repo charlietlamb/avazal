@@ -11,7 +11,8 @@ import { RunStartingCard } from "@/components/chat/message/run-card/run-starting
 export function MessageRuns() {
   const { message } = useMessage().state;
   const tracked = useTrackingRow(message)?.runId;
-  const runs = useMessageRuns(message).filter(({ id }) => id !== tracked);
+  const all = useMessageRuns(message);
+  const runs = tracked == null ? all : all.filter(({ id }) => id !== tracked);
   const start = useRunStart(message.id);
   if (runs.length === 0 && start === undefined) {
     return null;

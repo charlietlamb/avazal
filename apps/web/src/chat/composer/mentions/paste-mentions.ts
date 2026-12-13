@@ -22,6 +22,14 @@ export type PastePiece =
 const OPENS_MENTION = /^$|[\s(]/;
 const WORD_CHAR = /[\p{L}\p{N}_]/u;
 
+const mentionKey = (text: string, at: number) => {
+  let end = at;
+  while (WORD_CHAR.test(text.charAt(end))) {
+    end++;
+  }
+  return end === at ? text.charAt(at) : text.slice(at, end);
+};
+
 const tokenKey = (token: ComposerToken) => JSON.stringify(token);
 
 interface Indexed {
@@ -35,12 +43,13 @@ const indexMentionables = (mentionables: readonly Mentionable[]) => {
   const index = new Map<string, Indexed[]>();
   for (const mentionable of mentionables) {
     const lower = mentionable.label.toLowerCase();
-    const first = lower.charAt(0);
-    const bucket = index.get(first) ?? [];
-    bucket.push({ lower, mentionable });
-    if (first !== "") {
-      index.set(first, bucket);
+    const key = mentionKey(lower, 0);
+    if (key === "") {
+      continue;
     }
+    const bucket = index.get(key) ?? [];
+    bucket.push({ lower, mentionable });
+    index.set(key, bucket);
   }
   return index;
 };
@@ -54,7 +63,7 @@ const bestMatch = (
   at: number,
   index: MentionIndex
 ): Mentionable | null => {
-  const fits = (index.get(lower.charAt(at)) ?? [])
+  const fits = (index.get(mentionKey(lower, at)) ?? [])
     .filter((entry) => fitsAt(lower, at, entry.lower))
     .map((entry) => entry.mentionable)
     .toSorted(

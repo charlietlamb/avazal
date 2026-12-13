@@ -6,6 +6,7 @@ import type { DraftsPage } from "@avazal/schema/chat/messages/saved";
 import { useQuery } from "@tanstack/react-query";
 import { createContext, type ReactNode, use } from "react";
 import { runsQuery } from "@/agents/agents-queries";
+import { chatRuns } from "@/agents/chat-runs";
 import { draftFor } from "@/chat/composer/drafts/draft-sync";
 import { useSavedBackend } from "@/chat/saved/saved-backend";
 import { draftsQuery } from "@/chat/saved/saved-queries";
@@ -21,39 +22,32 @@ type Ask = MessageKey & Pick<ChatMessage, "thread">;
 
 interface MessageSignals {
   readonly drafts: DraftsPage | undefined;
-  readonly runs: ReadonlyMap<string, readonly RunView[]>;
+  readonly runs: ReturnType<typeof chatRuns> | undefined;
   readonly tracking: ReadonlyMap<string, TrackingView>;
 }
 
 const NO_RUNS: readonly RunView[] = [];
-const NONE = new Map();
+const NONE: ReadonlyMap<string, TrackingView> = new Map();
 
-const keyOf = (conversationId: string, messageId: string) =>
-  `${conversationId}:${messageId}`;
-
-const runsByMessage = (runs: readonly RunView[]) => {
-  const index = new Map<string, RunView[]>();
-  for (const run of runs) {
-    if (
-      run.source._tag === "ChatThread" &&
-      run.source.messageId !== undefined
-    ) {
-      const key = keyOf(run.source.conversationId, run.source.messageId);
-      index.set(key, [...(index.get(key) ?? []), run]);
+const trackingByMessage = (rows: readonly TrackingView[]) => {
+  const byMessage = new Map<string, TrackingView>();
+  for (const row of rows) {
+    byMessage.set(row.ref.id, row);
+  }
+  for (const row of byMessage.values()) {
+    if (draftWaiting(row, true)) {
+      return { byMessage, waiting: true };
     }
   }
-  return index;
+  return { byMessage, waiting: false };
 };
-
-const trackingByMessage = (rows: readonly TrackingView[]) =>
-  new Map(rows.map((row) => [row.ref.id, row]));
 
 const assistantOn = (features: { readonly assistant: boolean }) =>
   features.assistant;
 
 const MessageSignalsContext = createContext<MessageSignals>({
   drafts: undefined,
-  runs: NONE,
+  runs: undefined,
   tracking: NONE,
 });
 
@@ -71,20 +65,17 @@ export function MessageSignalsProvider({
     ...trackingQuery(conversation.id, assistant),
     select: trackingByMessage,
   }).data;
-  const runs = useQuery({ ...runsQuery(), select: runsByMessage }).data;
-  const waiting = [...(tracking?.values() ?? [])].some((row) =>
-    draftWaiting(row, true)
-  );
+  const runs = useQuery({ ...runsQuery(), select: chatRuns }).data;
   const drafts = useQuery({
     ...draftsQuery(conversation.workspaceId, backend),
-    enabled: waiting,
+    enabled: tracking?.waiting ?? false,
   }).data;
   return (
     <MessageSignalsContext
       value={{
         drafts,
-        runs: runs ?? NONE,
-        tracking: tracking ?? NONE,
+        runs,
+        tracking: tracking?.byMessage ?? NONE,
       }}
     >
       {children}
@@ -92,18 +83,15 @@ export function MessageSignalsProvider({
   );
 }
 
-const useRunsFrom = (message: MessageKey, byTrigger: boolean) =>
-  (
-    use(MessageSignalsContext).runs.get(
-      keyOf(message.conversationId, message.id)
-    ) ?? NO_RUNS
-  ).filter(({ triggerId }) => (triggerId !== undefined) === byTrigger);
-
 export const useMessageRuns = (message: MessageKey) =>
-  useRunsFrom(message, false);
+  use(MessageSignalsContext)
+    .runs?.get(message.conversationId)
+    ?.messages.get(message.id) ?? NO_RUNS;
 
 export const useTriggerRuns = (message: MessageKey) =>
-  useRunsFrom(message, true);
+  use(MessageSignalsContext)
+    .runs?.get(message.conversationId)
+    ?.triggers.get(message.id) ?? NO_RUNS;
 
 export const useTrackingRow = (message: MessageKey) =>
   use(MessageSignalsContext).tracking.get(message.id) ?? null;
