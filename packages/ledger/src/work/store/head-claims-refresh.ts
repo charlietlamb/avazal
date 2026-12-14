@@ -12,11 +12,11 @@ const open = (alias: string) => sql`${sql.raw(alias)}.until_seq is null`;
 
 const stale = sql`g.until_seq is null and ${lostHeadClaim(open)}
   and exists (
-    select 1 from ledger.work_members a
-    join ledger.work_members b on b.org_id = a.org_id and b.work_id = a.work_id
-    where a.org_id = g.org_id and a.until_seq is null and b.until_seq is null
-      and a.kind = 'part_of' and b.kind = 'part_of' and b.subject = g.to_ref
-      and a.subject = coalesce((select v.subject from ledger.events v where v.org_id = g.org_id and v.id = g.from_ref), g.from_ref))`;
+    select 1 from ledger.work_members b
+    where b.org_id = g.org_id and b.until_seq is null and b.kind = 'part_of' and b.subject = g.to_ref
+      and b.work_id = (select a.work_id from ledger.work_members a
+        where a.org_id = g.org_id and a.until_seq is null and a.kind = 'part_of'
+          and a.subject = coalesce((select v.subject from ledger.events v where v.org_id = g.org_id and v.id = g.from_ref), g.from_ref)))`;
 
 const staleOrgs = async (db: LedgerDb) => {
   const { rows } = await db.execute(
