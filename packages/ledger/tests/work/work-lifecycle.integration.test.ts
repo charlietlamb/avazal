@@ -237,6 +237,29 @@ it.live(workLayer)("work lifecycle", (test) => {
   );
 
   test.effect(
+    "a subject with auto links to a PR and the PR shipping it attaches to both without merging them",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_work_auto_spread_ships";
+        yield* stamp(org, pr(1), { state: "open" });
+        yield* stamp(org, pr(2), { state: "open" });
+        yield* stamp(org, message(3));
+        yield* link(org, pr(2), pr(1), "ships");
+        yield* link(org, message(3), pr(1), "discusses", "auto");
+        yield* link(org, message(3), pr(2), "discusses", "auto");
+        yield* derive(org, 0);
+        const parts = yield* partOf(org);
+        expect(parts.get(pr(1))).not.toBe(parts.get(pr(2)));
+        expect(parts.has(message(3))).toBe(false);
+        expect(
+          (yield* attached(org, message(3)))
+            .map((row) => row.work_id)
+            .toSorted()
+        ).toEqual([idOf(org, pr(1)), idOf(org, pr(2))].toSorted());
+      })
+  );
+
+  test.effect(
     "a thread with auto links to a ticket and the PR implementing it joins their one work",
     () =>
       Effect.gen(function* () {

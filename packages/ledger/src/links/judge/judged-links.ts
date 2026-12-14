@@ -41,9 +41,6 @@ export const judgeable = (a: WorkDoc, b: WorkDoc) => pairOf(a, b) !== undefined;
 const SHOW = 0.5;
 const MAX_LINKS = 3;
 
-const spread = (targets: readonly WorkDoc[]) =>
-  new Set(targets.map((doc) => doc.kind)).size < targets.length;
-
 const methodOf = (rel: string, cited: boolean) =>
   rel === "implements" && cited ? "judge-cued" : `judge-${rel}`;
 
@@ -66,9 +63,7 @@ export const judgedLinks = (
       return pair ? [{ target, p, pair }] : [];
     });
   const fanned = chosen.filter(({ pair }) => pair.from === source);
-  const crowded =
-    fanned.length > 1 &&
-    (several(source) >= SHOW || spread(fanned.map(({ target }) => target)));
+  const crowded = fanned.length > 1 && several(source) >= SHOW;
   return chosen.map(({ target, p, pair }) => {
     const shared =
       (crowded && pair.from === source) || several(pair.from) >= SHOW;
