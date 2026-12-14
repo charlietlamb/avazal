@@ -32,7 +32,7 @@ export class InboxApi extends HttpApiGroup.make("inbox")
     operation("inbox", "list", {
       summary: "List your inbox",
       description:
-        "Asks addressed to you from the last 30 days, by group: `needsYou` (decide first, then tell, then reply, newest ask first), `waiting` (answered, parked on a chain) or `done`. Each item says why it is in that group, where to answer (`openUrl`) and how it leaves. `counts` says how many need you and how many are waiting.",
+        "Asks addressed to you, by group: `needsYou` (decide first, then tell, then reply, newest ask first), `waiting` (answered, parked on a chain) or `done`. Each item says why it is in that group, where to answer (`openUrl`) and how it leaves. `counts` says how many need you and how many are waiting.",
       scope: "ledger:read",
       risk: "read",
       paginated: true,

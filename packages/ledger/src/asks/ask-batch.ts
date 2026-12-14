@@ -89,7 +89,10 @@ const stepOf = (
   const same = job !== undefined && sameSpec(job, spec.value);
   const recent = event.occurredAt >= input.since;
   if (recent && !(same && settled(job))) {
-    return { _tag: "hold", enqueue: same ? Option.none() : spec };
+    return {
+      _tag: "hold",
+      enqueue: same && job?.state !== "failed" ? Option.none() : spec,
+    };
   }
   const missing = recent ? verdictOf(false) : () => false;
   return {

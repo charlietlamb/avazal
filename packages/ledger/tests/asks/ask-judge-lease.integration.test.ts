@@ -64,6 +64,28 @@ it.live(judgeLayer)("ask judge leases", (test) => {
     })
   );
 
+  test.effect(
+    "a dead-lettered judge job is retried instead of surfacing the mention unjudged",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_judge_dead_letter";
+        answerWith(ASKS);
+        yield* mention(org);
+        yield* deriveAsks(org);
+        yield* execute(
+          sql`update ledger.ask_jobs set state = 'failed', reason = 'attempts', attempts = 3 where org_id = ${org}`
+        );
+        yield* deriveAsks(org);
+        expect(yield* asksOf(org)).toEqual([]);
+        expect(yield* jobsOf(org)).toEqual([
+          { state: "pending", reason: null },
+        ]);
+        yield* judgeAll(org);
+        expect(jev.calls()).toHaveLength(1);
+        expect((yield* asksOf(org)).map((row) => row.addressee)).toEqual([DAN]);
+      })
+  );
+
   test.effect("a deleted message makes no ask", () =>
     Effect.gen(function* () {
       const org = "org_judge_deleted";

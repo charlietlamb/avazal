@@ -1,5 +1,4 @@
 import { Array as Arr, Clock, DateTime, Effect, Option, Order } from "effect";
-import { ASK_WINDOW_MS } from "../../asks/ask-window";
 import type { StoreUnavailable } from "../../schema/errors";
 import type { PersonId } from "../../schema/ids";
 import type { InboxItem } from "../../schema/inbox";
@@ -146,8 +145,7 @@ export const makeInboxItems = (db: LedgerDb, maxAsks: number) => {
         } satisfies Tuned;
       }
       const now = yield* Clock.currentTimeMillis;
-      const since = new Date(now - ASK_WINDOW_MS);
-      const filter = { since, limit: maxAsks };
+      const filter = { limit: maxAsks };
       const window = found(scope, person, filter);
       const shown = yield* itemsOf(
         scope,

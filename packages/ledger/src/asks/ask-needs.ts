@@ -27,7 +27,7 @@ export interface StoredJob {
 const ASK_QUESTIONS = ["asksAction", "requestsWork", "blocking"];
 const RATING_QUESTIONS = ["important", "aboutCode"];
 const RATED_BY = "important";
-const SETTLED = new Set(["done", "skipped", "failed"]);
+const SETTLED = new Set(["done", "skipped"]);
 
 export const labelledVerdict =
   (labels: EventLabels, missing: (cue: AskCue) => boolean | "judge"): Verdict =>
@@ -66,7 +66,7 @@ export const specOf = (
 };
 
 export const sameSpec = (job: StoredJob, spec: JobSpec) =>
-  job.questions?.join() === spec.questions.join() &&
+  spec.questions.every((question) => job.questions?.includes(question)) &&
   job.subjectAskId === spec.subjectAskId;
 
 export const settled = (job: StoredJob) => SETTLED.has(job.state);
