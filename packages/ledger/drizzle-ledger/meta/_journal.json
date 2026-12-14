@@ -386,6 +386,13 @@
       "when": 1796941758628,
       "tag": "0054_inbox_close_own_open_prs",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797247568712,
+      "tag": "0055_inbox_dm_retries",
+      "breakpoints": true
     }
   ]
 }

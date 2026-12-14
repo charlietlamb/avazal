@@ -3,19 +3,21 @@ import { Effect, Schema } from "effect";
 import { AskId, PersonId } from "../../schema/ids";
 import { Nullable } from "../../store/event-columns";
 import type { LedgerDb, LedgerReader } from "../../store/ledger-db";
-import { textArray } from "../../store/pg-array";
+import { int8Array, textArray } from "../../store/pg-array";
 import { select, storeCall } from "../../store/store-call";
 import type { Settlement } from "../../triggers/delivery";
 import {
   type HoldReason,
+  PASSING_HOLDS,
   type PushHistory,
-  SETTLE_HOLDS,
+  RETRY_AFTER,
 } from "../push/push-plan";
 
 const HELD = "held";
 
-const settlingHold = (row: string) =>
-  sql`${sql.raw(row)}.outcome = ${HELD} and ${sql.raw(row)}.reason = any(${textArray(SETTLE_HOLDS)})`;
+const reclaimable = (row: string, now: Date) =>
+  sql`((${sql.raw(row)}.outcome = ${HELD} and ${sql.raw(row)}.reason = any(${textArray(PASSING_HOLDS)}))
+    or ${sql.raw(row)}.retry_at <= ${now.toISOString()}::timestamptz)`;
 
 const Millis = Schema.NumberFromString;
 
@@ -59,7 +61,8 @@ const HistoryRow = Schema.Struct({
 export const pushHistory = (
   db: LedgerReader,
   { org_id, person_id }: Subscriber,
-  asks: readonly AskId[]
+  asks: readonly AskId[],
+  now: Date
 ): Effect.Effect<
   PushHistory,
   Effect.Effect.Error<ReturnType<typeof select>>
@@ -82,7 +85,7 @@ export const pushHistory = (
             select a.id as ask_id,
               exists (select 1 from ledger.inbox_dms d
                 where d.org_id = a.org_id and d.person_id = ${person_id} and d.ask_id = a.id
-                  and not (${settlingHold("d")})) as claimed,
+                  and not ${reclaimable("d", now)}) as claimed,
               j.subject_ask_id is not null as settling,
               exists (select 1 from ledger.inbox_mutes m
                 where m.org_id = a.org_id and m.person_id = ${person_id} and m.root = a.root) as muted
@@ -117,8 +120,9 @@ export const claimDms = (
             select ${org_id}, ${person_id}, unnest(${textArray(asks)}), ${now.toISOString()}::timestamptz
             on conflict (org_id, person_id, ask_id) do update
               set created_at = excluded.created_at,
-                outcome = null, reason = null, settled_at = null
-              where ${settlingHold("inbox_dms")}
+                attempts = inbox_dms.attempts + (inbox_dms.outcome = 'not_sent')::int,
+                outcome = null, reason = null, settled_at = null, retry_at = null
+                where ${reclaimable("inbox_dms", now)}
             returning ask_id`
         ),
         (rows) => rows.map(idOf)
@@ -128,12 +132,14 @@ export const settleDms = (
   db: LedgerDb,
   { org_id, person_id }: Subscriber,
   asks: readonly AskId[],
-  { outcome, reason }: Settlement,
+  { outcome, reason, retryable = false }: Settlement,
   settledAt: Date
 ) =>
   storeCall(() =>
     db.execute(sql`update ledger.inbox_dms
-      set outcome = ${outcome}, reason = ${reason ?? null}, settled_at = ${settledAt.toISOString()}::timestamptz
+      set outcome = ${outcome}, reason = ${reason ?? null}, settled_at = ${settledAt.toISOString()}::timestamptz,
+        retry_at = case when ${retryable}::boolean
+          then ${settledAt.toISOString()}::timestamptz + (${int8Array(RETRY_AFTER)})[attempts] * interval '1 millisecond' end
       where org_id = ${org_id} and person_id = ${person_id} and ask_id = any(${textArray(asks)})`)
   );
 

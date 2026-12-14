@@ -223,40 +223,56 @@ it.live(layer)("inbox Slack pushes", (test) => {
     })
   );
 
-  test.effect("a muted thread and a quiet person get no pushes", () =>
-    Effect.gen(function* () {
-      const org = uniqueId("org_inbox_dms_mute_");
-      const slackUserId = yield* connect(org);
-      yield* dmsOn(org, true);
-      const db = yield* LedgerDatabase;
+  test.effect(
+    "a muted thread gets no pushes and quiet time holds pushes until it ends",
+    () =>
+      Effect.gen(function* () {
+        const org = uniqueId("org_inbox_dms_mute_");
+        const slackUserId = yield* connect(org);
+        yield* dmsOn(org, true);
+        const db = yield* LedgerDatabase;
 
-      const muted = yield* asked(org, 5);
-      yield* setMuted(db, org, OWNER, [muted], true, new Date()).pipe(
-        Effect.orDie
-      );
-      expect(yield* pass).toBe(0);
+        const muted = yield* asked(org, 5);
+        yield* setMuted(db, org, OWNER, [muted], true, new Date()).pipe(
+          Effect.orDie
+        );
+        expect(yield* pass).toBe(0);
 
-      yield* setQuiet(db, org, OWNER, new Date(Date.now() + 3_600_000)).pipe(
-        Effect.orDie
-      );
-      const quiet = yield* asked(org, 6);
-      expect(yield* pass).toBe(0);
-      expect(yield* dmRows(org)).toEqual([
-        held(muted, "muted"),
-        held(quiet, "quiet"),
-      ]);
+        yield* setQuiet(db, org, OWNER, new Date(Date.now() + 3_600_000)).pipe(
+          Effect.orDie
+        );
+        const quiet = yield* asked(org, 6);
+        const done = yield* asked(org, 8);
+        const snoozed = yield* asked(org, 9);
+        expect(yield* pass).toBe(0);
+        expect(yield* pass).toBe(0);
+        expect(yield* dmRows(org)).toEqual([
+          held(muted, "muted"),
+          held(quiet, "quiet"),
+          held(done, "quiet"),
+          held(snoozed, "quiet"),
+        ]);
 
-      yield* setQuiet(db, org, OWNER, null).pipe(Effect.orDie);
-      yield* setMuted(db, org, OWNER, [muted], false, new Date()).pipe(
-        Effect.orDie
-      );
-      expect(yield* pass).toBe(0);
-      expect(dmsTo(slackUserId)).toHaveLength(0);
-      expect(yield* dmRows(org)).toEqual([
-        held(muted, "muted"),
-        held(quiet, "quiet"),
-      ]);
-    })
+        yield* execute(sql`insert into ledger.inbox_marks
+            (org_id, person_id, ask_id, done_seq, snoozed_until, updated_at)
+          values (${org}, ${OWNER}, ${done}, 9223372036854775807, null, now()),
+            (${org}, ${OWNER}, ${snoozed}, null, now() + interval '1 day', now())`);
+        yield* setQuiet(db, org, OWNER, null).pipe(Effect.orDie);
+        yield* setMuted(db, org, OWNER, [muted], false, new Date()).pipe(
+          Effect.orDie
+        );
+        expect(yield* pass).toBe(1);
+        expect(yield* pass).toBe(0);
+        const texts = dmsTo(slackUserId);
+        expect(texts).toHaveLength(1);
+        expect(texts[0]).toContain(`/inbox?open=${quiet}|`);
+        expect(yield* dmRows(org)).toEqual([
+          held(muted, "muted"),
+          sent(quiet),
+          held(done, "quiet"),
+          held(snoozed, "quiet"),
+        ]);
+      })
   );
 
   test.effect(
@@ -411,26 +427,119 @@ it.live(layer)("inbox Slack pushes by default", (test) => {
     })
   );
 
-  test.effect("an unreachable agent sends nothing and records why", () =>
+  const passWhileDown = Effect.ensuring(
+    Effect.zipRight(
+      Effect.sync(() => {
+        echo.down = true;
+      }),
+      pass
+    ),
+    Effect.sync(() => {
+      echo.down = false;
+    })
+  );
+
+  const retryRows = (org: string) =>
+    rows(
+      sql`select outcome, reason, attempts,
+          round(extract(epoch from retry_at - settled_at) / 60)::int as retry_in_minutes
+        from ledger.inbox_dms where org_id = ${org}`
+    );
+
+  const retryNow = (org: string) =>
+    execute(sql`update ledger.inbox_dms set retry_at = now() - interval '1 second'
+      where org_id = ${org} and retry_at is not null`);
+
+  test.effect(
+    "a failed push is retried once its backoff passes and sent once",
+    () =>
+      Effect.gen(function* () {
+        const org = uniqueId("org_inbox_dms_down_");
+        const slackUserId = yield* connect(org);
+        yield* dmsOn(org, true);
+        const review = yield* asked(org, 14);
+        expect(yield* passWhileDown).toBe(1);
+        expect(dmsTo(slackUserId)).toHaveLength(0);
+        expect(yield* retryRows(org)).toEqual([
+          {
+            outcome: "not_sent",
+            reason: "agent_unavailable",
+            attempts: 1,
+            retry_in_minutes: 1,
+          },
+        ]);
+
+        expect(yield* pass).toBe(0);
+        yield* retryNow(org);
+        expect(yield* pass).toBe(1);
+        expect(yield* pass).toBe(0);
+        const texts = dmsTo(slackUserId);
+        expect(texts).toHaveLength(1);
+        expect(texts[0]).toContain(`/inbox?open=${review}|`);
+        expect(yield* retryRows(org)).toEqual([
+          {
+            outcome: "sent",
+            reason: null,
+            attempts: 2,
+            retry_in_minutes: null,
+          },
+        ]);
+      })
+  );
+
+  test.effect(
+    "a push that keeps failing stops after its last retry and says why",
+    () =>
+      Effect.gen(function* () {
+        const org = uniqueId("org_inbox_dms_gone_");
+        const slackUserId = yield* connect(org);
+        yield* dmsOn(org, true);
+        yield* asked(org, 15);
+        expect(yield* passWhileDown).toBe(1);
+        expect(yield* retryRows(org)).toMatchObject([
+          { attempts: 1, retry_in_minutes: 1 },
+        ]);
+        yield* retryNow(org);
+        expect(yield* passWhileDown).toBe(1);
+        expect(yield* retryRows(org)).toMatchObject([
+          { attempts: 2, retry_in_minutes: 5 },
+        ]);
+        yield* retryNow(org);
+        expect(yield* passWhileDown).toBe(1);
+        expect(yield* retryRows(org)).toMatchObject([
+          { attempts: 3, retry_in_minutes: 30 },
+        ]);
+        yield* retryNow(org);
+        expect(yield* passWhileDown).toBe(1);
+        expect(yield* passWhileDown).toBe(0);
+        expect(dmsTo(slackUserId)).toHaveLength(0);
+        expect(yield* retryRows(org)).toEqual([
+          {
+            outcome: "not_sent",
+            reason: "agent_unavailable",
+            attempts: 4,
+            retry_in_minutes: null,
+          },
+        ]);
+      })
+  );
+
+  test.effect("a push that may have been sent is never retried", () =>
     Effect.gen(function* () {
-      const org = uniqueId("org_inbox_dms_down_");
-      const slackUserId = yield* connect(org);
+      const org = uniqueId("org_inbox_dms_unknown_");
+      yield* connect(org);
       yield* dmsOn(org, true);
-      const review = yield* asked(org, 14);
-      echo.down = true;
-      const pushed = yield* Effect.ensuring(
-        pass,
-        Effect.sync(() => {
-          echo.down = false;
-        })
-      );
-      expect(pushed).toBe(1);
-      expect(dmsTo(slackUserId)).toHaveLength(0);
-      expect(yield* dmRows(org)).toEqual([
+      const review = yield* asked(org, 16);
+      yield* execute(sql`insert into ledger.inbox_dms
+          (org_id, person_id, ask_id, outcome, reason, created_at, settled_at)
+          values (${org}, ${OWNER}, ${review}, 'unknown', 'slack_unreachable', now(), now())`);
+      expect(yield* pass).toBe(0);
+      expect(yield* retryRows(org)).toEqual([
         {
-          ask_id: review,
-          outcome: "not_sent",
-          reason: "agent_unavailable",
+          outcome: "unknown",
+          reason: "slack_unreachable",
+          attempts: 1,
+          retry_in_minutes: null,
         },
       ]);
     })

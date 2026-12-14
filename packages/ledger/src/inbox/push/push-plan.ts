@@ -22,10 +22,15 @@ export const HOLD_REASONS = [
 ] as const;
 export type HoldReason = (typeof HOLD_REASONS)[number];
 
-export const SETTLE_HOLDS: readonly HoldReason[] = [
+export const PASSING_HOLDS: readonly HoldReason[] = [
+  "quiet",
   "too_fresh",
   "awaiting_answer",
 ];
+
+export const RETRY_AFTER = [1, 5, 30].map((minutes) =>
+  Duration.toMillis(Duration.minutes(minutes))
+);
 
 export interface Held<A> {
   readonly item: A;
