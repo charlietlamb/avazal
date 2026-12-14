@@ -25,15 +25,15 @@ describe("judged links", () => {
     expect(link).toMatchObject({ rel: "discusses", to: pullA.subject });
   });
 
-    test("a thread Jev judges to cover two pull requests touches both instead of merging them", () => {
-      const links = judgedLinks(
-        thread,
-        new Map([
-          [pullA, 0.9],
-          [pullB, 0.8],
-        ]),
-        { several: (item) => (item === thread ? 0.9 : 0) }
-      );
+  test("a thread Jev judges to cover two pull requests touches both instead of merging them", () => {
+    const links = judgedLinks(
+      thread,
+      new Map([
+        [pullA, 0.9],
+        [pullB, 0.8],
+      ]),
+      { several: (item) => (item === thread ? 0.9 : 0) }
+    );
     expect(links.map(({ rel, method }) => [rel, method])).toEqual([
       ["touches", "judge-touches"],
       ["touches", "judge-touches"],
@@ -51,24 +51,24 @@ describe("judged links", () => {
     expect(links.map(({ rel }) => rel)).toEqual(["discusses", "discusses"]);
   });
 
-    test("a request Jev judges to be one piece of work keeps discussing its ticket when two pull requests are also candidates", () => {
-      const links = judgedLinks(
-        thread,
-        new Map([
-          [ticket, 0.98],
-          [pullA, 0.65],
-          [pullB, 0.61],
-        ]),
-        { several: (item) => (item === thread ? 0.1 : 0) }
-      );
-      expect(links.map(({ rel, to }) => [rel, to])).toEqual([
-        ["discusses", ticket.subject],
-        ["discusses", pullA.subject],
-        ["discusses", pullB.subject],
-      ]);
-    });
+  test("a request Jev judges to be one piece of work keeps discussing its ticket when two pull requests are also candidates", () => {
+    const links = judgedLinks(
+      thread,
+      new Map([
+        [ticket, 0.98],
+        [pullA, 0.65],
+        [pullB, 0.61],
+      ]),
+      { several: (item) => (item === thread ? 0.1 : 0) }
+    );
+    expect(links.map(({ rel, to }) => [rel, to])).toEqual([
+      ["discusses", ticket.subject],
+      ["discusses", pullA.subject],
+      ["discusses", pullB.subject],
+    ]);
+  });
 
-    test("a pull request that cites its ticket is judged under the cued rule", () => {
+  test("a pull request that cites its ticket is judged under the cued rule", () => {
     const [cited] = judgedLinks(pullA, new Map([[ticket, 0.95]]), {
       cited: new Set([ticket.subject]),
     });
