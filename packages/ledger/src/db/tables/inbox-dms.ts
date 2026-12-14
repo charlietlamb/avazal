@@ -1,5 +1,5 @@
 import { instant, oneOf } from "@avazal/accounts/tables/columns";
-import { primaryKey, text } from "drizzle-orm/pg-core";
+import { integer, primaryKey, text } from "drizzle-orm/pg-core";
 import { orgId } from "../columns";
 import { ledger } from "../ledger-schema";
 
@@ -14,6 +14,8 @@ export const inboxDms = ledger.table(
     reason: text("reason"),
     createdAt: instant("created_at").notNull(),
     settledAt: instant("settled_at"),
+    attempts: integer("attempts").notNull().default(1),
+    retryAt: instant("retry_at"),
   },
   (table) => [
     primaryKey({ columns: [table.orgId, table.personId, table.askId] }),

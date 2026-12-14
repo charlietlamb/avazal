@@ -85,7 +85,7 @@ export const InboxDmsLive = Layer.effect(
           ...pushMessage(sending, site),
         });
         const settlement = Option.isNone(text)
-          ? notSent(AGENT_UNAVAILABLE)
+          ? notSent(AGENT_UNAVAILABLE, true)
           : yield* deliver(
               sender.send({
                 ...owner,
@@ -110,12 +110,13 @@ export const InboxDmsLive = Layer.effect(
           return 0;
         }
         const items = yield* needsYou(subscriber);
+        const at = yield* now;
         const history = yield* pushHistory(
           db,
           subscriber,
-          items.map(({ ask }) => ask)
+          items.map(({ ask }) => ask),
+          at
         );
-        const at = yield* now;
         const { held, send } = planPushes(items, history, {
           now: at.getTime(),
           quietUntil: subscriber.quiet_until,
