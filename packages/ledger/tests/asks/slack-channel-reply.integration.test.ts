@@ -1,6 +1,6 @@
 import { expect } from "bun:test";
 import { it } from "@avazal/testing/effect-test";
-import { Clock, Effect, Layer } from "effect";
+import { Clock, Effect, Layer, TestClock, TestContext } from "effect";
 import { group, inbox, inboxServices, join } from "../inbox/inbox-support";
 import { linkerServices, linkUp } from "../support/test-linker";
 import { slackServices } from "../support/test-slack";
@@ -122,6 +122,56 @@ it.live(layer)("Slack channel replies", (test) => {
         })
     );
   }
+
+  for (const mentioned of ["UMAYA", "UDAN"]) {
+    test.effect(
+      `a top-level answer that mentions ${mentioned} is offered to the judge and resolves the ask`,
+      () =>
+        Effect.gen(function* () {
+          const org = `org_slack_channel_mention_${mentioned}`;
+          yield* join(org, DAN);
+          const now = yield* Clock.currentTimeMillis;
+          const ask = yield* askInSlack(
+            org,
+            "UDAN",
+            timestamp(now, -4 * 86_400)
+          );
+          expect(yield* needsYou(org)).toEqual([ask.ask]);
+          channelPicks("answers1");
+          yield* slackPost(org, {
+            user: "UDAN",
+            text: `<@${mentioned}> ${ACK}`,
+            ts: timestamp(now, -60),
+          });
+          yield* judgeAll(org);
+          expect(offered()).toBe(1);
+          expect(yield* needsYou(org)).toEqual([]);
+        })
+    );
+  }
+
+  test.effect(
+    "an ask stays in the Inbox and can be answered 40 days later",
+    () =>
+      Effect.gen(function* () {
+        const org = "org_slack_channel_forty_days";
+        yield* TestClock.setTime(Date.now());
+        yield* join(org, DAN);
+        const now = yield* Clock.currentTimeMillis;
+        const ask = yield* askInSlack(org, "UDAN", timestamp(now, -60));
+        yield* TestClock.adjust("40 days");
+        expect(yield* needsYou(org)).toEqual([ask.ask]);
+        channelPicks("answers1");
+        yield* slackPost(org, {
+          user: "UDAN",
+          text: ACK,
+          ts: timestamp(yield* Clock.currentTimeMillis, -60),
+        });
+        yield* judgeAll(org);
+        expect(offered()).toBe(1);
+        expect(yield* needsYou(org)).toEqual([]);
+      }).pipe(Effect.provide(TestContext.TestContext))
+  );
 
   test.effect(
     "an older open ask does not make a late answer to the latest ask ambiguous",

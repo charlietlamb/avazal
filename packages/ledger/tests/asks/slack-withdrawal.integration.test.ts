@@ -104,11 +104,25 @@ it.live(layer)("Slack asker follow-ups in Chain Waiting", (test) => {
     })
   );
 
+  test.effect("a post to someone else is judged and Jev keeps the ask", () =>
+    Effect.gen(function* () {
+      const org = "org_slack_withdrawal_other_target";
+      const ask = yield* open(org);
+      const message = `<@UINES> ${FOUND}`;
+      channelPicks("none");
+      yield* post(org, { user: "UMAYA", text: message, ts: ts(10) });
+      yield* judgeAll(org);
+      expect(offeredTo()).toEqual([{ message, asks: [ASK] }]);
+      expect(
+        (yield* work(org, pr(1))).waiting.map((row) => String(row.ask))
+      ).toEqual([ask]);
+    })
+  );
+
   for (const [name, user, text, offset, channel, sourceId] of [
     ["other_channel", "UMAYA", FOUND, 10, "C2"],
     ["other_source", "UMAYA", FOUND, 10, "C1", "src_other_slack"],
     ["other_author", "UDAN", FOUND, 10, "C1"],
-    ["other_target", "UMAYA", `<@UINES> ${FOUND}`, 10, "C1"],
     ["out_of_order", "UMAYA", FOUND, -1, "C1"],
   ] as const) {
     test.effect(`${name} cannot withdraw the ask`, () =>

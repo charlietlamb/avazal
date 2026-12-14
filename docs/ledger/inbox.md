@@ -318,7 +318,7 @@ const list = (query: InboxQuery) =>
 
 - `InboxItem` carries the ask id, kind, stage, title, the cause event (concise), the place (source, channel or repository), the chain's id, key and title when there is one, the exit, `lastAskedAt` and `unread`.
 - `inbox.get` returns the root thread's events (at most 100) and leaves the chain to `work.get`. The web reads both, so the server has one timeline read.
-- A group is derived from the viewer's open asks of the last 30 days (at most `INBOX_MAX_ASKS`, 500, from `Config`), ordered as §2.4, and paged by a cursor over that order. Deriving the whole window keeps the order exact; the 150 ms target in §9.4 covers it.
+- A group is derived from the viewer's open asks, however old (at most `INBOX_MAX_ASKS`, 500, from `Config`), ordered as §2.4, and paged by a cursor over that order. Deriving the whole window keeps the order exact; the 150 ms target in §9.4 covers it.
 - `InboxItem` carries `openUrl`, the source's link to the thread, for **Open in Slack** and **Open on GitHub**.
 - The reads reach MCP through `agentOperations()`, so an agent acting for a person can ask what they owe. The writes are `personOnly`.
 - The web contract test (`apps/web/src/ledger/api/contract/server-schemas.ts`) gains every operation above. The web app imports these schemas, and no contract type is written by hand.

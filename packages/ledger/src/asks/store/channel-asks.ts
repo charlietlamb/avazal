@@ -16,7 +16,6 @@ import {
   probe,
   wholeOrg,
 } from "../../store/visible";
-import { ASK_WINDOW_MS } from "../ask-window";
 import type { CueEvent } from "../cues/addressees";
 
 const LATEST = Number.MAX_SAFE_INTEGER;
@@ -35,16 +34,14 @@ const Candidate = Schema.Struct({
 
 export type ChannelAsk = Omit<typeof Candidate.Type, "post">;
 
-const unaddressedPost = (event: CueEvent) =>
+const channelPost = (event: CueEvent) =>
   event.sourceKind === "slack" &&
   event.type === "slack.message.posted" &&
   event.actor !== undefined &&
   !isAgentEvent(event) &&
   typeof event.data.channel === "string" &&
   event.data.parent === undefined &&
-  Boolean(event.text) &&
-  (event.data.mentions === undefined ||
-    (Array.isArray(event.data.mentions) && event.data.mentions.length === 0));
+  Boolean(event.text);
 
 const inThread = sql`exists (
   select 1 from ledger.events t
@@ -57,8 +54,7 @@ const inThread = sql`exists (
 const candidates = (
   db: LedgerReader,
   orgId: string,
-  posts: readonly string[],
-  since: Date
+  posts: readonly string[]
 ) =>
   select(
     db,
@@ -68,7 +64,7 @@ const candidates = (
       from ledger.events f
       join ledger.asks a on a.org_id = f.org_id and a.kind = 'reply' and a.until_seq is null
         and a.addressee <> a.asker and a.root <> f.subject
-        and a.last_asked_at < f.occurred_at and a.last_asked_at >= ${since}
+        and a.last_asked_at < f.occurred_at
       join ledger.events asked on asked.org_id = a.org_id and asked.id = a.last_event_id
         and asked.source_id = f.source_id and asked.key_scope = f.key_scope
         and asked.type = 'slack.message.posted'
@@ -111,17 +107,11 @@ export const channelAsks = (
   events: readonly CueEvent[]
 ) =>
   Effect.gen(function* () {
-    const posts = events.filter(unaddressedPost).map(({ id }) => id);
+    const posts = events.filter(channelPost).map(({ id }) => id);
     if (posts.length === 0) {
       return new Map<string, readonly ChannelAsk[]>();
     }
-    const now = yield* Clock.currentTimeMillis;
-    const found = yield* candidates(
-      db,
-      orgId,
-      posts,
-      new Date(now - ASK_WINDOW_MS)
-    );
+    const found = yield* candidates(db, orgId, posts);
     const open =
       found.length === 0
         ? new Set<string>()

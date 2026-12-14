@@ -41,7 +41,7 @@ const AskRow = Schema.Struct({
 type AskRow = typeof AskRow.Type;
 
 export type AskFilter =
-  | { readonly since: Date; readonly limit: number }
+  | { readonly limit: number }
   | { readonly asks: readonly string[] }
   | { readonly roots: readonly string[]; readonly limit: number };
 
@@ -63,7 +63,7 @@ const narrowed = (filter: AskFilter): SQL => {
   if ("roots" in filter) {
     return sql`a.root = any(${textArray(filter.roots)})`;
   }
-  return sql`a.last_asked_at >= ${filter.since.toISOString()}::timestamptz`;
+  return sql`true`;
 };
 
 const capOf = (filter: AskFilter) =>
