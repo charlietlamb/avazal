@@ -1,6 +1,6 @@
 import type { OwedItem } from "@avazal/schema/assistant/owed";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { List } from "@avazal/ui/components/list/list";
-import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { DateTime } from "effect";
 import { conversationWithId } from "@/chat/directory/chat-directory";
 import { draftAge } from "@/chat/saved/saved-time";
@@ -18,9 +18,6 @@ import {
 import type { OwedActions } from "@/components/chat/owed/use-owed-actions";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { browserTimeZone } from "@/lib/browser-time-zone";
-
-const ACTION = buttonVariants({ size: "compact-sm", variant: "ghost" });
-const QUIET = buttonVariants({ size: "compact-sm", variant: "quiet" });
 
 export function OwedRow({
   actions,
@@ -75,43 +72,44 @@ export function OwedRow({
         </List.Meta>
         <List.Actions className="gap-0.5 group-has-data-popup-open/row:flex">
           {claimable(item) ? (
-            <button
-              className={buttonVariants({
-                size: "compact-sm",
-                variant: "hairline",
-              })}
+            <Button
               disabled={actions.claiming(item.ref)}
               onClick={() => actions.claim(item.ref)}
+              size="compact-sm"
               type="button"
+              variant="hairline"
             >
               Claim
-            </button>
+            </Button>
           ) : null}
           <OwedSnoozeMenu
             onSnooze={(until) => actions.snooze(item.ref, until)}
           />
-          <button
-            className={ACTION}
+          <Button
             onClick={() => actions.mark(item.ref, "done")}
+            size="compact-sm"
             type="button"
+            variant="ghost"
           >
             <CheckIcon />
             Done
-          </button>
-          <button
-            className={QUIET}
+          </Button>
+          <Button
             onClick={() => actions.mark(item.ref, "not_mine")}
+            size="compact-sm"
             type="button"
+            variant="quiet"
           >
             Not mine
-          </button>
-          <button
-            className={QUIET}
+          </Button>
+          <Button
             onClick={() => actions.mark(item.ref, "not_ask")}
+            size="compact-sm"
             type="button"
+            variant="quiet"
           >
             Not an ask
-          </button>
+          </Button>
         </List.Actions>
       </List.Row>
     </List.Swap>

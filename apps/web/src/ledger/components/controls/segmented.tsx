@@ -1,6 +1,6 @@
+import { RadioGroup } from "@avazal/ui/components/inputs/radio-group";
 import { cn } from "@avazal/ui/lib/utils";
 import { Radio } from "@base-ui/react/radio";
-import { RadioGroup } from "@base-ui/react/radio-group";
 
 import type { Ref } from "react";
 
@@ -15,7 +15,7 @@ export interface SegmentedOption<T extends string> {
 
 const SIZES = {
   sm: {
-    group: "rounded-[7px]",
+    group: "rounded-compact",
     radio:
       "h-6 min-w-13 shrink-0 gap-1.5 rounded-[5px] px-2.5 font-medium text-ink-muted text-xs/4 data-checked:bg-raised data-checked:shadow-[0_0_0_0.5px_#FFFFFF1A,0_1px_2px_#00000066]",
   },

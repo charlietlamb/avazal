@@ -1,4 +1,4 @@
-import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { cn } from "@avazal/ui/lib/utils";
 import { useNow } from "@/agents/use-now";
 import { AgentMark } from "@/components/agents/agent-mark";
@@ -136,20 +136,16 @@ export function TriggerRunTable({
                     {statusLine(entry)}
                   </span>
                   {entry.status === "failed" && run !== null ? (
-                    <button
-                      className={cn(
-                        buttonVariants({
-                          size: "compact-sm",
-                          variant: "ghost",
-                        }),
-                        "shrink-0 font-medium text-ink"
-                      )}
+                    <Button
+                      className="shrink-0 font-medium text-ink"
                       disabled={retry.isPending}
                       onClick={() => retry.mutate(run.id)}
+                      size="compact-sm"
                       type="button"
+                      variant="ghost"
                     >
                       Retry
-                    </button>
+                    </Button>
                   ) : null}
                 </span>
               </td>

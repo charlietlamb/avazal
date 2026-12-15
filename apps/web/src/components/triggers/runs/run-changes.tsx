@@ -1,5 +1,5 @@
 import type { ItemChange } from "@avazal/schema/agents/runs/run";
-import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { cn } from "@avazal/ui/lib/utils";
 import { ListChecksIcon } from "@phosphor-icons/react";
 import { useUndoChange } from "@/triggers/triggers-queries";
@@ -37,17 +37,16 @@ export function RunChanges({
             <span className="shrink-0 text-ink-secondary text-xs">Undone</span>
           ) : null}
           {editable && change.undone !== true ? (
-            <button
-              className={cn(
-                buttonVariants({ size: "mail-sm", variant: "ghost" }),
-                "shrink-0 px-1.5 font-medium text-ink-body"
-              )}
+            <Button
+              className="shrink-0 px-1.5 font-medium text-ink-body"
               disabled={undo.isPending}
               onClick={() => undo.mutate(change.receiptId)}
+              size="mail-sm"
               type="button"
+              variant="ghost"
             >
               Undo
-            </button>
+            </Button>
           ) : null}
         </li>
       ))}

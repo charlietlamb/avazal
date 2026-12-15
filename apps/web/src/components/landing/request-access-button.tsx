@@ -1,12 +1,12 @@
-import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { cn } from "@avazal/ui/lib/utils";
 import { startGoogleSignIn } from "@/errors/show-error-toast";
 import { arrowRightGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 
 const SIZE = {
-  sm: { button: "sm", label: "px-3 text-label", arrow: "px-2", icon: 14 },
-  xl: { button: "xl", label: "px-5", arrow: "px-3.5", icon: 16 },
+  sm: { label: "px-3 text-label", arrow: "px-2", icon: 14 },
+  xl: { label: "px-5", arrow: "px-3.5", icon: 16 },
 } as const;
 
 export function RequestAccessButton({
@@ -16,13 +16,10 @@ export function RequestAccessButton({
 }) {
   const style = SIZE[size];
   return (
-    <button
-      className={cn(
-        buttonVariants({ variant: "default", size: style.button }),
-        "group gap-0 px-0 transition-[background-color,scale] active:scale-97"
-      )}
+    <Button
+      className="group gap-0 px-0 transition-[background-color,scale] active:scale-97"
       onClick={startGoogleSignIn}
-      type="button"
+      size={size}
     >
       <span className={style.label}>Request access</span>
       <span
@@ -37,6 +34,6 @@ export function RequestAccessButton({
           size={style.icon}
         />
       </span>
-    </button>
+    </Button>
   );
 }

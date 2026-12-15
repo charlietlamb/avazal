@@ -2,10 +2,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { Combobox } from "@base-ui/react/combobox";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import type { Person } from "@/ledger/api/contract/person";
-import {
-  BUTTON_BASE,
-  BUTTON_VARIANT,
-} from "@/ledger/components/controls/button-styles";
+import { ledgerButtonClass } from "@/ledger/components/controls/button-styles";
 import { searchGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 import { MENU_PANEL, MENU_ROW } from "@/ledger/components/menu/menu-row";
@@ -44,7 +41,7 @@ export function SamePersonPicker({ person }: { readonly person: Person }) {
       <Combobox.Trigger
         aria-busy={merge.isPending}
         aria-label="Same person as…"
-        className={cn(BUTTON_BASE, BUTTON_VARIANT.outline, "grid")}
+        className={ledgerButtonClass("outline", "grid")}
         disabled={merge.isPending}
       >
         <span

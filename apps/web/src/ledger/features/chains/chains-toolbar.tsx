@@ -59,7 +59,7 @@ export function ChainsToolbar() {
     <Toolbar>
       <SearchBox
         className="mr-1 w-65 rounded-md"
-        onChange={(event) => box.onChange(event.target.value)}
+        onValue={box.onChange}
         placeholder="Search chains"
         value={box.value}
       />

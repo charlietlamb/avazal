@@ -4,6 +4,7 @@ import { useFileHref } from "@/components/chat/surfaces/file-image";
 import { StageVideoPlayer } from "@/components/chat/video/inline/lazy-video-players";
 import { useVideoPhase } from "@/components/chat/video/playback/use-video-phase";
 import { VideoFailureBlock } from "@/components/chat/video/playback/video-failure-block";
+import { MediaStage } from "@/components/chat/video/stage/media-stage";
 import { stageFit } from "@/components/chat/video/stage/stage-fit";
 
 export function StageVideo({
@@ -23,7 +24,7 @@ export function StageVideo({
     (phase.kind === "failed" ? phase.failure : null);
   if (failure !== null || href === null) {
     return (
-      <div className="flex size-full items-center justify-center [container-type:size]">
+      <MediaStage>
         <div
           className="overflow-hidden rounded-md"
           data-lightbox-media=""
@@ -36,7 +37,7 @@ export function StageVideo({
             onRetry={video.retry}
           />
         </div>
-      </div>
+      </MediaStage>
     );
   }
   return (

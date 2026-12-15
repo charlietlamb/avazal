@@ -1,5 +1,4 @@
 import { DropdownMenuItem } from "@avazal/ui/components/overlays/dropdown-menu";
-import { MENU_ITEM } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import { useMessage } from "@/components/chat/message/message-context";
@@ -19,7 +18,7 @@ export function MessageMenuItem({
   const { actions } = useMessage();
   return (
     <DropdownMenuItem
-      className={cn(MENU_ITEM, MESSAGE_MENU_ROW, className)}
+      className={cn(MESSAGE_MENU_ROW, className)}
       data-shortcut={shortcut}
       onClick={() => {
         actions?.closeOverlay();

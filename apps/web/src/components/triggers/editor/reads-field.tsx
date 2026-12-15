@@ -7,6 +7,10 @@ import {
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { MENU_NOTE } from "@avazal/ui/lib/popup";
 import { HashIcon } from "@/components/chat/chat-icons";
+import {
+  ADD_TRIGGER_PART,
+  TRIGGER_PARTS,
+} from "@/components/triggers/editor/trigger-editor-styles";
 import { RemovablePill } from "@/components/triggers/pills/removable-pill";
 
 const ICON = "size-2.5 shrink-0 text-icon";
@@ -31,7 +35,7 @@ export function ReadsField({
     }
   }
   return (
-    <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+    <span className={TRIGGER_PARTS}>
       {reads.map((id) => {
         const name = names.get(id) ?? "Direct message";
         return (
@@ -46,7 +50,7 @@ export function ReadsField({
         );
       })}
       <DropdownMenu modal={false}>
-        <DropdownMenuTrigger className="ml-0.5 text-ink-muted text-label leading-4.5 outline-none hover:text-ink focus-visible:text-ink">
+        <DropdownMenuTrigger className={ADD_TRIGGER_PART}>
           + channel
         </DropdownMenuTrigger>
         <DropdownMenuContent className="max-h-80 w-52 overflow-y-auto">

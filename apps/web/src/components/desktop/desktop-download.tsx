@@ -1,5 +1,4 @@
-import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
-import { cn } from "@avazal/ui/lib/utils";
+import { DesktopActionLink } from "@/components/desktop/desktop-action-link";
 import { AppleIcon } from "@/components/icons/app-icons";
 import { LandingFrame } from "@/components/landing/landing-frame";
 import { WebsiteAnalytics } from "@/lib/analytics/website-analytics";
@@ -11,24 +10,18 @@ export function DesktopDownload() {
   return (
     <LandingFrame body={DOWNLOAD_DESCRIPTION} title="Avazal for Mac.">
       <div className="flex flex-wrap items-center gap-3">
-        <a
-          className={buttonVariants({ size: "xl" })}
-          download
-          href={installerUrl("arm64")}
-        >
+        <DesktopActionLink download href={installerUrl("arm64")}>
           <AppleIcon />
           Download for Apple silicon
-        </a>
-        <a
-          className={cn(
-            buttonVariants({ variant: "glass", size: "xl" }),
-            "text-muted-foreground"
-          )}
+        </DesktopActionLink>
+        <DesktopActionLink
+          className="text-muted-foreground"
           download
           href={installerUrl("x64")}
+          variant="glass"
         >
           Download for Intel
-        </a>
+        </DesktopActionLink>
       </div>
       <WebsiteAnalytics />
     </LandingFrame>

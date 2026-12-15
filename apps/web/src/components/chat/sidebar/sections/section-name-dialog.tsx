@@ -8,6 +8,7 @@ import { useStore } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
 import { closeChannelDialog } from "@/chat/channels/channel-dialogs";
 import { failureReason } from "@/chat/composer/sending/send-failure";
+import { ChatDialogForm } from "@/components/chat/chat-dialog-form";
 import { useServiceName } from "@/components/chat/shell/chat-context";
 import { sectionNameReady } from "@/components/chat/sidebar/sections/section-name-ready";
 import { INLINE_ERRORS } from "@/errors/error-policy";
@@ -51,13 +52,7 @@ export function SectionNameDialog({
       title={title}
       width="form"
     >
-      <form
-        className="contents"
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
+      <ChatDialogForm onSubmit={submit}>
         <form.Field name="name">
           {(field) => (
             <LabelledField htmlFor="section-name" label="Name">
@@ -85,7 +80,7 @@ export function SectionNameDialog({
           pending={save.isPending}
           pendingLabel="Saving…"
         />
-      </form>
+      </ChatDialogForm>
     </DialogPanel>
   );
 }

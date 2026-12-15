@@ -7,6 +7,7 @@ import { useChatPreferences } from "@/chat/view/use-chat-preferences";
 import { ChatAppearanceCard } from "@/components/settings/appearance/chat-appearance-card";
 import { ThemeSelect } from "@/components/settings/appearance/theme-select";
 import { useThemeChoice } from "@/components/settings/appearance/use-theme-choice";
+import { SettingsControlRow } from "@/components/settings/layout/settings-control-row";
 import { SettingsLane } from "@/components/settings/layout/settings-lane";
 import { SettingsSection } from "@/components/settings/layout/settings-section";
 import { tabsAvailable } from "@/tabs/bar/use-show-tabs";
@@ -28,19 +29,14 @@ export function AppearanceSection() {
           </SettingsLane>
         </List.Row>
         {tabsAvailable ? (
-          <List.Row>
-            <List.Content>
-              <List.Title>Show tabs</List.Title>
-            </List.Content>
-            <SettingsLane kind="control">
-              <Switch
-                aria-label="Show tabs"
-                checked={preferences.showTabs}
-                disabled={!loaded}
-                onCheckedChange={(showTabs) => set({ showTabs })}
-              />
-            </SettingsLane>
-          </List.Row>
+          <SettingsControlRow title="Show tabs">
+            <Switch
+              aria-label="Show tabs"
+              checked={preferences.showTabs}
+              disabled={!loaded}
+              onCheckedChange={(showTabs) => set({ showTabs })}
+            />
+          </SettingsControlRow>
         ) : null}
       </SettingsFrame.Card>
       <SkeletonScope loading={!loaded}>

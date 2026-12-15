@@ -2,6 +2,7 @@ import { KbdChord } from "@avazal/ui/components/kbd";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
+import { keepFocus } from "@/components/chat/composer/agent/keep-focus";
 
 export type SendSize = "sm" | "md";
 
@@ -56,7 +57,7 @@ export function SendButton({
         data-design="send"
         disabled={!ready}
         onClick={onSubmit}
-        onMouseDown={(event) => event.preventDefault()}
+        onMouseDown={keepFocus}
         type="button"
       >
         {label}

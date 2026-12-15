@@ -1,22 +1,20 @@
 import type { AgentRunId } from "@avazal/schema/agents/runs/ids";
-import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
-import { cn } from "@avazal/ui/lib/utils";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { useRunActions } from "@/agents/use-run-actions";
 
 export function RunCardStop({ run }: { readonly run: AgentRunId }) {
   const { cancel } = useRunActions(run);
   return (
-    <button
-      className={cn(
-        buttonVariants({ variant: "ghost", size: "compact-xs" }),
-        "relative z-10 text-ink-muted"
-      )}
+    <Button
+      className="relative z-10 text-ink-muted"
       onClick={() => {
         cancel().catch(() => undefined);
       }}
+      size="compact-xs"
       type="button"
+      variant="ghost"
     >
       Stop
-    </button>
+    </Button>
   );
 }

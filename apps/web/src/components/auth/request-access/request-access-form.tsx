@@ -1,4 +1,4 @@
-import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
 import { AccessCard } from "@/components/auth/request-access/access-card";
@@ -69,13 +69,14 @@ export function RequestAccessForm({
             Couldn't send your request. Try again in a moment.
           </p>
         ) : null}
-        <button
-          className={cn(buttonVariants({ variant: "brand" }), "h-9 w-full")}
+        <Button
+          className="h-9 w-full"
           disabled={submitting}
           type="submit"
+          variant="brand"
         >
           {submitting ? "Sending…" : "Request access"}
-        </button>
+        </Button>
       </form>
     </AccessCard>
   );

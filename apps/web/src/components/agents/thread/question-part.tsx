@@ -2,6 +2,7 @@ import { isFinal } from "@avazal/harnesses/schema/run-state";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import type { QuestionPart as Question } from "@avazal/schema/agents/runs/transcript";
+import { Badge } from "@avazal/ui/components/badge/badge";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import { cn } from "@avazal/ui/lib/utils";
 import { CheckIcon } from "@phosphor-icons/react";
@@ -34,7 +35,7 @@ export function QuestionPart({
       <header className="flex flex-col gap-1 px-2 pt-1.5">
         {closed ? null : (
           <p className="flex items-center gap-1.5 font-medium text-ink-muted text-xs">
-            <span aria-hidden className="size-1.5 rounded-full bg-attention" />
+            <Badge.Dot className="bg-attention" tone="neutral" />
             {HARNESS_INFO[run.harness].name} needs you
           </p>
         )}

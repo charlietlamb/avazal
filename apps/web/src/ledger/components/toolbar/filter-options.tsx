@@ -1,8 +1,7 @@
 import { cn } from "@avazal/ui/lib/utils";
 import { Menu as BaseMenu } from "@base-ui/react/menu";
 import { useState } from "react";
-import { searchGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
-import { Icon } from "@/ledger/components/icon/icon";
+import { SearchBox } from "@/ledger/components/controls/search-box";
 import { FilterCheckbox } from "@/ledger/components/toolbar/filter-checkbox";
 import type { ToolbarFilter } from "@/ledger/components/toolbar/toolbar-filter";
 
@@ -14,17 +13,14 @@ export function FilterOptions({ filter }: { readonly filter: ToolbarFilter }) {
   );
   return (
     <>
-      <label className="flex h-8.5 shrink-0 items-center gap-2 px-2">
-        <Icon className="text-icon" glyph={searchGlyph} size={13} />
-        <input
-          aria-label={filter.searchLabel}
-          className="min-w-0 grow bg-transparent text-ink text-label/4.5 outline-none placeholder:text-ink-faint"
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={(event) => event.stopPropagation()}
-          placeholder={filter.searchLabel}
-          value={query}
-        />
-      </label>
+      <SearchBox
+        aria-label={filter.searchLabel}
+        look="menu"
+        onKeyDown={(event) => event.stopPropagation()}
+        onValue={setQuery}
+        placeholder={filter.searchLabel}
+        value={query}
+      />
       {visible.map((option) => {
         const checked = filter.values.includes(option.value);
         return (

@@ -1,6 +1,7 @@
 import { DOCS_URL } from "@avazal/schema/public/docs";
 import { SITE_ORIGIN } from "@avazal/schema/public/endpoints";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { LandingCopy } from "@/components/landing/landing-copy";
 import { LandingFrame } from "@/components/landing/landing-frame";
 import { PRIVACY_EMAIL } from "@/components/legal/legal-meta";
 import { FADE_LINK } from "@/lib/links/link-classes";
@@ -25,7 +26,7 @@ export const Route = createFileRoute("/contact")({
 function Contact() {
   return (
     <LandingFrame body={description} title="Contact Avazal">
-      <div className="flex max-w-140 flex-col gap-4 text-body text-muted-foreground">
+      <LandingCopy>
         <p>
           Email{" "}
           <a className={FADE_LINK} href={`mailto:${PRIVACY_EMAIL}`}>
@@ -50,7 +51,7 @@ function Contact() {
           </Link>
           .
         </p>
-      </div>
+      </LandingCopy>
     </LandingFrame>
   );
 }

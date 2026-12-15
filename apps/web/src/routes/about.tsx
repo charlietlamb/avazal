@@ -1,6 +1,7 @@
 import { DOCS_URL } from "@avazal/schema/public/docs";
 import { SITE_ORIGIN } from "@avazal/schema/public/endpoints";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { LandingCopy } from "@/components/landing/landing-copy";
 import { LandingFrame } from "@/components/landing/landing-frame";
 import { FADE_LINK } from "@/lib/links/link-classes";
 import { PRODUCT_DESCRIPTION } from "@/lib/site/public-site";
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/about")({
 function About() {
   return (
     <LandingFrame body={PRODUCT_DESCRIPTION} title="About Avazal">
-      <div className="flex max-w-140 flex-col gap-4 text-body text-muted-foreground">
+      <LandingCopy>
         <p>
           Teams decide things in Slack threads, ship them in pull requests and
           hand work to agents that start every session knowing nothing. Avazal
@@ -41,7 +42,7 @@ function About() {
         <Link className={FADE_LINK} to="/contact">
           Contact Avazal
         </Link>
-      </div>
+      </LandingCopy>
     </LandingFrame>
   );
 }

@@ -3,6 +3,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { externalOrg, orgsById } from "@/chat/channels/channel-admin";
 import { isPickable, type PickerOption } from "@/chat/directory/member-picker";
 import { LinkOutLabel } from "@/components/chat/link-out-label";
+import { RecipientOption } from "@/components/chat/new-message/recipient-option";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { OrgBadge } from "@/components/chat/workspace/org-badge";
 import { ContactAvatar } from "@/contacts/contact-avatar";
@@ -25,14 +26,12 @@ export function OptionRow({
   const pickable = isPickable(option);
   if (option.kind === "group") {
     return (
-      <button
-        aria-selected={active}
-        className={cn(ROW, active && "bg-menu-selected")}
+      <RecipientOption
+        active={active}
+        className={ROW}
         disabled={!pickable}
         id={id}
         onClick={() => onPick(option.members)}
-        role="option"
-        type="button"
       >
         <span className="flex size-5 shrink-0 items-center justify-center rounded-item bg-alpha-8 font-semibold text-2xs text-ink-secondary leading-3.5">
           @
@@ -43,20 +42,18 @@ export function OptionRow({
         <span className="text-ink-subtle text-xs">
           User group · {option.group.memberIds.length}
         </span>
-      </button>
+      </RecipientOption>
     );
   }
   const { member, state } = option;
   const org = externalOrg(member, orgsById(orgs));
   return (
-    <button
-      aria-selected={active}
-      className={cn(ROW, active && "bg-menu-selected")}
+    <RecipientOption
+      active={active}
+      className={ROW}
       disabled={!pickable}
       id={id}
       onClick={() => onPick([member])}
-      role="option"
-      type="button"
     >
       <ContactAvatar
         className={cn("rounded-item", state === "member" && "opacity-50")}
@@ -82,6 +79,6 @@ export function OptionRow({
           {state === "member" ? "Already in channel" : member.title}
         </span>
       )}
-    </button>
+    </RecipientOption>
   );
 }

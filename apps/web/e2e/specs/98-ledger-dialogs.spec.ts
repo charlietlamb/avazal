@@ -93,9 +93,38 @@ test("invite member opens on Email and returns focus to Invite on Esc", async ({
   const dialog = page.getByRole("dialog", { name: "Invite member" });
   await shoot(page, "invite-member");
   await expect(dialog.getByRole("textbox", { name: "Email" })).toBeFocused();
+  await dialog.getByLabel("Role").click();
+  await expect(page.getByRole("option", { name: "Owner" })).toBeVisible();
+  await page.getByRole("option", { name: "Member" }).click();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(invite).toBeFocused();
+});
+
+test("invite submits the selected Owner role without sending mail", async ({
+  page,
+  signedIn: _signedIn,
+}) => {
+  const endpoint = "**/api/auth/organization/invite-member";
+  await page.route(endpoint, (route) => route.fulfill({ json: {} }));
+  await page.goto("/settings/members");
+  const invite = page.getByRole("button", { name: "Invite", exact: true });
+  await expectHydrated(invite);
+  await invite.click();
+
+  const dialog = page.getByRole("dialog", { name: "Invite member" });
+  const email = "audit-owner@example.test";
+  await dialog.getByRole("textbox", { name: "Email" }).fill(email);
+  await dialog.getByLabel("Role").click();
+  await page.getByRole("option", { name: "Owner" }).click();
+
+  const request = page.waitForRequest(endpoint);
+  await dialog.getByRole("button", { name: "Send invite" }).click();
+  expect((await request).postDataJSON()).toMatchObject({
+    email,
+    role: "owner",
+  });
+  await expect(dialog).toBeHidden();
 });
 
 test("create key submits and dismisses with the shortcut", async ({

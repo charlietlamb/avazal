@@ -14,7 +14,6 @@ export function TriggerListSearch({
     <SearchBox
       aria-label="Search triggers"
       className="w-full min-w-0 max-w-65"
-      onChange={(event) => onChange(event.target.value)}
       onKeyDown={(event) => {
         if (event.key === "Escape" && value !== "") {
           event.preventDefault();
@@ -22,6 +21,7 @@ export function TriggerListSearch({
           onChange("");
         }
       }}
+      onValue={onChange}
       placeholder="Search triggers"
       ref={ref}
       value={value}

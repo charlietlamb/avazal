@@ -10,7 +10,7 @@ import { TruncatedMessage } from "@/ledger/features/timeline/truncated-message";
 import { clockTime } from "@/ledger/lib/format-time";
 
 export const ACTIVITY_ROW =
-  "flex h-8.5 w-full shrink-0 items-center rounded-[7px] px-2 text-left outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4";
+  "flex h-8.5 w-full shrink-0 items-center rounded-compact px-2 text-left outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4";
 
 export function ActivityLine({
   event,

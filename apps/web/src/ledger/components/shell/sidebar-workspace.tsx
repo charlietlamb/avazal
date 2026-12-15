@@ -33,7 +33,7 @@ export function SidebarWorkspace() {
     <div className="flex h-10 shrink-0 items-center gap-0.5 px-0.5">
       <SkeletonScope loading={loading}>
         <Menu>
-          <Menu.Trigger className="flex h-8 min-w-0 cursor-default items-center gap-2.25 rounded-[7px] px-1.5 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4 data-popup-open:bg-alpha-4">
+          <Menu.Trigger className="flex h-8 min-w-0 cursor-default items-center gap-2.25 rounded-compact px-1.5 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4 data-popup-open:bg-alpha-4">
             <WorkspaceIcon logo={session.workspace.logo} size={20} />
             <TruncatedText className="font-semibold text-ink text-sm/5 tracking-[-0.01em]">
               {session.workspace.name}
@@ -54,7 +54,7 @@ export function SidebarWorkspace() {
       <SidebarToggle />
       <button
         aria-label="Search"
-        className="flex size-7 shrink-0 items-center justify-center rounded-[7px] text-icon outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4"
+        className="flex size-7 shrink-0 items-center justify-center rounded-compact text-icon outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4"
         onClick={() => {
           setOpenMobile(false);
           setDashboardMenuOpen(true);

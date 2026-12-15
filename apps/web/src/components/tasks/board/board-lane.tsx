@@ -1,6 +1,7 @@
 import type { TaskField } from "@avazal/schema/tasks/tasks";
 import type { KeyboardEvent } from "react";
 import { BoardCard } from "@/components/tasks/board/board-card";
+import { BoardColumn } from "@/components/tasks/board/board-column";
 import { LaneLead } from "@/components/tasks/board/lane-lead";
 import {
   laneId,
@@ -26,9 +27,8 @@ export function BoardLane({
   readonly onCardKey: (event: KeyboardEvent<HTMLElement>) => void;
 }) {
   return (
-    <section
+    <BoardColumn
       aria-label={lane.label}
-      className="flex w-67 shrink-0 flex-col gap-1.5"
       data-design="board-lane"
       {...drag.lane(lane.key)}
     >
@@ -65,6 +65,6 @@ export function BoardLane({
           values={groupValues(field, lane.key) ?? {}}
         />
       ) : null}
-    </section>
+    </BoardColumn>
   );
 }

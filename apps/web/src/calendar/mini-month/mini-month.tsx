@@ -1,5 +1,5 @@
 import { type LocalDate, localDateKey } from "@avazal/schema/time/zoned-time";
-import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { formatLocalDay } from "@avazal/ui/lib/time/format-date";
 import { cn } from "@avazal/ui/lib/utils";
 import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
@@ -12,7 +12,12 @@ import {
 } from "@/calendar/mini-month/mini-month-grid";
 import { useMiniMonth } from "@/calendar/mini-month/use-mini-month";
 
-const STEP_BUTTON = `flex size-5 shrink-0 items-center justify-center rounded-sm text-ink-faint outline-hidden hover:bg-alpha-4 hover:text-ink-muted ${FOCUS_RING} [&_svg]:size-3`;
+const STEP_BUTTON = "rounded-sm outline-hidden hover:text-ink-muted";
+
+const MONTH_STEPS = [
+  { label: "Previous month", offset: -1, Icon: CaretLeftIcon },
+  { label: "Next month", offset: 1, Icon: CaretRightIcon },
+] as const;
 
 export function MiniMonth({
   date,
@@ -36,22 +41,18 @@ export function MiniMonth({
         <h2 className="flex-1 font-medium text-ink-body text-xs">
           {formatLocalDay(month, "MMMM yyyy")}
         </h2>
-        <button
-          aria-label="Previous month"
-          className={STEP_BUTTON}
-          onClick={() => step(-1)}
-          type="button"
-        >
-          <CaretLeftIcon />
-        </button>
-        <button
-          aria-label="Next month"
-          className={STEP_BUTTON}
-          onClick={() => step(1)}
-          type="button"
-        >
-          <CaretRightIcon />
-        </button>
+        {MONTH_STEPS.map(({ label, offset, Icon }) => (
+          <IconButton
+            aria-label={label}
+            className={STEP_BUTTON}
+            key={offset}
+            onClick={() => step(offset)}
+            size="xs"
+            variant="faint"
+          >
+            <Icon />
+          </IconButton>
+        ))}
       </div>
       <div aria-hidden className="flex h-5 shrink-0 items-center">
         {(weeks[0] ?? []).map((day) => (

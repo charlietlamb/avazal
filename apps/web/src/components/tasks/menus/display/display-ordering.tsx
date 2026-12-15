@@ -1,3 +1,4 @@
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { DropdownMenuCheckboxItem } from "@avazal/ui/components/overlays/dropdown-menu";
 import { SortUpGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
 import { SELECT_PILL } from "@avazal/ui/lib/styles/table-toolbar/tool-class";
@@ -36,18 +37,20 @@ export function DisplayOrdering() {
         ))}
       </DisplaySelect>
       {sort === undefined || sorted === undefined ? null : (
-        <button
+        <IconButton
           aria-label={`Direction, ${sortWords(sorted, sort.direction)}`}
           className={cn(SELECT_PILL, "w-6 justify-center px-0")}
           onClick={() =>
             edit(sortBy(sorted.id, sort.direction === "asc" ? "desc" : "asc"))
           }
+          size={null}
           type="button"
+          variant={null}
         >
           <SortUpGlyph
             className={cn(sort.direction === "desc" && "rotate-180")}
           />
-        </button>
+        </IconButton>
       )}
     </DisplayRow>
   );

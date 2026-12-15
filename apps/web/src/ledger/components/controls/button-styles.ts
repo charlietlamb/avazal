@@ -1,7 +1,9 @@
-export const BUTTON_BASE =
-  "inline-flex h-7 shrink-0 cursor-default items-center gap-1.5 rounded-[7px] px-2.5 font-medium text-label/4.5 outline-none transition-colors duration-control focus-visible:shadow-[0_0_0_2px_var(--color-panel),0_0_0_3px_var(--color-ink)] disabled:opacity-50";
+import { cn } from "@avazal/ui/lib/utils";
 
-export const BUTTON_VARIANT = {
+const LEDGER_BUTTON =
+  "inline-flex h-7 shrink-0 cursor-default items-center gap-1.5 rounded-compact px-2.5 font-medium text-label/4.5 outline-none transition-colors duration-control focus-visible:shadow-[0_0_0_2px_var(--color-panel),0_0_0_3px_var(--color-ink)] disabled:opacity-50";
+
+const VARIANT = {
   primary: "bg-brand text-primary-foreground hover:bg-brand/90",
   ink: "bg-ink text-background hover:bg-ink/90",
   outline:
@@ -12,4 +14,8 @@ export const BUTTON_VARIANT = {
   chip: "bg-chip font-normal text-ink-muted text-xs/4 hover:bg-alpha-8",
 } as const;
 
-export type ButtonVariant = keyof typeof BUTTON_VARIANT;
+export type ButtonVariant = keyof typeof VARIANT;
+
+export function ledgerButtonClass(variant: ButtonVariant, className?: string) {
+  return cn(LEDGER_BUTTON, VARIANT[variant], className);
+}

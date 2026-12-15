@@ -1,3 +1,4 @@
+import { AvatarStack } from "@avazal/ui/components/avatar/avatar-stack";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ActorPerson } from "@/ledger/api/contract/person";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
@@ -13,9 +14,9 @@ export function PersonStack({
 }) {
   const hidden = people.slice(MAX_SHOWN);
   return (
-    <div
+    <AvatarStack
       className={cn(
-        "flex items-center *:not-first:-ml-0.75 *:shadow-[0_0_0_2px_var(--color-panel)]",
+        "shrink *:not-first:-ml-0.75 *:rounded-sm *:shadow-[0_0_0_2px_var(--color-panel)] *:ring-0",
         className
       )}
     >
@@ -30,6 +31,6 @@ export function PersonStack({
           {`+${hidden.length}`}
         </span>
       ) : null}
-    </div>
+    </AvatarStack>
   );
 }

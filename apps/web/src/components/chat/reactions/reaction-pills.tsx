@@ -1,7 +1,6 @@
 import type { Reaction } from "@avazal/schema/chat/messages/message";
 import {
   Popover,
-  PopoverContent,
   PopoverTrigger,
 } from "@avazal/ui/components/overlays/popover";
 import { TooltipTrigger } from "@avazal/ui/components/overlays/tooltip";
@@ -13,9 +12,9 @@ import { ChatEmojiTarget } from "@/components/chat/emoji/chat-emoji-target";
 import { EmojiGlyph } from "@/components/chat/emoji/emoji-glyph";
 import {
   EmojiPicker,
-  PICKER_SURFACE,
   pickerIntent,
 } from "@/components/chat/emoji/emoji-picker";
+import { EmojiPickerContent } from "@/components/chat/emoji/emoji-picker-content";
 import { RollingCount } from "@/components/chat/feedback/rolling-count";
 import { addReaction } from "@/components/chat/message/hover-bar/add-reaction";
 import { MessageContext } from "@/components/chat/message/message-context";
@@ -88,9 +87,9 @@ export function ReactionPills({
           >
             <AddReactionIcon />
           </PopoverTrigger>
-          <PopoverContent align="start" className={PICKER_SURFACE}>
+          <EmojiPickerContent align="start">
             <EmojiPicker onPick={pick} />
-          </PopoverContent>
+          </EmojiPickerContent>
         </Popover>
       ) : null}
     </div>

@@ -3,7 +3,7 @@ import type { Source } from "@/ledger/api/contract/source";
 import {
   PropertyRow,
   PropertyValue,
-} from "@/ledger/features/sources/property-row";
+} from "@/ledger/components/detail-row/property-row";
 
 type SlackDetail = Extract<Source, { kind: "slack" }>["slack"];
 

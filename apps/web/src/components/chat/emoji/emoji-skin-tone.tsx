@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { EmojiChoice } from "@/components/chat/emoji/emoji-choice";
 import { EmojiGlyph } from "@/components/chat/emoji/emoji-glyph";
 import { EMOJI_TONES } from "@/components/chat/emoji/use-emoji-picker";
 
@@ -30,19 +31,18 @@ export function EmojiSkinTone({
           className="absolute right-4.75 bottom-11 flex rounded-lg border border-border-subtle bg-menu p-1"
         >
           {EMOJI_TONES.map((candidate) => (
-            <button
+            <EmojiChoice
               aria-label={candidate.label}
               aria-pressed={tone === candidate.tone}
-              className="flex h-8 w-9.25 items-center justify-center rounded-sm text-subject leading-none outline-none hover:bg-alpha-8 focus-visible:bg-alpha-8 aria-pressed:bg-alpha-8 [&_img]:size-5.5"
+              className="w-9.25 hover:bg-alpha-8 focus-visible:bg-alpha-8 aria-pressed:bg-alpha-8"
               key={candidate.label}
+              name="raised_hand"
               onClick={() => {
                 onTone(candidate.tone);
                 setChoosing(false);
               }}
-              type="button"
-            >
-              <EmojiGlyph name="raised_hand" skinTone={candidate.tone} />
-            </button>
+              tone={candidate.tone}
+            />
           ))}
         </fieldset>
       ) : null}

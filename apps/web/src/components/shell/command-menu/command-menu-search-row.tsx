@@ -1,6 +1,5 @@
 import { CommandPalette } from "@avazal/ui/components/command-palette/command-palette";
-import { CommandItem } from "@avazal/ui/components/ui/dialog/command";
-import { PALETTE_HINT, PALETTE_ITEM, PALETTE_NAME } from "@avazal/ui/lib/popup";
+import { PALETTE_HINT, PALETTE_NAME } from "@avazal/ui/lib/popup";
 import { cn } from "@avazal/ui/lib/utils";
 import { CommandMenuIcon } from "@/components/shell/command-menu/command-menu-icon";
 
@@ -14,11 +13,7 @@ export function CommandMenuSearchRow({
   readonly text: string;
 }) {
   return (
-    <CommandItem
-      className={PALETTE_ITEM}
-      onSelect={onSelect}
-      value={SEARCH_ROW_VALUE}
-    >
+    <CommandPalette.Row onSelect={onSelect} value={SEARCH_ROW_VALUE}>
       <CommandMenuIcon icon={CommandPalette.SearchIcon} />
       <span
         className={cn(
@@ -36,7 +31,6 @@ export function CommandMenuSearchRow({
       >
         ⇧↵
       </span>
-      <CommandPalette.EnterKey />
-    </CommandItem>
+    </CommandPalette.Row>
   );
 }

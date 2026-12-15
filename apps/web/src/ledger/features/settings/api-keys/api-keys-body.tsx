@@ -31,7 +31,7 @@ export function ApiKeysBody({
         {keys.length > 0 ? (
           <SearchBox
             className="w-65"
-            onChange={(event) => setQuery(event.target.value)}
+            onValue={setQuery}
             placeholder="Search keys"
             value={query}
           />

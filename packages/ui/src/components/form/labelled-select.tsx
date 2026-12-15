@@ -1,11 +1,11 @@
 import { LabelledField } from "@avazal/ui/components/form/labelled-field";
 import {
   Select,
-  SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@avazal/ui/components/ui/select/select";
 import { SelectContent } from "@avazal/ui/components/ui/select/select-content";
+import { SelectOptions } from "@avazal/ui/components/ui/select/select-options";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 
@@ -54,11 +54,7 @@ export function LabelledSelect({
           <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>
-          {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
+          <SelectOptions options={options} />
         </SelectContent>
       </Select>
     </LabelledField>

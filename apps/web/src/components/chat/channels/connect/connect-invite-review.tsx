@@ -6,6 +6,7 @@ import { Input } from "@avazal/ui/components/inputs/input";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useStore } from "@tanstack/react-form";
 import { Schema } from "effect";
+import { ChatDialogForm } from "@/components/chat/chat-dialog-form";
 
 const labels = {
   Invite: "Send invitation",
@@ -54,12 +55,9 @@ export function ConnectInviteReview({
       })
   );
   return (
-    <form
+    <ChatDialogForm
       className="flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        form.handleSubmit().catch(() => undefined);
-      }}
+      onSubmit={() => form.handleSubmit().catch(() => undefined)}
     >
       <p className="break-words rounded-control border border-border p-3 text-ink text-label">
         {summary}
@@ -124,6 +122,6 @@ export function ConnectInviteReview({
         pending={pending}
         pendingLabel="Sending…"
       />
-    </form>
+    </ChatDialogForm>
   );
 }

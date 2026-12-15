@@ -44,7 +44,7 @@ export function PeopleSettingsPage() {
         <Settings.Toolbar>
           <SearchBox
             className="w-65"
-            onChange={(event) => setQuery(event.target.value)}
+            onValue={setQuery}
             placeholder="Search people and accounts"
             value={query}
           />

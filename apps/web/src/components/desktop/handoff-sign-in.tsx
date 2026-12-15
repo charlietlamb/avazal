@@ -2,7 +2,7 @@ import {
   DESKTOP_CONNECT_PATH,
   DESKTOP_RETURN_PATH,
 } from "@avazal/schema/desktop/bridge";
-import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { useEffect, useState } from "react";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { DesktopReturn } from "@/components/desktop/desktop-return";
@@ -71,20 +71,14 @@ export function HandoffSignIn({
     >
       <div className="flex flex-wrap items-center gap-3">
         {user ? (
-          <button
-            className={buttonVariants({ size: "xl" })}
-            onClick={reportErrors(continueAs)}
-            type="button"
-          >
+          <Button onClick={reportErrors(continueAs)} size="xl" type="button">
             Continue as {user.email}
-          </button>
+          </Button>
         ) : null}
         <GoogleSignInButton
-          className={buttonVariants({
-            variant: user ? "glass" : "default",
-            size: "xl",
-          })}
           onClick={reportErrors(signInWithGoogle)}
+          size="xl"
+          variant={user ? "glass" : "default"}
         />
       </div>
     </LandingFrame>

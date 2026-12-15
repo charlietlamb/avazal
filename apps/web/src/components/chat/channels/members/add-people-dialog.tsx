@@ -14,6 +14,7 @@ import { useDirectoryBackend } from "@/chat/directory/directory-backend";
 import { conversationMembersQuery } from "@/chat/directory/directory-queries";
 import { LinkOutNote } from "@/components/chat/channels/link-out-note";
 import { MemberPicker } from "@/components/chat/channels/members/member-picker";
+import { ChatDialogForm } from "@/components/chat/chat-dialog-form";
 import { OperationFailure } from "@/components/chat/feedback/operation-failure";
 import {
   useChatDirectory,
@@ -82,13 +83,7 @@ export function AddPeopleDialog({
       title={`${copy.title} #${conversation.name}`}
       width="picker"
     >
-      <form
-        className="contents"
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
+      <ChatDialogForm onSubmit={submit}>
         <form.Field name="picked">
           {(field) => (
             <MemberPicker
@@ -140,7 +135,7 @@ export function AddPeopleDialog({
         >
           {step}
         </DialogFooter>
-      </form>
+      </ChatDialogForm>
     </DialogPanel>
   );
 }

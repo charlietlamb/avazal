@@ -7,6 +7,10 @@ import { Schema } from "effect";
 import { Fragment } from "react";
 import { AboutPill } from "@/components/triggers/editor/about-pill";
 import { ConditionPill } from "@/components/triggers/editor/condition-pill";
+import {
+  ADD_TRIGGER_PART,
+  TRIGGER_PARTS,
+} from "@/components/triggers/editor/trigger-editor-styles";
 import { ClauseWord } from "@/components/triggers/pills/clause-word";
 import { NO_DATES } from "@/triggers/trigger-fields";
 import { clausesOf } from "@/triggers/trigger-sentence";
@@ -42,7 +46,7 @@ export function TriggerWhen({
       }}
       state={{ filters: when, search: "" }}
     >
-      <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+      <span className={TRIGGER_PARTS}>
         {clausesOf(when).map((clause) => (
           <Fragment key={clause.key}>
             <ClauseWord>{clause.connector}</ClauseWord>
@@ -53,10 +57,7 @@ export function TriggerWhen({
             )}
           </Fragment>
         ))}
-        <FilterMenu
-          align="start"
-          className="ml-0.5 text-ink-muted text-label leading-4.5 outline-none hover:text-ink focus-visible:text-ink"
-        >
+        <FilterMenu align="start" className={ADD_TRIGGER_PART}>
           + condition
         </FilterMenu>
       </span>

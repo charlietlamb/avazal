@@ -221,6 +221,7 @@
   --radius-xs: 4px;
   --radius-tile: 4px;
   --radius-item: 6px;
+  --radius-compact: 7px;
   --radius-control: 8px;
   --spacing-hairline: 0.5px;
   --container-toast: min(640px, 100% - 32px);

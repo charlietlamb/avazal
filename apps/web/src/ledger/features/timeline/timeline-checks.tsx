@@ -4,7 +4,7 @@ import type { ChainState } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
 import { chevronRightGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
-import { useEventRow } from "@/ledger/features/event/use-event-row";
+import { EventRowButton } from "@/ledger/features/event/event-row-button";
 import { useExpandRun } from "@/ledger/features/event/use-expand-run";
 import {
   checkItems,
@@ -37,16 +37,14 @@ export function TimelineChecks({
   const [open, setOpen] = useState(() =>
     items.some(({ outcome }) => outcome === "failed")
   );
-  const row = useEventRow(open ? [] : run.map(({ id }) => id));
   const expand = useExpandRun(latest, () => setOpen(true));
   return (
     <TimelineStep event={latest} first={first} last={last} terminal={terminal}>
-      <button
+      <EventRowButton
         aria-expanded={open}
-        className={cn(TIMELINE_ROW, "group", row.className)}
+        className={cn(TIMELINE_ROW, "group")}
+        ids={open ? [] : run.map(({ id }) => id)}
         onClick={open ? () => setOpen(false) : expand}
-        ref={row.ref}
-        type="button"
       >
         <TimelineSummary
           event={latest}
@@ -64,7 +62,7 @@ export function TimelineChecks({
             size={12}
           />
         </span>
-      </button>
+      </EventRowButton>
       {open ? (
         <ul
           aria-label="Checks"

@@ -1,6 +1,5 @@
-import { cn } from "@avazal/ui/lib/utils";
 import type { EventView } from "@/ledger/api/contract/event";
-import { useEventRow } from "@/ledger/features/event/use-event-row";
+import { EventRowButton } from "@/ledger/features/event/event-row-button";
 import { useExpandRun } from "@/ledger/features/event/use-expand-run";
 import {
   ACTIVITY_ROW,
@@ -15,19 +14,17 @@ export function ActivityRun({
   readonly events: readonly [EventView, ...EventView[]];
   readonly onExpand: () => void;
 }) {
-  const row = useEventRow(events.map(({ id }) => id));
   const expand = useExpandRun(events[0], onExpand);
   return (
-    <button
+    <EventRowButton
       aria-expanded={false}
-      className={cn(ACTIVITY_ROW, row.className)}
+      className={ACTIVITY_ROW}
+      ids={events.map(({ id }) => id)}
       onClick={expand}
-      ref={row.ref}
-      type="button"
     >
       <ActivityLine event={events[0]}>
         <RunCount count={events.length} />
       </ActivityLine>
-    </button>
+    </EventRowButton>
   );
 }

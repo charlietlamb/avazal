@@ -1,4 +1,6 @@
+import { Button } from "@avazal/ui/components/buttons/button";
 import { cn } from "@avazal/ui/lib/utils";
+import type { ComponentProps } from "react";
 import { GoogleMark } from "@/components/brand/google-mark";
 import { startGoogleSignIn } from "@/errors/show-error-toast";
 
@@ -6,19 +8,22 @@ export function GoogleSignInButton({
   className,
   label = "Sign in with Google",
   onClick = startGoogleSignIn,
-}: {
+  size = null,
+  variant = null,
+}: Pick<ComponentProps<typeof Button>, "size" | "variant"> & {
   readonly className?: string;
   readonly label?: string;
   readonly onClick?: () => void;
 }) {
   return (
-    <button
+    <Button
       className={cn("inline-flex items-center gap-2", className)}
       onClick={onClick}
-      type="button"
+      size={size}
+      variant={variant}
     >
       <GoogleMark />
       {label}
-    </button>
+    </Button>
   );
 }

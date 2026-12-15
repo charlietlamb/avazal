@@ -11,7 +11,7 @@ import {
 
 export function FilterPill({ filter }: { readonly filter: ToolbarFilter }) {
   return (
-    <div className="flex h-7 shrink-0 items-center rounded-[7px] bg-chip">
+    <div className="flex h-7 shrink-0 items-center rounded-compact bg-chip">
       <Menu>
         <Menu.Trigger
           render={

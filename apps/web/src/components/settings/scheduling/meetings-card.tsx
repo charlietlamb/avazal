@@ -1,7 +1,5 @@
-import { List } from "@avazal/ui/components/list/list";
 import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
-import { OptionSelect } from "@/components/settings/forms/option-select";
-import { SettingsLane } from "@/components/settings/layout/settings-lane";
+import { OptionSelectRow } from "@/components/settings/forms/option-select-row";
 import {
   BUFFER_OPTIONS,
   durationLabel,
@@ -35,20 +33,13 @@ export function MeetingsCard({ form }: { readonly form: SchedulingForm }) {
       {DURATIONS.map((duration) => (
         <form.Field key={duration.name} name={duration.name}>
           {(field) => (
-            <List.Row>
-              <List.Content>
-                <List.Title>{duration.title}</List.Title>
-              </List.Content>
-              <SettingsLane kind="control">
-                <OptionSelect
-                  label={durationLabel}
-                  name={duration.title}
-                  onChange={field.handleChange}
-                  options={withValue(duration.options, field.state.value)}
-                  value={field.state.value}
-                />
-              </SettingsLane>
-            </List.Row>
+            <OptionSelectRow
+              label={durationLabel}
+              name={duration.title}
+              onChange={field.handleChange}
+              options={withValue(duration.options, field.state.value)}
+              value={field.state.value}
+            />
           )}
         </form.Field>
       ))}

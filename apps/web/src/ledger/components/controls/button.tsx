@@ -1,9 +1,7 @@
-import { cn } from "@avazal/ui/lib/utils";
 import type { ComponentProps } from "react";
 import {
-  BUTTON_BASE,
-  BUTTON_VARIANT,
   type ButtonVariant,
+  ledgerButtonClass,
 } from "@/ledger/components/controls/button-styles";
 
 export function Button({
@@ -14,7 +12,7 @@ export function Button({
 }: ComponentProps<"button"> & { readonly variant: ButtonVariant }) {
   return (
     <button
-      className={cn(BUTTON_BASE, BUTTON_VARIANT[variant], className)}
+      className={ledgerButtonClass(variant, className)}
       type={type}
       {...props}
     />

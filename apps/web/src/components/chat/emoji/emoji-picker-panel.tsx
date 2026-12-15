@@ -15,7 +15,7 @@ import {
   SmileyIcon,
 } from "@phosphor-icons/react";
 import { EMOJI_CATEGORIES } from "@/chat/emoji/emoji-search";
-import { EmojiGlyph } from "@/components/chat/emoji/emoji-glyph";
+import { EmojiChoice } from "@/components/chat/emoji/emoji-choice";
 import { EmojiPickerFooter } from "@/components/chat/emoji/emoji-picker-footer";
 import { useEmojiPicker } from "@/components/chat/emoji/use-emoji-picker";
 
@@ -197,25 +197,23 @@ export function EmojiPickerPanel({
                         {row.names.map((name, offset) => {
                           const index = row.start + offset;
                           return (
-                            <button
-                              aria-label={`:${name}:`}
+                            <EmojiChoice
                               className={cn(
-                                "flex h-8 w-9 shrink-0 items-center justify-center rounded-sm text-subject leading-none outline-none [&_img]:size-5.5",
+                                "w-9 shrink-0",
                                 TINTS[index % TINTS.length]
                               )}
                               data-index={index}
                               data-selected={index === active}
                               key={name}
+                              name={name}
                               onClick={() => pick(name)}
                               onFocus={() => setSelected(index)}
                               onKeyDown={(event) => move(event, index)}
                               onMouseEnter={() => setSelected(index)}
                               ref={claimFocus}
                               tabIndex={index === (active ?? 0) ? 0 : -1}
-                              type="button"
-                            >
-                              <EmojiGlyph name={name} skinTone={tone} />
-                            </button>
+                              tone={tone}
+                            />
                           );
                         })}
                       </div>

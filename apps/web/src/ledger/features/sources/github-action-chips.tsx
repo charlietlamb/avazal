@@ -3,6 +3,7 @@ import {
   type GithubActionFamily,
 } from "@avazal/ledger/schema/github-scope";
 import { ACTION_LABELS } from "@/ledger/features/sources/github-families";
+import { GitHubScopeChipRow } from "@/ledger/features/sources/github-scope-chip-row";
 import { ScopeChip } from "@/ledger/features/sources/scope-chip";
 
 export function GitHubActionChips<F extends GithubActionFamily>({
@@ -18,7 +19,7 @@ export function GitHubActionChips<F extends GithubActionFamily>({
 }) {
   const labels: Readonly<Record<string, string>> = ACTION_LABELS[family];
   return (
-    <div className="flex flex-wrap gap-1.5 pt-0.5 pr-2 pb-2.5 pl-8">
+    <GitHubScopeChipRow>
       {GITHUB_FAMILY_ACTIONS[family].map((action) => {
         const pressed = actions.includes(action);
         return (
@@ -40,6 +41,6 @@ export function GitHubActionChips<F extends GithubActionFamily>({
           </ScopeChip>
         );
       })}
-    </div>
+    </GitHubScopeChipRow>
   );
 }

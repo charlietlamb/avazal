@@ -5,10 +5,8 @@ import { DialogPresence } from "@avazal/ui/components/ui/dialog/dialog-presence"
 import { cn } from "@avazal/ui/lib/utils";
 import { useState } from "react";
 import { imageSrc } from "@/agents/run-image";
-import {
-  TILE_COVER,
-  TILE_RING,
-} from "@/components/chat/composer/attachments/attachment-styles";
+import { RunImagePreview } from "@/components/agents/run-image-preview";
+import { MEDIA_TILE } from "@/components/chat/composer/attachments/attachment-styles";
 
 interface Opened {
   readonly height: number;
@@ -30,7 +28,7 @@ export function UserImages({
       <ul className="flex max-w-4/5 flex-wrap justify-end gap-2">
         {images.map((image, index) => (
           <li
-            className="group/tile relative size-24 shrink-0 overflow-hidden rounded-md bg-alpha-4"
+            className={cn(MEDIA_TILE, "size-24")}
             key={`${index}-${image.name}`}
           >
             <button
@@ -47,15 +45,7 @@ export function UserImages({
               title={image.name}
               type="button"
             >
-              <img
-                alt=""
-                className="size-full object-cover"
-                draggable={false}
-                height={96}
-                src={imageSrc(image)}
-                width={96}
-              />
-              <span aria-hidden className={cn(TILE_COVER, TILE_RING.ready)} />
+              <RunImagePreview image={image} size={96} />
             </button>
           </li>
         ))}

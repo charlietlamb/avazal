@@ -22,7 +22,7 @@ export function EventChainLink({ chain }: { readonly chain: Chain }) {
   return (
     <Link
       aria-keyshortcuts="C"
-      className="group flex h-10 cursor-default items-center gap-1.5 rounded-[7px] pr-1.5 pl-2 text-label/4.5 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4 focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-ink)]"
+      className="group flex h-10 cursor-default items-center gap-1.5 rounded-compact pr-1.5 pl-2 text-label/4.5 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4 focus-visible:shadow-[inset_0_0_0_1.5px_var(--color-ink)]"
       params={params}
       to="/chains/$chainId"
     >

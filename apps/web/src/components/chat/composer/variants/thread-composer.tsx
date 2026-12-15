@@ -1,6 +1,7 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import type { ExternalId } from "@avazal/schema/chat/ids";
 import { Composer } from "@/components/chat/composer/frame/composer";
+import { ConversationComposerCard } from "@/components/chat/composer/variants/conversation-composer-card";
 import { ConversationComposerProvider } from "@/components/chat/composer/variants/conversation-composer-provider";
 
 export function ThreadComposer({
@@ -23,24 +24,9 @@ export function ThreadComposer({
           key={rootId}
           threadRootId={rootId}
         />
-        <Composer.Card>
-          <Composer.AgentHeader />
-          <Composer.Scheduled />
-          <Composer.Body>
-            <Composer.Input />
-            <Composer.Attachments />
-            <Composer.AlsoSend />
-            <Composer.Toolbar>
-              <Composer.Plus />
-              <Composer.Emoji />
-              <Composer.More />
-              <Composer.Agent />
-              <Composer.Spacer />
-              <Composer.Waiting />
-              <Composer.Send />
-            </Composer.Toolbar>
-          </Composer.Body>
-        </Composer.Card>
+        <ConversationComposerCard header={<Composer.AgentHeader />}>
+          <Composer.AlsoSend />
+        </ConversationComposerCard>
       </Composer.Frame>
       <Composer.Snippet />
       <Composer.Link />

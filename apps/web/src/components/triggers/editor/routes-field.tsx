@@ -12,6 +12,10 @@ import {
 } from "@avazal/ui/components/overlays/dropdown-menu";
 import { MENU_HINT, MENU_NOTE } from "@avazal/ui/lib/popup";
 import { RouteModeRow } from "@/components/triggers/editor/route-mode-row";
+import {
+  ADD_TRIGGER_PART,
+  TRIGGER_PARTS,
+} from "@/components/triggers/editor/trigger-editor-styles";
 import { RemovablePill } from "@/components/triggers/pills/removable-pill";
 import type { ReportRoute, WhenSources } from "@/triggers/trigger-model";
 import {
@@ -63,7 +67,7 @@ export function RoutesField({
   const add = (route: ReportRoute) => onChange(withRoute(routes, route));
   return (
     <span className="flex min-w-0 flex-col gap-2">
-      <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+      <span className={TRIGGER_PARTS}>
         {routesAllowed(when, routes).map((route) => {
           const label = routeLabel(route, names);
           return (
@@ -77,7 +81,7 @@ export function RoutesField({
           );
         })}
         <DropdownMenu modal={false}>
-          <DropdownMenuTrigger className="ml-0.5 text-ink-muted text-label leading-4.5 outline-none hover:text-ink focus-visible:text-ink">
+          <DropdownMenuTrigger className={ADD_TRIGGER_PART}>
             + route
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-70">

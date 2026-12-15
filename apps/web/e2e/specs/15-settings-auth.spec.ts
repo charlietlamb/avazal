@@ -185,6 +185,10 @@ test("An invite is sent, then accepted once the email is verified", async ({
   await page.goto("/w/settings/members");
   await page.getByRole("button", { name: "Invite", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Invite a teammate" });
+  await dialog.getByLabel("Role").click();
+  await expect(page.getByRole("option", { name: "Admin" })).toBeVisible();
+  await expect(page.getByRole("option", { name: "Owner" })).toHaveCount(0);
+  await page.getByRole("option", { name: "Member" }).click();
   await dialog.getByLabel("Email").fill(email.toUpperCase());
   await dialog.getByLabel("Email").press("Enter");
   await expect(dialog).toHaveCount(0);

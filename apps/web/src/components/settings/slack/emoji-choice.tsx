@@ -1,7 +1,6 @@
 import { EmojiName } from "@avazal/schema/slack/ids";
 import {
   Popover,
-  PopoverContent,
   PopoverTrigger,
 } from "@avazal/ui/components/overlays/popover";
 import { Option, Schema } from "effect";
@@ -9,9 +8,9 @@ import { useState } from "react";
 import { EmojiGlyph } from "@/components/chat/emoji/emoji-glyph";
 import {
   EmojiPicker,
-  PICKER_SURFACE,
   pickerIntent,
 } from "@/components/chat/emoji/emoji-picker";
+import { EmojiPickerContent } from "@/components/chat/emoji/emoji-picker-content";
 import { ChipPill } from "@/components/pills/chip-pill";
 import type { EmojiOwners } from "@/components/settings/slack/reaction-rows";
 
@@ -54,7 +53,7 @@ export function EmojiChoice({
           <EmojiGlyph name={value} />
         </span>
       </PopoverTrigger>
-      <PopoverContent align="start" className={PICKER_SURFACE}>
+      <EmojiPickerContent align="start">
         {owner === undefined ? null : (
           <p
             className="truncate px-3.5 pt-2.5 text-ink-faint text-xs leading-4"
@@ -77,7 +76,7 @@ export function EmojiChoice({
             setOpen(false);
           }}
         />
-      </PopoverContent>
+      </EmojiPickerContent>
     </Popover>
   );
 }

@@ -47,16 +47,11 @@ export function RunList({
       />
     ));
   }
-  if (filtering) {
-    return (
-      <EmptyState variant="sidebar">
-        <EmptyState.Title>No results</EmptyState.Title>
-      </EmptyState>
-    );
-  }
   return (
-    <EmptyState data-runs-empty="" variant="sidebar">
-      <EmptyState.Title>No runs yet</EmptyState.Title>
+    <EmptyState data-runs-empty={filtering ? undefined : ""} variant="sidebar">
+      <EmptyState.Title>
+        {filtering ? "No results" : "No runs yet"}
+      </EmptyState.Title>
     </EmptyState>
   );
 }

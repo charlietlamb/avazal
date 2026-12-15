@@ -1,3 +1,5 @@
+import { BoardColumn } from "@/components/tasks/board/board-column";
+
 const LANES = [3, 2, 1] as const;
 
 export function BoardSkeleton() {
@@ -7,7 +9,7 @@ export function BoardSkeleton() {
       data-design="board-skeleton"
     >
       {LANES.map((cards, lane) => (
-        <div className="flex w-67 shrink-0 flex-col gap-1.5" key={lane}>
+        <BoardColumn key={lane}>
           <span className="flex h-8 items-center px-1">
             <span className="h-2.5 w-20 rounded-tile bg-chip" />
           </span>
@@ -17,7 +19,7 @@ export function BoardSkeleton() {
               key={card}
             />
           ))}
-        </div>
+        </BoardColumn>
       ))}
     </div>
   );

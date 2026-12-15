@@ -13,6 +13,7 @@ const merge = extendTailwindMerge({
         "xs",
         "tile",
         "item",
+        "compact",
         "control",
         "pane",
         "panel",

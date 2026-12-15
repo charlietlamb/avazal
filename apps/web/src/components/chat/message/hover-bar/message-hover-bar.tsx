@@ -1,6 +1,5 @@
 import {
   Popover,
-  PopoverContent,
   PopoverTrigger,
 } from "@avazal/ui/components/overlays/popover";
 import { MESSAGE_BAR, MESSAGE_BAR_BUTTON } from "@avazal/ui/lib/popup";
@@ -13,9 +12,9 @@ import {
 import { ChatLink } from "@/components/chat/chat-link";
 import {
   EmojiPicker,
-  PICKER_SURFACE,
   pickerIntent,
 } from "@/components/chat/emoji/emoji-picker";
+import { EmojiPickerContent } from "@/components/chat/emoji/emoji-picker-content";
 import { SaveLaterButton } from "@/components/chat/later/save-later-button";
 import { addReaction } from "@/components/chat/message/hover-bar/add-reaction";
 import { MessageBarTooltip } from "@/components/chat/message/hover-bar/message-bar-tooltip";
@@ -68,9 +67,9 @@ export function MessageHoverBar() {
               <AddReactionIcon />
             </PopoverTrigger>
           </MessageBarTooltip>
-          <PopoverContent align="end" className={PICKER_SURFACE}>
+          <EmojiPickerContent align="end">
             <EmojiPicker onPick={add} />
-          </PopoverContent>
+          </EmojiPickerContent>
         </Popover>
       ) : null}
       {canReply ? (

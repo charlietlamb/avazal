@@ -11,7 +11,7 @@ export function ChainPropertyLink({
 }) {
   return (
     <a
-      className="group -mx-1.5 flex h-7 min-w-0 items-center gap-2 rounded-[7px] px-1.5 text-ink text-label/4.5 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4"
+      className="group -mx-1.5 flex h-7 min-w-0 items-center gap-2 rounded-compact px-1.5 text-ink text-label/4.5 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4"
       href={href}
       rel="noreferrer"
       target="_blank"

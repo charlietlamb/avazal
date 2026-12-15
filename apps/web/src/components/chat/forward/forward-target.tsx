@@ -8,6 +8,7 @@ import {
   type Members,
 } from "@/chat/directory/chat-directory";
 import { useForward } from "@/components/chat/composer/forward/forward-context";
+import { FIELD_INPUT } from "@/components/chat/field-styles";
 import { TargetRow } from "@/components/chat/forward/target-row";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
@@ -46,7 +47,7 @@ export function ForwardTarget() {
             aria-expanded={options.length > 0}
             aria-label="Forward to"
             autoFocus
-            className="min-w-0 flex-1 bg-transparent text-ink text-label leading-4 outline-none placeholder:text-ink-subtle"
+            className={FIELD_INPUT}
             onChange={(event) => setQuery(event.target.value)}
             onKeyDown={(event) => {
               if (onKey(event.key, options.length)) {

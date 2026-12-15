@@ -3,8 +3,7 @@ import type {
   QuestionPart,
   Transcript,
 } from "@avazal/schema/agents/runs/transcript";
-import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
-import { cn } from "@avazal/ui/lib/utils";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { clearSteered, markSteered } from "@/agents/use-live-transcript";
 import { useRunActions } from "@/agents/use-run-actions";
 
@@ -27,19 +26,18 @@ export function RunCardAnswers({
   return (
     <span className="relative z-10 mr-auto flex min-w-0 items-center gap-1">
       {question.options.slice(0, SHOWN).map((option, index) => (
-        <button
-          className={cn(
-            buttonVariants({ variant: "soft", size: "compact-xs" }),
-            "min-w-0"
-          )}
+        <Button
+          className="min-w-0"
           data-run-answer=""
           key={option.label}
           onClick={() => choose(option.label)}
+          size="compact-xs"
           type="button"
+          variant="soft"
         >
           <span className="text-ink-faint tabular-nums">{index + 1}</span>
           <span className="truncate">{option.label}</span>
-        </button>
+        </Button>
       ))}
     </span>
   );

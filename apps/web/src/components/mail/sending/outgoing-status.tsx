@@ -1,8 +1,9 @@
 import type { ThreadMessage } from "@avazal/schema/mail/ai";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
-import { clock12, weekdayClock } from "@avazal/ui/lib/time/time-label";
+import { weekdayClock } from "@avazal/ui/lib/time/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 import { ClockIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { MessageStamp } from "@/components/mail/message/message-stamp";
 import { RetryCountdown } from "@/components/mail/sending/retry-countdown";
 import { browserTimeZone } from "@/lib/browser-time-zone";
 import type { TrackedSend } from "@/mail/sending/send-phase";
@@ -58,11 +59,7 @@ export function OutgoingStatus({
         </span>
       );
     case "Sent":
-      return (
-        <time className={STAMP} dateTime={message.sentAt.toISOString()}>
-          {clock12(message.sentAt)}
-        </time>
-      );
+      return <MessageStamp date={message.sentAt} />;
     default:
       return <span className={STAMP}>Sending</span>;
   }

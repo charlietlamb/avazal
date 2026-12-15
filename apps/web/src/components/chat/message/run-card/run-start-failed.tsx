@@ -1,4 +1,4 @@
-import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
+import { Button } from "@avazal/ui/components/buttons/button";
 import type { StartFailure } from "@/agents/run-starts";
 
 export function RunStartFailed({
@@ -15,13 +15,14 @@ export function RunStartFailed({
       <span className="min-w-0 flex-1 truncate text-ink-muted">
         {failure.reason}
       </span>
-      <button
-        className={buttonVariants({ variant: "soft", size: "compact-xs" })}
+      <Button
         onClick={failure.retry}
+        size="compact-xs"
         type="button"
+        variant="soft"
       >
         Retry
-      </button>
+      </Button>
     </div>
   );
 }

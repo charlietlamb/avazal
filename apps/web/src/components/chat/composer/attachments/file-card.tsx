@@ -3,10 +3,8 @@ import { ProgressTrack } from "@avazal/ui/components/media/progress-track";
 import { cn } from "@avazal/ui/lib/utils";
 import type { ReactNode } from "react";
 import type { ComposerAttachment } from "@/chat/composer/editor/composer-state";
-import {
-  FILE_CARD,
-  TILE_TEXT_BUTTON,
-} from "@/components/chat/composer/attachments/attachment-styles";
+import { AttachmentRetry } from "@/components/chat/composer/attachments/attachment-retry";
+import { FILE_CARD } from "@/components/chat/composer/attachments/attachment-styles";
 import {
   AlertIcon,
   COMPOSER_FILE_ICONS,
@@ -33,14 +31,10 @@ function FileMeta({
     return (
       <span className="flex min-w-0 gap-1 text-ink-muted text-xs">
         <span className="truncate">{upload.reason} ·</span>
-        <button
-          className={cn(TILE_TEXT_BUTTON, "shrink-0 text-ink underline")}
-          onClick={onRetry}
-          onMouseDown={(event) => event.preventDefault()}
-          type="button"
-        >
-          Retry
-        </button>
+        <AttachmentRetry
+          className="shrink-0 text-ink underline"
+          onRetry={onRetry}
+        />
       </span>
     );
   }

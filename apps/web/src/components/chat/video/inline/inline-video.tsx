@@ -15,6 +15,7 @@ import { VideoPoster } from "@/components/chat/video/inline/video-poster";
 import { useVideoPhase } from "@/components/chat/video/playback/use-video-phase";
 import { VideoFailureBlock } from "@/components/chat/video/playback/video-failure-block";
 import { MediaLightbox } from "@/components/chat/video/stage/media-lightbox";
+import { MediaStage } from "@/components/chat/video/stage/media-stage";
 import { stageFit } from "@/components/chat/video/stage/stage-fit";
 
 export function InlineVideo({
@@ -101,7 +102,7 @@ export function InlineVideo({
         onIndex={() => undefined}
         open={phase.expanded}
       >
-        <div className="flex size-full items-center justify-center [container-type:size]">
+        <MediaStage>
           <div
             className="relative"
             data-lightbox-media=""
@@ -109,7 +110,7 @@ export function InlineVideo({
           >
             <VideoHostOutlet active={phase.expanded} host={host} />
           </div>
-        </div>
+        </MediaStage>
       </MediaLightbox>
     </>
   );

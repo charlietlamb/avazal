@@ -1,12 +1,8 @@
 import { EmptyState } from "@avazal/ui/components/feedback/empty-state";
-import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/ledger/components/controls/button";
-import {
-  BUTTON_BASE,
-  BUTTON_VARIANT,
-} from "@/ledger/components/controls/button-styles";
+import { ledgerButtonClass } from "@/ledger/components/controls/button-styles";
 import { LogEmptyArt } from "@/ledger/features/log/log-empty-art";
 import { useLogSearch } from "@/ledger/features/log/use-log-search";
 import { sourcesOptions } from "@/ledger/queries/source-queries";
@@ -54,7 +50,7 @@ export function LogEmpty({
         )}
         {kind === "setup" && (
           <Link
-            className={cn(BUTTON_BASE, BUTTON_VARIANT.primary)}
+            className={ledgerButtonClass("primary")}
             search={{ view: "grid" }}
             to="/sources"
           >

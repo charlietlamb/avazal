@@ -6,6 +6,7 @@ import {
   plusGlyph,
 } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
+import { GitHubScopeChipRow } from "@/ledger/features/sources/github-scope-chip-row";
 import {
   CHIP_BASE,
   CHIP_OFF,
@@ -37,7 +38,7 @@ export function GitHubBranchChips({
     }
   };
   return (
-    <div className="flex flex-wrap gap-1.5 pt-0.5 pr-2 pb-2.5 pl-8">
+    <GitHubScopeChipRow>
       <ScopeChip
         disabled={disabled || (onDefault && patterns.length === 0)}
         onClick={() =>
@@ -95,6 +96,6 @@ export function GitHubBranchChips({
           value={draft}
         />
       )}
-    </div>
+    </GitHubScopeChipRow>
   );
 }

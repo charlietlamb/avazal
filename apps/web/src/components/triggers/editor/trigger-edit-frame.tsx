@@ -1,6 +1,5 @@
+import { Button } from "@avazal/ui/components/buttons/button";
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
-import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
-import { cn } from "@avazal/ui/lib/utils";
 import {
   ClockIcon,
   type Icon,
@@ -48,17 +47,16 @@ function TitleAction({
   }
   const PauseGlyph = trigger.enabled ? PauseIcon : PlayIcon;
   return (
-    <button
-      className={cn(
-        buttonVariants({ size: "compact-sm", variant: "ghost" }),
-        "gap-1.5 font-medium text-ink-body"
-      )}
+    <Button
+      className="gap-1.5 font-medium text-ink-body"
       onClick={() => toggle(trigger.id, !trigger.enabled)}
+      size="compact-sm"
       type="button"
+      variant="ghost"
     >
       <PauseGlyph className="size-3 text-icon" weight="bold" />
       {trigger.enabled ? "Pause" : "Turn on"}
-    </button>
+    </Button>
   );
 }
 

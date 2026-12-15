@@ -5,7 +5,7 @@ import type { WorkState } from "@/ledger/components/state-icon/work-state";
 import { TruncatedText } from "@/ledger/components/truncated-text/truncated-text";
 
 export const ASIDE_ROW =
-  "-mx-2 flex h-8 min-w-0 items-center gap-2 rounded-[7px] px-2 text-label/4.5 outline-none";
+  "-mx-2 flex h-8 min-w-0 items-center gap-2 rounded-compact px-2 text-label/4.5 outline-none";
 
 const MAKES_ROOM =
   "transition-opacity group-hover:opacity-0 group-has-focus-visible:opacity-0";

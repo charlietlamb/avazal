@@ -3,11 +3,14 @@ import { Button } from "@avazal/ui/components/buttons/button";
 import { cn } from "@avazal/ui/lib/utils";
 import { ClockIcon } from "@phosphor-icons/react";
 import { useImperativeHandle } from "react";
-import { STREAM_INSET } from "@/components/chat/message/layout/message-inset";
 import { MessageAttachments } from "@/components/mail/attachments/message-attachments";
 import { MESSAGE_TEXT } from "@/components/mail/message/content/message-text-style";
 import { TextBlocks } from "@/components/mail/message/content/text-blocks";
+import { MailMessageBody } from "@/components/mail/message/mail-message-body";
+import { MailMessageFrame } from "@/components/mail/message/mail-message-frame";
+import { MailMessageHeading } from "@/components/mail/message/mail-message-heading";
 import { MessageExtras } from "@/components/mail/message/message-extras";
+import { MessageStamp } from "@/components/mail/message/message-stamp";
 import { ReaderBar } from "@/components/mail/reader/reader-bar";
 import { ThreadStream } from "@/components/mail/reader/thread/thread-stream";
 import { SendLaterMenu } from "@/components/mail/sending/send-later-menu";
@@ -50,91 +53,80 @@ export function ScheduledReader({
     <>
       <ReaderBar subject={send.subject} />
       <ThreadStream>
-        <article
+        <MailMessageFrame
           aria-label="Scheduled email"
-          className={cn("flex gap-2", STREAM_INSET)}
-          data-design="message"
+          avatar={
+            <ContactAvatar
+              className="mt-px rounded-md"
+              email=""
+              name="You"
+              owner
+              size={32}
+            />
+          }
         >
-          <ContactAvatar
-            className="mt-px rounded-md"
-            email=""
-            name="You"
-            owner
-            size={32}
-          />
-          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <header className="flex h-5 shrink-0 items-baseline gap-1.5">
-              <span className="font-semibold text-ink text-message tracking-title">
-                You
-              </span>
-              <span
-                className="min-w-0 truncate text-ink-faint text-xs leading-4"
-                dir="auto"
-              >
-                to {recipientNames(scheduledRecipients(send))}
-              </span>
-              <ClockIcon className="size-3 shrink-0 self-center text-ink-faint" />
-              <time
-                className="shrink-0 text-ink-faint text-xs leading-4"
-                dateTime={send.sendAt.toISOString()}
-              >
-                {expandedTime(send.sendAt, now)}
-              </time>
-            </header>
-            <div className="flex min-w-0 max-w-170 flex-col pt-0.5">
-              <div className={cn(MESSAGE_TEXT, "text-ink-body")} dir="auto">
-                <TextBlocks text={send.body} />
-              </div>
-              <MessageExtras>
-                <MessageAttachments
-                  attachments={send.attachments}
-                  messageId={null}
-                />
-              </MessageExtras>
-              <div className="flex items-center gap-2 pt-3">
-                <Button
-                  disabled={actions.busy}
-                  onClick={actions.edit}
-                  size="mail"
-                  variant="line"
-                >
-                  Edit
-                </Button>
-                <Button
-                  disabled={actions.busy}
-                  onClick={actions.sendNow}
-                  size="mail"
-                  variant="line"
-                >
-                  Send now
-                </Button>
-                <SendLaterMenu
-                  control={{
-                    open: scheduling,
-                    onOpenChange: (open) =>
-                      dispatch({ type: "scheduling", open }),
-                  }}
-                  disabled={actions.busy}
-                  heading="Reschedule to"
-                  onPick={actions.reschedule}
-                  trigger={
-                    <Button size="mail" variant="line">
-                      Reschedule
-                    </Button>
-                  }
-                />
-                <Button
-                  disabled={actions.busy}
-                  onClick={actions.cancel}
-                  size="mail"
-                  variant="quiet"
-                >
-                  Cancel send
-                </Button>
-              </div>
+          <MailMessageHeading
+            context={`to ${recipientNames(scheduledRecipients(send))}`}
+            sender="You"
+          >
+            <ClockIcon className="size-3 shrink-0 self-center text-ink-faint" />
+            <MessageStamp date={send.sendAt}>
+              {expandedTime(send.sendAt, now)}
+            </MessageStamp>
+          </MailMessageHeading>
+          <MailMessageBody>
+            <div className={cn(MESSAGE_TEXT, "text-ink-body")} dir="auto">
+              <TextBlocks text={send.body} />
             </div>
-          </div>
-        </article>
+            <MessageExtras>
+              <MessageAttachments
+                attachments={send.attachments}
+                messageId={null}
+              />
+            </MessageExtras>
+            <div className="flex items-center gap-2 pt-3">
+              <Button
+                disabled={actions.busy}
+                onClick={actions.edit}
+                size="mail"
+                variant="line"
+              >
+                Edit
+              </Button>
+              <Button
+                disabled={actions.busy}
+                onClick={actions.sendNow}
+                size="mail"
+                variant="line"
+              >
+                Send now
+              </Button>
+              <SendLaterMenu
+                control={{
+                  open: scheduling,
+                  onOpenChange: (open) =>
+                    dispatch({ type: "scheduling", open }),
+                }}
+                disabled={actions.busy}
+                heading="Reschedule to"
+                onPick={actions.reschedule}
+                trigger={
+                  <Button size="mail" variant="line">
+                    Reschedule
+                  </Button>
+                }
+              />
+              <Button
+                disabled={actions.busy}
+                onClick={actions.cancel}
+                size="mail"
+                variant="quiet"
+              >
+                Cancel send
+              </Button>
+            </div>
+          </MailMessageBody>
+        </MailMessageFrame>
       </ThreadStream>
     </>
   );

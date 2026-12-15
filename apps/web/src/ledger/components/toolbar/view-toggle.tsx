@@ -29,7 +29,7 @@ export function ViewToggle({
   return (
     <fieldset
       className={cn(
-        "flex h-7 items-center gap-0.5 rounded-[7px] p-0.5 shadow-[inset_0_0_0_1px_var(--color-border)]",
+        "flex h-7 items-center gap-0.5 rounded-compact p-0.5 shadow-[inset_0_0_0_1px_var(--color-border)]",
         className
       )}
     >

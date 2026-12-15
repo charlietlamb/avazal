@@ -1,9 +1,5 @@
+import { TooltipButton } from "@avazal/ui/components/buttons/tooltip-button";
 import { Kbd } from "@avazal/ui/components/kbd";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@avazal/ui/components/overlays/tooltip";
 import { useVideoPlayer } from "@avazal/ui/lib/media/video-player-context";
 import { MEDIA_BUTTON } from "@avazal/ui/lib/media/video-player-styles";
 import { cn } from "@avazal/ui/lib/utils";
@@ -24,19 +20,15 @@ export function VideoPlayerButton({
 }) {
   const { container } = useVideoPlayer().meta;
   return (
-    <Tooltip>
-      <TooltipTrigger
-        aria-label={label}
-        className={cn(MEDIA_BUTTON, className)}
-        render={render ?? <button type="button" />}
-        {...props}
-      >
-        {children}
-      </TooltipTrigger>
-      <TooltipContent container={container}>
-        {label}
-        {hint === undefined ? null : <Kbd>{hint}</Kbd>}
-      </TooltipContent>
-    </Tooltip>
+    <TooltipButton
+      className={cn(MEDIA_BUTTON, className)}
+      container={container}
+      description={hint === undefined ? null : <Kbd>{hint}</Kbd>}
+      label={label}
+      render={render}
+      {...props}
+    >
+      {children}
+    </TooltipButton>
   );
 }

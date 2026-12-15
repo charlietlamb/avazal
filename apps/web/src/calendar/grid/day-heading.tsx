@@ -2,6 +2,7 @@ import type { LocalDate } from "@avazal/schema/time/zoned-time";
 import { formatLocalDay } from "@avazal/ui/lib/time/format-date";
 import { cn } from "@avazal/ui/lib/utils";
 import { isSameDay } from "@/calendar/calendar-range";
+import { CalendarDateNumber } from "@/calendar/grid/calendar-date-number";
 
 export function DayHeading({
   day,
@@ -20,14 +21,7 @@ export function DayHeading({
       )}
     >
       {formatLocalDay(day, "EEE")}
-      <span
-        className={cn(
-          "flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1",
-          isToday && "bg-brand text-primary-foreground"
-        )}
-      >
-        {day.day}
-      </span>
+      <CalendarDateNumber today={isToday}>{day.day}</CalendarDateNumber>
     </p>
   );
 }

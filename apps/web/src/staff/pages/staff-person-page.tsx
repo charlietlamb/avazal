@@ -73,7 +73,7 @@ export function StaffPersonPage() {
         <Panel.Aside className="gap-6">
           <AsideSection label="Organization">
             <Link
-              className="-mx-2 flex h-8 min-w-0 items-center gap-2 rounded-[7px] px-2 text-label/4.5 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4"
+              className="-mx-2 flex h-8 min-w-0 items-center gap-2 rounded-compact px-2 text-label/4.5 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4"
               params={{ organizationId: organization.id }}
               to="/staff/organizations/$organizationId"
             >

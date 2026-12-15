@@ -1,13 +1,12 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
 import { List } from "@avazal/ui/components/list/list";
-import { cn } from "@avazal/ui/lib/utils";
 import { postingLines } from "@/chat/channels/channel-admin";
 import { openChannelDialog } from "@/chat/channels/channel-dialogs";
 import type { SlackSession } from "@/chat/channels/use-slack-mutation";
 import { forbiddenReason, useOperation } from "@/chat/data/use-operation";
 import { isChannel } from "@/chat/directory/chat-directory";
 import { ArchiveIcon, TrashIcon } from "@/components/chat/chat-icons";
-import { ACTION_ROW } from "@/components/chat/details/action-row-class";
+import { DetailsActionRow } from "@/components/chat/details/details-action-row";
 import { HuddlesRow } from "@/components/chat/details/huddles-row";
 import { LinkOutRow } from "@/components/chat/details/link-out-row";
 import { MakePrivateRow } from "@/components/chat/details/make-private-row";
@@ -65,29 +64,25 @@ export function SettingsTab({
           {conversation.kind === "channel" ? (
             <MakePrivateRow conversation={conversation} />
           ) : null}
-          {conversation.archived ? (
-            <button
-              className={cn(ACTION_ROW, "text-ink-body [&_svg]:text-icon")}
-              onClick={() =>
-                openChannelDialog({ kind: "unarchive", conversation })
-              }
-              type="button"
-            >
-              <ArchiveIcon />
-              <span className="flex-1">Unarchive channel</span>
-            </button>
-          ) : (
-            <button
-              className={cn(ACTION_ROW, "text-destructive")}
-              onClick={() =>
-                openChannelDialog({ kind: "archive", conversation })
-              }
-              type="button"
-            >
-              <ArchiveIcon />
-              <span className="flex-1">Archive channel for everyone</span>
-            </button>
-          )}
+          <DetailsActionRow
+            icon={<ArchiveIcon />}
+            render={
+              <button
+                onClick={() =>
+                  openChannelDialog({
+                    kind: conversation.archived ? "unarchive" : "archive",
+                    conversation,
+                  })
+                }
+                type="button"
+              />
+            }
+            tone={conversation.archived ? "default" : "danger"}
+          >
+            {conversation.archived
+              ? "Unarchive channel"
+              : "Archive channel for everyone"}
+          </DetailsActionRow>
           <LinkOutRow
             blocked={deleteBlocked}
             conversationId={conversation.id}

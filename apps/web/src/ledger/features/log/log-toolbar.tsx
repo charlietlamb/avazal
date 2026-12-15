@@ -17,7 +17,7 @@ export function LogToolbar({
     <Toolbar className="max-sm:h-auto max-sm:flex-wrap max-sm:gap-y-2 max-sm:py-2">
       <SearchBox
         className="mr-1 w-65 max-sm:mr-0 max-sm:w-full"
-        onChange={(event) => onQueryChange(event.target.value)}
+        onValue={onQueryChange}
         placeholder="Search events"
         value={query}
       />

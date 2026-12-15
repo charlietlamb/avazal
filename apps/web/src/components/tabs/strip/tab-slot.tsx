@@ -1,7 +1,8 @@
 import { Kbd } from "@avazal/ui/components/kbd";
 import { cn } from "@avazal/ui/lib/utils";
 import type { MouseEvent } from "react";
-import { CloseIcon } from "@/components/icons/app-icons";
+import { TabActionSlot } from "@/components/tabs/tab-action-slot";
+import { TabCloseButton } from "@/components/tabs/tab-close-button";
 import { TabIndicatorMark } from "@/components/tabs/tab-indicator-mark";
 import { TAB_FOCUS_RING } from "@/components/tabs/tab-styles";
 import type { TabIndicator } from "@/tabs/bar/tab-indicator";
@@ -27,7 +28,7 @@ export function TabSlot({
   const closable = close !== null;
   const showDigit = hinting && digit !== null;
   return (
-    <span className="relative flex h-4.5 min-w-4.5 shrink-0 items-center justify-center">
+    <TabActionSlot>
       <span
         className={cn(
           "flex h-full min-w-4.5 items-center justify-center transition-opacity",
@@ -47,10 +48,10 @@ export function TabSlot({
           </span>
         )}
         {close === null ? null : (
-          <button
+          <TabCloseButton
             aria-label={close.label}
             className={cn(
-              "absolute inset-0 items-center justify-center rounded-tile text-ink-muted outline-none hover:bg-alpha-8 hover:text-ink",
+              "outline-none",
               TAB_FOCUS_RING,
               active
                 ? "flex"
@@ -58,10 +59,7 @@ export function TabSlot({
             )}
             data-tab-close=""
             onClick={close.onClose}
-            type="button"
-          >
-            <CloseIcon />
-          </button>
+          />
         )}
       </span>
       {digit === null ? null : (
@@ -76,6 +74,6 @@ export function TabSlot({
           {digit}
         </Kbd>
       )}
-    </span>
+    </TabActionSlot>
   );
 }
