@@ -12,7 +12,7 @@ export function TimelineSuggestionRow({
 }) {
   return (
     <div
-      className="group -mx-2.5 flex h-8 min-w-0 items-center rounded-[7px] pr-1 hover:bg-alpha-4 has-focus-visible:bg-alpha-4"
+      className="group -mx-2.5 flex h-8 min-w-0 items-center rounded-compact pr-1 hover:bg-alpha-4 has-focus-visible:bg-alpha-4"
       title={suggestedTitle(suggestion)}
     >
       <Link

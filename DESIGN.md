@@ -202,6 +202,7 @@ The grid is 2px, and most values are multiples of 4. Sizes use the spacing scale
 | `rounded-xs` | 4px | 16px avatars in tabs and messages, the `Esc` tile, month events |
 | `rounded-tile` | 4px | Key tiles, 18px row avatars, the compose square |
 | `rounded-item` | 6px | Menu items, the calendar view switch, side pane header |
+| `rounded-compact` | 7px | Compact Ledger controls and rows |
 | `rounded-control` | 8px | `mail` buttons (`button-variants.ts`) and the calendar view switch |
 | `rounded-full` | | Avatars and dots only |
 

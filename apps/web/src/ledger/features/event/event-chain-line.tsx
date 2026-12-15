@@ -9,7 +9,7 @@ import { eventPhrase } from "@/ledger/features/timeline/timeline-event-phrase";
 import { timelineStamp } from "@/ledger/features/timeline/timeline-time";
 
 export const CHAIN_STEP_ROW =
-  "flex h-8 w-full shrink-0 cursor-default items-center gap-2.5 rounded-[7px] pr-2 pl-1 text-left text-label/4.5 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4";
+  "flex h-8 w-full shrink-0 cursor-default items-center gap-2.5 rounded-compact pr-2 pl-1 text-left text-label/4.5 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4";
 
 export function EventChainLine({
   children,

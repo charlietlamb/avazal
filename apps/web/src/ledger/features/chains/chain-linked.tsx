@@ -35,7 +35,7 @@ export function ChainLinked({
       ))}
       {hidden > 0 && (
         <button
-          className="-mx-2 flex h-8 items-center rounded-[7px] pr-2 pl-7.5 text-ink-faint text-label/4.5 outline-none hover:bg-alpha-4 hover:text-ink focus-visible:bg-alpha-4"
+          className="-mx-2 flex h-8 items-center rounded-compact pr-2 pl-7.5 text-ink-faint text-label/4.5 outline-none hover:bg-alpha-4 hover:text-ink focus-visible:bg-alpha-4"
           onClick={() => setExpanded(true)}
           type="button"
         >

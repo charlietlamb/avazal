@@ -5,7 +5,7 @@ import { searchGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 
 export const SEARCH_BOX =
-  "flex h-7 shrink-0 items-center gap-2 rounded-[7px] bg-alpha-4 px-2.5 shadow-[inset_0_0_0_0.5px_var(--color-border)] focus-within:shadow-[inset_0_0_0_1px_var(--color-edge)]";
+  "flex h-7 shrink-0 items-center gap-2 rounded-compact bg-alpha-4 px-2.5 shadow-[inset_0_0_0_0.5px_var(--color-border)] focus-within:shadow-[inset_0_0_0_1px_var(--color-edge)]";
 
 export const SEARCH_INPUT =
   "min-w-0 grow bg-transparent text-ink text-label/4.5 outline-none placeholder:text-ink-faint";

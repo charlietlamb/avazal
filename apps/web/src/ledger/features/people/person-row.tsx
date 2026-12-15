@@ -21,7 +21,7 @@ export function PersonRow({ person }: { readonly person: Person }) {
   const ticket = person.latest && describeEvent(person.latest).ticket;
   return (
     <Link
-      className="flex h-10 shrink-0 items-center gap-2.5 rounded-[7px] px-2 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4"
+      className="flex h-10 shrink-0 items-center gap-2.5 rounded-compact px-2 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4"
       params={{ personId: person.id }}
       to="/people/$personId"
     >

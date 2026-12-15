@@ -12,7 +12,7 @@ export function SuggestionRow({
 }) {
   return (
     <div
-      className="group flex h-8 shrink-0 items-center rounded-[7px] pr-1 text-label/4.5 hover:bg-alpha-4 has-focus-visible:bg-alpha-4"
+      className="group flex h-8 shrink-0 items-center rounded-compact pr-1 text-label/4.5 hover:bg-alpha-4 has-focus-visible:bg-alpha-4"
       title={suggestedTitle(suggestion)}
     >
       <Link

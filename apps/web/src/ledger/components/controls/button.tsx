@@ -1,4 +1,3 @@
-import { Button as UiButton } from "@avazal/ui/components/buttons/button";
 import type { ComponentProps } from "react";
 import {
   type ButtonVariant,
@@ -12,11 +11,9 @@ export function Button({
   ...props
 }: ComponentProps<"button"> & { readonly variant: ButtonVariant }) {
   return (
-    <UiButton
+    <button
       className={ledgerButtonClass(variant, className)}
-      size={null}
       type={type}
-      variant={null}
       {...props}
     />
   );

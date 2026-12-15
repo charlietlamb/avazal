@@ -39,7 +39,7 @@ export function MatchRow({
       decision,
     });
   return (
-    <div className="flex h-10 shrink-0 items-center gap-2.5 rounded-[7px] px-2">
+    <div className="flex h-10 shrink-0 items-center gap-2.5 rounded-compact px-2">
       <span className="flex shrink-0 -space-x-1">
         <PersonAvatar className={AVATAR} person={person} />
         <PersonAvatar className={AVATAR} person={account} />

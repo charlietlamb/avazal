@@ -7,10 +7,10 @@ import { Icon } from "@/ledger/components/icon/icon";
 
 const VARIANT = {
   outline:
-    "h-7 rounded-[7px] text-ink-secondary shadow-[inset_0_0_0_1px_var(--color-line-strong)]",
+    "h-7 rounded-compact text-ink-secondary shadow-[inset_0_0_0_1px_var(--color-line-strong)]",
   raised: cn("h-8 rounded-md pr-2.5 pl-3 text-ink", RAISED_SURFACE),
   ghost:
-    "h-6.5 w-auto rounded-[7px] px-2 font-medium text-ink-muted text-xs/4 [&_svg]:size-2.75",
+    "h-6.5 w-auto rounded-compact px-2 font-medium text-ink-muted text-xs/4 [&_svg]:size-2.75",
 } as const;
 
 export type SelectTriggerVariant = keyof typeof VARIANT;

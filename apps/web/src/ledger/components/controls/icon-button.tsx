@@ -16,7 +16,7 @@ export function IconButton({
   return (
     <UiIconButton
       className={cn(
-        "size-7 cursor-default rounded-[7px] focus-visible:bg-alpha-4 focus-visible:ring-0",
+        "size-7 cursor-default rounded-compact focus-visible:bg-alpha-4 focus-visible:ring-0",
         className
       )}
       size="md"

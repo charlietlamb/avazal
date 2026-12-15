@@ -7,7 +7,7 @@ import { timelineStamp } from "@/ledger/features/timeline/timeline-time";
 import { dayAndTime } from "@/ledger/lib/format-time";
 
 export const TIMELINE_ROW =
-  "-mx-2.5 flex h-8 min-w-0 items-center gap-1.75 rounded-[7px] px-2.5 text-left outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4";
+  "-mx-2.5 flex h-8 min-w-0 items-center gap-1.75 rounded-compact px-2.5 text-left outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4";
 
 export const TIMELINE_BODY = "flex min-w-0 pt-0.5 pb-3 pl-3.5";
 

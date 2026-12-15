@@ -11,7 +11,7 @@ export function SidebarUser() {
       <Menu>
         <Menu.Trigger
           aria-label={`Profile menu for ${session.person.name}`}
-          className="mt-0.5 flex h-10 w-full shrink-0 cursor-default items-center gap-2.5 rounded-[7px] px-2 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4 data-popup-open:bg-alpha-4"
+          className="mt-0.5 flex h-10 w-full shrink-0 cursor-default items-center gap-2.5 rounded-compact px-2 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4 data-popup-open:bg-alpha-4"
         >
           <PersonAvatar person={session.person} />
           <span className="truncate font-medium text-ink-body text-label/4.5">

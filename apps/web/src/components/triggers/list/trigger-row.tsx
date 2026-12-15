@@ -47,7 +47,7 @@ export function TriggerRow({
   return (
     <li
       className={cn(
-        ledger ? "relative rounded-[7px] hover:bg-alpha-4" : CARD_ROW,
+        ledger ? "relative rounded-compact hover:bg-alpha-4" : CARD_ROW,
         selected && (ledger ? "bg-selected hover:bg-selected" : "bg-alpha-4")
       )}
       data-design="trigger-row"
@@ -64,7 +64,7 @@ export function TriggerRow({
         <button
           aria-label={`Open ${trigger.name}`}
           aria-pressed={selected}
-          className={cn(ROW_LINK, ledger && "rounded-[7px]")}
+          className={cn(ROW_LINK, ledger && "rounded-compact")}
           onClick={onOpen}
           type="button"
         />
