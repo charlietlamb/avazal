@@ -1,6 +1,6 @@
+import { RadioGroup } from "@avazal/ui/components/inputs/radio-group";
 import { cn } from "@avazal/ui/lib/utils";
 import { Radio } from "@base-ui/react/radio";
-import { RadioGroup } from "@base-ui/react/radio-group";
 
 import type { Ref } from "react";
 

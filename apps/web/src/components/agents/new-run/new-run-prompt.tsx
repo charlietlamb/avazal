@@ -7,8 +7,8 @@ import { runPrompt } from "@/agents/run-prompt";
 import { useNewRun } from "@/agents/use-new-run";
 import type { RunContext } from "@/agents/use-run-context";
 import { useComposerDropzone } from "@/chat/composer/attachments/use-composer-dropzone";
-import { PROMPT_INPUT } from "@/components/agents/composer/prompt-card";
 import { RouteNoticeBar } from "@/components/agents/composer/route-notice-bar";
+import { RunPromptInput } from "@/components/agents/composer/run-prompt-input";
 import { NewRunCaptain } from "@/components/agents/new-run/new-run-captain";
 import { NewRunImages } from "@/components/agents/new-run/new-run-images";
 import { NewRunMessage } from "@/components/agents/new-run/new-run-message";
@@ -78,10 +78,9 @@ export function NewRunPrompt({
       )}
       <form.Field name="prompt">
         {(field) => (
-          <textarea
+          <RunPromptInput
             aria-label="Prompt"
             className={cn(
-              PROMPT_INPUT,
               "max-h-80 min-h-20 px-4 text-title leading-5.5 placeholder:text-ink-muted",
               context === undefined ? "pt-3.5" : "pt-2"
             )}

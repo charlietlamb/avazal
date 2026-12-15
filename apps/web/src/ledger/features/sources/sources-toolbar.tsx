@@ -27,9 +27,7 @@ export function SourcesToolbar() {
     <Toolbar className="h-auto min-h-14 flex-wrap py-2">
       <SearchBox
         className="mr-1 w-full min-w-0 sm:w-65"
-        onChange={(event) =>
-          update({ q: event.target.value || undefined }, true)
-        }
+        onValue={(value) => update({ q: value || undefined }, true)}
         placeholder="Search sources"
         value={search.q ?? ""}
       />

@@ -1,6 +1,6 @@
 import { fileRefsOf, withoutTaskFile } from "@avazal/schema/tasks/task-files";
 import type { Task, TaskField } from "@avazal/schema/tasks/tasks";
-import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { cn } from "@avazal/ui/lib/utils";
 import { PlusIcon } from "@phosphor-icons/react";
 import { useRef } from "react";
@@ -72,18 +72,20 @@ export function TaskFiles({
       ))}
       <PendingFiles files={files} />
       <li className="flex">
-        <button
+        <IconButton
           aria-label="Add files"
           className={cn(
             MEDIA_TILE,
-            `flex items-center justify-center text-ink-muted outline-none transition-colors hover:bg-alpha-8 hover:text-ink ${FOCUS_RING}`
+            "text-ink-muted transition-colors hover:bg-alpha-8 hover:text-ink"
           )}
           data-design="todo-files-add"
           onClick={() => input.current?.click()}
+          size={null}
           type="button"
+          variant={null}
         >
           <PlusIcon className="size-4" />
-        </button>
+        </IconButton>
         <input
           className="hidden"
           multiple

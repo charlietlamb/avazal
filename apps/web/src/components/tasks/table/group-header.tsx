@@ -1,3 +1,4 @@
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import {
   CaretRightGlyph,
   PlusGlyph,
@@ -61,15 +62,17 @@ export function GroupHeader({
         </span>
       </button>
       {onAdd ? (
-        <button
+        <IconButton
           aria-label={`New item in ${label}`}
           className={cn(TOOL, "size-6")}
           data-design="todo-group-add"
           onClick={onAdd}
+          size={null}
           type="button"
+          variant={null}
         >
           <PlusGlyph />
-        </button>
+        </IconButton>
       ) : null}
     </div>
   );

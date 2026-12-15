@@ -1,8 +1,4 @@
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@avazal/ui/components/overlays/tooltip";
+import { TooltipButton } from "@avazal/ui/components/buttons/tooltip-button";
 import { iconButtonVariants } from "@avazal/ui/lib/styles/buttons/icon-button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import type { VariantProps } from "class-variance-authority";
@@ -22,16 +18,13 @@ export function AudioPlayerButton({
     readonly render?: ReactElement;
   }) {
   return (
-    <Tooltip>
-      <TooltipTrigger
-        aria-label={label}
-        className={cn(iconButtonVariants({ size: "sm", variant }), className)}
-        render={render ?? <button type="button" />}
-        {...props}
-      >
-        {children}
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
+    <TooltipButton
+      className={cn(iconButtonVariants({ size: "sm", variant }), className)}
+      label={label}
+      render={render}
+      {...props}
+    >
+      {children}
+    </TooltipButton>
   );
 }

@@ -1,7 +1,7 @@
 import type { TaskField } from "@avazal/schema/tasks/tasks";
 import { Pill } from "@avazal/ui/components/pill/pill";
-import { PlusGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
 import { cn } from "@avazal/ui/lib/utils";
+import { AddFieldButton } from "@/components/tasks/fields/add-field-button";
 import { AddFieldMenu } from "@/components/tasks/fields/add-field-menu";
 import { AvazalMark } from "@/components/tasks/fields/avazal-mark";
 import { useFieldToggle } from "@/components/tasks/fields/use-field-toggle";
@@ -46,14 +46,10 @@ export function DisplayProperties({
             anchor={anchor}
             onPick={onAddField}
             trigger={
-              <button
-                className="flex h-6 items-center gap-1 rounded-md bg-alpha-4 px-2 font-medium text-ink-muted text-xs outline-none hover:bg-alpha-8 hover:text-ink focus-visible:bg-alpha-8 data-popup-open:bg-alpha-8 [&_svg]:size-2.5"
+              <AddFieldButton
+                className="h-6 gap-1 rounded-md font-medium text-xs [&_svg]:size-2.5"
                 data-design="todo-properties-add-field"
-                type="button"
-              >
-                <PlusGlyph />
-                Add field
-              </button>
+              />
             }
           />
         ) : null}

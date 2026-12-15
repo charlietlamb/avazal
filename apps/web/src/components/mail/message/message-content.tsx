@@ -3,6 +3,7 @@ import { AttachmentImages } from "@/components/mail/attachments/attachment-image
 import { MessageAttachments } from "@/components/mail/attachments/message-attachments";
 import { QuotedText } from "@/components/mail/message/content/quoted-text";
 import { QuotedToggle } from "@/components/mail/message/content/quoted-toggle";
+import { MailMessageBody } from "@/components/mail/message/mail-message-body";
 import { MessageBody } from "@/components/mail/message/message-body";
 import { MessageExtras } from "@/components/mail/message/message-extras";
 import { splitMessageText } from "@/mail/email/text/message-text";
@@ -28,7 +29,7 @@ export function MessageContent({
   });
   const quotedShown = quote.shown && quote.text !== null;
   return (
-    <div className="flex min-w-0 max-w-170 flex-col pt-0.5">
+    <MailMessageBody>
       <MessageBody body={body} message={message} parts={parts} />
       <AttachmentImages
         attachments={message.attachments}
@@ -46,6 +47,6 @@ export function MessageContent({
       {quotedShown && quote.text !== null ? (
         <QuotedText from={previous} onHide={quote.toggle} text={quote.text} />
       ) : null}
-    </div>
+    </MailMessageBody>
   );
 }

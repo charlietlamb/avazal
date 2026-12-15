@@ -1,4 +1,4 @@
-import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { useRouter } from "@tanstack/react-router";
 import { AccessCard } from "@/components/auth/request-access/access-card";
 import type { RequestStage } from "@/components/auth/request-access/request-stage";
@@ -44,8 +44,7 @@ export function RequestAccessStatus({
       <p className="pt-2 text-ink-muted text-message">{body(email)}</p>
       <div className="flex pt-4">
         {stage === "approved" ? (
-          <button
-            className={buttonVariants({ variant: "brand" })}
+          <Button
             onClick={() => {
               if (desktop === null) {
                 window.location.reload();
@@ -54,9 +53,10 @@ export function RequestAccessStatus({
               }
             }}
             type="button"
+            variant="brand"
           >
             Open Avazal
-          </button>
+          </Button>
         ) : (
           <button
             className="font-medium text-ink-secondary text-label transition-colors hover:text-ink"

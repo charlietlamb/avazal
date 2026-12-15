@@ -13,6 +13,7 @@ import type { EditField } from "@/chat/channels/channel-dialogs";
 import { useChannelActions } from "@/chat/channels/use-channel-actions";
 import { failureReason } from "@/chat/composer/sending/send-failure";
 import { ChannelNameField } from "@/components/chat/channels/create/channel-name-field";
+import { ChatDialogForm } from "@/components/chat/chat-dialog-form";
 import { FIELD_COUNT, FIELD_LABEL } from "@/components/chat/field-styles";
 import { useServiceName } from "@/components/chat/shell/chat-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
@@ -96,13 +97,7 @@ export function EditConversationDialog({
       title={copy.title}
       width="form"
     >
-      <form
-        className="contents"
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
+      <ChatDialogForm onSubmit={submit}>
         <form.Field name="value">
           {(input) => (
             <div className="flex flex-col gap-1.5">
@@ -154,7 +149,7 @@ export function EditConversationDialog({
           pending={save.isPending}
           pendingLabel="Saving…"
         />
-      </form>
+      </ChatDialogForm>
     </DialogPanel>
   );
 }

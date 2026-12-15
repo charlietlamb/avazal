@@ -53,6 +53,24 @@ export function RunPanel({
     Option.map((route) => route.delivery),
     Option.filter(Arr.isNonEmptyReadonlyArray)
   );
+  const composer = isFinal(transcript.state) ? (
+    <RunEnded
+      onEditPrompt={onEditPrompt}
+      onStarted={onStarted}
+      run={run}
+      transcript={transcript}
+    />
+  ) : (
+    Option.map(delivery, (options) => (
+      <RunComposer
+        key={run.id}
+        onStop={cancel}
+        options={options}
+        run={run}
+        state={transcript.state}
+      />
+    )).pipe(Option.getOrNull)
+  );
   return (
     <>
       <section className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -79,26 +97,10 @@ export function RunPanel({
         >
           <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <RunThread run={run} transcript={transcript} />
-            {isFinal(transcript.state) ? (
-              <RunEnded
-                onEditPrompt={onEditPrompt}
-                onStarted={onStarted}
-                run={run}
-                transcript={transcript}
-              />
-            ) : (
-              Option.match(delivery, {
-                onNone: () => null,
-                onSome: (options) => (
-                  <RunComposer
-                    key={run.id}
-                    onStop={cancel}
-                    options={options}
-                    run={run}
-                    state={transcript.state}
-                  />
-                ),
-              })
+            {composer === null ? null : (
+              <div className="mx-auto w-full max-w-160 shrink-0 px-6 pb-6">
+                {composer}
+              </div>
             )}
           </div>
         </SidePane.Layout>

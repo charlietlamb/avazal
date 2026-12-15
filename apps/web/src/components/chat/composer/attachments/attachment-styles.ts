@@ -15,5 +15,3 @@ export const TILE_RING = {
 
 export const TILE_SCRIM =
   "absolute inset-0 flex items-center justify-center bg-media-scrim font-medium text-media-ink text-xs tabular-nums";
-
-export const TILE_TEXT_BUTTON = `relative z-20 rounded-xs font-medium text-xs outline-none ${FOCUS_RING}`;

@@ -1,12 +1,10 @@
 import { displayText } from "@avazal/schema/chat/messages/emoji-text";
 import type { ChatDraft } from "@avazal/schema/chat/messages/saved";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { List } from "@avazal/ui/components/list/list";
-import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
-import { iconButtonVariants } from "@avazal/ui/lib/styles/buttons/icon-button-variants";
 import { draftAge } from "@/chat/saved/saved-time";
 import type { ChatView } from "@/chat/view/chat-view";
 import { TrashIcon } from "@/components/chat/chat-icons";
-import { ChatLink } from "@/components/chat/chat-link";
 import { SavedRow } from "@/components/chat/drafts/saved-row";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 import { browserTimeZone } from "@/lib/browser-time-zone";
@@ -31,34 +29,18 @@ export function DraftsList({
       {drafts.map((draft) => (
         <SavedRow
           actions={
-            <>
-              <ChatLink
-                className={buttonVariants({
-                  size: "compact-sm",
-                  variant: "tab",
-                })}
-                to={draftView(draft)}
-              >
-                Open
-              </ChatLink>
-              <button
-                aria-label="Delete draft"
-                className={iconButtonVariants({ size: "sm" })}
-                onClick={() => onDelete(draft)}
-                type="button"
-              >
-                <TrashIcon />
-              </button>
-            </>
+            <IconButton
+              aria-label="Delete draft"
+              onClick={() => onDelete(draft)}
+              size="sm"
+              type="button"
+            >
+              <TrashIcon />
+            </IconButton>
           }
           conversationId={draft.conversationId}
           key={`${draft.conversationId}:${draft.threadRootId ?? ""}`}
-          overlay={
-            <List.RowLink
-              aria-label="Open draft"
-              render={<ChatLink to={draftView(draft)} />}
-            />
-          }
+          link={{ label: "Open draft", to: draftView(draft) }}
           text={displayText(draft.content)}
           time={draftAge(draft.updatedAt, now, timeZone)}
         />

@@ -1,7 +1,6 @@
-import { cn } from "@avazal/ui/lib/utils";
 import type { ChainState } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
-import { useEventRow } from "@/ledger/features/event/use-event-row";
+import { EventRowButton } from "@/ledger/features/event/event-row-button";
 import { useExpandRun } from "@/ledger/features/event/use-expand-run";
 import { runFace } from "@/ledger/features/timeline/check-outcome";
 import { RunBadge } from "@/ledger/features/timeline/run-badge";
@@ -27,20 +26,18 @@ export function TimelineRun({
   readonly onExpand: () => void;
 }) {
   const latest = run.at(-1) ?? run[0];
-  const row = useEventRow(run.map(({ id }) => id));
   const expand = useExpandRun(latest, onExpand);
   return (
     <TimelineStep event={latest} first={first} last={last} terminal={terminal}>
-      <button
+      <EventRowButton
         aria-expanded={false}
-        className={cn(TIMELINE_ROW, row.className)}
+        className={TIMELINE_ROW}
+        ids={run.map(({ id }) => id)}
         onClick={expand}
-        ref={row.ref}
-        type="button"
       >
         <TimelineSummary event={runFace(latest, run)} events={events} />
         <RunBadge run={run} />
-      </button>
+      </EventRowButton>
     </TimelineStep>
   );
 }

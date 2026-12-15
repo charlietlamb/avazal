@@ -1,6 +1,5 @@
 import {
   Popover,
-  PopoverContent,
   PopoverTrigger,
 } from "@avazal/ui/components/overlays/popover";
 import { useState } from "react";
@@ -13,10 +12,10 @@ import { ComposerEmojiIcon } from "@/components/chat/composer/frame/composer-ico
 import { ComposerTool } from "@/components/chat/composer/toolbar/composer-tool";
 import {
   EmojiPicker,
-  PICKER_SURFACE,
   pickerIntent,
   preloadPickerWhenIdle,
 } from "@/components/chat/emoji/emoji-picker";
+import { EmojiPickerContent } from "@/components/chat/emoji/emoji-picker-content";
 
 export function ComposerEmoji() {
   const { actions, meta } = useComposer();
@@ -42,12 +41,7 @@ export function ComposerEmoji() {
       >
         <ComposerEmojiIcon />
       </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        className={PICKER_SURFACE}
-        finalFocus={meta.editor.ref}
-        side="top"
-      >
+      <EmojiPickerContent align="start" finalFocus={meta.editor.ref} side="top">
         <EmojiPicker
           key={generation}
           onPick={(name) => {
@@ -55,7 +49,7 @@ export function ComposerEmoji() {
             setOpen(false);
           }}
         />
-      </PopoverContent>
+      </EmojiPickerContent>
     </Popover>
   );
 }

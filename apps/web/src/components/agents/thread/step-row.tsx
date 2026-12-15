@@ -12,18 +12,15 @@ import { StepOutput } from "@/components/agents/thread/step-output";
 const ROW = "flex min-w-0 items-baseline gap-2 text-xs leading-5";
 
 export function StepRow({ step }: { readonly step: Step }) {
+  const line = <StepLine step={step} summary={step.summary} />;
   if (step.detail === null && step.output === "") {
-    return (
-      <li className={ROW}>
-        <StepLine step={step} />
-      </li>
-    );
+    return <li className={ROW}>{line}</li>;
   }
   return (
     <li>
       <Disclosure data-step-row="">
         <DisclosureTrigger className={cn(ROW, "w-full rounded-sm text-left")}>
-          <StepLine step={step} />
+          {line}
           <CaretDownIcon
             aria-hidden="true"
             className="size-2.5 shrink-0 self-center text-ink-faint opacity-0 transition-[opacity,rotate] duration-reveal ease-out group-hover/disclosure:opacity-100 group-data-panel-open/disclosure:rotate-180 group-data-panel-open/disclosure:opacity-100 motion-reduce:transition-none"

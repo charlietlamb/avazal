@@ -20,6 +20,7 @@ import {
   STATUS_TEXT_MAX,
   statusExpiresAt,
 } from "@/chat/status/status-presets";
+import { ChatDialogForm } from "@/components/chat/chat-dialog-form";
 import { FIELD_LABEL } from "@/components/chat/field-styles";
 import {
   useChatDirectory,
@@ -85,13 +86,7 @@ export function StatusForm({
       title="Set a status"
       width="form"
     >
-      <form
-        className="contents"
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
+      <ChatDialogForm onSubmit={submit}>
         <div
           className={cn(FIELD_SURFACE, "flex h-9 items-center gap-2 px-1.5")}
         >
@@ -207,7 +202,7 @@ export function StatusForm({
             </Button>
           ) : null}
         </DialogFooter>
-      </form>
+      </ChatDialogForm>
     </DialogPanel>
   );
 }

@@ -5,10 +5,9 @@ import type {
   SidebarSort,
 } from "@avazal/schema/chat/messages/saved";
 import { Switch } from "@avazal/ui/components/inputs/switch";
-import { List } from "@avazal/ui/components/list/list";
 import { SettingsFrame } from "@avazal/ui/components/settings-frame/settings-frame";
-import { OptionSelect } from "@/components/settings/forms/option-select";
-import { SettingsLane } from "@/components/settings/layout/settings-lane";
+import { OptionSelectRow } from "@/components/settings/forms/option-select-row";
+import { SettingsControlRow } from "@/components/settings/layout/settings-control-row";
 
 const SIDEBAR = [
   {
@@ -44,91 +43,51 @@ export function ChatAppearanceCard({
 }) {
   return (
     <SettingsFrame.Card title="Slack">
-      <List.Row>
-        <List.Content>
-          <List.Title>Message density</List.Title>
-        </List.Content>
-        <SettingsLane kind="control">
-          <OptionSelect
-            label={(value) => (value === "compact" ? "Compact" : "Comfortable")}
-            name="Message density"
-            onChange={(density) => onChange({ density })}
-            options={["comfortable", "compact"]}
-            value={preferences.density}
-          />
-        </SettingsLane>
-      </List.Row>
-      <List.Row>
-        <List.Content>
-          <List.Title>Conversation width</List.Title>
-        </List.Content>
-        <SettingsLane kind="control">
-          <OptionSelect
-            label={(value) => (value === "centred" ? "Centred" : "Wide")}
-            name="Conversation width"
-            onChange={(conversationWidth) => onChange({ conversationWidth })}
-            options={["wide", "centred"]}
-            value={preferences.conversationWidth}
-          />
-        </SettingsLane>
-      </List.Row>
-      <List.Row>
-        <List.Content>
-          <List.Title>Names in messages</List.Title>
-        </List.Content>
-        <SettingsLane kind="control">
-          <OptionSelect
-            label={(value) =>
-              value === "display" ? "Display names" : "Full names"
-            }
-            name="Names in messages"
-            onChange={(names) => onChange({ names })}
-            options={["display", "full"]}
-            value={preferences.names}
-          />
-        </SettingsLane>
-      </List.Row>
-      <List.Row>
-        <List.Content>
-          <List.Title>Sort conversations</List.Title>
-        </List.Content>
-        <SettingsLane kind="control">
-          <OptionSelect
-            label={(value) => SORT_LABELS[value]}
-            name="Sort conversations"
-            onChange={(sidebarSort) => onChange({ sidebarSort })}
-            options={["slack", "alphabetical", "recent"]}
-            value={preferences.sidebarSort}
-          />
-        </SettingsLane>
-      </List.Row>
-      <List.Row>
-        <List.Content>
-          <List.Title>Show in sidebar</List.Title>
-        </List.Content>
-        <SettingsLane kind="control">
-          <OptionSelect
-            label={(value) => SHOW_LABELS[value]}
-            name="Show in sidebar"
-            onChange={(sidebarFilter) => onChange({ sidebarFilter })}
-            options={["slack", "all", "active", "unreads"]}
-            value={preferences.sidebarFilter}
-          />
-        </SettingsLane>
-      </List.Row>
+      <OptionSelectRow
+        label={(value) => (value === "compact" ? "Compact" : "Comfortable")}
+        name="Message density"
+        onChange={(density) => onChange({ density })}
+        options={["comfortable", "compact"]}
+        value={preferences.density}
+      />
+      <OptionSelectRow
+        label={(value) => (value === "centred" ? "Centred" : "Wide")}
+        name="Conversation width"
+        onChange={(conversationWidth) => onChange({ conversationWidth })}
+        options={["wide", "centred"]}
+        value={preferences.conversationWidth}
+      />
+      <OptionSelectRow
+        label={(value) =>
+          value === "display" ? "Display names" : "Full names"
+        }
+        name="Names in messages"
+        onChange={(names) => onChange({ names })}
+        options={["display", "full"]}
+        value={preferences.names}
+      />
+      <OptionSelectRow
+        label={(value) => SORT_LABELS[value]}
+        name="Sort conversations"
+        onChange={(sidebarSort) => onChange({ sidebarSort })}
+        options={["slack", "alphabetical", "recent"]}
+        value={preferences.sidebarSort}
+      />
+      <OptionSelectRow
+        label={(value) => SHOW_LABELS[value]}
+        name="Show in sidebar"
+        onChange={(sidebarFilter) => onChange({ sidebarFilter })}
+        options={["slack", "all", "active", "unreads"]}
+        value={preferences.sidebarFilter}
+      />
       {SIDEBAR.map((row) => (
-        <List.Row key={row.key}>
-          <List.Content>
-            <List.Title>{row.title}</List.Title>
-          </List.Content>
-          <SettingsLane kind="control">
-            <Switch
-              aria-label={row.title}
-              checked={preferences[row.key]}
-              onCheckedChange={(checked) => onChange({ [row.key]: checked })}
-            />
-          </SettingsLane>
-        </List.Row>
+        <SettingsControlRow key={row.key} title={row.title}>
+          <Switch
+            aria-label={row.title}
+            checked={preferences[row.key]}
+            onCheckedChange={(checked) => onChange({ [row.key]: checked })}
+          />
+        </SettingsControlRow>
       ))}
     </SettingsFrame.Card>
   );

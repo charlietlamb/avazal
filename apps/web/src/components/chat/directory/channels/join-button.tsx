@@ -1,4 +1,4 @@
-import { pillClass } from "@avazal/ui/lib/pill";
+import { Pill } from "@avazal/ui/components/pill/pill";
 import { cn } from "@avazal/ui/lib/utils";
 import type { MouseEvent } from "react";
 
@@ -13,13 +13,14 @@ export function JoinButton({
   readonly onJoin: (event: MouseEvent<HTMLButtonElement>) => void;
 }) {
   return (
-    <button
-      className={pillClass({ variant: "action" }, cn(ROW_ACTION, "px-3"))}
+    <Pill
+      className={cn(ROW_ACTION, "px-3")}
       disabled={joining}
       onClick={onJoin}
-      type="button"
+      render={<button type="button" />}
+      variant="action"
     >
       Join
-    </button>
+    </Pill>
   );
 }

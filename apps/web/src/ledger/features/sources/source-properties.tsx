@@ -1,12 +1,12 @@
 import type { Source } from "@/ledger/api/contract/source";
+import {
+  PropertyRow,
+  PropertyValue,
+} from "@/ledger/components/detail-row/property-row";
 import { Panel } from "@/ledger/components/panel/panel";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
 import { StatusDot } from "@/ledger/components/status/status-dot";
 import { CONNECTION_STATE } from "@/ledger/features/sources/connection-state";
-import {
-  PropertyRow,
-  PropertyValue,
-} from "@/ledger/features/sources/property-row";
 import { SlackProperties } from "@/ledger/features/sources/slack-properties";
 import { dayAndTime } from "@/ledger/lib/format-time";
 

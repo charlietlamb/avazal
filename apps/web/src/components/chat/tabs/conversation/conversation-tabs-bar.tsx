@@ -1,4 +1,6 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
+import { TabFitRuler } from "@avazal/ui/components/tabs/tab-fit-ruler";
+import { TabFitRulerItem } from "@avazal/ui/components/tabs/tab-fit-ruler-item";
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { useTabFit } from "@avazal/ui/hooks/use-tab-fit";
 import { cn } from "@avazal/ui/lib/utils";
@@ -83,31 +85,19 @@ export function ConversationTabsBar({
           )}
         </span>
       </Tabs>
-      <Tabs
-        aria-hidden="true"
-        className="pointer-events-none invisible absolute top-0 left-0 w-max"
-        inert
-        ref={ruler}
-        render={<div />}
-        size="md"
-        variant="underline"
-      >
+      <TabFitRuler more={<MoreTabsFace />} ref={ruler} variant="underline">
         {tabs.map((tab) => (
-          <Tabs.Tab
+          <TabFitRulerItem
             active={tab.key === active}
-            data-tab-key={tab.key}
             key={tab.key}
-            render={<span />}
+            tabKey={tab.key}
           >
             <ConversationTabFace icon={TAB_ICONS[tab.panel.kind]}>
               {tab.label}
             </ConversationTabFace>
-          </Tabs.Tab>
+          </TabFitRulerItem>
         ))}
-        <Tabs.Tab active={false} data-tab-more="" render={<span />}>
-          <MoreTabsFace />
-        </Tabs.Tab>
-      </Tabs>
+      </TabFitRuler>
       <div
         className="flex shrink-0 items-center gap-1 [&_[data-status-label]]:sr-only @4xl/tab-bar:[&_[data-status-label]]:not-sr-only"
         data-tab-actions=""

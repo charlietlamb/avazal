@@ -12,6 +12,7 @@ import { useChannelActions } from "@/chat/channels/use-channel-actions";
 import { failureReason } from "@/chat/composer/sending/send-failure";
 import { ChannelNameField } from "@/components/chat/channels/create/channel-name-field";
 import { TemplateLinkRow } from "@/components/chat/channels/featured-workflows/template-link-row";
+import { ChatDialogForm } from "@/components/chat/chat-dialog-form";
 import { FIELD_LABEL } from "@/components/chat/field-styles";
 import { useServiceLabel } from "@/components/chat/shell/chat-context";
 import { INLINE_ERRORS } from "@/errors/error-policy";
@@ -53,13 +54,7 @@ export function CreateChannelNameStep({
       title="Create a channel"
       width="form"
     >
-      <form
-        className="contents"
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
+      <ChatDialogForm onSubmit={submit}>
         <form.Field name="name">
           {(field) => (
             <div className="flex flex-col gap-1.5">
@@ -113,7 +108,7 @@ export function CreateChannelNameStep({
         >
           Step 1 of 2
         </DialogFooter>
-      </form>
+      </ChatDialogForm>
     </DialogPanel>
   );
 }

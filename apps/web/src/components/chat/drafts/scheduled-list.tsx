@@ -1,8 +1,8 @@
 import type { ScheduledMessage } from "@avazal/schema/chat/api/write";
 import { displayText } from "@avazal/schema/chat/messages/emoji-text";
+import { Button } from "@avazal/ui/components/buttons/button";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { List } from "@avazal/ui/components/list/list";
-import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
-import { iconButtonVariants } from "@avazal/ui/lib/styles/buttons/icon-button-variants";
 import { dayClock } from "@/chat/saved/saved-time";
 import { ReminderIcon, TrashIcon } from "@/components/chat/chat-icons";
 import { SavedRow } from "@/components/chat/drafts/saved-row";
@@ -30,37 +30,33 @@ export function ScheduledList({
         <SavedRow
           actions={
             <>
-              <button
-                className={buttonVariants({
-                  size: "compact-sm",
-                  variant: "tab",
-                })}
+              <Button
                 disabled={busy}
                 onClick={() => onEdit(item)}
+                size="compact-sm"
                 type="button"
+                variant="tab"
               >
                 Edit
-              </button>
-              <button
-                className={buttonVariants({
-                  size: "compact-sm",
-                  variant: "tab",
-                })}
+              </Button>
+              <Button
                 disabled={busy}
                 onClick={() => onSendNow(item)}
+                size="compact-sm"
                 type="button"
+                variant="tab"
               >
                 Send now
-              </button>
-              <button
+              </Button>
+              <IconButton
                 aria-label="Cancel scheduled message"
-                className={iconButtonVariants({ size: "sm" })}
                 disabled={busy}
                 onClick={() => onCancel(item)}
+                size="sm"
                 type="button"
               >
                 <TrashIcon />
-              </button>
+              </IconButton>
             </>
           }
           conversationId={item.conversationId}

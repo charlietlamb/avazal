@@ -1,14 +1,10 @@
+import { Button } from "@avazal/ui/components/buttons/button";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { DesktopIcon } from "@phosphor-icons/react";
 import { optionChoice } from "@/agents/composer/agent-choices";
 import type { NoticeAction } from "@/agents/composer/route-notice";
 import type { ComposerAgentValue } from "@/components/chat/composer/agent/composer-agent-context";
-
-const ACTION = cn(
-  buttonVariants({ variant: "hairline", size: "compact-sm" }),
-  "shrink-0"
-);
 
 const TONE = {
   Offline: { bar: "bg-attention-surface", icon: "text-attention" },
@@ -25,7 +21,7 @@ function NoticeButton({
   if (action._tag === "Open") {
     return (
       <a
-        className={ACTION}
+        className={buttonVariants({ size: "compact-sm", variant: "hairline" })}
         href={action.url}
         rel="noopener noreferrer"
         target="_blank"
@@ -35,17 +31,18 @@ function NoticeButton({
     );
   }
   return (
-    <button
-      className={ACTION}
+    <Button
       onClick={() =>
         agent.actions.choose(
           optionChoice(action.option, agent.state.picks).pick
         )
       }
+      size="compact-sm"
       type="button"
+      variant="hairline"
     >
       {action.label}
-    </button>
+    </Button>
   );
 }
 

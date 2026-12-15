@@ -1,13 +1,19 @@
-import type { ThreadMessage } from "@avazal/schema/mail/ai";
 import { clock12 } from "@avazal/ui/lib/time/time-label";
+import type { ReactNode } from "react";
 
-export function MessageStamp({ message }: { readonly message: ThreadMessage }) {
+export function MessageStamp({
+  date,
+  children,
+}: {
+  readonly date: Date;
+  readonly children?: ReactNode;
+}) {
   return (
     <time
       className="shrink-0 text-ink-faint text-xs leading-4"
-      dateTime={message.sentAt.toISOString()}
+      dateTime={date.toISOString()}
     >
-      {clock12(message.sentAt)}
+      {children ?? clock12(date)}
     </time>
   );
 }

@@ -1,11 +1,11 @@
 import {
   Select,
   SelectGroup,
-  SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@avazal/ui/components/ui/select/select";
 import { SelectContent } from "@avazal/ui/components/ui/select/select-content";
+import { SelectOptions } from "@avazal/ui/components/ui/select/select-options";
 import { cn } from "@avazal/ui/lib/utils";
 
 export const SETTINGS_SELECT_TRIGGER =
@@ -37,12 +37,13 @@ export function OptionSelect<Value extends string | number>({
   readonly options: readonly Value[];
   readonly value: Value;
 }) {
+  const items = options.map((option) => ({
+    label: label(option),
+    value: option,
+  }));
   return (
     <Select<Value>
-      items={options.map((option) => ({
-        label: label(option),
-        value: option,
-      }))}
+      items={items}
       onValueChange={(next) => {
         if (next !== null) {
           onChange(next);
@@ -60,11 +61,7 @@ export function OptionSelect<Value extends string | number>({
       </SelectTrigger>
       <SelectContent align="end" className={LOOK[look].popup}>
         <SelectGroup>
-          {options.map((option) => (
-            <SelectItem key={option} value={option}>
-              {label(option)}
-            </SelectItem>
-          ))}
+          <SelectOptions options={items} />
         </SelectGroup>
       </SelectContent>
     </Select>

@@ -1,10 +1,6 @@
 import { KbdChord } from "@avazal/ui/components/kbd";
-import { cn } from "@avazal/ui/lib/utils";
 import type { SourceKind } from "@/ledger/api/contract/source";
-import {
-  BUTTON_BASE,
-  BUTTON_VARIANT,
-} from "@/ledger/components/controls/button-styles";
+import { ledgerButtonClass } from "@/ledger/components/controls/button-styles";
 
 const OPEN_IN: Partial<Record<SourceKind, string>> = {
   github: "Open on GitHub",
@@ -21,7 +17,7 @@ export function InboxOpen({
 }) {
   return (
     <a
-      className={cn(BUTTON_BASE, BUTTON_VARIANT.primary, "gap-2 px-3")}
+      className={ledgerButtonClass("primary", "gap-2 px-3")}
       href={href}
       rel="noopener"
       target="_blank"

@@ -1,7 +1,7 @@
 import type { Task, TaskField } from "@avazal/schema/tasks/tasks";
-import { PlusGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
 import { PAGE_PROPERTY_LOOK } from "@/components/tasks/cells/cell-look";
 import { FieldCell } from "@/components/tasks/cells/field-cell";
+import { AddFieldButton } from "@/components/tasks/fields/add-field-button";
 import { AddFieldMenu } from "@/components/tasks/fields/add-field-menu";
 import { fieldGroups } from "@/components/tasks/pane/task-pane-fields";
 import { useTasks } from "@/components/tasks/tasks-context";
@@ -55,16 +55,7 @@ export function TaskPageProperties({ task }: { readonly task: Task }) {
       {listEditable(source) ? (
         <div className="flex pt-1">
           <AddFieldMenu
-            trigger={
-              <button
-                className="flex h-7 items-center gap-1.5 rounded-control bg-alpha-4 px-2 text-ink-muted text-label leading-4.5 outline-none hover:bg-alpha-8 hover:text-ink focus-visible:bg-alpha-8 data-popup-open:bg-alpha-8 [&_svg]:size-3"
-                data-design="todo-page-add-field"
-                type="button"
-              >
-                <PlusGlyph />
-                Add field
-              </button>
-            }
+            trigger={<AddFieldButton data-design="todo-page-add-field" />}
           />
         </div>
       ) : null}

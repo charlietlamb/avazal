@@ -76,52 +76,55 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
       syncing={sync === "active"}
     />
   );
-  const button = (
-    <SidebarItem.Button
-      active={active}
-      className={cn(
-        "h-7",
-        (unread || attention > 0) && "font-semibold text-ink",
-        row.muted && "opacity-60",
-        sync !== "ready" && "text-ink-subtle [&_svg]:text-ink-subtle"
-      )}
-      data-newest={newest ? "" : undefined}
-      render={
-        <ChatLink
-          onClick={
-            active
-              ? () => focusPrimaryInput(document, focusedPaneCard() ?? document)
-              : undefined
-          }
-          to={{
-            kind: "conversation",
-            conversationId: conversation.id,
-            threadId: null,
-          }}
+  const trigger = (
+    <SidebarRowCompany orgs={companies}>
+      <SidebarItem.Button
+        active={active}
+        className={cn(
+          "h-7",
+          (unread || attention > 0) && "font-semibold text-ink",
+          row.muted && "opacity-60",
+          sync !== "ready" && "text-ink-subtle [&_svg]:text-ink-subtle"
+        )}
+        data-newest={newest ? "" : undefined}
+        render={
+          <ChatLink
+            onClick={
+              active
+                ? () =>
+                    focusPrimaryInput(document, focusedPaneCard() ?? document)
+                : undefined
+            }
+            to={{
+              kind: "conversation",
+              conversationId: conversation.id,
+              threadId: null,
+            }}
+          />
+        }
+      >
+        <SidebarRowLeading
+          avatars={dmAvatars}
+          conversation={conversation}
+          org={companies[0] ?? null}
+          speaker={speaker}
         />
-      }
-    >
-      <SidebarRowLeading
-        avatars={dmAvatars}
-        conversation={conversation}
-        org={companies[0] ?? null}
-        speaker={speaker}
-      />
-      <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
-        <span
-          className={cn(
-            "flex-1 truncate",
-            conversation.shared === "pending" && "text-ink-subtle"
-          )}
-        >
-          {conversationTitle(conversation, members)}
+        <span className="flex min-w-0 flex-1 items-baseline gap-1.5">
+          <span
+            className={cn(
+              "flex-1 truncate",
+              conversation.shared === "pending" && "text-ink-subtle"
+            )}
+          >
+            {conversationTitle(conversation, members)}
+          </span>
+          {conversation.kind === "self" ? (
+            <span className="font-normal text-ink-faint text-xs">you</span>
+          ) : null}
         </span>
-        {conversation.kind === "self" ? (
-          <span className="font-normal text-ink-faint text-xs">you</span>
-        ) : null}
-      </span>
-      {newest ? <SidebarJumpKey>{trailing}</SidebarJumpKey> : trailing}
-    </SidebarItem.Button>
+        {newest ? <SidebarJumpKey>{trailing}</SidebarJumpKey> : trailing}
+      </SidebarItem.Button>
+    </SidebarRowCompany>
   );
   return (
     <SidebarItem>
@@ -132,11 +135,11 @@ export const ChatSidebarRow = memo(function ChatSidebarRow({
           muted={row.muted}
           unread={unread}
         >
-          <SidebarRowCompany orgs={companies}>{button}</SidebarRowCompany>
+          {trigger}
         </SidebarChannelMenu>
       ) : (
         <SidebarDirectMenu conversation={conversation}>
-          <SidebarRowCompany orgs={companies}>{button}</SidebarRowCompany>
+          {trigger}
         </SidebarDirectMenu>
       )}
     </SidebarItem>

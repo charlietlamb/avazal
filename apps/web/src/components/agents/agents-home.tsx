@@ -1,5 +1,5 @@
 import type { RunView } from "@avazal/schema/agents/runs/run";
-import { COMPOSER_CARD } from "@avazal/ui/lib/styles/composer-card-styles";
+import { ComposerFrame } from "@avazal/ui/components/composer-frame/composer-frame";
 import { NewRunPrompt } from "@/components/agents/new-run/new-run-prompt";
 import { NewTabBackdrop } from "@/components/new-tab/background/new-tab-backdrop";
 
@@ -21,14 +21,14 @@ export function AgentsHome({
           <h1 className="text-balance text-center font-strong text-ink text-jumbo tracking-heading">
             What should we work on?
           </h1>
-          <div className={COMPOSER_CARD} data-composer-card="">
+          <ComposerFrame className="rounded-panel" data-composer-card="">
             <NewRunPrompt
               context={undefined}
               initialPrompt={prompt}
               onStarted={onStarted}
               submitLabel="Start run"
             />
-          </div>
+          </ComposerFrame>
         </div>
       </div>
     </section>

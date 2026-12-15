@@ -1,3 +1,4 @@
+import { Button } from "@avazal/ui/components/buttons/button";
 import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
 import {
   buttonVariants,
@@ -79,15 +80,21 @@ export function BlockButton({
   ) : (
     <span>{button.label}</span>
   );
+  const unfurl = style === "unfurl";
+  const variant = UNFURL_VARIANT[button.tone];
+  const buttonSize = UNFURL_SIZE[size];
+  const legacyClassName = cn(BLOCK_CONTROL, look.base, look.tone[button.tone]);
+  const unfurlClassName = "rounded-control";
+  const iconClassName = Icon && "aspect-square justify-center px-0";
   const className = cn(
-    style === "unfurl"
+    unfurl
       ? buttonVariants({
-          variant: UNFURL_VARIANT[button.tone],
-          size: UNFURL_SIZE[size],
-          className: "rounded-control",
+          variant,
+          size: buttonSize,
+          className: unfurlClassName,
         })
-      : cn(BLOCK_CONTROL, look.base, look.tone[button.tone]),
-    Icon && "aspect-square justify-center px-0"
+      : legacyClassName,
+    iconClassName
   );
   const arrow = (
     <span
@@ -116,19 +123,29 @@ export function BlockButton({
   }
   const pending = scope.pending === id;
   const provider = scope.mode === "provider" && service !== null;
-  const control = (
-    <button
-      aria-busy={pending}
-      className={className}
-      disabled={scope.pending !== null}
-      onClick={() => scope.run(id, button.action, button.confirm)}
-      title={provider ? undefined : button.label}
-      type="button"
-    >
-      {pending ? <ActionSpinner /> : null}
-      {content}
-      {provider ? arrow : null}
-    </button>
+  const controlProps = {
+    "aria-busy": pending,
+    disabled: scope.pending !== null,
+    onClick: () => scope.run(id, button.action, button.confirm),
+    title: provider ? undefined : button.label,
+    type: "button" as const,
+    children: (
+      <>
+        {pending ? <ActionSpinner /> : null}
+        {content}
+        {provider ? arrow : null}
+      </>
+    ),
+  };
+  const control = unfurl ? (
+    <Button
+      className={cn(unfurlClassName, iconClassName)}
+      size={buttonSize}
+      variant={variant}
+      {...controlProps}
+    />
+  ) : (
+    <button className={className} {...controlProps} />
   );
   return provider ? (
     <MessageBarTooltip label={`Opens in ${service}`}>

@@ -1,4 +1,5 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { Link } from "@tanstack/react-router";
 import { openChannelDialog } from "@/chat/channels/channel-dialogs";
@@ -36,13 +37,14 @@ export function ChannelIntro({
           >
             Channel details
           </Link>
-          <button
-            className={buttonVariants({ size: "mail", variant: "line" })}
+          <Button
             onClick={() => openChannelDialog({ kind: "invite", conversation })}
+            size="mail"
             type="button"
+            variant="line"
           >
             Add people
-          </button>
+          </Button>
         </>
       }
       className="pt-10 pb-2"

@@ -19,16 +19,10 @@ export const StreamMessage = memo(function StreamMessage({
       >
         <Message.Avatar />
         <Message.Content>
-          <Message.Header>
-            <Message.Author />
-            <Message.Time />
-            <Message.Edited />
-          </Message.Header>
-          <Message.Broadcast />
-          <Message.Body />
-          <Message.Ambient />
-          <Message.Runs />
-          <Message.Thread />
+          <Message.Header />
+          <Message.Details>
+            <Message.Thread />
+          </Message.Details>
         </Message.Content>
         <Message.HoverBar />
       </Message.Row>

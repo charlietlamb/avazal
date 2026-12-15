@@ -1,5 +1,4 @@
-import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
-import { cn } from "@avazal/ui/lib/utils";
+import { Button } from "@avazal/ui/components/buttons/button";
 import type { ReactNode } from "react";
 
 export function TriggerRowButton({
@@ -12,16 +11,15 @@ export function TriggerRowButton({
   readonly onClick: () => void;
 }) {
   return (
-    <button
+    <Button
       aria-label={label}
-      className={cn(
-        buttonVariants({ variant: "hairline", size: "compact-sm" }),
-        "relative z-1 shrink-0 gap-1.5"
-      )}
+      className="relative z-1 shrink-0 gap-1.5"
       onClick={onClick}
+      size="compact-sm"
       type="button"
+      variant="hairline"
     >
       {children}
-    </button>
+    </Button>
   );
 }

@@ -17,17 +17,8 @@ export const ThreadReplyMessage = memo(function ThreadReplyMessage({
       <Message.Row className={replyInset({ continued, grouped })}>
         {grouped ? <Message.Gutter /> : <Message.Avatar />}
         <Message.Content>
-          {grouped ? null : (
-            <Message.Header>
-              <Message.Author />
-              <Message.Time />
-              <Message.Edited />
-            </Message.Header>
-          )}
-          <Message.Broadcast />
-          <Message.Body tone="quiet" />
-          <Message.Ambient />
-          <Message.Runs />
+          {grouped ? null : <Message.Header />}
+          <Message.Details tone="quiet" />
         </Message.Content>
         <Message.HoverBar />
       </Message.Row>

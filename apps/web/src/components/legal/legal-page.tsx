@@ -1,6 +1,6 @@
 import { type ReactNode, useMemo } from "react";
 import { LandingFooter } from "@/components/landing/landing-footer";
-import { SiteHeader } from "@/components/landing/site-header";
+import { PublicSiteFrame } from "@/components/landing/public-site-frame";
 import { LegalContents } from "@/components/legal/legal-contents";
 import { LEGAL_UPDATED, PRIVACY_EMAIL } from "@/components/legal/legal-meta";
 import { NewTabBackdrop } from "@/components/new-tab/background/new-tab-backdrop";
@@ -33,15 +33,14 @@ export function LegalPage({
     [sections]
   );
   return (
-    <div
-      className="relative isolate flex min-h-svh flex-col bg-panel text-foreground"
-      data-landing
+    <PublicSiteFrame
+      as="div"
+      backdrop={
+        <div className="absolute inset-x-0 top-0 h-130 opacity-35 dark:opacity-22">
+          <NewTabBackdrop background={null} />
+        </div>
+      }
     >
-      <div className="absolute inset-x-0 top-0 h-130 opacity-35 dark:opacity-22">
-        <NewTabBackdrop background={null} />
-      </div>
-      <div aria-hidden className="titlebar absolute inset-x-0 top-0 h-10" />
-      <SiteHeader />
       <main className="relative flex flex-1 justify-center gap-24 px-6 pt-20 pb-30 sm:px-10">
         <article className="flex w-full max-w-160 flex-col">
           <h1 className="text-balance font-display font-medium text-display-sm text-ink tracking-display-sm">
@@ -79,6 +78,6 @@ export function LegalPage({
       <div className="relative border-border border-t px-6 sm:px-10">
         <LandingFooter />
       </div>
-    </div>
+    </PublicSiteFrame>
   );
 }

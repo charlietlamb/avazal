@@ -1,4 +1,3 @@
-import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { cn } from "@avazal/ui/lib/utils";
 import { useEffect, useState } from "react";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
@@ -31,11 +30,12 @@ export function DesktopSignIn() {
     >
       <div className="flex flex-col items-start gap-3">
         <GoogleSignInButton
-          className={buttonVariants({ size: "xl" })}
           onClick={() => {
             setWaiting(true);
             startGoogleSignIn();
           }}
+          size="xl"
+          variant="default"
         />
         <p
           aria-live="polite"

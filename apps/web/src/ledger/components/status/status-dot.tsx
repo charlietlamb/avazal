@@ -1,3 +1,4 @@
+import { Dot } from "@avazal/ui/components/dot";
 import { cn } from "@avazal/ui/lib/utils";
 import type { SourceStatus } from "@/ledger/api/contract/source";
 
@@ -15,8 +16,12 @@ export function StatusDot({
   readonly className?: string;
 }) {
   return (
-    <div
-      className={cn("size-1.5 shrink-0 rounded-[3px]", DOT[status], className)}
+    <Dot
+      className={cn(
+        "size-1.5 rounded-[3px] bg-transparent",
+        DOT[status],
+        className
+      )}
     />
   );
 }

@@ -1,5 +1,7 @@
 import { TableToolbarMoreFace } from "@avazal/ui/components/table-toolbar/table-toolbar-more-face";
 import { TableToolbarTabsMore } from "@avazal/ui/components/table-toolbar/table-toolbar-tabs-more";
+import { TabFitRuler } from "@avazal/ui/components/tabs/tab-fit-ruler";
+import { TabFitRulerItem } from "@avazal/ui/components/tabs/tab-fit-ruler-item";
 import { Tabs } from "@avazal/ui/components/tabs/tabs";
 import { useTabFit } from "@avazal/ui/hooks/use-tab-fit";
 import { useDesign } from "@avazal/ui/lib/table-toolbar/table-toolbar-context";
@@ -80,30 +82,18 @@ export function TableToolbarTabs({
           />
         )}
       </Tabs>
-      <Tabs
-        aria-hidden="true"
-        className="pointer-events-none invisible absolute top-0 left-0 w-max"
-        inert
+      <TabFitRuler
+        more={<TableToolbarMoreFace />}
         ref={fit.ruler}
-        render={<div />}
-        size="md"
         variant="toolbar"
       >
         {entries.map((tab) => (
-          <Tabs.Tab
-            active={false}
-            data-tab-key={tab.key}
-            key={tab.key}
-            render={<span />}
-          >
+          <TabFitRulerItem key={tab.key} tabKey={tab.key}>
             {tab.label}
             <Tabs.Count>{countOf(tab.key)}</Tabs.Count>
-          </Tabs.Tab>
+          </TabFitRulerItem>
         ))}
-        <Tabs.Tab active={false} data-tab-more="" render={<span />}>
-          <TableToolbarMoreFace />
-        </Tabs.Tab>
-      </Tabs>
+      </TabFitRuler>
     </div>
   );
 }

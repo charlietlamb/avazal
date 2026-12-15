@@ -30,7 +30,7 @@ export function MembersPage() {
         <Settings.Toolbar>
           <SearchBox
             className="w-65"
-            onChange={(event) => setQuery(event.target.value)}
+            onValue={setQuery}
             placeholder="Search members"
             value={query}
           />

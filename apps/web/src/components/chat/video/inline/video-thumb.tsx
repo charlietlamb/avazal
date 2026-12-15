@@ -1,19 +1,20 @@
 import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import { cn } from "@avazal/ui/lib/utils";
-import type { ReactNode } from "react";
 import { ImagePreview } from "@/components/chat/media/image-preview";
 import { useMediaLoading } from "@/components/chat/media/media-loading";
+import { PlayBadge } from "@/components/chat/media/play-badge";
 import { useImageLoad } from "@/components/chat/media/use-image-load";
+import { VideoDurationPill } from "@/components/chat/video/controls/video-duration-pill";
 
 const UNSIZED = { width: 480, height: 270 };
 
 export function VideoThumb({
-  children,
+  showBadge = true,
   fit,
   file,
   thumb,
 }: {
-  readonly children: ReactNode;
+  readonly showBadge?: boolean;
   readonly fit: "cover" | "contain";
   readonly file: ChatFile;
   readonly thumb: string | null;
@@ -50,7 +51,12 @@ export function VideoThumb({
           {...load.image}
         />
       )}
-      {pending ? null : children}
+      {pending || !showBadge ? null : (
+        <>
+          <PlayBadge />
+          <VideoDurationPill durationMs={file.durationMs} />
+        </>
+      )}
     </span>
   );
 }

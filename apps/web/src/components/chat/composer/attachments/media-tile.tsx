@@ -4,10 +4,10 @@ import type { ReactNode } from "react";
 import type { AttachmentPreview } from "@/chat/composer/attachments/attachment-preview";
 import type { ComposerAttachment } from "@/chat/composer/editor/composer-state";
 import { durationLabel } from "@/chat/media/video/video-duration";
+import { AttachmentRetry } from "@/components/chat/composer/attachments/attachment-retry";
 import {
   MEDIA_TILE,
   TILE_SCRIM,
-  TILE_TEXT_BUTTON,
 } from "@/components/chat/composer/attachments/attachment-styles";
 
 const percent = (progress: number) => `${Math.round(progress * 100)}%`;
@@ -66,14 +66,7 @@ export function MediaTile({
       ) : null}
       {state._tag === "Failed" ? (
         <span className={TILE_SCRIM}>
-          <button
-            className={`${TILE_TEXT_BUTTON} text-media-ink`}
-            onClick={onRetry}
-            onMouseDown={(event) => event.preventDefault()}
-            type="button"
-          >
-            Retry
-          </button>
+          <AttachmentRetry className="text-media-ink" onRetry={onRetry} />
         </span>
       ) : null}
       {children}

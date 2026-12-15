@@ -9,9 +9,9 @@ export function PeopleToolbar({ q }: { readonly q: string | undefined }) {
       <SearchBox
         aria-label="Search people"
         className="mr-1 w-65 rounded-md"
-        onChange={(event) =>
+        onValue={(value) =>
           navigate({
-            search: { q: event.target.value || undefined },
+            search: { q: value || undefined },
             replace: true,
           })
         }

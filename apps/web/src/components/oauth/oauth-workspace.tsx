@@ -1,10 +1,10 @@
 import {
   Select,
-  SelectItem,
   SelectTrigger,
   SelectValue,
 } from "@avazal/ui/components/ui/select/select";
 import { SelectContent } from "@avazal/ui/components/ui/select/select-content";
+import { SelectOptions } from "@avazal/ui/components/ui/select/select-options";
 import type { Organization } from "@/components/oauth/oauth-types";
 import { OrganizationLogo } from "@/components/shell/account/organization-logo";
 
@@ -50,11 +50,7 @@ export function OAuthWorkspace({
         <SelectValue />
       </SelectTrigger>
       <SelectContent className="w-auto min-w-56">
-        {options.map((option) => (
-          <SelectItem key={option.value} value={option.value}>
-            {option.label}
-          </SelectItem>
-        ))}
+        <SelectOptions options={options} />
       </SelectContent>
     </Select>
   );

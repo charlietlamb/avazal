@@ -4,6 +4,7 @@ import type { ChatVideoProps } from "@/components/chat/video/chat-video-props";
 import { PlayerDurationPill } from "@/components/chat/video/controls/player-duration-pill";
 import { VideoControls } from "@/components/chat/video/controls/video-controls";
 import { VideoBehaviour } from "@/components/chat/video/playback/video-behaviour";
+import { MediaStage } from "@/components/chat/video/stage/media-stage";
 import { stageFit } from "@/components/chat/video/stage/stage-fit";
 
 export default function StageVideoPlayer({
@@ -15,7 +16,7 @@ export default function StageVideoPlayer({
   src,
 }: ChatVideoProps) {
   return (
-    <div className="flex size-full items-center justify-center [container-type:size]">
+    <MediaStage>
       <VideoPlayer
         className="rounded-sm"
         label={fileTitle(file)}
@@ -35,6 +36,6 @@ export default function StageVideoPlayer({
         <VideoPlayer.Announcer />
         <VideoBehaviour onFailure={onFailure} resumeAt={resumeAt} src={src} />
       </VideoPlayer>
-    </div>
+    </MediaStage>
   );
 }

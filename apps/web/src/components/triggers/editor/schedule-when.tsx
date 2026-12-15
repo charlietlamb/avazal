@@ -1,5 +1,6 @@
 import { ScheduleDays } from "@/components/triggers/editor/schedule-days";
 import { ScheduleTime } from "@/components/triggers/editor/schedule-time";
+import { TRIGGER_PARTS } from "@/components/triggers/editor/trigger-editor-styles";
 import type { ScheduleValues } from "@/triggers/schedule-days";
 
 export function ScheduleWhen({
@@ -12,7 +13,7 @@ export function ScheduleWhen({
   readonly zone: string | null;
 }) {
   return (
-    <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+    <span className={TRIGGER_PARTS}>
       <ScheduleDays
         days={schedule.days}
         onChange={(days) => onChange({ ...schedule, days })}

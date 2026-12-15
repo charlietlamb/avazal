@@ -3,6 +3,7 @@ import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { bookmarkRequest } from "@/chat/saved/bookmark-cache";
 import type { BookmarkDialog as DialogState } from "@/chat/surfaces/surfaces-ui";
+import { ChatDialogForm } from "@/components/chat/chat-dialog-form";
 import { BookmarkField } from "@/components/chat/tabs/bookmarks/bookmark-field";
 
 export function BookmarkForm({
@@ -29,13 +30,7 @@ export function BookmarkForm({
     form.handleSubmit().catch(() => undefined);
   };
   return (
-    <form
-      className="contents"
-      onSubmit={(event) => {
-        event.preventDefault();
-        submit();
-      }}
-    >
+    <ChatDialogForm onSubmit={submit}>
       <form.Field name="url">
         {(field) => (
           <BookmarkField
@@ -77,6 +72,6 @@ export function BookmarkForm({
           );
         }}
       </form.Subscribe>
-    </form>
+    </ChatDialogForm>
   );
 }

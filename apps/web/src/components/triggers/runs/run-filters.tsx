@@ -1,4 +1,5 @@
 import type { TriggerId } from "@avazal/schema/ambient/triggers/trigger-id";
+import { Pill } from "@avazal/ui/components/pill/pill";
 import { ChipCloseGlyph } from "@avazal/ui/components/table-toolbar/sheet-icons";
 import { TableToolbar } from "@avazal/ui/components/table-toolbar/table-toolbar";
 import { pillClass } from "@avazal/ui/lib/pill";
@@ -20,10 +21,6 @@ const OUTCOMES: readonly EntryStatus[] = [
 ];
 
 const pill = pillClass({ variant: "filter" }, "h-6.5 rounded-full");
-const sourcePill = pillClass(
-  { on: true, variant: "action" },
-  "h-6.5 rounded-full"
-);
 const triggerPill = pillClass(
   { variant: "filter" },
   "h-6.5 min-w-0 max-w-56 shrink rounded-full"
@@ -75,18 +72,20 @@ export function RunFilters({
         value={filters.status}
       />
       {source === null ? null : (
-        <button
+        <Pill
           aria-label={`Clear Source filter: ${source}`}
-          className={sourcePill}
+          className="h-6.5 rounded-full"
+          on
           onClick={() => {
             triggerRef.current?.focus();
             onClearSource();
           }}
-          type="button"
+          render={<button type="button" />}
+          variant="action"
         >
           Source: {source}
           <ChipCloseGlyph className="size-2.5 text-icon" />
-        </button>
+        </Pill>
       )}
     </div>
   );

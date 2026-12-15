@@ -1,11 +1,11 @@
 import { useNow } from "@/agents/use-now";
 import { StatusDot } from "@/components/triggers/status-dot";
 import { TriggerSwitch } from "@/components/triggers/trigger-switch";
-import { Panel } from "@/ledger/components/panel/panel";
 import {
   PropertyRow,
   PropertyValue,
-} from "@/ledger/features/sources/property-row";
+} from "@/ledger/components/detail-row/property-row";
+import { Panel } from "@/ledger/components/panel/panel";
 import { titleState } from "@/triggers/trigger-list";
 import type { Trigger } from "@/triggers/trigger-model";
 import type { RunEntry } from "@/triggers/trigger-runs";

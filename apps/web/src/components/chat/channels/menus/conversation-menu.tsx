@@ -16,10 +16,9 @@ import { useChatNavigate } from "@/chat/view/use-chat-navigate";
 import { MoveIcon, PlusIcon } from "@/components/chat/channels/channel-icons";
 import { ChannelLinkItem } from "@/components/chat/channels/menus/channel-link-item";
 import { ChannelMenuItem } from "@/components/chat/channels/menus/channel-menu-item";
-import {
-  copyConversationLink,
-  copyConversationName,
-} from "@/components/chat/channels/menus/conversation-commands";
+import { copyConversationName } from "@/components/chat/channels/menus/conversation-commands";
+import { CopyConversationLinkItem } from "@/components/chat/channels/menus/copy-conversation-link-item";
+import { LeaveChannelItem } from "@/components/chat/channels/menus/leave-channel-item";
 import {
   ArchiveIcon,
   CopyIcon,
@@ -27,8 +26,6 @@ import {
   HashIcon,
   HeadphonesIcon,
   InfoIcon,
-  LeaveIcon,
-  LinkIcon,
   PencilIcon,
 } from "@/components/chat/chat-icons";
 import {
@@ -66,11 +63,7 @@ export function ConversationMenu({
             <span className="flex-1">Copy</span>
           </DropdownMenuSubTrigger>
           <DropdownMenuSubContent className="w-50" side="left">
-            <ChannelMenuItem
-              icon={<LinkIcon />}
-              label="Copy link"
-              onClick={() => copyConversationLink(conversation)}
-            />
+            <CopyConversationLinkItem conversation={conversation} />
             <ChannelMenuItem
               icon={<HashIcon />}
               label="Copy name"
@@ -122,12 +115,7 @@ export function ConversationMenu({
             onClick={() => openChannelDialog({ kind: "archive", conversation })}
           />
         )}
-        <ChannelMenuItem
-          danger
-          icon={<LeaveIcon />}
-          label="Leave channel"
-          onClick={() => openChannelDialog({ kind: "leave", conversation })}
-        />
+        <LeaveChannelItem conversation={conversation} />
       </DropdownMenuContent>
     </DropdownMenu>
   );

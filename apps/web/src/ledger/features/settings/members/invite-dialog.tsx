@@ -1,5 +1,6 @@
-import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
-import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
+import { InviteEmailField } from "@avazal/ui/components/invite/invite-email-field";
+import { InviteMemberForm } from "@avazal/ui/components/invite/invite-member-form";
+import { InviteRoleField } from "@avazal/ui/components/invite/invite-role-field";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { useStore } from "@tanstack/react-form";
 import type { Role } from "@/ledger/api/contract/workspace";
@@ -24,49 +25,17 @@ export function InviteDialog({ onClose }: { readonly onClose: () => void }) {
     }
   };
   return (
-    <DialogPanel
+    <InviteMemberForm
+      disabled={!ready}
       onClose={onClose}
+      onSubmit={submit}
       pending={invite.isPending}
       title="Invite member"
-      width="form"
     >
-      <form
-        className="contents"
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
-        <form.AppField name="email">
-          {(field) => (
-            <field.TextField
-              autoComplete="off"
-              label="Email"
-              placeholder="name@company.com"
-              size="default"
-              type="email"
-            />
-          )}
-        </form.AppField>
-        <form.AppField name="role">
-          {(field) => (
-            <field.SelectField
-              label="Role"
-              options={[...ROLE_OPTIONS]}
-              size="default"
-            />
-          )}
-        </form.AppField>
-        <DialogFooter
-          disabled={!ready}
-          label="Send invite"
-          onCancel={onClose}
-          onConfirm={submit}
-          pending={invite.isPending}
-          pendingLabel="Sending…"
-        />
-      </form>
-    </DialogPanel>
+      <form.AppField name="email">{() => <InviteEmailField />}</form.AppField>
+      <form.AppField name="role">
+        {() => <InviteRoleField options={[...ROLE_OPTIONS]} />}
+      </form.AppField>
+    </InviteMemberForm>
   );
 }

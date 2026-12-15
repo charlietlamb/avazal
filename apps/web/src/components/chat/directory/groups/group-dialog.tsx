@@ -1,9 +1,10 @@
 import type { Usergroup } from "@avazal/schema/chat/chat";
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
+import { Input } from "@avazal/ui/components/inputs/input";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
-import { FIELD_SURFACE } from "@avazal/ui/lib/field";
-import { useId } from "react";
+import { Fragment, useId } from "react";
+import { ChatDialogForm } from "@/components/chat/chat-dialog-form";
 import { SlackPermissionNotice } from "@/components/chat/connect/slack-permission-notice";
 import {
   groupCommand,
@@ -12,6 +13,12 @@ import {
 import { useGroupWrite } from "@/components/chat/directory/groups/use-group-write";
 import { OperationFailure } from "@/components/chat/feedback/operation-failure";
 import { FIELD_LABEL } from "@/components/chat/field-styles";
+
+const GROUP_FIELDS = [
+  { field: "name", label: "Name", maxLength: 80 },
+  { field: "handle", label: "Mention handle", maxLength: 80 },
+  { field: "description", label: "Description", maxLength: 500 },
+] as const;
 
 export function GroupDialog({
   group,
@@ -42,64 +49,37 @@ export function GroupDialog({
       title={group ? "Edit user group" : "Create user group"}
       width="picker"
     >
-      <form
-        className="contents"
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
-        <label className={FIELD_LABEL} htmlFor="group-name">
-          Name
-        </label>
-        <form.Field name="name">
-          {(field) => (
-            <input
-              autoFocus
-              className={FIELD_SURFACE}
-              disabled={save.isPending}
-              id="group-name"
-              maxLength={80}
-              onChange={(event) => field.handleChange(event.target.value)}
-              value={field.state.value}
-            />
-          )}
-        </form.Field>
-        <label className={FIELD_LABEL} htmlFor="group-handle">
-          Mention handle
-        </label>
-        <form.Field name="handle">
-          {(field) => (
-            <input
-              aria-describedby={handleHint}
-              className={FIELD_SURFACE}
-              disabled={save.isPending}
-              id="group-handle"
-              maxLength={80}
-              onChange={(event) => field.handleChange(event.target.value)}
-              placeholder="engineering"
-              value={field.state.value}
-            />
-          )}
-        </form.Field>
-        <p className="text-ink-subtle text-xs" id={handleHint}>
-          Use lowercase letters, numbers, hyphens or underscores.
-        </p>
-        <label className={FIELD_LABEL} htmlFor="group-description">
-          Description
-        </label>
-        <form.Field name="description">
-          {(field) => (
-            <input
-              className={FIELD_SURFACE}
-              disabled={save.isPending}
-              id="group-description"
-              maxLength={500}
-              onChange={(event) => field.handleChange(event.target.value)}
-              value={field.state.value}
-            />
-          )}
-        </form.Field>
+      <ChatDialogForm onSubmit={submit}>
+        {GROUP_FIELDS.map(({ field, label, maxLength }) => {
+          const id = `group-${field}`;
+          const mention = field === "handle";
+          return (
+            <Fragment key={field}>
+              <label className={FIELD_LABEL} htmlFor={id}>
+                {label}
+              </label>
+              <form.Field name={field}>
+                {(input) => (
+                  <Input
+                    aria-describedby={mention ? handleHint : undefined}
+                    autoFocus={field === "name"}
+                    disabled={save.isPending}
+                    id={id}
+                    maxLength={maxLength}
+                    onChange={(event) => input.handleChange(event.target.value)}
+                    placeholder={mention ? "engineering" : undefined}
+                    value={input.state.value}
+                  />
+                )}
+              </form.Field>
+              {mention ? (
+                <p className="text-ink-subtle text-xs" id={handleHint}>
+                  Use lowercase letters, numbers, hyphens or underscores.
+                </p>
+              ) : null}
+            </Fragment>
+          );
+        })}
         {allowed ? null : (
           <SlackPermissionNotice purpose="manage user groups" />
         )}
@@ -124,7 +104,7 @@ export function GroupDialog({
             />
           )}
         </form.Subscribe>
-      </form>
+      </ChatDialogForm>
     </DialogPanel>
   );
 }

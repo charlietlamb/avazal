@@ -93,6 +93,9 @@ test("invite member opens on Email and returns focus to Invite on Esc", async ({
   const dialog = page.getByRole("dialog", { name: "Invite member" });
   await shoot(page, "invite-member");
   await expect(dialog.getByRole("textbox", { name: "Email" })).toBeFocused();
+  await dialog.getByLabel("Role").click();
+  await expect(page.getByRole("option", { name: "Owner" })).toBeVisible();
+  await page.getByRole("option", { name: "Member" }).click();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(invite).toBeFocused();

@@ -1,3 +1,4 @@
+import { Button } from "@avazal/ui/components/buttons/button";
 import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import {
   type ErrorComponentProps,
@@ -27,9 +28,7 @@ export function RouteError({ error, reset }: ErrorComponentProps) {
   return (
     <StatusPage description={shown.description} title={shown.title}>
       <div className="flex items-center gap-2">
-        <button className={buttonVariants()} onClick={retry} type="button">
-          Try again
-        </button>
+        <Button onClick={retry}>Try again</Button>
         <Link className={buttonVariants({ variant: "line" })} to="/">
           Back home
         </Link>

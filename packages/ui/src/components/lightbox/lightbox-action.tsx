@@ -1,8 +1,4 @@
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@avazal/ui/components/overlays/tooltip";
+import { TooltipButton } from "@avazal/ui/components/buttons/tooltip-button";
 import { MEDIA_BUTTON } from "@avazal/ui/lib/media/video-player-styles";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 
@@ -17,16 +13,14 @@ export function LightboxAction({
   readonly render?: ReactElement;
 }) {
   return (
-    <Tooltip>
-      <TooltipTrigger
-        aria-label={label}
-        className={MEDIA_BUTTON}
-        render={render ?? <button type="button" />}
-        {...props}
-      >
-        {children}
-      </TooltipTrigger>
-      <TooltipContent side="bottom">{label}</TooltipContent>
-    </Tooltip>
+    <TooltipButton
+      className={MEDIA_BUTTON}
+      label={label}
+      render={render}
+      side="bottom"
+      {...props}
+    >
+      {children}
+    </TooltipButton>
   );
 }

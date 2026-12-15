@@ -1,4 +1,5 @@
 import type { RunState } from "@avazal/harnesses/schema/run-state";
+import { Badge } from "@avazal/ui/components/badge/badge";
 import { RingSpinner } from "@avazal/ui/components/feedback/ring-spinner";
 import { cn } from "@avazal/ui/lib/utils";
 import { CheckIcon, WarningCircleIcon, XIcon } from "@phosphor-icons/react";
@@ -24,13 +25,10 @@ export function RunStateMark({
   switch (state) {
     case "needs_input":
       return (
-        <span
-          aria-hidden
-          className={cn(
-            "size-1.5 shrink-0 rounded-full bg-attention skeleton:bg-alpha-4",
-            className
-          )}
+        <Badge.Dot
+          className={cn("bg-attention skeleton:bg-alpha-4", className)}
           data-mark="needs"
+          tone="neutral"
         />
       );
     case "queued":

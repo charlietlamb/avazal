@@ -6,6 +6,7 @@ import { Checkbox } from "@avazal/ui/components/inputs/checkbox";
 import { Input } from "@avazal/ui/components/inputs/input";
 import { useAppForm } from "@avazal/ui/hooks/form/use-app-form";
 import { Schema } from "effect";
+import { ChatDialogForm } from "@/components/chat/chat-dialog-form";
 import { FIELD_LABEL } from "@/components/chat/field-styles";
 import { OptionSelect } from "@/components/settings/forms/option-select";
 
@@ -45,12 +46,9 @@ export function ConnectInviteForm({
     },
   });
   return (
-    <form
+    <ChatDialogForm
       className="flex flex-col gap-4"
-      onSubmit={(event) => {
-        event.preventDefault();
-        form.handleSubmit().catch(() => undefined);
-      }}
+      onSubmit={() => form.handleSubmit().catch(() => undefined)}
     >
       <form.Field name="email">
         {(field) => (
@@ -111,6 +109,6 @@ export function ConnectInviteForm({
       >
         Review invitation
       </Button>
-    </form>
+    </ChatDialogForm>
   );
 }

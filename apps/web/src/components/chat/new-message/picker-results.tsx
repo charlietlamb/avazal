@@ -1,8 +1,9 @@
-import { MENU_ITEM, MENU_LABEL } from "@avazal/ui/lib/popup";
+import { MENU_LABEL } from "@avazal/ui/lib/popup";
 import { plural } from "@avazal/ui/lib/text/plural";
 import { cn } from "@avazal/ui/lib/utils";
 import { Fragment, type ReactNode } from "react";
 import type { PickerItem } from "@/chat/channels/new-message-picker";
+import { RecipientOption } from "@/components/chat/new-message/recipient-option";
 import { MemberPhoto } from "@/components/chat/profile/photo/member-photo";
 
 const SECTION: Readonly<Record<PickerItem["kind"], string>> = {
@@ -91,16 +92,10 @@ export function PickerResults({
               {heading ? (
                 <p className={MENU_LABEL}>{SECTION[item.kind]}</p>
               ) : null}
-              <button
-                aria-selected={index === active}
-                className={cn(
-                  MENU_ITEM,
-                  index === active && "bg-menu-selected"
-                )}
+              <RecipientOption
+                active={index === active}
                 onClick={() => onChoose(item)}
                 onMouseDown={(event) => event.preventDefault()}
-                role="option"
-                type="button"
               >
                 {icon}
                 <span
@@ -114,7 +109,7 @@ export function PickerResults({
                 <span className="shrink-0 text-2xs text-ink-subtle leading-3.5">
                   {note}
                 </span>
-              </button>
+              </RecipientOption>
             </Fragment>
           );
         })}

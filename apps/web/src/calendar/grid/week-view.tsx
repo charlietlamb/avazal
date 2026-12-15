@@ -1,8 +1,8 @@
 import type { CalendarEventView } from "@avazal/schema/calendar/api";
 import { type LocalDate, localDateKey } from "@avazal/schema/time/zoned-time";
 import { AllDayLane } from "@/calendar/grid/all-day-lane";
+import { CalendarTimeline } from "@/calendar/grid/calendar-timeline";
 import { DayHeading } from "@/calendar/grid/day-heading";
-import { HourGutter } from "@/calendar/grid/hour-gutter";
 import { TimedColumn } from "@/calendar/grid/timed-column";
 import { useOpeningScroll } from "@/calendar/grid/use-opening-scroll";
 import { allDayRows } from "@/calendar/layout/calendar-layout";
@@ -47,23 +47,20 @@ export function WeekView({
           </div>
         ))}
       </div>
-      <div
-        className="min-h-0 flex-1 overflow-y-auto pr-2 [scrollbar-gutter:stable]"
+      <CalendarTimeline
+        className="pr-2 [scrollbar-gutter:stable]"
         ref={openingScroll}
       >
-        <div className="flex">
-          <HourGutter />
-          {days.map((day) => (
-            <TimedColumn
-              day={day}
-              events={events}
-              key={columnKey(days.length, day)}
-              now={now}
-              timeZone={timeZone}
-            />
-          ))}
-        </div>
-      </div>
+        {days.map((day) => (
+          <TimedColumn
+            day={day}
+            events={events}
+            key={columnKey(days.length, day)}
+            now={now}
+            timeZone={timeZone}
+          />
+        ))}
+      </CalendarTimeline>
     </div>
   );
 }

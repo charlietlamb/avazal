@@ -1,6 +1,6 @@
 import { desktopOpenUrl } from "@avazal/schema/desktop/bridge";
-import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { useEffect } from "react";
+import { DesktopActionLink } from "@/components/desktop/desktop-action-link";
 import { openApp } from "@/components/desktop/handoff-client";
 import { LandingFrame } from "@/components/landing/landing-frame";
 import { desktopScheme } from "@/lib/desktop/desktop-scheme";
@@ -27,9 +27,7 @@ export function DesktopReturn({
       }
       title={error ? "Sign-in did not finish." : "Opening Avazal."}
     >
-      <a className={buttonVariants({ size: "xl" })} href={target}>
-        Open Avazal
-      </a>
+      <DesktopActionLink href={target}>Open Avazal</DesktopActionLink>
     </LandingFrame>
   );
 }

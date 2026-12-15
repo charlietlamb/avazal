@@ -1,23 +1,16 @@
 import { cn } from "@avazal/ui/lib/utils";
 import { StateIcon } from "@/ledger/components/state-icon/state-icon";
-import { useEventRow } from "@/ledger/features/event/use-event-row";
+import { EventRowButton } from "@/ledger/features/event/event-row-button";
 import type { CheckItem } from "@/ledger/features/timeline/check-list";
 import { CHECK_STATE } from "@/ledger/features/timeline/check-outcome";
 import { RunCount } from "@/ledger/features/timeline/run-count";
 
 export function TimelineCheckRow({ item }: { readonly item: CheckItem }) {
-  const row = useEventRow([item.id]);
   return (
     <li>
-      <button
-        aria-current={row.selected || undefined}
-        className={cn(
-          "flex h-7 w-full min-w-0 items-center gap-2 rounded-[5px] px-1.5 text-left text-label/4.5 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4",
-          row.className
-        )}
-        onClick={row.toggle}
-        ref={row.ref}
-        type="button"
+      <EventRowButton
+        className="flex h-7 w-full min-w-0 items-center gap-2 rounded-[5px] px-1.5 text-left text-label/4.5 outline-none hover:bg-alpha-4 focus-visible:bg-alpha-4"
+        ids={[item.id]}
       >
         <StateIcon state={CHECK_STATE[item.outcome]} />
         <span
@@ -40,7 +33,7 @@ export function TimelineCheckRow({ item }: { readonly item: CheckItem }) {
             {item.took}
           </span>
         ) : null}
-      </button>
+      </EventRowButton>
     </li>
   );
 }

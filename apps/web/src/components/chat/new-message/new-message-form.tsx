@@ -1,11 +1,10 @@
 import { DialogFooter } from "@avazal/ui/components/dialog-frame/dialog-footer";
 import { DialogFrame } from "@avazal/ui/components/dialog-frame/dialog-frame";
 import { DialogPanel } from "@avazal/ui/components/dialog-frame/dialog-panel";
-import { RecipientField } from "@avazal/ui/components/inputs/recipient-field";
 import { closeNewMessage } from "@/chat/channels/new-message-dialog";
 import { firstNames, MAX_RECIPIENTS } from "@/chat/channels/new-message-picker";
+import { ChatRecipientField } from "@/components/chat/new-message/chat-recipient-field";
 import { PickerResults } from "@/components/chat/new-message/picker-results";
-import { RecipientChip } from "@/components/chat/new-message/recipient-chip";
 import { useNewMessage } from "@/components/chat/new-message/use-new-message";
 import { InlineError } from "@/components/errors/inline-error";
 
@@ -22,14 +21,7 @@ export function NewMessageForm({
       title="New message"
       width="picker"
     >
-      <RecipientField>
-        {picker.picked.map((member) => (
-          <RecipientChip
-            key={member.externalId}
-            member={member}
-            onRemove={() => picker.remove(member)}
-          />
-        ))}
+      <ChatRecipientField members={picker.picked} onRemove={picker.remove}>
         <input
           aria-label="To"
           autoFocus
@@ -43,7 +35,7 @@ export function NewMessageForm({
           placeholder={picker.picked.length === 0 ? "Search people" : ""}
           value={picker.query}
         />
-      </RecipientField>
+      </ChatRecipientField>
       <div className="h-54 overflow-y-auto">
         {picker.directoryError === null ? null : (
           <InlineError

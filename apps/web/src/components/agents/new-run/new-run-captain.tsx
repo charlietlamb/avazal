@@ -1,10 +1,10 @@
+import { ComposerFrame } from "@avazal/ui/components/composer-frame/composer-frame";
 import { useRef } from "react";
 import type { NewRun } from "@/agents/use-new-run";
 import type { RunCaptains } from "@/agents/use-run-captains";
 import { CaptainAvatar } from "@/components/agents/new-run/captain-avatar";
 import { NewRunCaptainMenu } from "@/components/agents/new-run/new-run-captain-menu";
 import { AGENT_CHIP_BUTTON } from "@/components/chat/composer/agent/agent-chip";
-import { keepFocus } from "@/components/chat/composer/agent/keep-focus";
 import { CaretDownIcon } from "@/components/chat/composer/frame/composer-icons";
 
 export function NewRunCaptain({
@@ -30,7 +30,7 @@ export function NewRunCaptain({
         );
         return (
           <>
-            <button
+            <ComposerFrame.Chip
               aria-expanded={open}
               aria-haspopup="listbox"
               aria-label={`Captain: ${chosen?.name ?? "none"}`}
@@ -45,14 +45,12 @@ export function NewRunCaptain({
                 }
                 agent.actions.captains();
               }}
-              onMouseDown={keepFocus}
               ref={chip}
-              type="button"
             >
               {chosen === undefined ? null : <CaptainAvatar captain={chosen} />}
               <span className="truncate">{chosen?.name ?? "No captain"}</span>
               <CaretDownIcon className="shrink-0 text-icon" strokeWidth="1.6" />
-            </button>
+            </ComposerFrame.Chip>
             {open ? (
               <NewRunCaptainMenu
                 anchor={chip}

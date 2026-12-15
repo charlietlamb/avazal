@@ -1,4 +1,5 @@
 import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
+import { cn } from "@avazal/ui/lib/utils";
 import { PlugsConnectedIcon, PlusIcon } from "@phosphor-icons/react";
 import { Link } from "@tanstack/react-router";
 
@@ -37,18 +38,12 @@ export function AgentsNav({
             <PlugsConnectedIcon />
           </SidebarItem.Icon>
           <SidebarItem.Label>Coding agents</SidebarItem.Label>
-          {toFix > 0 ? (
-            <SidebarItem.Slot
-              className="w-auto pr-1 text-warning"
-              variant="count"
-            >
-              {toFix} to fix
-            </SidebarItem.Slot>
-          ) : (
-            <SidebarItem.Slot variant="count">
-              {agents > 0 ? agents : null}
-            </SidebarItem.Slot>
-          )}
+          <SidebarItem.Slot
+            className={cn(toFix > 0 && "w-auto pr-1 text-warning")}
+            variant="count"
+          >
+            {toFix > 0 ? `${toFix} to fix` : agents || null}
+          </SidebarItem.Slot>
         </SidebarItem.Button>
       </SidebarItem>
     </ul>

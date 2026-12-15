@@ -1,6 +1,5 @@
 import type { Member } from "@avazal/schema/chat/chat";
 import type { ChatWorkspaceId } from "@avazal/schema/chat/ids";
-import { RecipientField } from "@avazal/ui/components/inputs/recipient-field";
 import { cn } from "@avazal/ui/lib/utils";
 import { type KeyboardEvent, useId } from "react";
 import { orgsById } from "@/chat/channels/channel-admin";
@@ -15,7 +14,7 @@ import {
 import { usePeople, useUsergroups } from "@/chat/directory/use-directory-data";
 import { OptionRow } from "@/components/chat/channels/members/member-option-row";
 import { FIELD_INPUT } from "@/components/chat/field-styles";
-import { RecipientChip } from "@/components/chat/new-message/recipient-chip";
+import { ChatRecipientField } from "@/components/chat/new-message/chat-recipient-field";
 import { useChatDirectory } from "@/components/chat/shell/chat-context";
 
 const optionKey = (option: PickerOption) =>
@@ -84,20 +83,16 @@ export function MemberPicker({
   };
   return (
     <fieldset className="contents" disabled={disabled}>
-      <RecipientField>
-        {picked.map((member) => (
-          <RecipientChip
-            key={member.externalId}
-            member={member}
-            onRemove={() =>
-              onChange(
-                picked.filter(
-                  (candidate) => candidate.externalId !== member.externalId
-                )
-              )
-            }
-          />
-        ))}
+      <ChatRecipientField
+        members={picked}
+        onRemove={(member) =>
+          onChange(
+            picked.filter(
+              (candidate) => candidate.externalId !== member.externalId
+            )
+          )
+        }
+      >
         <input
           aria-activedescendant={
             firstPickable === undefined ? undefined : optionId(firstPickable)
@@ -114,7 +109,7 @@ export function MemberPicker({
           role="combobox"
           value={query}
         />
-      </RecipientField>
+      </ChatRecipientField>
       <div
         className="flex h-54 flex-col overflow-y-auto"
         id={listId}

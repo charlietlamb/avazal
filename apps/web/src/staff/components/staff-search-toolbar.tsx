@@ -18,10 +18,10 @@ export function StaffSearchToolbar({
       <SearchBox
         aria-label={placeholder}
         className="mr-1 w-65 rounded-md"
-        onChange={(event) =>
+        onValue={(value) =>
           navigate({
             to: ".",
-            search: { q: event.target.value || undefined },
+            search: { q: value || undefined },
             replace: true,
           })
         }

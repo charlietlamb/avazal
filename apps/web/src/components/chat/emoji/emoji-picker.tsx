@@ -2,8 +2,6 @@ import { type ComponentProps, lazy, Suspense } from "react";
 import type { EmojiPickerPanel } from "@/components/chat/emoji/emoji-picker-panel";
 import { whenIdle } from "@/lib/when-idle";
 
-export const PICKER_SURFACE = "overflow-hidden p-0";
-
 let LoadedPanel: typeof EmojiPickerPanel | null = null;
 
 const loadPanel = () =>

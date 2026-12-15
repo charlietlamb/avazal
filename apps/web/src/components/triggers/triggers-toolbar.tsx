@@ -35,14 +35,9 @@ export function TriggersToolbar({
         <Tabs.Tab
           active={view === "runs"}
           onClick={() => onView("runs")}
-          render={
-            <button
-              ref={(element) => {
-                runsViewRef.current = element;
-              }}
-              type="button"
-            />
-          }
+          ref={(element) => {
+            runsViewRef.current = element;
+          }}
           role="tab"
         >
           Runs

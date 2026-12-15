@@ -3,9 +3,7 @@ import type { RunState } from "@avazal/harnesses/schema/run-state";
 import { HARNESS_INFO } from "@avazal/schema/agents/runs/catalog";
 import type { RunView } from "@avazal/schema/agents/runs/run";
 import { Button } from "@avazal/ui/components/buttons/button";
-import { Kbd } from "@avazal/ui/components/kbd";
-import { FOCUS_RING } from "@avazal/ui/lib/keyboard/focus";
-import { COMPOSER_CARD } from "@avazal/ui/lib/styles/composer-card-styles";
+import { ComposerFrame } from "@avazal/ui/components/composer-frame/composer-frame";
 import { cn } from "@avazal/ui/lib/utils";
 import { StopIcon } from "@phosphor-icons/react";
 import { useForm } from "@tanstack/react-form";
@@ -13,7 +11,8 @@ import type { Array as Arr } from "effect";
 import { composerPlaceholder, DELIVERY_LABEL } from "@/agents/run-format";
 import { useRunActions } from "@/agents/use-run-actions";
 import { DeliveryMenu } from "@/components/agents/composer/delivery-menu";
-import { PROMPT_INPUT } from "@/components/agents/composer/prompt-card";
+import { RunPromptInput } from "@/components/agents/composer/run-prompt-input";
+import { SendButton } from "@/components/chat/composer/toolbar/send-button";
 
 export function RunComposer({
   onStop,
@@ -38,20 +37,20 @@ export function RunComposer({
             () => undefined
           ),
   });
+  const submit = () => form.handleSubmit().catch(() => undefined);
   return (
     <form
-      className="mx-auto w-full max-w-160 shrink-0 px-6 pb-6"
       onSubmit={(event) => {
         event.preventDefault();
-        form.handleSubmit().catch(() => undefined);
+        submit();
       }}
     >
-      <div className={COMPOSER_CARD}>
+      <ComposerFrame className="rounded-panel">
         <form.Field name="text">
           {(field) => (
-            <textarea
+            <RunPromptInput
               aria-label="Message the agent"
-              className={cn(PROMPT_INPUT, "max-h-40 min-h-11 px-4 pt-3")}
+              className="max-h-40 min-h-11 px-4 pt-3"
               onChange={(event) => field.handleChange(event.target.value)}
               onKeyDown={(event) => {
                 if (
@@ -60,7 +59,7 @@ export function RunComposer({
                   !event.nativeEvent.isComposing
                 ) {
                   event.preventDefault();
-                  form.handleSubmit().catch(() => undefined);
+                  submit();
                 }
               }}
               placeholder={composerPlaceholder(name, state, options)}
@@ -81,29 +80,12 @@ export function RunComposer({
             })}
           >
             {({ delivery, ready }) => (
-              <span
-                className={cn(
-                  "flex h-6 shrink-0 items-center rounded-sm transition-colors",
-                  ready
-                    ? "bg-brand text-primary-foreground"
-                    : "bg-disabled text-disabled-foreground"
-                )}
+              <SendButton
+                keys="enter"
+                label={DELIVERY_LABEL[delivery].name}
+                onSubmit={submit}
+                ready={ready}
               >
-                <button
-                  aria-keyshortcuts="Enter"
-                  className={cn(
-                    "group/button flex h-6 items-center gap-1.5 px-2 font-medium text-xs outline-none disabled:cursor-default",
-                    options.length > 1 ? "rounded-l-sm" : "rounded-sm",
-                    FOCUS_RING
-                  )}
-                  disabled={!ready}
-                  type="submit"
-                >
-                  {DELIVERY_LABEL[delivery].name}
-                  <Kbd aria-hidden variant="brand-tile">
-                    ↵
-                  </Kbd>
-                </button>
                 {options.length > 1 ? (
                   <>
                     <span
@@ -124,11 +106,11 @@ export function RunComposer({
                     </form.Field>
                   </>
                 ) : null}
-              </span>
+              </SendButton>
             )}
           </form.Subscribe>
         </div>
-      </div>
+      </ComposerFrame>
     </form>
   );
 }

@@ -11,6 +11,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { useStore } from "@tanstack/react-form";
 import { useState } from "react";
 import { failureReason } from "@/chat/composer/sending/send-failure";
+import { ChatDialogForm } from "@/components/chat/chat-dialog-form";
 import { FIELD_LABEL } from "@/components/chat/field-styles";
 import { MemberPhoto } from "@/components/chat/profile/photo/member-photo";
 import { PhotoDialog } from "@/components/chat/profile/photo/photo-dialog";
@@ -85,13 +86,7 @@ export function EditProfileDialog({
       title="Edit your profile"
       width="picker"
     >
-      <form
-        className="contents"
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
+      <ChatDialogForm onSubmit={submit}>
         <div className="flex items-center gap-3">
           <MemberPhoto
             className="size-16 rounded-lg text-lead"
@@ -199,7 +194,7 @@ export function EditProfileDialog({
           pending={pending}
           pendingLabel="Saving…"
         />
-      </form>
+      </ChatDialogForm>
       <DialogPresence value={editingPhoto}>
         {() => (
           <PhotoDialog member={member} onClose={() => setEditingPhoto(false)} />

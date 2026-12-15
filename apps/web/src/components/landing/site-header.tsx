@@ -1,5 +1,4 @@
-import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
-import { cn } from "@avazal/ui/lib/utils";
+import { Button } from "@avazal/ui/components/buttons/button";
 import { LandingMark } from "@/components/landing/landing-mark";
 import { RequestAccessButton } from "@/components/landing/request-access-button";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
@@ -11,16 +10,14 @@ export function SiteHeader() {
       <LandingMark className="size-6" />
       <div className="flex items-center gap-2">
         <ThemeToggle />
-        <button
-          className={cn(
-            buttonVariants({ variant: "bare", size: "sm" }),
-            "px-2.5 text-foreground/80 text-label hover:text-foreground"
-          )}
+        <Button
+          className="px-2.5 text-foreground/80 text-label hover:text-foreground"
           onClick={startGoogleSignIn}
-          type="button"
+          size="sm"
+          variant="bare"
         >
           Sign in
-        </button>
+        </Button>
         <RequestAccessButton size="sm" />
       </div>
     </header>

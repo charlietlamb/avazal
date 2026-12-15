@@ -1,30 +1,16 @@
 import type { Conversation } from "@avazal/schema/chat/chat";
-import {
-  ContextMenu,
-  ContextMenuTrigger,
-} from "@avazal/ui/components/overlays/context-menu";
-import {
-  DropdownMenuContent,
-  DropdownMenuSeparator,
-} from "@avazal/ui/components/overlays/dropdown-menu";
+import { DropdownMenuSeparator } from "@avazal/ui/components/overlays/dropdown-menu";
 import type { ReactNode } from "react";
-import { openChannelDialog } from "@/chat/channels/channel-dialogs";
 import { useMarkConversationRead } from "@/chat/messages/use-mark-conversation-read";
 import { useChatNavigate } from "@/chat/view/use-chat-navigate";
 import { ChannelMenuItem } from "@/components/chat/channels/menus/channel-menu-item";
-import {
-  copyConversationLink,
-  detailsOf,
-} from "@/components/chat/channels/menus/conversation-commands";
-import { ConversationOpenItems } from "@/components/chat/channels/menus/conversation-open-items";
+import { detailsOf } from "@/components/chat/channels/menus/conversation-commands";
+import { CopyConversationLinkItem } from "@/components/chat/channels/menus/copy-conversation-link-item";
+import { LeaveChannelItem } from "@/components/chat/channels/menus/leave-channel-item";
 import { MuteMenuItem } from "@/components/chat/channels/menus/mute-menu-item";
+import { SidebarConversationMenu } from "@/components/chat/channels/menus/sidebar-conversation-menu";
 import { SidebarPlaceItems } from "@/components/chat/channels/menus/sidebar-place-items";
-import {
-  CheckIcon,
-  InfoIcon,
-  LeaveIcon,
-  LinkIcon,
-} from "@/components/chat/chat-icons";
+import { CheckIcon, InfoIcon } from "@/components/chat/chat-icons";
 
 export function SidebarChannelMenu({
   children,
@@ -42,49 +28,40 @@ export function SidebarChannelMenu({
   const navigate = useChatNavigate();
   const markRead = useMarkConversationRead();
   return (
-    <ContextMenu>
-      <ContextMenuTrigger className="contents">{children}</ContextMenuTrigger>
-      <DropdownMenuContent className="w-65" data-design="sidebar-channel-menu">
-        <ConversationOpenItems conversationId={conversation.id} />
+    <SidebarConversationMenu
+      conversationId={conversation.id}
+      design="sidebar-channel-menu"
+      trigger={children}
+    >
+      <ChannelMenuItem
+        icon={<InfoIcon />}
+        label="Channel details"
+        onClick={() => navigate(detailsOf(conversation, "about"))}
+      />
+      <CopyConversationLinkItem conversation={conversation} />
+      {unread ? (
         <ChannelMenuItem
-          icon={<InfoIcon />}
-          label="Channel details"
-          onClick={() => navigate(detailsOf(conversation, "about"))}
+          icon={<CheckIcon />}
+          label="Mark as read"
+          onClick={() =>
+            markRead({
+              conversationId: conversation.id,
+              workspaceId: conversation.workspaceId,
+            })
+          }
+          shortcut="Esc"
         />
-        <ChannelMenuItem
-          icon={<LinkIcon />}
-          label="Copy link"
-          onClick={() => copyConversationLink(conversation)}
-        />
-        {unread ? (
-          <ChannelMenuItem
-            icon={<CheckIcon />}
-            label="Mark as read"
-            onClick={() =>
-              markRead({
-                conversationId: conversation.id,
-                workspaceId: conversation.workspaceId,
-              })
-            }
-            shortcut="Esc"
-          />
-        ) : null}
-        <DropdownMenuSeparator />
-        <SidebarPlaceItems conversation={conversation} />
-        {linkOut ? (
-          <>
-            <DropdownMenuSeparator />
-            <MuteMenuItem conversation={conversation} muted={muted} />
-          </>
-        ) : null}
-        <DropdownMenuSeparator />
-        <ChannelMenuItem
-          danger
-          icon={<LeaveIcon />}
-          label="Leave channel"
-          onClick={() => openChannelDialog({ kind: "leave", conversation })}
-        />
-      </DropdownMenuContent>
-    </ContextMenu>
+      ) : null}
+      <DropdownMenuSeparator />
+      <SidebarPlaceItems conversation={conversation} />
+      {linkOut ? (
+        <>
+          <DropdownMenuSeparator />
+          <MuteMenuItem conversation={conversation} muted={muted} />
+        </>
+      ) : null}
+      <DropdownMenuSeparator />
+      <LeaveChannelItem conversation={conversation} />
+    </SidebarConversationMenu>
   );
 }

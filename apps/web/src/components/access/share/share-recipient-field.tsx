@@ -1,3 +1,4 @@
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { FIELD_SURFACE } from "@avazal/ui/lib/field";
 import { cn } from "@avazal/ui/lib/utils";
 import { XIcon } from "@phosphor-icons/react";
@@ -34,15 +35,16 @@ export function ShareRecipientField() {
             <span className="min-w-0 truncate font-medium text-ink text-label leading-4">
               {displayName(recipient.to, recipient.name)}
             </span>
-            <button
+            <IconButton
               aria-label={`Remove ${displayName(recipient.to, recipient.name)}`}
-              className="flex size-5 items-center justify-center rounded-tile text-icon hover:text-ink"
+              className="hover:bg-transparent"
               disabled={meta.share.isPending}
               onClick={() => meta.form.setFieldValue("recipient", null)}
+              size="xs"
               type="button"
             >
               <XIcon className="size-3" />
-            </button>
+            </IconButton>
           </span>
         )}
         <input

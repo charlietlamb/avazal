@@ -5,6 +5,8 @@ import { formatLocalDay } from "@avazal/ui/lib/time/format-date";
 import { clock24 } from "@avazal/ui/lib/time/time-label";
 import { cn } from "@avazal/ui/lib/utils";
 
+import { CalendarDateNumber } from "@/calendar/grid/calendar-date-number";
+
 const SHOWN = 3;
 
 export function MonthCell({
@@ -32,17 +34,17 @@ export function MonthCell({
       onClick={onOpen}
       type="button"
     >
-      <span
+      <CalendarDateNumber
         aria-current={isToday ? "date" : undefined}
         className={cn(
-          "mb-0.5 flex h-4.5 min-w-4.5 items-center justify-center self-start rounded-full px-1 font-medium text-2xs tabular-nums leading-3.5",
-          inMonth ? "text-ink-secondary" : "text-ink-ghost",
-          isToday && "bg-brand text-primary-foreground"
+          "mb-0.5 self-start font-medium text-2xs tabular-nums leading-3.5",
+          inMonth ? "text-ink-secondary" : "text-ink-ghost"
         )}
+        today={isToday}
       >
         <span aria-hidden>{day.day}</span>
         <span className="sr-only">{formatLocalDay(day, "EEEE d MMMM")}</span>
-      </span>
+      </CalendarDateNumber>
       {events.slice(0, SHOWN).map((event) => (
         <span
           className={cn(

@@ -1,3 +1,4 @@
+import { MenuIdentityHeader } from "@/components/shell/account/menu-identity-header";
 import { ContactAvatar } from "@/contacts/contact-avatar";
 
 export function AccountMenuHeader({
@@ -12,7 +13,7 @@ export function AccountMenuHeader({
   readonly name: string;
 }) {
   return (
-    <div className="flex items-center gap-2.5 px-2 pt-2 pb-2.5">
+    <MenuIdentityHeader detail={detail} name={name}>
       <ContactAvatar
         className="size-9 rounded-md font-semibold text-title leading-5"
         email={email}
@@ -21,12 +22,6 @@ export function AccountMenuHeader({
         owner
         size={36}
       />
-      <span className="flex min-w-0 flex-col gap-0.5">
-        <span className="truncate font-semibold text-ink text-sm">{name}</span>
-        {detail === null ? null : (
-          <span className="truncate text-ink-muted text-xs">{detail}</span>
-        )}
-      </span>
-    </div>
+    </MenuIdentityHeader>
   );
 }

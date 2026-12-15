@@ -2,7 +2,11 @@ import type { ChatFile } from "@avazal/schema/chat/messages/message";
 import { cn } from "@avazal/ui/lib/utils";
 import type { CSSProperties, ReactNode } from "react";
 import { fileTitle, inlineImageVariant } from "@/chat/media/file-kinds";
-import { MEDIA_FRAME } from "@/components/chat/media/media-frame";
+import {
+  MEDIA_FRAME,
+  MEDIA_TILE_FOCUS,
+} from "@/components/chat/media/media-frame";
+import { MediaOverlayButton } from "@/components/chat/media/media-overlay-button";
 import { FileImage } from "@/components/chat/surfaces/file-image";
 
 export function ImageFrame({
@@ -24,7 +28,8 @@ export function ImageFrame({
     <div
       className={cn(
         MEDIA_FRAME,
-        "shrink-0 bg-raised has-[button:focus-visible]:ring-2 has-[button:focus-visible]:ring-ring/30",
+        "shrink-0 bg-raised",
+        MEDIA_TILE_FOCUS,
         className
       )}
       data-media-tile={file.id}
@@ -34,11 +39,9 @@ export function ImageFrame({
         file={file}
         fit={fit}
         overlay={
-          <button
+          <MediaOverlayButton
             aria-label={`Open ${fileTitle(file)}`}
-            className="absolute inset-0 outline-none"
             onClick={onOpen}
-            type="button"
           />
         }
         preview

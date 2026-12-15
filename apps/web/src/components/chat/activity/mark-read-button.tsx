@@ -1,4 +1,4 @@
-import { iconButtonVariants } from "@avazal/ui/lib/styles/buttons/icon-button-variants";
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import type { Icon } from "@phosphor-icons/react";
 import { MessageBarTooltip } from "@/components/chat/message/hover-bar/message-bar-tooltip";
 
@@ -15,14 +15,15 @@ export function MarkReadButton({
 }) {
   return (
     <MessageBarTooltip label={label} shortcut={shortcut}>
-      <button
+      <IconButton
         aria-label={label}
-        className={iconButtonVariants({ size: "lg", variant: "toolbar" })}
         onClick={onClick}
+        size="lg"
         type="button"
+        variant="toolbar"
       >
         <Glyph aria-hidden="true" />
-      </button>
+      </IconButton>
     </MessageBarTooltip>
   );
 }

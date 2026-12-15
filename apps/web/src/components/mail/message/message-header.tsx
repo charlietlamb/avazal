@@ -1,5 +1,6 @@
 import type { ThreadMessage } from "@avazal/schema/mail/ai";
 import { OriginalToggle } from "@/components/mail/message/content/original-toggle";
+import { MailMessageHeading } from "@/components/mail/message/mail-message-heading";
 import { MessageSender } from "@/components/mail/message/message-sender";
 import { MessageStamp } from "@/components/mail/message/message-stamp";
 import type { EmailDocumentState } from "@/mail/email/use-email-document";
@@ -21,20 +22,13 @@ export function MessageHeader({
     recipients ??
     (isNoReply(message.fromEmail) ? message.fromEmail : senderOrg(message));
   return (
-    <header className="flex h-5 shrink-0 items-baseline gap-1.5">
-      <span className="max-w-3/5 shrink-0 truncate font-semibold text-ink text-message tracking-title">
-        <MessageSender message={message} owner={owner} />
-      </span>
-      {context === null ? null : (
-        <span
-          className="min-w-0 truncate text-ink-faint text-xs leading-4"
-          dir="auto"
-        >
-          {context}
-        </span>
-      )}
-      <MessageStamp message={message} />
+    <MailMessageHeading
+      context={context}
+      sender={<MessageSender message={message} owner={owner} />}
+      senderClassName="max-w-3/5 shrink-0 truncate"
+    >
+      <MessageStamp date={message.sentAt} />
       <OriginalToggle body={body} />
-    </header>
+    </MailMessageHeading>
   );
 }

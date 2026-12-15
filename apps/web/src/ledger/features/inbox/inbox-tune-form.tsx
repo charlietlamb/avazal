@@ -4,10 +4,7 @@ import { Textarea } from "@avazal/ui/components/inputs/textarea";
 import { cn } from "@avazal/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import {
-  BUTTON_BASE,
-  BUTTON_VARIANT,
-} from "@/ledger/components/controls/button-styles";
+import { ledgerButtonClass } from "@/ledger/components/controls/button-styles";
 import { SourceIcon } from "@/ledger/components/source-icon/source-icon";
 import { noteReading } from "@/ledger/features/inbox/inbox-tuning";
 import { useInboxTune } from "@/ledger/features/inbox/use-inbox-tune";
@@ -85,7 +82,7 @@ export function InboxTuneForm() {
           </form.Field>
         ) : (
           <Link
-            className={cn(BUTTON_BASE, BUTTON_VARIANT.outline)}
+            className={ledgerButtonClass("outline")}
             search={{ view: "grid" }}
             to="/sources"
           >

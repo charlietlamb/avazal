@@ -1,19 +1,16 @@
 import { cn } from "@avazal/ui/lib/utils";
 import type { AppImageSize } from "@/chat/app-content/app-content";
+import { fitBox } from "@/chat/media/file-kinds";
 import { ImageUnavailable } from "@/components/chat/media/image-unavailable";
-import { MEDIA_FRAME } from "@/components/chat/media/media-frame";
+import {
+  MEDIA_FRAME,
+  MEDIA_TILE_FOCUS,
+} from "@/components/chat/media/media-frame";
 import { useMediaLoading } from "@/components/chat/media/media-loading";
+import { MediaOverlayButton } from "@/components/chat/media/media-overlay-button";
 import { useImageLoad } from "@/components/chat/media/use-image-load";
 
 const BOX = { width: 420, height: 260 } as const;
-
-const fitted = (size: AppImageSize): AppImageSize => {
-  const scale = Math.min(1, BOX.width / size.width, BOX.height / size.height);
-  return {
-    width: Math.round(size.width * scale),
-    height: Math.round(size.height * scale),
-  };
-};
 
 const unsizedFrame = (phase: "loading" | "loaded" | "failed") =>
   phase === "loaded" ? "w-fit" : "h-65 w-105";
@@ -31,12 +28,13 @@ export function BlockImage({
 }) {
   const load = useImageLoad([src]);
   const loading = useMediaLoading();
-  const box = size === undefined ? undefined : fitted(size);
+  const box = size === undefined ? undefined : fitBox(size, BOX);
   return (
     <span
       className={cn(
         MEDIA_FRAME,
-        "block max-w-[min(100%,26.25rem)] rounded-md bg-raised has-[button:focus-visible]:ring-2 has-[button:focus-visible]:ring-ring/30",
+        "block max-w-[min(100%,26.25rem)] rounded-md bg-raised",
+        MEDIA_TILE_FOCUS,
         box === undefined ? unsizedFrame(load.phase) : null
       )}
       style={
@@ -63,11 +61,10 @@ export function BlockImage({
             width={box?.width ?? BOX.width}
             {...load.image}
           />
-          <button
+          <MediaOverlayButton
             aria-label={`Open ${alt}`}
-            className="absolute inset-0 cursor-zoom-in outline-none"
+            className="cursor-zoom-in"
             onClick={onOpen}
-            type="button"
           />
         </>
       )}

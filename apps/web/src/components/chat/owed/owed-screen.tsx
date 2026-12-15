@@ -1,5 +1,5 @@
+import { Button } from "@avazal/ui/components/buttons/button";
 import { List } from "@avazal/ui/components/list/list";
-import { buttonVariants } from "@avazal/ui/lib/styles/buttons/button-variants";
 import { ArrowBendUpLeftIcon } from "@phosphor-icons/react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { queryFailure } from "@/chat/data/query-failure";
@@ -56,18 +56,16 @@ export function OwedScreen() {
           ))}
         </List>
         {query.hasNextPage ? (
-          <button
-            className={buttonVariants({
-              className: "mx-auto mt-3",
-              size: "compact-sm",
-              variant: "hairline",
-            })}
+          <Button
+            className="mx-auto mt-3"
             disabled={query.isFetchingNextPage}
             onClick={() => query.fetchNextPage()}
+            size="compact-sm"
             type="button"
+            variant="hairline"
           >
             Show more
-          </button>
+          </Button>
         ) : null}
       </HomeBody>
     </HomeScreen>

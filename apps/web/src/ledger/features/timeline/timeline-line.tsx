@@ -1,7 +1,6 @@
-import { cn } from "@avazal/ui/lib/utils";
 import type { ChainState } from "@/ledger/api/contract/chain";
 import type { EventView } from "@/ledger/api/contract/event";
-import { useEventRow } from "@/ledger/features/event/use-event-row";
+import { EventRowButton } from "@/ledger/features/event/event-row-button";
 import { TimelineEventDetail } from "@/ledger/features/timeline/timeline-event-detail";
 import {
   TIMELINE_ROW,
@@ -22,18 +21,11 @@ export function TimelineLine({
   readonly last: boolean;
   readonly terminal?: ChainState;
 }) {
-  const row = useEventRow([event.id]);
   return (
     <TimelineStep event={event} first={first} last={last} terminal={terminal}>
-      <button
-        aria-current={row.selected || undefined}
-        className={cn(TIMELINE_ROW, row.className)}
-        onClick={row.toggle}
-        ref={row.ref}
-        type="button"
-      >
+      <EventRowButton className={TIMELINE_ROW} ids={[event.id]}>
         <TimelineSummary event={event} events={events} />
-      </button>
+      </EventRowButton>
       <TimelineEventDetail event={event} events={events} />
     </TimelineStep>
   );

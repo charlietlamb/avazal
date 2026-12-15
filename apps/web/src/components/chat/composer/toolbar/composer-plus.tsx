@@ -1,7 +1,6 @@
-import { cn } from "@avazal/ui/lib/utils";
 import { useComposer } from "@/components/chat/composer/frame/composer-context";
 import { ComposerPlusIcon } from "@/components/chat/composer/frame/composer-icons";
-import { COMPOSER_TOOL_BASE } from "@/components/chat/composer/toolbar/composer-tool";
+import { ComposerTool } from "@/components/chat/composer/toolbar/composer-tool";
 import { PlusMenu } from "@/components/chat/composer/toolbar/plus-menu";
 
 export function ComposerPlus() {
@@ -13,17 +12,9 @@ export function ComposerPlus() {
       onUpload={actions.browse}
       open={state.menu === "plus"}
       trigger={
-        <button
-          aria-label="Attach"
-          className={cn(
-            COMPOSER_TOOL_BASE,
-            "rounded-full bg-chip shadow-line hover:bg-alpha-8 active:bg-foreground/15"
-          )}
-          onMouseDown={(event) => event.preventDefault()}
-          type="button"
-        >
+        <ComposerTool aria-label="Attach" variant="attach">
           <ComposerPlusIcon />
-        </button>
+        </ComposerTool>
       }
     />
   );

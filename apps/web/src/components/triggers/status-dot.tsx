@@ -1,3 +1,4 @@
+import { Dot } from "@avazal/ui/components/dot";
 import { cn } from "@avazal/ui/lib/utils";
 import type { StatusTone } from "@/triggers/trigger-runs";
 
@@ -21,9 +22,8 @@ const DOT: Readonly<Record<StatusTone, string>> = {
 
 export function StatusDot({ tone }: { readonly tone: StatusTone }) {
   return (
-    <span
-      aria-hidden="true"
-      className={cn("size-1.5 shrink-0 rounded-full", DOT[tone])}
+    <Dot
+      className={cn("size-1.5 rounded-full bg-transparent", DOT[tone])}
       data-tone={tone}
     />
   );

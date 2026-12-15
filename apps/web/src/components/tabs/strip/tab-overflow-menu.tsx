@@ -9,7 +9,8 @@ import {
   DropdownMenuShortcut,
   DropdownMenuTrigger,
 } from "@avazal/ui/components/overlays/dropdown-menu";
-import { MENU_FIELD, MENU_HINT, MENU_MARK } from "@avazal/ui/lib/popup";
+import { PickerSearch } from "@avazal/ui/components/table-toolbar/picker-search";
+import { MENU_HINT, MENU_MARK } from "@avazal/ui/lib/popup";
 import { useState } from "react";
 import { TabMenuRow } from "@/components/tabs/menu/tab-menu-row";
 import { FindGlyph } from "@/components/tabs/tab-icons";
@@ -22,8 +23,6 @@ import { useReopenTab } from "@/tabs/navigation/use-reopen-tab";
 import type { TabActions } from "@/tabs/navigation/use-tab-actions";
 import { hasClosed } from "@/tabs/store/closed-tabs";
 import type { OpenTab } from "@/tabs/store/tab-schema";
-
-const PASS_THROUGH = new Set(["ArrowDown", "ArrowUp", "Escape", "Tab"]);
 
 export function TabOverflowMenu({
   actions,
@@ -75,25 +74,15 @@ export function TabOverflowMenu({
         className="w-80"
         data-design="tab-overflow-menu"
       >
-        <label className={MENU_FIELD}>
-          <FindGlyph />
-          <input
-            aria-label="Find a tab"
-            className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-ink-subtle"
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                openFirst();
-              }
-              if (!PASS_THROUGH.has(event.key)) {
-                event.stopPropagation();
-              }
-            }}
-            placeholder="Find a tab"
-            value={query}
-          />
+        <PickerSearch
+          glyph={<FindGlyph />}
+          label="Find a tab"
+          onChange={setQuery}
+          onSubmit={openFirst}
+          value={query}
+        >
           <span className={MENU_HINT}>{tabs.length} open</span>
-        </label>
+        </PickerSearch>
         {TAB_GROUPS.map((group) => {
           const rows = shown.filter(({ tab }) => tabGroup(tab) === group);
           return rows.length === 0 ? null : (

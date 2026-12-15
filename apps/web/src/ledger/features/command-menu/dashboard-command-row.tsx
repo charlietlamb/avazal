@@ -1,9 +1,7 @@
 import { CommandPalette } from "@avazal/ui/components/command-palette/command-palette";
-import { CommandItem } from "@avazal/ui/components/ui/dialog/command";
 import {
   PALETTE_HINT,
   PALETTE_ICON,
-  PALETTE_ITEM,
   PALETTE_NAME,
   PALETTE_SELECTED_NAME,
 } from "@avazal/ui/lib/popup";
@@ -19,8 +17,7 @@ export function DashboardCommandRow({
   readonly onSelect: () => void;
 }) {
   return (
-    <CommandItem
-      className={PALETTE_ITEM}
+    <CommandPalette.Row
       onSelect={onSelect}
       value={`${command.label} ${command.hint ?? ""} ${command.key}`}
     >
@@ -33,7 +30,6 @@ export function DashboardCommandRow({
       {command.hint === undefined ? null : (
         <span className={PALETTE_HINT}>{command.hint}</span>
       )}
-      <CommandPalette.EnterKey />
-    </CommandItem>
+    </CommandPalette.Row>
   );
 }
