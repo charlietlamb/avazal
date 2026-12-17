@@ -1,21 +1,26 @@
+import type { ReactNode } from "react";
 import { LandingHero } from "@/components/landing/landing-hero";
 import { LandingShell } from "@/components/landing/landing-shell";
 import { RequestAccessButton } from "@/components/landing/request-access-button";
 import { WorkspaceDemo } from "@/components/landing/workspace-demo/workspace-demo";
 import { WebsiteAnalytics } from "@/lib/analytics/website-analytics";
 
-export function WorkspaceLanding() {
+import { HOME_TAGLINE, HOME_TITLE } from "@/lib/site/home-copy";
+
+export function WorkspaceLanding({
+  children,
+}: {
+  readonly children?: ReactNode;
+}) {
   return (
     <LandingShell backdropClassName="h-[max(100svh,64rem)]">
       <LandingHero
-        className="pt-16 sm:pt-20"
+        className="gap-8 pt-12 sm:pt-16 max-sm:[&_h1]:text-jumbo"
         title={
           <>
-            <span className="landing-rise block">
-              The workspace for agentic teams.
-            </span>
+            <span className="landing-rise block">{HOME_TITLE}</span>
             <span className="landing-rise block text-muted-foreground [--landing-step:1]">
-              Your people, tools, and agents.
+              {HOME_TAGLINE}
             </span>
           </>
         }
@@ -23,6 +28,7 @@ export function WorkspaceLanding() {
         <div className="landing-rise [--landing-rise:6px] [--landing-step:2]">
           <RequestAccessButton size="xl" />
         </div>
+        {children}
         <WebsiteAnalytics />
       </LandingHero>
       <WorkspaceDemo />

@@ -12,7 +12,7 @@ export function DemoPlayback({
   readonly toggle: () => void;
 }) {
   return (
-    <div className="relative -mt-2 flex h-7 justify-end">
+    <div className="relative mt-1 flex h-7 justify-end">
       {reduced ? null : (
         <button
           aria-label={`${paused ? "Resume" : "Pause"} ${name} demo`}

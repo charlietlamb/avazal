@@ -34,8 +34,7 @@ import {
 
 const ROOT =
   "Custom domains are on staging. Can we check redirects and TLS before we ship?";
-const UPDATE =
-  "The redirect fix is ready for review. TLS checks look good on staging.";
+const UPDATE = "Codex opened PR #84 for the redirect fix.";
 const REPLY =
   "Confirmed: the new certificate is valid and the redirect keeps the custom hostname.";
 
@@ -47,19 +46,13 @@ const speaker = ({ id, name, image }: DemoPerson) => ({
   isApp: false,
 });
 
-function ChatComposer({
-  channel,
-  thread,
-}: {
-  readonly channel: string;
-  readonly thread: boolean;
-}) {
+function ChatComposer({ thread }: { readonly thread: boolean }) {
   return (
     <div className="mx-3 mb-3">
       <div className={COMPOSER_CARD}>
         <ComposerBody>
           <p className="px-1 text-ink-subtle text-message">
-            {thread ? "Reply…" : `Message #${channel}`}
+            {thread ? "Reply…" : "Message #launch"}
           </p>
           <ComposerFooter>
             <ComposerToolbar className="mr-auto">
@@ -89,19 +82,13 @@ function ChatComposer({
   );
 }
 
-function ChannelHeader({
-  channel,
-  thread,
-}: {
-  readonly channel: string;
-  readonly thread: boolean;
-}) {
+function ChannelHeader({ thread }: { readonly thread: boolean }) {
   if (thread) {
     return (
       <HeaderBar className="border-border-subtle" size="pane">
         <HeaderBar.Title>Thread</HeaderBar.Title>
         <span className="mr-auto truncate text-ink-muted text-xs">
-          in #{channel}
+          in #launch
         </span>
         <IconButton aria-label="Close thread" look="header">
           <CloseIcon />
@@ -116,7 +103,7 @@ function ChannelHeader({
     >
       <ConversationTitle>
         <HashIcon />
-        <ConversationName>{channel}</ConversationName>
+        <ConversationName>launch</ConversationName>
       </ConversationTitle>
       <IconButton aria-label="Start huddle" look="header">
         <HeadphonesIcon />
@@ -169,15 +156,15 @@ function ChatLine({
 }
 
 export function WorkspaceDemoChannel({
-  channel,
+  resolved = false,
   thread = false,
 }: {
-  readonly channel: "engineering" | "launch";
+  readonly resolved?: boolean;
   readonly thread?: boolean;
 }) {
   return (
     <>
-      <ChannelHeader channel={channel} thread={thread} />
+      <ChannelHeader thread={thread} />
       <div className="flex min-h-0 flex-1 flex-col justify-end overflow-hidden pb-2">
         {thread ? null : (
           <Divider variant="strong">
@@ -186,29 +173,18 @@ export function WorkspaceDemoChannel({
             <Divider.Rule />
           </Divider>
         )}
-        {channel === "launch" ? (
-          <>
-            <ChatLine
-              person={ines}
-              replies={!thread}
-              text={ROOT}
-              time="10:41 AM"
-            />
-            {thread ? (
-              <ChatLine person={dan} text={REPLY} time="10:46 AM" />
-            ) : (
-              <ChatLine person={sarah} text={UPDATE} time="10:47 AM" />
-            )}
-          </>
+        <ChatLine person={ines} replies={!thread} text={ROOT} time="10:41 AM" />
+        {thread ? (
+          <ChatLine person={dan} text={REPLY} time="10:46 AM" />
         ) : (
           <ChatLine
             person={sarah}
-            text="Let’s keep final rollout updates in #launch."
-            time="10:40 AM"
+            text={resolved ? "Staging verified. Ready to ship." : UPDATE}
+            time={resolved ? "10:48 AM" : "10:47 AM"}
           />
         )}
       </div>
-      <ChatComposer channel={channel} thread={thread} />
+      <ChatComposer thread={thread} />
     </>
   );
 }
