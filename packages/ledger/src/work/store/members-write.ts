@@ -1,10 +1,11 @@
 import { sql } from "drizzle-orm";
-import { Schema } from "effect";
+import { Array as Arr, Schema } from "effect";
 import { workMembers } from "../../db/tables/work-members";
 import { MemberKind } from "../../schema/work";
 import { Nullable } from "../../store/event-columns";
 import type { LedgerTx } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
+import { WRITE_BATCH_ROWS } from "../../store/write-batch-rows";
 import type { MemberRow } from "../types";
 import { type NextSeq, txRows } from "./tx-rows";
 
@@ -64,16 +65,18 @@ export const reconcileMembers = async (
   }
   if (fresh.length > 0) {
     const seq = await nextSeq();
-    await tx.insert(workMembers).values(
-      fresh.map((row) => ({
-        orgId,
-        subject: row.subject,
-        workId: row.workId,
-        kind: row.kind,
-        viaKey: row.via === undefined ? null : Buffer.from(row.via, "hex"),
-        confidence: row.confidence ?? null,
-        seq,
-      }))
-    );
+    for (const batch of Arr.chunksOf(fresh, WRITE_BATCH_ROWS)) {
+      await tx.insert(workMembers).values(
+        batch.map((row) => ({
+          orgId,
+          subject: row.subject,
+          workId: row.workId,
+          kind: row.kind,
+          viaKey: row.via === undefined ? null : Buffer.from(row.via, "hex"),
+          confidence: row.confidence ?? null,
+          seq,
+        }))
+      );
+    }
   }
 };

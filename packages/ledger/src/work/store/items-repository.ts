@@ -1,10 +1,11 @@
 import { sql } from "drizzle-orm";
-import { Schema } from "effect";
+import { Array as Arr, Schema } from "effect";
 import { workItems } from "../../db/tables/work-items";
 import { WorkState } from "../../schema/work";
 import { Instant, Nullable } from "../../store/event-columns";
 import type { LedgerTx } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
+import { WRITE_BATCH_ROWS } from "../../store/write-batch-rows";
 import type { ItemRow } from "../types";
 import { type NextSeq, txRows } from "./tx-rows";
 
@@ -53,28 +54,30 @@ export const writeItems = async (
     return;
   }
   const seq = await nextSeq();
-  await tx
-    .insert(workItems)
-    .values(
-      items.map((item) => ({
-        orgId,
-        id: item.id,
-        state: item.state,
-        anchor: item.anchor,
-        mergedInto: item.mergedInto ?? null,
-        openedAt: item.openedAt,
-        lastAt: item.lastAt,
-        seq,
-      }))
-    )
-    .onConflictDoUpdate({
-      target: [workItems.orgId, workItems.id],
-      set: {
-        state: sql`excluded.state`,
-        anchor: sql`excluded.anchor`,
-        mergedInto: sql`excluded.merged_into`,
-        lastAt: sql`excluded.last_at`,
-        seq: sql`excluded.seq`,
-      },
-    });
+  for (const batch of Arr.chunksOf(items, WRITE_BATCH_ROWS)) {
+    await tx
+      .insert(workItems)
+      .values(
+        batch.map((item) => ({
+          orgId,
+          id: item.id,
+          state: item.state,
+          anchor: item.anchor,
+          mergedInto: item.mergedInto ?? null,
+          openedAt: item.openedAt,
+          lastAt: item.lastAt,
+          seq,
+        }))
+      )
+      .onConflictDoUpdate({
+        target: [workItems.orgId, workItems.id],
+        set: {
+          state: sql`excluded.state`,
+          anchor: sql`excluded.anchor`,
+          mergedInto: sql`excluded.merged_into`,
+          lastAt: sql`excluded.last_at`,
+          seq: sql`excluded.seq`,
+        },
+      });
+  }
 };

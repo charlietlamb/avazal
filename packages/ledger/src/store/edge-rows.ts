@@ -1,11 +1,12 @@
 import { sql } from "drizzle-orm";
-import { Schema } from "effect";
+import { Array as Arr, Schema } from "effect";
 import { edges } from "../db/tables/edges";
 import { isHumanTier, LinkTier } from "../schema/tier";
 import { Nullable } from "./event-columns";
 import type { LedgerTx } from "./ledger-db";
 import { byteaArray, int8Array } from "./pg-array";
 import { rowsOf } from "./store-call";
+import { WRITE_BATCH_ROWS } from "./write-batch-rows";
 
 export const EdgeRow = Schema.Struct({
   key: Schema.String,
@@ -99,9 +100,9 @@ export const writeRanges = async (
       from unnest(${keysOf(closes.map(({ key }) => key))}, ${int8Array(closes.map(({ at }) => at))}) as c(key, at)
       where g.org_id = ${orgId} and g.key = c.key and g.until_seq is null`);
   }
-  if (opens.length > 0) {
+  for (const batch of Arr.chunksOf(opens, WRITE_BATCH_ROWS)) {
     await tx.insert(edges).values(
-      opens.map(({ edge: { key, from, to, ...edge }, seq, untilSeq }) => ({
+      batch.map(({ edge: { key, from, to, ...edge }, seq, untilSeq }) => ({
         ...edge,
         orgId,
         key: hexBytes(key),
