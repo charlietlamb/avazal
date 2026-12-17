@@ -118,7 +118,7 @@ test("a linked person outside the team is named on every surface, never by their
   await expect(page.getByText(slackId)).toHaveCount(0);
   await snap(page, "chain", (n) => info.outputPath(n));
 
-  await page.goto("/");
+  await page.goto("/log");
   await expect(main.getByText(unnamed).first()).toBeVisible({
     timeout: LOADED,
   });

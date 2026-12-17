@@ -8,6 +8,7 @@ import {
 import { PALETTE_GROUP } from "@avazal/ui/lib/popup";
 import { useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
+import { LOG_PATH } from "@/ledger/components/shell/dashboard-pages";
 import { DashboardCommandRow } from "@/ledger/features/command-menu/dashboard-command-row";
 import { DashboardSearchRow } from "@/ledger/features/command-menu/dashboard-search-row";
 import {
@@ -61,7 +62,7 @@ export function DashboardCommandList({
           <DashboardSearchRow
             onSelect={() => {
               onClose();
-              navigate({ to: "/", search: { q: text } });
+              navigate({ to: LOG_PATH, search: { q: text } });
             }}
             text={text}
           />

@@ -41,7 +41,7 @@ test("Log warms one intended chain and keeps the preview correct and live", asyn
     (url) => !url.hostname.endsWith(".localhost"),
     (route) => route.abort()
   );
-  await page.goto("/");
+  await page.goto("/log");
   const run = Date.now().toString(36).toUpperCase();
   const issue = (suffix: string) => `linear:PREVIEW-${run}-${suffix}`;
   const seed = (id: string, title: string, subject: string) => ({

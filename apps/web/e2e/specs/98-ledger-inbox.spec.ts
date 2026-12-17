@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openLedger } from "../ledger/support/ledger-page";
-import { mockOnly } from "../ledger/support/tier";
+import { demoOnly, mockOnly } from "../ledger/support/tier";
 
 const ACME = "ask_01acmewebhookretriescharli";
 const ACME_TITLE = "Can you check the Acme webhook retries before their call?";
@@ -17,6 +17,7 @@ const WAITING_HEADING = /^Waiting/;
 const detail = (page: Page) => page.locator("main");
 
 mockOnly();
+demoOnly();
 test.use({ viewport: { width: 1440, height: 900 }, timezoneId: "UTC" });
 
 test("opens an ask and walks the list with j and k", async ({ page }) => {

@@ -33,7 +33,7 @@ for (const theme of ["dark", "light"] as const) {
     page,
   }, info) => {
     await page.emulateMedia({ colorScheme: theme });
-    await openLedger(page, "/", {
+    await openLedger(page, "/log", {
       bulk: false,
       events: [comment],
       eventText: { [comment]: commentText },

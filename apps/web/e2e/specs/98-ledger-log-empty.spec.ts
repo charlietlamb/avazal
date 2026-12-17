@@ -24,7 +24,7 @@ test("an empty workspace can open the Sources grid", async ({ page }, info) => {
     route.fulfill({ json: { items: [] } })
   );
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/");
+  await page.goto("/log");
   await expect(
     page.getByRole("heading", { name: "No sources connected yet" })
   ).toBeVisible();
@@ -48,7 +48,7 @@ test("a failed background refresh keeps the empty workspace's setup prompt", asy
     failures += 1;
     return route.fulfill({ status: 500, json: {} });
   });
-  await page.goto("/");
+  await page.goto("/log");
   const setup = page.getByRole("heading", { name: "No sources connected yet" });
   await expect(setup).toBeVisible();
   failing = true;
@@ -78,7 +78,7 @@ test("a quiet Log can widen the date range", async ({ page }, info) => {
     route.fulfill({ json: { items: [{ id: "src_example" }] } })
   );
   await page.emulateMedia({ colorScheme: "light" });
-  await page.goto("/");
+  await page.goto("/log");
   await expect(
     page.getByRole("heading", { name: "No events in this date range" })
   ).toBeVisible();
@@ -139,7 +139,7 @@ test("a failed source lookup does not claim the workspace has no sources", async
       (response) =>
         response.url().endsWith("/v1/sources.list") && response.status() === 403
     ),
-    page.goto("/"),
+    page.goto("/log"),
   ]);
   await expect(
     page.getByRole("heading", { name: "No events in this date range" })

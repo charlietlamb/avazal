@@ -93,7 +93,7 @@ const rowTop = (page: Page, text: string) =>
     .evaluate((node) => Math.round(node.getBoundingClientRect().top));
 
 const openLog = async (page: Page) => {
-  await page.goto("/");
+  await page.goto("/log");
   await expect(page.getByText("event 0", { exact: true })).toBeVisible({
     timeout: 60_000,
   });
@@ -105,7 +105,7 @@ for (const width of [1440, 390]) {
   }) => {
     await serveLog(page);
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/");
+    await page.goto("/log");
     await expect(page.getByTestId("log-row-skeleton").first()).toBeVisible({
       timeout: 60_000,
     });

@@ -22,7 +22,7 @@ const logRow = (page: Page, text: string) =>
   page.getByRole("button", { expanded: false }).filter({ hasText: text });
 
 test("Log rows show the state icon, not a dot", async ({ page }) => {
-  await openLedger(page, "/");
+  await openLedger(page, "/log");
   const moved = logRow(page, "Backfill Slack history").filter({
     hasText: "moved",
   });

@@ -16,6 +16,15 @@ import {
   triggersGlyph,
 } from "@/ledger/components/icon/glyphs/nav-glyphs";
 
+const demoSite = import.meta.env.VITE_DEMO_SITE === "true";
+
+export const showLedgerInbox =
+  demoSite ||
+  (typeof document !== "undefined" &&
+    document.documentElement.hasAttribute("data-desktop"));
+
+export const LOG_PATH = demoSite ? "/" : "/log";
+
 export const INBOX_PAGE = {
   glyph: inboxGlyph,
   label: "Inbox",
@@ -27,7 +36,7 @@ export const BOARD_GROUPS = [
     label: "Activity",
     pages: [
       { glyph: chainsGlyph, label: "Chains", to: "/chains" },
-      { glyph: logGlyph, label: "Log", to: "/" },
+      { glyph: logGlyph, label: "Log", to: LOG_PATH },
     ],
   },
   {
@@ -46,7 +55,7 @@ export const BOARD_GROUPS = [
 type GroupedBoard = (typeof BOARD_GROUPS)[number]["pages"][number];
 
 export const BOARDS = [
-  INBOX_PAGE,
+  ...(showLedgerInbox ? [INBOX_PAGE] : []),
   ...BOARD_GROUPS.flatMap<GroupedBoard>(({ pages }) => pages),
 ];
 

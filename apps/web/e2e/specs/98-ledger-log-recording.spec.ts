@@ -65,7 +65,7 @@ for (const colorScheme of ["dark", "light"] as const) {
   }, info) => {
     await serveRecordingLog(page);
     await page.emulateMedia({ colorScheme });
-    await page.goto("/");
+    await page.goto("/log");
 
     const log = page.getByTestId("log-scroll");
     const group = log.getByRole("button", {

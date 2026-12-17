@@ -16,7 +16,7 @@ test.skip(
 test.setTimeout(120_000);
 
 const SOURCES = /\/sources$/;
-const INBOX = /\/inbox$/;
+const CHAT = /\/w\/chat(?:\?|$)/;
 const RELEASES = /releases/;
 
 test.use({ colorScheme: "dark", viewport: { width: 1440, height: 900 } });
@@ -29,7 +29,7 @@ test("a manager picks Slack, GitHub and Linear, relays through each sign-in and 
   page,
 }) => {
   const { saved } = await useOnboardingFixture(page);
-  await page.goto("/");
+  await page.goto("/log");
 
   const pick = dialog(page);
   await expect(
@@ -115,8 +115,8 @@ test("a manager picks Slack, GitHub and Linear, relays through each sign-in and 
       body: { sourceId: "src_lin_acme", ids: ["t_ava", "t_des", "t_led"] },
     },
   ]);
-  await record.getByRole("button", { name: "Open inbox" }).click();
-  await expect(page).toHaveURL(INBOX);
+  await record.getByRole("button", { name: "Open Workspace" }).click();
+  await expect(page).toHaveURL(CHAT);
   await expect(dialog(page)).toHaveCount(0);
 });
 
@@ -124,7 +124,7 @@ test("a skipped source is left out and the relay keeps moving", async ({
   page,
 }) => {
   await useOnboardingFixture(page, { outcomes: { github: "connected" } });
-  await page.goto("/");
+  await page.goto("/log");
   const pick = dialog(page);
   await pick
     .getByRole("button", { name: "Connect 3" })
@@ -173,7 +173,7 @@ for (const scheme of ["light", "dark"] as const) {
       localStorage.setItem("theme", theme);
     }, scheme);
     await useOnboardingFixture(page);
-    await page.goto("/");
+    await page.goto("/log");
     const pick = dialog(page);
     await expect(pick.getByRole("img", { name: "Jira soon" })).toBeVisible({
       timeout: LOADED,
@@ -200,7 +200,7 @@ test("with two sources to pick, the soon row still starts on its own line", asyn
   await page.route("**/api/ledger/v1/sources.catalog", (route) =>
     route.fulfill({ json: catalogOf("webhook", "github", "slack") })
   );
-  await page.goto("/");
+  await page.goto("/log");
   const pick = dialog(page);
   const notion = pick.getByRole("img", { name: "Notion soon" });
   await expect(notion).toBeVisible({ timeout: LOADED });
@@ -215,7 +215,7 @@ test("a member is asked to get an admin to connect sources", async ({
   page,
 }) => {
   await useOnboardingFixture(page, { member: true });
-  await page.goto("/");
+  await page.goto("/log");
   await expect(
     dialog(page).getByRole("heading", {
       name: "Ask an admin to connect your sources",

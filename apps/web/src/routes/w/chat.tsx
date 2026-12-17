@@ -38,7 +38,7 @@ export const Route = createFileRoute("/w/chat")({
     bare: Object.keys(search).length === 0,
   }),
   ssr: false,
-  loader: async ({ context, deps, preload }) => {
+  loader: async ({ context, deps, location, preload }) => {
     if (context.session !== "signedIn") {
       return;
     }
@@ -117,7 +117,12 @@ export const Route = createFileRoute("/w/chat")({
       sidebar.value.rows
     );
     if (home.conversation !== undefined) {
-      throw redirect({ to: "/w/chat", search: home, replace: true });
+      throw redirect({
+        to: "/w/chat",
+        search: home,
+        hash: location.hash,
+        replace: true,
+      });
     }
   },
   component: ChatRoute,

@@ -2,6 +2,7 @@ import { cn } from "@avazal/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
 import { use } from "react";
 import type { EventView } from "@/ledger/api/contract/event";
+import { LOG_PATH } from "@/ledger/components/shell/dashboard-pages";
 import {
   CHAIN_STEP_ROW,
   EventChainLine,
@@ -28,6 +29,10 @@ export function EventChainStep({
   return nav ? (
     <button {...step} onClick={() => nav.open(event.id)} type="button" />
   ) : (
-    <Link {...step} search={(prev) => ({ ...prev, open: event.id })} to="/" />
+    <Link
+      {...step}
+      search={(prev) => ({ ...prev, open: event.id })}
+      to={LOG_PATH}
+    />
   );
 }

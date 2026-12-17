@@ -97,7 +97,7 @@ test("a member connects Gmail from Sources without Workspace Gmail and only the 
   await page.screenshot({ path: test.info().outputPath("sources-list.png") });
 
   await expect(async () => {
-    await page.goto("/");
+    await page.goto("/log");
     await expect(page.getByText(BUG).first()).toBeVisible({ timeout: 2000 });
   }).toPass({ timeout: SYNCED, intervals: [5000] });
   await expect(page.getByText(DIGEST)).toHaveCount(0);

@@ -6,7 +6,9 @@ import type { AccountPort } from "@/ledger/api/contract/account";
 import {
   BOARD_GROUPS,
   INBOX_PAGE,
+  LOG_PATH,
   SETTINGS_PAGE,
+  showLedgerInbox,
 } from "@/ledger/components/shell/dashboard-pages";
 import { DashboardSidebar } from "@/ledger/components/shell/dashboard-sidebar";
 import { NavLink } from "@/ledger/components/shell/nav-link";
@@ -29,20 +31,22 @@ export function AppSidebar({
         <SidebarWorkspace />
       </AccountContext>
       <div className="mt-2.5 flex min-h-0 flex-1 flex-col gap-3.75 overflow-y-auto">
-        <SidebarMenu>
-          <NavLink
-            glyph={INBOX_PAGE.glyph}
-            to={INBOX_PAGE.to}
-            trailing={<InboxNavCount />}
-          >
-            {INBOX_PAGE.label}
-          </NavLink>
-        </SidebarMenu>
+        {showLedgerInbox ? (
+          <SidebarMenu>
+            <NavLink
+              glyph={INBOX_PAGE.glyph}
+              to={INBOX_PAGE.to}
+              trailing={<InboxNavCount />}
+            >
+              {INBOX_PAGE.label}
+            </NavLink>
+          </SidebarMenu>
+        ) : null}
         {BOARD_GROUPS.map(({ label, pages }) => (
           <SettingsFrame.NavGroup key={label} label={label}>
             {pages.map((page) => (
               <NavLink
-                activeOptions={page.to === "/" ? EXACT : undefined}
+                activeOptions={page.to === LOG_PATH ? EXACT : undefined}
                 glyph={page.glyph}
                 key={page.to}
                 to={page.to}

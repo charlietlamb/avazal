@@ -87,7 +87,7 @@ test("steady scrolling through a long Log never reaches a skeleton", async ({
   await serveEvents(page, limits);
   await watchSkeletons(page);
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/");
+  await page.goto("/log");
   await expect(page.getByText("event 0000")).toBeVisible({ timeout: 60_000 });
   await expect.poll(() => limits.length).toBeGreaterThan(1);
   const scroller = page.getByTestId("log-scroll");

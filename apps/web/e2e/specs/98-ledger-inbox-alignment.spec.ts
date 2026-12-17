@@ -1,6 +1,6 @@
 import { expect, type Locator, test } from "@playwright/test";
 import { openLedger } from "../ledger/support/ledger-page";
-import { mockOnly } from "../ledger/support/tier";
+import { demoOnly, mockOnly } from "../ledger/support/tier";
 
 const SELECTED_ASK = "ask_01acmewebhookretriescharli";
 const NOW = /^Now$/;
@@ -14,6 +14,7 @@ async function box(locator: Locator) {
 }
 
 mockOnly();
+demoOnly();
 test.use({ viewport: { width: 1440, height: 900 } });
 
 for (const colorScheme of ["light", "dark"] as const) {

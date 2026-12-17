@@ -2,6 +2,7 @@ import { plural } from "@avazal/ui/lib/text/plural";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import type { SourceStatus } from "@/ledger/api/contract/source";
+import { showLedgerInbox } from "@/ledger/components/shell/dashboard-pages";
 import { SourceTile } from "@/ledger/components/source-icon/source-tile";
 import { StatusLabel } from "@/ledger/components/status/status-label";
 import { EnterButton } from "@/ledger/features/onboarding/enter-button";
@@ -54,9 +55,9 @@ const tookSeconds = (relay: Relay) =>
 export function LiveStep({ relay }: { readonly relay: Relay }) {
   const navigate = useNavigate();
   const rows = useLiveStates(relay);
-  const openInbox = () => {
+  const enterWorkspace = () => {
     clearRelay();
-    navigate({ to: "/inbox" });
+    navigate({ to: showLedgerInbox ? "/inbox" : "/" });
   };
   return (
     <>
@@ -73,7 +74,11 @@ export function LiveStep({ relay }: { readonly relay: Relay }) {
         ))}
       </ul>
       <StepFooter
-        actions={<EnterButton onClick={openInbox}>Open inbox</EnterButton>}
+        actions={
+          <EnterButton onClick={enterWorkspace}>
+            {showLedgerInbox ? "Open inbox" : "Open Workspace"}
+          </EnterButton>
+        }
       >
         <span className="font-medium text-ink">
           Took {plural(tookSeconds(relay), "second")}

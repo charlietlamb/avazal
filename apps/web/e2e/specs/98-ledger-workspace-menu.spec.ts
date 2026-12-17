@@ -38,7 +38,7 @@ const expectLogo = async (container: Locator, logo: string) => {
 };
 
 const openLog = async (page: Page) => {
-  await page.goto("/");
+  await page.goto("/log");
   await expect(
     page.getByRole("heading", { name: "Log", exact: true })
   ).toBeVisible({ timeout: LOADED });
@@ -111,7 +111,7 @@ test("the switcher lists every membership and switches by keyboard without a rel
   const switched = trigger(page, ALTERNATIVE.name);
   await expect(switched).toBeVisible({ timeout: LOADED });
   await expectLogo(switched, ALTERNATIVE.logo);
-  await expect(page).toHaveURL((url) => url.pathname === "/");
+  await expect(page).toHaveURL((url) => url.pathname === "/log");
   await expect(
     page.getByRole("heading", { name: "Log", exact: true })
   ).toBeVisible();
@@ -230,7 +230,7 @@ test.describe("on a phone", () => {
       [before.organizationId, workspaceIds.alternative].sort()
     );
 
-    await page.goto("/");
+    await page.goto("/log");
     const toggle = page.getByRole("button", {
       name: "Toggle sidebar",
       exact: true,

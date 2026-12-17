@@ -99,7 +99,7 @@ for (const theme of ["light", "dark"] as const) {
       (value) => localStorage.setItem("theme", value),
       theme
     );
-    await openLedger(page, "/", { bulk: false, events });
+    await openLedger(page, "/log", { bulk: false, events });
 
     const log = page.getByTestId("log-scroll");
     const slack = log.getByRole("button", {

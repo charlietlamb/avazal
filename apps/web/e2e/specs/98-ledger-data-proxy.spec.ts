@@ -37,7 +37,7 @@ const proxiedResponses = (page: Page) => {
 };
 
 const openDashboard = async (page: Page) => {
-  await page.goto("/");
+  await page.goto("/log");
   await expect(
     page.getByRole("heading", { level: 1, name: "Log", exact: true })
   ).toBeVisible({ timeout: LOADED });
@@ -55,7 +55,7 @@ test("one Workspace sign-in gives the dashboard a session through the proxy, and
   page,
 }) => {
   const responses = proxiedResponses(page);
-  await page.goto("/");
+  await page.goto("/log");
   expect(await read(page)).toBe(401);
 
   await signInWithTestOrg(page);

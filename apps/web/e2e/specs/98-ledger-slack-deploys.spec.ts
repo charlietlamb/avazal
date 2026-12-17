@@ -59,7 +59,7 @@ test("the bot's deploy thread lands as messages, replies and one production depl
   expect(
     types.filter((type) => type.startsWith("slack.deployment.")).toSorted()
   ).toEqual(["slack.deployment.started", "slack.deployment.succeeded"]);
-  await page.goto("/?range=month");
+  await page.goto("/log?range=month");
   await expect(deployRows(page)).toHaveCount(1);
   await expect(page.getByText("Running database migrations")).toBeVisible();
   await expect(page.getByText("Release notes posted")).toBeVisible();
@@ -84,7 +84,7 @@ for (const colorScheme of ["light", "dark"] as const) {
       (value) => localStorage.setItem("theme", value),
       colorScheme
     );
-    await page.goto("/?range=month");
+    await page.goto("/log?range=month");
     await expect(deployRows(page)).toHaveCount(1);
     await page.screenshot({
       path: info.outputPath(`log-deploy-${colorScheme}.png`),

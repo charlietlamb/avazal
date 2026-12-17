@@ -2,17 +2,8 @@ import { expect, test } from "@playwright/test";
 import { openLedger } from "../ledger/support/ledger-page";
 import { mockOnly } from "../ledger/support/tier";
 
-const PAGES = [
-  "Inbox",
-  "Chains",
-  "Log",
-  "People",
-  "Triggers",
-  "Sources",
-  "Settings",
-];
+const PAGES = ["Chains", "Log", "People", "Triggers", "Sources", "Settings"];
 const SECTIONS = ["Activity", "Workspace", "Automate"];
-const INBOX_COUNT = /^Inbox\s*\d+$/;
 const PROFILE_MENU = /^Profile menu for /;
 const CHAINS_PATH = /\/chains$/;
 const PEOPLE_PATH = /\/people$/;
@@ -25,17 +16,14 @@ for (const colorScheme of ["light", "dark"] as const) {
     page,
   }, info) => {
     await page.emulateMedia({ colorScheme });
-    await openLedger(page, "/");
+    await openLedger(page, "/log");
 
     const nav = page.getByRole("navigation", { name: "Dashboard" });
     const mainToggle = page.getByRole("main").getByRole("button", {
       name: "Toggle sidebar",
     });
     await expect(nav.getByRole("heading")).toHaveText(SECTIONS);
-    await expect(nav.getByRole("link")).toHaveText([
-      INBOX_COUNT,
-      ...PAGES.slice(1),
-    ]);
+    await expect(nav.getByRole("link")).toHaveText(PAGES);
     await expect(
       nav.getByRole("link", { name: "Log", exact: true })
     ).toHaveAttribute("aria-current", "page");
@@ -78,7 +66,7 @@ test("mobile drawer follows the same order and closes on navigation", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  await openLedger(page, "/");
+  await openLedger(page, "/log");
 
   const drawer = page.getByRole("dialog", { name: "Sidebar" });
   const nav = drawer.getByRole("navigation", { name: "Dashboard" });
@@ -87,10 +75,7 @@ test("mobile drawer follows the same order and closes on navigation", async ({
     .getByRole("button", { name: "Toggle sidebar", pressed: false });
   await toggle.click();
   await expect(nav.getByRole("heading")).toHaveText(SECTIONS);
-  await expect(nav.getByRole("link")).toHaveText([
-    INBOX_COUNT,
-    ...PAGES.slice(1),
-  ]);
+  await expect(nav.getByRole("link")).toHaveText(PAGES);
   await nav.getByRole("button", { name: PROFILE_MENU }).click();
   await expect(page.getByRole("menu")).toBeInViewport({ ratio: 1 });
   await page.keyboard.press("Escape");
