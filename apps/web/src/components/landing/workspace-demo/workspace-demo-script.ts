@@ -1,30 +1,22 @@
-export const PROMPT = "Can you find what’s still blocking custom domains?";
-export const REPLY = [
-  "The rollout is clear. CI passed and the last blocker is closed in Linear.",
-  "I drafted the update for #launch. Nothing has been sent yet.",
-] as const;
-
-export const COMMANDS = [
-  { label: "Open #launch", keys: "enter" },
-  { label: "New tab", keys: "mod+t" },
-  { label: "Focus next pane", keys: "mod+alt+right" },
-] as const;
-
-export const STEPS = [
-  { kind: "github", label: "Checked the latest deploy" },
-  { kind: "linear", label: "Reviewed rollout blockers" },
-] as const;
-
 export const TIMELINE = [
-  { scene: "split", duration: 1850 },
+  { scene: "split", duration: 3200 },
+  { scene: "focus", duration: 2200 },
+  { scene: "zoom", duration: 2200 },
+  { scene: "review", duration: 2600 },
+  { scene: "engineering", duration: 2400 },
   { scene: "command", duration: 2200 },
-  { scene: "channel", duration: 2400 },
-  { scene: "return", duration: 1650 },
-  { scene: "sent", duration: 1800 },
-  { scene: "checking", duration: 850 },
-  { scene: "reviewing", duration: 950 },
-  { scene: "reply", duration: 1250 },
-  { scene: "draft", duration: 2200 },
+  { scene: "channel", duration: 2600 },
+  { scene: "thread", duration: 2800 },
 ] as const;
 
 export type Scene = (typeof TIMELINE)[number]["scene"];
+
+export function demoChannel(scene: Scene) {
+  if (scene === "engineering" || scene === "command") {
+    return "engineering";
+  }
+  return scene === "channel" || scene === "thread" ? "launch" : null;
+}
+
+export const isComplete = (scene: Scene) =>
+  scene !== "split" && scene !== "focus";
