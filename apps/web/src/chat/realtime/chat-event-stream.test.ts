@@ -463,11 +463,53 @@ const replies = chatKeys.replies(
   ExternalId.make("1.0")
 );
 
+test.each([
+  7, 8,
+])("a cold head of %i does not discard a live arrival at 7", async (head) => {
+  const key = chatKeys.messages(workspaceId, conversationId);
+  const earlier = chatMessage("1.0", "2026-01-01T00:00:00.000Z");
+  const arrived = chatMessage("2.0", "2026-01-01T00:00:01.000Z");
+  queryClient.setQueryData(key, page([earlier]));
+  stored = { events: [], through: head };
+  const { close, source } = connect();
+  await reopen(source());
+  expect(listed).toEqual([Number.MAX_SAFE_INTEGER]);
+  invalidated = [];
+  const live = frame(workspaceId, arrived);
+  source().onmessage?.(live);
+  expect(queryClient.getQueryData<MessagePage>(key)?.messages).toEqual([
+    earlier,
+    arrived,
+  ]);
+  expect(invalidated).not.toContainEqual(key);
+  expect(invalidated).not.toContainEqual(chatKeys.workspace(workspaceId));
+  expect(invalidated).not.toEqual([]);
+  invalidated = [];
+  source().onmessage?.(live);
+  expect(invalidated).toEqual([]);
+  expect(listed).toEqual([Number.MAX_SAFE_INTEGER]);
+  source().listeners.get("resync")?.(message("{}"));
+  await Bun.sleep(0);
+  expect(listed).toEqual([Number.MAX_SAFE_INTEGER, 7]);
+  close();
+});
+
 test("a cold stream refreshes reads that may predate its event baseline", async () => {
   const { close, source } = connect();
   await reopen(source());
   expect(listed).toEqual([Number.MAX_SAFE_INTEGER]);
   expect(invalidated).toEqual(reads);
+  close();
+});
+
+test("an empty resync from a cold head does not make that head a live cursor", async () => {
+  const { close, source } = connect();
+  await reopen(source());
+  source().listeners.get("resync")?.(message("{}"));
+  await Bun.sleep(0);
+  expect(listed).toEqual([Number.MAX_SAFE_INTEGER, 7]);
+  source().onmessage?.(threadFrame(7));
+  expect(invalidated).toContainEqual(replies);
   close();
 });
 
@@ -532,7 +574,10 @@ test("a stream opened after a reload replays from the saved cursor", async () =>
   close();
 });
 
-test("events a reconnected stream replays are not applied twice", async () => {
+test("events already covered by a saved cursor are not applied twice", async () => {
+  resumeRestored(queryClient, [
+    { scope: `chat:${workspaceId}`, since: 0, through: 7, hashes: [] },
+  ]);
   const { close, source } = connect();
   await reopen(source());
   invalidated = [];

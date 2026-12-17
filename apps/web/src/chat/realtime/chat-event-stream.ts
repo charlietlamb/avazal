@@ -78,17 +78,17 @@ export const connectChatEvents = ({
   let connected = false;
   let fresh = false;
   let cursor: number | null = null;
+  let coldHead: number | null = null;
   let since = 0;
   let catching: Promise<void> | undefined;
   let queued: number | null | undefined;
   const scope = `chat:${workspaceId}`;
   const covers = (queryKey: QueryKey) => isResumableKey(workspaceId, queryKey);
-  const track = () =>
-    trackResume(
-      scope,
-      covers,
-      cursor === null ? null : { since, through: cursor }
-    );
+  const recoveryCursor = () => cursor ?? coldHead;
+  const track = () => {
+    const through = recoveryCursor();
+    trackResume(scope, covers, through === null ? null : { since, through });
+  };
   const invalidate = (queryKey: QueryKey) =>
     invalidateChat(queryClient, queryKey).catch(() => undefined);
   const advance = (through: number) => {
@@ -108,16 +108,22 @@ export const connectChatEvents = ({
     }
   };
 
-  const baseline = () =>
+  const baseline = (setThrough: (through: number) => void) =>
     listEvents(HEAD_ONLY).then((page) => {
       since = Date.now();
-      advance(page.through);
+      setThrough(page.through);
     });
+
+  const setColdHead = (through: number) => {
+    coldHead = through;
+    track();
+  };
 
   const refetchAll = async () => {
     cursor = null;
+    coldHead = null;
     track();
-    await baseline();
+    await baseline(advance);
     await refreshWorkspace(queryClient, workspaceId);
   };
 
@@ -142,11 +148,15 @@ export const connectChatEvents = ({
       return cursor;
     }
     const { events, through } = missed.value;
-    apply({ workspaceId, seq: through, events, arrived: [] }, after);
+    if (cursor === null && events.length === 0) {
+      setColdHead(through);
+    } else {
+      apply({ workspaceId, seq: through, events, arrived: [] }, after);
+    }
     return through;
   };
 
-  const catchUp = (after = cursor): Promise<void> => {
+  const catchUp = (after = recoveryCursor()): Promise<void> => {
     queued =
       queued === undefined || queued === null || after === null
         ? after
@@ -172,8 +182,8 @@ export const connectChatEvents = ({
     return catching;
   };
 
-  const resync = (after = cursor) => {
-    catchUp(after).catch(() =>
+  const resync = () => {
+    catchUp().catch(() =>
       refreshWorkspace(queryClient, workspaceId).catch(() => undefined)
     );
   };
@@ -186,7 +196,9 @@ export const connectChatEvents = ({
   const start = () => {
     const resumed = takeResume<number>(scope);
     if (resumed === undefined) {
-      return baseline().then(() => refreshReads(queryClient, workspaceId));
+      return baseline(setColdHead).then(() =>
+        refreshReads(queryClient, workspaceId)
+      );
     }
     cursor = resumed.through;
     since = resumed.since;
@@ -275,7 +287,8 @@ export const connectChatEvents = ({
       return;
     }
     const first = frame.events[0]?.seq ?? frame.seq;
-    const gap = fresh && cursor !== null && first > cursor + 1;
+    const after = recoveryCursor();
+    const gap = fresh && after !== null && first > after + 1;
     fresh = false;
     if (gap) {
       paint(frame.arrived);
