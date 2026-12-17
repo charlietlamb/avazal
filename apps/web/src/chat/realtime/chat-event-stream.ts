@@ -75,14 +75,17 @@ export const connectChatEvents = ({
   queryClient,
   workspaceId,
 }: ChatEventsOptions) => {
+  let closed = false;
   let connected = false;
   let fresh = false;
   let cursor: number | null = null;
+  let coldHead: number | null = null;
   let since = 0;
   let catching: Promise<void> | undefined;
   let queued: number | null | undefined;
   const scope = `chat:${workspaceId}`;
   const covers = (queryKey: QueryKey) => isResumableKey(workspaceId, queryKey);
+  const recoveryCursor = () => cursor ?? coldHead;
   const track = () =>
     trackResume(
       scope,
@@ -108,17 +111,26 @@ export const connectChatEvents = ({
     }
   };
 
-  const baseline = () =>
-    listEvents(HEAD_ONLY).then((page) => {
-      since = Date.now();
-      advance(page.through);
-    });
+  const baseline = async (setThrough: (through: number) => void) => {
+    const { through } = await listEvents(HEAD_ONLY);
+    if (closed) {
+      return false;
+    }
+    since = Date.now();
+    setThrough(through);
+    return true;
+  };
 
   const refetchAll = async () => {
+    if (closed) {
+      return;
+    }
     cursor = null;
+    coldHead = null;
     track();
-    await baseline();
-    await refreshWorkspace(queryClient, workspaceId);
+    if (await baseline(advance)) {
+      await refreshWorkspace(queryClient, workspaceId);
+    }
   };
 
   const replay = async (after: number) => {
@@ -137,16 +149,23 @@ export const connectChatEvents = ({
 
   const catchUpFrom = async (after: number | null) => {
     const missed = after === null ? Option.none() : await replay(after);
+    if (closed) {
+      return null;
+    }
     if (Option.isNone(missed)) {
       await refetchAll();
       return cursor;
     }
     const { events, through } = missed.value;
-    apply({ workspaceId, seq: through, events, arrived: [] }, after);
+    if (cursor === null && events.length === 0) {
+      coldHead = through;
+    } else {
+      apply({ workspaceId, seq: through, events, arrived: [] }, after);
+    }
     return through;
   };
 
-  const catchUp = (after = cursor): Promise<void> => {
+  const catchUp = (after = recoveryCursor()): Promise<void> => {
     queued =
       queued === undefined || queued === null || after === null
         ? after
@@ -172,8 +191,8 @@ export const connectChatEvents = ({
     return catching;
   };
 
-  const resync = (after = cursor) => {
-    catchUp(after).catch(() =>
+  const resync = () => {
+    catchUp().catch(() =>
       refreshWorkspace(queryClient, workspaceId).catch(() => undefined)
     );
   };
@@ -183,14 +202,20 @@ export const connectChatEvents = ({
     resync();
   };
 
-  const start = () => {
+  const start = async () => {
     const resumed = takeResume<number>(scope);
     if (resumed === undefined) {
-      return baseline().then(() => refreshReads(queryClient, workspaceId));
+      const baselined = await baseline((through) => {
+        coldHead = through;
+      });
+      if (baselined) {
+        await refreshReads(queryClient, workspaceId);
+      }
+      return;
     }
     cursor = resumed.through;
     since = resumed.since;
-    return catchUp().catch(refetchAll);
+    await catchUp().catch(refetchAll);
   };
 
   const refreshMembers = (memberIds: readonly ExternalId[]) => {
@@ -275,7 +300,8 @@ export const connectChatEvents = ({
       return;
     }
     const first = frame.events[0]?.seq ?? frame.seq;
-    const gap = fresh && cursor !== null && first > cursor + 1;
+    const after = recoveryCursor();
+    const gap = fresh && after !== null && first > after + 1;
     fresh = false;
     if (gap) {
       paint(frame.arrived);
@@ -332,7 +358,19 @@ export const connectChatEvents = ({
     presence,
   });
   return () => {
-    close();
-    parkResume(scope);
+    if (!closed) {
+      closed = true;
+      close();
+      if (cursor !== null) {
+        parkResume(scope);
+      } else if (connected) {
+        queryClient
+          .invalidateQueries({
+            predicate: ({ queryKey }) => covers(queryKey),
+            refetchType: "none",
+          })
+          .catch(() => undefined);
+      }
+    }
   };
 };

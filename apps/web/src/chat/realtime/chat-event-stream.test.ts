@@ -1,5 +1,8 @@
 import { beforeEach, expect, setSystemTime, spyOn, test } from "bun:test";
-import { CHAT_EVENT_PAGE } from "@avazal/schema/chat/api/events";
+import {
+  CHAT_EVENT_PAGE,
+  type ChatEventPage,
+} from "@avazal/schema/chat/api/events";
 import type { MessagePage } from "@avazal/schema/chat/api/read";
 import type { Member, StoredChatEvent } from "@avazal/schema/chat/chat";
 import {
@@ -17,6 +20,7 @@ import {
 } from "@tanstack/react-query";
 import { Schema } from "effect";
 import { chatKeys } from "@/chat/data/chat-keys";
+import { messagesQuery } from "@/chat/data/chat-queries";
 import { IDLE_WINDOW, OLDER_PAGE } from "@/chat/messages/message-window";
 import {
   connectChatEvents,
@@ -25,6 +29,7 @@ import {
 import {
   forgetResumes,
   resumeRestored,
+  savedResumes,
 } from "@/data/device-cache/resume-points";
 import type { EventStreamSource } from "@/lib/network/event-stream";
 
@@ -127,7 +132,7 @@ beforeEach(() => {
   });
 });
 
-const connect = () => {
+const connect = (listEvents = () => Promise.resolve(stored)) => {
   const sources: FakeSource[] = [];
   let reconnect: (() => void) | undefined;
   const close = connectChatEvents({
@@ -156,7 +161,7 @@ const connect = () => {
     },
     listEvents: (after) => {
       listed.push(after);
-      return Promise.resolve(stored);
+      return listEvents();
     },
     queryClient,
     workspaceId,
@@ -463,11 +468,53 @@ const replies = chatKeys.replies(
   ExternalId.make("1.0")
 );
 
+test.each([
+  7, 8,
+])("a cold head of %i does not discard a live arrival at 7", async (head) => {
+  const key = chatKeys.messages(workspaceId, conversationId);
+  const earlier = chatMessage("1.0", "2026-01-01T00:00:00.000Z");
+  const arrived = chatMessage("2.0", "2026-01-01T00:00:01.000Z");
+  queryClient.setQueryData(key, page([earlier]));
+  stored = { events: [], through: head };
+  const { close, source } = connect();
+  await reopen(source());
+  expect(listed).toEqual([Number.MAX_SAFE_INTEGER]);
+  invalidated = [];
+  const live = frame(workspaceId, arrived);
+  source().onmessage?.(live);
+  expect(queryClient.getQueryData<MessagePage>(key)?.messages).toEqual([
+    earlier,
+    arrived,
+  ]);
+  expect(invalidated).not.toContainEqual(key);
+  expect(invalidated).not.toContainEqual(chatKeys.workspace(workspaceId));
+  expect(invalidated).not.toEqual([]);
+  invalidated = [];
+  source().onmessage?.(live);
+  expect(invalidated).toEqual([]);
+  expect(listed).toEqual([Number.MAX_SAFE_INTEGER]);
+  source().listeners.get("resync")?.(message("{}"));
+  await Bun.sleep(0);
+  expect(listed).toEqual([Number.MAX_SAFE_INTEGER, 7]);
+  close();
+});
+
 test("a cold stream refreshes reads that may predate its event baseline", async () => {
   const { close, source } = connect();
   await reopen(source());
   expect(listed).toEqual([Number.MAX_SAFE_INTEGER]);
   expect(invalidated).toEqual(reads);
+  close();
+});
+
+test("an empty resync from a cold head does not make that head a live cursor", async () => {
+  const { close, source } = connect();
+  await reopen(source());
+  source().listeners.get("resync")?.(message("{}"));
+  await Bun.sleep(0);
+  expect(listed).toEqual([Number.MAX_SAFE_INTEGER, 7]);
+  source().onmessage?.(threadFrame(7));
+  expect(invalidated).toContainEqual(replies);
   close();
 });
 
@@ -501,10 +548,94 @@ test("a stream back after a long gap refetches the sidebar and threads once", as
   close();
 });
 
+test("closing before the first live frame does not park an unapplied cold head", async () => {
+  const key = chatKeys.messages(workspaceId, conversationId);
+  const earlier = chatMessage("1.0", "2026-01-01T00:00:00.000Z");
+  const arrived = chatMessage("2.0", "2026-01-01T00:00:01.000Z");
+  queryClient.setQueryData(key, page([earlier]));
+  const first = connect();
+  await reopen(first.source());
+  expect(savedResumes([])).toEqual([]);
+  first.close();
+  const second = connect();
+  await reopen(second.source());
+  second.source().onmessage?.(frame(workspaceId, arrived));
+  expect(queryClient.getQueryData<MessagePage>(key)?.messages).toEqual([
+    earlier,
+    arrived,
+  ]);
+  expect(listed).toEqual([Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER]);
+  second.close();
+});
+
+test("a cold head arriving after teardown cannot replace the remounted stream's cursor", async () => {
+  const pending = Promise.withResolvers<ChatEventPage>();
+  const first = connect(() => pending.promise);
+  await reopen(first.source());
+  first.close();
+
+  const second = connect();
+  await reopen(second.source());
+  second.source().onmessage?.(threadFrame(7));
+  invalidated = [];
+  pending.resolve({ events: [], through: 8 });
+  await Bun.sleep(0);
+
+  expect(savedResumes([]).map(({ through }) => through)).toEqual([7]);
+  expect(invalidated).toEqual([]);
+  second.close();
+});
+
+test("a view remount recovers a message missed before the first live frame", async () => {
+  queryClient = new QueryClient();
+  const earlier = chatMessage("1.0", "2026-01-01T00:00:00.000Z");
+  const arrived = chatMessage("2.0", "2026-01-01T00:00:05.000Z");
+  const options = messagesQuery(workspaceId, conversationId);
+  const fetchPage = spyOn(
+    { fetch: async () => page([earlier, arrived]) },
+    "fetch"
+  );
+  queryClient.setQueryData(options.queryKey, page([earlier]));
+  const observer = new QueryObserver(queryClient, {
+    ...options,
+    queryFn: fetchPage,
+  });
+  const leave = observer.subscribe(() => undefined);
+  const first = connect();
+  await reopen(first.source());
+  expect(fetchPage).not.toHaveBeenCalled();
+
+  leave();
+  first.close();
+
+  const leaveAgain = observer.subscribe(() => undefined);
+  const second = connect();
+  try {
+    await reopen(second.source());
+    expect(observer.getCurrentResult().data?.messages).toEqual([
+      earlier,
+      arrived,
+    ]);
+    expect(fetchPage).toHaveBeenCalledTimes(1);
+    const live = frame(workspaceId, arrived);
+    second.source().onmessage?.(live);
+    second.source().onmessage?.(live);
+    expect(observer.getCurrentResult().data?.messages).toEqual([
+      earlier,
+      arrived,
+    ]);
+  } finally {
+    leaveAgain();
+    second.close();
+  }
+});
+
 test("a stream reopened after a view switch resumes from the last cursor, and live frames keep arriving", async () => {
   const first = connect();
   await reopen(first.source());
+  first.source().onmessage?.(threadFrame(7));
   first.close();
+  invalidated = [];
   stored = { events: [threadChanged(8)], through: 9 };
   const second = connect();
   await reopen(second.source());
@@ -532,7 +663,10 @@ test("a stream opened after a reload replays from the saved cursor", async () =>
   close();
 });
 
-test("events a reconnected stream replays are not applied twice", async () => {
+test("events already covered by a saved cursor are not applied twice", async () => {
+  resumeRestored(queryClient, [
+    { scope: `chat:${workspaceId}`, since: 0, through: 7, hashes: [] },
+  ]);
   const { close, source } = connect();
   await reopen(source());
   invalidated = [];
