@@ -123,3 +123,17 @@ Infisical `prod` is the only place production secrets live. The image starts thr
 The deploy owns `BUILD_REVISION`, `DATA_KMS_KEY_ID`, `HOST`, `LEDGER_DATA_KMS_ROLE_ARN`, `NODE_ENV`, `PORT` and `WORKER_ENABLED`; a secret with one of those names does not override them. The server refuses to start if the login or fetch fails, so a broken identity fails the health check and the deploy rolls back.
 
 To add or change a secret, set it in Infisical `prod` and redeploy, or restart the service (`aws apprunner start-deployment`) to pick it up without a new image.
+
+### Diagnose a recurring event-loop stall
+
+Use the opt-in sampler only on a server revision containing the diagnostic. An operator with release and runtime configuration access must deploy that revision, verify both reported revisions on `/healthz/deep`, and start the server with `EVENT_LOOP_STALL_PROFILE=true`. Leave it unset during normal service. No inspector port, profile file, privileged host access, or customer payload is needed.
+
+Look for `event loop stall profile` in the server application logs, and line it up with the same instance's `runtime stats`. A 500 ms timer that wakes at least 2,000 ms late arms a 30-second capture of subsequent work. A capture samples every 50 ms (at most about 600 sampling opportunities in an on-time window), with at most three captures per process and at least 60 seconds between capture starts. If the event loop is blocked when the window should end, sampling continues until JavaScript resumes, so the window and native sample buffer can exceed the nominal budget. The diagnostic does not capture the initial block retroactively. Native-only or unresolved stacks may be unmapped; empty results do not rule out blocking.
+
+Each hot site is a 12-hex-character SHA-256 prefix of the repository-relative file path, followed by a source line. Resolve it locally from the exact logged `revision`. For example, replace the fingerprint and revision in the command below; then inspect the matching file at the logged line. Counts rank sampled call sites, not elapsed time per request.
+
+```sh
+bun -e 'const [hash, revision] = Bun.argv.slice(2); const tree = Bun.spawnSync(["git", "ls-tree", "-rz", "--name-only", revision, "--", "apps", "packages"]); if (!tree.success) process.exit(1); for (const file of tree.stdout.toString().split("\0")) if (file && Bun.CryptoHasher.hash("sha256", file, "hex").startsWith(hash)) console.log(file);' FINGERPRINT REVISION
+```
+
+A diagnostic failure logs only `event loop stall profile unavailable`. Once enough evidence is collected, remove the flag and restart the sampled service. Do not export the raw profile or enable Bun's remote debugger for this procedure.
