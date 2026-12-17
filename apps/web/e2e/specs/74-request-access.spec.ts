@@ -70,7 +70,7 @@ test("E-13 RA-06: a waitlisted user requests access, and approval flips the page
   browser,
 }) => {
   const { email, page } = await waitlisted(browser, "ra-06");
-  await page.goto("/w");
+  await page.goto("/");
   await expect(
     page.getByRole("heading", { name: "Request access" })
   ).toBeVisible();
@@ -84,12 +84,14 @@ test("E-13 RA-06: a waitlisted user requests access, and approval flips the page
   const [request] = await requestOf(email);
   expect(request?.status).toBe("pending");
   await approve(request?.id ?? "");
+  const workspace = page
+    .getByRole("navigation", { name: "Apps" })
+    .or(page.getByRole("heading", { name: "Connect your Slack" }));
   await expect(async () => {
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-    await expect(page.getByRole("navigation", { name: "Apps" })).toBeVisible({
-      timeout: 1000,
-    });
+    await expect(workspace).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: FLIP_TIMEOUT_MS });
+  await expect(page).toHaveURL((url) => url.pathname === "/w/chat");
   await expect(page.getByRole("heading", { name: "Request sent" })).toHaveCount(
     0
   );

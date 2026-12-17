@@ -51,7 +51,7 @@ export const Route = createFileRoute("/")({
           replace: true,
         });
       }
-      throw redirect({ to: "/w/chat", replace: true });
+      throw redirect({ to: "/w/chat", hash: location.hash, replace: true });
     }
     return session;
   },
@@ -63,14 +63,17 @@ export const Route = createFileRoute("/")({
 
 function Home() {
   const { session } = Route.useRouteContext();
+  const landing = <Landing />;
   return (
-    <DashboardGate session={session} signedOut={<Landing />}>
-      {demoSite && (
+    <DashboardGate session={session} signedOut={landing}>
+      {demoSite ? (
         <ClientOnly fallback={<DashboardPending nav={<LedgerNav />} />}>
           <DashboardLayout nav={<LedgerNav />}>
             <LogPage />
           </DashboardLayout>
         </ClientOnly>
+      ) : (
+        landing
       )}
     </DashboardGate>
   );

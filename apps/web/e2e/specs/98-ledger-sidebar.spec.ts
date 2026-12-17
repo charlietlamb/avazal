@@ -5,6 +5,7 @@ import { mockOnly } from "../ledger/support/tier";
 const PAGES = ["Chains", "Log", "People", "Triggers", "Sources", "Settings"];
 const SECTIONS = ["Activity", "Workspace", "Automate"];
 const PROFILE_MENU = /^Profile menu for /;
+const CHAINS_OPTION = /^Chains(?: ↵)?$/;
 const CHAINS_PATH = /\/chains$/;
 const PEOPLE_PATH = /\/people$/;
 const COMMAND_MENU = "Command menu";
@@ -32,8 +33,14 @@ for (const colorScheme of ["light", "dark"] as const) {
       path: info.outputPath(`sidebar-${colorScheme}-expanded.png`),
     });
 
-    await page.keyboard.press("ControlOrMeta+b");
-    await expect(mainToggle).toHaveAttribute("aria-pressed", "false");
+    await expect(async () => {
+      if (!(await mainToggle.isVisible())) {
+        await page.keyboard.press("ControlOrMeta+b");
+      }
+      await expect(mainToggle).toHaveAttribute("aria-pressed", "false", {
+        timeout: 1000,
+      });
+    }).toPass();
     await expect(nav).not.toBeInViewport();
     await page.screenshot({
       path: info.outputPath(`sidebar-${colorScheme}-collapsed.png`),
@@ -42,10 +49,13 @@ for (const colorScheme of ["light", "dark"] as const) {
     await mainToggle.click();
     await expect(nav).toBeInViewport();
 
-    await page.keyboard.press("ControlOrMeta+k");
-    await expect(
-      page.getByRole("combobox", { name: "Search commands" })
-    ).toBeFocused();
+    const search = page.getByRole("combobox", { name: "Search commands" });
+    await expect(async () => {
+      if (!(await search.isVisible())) {
+        await page.keyboard.press("ControlOrMeta+k");
+      }
+      await expect(search).toBeFocused({ timeout: 1000 });
+    }).toPass();
     const commands = page.getByRole("group", { name: "Go to" });
     const options = commands.getByRole("option");
     await expect(options).toHaveCount(PAGES.length);
@@ -54,7 +64,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         new RegExp(`^${name}(?: ↵)?$`)
       );
     }
-    await commands.getByRole("option", { name: "Chains", exact: true }).click();
+    await commands.getByRole("option", { name: CHAINS_OPTION }).click();
     await expect(page).toHaveURL(CHAINS_PATH);
     await expect(
       nav.getByRole("link", { name: "Chains", exact: true })
