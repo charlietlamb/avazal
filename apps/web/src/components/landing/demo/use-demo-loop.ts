@@ -1,14 +1,22 @@
 import { useReducedMotion } from "@avazal/ui/hooks/use-reduced-motion";
 import { useInView } from "motion/react";
 import { type RefObject, useEffect, useState } from "react";
-import { TIMELINE } from "@/components/landing/workspace-demo/workspace-demo-script";
 
-export function useWorkspaceDemo(frame: RefObject<HTMLDivElement | null>) {
+type DemoTimeline<Scene> = readonly [
+  { readonly duration: number; readonly scene: Scene },
+  ...{ readonly duration: number; readonly scene: Scene }[],
+];
+
+export function useDemoLoop<Scene extends string>(
+  frame: RefObject<HTMLDivElement | null>,
+  timeline: DemoTimeline<Scene>,
+  staticScene: NoInfer<Scene>
+) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const reduced = useReducedMotion();
   const visible = useInView(frame, { amount: 0.35 });
-  const { duration, scene } = TIMELINE[index] ?? TIMELINE[0];
+  const { duration, scene } = timeline[index] ?? timeline[0];
 
   useEffect(() => {
     if (reduced || paused || !visible) {
@@ -28,7 +36,7 @@ export function useWorkspaceDemo(frame: RefObject<HTMLDivElement | null>) {
       } else if (timer === undefined) {
         start = performance.now();
         timer = setTimeout(() => {
-          setIndex((step) => (step + 1) % TIMELINE.length);
+          setIndex((step) => (step + 1) % timeline.length);
         }, remaining);
       }
     };
@@ -39,10 +47,10 @@ export function useWorkspaceDemo(frame: RefObject<HTMLDivElement | null>) {
       clearTimeout(timer);
       document.removeEventListener("visibilitychange", sync);
     };
-  }, [duration, index, paused, reduced, visible]);
+  }, [duration, index, paused, reduced, timeline.length, visible]);
 
   return {
-    scene: reduced ? ("split" as const) : scene,
+    scene: reduced ? staticScene : scene,
     paused,
     reduced,
     toggle: () => setPaused((value) => !value),

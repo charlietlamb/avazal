@@ -1,10 +1,12 @@
 import { DOCS_URL } from "@avazal/schema/public/docs";
 import { SITE_ORIGIN } from "@avazal/schema/public/endpoints";
+import { HOME_DESCRIPTION, HOME_TITLE } from "./home-copy";
 import { homeEntities } from "./home-entities";
-import { OPENAPI_URL, PRODUCT_DESCRIPTION, PRODUCT_TITLE } from "./public-site";
+import { OPENAPI_URL } from "./public-site";
 
+const title = `Avazal · ${HOME_TITLE}`;
 const homepage = `${SITE_ORIGIN}/`;
-const image = `${SITE_ORIGIN}/og.png`;
+const image = `${SITE_ORIGIN}/icon.png`;
 
 export const discoveryLinks = [
   { rel: "alternate", type: "text/markdown", href: "/index.md" },
@@ -18,14 +20,14 @@ export const discoveryLinks = [
 
 export const homeHead = () => ({
   meta: [
-    { title: `Avazal · ${PRODUCT_TITLE}` },
-    { name: "description", content: PRODUCT_DESCRIPTION },
-    { property: "og:title", content: "Avazal" },
-    { property: "og:description", content: PRODUCT_DESCRIPTION },
+    { title },
+    { name: "description", content: HOME_DESCRIPTION },
+    { property: "og:title", content: title },
+    { property: "og:description", content: HOME_DESCRIPTION },
     { property: "og:url", content: homepage },
     { property: "og:type", content: "website" },
     { property: "og:image", content: image },
-    { name: "twitter:card", content: "summary_large_image" },
+    { name: "twitter:card", content: "summary" },
     {
       "script:ld+json": {
         "@context": "https://schema.org",

@@ -1,4 +1,5 @@
 import { afterEach, expect, mock, test } from "bun:test";
+import { HOME_DESCRIPTION, HOME_TITLE } from "@/lib/site/home-copy";
 import { registerLandingWebMcp } from "./landing-webmcp.js";
 import { webMcpData } from "./landing-webmcp-data";
 
@@ -64,6 +65,8 @@ test("registers public read-only tools on the document and removes them on clean
   }
   expect(await product.execute({})).toMatchObject({
     name: "Avazal",
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
     overview: "https://docs.avazal.com/introduction",
   });
   expect(await docs.execute({ topic: "mcp" })).toMatchObject({

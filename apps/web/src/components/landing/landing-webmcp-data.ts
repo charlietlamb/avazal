@@ -1,11 +1,7 @@
 import { DOCS_URL } from "@avazal/schema/public/docs";
 import { SITE_ORIGIN } from "@avazal/schema/public/endpoints";
-import {
-  MCP_GUIDE_URL,
-  OPENAPI_URL,
-  PRODUCT_DESCRIPTION,
-  PRODUCT_TITLE,
-} from "@/lib/site/public-site";
+import { HOME_DESCRIPTION, HOME_TITLE } from "@/lib/site/home-copy";
+import { MCP_GUIDE_URL, OPENAPI_URL } from "@/lib/site/public-site";
 
 const docsPage = (path: string) => new URL(path, DOCS_URL).href;
 
@@ -34,8 +30,8 @@ const integrationDocs = {
 export const webMcpData = JSON.stringify({
   product: {
     name: "Avazal",
-    title: PRODUCT_TITLE,
-    description: PRODUCT_DESCRIPTION,
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
     website: SITE_ORIGIN,
     overview: docsPage("/introduction"),
     macDownload: new URL("/download", SITE_ORIGIN).href,

@@ -1,7 +1,7 @@
 import { DOCS_URL } from "@avazal/schema/public/docs";
 import { SITE_ORIGIN } from "@avazal/schema/public/endpoints";
 import { PRIVACY_EMAIL } from "@/components/legal/legal-meta";
-import { PRODUCT_DESCRIPTION } from "./public-site";
+import { HOME_DESCRIPTION } from "./home-copy";
 
 const homepage = `${SITE_ORIGIN}/`;
 const organization = `${homepage}#organization`;
@@ -12,7 +12,7 @@ export const homeEntities = [
     "@id": organization,
     name: "Avazal",
     url: homepage,
-    description: PRODUCT_DESCRIPTION,
+    description: HOME_DESCRIPTION,
     logo: `${SITE_ORIGIN}/favicon.svg`,
     contactPoint: {
       "@type": "ContactPoint",
@@ -26,7 +26,7 @@ export const homeEntities = [
     "@id": `${homepage}#app`,
     name: "Avazal",
     url: homepage,
-    description: PRODUCT_DESCRIPTION,
+    description: HOME_DESCRIPTION,
     applicationCategory: "BusinessApplication",
     publisher: { "@id": organization },
     softwareHelp: DOCS_URL,

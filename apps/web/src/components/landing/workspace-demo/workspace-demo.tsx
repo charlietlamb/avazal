@@ -1,25 +1,27 @@
 import { KbdChord } from "@avazal/ui/components/kbd";
 import { PanelFrame } from "@avazal/ui/components/panel-frame/panel-frame";
-import {
-  PauseIcon,
-  PlayIcon,
-  SquareSplitHorizontalIcon,
-} from "@phosphor-icons/react";
+import { SquareSplitHorizontalIcon } from "@phosphor-icons/react";
 import { AnimatePresence, motion } from "motion/react";
 import { useRef } from "react";
 import { AgentMark } from "@/components/agents/agent-mark";
 import { DemoFrame } from "@/components/landing/demo/demo-frame";
 import { demoMotion } from "@/components/landing/demo/demo-motion";
-import { useWorkspaceDemo } from "@/components/landing/workspace-demo/use-workspace-demo";
+import { DemoPlayback } from "@/components/landing/demo/demo-playback";
+import { useDemoLoop } from "@/components/landing/demo/use-demo-loop";
 import { WorkspaceDemoAgent } from "@/components/landing/workspace-demo/workspace-demo-agent";
 import { WorkspaceDemoChannel } from "@/components/landing/workspace-demo/workspace-demo-channel";
 import { WorkspaceDemoCommand } from "@/components/landing/workspace-demo/workspace-demo-command";
+import { TIMELINE } from "@/components/landing/workspace-demo/workspace-demo-script";
 import { WorkspaceDemoSidebar } from "@/components/landing/workspace-demo/workspace-demo-sidebar";
 import { WorkspaceDemoTabs } from "@/components/landing/workspace-demo/workspace-demo-tabs";
 
 export function WorkspaceDemo() {
   const frame = useRef<HTMLDivElement>(null);
-  const { scene, paused, reduced, toggle } = useWorkspaceDemo(frame);
+  const { scene, paused, reduced, toggle } = useDemoLoop(
+    frame,
+    TIMELINE,
+    "split"
+  );
   const split = scene === "split" || scene === "command" || scene === "return";
   const channel = scene === "channel";
   const showChannel = split || channel;
@@ -113,24 +115,12 @@ export function WorkspaceDemo() {
           </AnimatePresence>
         </div>
       </DemoFrame>
-      <div className="relative -mt-2 flex h-7 justify-end">
-        {reduced ? null : (
-          <button
-            aria-label={
-              paused ? "Resume Workspace demo" : "Pause Workspace demo"
-            }
-            className="flex size-7 items-center justify-center rounded-control text-ink-muted hover:bg-alpha-4 focus-visible:outline-1 focus-visible:outline-foreground"
-            onClick={toggle}
-            type="button"
-          >
-            {paused ? (
-              <PlayIcon className="size-3.5" />
-            ) : (
-              <PauseIcon className="size-3.5" />
-            )}
-          </button>
-        )}
-      </div>
+      <DemoPlayback
+        name="Workspace"
+        paused={paused}
+        reduced={reduced}
+        toggle={toggle}
+      />
     </figure>
   );
 }
