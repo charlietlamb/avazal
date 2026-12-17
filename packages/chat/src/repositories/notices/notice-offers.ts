@@ -107,7 +107,9 @@ const offerNotice = (
         .limit(1);
       return available !== undefined;
     });
-  }).pipe(Effect.withSpan("Notices.offer"));
+  }).pipe(
+    Effect.withSpan("Notices.offer", { attributes: { noticeId: notice.id } })
+  );
 
 const retryableNotices = (
   db: Db,

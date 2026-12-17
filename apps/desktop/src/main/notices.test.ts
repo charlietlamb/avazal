@@ -89,7 +89,7 @@ describe("startNotices", () => {
     const log = spyOn(console, "error").mockImplementation(() => undefined);
     const window = {
       isVisible: () => false,
-      webContents: { getURL: () => "/mail" },
+      webContents: { getURL: () => "/mail", isLoadingMainFrame: () => false },
     } as BrowserWindow;
     const notification = nativeNotice(() => {
       if (failure === "throw") {
@@ -130,6 +130,7 @@ describe("startNotices", () => {
 
   test.each([
     "window closes",
+    "renderer reloads",
     "feed stops",
     "feed retracts the claimed and queued notices",
     "native dispatch throws",
@@ -138,6 +139,9 @@ describe("startNotices", () => {
     const stopping = scenario === "feed stops";
     const retracting = scenario.startsWith("feed retracts");
     const windowCloses = scenario === "window closes";
+    const reloads = scenario === "renderer reloads";
+    const unavailable = windowCloses || reloads;
+    let loading = false;
     const nativeFails = scenario.startsWith("native dispatch");
     const actions: [string, string, string][] = [];
     const shown: string[] = [];
@@ -146,11 +150,12 @@ describe("startNotices", () => {
     const retracted = Promise.withResolvers<string>();
     const skippedReplay = Promise.withResolvers<void>();
     const replayed = Promise.withResolvers<void>();
+    const settled = Promise.withResolvers<void>();
     const response = Promise.withResolvers<Response>();
     const availableWindow = {
       isVisible: () => true,
       isFocused: () => false,
-      webContents: { getURL: () => "/mail" },
+      webContents: { getURL: () => "/mail", isLoadingMainFrame: () => loading },
     } as BrowserWindow;
     let window: BrowserWindow | null = availableWindow;
     let claimAttempts = 0;
@@ -187,6 +192,9 @@ describe("startNotices", () => {
       }
       const { id, clientId } = JSON.parse(String(init.body));
       actions.push([path, id, clientId]);
+      if (path !== NOTICE_CLAIM_PATH && id === offer.id) {
+        settled.resolve();
+      }
       if (path === NOTICE_ACK_PATH && id === control.id) {
         completed.resolve();
       }
@@ -208,8 +216,11 @@ describe("startNotices", () => {
         if (stopping || retracting) {
           return response.promise;
         }
-        if (windowCloses && claimAttempts === 1) {
-          window = null;
+        if (claimAttempts === 1) {
+          if (windowCloses) {
+            window = null;
+          }
+          loading = reloads;
         }
       }
       return Promise.resolve(Response.json(true));
@@ -222,6 +233,7 @@ describe("startNotices", () => {
       jar: Promise.resolve({
         header: () => "",
         merge: () => undefined,
+        onChange: () => () => undefined,
       } as unknown as CookieJar),
       window: () => window,
       deliverInApp: ({ id }) => shown.push(id),
@@ -276,6 +288,13 @@ describe("startNotices", () => {
         expect(actions.map(([path]) => path)).toEqual([NOTICE_CLAIM_PATH]);
         response.resolve(Response.json(true));
       }
+      if (reloads) {
+        await settled.promise;
+        expect(actions.map(([path]) => path)).toEqual([
+          NOTICE_CLAIM_PATH,
+          NOTICE_RELEASE_PATH,
+        ]);
+      }
       await completed.promise;
       expect(shown).toEqual(stopping ? [] : [control.id]);
       expect(actions.map(([path, id]) => [path, id])).toEqual([
@@ -289,12 +308,13 @@ describe("startNotices", () => {
           : []),
       ]);
       expect(actions[0]?.[2]).toBe(actions[1]?.[2]);
-      if (windowCloses) {
+      if (unavailable) {
         await send(offer);
         await send(skippedReplayControl);
         await skippedReplay.promise;
         expect(claimAttempts).toBe(1);
         window = availableWindow;
+        loading = false;
         await send(offer);
         await send(replayControl);
         await replayed.promise;
@@ -369,12 +389,16 @@ describe("startNotices", () => {
       jar: Promise.resolve({
         header: () => "",
         merge: () => undefined,
+        onChange: () => () => undefined,
       } as unknown as CookieJar),
       shownFile,
       window: () =>
         ({
           isVisible: () => false,
-          webContents: { getURL: () => "/mail" },
+          webContents: {
+            getURL: () => "/mail",
+            isLoadingMainFrame: () => false,
+          },
         }) as BrowserWindow,
       deliverInApp: ({ id }) => {
         if (id === "control") {

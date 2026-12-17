@@ -19,6 +19,7 @@ const receiver = Effect.acquireRelease(
           body: await request.text(),
           headers: Object.fromEntries(
             [
+              "traceparent",
               "x-slack-request-timestamp",
               "x-slack-signature",
               "x-slack-retry-num",
@@ -34,6 +35,7 @@ const receiver = Effect.acquireRelease(
   ({ server }) => Effect.promise(() => server.stop(true))
 );
 
+const TRACE_ID = /^[0-9a-f]{32}$/;
 const SIGNATURE = /^v0=[0-9a-f]{64}$/;
 
 const nextFrame = (socket: WebSocket) =>
@@ -64,9 +66,24 @@ describe("SlackFake event delivery", () => {
           });
           const [first, retry] = webhook.received;
 
-          expect(duplicate).toEqual({ transport: "webhook", status: 200 });
+          const { delivery } = posted;
           expect(webhook.received.length).toBe(2);
+          if (
+            delivery?.transport !== "webhook" ||
+            delivery.status === "unreachable" ||
+            duplicate.transport !== "webhook"
+          ) {
+            throw new Error("Missing webhook acknowledgment");
+          }
+          expect(delivery.status).toBe(200);
+          expect(duplicate.status).toBe(200);
+          expect(delivery.traceId).toMatch(TRACE_ID);
+          expect(duplicate.traceId).not.toBe(delivery.traceId);
+          expect(delivery.ackAt).toBeGreaterThanOrEqual(delivery.sentAt);
           expect(first?.headers).toEqual({
+            traceparent: expect.stringMatching(
+              new RegExp(`^00-${delivery.traceId}-[0-9a-f]{16}-01$`)
+            ),
             "x-slack-request-timestamp": "0",
             "x-slack-signature": expect.stringMatching(SIGNATURE),
             "x-slack-retry-num": null,

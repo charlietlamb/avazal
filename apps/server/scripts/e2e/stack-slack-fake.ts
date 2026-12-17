@@ -349,7 +349,12 @@ const ROUTES: ControlRoutes<SlackFake, { readonly fake: SlackFakeShape }> = {
         return sent;
       })
     );
-    return { channel: posted.channel, ts: posted.ts };
+    return {
+      channel: posted.channel,
+      ts: posted.ts,
+      deliveryId: posted.envelope.event_id,
+      delivery: posted.delivery,
+    };
   },
   "POST /mark": async ({ fake, request, run }) => {
     const input = (await request.json()) as MembershipInput & {

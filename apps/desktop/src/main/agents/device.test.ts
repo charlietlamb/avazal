@@ -24,6 +24,7 @@ const start = () =>
       flushed: () => Promise.resolve(),
       header: () => "",
       merge: () => undefined,
+      onChange: () => () => undefined,
       writing: () => false,
     }),
     name: "Test device",

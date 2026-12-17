@@ -41,6 +41,7 @@ import {
 } from "../repositories/notices/notice-offers";
 import { NoticeReads } from "../repositories/notices/notice-reads";
 import { type ChatHintSignal, ChatHints } from "./chat-hints";
+import { catchUpNotices } from "./notice-catch-up";
 import {
   messageNotices,
   type NoticeFrame,
@@ -52,11 +53,13 @@ import { ReminderChanges } from "./reminder-changes";
 type Trigger =
   | { readonly _tag: "Workspace"; readonly workspaceId: string }
   | { readonly _tag: "All" }
+  | { readonly _tag: "CatchUp" }
   | { readonly _tag: "Reminders" }
   | { readonly _tag: "Retry"; readonly id?: string };
 
 const RETRY: Trigger = { _tag: "Retry" };
 const ALL: Trigger = { _tag: "All" };
+const CATCH_UP: Trigger = { _tag: "CatchUp" };
 const REMINDERS: Trigger = { _tag: "Reminders" };
 
 const triggerOf = (signal: ChatHintSignal): Option.Option<Trigger> => {
@@ -202,6 +205,10 @@ export const NoticesLive = Layer.effect(
               return Effect.flatMap(Ref.get(viewers), (known) =>
                 reminderNotices(deps, known)
               );
+            case "CatchUp":
+              return Effect.flatMap(Ref.get(viewers), (known) =>
+                catchUpNotices(deps, known)
+              );
             case "All":
               return Effect.flatMap(joined, (current) =>
                 noticesIn(current, () => true)
@@ -247,7 +254,12 @@ export const NoticesLive = Layer.effect(
               )
             )
           ),
-          Stream.repeatEffect(nextReminder)
+          Stream.merge(
+            Stream.repeatEffect(nextReminder),
+            Stream.fromSchedule(Schedule.spaced("15 seconds")).pipe(
+              Stream.as(CATCH_UP)
+            )
+          )
         );
         const legacyGrace = Duration.millis(LEGACY_OFFER_GRACE_MS);
         const legacyFrames = (frames: readonly NoticeFrame[]) =>

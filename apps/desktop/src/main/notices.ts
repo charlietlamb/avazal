@@ -1,6 +1,4 @@
 import { readFileSync, writeFileSync } from "node:fs";
-import { NOTICE_OFFERS_PATH } from "@avazal/schema/api/chat/notices";
-import { makeNoticeClaim, noticeFeed } from "@avazal/schema/chat/notices/feed";
 import {
   isRetraction,
   type Notice,
@@ -11,12 +9,12 @@ import {
 } from "@avazal/schema/chat/notices/notice";
 import { Effect, Fiber, Option, PubSub, Queue, Schema, Stream } from "effect";
 import type { BrowserWindow } from "electron";
-import { absorbCookies, apiHeaders } from "./auth/api-session";
 import type { CookieJar } from "./auth/cookie-jar";
 import {
   dispatchNativeNotice,
   type NativeNotice,
 } from "./native-notice-dispatch";
+import { type NoticeSession, noticeSessionFeed } from "./notices-session";
 
 const NATIVE_LIMIT = 50;
 const PENDING_LIMIT = 512;
@@ -101,9 +99,16 @@ export const startNotices = (surface: NoticeSurface) => {
     }
   };
 
+  const rendererReady = () => {
+    const window = surface.window();
+    return window !== null && !window.webContents.isLoadingMainFrame();
+  };
+
   const showInApp = (notice: Notice) => {
-    surface.deliverInApp(notice);
-    recordShown(notice.id);
+    if (rendererReady()) {
+      surface.deliverInApp(notice);
+      recordShown(notice.id);
+    }
   };
 
   const fallbackInApp = (notice: Notice, error: unknown) => {
@@ -111,16 +116,19 @@ export const startNotices = (surface: NoticeSurface) => {
     console.error(`native notice not shown: ${String(error)}`);
     if (
       !(stopped || wasRetracted(notice.id)) &&
-      surface.window() !== null &&
       actionFor(notice, false) === "inApp"
     ) {
       showInApp(notice);
     }
   };
 
-  const showNative = async (notice: Notice) => {
+  const showNative = async (notice: Notice, session?: NoticeSession) => {
     try {
       const result = await dispatchNativeNotice(trackNative(notice));
+      if (session?.current() === false) {
+        close(notice.id);
+        return result;
+      }
       if (result === "shown" && !(stopped || wasRetracted(notice.id))) {
         recordShown(notice.id);
       }
@@ -129,6 +137,10 @@ export const startNotices = (surface: NoticeSurface) => {
       }
       return result;
     } catch (error) {
+      if (session?.current() === false) {
+        close(notice.id);
+        return "failed";
+      }
       fallbackInApp(notice, error);
       if (!shown.includes(notice.id)) {
         abandoned = rememberShown(abandoned, notice.id);
@@ -137,11 +149,15 @@ export const startNotices = (surface: NoticeSurface) => {
     }
   };
 
-  const showLegacy = (notice: Notice, action: NoticeAction) => {
+  const showLegacy = (
+    notice: Notice,
+    action: NoticeAction,
+    session?: NoticeSession
+  ) => {
     if (action === "inApp") {
       showInApp(notice);
     } else if (action === "native" && !native.has(notice.id)) {
-      showNative(notice);
+      showNative(notice, session);
     }
   };
 
@@ -161,43 +177,22 @@ export const startNotices = (surface: NoticeSurface) => {
     }
   };
 
-  const request = async (path: string, init: RequestInit) => {
-    const jar = await surface.jar;
-    const response = await fetch(new URL(path, surface.apiUrl), {
-      ...init,
-      headers: {
-        ...apiHeaders(jar),
-        ...init.headers,
-      },
-      cache: "no-store",
-    });
-    absorbCookies(jar, response);
-    return response;
-  };
-  const connect = (lastEventId: string | null, signal: AbortSignal) =>
-    request(NOTICE_OFFERS_PATH, {
-      headers: {
-        accept: "text/event-stream",
-        ...(lastEventId === null ? {} : { "last-event-id": lastEventId }),
-      },
-      signal,
-    });
-  const { acknowledge, claim, release } = makeNoticeClaim(request);
   const eligibleAction = (notice: Notice) => {
     if (stopped || wasRetracted(notice.id)) {
       return "skip";
     }
     const action = actionFor(notice);
-    return action === "inApp" && surface.window() === null ? "skip" : action;
+    return action === "inApp" && !rendererReady() ? "skip" : action;
   };
-  const acceptOffer = (notice: Notice) =>
+  const acceptOffer = (notice: Notice, session: NoticeSession) =>
     Effect.gen(function* () {
       if (
         abandoned.includes(notice.id) ||
         wasRetracted(notice.id) ||
         stopped ||
         (eligibleAction(notice) === "skip" && !shown.includes(notice.id)) ||
-        !(yield* claim(notice.id))
+        !(yield* session.claim(notice.id)) ||
+        !session.current()
       ) {
         return;
       }
@@ -205,7 +200,7 @@ export const startNotices = (surface: NoticeSurface) => {
       if (action === "inApp") {
         showInApp(notice);
       } else if (action === "native") {
-        const result = yield* Effect.promise(() => showNative(notice));
+        const result = yield* Effect.promise(() => showNative(notice, session));
         if (result === "uncertain") {
           console.error(
             "native notice dispatch unconfirmed; leaving lease to expire"
@@ -214,35 +209,43 @@ export const startNotices = (surface: NoticeSurface) => {
         }
       }
       if (shown.includes(notice.id) && !wasRetracted(notice.id)) {
-        yield* acknowledge(notice.id);
+        yield* session.acknowledge(notice.id);
       } else {
-        yield* release(notice.id);
+        yield* session.release(notice.id);
       }
     }).pipe(Effect.uninterruptible);
 
-  const acceptLegacy = (notice: Notice) => {
-    if (!abandoned.includes(notice.id)) {
-      showLegacy(notice, eligibleAction(notice));
+  const acceptLegacy = (notice: Notice, session: NoticeSession) => {
+    if (session.current() && !abandoned.includes(notice.id)) {
+      showLegacy(notice, eligibleAction(notice), session);
     }
   };
 
   const processNoticeFeed = Effect.scoped(
     Effect.gen(function* () {
-      const queue = yield* Queue.dropping<Notice>(PENDING_LIMIT);
+      const queue = yield* Queue.dropping<{
+        readonly notice: Notice;
+        readonly session: NoticeSession;
+      }>(PENDING_LIMIT);
       yield* Effect.forkScoped(
         Stream.fromQueue(queue, { maxChunkSize: 1, shutdown: true }).pipe(
-          Stream.runForEach((notice) =>
+          Stream.runForEach(({ notice, session }) =>
             (notice.offered
-              ? acceptOffer(notice)
-              : Effect.sync(() => acceptLegacy(notice))
+              ? acceptOffer(notice, session)
+              : Effect.sync(() => acceptLegacy(notice, session))
             ).pipe(
               Effect.ensuring(Effect.sync(() => pending.delete(notice.id)))
             )
           )
         )
       );
-      yield* noticeFeed({ connect, wake: Stream.fromPubSub(wakes) }).pipe(
-        Stream.runForEach((frame) =>
+      yield* noticeSessionFeed(
+        surface.apiUrl,
+        surface.jar,
+        Stream.fromPubSub(wakes)
+      ).pipe(
+        Stream.filter(({ session }) => session.current()),
+        Stream.runForEach(({ frame, session }) =>
           Effect.gen(function* () {
             if (isRetraction(frame)) {
               retract(frame.id);
@@ -252,10 +255,10 @@ export const startNotices = (surface: NoticeSurface) => {
               return;
             }
             pending.set(frame.id, "queued");
-            if (!(yield* Queue.offer(queue, frame))) {
+            if (!(yield* Queue.offer(queue, { notice: frame, session }))) {
               pending.delete(frame.id);
               if (!frame.offered) {
-                acceptLegacy(frame);
+                acceptLegacy(frame, session);
               }
             }
           })

@@ -1,6 +1,5 @@
 import { SealedTables } from "@avazal/crypto/sealing/sealed-tables";
 import { Database } from "@avazal/db/client";
-import { pgErrorCode } from "@avazal/db-client/pg-error";
 import type { ChatFeedEvent } from "@avazal/schema/chat/chat";
 import type { ChatWorkspaceId, ConversationId } from "@avazal/schema/chat/ids";
 import type { SQL } from "drizzle-orm";
@@ -9,7 +8,6 @@ import {
   Context,
   Duration,
   Effect,
-  identity,
   Layer,
   Option,
   Runtime,
@@ -22,9 +20,14 @@ import {
   loadAccounts,
   loadConversations,
 } from "./apply/apply-context";
-import { lockConversations, organizationOf } from "./apply/apply-locks";
+import {
+  lockConversations,
+  type MeasureLock,
+  organizationOf,
+} from "./apply/apply-locks";
 import { markLiveMessages } from "./apply/apply-messages-live";
 import { planSteps, runStep } from "./apply/apply-steps";
+import { applyTransaction } from "./apply/apply-transaction";
 import { loadStoredRows } from "./apply/stored-rows";
 import { type ChatDelivery, claimDelivery } from "./chat-deliveries";
 import { appendChatEvents } from "./chat-events";
@@ -58,10 +61,6 @@ export class ChatStore extends Context.Tag("@avazal/chat/ChatStore")<
 >() {}
 
 const SLOW_APPLY = Duration.seconds(1);
-const RETRIES = 2;
-const RETRYABLE = new Set(["40001", "40P01", "23503"]);
-
-const retryable = (error: unknown) => RETRYABLE.has(pgErrorCode(error) ?? "");
 
 const unchanged = (options: ApplyOptions): Option.Option<Applied> =>
   Option.some({ conversations: options.conversations ?? new Map() });
@@ -108,50 +107,48 @@ export const ChatStoreLive = Layer.effect(
       return { ...context, stored: await loadStoredRows(context, changes) };
     };
 
-    const transact = (
+    const transact = async (
+      tx: Tx,
       workspaceId: ChatWorkspaceId,
       changes: readonly ChatChange[],
       options: ApplyOptions,
       now: Date,
-      announced: readonly SQL[]
-    ) =>
-      db.transaction(async (tx): Promise<Option.Option<Applied>> => {
-        if (
-          options.delivery !== undefined &&
-          !(await claimDelivery(tx, workspaceId, options.delivery, now))
-        ) {
-          return Option.none();
-        }
-        if (changes.length === 0) {
-          return unchanged(options);
-        }
-        const organizationId =
-          options.organizationId ?? (await organizationOf(tx, workspaceId));
-        if (organizationId === undefined) {
-          return Option.none();
-        }
-        await lockConversations(tx, workspaceId, changes);
-        const events: ChatFeedEvent[] = [];
-        const context = await contextFor(tx, workspaceId, changes, options, {
-          organizationId,
-          now,
-          emit: (event) => events.push(event),
-        });
-        for (const step of planSteps(changes)) {
-          await runStep(context, step);
-        }
-        if (options.live === true) {
-          await markLiveMessages(context, changes);
-        }
-        await appendChatEvents(tx, context, events, now);
-        for (const notice of announced) {
-          await tx.execute(notice);
-        }
-        return Option.some({ conversations: context.conversations });
+      announced: readonly SQL[],
+      measureLock: MeasureLock
+    ): Promise<Option.Option<Applied>> => {
+      if (
+        options.delivery !== undefined &&
+        !(await claimDelivery(tx, workspaceId, options.delivery, now))
+      ) {
+        return Option.none();
+      }
+      if (changes.length === 0) {
+        return unchanged(options);
+      }
+      const organizationId =
+        options.organizationId ?? (await organizationOf(tx, workspaceId));
+      if (organizationId === undefined) {
+        return Option.none();
+      }
+      await lockConversations(tx, workspaceId, changes, measureLock);
+      const events: ChatFeedEvent[] = [];
+      const context = await contextFor(tx, workspaceId, changes, options, {
+        organizationId,
+        now,
+        emit: (event) => events.push(event),
       });
-
-    const attempt = (...args: Parameters<typeof transact>) =>
-      Effect.tryPromise({ try: () => transact(...args), catch: identity });
+      for (const step of planSteps(changes)) {
+        await runStep(context, step);
+      }
+      if (options.live === true) {
+        await markLiveMessages(context, changes);
+      }
+      await appendChatEvents(tx, context, events, now);
+      for (const notice of announced) {
+        await tx.execute(notice);
+      }
+      return Option.some({ conversations: context.conversations });
+    };
 
     const apply = (
       workspaceId: ChatWorkspaceId,
@@ -186,21 +183,19 @@ export const ChatStoreLive = Layer.effect(
           delivery: options.delivery,
           live: options.live,
         };
-        const [transactionDuration, applied] = yield* attempt(
-          workspaceId,
-          changes,
-          options,
-          now,
-          announced
-        ).pipe(
-          Effect.catchIf(retryable, () =>
-            attempt(workspaceId, changes, fresh, now, announced).pipe(
-              Effect.retry({ times: RETRIES, while: retryable })
+        const [transactionDuration, applied] = yield* applyTransaction(
+          db,
+          (tx, firstAttempt, measureLock) =>
+            transact(
+              tx,
+              workspaceId,
+              changes,
+              firstAttempt ? options : fresh,
+              now,
+              announced,
+              measureLock
             )
-          ),
-          Effect.orDie,
-          Effect.timed
-        );
+        ).pipe(Effect.orDie, Effect.timed);
         const transactionMillis = Math.round(
           Duration.toMillis(transactionDuration)
         );

@@ -22,6 +22,7 @@ const fakeJar = () => {
       cookies = {};
     },
     flushed: () => Promise.resolve(),
+    onChange: () => () => undefined,
     writing: () => false,
   };
 };
