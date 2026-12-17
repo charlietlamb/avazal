@@ -75,6 +75,7 @@ export const connectChatEvents = ({
   queryClient,
   workspaceId,
 }: ChatEventsOptions) => {
+  let closed = false;
   let connected = false;
   let fresh = false;
   let cursor: number | null = null;
@@ -85,10 +86,12 @@ export const connectChatEvents = ({
   const scope = `chat:${workspaceId}`;
   const covers = (queryKey: QueryKey) => isResumableKey(workspaceId, queryKey);
   const recoveryCursor = () => cursor ?? coldHead;
-  const track = () => {
-    const through = recoveryCursor();
-    trackResume(scope, covers, through === null ? null : { since, through });
-  };
+  const track = () =>
+    trackResume(
+      scope,
+      covers,
+      cursor === null ? null : { since, through: cursor }
+    );
   const invalidate = (queryKey: QueryKey) =>
     invalidateChat(queryClient, queryKey).catch(() => undefined);
   const advance = (through: number) => {
@@ -108,23 +111,26 @@ export const connectChatEvents = ({
     }
   };
 
-  const baseline = (setThrough: (through: number) => void) =>
-    listEvents(HEAD_ONLY).then((page) => {
-      since = Date.now();
-      setThrough(page.through);
-    });
-
-  const setColdHead = (through: number) => {
-    coldHead = through;
-    track();
+  const baseline = async (setThrough: (through: number) => void) => {
+    const { through } = await listEvents(HEAD_ONLY);
+    if (closed) {
+      return false;
+    }
+    since = Date.now();
+    setThrough(through);
+    return true;
   };
 
   const refetchAll = async () => {
+    if (closed) {
+      return;
+    }
     cursor = null;
     coldHead = null;
     track();
-    await baseline(advance);
-    await refreshWorkspace(queryClient, workspaceId);
+    if (await baseline(advance)) {
+      await refreshWorkspace(queryClient, workspaceId);
+    }
   };
 
   const replay = async (after: number) => {
@@ -143,13 +149,16 @@ export const connectChatEvents = ({
 
   const catchUpFrom = async (after: number | null) => {
     const missed = after === null ? Option.none() : await replay(after);
+    if (closed) {
+      return null;
+    }
     if (Option.isNone(missed)) {
       await refetchAll();
       return cursor;
     }
     const { events, through } = missed.value;
     if (cursor === null && events.length === 0) {
-      setColdHead(through);
+      coldHead = through;
     } else {
       apply({ workspaceId, seq: through, events, arrived: [] }, after);
     }
@@ -193,16 +202,20 @@ export const connectChatEvents = ({
     resync();
   };
 
-  const start = () => {
+  const start = async () => {
     const resumed = takeResume<number>(scope);
     if (resumed === undefined) {
-      return baseline(setColdHead).then(() =>
-        refreshReads(queryClient, workspaceId)
-      );
+      const baselined = await baseline((through) => {
+        coldHead = through;
+      });
+      if (baselined) {
+        await refreshReads(queryClient, workspaceId);
+      }
+      return;
     }
     cursor = resumed.through;
     since = resumed.since;
-    return catchUp().catch(refetchAll);
+    await catchUp().catch(refetchAll);
   };
 
   const refreshMembers = (memberIds: readonly ExternalId[]) => {
@@ -345,7 +358,19 @@ export const connectChatEvents = ({
     presence,
   });
   return () => {
-    close();
-    parkResume(scope);
+    if (!closed) {
+      closed = true;
+      close();
+      if (cursor !== null) {
+        parkResume(scope);
+      } else if (connected) {
+        queryClient
+          .invalidateQueries({
+            predicate: ({ queryKey }) => covers(queryKey),
+            refetchType: "none",
+          })
+          .catch(() => undefined);
+      }
+    }
   };
 };
