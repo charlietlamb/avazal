@@ -1,11 +1,13 @@
+import { IconButton } from "@avazal/ui/components/buttons/icon-button";
 import { RailFrame } from "@avazal/ui/components/rail-frame/rail-frame";
 import { SidebarItem } from "@avazal/ui/components/sidebar-item/sidebar-item";
+import { SidebarSection } from "@avazal/ui/components/sidebar-section/sidebar-section";
 import { SidebarMenu } from "@avazal/ui/components/ui/sidebar/sidebar-menu";
-import {
-  CaretDownIcon,
-  HashIcon,
-  MagnifyingGlassIcon,
-} from "@phosphor-icons/react";
+import { groupRuns } from "@/agents/run-sections";
+import { AgentsNav } from "@/components/agents/sidebar/agents-nav";
+import { AgentsSidebarHead } from "@/components/agents/sidebar/agents-sidebar-head";
+import { RunSection } from "@/components/agents/sidebar/run-section";
+import { HashIcon } from "@/components/chat/chat-icons";
 import {
   RailAgentsIcon,
   RailBellIcon,
@@ -13,78 +15,66 @@ import {
   RailFileIcon,
   RailHomeIcon,
   RailMailIcon,
+  RailMoonIcon,
 } from "@/components/chat/rail/rail-icons";
+import { ComposeIcon, SearchIcon } from "@/components/icons/app-icons";
 import { YOU } from "@/components/landing/demo/demo-people";
-import {
-  type DemoSource,
-  DemoSourceIcon,
-} from "@/components/landing/demo/demo-source";
 import { DemoWorkspaceMark } from "@/components/landing/demo/demo-workspace-mark";
+import type { DemoRun } from "@/components/landing/workspace-demo/workspace-demo-runs";
+import { SidebarHead } from "@/components/shell/sidebar-head";
 import { PersonAvatar } from "@/ledger/components/person-avatar/person-avatar";
 
-const SOURCES = [
-  ["slack", "Slack"],
-  ["gmail", "Gmail"],
-  ["github", "GitHub"],
-  ["linear", "Linear"],
-  ["stripe", "Stripe"],
-  ["granola", "Granola"],
-] as const satisfies readonly (readonly [DemoSource, string])[];
+const noop = () => undefined;
 
-export function WorkspaceDemoSidebar({
-  channel,
-}: {
-  readonly channel: boolean;
-}) {
+function DemoRail({ chat }: { readonly chat: boolean }) {
+  const tiles = [
+    { id: "chat", icon: <RailHomeIcon filled={chat} />, active: chat },
+    { id: "notifications", icon: <RailBellIcon filled={false} /> },
+    { id: "mail", icon: <RailMailIcon /> },
+    { id: "calendar", icon: <RailCalendarIcon day={12} /> },
+    { id: "files", icon: <RailFileIcon /> },
+    { id: "agents", icon: <RailAgentsIcon />, active: !chat },
+  ];
   return (
-    <div className="hidden shrink-0 md:flex">
-      <RailFrame className="hidden border-border-subtle border-r pt-0 xl:flex">
+    <div className="hidden sm:flex">
+      <RailFrame>
         <RailFrame.Head>
           <DemoWorkspaceMark />
         </RailFrame.Head>
         <RailFrame.Tiles>
-          <RailFrame.Tile active={channel} render={<div />}>
-            <RailHomeIcon filled={channel} />
-          </RailFrame.Tile>
-          <RailFrame.Tile active={false} render={<div />}>
-            <RailBellIcon filled={false} />
-          </RailFrame.Tile>
-          <RailFrame.Tile active={false} render={<div />}>
-            <RailMailIcon />
-          </RailFrame.Tile>
-          <RailFrame.Tile active={false} render={<div />}>
-            <RailCalendarIcon day={12} />
-          </RailFrame.Tile>
-          <RailFrame.Tile active={false} render={<div />}>
-            <RailFileIcon />
-          </RailFrame.Tile>
-          <RailFrame.Tile active={!channel} render={<div />}>
-            <RailAgentsIcon />
-          </RailFrame.Tile>
+          {tiles.map(({ id, icon, active }) => (
+            <RailFrame.Tile active={active === true} key={id} render={<div />}>
+              {icon}
+            </RailFrame.Tile>
+          ))}
         </RailFrame.Tiles>
         <RailFrame.Foot>
+          <RailFrame.Button aria-label="Toggle theme">
+            <RailMoonIcon />
+          </RailFrame.Button>
           <PersonAvatar person={YOU} />
         </RailFrame.Foot>
       </RailFrame>
-      <div className="flex w-43 flex-col px-2 xl:w-49">
-        <div className="flex h-9 items-center gap-2 px-2">
-          <span className="xl:hidden">
-            <DemoWorkspaceMark />
-          </span>
-          <span className="truncate font-semibold text-ink text-label">
-            Fernhouse
-          </span>
-          <CaretDownIcon className="size-2.5 text-icon" />
-          <MagnifyingGlassIcon className="ml-auto size-3.5 shrink-0 text-icon" />
-        </div>
-        <SidebarMenu className="mt-2">
-          {["launch", "engineering", "customer-feedback"].map((name) => (
+    </div>
+  );
+}
+
+function ChannelList({ channel }: { readonly channel: string }) {
+  return (
+    <>
+      <SidebarHead title="Fernhouse">
+        <IconButton aria-label="Search" look="header">
+          <SearchIcon />
+        </IconButton>
+        <IconButton aria-label="New message" look="header">
+          <ComposeIcon />
+        </IconButton>
+      </SidebarHead>
+      <SidebarMenu className="px-2">
+        <SidebarSection label="Channels">
+          {["general", "engineering", "launch"].map((name) => (
             <SidebarItem key={name}>
-              <SidebarItem.Button
-                active={channel && name === "launch"}
-                className="h-7"
-                render={<div />}
-              >
+              <SidebarItem.Button active={name === channel} render={<div />}>
                 <SidebarItem.Icon>
                   <HashIcon />
                 </SidebarItem.Icon>
@@ -92,23 +82,47 @@ export function WorkspaceDemoSidebar({
               </SidebarItem.Button>
             </SidebarItem>
           ))}
-        </SidebarMenu>
-        <div className="mt-5 px-2 pb-1 font-medium text-ink-muted text-xs">
-          Connected
-        </div>
-        <SidebarMenu>
-          {SOURCES.map(([kind, label]) => (
-            <SidebarItem key={kind}>
-              <SidebarItem.Button className="h-7" render={<div />}>
-                <SidebarItem.Icon>
-                  <DemoSourceIcon kind={kind} size={14} />
-                </SidebarItem.Icon>
-                <SidebarItem.Label>{label}</SidebarItem.Label>
-              </SidebarItem.Button>
-            </SidebarItem>
-          ))}
-        </SidebarMenu>
-      </div>
-    </div>
+        </SidebarSection>
+      </SidebarMenu>
+    </>
+  );
+}
+
+export function WorkspaceDemoSidebar({
+  channel,
+  domains,
+  tls,
+  focus,
+}: {
+  readonly channel: "engineering" | "launch" | null;
+  readonly domains: DemoRun;
+  readonly tls: DemoRun;
+  readonly focus: "domains" | "tls";
+}) {
+  const sections = groupRuns([domains.run, tls.run]);
+  return (
+    <>
+      <DemoRail chat={channel !== null} />
+      <aside className="hidden w-44 shrink-0 flex-col lg:flex xl:w-54">
+        {channel === null ? (
+          <>
+            <AgentsSidebarHead filtering={false} onToggleFilter={noop} />
+            <div className="px-2">
+              <AgentsNav agents={2} canStart onNewRun={noop} toFix={0} />
+              {sections.map((section) => (
+                <RunSection
+                  key={section.id}
+                  onSelect={noop}
+                  section={section}
+                  selectedId={(focus === "tls" ? tls : domains).run.id}
+                />
+              ))}
+            </div>
+          </>
+        ) : (
+          <ChannelList channel={channel} />
+        )}
+      </aside>
+    </>
   );
 }

@@ -1,49 +1,59 @@
+import { CommandPalette } from "@avazal/ui/components/command-palette/command-palette";
 import { KbdChord } from "@avazal/ui/components/kbd";
 import {
-  ArrowBendDownLeftIcon,
-  HashIcon,
-  MagnifyingGlassIcon,
-  PlusIcon,
-  SquareSplitHorizontalIcon,
-} from "@phosphor-icons/react";
+  Command,
+  CommandGroup,
+  CommandList,
+} from "@avazal/ui/components/ui/dialog/command";
+import { PALETTE_NAME, PALETTE_PANEL } from "@avazal/ui/lib/popup";
+import { cn } from "@avazal/ui/lib/utils";
 import { motion } from "motion/react";
+import { HashIcon } from "@/components/chat/chat-icons";
 import { demoMotion } from "@/components/landing/demo/demo-motion";
-import { COMMANDS } from "@/components/landing/workspace-demo/workspace-demo-script";
-
-const ICONS = [HashIcon, PlusIcon, SquareSplitHorizontalIcon];
+import { CommandMenuSearchRow } from "@/components/shell/command-menu/command-menu-search-row";
+import { shortcutOf } from "@/keyboard/shortcuts";
 
 export function WorkspaceDemoCommand() {
   return (
     <motion.div
-      animate={{ opacity: 1, y: 0 }}
-      className="absolute inset-x-3 top-15 z-10 mx-auto max-w-96 overflow-hidden rounded-xl border border-border bg-popover shadow-lg"
-      exit={{ opacity: 0, y: -4, transition: demoMotion()?.exit }}
-      initial={{ opacity: 0, y: -4 }}
+      animate={{ opacity: 1 }}
+      className={cn(
+        PALETTE_PANEL,
+        "absolute inset-x-2 top-16 z-20 mx-auto max-w-130"
+      )}
+      exit={{ opacity: 0, transition: demoMotion()?.exit }}
+      initial={{ opacity: 0 }}
       transition={demoMotion()?.enter}
     >
-      <div className="flex h-11 items-center gap-2.5 border-border-subtle border-b px-3.5 text-ink text-label">
-        <MagnifyingGlassIcon className="size-4 text-icon" />
-        <span className="flex-1">launch</span>
-        <KbdChord keys="mod+k" />
-      </div>
-      <div className="space-y-0.5 p-1.5">
-        {COMMANDS.map(({ label, keys }, index) => {
-          const Icon = ICONS[index];
-          return (
-            <div
-              className="flex h-8 items-center gap-2.5 rounded-item px-2 text-ink text-label first:bg-alpha-6"
-              key={keys}
-            >
-              {Icon ? <Icon className="size-4 text-icon" /> : null}
-              <span className="flex-1">{label}</span>
-              {index === 0 ? (
-                <ArrowBendDownLeftIcon className="size-3.5 text-icon" />
-              ) : (
-                <KbdChord keys={keys} />
-              )}
-            </div>
-          );
-        })}
+      <Command
+        className="rounded-none bg-transparent p-0"
+        shouldFilter={false}
+        value="launch"
+      >
+        <CommandPalette.Input
+          label="Search commands"
+          onValueChange={() => undefined}
+          placeholder="Jump to a conversation or run a command"
+          value="launch"
+        />
+        <CommandList className="p-1">
+          <CommandGroup heading="Channels">
+            <CommandPalette.Row value="launch">
+              <HashIcon className="size-4 text-icon" />
+              <span className={PALETTE_NAME}>launch</span>
+            </CommandPalette.Row>
+          </CommandGroup>
+          <CommandMenuSearchRow onSelect={() => undefined} text="launch" />
+        </CommandList>
+        <CommandPalette.Footer
+          hints={[
+            { keys: "enter", label: "Open" },
+            { keys: "mod+enter", label: "New tab" },
+          ]}
+        />
+      </Command>
+      <div className="absolute top-2.5 right-12">
+        <KbdChord keys={shortcutOf("menu.toggle").keys.join(" ")} />
       </div>
     </motion.div>
   );

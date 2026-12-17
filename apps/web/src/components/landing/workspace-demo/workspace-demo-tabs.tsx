@@ -1,40 +1,41 @@
 import { cn } from "@avazal/ui/lib/utils";
-import { HashIcon, PlusIcon, XIcon } from "@phosphor-icons/react";
-import { AgentMark } from "@/components/agents/agent-mark";
+import { HashIcon } from "@/components/chat/chat-icons";
+import { RailAgentsIcon } from "@/components/chat/rail/rail-icons";
+import { CloseIcon } from "@/components/icons/app-icons";
+import { NewTabButton } from "@/components/tabs/strip/new-tab-button";
 import { TabFace } from "@/components/tabs/tab-face";
 import { ACTIVE_TAB, TAB, TAB_LINK } from "@/components/tabs/tab-styles";
 
+const TABS = [
+  { title: "Agents", mark: <RailAgentsIcon /> },
+  { title: "launch", mark: <HashIcon /> },
+] as const;
+
 export function WorkspaceDemoTabs({
   channel,
-  showChannel,
 }: {
-  readonly channel: boolean;
-  readonly showChannel: boolean;
+  readonly channel: "engineering" | "launch" | null;
 }) {
   return (
-    <div
-      className="flex h-9 shrink-0 items-center gap-1 px-1"
-      data-workspace-demo-tabs=""
-    >
-      <div className={cn(TAB, !channel && ACTIVE_TAB)}>
-        <span className={TAB_LINK}>
-          <TabFace
-            active={!channel}
-            mark={<AgentMark harness="codex" />}
-            title="Custom domains"
-          />
-        </span>
-        {channel ? null : <XIcon className="size-3 shrink-0 text-icon" />}
-      </div>
-      {showChannel ? (
-        <div className={cn(TAB, channel && ACTIVE_TAB)}>
-          <span className={TAB_LINK}>
-            <TabFace active={channel} mark={<HashIcon />} title="launch" />
-          </span>
-          {channel ? <XIcon className="size-3 shrink-0 text-icon" /> : null}
-        </div>
-      ) : null}
-      <PlusIcon className="mx-1.5 size-3.5 shrink-0 text-icon" />
+    <div className="titlebar-strip flex h-10 min-w-0 shrink-0 items-center gap-1">
+      {TABS.map(({ title, mark }, index) => {
+        const active = (channel !== null) === (index === 1);
+        return (
+          <div className={cn(TAB, "min-w-0", active && ACTIVE_TAB)} key={title}>
+            <span className={TAB_LINK}>
+              <TabFace
+                active={active}
+                mark={mark}
+                title={index === 1 ? (channel ?? title) : title}
+              />
+            </span>
+            {active ? (
+              <CloseIcon className="size-3 shrink-0 text-icon" />
+            ) : null}
+          </div>
+        );
+      })}
+      <NewTabButton onClick={() => undefined} />
     </div>
   );
 }
