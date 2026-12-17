@@ -2,10 +2,10 @@ import { describe, expect, test } from "bun:test";
 import {
   anchorPerson,
   type CurrentJoin,
-  matchPlan,
 } from "../../src/identity/match/match-plan";
 import { autoLinks } from "../../src/identity/match/match-rules";
 import type { MatchProfile } from "../../src/identity/match/pair-score";
+import { runMatchPlan } from "./run-match-plan";
 
 const TANVIR: MatchProfile = {
   actor: "slack:user:T1:UTA",
@@ -28,26 +28,28 @@ const join = (
 ): CurrentJoin => ({ actor, personId, tier, applied });
 
 describe("match guards", () => {
-  test("a matching personal photo links on its own", () => {
+  test("a matching personal photo links on its own", async () => {
     expect(
-      matchPlan([TANVIR, TENZIN], []).map((row) => row.actor as string)
+      (await runMatchPlan([TANVIR, TENZIN], [])).map(
+        (row) => row.actor as string
+      )
     ).toEqual([TANVIR.actor, TENZIN.actor]);
   });
 
-  test("a photo two people in one tool share, like a company logo, is not evidence", () => {
+  test("a photo two people in one tool share, like a company logo, is not evidence", async () => {
     const logo = { ...TANVIR, actor: "slack:user:T1:ULOGO", names: ["Ops"] };
-    expect(matchPlan([TANVIR, logo, TENZIN], [])).toEqual([]);
+    expect(await runMatchPlan([TANVIR, logo, TENZIN], [])).toEqual([]);
   });
 
-  test("a dismissed pair stays dismissed after the anchor moves to another person", () => {
+  test("a dismissed pair stays dismissed after the anchor moves to another person", async () => {
     const joins = [
       join(TANVIR.actor, "per_tanvir", "confirmed", true),
       join(TENZIN.actor, anchorPerson(TANVIR.actor), "rejected", false),
     ];
-    expect(matchPlan([TANVIR, TENZIN], joins)).toEqual([]);
+    expect(await runMatchPlan([TANVIR, TENZIN], joins)).toEqual([]);
   });
 
-  test("a pending suggestion becomes a link once the evidence is strong", () => {
+  test("a pending suggestion becomes a link once the evidence is strong", async () => {
     const owen: MatchProfile = {
       actor: "slack:user:T1:UOW",
       emails: [],
@@ -59,7 +61,7 @@ describe("match guards", () => {
       names: ["og2701", "Owen Greenhalgh"],
     };
     const person = anchorPerson(owen.actor);
-    const rows = matchPlan(
+    const rows = await runMatchPlan(
       [owen, og],
       [
         join(owen.actor, person, "verified", true),
@@ -71,7 +73,7 @@ describe("match guards", () => {
     ]);
   });
 
-  test("a first name alone, or a full name two people share, is never linked", () => {
+  test("a first name alone, or a full name two people share, is never linked", async () => {
     const github: MatchProfile = {
       actor: "github:user:og2701",
       emails: [],
@@ -87,26 +89,26 @@ describe("match guards", () => {
     ];
     for (const slack of owens) {
       expect(
-        matchPlan([...slack, github], []).filter(
+        (await runMatchPlan([...slack, github], [])).filter(
           (row) => row.actor === github.actor && autoLinks(row.confidence)
         )
       ).toEqual([]);
     }
   });
 
-  test("an account a person linked by hand is never moved", () => {
+  test("an account a person linked by hand is never moved", async () => {
     const joins = [
       join(TANVIR.actor, "per_someone", "confirmed", true),
       join(TENZIN.actor, anchorPerson(TENZIN.actor), "verified", true),
     ];
     expect(
-      matchPlan([TANVIR, TENZIN], joins).some(
+      (await runMatchPlan([TANVIR, TENZIN], joins)).some(
         (row) => row.actor === TANVIR.actor
       )
     ).toBe(false);
   });
 
-  test("an account with a pending suggestion gets no second one", () => {
+  test("an account with a pending suggestion gets no second one", async () => {
     const owen: MatchProfile = {
       actor: "linear:user:L-OW",
       emails: [],
@@ -118,7 +120,9 @@ describe("match guards", () => {
       join(owen.actor, "per_other", "inferred", false),
     ];
     expect(
-      matchPlan([TANVIR, owen], joins).some((row) => row.actor === owen.actor)
+      (await runMatchPlan([TANVIR, owen], joins)).some(
+        (row) => row.actor === owen.actor
+      )
     ).toBe(false);
   });
 });

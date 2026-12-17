@@ -1,15 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import { matchPlan } from "../../src/identity/match/match-plan";
 import { autoLinks } from "../../src/identity/match/match-rules";
 import { isPersonActor } from "../../src/identity/person-actor";
 import { QUALITY_ORG, scoreGroups } from "./quality-org";
+import { runMatchPlan } from "./run-match-plan";
 
-type Row = ReturnType<typeof matchPlan>[number];
+type Row = Awaited<ReturnType<typeof runMatchPlan>>[number];
 
 const people = QUALITY_ORG.filter(({ actor, names }) =>
   isPersonActor(actor, names.at(-1))
 );
-const plan = matchPlan(people, []);
+const plan = await runMatchPlan(people, []);
 
 const groupsOf = (keep: (row: Row) => boolean) =>
   [...Map.groupBy(plan.filter(keep), (row) => row.personId as string).values()]
