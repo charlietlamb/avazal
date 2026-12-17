@@ -108,7 +108,7 @@ export const ingestReceiver = (process: ProcessDelivery) =>
                 Effect.logInfo("chat delivery duplicate dropped"),
                 "dropped" as const
               )
-      );
+      ).pipe(Effect.uninterruptible);
     };
 
     const queued: Deliver = (provider, workspace, deliveryId, rawBody) =>
