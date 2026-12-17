@@ -59,7 +59,7 @@ export const IdentityMatcherLive = Layer.effect(
           ...stored,
           ...fresh,
         ]);
-        const plan = matchPlan(profiles, yield* currentJoins(db, orgId));
+        const plan = yield* matchPlan(profiles, currentJoins(db, orgId));
         const written =
           plan.length === 0
             ? []

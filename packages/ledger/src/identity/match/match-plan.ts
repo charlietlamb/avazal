@@ -1,9 +1,10 @@
+import { Effect } from "effect";
 import { ActorKey } from "../../schema/envelope";
 import type { IdentityAssertion } from "../../schema/identity";
 import { PersonId } from "../../schema/ids";
 import type { IdentityTier } from "../../schema/tier";
 import { hashedId } from "../../store/event-version";
-import { bestPair, clustersOf, scoredPairs } from "./match-pairs";
+import { bestPair, clustersOf, type Pair, scoredPairs } from "./match-pairs";
 import { autoLinks } from "./match-rules";
 import { type MatchProfile, type PairScore, providerOf } from "./pair-score";
 
@@ -29,9 +30,10 @@ export const anchorPerson = (actor: string) =>
 
 const matchMethod = ({ signals }: PairScore) => `match-${signals.join("-")}`;
 
-export const matchPlan = (
+const planFromPairs = (
   profiles: readonly MatchProfile[],
-  joins: readonly CurrentJoin[]
+  joins: readonly CurrentJoin[],
+  scored: readonly Pair[]
 ): IdentityAssertion[] => {
   const applied = new Map(
     joins.filter((join) => join.applied).map((j) => [j.actor, j.personId])
@@ -61,7 +63,7 @@ export const matchPlan = (
       .filter((join) => join.tier === "inferred" && !join.applied)
       .map((join) => join.actor)
   );
-  const pairs = scoredPairs(profiles).filter(
+  const pairs = scored.filter(
     (pair) => !rejected.has(`${pair.left} ${pair.right}`)
   );
   const decided = new Set(
@@ -144,3 +146,12 @@ export const matchPlan = (
   }
   return out;
 };
+
+export const matchPlan = <E, R>(
+  profiles: readonly MatchProfile[],
+  readJoins: Effect.Effect<readonly CurrentJoin[], E, R>
+) =>
+  Effect.gen(function* () {
+    const pairs = yield* scoredPairs(profiles);
+    return planFromPairs(profiles, yield* readJoins, pairs);
+  });

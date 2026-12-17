@@ -2,10 +2,10 @@ import { describe, expect, test } from "bun:test";
 import {
   anchorPerson,
   type CurrentJoin,
-  matchPlan,
 } from "../../src/identity/match/match-plan";
 import type { MatchProfile } from "../../src/identity/match/pair-score";
 import { FIXTURE, precisionRecall } from "./match-fixtures";
+import { runMatchPlan } from "./run-match-plan";
 
 const PROFILES: MatchProfile[] = FIXTURE.map((actor) => ({
   actor: actor.actor,
@@ -14,7 +14,7 @@ const PROFILES: MatchProfile[] = FIXTURE.map((actor) => ({
   ...(actor.photo ? { photo: actor.photo } : {}),
 }));
 
-type Row = ReturnType<typeof matchPlan>[number];
+type Row = Awaited<ReturnType<typeof runMatchPlan>>[number];
 
 const groupsOf = (rows: readonly Row[], keep: (row: Row) => boolean) =>
   [...Map.groupBy(rows.filter(keep), (row) => row.personId as string).values()]
@@ -23,8 +23,50 @@ const groupsOf = (rows: readonly Row[], keep: (row: Row) => boolean) =>
 
 const linked = (row: Row) => row.tier === "verified" || row.confidence >= 0.9;
 
+const plan = await runMatchPlan(PROFILES, []);
+
 describe("match plan", () => {
-  const plan = matchPlan(PROFILES, []);
+  test("yields to the event loop while preserving match order across slices", async () => {
+    const profile = (actor: string, email?: string, photo?: string) => ({
+      actor,
+      emails: email === undefined ? [] : [email],
+      names: [],
+      photo,
+    });
+    const shared = "00ff00ff00ff00ff";
+    const first = profile("slack:user:T1:Z", "one@example.invalid", shared);
+    const second = profile("slack:user:T1:A", "two@example.invalid");
+    const firstMatch = profile("github:user:z", "one@example.invalid");
+    const secondMatch = profile("github:user:a", "two@example.invalid");
+    const filler = Array.from({ length: 32 }, (_, index) =>
+      profile(`linear:user:${index}`)
+    );
+    const profiles = [
+      first,
+      ...filler,
+      second,
+      secondMatch,
+      firstMatch,
+      profile("github:user:logo", undefined, shared),
+      profile("slack:user:T1:LOGO", undefined, shared),
+    ];
+
+    let ticked = false;
+    setImmediate(() => {
+      ticked = true;
+    });
+    const plan = await runMatchPlan(profiles, []);
+
+    expect(ticked).toBe(true);
+    expect(
+      plan.map(({ actor, method, confidence }) => [actor, method, confidence])
+    ).toEqual([
+      [first.actor, "match-anchor", 1],
+      [firstMatch.actor, "match-email", 0.95],
+      [second.actor, "match-anchor", 1],
+      [secondMatch.actor, "match-email", 0.95],
+    ]);
+  });
 
   test("links the four real pairs, Linear included, and suggests nothing wrong", () => {
     expect(groupsOf(plan, linked).map((group) => group.toSorted())).toEqual([
@@ -64,17 +106,17 @@ describe("match plan", () => {
     { actor: "github:user:charlietlamb", emails: [], names: ["charlietlamb"] },
   ];
 
-  test("a GitHub login spelling the only Slack person with that name links", () => {
+  test("a GitHub login spelling the only Slack person with that name links", async () => {
     expect(
-      matchPlan(CHARLIE, []).map((row) => [row.actor, row.method])
+      (await runMatchPlan(CHARLIE, [])).map((row) => [row.actor, row.method])
     ).toEqual([
       ["slack:user:T1:UCL", "match-anchor"],
       ["github:user:charlietlamb", "match-handle-unique"],
     ]);
   });
 
-  test("a login spelling a name two Slack people share is only suggested", () => {
-    const rows = matchPlan(
+  test("a login spelling a name two Slack people share is only suggested", async () => {
+    const rows = await runMatchPlan(
       [
         ...CHARLIE,
         { actor: "slack:user:T1:UCL2", emails: [], names: ["Charlie Lamb"] },
@@ -99,7 +141,7 @@ describe("match plan", () => {
     ]);
   });
 
-  test("joins an existing person rather than minting a new one", () => {
+  test("joins an existing person rather than minting a new one", async () => {
     const joins: CurrentJoin[] = [
       {
         actor: "slack:user:T1:UJY",
@@ -108,13 +150,13 @@ describe("match plan", () => {
         applied: true,
       },
     ];
-    const rows = matchPlan(PROFILES, joins).filter(
+    const rows = (await runMatchPlan(PROFILES, joins)).filter(
       (row) => row.actor === "github:user:johnyeocx"
     );
     expect(rows.map((row) => row.personId)).toEqual(["per_john" as never]);
   });
 
-  test("moves matched accounts onto a member's own person once they connect", () => {
+  test("moves matched accounts onto a member's own person once they connect", async () => {
     const anchor = anchorPerson("slack:user:T1:UAY");
     const joins: CurrentJoin[] = [
       {
@@ -132,7 +174,7 @@ describe("match plan", () => {
         })
       ),
     ];
-    const rows = matchPlan(PROFILES, joins).filter((row) =>
+    const rows = (await runMatchPlan(PROFILES, joins)).filter((row) =>
       ["github:user:ay-rod", "linear:user:L-AY"].includes(row.actor)
     );
     expect(
@@ -145,7 +187,7 @@ describe("match plan", () => {
     ]);
   });
 
-  test("never merges two members' own people", () => {
+  test("never merges two members' own people", async () => {
     const joins: CurrentJoin[] = [
       ["slack:user:T1:UAY", "per_61"],
       ["github:user:ay-rod", "per_62"],
@@ -156,13 +198,13 @@ describe("match plan", () => {
       applied: true,
     }));
     expect(
-      matchPlan(PROFILES, joins).some((row) =>
+      (await runMatchPlan(PROFILES, joins)).some((row) =>
         ["slack:user:T1:UAY", "github:user:ay-rod"].includes(row.actor)
       )
     ).toBe(false);
   });
 
-  test("never re-suggests a dismissed pair", () => {
+  test("never re-suggests a dismissed pair", async () => {
     const person = anchorPerson("slack:user:T1:UTA");
     const joins: CurrentJoin[] = [
       {
@@ -179,13 +221,13 @@ describe("match plan", () => {
       },
     ];
     expect(
-      matchPlan(PROFILES, joins).some(
+      (await runMatchPlan(PROFILES, joins)).some(
         (row) => row.actor === "github:user:SirTenzin"
       )
     ).toBe(false);
   });
 
-  test("is idempotent once its rows are written", () => {
+  test("is idempotent once its rows are written", async () => {
     const joins = plan.map(
       (row): CurrentJoin => ({
         actor: row.actor,
@@ -194,6 +236,6 @@ describe("match plan", () => {
         applied: linked(row),
       })
     );
-    expect(matchPlan(PROFILES, joins)).toEqual([]);
+    expect(await runMatchPlan(PROFILES, joins)).toEqual([]);
   });
 });

@@ -3,6 +3,7 @@ import { LedgerEvent, type ListFormat } from "../schema/ledger-event";
 import { memberPersonOf } from "../schema/person-of";
 import { type EventBody, openBodies } from "./event-body";
 import type { EventRow } from "./event-columns";
+import { yieldToLoop } from "./yield-to-loop";
 
 export interface OpenedEvent {
   readonly body: EventBody;
@@ -74,11 +75,6 @@ const openChunk = (rows: readonly EventRow[], format: ListFormat) =>
   );
 
 const OPEN_CHUNK = 100;
-
-const yieldToLoop = Effect.async<void>((resume) => {
-  const pending = setImmediate(() => resume(Effect.void));
-  return Effect.sync(() => clearImmediate(pending));
-});
 
 export const openRows = (rows: readonly EventRow[], format: ListFormat) =>
   Effect.map(

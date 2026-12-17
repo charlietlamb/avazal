@@ -1,3 +1,5 @@
+import { Effect } from "effect";
+import { yieldToLoop } from "../../store/yield-to-loop";
 import { MATCH_RULES } from "./match-rules";
 import { holdsName } from "./name-match";
 import {
@@ -15,16 +17,34 @@ export interface Pair extends PairScore {
 }
 
 const NEAR = Math.max(...MATCH_RULES.photo.map(({ within }) => within));
+const PROFILES_PER_SLICE = 2;
+
+const mapInSlices = <A, B>(
+  values: readonly A[],
+  map: (value: A, index: number) => B
+) =>
+  Effect.gen(function* () {
+    const out: B[] = [];
+    for (const [index, value] of values.entries()) {
+      if (index > 0 && index % PROFILES_PER_SLICE === 0) {
+        yield* yieldToLoop;
+      }
+      out.push(map(value, index));
+    }
+    return out;
+  });
 
 const isShared = (
   { actor, photo }: MatchProfile,
   profiles: readonly MatchProfile[]
 ) => {
+  if (photo === undefined) {
+    return false;
+  }
   const providers = profiles
     .filter(
       (other) =>
         other.actor !== actor &&
-        photo !== undefined &&
         other.photo !== undefined &&
         photoDistance(photo, other.photo) <= NEAR
     )
@@ -36,7 +56,7 @@ const isShared = (
 };
 
 const personalPhotos = (profiles: readonly MatchProfile[]) =>
-  profiles.map(({ photo, ...rest }) =>
+  mapInSlices(profiles, ({ photo, ...rest }) =>
     isShared({ photo, ...rest }, profiles) ? rest : { photo, ...rest }
   );
 
@@ -59,15 +79,23 @@ const uniqueIn = (profiles: readonly MatchProfile[]): UniqueName => {
     [left, right].every((side) => count(providerOf(side.actor), key) === 1);
 };
 
-export const scoredPairs = (all: readonly MatchProfile[]) => {
-  const unique = uniqueIn(all);
-  return personalPhotos(all).flatMap((left, index, profiles) =>
-    profiles.slice(index + 1).flatMap((right): Pair[] => {
-      const score = pairScore(left, right, unique);
-      return score ? [{ ...score, left: left.actor, right: right.actor }] : [];
-    })
-  );
-};
+export const scoredPairs = (all: readonly MatchProfile[]) =>
+  Effect.gen(function* () {
+    const unique = uniqueIn(all);
+    const profiles = yield* personalPhotos(all);
+    const rows = yield* mapInSlices(profiles, (left, index) => {
+      const pairs: Pair[] = [];
+      for (let i = index + 1; i < profiles.length; i++) {
+        const right = profiles[i];
+        const score = pairScore(left, right, unique);
+        if (score) {
+          pairs.push({ ...score, left: left.actor, right: right.actor });
+        }
+      }
+      return pairs;
+    });
+    return rows.flat();
+  });
 
 export const clustersOf = (pairs: readonly Pair[]) => {
   const parent = new Map<string, string>();
