@@ -25,6 +25,11 @@ export const groupOf = (fifo: boolean, message: Message) =>
 export const receiveCountOf = (message: Message) =>
   Number(message.Attributes?.ApproximateReceiveCount ?? 1);
 
+export const sentAtOf = (message: Message) => {
+  const timestamp = Number(message.Attributes?.SentTimestamp);
+  return Number.isFinite(timestamp) && timestamp > 0 ? timestamp : undefined;
+};
+
 export const deferUntilOf = (message: Message): Option.Option<number> =>
   Option.fromNullable(
     message.MessageAttributes?.[DEFER_UNTIL]?.StringValue
@@ -77,6 +82,10 @@ export const receiveMessageInput = (
   MaxNumberOfMessages: config.batchSize,
   WaitTimeSeconds: config.waitTimeSeconds,
   VisibilityTimeout: config.visibilityTimeoutSeconds,
-  MessageSystemAttributeNames: ["MessageGroupId", "ApproximateReceiveCount"],
+  MessageSystemAttributeNames: [
+    "MessageGroupId",
+    "ApproximateReceiveCount",
+    "SentTimestamp",
+  ],
   MessageAttributeNames: [DEFER_UNTIL],
 });

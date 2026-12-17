@@ -41,6 +41,7 @@ import {
   receiveCountOf,
   receiveMessageInput,
   sendMessageInput,
+  sentAtOf,
 } from "./sqs-messages";
 
 const MAX_VISIBILITY_SECONDS = 43_200;
@@ -64,7 +65,10 @@ export interface Envelope {
 export interface Delivery {
   readonly body: string;
   readonly groupId: string;
+  readonly queueMessageId?: string;
   readonly receiveCount: number;
+  readonly receivedAt?: number;
+  readonly sentAt?: number;
 }
 
 export type Outcome =
@@ -163,7 +167,35 @@ export const makeJobQueue = (
           new SendMessageCommand(sendMessageInput(QueueUrl, message)),
           { abortSignal }
         )
-      ).pipe(Effect.asVoid);
+      ).pipe(
+        Effect.tap(({ MessageId, $metadata }) =>
+          Effect.annotateCurrentSpan({
+            queueMessageId: MessageId,
+            sdkAttempts: $metadata?.attempts,
+            sdkRetryDelayMs: $metadata?.totalRetryDelay,
+          })
+        ),
+        Effect.tapError(({ cause }) => {
+          const metadata = Schema.decodeUnknownOption(
+            Schema.Struct({
+              $metadata: Schema.Struct({
+                attempts: Schema.optional(Schema.Number),
+                totalRetryDelay: Schema.optional(Schema.Number),
+              }),
+            })
+          )(cause);
+          return Option.match(metadata, {
+            onNone: () => Effect.void,
+            onSome: ({ $metadata }) =>
+              Effect.annotateCurrentSpan({
+                sdkAttempts: $metadata.attempts,
+                sdkRetryDelayMs: $metadata.totalRetryDelay,
+              }),
+          });
+        }),
+        Effect.asVoid,
+        Effect.withSpan("Sqs.sendMessage")
+      );
 
     const outgoing = (envelope: Envelope, now: number): OutgoingMessage => {
       const delay =
@@ -304,7 +336,8 @@ export const makeJobQueue = (
     ) => {
       const settle = (
         message: Message,
-        beat: Fiber.RuntimeFiber<never, JobQueueError>
+        beat: Fiber.RuntimeFiber<never, JobQueueError>,
+        receivedAt: number
       ) =>
         Effect.gen(function* () {
           const waiting = yield* waitingFor(message);
@@ -317,6 +350,9 @@ export const makeJobQueue = (
             groupId: groupOfMessage(message),
             body: message.Body ?? "",
             receiveCount: receiveCountOf(message),
+            queueMessageId: message.MessageId,
+            receivedAt,
+            sentAt: sentAtOf(message),
           };
           const outcome = yield* Effect.interruptible(handle(delivery)).pipe(
             Effect.timeout(Duration.seconds(jobTimeout)),
@@ -344,12 +380,13 @@ export const makeJobQueue = (
 
       const settleGroup = (
         messages: readonly Message[],
-        beats: ReadonlyMap<Message, Fiber.RuntimeFiber<never, JobQueueError>>
+        beats: ReadonlyMap<Message, Fiber.RuntimeFiber<never, JobQueueError>>,
+        receivedAt: number
       ) =>
         Effect.gen(function* () {
           for (const [index, message] of messages.entries()) {
             const beat = beats.get(message);
-            if (beat && !(yield* settle(message, beat))) {
+            if (beat && !(yield* settle(message, beat, receivedAt))) {
               yield* Effect.forEach(messages.slice(index + 1), (rest) => {
                 const restBeat = beats.get(rest);
                 return Effect.zipRight(
@@ -367,7 +404,7 @@ export const makeJobQueue = (
           Effect.ignore
         );
 
-      const settleBatch = (batch: readonly Message[]) =>
+      const settleBatch = (batch: readonly Message[], receivedAt: number) =>
         Effect.gen(function* () {
           const beats = new Map(
             yield* Effect.forEach(batch, (message) =>
@@ -379,7 +416,7 @@ export const makeJobQueue = (
           );
           yield* Effect.forEach(
             Object.values(Arr.groupBy(batch, groupOfMessage)),
-            (group) => settleGroup(group, beats),
+            (group) => settleGroup(group, beats, receivedAt),
             { concurrency: "unbounded", discard: true }
           );
         }).pipe(
@@ -392,7 +429,11 @@ export const makeJobQueue = (
 
       const poll = receive.pipe(
         Effect.flatMap((batch) =>
-          batch.length === 0 ? Effect.void : settleBatch(batch)
+          batch.length === 0
+            ? Effect.void
+            : Effect.flatMap(Clock.currentTimeMillis, (receivedAt) =>
+                settleBatch(batch, receivedAt)
+              )
         ),
         Effect.forever
       );

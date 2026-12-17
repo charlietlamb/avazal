@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { type Duration, Effect } from "effect";
+import { type Duration, Effect, Option, Tracer } from "effect";
 import { makeAdmission } from "../../src/http/admission";
 import { withRetryAfter } from "../../src/http/retry-after";
 
@@ -88,4 +88,41 @@ describe("admission", () => {
     await Promise.all(busy);
     expect(rejected()).toBe(0);
   });
+});
+
+test("traces the Slack admission wait separately from response readiness", async () => {
+  const spans: Tracer.Span[] = [];
+  const traceId = "abcdef0123456789abcdef0123456789";
+  const request = new Request("http://localhost/webhooks/slack/events", {
+    method: "POST",
+    headers: { traceparent: `00-${traceId}-0123456789abcdef-01` },
+  });
+  const response = await Effect.runPromise(
+    Effect.gen(function* () {
+      const tracer = yield* Effect.tracer;
+      const { admit } = yield* makeAdmission().pipe(
+        Effect.withTracer(
+          Tracer.make({
+            ...tracer,
+            span: (...args) => {
+              const span = tracer.span(...args);
+              spans.push(span);
+              return span;
+            },
+          })
+        )
+      );
+      return yield* Effect.promise(() =>
+        admit(async () => new Response("ok"))(request)
+      );
+    })
+  );
+  expect(response.status).toBe(200);
+  const ready = spans.find(({ name }) => name === "SlackWebhook.ackReady");
+  const admitted = spans.find(({ name }) => name === "SlackWebhook.admitted");
+  expect(ready?.traceId).toBe(traceId);
+  expect(admitted && Option.getOrUndefined(admitted.parent)?.spanId).toBe(
+    ready?.spanId
+  );
+  expect(ready?.status._tag).toBe("Ended");
 });

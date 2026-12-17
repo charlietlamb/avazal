@@ -86,19 +86,38 @@ const sleepAndWake = () =>
     powerMonitor.emit("resume");
   });
 
+type SampleAttempt = WebhookAttempt & {
+  readonly messageTs: string;
+  readonly deliveryId: string;
+  readonly dispatchAt?: number;
+  readonly shownAt?: number;
+};
+
+interface WebhookAttempt {
+  readonly ackAt: number;
+  readonly sentAt: number;
+  readonly status: number;
+  readonly traceId: string;
+  readonly transport: "webhook";
+}
+
 const postDm = (text: string) =>
-  slackControl<{ readonly ts: string }>("/post", {
+  slackControl<{
+    readonly ts: string;
+    readonly deliveryId: string;
+    readonly delivery: WebhookAttempt;
+  }>("/post", {
     channel: DM,
     user: SLACK.bob,
     text,
   });
 
-const shownTime = async (text: string) =>
-  (await noticeTimes(desktop.app)).find((notice) => notice.body.includes(text))
-    ?.at;
+const shownNotice = async (text: string) =>
+  (await noticeTimes(desktop.app)).find((notice) => notice.body.includes(text));
 
 const measure = async (page: Page, hops: Hops, scenario: Scenario) => {
   const totals: number[] = [];
+  const attempts: SampleAttempt[] = [];
   let missed = 0;
   for (let sample = 0; sample < SAMPLES; sample += 1) {
     if (scenario === "woken") {
@@ -106,26 +125,35 @@ const measure = async (page: Page, hops: Hops, scenario: Scenario) => {
     }
     const text = `${scenario} ping ${sample} ${Date.now()}`;
     const sentAt = Date.now();
-    const { ts } = await postDm(text);
-    const shownAt = await expect
-      .poll(() => shownTime(text), {
+    const { ts, deliveryId, delivery } = await postDm(text);
+    expect(delivery).toMatchObject({ transport: "webhook", status: 200 });
+    expect(delivery.ackAt).toBeGreaterThanOrEqual(delivery.sentAt);
+    const shown = await expect
+      .poll(() => shownNotice(text), {
         timeout: SHOWN_WITHIN_MS,
         intervals: [25],
       })
       .toBeDefined()
       .then(
-        () => shownTime(text),
+        () => shownNotice(text),
         () => undefined
       );
-    if (shownAt === undefined) {
+    attempts.push({
+      messageTs: ts,
+      deliveryId,
+      ...delivery,
+      dispatchAt: shown?.dispatchAt,
+      shownAt: shown?.at,
+    });
+    if (shown === undefined) {
       missed += 1;
     } else {
-      totals.push(shownAt - sentAt);
-      hops.mark(ts, sentAt, shownAt);
+      totals.push(shown.at - sentAt);
+      hops.mark(ts, sentAt, shown.at);
     }
     await page.waitForTimeout(SETTLE_MS);
   }
-  return { totals, missed };
+  return { attempts, totals, missed };
 };
 
 const importEverything = async (page: Page) => {
@@ -202,10 +230,10 @@ const openScreen = async (scenario: Scenario) => {
   const { window } = desktop;
   await enterScenario("unfocused");
   if (scenario === "elsewhere") {
-    await window.goto("app://avazal/");
+    await window.goto("app://avazal/w");
     await expect(window.locator("[data-design=sidebar]")).toBeVisible();
   } else {
-    await window.goto(`app://avazal/chat?workspace=${workspaceId}`);
+    await window.goto(`app://avazal/w/chat?workspace=${workspaceId}`);
     await expect(window.locator("[data-design=chat-sidebar]")).toBeVisible();
   }
   await window.waitForTimeout(2000);
@@ -216,11 +244,16 @@ const openScreen = async (scenario: Scenario) => {
 for (const scenario of SCENARIOS) {
   test(`a Slack DM reaches a desktop notification fast: ${scenario}`, async () => {
     await openScreen(scenario);
-    const { totals, missed } = await measure(desktop.window, hops, scenario);
+    const { attempts, totals, missed } = await measure(
+      desktop.window,
+      hops,
+      scenario
+    );
     const result = {
       scenario,
       samples: SAMPLES,
       missed,
+      attempts,
       total: stats(totals),
       hops: await hops.drain(),
     };
@@ -231,8 +264,8 @@ for (const scenario of SCENARIOS) {
       `${JSON.stringify(result, null, 2)}\n`
     );
     console.log(JSON.stringify(result));
+    expect(missed).toBe(0);
     if (process.env.E2E_NOTIFY_BUDGET !== "off") {
-      expect(missed).toBe(0);
       expect(result.total?.p95).toBeLessThan(P95_BUDGET_MS);
     }
   });

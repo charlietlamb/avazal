@@ -55,7 +55,7 @@ import {
   ChatSidebarStoreLive,
 } from "../src/repositories/sidebar/chat-sidebar-store";
 import { replaceTaskRows } from "../src/repositories/tasks/task-rows";
-import { ChatHintsLive } from "../src/services/chat-hints";
+import { ChatHints, ChatHintsLive } from "../src/services/chat-hints";
 import {
   type NoticeEnvelope,
   type NoticeFrame,
@@ -105,11 +105,38 @@ const eventHead = (workspaceId: ChatWorkspaceId) =>
     )
   ).pipe(Effect.map(([row]) => row?.head ?? 0));
 
+const suppressedHintsFor = Ref.unsafeMake<string | undefined>(undefined);
+
+const FilteredChatHints = Layer.effect(
+  ChatHints,
+  Effect.map(ChatHints, (hints) =>
+    ChatHints.of({
+      ...hints,
+      subscribe: (organizationId) =>
+        hints
+          .subscribe(organizationId)
+          .pipe(
+            Effect.map(
+              Stream.filterEffect((hint) =>
+                Ref.get(suppressedHintsFor).pipe(
+                  Effect.map(
+                    (workspaceId) =>
+                      hint._tag !== "Changed" ||
+                      hint.workspaceId !== workspaceId
+                  )
+                )
+              )
+            )
+          ),
+    })
+  )
+).pipe(Layer.provide(ChatHintsLive));
+
 const Harness = NoticesLive.pipe(
   Layer.provideMerge(
     Layer.mergeAll(
       RecordedChatEvents,
-      ChatHintsLive,
+      FilteredChatHints,
       NoticeReadsLive,
       Layer.succeed(SlackClientPresence, {
         isActive: (viewer) =>
@@ -1250,6 +1277,45 @@ it.live(Harness, 60_000)("Notices", (it) => {
         expect(
           notices(yield* Fiber.join(received)).map((notice) => notice.body)
         ).toEqual(["while away", "back"]);
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "catches up committed live DMs when the last change hint is lost",
+    () =>
+      Effect.gen(function* () {
+        const setup = yield* workspace("notices_lost_hint");
+        const service = yield* Notices;
+        yield* Effect.acquireRelease(
+          Ref.set(suppressedHintsFor, setup.workspaceId),
+          () => Ref.set(suppressedHintsFor, undefined)
+        );
+        const stream = yield* service.stream(setup.owner, Option.none());
+        const received = yield* collectFrames(stream, 2);
+        const now = yield* Clock.currentTimeMillis;
+        yield* setup.apply([
+          upsert(
+            yield* fresh("imported history", {
+              sentAt: new Date(now - 5 * 60_000),
+            }),
+            DM
+          ),
+          upsert(yield* fresh("lost hint"), DM),
+        ]);
+        const head = yield* eventHead(setup.workspaceId);
+        const frames = yield* Fiber.join(received).pipe(
+          Effect.timeoutOption("20 seconds")
+        );
+        expect(
+          Option.map(frames, (all) =>
+            all.filter(isNotice).map(({ notice }) => notice.body)
+          )
+        ).toEqual(Option.some(["lost hint"]));
+        expect(
+          decodeNoticeCursor(
+            Option.getOrUndefined(frames)?.at(-1)?.cursor
+          ).pipe(Option.map((cursor) => cursor.seqs[setup.workspaceId]))
+        ).toEqual(Option.some(head));
       }).pipe(Effect.scoped)
   );
 

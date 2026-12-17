@@ -1,3 +1,4 @@
+import { Headers, HttpTraceContext } from "@effect/platform";
 import { Context, Effect, Layer, Option, Runtime } from "effect";
 import { type BulkheadOptions, makeBulkhead } from "./bulkhead";
 import { type Fetch, isAlwaysServed, serverBusy } from "./server-busy";
@@ -14,7 +15,7 @@ const ACKS: BulkheadOptions = {
   wait: "2500 millis",
 };
 
-const ACK_PATHS: ReadonlySet<string> = new Set(["/webhooks/slack/events"]);
+const SLACK_EVENTS_PATH = "/webhooks/slack/events";
 
 export const makeAdmission = (
   requests: BulkheadOptions = REQUESTS,
@@ -33,19 +34,27 @@ export const makeAdmission = (
       return serverBusy();
     };
 
-    const laneOf = (request: Request) =>
-      ACK_PATHS.has(new URL(request.url).pathname)
-        ? lanes.acks
-        : lanes.requests;
-
     const admit =
       (fetch: Fetch): Fetch =>
-      (request) =>
-        isAlwaysServed(request)
-          ? fetch(request)
-          : run(laneOf(request)(Effect.promise(() => fetch(request)))).then(
-              Option.getOrElse(busy)
-            );
+      (request) => {
+        if (isAlwaysServed(request)) {
+          return fetch(request);
+        }
+        const handle = Effect.promise(() => fetch(request));
+        const slack = new URL(request.url).pathname === SLACK_EVENTS_PATH;
+        const admitted = slack
+          ? lanes
+              .acks(handle.pipe(Effect.withSpan("SlackWebhook.admitted")))
+              .pipe(
+                Effect.withSpan("SlackWebhook.ackReady", {
+                  parent: Option.getOrUndefined(
+                    HttpTraceContext.w3c(Headers.fromInput(request.headers))
+                  ),
+                })
+              )
+          : lanes.requests(handle);
+        return run(admitted).then(Option.getOrElse(busy));
+      };
 
     const drainRejected = Effect.sync(() => {
       const count = rejected;

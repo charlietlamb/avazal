@@ -45,6 +45,7 @@ interface FakeReadMark {
 
 export interface FakePosted {
   readonly channel: string;
+  readonly delivery?: FakeDelivery;
   readonly envelope: Envelope;
   readonly message: SlackMessageJson;
   readonly ts: string;

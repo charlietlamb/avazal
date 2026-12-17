@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import { Deferred, Effect, Fiber, Tracer } from "effect";
-import { makeJobQueue, Outcome } from "../src/job-queue";
+import { type Delivery, makeJobQueue, Outcome } from "../src/job-queue";
 import { fakeSqs } from "./fake-sqs";
 
 test("each received batch ends its own consume span while the consumer keeps polling", async () => {
@@ -68,4 +68,41 @@ test("each received batch ends its own consume span while the consumer keeps pol
     stillPolling: true,
   });
   expect(ended).toContain("JobQueue.consume");
+});
+
+test("separates broker receipt metadata from application queue age", async () => {
+  const delivered = await Effect.runPromise(
+    Effect.gen(function* () {
+      const done = yield* Deferred.make<Delivery>();
+      const { client, sent } = fakeSqs({
+        MessageId: "msg_1",
+        ReceiptHandle: "receipt_1",
+        Body: "{}",
+        Attributes: { ApproximateReceiveCount: "3", SentTimestamp: "1000" },
+      });
+      const queue = yield* makeJobQueue(client, {
+        batchSize: 1,
+        concurrency: 1,
+        queueUrl: "http://127.0.0.1:4566/000000000000/test",
+        visibilityTimeoutSeconds: 60,
+        waitTimeSeconds: 0,
+      });
+      yield* Effect.forkScoped(
+        queue.consume((delivery) =>
+          Deferred.succeed(done, delivery).pipe(Effect.as(Outcome.Done()))
+        )
+      );
+      const delivery = yield* Deferred.await(done);
+      expect(sent[0]?.input.MessageSystemAttributeNames).toContain(
+        "SentTimestamp"
+      );
+      return delivery;
+    }).pipe(Effect.scoped)
+  );
+  expect(delivered.receivedAt ?? 0).toBeGreaterThanOrEqual(1000);
+  expect(delivered).toMatchObject({
+    receiveCount: 3,
+    queueMessageId: "msg_1",
+    sentAt: 1000,
+  });
 });

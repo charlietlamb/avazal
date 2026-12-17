@@ -5,6 +5,7 @@ import type { Desktop } from "./desktop";
 interface ShownNotice {
   readonly at: number;
   readonly body: string;
+  readonly dispatchAt: number;
   readonly title: string;
 }
 
@@ -59,9 +60,11 @@ export const watchNotices = (
     Notification.prototype.show = function shown(
       this: InstanceType<typeof Notification>
     ) {
+      const dispatchAt = Date.now();
       const record = () =>
         store.__notices?.push({
           at: Date.now(),
+          dispatchAt,
           title: this.title,
           body: this.body,
         });

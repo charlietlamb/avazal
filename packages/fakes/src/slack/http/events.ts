@@ -32,7 +32,14 @@ export interface Envelope extends EventCallbackJson {
 
 export type FakeDelivery =
   | { readonly transport: "socket"; readonly envelopeId: string }
-  | { readonly transport: "webhook"; readonly status: number | "unreachable" }
+  | ({
+      readonly transport: "webhook";
+      readonly traceId: string;
+      readonly sentAt: number;
+    } & (
+      | { readonly status: number; readonly ackAt: number }
+      | { readonly status: "unreachable" }
+    ))
   | { readonly transport: "none" };
 
 export const buildEnvelope = (
@@ -70,7 +77,10 @@ const postToWebhook = async (
 ): Promise<FakeDelivery> => {
   const body = JSON.stringify(envelope);
   const timestamp = String(Math.floor(now / 1000));
+  const traceId = crypto.randomUUID().replaceAll("-", "");
+  const spanId = crypto.randomUUID().replaceAll("-", "").slice(0, 16);
   const headers: Record<string, string> = {
+    traceparent: `00-${traceId}-${spanId}-01`,
     "content-type": "application/json",
     "x-slack-request-timestamp": timestamp,
     "x-slack-signature": signBody(target.signingSecret, timestamp, body),
@@ -79,12 +89,21 @@ const postToWebhook = async (
     headers["x-slack-retry-num"] = String(retry.retryNum);
     headers["x-slack-retry-reason"] = retry.retryReason ?? "http_timeout";
   }
+  const attempt = {
+    transport: "webhook" as const,
+    traceId,
+    sentAt: performance.timeOrigin + performance.now(),
+  };
   try {
     const response = await fetch(target.url, { method: "POST", headers, body });
     await response.arrayBuffer();
-    return { transport: "webhook", status: response.status };
+    return {
+      ...attempt,
+      status: response.status,
+      ackAt: performance.timeOrigin + performance.now(),
+    };
   } catch {
-    return { transport: "webhook", status: "unreachable" };
+    return { ...attempt, status: "unreachable" };
   }
 };
 
@@ -104,25 +123,31 @@ export const sendEnvelope = (
   return postToWebhook(state.target, envelope, now, retry);
 };
 
-export const emitEvent = async (
+export const emitEventWithDelivery = async (
   state: FakeState,
   now: number,
   emitted: FakeEvent
 ) => {
   const envelope = buildEnvelope(state, now, emitted);
   state.harness.emitted.push(envelope);
-  if (state.config.autoEvents) {
-    await deliverChaotically(state, envelope, now);
-  }
-  return envelope;
+  const delivery = state.config.autoEvents
+    ? await deliverChaotically(state, envelope, now)
+    : undefined;
+  return { envelope, delivery };
 };
+
+export const emitEvent = async (
+  state: FakeState,
+  now: number,
+  emitted: FakeEvent
+) => (await emitEventWithDelivery(state, now, emitted)).envelope;
 
 const DUPLICATE_RETRY: SocketRetry = {
   retryNum: 1,
   retryReason: "http_timeout",
 };
 
-const deliverChaotically = async (
+const deliverChaotically = (
   state: FakeState,
   envelope: Envelope,
   now: number
@@ -131,19 +156,19 @@ const deliverChaotically = async (
   const fate = eventFate(chaos);
   const stale = fate.replay ? pickEarlier(chaos, emitted) : undefined;
   const send = async () => {
-    if (fate.copies > 0) {
-      await sendEnvelope(state, envelope, now);
-    }
+    const delivery =
+      fate.copies > 0 ? await sendEnvelope(state, envelope, now) : undefined;
     if (fate.copies > 1) {
       await sendEnvelope(state, envelope, now, DUPLICATE_RETRY);
     }
     if (stale !== undefined) {
       await sendEnvelope(state, stale, now);
     }
+    return delivery;
   };
   if (fate.delayMs > 0) {
     setTimeout(send, fate.delayMs);
-    return;
+    return Promise.resolve(undefined);
   }
-  await send();
+  return send();
 };

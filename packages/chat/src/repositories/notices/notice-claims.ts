@@ -60,7 +60,9 @@ export const claimOfferedNotice = (
         .returning({ deliveryId: chatDelivery.deliveryId })
     );
     return claimed !== undefined;
-  }).pipe(Effect.withSpan("Notices.claimOffered"));
+  }).pipe(
+    Effect.withSpan("Notices.claimOffered", { attributes: { noticeId } })
+  );
 
 export const acknowledgeNotice = (
   db: Db,
@@ -81,7 +83,7 @@ export const acknowledgeNotice = (
       .returning({ deliveryId: chatDelivery.deliveryId })
   ).pipe(
     Effect.map((updated) => updated.length > 0),
-    Effect.withSpan("Notices.acknowledge")
+    Effect.withSpan("Notices.acknowledge", { attributes: { noticeId } })
   );
 
 export const releaseOfferedNotice = (

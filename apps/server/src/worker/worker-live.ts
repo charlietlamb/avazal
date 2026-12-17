@@ -22,7 +22,16 @@ import { JobQueue, Outcome } from "@avazal/jobs";
 import { groupOf, MailJob } from "@avazal/mail/domain/jobs";
 import { Outbox } from "@avazal/mail/services/outbox/outbox";
 import { MailSync } from "@avazal/mail/services/sync/sync-mailbox";
-import { Config, Duration, Effect, Layer, Match, Option, Schema } from "effect";
+import {
+  Clock,
+  Config,
+  Duration,
+  Effect,
+  Layer,
+  Match,
+  Option,
+  Schema,
+} from "effect";
 import { CanvasChangesLive } from "../adapters/canvas-changes";
 import { AmbientJobs, AmbientJobsLive } from "../assistant/ambient-jobs";
 import { KeyJob, keyGroupOf } from "../keys/jobs";
@@ -261,7 +270,29 @@ export const MailWorkerLive = Layer.scopedDiscard(
     );
     yield* Effect.forkScoped(
       queue
-        .consume(({ body }) => Effect.flatMap(decodeWorkerJob(body), handle))
+        .consume((delivery) =>
+          Effect.flatMap(decodeWorkerJob(delivery.body), (job) => {
+            if (job._tag !== "ChatIngest") {
+              return handle(job);
+            }
+            return Effect.flatMap(Clock.currentTimeMillis, (startedAt) =>
+              handle(job).pipe(
+                Effect.withSpan("ChatIngest.worker", {
+                  attributes: {
+                    deliveryId: job.deliveryId,
+                    workspaceId: job.workspaceId,
+                    queuedAt: job.queuedAt,
+                    queueMessageId: delivery.queueMessageId,
+                    receiveCount: delivery.receiveCount,
+                    sqsSentAt: delivery.sentAt,
+                    receivedAt: delivery.receivedAt,
+                    startedAt,
+                  },
+                })
+              )
+            );
+          })
+        )
         .pipe(Effect.delay(warmUp))
     );
     yield* Effect.logInfo("worker polling");

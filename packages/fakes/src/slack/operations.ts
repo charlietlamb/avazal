@@ -3,7 +3,12 @@ import { Clock, Duration, Effect } from "effect";
 import { configureChaos } from "./chaos/chaos";
 import type { FakeState } from "./fake-state";
 import { unlistedThrottle } from "./harness";
-import { buildEnvelope, emitEvent, sendEnvelope } from "./http/events";
+import {
+  buildEnvelope,
+  emitEvent,
+  emitEventWithDelivery,
+  sendEnvelope,
+} from "./http/events";
 import { deliverInteraction } from "./http/interactions";
 import { disconnectSockets } from "./http/socket";
 import { configureCdn } from "./messages/cdn-faults";
@@ -59,17 +64,21 @@ export const makeOperations = (state: FakeState): SlackFakeOperations => {
       ];
       return Effect.map(
         Effect.promise(async () => {
-          const envelope = await emitEvent(state, now, posted.emitted);
+          const emitted = await emitEventWithDelivery(
+            state,
+            now,
+            posted.emitted
+          );
           for (const follower of followers) {
             await emitEvent(state, now, follower);
           }
-          return envelope;
+          return emitted;
         }),
-        (envelope): FakePosted => ({
+        (emitted): FakePosted => ({
           channel: posted.channel,
           ts: posted.ts,
           message: posted.message,
-          envelope,
+          ...emitted,
         })
       );
     });

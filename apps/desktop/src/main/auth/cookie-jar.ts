@@ -93,6 +93,12 @@ export const openCookieJar = async (file: string, cipher: Cipher) => {
   let cookies = persistent ? await read(file, cipher) : {};
   let saving = Promise.resolve();
   let writes = 0;
+  const listeners = new Set<() => void>();
+  const notify = () => {
+    for (const listener of listeners) {
+      listener();
+    }
+  };
   const save = () => {
     if (!persistent) {
       return;
@@ -111,16 +117,24 @@ export const openCookieJar = async (file: string, cipher: Cipher) => {
   };
   return {
     header: () => cookieHeader(cookies),
+    onChange: (listener: () => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
     merge: (setCookies: readonly string[]) => {
       if (setCookies.length === 0) {
         return;
       }
       cookies = applySetCookies(cookies, setCookies);
       save();
+      notify();
     },
     clear: () => {
       cookies = {};
       save();
+      notify();
     },
     flushed: () => saving,
     writing: () => writes > 0,

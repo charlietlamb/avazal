@@ -36,17 +36,22 @@ const lockRefs = (changes: readonly ChatChange[]) => [
   ),
 ];
 
+export type MeasureLock = (query: () => PromiseLike<unknown>) => Promise<void>;
+
 export const lockConversations = async (
   tx: Tx,
   workspaceId: ChatWorkspaceId,
-  changes: readonly ChatChange[]
+  changes: readonly ChatChange[],
+  measureLock: MeasureLock
 ) => {
   const refs = lockRefs(changes);
   if (refs.length === 0) {
     return;
   }
-  await tx.execute(
-    sql`select pg_advisory_xact_lock(key) from (select distinct hashtextextended(${workspaceId} || ':' || (hashtext(ref) & ${LOCK_BUCKETS - 1}), 0) as key from unnest(${sql.param(refs)}::text[]) as ref order by key) as keys`
+  await measureLock(() =>
+    tx.execute(
+      sql`select pg_advisory_xact_lock(key) from (select distinct hashtextextended(${workspaceId} || ':' || (hashtext(ref) & ${LOCK_BUCKETS - 1}), 0) as key from unnest(${sql.param(refs)}::text[]) as ref order by key) as keys`
+    )
   );
 };
 

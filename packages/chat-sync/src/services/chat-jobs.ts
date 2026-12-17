@@ -62,12 +62,24 @@ export const ChatJobsLive = Layer.effect(
         Effect.gen(function* () {
           const now = yield* Clock.currentTimeMillis;
           const body = encodeChatJob(stamped(job, now));
-          yield* queue.send({
-            groupId: chatGroupOf(job),
-            deduplicationId: dedupHash(deduplicationKey(job, now)),
-            body,
-            delaySeconds: Duration.toSeconds(delay),
-          });
+          yield* queue
+            .send({
+              groupId: chatGroupOf(job),
+              deduplicationId: dedupHash(deduplicationKey(job, now)),
+              body,
+              delaySeconds: Duration.toSeconds(delay),
+            })
+            .pipe(
+              job._tag === "ChatIngest"
+                ? Effect.withSpan("ChatIngest.queueSend", {
+                    attributes: {
+                      deliveryId: job.deliveryId,
+                      workspaceId: job.workspaceId,
+                      queuedAt: job.queuedAt ?? now,
+                    },
+                  })
+                : (effect) => effect
+            );
         }).pipe(
           Effect.mapError((error) => new Transient({ reason: error.reason })),
           Effect.withSpan("ChatJobs.enqueue"),
