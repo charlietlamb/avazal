@@ -2,7 +2,7 @@ const HTML_COMMENT = /<!--[\s\S]*?-->/g;
 const HTML_TAG = /<\/?[a-z][^>]*>/gi;
 const ZERO_WIDTH = /[​-‍⁠﻿]/g;
 const SENTENCE = /[^.!?\n]+[.!?]*|\n/g;
-const SPACE_BEFORE_NEWLINE = /[ \t]+\n/g;
+const SPACE_BEFORE_NEWLINE = /(?<![ \t])[ \t]+\n/g;
 const BLANK_RUNS = /\n{3,}/g;
 
 const MACHINE_READER =
