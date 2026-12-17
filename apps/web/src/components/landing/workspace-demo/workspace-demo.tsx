@@ -1,9 +1,9 @@
 import { KbdChord } from "@avazal/ui/components/kbd";
 import { PanelFrame } from "@avazal/ui/components/panel-frame/panel-frame";
-import { SquareSplitHorizontalIcon } from "@phosphor-icons/react";
+import { cn } from "@avazal/ui/lib/utils";
 import { AnimatePresence, motion } from "motion/react";
-import { useRef } from "react";
-import { AgentMark } from "@/components/agents/agent-mark";
+import { type ReactNode, type Ref, useRef } from "react";
+import { RunClock } from "@/agents/use-now";
 import { DemoFrame } from "@/components/landing/demo/demo-frame";
 import { demoMotion } from "@/components/landing/demo/demo-motion";
 import { DemoPlayback } from "@/components/landing/demo/demo-playback";
@@ -11,109 +11,163 @@ import { useDemoLoop } from "@/components/landing/demo/use-demo-loop";
 import { WorkspaceDemoAgent } from "@/components/landing/workspace-demo/workspace-demo-agent";
 import { WorkspaceDemoChannel } from "@/components/landing/workspace-demo/workspace-demo-channel";
 import { WorkspaceDemoCommand } from "@/components/landing/workspace-demo/workspace-demo-command";
-import { TIMELINE } from "@/components/landing/workspace-demo/workspace-demo-script";
+import {
+  DEMO_NOW,
+  demoRuns,
+} from "@/components/landing/workspace-demo/workspace-demo-runs";
+import {
+  demoChannel,
+  isComplete,
+  type Scene,
+  TIMELINE,
+} from "@/components/landing/workspace-demo/workspace-demo-script";
 import { WorkspaceDemoSidebar } from "@/components/landing/workspace-demo/workspace-demo-sidebar";
 import { WorkspaceDemoTabs } from "@/components/landing/workspace-demo/workspace-demo-tabs";
+import { type ShortcutId, shortcutOf } from "@/keyboard/shortcuts";
+
+const SHORTCUT: Partial<Record<Scene, ShortcutId>> = {
+  focus: "pane.focusNext",
+  review: "pane.zoom",
+  zoom: "pane.zoom",
+};
+
+function DemoPane({
+  children,
+  className,
+  focused,
+  name,
+  ref,
+}: {
+  readonly children: ReactNode;
+  readonly className?: string;
+  readonly focused?: boolean;
+  readonly name: string;
+  readonly ref?: Ref<HTMLDivElement>;
+}) {
+  return (
+    <motion.div
+      animate={{ opacity: 1 }}
+      className={cn("flex min-h-0 min-w-0 flex-1", className)}
+      data-focused={focused ? "" : undefined}
+      data-pane-card={name}
+      exit={{ opacity: 0, transition: demoMotion()?.exit }}
+      initial={{ opacity: 0 }}
+      ref={ref}
+      transition={demoMotion()?.enter}
+    >
+      <PanelFrame className="min-w-0 flex-col" data-card-surface="">
+        {children}
+      </PanelFrame>
+    </motion.div>
+  );
+}
+
+function DemoStage({
+  scene,
+  reduced,
+}: {
+  readonly scene: Scene;
+  readonly reduced: boolean;
+}) {
+  const channel = demoChannel(scene);
+  const chat = channel !== null;
+  const { domains, tls } = demoRuns(isComplete(scene));
+  const focus = scene === "focus" ? "tls" : "domains";
+  const splitAgents = !chat && scene !== "zoom";
+  const split = splitAgents || scene === "thread";
+  const shortcut = SHORTCUT[scene];
+  const hint = shortcut === undefined ? null : shortcutOf(shortcut);
+  return (
+    <RunClock value={DEMO_NOW}>
+      <WorkspaceDemoSidebar
+        channel={channel}
+        domains={domains}
+        focus={focus}
+        tls={tls}
+      />
+      <div
+        className="relative flex min-w-0 flex-1 flex-col"
+        data-workspace-demo={scene}
+      >
+        <WorkspaceDemoTabs channel={channel} />
+        <div
+          className="relative flex min-h-0 flex-1 gap-2"
+          data-pane-split={split ? "" : undefined}
+        >
+          <AnimatePresence initial={false} mode="popLayout">
+            {chat ? (
+              <DemoPane
+                className={cn(scene === "thread" && "hidden md:flex")}
+                focused={scene !== "thread"}
+                key={channel}
+                name={channel}
+              >
+                <WorkspaceDemoChannel channel={channel} />
+              </DemoPane>
+            ) : (
+              <DemoPane
+                className={cn(focus === "tls" && "hidden md:flex")}
+                focused={focus === "domains"}
+                key="domains"
+                name="domains"
+              >
+                <WorkspaceDemoAgent data={domains} />
+              </DemoPane>
+            )}
+            {splitAgents ? (
+              <DemoPane
+                className={cn(focus === "domains" && "hidden md:flex")}
+                focused={focus === "tls"}
+                key="tls"
+                name="tls"
+              >
+                <WorkspaceDemoAgent data={tls} />
+              </DemoPane>
+            ) : null}
+            {scene === "thread" ? (
+              <DemoPane focused key="thread" name="thread">
+                <WorkspaceDemoChannel channel="launch" thread />
+              </DemoPane>
+            ) : null}
+          </AnimatePresence>
+        </div>
+        <AnimatePresence initial={false}>
+          {scene === "command" ? <WorkspaceDemoCommand key="command" /> : null}
+          {hint === null || reduced ? null : (
+            <motion.div
+              animate={{ opacity: 1 }}
+              className="pointer-events-none absolute right-2 bottom-24 z-10 flex items-center gap-2 rounded-control bg-menu px-2 py-1 text-ink-muted text-xs shadow-dropdown"
+              exit={{ opacity: 0, transition: demoMotion()?.exit }}
+              initial={{ opacity: 0 }}
+              key={scene}
+              transition={demoMotion()?.enter}
+            >
+              {scene === "review" ? "Restore layout" : hint.label}
+              <KbdChord keys={hint.keys.join(" ")} />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+    </RunClock>
+  );
+}
 
 export function WorkspaceDemo() {
   const frame = useRef<HTMLDivElement>(null);
   const { scene, paused, reduced, toggle } = useDemoLoop(
     frame,
     TIMELINE,
-    "split"
+    "review"
   );
-  const split = scene === "split" || scene === "command" || scene === "return";
-  const channel = scene === "channel";
-  const showChannel = split || channel;
-  const timing = demoMotion();
   return (
     <figure className="mt-14 sm:mt-16">
       <figcaption className="sr-only">
-        A Workspace demo: Codex checks GitHub and Linear, drafts a Slack update,
-        and opens the launch channel alongside the agent conversation. Tabs and
-        keyboard shortcuts keep both views close.
+        Codex and Claude work in parallel on custom domains. Focus and zoom
+        panes with keyboard shortcuts, review a pull request, then open the
+        launch channel from the command menu and read a Slack thread beside it.
       </figcaption>
       <DemoFrame className="h-120 sm:h-128" ref={frame}>
-        <WorkspaceDemoSidebar channel={channel} />
-        <div
-          className="relative flex min-w-0 flex-1 flex-col"
-          data-workspace-demo={scene}
-        >
-          <WorkspaceDemoTabs channel={channel} showChannel={showChannel} />
-          <div className="flex min-h-0 flex-1 gap-1.5">
-            <PanelFrame className="min-w-0 flex-col border-border">
-              <AnimatePresence initial={false} mode="popLayout">
-                <motion.div
-                  animate={{ opacity: 1 }}
-                  className="relative flex min-h-0 w-full flex-1 flex-col"
-                  exit={{ opacity: 0, transition: timing?.exit }}
-                  initial={{ opacity: 0 }}
-                  key={channel ? "channel" : "agent"}
-                  transition={timing?.enter}
-                >
-                  {channel ? (
-                    <WorkspaceDemoChannel />
-                  ) : (
-                    <>
-                      <header className="flex h-11 shrink-0 items-center gap-2 border-border-subtle border-b px-3 text-ink text-label">
-                        <AgentMark harness="codex" />
-                        <span className="truncate font-semibold">
-                          Custom domains
-                        </span>
-                        <div className="ml-auto flex shrink-0 items-center gap-1.5 text-ink-muted">
-                          <AnimatePresence initial={false}>
-                            {scene === "split" && !reduced ? (
-                              <motion.span
-                                animate={{ opacity: 1 }}
-                                className="hidden text-xs lg:inline"
-                                exit={{ opacity: 0, transition: timing?.exit }}
-                                initial={{ opacity: 0 }}
-                                transition={timing?.enter}
-                              >
-                                Split right
-                              </motion.span>
-                            ) : null}
-                          </AnimatePresence>
-                          <SquareSplitHorizontalIcon className="size-4 text-icon" />
-                        </div>
-                      </header>
-                      <WorkspaceDemoAgent scene={scene} />
-                    </>
-                  )}
-                </motion.div>
-              </AnimatePresence>
-            </PanelFrame>
-            <AnimatePresence initial={false}>
-              {split ? (
-                <motion.div
-                  animate={{ opacity: 1, x: 0 }}
-                  className="hidden w-[37%] min-w-0 shrink-0 lg:flex"
-                  exit={{ opacity: 0, x: 8, transition: timing?.exit }}
-                  initial={{ opacity: 0, x: 8 }}
-                  transition={timing?.enter}
-                >
-                  <PanelFrame className="min-w-0 border-border">
-                    <WorkspaceDemoChannel />
-                  </PanelFrame>
-                </motion.div>
-              ) : null}
-            </AnimatePresence>
-          </div>
-          <AnimatePresence initial={false}>
-            {scene === "command" ? <WorkspaceDemoCommand /> : null}
-            {scene === "channel" ? (
-              <motion.div
-                animate={{ opacity: 1, y: 0 }}
-                className="absolute top-3 right-2 z-10 flex items-center gap-1.5 rounded-control border border-border bg-popover px-2 py-1 text-ink-muted text-xs max-sm:top-20"
-                exit={{ opacity: 0, transition: timing?.exit }}
-                initial={{ opacity: 0, y: -3 }}
-                transition={timing?.enter}
-              >
-                New tab <KbdChord keys="mod+t" />
-              </motion.div>
-            ) : null}
-          </AnimatePresence>
-        </div>
+        <DemoStage reduced={reduced} scene={scene} />
       </DemoFrame>
       <DemoPlayback
         name="Workspace"
