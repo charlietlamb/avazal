@@ -18,7 +18,7 @@ test("Slack shortcodes read as emoji in the Log row and event pane, on the text'
   page,
 }, info) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await openLedger(page, "/");
+  await openLedger(page, "/log");
   const row = page.getByText(MESSAGE, { exact: true });
   await expect(row).toBeVisible();
   await expect(page.getByText(":white_check_mark:")).toHaveCount(0);

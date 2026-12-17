@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useAccount } from "@/ledger/api/account-context";
+import { LOG_PATH } from "@/ledger/components/shell/dashboard-pages";
 import { restoreFirstRun } from "@/ledger/features/onboarding/relay-store";
 
 export function useWorkspaceActions() {
@@ -9,7 +10,7 @@ export function useWorkspaceActions() {
   const navigate = useNavigate();
   const enter = () => {
     queryClient.resetQueries();
-    return navigate({ to: "/" });
+    return navigate({ to: LOG_PATH });
   };
   const switchTo = useMutation({
     mutationFn: account.switchWorkspace,

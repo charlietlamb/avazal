@@ -85,7 +85,7 @@ test("the Log shows what arrived while away as soon as you return or refocus", a
   await signInWithTestOrg(page);
   const source = await createChainSource(page, SOURCE);
   await page.route("**/api/ledger/v1/events.watch", () => undefined);
-  await page.goto("/");
+  await page.goto("/log");
   await expect(page.getByText("Live", { exact: true })).toBeVisible({
     timeout: LOADED,
   });

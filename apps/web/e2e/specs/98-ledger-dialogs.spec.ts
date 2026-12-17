@@ -44,7 +44,7 @@ test("create workspace focuses its field, closes on Esc and submits on the short
   signedIn: _signedIn,
 }) => {
   const before = await activeSession(page);
-  await page.goto("/");
+  await page.goto("/log");
   await expectHydrated(workspaceTrigger(page));
 
   let dialog = await openCreateWorkspace(page);
@@ -158,7 +158,7 @@ test.describe("on a phone", () => {
     page,
     signedIn: _signedIn,
   }) => {
-    await page.goto("/");
+    await page.goto("/log");
     const toggle = page.getByRole("button", {
       name: "Toggle sidebar",
       exact: true,

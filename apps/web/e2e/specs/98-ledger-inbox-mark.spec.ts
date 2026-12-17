@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openLedger } from "../ledger/support/ledger-page";
-import { mockOnly } from "../ledger/support/tier";
+import { demoOnly, mockOnly } from "../ledger/support/tier";
 
 const ACME = "ask_01acmewebhookretriescharli";
 const ACME_TITLE = "Can you check the Acme webhook retries before their call?";
@@ -25,6 +25,7 @@ const failing = (page: Page, operations: readonly string[]) =>
   }, operations);
 
 mockOnly();
+demoOnly();
 test.use({ viewport: { width: 1440, height: 900 }, timezoneId: "UTC" });
 
 const SLOW_WRITE_MS = 800;

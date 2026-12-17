@@ -141,7 +141,7 @@ test("scrolling fast to the bottom loads every event once", async ({
 }, info) => {
   await serveEvents(page, { pages: 0 });
   await page.emulateMedia({ colorScheme: "dark" });
-  await page.goto("/");
+  await page.goto("/log");
   await expect(page.getByText("event 0000")).toBeVisible({ timeout: 60_000 });
   await page.screenshot({ path: info.outputPath("log-top-dark.png") });
 
@@ -160,7 +160,7 @@ for (const scheme of ["light", "dark"] as const) {
   }, info) => {
     await serveEvents(page, { pages: 0 });
     await page.emulateMedia({ colorScheme: scheme });
-    await page.goto("/");
+    await page.goto("/log");
     await expect(page.getByText("event 0000")).toBeVisible({
       timeout: 60_000,
     });
@@ -179,7 +179,7 @@ test("a narrow light Log prefetches ahead and shows skeletons only while a page 
   await serveEvents(page, { pages: 0 }, cursors);
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ colorScheme: "light" });
-  await page.goto("/");
+  await page.goto("/log");
   await expect(page.getByText("event 0000")).toBeVisible({ timeout: 60_000 });
   await expect.poll(() => cursors).toContain(String(GAP_AT));
   await expect(
@@ -228,7 +228,7 @@ test("a failed page shows an inline retry that resumes the scroll", async ({
 }, info) => {
   const failing = { pages: 100 };
   await serveEvents(page, failing);
-  await page.goto("/");
+  await page.goto("/log");
   await expect(page.getByText("event 0000")).toBeVisible({ timeout: 60_000 });
   const retry = page.getByRole("button", { name: "Retry" });
   await scroller(page).evaluate((node) =>

@@ -4,7 +4,7 @@ import { mockOnly } from "../ledger/support/tier";
 mockOnly();
 
 const SOURCE_DETAIL = /\/sources\/src_/;
-const LOG_OPEN = /\/\?.*open=/;
+const LOG_OPEN = /\/log\?.*open=/;
 const CHAIN_DETAIL = /\/chains\/ENG-/;
 const ENG_412 = /ENG-412/;
 const ENG_412_PAGE = /\/chains\/ENG-412$/;
@@ -19,13 +19,13 @@ const nav = (page: Page, name: string) =>
 test.use({ viewport: { width: 1440, height: 900 } });
 
 test("navigates the shell", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/log");
   for (const [name, path] of [
     ["Chains", "/chains"],
     ["People", "/people"],
     ["Triggers", "/triggers"],
     ["Sources", "/sources"],
-    ["Log", "/"],
+    ["Log", "/log"],
   ] as const) {
     await nav(page, name).click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
@@ -43,7 +43,7 @@ test("adds a source", async ({ page }) => {
 });
 
 test("filters the log and opens an event", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/log");
   await page.mouse.move(800, 500);
   await page.mouse.wheel(0, 6000);
   await page.mouse.wheel(0, -6000);

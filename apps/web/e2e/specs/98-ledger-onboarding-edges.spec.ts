@@ -89,7 +89,7 @@ for (const kinds of [
     page,
   }) => {
     const state = await fixture(page, ALL_CONNECTED);
-    await page.goto("/");
+    await page.goto("/log");
     await pickOnly(page, kinds);
     const record = await recordStep(page);
     for (const kind of ["slack", "github", "linear"] as const) {
@@ -136,7 +136,7 @@ test("cancelled and owner-only returns stop the relay until you skip", async ({
   page,
 }) => {
   await fixture(page, { outcomes: { slack: "cancelled", github: "owner" } });
-  await page.goto("/");
+  await page.goto("/log");
   await pickOnly(page, ["slack", "github", "linear"]);
   await halted(page, "Slack", "Slack setup was cancelled");
   await dialog(page).getByRole("button", { name: "Skip Slack" }).click();
@@ -160,7 +160,7 @@ test("a failed return holds the relay on that provider with a retry", async ({
   const state = await fixture(page, {
     outcomes: { slack: "failed", github: "connected" },
   });
-  await page.goto("/");
+  await page.goto("/log");
   await pickOnly(page, ["slack", "github"]);
   await halted(page, "Slack", "Couldn’t finish Slack setup");
   await shot(page, "edge-relay-failed");
@@ -183,7 +183,7 @@ test("a relay where nothing connects closes once the failure is skipped", async 
   page,
 }) => {
   await fixture(page, { outcomes: { slack: "failed" } });
-  await page.goto("/");
+  await page.goto("/log");
   await pickOnly(page, ["slack"]);
   await halted(page, "Slack", "Couldn’t finish Slack setup");
   await dialog(page).getByRole("button", { name: "Skip Slack" }).click();
@@ -196,7 +196,7 @@ test("a failed provider start stops the relay instead of opening the next one", 
 }) => {
   allowed = API_FAILED;
   await fixture(page, { slackStartStatus: 500 });
-  await page.goto("/");
+  await page.goto("/log");
   await pickOnly(page, ["slack", "github"]);
   await halted(page, "Slack", "Couldn’t finish Slack setup");
   await dialog(page).getByRole("button", { name: "Skip Slack" }).click();
@@ -207,7 +207,7 @@ test("a replayed or stale return neither double-counts nor reopens the dialog", 
   page,
 }) => {
   await fixture(page, { githubPage: true });
-  await page.goto("/");
+  await page.goto("/log");
   await pickOnly(page, ["slack", "github"]);
   await opening(page, "GitHub");
   await page.goto("/sources?slack=connected&source=src_slack");
@@ -233,7 +233,7 @@ test("a refresh mid-queue keeps the queue and its progress", async ({
   page,
 }) => {
   await fixture(page);
-  await page.goto("/");
+  await page.goto("/log");
   await pickOnly(page, ["slack", "github", "linear"]);
   await opening(page, "GitHub");
   await page.reload();
@@ -254,7 +254,7 @@ test("going back from a provider page doesn't bounce you back to it", async ({
   page,
 }) => {
   await fixture(page, { githubPage: true });
-  await page.goto("/");
+  await page.goto("/log");
   await pickOnly(page, ["slack", "github", "linear"]);
   await expect(page).toHaveURL(GITHUB_PAGE, { timeout: LOADED });
   await page.goBack();
@@ -275,7 +275,7 @@ test("going back from a provider page doesn't bounce you back to it", async ({
 
 test("double clicks start one relay and save once", async ({ page }) => {
   const state = await fixture(page, { outcomes: { github: "connected" } });
-  await page.goto("/");
+  await page.goto("/log");
   await expect(
     dialog(page).getByRole("heading", { name: "Pick your sources" })
   ).toBeVisible({ timeout: LOADED });
@@ -297,7 +297,7 @@ test("GitHub approval arriving later, and a skipped source added from Sources", 
   page,
 }) => {
   const state = await fixture(page);
-  await page.goto("/");
+  await page.goto("/log");
   await pickOnly(page, ["slack", "github", "linear"]);
   await opening(page, "GitHub");
   await page.keyboard.press("Enter");
@@ -311,7 +311,7 @@ test("GitHub approval arriving later, and a skipped source added from Sources", 
   await expect(record.getByText("Waiting on owner")).toBeVisible({
     timeout: LOADED,
   });
-  await record.getByRole("button", { name: "Open inbox" }).click();
+  await record.getByRole("button", { name: "Open Workspace" }).click();
   await expect(dialog(page)).toHaveCount(0);
 
   state.github = [LIVE_GITHUB];
@@ -339,7 +339,7 @@ test("already-connected sources skip first run, and a disconnected one can recon
     github: [{ ...LIVE_GITHUB, status: "disconnected" }],
     outcomes: { github: "connected" },
   });
-  await page.goto("/");
+  await page.goto("/log");
   await expect(page.getByRole("heading", { name: "Log" })).toBeVisible({
     timeout: LOADED,
   });
@@ -363,7 +363,7 @@ test("Slack with no channels shows 0 of 0 and an empty picker", async ({
   page,
 }) => {
   await fixture(page, { channels: [] });
-  await page.goto("/");
+  await page.goto("/log");
   await pickOnly(page, ["slack"]);
   const slack = (await recordStep(page)).getByRole("region", {
     name: REGION.slack,
@@ -381,7 +381,7 @@ test("Slack with many channels searches the whole list", async ({ page }) => {
     recorded: false,
   }));
   const state = await fixture(page, { channels });
-  await page.goto("/");
+  await page.goto("/log");
   await pickOnly(page, ["slack"]);
   const record = await recordStep(page);
   const slack = record.getByRole("region", { name: REGION.slack });
@@ -406,7 +406,7 @@ test("Slack with many channels searches the whole list", async ({ page }) => {
 
 test("deselecting every channel saves an empty selection", async ({ page }) => {
   const state = await fixture(page);
-  await page.goto("/");
+  await page.goto("/log");
   await pickOnly(page, ["slack"]);
   const record = await recordStep(page);
   const slack = record.getByRole("region", { name: REGION.slack });
@@ -442,7 +442,7 @@ test("Select all picks every channel, members-only ones included, and the defaul
       },
     ],
   });
-  await page.goto("/");
+  await page.goto("/log");
   await pickOnly(page, ["slack"]);
   const record = await recordStep(page);
   const slack = record.getByRole("region", { name: REGION.slack });
@@ -484,7 +484,7 @@ test("a slow channel list reserves its row and holds the primary button", async 
   page,
 }) => {
   await fixture(page, { channelDelayMs: 2500 });
-  await page.goto("/");
+  await page.goto("/log");
   await pickOnly(page, ["slack"]);
   const record = await recordStep(page);
   const slack = record.getByRole("region", { name: REGION.slack });
@@ -506,7 +506,7 @@ test("a failed channel list offers a retry and doesn't block the others", async 
 }) => {
   allowed = API_FAILED;
   const state = await fixture(page, { channelFailures: 100 });
-  await page.goto("/");
+  await page.goto("/log");
   await pickOnly(page, ["slack", "linear"]);
   const record = await recordStep(page);
   const slack = record.getByRole("region", { name: REGION.slack });
@@ -530,7 +530,7 @@ test("a failed save keeps the choices and succeeds on retry", async ({
 }) => {
   allowed = API_FAILED;
   const state = await fixture(page, { saveFailures: 1 });
-  await page.goto("/");
+  await page.goto("/log");
   await pickOnly(page, ["slack"]);
   const record = await recordStep(page);
   await record.getByRole("button", { name: "Start recording" }).click();
@@ -554,7 +554,7 @@ test("a single Linear team and a reconnected Slack keep their scopes", async ({
       channel.id === "C_DESIGN" ? { ...channel, recorded: true } : channel
     ),
   });
-  await page.goto("/");
+  await page.goto("/log");
   await pickOnly(page, ["slack", "linear"]);
   const record = await recordStep(page);
   await expect(
@@ -577,7 +577,7 @@ test("keyboard only: Tab and Space pick, Enter connects, Esc closes", async ({
   page,
 }) => {
   await fixture(page, { githubPage: true });
-  await page.goto("/");
+  await page.goto("/log");
   const pick = dialog(page);
   await expect(
     pick.getByRole("heading", { name: "Pick your sources" })
@@ -623,7 +623,7 @@ for (const theme of ["light", "dark"] as const) {
     await page.setViewportSize({ width: 375, height: 812 });
     await freshOnboarding(page, theme);
     await fixture(page, { githubPage: true });
-    await page.goto("/");
+    await page.goto("/log");
     const pick = dialog(page);
     await expect(
       pick.getByRole("heading", { name: "Pick your sources" })

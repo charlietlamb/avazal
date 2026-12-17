@@ -5,24 +5,17 @@ import {
 import { ClientOnly, createFileRoute, redirect } from "@tanstack/react-router";
 import { DashboardGate } from "@/components/dashboard/dashboard-gate";
 import { LedgerNav } from "@/components/dashboard/ledger-nav";
+import { loadLog } from "@/components/dashboard/load-log";
 import { Landing } from "@/components/landing/landing";
-import { showsSampleData } from "@/ledger/api/ledger";
 import { DashboardLayout } from "@/ledger/components/shell/dashboard-layout";
 import { DashboardPending } from "@/ledger/components/shell/dashboard-pending";
 import { LogPage } from "@/ledger/features/log/log-page";
-import {
-  toLogFilters,
-  validateLogSearch,
-} from "@/ledger/features/log/log-search";
-import { logEventsOptions, refreshLogHead } from "@/ledger/queries/log-queries";
-import { peopleOptions } from "@/ledger/queries/people-queries";
-import { sessionOptions } from "@/ledger/queries/settings-queries";
-import { sourcesOptions } from "@/ledger/queries/source-queries";
+import { validateLogSearch } from "@/ledger/features/log/log-search";
 import { dashboardSession } from "@/lib/auth/dashboard-session";
 import { state } from "@/lib/auth/session-state";
 import { desktop } from "@/lib/desktop/desktop";
+import { demoSite } from "@/lib/site/demo-site";
 import { homeHead } from "@/lib/site/home-head";
-import { queryClient } from "@/query-client";
 
 const signInError = (search: Record<string, unknown>) => {
   const error = search[SIGN_IN_ERROR_PARAM];
@@ -35,7 +28,7 @@ export const Route = createFileRoute("/")({
     ...validateLogSearch(search),
     ...signInError(search),
   }),
-  beforeLoad: ({ location }) => {
+  beforeLoad: async ({ location }) => {
     if (carriesSignInError(location.searchStr)) {
       return state("signedOut");
     }
@@ -47,40 +40,41 @@ export const Route = createFileRoute("/")({
         replace: true,
       });
     }
-    return dashboardSession();
+    const session = await dashboardSession();
+    if (!demoSite && session.session === "signedIn") {
+      const search = validateLogSearch(location.search);
+      if (Object.values(search).some((value) => value !== undefined)) {
+        throw redirect({
+          to: "/log",
+          search,
+          hash: location.hash,
+          replace: true,
+        });
+      }
+      throw redirect({ to: "/w/chat", hash: location.hash, replace: true });
+    }
+    return session;
   },
   loaderDeps: ({ search }) => ({ search }),
-  loader: ({ cause, context, deps }) => {
-    if (typeof window === "undefined" || context.session !== "signedIn") {
-      return;
-    }
-    queryClient.prefetchQuery(sessionOptions());
-    if (showsSampleData) {
-      queryClient.prefetchQuery(sourcesOptions());
-      queryClient.prefetchQuery(peopleOptions());
-    }
-    const filters = toLogFilters(deps.search);
-    const events = logEventsOptions(filters);
-    if (cause === "stay") {
-      return queryClient.ensureInfiniteQueryData(events);
-    }
-    if (cause === "enter") {
-      refreshLogHead(queryClient, filters);
-    }
-    queryClient.prefetchInfiniteQuery(events);
-  },
+  loader: ({ cause, context, deps }) =>
+    demoSite ? loadLog(cause, context.session, deps.search) : undefined,
   component: Home,
 });
 
 function Home() {
   const { session } = Route.useRouteContext();
+  const landing = <Landing />;
   return (
-    <DashboardGate session={session} signedOut={<Landing />}>
-      <ClientOnly fallback={<DashboardPending nav={<LedgerNav />} />}>
-        <DashboardLayout nav={<LedgerNav />}>
-          <LogPage />
-        </DashboardLayout>
-      </ClientOnly>
+    <DashboardGate session={session} signedOut={landing}>
+      {demoSite ? (
+        <ClientOnly fallback={<DashboardPending nav={<LedgerNav />} />}>
+          <DashboardLayout nav={<LedgerNav />}>
+            <LogPage />
+          </DashboardLayout>
+        </ClientOnly>
+      ) : (
+        landing
+      )}
     </DashboardGate>
   );
 }

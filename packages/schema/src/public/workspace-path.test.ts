@@ -55,9 +55,14 @@ describe("legacyWorkspaceHref", () => {
     );
   });
 
-  test("leaves the Ledger Inbox unless it carries old mail state", () => {
-    expect(legacyWorkspaceHref("/inbox")).toBeNull();
-    expect(legacyWorkspaceHref("/inbox/", "?open=ask_1")).toBeNull();
+  test("sends retired Ledger Inbox links to chat and keeps old mail links", () => {
+    expect(legacyWorkspaceHref("/inbox")).toBe("/w/chat");
+    expect(legacyWorkspaceHref("/inbox", "", true)).toBeNull();
+    expect(legacyWorkspaceHref("/inbox/", "?open=ask_1")).toBe("/w/chat");
+    expect(legacyWorkspaceHref("/inbox/", "?open=ask_1", true)).toBeNull();
+    expect(legacyWorkspaceHref("/inbox", "?open=ask_1&conversation=abc")).toBe(
+      "/w/chat?conversation=abc"
+    );
     expect(legacyWorkspaceHref("/inbox", "?tab=needs_reply")).toBe(
       "/w/inbox?tab=needs_reply"
     );

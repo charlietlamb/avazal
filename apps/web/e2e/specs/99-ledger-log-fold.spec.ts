@@ -41,7 +41,7 @@ const expectCheckPane = async (page: Page) => {
 test("repeated checks fold into one counted row that opens its latest check and expands in place", async ({
   page,
 }, info) => {
-  await openLedger(page, "/");
+  await openLedger(page, "/log");
   const big = bigFold(page);
   await expect(big).toHaveAttribute("aria-expanded", "false");
   await expect(big.getByTitle("1 failed")).toBeVisible();
@@ -84,7 +84,7 @@ test("repeated checks fold into one counted row that opens its latest check and 
 test("a standalone check row opens the pane with its commit, outcome and GitHub run", async ({
   page,
 }) => {
-  await openLedger(page, "/");
+  await openLedger(page, "/log");
   const row = checkRows(page).filter({ hasText: "e088093" });
   await row.getByText("e088093").click();
   await expect(page).toHaveURL(opened("evt_checks_other"));
@@ -95,7 +95,7 @@ test("a standalone check row opens the pane with its commit, outcome and GitHub 
 });
 
 test("j and k step over a folded run as one row", async ({ page }) => {
-  await openLedger(page, "/");
+  await openLedger(page, "/log");
   await scrollOf(page).locator("button", { hasText: "#1184" }).first().click();
   await expect(page).toHaveURL(opened("evt_01log1042githubmerged1184"));
 

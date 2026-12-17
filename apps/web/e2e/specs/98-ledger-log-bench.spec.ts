@@ -23,7 +23,7 @@ test("Log load, revisit and fast scroll", async ({ page }, info) => {
   const cold: Served = { requests: 0, bytes: 0 };
   await serveFixture(page, cold);
   await watchFirstRow(page);
-  await page.goto("/");
+  await page.goto("/log");
   const coldRow = await firstRow(page);
   await page.waitForTimeout(SAVED_MS);
   await page.evaluate(() =>

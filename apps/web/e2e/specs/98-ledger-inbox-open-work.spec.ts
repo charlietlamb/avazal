@@ -8,9 +8,10 @@ import {
 } from "@/ledger/api/mock/seed/ask-builders";
 import { dan, maya } from "@/ledger/api/mock/seed/people";
 import { openLedger } from "../ledger/support/ledger-page";
-import { mockOnly } from "../ledger/support/tier";
+import { demoOnly, mockOnly } from "../ledger/support/tier";
 
 mockOnly();
+demoOnly();
 
 const at = "2026-12-03T10:40:00Z";
 

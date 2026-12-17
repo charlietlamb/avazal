@@ -122,8 +122,25 @@ const movedHref = (
     ? `${workspacePath(pathname)}${search}`
     : null;
 
-export const legacyWorkspaceHref = (pathname: string, search = "") =>
-  movedHref(pathname, search, WEB_KEPT_PATHS);
+export const legacyWorkspaceHref = (
+  pathname: string,
+  search = "",
+  keepLedgerInbox = false
+) => {
+  const moved = movedHref(pathname, search, WEB_KEPT_PATHS);
+  if (
+    moved === null &&
+    !keepLedgerInbox &&
+    pathname.replace(TRAILING_SLASHES, "") === "/inbox"
+  ) {
+    const params = new URLSearchParams(search);
+    params.delete("open");
+    return params.size === 0
+      ? WORKSPACE_PATHS.chat
+      : `${WORKSPACE_PATHS.chat}?${params}`;
+  }
+  return moved;
+};
 
 export const desktopWorkspaceHref = (href: string) => {
   const { pathname, search, hash } = new URL(href, "http://desktop.invalid");

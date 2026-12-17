@@ -22,7 +22,7 @@ test("a customer's email shows on its chain, in the Inbox and the Log", async ({
   await expect(
     main(page).getByRole("heading", { name: SUBJECT })
   ).toBeVisible();
-  await openLedger(page, "/");
+  await openLedger(page, "/log");
   await expect(main(page).getByText(SUBJECT).first()).toBeVisible();
 });
 

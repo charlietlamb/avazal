@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { openLedger } from "../ledger/support/ledger-page";
 import { mockOnly } from "../ledger/support/tier";
 
-const LOG_OPEN = /\/\?.*open=/;
+const LOG_OPEN = /\/log\?.*open=/;
 const DEFAULT_WIDTH = 440;
 const MIN_WIDTH = 300;
 const MAX_WIDTH = 640;
@@ -12,7 +12,7 @@ mockOnly();
 test.use({ viewport: { width: 1440, height: 900 } });
 
 const openEvent = async (page: Page) => {
-  await openLedger(page, "/");
+  await openLedger(page, "/log");
   await page.getByText("#1184").first().click();
   await expect(page).toHaveURL(LOG_OPEN);
 };

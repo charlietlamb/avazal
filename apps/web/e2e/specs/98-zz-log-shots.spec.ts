@@ -49,7 +49,7 @@ const deliver = async (sourceId: string, sha: string) => {
 
 const seed = async (page: Page) => {
   await signInWithTestOrg(page);
-  await page.goto("/");
+  await page.goto("/log");
   await expect(
     page.getByRole("heading", { name: "Log", exact: true })
   ).toBeVisible({ timeout: 60_000 });
@@ -111,7 +111,7 @@ test("live log screenshots", async ({ browser }) => {
       viewport: variant.size,
     });
     const shot = await ctx.newPage();
-    await shot.goto("/");
+    await shot.goto("/log");
     await expect(shot.getByText("Deployed f05b8a1")).toBeVisible({
       timeout: 60_000,
     });

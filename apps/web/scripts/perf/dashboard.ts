@@ -182,7 +182,7 @@ const signedState = async (browser: Browser) => {
   }
   const context = await browser.newContext({ baseURL: BASE });
   const page = await context.newPage();
-  await page.goto("/");
+  await page.goto("/log");
   const status = await page.evaluate(async () => {
     let response = await fetch("/api/dev/sign-in", { method: "POST" });
     for (
@@ -509,7 +509,7 @@ const session = async (browser: Browser, state: State, run: number) => {
     dropped: droppedFrames(scrollTrace, scrollFrom, scrollTo),
     emptyMs: timeIn(scrollTrace, scrollFrom, scrollTo, ["blank", "empty"]),
   };
-  await page.goto("/", { waitUntil: "commit" });
+  await page.goto("/log", { waitUntil: "commit" });
   await ready(page, "Log");
   await page.waitForTimeout(2000);
   await takeRenders(page);

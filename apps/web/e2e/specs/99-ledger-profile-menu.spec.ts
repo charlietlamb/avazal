@@ -16,7 +16,7 @@ const openProfileMenu = async (page: Page) => {
 };
 
 const focusProfileTrigger = async (page: Page) => {
-  await page.goto("/");
+  await page.goto("/log");
   await expect(page.locator("[data-skeleton]")).toHaveCount(0);
   const trigger = page.getByRole("button", { name: PROFILE_MENU });
   await trigger.focus();
@@ -137,7 +137,7 @@ test("keeps the profile menu reachable on narrow screens and opens Settings", as
   page,
 }, testInfo) => {
   await page.setViewportSize({ width: 320, height: 700 });
-  await page.goto("/");
+  await page.goto("/log");
   const sidebar = page.getByRole("button", { name: "Toggle sidebar" });
   await sidebar.click();
   const menu = await openProfileMenu(page);
@@ -156,7 +156,7 @@ test("signs the current account out through the existing dashboard flow", async 
   await page.context().clearCookies();
   const signedIn = await page.request.post("/api/dev/sign-in");
   expect(signedIn.ok()).toBe(true);
-  await page.goto("/");
+  await page.goto("/log");
   const menu = await openProfileMenu(page);
   const navigation = page.waitForEvent("framenavigated", {
     predicate: (frame) => frame === page.mainFrame(),
@@ -193,21 +193,21 @@ test("opens Switch account from the keyboard and returns focus on Escape", async
 });
 
 test("switches between two signed-in accounts", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/log");
   const second = await addSecondAccount(page);
-  await page.goto("/");
+  await page.goto("/log");
   const accounts = await openAccounts(page);
   await expect(accounts.getByText(OWNER_EMAIL)).toBeVisible();
   await expect(accounts.getByText(second)).toBeVisible();
   await expect(accounts.getByLabel("Signed in")).toHaveCount(1);
 
   await switchTo(page, second);
-  await page.goto("/");
+  await page.goto("/log");
   await switchTo(page, OWNER_EMAIL);
 });
 
 test("Add account asks Google which account to use", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/log");
   await page.route(GOOGLE_AUTHORIZE, (route) =>
     route.fulfill({ body: "google", contentType: "text/plain" })
   );
@@ -224,9 +224,9 @@ for (const colorScheme of ["dark", "light"] as const) {
     }, testInfo) => {
       await page.emulateMedia({ colorScheme });
       await page.setViewportSize({ width, height: 720 });
-      await page.goto("/");
+      await page.goto("/log");
       const second = await addSecondAccount(page);
-      await page.goto("/");
+      await page.goto("/log");
       if (width < 768) {
         await page.getByRole("button", { name: "Toggle sidebar" }).click();
       }

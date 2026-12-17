@@ -2,7 +2,9 @@ import { getRouteApi } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { type LogSearch, toLogFilters } from "@/ledger/features/log/log-search";
 
-const route = getRouteApi("/");
+const route = getRouteApi(
+  import.meta.env.VITE_DEMO_SITE === "true" ? "/" : "/_dashboard/log"
+);
 
 export function useLogSearch() {
   const search = route.useSearch();

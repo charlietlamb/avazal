@@ -117,7 +117,7 @@ test("the log reads the ledger, follows new events without a reload and pauses w
 }) => {
   const responses = proxiedResponses(page);
   await signInWithTestOrg(page);
-  await page.goto("/");
+  await page.goto("/log");
 
   const log = header(page, "Log");
   await expect(log).toBeVisible({ timeout: LOADED });
@@ -187,7 +187,7 @@ test("people lists who acted in ingested events, searches them and opens a perso
 }) => {
   const responses = proxiedResponses(page);
   await signInWithTestOrg(page);
-  await page.goto("/");
+  await page.goto("/log");
   const sidebar = page.getByRole("navigation", { name: "Dashboard" });
   await expect(sidebar.getByRole("link", { name: "People" })).toBeVisible({
     timeout: LOADED,

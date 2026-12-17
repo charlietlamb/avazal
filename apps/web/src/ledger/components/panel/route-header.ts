@@ -4,6 +4,7 @@ import { logGlyph } from "@/ledger/components/icon/glyphs/nav-glyphs";
 import {
   ACCOUNT_SETTINGS,
   BOARDS,
+  LOG_PATH,
   SETTINGS_PAGE,
   STAFF_PAGES,
   WORKSPACE_SETTINGS,
@@ -22,7 +23,7 @@ interface RouteHeader {
 
 const SETTINGS = [...ACCOUNT_SETTINGS, ...WORKSPACE_SETTINGS];
 const PAGES = [...BOARDS, ...Object.values(STAFF_PAGES)];
-const LOG = BOARDS.find(({ to }) => to === "/");
+const LOG = BOARDS.find(({ to }) => to === LOG_PATH);
 
 const parentOf = (pathname: string) =>
   pathname.startsWith("/events/")

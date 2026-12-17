@@ -1,5 +1,6 @@
 import { redirect } from "@tanstack/react-router";
 import { showsSampleData } from "@/ledger/api/ledger";
+import { LOG_PATH } from "@/ledger/components/shell/dashboard-pages";
 
 const PENDING_BOARDS = ["/settings/people", "/settings/data"] as const;
 
@@ -17,6 +18,6 @@ export const boardAvailable = (href: string) =>
 
 export const leavePendingBoard = (pathname: string) => {
   if (!boardAvailable(pathname)) {
-    throw redirect({ to: "/", replace: true });
+    throw redirect({ to: LOG_PATH, replace: true });
   }
 };

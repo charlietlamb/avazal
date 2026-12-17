@@ -21,9 +21,8 @@ const FIRST_LOAD = BUSY.split(", ")
   .join(", ");
 
 const PAGES = [
-  ["log", "/"],
-  ["event-pane", "/?open=evt_01log1042githubmerged1184"],
-  ["inbox", "/inbox"],
+  ["log", "/log"],
+  ["event-pane", "/log?open=evt_01log1042githubmerged1184"],
   ["chains", "/chains"],
   ["chain", "/chains/ENG-412"],
   ["people", "/people"],

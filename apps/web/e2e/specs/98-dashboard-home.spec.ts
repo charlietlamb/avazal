@@ -19,7 +19,7 @@ test.describe("signed out", () => {
   test("/ is the landing page", async ({ page }) => {
     await page.goto("/");
     await expect(
-      page.getByRole("button", { name: "Request access" })
+      page.locator("header").getByRole("button", { name: "Request access" })
     ).toBeVisible({ timeout: LOADED });
     await expect(nav(page)).toHaveCount(0);
   });
@@ -40,18 +40,29 @@ test.describe("signed in", () => {
     await signInWithTestOrg(page);
   });
 
-  test("/ is the dashboard's Events log", async ({ page }) => {
-    await page.goto("/");
+  test("the Ledger Log and its old event links remain accessible", async ({
+    page,
+  }) => {
+    await page.goto("/log");
     await expect(dashboardHeading(page, "Log")).toBeVisible({
       timeout: LOADED,
     });
-    await expect(page).toHaveURL((url) => url.pathname === "/");
+    await expect(nav(page).getByRole("link", { name: "Inbox" })).toHaveCount(0);
+    await page.goto("/?open=evt_01log1042githubmerged1184#event", {
+      waitUntil: "commit",
+    });
+    await expect(page).toHaveURL(
+      (url) =>
+        url.pathname === "/log" &&
+        url.searchParams.get("open") === "evt_01log1042githubmerged1184" &&
+        url.hash === "#event"
+    );
   });
 
   test("a sign-in error on / is shown and cleared even with a live session", async ({
     page,
   }) => {
-    await page.goto("/");
+    await page.goto("/log");
     await expect(dashboardHeading(page, "Log")).toBeVisible({
       timeout: LOADED,
     });
@@ -60,7 +71,7 @@ test.describe("signed in", () => {
       timeout: LOADED,
     });
     await expect(page).toHaveURL(
-      (url) => !url.searchParams.has("error") && url.pathname === "/"
+      (url) => !url.searchParams.has("error") && url.pathname === "/w/chat"
     );
   });
 
@@ -68,20 +79,20 @@ test.describe("signed in", () => {
     test.use({ storageState: { cookies: [], origins: [] } });
 
     test("the user menu opens the profile and signs out", async ({ page }) => {
-      await page.goto("/");
+      await page.goto("/log");
       const user = nav(page).getByRole("button", { name: "Charlie Lamb" });
       await user.click({ timeout: LOADED });
       await page.getByRole("menuitem", { name: "Profile" }).click();
       await expect(page).toHaveURL(
         (url) => url.pathname === "/settings/profile"
       );
-      await page.goto("/");
+      await page.goto("/log");
       await nav(page).getByRole("button", { name: "Charlie Lamb" }).click({
         timeout: LOADED,
       });
       await page.getByRole("menuitem", { name: "Sign out" }).click();
       await expect(
-        page.getByRole("button", { name: "Request access" })
+        page.locator("header").getByRole("button", { name: "Request access" })
       ).toBeVisible({ timeout: LOADED });
     });
   });
@@ -143,7 +154,7 @@ test.describe("signed in", () => {
     page,
   }) => {
     mockOnly();
-    await page.goto("/");
+    await page.goto("/log");
     for (const [link, heading, path] of [
       ["Chains", "Chains", "/chains"],
       ["People", "People", "/people"],
@@ -156,7 +167,7 @@ test.describe("signed in", () => {
     }
     await nav(page).getByRole("link", { name: "Settings" }).click();
     await expect(page).toHaveURL((url) => url.pathname === "/settings/general");
-    await page.goto("/");
+    await page.goto("/log");
     await expect(
       nav(page).getByRole("link", { name: "Workspace" })
     ).toHaveCount(0);
@@ -184,7 +195,7 @@ test.describe("signed in", () => {
     page,
   }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/");
+    await page.goto("/log");
     await page.getByRole("button", { name: "Toggle sidebar" }).click();
     await nav(page).getByRole("link", { name: "Chains" }).click();
     await expect(dashboardHeading(page, "Chains")).toBeVisible();
@@ -196,7 +207,7 @@ test.describe("signed in", () => {
   }) => {
     mockOnly();
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/");
+    await page.goto("/log");
     await expect(dashboardHeading(page, "Log")).toBeVisible({
       timeout: LOADED,
     });

@@ -29,6 +29,14 @@ describe("legacyRedirectResponse", () => {
     );
   });
 
+  test("redirects old Ledger Inbox links to chat without the retired selection", () => {
+    const response = respond("/inbox?open=ask_1");
+    expect(response?.status).toBe(308);
+    expect(response?.headers.get("location")).toBe(
+      "https://www.avazal.com/w/chat"
+    );
+  });
+
   test("leaves a sign-in error at / whatever else the query carries", () => {
     expect(respond("/?error=state_mismatch&thread=t1&tab=all")).toBeNull();
   });

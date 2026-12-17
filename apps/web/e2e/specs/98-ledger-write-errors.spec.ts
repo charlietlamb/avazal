@@ -3,7 +3,7 @@ import { openLedger } from "../ledger/support/ledger-page";
 import { mockOnly } from "../ledger/support/tier";
 
 const KEY_ACTIONS = /actions$/;
-const LOG_OPEN = /\/\?.*open=/;
+const LOG_OPEN = /\/log\?.*open=/;
 const ONE_LINE = 56;
 
 mockOnly();

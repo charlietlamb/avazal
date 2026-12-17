@@ -4,6 +4,7 @@ import { backGlyph } from "@/ledger/components/icon/glyphs/common-glyphs";
 import { Icon } from "@/ledger/components/icon/icon";
 import {
   ACCOUNT_SETTINGS,
+  LOG_PATH,
   WORKSPACE_SETTINGS,
 } from "@/ledger/components/shell/dashboard-pages";
 import { DashboardSidebar } from "@/ledger/components/shell/dashboard-sidebar";
@@ -22,7 +23,7 @@ export function SettingsSidebar() {
       <div className="flex h-10 shrink-0 items-center gap-0.5 pr-8">
         <Link
           className="flex h-8 grow items-center gap-2 px-2 font-semibold text-ink text-sm/5 tracking-heading outline-none"
-          to="/"
+          to={LOG_PATH}
         >
           <Icon className="text-icon" glyph={backGlyph} />
           Settings

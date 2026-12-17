@@ -5,3 +5,9 @@ const readsMock =
 
 export const mockOnly = () =>
   test.skip(!readsMock, "reads the in-browser Ledger mock");
+
+export const demoOnly = () =>
+  test.skip(
+    process.env.VITE_DEMO_SITE !== "true",
+    "Ledger Inbox is only available in the demo and desktop app"
+  );

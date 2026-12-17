@@ -10,7 +10,7 @@ for (const theme of ["light", "dark"] as const) {
     page,
   }, info) => {
     await page.emulateMedia({ colorScheme: theme });
-    await openLedger(page, "/");
+    await openLedger(page, "/log");
 
     const header = page.locator("main header").first();
     const title = header.getByRole("heading", { name: "Log" });

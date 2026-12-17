@@ -80,16 +80,8 @@ test("a failing open event offers a retry that recovers", async ({
   await expect(page.getByRole("heading", { name: "Log" })).toBeVisible();
 });
 
-test("a bad open inbox item answers at once", async ({ page }) => {
-  const calls = countCalls(page, "inbox.get");
-  await page.goto("/inbox?open=garbage");
-  await expect(page.getByText("This item isn’t available")).toBeVisible();
-  await expectNoCrash(page);
-  expect(calls).toHaveLength(1);
-});
-
 test("tampered Log filters fall back to defaults", async ({ page }) => {
-  await page.goto("/?range=nonsense&view=zzz&sources=%5B%22nope%22%5D");
+  await page.goto("/log?range=nonsense&view=zzz&sources=%5B%22nope%22%5D");
   await expect(page.getByRole("heading", { name: "Log" })).toBeVisible();
   await expectNoCrash(page);
   await expect(page.getByRole("button", { name: "This week" })).toBeVisible();

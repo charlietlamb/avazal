@@ -3,6 +3,7 @@ import { signInWithTestOrg, toasts } from "../support";
 
 const MOVED: readonly (readonly [string, string])[] = [
   ["/chat", "/w/chat"],
+  ["/inbox/?open=ask_old", "/w/chat"],
   ["/inbox?tab=all&thread=t1", "/w/inbox?tab=all&thread=t1"],
   ["/agents?run=arun_1", "/w/agents?run=arun_1"],
   ["/calendar", "/w/calendar"],
@@ -148,7 +149,11 @@ for (const signedIn of [false, true]) {
     }) => {
       await page.goto("/?error=state_mismatch");
       await showsSignInError(page);
-      await settlesAt(page, "/", "");
+      await expect(page).toHaveURL(
+        (url) =>
+          url.pathname === (signedIn ? "/w/chat" : "/") &&
+          !url.searchParams.has("error")
+      );
     });
 
     test("an old settings link keeps its query and hash", async ({ page }) => {
