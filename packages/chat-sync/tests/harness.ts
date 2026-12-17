@@ -30,7 +30,7 @@ import { SLACK_PROVIDER_ID, SlackWireLive } from "@avazal/slack/transport/wire";
 import { FetchHttpClient } from "@effect/platform";
 import { eq } from "drizzle-orm";
 import { Clock, Duration, Effect, Layer, Option, Redacted, Ref } from "effect";
-import { ChatJobs } from "../src/services/chat-jobs";
+import { ChatJobs, type ChatJobsShape } from "../src/services/chat-jobs";
 import { ChatSync, ChatSyncLive } from "../src/services/chat-sync";
 import {
   ChatConnectLive,
@@ -45,17 +45,20 @@ const enqueueBroken = Effect.runSync(Ref.make(false));
 
 export const breakEnqueue = (broken: boolean) => Ref.set(enqueueBroken, broken);
 
-const RecordedJobs = Layer.succeed(
-  ChatJobs,
-  ChatJobs.of({
-    enqueue: (job) =>
-      Effect.flatMap(Ref.get(enqueueBroken), (broken) =>
-        broken
-          ? Effect.fail(new Transient({ reason: "queue unavailable" }))
-          : Ref.update(jobLog, (jobs) => [...jobs, job])
-      ),
-  })
-);
+const recordJobs = (beforeEnqueue: ChatJobsShape["enqueue"]) =>
+  Layer.succeed(
+    ChatJobs,
+    ChatJobs.of({
+      enqueue: (job) =>
+        Effect.zipRight(beforeEnqueue(job), Ref.get(enqueueBroken)).pipe(
+          Effect.flatMap((broken) =>
+            broken
+              ? Effect.fail(new Transient({ reason: "queue unavailable" }))
+              : Ref.update(jobLog, (jobs) => [...jobs, job])
+          )
+        ),
+    })
+  );
 
 const announcementLog = Effect.runSync(Ref.make<readonly Announcement[]>([]));
 
@@ -112,7 +115,8 @@ export const harness = <S = never>(
   listed: boolean,
   fake: SlackFakeOptions = {},
   budgets: Layer.Layer<RateBudgets, never, Database> = RateBudgetsLive,
-  surfaces = Layer.empty as Layer.Layer<S>
+  surfaces = Layer.empty as Layer.Layer<S>,
+  beforeEnqueue: ChatJobsShape["enqueue"] = () => Effect.void
 ) =>
   Layer.mergeAll(ChatSyncLive, ChatConnectLive).pipe(
     Layer.provideMerge(surfaces),
@@ -122,7 +126,7 @@ export const harness = <S = never>(
       Layer.mergeAll(
         slackConfig(listed),
         budgets,
-        RecordedJobs,
+        recordJobs(beforeEnqueue),
         RecordedAnnouncements
       )
     ),
