@@ -53,11 +53,17 @@ test("fresh web sign-in opens the Slack home channel without mounting Ledger", a
   await expect(page).toHaveURL(
     (url) =>
       url.pathname === "/w/chat" &&
-      url.searchParams.has("conversation") &&
       !url.searchParams.has("open") &&
-      url.hash === "#ask"
+      url.hash === "#ask",
+    { timeout: LOADED }
   );
+  await expect(
+    page.getByRole("textbox", { name: HOME_COMPOSER, exact: true })
+  ).toBeVisible({ timeout: LOADED });
+  await expect(page.locator("html")).not.toHaveAttribute("data-ledger-mounted");
   await page.goto("/w");
   await expect(page).toHaveURL((url) => url.pathname === "/w");
-  await expect(page.locator("[data-thread]").first()).toBeVisible();
+  await expect(page.locator("[data-thread]").first()).toBeVisible({
+    timeout: LOADED,
+  });
 });

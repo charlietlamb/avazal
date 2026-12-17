@@ -48,7 +48,9 @@ test.describe("signed in", () => {
       timeout: LOADED,
     });
     await expect(nav(page).getByRole("link", { name: "Inbox" })).toHaveCount(0);
-    await page.goto("/?open=evt_01log1042githubmerged1184#event");
+    await page.goto("/?open=evt_01log1042githubmerged1184#event", {
+      waitUntil: "commit",
+    });
     await expect(page).toHaveURL(
       (url) =>
         url.pathname === "/log" &&
