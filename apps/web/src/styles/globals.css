@@ -550,28 +550,6 @@ html[data-pane-dragging] * {
   }
 }
 
-.landing-frame-fade {
-  mask-image: linear-gradient(
-    to bottom,
-    rgb(0 0 0 / 1) 78.0%,
-    rgb(0 0 0 / 0.987) 79.8%,
-    rgb(0 0 0 / 0.951) 81.4%,
-    rgb(0 0 0 / 0.896) 83.0%,
-    rgb(0 0 0 / 0.825) 84.4%,
-    rgb(0 0 0 / 0.741) 85.8%,
-    rgb(0 0 0 / 0.648) 87.0%,
-    rgb(0 0 0 / 0.55) 88.4%,
-    rgb(0 0 0 / 0.45) 89.6%,
-    rgb(0 0 0 / 0.352) 91.0%,
-    rgb(0 0 0 / 0.259) 92.2%,
-    rgb(0 0 0 / 0.175) 93.6%,
-    rgb(0 0 0 / 0.104) 95.1%,
-    rgb(0 0 0 / 0.049) 96.6%,
-    rgb(0 0 0 / 0.013) 98.2%,
-    rgb(0 0 0 / 0) 100.0%
-  );
-}
-
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: var(--transition-duration-layout-open);

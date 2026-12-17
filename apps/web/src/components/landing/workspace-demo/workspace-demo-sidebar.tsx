@@ -59,7 +59,7 @@ function DemoRail({ chat }: { readonly chat: boolean }) {
   );
 }
 
-function ChannelList({ channel }: { readonly channel: string }) {
+function ChannelList() {
   return (
     <>
       <SidebarHead title="Fernhouse">
@@ -74,7 +74,7 @@ function ChannelList({ channel }: { readonly channel: string }) {
         <SidebarSection label="Channels">
           {["general", "engineering", "launch"].map((name) => (
             <SidebarItem key={name}>
-              <SidebarItem.Button active={name === channel} render={<div />}>
+              <SidebarItem.Button active={name === "launch"} render={<div />}>
                 <SidebarItem.Icon>
                   <HashIcon />
                 </SidebarItem.Icon>
@@ -89,38 +89,33 @@ function ChannelList({ channel }: { readonly channel: string }) {
 }
 
 export function WorkspaceDemoSidebar({
-  channel,
-  domains,
-  tls,
-  focus,
+  chat,
+  data,
 }: {
-  readonly channel: "engineering" | "launch" | null;
-  readonly domains: DemoRun;
-  readonly tls: DemoRun;
-  readonly focus: "domains" | "tls";
+  readonly chat: boolean;
+  readonly data: DemoRun;
 }) {
-  const sections = groupRuns([domains.run, tls.run]);
   return (
     <>
-      <DemoRail chat={channel !== null} />
-      <aside className="hidden w-44 shrink-0 flex-col lg:flex xl:w-54">
-        {channel === null ? (
+      <DemoRail chat={chat} />
+      <aside className="hidden w-44 shrink-0 flex-col xl:flex xl:w-54">
+        {chat ? (
+          <ChannelList />
+        ) : (
           <>
             <AgentsSidebarHead filtering={false} onToggleFilter={noop} />
             <div className="px-2">
-              <AgentsNav agents={2} canStart onNewRun={noop} toFix={0} />
-              {sections.map((section) => (
+              <AgentsNav agents={1} canStart onNewRun={noop} toFix={0} />
+              {groupRuns([data.run]).map((section) => (
                 <RunSection
                   key={section.id}
                   onSelect={noop}
                   section={section}
-                  selectedId={(focus === "tls" ? tls : domains).run.id}
+                  selectedId={data.run.id}
                 />
               ))}
             </div>
           </>
-        ) : (
-          <ChannelList channel={channel} />
         )}
       </aside>
     </>
