@@ -1,8 +1,10 @@
 import { sql } from "drizzle-orm";
+import { Array as Arr } from "effect";
 import { currentVersions } from "../../db/tables/current-versions";
 import { versionLog } from "../../db/tables/version-log";
 import type { LedgerTx } from "../../store/ledger-db";
 import { int8Array, textArray } from "../../store/pg-array";
+import { WRITE_BATCH_ROWS } from "../../store/write-batch-rows";
 
 export interface Swap {
   readonly change: "append" | "replay" | "quarantine" | "reactivate";
@@ -44,25 +46,25 @@ export const swapVersions = async (
   orgId: string,
   swaps: readonly Swap[]
 ) => {
-  const logged = await tx
-    .insert(versionLog)
-    .values(swaps.map((swap) => ({ orgId, ...swap })))
-    .returning({
-      seq: versionLog.seq,
-      logicalId: versionLog.logicalId,
-      eventId: versionLog.eventId,
-      change: versionLog.change,
-    });
+  const logged: (typeof versionLog.$inferSelect)[] = [];
+  for (const batch of Arr.chunksOf(swaps, WRITE_BATCH_ROWS)) {
+    logged.push(
+      ...(await tx
+        .insert(versionLog)
+        .values(batch.map((swap) => ({ orgId, ...swap })))
+        .returning())
+    );
+  }
   await closeCurrent(tx, orgId, logged);
   const opened = logged.flatMap(({ logicalId, seq, eventId }) =>
     eventId === null ? [] : [{ orgId, logicalId, seq, eventId }]
   );
-  if (opened.length > 0) {
-    await tx.insert(currentVersions).values(opened);
+  for (const batch of Arr.chunksOf(opened, WRITE_BATCH_ROWS)) {
+    await tx.insert(currentVersions).values(batch);
   }
   const reactivated = logged.filter(({ change }) => change === "reactivate");
   if (reactivated.length > 0) {
     await reopenEdges(tx, orgId, reactivated);
   }
-  return Math.max(...logged.map(({ seq }) => seq));
+  return logged.reduce((highest, { seq }) => Math.max(highest, seq), 0);
 };

@@ -12,31 +12,46 @@ const TICKET_DONE: ReadonlySet<string> = new Set([
   "cancelled",
 ]);
 const CHANGE_FINISHED: ReadonlySet<string> = new Set(["merged", "closed"]);
-const TICKETS = "\u0000tickets";
 
 const joinSeqs = (comp: Component, tickets: readonly Anchor[]) => {
-  const parent = new Map<string, string>();
-  const find = (node: string): string => {
-    const up = parent.get(node) ?? node;
-    if (up === node) {
-      return node;
-    }
-    const top = find(up);
-    parent.set(node, top);
-    return top;
-  };
-  for (const { subject } of tickets) {
-    parent.set(subject, TICKETS);
-  }
   const joined = new Map<string, number>();
-  for (const edge of comp.edges.toSorted(
-    (left, right) => left.seq - right.seq
-  )) {
-    parent.set(find(edge.from), find(edge.to));
-    for (const node of comp.nodes) {
-      if (!joined.has(node) && find(node) === find(TICKETS)) {
-        joined.set(node, edge.seq);
+  const edges = comp.edges.toSorted((left, right) => left.seq - right.seq);
+  const [first] = edges;
+  if (first === undefined) {
+    return joined;
+  }
+  for (const { subject } of tickets) {
+    joined.set(subject, first.seq);
+  }
+
+  const pending = new Map<string, string[]>();
+  const defer = (node: string, neighbor: string) => {
+    const neighbors = pending.get(node) ?? [];
+    neighbors.push(neighbor);
+    pending.set(node, neighbors);
+  };
+  const joinPending = (start: string, seq: number) => {
+    const reached = [start];
+    joined.set(start, seq);
+    for (const node of reached) {
+      for (const neighbor of pending.get(node) ?? []) {
+        if (!joined.has(neighbor)) {
+          joined.set(neighbor, seq);
+          reached.push(neighbor);
+        }
       }
+      pending.delete(node);
+    }
+  };
+
+  for (const { from, to, seq } of edges) {
+    const fromJoined = joined.has(from);
+    const toJoined = joined.has(to);
+    if (!(fromJoined || toJoined)) {
+      defer(from, to);
+      defer(to, from);
+    } else if (fromJoined !== toJoined) {
+      joinPending(fromJoined ? to : from, seq);
     }
   }
   return joined;
@@ -56,14 +71,21 @@ export const isFinished = (
       changes.every((anchor) => CHANGE_FINISHED.has(stateOf(anchor)))
     );
   }
-  if (!tickets.every((anchor) => TICKET_DONE.has(stateOf(anchor)))) {
-    return false;
+  let doneAt = Number.NEGATIVE_INFINITY;
+  for (const { subject } of tickets) {
+    const status = states.get(subject);
+    if (status === undefined || !TICKET_DONE.has(status.state)) {
+      return false;
+    }
+    doneAt = Math.max(doneAt, status.seq);
   }
-  const doneAt = Math.max(...tickets.map(seqOf));
+  const openChanges = changes.filter((anchor) => stateOf(anchor) === OPEN);
+  if (openChanges.length === 0) {
+    return true;
+  }
   const joined = joinSeqs(comp, tickets);
-  return !changes.some(
+  return !openChanges.some(
     (anchor) =>
-      stateOf(anchor) === OPEN &&
       Math.max(joined.get(anchor.subject) ?? 0, seqOf(anchor)) > doneAt
   );
 };

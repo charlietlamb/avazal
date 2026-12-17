@@ -1,3 +1,4 @@
+import { Array as Arr } from "effect";
 import { events } from "../db/tables/events";
 import { backDeliveries } from "../intake/versions/back-deliveries";
 import { fenceDeliveries } from "../intake/versions/fence-deliveries";
@@ -15,6 +16,7 @@ import { insertEdges } from "./envelope-edges";
 import type { LedgerDb, LedgerTx } from "./ledger-db";
 import type { PreparedEvent } from "./prepare-event";
 import { seqWrite } from "./watermark";
+import { WRITE_BATCH_ROWS } from "./write-batch-rows";
 
 export interface Appended {
   readonly outcomes: readonly Outcome[];
@@ -31,22 +33,22 @@ const insertFresh = async (
   reopened: readonly PreparedEvent[],
   items: readonly PreparedEvent[]
 ) => {
-  const appended =
-    fresh.length === 0
-      ? []
-      : await tx
-          .insert(events)
-          .values(
-            fresh.map(
-              ({ refs, refTier, basis, expects, delivery, ...event }) => ({
-                ...event,
-                orgId,
-                sourceId,
-              })
-            )
-          )
-          .returning({ id: events.id, seq: events.seq });
-  const seqs = new Map(appended.map(({ id, seq }) => [id, seq]));
+  const seqs = new Map<string, number>();
+  for (const batch of Arr.chunksOf(fresh, WRITE_BATCH_ROWS)) {
+    const appended = await tx
+      .insert(events)
+      .values(
+        batch.map(({ refs, refTier, basis, expects, delivery, ...event }) => ({
+          ...event,
+          orgId,
+          sourceId,
+        }))
+      )
+      .returning({ id: events.id, seq: events.seq });
+    for (const { id, seq } of appended) {
+      seqs.set(id, seq);
+    }
+  }
   const watermark = await swapVersions(tx, orgId, [
     ...fresh.map(({ id, logicalId }) => ({
       logicalId,

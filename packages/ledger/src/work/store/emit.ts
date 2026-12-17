@@ -1,17 +1,19 @@
 import { ledgerScope } from "@avazal/crypto/scopes/scope";
 import { sql } from "drizzle-orm";
-import { Schema } from "effect";
+import { Array as Arr, Effect, Schema } from "effect";
 import { writeEvents } from "../../store/append-repository";
 import { sealBody } from "../../store/event-body";
 import { eventIdOf, logicalIdOf, versionHash } from "../../store/event-version";
 import type { LedgerTx } from "../../store/ledger-db";
 import { textArray } from "../../store/pg-array";
 import type { PreparedEvent } from "../../store/prepare-event";
+import { yieldToLoop } from "../../store/yield-to-loop";
 import type { Lifecycle } from "../types";
 import { pendingJudgements } from "./pending";
 import { type Run, txRows } from "./tx-rows";
 
 const LEDGER_SOURCE = "src_ledger";
+const PREPARE_BATCH_ROWS = 100;
 
 export interface Emitter {
   readonly floor: number;
@@ -116,11 +118,20 @@ export const emitLifecycle = async (
       values (${emitter.orgId}, ${LEDGER_SOURCE}, 'ledger', 'Ledger', 'ledger', now(), now()) on conflict do nothing`
   );
   const ordinalOf = await ordinals(tx, emitter.orgId, events);
-  const prepared = await Promise.all(
-    events.map((event, index) =>
-      prepare(emitter, tx, event, ordinalOf[index] ?? 0)
-    )
-  );
+  const prepared: PreparedEvent[] = [];
+  for (const batch of Arr.chunksOf(events, PREPARE_BATCH_ROWS)) {
+    if (prepared.length > 0) {
+      await Effect.runPromise(yieldToLoop);
+    }
+    const offset = prepared.length;
+    prepared.push(
+      ...(await Promise.all(
+        batch.map((event, index) =>
+          prepare(emitter, tx, event, ordinalOf[offset + index] ?? 0)
+        )
+      ))
+    );
+  }
   const { seq } = await writeEvents(
     tx,
     emitter.floor,

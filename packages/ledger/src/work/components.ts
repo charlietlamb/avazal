@@ -17,13 +17,15 @@ const byAge = (left: Anchor, right: Anchor) =>
 const groupsOf = (nodes: readonly string[], edges: readonly LinkEdge[]) => {
   const parent = new Map(nodes.map((node) => [node, node]));
   const find = (node: string): string => {
-    const up = parent.get(node) ?? node;
-    if (up === node) {
-      return node;
+    let current = node;
+    let up = parent.get(current) ?? current;
+    while (up !== current) {
+      const grandparent = parent.get(up) ?? up;
+      parent.set(current, grandparent);
+      current = up;
+      up = grandparent;
     }
-    const top = find(up);
-    parent.set(node, top);
-    return top;
+    return current;
   };
   for (const edge of edges) {
     parent.set(find(edge.from), find(edge.to));
@@ -65,6 +67,7 @@ export const componentsOf = (
   anchors: ReadonlyMap<string, Anchor>
 ): Component[] => {
   const { find, groups } = groupsOf(nodes, edges);
+  const edgesByGroup = Map.groupBy(edges, (edge) => find(edge.from));
   return [...groups.values()].flatMap((members) => {
     const sorted = members
       .flatMap((node) => anchors.get(node) ?? [])
@@ -73,9 +76,7 @@ export const componentsOf = (
     if (root === undefined) {
       return [];
     }
-    const inside = edges.filter(
-      (edge) => find(edge.from) === find(root.subject)
-    );
+    const inside = edgesByGroup.get(find(root.subject)) ?? [];
     return [
       {
         id: workIdOf(orgId, root.subject),
