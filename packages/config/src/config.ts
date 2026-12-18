@@ -17,15 +17,14 @@ export const slackApiUrl = Config.string("SLACK_API_URL").pipe(
 const isLoopback = (hostname: string) =>
   hostname === "127.0.0.1" || hostname.endsWith(".localhost");
 
-const isOriginOf = (value: string, production: string) => {
+const isOriginOf = (value: string, accepts: (url: URL) => boolean) => {
   if (!URL.canParse(value)) {
     return false;
   }
   const url = new URL(value);
   return (
     value === url.origin &&
-    (value === production ||
-      (url.protocol === "http:" && isLoopback(url.hostname)))
+    (accepts(url) || (url.protocol === "http:" && isLoopback(url.hostname)))
   );
 };
 
@@ -34,13 +33,18 @@ export const providerOrigin = (name: string, production: string) =>
     Config.withDefault(production),
     Config.validate({
       message: `${name} must be ${production} or loopback.`,
-      validation: (value) => isOriginOf(value, production),
+      validation: (value) =>
+        isOriginOf(value, (url) => url.origin === production),
     })
   );
 
-export const ledgerSiteOrigin = providerOrigin(
-  "LEDGER_SITE_ORIGIN",
-  "https://www.avazal.com"
+export const ledgerSiteOrigin = Config.string("LEDGER_SITE_ORIGIN").pipe(
+  Config.withDefault("https://www.avazal.com"),
+  Config.validate({
+    message: "LEDGER_SITE_ORIGIN must be a bare HTTPS or loopback origin.",
+    validation: (value) =>
+      isOriginOf(value, (url) => url.protocol === "https:"),
+  })
 );
 
 const awsRegion = Config.string("AWS_REGION").pipe(
