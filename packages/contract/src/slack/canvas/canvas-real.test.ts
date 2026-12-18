@@ -20,16 +20,16 @@ const real = (name: string) =>
 const named = realCanvases.map((canvas) => [canvas.name, canvas] as const);
 
 const PLAIN_REFUSALS: Readonly<Record<string, string | undefined>> = {
-  "spec-callout-dates": "Dates can't be saved to Slack from Avazal yet",
-  "planning-checklists":
+  "callout-dates-tables": "Dates can't be saved to Slack from Avazal yet",
+  "nested-checklists":
     "Mentions, dates and @here can't be saved to Slack from Avazal yet",
-  "notes-code-divider": undefined,
-  "roadmap-layout-images":
+  "code-divider": undefined,
+  "columns-and-images":
     "Mentions, dates and @here can't be saved to Slack from Avazal yet",
 };
 
 const RICH_REFUSALS: Readonly<Record<string, string | undefined>> = {
-  "spec-callout-dates":
+  "callout-dates-tables":
     "Slack refuses date chips sent through its API, so edit dates in Slack",
 };
 
@@ -56,8 +56,8 @@ describe("real Slack canvas exports", () => {
   });
 
   test("verification notices a moved date, a changed image and a dropped column", () => {
-    const spec = real("spec-callout-dates");
-    const roadmap = real("roadmap-layout-images");
+    const spec = real("callout-dates-tables");
+    const roadmap = real("columns-and-images");
     for (const [remote, local] of [
       [spec.replace("slack_date:2026-10-27", "slack_date:2026-10-28"), spec],
       [roadmap.replace("F0000000029", "F0000000099"), roadmap],
@@ -131,7 +131,7 @@ it.live(CanvasTestLive)("real canvases through the fake", (it) => {
 
   it.effect("appends below date chips that cannot be rewritten", () =>
     Effect.gen(function* () {
-      const markdown = real("spec-callout-dates");
+      const markdown = real("callout-dates-tables");
       const fixture = yield* canvasFixture(markdown);
       const local = snapshot(`${markdown}\n\nFollow-up <@U0123ABC>`);
       const plan = yield* fixture.source.plan(fixture.caller, fixture.id, {
@@ -154,7 +154,7 @@ it.live(CanvasTestLive)("real canvases through the fake", (it) => {
 
   it.effect("edits a column next to an image and verifies", () =>
     Effect.gen(function* () {
-      const markdown = real("roadmap-layout-images");
+      const markdown = real("columns-and-images");
       const fixture = yield* canvasFixture(markdown);
       const local = snapshot(
         markdown.replace("forest field cedar", "new forest field cedar")

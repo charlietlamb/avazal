@@ -1,10 +1,10 @@
 import { BILLING_APP, COMPANY } from "./story";
 
-export const FIXTURE_FILE = "C0CBZASTGE8-1792885350506.json";
+export const FIXTURE_FILE = "channel-history.json";
 
 export const APP_BLOCKS = {
   refundRequest: {
-    ts: "1792885327.955019",
+    ts: "1792885327.955013",
     username: BILLING_APP,
     text: "Refund request: Northwind Ltd, $1,200.00",
     blocks: [
@@ -100,7 +100,7 @@ export const APP_BLOCKS = {
     ],
   },
   planChange: {
-    ts: "1792885328.181549",
+    ts: "1792885328.181014",
     username: BILLING_APP,
     text: "Plan change approval: Harbor, Pro to Scale with 20% off",
     blocks: [
@@ -152,7 +152,7 @@ export const APP_BLOCKS = {
     ],
   },
   usageLimit: {
-    ts: "1792885328.336549",
+    ts: "1792885328.336015",
     username: BILLING_APP,
     text: "Usage limit: Acme at 95% of API credits",
     blocks: [
@@ -214,16 +214,16 @@ export const APP_BLOCKS = {
     ],
   },
   supportDraft: {
-    ts: "1792885328.574339",
+    ts: "1792885328.574016",
     username: BILLING_APP,
-    text: "Support agent drafted a reply to <mailto:sarah@harbor.io|sarah@harbor.io>",
+    text: "Support agent drafted a reply to <mailto:sarah@example.com|sarah@example.com>",
     blocks: [
       {
         type: "section",
         block_id: "yC3/o",
         text: {
           type: "mrkdwn",
-          text: "*Support agent* drafted a reply to *sarah@harbor.io* about _Invoice question for October_",
+          text: "*Support agent* drafted a reply to *sarah@example.com* about _Invoice question for October_",
           verbatim: false,
         },
       },
@@ -276,7 +276,7 @@ export const APP_BLOCKS = {
     ],
   },
   deployApproval: {
-    ts: "1792885328.867939",
+    ts: "1792885328.867017",
     username: BILLING_APP,
     text: "Deploy approval: billing-api v2.14 to production",
     blocks: [
@@ -334,16 +334,16 @@ export const APP_BLOCKS = {
     ],
   },
   sazabiResolved: {
-    ts: "1792885338.650299",
+    ts: "1792885338.650018",
     username: "Lookout",
-    text: "Resolved: server RevenueCat sync",
+    text: "Resolved: sample catalog export",
     blocks: [
       {
         type: "section",
         block_id: "QW/RP",
         text: {
           type: "mrkdwn",
-          text: "*Resolved: server RevenueCat sync: one-off plans can't be created in RevenueCat*",
+          text: "*Resolved: sample catalog export skipped empty rows*",
           verbatim: false,
         },
       },

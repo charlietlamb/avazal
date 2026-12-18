@@ -30,7 +30,7 @@ describe("Slack list views", () => {
       ["Triage new bugs", "table"],
       ["Assigned to me", "table"],
     ]);
-    expect(bug.defaultView).toBe(ListViewId.make("View0CDU1A8KD3"));
+    expect(bug.defaultView).toBe(ListViewId.make("View0EXAMPLE036"));
   });
 
   test("read presets from the default view key", () => {
@@ -47,18 +47,18 @@ describe("Slack list views", () => {
     expect(view("Triage new bugs")).toMatchObject({
       filters: [
         {
-          fieldId: "Col0CDHU5Q0S3",
-          op: { _tag: "Is", values: ["OptLKAALRN6"] },
+          fieldId: "Col0EXAMPLE007",
+          op: { _tag: "Is", values: ["Opt0EXAMPLE022"] },
         },
       ],
-      sorts: [{ fieldId: "Col0CDXAXJHQE", direction: "asc" }],
+      sorts: [{ fieldId: "Col0EXAMPLE010", direction: "asc" }],
       showCompleted: false,
       groupBy: null,
     });
     expect(view("Assigned to me").filters).toEqual([
-      { fieldId: "Col0CDU1A8R9T", op: { _tag: "Is", values: [VIEWER] } },
+      { fieldId: "Col0EXAMPLE009", op: { _tag: "Is", values: [VIEWER] } },
     ]);
-    expect(view("By status").groupBy).toBe("Col0CDHU5Q0S3");
+    expect(view("By status").groupBy).toBe("Col0EXAMPLE007");
   });
 
   test("order columns by position and keep hidden ones", () => {

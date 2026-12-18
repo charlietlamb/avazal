@@ -8,12 +8,12 @@ const remote = canvasExport(live.markdown)?.markdown ?? "";
 const html = live.html;
 
 const id = (suffix: string) => `temp:C:bEC${suffix}`;
-const INTRO = id("3812b970647d9e17fd1110c83");
-const STEPS = id("efe1227c1b1a90f726b832956");
-const TODO_LIST = id("1e4a32ebd4723b853eb8ae351");
-const SMALL = id("d10eaea44782ede5c259b1b0f");
-const BREAKS = id("951fd9bdae115b2fc92ffdb53");
-const LAST = id("f858fcfc39abc25cd4f3e446e");
+const INTRO = id("0000000000000000000000063");
+const STEPS = id("0000000000000000000000196");
+const TODO_LIST = id("0000000000000000000000041");
+const SMALL = id("000000000000000000000016f");
+const BREAKS = id("0000000000000000000000123");
+const LAST = id("000000000000000000000020e");
 
 const edit = (from: string, to: string, source = remote) => {
   expect(source).toContain(from);

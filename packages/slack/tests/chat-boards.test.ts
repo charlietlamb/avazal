@@ -121,7 +121,7 @@ test("the board lists the Paper sidebar in order with its unread shape", () => {
     "general",
     "design",
     "eng",
-    "billing-approvals",
+    "sample-room-6",
     "customers",
     "leadership",
     "ext-northwind",
@@ -134,7 +134,7 @@ test("the board lists the Paper sidebar in order with its unread shape", () => {
     "Maya, Daniel, Priya",
     "U0SARAH",
     "U0ANA",
-    "U0CHARLIE",
+    "U0000000153",
   ]);
   expect(named("leadership")?.fields.kind).toBe("private");
   expect(named("ext-northwind")?.fields.shared).toBe("external");
