@@ -1,0 +1,173 @@
+display_information:
+  name: Avazal
+  description: Triage and an AI inbox over your Slack and Gmail.
+  background_color: "#0a0a0b"
+features:
+  app_home:
+    home_tab_enabled: true
+    messages_tab_enabled: true
+    messages_tab_read_only_enabled: false
+  bot_user:
+    display_name: Avazal
+    always_online: false
+  shortcuts:
+    - name: Avazal
+      type: message
+      callback_id: avazal_actions
+      description: Claim, run an agent or watch for a fix
+oauth_config:
+  redirect_urls:
+    - https://app.example.com/api/auth/oauth2/callback/slack
+    - https://app.example.com/api/auth/oauth2/callback/slack-connect
+    - https://app.example.com/api/auth/oauth2/callback/slack-signin
+    - https://app.example.com/api/ledger/slack/callback
+  scopes:
+    user:
+      - channels:history
+      - groups:history
+      - im:history
+      - mpim:history
+      - channels:read
+      - groups:read
+      - im:read
+      - mpim:read
+      - channels:write
+      - groups:write
+      - im:write
+      - mpim:write
+      - chat:write
+      - reactions:read
+      - reactions:write
+      - users:read
+      - users:read.email
+      - users.profile:read
+      - team:read
+      - emoji:read
+      - pins:read
+      - pins:write
+      - usergroups:read
+      - bookmarks:read
+      - bookmarks:write
+      - users.profile:write
+      - users:write
+      - dnd:read
+      - dnd:write
+      - files:read
+      - files:write
+      - search:read
+      - canvases:read
+      - canvases:write
+      - lists:read
+      - lists:write
+      - usergroups:write
+      - openid
+      - email
+      - profile
+    user_optional:
+      - files:read
+      - files:write
+      - search:read
+      - canvases:read
+      - canvases:write
+      - lists:read
+      - lists:write
+      - usergroups:write
+    bot:
+      - chat:write
+      - chat:write.customize
+      - chat:write.public
+      - users:read
+      - users:read.email
+      - conversations.connect:write
+      - conversations.connect:manage
+      - app_mentions:read
+      - channels:history
+      - channels:join
+      - channels:read
+      - im:history
+      - im:read
+      - im:write
+      - reactions:write
+      - links:read
+      - links:write
+      - commands
+settings:
+  event_subscriptions:
+    request_url: https://api.example.com/webhooks/slack/events
+    user_events:
+      - message.channels
+      - message.groups
+      - message.im
+      - message.mpim
+      - reaction_added
+      - reaction_removed
+      - pin_added
+      - pin_removed
+      - channel_created
+      - channel_rename
+      - channel_archive
+      - channel_unarchive
+      - channel_deleted
+      - channel_history_changed
+      - channel_id_changed
+      - channel_left
+      - channel_shared
+      - channel_unshared
+      - group_rename
+      - group_archive
+      - group_unarchive
+      - group_left
+      - group_open
+      - group_close
+      - group_deleted
+      - group_history_changed
+      - im_created
+      - im_open
+      - im_close
+      - im_history_changed
+      - member_joined_channel
+      - member_left_channel
+      - file_shared
+      - file_change
+      - file_deleted
+      - file_public
+      - file_created
+      - file_unshared
+      - user_change
+      - team_join
+      - team_rename
+      - team_domain_change
+      - emoji_changed
+      - subteam_created
+      - subteam_updated
+      - subteam_members_changed
+      - subteam_self_added
+      - subteam_self_removed
+      - user_status_changed
+      - user_profile_changed
+      - user_huddle_changed
+      - dnd_updated
+      - dnd_updated_user
+    bot_events:
+      - app_home_opened
+      - app_uninstalled
+      - shared_channel_invite_accepted
+      - tokens_revoked
+      - app_mention
+      - message.channels
+      - message.im
+      - member_joined_channel
+      - member_left_channel
+      - channel_left
+      - channel_rename
+      - channel_archive
+      - channel_unarchive
+      - channel_deleted
+      - channel_shared
+      - channel_unshared
+  interactivity:
+    is_enabled: true
+    request_url: https://api.example.com/webhooks/slack/interactivity
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false
