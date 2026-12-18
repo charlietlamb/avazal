@@ -1,11 +1,11 @@
 ---
 name: delete-comment
-description: Sweep code comments out of the repo or one section of it. Classify each comment as tautology, excuse, stale or decision record; delete it, file a GitHub issue for each hack an excuse was covering, move decision records into docs/adr, and ratchet the comment baseline down. Use for /delete-comment, "remove the comments", "clear the comment baseline", or when `bun run check:comments` fails.
+description: Sweep code comments out of the repo or one section of it. Classify each comment as tautology, excuse, stale or decision record; delete it, file a GitHub issue for each hack an excuse was covering, record decisions in the pull request, and ratchet the comment baseline down. Use for /delete-comment, "remove the comments", "clear the comment baseline", or when `bun run check:comments` fails.
 ---
 
 # Delete comment
 
-The repo bans comments (`CLAUDE.md`, `code-standards`). `bun run check:comments` fails on any new one, and `scripts/comments/baseline.json` lists the files that still carry old ones. This skill clears that baseline, one section or the whole repo at a time.
+The repo bans comments (`code-standards`). `bun run check:comments` fails on any new one, and `scripts/comments/baseline.json` lists the files that still carry old ones. This skill clears that baseline, one section or the whole repo at a time.
 
 ## 1. List
 
@@ -27,7 +27,7 @@ Read the code around every comment before you judge it.
 | Tautology | The code already says it: names, types, obvious control flow, section labels | Delete |
 | Stale | It names a symbol, file or behaviour that is gone or no longer matches. Grep to prove it | Delete |
 | Excuse | It explains why a hack is tolerated: workaround, magic delay, retry or sleep, `as` cast, `!important`, duplicated logic, "for now", TODO, "until X lands" | Delete, then file an issue to fix the hack |
-| Decision record | A competent engineer would make a mistake without it: a vendor, browser or protocol quirk, a security or performance invariant, a rejected alternative | Delete, then move it into an ADR |
+| Decision record | A competent engineer would make a mistake without it: a vendor, browser or protocol quirk, a security or performance invariant, a rejected alternative | Delete, then record it in the pull request description |
 
 Be strict. Between tautology and decision, ask whether someone reading only the code would break something. If not, it is a tautology. Between excuse and decision, a comment that defends something hacky is an excuse.
 
@@ -43,20 +43,16 @@ gh issue create --label comment-excuse --title "<imperative: fix the hack>" --bo
 
 The body names the file and symbol, quotes the deleted comment, links the line on the base commit (`https://github.com/<owner>/<repo>/blob/<base-sha>/<path>#L<line>`), says why the hack is fragile, and proposes the proper fix. Create the label once with `gh label create comment-excuse` if it is missing.
 
-**Decision records.** Add to `docs/adr`. Group decisions by topic, one ADR per topic, not one per comment. Append to an existing ADR when its topic fits. Otherwise create `docs/adr/NNNN-<slug>.md` with the next number and add it to `docs/adr/README.md`:
+**Decision records.** Group decisions by topic in the pull request description and link the affected code:
 
 ```markdown
-# NNNN. <Topic>
+### <Topic>
 
-Status: Accepted
-
-## Context
+**Context**
 
 <What forces the decision: the vendor quirk, invariant or constraint.>
 
-## Decisions
-
-### <Short decision title>
+**Decision**
 
 <Decision and consequence.> Applies to `path/to/file.ts` (`symbolName`).
 ```
@@ -71,6 +67,6 @@ bun run knip
 bun run test
 ```
 
-Commit the tightened baseline with the deletions. The baseline never grows. If `check:comments` fails on a comment you need, write the decision into an ADR instead. Never add it to the baseline by hand.
+Commit the tightened baseline with the deletions. The baseline never grows. If `check:comments` fails on a comment you need, record the decision in the pull request instead. Never add it to the baseline by hand.
 
-Report the count per category, the issues filed, the ADRs created or extended, lines removed (`git diff --shortstat`), and what is left in the baseline.
+Report the count per category, the issues filed, the decisions recorded, lines removed (`git diff --shortstat`), and what is left in the baseline.

@@ -5,7 +5,7 @@ description: Pull main, rebuild the installed Avazal app and deploy main to prod
 
 # Update the local app
 
-A LaunchAgent (`com.avazal.main-watch`) already does this every five minutes: when `origin/main` moves it builds **Avazal** (pointed at `api.avazal.com`), deploys main to production and restarts Avazal in the background. Avazal Dev and the local API on 3008 are left alone unless Charlie asks for them. Reference: `docs/development/local-desktop.md`.
+A LaunchAgent (`com.avazal.main-watch`) already does this every five minutes: when `origin/main` moves it builds **Avazal** (pointed at `api.avazal.com`), deploys main to production and restarts Avazal in the background. Avazal Dev and the local API on 3008 are left alone unless Charlie asks for them. Reference: `scripts/main-watch/tick.sh`.
 
 ## Update now
 

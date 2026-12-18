@@ -5,8 +5,6 @@ description: Run Avazal's end-to-end validation from a cloud agent session (Clau
 
 # Cloud end-to-end validation
 
-Runbook and history: `docs/development/cloud-e2e.md`. This skill is the short version.
-
 ## Starting a cloud session
 
 Agents starting a cloud session pass `target: "cloud"`, `environment: "avazal-e2e"` and `repository: "charlietlamb/avazal"`. Always name the repository: `cwd` does not apply to cloud sessions, and `~/Documents/avazal` is not a git repository, so without it the app refuses with "No GitHub remote configured". From claude.ai/code pick the `charlietlamb/avazal` repository.
@@ -75,7 +73,7 @@ Sessions Charlie started land their own work on `main` once confident, with no P
 
 1. Confident means `bun run fix`, `check`, `typecheck`, `knip` and `test` pass, the smallest e2e tier covering the change passes, and a test proves the behaviour. Otherwise open a PR and say why.
 2. Rebase with `git fetch origin main && git rebase origin/main`. Rerun the checks if the rebase brought in changes to the same area.
-3. Leave any migration listed in `packages/db/drizzle/data-loss.json` to Charlie: it needs a backup first (`docs/runbooks/deploy-server.md`). Open a PR and stop.
+3. Leave any migration listed in `packages/db/drizzle/data-loss.json` to Charlie: it needs a backup first (`infra/backup-data-loss.sh`). Open a PR and stop.
 4. Vercel ships web on every push to `main`, and pushes do not deploy the API. If the change has a migration or the web needs new API behaviour, deploy the branch first: `gh workflow run deploy-server.yml --ref <branch>`, watch the run, and confirm `https://api.avazal.com/healthz/deep` reports `ok` with the commit as `revision`. The workflow runs migrations and rolls back the service on failure, but not the migration, so migrations must work with the API already running: add, don't rename or drop.
 5. Push with `git push origin HEAD:main`. Never force. If rejected, rebase, rerun the checks and push again, then redeploy if step 4 applied.
 6. If the API changed and step 4 did not apply, deploy now: `gh workflow run deploy-server.yml --ref main`, and check `healthz/deep` the same way. If the deploy can't be dispatched from this session, don't stop: follow "Keep moving without Charlie".
@@ -88,13 +86,13 @@ Sessions Charlie started land their own work on `main` once confident, with no P
 Charlie should never have to paste, relay, click or deploy for a session. Ask him only for product decisions and for the data-loss step above. Anything else that a cloud session can't do goes under `Local follow-ups` in its final report, with the exact commands or text needed, and the session carries on.
 
 - **Deploy won't dispatch.** GitHub Actions may be blocked. Make the web work against both the current and the new API, push to `main`, and list "Deploy the API" under `Local follow-ups`. Migrations must already work with the running API. If the web can't tolerate the old API, open a PR and say why.
-- **Design.** Paper only runs on Charlie's Mac. Read `docs/design/*-spec.md` and build from existing components and `DESIGN.md` tokens. Don't wait for boards unless the design itself is the open question: write the states you built into the spec under Gaps and list the boards needed under `Local follow-ups`.
+- **Design.** Paper only runs on Charlie's Mac. Build from existing components and the tokens in `packages/ui/src/styles/theme.css`. Don't wait for boards unless the design itself is the open question: describe the states you built and list the boards needed under `Local follow-ups` in the pull request.
 - **Real Slack or the Devbox is unavailable.** Validate with the fake and the hermetic tiers, and say what wasn't covered.
 
 A local session on Charlie's Mac picks up `Local follow-ups` without asking him:
 
-- Deploy with `bash infra/deploy-server.sh` from a clean, current `main` in `~/Documents/avazal/core`. Check for `data-loss.json` entries first, since those need the backup in `docs/runbooks/deploy-server.md`.
-- Draw Paper boards in "Charlie 2", update the spec and the index, and push the spec.
+- Deploy with `bash infra/deploy-server.sh` from a clean, current `main` in `~/Documents/avazal/core`. Check for `data-loss.json` entries first, since those need a backup via `infra/backup-data-loss.sh`.
+- Draw Paper boards in "Charlie 2", and update the Paper index.
 - Reach a cloud session by opening its claude.ai link with Claude in Chrome and sending the message there, then confirm it arrived. Cloud sessions don't report back, so read them the same way.
 - If a new local session won't start because its folder needs trusting, do the work in the current session. Trusting a folder is Charlie's click.
 

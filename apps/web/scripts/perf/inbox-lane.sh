@@ -19,7 +19,7 @@ export GMAIL_PUSH_AUDIENCE=https://api.avazal.com/webhooks/gmail
 export GMAIL_PUSH_SERVICE_ACCOUNT=gmail-push-invoker@avazal-prod.iam.gserviceaccount.com
 export FAKE_CONTROL_URL="http://127.0.0.1:$CONTROL_PORT" SIGNER_URL="http://127.0.0.1:$SIGNER_PORT"
 export SERVER_LOG="$WORK/server.log"
-export MEDIA_DIR="${MEDIA_DIR:-$ROOT/docs/plans/media}" EXPECTED_THREADS="${EXPECTED_THREADS:-500}"
+export MEDIA_DIR="${MEDIA_DIR:-$ROOT/apps/web/test-results/inbox-lane}" EXPECTED_THREADS="${EXPECTED_THREADS:-500}"
 mkdir -p "$MEDIA_DIR"
 
 bun run apps/server/src/server.ts >"$SERVER_LOG" 2>&1 &

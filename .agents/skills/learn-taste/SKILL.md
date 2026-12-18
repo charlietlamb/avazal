@@ -1,6 +1,6 @@
 ---
 name: learn-taste
-description: Turn a session's design corrections into rules, with their why, in DESIGN.md, a project skill, or a lint check.
+description: Turn a session's design corrections into rules, with their why, in a project skill or a lint check.
 disable-model-invocation: true
 ---
 
@@ -48,7 +48,7 @@ Walk every correction through this tree:
 Would a fresh agent building a DIFFERENT component in this repo make the same mistake?
 ├── No (a one-off: this campaign's color, this page's layout) → Skipped
 └── Yes
-    ├── Does an existing rule cover it? Check DESIGN.md, CLAUDE.md / AGENTS.md, project skills.
+    ├── Does an existing rule cover it? Check the relevant project skills.
     │   ├── Yes, and it says the same thing → The rule failed. Rewrite it stricter
     │   │   (a number, a token, "never") instead of adding a duplicate.
     │   ├── Yes, and it contradicts → Conflict. Show both; the user picks.
@@ -85,18 +85,9 @@ Then the why. Use the user's reason, in their words, when they gave one. Otherwi
 
 ```
 Check candidate?
-├── Yes → lint rule, token restriction, or test, plus a one-line rule in DESIGN.md
-└── No
-    ├── Is DESIGN.md's section for this aspect over ~40 lines, AND relevant to only some tasks
-    │   (motion rules don't matter when building a settings form)?
-    │   └── Yes → move the whole section into a project skill and leave a one-line pointer in DESIGN.md
-    └── Default → DESIGN.md at the repo root, under the matching section:
-        Surfaces · Color · Typography · Spacing & layout · Motion · Interaction · Copy
+├── Yes → lint rule, token restriction, or test, plus a one-line rule in the relevant skill
+└── No → Update the most specific project skill; use design-system for rules that apply to all UI.
 ```
-
-Create DESIGN.md or the section if it's missing.
-
-**Make sure it gets read.** A DESIGN.md that no agent loads changes nothing. If neither CLAUDE.md nor AGENTS.md points to it, propose adding this line to whichever one the project uses: `Before building or changing UI, read DESIGN.md.`
 
 Entry format:
 
@@ -116,7 +107,7 @@ Present the report below, then stop.
 
 ### Phase 6: Write on approval
 
-Write only the approved items. Show the resulting diff of DESIGN.md (and any skill or config file). For a check, implement it and run it across the codebase. If it flags existing code, report the count and ask whether to make it a warning or fix the violations. Never fix them without asking, because that changes component code.
+Write only the approved items. Show the resulting diff of the skill or check. For a check, implement it and run it across the codebase. If it flags existing code, report the count and ask whether to make it a warning or fix the violations. Never fix them without asking, because that changes component code.
 
 ## Required Output Format
 
@@ -124,8 +115,8 @@ Write only the approved items. Show the resulting diff of DESIGN.md (and any ski
 
 | # | You said | Rule | Why | Where |
 | --- | --- | --- | --- | --- |
-| 1 | "no, semi-transparent shadow, not a border" | Raised surfaces use `shadow-raised`, never a solid border | Solid borders look flat and heavy; shadows adapt to both themes | DESIGN.md › Surfaces |
-| 2 | Changed `duration: 400` → `200` in `Dropdown.tsx` | Dropdowns open in 200ms | *inferred:* 400ms felt sluggish on a surface opened many times a day | DESIGN.md › Motion |
+| 1 | "no, semi-transparent shadow, not a border" | Raised surfaces use `shadow-raised`, never a solid border | Solid borders look flat and heavy; shadows adapt to both themes | design-system › Surfaces |
+| 2 | Changed `duration: 400` → `200` in `Dropdown.tsx` | Dropdowns open in 200ms | *inferred:* 400ms felt sluggish on a surface opened many times a day | motion skill |
 
 ### Needs your answer
 
@@ -154,4 +145,4 @@ If the session had no taste corrections, say so in one line. That's a good resul
 | `/learn-taste` | Current session, full workflow, stop at the report |
 | `/learn-taste <sessions>` | Also read the named or most recent N session transcripts |
 | `write all` / `write 1, 3` | Write the approved items from the last report |
-| `/learn-taste prune` | Read DESIGN.md and propose merges for duplicates, fixes for contradictions, and stricter wording for vague rules. Same propose-then-stop rule |
+| `/learn-taste prune` | Read the relevant design skills and propose merges for duplicates, fixes for contradictions, and stricter wording for vague rules. Same propose-then-stop rule |

@@ -27,5 +27,5 @@ Review checklist:
 - Does the change read message text, timing or order to decide meaning? Gather the candidates instead and ask Jev one question.
 - With several candidates, use one `Question.choice` with a `none` option, not a noul per candidate.
 - Is every candidate list capped, and is the cap a cost limit rather than a relevance rule?
-- Is the question, its input and its threshold listed in the Judgements table of `docs/ledger/inbox.md`?
+- Is the question, its input and its threshold documented in the pull request?
 - Does `bun run check:judgements` still pass? Its baseline only goes down.

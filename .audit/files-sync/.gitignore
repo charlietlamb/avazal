@@ -1,8 +1,0 @@
-*.log
-workflow.md
-screenshots/*
-!screenshots/avazal-push-verified.jpg
-!screenshots/avazal-published.jpg
-!screenshots/slack-published.jpg
-!screenshots/files-native-restored.jpg
-!screenshots/live-conflict-comparison.jpg

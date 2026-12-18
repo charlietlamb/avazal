@@ -125,7 +125,7 @@ Where the thing you wanted to write goes instead:
 | You wanted to say | Put it |
 | --- | --- |
 | What the code does | A better name or a smaller function |
-| Why this approach, a vendor or protocol quirk, a security invariant, a rejected alternative | An ADR in `docs/adr` |
+| Why this approach, a vendor or protocol quirk, a security invariant, a rejected alternative | The pull request description |
 | Why a hack is tolerated, a TODO, "for now" | A GitHub issue, then fix the hack properly |
 
 Run `/delete-comment` to clear what remains in the baseline.
