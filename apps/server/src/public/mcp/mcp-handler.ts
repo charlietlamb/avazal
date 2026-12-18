@@ -14,6 +14,7 @@ import { resourceMetadataUrl } from "@avazal/schema/public/oauth";
 import { Either, Schema } from "effect";
 import { publicOrigin } from "../../http/public-origin";
 import { makeMcpServer } from "./mcp-server";
+import { withRecordLinks } from "./record-links";
 import { toolsetOf } from "./toolset-name";
 
 const decodeMe = Schema.decodeUnknownPromise(Me);
@@ -46,5 +47,10 @@ export const makeMcpHandler = (
       return Either.right({ scopes: body.key.scopes, identity: body.identity });
     },
     makeServer: (rpc, { scopes, identity }, url) =>
-      makeMcpServer(rpc, scopes, identity, toolsetOf(url)),
+      makeMcpServer(
+        withRecordLinks(rpc, config.origins.site),
+        scopes,
+        identity,
+        toolsetOf(url)
+      ),
   });

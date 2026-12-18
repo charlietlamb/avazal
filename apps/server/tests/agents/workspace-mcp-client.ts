@@ -1,11 +1,13 @@
 import { expect } from "bun:test";
+import { AuthConfig } from "@avazal/auth/config";
 import { AGENT_KEYS_PATH } from "@avazal/schema/agents/agent-keys";
 import type { AgentScope } from "@avazal/schema/agents/agent-scopes";
 import { MCP_PATH } from "@avazal/schema/public/endpoints";
+import { PublicOriginsConfig } from "@avazal/schema/public/origins";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { CallToolResultSchema } from "@modelcontextprotocol/sdk/types.js";
-import { Effect, Schema } from "effect";
+import { ConfigProvider, Effect, Schema } from "effect";
 import { makeFetch } from "../../src/app";
 import type { ApiCall } from "../api-client";
 import { json } from "../chat/chat-write-harness";
@@ -32,11 +34,30 @@ export const workspaceMcpOrigin = Effect.gen(function* () {
   return server.url;
 });
 
+export const workspaceMcpWithSite = (site: string | undefined) =>
+  Effect.gen(function* () {
+    const config = yield* AuthConfig;
+    const { site: configuredSite } = yield* PublicOriginsConfig.pipe(
+      Effect.withConfigProvider(
+        ConfigProvider.fromMap(
+          new Map(site === undefined ? [] : [["SITE_ORIGIN", site]])
+        )
+      )
+    );
+    return yield* workspaceMcpOrigin.pipe(
+      Effect.provideService(AuthConfig, {
+        ...config,
+        origins: { ...config.origins, site: configuredSite },
+      })
+    );
+  });
+
 export const connectMcp = (
   origin: URL,
   secret: string,
   mode: "workflow" | "operations" = "workflow",
-  header: "authorization" | "x-api-key" = "authorization"
+  header: "authorization" | "x-api-key" = "authorization",
+  headers: Readonly<Record<string, string>> = {}
 ) =>
   Effect.gen(function* () {
     const client = yield* Effect.acquireRelease(
@@ -52,6 +73,7 @@ export const connectMcp = (
         new StreamableHTTPClientTransport(url, {
           requestInit: {
             headers: {
+              ...headers,
               [header]:
                 header === "authorization" ? `Bearer ${secret}` : secret,
             },
