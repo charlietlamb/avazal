@@ -19,7 +19,7 @@ Give this file to a coding agent running on the Docker host, from the Avazal sou
    - whether they want outgoing email (Resend), Typesafe judging or Anthropic drafts (see the optional settings in the guide).
 3. Run `sh infra/self-host/init.sh`. Set `AWS_REGION`, and for a deployment `SITE_ORIGIN` and `API_ORIGIN`, in `.env.self-host`.
 4. Run `sh infra/self-host/aws.sh`, adding `CREATE_ACCESS_KEY=true` when the host cannot use the instance profile. On EC2, ask the human to attach the `InstanceProfile` stack output to the host if you cannot, and make sure the instance metadata hop limit is at least 2 so containers can reach it.
-5. Ask the human to create the Google OAuth **Web application** client exactly as the guide describes, with redirect URI `<SITE_ORIGIN>/api/auth/callback/google`, and to set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` themselves or give them to you through a private channel. Set any optional keys they provided.
+5. Ask the human to create a separate Google Cloud project and its OAuth **Web application** client for sign-in, as the guide describes, with redirect URI `<SITE_ORIGIN>/api/auth/callback/google`. Have them uncomment and set `GOOGLE_SIGN_IN_CLIENT_ID` and `GOOGLE_SIGN_IN_CLIENT_SECRET` in `.env.self-host`. No Gmail credentials are needed to sign in. Set any optional keys they provided.
 6. Start the stack and check it:
 
    ```sh

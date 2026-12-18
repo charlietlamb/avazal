@@ -1,7 +1,4 @@
-import {
-  DESKTOP_CONNECT_PATH,
-  DESKTOP_RETURN_PATH,
-} from "@avazal/schema/desktop/bridge";
+import { DESKTOP_RETURN_PATH } from "@avazal/schema/desktop/bridge";
 import { Button } from "@avazal/ui/components/buttons/button";
 import { useEffect, useState } from "react";
 import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
@@ -30,7 +27,7 @@ export function HandoffSignIn({
     unwrap(
       handoffClient.signIn.social({
         provider: "google",
-        callbackURL: DESKTOP_CONNECT_PATH,
+        callbackURL: DESKTOP_RETURN_PATH,
         errorCallbackURL: DESKTOP_RETURN_PATH,
         fetchOptions: { query },
       })

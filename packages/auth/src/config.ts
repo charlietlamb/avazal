@@ -7,7 +7,7 @@ import {
   type PublicOrigins,
   PublicOriginsConfig,
 } from "@avazal/schema/public/origins";
-import { Config, Context, Layer, Option, type Redacted } from "effect";
+import { Config, Context, Layer, Option, Redacted } from "effect";
 import { SLACK_OPENID_DISCOVERY_URL } from "./connections/slack-signin-claims";
 
 const DEV_ACCOUNTS = {
@@ -20,6 +20,24 @@ const oauthProvider = (prefix: string) =>
     clientId: optionalString(`${prefix}_CLIENT_ID`),
     clientSecret: optionalRedacted(`${prefix}_CLIENT_SECRET`),
   }).pipe(Config.map(Option.all));
+
+const googleSignInCredentials = Config.all({
+  clientId: Config.option(Config.string("GOOGLE_SIGN_IN_CLIENT_ID")),
+  clientSecret: Config.option(Config.redacted("GOOGLE_SIGN_IN_CLIENT_SECRET")),
+}).pipe(
+  Config.validate({
+    message:
+      "GOOGLE_SIGN_IN_CLIENT_ID and GOOGLE_SIGN_IN_CLIENT_SECRET must both be unset or both be non-empty.",
+    validation: ({ clientId, clientSecret }) =>
+      (Option.isNone(clientId) && Option.isNone(clientSecret)) ||
+      (Option.exists(clientId, (value) => value.trim().length > 0) &&
+        Option.exists(
+          clientSecret,
+          (value) => Redacted.value(value).trim().length > 0
+        )),
+  }),
+  Config.map(Option.all)
+);
 
 interface OAuthProviderCredentials {
   readonly clientId: string;
@@ -114,7 +132,14 @@ export const AuthConfigLive = Layer.effect(
       Config.withDefault(false)
     ),
     google: Config.all({
-      credentials: oauthProvider("GOOGLE"),
+      credentials: Config.all([
+        googleSignInCredentials,
+        oauthProvider("GOOGLE"),
+      ]).pipe(
+        Config.map(([dedicated, legacy]) =>
+          Option.orElse(dedicated, () => legacy)
+        )
+      ),
       redirectUri: optionalString("GOOGLE_REDIRECT_URI"),
     }).pipe(
       Config.map(({ credentials, redirectUri }) =>

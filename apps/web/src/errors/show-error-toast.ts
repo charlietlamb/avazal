@@ -32,9 +32,6 @@ export const attempt = (task: () => Promise<unknown>) => {
 
 export const startGmailConnect = attempt(() => connectGmail());
 
-export const startGmailConnectTo = (callbackPath: string) =>
-  attempt(() => connectGmail(callbackPath))();
-
 export const startChatConnect = (
   providerId: ChatProviderId,
   callbackPath?: string
