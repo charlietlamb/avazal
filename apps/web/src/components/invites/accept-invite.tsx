@@ -24,6 +24,7 @@ export function AcceptInvite({
     invitation,
     loading,
     accept,
+    acceptLabel,
     accepting,
     decline,
     declining,
@@ -37,6 +38,7 @@ export function AcceptInvite({
         {invitation && !blocking ? (
           <InvitationDetails
             accepting={accepting}
+            acceptLabel={acceptLabel}
             declining={declining}
             invitation={invitation}
             onAccept={accept}
@@ -52,6 +54,7 @@ export function AcceptInvite({
             <SkeletonScope>
               <InvitationDetails
                 accepting={false}
+                acceptLabel="Accept and join"
                 declining={false}
                 invitation={PLACEHOLDER}
                 onAccept={NOOP}

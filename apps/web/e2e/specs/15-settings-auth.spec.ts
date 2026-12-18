@@ -256,6 +256,89 @@ test("An invite is sent, then accepted once the email is verified", async ({
   );
 });
 
+const INVITATION_HEADING = /^Join /;
+
+test("An accepted invite retries opening the workspace without accepting twice", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  const email = `invite-retry.${Date.now()}@avazal.test`;
+  const origin = new URL(baseURL ?? "").origin;
+  const headers = { origin };
+  const response = await page.request.post(
+    "/api/auth/organization/invite-member",
+    {
+      headers,
+      data: { email, role: "member" },
+    }
+  );
+  expect(response.ok()).toBe(true);
+  const { id, organizationId } = (await response.json()) as {
+    id: string;
+    organizationId: string;
+  };
+  expect(organizationId).toBeTruthy();
+  const context = await browser.newContext({
+    baseURL,
+    storageState: { cookies: [], origins: [] },
+  });
+  const invitee = await context.newPage();
+  const signedUp = await invitee.request.post("/api/auth/sign-up/email", {
+    headers,
+    data: {
+      email,
+      password: "correct-horse-battery-staple",
+      name: "Ivy Invitee",
+    },
+  });
+  expect(signedUp.ok()).toBe(true);
+  await stackQuery(`UPDATE "user" SET email_verified = true WHERE email = $1`, [
+    email,
+  ]);
+  await invitee.request.get("/api/auth/get-session?disableCookieCache=true");
+  await invitee.goto(`/w/accept-invite/${id}`);
+  await expect(
+    invitee.getByRole("heading", { name: INVITATION_HEADING })
+  ).toBeVisible({
+    timeout: COLD_LOAD_MS,
+  });
+  let acceptCalls = 0;
+  await invitee.route("**/api/auth/organization/accept-invitation", (route) => {
+    acceptCalls += 1;
+    return route.continue();
+  });
+  await invitee.route(
+    "**/api/auth/organization/set-active",
+    (route) => route.fulfill({ status: 503, json: { message: "Try again" } }),
+    { times: 1 }
+  );
+  await invitee.getByRole("button", { name: "Accept and join" }).click();
+  await expect(invitee.getByRole("alert")).toContainText(
+    "Couldn't open your workspace"
+  );
+  await expect(invitee.getByRole("button", { name: "Decline" })).toHaveCount(0);
+  await invitee.getByRole("button", { name: "Retry" }).click();
+  await invitee.waitForURL((url) => url.pathname === "/w/chat");
+  expect(acceptCalls).toBe(1);
+  const access = await invitee.request.get("/v1/access");
+  expect(access.ok()).toBe(true);
+  const joined = await stackQuery<{ organization_id: string; role: string }>(
+    `SELECT m.role, m.organization_id FROM member m JOIN "user" u ON u.id = m.user_id WHERE u.email = $1 AND m.organization_id = $2`,
+    [email, organizationId]
+  );
+  expect(joined).toEqual([{ role: "member", organization_id: organizationId }]);
+  const session = await invitee.request.get("/api/auth/get-session");
+  expect(await session.json()).toMatchObject({
+    session: { activeOrganizationId: organizationId },
+  });
+  await context.close();
+  await stackQuery(
+    `DELETE FROM member WHERE user_id = (SELECT id FROM "user" WHERE email = $1)`,
+    [email]
+  );
+});
+
 test("Leaving a settings page with an unsaved edit asks first", async ({
   page,
 }) => {
