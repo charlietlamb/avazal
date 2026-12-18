@@ -1,5 +1,6 @@
 import { plainRichText } from "@avazal/schema/chat/messages/rich-text";
 import { Avatar } from "@avazal/ui/components/avatar/avatar";
+import { InlineRef } from "@avazal/ui/components/inline-ref/inline-ref";
 import { cn } from "@avazal/ui/lib/utils";
 import { ChatAvatar } from "@/components/chat/members/chat-avatar";
 import { MessageHeader } from "@/components/chat/message/layout/message-header";
@@ -21,6 +22,7 @@ const speaker = ({ id, name, image }: DemoPerson) => ({
 export function WorkspaceDemoMessage({
   className,
   person,
+  mention,
   text,
   time,
   replies,
@@ -28,13 +30,12 @@ export function WorkspaceDemoMessage({
 }: {
   readonly className?: string;
   readonly person: DemoPerson;
+  readonly mention?: DemoPerson;
   readonly text: string;
   readonly time: string;
   readonly replies?: number;
   readonly photo?: boolean;
 }) {
-  const mention = text.startsWith("@Ines");
-
   return (
     <div className={cn("flex min-w-0 gap-2 px-3 py-2", className)}>
       <ChatAvatar className="mt-px" size="message" speaker={speaker(person)} />
@@ -47,8 +48,10 @@ export function WorkspaceDemoMessage({
         </MessageHeader>
         {mention ? (
           <p className="text-ink-body text-message">
-            <span className="font-medium text-link">@Ines</span>
-            {text.slice(5)}
+            <InlineRef tone={mention.id === YOU.id ? "attention" : "mention"}>
+              @{mention.name}
+            </InlineRef>{" "}
+            {text}
           </p>
         ) : (
           <RichTextView content={plainRichText(text)} />
