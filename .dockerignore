@@ -18,7 +18,8 @@ node_modules
 .hoplite
 .mcp.json
 .mcp.local.json
-.infisical.json
+**/.infisical.json
+!/.infisical.json
 .infisical.yaml
 **/.infisical.yaml
 apps/web
