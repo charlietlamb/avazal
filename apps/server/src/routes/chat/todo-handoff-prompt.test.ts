@@ -53,7 +53,7 @@ test.each([
   todoInformPreface,
   todoStartPrompt(todo),
 ])("includes the existing MCP tools and a fallback for an unavailable write", (prompt) => {
-  expect(prompt).toContain("https://docs.avazal.com/connect");
+  expect(prompt).toContain("https://docs.avazal.com/connect-mcp");
   expect(prompt).toContain("read (type: task) with the exact Todo ID");
   expect(prompt).toContain("read (type: list) with the returned list ID");
   expect(prompt).toContain("task (action: update), and only if authorized");
