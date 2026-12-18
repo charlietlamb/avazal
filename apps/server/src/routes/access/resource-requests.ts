@@ -1,10 +1,41 @@
+import {
+  RateBudgets,
+  RateBudgetsLive,
+} from "@avazal/chat/repositories/rate-budgets";
 import { Database } from "@avazal/db/client";
 import { resourceAccessRequest } from "@avazal/db/schema";
 import { AvazalApi } from "@avazal/schema/api/avazal-api";
+import { RateLimited } from "@avazal/schema/errors";
 import { HttpApiBuilder, HttpApp, HttpServerResponse } from "@effect/platform";
 import { and, desc, eq } from "drizzle-orm";
-import { Clock, DateTime, Effect } from "effect";
+import { Clock, DateTime, Duration, Effect, Layer } from "effect";
 import { makeSignedIn } from "../authentication";
+
+const requestBudget = (budgets: typeof RateBudgets.Service, userId: string) =>
+  budgets
+    .reserve(
+      {
+        provider: "avazal",
+        workspaceExternalId: userId,
+        bucket: "resource-access-request",
+      },
+      Duration.seconds(6),
+      Duration.zero,
+      10
+    )
+    .pipe(
+      Effect.catchTag(
+        "RateLimited",
+        ({ retryAfter }) =>
+          new RateLimited({
+            message: "Too many private resource requests",
+            retryAfterSeconds: Math.max(
+              1,
+              Math.ceil(Duration.toSeconds(retryAfter))
+            ),
+          })
+      )
+    );
 
 const noStore = HttpApp.appendPreResponseHandler((_, response) =>
   Effect.succeed(
@@ -34,6 +65,7 @@ export const ResourceAccessRequestsApiLive = HttpApiBuilder.group(
     Effect.gen(function* () {
       const db = yield* Database;
       const signedIn = yield* makeSignedIn;
+      const budgets = yield* RateBudgets;
       const requestFor = (userId: string, sourceObjectId: string) =>
         db.query.resourceAccessRequest.findFirst({
           where: and(
@@ -46,6 +78,13 @@ export const ResourceAccessRequestsApiLive = HttpApiBuilder.group(
           Effect.gen(function* () {
             yield* noStore;
             const { session, userId } = yield* signedIn;
+            const existing = yield* Effect.promise(() =>
+              requestFor(userId, sourceObjectId)
+            );
+            if (existing !== undefined) {
+              return receipt(existing, session.user.email);
+            }
+            yield* requestBudget(budgets, userId);
             const createdAt = new Date(yield* Clock.currentTimeMillis);
             yield* Effect.promise(() =>
               db
@@ -97,4 +136,4 @@ export const ResourceAccessRequestsApiLive = HttpApiBuilder.group(
           }).pipe(Effect.withSpan("ResourceAccessRequestsApi.mine"))
         );
     })
-);
+).pipe(Layer.provide(RateBudgetsLive));

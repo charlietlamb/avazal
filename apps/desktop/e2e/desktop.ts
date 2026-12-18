@@ -43,6 +43,11 @@ export const clickMenuItem = (app: ElectronApplication, id: string) =>
 const packagedExecutable = (bundle: string) =>
   join(bundle, "Contents", "MacOS", basename(bundle, ".app"));
 
+const desktopApiEnv = () => {
+  const url = process.env.AVAZAL_API_URL ?? process.env.E2E_DESKTOP_API_URL;
+  return url === undefined ? {} : { AVAZAL_API_URL: url };
+};
+
 export const launchDesktop = async (
   userData: string | null = mkdtempSync(join(tmpdir(), "avazal-desktop-")),
   packagedApp?: string,
@@ -65,7 +70,6 @@ export const launchDesktop = async (
   if (executablePath === undefined) {
     throw new Error("Electron executable is not configured");
   }
-  const apiUrl = process.env.AVAZAL_API_URL ?? process.env.E2E_DESKTOP_API_URL;
   const app = await electron.launch({
     executablePath,
     ...(process.env.E2E_DESKTOP_RECORD
@@ -96,7 +100,7 @@ export const launchDesktop = async (
     ],
     env: {
       ...process.env,
-      ...(apiUrl === undefined ? {} : { AVAZAL_API_URL: apiUrl }),
+      ...desktopApiEnv(),
       AVAZAL_BACKGROUND: process.env.E2E_DESKTOP_VISIBLE ? "" : "1",
       AVAZAL_HIDDEN: process.env.E2E_DESKTOP_VISIBLE ? "" : "1",
       ...(userData === null ? {} : { AVAZAL_USER_DATA: userData }),

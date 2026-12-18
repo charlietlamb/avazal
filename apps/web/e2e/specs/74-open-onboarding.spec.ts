@@ -53,6 +53,7 @@ test("a new Google identity without a plan retries Slack consent and returns to 
     page.getByRole("heading", { name: "Sign in to Avazal" })
   ).toBeVisible();
   const google = page.getByRole("button", { name: "Continue with Google" });
+  await expect(google).toHaveCount(1);
   await expectHydrated(google);
   await google.click();
   await expect(slackOnboarding(page)).toBeVisible({ timeout: READY_MS });

@@ -88,12 +88,17 @@ it.live(ApiHarness, 60_000)("private resource access requests", (it) => {
             organizationId,
             email,
             status: "pending",
+            sourceObjectId: "art_private",
             createdAt,
           })
         );
         const call = yield* apiClient(session);
         expect((yield* call("/v1/chat/workspaces")).status).toBe(200);
         expect((yield* call(MY_RESOURCE_ACCESS_REQUEST_PATH)).body).toBeNull();
+        expect(yield* status(call, "art_private")).toEqual({
+          status: 200,
+          body: { sent: false },
+        });
         for (const sourceObjectId of [
           "art_private",
           "art_private",
@@ -152,10 +157,35 @@ it.live(ApiHarness, 60_000)("private resource access requests", (it) => {
             .where(eq(accessRequest.id, "areq_historical"))
         );
         expect(historical).toMatchObject({
-          sourceObjectId: null,
+          sourceObjectId: "art_private",
           status: "pending",
           reviewedAt: null,
         });
+      }).pipe(Effect.scoped)
+  );
+
+  it.effect(
+    "bounds new requests without blocking retries or other accounts",
+    () =>
+      Effect.gen(function* () {
+        const requester = yield* owned("budget-requester@access.test");
+        const outsider = yield* owned("budget-outsider@access.test");
+        const call = yield* apiClient(requester.session);
+        const other = yield* apiClient(outsider.session);
+        for (let index = 0; index < 10; index += 1) {
+          expect(
+            (yield* create(call, { sourceObjectId: `art_${index}` })).status
+          ).toBe(200);
+        }
+        expect(
+          (yield* create(call, { sourceObjectId: "art_overflow" })).status
+        ).toBe(429);
+        expect((yield* create(call, { sourceObjectId: "art_0" })).status).toBe(
+          200
+        );
+        expect(
+          (yield* create(other, { sourceObjectId: "art_overflow" })).status
+        ).toBe(200);
       }).pipe(Effect.scoped)
   );
 });

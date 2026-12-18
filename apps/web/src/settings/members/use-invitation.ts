@@ -1,13 +1,11 @@
 import { WORKSPACE_PATHS } from "@avazal/schema/public/workspace-path";
 import { queryOptions, useMutation, useQuery } from "@tanstack/react-query";
+import { wipeDeviceCache } from "@/data/device-cache/open-device-cache";
 import { forgetUser } from "@/data/device-cache/remembered-user";
 import { INLINE_ERRORS } from "@/errors/error-policy";
 import { authClient } from "@/lib/auth/auth-client";
 import { unwrap } from "@/lib/auth/auth-result";
-import {
-  activateWorkspace,
-  useSessionUser,
-} from "@/lib/auth/auth-session-actions";
+import { useSessionUser } from "@/lib/auth/auth-session-actions";
 import { invitationProblem } from "@/settings/members/invitation-problem";
 
 const invitationQuery = (invitationId: string) =>
@@ -28,9 +26,9 @@ export function useInvitation(invitationId: string) {
     mutationFn: () =>
       unwrap(authClient.organization.acceptInvitation({ invitationId })),
     meta: INLINE_ERRORS,
-    onSuccess: async ({ invitation }) => {
-      await activateWorkspace(invitation.organizationId);
+    onSuccess: async () => {
       forgetUser();
+      await wipeDeviceCache();
       window.location.assign(WORKSPACE_PATHS.chat);
     },
   });

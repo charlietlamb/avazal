@@ -145,6 +145,14 @@ test("SP-05: an outsider can ask for access to this list without seeing any priv
     [await sessionToken(page)]
   );
   expect(rows).toEqual([{ source_object_id: id }]);
+  await page.goto(listLink(seed.secret.id));
+  await expect(
+    page.getByRole("button", { name: "Request access" })
+  ).toBeVisible();
+  await expectNoContent(page, `lst_${seed.secret.id}`, [
+    SECRET_TITLE,
+    SECRET_ITEM,
+  ]);
   await page.context().close();
 });
 

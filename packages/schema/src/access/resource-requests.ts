@@ -1,5 +1,6 @@
 import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "@effect/platform";
 import { Schema } from "effect";
+import { RateLimited } from "../errors";
 import { IdText } from "../ids/prefixed-id";
 
 export const RESOURCE_ACCESS_REQUESTS_PATH = "/v1/access/requests";
@@ -33,6 +34,7 @@ export class ResourceAccessRequestsApi extends HttpApiGroup.make(
     HttpApiEndpoint.post("create", RESOURCE_ACCESS_REQUESTS_PATH)
       .setPayload(ResourceAccessRequestInput)
       .addSuccess(ResourceAccessRequestReceipt)
+      .addError(RateLimited)
       .addError(HttpApiError.Unauthorized)
   )
   .add(
