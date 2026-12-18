@@ -77,9 +77,9 @@ build_and_push() {
     log "image $image already in ECR"
     return
   fi
-  aws_ ecr get-login-password | docker login --username AWS --password-stdin "$registry" >/dev/null
+  aws_ ecr get-login-password | docker login --username AWS --password-stdin "$registry" >/dev/null || return 1
   docker build --platform "$PLATFORM" --build-arg BUILD_REVISION="$tag" \
-    -f "$ROOT/$DOCKERFILE" -t "$image" "$ROOT"
+    -f "$ROOT/$DOCKERFILE" -t "$image" "$ROOT" || return 1
   docker push "$image"
 }
 
@@ -520,11 +520,10 @@ main() {
   ensure_log_retention
   ensure_image_lifecycle
 
-  if [ "$SKIP_BUILD" = 1 ]; then
-    image_exists "$tag" || fail "image tag $tag is not in ECR"
-  else
-    build_and_push "$registry" "$image" "$tag"
+  if [ "$SKIP_BUILD" != 1 ]; then
+    build_and_push "$registry" "$image" "$tag" || fail "failed to build or push $tag; not deployed"
   fi
+  image_exists "$tag" || fail "image tag $tag is not in ECR"
 
   if [ "$SKIP_MIGRATE" != 1 ]; then
     migrate_ledger "$ledger_url" || fail "ledger migrations failed; $tag is not deployed"

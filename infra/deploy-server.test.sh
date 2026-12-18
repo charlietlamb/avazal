@@ -87,7 +87,12 @@ case "$1 $2" in
   'kms describe-key') echo arn:aws:kms:us-east-2:000000000000:key/data ;;
   'logs describe-log-groups') echo '' ;;
   'ecr get-lifecycle-policy') exit 254 ;;
-  'ecr put-lifecycle-policy' | 'ecr describe-images') echo '{}' ;;
+  'ecr put-lifecycle-policy') echo '{}' ;;
+  'ecr describe-images')
+    if [[ ${BUILD_FAILURE:-} && $* == *'--image-ids'* ]]; then exit 254; fi
+    echo '{}'
+    ;;
+  'ecr get-login-password') echo fake-password ;;
   *) exit 97 ;;
 esac
 AWS
@@ -128,8 +133,16 @@ case "$1" in
   *) echo "$1" >>"$BUN_CALLS" ;;
 esac
 BUN
+cat >"$tmp/docker" <<'DOCKER'
+#!/usr/bin/env bash
+echo "$1" >>"$DOCKER_CALLS"
+if [ "$1" = login ]; then
+  cat >/dev/null
+fi
+[ "$1" != "${BUILD_FAILURE:-}" ]
+DOCKER
 printf '#!/usr/bin/env bash\n' >"$tmp/sleep"
-chmod +x "$tmp/aws" "$tmp/curl" "$tmp/git" "$tmp/psql" "$tmp/bun" "$tmp/sleep"
+chmod +x "$tmp/aws" "$tmp/curl" "$tmp/git" "$tmp/psql" "$tmp/bun" "$tmp/docker" "$tmp/sleep"
 
 fail_test() {
   printf '%s:\n%s\n' "$1" "$output" >&2
@@ -225,6 +238,22 @@ jq -e '.InstanceConfiguration == {Cpu: "1024", Memory: "2048", InstanceRoleArn: 
   || fail_test 'The update did not size the service for both APIs or kept the wrong instance role'
 [[ $output == *'not healthy on https://api.avazal.com at new'* ]] || fail_test 'The deploy did not check the new revision'
 assert_migrated_and_rolled_back 'A new image'
+
+for step in login build push missing; do
+  cp "$ORIGINAL" "$STATE"
+  rm -f "$STATE.history" "$BUN_CALLS" "$tmp/docker-calls"
+  if output="$(BUILD_FAILURE="$step" DOCKER_CALLS="$tmp/docker-calls" SKIP_BUILD=0 SKIP_MIGRATE=1 REVISION=new \
+    bash -c 'source "$1"; if main; then exit 0; else exit 1; fi' bash "$script" 2>&1)"; then
+    fail_test "The deploy continued after image failure: $step"
+  fi
+  [ ! -e "$STATE.history" ] || fail_test "The deployment updated App Runner without an image: $step"
+  case "$step" in
+    login) expected=login ;;
+    build) expected=$'login\nbuild' ;;
+    *) expected=$'login\nbuild\npush' ;;
+  esac
+  [ "$(cat "$tmp/docker-calls")" = "$expected" ] || fail_test "Unexpected Docker calls after image failure: $step"
+done
 
 for ahead in "APPLIED=$((LATEST + 2))" "WORKSPACE_APPLIED=$((WORKSPACE_APPLIED + 1))"; do
   cp "$ORIGINAL" "$STATE"
